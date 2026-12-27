@@ -233,9 +233,12 @@ class UseWorld(unittest.TestCase):
         self._seq += 1
         return self._seq
 
-    def configure(self, *lines, free_gb=1):
+    def configure(self, *lines, free_gb=1, program="demo"):
         (self.home / "lake.conf").write_text("lake %s\nfree %d\n" % (self.lake, free_gb), encoding="utf-8")
-        conf = ("lake %s/lake.conf" % self.home,) + lines
+        conf = ("lake %s/lake.conf" % self.home,)
+        if program is not None:
+            conf += ("program %s" % program,)
+        conf += lines
         (self.home / "use.conf").write_text("\n".join(conf) + "\n", encoding="utf-8")
 
     def add_rows(self, kind, day_str, rows):
@@ -278,14 +281,14 @@ class UseWorld(unittest.TestCase):
         self.out, self.err = out.getvalue(), err.getvalue()
         return code
 
-    def read_table(self, kind, day_str=None, columns="*"):
+    def read_table(self, kind, day_str=None, columns="*", program="demo"):
         if day_str is not None:
-            path = self.lake / "use" / kind / ("%s.parquet" % day_str)
+            path = self.lake / "use" / program / kind / ("%s.parquet" % day_str)
             if not path.exists():
                 return []
             paths = [str(path)]
         else:
-            paths = sorted(str(p) for p in (self.lake / "use" / kind).glob("*.parquet"))
+            paths = sorted(str(p) for p in (self.lake / "use" / program / kind).glob("*.parquet"))
             if not paths:
                 return []
         res = self.conn.execute("SELECT %s FROM read_parquet(%s) ORDER BY ALL" % (columns, paths))

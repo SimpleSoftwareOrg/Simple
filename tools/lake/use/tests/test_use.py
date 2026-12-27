@@ -230,6 +230,25 @@ class UseTest(UseWorld):
         paths = self.report_rows("paths")
         self.assertEqual([(r["path"], r["people_summary"]) for r in paths], [("desk||visible", "at most 20 on one day, on 2 days, not known on 1 days")])
 
+    def test_breakdown_all_counts_too_few_and_split_days(self):
+        for offset, group in (
+            (-2, ((1, 1), (2, 1), (3, 1), (4, 1))),
+            (-1, ((11, 1), (12, 1), (13, 1), (14, 4), (15, 4), (16, 4))),
+            (0, ((21, 1), (22, 1), (23, 1), (24, 1), (25, 1), (26, 4), (27, 4), (28, 4), (29, 3), (30, 3), (31, 3))),
+        ):
+            for person, browser in group:
+                visit = (offset + 10) * 1000 + person
+                self.add_visit(day_text(offset), visit, person, role=1, browser=browser, time_us=at_us(offset))
+                self.add_seen(day_text(offset), visit, 1, 1, "desk", "", time_us=at_us(offset))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        browsers = {r["bucket"]: r for r in self.report_rows("breakdowns") if r["dimension"] == "browser"}
+        self.assertEqual(set(browsers), {"all", "chrome", "other"})
+        self.assertEqual((browsers["all"]["days_used"], browsers["all"]["days_not_known"]), ("1", "2"))
+        self.assertEqual(browsers["all"]["people_summary"], "at most 6 on one day, on 1 days, not known on 2 days")
+        self.assertEqual((browsers["chrome"]["days_used"], browsers["chrome"]["days_not_known"]), ("1", "2"))
+        self.assertEqual((browsers["other"]["days_used"], browsers["other"]["days_not_known"]), ("1", "2"))
+
     def test_three_people_all_day_is_not_rare(self):
         day = day_text(0)
         for person in range(1, 11):
@@ -580,10 +599,10 @@ class UseTest(UseWorld):
         self.assertIn("build %s" % kept_day, self.out)
         self.assertEqual(self.use_files(), [])
         self.assertEqual(self.run_use(["build"], now=now_s(-730)), 0, self.err)
-        self.assertTrue((self.lake / "use" / "screens" / ("%s.parquet" % old_day)).exists())
+        self.assertTrue((self.lake / "use" / "demo" / "screens" / ("%s.parquet" % old_day)).exists())
         self.assertEqual(self.run_use(["build"], now=now_s(0)), 0, self.err)
-        self.assertFalse((self.lake / "use" / "screens" / ("%s.parquet" % old_day)).exists())
-        self.assertTrue((self.lake / "use" / "screens" / ("%s.parquet" % kept_day)).exists())
+        self.assertFalse((self.lake / "use" / "demo" / "screens" / ("%s.parquet" % old_day)).exists())
+        self.assertTrue((self.lake / "use" / "demo" / "screens" / ("%s.parquet" % kept_day)).exists())
 
     def test_anonymous_mark_zero_and_missing_visit_row(self):
         day = day_text(0)
@@ -652,7 +671,7 @@ class UseTest(UseWorld):
         self.assertEqual(self.run_use(["build", "--day", old_day], now=now_s(-730)), 0, self.err)
         self.assertEqual(self.run_use(["build", "--day", day], now=now_s(-730)), 0, self.err)
         before = self.read_table("screens", day)
-        old_parquet = self.lake / "use" / "screens" / ("%s.parquet" % old_day)
+        old_parquet = self.lake / "use" / "demo" / "screens" / ("%s.parquet" % old_day)
         self.assertEqual([r["role"] for r in before], ["1", "all"])
         self.assertTrue(old_parquet.exists())
         shutil.rmtree(self.lake / "measure")
@@ -798,6 +817,811 @@ class UseTest(UseWorld):
                     continue
                 self.assertEqual(row["max_day_people_at_most"], "", kind)
                 self.assertEqual(row["people_summary"], "staff", kind)
+
+    def test_row17_past_midnight_staff_evening_keeps_role_and_masks_people(self):
+        d0, d1 = day_text(-1), day_text(0)
+        self.configure("staff 7")
+        for index in range(6):
+            visit = 7000 + index
+            mark = 701 + (index % 2)
+            hour = 18 + index
+            self.add_visit(d0, visit, mark, role=7, phase=1, time_us=at_us(-1, hour, 50))
+            if index < 2:
+                self.add_visit(d1, visit, mark, role=7, phase=2, length_s=10000, time_us=at_us(0, 2 + index, 10))
+            elif index == 2:
+                self.add_visit(d1, visit, 0, role=0, phase=2, length_s=10000, time_us=at_us(0, 3, 30))
+            self.add_seen(d1, visit, 1, 1, "evening", "", time_us=at_us(0, 2, 10))
+            self.add_seen(d1, visit, 2, 1, "evening", "save", time_us=at_us(0, 2, 10))
+            self.add_seen(d1, visit, 3, 2, "evening", "save", time_us=at_us(0, 2, 10))
+            self.add_trouble(d1, visit, 4, 2, "evening", "", time_us=at_us(0, 3, 30))
+        for index in range(6):
+            visit = 7200 + index
+            mark = 720 + index
+            self.add_visit(d0, visit, mark, role=7, phase=1, time_us=at_us(-1, 18 + index, 30))
+            if index < 2:
+                self.add_visit(d1, visit, mark, role=7, phase=2, length_s=9000, time_us=at_us(0, 2, 30))
+            elif index == 2:
+                self.add_visit(d1, visit, 0, role=0, phase=2, length_s=9000, time_us=at_us(0, 3, 10))
+            self.add_seen(d1, visit, 1, 1, "evening_big", "", time_us=at_us(0, 2, 30))
+            self.add_seen(d1, visit, 2, 1, "evening_big", "save", time_us=at_us(0, 2, 30))
+            self.add_seen(d1, visit, 3, 2, "evening_big", "save", time_us=at_us(0, 2, 30))
+            self.add_trouble(d1, visit, 4, 2, "evening_big", "", time_us=at_us(0, 3, 10))
+        self.add_visit(d0, 8999, 899, role=3, phase=1, time_us=at_us(-1, 12, 0))
+        self.add_visit(d0, 8999, 899, role=3, phase=2, length_s=60, time_us=at_us(-1, 12, 1))
+        self.add_seen(d0, 8999, 1, 1, "ended_early", "", time_us=at_us(-1, 12, 0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        screens = {}
+        for row in self.read_table("screens", d1):
+            screens.setdefault(row["screen"], {})[row["role"]] = row
+        self.assertEqual(set(screens), {"evening", "evening_big"})
+        self.assertEqual(screens["evening"]["all"]["status"], "too_few")
+        self.assertIsNone(screens["evening"]["all"]["people_at_most"])
+        self.assertEqual(set(screens["evening_big"]), {"7", "all"})
+        for row in screens["evening_big"].values():
+            self.assertEqual(row["status"], "ok")
+            self.assertIsNone(row["people_at_most"])
+        elems = [r for r in self.read_table("elements", d1) if r["screen"] == "evening_big"]
+        self.assertEqual({r["role"] for r in elems}, {"7", "all"})
+        for row in elems:
+            self.assertIsNone(row["people_at_most"])
+            self.assertIsNone(row["used_people_at_most"])
+        paths = self.read_table("paths", d1)
+        for row in paths:
+            self.assertIsNone(row["people_at_most"])
+
+    def test_row17_past_midnight_nonstaff_keeps_role_and_counts_one_person(self):
+        d0, d1 = day_text(-1), day_text(0)
+        for index in range(5):
+            visit = 8000 + index
+            self.add_visit(d0, visit, 201, role=2, phase=1, version="v1", time_us=at_us(-1, 23, 40 + index))
+            self.add_seen(d1, visit, 1, 1, "night", "", version="", time_us=at_us(0, 1, index))
+            self.add_seen(d1, visit, 2, 1, "night", "btn", version="", time_us=at_us(0, 1, index))
+            self.add_seen(d1, visit, 3, 2, "night", "btn", version="", time_us=at_us(0, 1, index))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        screens = self.read_table("screens", d1)
+        self.assertEqual(len(screens), 1)
+        self.assertEqual(screens[0]["status"], "too_few")
+        self.assertEqual(screens[0]["version"], "v1")
+        for person in range(202, 206):
+            visit = 8100 + person
+            self.add_visit(d1, visit, person, role=2, phase=1, version="v1", time_us=at_us(0, 9, 0))
+            self.add_seen(d1, visit, 1, 1, "night", "", version="v1", time_us=at_us(0, 9, 0))
+        self.flush_raw(part_name="part-1-20260216T000000-1-1-1-2.parquet")
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        screens = {r["role"]: r for r in self.read_table("screens", d1)}
+        self.assertEqual(sorted(screens), ["2", "all"])
+        self.assertEqual(screens["2"]["people_at_most"], 5)
+        self.assertEqual(screens["all"]["people_at_most"], 5)
+        elems = [r for r in self.read_table("elements", d1) if r["role"] == "all"]
+        self.assertEqual(elems[0]["used_status"], "few people")
+        self.assertIsNone(elems[0]["used_people_at_most"])
+
+    def test_row17_past_midnight_nonstaff_zeroed_phase2_keeps_role_and_mark(self):
+        d0, d1 = day_text(-1), day_text(0)
+        for index in range(5):
+            visit = 8200 + index
+            self.add_visit(d0, visit, 301, role=2, phase=1, version="v1", time_us=at_us(-1, 23, 40 + index))
+            self.add_visit(d1, visit, 0, role=0, phase=2, length_s=7200, version="", time_us=at_us(0, 2, index))
+            self.add_seen(d1, visit, 1, 1, "night_p2", "", version="", time_us=at_us(0, 2, index))
+            self.add_seen(d1, visit, 2, 1, "night_p2", "btn", version="", time_us=at_us(0, 2, index))
+            self.add_seen(d1, visit, 3, 2, "night_p2", "btn", version="", time_us=at_us(0, 2, index))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        screens = self.read_table("screens", d1)
+        self.assertEqual(len(screens), 1)
+        self.assertEqual(screens[0]["role"], "all")
+        self.assertEqual(screens[0]["status"], "too_few")
+        self.assertEqual(screens[0]["version"], "v1")
+        self.assertIsNone(screens[0]["people_at_most"])
+        for person in range(302, 306):
+            visit = 8300 + person
+            self.add_visit(d1, visit, person, role=2, phase=1, version="v1", time_us=at_us(0, 9, 0))
+            self.add_seen(d1, visit, 1, 1, "night_p2", "", version="v1", time_us=at_us(0, 9, 0))
+        self.flush_raw(part_name="part-1-20260216T000000-1-1-1-2.parquet")
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        screens = {r["role"]: r for r in self.read_table("screens", d1)}
+        self.assertEqual(sorted(screens), ["2", "all"])
+        self.assertEqual(screens["2"]["status"], "ok")
+        self.assertEqual(screens["2"]["people_at_most"], 5)
+        self.assertEqual(screens["2"]["sessions"], 9)
+        self.assertEqual(screens["all"]["people_at_most"], 5)
+        elems = [r for r in self.read_table("elements", d1) if r["role"] == "all"]
+        self.assertEqual(len(elems), 1)
+        self.assertEqual(elems[0]["used_status"], "few people")
+        self.assertIsNone(elems[0]["used_people_at_most"])
+
+    def test_row17_missing_start_row_with_and_without_staff(self):
+        d1 = day_text(0)
+        for index in range(1, 6):
+            self.add_seen(d1, 9100 + index, 1, 1, "orphan", "", time_us=at_us(0))
+            self.add_seen(d1, 9100 + index, 2, 1, "orphan", "go", time_us=at_us(0))
+            self.add_seen(d1, 9100 + index, 3, 2, "orphan", "go", time_us=at_us(0))
+            self.add_visit(d1, 9200 + index, 0, role=0, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 9200 + index, 1, 1, "real_guest", "", time_us=at_us(0))
+            self.add_visit(d1, 9300 + index, 300 + index, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 9300 + index, 1, 1, "mixed", "", time_us=at_us(0))
+            self.add_seen(d1, 9400 + index, 1, 1, "mixed", "", time_us=at_us(0))
+            self.add_visit(d1, 9500 + index, 0, role=0, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 9500 + index, 1, 1, "trouble_orphan", "", time_us=at_us(0))
+            self.add_seen(d1, 9500 + index, 2, 1, "trouble_orphan", "tbtn", time_us=at_us(0))
+            self.add_trouble(d1, 9600 + index, 1, 2, "trouble_orphan", "tbtn", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        plain = {r["screen"]: r for r in self.read_table("screens", d1) if r["role"] == "all"}
+        self.assertEqual(plain["orphan"]["people_at_most"], 5)
+        self.assertEqual(plain["real_guest"]["people_at_most"], 5)
+        self.assertEqual(plain["trouble_orphan"]["people_at_most"], 10)
+        plain_telem = {(r["screen"], r["element"], r["role"]): r for r in self.read_table("elements", d1) if r["screen"] == "trouble_orphan"}
+        self.assertEqual(plain_telem[("trouble_orphan", "tbtn", "all")]["people_at_most"], 10)
+        self.configure("staff 7")
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        masked = {(r["screen"], r["role"]): r for r in self.read_table("screens", d1)}
+        self.assertEqual(masked[("orphan", "all")]["status"], "ok")
+        self.assertIsNone(masked[("orphan", "all")]["people_at_most"])
+        self.assertEqual(masked[("real_guest", "all")]["people_at_most"], 5)
+        self.assertEqual(masked[("mixed", "1")]["people_at_most"], 5)
+        self.assertIsNone(masked[("mixed", "0")]["people_at_most"])
+        self.assertIsNone(masked[("mixed", "all")]["people_at_most"])
+        elems = [r for r in self.read_table("elements", d1) if r["screen"] == "orphan"]
+        self.assertTrue(elems)
+        for row in elems:
+            self.assertIsNone(row["people_at_most"])
+            self.assertIsNone(row["used_people_at_most"])
+        telems = [r for r in self.read_table("elements", d1) if r["screen"] == "trouble_orphan" and r["element"] == "tbtn"]
+        self.assertEqual({r["role"] for r in telems}, {"0", "all"})
+        for row in telems:
+            self.assertIsNone(row["people_at_most"])
+        paths = [r for r in self.read_table("paths", d1) if r["path"].startswith("orphan|")]
+        self.assertTrue(paths)
+        for row in paths:
+            self.assertIsNone(row["people_at_most"])
+
+    def test_row17_phase2_zeroed_missing_start_and_anon_midnight(self):
+        d0, d1 = day_text(-1), day_text(0)
+        for index in range(6):
+            visit = 9700 + index
+            self.add_visit(d1, visit, 0, role=0, phase=2, length_s=3600, brand="p2brand", time_us=at_us(0, 2, index))
+            self.add_seen(d1, visit, 1, 1, "p2_only", "", time_us=at_us(0, 1, index))
+            self.add_seen(d1, visit, 2, 1, "p2_only", "save", time_us=at_us(0, 1, index))
+            self.add_seen(d1, visit, 3, 2, "p2_only", "save", time_us=at_us(0, 1, index))
+            prev_visit = 9800 + index
+            self.add_visit(d0, prev_visit, 0, role=0, phase=2, length_s=3600, time_us=at_us(-1, 23, index))
+            self.add_seen(d1, prev_visit, 1, 1, "prev_p2_only", "", time_us=at_us(0, 1, index))
+            anon_visit = 9900 + index
+            self.add_visit(d0, anon_visit, 0, role=0, phase=1, version="v_anon", time_us=at_us(-1, 23, 50))
+            self.add_visit(d1, anon_visit, 0, role=0, phase=2, length_s=3600, version="v_anon", brand="anonbrand", time_us=at_us(0, 1, index))
+            self.add_seen(d1, anon_visit, 1, 1, "anon_mid", "", version="v_anon", time_us=at_us(0, 1, index))
+        self.flush_raw()
+        self.configure("staff 7")
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        screens = {(r["screen"], r["role"]): r for r in self.read_table("screens", d1)}
+        for name in ("p2_only", "prev_p2_only"):
+            for role in ("0", "all"):
+                self.assertEqual(screens[(name, role)]["status"], "ok")
+                self.assertIsNone(screens[(name, role)]["people_at_most"])
+        for role in ("0", "all"):
+            self.assertEqual(screens[("anon_mid", role)]["people_at_most"], 6)
+        elems = [r for r in self.read_table("elements", d1) if r["screen"] == "p2_only" and r["element"] == "save"]
+        self.assertEqual({r["role"] for r in elems}, {"0", "all"})
+        for row in elems:
+            self.assertIsNone(row["people_at_most"])
+            self.assertIsNone(row["used_people_at_most"])
+        paths = self.read_table("paths", d1)
+        p2_paths = [r for r in paths if r["path"].startswith(("p2_only|", "prev_p2_only|"))]
+        self.assertTrue(p2_paths)
+        for row in p2_paths:
+            self.assertIsNone(row["people_at_most"])
+        anon_paths = [r for r in paths if r["path"] == "anon_mid||visible"]
+        self.assertEqual(len(anon_paths), 1)
+        self.assertEqual(anon_paths[0]["people_at_most"], 6)
+        brands = {(r["version"], r["bucket"]): r for r in self.read_table("breakdowns", d1) if r["dimension"] == "brand"}
+        self.assertIsNone(brands[("v1", "p2brand")]["people_at_most"])
+        self.assertEqual(brands[("v_anon", "anonbrand")]["people_at_most"], 6)
+
+    def test_row19_stored_day_survives_each_missing_kind_and_prev_visit(self):
+        d0, d1 = day_text(-1), day_text(0)
+        self.add_visit(d0, 500, 500, role=2, phase=1, time_us=at_us(-1, 23, 50))
+        self.add_seen(d1, 500, 1, 1, "desk", "", time_us=at_us(0, 0, 10))
+        for p in range(1, 7):
+            v = 1000 + p
+            self.add_visit(d1, v, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, v, 1, 1, "desk", "", time_us=at_us(0))
+            self.add_trouble(d1, v, 2, 1, "desk", "", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        saved_tables = {
+            rel: (self.lake / rel).read_bytes()
+            for rel in self.use_files()
+            if rel.endswith("%s.parquet" % d1)
+        }
+        self.assertEqual(len(saved_tables), 4)
+        for kind, target_day, expected_text in (
+            ("visit", d1, "visit"),
+            ("seen", d1, "seen"),
+            ("trouble", d1, "trouble"),
+            ("visit", d0, "day before"),
+        ):
+            src = self.lake / "measure" / kind / target_day
+            bak = self.home / ("bak_%s_%s" % (kind, target_day))
+            src.rename(bak)
+            try:
+                self.assertEqual(self.run_use(["build"]), 0, self.err)
+                self.assertIn(d1, self.err)
+                self.assertIn(expected_text, self.err)
+                self.assertIn("1 days kept as stored", self.out)
+                after = {rel: (self.lake / rel).read_bytes() for rel in saved_tables}
+                self.assertEqual(after, saved_tables, (kind, target_day))
+                self.assertEqual(self.run_use(["build", "--day", d1]), 3, self.err)
+                self.assertIn(d1, self.err)
+                self.assertIn(expected_text, self.err)
+                after_single = {rel: (self.lake / rel).read_bytes() for rel in saved_tables}
+                self.assertEqual(after_single, saved_tables, (kind, target_day))
+            finally:
+                bak.rename(src)
+        manifest_files = [rel for rel in self.use_files() if rel.endswith("%s.json" % d1)]
+        self.assertEqual(len(manifest_files), 1)
+        manifest_path = self.lake / manifest_files[0]
+        manifest_bak = manifest_path.read_bytes()
+        manifest_path.unlink()
+        self.assertEqual(self.run_use(["build", "--day", d1]), 3, self.err)
+        self.assertIn(d1, self.err)
+        self.assertEqual({rel: (self.lake / rel).read_bytes() for rel in saved_tables}, saved_tables)
+        manifest_path.write_bytes(manifest_bak)
+        self.add_visit(d1, 1007, 7, role=1, phase=1, time_us=at_us(0))
+        self.add_seen(d1, 1007, 1, 1, "desk", "", time_us=at_us(0))
+        self.flush_raw(part_name="part-1-20260216T000000-1-1-1-2.parquet")
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        rows = {r["role"]: r for r in self.read_table("screens", d1)}
+        self.assertEqual(rows["all"]["people_at_most"], 8)
+
+    def test_row19_hundreds_bucket_and_no_exact_count_in_manifest(self):
+        d1 = day_text(0)
+        for p in range(1, 121):
+            self.add_visit(d1, 2000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 2000 + p, 1, 1, "desk", "", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        manifest_files = [rel for rel in self.use_files() if rel.endswith("%s.json" % d1)]
+        self.assertEqual(len(manifest_files), 1)
+        import json
+        manifest_text = (self.lake / manifest_files[0]).read_text(encoding="utf-8")
+        self.assertEqual(manifest_text, json.dumps(json.loads(manifest_text), sort_keys=True) + "\n")
+        self.assertNotIn("120", manifest_text)
+        saved = {rel: (self.lake / rel).read_bytes() for rel in self.use_files() if rel.endswith("%s.parquet" % d1)}
+        self._raw = {}
+        for p in range(1, 81):
+            self.add_visit(d1, 2000 + p, p, role=1, phase=1, time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", d1]), 3, self.err)
+        self.assertIn("visit", self.err)
+        self.assertEqual({rel: (self.lake / rel).read_bytes() for rel in saved}, saved)
+        self._raw = {}
+        for p in range(1, 71):
+            self.add_visit(d1, 2000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 2000 + p, 1, 1, "desk", "", time_us=at_us(0))
+        self.flush_raw()
+        shutil.rmtree(self.lake / "use")
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        self._raw = {}
+        for p in range(1, 61):
+            self.add_visit(d1, 2000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 2000 + p, 1, 1, "desk", "", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        rows = {r["role"]: r for r in self.read_table("screens", d1)}
+        self.assertEqual(rows["all"]["people_at_most"], 60)
+
+    def test_row19_locks_and_cutoff_import(self):
+        import subprocess
+        d1 = day_text(0)
+        for p in range(1, 6):
+            self.add_visit(d1, 3000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 3000 + p, 1, 1, "desk", "", time_us=at_us(0))
+        self.flush_raw()
+        for lock_name in ("use.lock", "measure.lock"):
+            holder = subprocess.Popen(
+                [sys.executable, "-c",
+                 "import fcntl, os, sys; f=open(sys.argv[1],'ab'); fcntl.flock(f, fcntl.LOCK_EX); sys.stdout.write('ok\\n'); sys.stdout.flush(); sys.stdin.read()",
+                 str(self.lake / lock_name)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+            )
+            try:
+                self.assertEqual(holder.stdout.readline().strip(), "ok")
+                self.assertEqual(self.run_use(["build", "--dry"]), 0, (lock_name, self.err))
+                self.assertIn("build %s" % d1, self.out)
+                self.assertEqual(self.run_use(["build"]), 7, (lock_name, self.err))
+                self.assertEqual(self.use_files(), [])
+            finally:
+                holder.stdin.close()
+                holder.stdout.close()
+                holder.wait(timeout=5)
+        batch_dir = self.lake / "measure" / "batch"
+        batch_dir.mkdir(parents=True)
+        self.assertEqual(self.run_use(["build", "--dry"]), 0, self.err)
+        self.assertIn("build %s" % d1, self.out)
+        self.assertEqual(self.run_use(["build"]), 7, self.err)
+        self.assertIn("an import was cut off; run it first", self.err)
+        self.assertTrue(batch_dir.is_dir())
+        self.assertEqual(self.use_files(), [])
+
+    def test_row19_cutoff_in_use_batch_recovers_tables_and_manifest_together(self):
+        import json
+        import os
+        import unittest.mock
+        import use_batch
+        d1 = day_text(0)
+        for p in range(1, 7):
+            self.add_visit(d1, 4000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 4000 + p, 1, 1, "desk", "", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", d1]), 0, self.err)
+        manifest_rel = [rel for rel in self.use_files() if rel.endswith("%s.json" % d1)][0]
+        table_rels = sorted(rel for rel in self.use_files() if rel.endswith("%s.parquet" % d1))
+        self.assertEqual(len(table_rels), 4)
+        orig_tables = {rel: (self.lake / rel).read_bytes() for rel in table_rels}
+        orig_manifest = (self.lake / manifest_rel).read_bytes()
+        for p in range(7, 107):
+            self.add_visit(d1, 4000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 4000 + p, 1, 1, "desk", "", time_us=at_us(0))
+        self.flush_raw(part_name="part-1-20260216T000000-1-1-1-2.parquet")
+        batch = self.lake / "use" / "batch"
+        real_replace = os.replace
+        def cut_before_ready(src, dst):
+            if str(dst).endswith("/ready"):
+                raise RuntimeError("cut before ready")
+            return real_replace(src, dst)
+        with unittest.mock.patch.object(use_batch.os, "replace", side_effect=cut_before_ready):
+            with self.assertRaises(RuntimeError):
+                self.run_use(["build", "--day", d1])
+        self.assertTrue(batch.is_dir())
+        self.assertFalse((batch / "ready").exists())
+        self.assertEqual({rel: (self.lake / rel).read_bytes() for rel in table_rels}, orig_tables)
+        self.assertEqual((self.lake / manifest_rel).read_bytes(), orig_manifest)
+        use_batch.recover(str(self.lake))
+        self.assertFalse(batch.exists())
+        self.assertEqual({rel: (self.lake / rel).read_bytes() for rel in table_rels}, orig_tables)
+        self.assertEqual((self.lake / manifest_rel).read_bytes(), orig_manifest)
+        real_put = lake_files.put
+        seen_puts = []
+        def cut_before_manifest(fresh, path):
+            rel = os.path.relpath(path, self.lake)
+            if rel == manifest_rel:
+                raise RuntimeError("cut before manifest")
+            seen_puts.append(rel)
+            return real_put(fresh, path)
+        with unittest.mock.patch.object(lake_files, "put", side_effect=cut_before_manifest):
+            with self.assertRaises(RuntimeError):
+                self.run_use(["build", "--day", d1])
+        self.assertEqual(sorted(seen_puts), table_rels)
+        self.assertTrue((batch / "ready").is_file())
+        plan = json.loads((batch / "ready").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(plan["new"]), sorted(table_rels + [manifest_rel]))
+        self.assertTrue((batch / "out" / manifest_rel).is_file())
+        self.assertEqual((self.lake / manifest_rel).read_bytes(), orig_manifest)
+        for p in range(1, 81):
+            self.add_visit(d1, 4000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 4000 + p, 1, 1, "desk", "", time_us=at_us(0))
+        (self.lake / "measure" / "visit" / d1 / "part-1-20260216T000000-1-1-1-2.parquet").unlink()
+        (self.lake / "measure" / "seen" / d1 / "part-1-20260216T000000-1-1-1-2.parquet").unlink()
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", d1]), 3, self.err)
+        self.assertFalse(batch.exists())
+        recovered_manifest = json.loads((self.lake / manifest_rel).read_text(encoding="utf-8"))
+        self.assertEqual(recovered_manifest["visit"], {"has": True, "hundreds": 1})
+        self.assertEqual(recovered_manifest["seen"], {"has": True, "hundreds": 1})
+        screens = {r["role"]: r for r in self.read_table("screens", d1)}
+        self.assertEqual(screens["all"]["people_at_most"], 106)
+
+    def test_row18_opens_counts_only_open_people(self):
+        d0, d1 = day_text(-1), day_text(0)
+        self.add_visit(d0, 6100, 1, role=1, phase=1, time_us=at_us(-1))
+        self.add_seen(d0, 6100, 1, 1, "alpha", "", time_us=at_us(-1))
+        self.add_visit(d1, 6100, 1, role=1, phase=1, time_us=at_us(0))
+        self.add_seen(d1, 6100, 1, 1, "alpha", "", time_us=at_us(0))
+        for p in range(2, 6):
+            self.add_visit(d1, 6100 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6100 + p, 1, 1, "alpha", "btn", time_us=at_us(0))
+        for p in range(1, 6):
+            self.add_visit(d1, 6200 + p, p, role=1, phase=1, time_us=at_us(0))
+            if p <= 4:
+                self.add_seen(d1, 6200 + p, 1, 1, "beta", "", time_us=at_us(0))
+            else:
+                self.add_seen(d1, 6200 + p, 1, 1, "beta", "btn", time_us=at_us(0))
+        for p in range(1, 7):
+            self.add_visit(d1, 6300 + p, p, role=1, phase=1, time_us=at_us(0))
+            if p <= 5:
+                self.add_seen(d1, 6300 + p, 1, 1, "gamma", "", time_us=at_us(0))
+            else:
+                self.add_seen(d1, 6300 + p, 1, 1, "gamma", "btn", time_us=at_us(0))
+        for p in range(1, 6):
+            self.add_visit(d1, 6400 + p, p, role=1, phase=1, time_us=at_us(0))
+            if p == 1:
+                for step in range(100):
+                    self.add_seen(d1, 6400 + p, 1 + step, 1, "rare_check", "", time_us=at_us(0))
+                self.add_seen(d1, 6400 + p, 200, 2, "rare_check", "cold", time_us=at_us(0))
+            else:
+                self.add_seen(d1, 6400 + p, 1, 1, "rare_check", "cold_other", time_us=at_us(0))
+        for p in range(1, 6):
+            self.add_visit(d1, 6500 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6500 + p, 1, 1, "zero_open", "btn", time_us=at_us(0))
+        for p in range(1, 6):
+            self.add_visit(d1, 6600 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6600 + p, 1, 1, "split_open", "", time_us=at_us(0))
+        for p in range(11, 16):
+            self.add_visit(d1, 6600 + p, p, role=2, phase=1, time_us=at_us(0))
+            if p <= 12:
+                self.add_seen(d1, 6600 + p, 1, 1, "split_open", "", time_us=at_us(0))
+            else:
+                self.add_seen(d1, 6600 + p, 1, 1, "split_open", "btn", time_us=at_us(0))
+        for p in (1, 2, 3, 4, 5):
+            self.add_visit(d1, 6700 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6700 + p, 1, 1, "ov_open", "", time_us=at_us(0))
+        for p in (6, 7, 8, 9, 10):
+            self.add_visit(d1, 6700 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6700 + p, 1, 1, "ov_open", "tap_only", time_us=at_us(0))
+        for p in (1, 2, 3, 4, 11):
+            self.add_visit(d1, 6800 + p, p, role=2, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6800 + p, 1, 1, "ov_open", "", time_us=at_us(0))
+        for p in (5, 12, 13, 14, 15):
+            self.add_visit(d1, 6800 + p, p, role=2, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6800 + p, 1, 1, "ov_open", "tap_only", time_us=at_us(0))
+        for p in range(1, 11):
+            self.add_visit(d1, 6820 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6820 + p, 1, 1, "small_open_role", "", time_us=at_us(0))
+            self.add_visit(d1, 6840 + p, p, role=2, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 6840 + p, 1, 1, "small_open_role", "", time_us=at_us(0))
+        for p in range(1, 11):
+            self.add_visit(d1, 6860 + p, p, role=3, phase=1, time_us=at_us(0))
+            if p <= 4:
+                self.add_seen(d1, 6860 + p, 1, 1, "small_open_role", "", time_us=at_us(0))
+            else:
+                self.add_seen(d1, 6860 + p, 1, 1, "small_open_role", "tap_only", time_us=at_us(0))
+        for p in range(1, 6):
+            self.add_visit(d0, 6900 + p, p, role=1, phase=1, time_us=at_us(-1))
+            self.add_seen(d0, 6900 + p, 1, 1, "two_day", "", time_us=at_us(-1))
+            self.add_visit(d1, 6950 + p, p, role=1, phase=1, time_us=at_us(0))
+            if p == 1:
+                self.add_seen(d1, 6950 + p, 1, 1, "two_day", "", time_us=at_us(0))
+            else:
+                self.add_seen(d1, 6950 + p, 1, 1, "two_day", "tap_only", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        screens = {}
+        for row in self.read_table("screens", d1):
+            screens.setdefault(row["screen"], {})[row["role"]] = row
+        self.assertEqual(screens["alpha"]["all"]["status"], "ok")
+        self.assertEqual(screens["alpha"]["all"]["people_at_most"], 5)
+        self.assertIsNone(screens["alpha"]["all"]["opens"])
+        self.assertEqual(screens["beta"]["all"]["status"], "ok")
+        self.assertIsNone(screens["beta"]["all"]["opens"])
+        self.assertEqual(screens["gamma"]["all"]["opens"], 5)
+        self.assertEqual(screens["zero_open"]["all"]["opens"], 0)
+        self.assertEqual(screens["rare_check"]["all"]["opens"], None)
+        self.assertEqual(list(screens["split_open"]), ["all"])
+        self.assertEqual(screens["split_open"]["all"]["opens"], 7)
+        self.assertEqual(list(screens["ov_open"]), ["all"])
+        self.assertEqual(screens["ov_open"]["all"]["opens"], 10)
+        self.assertEqual(list(screens["small_open_role"]), ["all"])
+        self.assertEqual(screens["small_open_role"]["all"]["opens"], 24)
+        elems = {(r["screen"], r["element"]): r for r in self.read_table("elements", d1) if r["role"] == "all"}
+        self.assertIsNone(elems[("rare_check", "cold")]["opens"])
+        self.assertEqual(elems[("rare_check", "cold")]["used_status"], "few people")
+        report = {r["screen"]: r for r in self.report_rows("screens", "--from", d0, "--to", d1) if r["role"] == "all"}
+        self.assertEqual(report["two_day"]["opens"], "")
+        self.assertEqual(report["two_day"]["days_used"], "2")
+
+    def test_row16_program_required_and_validated(self):
+        d1 = day_text(0)
+        (self.home / "lake.conf").write_text("lake %s\nfree 1\n" % self.lake, encoding="utf-8")
+        (self.home / "use.conf").write_text("lake %s/lake.conf\n" % self.home, encoding="utf-8")
+        self.assertEqual(self.run_use(["build", "--dry"]), 2, self.err)
+        self.assertIn("program", self.err)
+        for bad in ("batch", "UPPER", "bad name", "a/b", "a.b", "a" * 65, ""):
+            self.configure("program %s" % bad, program=None)
+            self.assertEqual(self.run_use(["build", "--dry"]), 2, (bad, self.err))
+        for good in ("app_1-2", "a" * 64):
+            self.configure("program %s" % good, program=None)
+            self.assertEqual(self.run_use(["build", "--dry"]), 0, (good, self.err))
+
+    def test_row16_two_programs_same_sessions_isolated(self):
+        d0, d1 = day_text(-1), day_text(0)
+        for p in range(1, 7):
+            self.add_visit(d0, 100 + p, 10 + p, program="alpha", role=7, phase=1, time_us=at_us(-1, 23, 50))
+            self.add_seen(d1, 100 + p, 1, 1, "alpha_scr", "", program="alpha", time_us=at_us(0, 1, 0))
+            self.add_trouble(d1, 100 + p, 2, 2, "alpha_scr", "", program="alpha", time_us=at_us(0, 1, 0))
+            self.add_visit(d1, 100 + p, 20 + p, program="beta", role=2, phase=1, time_us=at_us(0, 10, 0))
+            self.add_seen(d1, 100 + p, 1, 1, "beta_scr", "", program="beta", time_us=at_us(0, 10, 0))
+            self.add_trouble(d1, 100 + p, 2, 1, "beta_scr", "", program="beta", time_us=at_us(0, 10, 0))
+            self.add_visit(d0, 200 + p, 40 + p, program="beta", role=2, phase=1, time_us=at_us(-1, 23, 50))
+            self.add_visit(d0, 200 + p, 30 + p, program="alpha", role=7, phase=1, time_us=at_us(-1, 23, 50))
+            self.add_seen(d1, 200 + p, 1, 1, "beta_prev", "", program="beta", time_us=at_us(0, 1, 0))
+            self.add_visit(d0, 300 + p, 50 + p, program="beta", role=2, phase=1, time_us=at_us(-1, 23, 50))
+            self.add_seen(d1, 300 + p, 1, 1, "alpha_prev", "", program="alpha", time_us=at_us(0, 1, 0))
+        self.flush_raw()
+        alpha_conf = self.home / "alpha.conf"
+        beta_conf = self.home / "beta.conf"
+        gamma_conf = self.home / "gamma.conf"
+        alpha_conf.write_text("lake %s/lake.conf\nprogram alpha\nstaff 7\nkeep 1\n" % self.home, encoding="utf-8")
+        beta_conf.write_text("lake %s/lake.conf\nprogram beta\nlimit 1\nagreed 2026-01-01\nkeep 731\n" % self.home, encoding="utf-8")
+        gamma_conf.write_text("lake %s/lake.conf\nprogram gamma\n" % self.home, encoding="utf-8")
+        import contextlib
+        import io
+        import use
+        def run_conf(conf, words, now=None):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = use.main([str(conf), *words], now_s(1) if now is None else now)
+            return code, out.getvalue(), err.getvalue()
+        def parse_rows(text):
+            lines = text.strip().splitlines()
+            head = lines[0].split("\t")
+            return {(r["screen"], r["role"]): r for r in (dict(zip(head, line.split("\t"))) for line in lines[1:])}
+        code, _, err = run_conf(alpha_conf, ["build"])
+        self.assertEqual(code, 0, err)
+        alpha_first = {rel: (self.lake / rel).read_bytes() for rel in self.use_files() if rel.startswith("use/alpha/")}
+        self.assertTrue(alpha_first)
+        code, _, err = run_conf(alpha_conf, ["build"])
+        self.assertEqual(code, 0, err)
+        alpha_second = {rel: (self.lake / rel).read_bytes() for rel in self.use_files() if rel.startswith("use/alpha/")}
+        self.assertEqual(alpha_first, alpha_second)
+        code, _, err = run_conf(beta_conf, ["build"])
+        self.assertEqual(code, 0, err)
+        beta_first = {rel: (self.lake / rel).read_bytes() for rel in self.use_files() if rel.startswith("use/beta/")}
+        self.assertTrue(beta_first)
+        code, _, err = run_conf(beta_conf, ["build"])
+        self.assertEqual(code, 0, err)
+        beta_second = {rel: (self.lake / rel).read_bytes() for rel in self.use_files() if rel.startswith("use/beta/")}
+        self.assertEqual(beta_first, beta_second)
+        code, out_a, err_a = run_conf(alpha_conf, ["report", "--kind", "screens", "--from", d1, "--to", d1])
+        self.assertEqual(code, 0, err_a)
+        rows_a = parse_rows(out_a)
+        self.assertEqual(set(rows_a), {("alpha_scr", "7"), ("alpha_scr", "all"), ("alpha_prev", "0"), ("alpha_prev", "all")})
+        row_a = rows_a[("alpha_scr", "7")]
+        self.assertEqual((row_a["opens"], row_a["sessions"], row_a["people_summary"]), ("6", "6", "staff"))
+        self.assertEqual((row_a["tap_beside"], row_a["tap_on_nothing"]), ("6", "0"))
+        row_ap = rows_a[("alpha_prev", "0")]
+        self.assertEqual((row_ap["opens"], row_ap["sessions"], row_ap["people_summary"]), ("6", "6", "staff"))
+        self.assertEqual(row_ap["max_day_people_at_most"], "")
+        code, out_b, err_b = run_conf(beta_conf, ["report", "--kind", "screens", "--from", d1, "--to", d1])
+        self.assertEqual(code, 0, err_b)
+        rows_b = parse_rows(out_b)
+        self.assertEqual(set(rows_b), {("beta_scr", "2"), ("beta_scr", "all"), ("beta_prev", "2"), ("beta_prev", "all")})
+        row_b = rows_b[("beta_scr", "2")]
+        self.assertEqual((row_b["opens"], row_b["sessions"], row_b["max_day_people_at_most"]), ("6", "6", "6"))
+        self.assertEqual((row_b["tap_on_nothing"], row_b["tap_beside"]), ("6", "0"))
+        row_bp = rows_b[("beta_prev", "2")]
+        self.assertEqual((row_bp["opens"], row_bp["sessions"], row_bp["max_day_people_at_most"]), ("6", "6", "6"))
+        code, _, err_g = run_conf(gamma_conf, ["build"])
+        self.assertEqual(code, 0, err_g)
+        self.assertIn("gamma", err_g)
+        self.assertIn("no rows", err_g)
+        code, _, err_k = run_conf(alpha_conf, ["build"], now=now_s(5))
+        self.assertEqual(code, 0, err_k)
+        self.assertFalse(any(rel.startswith("use/alpha/") and d1 in rel for rel in self.use_files()))
+        self.assertTrue(any(rel.startswith("use/beta/") and d1 in rel for rel in self.use_files()))
+
+    def test_readme_measures_retention_defaults(self):
+        measure_dir = pathlib.Path(__file__).resolve().parents[2] / "measure"
+        if str(measure_dir) not in sys.path:
+            sys.path.insert(0, str(measure_dir))
+        import measures
+        import measures_names
+        self.assertEqual(measures.KEEP["use"], 30)
+        self.assertEqual(measures.KEEP["machine"], 14)
+        self.assertEqual(measures.KEEP["trace"], 14)
+        self.assertEqual(measures.KEEP["rest"], 14)
+        self.assertEqual(measures.KEEP["few"], 90)
+        self.assertEqual(measures.KEEP["minute"], 731)
+        self.assertEqual(measures_names.HISTORY_DAYS, 90)
+        month_file = self.lake / "minute" / "machine" / "2020-01.parquet"
+        month_file.parent.mkdir(parents=True, exist_ok=True)
+        month_file.write_bytes(b"m")
+        mark_file = self.lake / "measure" / "marks" / "2020-01-01.json"
+        mark_file.parent.mkdir(parents=True, exist_ok=True)
+        mark_file.write_text("{}\n", encoding="utf-8")
+        use_file = self.lake / "use" / "demo" / "screens" / "2020-01-01.parquet"
+        use_file.parent.mkdir(parents=True, exist_ok=True)
+        use_file.write_bytes(b"u")
+        old = measures_names.old_files(str(self.lake), measures.KEEP, now_s(1))
+        self.assertIn("minute/machine/2020-01.parquet", old)
+        self.assertIn("measure/marks/2020-01-01.json", old)
+        self.assertFalse(any(name.startswith("use/") for name in old))
+
+    def test_readme_batch_recovery_only_on_non_dry_build(self):
+        import json
+        dummy_rel = "use/demo/days/2026-02-17.json"
+        batch_dir = self.lake / "use" / "batch"
+        staged = batch_dir / "out" / dummy_rel
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        staged.write_text("{}\n", encoding="utf-8")
+        (batch_dir / "ready").write_text(json.dumps({"gone": [], "new": [dummy_rel]}), encoding="utf-8")
+        self.assertEqual(self.run_use(["report", "--kind", "screens"]), 0, self.err)
+        self.assertTrue(batch_dir.is_dir())
+        self.assertFalse((self.lake / dummy_rel).exists())
+        self.assertEqual(self.run_use(["build", "--dry"]), 0, self.err)
+        self.assertTrue(batch_dir.is_dir())
+        self.assertFalse((self.lake / dummy_rel).exists())
+        self.assertEqual(self.run_use(["build", "--day", "2026-02-17"]), 3, self.err)
+        self.assertFalse(batch_dir.exists())
+        self.assertTrue((self.lake / dummy_rel).exists())
+
+    def test_readme_opens_events_and_listed_tap_only_screen(self):
+        day = day_text(0)
+        parts = self.home / "parts.tsv"
+        write_parts_file(parts, [("listed_tap", "btn")])
+        self.configure("parts v1 %s" % parts)
+        for p in range(1, 6):
+            self.add_visit(day, 8000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(day, 8000 + p, 1, 1, "home", "", time_us=at_us(0))
+            self.add_seen(day, 8000 + p, 2, 1, "home", "", time_us=at_us(0))
+        for p in range(1, 5):
+            self.add_visit(day, 8100 + p, 100 + p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(day, 8100 + p, 1, 1, "listed_tap", "btn", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", day]), 0, self.err)
+        screens = {(r["screen"], r["role"]): r for r in self.read_table("screens", day)}
+        self.assertEqual(screens[("home", "all")]["opens"], 10)
+        self.assertEqual(screens[("home", "all")]["people_at_most"], 5)
+        self.assertEqual(screens[("listed_tap", "all")]["status"], "too_few")
+
+    def test_readme_parts_zero_elem_and_unused_with_too_few(self):
+        d0, d1 = day_text(-1), day_text(0)
+        parts = self.home / "parts.tsv"
+        write_parts_file(parts, [("desk", "idle"), ("tapscr", "idle"), ("admin", "idle")])
+        self.configure("staff 7", "parts v1 %s" % parts)
+        for p in range(1, 6):
+            self.add_visit(d0, 8200 + p, p, role=7, phase=1, time_us=at_us(-1))
+            self.add_seen(d0, 8200 + p, 1, 1, "desk", "", time_us=at_us(-1))
+            self.add_visit(d0, 8300 + p, p, role=7, phase=1, time_us=at_us(-1))
+            self.add_seen(d0, 8300 + p, 1, 1, "admin", "", time_us=at_us(-1))
+            self.add_seen(d0, 8300 + p, 2, 1, "admin", "idle", time_us=at_us(-1))
+        for p in range(1, 3):
+            self.add_visit(d0, 8250 + p, 50 + p, role=1, phase=1, time_us=at_us(-1))
+            self.add_seen(d0, 8250 + p, 1, 1, "desk", "", time_us=at_us(-1))
+        self.add_visit(d0, 8400, 1, role=1, phase=1, time_us=at_us(-1))
+        self.add_seen(d0, 8400, 1, 1, "tapscr", "", time_us=at_us(-1))
+        for p in range(2, 6):
+            self.add_visit(d0, 8400 + p, p, role=1, phase=1, time_us=at_us(-1))
+            self.add_seen(d0, 8400 + p, 1, 1, "tapscr", "other", time_us=at_us(-1))
+        for p in range(1, 5):
+            self.add_visit(d1, 8500 + p, p, role=7, phase=1, time_us=at_us(0))
+            self.add_seen(d1, 8500 + p, 1, 1, "admin", "", time_us=at_us(0))
+            self.add_seen(d1, 8500 + p, 2, 1, "admin", "idle", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        elems = {(r["screen"], r["element"], r["role"]): r for r in self.read_table("elements", d0)}
+        self.assertEqual(elems[("desk", "idle", "all")]["visible_status"], "never_visible")
+        self.assertEqual(elems[("desk", "idle", "all")]["used_status"], "none")
+        self.assertIsNone(elems[("desk", "idle", "all")]["people_at_most"])
+        self.assertEqual(elems[("tapscr", "idle", "all")]["visible_status"], "never_visible")
+        self.assertIsNone(elems[("tapscr", "idle", "all")]["opens"])
+        rep = {(r["screen"], r["element"], r["role"]): r for r in self.report_rows("elements", "--from", d0, "--to", d1)}
+        admin_idle = rep[("admin", "idle", "all")]
+        self.assertEqual(admin_idle["days_used"], "0")
+        self.assertEqual(admin_idle["days_not_known"], "1")
+        self.assertEqual(admin_idle["max_day_people_at_most"], "")
+        self.assertEqual(admin_idle["people_summary"], "not known on 1 days")
+
+    def test_readme_current_version_unlisted_and_too_few_unlisted(self):
+        d0, d1 = day_text(-1), day_text(0)
+        parts_v1 = self.home / "parts_v1.tsv"
+        parts_v2 = self.home / "parts_v2.tsv"
+        write_parts_file(parts_v1, [("home", "old_only"), ("r_scr", "r_listed")])
+        write_parts_file(parts_v2, [("home", "known"), ("r_scr", "r_listed")])
+        self.configure("parts v1 %s" % parts_v1, "parts v2 %s" % parts_v2)
+        for p in range(1, 6):
+            self.add_visit(d0, 8600 + p, p, role=1, version="v1", phase=1, time_us=at_us(-1))
+            self.add_seen(d0, 8600 + p, 1, 1, "home", "", version="v1", time_us=at_us(-1))
+            self.add_seen(d0, 8600 + p, 2, 1, "home", "old_only", version="v1", time_us=at_us(-1))
+            self.add_visit(d0, 8700 + p, 20 + p, role=1, version="v2", phase=1, time_us=at_us(-1))
+            self.add_seen(d0, 8700 + p, 1, 1, "home", "", version="v2", time_us=at_us(-1))
+            self.add_seen(d0, 8700 + p, 2, 1, "home", "unlisted", version="v2", time_us=at_us(-1))
+            self.add_seen(d0, 8700 + p, 3, 1, "r_scr", "", version="v2", time_us=at_us(-1))
+            self.add_seen(d0, 8700 + p, 4, 1, "r_scr", "r_listed", version="v2", time_us=at_us(-1))
+            self.add_seen(d0, 8700 + p, 5, 1, "r_scr", "r_unlisted", version="v2", time_us=at_us(-1))
+        for p in range(1, 5):
+            self.add_visit(d1, 8800 + p, 40 + p, role=1, version="v2", phase=1, time_us=at_us(0))
+            self.add_seen(d1, 8800 + p, 1, 1, "r_scr", "r_other", version="v2", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        d1_elems = {(r["screen"], r["element"]) for r in self.read_table("elements", d1) if r["role"] == "all"}
+        self.assertIn(("r_scr", "r_listed"), d1_elems)
+        self.assertNotIn(("r_scr", "r_unlisted"), d1_elems)
+        rep = {(r["version"], r["screen"], r["element"], r["role"]): r
+               for r in self.report_rows("elements", "--from", d0, "--to", d1, "--current-version", "v2")}
+        old_row = rep[("v1", "home", "old_only", "all")]
+        self.assertEqual((old_row["visible_status"], old_row["used_status"], old_row["people_summary"]), ("gone", "gone", "gone"))
+        cur_row = rep[("v2", "home", "unlisted", "all")]
+        self.assertEqual((cur_row["visible_status"], cur_row["used_status"], cur_row["people_summary"]), ("counted", "none", "nobody"))
+        listed_row = rep[("v2", "r_scr", "r_listed", "all")]
+        unlisted_row = rep[("v2", "r_scr", "r_unlisted", "all")]
+        self.assertEqual((listed_row["visible_status"], listed_row["days_not_known"]), ("counted", "1"))
+        self.assertEqual((unlisted_row["visible_status"], unlisted_row["days_not_known"]), ("counted", "0"))
+
+    def test_readme_parts_troubled_only_element(self):
+        day = day_text(0)
+        parts = self.home / "parts.tsv"
+        write_parts_file(parts, [("desk", "idle"), ("desk", "troubled_only"), ("desk", "troubled_few")])
+        self.configure("parts v1 %s" % parts)
+        for p in range(1, 7):
+            self.add_visit(day, 9000 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(day, 9000 + p, 1, 1, "desk", "", time_us=at_us(0))
+            self.add_trouble(day, 9000 + p, 2, 2, "desk", "troubled_only", time_us=at_us(0))
+            if p <= 2:
+                self.add_trouble(day, 9000 + p, 3, 5, "desk", "troubled_few", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", day]), 0, self.err)
+        elems = {(r["element"], r["role"]): r for r in self.read_table("elements", day)}
+        only = elems[("troubled_only", "all")]
+        self.assertEqual((only["visible_status"], only["used_status"]), ("never_visible", "none"))
+        self.assertEqual((only["visible_count"], only["used_count"], only["used_people_at_most"]), (0, 0, 0))
+        self.assertEqual((only["sessions"], only["people_at_most"], only["tap_beside"]), (6, 6, 6))
+        few = elems[("troubled_few", "all")]
+        self.assertEqual((few["visible_status"], few["used_status"]), ("never_visible", "none"))
+        self.assertEqual((few["visible_count"], few["used_count"], few["used_people_at_most"]), (0, 0, 0))
+        self.assertIsNone(few["sessions"])
+        self.assertIsNone(few["people_at_most"])
+        self.assertIsNone(few["tap_repeated"])
+        idle = elems[("idle", "all")]
+        self.assertEqual((idle["visible_status"], idle["used_status"]), ("never_visible", "none"))
+        self.assertEqual((idle["sessions"], idle["people_at_most"], idle["tap_beside"]), (0, 0, 0))
+
+    def test_readme_paths_days_not_known_visit_only_day(self):
+        d0, d1 = day_text(-1), day_text(0)
+        parts_v2 = self.home / "parts_v2.tsv"
+        write_parts_file(parts_v2, [("desk", "btn")])
+        self.configure("parts v2 %s" % parts_v2)
+        for p in range(1, 6):
+            self.add_visit(d0, 9100 + p, p, role=1, version="v2", phase=1, time_us=at_us(-1))
+            self.add_visit(d1, 9200 + p, p, role=1, version="v2", phase=1, time_us=at_us(0))
+            self.add_seen(d1, 9200 + p, 1, 1, "desk", "", version="v2", time_us=at_us(0))
+            self.add_visit(d1, 9300 + p, 20 + p, role=1, version="v3", phase=1, time_us=at_us(0))
+            self.add_seen(d1, 9300 + p, 1, 1, "desk", "", version="v3", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build"]), 0, self.err)
+        self.assertEqual([r["status"] for r in self.read_table("screens", d0) if r["version"] == "v2"], ["nobody"])
+        rows = {(r["version"], r["path"]): r for r in self.report_rows("paths", "--from", d0, "--to", d1)}
+        row_v2 = rows[("v2", "desk||visible")]
+        self.assertEqual(row_v2["days_used"], "1")
+        self.assertEqual(row_v2["days_not_known"], "1")
+        self.assertEqual(row_v2["people_summary"], "at most 5 on one day, on 1 days, not known on 1 days")
+        self.assertEqual(rows[("v3", "desk||visible")]["days_not_known"], "0")
+
+    def test_readme_unknown_seen_ignored_for_elements(self):
+        day = day_text(0)
+        parts = self.home / "parts.tsv"
+        write_parts_file(parts, [("desk", "mystery"), ("desk", "mystery_one"), ("desk", "split_mystery")])
+        self.configure("parts v1 %s" % parts)
+        for p in range(1, 6):
+            self.add_visit(day, 9400 + p, p, role=1, phase=1, time_us=at_us(0))
+            self.add_seen(day, 9400 + p, 1, 1, "desk", "", time_us=at_us(0))
+            self.add_seen(day, 9400 + p, 2, 99, "desk", "mystery", time_us=at_us(0))
+            self.add_seen(day, 9400 + p, 3, 1, "desk", "split_mystery", time_us=at_us(0))
+            self.add_seen(day, 9400 + p, 4, 2, "desk", "split_mystery", time_us=at_us(0))
+        self.add_seen(day, 9401, 5, 99, "desk", "mystery_one", time_us=at_us(0))
+        self.add_seen(day, 9401, 6, 99, "desk", "unlisted_mystery", time_us=at_us(0))
+        for p in range(1, 6):
+            self.add_visit(day, 9410 + p, 10 + p, role=2, phase=1, time_us=at_us(0))
+            self.add_seen(day, 9410 + p, 1, 1, "desk", "", time_us=at_us(0))
+        self.add_seen(day, 9411, 2, 99, "desk", "split_mystery", time_us=at_us(0))
+        self.add_visit(day, 9420, 20, role=1, phase=1, time_us=at_us(0))
+        self.add_seen(day, 9420, 1, 1, "tiny", "", time_us=at_us(0))
+        self.add_seen(day, 9420, 2, 99, "tiny", "unlisted_tiny", time_us=at_us(0))
+        self.flush_raw()
+        self.assertEqual(self.run_use(["build", "--day", day]), 0, self.err)
+        elems = self.read_table("elements", day)
+        by_key = {(r["screen"], r["element"], r["role"]): r for r in elems}
+        for name in ("mystery", "mystery_one"):
+            row = by_key[("desk", name, "all")]
+            self.assertEqual((row["visible_status"], row["used_status"]), ("never_visible", "none"))
+            self.assertEqual((row["visible_count"], row["used_count"], row["used_people_at_most"]), (0, 0, 0))
+            self.assertEqual((row["sessions"], row["people_at_most"]), (0, 0))
+        self.assertFalse(any(r["element"] == "unlisted_mystery" for r in elems))
+        self.assertFalse(any(r["element"] == "unlisted_tiny" for r in elems))
+        split_roles = sorted(r["role"] for r in elems if r["element"] == "split_mystery")
+        self.assertEqual(split_roles, ["1", "2", "all"])
 
 
 if __name__ == "__main__":
