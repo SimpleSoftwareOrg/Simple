@@ -373,6 +373,7 @@ c_test(
         ":page_kit",
         "//apps/club/app:app",
         "//lib/rt/rawfile:rawfile",
+        "//lib/view/pageblocks:pageblocks",
         "//systems/front/mcp/catalog:catalog",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
