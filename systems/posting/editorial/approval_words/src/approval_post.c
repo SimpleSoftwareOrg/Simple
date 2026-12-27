@@ -247,7 +247,7 @@ static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post
         posting_view_buf_cstr(buf, " Or approve this new text: then the post is wanted again and the text changes the live message.");
     } else if (is_refused_by_approve(post, item)) {
         posting_view_buf_cstr(buf, " A new text does not go out: ");
-        approval_words_put_why(buf, item);
+        if (!approval_words_put_refused(buf, &post->will)) approval_words_put_why(buf, item);
     }
     posting_lines_put_row_end(buf);
     return true;

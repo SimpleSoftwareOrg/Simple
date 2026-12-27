@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -246,6 +247,24 @@ static void t_a_long_text_on_a_running_channel_asks_the_same(ctest_t *test) {
     held_long_row(test);
 }
 
+static void held_show_gives_the_reason_of_approve(ctest_t *test, const char *story, const char *reason) {
+    char words[160];
+    (void)snprintf(words, sizeof words, "A new text does not go out: %s", reason);
+    CHECK(test, walk_play(test, story));
+    CHECK(test, held_says(test, POSTING_TOOL_SHOW, words));
+    (void)snprintf(words, sizeof words, "nothing, `approve` refuses this post now: %s", reason);
+    CHECK(test, held_says(test, POSTING_TOOL_SHOW, words));
+}
+
+static void t_show_names_the_word_not_the_event(ctest_t *test) {
+    held_show_gives_the_reason_of_approve(test, "lDkeq", "post text contains a restricted term");
+    held_show_gives_the_reason_of_approve(test, "lDzeq", "post text contains a restricted term");
+}
+
+static void t_show_names_the_length_not_the_event(ctest_t *test) {
+    held_show_gives_the_reason_of_approve(test, "lDke<", "its text is longer than the channel takes");
+}
+
 CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_missing_key_is_named_before_a_pause},
             {"the_switch_is_named_before_a_pause", t_the_switch_is_named_before_a_pause},
             {"a_post_is_held_once_by_its_newest_version", t_a_post_is_held_once_by_its_newest_version},
@@ -260,4 +279,6 @@ CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_
             {"a_quiet_plan_on_a_disabled_channel", t_a_quiet_plan_on_a_disabled_channel},
             {"a_long_text_behind_the_switch_asks_for_an_edit", t_a_long_text_behind_the_switch_asks_for_an_edit},
             {"a_picture_after_the_yes_is_named_until_its_time", t_a_picture_after_the_yes_is_named_until_its_time},
-            {"a_long_text_on_a_running_channel_asks_the_same", t_a_long_text_on_a_running_channel_asks_the_same})
+            {"a_long_text_on_a_running_channel_asks_the_same", t_a_long_text_on_a_running_channel_asks_the_same},
+            {"show_names_the_word_not_the_event", t_show_names_the_word_not_the_event},
+            {"show_names_the_length_not_the_event", t_show_names_the_length_not_the_event})
