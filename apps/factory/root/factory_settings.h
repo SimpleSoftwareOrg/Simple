@@ -5,7 +5,7 @@
 
 #include "lib/drv/rootsetup/rootsetting.h"
 
-enum { FACTORY_SETTINGS = 2 };
+enum { FACTORY_SETTINGS = 7 };
 
 extern const root_setting factory_settings[FACTORY_SETTINGS];
 

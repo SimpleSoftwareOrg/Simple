@@ -33,6 +33,7 @@ static const watch_row rows[] = {
     {.program = "git", .word = "remote", .letter = 'u'},
     {.program = "git", .word = "rev-parse", .letter = 'h'},
     {.program = "git", .word = "cat-file", .letter = 'r'},
+    {.program = "git", .word = "show", .letter = 'r'},
     {.program = "git", .word = "submodule", .letter = 'g'},
     {.program = "git", .word = "apply", .letter = 'a'},
     {.program = "git", .word = "commit", .letter = 'M'},
