@@ -17,6 +17,9 @@ simple//apps/desk/root:desk_root_args_fuzz	0.4
 simple//apps/desk/root:desk_root_request_fuzz	0.4
 simple//apps/desk/root:desk_root_settings_fuzz	0.5
 simple//apps/desk/root:desk_root_settings_guest_fuzz	0.5
+simple//apps/factory/loop/issue:loopissue_fuzz	1.0
+simple//apps/factory/loop/read:loopread_fuzz	1.0
+simple//apps/factory/projects:projects_fuzz	1.0
 simple//apps/factory/said:said_work_fuzz	0.5
 simple//apps/factory/scan:scan_report_fuzz	69.3
 simple//apps/factory/starter:starter_fuzz	12.0
