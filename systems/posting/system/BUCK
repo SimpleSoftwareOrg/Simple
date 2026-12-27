@@ -336,6 +336,7 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_pictures:kit",
+        "//systems/posting/shared/posting_refusals:guard",
         "//systems/venue/people/catalog:catalog",
     ],
     exported_deps = [":kit_checks"] + _TEST_DEPS,
