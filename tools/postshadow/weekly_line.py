@@ -37,15 +37,22 @@ def escaped(text):
     return text.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
 
 
-def export_line(channel, moment, lang, text, images=()):
-    """One line with its line end; MOMENT is (zone, local time)."""
+def record_line(channel, event, moment_utc, lang, text, images=()):
+    """One line with its line end; EVENT is 32 hexadecimal digits, or - for a message without an event."""
     if channel not in CHANNELS and not re.fullmatch(r"channel_([89]|1[0-6])", channel):
         raise ValueError(f"unknown channel {channel}")
     if not re.fullmatch(r"[a-z]{2}", lang):
         raise ValueError("the language is two small letters")
+    if event != "-" and (not re.fullmatch(r"[0-9a-f]{32}", event) or event == "0" * 32):
+        raise ValueError("the event is 32 digits of 0-9 and a-f, or -")
     if len(images) > IMAGES or any(not re.fullmatch(r"[a-z0-9-]{1,32}", name) for name in images):
         raise ValueError(f"at most {IMAGES} image names of a-z, 0-9 and -")
-    return "\t".join((channel, "-", utc_of(*moment), lang, escaped(text), ",".join(images))) + "\n"
+    return "\t".join((channel, event, moment_utc, lang, escaped(text), ",".join(images))) + "\n"
+
+
+def export_line(channel, moment, lang, text, images=()):
+    """The line of a message without an event; MOMENT is (zone, local time)."""
+    return record_line(channel, "-", utc_of(*moment), lang, text, images)
 
 
 def main(arguments):

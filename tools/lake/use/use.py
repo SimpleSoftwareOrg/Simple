@@ -18,6 +18,7 @@ sys.path[:0] = [HERE, os.path.join(os.path.dirname(HERE), "tables")]
 import lake
 import lake_files
 import use_batch
+import use_days
 import use_rules
 import use_store
 from lake_files import CONFIG, DONE, LAKE, PROGRAM, SOURCE, USAGE, Stop
@@ -37,7 +38,7 @@ HEX8_RE = re.compile(r"[0-9a-f]{8}")
 NAME_RE = re.compile(r"[\x21-\x7e]{1,48}")
 DIGIT_RE = re.compile(r"[0-9]")
 
-Config = collections.namedtuple("Config", "lake limit agreed guests staff parts keep")
+Config = collections.namedtuple("Config", "lake program limit agreed guests staff parts keep")
 
 
 def say(message):
@@ -116,6 +117,12 @@ def read_parts_file(path):
     return pairs
 
 
+def _a_program(text):
+    if not use_days.valid_program(text):
+        raise ValueError
+    return text
+
+
 def _read_lines(path):
     try:
         with open(path, encoding="utf-8") as stream:
@@ -126,6 +133,7 @@ def _read_lines(path):
 
 WORDS = {
     "lake": (_a_path, 1),
+    "program": (_a_program, 1),
     "limit": (lambda text: _a_int(text, 1, MAX_LIMIT), 1),
     "agreed": (lambda text: (day_of(text), text)[1], 1),
     "guest": (lambda text: _a_int(text, 0, 255), MAX_ROLES),
@@ -150,6 +158,8 @@ def read_config(path):
             raise Stop(CONFIG, "configuration line %d: unknown word, invalid value or too many lines" % number) from None
     if not found["lake"]:
         raise Stop(CONFIG, "configuration needs `lake`")
+    if not found["program"]:
+        raise Stop(CONFIG, "configuration needs `program`")
     limit = found["limit"][0] if found["limit"] else use_rules.DEFAULT_LIMIT
     agreed = found["agreed"][0] if found["agreed"] else None
     if limit < use_rules.DEFAULT_LIMIT and not agreed:
@@ -167,20 +177,11 @@ def read_config(path):
         parts_paths[version] = parts_path
     parts = {version: read_parts_file(parts_path) for version, parts_path in parts_paths.items()}
     keep = found["keep"][0] if found["keep"] else DEFAULT_KEEP
-    return Config(found["lake"][0], limit, agreed, guests, staff, parts, keep)
+    return Config(found["lake"][0], found["program"][0], limit, agreed, guests, staff, parts, keep)
 
 
 def _is_expired(day_str, keep_days, now_s):
     return now_s >= (day_of(day_str) + 1 + keep_days) * DAY_S
-
-
-def _old_use_days(folder, keep_days, now_s):
-    days = set()
-    for table in use_store.TABLES:
-        for day_str in use_store.existing_use_days(folder, table):
-            if _is_expired(day_str, keep_days, now_s):
-                days.add(day_str)
-    return sorted(days)
 
 
 def _parse_build(args):
@@ -250,11 +251,9 @@ def _target_days(folder, day, keep_days, now_s):
 
 def _run_dry(config, day, now_s):
     folder = lake.read_config(config.lake)["lake"][0]
-    for old_day in _old_use_days(folder, config.keep, now_s):
-        for table in use_store.TABLES:
-            rel = use_store.output_rel(table, old_day)
-            if os.path.exists(os.path.join(folder, rel)):
-                print("remove " + rel)
+    _, gone = use_days.old_use_paths(folder, config.program, config.keep, now_s, _is_expired)
+    for rel in gone:
+        print("remove " + rel)
     for target in _target_days(folder, day, config.keep, now_s):
         print("build " + target)
     return DONE
@@ -263,27 +262,31 @@ def _run_dry(config, day, now_s):
 def _run_build(config, day, now_s):
     lake_config = lake.read_config(config.lake)
     folder = lake_config["lake"][0]
-    with lake_files.open_lake(folder, "use.lock"):
+    built = 0
+    kept = 0
+    seen_any = False
+    with lake_files.open_lake(folder, "use.lock"), lake_files.open_lake(folder, "measure.lock"):
+        use_days.check_import_clean(folder)
         use_batch.recover(folder)
         days = _target_days(folder, day, config.keep, now_s)
-        old_days = _old_use_days(folder, config.keep, now_s)
-        gone = [
-            use_store.output_rel(table, old_day)
-            for old_day in old_days
-            for table in use_store.TABLES
-            if os.path.exists(os.path.join(folder, use_store.output_rel(table, old_day)))
-        ]
+        old_days, gone = use_days.old_use_paths(folder, config.program, config.keep, now_s, _is_expired)
         if gone:
             use_batch.remove(folder, gone)
         lake_files.check_room(folder, lake_config["free"][0])
         connection = lake_files.connect()
         connection.execute("SET memory_limit = '%s'" % use_store.MEMORY)
         for target in days:
-            batch = use_batch.Batch(folder)
-            use_store.build_day(folder, connection, batch, target, config)
-            batch.finish()
-    print("%d days built, %d old days removed" % (len(days), len(old_days)))
-    return DONE
+            did_build, reason, has_rows = use_store.build_day(folder, connection, target, config)
+            seen_any = seen_any or has_rows
+            if did_build:
+                built += 1
+            else:
+                kept += 1
+                say("day %s stays as stored: %s" % (target, reason))
+    if not seen_any:
+        say("no rows for program %s" % config.program)
+    print("%d days built, %d days kept as stored, %d old days removed" % (built, kept, len(old_days)))
+    return LAKE if (day is not None and kept) else DONE
 
 
 def _print_tsv(head, rows):
@@ -305,13 +308,13 @@ def _run_report(config, start_day, end_day, current_version, kind):
                 print()
             print("# " + name)
         if name == "screens":
-            head, rows = use_store.report_screens(connection, folder, start_day, end_day)
+            head, rows = use_store.report_screens(connection, folder, config.program, start_day, end_day)
         elif name == "elements":
-            head, rows = use_store.report_elements(connection, folder, start_day, end_day, current_version, config)
+            head, rows = use_store.report_elements(connection, folder, config.program, start_day, end_day, current_version, config)
         elif name == "breakdowns":
-            head, rows = use_store.report_breakdowns(connection, folder, start_day, end_day)
+            head, rows = use_store.report_breakdowns(connection, folder, config.program, start_day, end_day)
         else:
-            head, rows = use_store.report_paths(connection, folder, start_day, end_day)
+            head, rows = use_store.report_paths(connection, folder, config.program, start_day, end_day)
         _print_tsv(head, rows)
     return DONE
 
