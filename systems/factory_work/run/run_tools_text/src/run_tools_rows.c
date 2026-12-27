@@ -71,7 +71,9 @@ static void say_short_pull(core_buf_t *text, const run_ledger_row *row) {
 
 static void say_short(core_buf_t *text, const run_ledger_row *row, int64_t now_us) {
     run_tools_put_number(text, "run ", row->run_id, "");
-    run_tools_put_number(text, ": issue ", row->issue, ", ");
+    run_tools_put_number(text, ": issue ", row->issue, "");
+    run_tools_put_project(text, " of project ", row);
+    run_tools_put(text, ", ");
     say_state(text, row);
     if (row->outcome != 0u && run_ledger_ending(row) == RUN_ENDING_NONE) {
         bool unfinished = run_ledger_unfinished(row) != RUN_ENDING_NONE;
@@ -296,15 +298,21 @@ static void say_files(core_buf_t *text, const run_tools_row_view *asked) {
     if (files > shown) run_tools_put_number(text, "\n(", (uint64_t)files - shown, " more files not shown)");
 }
 
+static void say_head(core_buf_t *text, const run_ledger_row *row) {
+    run_tools_put_number(text, "run: ", row->run_id, "\n");
+    run_tools_put_number(text, "issue: ", row->issue, "");
+    run_tools_put_project(text, "\nproject: ", row);
+    run_tools_put(text, "\nstate: ");
+    say_state(text, row);
+}
+
 void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     const run_ledger_row *row = asked->row;
     if (row == NULL) {
         run_tools_put(text, "no such run");
         return;
     }
-    run_tools_put_number(text, "run: ", row->run_id, "\n");
-    run_tools_put_number(text, "issue: ", row->issue, "\nstate: ");
-    say_state(text, row);
+    say_head(text, row);
     say_unfinished(text, row);
     say_chain(text, asked);
     say_life(text, row, asked->now_us);

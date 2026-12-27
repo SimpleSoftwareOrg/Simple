@@ -69,6 +69,23 @@ static void t_a_start_names_its_run_and_the_next_is_busy(ctest_t *test) {
     CHECK_EQ_U64(test, run_tools_bench_count(RUN_BRIEF_WANTED), 0);
 }
 
+static void t_a_start_and_the_list_name_another_project(ctest_t *test) {
+    uint64_t run_id;
+    core_buf_t text;
+    char want[128];
+    CHECK(test, run_tools_bench_open(true));
+    run_id = run_tools_bench_seq() + 1u;
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_START, 1, "{\"issue\":12,\"project\":2}"), EVTEST_OK);
+    (void)core_buf_init(&text, want, sizeof want);
+    run_tools_put_number(&text, "run ", run_id, " started for issue 12 of project 2");
+    CHECK(test, run_tools_bench_says(1, 0, want));
+    CHECK_EQ_U64(test, run_tools_bench_count(RUN_BRIEF_WANTED), 1);
+    CHECK_EQ_I64(test, run_tools_bench_call(RUN_TOOLS_RUNS, 2, "{}"), EVTEST_OK);
+    (void)core_buf_init(&text, want, sizeof want);
+    run_tools_put_number(&text, "run ", run_id, ": issue 12 of project 2, preparing, 0 s");
+    CHECK(test, run_tools_bench_says(2, 0, want));
+}
+
 static void t_a_retry_has_a_new_number(ctest_t *test) {
     uint64_t run_id;
     core_buf_t text;
@@ -181,6 +198,7 @@ static void t_an_old_list_is_read_again_with_one_reply(ctest_t *test) {
 CTEST_SUITE("run_tools_order",
             {"every_order_has_one_answer", t_every_order_has_one_answer},
             {"a_start_names_its_run_and_the_next_is_busy", t_a_start_names_its_run_and_the_next_is_busy},
+            {"a_start_and_the_list_name_another_project", t_a_start_and_the_list_name_another_project},
             {"a_retry_has_a_new_number", t_a_retry_has_a_new_number},
             {"a_publish_without_a_run_is_refused", t_a_publish_without_a_run_is_refused},
             {"the_named_run_is_published", t_the_named_run_is_published},

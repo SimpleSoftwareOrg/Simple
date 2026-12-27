@@ -33,14 +33,16 @@ enum {
     RUN_TOOLS_PART_WIDTH = 1000,
     RUN_TOOLS_PARTS_MAX = 1000,
     RUN_TOOLS_ARENA_BYTES = 65536,
-    RUN_TOOLS_WAITS_BYTES = 144,
+    RUN_TOOLS_WAITS_BYTES = 216,
     RUN_TOOLS_STATE_BYTES = RUN_TOOLS_WAITS_BYTES + RUN_TOOLS_PATCH_BYTES,
+    RUN_TOOLS_PROJECT_MAX = 999,
     RUN_TOOLS_SCRATCH_BYTES = 123040
 };
 
 typedef struct run_tools_wait {
     uint64_t call_seq;
     uint64_t conn;
+    uint64_t project;
 } run_tools_wait;
 
 typedef struct run_tools_waits {
@@ -59,8 +61,8 @@ typedef struct run_tools_scratch {
     said_page_room words;
 } run_tools_scratch;
 
-_Static_assert(sizeof(run_tools_waits) == RUN_TOOLS_WAITS_BYTES, "the waits are 144 bytes");
-_Static_assert(sizeof(run_tools_state) == RUN_TOOLS_STATE_BYTES, "the tools state is 8,352 bytes");
+_Static_assert(sizeof(run_tools_waits) == RUN_TOOLS_WAITS_BYTES, "the waits are 216 bytes");
+_Static_assert(sizeof(run_tools_state) == RUN_TOOLS_STATE_BYTES, "the tools state is 8,424 bytes");
 _Static_assert(sizeof(run_tools_scratch) == RUN_TOOLS_SCRATCH_BYTES, "the tools scratch is 123,040 bytes");
 
 extern const declare_tool run_tools_rows[];
