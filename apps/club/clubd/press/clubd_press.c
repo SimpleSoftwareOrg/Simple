@@ -22,7 +22,7 @@ typedef struct press_seat {
 
 typedef struct press_desk {
     evhost *host;
-    clubd_press_switch is_on;
+    const clubd_press_rules *rules;
     press_seat seats[PAGESERVE_PRESS_PLACES];
 } press_desk;
 
@@ -51,10 +51,10 @@ static const press_say seat_says[] = {
 
 static press_desk seat_desk;
 
-void clubd_press_told(evhost *host, clubd_press_switch is_on) {
+void clubd_press_told(evhost *host, const clubd_press_rules *rules) {
     memset(&seat_desk, 0, sizeof seat_desk);
     seat_desk.host = host;
-    seat_desk.is_on = is_on;
+    seat_desk.rules = rules;
 }
 
 static const press_book *seat_book(void) {
@@ -79,12 +79,12 @@ static const press_rule *seat_rule(core_str_t tap) {
 static bool seat_whole_number(core_str_t text, uint32_t *number) {
     uint64_t found = 0;
     if (!core_parse_u64(text, &found) || found == 0 || found > UINT32_MAX) return false;
-    *number = (uint32_t)found;
+    *number = found & UINT32_MAX;
     return true;
 }
 
 static bool seat_is_on(void) {
-    return seat_desk.is_on != NULL && seat_desk.is_on(CLUBD_PRESS_KNOWHOW);
+    return seat_desk.rules != NULL && seat_desk.rules->is_on(CLUBD_PRESS_KNOWHOW);
 }
 
 static bool seat_put_reading(press_seat *seat, const pageserve_press *press) {
@@ -98,8 +98,8 @@ static bool seat_put_reading(press_seat *seat, const pageserve_press *press) {
     core_buf_put_str(&args, core_str_from_cstr(",\"version\":"));
     core_buf_put_u64(&args, version);
     core_buf_put_str(&args, core_str_from_cstr("}"));
-    for (uint32_t place = 0; place < SEAT_VERSION_BYTES; place++) seat->asked.shown[place] = (uint8_t)(version >> (place * SEAT_BYTE_BITS) & UINT8_MAX);
-    seat->args_bytes = (uint32_t)core_buf_len(&args);
+    for (uint32_t place = 0; place < SEAT_VERSION_BYTES; place++) seat->asked.shown[place] = version >> (place * SEAT_BYTE_BITS) & UINT8_MAX;
+    seat->args_bytes = core_buf_len(&args) & UINT32_MAX;
     return !core_buf_overflow(&args);
 }
 
@@ -143,7 +143,7 @@ static const char *seat_send(const press_seat *seat) {
     if (!press_has_room(book)) return press_full_message();
     memcpy(event, &seat->asked, sizeof seat->asked);
     memcpy(event + sizeof seat->asked, seat->args, seat->args_bytes);
-    input.len = (uint32_t)sizeof seat->asked + seat->args_bytes;
+    input.len = (sizeof seat->asked + seat->args_bytes) & UINT32_MAX;
     return evhost_push(seat_desk.host, &input) == EVHOST_OK ? NULL : SEAT_NO_BUTTON;
 }
 
