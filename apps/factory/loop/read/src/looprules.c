@@ -4,7 +4,7 @@
 
 #include "apps/factory/loop/read/looptext.h"
 
-enum { LOOPRULES_MINUTE = 60, LOOPRULES_HOUR = 3600, LOOPRULES_PRESSES = 3 };
+enum { LOOPRULES_MINUTE = 60, LOOPRULES_HOUR = 3600, LOOPRULES_PRESSES = 3, LOOPRULES_MACHINES = 6 };
 
 typedef struct looprules_row {
     const char *name;
@@ -28,6 +28,7 @@ static const looprules_row looprules_table[LOOPRULES_KINDS] = {
     [LOOPRULES_LIMIT] = {"limit", {LOOPRULES_AGAIN, false, LOOPRULES_HOUR}, 40, false},
     [LOOPRULES_LOGIN] = {"login", {LOOPRULES_AGAIN, false, 15 * LOOPRULES_MINUTE}, 3, false},
     [LOOPRULES_NETWORK] = {"network", {LOOPRULES_AGAIN, false, 5 * LOOPRULES_MINUTE}, 5, false},
+    [LOOPRULES_MACHINE] = {"machine", {LOOPRULES_AGAIN, false, 10 * LOOPRULES_MINUTE}, LOOPRULES_MACHINES - 1, false},
     [LOOPRULES_LOST] = {"lost", {LOOPRULES_AGAIN, false, 0}, 3, false},
     [LOOPRULES_FAILED] = {"failed", {LOOPRULES_AGAIN, true, 0}, 1, true},
     [LOOPRULES_EMPTY] = {"empty", {LOOPRULES_AGAIN, true, 0}, 1, true},
@@ -143,6 +144,7 @@ static looprules_kind looprules_discarded(const loopread_view *view) {
 }
 
 static looprules_kind looprules_ended(const loopread_view *view, core_str_t word) {
+    if (view->not_ready && !looptext_is(word, "discarded")) return LOOPRULES_MACHINE;
     if (view->unfinished.len > 0) {
         return looprules_cause(view->cause, looprules_first(&looprules_of_unfinished, view->unfinished, LOOPRULES_UNKNOWN));
     }
@@ -168,7 +170,7 @@ looprules_next looprules_rule(looprules_kind kind, uint32_t before) {
     if (next.then != LOOPRULES_AGAIN) return next;
     if (before >= row->most) {
         next.then = kind == LOOPRULES_LOGIN ? LOOPRULES_STOP : LOOPRULES_ASIDE;
-        next.bad = kind != LOOPRULES_LOGIN && kind != LOOPRULES_CONFLICT;
+        next.bad = kind != LOOPRULES_LOGIN && kind != LOOPRULES_CONFLICT && kind != LOOPRULES_MACHINE;
         next.wait = 0;
         return next;
     }
