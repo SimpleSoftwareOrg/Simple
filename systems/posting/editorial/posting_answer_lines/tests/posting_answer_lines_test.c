@@ -398,7 +398,8 @@ static void t_answer_lines_deny_draft_step(ctest_t *test) {
     CHECK_EQ_U64(test, buf.used, 0u);
     CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_DRAFT, false, NEED_WORDS_MESSAGE_FINE).action, "approve");
     CHECK_EQ_STR(test, posting_answer_lines_deny_draft(edit, EDITORIAL_POST_DRAFT, true, NEED_WORDS_MESSAGE_FINE).action, "edit");
-    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_STALE_STATE, true, NEED_WORDS_MESSAGE_FINE).action, "approve");
+    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_STALE_STATE, true, NEED_WORDS_MESSAGE_FINE).action, "show");
+    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_STALE_STATE, false, NEED_WORDS_MESSAGE_FINE).action, "approve");
 }
 
 static void t_answer_lines_seen_and_scheduled(ctest_t *test) {

@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
@@ -59,8 +61,11 @@ bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry 
 
 lost_words_step posting_facts_text_next(const posting_view_facts *facts, const posts_entry *entry) {
     lost_words_step step = lost_words_next(facts->content, entry->post_id, entry->state);
-    bool refused = facts->order != NULL && facts->order->post_refused[entry - facts->posts->entries] != 0u;
-    return posting_answer_lines_deny_draft(step, entry->state, refused, posting_facts_after_live_of(facts, entry, NULL));
+    uint8_t verdict = POSTING_APPROVE_NOT_ASKED;
+    if (step.action != NULL && strcmp(step.action, "approve") == 0) {
+        verdict = posting_facts_may_approve(facts, entry);
+    }
+    return posting_answer_lines_guard_draft(step, entry->state, verdict, posting_facts_after_live_of(facts, entry, NULL));
 }
 
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry) {

@@ -7,7 +7,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | Part | Content |
 |---|---|
 | module name | `editorial.posting_view`; descriptor `posting_view_module` |
-| handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
+| handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) except when `posting_reply_pages_is_watch_answer` is true (accepted `alerts` and `where`, handled by `../posting_watch`) |
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
 | reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
   `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow`,

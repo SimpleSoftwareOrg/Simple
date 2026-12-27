@@ -1,0 +1,73 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_watch",
+    srcs = glob(["src/*.c"]),
+    headers = ["posting_watch.h"] + glob(["src/*.h"]),
+    deps = [
+        "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/missed_words:missed_words",
+        "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
+        "//systems/posting/shared/posting_missed:posting_missed",
+    ],
+    exported_deps = [
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_facts:posting_facts",
+        "//systems/posting/editorial/publications:publications",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_watch_where_test",
+    srcs = ["tests/posting_watch_where_test.c"],
+    deps = ["//systems/posting/editorial/posting_view:bench"],
+)
+
+c_test(
+    name = "posting_watch_late_test",
+    srcs = ["tests/posting_watch_late_test.c"],
+    deps = ["//systems/posting/editorial/posting_view:bench"],
+)
+
+c_test(
+    name = "posting_watch_wiring_test",
+    srcs = ["tests/posting_watch_wiring_test.c"],
+    deps = [
+        ":posting_watch",
+        "//lib/rt/evcontract:evcontract",
+    ],
+)
+
+c_test(
+    name = "posting_watch_dispatch_test",
+    srcs = ["tests/posting_watch_dispatch_test.c"],
+    deps = [
+        ":posting_watch",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/posting_view:posting_view",
+    ],
+)
+
+c_test(
+    name = "posting_watch_edges_test",
+    srcs = ["tests/posting_watch_edges_test.c"],
+    deps = [
+        ":posting_watch",
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
+    name = "posting_watch_replay_test",
+    srcs = ["tests/posting_watch_replay_test.c"],
+    deps = ["//systems/posting/editorial/posting_view:bench"],
+)

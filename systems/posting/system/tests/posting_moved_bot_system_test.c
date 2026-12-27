@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { MOVED_BOT = 1, MOVED_BOT_SOON = POSTING_BENCH_START_UTC + 50, MOVED_BOT_LATER_S = 3600,

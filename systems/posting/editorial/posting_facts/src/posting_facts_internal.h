@@ -2,7 +2,6 @@
 #define SYSTEMS_POSTING_EDITORIAL_POSTING_FACTS_SRC_POSTING_FACTS_INTERNAL_H
 
 #include "lib/rt/evcontract/evcontract.h"
-#include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/post_known/post_known.h"
@@ -37,7 +36,6 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
 void posting_facts_put_nowhere_note(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 live_words_case posting_facts_live_case(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
-change_held_why posting_facts_held_deletion(const posting_view_facts *facts, const publications_record *rec);
 change_held_why posting_facts_held_edit(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_put_unsent_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec,
                                   const char *label);
@@ -55,7 +53,6 @@ lost_words_step posting_facts_hand_step(const posting_view_facts *facts, const p
 bool posting_facts_put_not_changed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                                  bool is_picture);
-void posting_facts_put_name_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 const posting_alert_record *posting_facts_refused_of(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_not_sent_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_not_sent_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);

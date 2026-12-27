@@ -204,7 +204,8 @@ static void t_pvref_kinds_from_18(ctest_t *test) { pvref_check_slice(test, 18u, 
 static void t_pvref_kinds_from_20(ctest_t *test) { pvref_check_slice(test, 20u, 22u); }
 static void t_pvref_kinds_from_22(ctest_t *test) { pvref_check_slice(test, 22u, 24u); }
 static void t_pvref_kinds_from_24(ctest_t *test) { pvref_check_slice(test, 24u, 26u); }
-static void t_pvref_kinds_from_26(ctest_t *test) { pvref_check_slice(test, 26u, A1_KIND_COUNT); }
+static void t_pvref_kinds_from_26(ctest_t *test) { pvref_check_slice(test, 26u, 28u); }
+static void t_pvref_kinds_from_28(ctest_t *test) { pvref_check_slice(test, 28u, A1_KIND_COUNT); }
 
 static void pvref_expect_pair(ctest_t *test, const char *want_action, bool want_deny) {
     CHECK(test, pvref_render_text(test, POSTING_TOOL_WAITING, pvref_wait_text, sizeof pvref_wait_text));
@@ -274,5 +275,6 @@ CTEST_SUITE("posting_view_refused",
             {"kinds_from_22", t_pvref_kinds_from_22},
             {"kinds_from_24", t_pvref_kinds_from_24},
             {"kinds_from_26", t_pvref_kinds_from_26},
+            {"kinds_from_28", t_pvref_kinds_from_28},
             {"refused_draft_in_waiting_and_alerts", t_pvref_refused_draft_in_waiting_and_alerts},
             {"no_stale_post_refused", t_pvref_no_stale_post_refused})

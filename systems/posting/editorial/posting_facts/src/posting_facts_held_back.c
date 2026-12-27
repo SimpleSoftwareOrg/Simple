@@ -37,9 +37,13 @@ lost_words_step posting_facts_held_step(const posting_view_facts *facts, const p
 }
 
 void posting_facts_put_held_reason(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     const held_words_row row = entry == NULL ? HELD_WORDS_NOTHING : row_of(facts, entry);
     const held_words_step held = held_words_step_of(row);
-    if (held.reason == NULL || row == HELD_WORDS_TOO_LATE) return;
+    if (held.reason == NULL || row == HELD_WORDS_TOO_LATE) {
+        if (post_known_put_rule_why(&books, buf, entry)) posting_view_buf_cstr(buf, "; ");
+        return;
+    }
     posting_view_buf_cstr(buf, held.reason);
     posting_view_buf_cstr(buf, "; ");
 }
@@ -116,10 +120,4 @@ bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_fac
     if (step.action == NULL) return false;
     posting_answer_lines_put_step(buf, &step, record->post_id);
     return true;
-}
-
-void posting_view_put_held_back_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_view_buf_id(buf, "alert kind=held_back subject=", entry->post_id);
-    posting_view_buf_cstr(buf, " severity=person");
-    posting_facts_put_held_back(buf, facts, entry);
 }

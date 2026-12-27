@@ -17,6 +17,7 @@
 #include "systems/posting/editorial/editorial_rules/rules.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_compose/posting_compose.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/text_signs/text_signs.h"
@@ -24,7 +25,7 @@
 
 enum {
     POSTING_COMPOSE_ARENA_BYTES = 98304,
-    POSTING_COMPOSE_WORDS_BYTES = 256,
+    POSTING_COMPOSE_WORDS_BYTES = 512,
     POSTING_COMPOSE_HEX_BYTES = 32,
     POSTING_COMPOSE_NAME_BYTES = 6,
     POSTING_COMPOSE_LISTED = 16,
@@ -59,6 +60,7 @@ typedef struct posting_compose_scratch {
     editorial_post_images_set picture_set;
     posting_compose_shared shared;
     text_signs_found signs;
+    posting_approve_ask approve_ask;
     char text[EDITORIAL_TEXT_MAX];
 } posting_compose_scratch;
 
@@ -73,6 +75,8 @@ typedef struct posting_compose_run {
     const publications_book *publications;
     const drafting_state *drafting;
     const posting_alerts_state *alerts;
+    const pub_follow_state *follow;
+    const pub_marks_state *marks;
     int64_t now_utc;
 } posting_compose_run;
 
@@ -117,6 +121,9 @@ const rules_state *posting_compose_read_rules(const ev_view *view);
 const posting_content_state *posting_compose_read_content(const ev_view *view);
 const publications_book *posting_compose_read_publications(const ev_view *view);
 const drafting_state *posting_compose_read_drafting(const ev_view *view);
+const pub_follow_state *posting_compose_read_follow(const ev_view *view);
+const pub_marks_state *posting_compose_read_marks(const ev_view *view);
+uint8_t posting_compose_approve_verdict(const posting_compose_run *run, const posts_entry *entry);
 unsigned char *posting_compose_emit_images(ev_out *out, const editorial_post_images_set *event, uint32_t tail_bytes);
 unsigned char *posting_compose_emit_draft_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool posting_compose_emit_audited(ev_out *out, const editorial_posting_audited *event);

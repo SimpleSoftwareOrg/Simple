@@ -94,7 +94,10 @@ static void t_signs_compose_finds_a_term_split_by_a_tab(ctest_t *test) {
     CHECK(test, posting_compose_bench_open());
     CHECK_EQ_U64(test, rules_apply_term_add(posting_compose_bench_rules(), TERM, sizeof TERM - 1u), RULES_OK);
     CHECK_EQ_I64(test, signs_ask("week-1", "Two free\\tdrinks"), EVTEST_OK);
-    signs_refused(test, POSTING_REASON_RESTRICTED_TERM, "Refused: post text contains a restricted term.\n");
+    signs_refused(
+        test, POSTING_REASON_RESTRICTED_TERM,
+        "Refused: the text contains \"free drinks\", a word from the club's list. Change it, or remove the word with "
+        "posting_rule_set with kind term_remove.\n");
     CHECK_EQ_I64(test, signs_ask("week-1", "Two free\\u200bdrinks"), EVTEST_OK);
     signs_refused(test, SIGNS_REASON, "Refused: the text has a sign that nobody can see, in line 1 after \"Two free\"");
     CHECK_EQ_I64(test, signs_ask("week-1", "Two fr\\tee drinks"), EVTEST_OK);

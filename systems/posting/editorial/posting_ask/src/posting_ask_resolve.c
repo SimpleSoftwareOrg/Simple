@@ -9,10 +9,6 @@ _Static_assert(MESSAGE_NUMBER_MAX == CHANNELS_CALL_REF_MAX, "a kept number fits 
 
 typedef void (*posting_ask_settle_fn)(const posting_ask_run *run, posting_ask_unclear *item);
 
-static posting_view_buf resolve_buf(const posting_ask_run *run) {
-    return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-}
-
 static void refuse_with_look(const posting_ask_run *run, posting_ask_unclear *item, uint8_t reason) {
     posting_view_buf_cstr(&item->buf, " ");
     resolve_words_look(&item->buf, &item->words);
@@ -22,7 +18,7 @@ static void refuse_with_look(const posting_ask_run *run, posting_ask_unclear *it
 static bool put_owner(const posting_ask_run *run, posting_ask_unclear *item) {
     const posts_entry *entry = item->owner == NULL ? NULL : posts_find(run->facts.posts, item->owner->post_id);
     if (entry == NULL) return false;
-    const approval_words_post post = posting_ask_words_post(run, entry);
+    const approval_words_post post = posting_ask_words_post_of(&run->facts, entry);
     const posting_when_place place = posting_ask_place_of(&run->facts, entry);
     const posting_when_moment start = schedule_choice_moment(run->facts.rules, approval_words_start(&post));
     resolve_words_taken(&item->buf, entry->post_id, &place, &start);
@@ -200,10 +196,12 @@ static bool emit_again(const posting_ask_run *run, const publications_record *re
 }
 
 static bool may_go_again(const posting_ask_run *run, posting_ask_unclear *item) {
-    approval_words_post post = posting_ask_words_post(run, item->entry);
+    approval_words_post post = posting_ask_words_post_of(&run->facts, item->entry);
     uint8_t least = 0u;
-    if (!approval_words_may_plan(&post, &run->scratch->approval)) {
-        (void)posting_ask_put_approval(run, item->entry, "Not sent again: ", &item->buf);
+    if (!approval_words_may_plan(&post, &run->scratch->gate.approval)) {
+        post = posting_ask_judge(run, item->entry)->post;
+        post.for_send = item->entry->state == EDITORIAL_POST_APPROVED_STATE || item->entry->state == EDITORIAL_POST_SCHEDULED_STATE ? 1u : 0u;
+        (void)approval_words_refuse(&item->buf, &post, "Not sent again: ", &run->scratch->gate.approval);
         resolve_words_give_up(&item->buf);
         refuse_with_look(run, item, POSTING_REASON_APPROVAL_REFUSED);
         return false;
@@ -239,11 +237,11 @@ static void fill_case(const posting_ask_run *run, posting_ask_unclear *item) {
     if (item->entry == NULL) return;
     item->words.place = posting_ask_place_of(&run->facts, item->entry);
     item->words.text = posts_text_of(run->facts.posts, item->entry->post_id);
-    resolve_case_note_post(&(resolve_case_sources){.content = run->facts.content, .approval = &run->scratch->approval}, record, item->entry,
+    resolve_case_note_post(&(resolve_case_sources){.content = run->facts.content, .approval = &run->scratch->gate.approval}, record, item->entry,
                            &item->words);
-    item->words.place_changed = schedule_choice_moment(run->facts.rules, sent_place_changed_utc(item->words.is_moved, &run->scratch->approval));
+    item->words.place_changed = schedule_choice_moment(run->facts.rules, sent_place_changed_utc(item->words.is_moved, &run->scratch->gate.approval));
     item->words.is_typed = record->due_utc == 0 && pub_follow_number_is_typed(run->facts.pubs, record) ? 1u : 0u;
-    item->words.may_edit = (item->words.is_newer | item->words.is_withdrawn) == 0u && posting_ask_edit_is_open(run, item->entry) ? 1u : 0u;
+    item->words.may_edit = (item->words.is_newer | item->words.is_withdrawn) == 0u ? posting_ask_may_edit_flag(run, item->entry) : 0u;
 }
 
 static void refuse_the_rest(const posting_ask_run *run, posting_ask_unclear *item) {
@@ -254,7 +252,7 @@ static void refuse_the_rest(const posting_ask_run *run, posting_ask_unclear *ite
 
 static void settle_refused(const posting_ask_run *run, posting_ask_unclear *item) {
     item->words.is_refused = 1u;
-    item->words.is_changed = resolve_case_is_changed(run->facts.content, item->record->post_id, &run->scratch->approval);
+    item->words.is_changed = resolve_case_is_changed(run->facts.content, item->record->post_id, &run->scratch->gate.approval);
     if (item->words.is_typed != 0) item->words.number = pub_follow_typed_number_of(run->facts.pubs, item->record);
     if (item->request.outcome == POSTING_REQUEST_LOOK) settle_look(run, item);
     else if (item->request.outcome == POSTING_REQUEST_ONLINE) settle_online(run, item);
@@ -321,7 +319,7 @@ static bool read_request(const posting_ask_run *run, posting_request_resolve *re
 }
 
 void posting_ask_do_resolve(const posting_ask_run *run) {
-    posting_ask_unclear item = {.buf = resolve_buf(run)};
+    posting_ask_unclear item = {.buf = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail}};
     if (!read_request(run, &item.request)) {
         resolve_words_refuse(&item.buf, RESOLVE_WORDS_NO_ARGS);
         posting_ask_refuse_saying(run, NULL, POSTING_REASON_BAD_ARGS, &item.buf);

@@ -93,6 +93,7 @@ typedef struct notices_plan {
 typedef struct notices_scratch {
     notice_words_list list;
     notice_words_room room;
+    posting_approve_ask approve_ask;
     editorial_notices_row rows[EDITORIAL_NOTICES_ROWS_MAX];
     char text[EDITORIAL_NOTICE_TEXT_MAX];
 } notices_scratch;

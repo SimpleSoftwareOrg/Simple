@@ -189,11 +189,19 @@ static void t_action_table_is_whole(ctest_t *test) {
 static void t_live_words_mark_draft_and_typed(ctest_t *test) {
     live_words_case item = {
         .number = core_str_from_cstr("42"), .reason = POSTING_ALERT_REASON_CHANGE_REFUSED,
-        .post_state = EDITORIAL_POST_DRAFT, .can_edit = 1u, .can_delete = 1u};
+        .post_state = EDITORIAL_POST_DRAFT, .can_edit = 1u, .can_delete = 1u,
+        .approve_verdict = LIVE_WORDS_APPROVE_TAKES};
     CHECK_EQ_STR(test, live_words_action(&item), "show");
     CHECK_EQ_STR(test, live_words_mark(&item), "approve");
     CHECK_EQ_STR(test, live_words_left_action(&item), "show");
     CHECK_EQ_STR(test, live_words_left_mark(&item), "approve");
+    item.approve_verdict = LIVE_WORDS_APPROVE_NOT_ASKED;
+    CHECK_EQ_STR(test, live_words_mark(&item), "show");
+    CHECK_EQ_STR(test, live_words_left_mark(&item), "show");
+    item.approve_verdict = LIVE_WORDS_APPROVE_REFUSES;
+    CHECK_EQ_STR(test, live_words_mark(&item), "show");
+    CHECK_EQ_STR(test, live_words_left_mark(&item), "show");
+    item.approve_verdict = LIVE_WORDS_APPROVE_TAKES;
     item.is_typed = 1u;
     CHECK_EQ_STR(test, live_words_mark(&item), "withdraw");
     CHECK_EQ_STR(test, live_words_left_mark(&item), "show");

@@ -194,6 +194,7 @@ static bool may_be_approved(const approval_words_post *post, const approval_word
 }
 
 static bool brings_it_back(const approval_words_post *post, const approval_words_case *item) {
+    if (post->will.kind == APPROVAL_WORDS_CANNOT || post->will.kind == APPROVAL_WORDS_NOT_ASKED) return false;
     if (!may_be_approved(post, item)) return false;
     return item->found->edits_live != 0 && post->next.typed.len == 0u && post->next.is_moved == 0;
 }

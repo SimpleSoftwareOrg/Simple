@@ -11,8 +11,12 @@ static bool is_approved_text(const approval_words_case *item) {
 static void approval_online_put_step(posting_view_buf *buf, const approval_words_case *item,
                                      bool is_typed, bool has_step) {
     if (has_step) {
-        posting_view_buf_cstr(buf, item->state == EDITORIAL_POST_DRAFT ? "approve this new text" : "call edit, then approve");
-        if (item->state == EDITORIAL_POST_DRAFT) posting_view_buf_mark_said_approve(buf);
+        const bool draft_ok = item->state == EDITORIAL_POST_DRAFT && item->will.kind != APPROVAL_WORDS_CANNOT &&
+                              item->will.kind != APPROVAL_WORDS_NOT_ASKED;
+        posting_view_buf_cstr(buf, draft_ok ? "approve this new text"
+                                            : item->state == EDITORIAL_POST_DRAFT ? "look at why approve refuses this new text above"
+                                                                                  : "call edit, then approve");
+        if (draft_ok) posting_view_buf_mark_said_approve(buf);
     }
     if (is_typed) {
         if (has_step) posting_view_buf_cstr(buf, ", then ");

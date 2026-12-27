@@ -11,7 +11,7 @@
 enum {
     COMPOSE_BENCH_AREA = 262144,
     COMPOSE_BENCH_JOURNAL = 524288,
-    COMPOSE_BENCH_SCRATCH = 131072,
+    COMPOSE_BENCH_SCRATCH = 163840,
     COMPOSE_BENCH_STEP = 131072
 };
 
@@ -27,6 +27,8 @@ static posting_content_state compose_bench_content_state;
 static publications_state compose_bench_publications_state;
 static drafting_state compose_bench_drafting_state;
 static posting_alerts_state compose_bench_alerts_state;
+static pub_follow_state compose_bench_follow_state;
+static pub_marks_state compose_bench_marks_state;
 static evtest_kit compose_bench_kit;
 
 static const ev_selector compose_stub_access_sel[] = {
@@ -52,6 +54,16 @@ static const ev_selector compose_stub_alerts_sel[] = {
 static const ev_module compose_stub_alerts = {
     .name = "editorial.posting_alerts", .selectors = compose_stub_alerts_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_alerts_state)};
+static const ev_selector compose_stub_follow_sel[] = {
+    {.name = "editorial.pub_follow", .bytes = sizeof(pub_follow_state)}};
+static const ev_module compose_stub_follow = {
+    .name = "editorial.pub_follow", .selectors = compose_stub_follow_sel, .selector_count = 1,
+    .state_bytes = sizeof(pub_follow_state)};
+static const ev_selector compose_stub_marks_sel[] = {
+    {.name = "editorial.pub_marks", .bytes = sizeof(pub_marks_state)}};
+static const ev_module compose_stub_marks = {
+    .name = "editorial.pub_marks", .selectors = compose_stub_marks_sel, .selector_count = 1,
+    .state_bytes = sizeof(pub_marks_state)};
 static const ev_module compose_stub_access = {
     .name = "editorial.posting_ask", .selectors = compose_stub_access_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_ask_access)};
@@ -79,6 +91,10 @@ static const ev_instance compose_bench_instances[] = {
      .state_bytes = sizeof compose_bench_drafting_state},
     {.module = &compose_stub_alerts, .state = &compose_bench_alerts_state,
      .state_bytes = sizeof compose_bench_alerts_state},
+    {.module = &compose_stub_follow, .state = &compose_bench_follow_state,
+     .state_bytes = sizeof compose_bench_follow_state},
+    {.module = &compose_stub_marks, .state = &compose_bench_marks_state,
+     .state_bytes = sizeof compose_bench_marks_state},
 };
 
 static const ev_instance compose_bench_shared[] = {
