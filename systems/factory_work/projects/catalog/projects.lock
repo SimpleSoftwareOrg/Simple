@@ -1,0 +1,28 @@
+lock 1 factory.projects 4
+0 project.set 5f8d20583ba16f4aeaece7608839d99161f79006b3772dcef3ab9a542a0a11d8
+range field spare_long 0 0
+range field project 1 4294967295
+range field version 1 4294967295
+range field spare_number 0 0
+range field name_bytes 1 48
+range field repository_bytes 3 140
+range field branch_bytes 1 100
+range field label_bytes 1 48
+range field spare_text_bytes 0 0
+range field digest_form 1 65535
+range field state 1 2
+range field starts 1 3
+range field release 1 3
+range field forge 1 1
+1 project.held 3657c6d115265d066f173fb63f23e791eb7c83253b96c6fa7572332afe5ad07e
+range field spare_long 0 0
+range field project 1 4294967295
+range field spare_number 0 0
+range field note_bytes 0 200
+range field spare_code 0 0
+range field act 1 2
+range field holder 1 4
+range field runs 0 2
+range field writer 0 3
+range field spare_count 0 0
+head 2 1653bd65f93a5ae27bcf016fc2d916141d6a312387a9629eae2ffa3e71c5453b
