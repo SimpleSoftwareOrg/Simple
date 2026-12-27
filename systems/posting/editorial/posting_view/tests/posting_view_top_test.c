@@ -207,7 +207,7 @@ static void a_row_that_reads_sending_is_not_lifted(ctest_t *test) {
     page = (posting_sheets_page){.viewer = &viewer};
     CHECK(test, top_page_run(&facts, (core_str_t){0}, TOP_PAGE, &page));
     CHECK(test, core_str_eq(top_state_at(test, &page, 0u), core_str_from_cstr("needs_a_yes")));
-    CHECK(test, core_str_eq(top_state_at(test, &page, 1u), core_str_from_cstr("sending")));
+    CHECK(test, core_str_eq(top_state_at(test, &page, 1u), core_str_from_cstr("being_sent")));
 }
 
 static void two_looks_leave_the_same_bytes(ctest_t *test) {
