@@ -212,32 +212,41 @@ static bool hand_shows(ctest_t *test, const char *words) {
     return approval_kit_says(words);
 }
 
-static void t_hand_switch_what_waited_never_promises_to_go(ctest_t *test) {
-    static const char STAYS[] = "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do";
+static const char HAND_STAYS[] =
+    "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do";
+
+static void hand_changed_and_back(ctest_t *test) {
+    CHECK(test, !hand_shows(test, HAND_STAYS));
+    hand_and_back(test);
+    CHECK(test, hand_shows(test, HAND_STAYS));
+}
+
+static void t_hand_switch_a_due_post_never_promises_to_go(ctest_t *test) {
     hand_planned(test, HAND_NOW);
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 5), EVSTEP_DONE);
-    CHECK(test, !hand_shows(test, STAYS));
-    hand_and_back(test);
-    CHECK(test, hand_shows(test, STAYS));
+    hand_changed_and_back(test);
     hand_run(test, 0);
-    CHECK(test, !hand_shows(test, STAYS) && approval_kit_says("not sent: this channel was set to be worked by hand"));
+    CHECK(test, !hand_shows(test, HAND_STAYS) && approval_kit_says("not sent: this channel was set to be worked by hand"));
     CHECK(test, hand_alert(test, "alert kind=post_failed"));
+}
+
+static void t_hand_switch_a_correction_never_promises_to_go(ctest_t *test) {
     hand_live(test);
     hand_write_anew(test);
-    CHECK(test, approval_kit_approve(test) && !hand_shows(test, STAYS));
-    hand_and_back(test);
-    CHECK(test, hand_shows(test, STAYS));
+    CHECK(test, approval_kit_approve(test));
+    hand_changed_and_back(test);
     hand_run(test, 1);
-    CHECK(test, !hand_shows(test, STAYS) && approval_kit_says("call edit with the new text, then approve"));
+    CHECK(test, !hand_shows(test, HAND_STAYS) && approval_kit_says("call edit with the new text, then approve"));
     CHECK(test, hand_alert(test, "the change did not arrive; the post is online with its old text"));
     hand_write_anew(test);
-    CHECK(test, approval_kit_approve(test) && !hand_shows(test, STAYS));
+    CHECK(test, approval_kit_approve(test) && !hand_shows(test, HAND_STAYS));
     approval_kit_run_to_call(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
 }
 
 CTEST_SUITE("posting_hand_switch",
-            {"what_waited_never_promises_to_go", t_hand_switch_what_waited_never_promises_to_go},
+            {"a_due_post_never_promises_to_go", t_hand_switch_a_due_post_never_promises_to_go},
+            {"a_correction_never_promises_to_go", t_hand_switch_a_correction_never_promises_to_go},
             {"and_back_before_its_time_the_plan_holds", t_hand_switch_and_back_before_its_time_the_plan_holds},
             {"and_back_at_once_changes_nothing_old", t_hand_switch_and_back_at_once_changes_nothing_old},
             {"an_unsent_post_can_be_planned_anew", t_hand_switch_an_unsent_post_can_be_planned_anew},
