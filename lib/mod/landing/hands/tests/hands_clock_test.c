@@ -178,6 +178,20 @@ static void t_moves_without_settings_take_no_other_end(ctest_t *test) {
     CHECK_EQ_U64(test, state_of(fit), HANDS_FREE);
 }
 
+static bool another_move_waits(void) {
+    uint64_t order = hands_kit_two_open();
+    return hands_kit_store(order, IO_STORED_OK) && state_of(order) == HANDS_RUNS && nobody_knows(order);
+}
+
+static void t_two_moves_without_settings_end_at_a_tick(ctest_t *test) {
+    CHECK_EQ_U64(test, hands_kit_open() && hands_kit_ready_to_move(), true);
+    CHECK_EQ_U64(test, another_move_waits() && another_move_waits() && another_move_waits(), true);
+    CHECK_EQ_U64(test, hands_kit_start_without(2, 1) && hands_kit_tick(HANDS_WAIT_LEAST_S), true);
+    CHECK_EQ_U64(test, hands_kit_count(HANDS_BIND_SAID), HANDS_ENDS_MOST);
+    CHECK_EQ_U64(test, hands_kit_count(HANDS_BIND_START_WANTED), 0);
+    CHECK_EQ_U64(test, hands_kit_tick(1) && hands_kit_count(HANDS_BIND_SAID) == 1, true);
+}
+
 static void t_two_runs_end_at_a_tick(ctest_t *test) {
     uint64_t orders[3] = {0, 0, 0};
     CHECK_EQ_U64(test, hands_kit_open(), true);
@@ -265,6 +279,7 @@ CTEST_SUITE("hands_clock", {"a_text_without_an_answer", t_a_text_without_an_answ
             {"a_project_that_lost_its_settings_stops_nobody", t_a_project_that_lost_its_settings_stops_nobody},
             {"a_move_that_never_ran_and_lost_its_settings", t_a_move_that_never_ran_and_lost_its_settings},
             {"moves_without_settings_take_no_other_end", t_moves_without_settings_take_no_other_end},
+            {"two_moves_without_settings_end_at_a_tick", t_two_moves_without_settings_end_at_a_tick},
             {"two_runs_end_at_a_tick", t_two_runs_end_at_a_tick},
             {"who_has_no_settings_comes_last", t_who_has_no_settings_comes_last},
             {"the_wait_grows", t_the_wait_grows}, {"a_fit_goes_on_while_a_move_waits", t_a_fit_goes_on_while_a_move_waits},

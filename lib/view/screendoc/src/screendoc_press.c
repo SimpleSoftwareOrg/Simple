@@ -142,3 +142,14 @@ void screendoc_checks_judge(const screendoc_spot *spot, const json_value_t *give
     if (press_is_switch(spot, screendoc_get(check, keys[0]))) return;
     screendoc_say(spot->judge, spot->where, "its condition must be a switch of the row.");
 }
+
+void screendoc_press_busy(const screendoc_spot *spot) {
+    bool busy = false;
+    const json_value_t *given = screendoc_get(spot->part->value, "juiBusyOnPress");
+    const json_value_t *event = screendoc_get(screendoc_get(spot->part->value, "action"), "event");
+    bool is_press = spot->judge->rules->moves && core_str_eq(screendoc_text(screendoc_get(event, "name")), core_str_from_cstr("_press"));
+    if (!screendoc_is(spot->part->value, "Button")) return;
+    if (!is_press && given != NULL) screendoc_say(spot->judge, spot->where, "takes \"juiBusyOnPress\" only on a Button whose event is \"_press\".");
+    if (!is_press || (json_get_bool(given, &busy) && busy)) return;
+    screendoc_say(spot->judge, spot->where, "needs \"juiBusyOnPress\":true, written so in the screen, because its event is \"_press\".");
+}

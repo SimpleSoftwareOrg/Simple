@@ -32,7 +32,10 @@ static const char *const test_three[TEST_BLOCKS] = {
     test_tonight, test_night,
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},"
     "{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
-    "{\"nights\":{\"none\":[],\"rows\":[{\"begins\":[{},{},{}]},{\"begins\":[{},{},{}]},{\"begins\":[{},{},{}]}]}}", "{}",
+    "{\"nights\":{\"none\":[],\"rows\":["
+    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
+    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
+    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]}]}}", "{}",
     "{\"groups\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
     "{\"group\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},"
     "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
@@ -206,7 +209,7 @@ static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("coming", 0), "to day_short title_short end_words text ");
+    CHECK_EQ_STR(test, test_shown("coming", 0), "to day_short title_short end_words ");
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {

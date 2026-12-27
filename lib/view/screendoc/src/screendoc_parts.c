@@ -83,12 +83,21 @@ static const screendoc_setting *parts_setting(const screendoc_kind *kind, core_s
     return NULL;
 }
 
-static bool parts_special(screendoc_spot *spot, core_str_t name, const json_value_t *given) {
-    const bool is_label = core_str_eq(name, core_str_from_cstr("@accessibility"));
-    const bool is_check = core_str_eq(name, core_str_from_cstr("@checks")) && screendoc_is(spot->part->value, "Button");
-    if (is_label) parts_label(spot, given);
-    if (is_check) screendoc_checks_judge(spot, given);
-    return is_label || is_check;
+static void parts_one(screendoc_spot *spot, const screendoc_kind *kind, core_str_t name, const json_value_t *given) {
+    const screendoc_setting *setting = parts_setting(kind, name);
+    bool button = screendoc_is(spot->part->value, "Button");
+    spot->where.setting = name;
+    if (core_str_eq(name, core_str_from_cstr("juiBusyOnPress")) && button) return;
+    if (core_str_eq(name, core_str_from_cstr("@accessibility"))) {
+        parts_label(spot, given);
+    } else if (core_str_eq(name, core_str_from_cstr("@checks")) && button) {
+        screendoc_checks_judge(spot, given);
+    } else if (setting != NULL) {
+        screendoc_setting_judge(spot, setting, given);
+    } else {
+        screendoc_refuse(spot->judge, spot->where,
+                         &(screendoc_reason){.before = "is not known here. Possible: ", .after = "", .names = screendoc_names_settings(kind)});
+    }
 }
 
 static void parts_settings(screendoc_spot *spot, const screendoc_kind *kind) {
@@ -97,16 +106,7 @@ static void parts_settings(screendoc_spot *spot, const screendoc_kind *kind) {
     const json_value_t *value = spot->part->value;
     for (size_t index = 0; index < json_len(value); index++) {
         core_str_t name = json_key_at(value, index);
-        const screendoc_setting *setting = parts_setting(kind, name);
-        if (screendoc_names_have(&framed, name)) continue;
-        spot->where.setting = name;
-        if (parts_special(spot, name, json_at(value, index))) continue;
-        if (setting != NULL) {
-            screendoc_setting_judge(spot, setting, json_at(value, index));
-        } else {
-            screendoc_refuse(spot->judge, spot->where,
-                             &(screendoc_reason){.before = "is not known here. Possible: ", .after = "", .names = screendoc_names_settings(kind)});
-        }
+        if (!screendoc_names_have(&framed, name)) parts_one(spot, kind, name, json_at(value, index));
     }
 }
 
@@ -123,6 +123,7 @@ static void parts_judge(screendoc_judge *judge, const screendoc_part *part) {
     parts_catalog(&spot, kind);
     parts_needed(&spot, kind);
     screendoc_verbatim(&spot);
+    screendoc_press_busy(&spot);
     parts_settings(&spot, kind);
 }
 

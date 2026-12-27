@@ -222,6 +222,8 @@ typedef struct pageserve_slot {
     uint64_t order;
     uint64_t again_ms;
     int64_t now_utc;
+    uint64_t began_ms;
+    uint32_t outside_ms;
     uint32_t work_ms;
     uint32_t place;
     pageserve_phase phase;
@@ -307,6 +309,10 @@ typedef struct pageserve {
     uint64_t ended_ms;
     uint64_t looks;
     uint64_t slow_told_ms;
+    uint64_t slow_minute_ms;
+    uint32_t slow_lines;
+    uint32_t slow_left_out;
+    uint32_t outside_ms;
     pageserve_hour hour;
     pageserve_night night;
     char line[PAGESERVE_LINE_BYTES];
