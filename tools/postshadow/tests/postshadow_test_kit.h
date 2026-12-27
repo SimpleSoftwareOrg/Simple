@@ -56,6 +56,7 @@ typedef struct postshadow_kit_weekly {
 
 bool postshadow_kit_open(void);
 bool postshadow_kit_open_posting_only(void);
+bool postshadow_kit_open_house(const evreplay_config *house);
 bool postshadow_kit_open_empty_fs(void);
 void postshadow_kit_close(void);
 bool postshadow_kit_set_zone(const posting_zone_setting *zone);

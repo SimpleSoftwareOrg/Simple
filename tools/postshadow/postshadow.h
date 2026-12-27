@@ -232,6 +232,7 @@ typedef struct postshadow_work {
     uint32_t weekly_unplanned[POSTS_CAP];
     uint32_t weekly_left[POSTS_CAP];
     uint32_t draft_count;
+    uint32_t posting_index;
     uint32_t reserved;
     uint64_t match_steps;
     posting_zone_setting zone;
@@ -244,6 +245,7 @@ typedef struct postshadow_work {
 typedef struct postshadow_log_source {
     ports_kfs_t files;
     core_str_t file_name;
+    const evreplay_config *house;
 } postshadow_log_source;
 
 typedef struct postshadow_run_args {

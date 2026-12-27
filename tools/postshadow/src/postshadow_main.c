@@ -3,6 +3,7 @@
 
 #include "lib/io/posix_fs/posix_fs.h"
 #include "tools/postshadow/postshadow.h"
+#include "tools/postshadow/postshadow_house.h"
 
 enum { MAIN_DIR_MODE = 0700, MAIN_PATH_BUF = 4096 };
 
@@ -92,10 +93,11 @@ static int run_with_files(const postshadow_cli_args *parsed, postshadow_sink out
     core_str_t file_name = {NULL, 0};
     size_t export_size = 0;
     postshadow_run_args run_args;
+    const evreplay_config house = postshadow_house();
     postshadow_status status;
     if (!open_inputs(parsed, &export_size, &file_name, err_sink)) return POSTSHADOW_EXIT_BAD_INPUT;
     run_args = (postshadow_run_args){
-        .log_source = {posix_fs_port(&main_dir), file_name},
+        .log_source = {.files = posix_fs_port(&main_dir), .file_name = file_name, .house = &house},
         .export_data = main_export_buf,
         .export_size = export_size,
         .options = &parsed->options,

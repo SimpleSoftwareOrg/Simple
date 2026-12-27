@@ -291,6 +291,15 @@ bool postshadow_parse_args(int count, char **arguments, postshadow_cli_args *par
     return finish_cli_args(parsed, cursor.pos_count, error_sink);
 }
 
+static evreplay_config postshadow_house_config(postshadow_log_source log_source, postshadow_work *work) {
+    evreplay_config config = *log_source.house;
+    config.files = log_source.files;
+    config.file_name = log_source.file_name;
+    config.guard = &work->guard;
+    config.fold_only = true;
+    return config;
+}
+
 static evreplay_config build_replay_config(postshadow_log_source log_source, postshadow_work *work) {
     evplan_tables tables = {work->kinds, POSTSHADOW_KINDS_CAP, work->refs, POSTSHADOW_REFS_CAP,
                             work->instances, POSTSHADOW_INSTANCES_CAP};
@@ -311,33 +320,43 @@ static evreplay_config build_replay_config(postshadow_log_source log_source, pos
     return config;
 }
 
-static const void *find_selector(const evreplay *replay, const char *name, uint32_t expected_bytes) {
-    uint16_t index = evreplay_selector(replay, 0, name);
+static uint16_t postshadow_posting_index(const ev_application *application) {
+    for (uint16_t index = 0; index < application->system_count; index++) {
+        if (strcmp(application->systems[index]->name, posting_system.name) == 0) return index;
+    }
+    return EVPLAN_NONE;
+}
+
+static const void *find_selector(const evreplay *replay, uint16_t system, const char *name, uint32_t expected_bytes) {
+    uint16_t index = system == EVPLAN_NONE ? EVPLAN_NONE : evreplay_selector(replay, system, name);
     uint32_t found = 0;
     const void *state;
     if (index == EVPLAN_NONE) return NULL;
-    state = evreplay_state(replay, 0, index, &found);
+    state = evreplay_state(replay, system, index, &found);
     if (state == NULL || found != expected_bytes) return NULL;
     return state;
 }
 
 static bool replay_posting_log(postshadow_log_source log_source, postshadow_work *work, postshadow_sink err_sink) {
-    evreplay_config config = build_replay_config(log_source, work);
+    const evreplay_config config = log_source.house != NULL ? postshadow_house_config(log_source, work)
+                                                            : build_replay_config(log_source, work);
     evreplay_report replay_report;
     evreplay_rc result;
     work->guard.poisoned = false;
+    work->posting_index = postshadow_posting_index(config.application);
     result = evreplay_run(&work->replay, &config, &replay_report);
-    if (result != EVREPLAY_SAME || replay_report.skipped > 0) {
-        (void)postshadow_emit_cstr(err_sink, "failed to replay event log");
-        return false;
+    if (result == EVREPLAY_SAME && replay_report.skipped == 0) return true;
+    (void)postshadow_emit_cstr(err_sink, "failed to replay event log");
+    if (result == EVREPLAY_CATALOG || result == EVREPLAY_SYSTEMS || replay_report.skipped != 0) {
+        (void)postshadow_emit_cstr(err_sink, "it was written by another build: use the postshadow of the build that runs on the server");
     }
-    return true;
+    return false;
 }
 
 static postshadow_status postshadow_compare_replayed(const postshadow_run_args *args, postshadow_work *work) {
-    const posts_state *posts = find_selector(&work->replay, "editorial.posts", sizeof(posts_state));
-    const schedule_state *sched = find_selector(&work->replay, "editorial.schedule", sizeof(schedule_state));
-    const rules_state *rules = find_selector(&work->replay, "editorial.rules", sizeof(rules_state));
+    const posts_state *posts = find_selector(&work->replay, (uint16_t)work->posting_index, "editorial.posts", sizeof(posts_state));
+    const schedule_state *sched = find_selector(&work->replay, (uint16_t)work->posting_index, "editorial.schedule", sizeof(schedule_state));
+    const rules_state *rules = find_selector(&work->replay, (uint16_t)work->posting_index, "editorial.rules", sizeof(rules_state));
     posting_zone_setting zone = postshadow_zone_from_rules(rules);
     postshadow_log_view log_view = {posts, sched, &zone};
     postshadow_print_ctx print_ctx;

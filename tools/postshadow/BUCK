@@ -47,10 +47,19 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
+c_library(
+    name = "house",
+    srcs = ["src/postshadow_house.c"],
+    headers = ["postshadow_house.h"],
+    deps = ["//apps/club/app:app"],
+    exported_deps = ["//lib/rt/evreplay:evreplay"],
+)
+
 c_binary(
     name = "postshadow",
     srcs = ["src/postshadow_main.c"],
     deps = [
+        ":house",
         ":postshadow_lib",
         "//lib/io/posix_fs:posix_fs",
     ],
@@ -130,6 +139,15 @@ c_test(
     name = "postshadow_weekly_cli_test",
     srcs = ["tests/postshadow_weekly_cli_test.c"],
     deps = [":test_kit"],
+)
+
+c_test(
+    name = "postshadow_house_test",
+    srcs = ["tests/postshadow_house_test.c"],
+    deps = [
+        ":house",
+        ":test_kit",
+    ],
 )
 
 c_fuzz(

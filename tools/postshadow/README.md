@@ -66,11 +66,10 @@ A clock time that the change of the clocks skips or shows twice is refused. Its 
 
 ## Log reading and comparison
 
-The tool replays the raw event file read-only via `evreplay_run` in `fold_only` mode with `posting_system` and a
-declaration-only `venue` system owning `calendar_catalog` with the seven calendar fact routes required by
-`posting_foreign` and `editorial.drafting`.
-It folds any routed calendar event facts present in the log into `editorial.drafting`, and logs without calendar facts
-(including one-system `posting`-only logs) still replay.
+The tool replays the raw event file read-only via `evreplay_run` in `fold_only` mode, with the whole club application
+(`postshadow_house`), as the server writes it. A log that a newer build has written ends with `2` and says so: use the
+`postshadow` of the build that runs on the server. The library alone (`log_source.house` is `NULL`) reads the small logs of
+its tests, with `posting_system` and a declaration-only `venue` system.
 It reads `editorial.posts`, `editorial.schedule`, and `editorial.rules` (for the venue zone) through their own selectors.
 
 Per `(event_id, channel, lang)` for event records:
