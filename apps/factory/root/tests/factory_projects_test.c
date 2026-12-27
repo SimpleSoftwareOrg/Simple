@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "apps/factory/projects/projects.h"
+#include "apps/factory/root/factory_projects.h"
 #include "apps/factory/root/factory_root.h"
 #include "apps/factory/root/factory_stream.h"
 #include "apps/factory/root/tests/procs_twin.h"
@@ -63,6 +64,25 @@ static void t_the_factory_starts_with_a_good_file_and_without_one(ctest_t *test)
     CHECK(test, starts(NULL, text, PROJECTS_FILE_MOST));
 }
 
+static const projects_row *lone_project(const factory_projects_given *given) {
+    static factory_projects projects;
+    if (!made_with(NULL)) return NULL;
+    if (factory_projects_refusal(&projects, hostsim_files(&sim_host, ROOT_PLACE_DATA), given) != NULL) return NULL;
+    return factory_projects_first(&projects);
+}
+
+static void t_without_a_file_the_settings_say_what_the_project_is(ctest_t *test) {
+    static const char box[] = "clock@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    factory_projects_given given = {.image = core_str_from_cstr(box), .toolchains = core_str_from_cstr("/srv/tools"),
+                                    .label = core_str_from_cstr("ticking")};
+    const projects_row *row = lone_project(&given);
+    CHECK(test, row != NULL);
+    if (row == NULL) return;
+    CHECK_EQ_STR(test, row->image, box);
+    CHECK_EQ_STR(test, row->tools, "/srv/tools");
+    CHECK_EQ_STR(test, row->label, "ticking");
+}
+
 static void t_a_wrong_file_stops_the_start_with_one_sentence(ctest_t *test) {
     CHECK(test, !starts(NULL, HALF, sizeof HALF - 1u));
     CHECK_EQ_U64(test, hostsim_said(&sim_host, "factory: projects.conf: project 2 has no line repository"), 1);
@@ -87,5 +107,6 @@ static void t_a_setting_that_says_something_else_is_refused_by_name(ctest_t *tes
 
 CTEST_SUITE("factory_projects",
             {"the_factory_starts_with_a_good_file_and_without_one", t_the_factory_starts_with_a_good_file_and_without_one},
+            {"without_a_file_the_settings_say_what_the_project_is", t_without_a_file_the_settings_say_what_the_project_is},
             {"a_wrong_file_stops_the_start_with_one_sentence", t_a_wrong_file_stops_the_start_with_one_sentence},
             {"a_setting_that_says_something_else_is_refused_by_name", t_a_setting_that_says_something_else_is_refused_by_name})

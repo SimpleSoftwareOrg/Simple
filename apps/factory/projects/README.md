@@ -24,5 +24,10 @@ the next one belong to it. The order of the others is free.
 At most 5 projects and 8,192 bytes. Project 1 is always there: it is the one that is meant when nothing names a project. Two projects never have the
 same number, name or repository; large and small letters are the same there.
 
+`projects_event_at(ask, event, why)` says which `project.set` is missing in the book: none, one to write, or a refusal with one line. The
+digest in the event is over all settings of the project, so a changed image is a new version. `projects_setting` gives that answer to the driver that
+writes settings at the start (`lib/drv/rootsetup`). The driver asks for all places before it writes one, so all are judged against the book as the last start
+left it: two open projects cannot swap their names, and a new one cannot take the name of one that is gone, in one start.
+
 `projects_read_test` has a wrong and a missing value for each name with the whole sentence; `projects_fuzz` holds that every file is either read
 whole or refused with one line.
