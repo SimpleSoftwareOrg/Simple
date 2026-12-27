@@ -17,6 +17,7 @@ enum {
     LOOPBOOK_OLD = 4096,
     LOOPBOOK_RESULTS = 6,
     LOOPBOOK_TOO_MANY_BAD = 4,
+    LOOPBOOK_NOT_READY = 3,
     LOOPBOOK_ID_BYTES = 72,
     LOOPBOOK_WHY_BYTES = 1024,
     LOOPBOOK_NOTE_BYTES = 8192
@@ -57,6 +58,7 @@ typedef struct loopbook_ticket {
     uint32_t presses;
     uint32_t queues;
     uint32_t reruns;
+    uint32_t machines;
     bool ours;
     bool labels;
     bool closes;
@@ -99,6 +101,7 @@ typedef struct loopbook {
     uint32_t trees;
     uint32_t olds;
     uint32_t results;
+    uint32_t not_ready;
     bool bad[LOOPBOOK_RESULTS];
     char halt[LOOPBOOK_WHY_BYTES];
 } loopbook;
@@ -109,6 +112,7 @@ loopbook_ticket *loopbook_find(loopbook *book, int64_t issue);
 const char *loopbook_state_name(loopbook_state state);
 uint32_t loopbook_so_far(const loopbook_ticket *ticket, looprules_kind kind);
 bool loopbook_too_many_bad(const loopbook *book);
+bool loopbook_machine_is_down(const loopbook *book);
 bool loopbook_has_seen(const loopbook *book, int64_t run);
 int64_t loopbook_late(const loopbook *book, int64_t now, int64_t minutes);
 uint32_t loopbook_starts_after(const loopbook *book, int64_t when);

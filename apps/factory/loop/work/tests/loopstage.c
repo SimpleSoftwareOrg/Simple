@@ -43,7 +43,7 @@ bool loopstage_step(loopstage *stage) {
 }
 
 static bool loopstage_lives(loopstage *stage) {
-    if (stage->steps == stage->dies_at) {
+    if (stage->dies_at != 0 && stage->steps >= stage->dies_at) {
         stage->dies_at = 0;
         loopstage_die_in_write(stage, 1);
         loopstage_put(stage, "last", "word");
@@ -82,6 +82,7 @@ static bool loopstage_lay(void *context, core_str_t path, core_str_t bytes) {
     static const char list[] = "/work/change.loop/old/tools/guard/files.tsv";
     loopstage *stage = context;
     const ports_kfs_t home = loopstage_home(context);
+    if (looptext_is(path, "/work/check-20.sh")) looptext_fit(stage->laid_check, sizeof stage->laid_check, bytes);
     if (looptext_is(path, list)) looptext_fit(stage->guard_list, sizeof stage->guard_list, bytes);
     if (!looptext_is(path, alive)) return !loopstage_is_dead(context);
     return home.ops->replace(home.ctx, core_str_from_cstr("alive.json.new"), bytes.ptr, bytes.len, 0600) == PORTS_KFS_OK;
@@ -141,8 +142,60 @@ static loopworld_tree loopstage_clear(void *context, const loopworld_output *out
     return loopstage_lives(stage) ? LOOPWORLD_TAKEN : LOOPWORLD_BROKEN;
 }
 
-static void loopstage_docker(const loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+static bool loopstage_is_base(const loopcommand *command) {
+    for (uint32_t index = 0; index < command->words; index++) {
+        if (looptext_has(core_str_from_cstr(command->word[index]), "loop-base-")) return true;
+    }
+    return false;
+}
+
+static void loopstage_keep_command(char *kept, const loopcommand *command) {
+    core_buf_t into;
+    (void)core_buf_init(&into, kept, LOOPSTAGE_TEXT);
+    for (uint32_t index = 0; index < command->words; index++) {
+        looptext_put(&into, command->word[index]);
+        core_buf_put_char(&into, '\n');
+    }
+}
+
+static void loopstage_start_check(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const bool base = loopstage_is_base(command);
+    if (stage->check_refused) {
+        answer->code = 125;
+        return;
+    }
+    loopstage_keep_command(base ? stage->base_command : stage->check_command, command);
+    *(base ? &stage->base_box : &stage->check_box) = "running:Up 3 seconds";
+    *(base ? &stage->counts.bases : &stage->counts.checks) += 1u;
+}
+
+static void loopstage_drop_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const char *box = loopstage_is_base(command) ? stage->base_box : stage->check_box;
+    const bool works = looptext_begins(core_str_from_cstr(box), "running:");
+    answer->code = stage->drop_refused || (works && strcmp(command->word[2], "--force") != 0) ? 1 : 0;
+    stage->counts.drops += answer->code == 0 ? 1u : 0u;
+}
+
+static void loopstage_look_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    if (!loopstage_is_base(command)) loopstage_keep_command(stage->look_command, command);
+    answer->code = stage->look_code;
+    if (answer->code == 0) answer->out = core_str_from_cstr(loopstage_is_base(command) ? stage->base_box : stage->check_box);
+}
+
+static bool loopstage_check(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const core_str_t word = core_str_from_cstr(command->word[1]);
+    const bool base = loopstage_is_base(command);
+    if (looptext_is(word, "run")) loopstage_start_check(stage, command, answer);
+    else if (looptext_is(word, "logs")) answer->out = core_str_from_cstr(base ? stage->base_said : stage->check_said);
+    else if (looptext_is(word, "rm")) loopstage_drop_box(stage, command, answer);
+    else if (looptext_is(word, "ps") && strcmp(command->word[2], "-a") == 0) loopstage_look_box(stage, command, answer);
+    else return false;
+    return true;
+}
+
+static void loopstage_docker(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     static const char boxes[] = "[{\"Mounts\":[{\"Source\":\"d/runs\"},{\"Source\":\"/runs/20\"}]}]";
+    if (loopstage_check(stage, command, answer)) return;
     answer->out = core_str_from_cstr(stage->mounted ? "box\n" : "");
     if (strcmp(command->word[1], "inspect") == 0) answer->out = core_str_from_cstr(boxes);
 }
@@ -162,6 +215,7 @@ static bool loopstage_rest(void *context, int64_t milliseconds) {
 static core_str_t loopstage_entry(const loopstage *stage, const char *tree, const char *path) {
     static char text[LOOPSTAGE_NOTE];
     core_buf_t into;
+    if (stage->base_has_no_check && strcmp(path, ".github/factory/check.sh") == 0) return core_str_from_cstr("");
     if (stage->base_has_no_list && strcmp(tree, "base") == 0 && strcmp(path, "tools/guard/files.tsv") == 0) return core_str_from_cstr("");
     (void)core_buf_init(&into, text, sizeof text);
     looptext_put(&into, "100644 blob ");
@@ -177,6 +231,7 @@ static void loopstage_git(const loopstage *stage, const loopcommand *command, lo
     if (looptext_is(word, "write-tree")) answer->out = core_str_from_cstr("tree\n");
     if (looptext_is(word, "diff-tree")) answer->out = (core_str_t){"notes.txt", sizeof "notes.txt"};
     if (looptext_is(word, "ls-tree")) answer->out = loopstage_entry(stage, command->word[5], command->word[7]);
+    if (looptext_is(word, "ls-tree") && strcmp(command->word[7], ".github/factory/check.sh") == 0) answer->code = stage->entry_code;
     if (looptext_is(word, "cat-file")) answer->out = core_str_from_cstr(command->word[5]);
 }
 
@@ -252,6 +307,13 @@ void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char
     loopstage_lay_answer(stage, run, core_buf_cstr(&file), core_buf_str(&into));
 }
 
+static void loopstage_empty_boxes(loopstage *stage) {
+    stage->check_box = "";
+    stage->check_said = "";
+    stage->base_box = "";
+    stage->base_said = "";
+}
+
 void loopstage_init(loopstage *stage) {
     memset(stage, 0, sizeof *stage);
     loopstage_empty(&stage->home);
@@ -261,6 +323,7 @@ void loopstage_init(loopstage *stage) {
     stage->places = 1;
     stage->disk_gb = 100;
     stage->note = "do it";
+    loopstage_empty_boxes(stage);
     stage->local = "2026-05-01T12:00";
     stage->deploy = "success";
     stage->issue_comments = "";
