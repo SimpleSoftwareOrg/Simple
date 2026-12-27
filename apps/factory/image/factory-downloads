@@ -12,7 +12,7 @@ import time
 PORT = 8792
 FIELD = re.compile(r'^\s*(overlay_)?(url|sha256) = "([^"]*)",\s*$')
 SUM = re.compile(r"[0-9a-f]{64}")
-USAGE = "usage: factory-downloads serve GATE STORE | factory-downloads archives GATE STORE | factory-downloads fetch GATE STORE"
+USAGE = "usage: factory-downloads serve GATE STORE | factory-downloads archives GATE STORE | factory-downloads fetch GATE STORE | factory-downloads name GATE"
 COMPILER = "llvm"
 NAMED_BY = (f"{COMPILER}.manifest", "BUCK", "fetch.bzl")
 STORED = """load(":fetch.bzl", "TreeLibs")
@@ -74,6 +74,14 @@ def offer(gate, store):
 def place_of(gate):
     totals = "".join(total_of(gate / "toolchains" / name) + "\n" for name in NAMED_BY)
     return pathlib.Path("trees", hashlib.sha256(totals.encode()).hexdigest())
+
+
+def name(gate):
+    text = (gate / "toolchains" / "BUCK").read_text()
+    if f'fetched_tree(\n    name = "{COMPILER}",' not in text or not all((gate / "toolchains" / part).is_file() for part in NAMED_BY):
+        return 66
+    print(place_of(gate))
+    return 0
 
 
 def whole(gate, tree):
@@ -166,7 +174,9 @@ def fetch(gate, store):
         part = path.with_name(path.name + ".part")
         words = ["curl", "-q", "-fsSL", "--proto", "=https", "--retry", "3", "--max-time", "1800", "-o", str(part), url]
         if subprocess.run(words, stdin=subprocess.DEVNULL, check=False).returncode != 0 or total_of(part) != total:
-            shutil.rmtree(path.parent)
+            part.unlink(missing_ok=True)
+            if not any(path.parent.iterdir()):
+                path.parent.rmdir()
             print(f"factory-downloads: {url} is not there or has another sum", file=sys.stderr)
             return 1
         part.replace(path)
@@ -175,6 +185,8 @@ def fetch(gate, store):
 
 
 def main(words):
+    if words[:1] == ["name"] and len(words) == 2:
+        return name(pathlib.Path(words[1]))
     known = {"serve": serve, "archives": archives, "fetch": fetch}
     if len(words) != 3 or words[0] not in known or not pathlib.Path(words[1]).is_dir():
         print(USAGE, file=sys.stderr)

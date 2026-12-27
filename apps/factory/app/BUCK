@@ -158,6 +158,16 @@ c_test(
 )
 
 c_test(
+    name = "factory_unfit_test",
+    srcs = ["tests/factory_unfit_test.c"],
+    deps = [
+        "//apps/factory/loop/read:read",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_tools_text:run_tools_text",
+    ],
+)
+
+c_test(
     name = "factory_programs_test",
     srcs = ["tests/factory_programs_test.c"],
     deps = [
