@@ -407,3 +407,14 @@ c_test(
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_zero_test.c"],
     deps = [":weekly_kit"],
 )
+
+c_test(
+    name = "posting_walk_promise_test",
+    srcs = ["tests/posting_walk_promise_test.c", "tests/posting_walk_judge.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
