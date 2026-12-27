@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/walks/tests/posting_walk_rules.h"
 
@@ -160,6 +161,37 @@ static void t_correction_for_a_person_never_goes_by_itself(ctest_t *test) {
     CHECK_EQ_U64(test, approved, 9u);
 }
 
+static const posts_entry *promise_entry(void) {
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
+    char words[WALK_HEX];
+    for (uint32_t slot = 0; slot < posts->count; slot++) {
+        walk_hex(posts->entries[slot].post_id, words);
+        if (strcmp(words, walk_now()->post_id) == 0) return &posts->entries[slot];
+    }
+    return NULL;
+}
+
+static goes_out_say promise_of_the_page(void) {
+    const posts_entry *entry = promise_entry();
+    const posting_bench *bench = approval_kit_bench();
+    const goes_out_facts facts = {.content = posting_bench_content(bench), .held = {.alerts = posting_bench_alerts(bench),
+        .channels = posting_bench_pubs(bench)->channels, .now_utc = walk_clock()}};
+    if (entry == NULL) return GOES_OUT_SAY_UNCHECKED;
+    return goes_out_promise(&facts, &(goes_out_plan){.post_id = entry->post_id, .channel = entry->channel});
+}
+
+static void t_correction_for_a_person_is_no_promise_of_a_page(ctest_t *test) {
+    static const char *const STORIES[] = {"leaI", "leaV", "nleaI", "nleaV"};
+    CHECK(test, walk_play(test, "lea"));
+    promise_key_is_there(test);
+    CHECK_EQ_U64(test, promise_of_the_page(), GOES_OUT_SAY_GOES);
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        promise_key_is_there(test);
+        CHECK_EQ_U64(test, promise_of_the_page(), GOES_OUT_SAY_NOT);
+    }
+}
+
 static bool promise_lists(ctest_t *test, const char *words) {
     return approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && strstr(approval_kit_reply(), words) != NULL;
 }
@@ -195,6 +227,7 @@ CTEST_SUITE("posting_walk_promise",
             {"a_correction_for_a_person_is_not_planned", t_correction_for_a_person_is_not_planned},
             {"a_correction_for_a_person_never_goes_by_itself", t_correction_for_a_person_never_goes_by_itself},
             {"a_correction_for_a_person_ends_while_held", t_correction_for_a_person_ends_while_held},
+            {"a_correction_for_a_person_is_no_promise_of_a_page", t_correction_for_a_person_is_no_promise_of_a_page},
             {"a_correction_as_things_stand", t_correction_as_things_stand},
             {"a_correction_switched_off", t_correction_switched_off},
             {"a_correction_channel_disabled", t_correction_channel_disabled})
