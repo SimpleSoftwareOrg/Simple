@@ -59,23 +59,34 @@ static bool month_has_a_sum(const costs_place *place, const costs_around *around
     return costs_rate_for(&book, place->line, &when).kind == COSTS_RATE_AMOUNT;
 }
 
-static void require_source(const costs_place *place, const costs_around *around) {
-    costs_source first = costs_source_of(&book, place, around);
-    costs_source second = costs_source_of(&book, place, around);
+static bool said_from(uint8_t from) {
+    return from == COSTS_FROM_BILL || from == COSTS_FROM_ENTRY;
+}
+
+static void require_said(const costs_place *place, const costs_source *source) {
     uint32_t fact = 0;
     const money_costs_bill_row *row = costs_billed(&book, place, &fact);
     const costs_entry *entry = costs_entered(&book, place);
-    bool said = place->line <= book.n_lines;
+    if (place->line > book.n_lines) return;
+    require((source->from == COSTS_FROM_BILL) == (row != NULL));
+    require(source->from != COSTS_FROM_BILL || (source->cents == row->cents && source->vat_cents == 0));
+    require(row != NULL || (source->from == COSTS_FROM_ENTRY) == (entry != NULL));
+    require(source->from != COSTS_FROM_ENTRY || source->cents + source->vat_cents == entry->said.amount_cents);
+}
+
+static void require_answer(const costs_place *place, const costs_around *around, const costs_source *source) {
+    require(!costs_comes_once(&book, place->line) || source->from <= COSTS_FROM_ENTRY);
+    require(!month_has_a_sum(place, around) || said_from(source->from) || source->from == COSTS_FROM_RATE);
+}
+
+static void require_source(const costs_place *place, const costs_around *around) {
+    costs_source first = costs_source_of(&book, place, around);
+    costs_source second = costs_source_of(&book, place, around);
     require(first.from == second.from && first.cents == second.cents && first.why == second.why);
-    require_shape(place, &first);
-    require(!said || (first.from == COSTS_FROM_BILL) == (row != NULL));
-    require(first.from != COSTS_FROM_BILL || (first.cents == row->cents && first.vat_cents == 0));
     require((first.cents >= 0 || first.vat_cents <= 0) && (first.cents <= 0 || first.vat_cents >= 0));
-    require(!costs_comes_once(&book, place->line) || first.from <= COSTS_FROM_ENTRY);
-    require(!month_has_a_sum(place, around) || first.from == COSTS_FROM_BILL || first.from == COSTS_FROM_ENTRY ||
-            first.from == COSTS_FROM_RATE);
-    require(!said || row != NULL || (first.from == COSTS_FROM_ENTRY) == (entry != NULL));
-    require(first.from != COSTS_FROM_ENTRY || first.cents + first.vat_cents == entry->said.amount_cents);
+    require_shape(place, &first);
+    require_said(place, &first);
+    require_answer(place, around, &first);
 }
 
 static void require_places(void) {
