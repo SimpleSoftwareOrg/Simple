@@ -159,6 +159,35 @@ static void t_a_lost_deletion_is_not_said_to_wait(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), calls);
 }
 
+static void held_quiet_plan(ctest_t *test, const char *story) {
+    CHECK(test, walk_play(test, story));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "reason=nothing goes out: its day became a quiet day"));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "do=withdraw it, or schedule it for a day that is not quiet"));
+    CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "it goes out by itself"));
+    CHECK(test, held_says(test, POSTING_TOOL_SHOW, "as things stand: nothing goes out: its day became a quiet day"));
+}
+
+static void t_a_quiet_plan_is_not_promised_behind_the_switch(ctest_t *test) {
+    held_quiet_plan(test, "Qps~");
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 's'));
+    walk_run();
+    walk_pass(1000u);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+}
+
+static void t_a_quiet_plan_on_a_disabled_channel(ctest_t *test) {
+    CHECK(test, walk_play(test, "Qp~"));
+    held_enabled(test, 0u);
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "reason=nothing goes out: its day became a quiet day"));
+    CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "it goes out by itself"));
+    const uint32_t calls = approval_kit_calls();
+    held_enabled(test, 1u);
+    walk_run();
+    walk_pass(1000u);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+}
+
 CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_missing_key_is_named_before_a_pause},
             {"the_switch_is_named_before_a_pause", t_the_switch_is_named_before_a_pause},
             {"a_post_is_held_once_by_its_newest_version", t_a_post_is_held_once_by_its_newest_version},
@@ -168,4 +197,6 @@ CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_
             {"a_refused_deletion_is_asked_again_by_itself", t_a_refused_deletion_is_asked_again_by_itself},
             {"a_deletion_behind_a_disabled_channel", t_a_deletion_behind_a_disabled_channel},
             {"a_deletion_without_a_key_is_named", t_a_deletion_without_a_key_is_named},
-            {"a_lost_deletion_is_not_said_to_wait", t_a_lost_deletion_is_not_said_to_wait})
+            {"a_lost_deletion_is_not_said_to_wait", t_a_lost_deletion_is_not_said_to_wait},
+            {"a_quiet_plan_is_not_promised_behind_the_switch", t_a_quiet_plan_is_not_promised_behind_the_switch},
+            {"a_quiet_plan_on_a_disabled_channel", t_a_quiet_plan_on_a_disabled_channel})

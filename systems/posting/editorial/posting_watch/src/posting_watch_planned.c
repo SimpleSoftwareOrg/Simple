@@ -21,6 +21,7 @@ static const planned_step PLANNED_STEPS[POSTING_WATCH_PLANNED_REASONS] = {
     [GOES_OUT_DISABLED] = {"switch the channel on in its settings, or withdraw it", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_OFF] = {"switch publishing on with switch_set, or withdraw it", POSTING_ALERT_STEP_SWITCH_SET, 1u, {0}},
     [GOES_OUT_STOPPED] = {"switch the channel on again with switch_set, or withdraw it", POSTING_ALERT_STEP_SWITCH_SET, 1u, {0}},
+    [GOES_OUT_QUIET_DAY] = {"withdraw it, or schedule it for a day that is not quiet", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
     [GOES_OUT_PAUSED] = {"wait for the pause to end, or withdraw it", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_NO_YES] = {"look at it with show", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_TOO_LONG] = {"withdraw it, shorten the text with edit, then approve and schedule it", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
@@ -82,6 +83,12 @@ static bool planned_is_said_elsewhere(goes_out_why why) {
            why == GOES_OUT_HANDED_OVER;
 }
 
+static bool planned_is_held_there(const posting_view_facts *facts, uint8_t channel) {
+    const change_held_facts held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
+    return change_held_by_channel(&held, channel) != CHANGE_HELD_NOT ||
+           (posting_watch_send_gate(facts, channel) & POSTING_WATCH_GATE_NO_KEY) != 0u;
+}
+
 static bool planned_reason_of(const posting_view_facts *facts, const posts_entry *entry,
                               const stands_now_answer *answer, uint8_t *out_reason) {
     if (answer->promise == GOES_OUT_SAY_GOES || answer->promise == GOES_OUT_SAY_UNCHECKED) return false;
@@ -89,7 +96,7 @@ static bool planned_reason_of(const posting_view_facts *facts, const posts_entry
         *out_reason = POSTING_WATCH_PLANNED_KEY_UNKNOWN;
         return true;
     }
-    if (planned_is_said_elsewhere(answer->why)) return false;
+    if (planned_is_said_elsewhere(answer->why) && !(answer->why == GOES_OUT_QUIET_DAY && planned_is_held_there(facts, entry->channel))) return false;
     if (answer->why == GOES_OUT_NO_YES && posting_alerts_lost_of(facts->alerts, entry->post_id) != NULL) return false;
     *out_reason = planned_byte(answer->why);
     return true;
@@ -166,6 +173,7 @@ static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *c
 }
 
 static const char *planned_todo_of(const posting_view_facts *facts, const posts_entry *entry, uint8_t reason) {
+    if (reason == GOES_OUT_QUIET_DAY) return posting_facts_quiet_step(facts, entry).todo;
     if ((reason == GOES_OUT_NOT_ALLOWED || reason == GOES_OUT_TOO_LONG) &&
         posting_facts_all_days_quiet(facts, entry)) {
         return posting_answer_lines_planned_all_quiet_todo(reason == GOES_OUT_TOO_LONG);

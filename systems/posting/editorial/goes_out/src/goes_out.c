@@ -175,6 +175,7 @@ static goes_out_why why_by_yes(const goes_out_facts *facts, const goes_out_plan 
 
 static goes_out_why why_by_service(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
     const goes_out_why held = why_by_channel(facts, plan, post);
+    if (why_by_plan(facts, plan) == GOES_OUT_QUIET_DAY) return GOES_OUT_QUIET_DAY;
     return is_held_by_channel(held) ? held : why_by_yes(facts, plan, held);
 }
 
