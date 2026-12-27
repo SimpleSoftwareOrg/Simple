@@ -7,6 +7,7 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
+#include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
@@ -49,7 +50,8 @@ typedef struct approval_words_will {
     uint8_t is_lost;
     uint8_t time;
     uint8_t takes_back;
-    uint8_t reserved[2];
+    uint8_t is_missing;
+    uint8_t reserved;
     pub_follow_hold hold;
     int32_t last_day;
     int32_t day;
@@ -95,6 +97,29 @@ uint8_t approval_words_sheet_why(const approval_words_post *post, const posting_
                                  const uint8_t asked[EDITORIAL_HASH_BYTES]);
 int32_t approval_words_sheet_day(const uint8_t asked[EDITORIAL_HASH_BYTES]);
 void approval_words_other_day(posting_view_buf *buf, const posting_when_moment *now, const posting_when_moment *then);
+void approval_words_refuse_day(posting_view_buf *buf, const posting_when_moment *due, const posting_when_moment *then);
+void approval_words_refuse_place(posting_view_buf *buf, const posting_lines_moved *moved, core_str_t channel_name);
+typedef struct approval_words_send {
+    uint8_t by_itself;
+    uint8_t no_time;
+    uint8_t no_leaves;
+    uint8_t entry_state;
+    uint8_t time_outcome;
+    uint8_t is_api;
+    uint8_t waits;
+    uint8_t no_place;
+    uint8_t older_live;
+    uint8_t reserved[7];
+} approval_words_send;
+
+uint8_t approval_words_waits_flags(bool disabled, bool stopped, bool switched_off);
+approval_words_will approval_words_will_change(bool is_channel_hold, pub_follow_hold hold, uint8_t waits);
+approval_words_will approval_words_will_keep(const approval_words_post *post);
+bool approval_words_note_pause(approval_words_will *will, uint64_t left_s);
+approval_words_will approval_words_will_send(const approval_words_send *send);
+bool approval_words_edit_signs_refused(posting_view_buf *words, core_str_t *text, const text_signs_found *signs,
+                                       posting_view_buf *room);
+void approval_words_put_changed_text(posting_view_buf *words, const text_signs_found *signs, core_str_t text);
 bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found);
 void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan);
 void approval_words_put_waits_for(posting_view_buf *buf, uint8_t waits, const posting_when_moment *moment);

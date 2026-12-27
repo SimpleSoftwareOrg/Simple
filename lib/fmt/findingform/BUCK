@@ -1,0 +1,55 @@
+load("@gate//rules:c.bzl", "c_embed", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "findingform",
+    srcs = [
+        "src/findingform_judge.c",
+        "src/findingform_read.c",
+        "src/findingform_rules.c",
+        "src/findingform_short.c",
+        "src/findingform_write.c",
+    ],
+    headers = [
+        "findingform.h",
+        "src/findingform_rules.h",
+    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_embed(
+    name = "findingform_readme",
+    src = "README.md",
+    symbol = "findingform_readme",
+)
+
+c_library(
+    name = "findingformkit",
+    srcs = ["tests/findingformkit.c"],
+    headers = ["tests/findingformkit.h"],
+    exported_deps = [":findingform"],
+)
+
+_DEPS = [
+    ":findingform",
+    ":findingformkit",
+]
+
+c_test(
+    name = "findingform_form_test",
+    srcs = ["tests/findingform_form_test.c"],
+    deps = _DEPS + [":findingform_readme"],
+)
+
+c_test(name = "findingform_refusal_test", srcs = ["tests/findingform_refusal_test.c"], deps = _DEPS)
+
+c_test(name = "findingform_cut_test", srcs = ["tests/findingform_cut_test.c"], deps = _DEPS)
+
+c_test(name = "findingform_judge_test", srcs = ["tests/findingform_judge_test.c"], deps = _DEPS)
+
+c_test(name = "findingform_short_test", srcs = ["tests/findingform_short_test.c"], deps = _DEPS)
+
+c_test(name = "findingform_write_test", srcs = ["tests/findingform_write_test.c"], deps = _DEPS)
+
+c_fuzz(name = "findingform_fuzz", srcs = ["tests/findingform_fuzz.c"], deps = _DEPS)

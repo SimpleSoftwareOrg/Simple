@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 #include "systems/posting/system/tests/posting_composed_kit.h"

@@ -15,12 +15,10 @@ void posting_ask_emit_reply(const posting_ask_run *run, const posting_ask_answer
 }
 
 void posting_ask_refuse(const posting_ask_run *run, const uint8_t *post_id, uint8_t outcome, uint8_t reason) {
-    uint8_t audit_outcome = POSTING_AUDIT_REFUSED;
-    posting_ask_answer_spec spec;
-    if (outcome == POSTING_OUTCOME_NOT_FOUND) audit_outcome = POSTING_AUDIT_NOT_FOUND;
-    if (outcome == POSTING_OUTCOME_INVALID) audit_outcome = POSTING_AUDIT_INVALID;
-    spec = (posting_ask_answer_spec){.post_id = post_id, .outcome = outcome,
-                                     .audit_outcome = audit_outcome, .reason = reason};
+    uint8_t audit_outcome = outcome == POSTING_OUTCOME_NOT_FOUND ? POSTING_AUDIT_NOT_FOUND
+                            : outcome == POSTING_OUTCOME_INVALID ? POSTING_AUDIT_INVALID : POSTING_AUDIT_REFUSED;
+    posting_ask_answer_spec spec = {.post_id = post_id, .outcome = outcome,
+                                    .audit_outcome = audit_outcome, .reason = reason};
     posting_ask_emit_reply(run, &spec);
 }
 

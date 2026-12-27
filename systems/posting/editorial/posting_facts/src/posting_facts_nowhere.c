@@ -21,12 +21,6 @@ bool posting_facts_lost_its_place(const posting_view_facts *facts, const posts_e
     return strcmp(posting_facts_next(facts, entry).action, "route_ids_set") == 0;
 }
 
-bool posting_facts_alerts_nowhere(const posting_view_facts *facts, const posts_entry *entry) {
-    if (posting_facts_goes_nowhere(facts, entry)) return true;
-    if (facts->alerts == NULL || posting_alerts_lost_of(facts->alerts, entry->post_id) != NULL) return false;
-    return posting_facts_lost_its_place(facts, entry);
-}
-
 bool posting_facts_only_the_place_changed(const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *sent = entry->state == EDITORIAL_POST_STALE_STATE ? posting_facts_own_pub(facts, entry) : NULL;
     posting_content_approval found;
@@ -54,16 +48,6 @@ void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_fac
     else approval_words_nowhere_step(buf, &post);
     posting_view_buf_mark_step(buf, "route_ids_set");
     posting_facts_put_name_tail(buf, facts, entry);
-}
-
-void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    int64_t due_utc = 0;
-    posting_view_buf_id(buf, "alert kind=no_destination subject=", entry->post_id);
-    posting_view_buf_cstr(buf, " severity=person");
-    if (facts->schedule != NULL && schedule_due_utc(facts->schedule, entry->post_id, &due_utc)) {
-        (void)posting_names_append_time(buf, facts, due_utc, " planned=");
-    }
-    posting_facts_put_nowhere_row(buf, facts, entry);
 }
 
 static bool lost_its_place(const posts_entry *entry, const live_words_case *item) {

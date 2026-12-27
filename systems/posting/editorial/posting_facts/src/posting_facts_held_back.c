@@ -37,9 +37,13 @@ lost_words_step posting_facts_held_step(const posting_view_facts *facts, const p
 }
 
 void posting_facts_put_held_reason(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     const held_words_row row = entry == NULL ? HELD_WORDS_NOTHING : row_of(facts, entry);
     const held_words_step held = held_words_step_of(row);
-    if (held.reason == NULL || row == HELD_WORDS_TOO_LATE) return;
+    if (held.reason == NULL || row == HELD_WORDS_TOO_LATE) {
+        if (post_known_put_rule_why(&books, buf, entry)) posting_view_buf_cstr(buf, "; ");
+        return;
+    }
     posting_view_buf_cstr(buf, held.reason);
     posting_view_buf_cstr(buf, "; ");
 }
@@ -55,18 +59,20 @@ bool posting_facts_is_held_back(const posting_view_facts *facts, const posts_ent
 }
 
 static bool was_left_online(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const publications_record *old = publications_by_id(facts->pubs, record->subject);
     if (pub_follow_left_online(facts->follow, facts->pubs, record->subject) != NULL) return true;
     if (old == NULL || old->state != EDITORIAL_PUB_LIVE_STATE) return false;
-    if (record->reason == POSTING_ALERT_REASON_CHANGE_REFUSED) return posting_facts_change_was_not_sent(facts, record);
+    if (record->reason == POSTING_ALERT_REASON_CHANGE_REFUSED) return post_known_change_was_not_sent(&books, record);
     return record->reason == EDITORIAL_FOLLOW_ALERT_CHANGED;
 }
 
 bool posting_facts_text_is_dropped(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     if (record->kind != POSTING_ALERT_PUB_ATTENTION || facts->follow == NULL || facts->pubs == NULL) return false;
-    if (entry == NULL || entry->state != EDITORIAL_POST_REJECTED_STATE || posting_facts_is_double(facts, record)) return false;
-    return !posting_facts_tells_withdrawal(facts, record) && was_left_online(facts, record);
+    if (entry == NULL || entry->state != EDITORIAL_POST_REJECTED_STATE || post_known_is_double(&books, record)) return false;
+    return !post_known_tells_withdrawal(&books, record) && was_left_online(facts, record);
 }
 
 static bool needs_a_person(const posting_view_facts *facts, const posts_entry *entry) {
@@ -114,10 +120,4 @@ bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_fac
     if (step.action == NULL) return false;
     posting_answer_lines_put_step(buf, &step, record->post_id);
     return true;
-}
-
-void posting_view_put_held_back_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_view_buf_id(buf, "alert kind=held_back subject=", entry->post_id);
-    posting_view_buf_cstr(buf, " severity=person");
-    posting_facts_put_held_back(buf, facts, entry);
 }

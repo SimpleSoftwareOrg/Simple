@@ -198,7 +198,7 @@ void publications_book_on_pub_waits_person(void *state, const ev_head *head,
 void publications_book_on_address(void *state, const ev_head *head, const channels_address *event, ev_bytes tail) {
     publications_book *book = state; (void)head;
     if (book == NULL || event == NULL || tail.bytes == NULL) return;
-    channels_address_cache_put(&book->address_cache, event, tail.bytes, tail.len);
+    publications_address_put(&book->address_cache, event, tail.bytes, tail.len);
 }
 
 void publications_book_on_rejected(void *state, const ev_head *head, const editorial_rejected *event) {

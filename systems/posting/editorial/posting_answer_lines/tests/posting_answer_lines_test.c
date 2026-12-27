@@ -316,22 +316,64 @@ static void t_answer_lines_gone_sentence(ctest_t *test) {
         "look first: a later look did not find the message on the channel; "
         "open the channel and look; only if the post is really gone: withdraw it, "
         "call edit, approve it and schedule it again; "
-        "if it is there, correct the text there by hand and call reject for this new text";
+        "if it is there, call resolve with the pub_id of this publication and outcome online";
     static const char want_begun[] =
         "look first: a later look did not find the message on the channel; "
         "open the channel and look; only if the post is really gone: withdraw it; "
         "the event has begun, so it is not sent a second time; "
-        "if it is there, correct the text there by hand and call reject for this new text";
+        "if it is there, call resolve with the pub_id of this publication and outcome online";
+    static const char want_with_id[] =
+        "if it is there, call resolve with pub_id=01010101010101010101010101010101 and outcome online";
+    uint8_t gone_id[EDITORIAL_ID_BYTES];
     need_words_post post = {.has_begun = 0u};
     posting_answer_lines_need_out out = {.post = &post, .why_part = POSTING_PART_REASON,
                                          .older_message = NEED_WORDS_MESSAGE_GONE, .is_show = 1u};
     posting_view_buf buf = test_reset_buf();
+    memset(gone_id, 0x01, sizeof gone_id);
     posting_answer_lines_put_older(&buf, &out);
     CHECK(test, strstr(test_text_buf, want_ahead) != NULL);
     buf = test_reset_buf();
     post.has_begun = 1u;
     posting_answer_lines_put_older(&buf, &out);
     CHECK(test, strstr(test_text_buf, want_begun) != NULL);
+    buf = test_reset_buf();
+    out.gone_pub_id = gone_id;
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK(test, strstr(test_text_buf, want_with_id) != NULL);
+}
+
+static const char TEST_CLOSED_AHEAD[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "the new text goes out as a new post; "
+    "if you see the message on the channel all the same, delete it there by hand before you approve\n";
+static const char TEST_CLOSED_BEGUN[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "if you see the message on the channel all the same, delete it there by hand\n";
+
+static void t_answer_lines_service_closed_sentence(ctest_t *test) {
+    uint8_t gone_id[EDITORIAL_ID_BYTES];
+    need_words_post post = {.has_begun = 0u};
+    posting_answer_lines_need_out out = {.post = &post, .gone_pub_id = gone_id,
+                                         .why_part = POSTING_PART_REASON,
+                                         .older_message = NEED_WORDS_MESSAGE_GONE,
+                                         .is_show = 1u, .service_closed = 1u};
+    posting_view_buf buf = test_reset_buf();
+    memset(gone_id, 0x02, sizeof gone_id);
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK_EQ_STR(test, test_text_buf, TEST_CLOSED_AHEAD);
+    buf = test_reset_buf();
+    post.has_begun = 1u;
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK_EQ_STR(test, test_text_buf, TEST_CLOSED_BEGUN);
+    buf = test_reset_buf();
+    out.service_closed = 0u;
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK(test, strstr(test_text_buf, "call resolve with pub_id=") != NULL);
+    buf = test_reset_buf();
+    out.service_closed = 1u;
+    out.older_message = NEED_WORDS_MESSAGE_REJECTED;
+    posting_answer_lines_put_older(&buf, &out);
+    CHECK(test, strstr(test_text_buf, "the channel has rejected the message that is online") != NULL);
 }
 
 static void t_answer_lines_deny_draft_step(ctest_t *test) {
@@ -356,7 +398,8 @@ static void t_answer_lines_deny_draft_step(ctest_t *test) {
     CHECK_EQ_U64(test, buf.used, 0u);
     CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_DRAFT, false, NEED_WORDS_MESSAGE_FINE).action, "approve");
     CHECK_EQ_STR(test, posting_answer_lines_deny_draft(edit, EDITORIAL_POST_DRAFT, true, NEED_WORDS_MESSAGE_FINE).action, "edit");
-    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_STALE_STATE, true, NEED_WORDS_MESSAGE_FINE).action, "approve");
+    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_STALE_STATE, true, NEED_WORDS_MESSAGE_FINE).action, "show");
+    CHECK_EQ_STR(test, posting_answer_lines_deny_draft(approve, EDITORIAL_POST_STALE_STATE, false, NEED_WORDS_MESSAGE_FINE).action, "approve");
 }
 
 static void t_answer_lines_seen_and_scheduled(ctest_t *test) {
@@ -403,5 +446,6 @@ CTEST_SUITE("posting_answer_lines",
             {"labels_and_need", posting_answer_lines_test_labels_and_need},
             {"older_uses_online_part_unmarked", t_answer_lines_older_uses_online_part_unmarked},
             {"gone_sentence", t_answer_lines_gone_sentence},
+            {"service_closed_sentence", t_answer_lines_service_closed_sentence},
             {"deny_draft_step", t_answer_lines_deny_draft_step},
             {"seen_and_scheduled", t_answer_lines_seen_and_scheduled})

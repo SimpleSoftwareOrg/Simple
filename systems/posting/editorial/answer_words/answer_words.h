@@ -16,6 +16,7 @@ typedef struct answer_words_item {
     posting_lines_moved moved;
     const uint8_t *post_id;
     const char *field;
+    core_str_t quote;
     uint32_t count;
     uint8_t least;
     uint8_t reason;
@@ -23,6 +24,19 @@ typedef struct answer_words_item {
     uint8_t reserved;
     int32_t shown_day;
 } answer_words_item;
+
+typedef struct answer_words_refusal {
+    core_str_t text;
+    uint32_t match_offset;
+    uint32_t match_len;
+    uint8_t reason;
+    uint8_t mismatch;
+    uint8_t reserved[6];
+} answer_words_refusal;
+
+size_t answer_words_quote(const answer_words_refusal *refusal, char *out, size_t out_cap);
+void answer_words_put_quoted(posting_view_buf *buf, uint8_t reason, core_str_t quote);
+void answer_words_text_refusal(posting_view_buf *buf, const answer_words_refusal *refusal);
 
 void answer_words_put_item(char dst[EDITORIAL_POSTING_TAIL_MAX], uint16_t *tail_used, const answer_words_item *item);
 typedef struct answer_words_choice {
@@ -38,7 +52,15 @@ void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, 
 void answer_words_reason(posting_view_buf *buf, uint8_t reason);
 void answer_words_desk(posting_view_buf *buf, uint32_t count, core_str_t field);
 void answer_words_changed_text(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail);
-void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail, bool is_being_sent);
+enum {
+    ANSWER_WORDS_APPROVE_NOT_ASKED = 0,
+    ANSWER_WORDS_APPROVE_TAKES = 1,
+    ANSWER_WORDS_APPROVE_REFUSES = 2,
+    ANSWER_WORDS_APPROVE_BEING_SENT = 3
+};
+
+void answer_words_edited(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail,
+                         uint8_t approve_verdict);
 void answer_words_scheduled(posting_view_buf *buf, const editorial_posting_answered *answer);
 void answer_words_cleared(posting_view_buf *buf, const editorial_posting_answered *answer);
 void answer_words_decided(posting_view_buf *buf, const editorial_posting_answered *answer);

@@ -1,5 +1,4 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 const uint8_t *posting_ask_unclear_pub(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return pub_follow_unclear_of(run->facts.follow, run->facts.pubs, post_id, false);

@@ -8,6 +8,7 @@
 #include "lib/view/args/args.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
+#include "systems/posting/editorial/posting_setup/src/posting_setup_switch.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
@@ -19,12 +20,6 @@ enum {
     POSTING_SETUP_REASON_FULL = 6, POSTING_SETUP_REASON_NOT_FOUND = 7, POSTING_SETUP_REASON_DUPLICATE = 8,
     POSTING_SETUP_REASON_NO_ZONE = 9, POSTING_SETUP_ACTUAL_TOOLS = 10
 };
-
-typedef struct posting_setup_facts {
-    const posting_setup_state *owners; const posting_ask_access *access; const rules_state *rules;
-    const drafting_state *drafting; const schedule_state *schedule; const posting_content_state *content;
-    const posts_state *posts; const week_batch_state *week_batch;
-} posting_setup_facts;
 
 typedef struct posting_setup_run {
     const call_request *call;
@@ -87,6 +82,10 @@ void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec
 void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audit_spec *spec, drafting_outlook look);
 void posting_setup_finish_approver(posting_setup_run *run, const posting_setup_audit_spec *spec, uint32_t person);
 void posting_setup_finish_quiet(posting_setup_run *run, const posting_setup_audit_spec *spec, const posting_setup_quiet *quiet);
+void posting_setup_finish_cadence(posting_setup_run *run, const posting_setup_audit_spec *spec,
+                                  const editorial_rule_cadence_set *item, bool prices_on);
+void posting_setup_finish_term(posting_setup_run *run, const posting_setup_audit_spec *spec,
+                               const uint8_t *term, uint8_t term_len);
 void posting_setup_finish_fail(posting_setup_run *run, uint8_t outcome, uint8_t reason, const char *fallback);
 void posting_setup_emit_audit(const posting_setup_run *run, uint8_t outcome, uint8_t reason);
 

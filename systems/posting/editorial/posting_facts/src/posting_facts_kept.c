@@ -7,11 +7,12 @@
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
 static bool counts_as_online(const posting_view_facts *facts, const publications_record *record, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     const pub_follow_left left = {.facts = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content},
                                   .entry = entry, .record = record};
     if (record == NULL || !pub_follow_left_by_word(&left)) return false;
     if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE || pub_follow_withdrawal_stands(facts->follow, record->pub_id, record->channel)) return true;
-    return posting_facts_holds_a_new_post(facts, entry);
+    return post_known_holds_a_new_post(&books, entry);
 }
 
 static bool spares_new(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
@@ -38,20 +39,12 @@ lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const p
     return gone_step(facts, left, entry);
 }
 
-static bool waits_for_the_deletion(const posting_view_facts *facts, const publications_record *record, const posts_entry *entry) {
-    return posting_lines_text_is_kept(entry->state) && pub_follow_deletion_waits(facts->follow, record->pub_id, record->channel);
-}
-
-bool posting_facts_is_being_sent(const posting_view_facts *facts, const posts_entry *entry) {
-    if (entry == NULL || posting_lines_text_is_kept(entry->state)) return false;
-    return approval_words_is_being_sent(facts->content, entry->post_id, entry->state, entry->revision);
-}
-
 lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const posts_entry *entry) {
     static const lost_words_step IS_SENT = {.action = "show", .todo = "nothing, it is being sent right now; wait a minute and look here again"};
     static const lost_words_step WAITS = {.action = "show", .todo = "nothing, the old message is deleted first; after that the new text can be planned"};
+    const post_known_books books = posting_facts_books(facts);
     lost_words_step step = posting_answer_lines_step_on_its_way(facts->content, entry);
-    if (posting_facts_is_being_sent(facts, entry)) return IS_SENT;
+    if (post_known_is_being_sent(&books, entry)) return IS_SENT;
     uint32_t count = facts->follow == NULL ? 0u : publications_count(facts->pubs);
     for (uint32_t index = 0; index < count; index++) {
         const publications_record *record = publications_at(facts->pubs, index);
@@ -59,7 +52,7 @@ lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const p
         if (counts_as_online(facts, record, entry)) {
             return posting_answer_lines_may_change_what_came(facts->content, entry) ? step : gone_step(facts, record, entry);
         }
-        if (!waits_for_the_deletion(facts, record, entry)) continue;
+        if (!post_known_waits_for_the_deletion(&books, record, entry)) continue;
         step = posting_facts_deletion_needs_person(facts, record) ? gone_step(facts, record, entry) : WAITS;
     }
     return step;

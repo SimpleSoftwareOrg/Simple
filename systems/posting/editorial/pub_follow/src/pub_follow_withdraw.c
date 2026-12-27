@@ -263,7 +263,10 @@ static bool pub_follow_edit_went_with_it(const pub_follow_action *edit) {
 
 static void pub_follow_handle_ended(const ev_view *view, ev_out *out, const pub_follow_action *action,
                                     const channels_ended *event) {
-    if (event->result == CHANNELS_RESULT_LIVE && event->operation == CHANNELS_OP_DELETE) {
+    if (pub_follow_missed_but_seen(pub_follow_read_follow(view), event)) {
+        const publications_record *record = publications_by_id(pub_follow_read_publications(view), action->pub_id);
+        if (record != NULL) pub_follow_emit_withdraw_alert(view, out, record, EDITORIAL_FOLLOW_ALERT_PERSON);
+    } else if (event->result == CHANNELS_RESULT_LIVE && event->operation == CHANNELS_OP_DELETE) {
         const pub_follow_action *edit = pub_follow_action_for_old(pub_follow_read_follow(view), action->pub_id, action->channel);
         pub_follow_emit_ended_closed(out, action, event);
         if (pub_follow_edit_went_with_it(edit)) pub_follow_emit_ended_closed(out, edit, event);

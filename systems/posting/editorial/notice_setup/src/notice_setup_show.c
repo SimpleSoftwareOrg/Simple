@@ -69,6 +69,8 @@ static void put_next(notice_setup_run *run, const editorial_notices_set *setting
         return;
     }
     posting_view_buf_cstr(buf, "The next message about alerts would say:\n");
+    posting_approve_reset(&run->scratch->approve_ask);
+    run->facts.words.approve_ask = &run->scratch->approve_ask;
     notice_words_write(buf, &run->facts.words, list, &run->scratch->room);
     posting_view_buf_cstr(buf, "\n");
 }

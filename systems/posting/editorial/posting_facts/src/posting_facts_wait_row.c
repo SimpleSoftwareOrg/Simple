@@ -79,10 +79,14 @@ static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_fact
 }
 
 static void put_wait_step(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed) {
+    const post_known_books books = posting_facts_books(facts);
     const lost_words_step step = posting_facts_wait_step(facts, entry);
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", step.action);
     if (step.pub_id != NULL) posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", step.pub_id);
-    if (!put_what_it_waits_for(buf, facts, entry)) posting_facts_put_need_wait(buf, facts, entry, false);
+    if (entry->state != EDITORIAL_POST_STALE_STATE || entry->reason != EDITORIAL_STALE_RULE_CHANGED ||
+        !post_known_put_rule_parts(&books, buf, entry)) {
+        if (!put_what_it_waits_for(buf, facts, entry)) posting_facts_put_need_wait(buf, facts, entry, false);
+    }
     posting_answer_lines_put_proposed(buf, proposed);
 }
 
@@ -117,10 +121,6 @@ static void format_wait_pub_reason(posting_view_buf *buf, const posting_view_fac
     posting_answer_lines_put_desk_note(buf, publications_text(facts->pubs, rec));
 }
 
-static uint32_t limit_of(const posting_view_facts *facts) {
-    return posting_missed_limit(facts->alerts == NULL ? 0u : facts->alerts->missed_limit_s);
-}
-
 bool posting_facts_has_begun(const posting_view_facts *facts, const publications_record *rec) {
     const posts_entry *post = rec->due_utc == 0 ? NULL : posts_find(facts->posts, rec->post_id);
     if (post == NULL) return false;
@@ -128,7 +128,8 @@ bool posting_facts_has_begun(const posting_view_facts *facts, const publications
 }
 
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    const uint32_t limit_s = limit_of(facts);
+    const post_known_books books = posting_facts_books(facts);
+    const uint32_t limit_s = post_known_limit_of(&books);
     const stopped_words_case item = {.post_id = rec->post_id,
                                      .limit_s = limit_s,
                                      .why = posting_facts_held_send(facts, rec),

@@ -1,35 +1,34 @@
+#include <string.h>
+
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/shared/posting_picture_form/posting_picture_form.h"
-#include "systems/posting/shared/posting_utf8/posting_utf8.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 
-static uint8_t posting_facts_after_live_of(const posting_view_facts *facts, const posts_entry *entry) {
+static uint8_t posting_facts_after_live_of(const posting_view_facts *facts, const posts_entry *entry,
+                                             const uint8_t **out_gone) {
     const posting_alert_record *after;
     if (facts->alerts == NULL || entry == NULL) return NEED_WORDS_MESSAGE_FINE;
     after = posting_alerts_after_live(facts->alerts, entry->post_id);
     if (after == NULL) return NEED_WORDS_MESSAGE_FINE;
+    if (out_gone != NULL && after->kind == POSTING_ALERT_POST_GONE) *out_gone = after->subject;
     if (after->kind == POSTING_ALERT_POST_GONE && posting_facts_typed_number(facts, after->subject).len > 0u) return NEED_WORDS_MESSAGE_FINE;
     return after->kind == POSTING_ALERT_POST_GONE ? NEED_WORDS_MESSAGE_GONE : NEED_WORDS_MESSAGE_REJECTED;
 }
 
 static uint8_t message_of(const posting_view_facts *facts, const posts_entry *entry) {
-    return entry->state == EDITORIAL_POST_SCHEDULED_STATE ? posting_facts_after_live_of(facts, entry) : NEED_WORDS_MESSAGE_FINE;
-}
-
-static bool lacks_text(const posting_view_facts *facts, const posts_entry *entry) {
-    core_str_t text = posts_text_of(facts->posts, entry->post_id);
-    return !posting_utf8_says_something(text.ptr, text.len) && !posting_content_goes_bare(facts->content, entry->post_id);
+    return entry->state == EDITORIAL_POST_SCHEDULED_STATE ? posting_facts_after_live_of(facts, entry, NULL) : NEED_WORDS_MESSAGE_FINE;
 }
 
 static need_words_post look_at(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     posting_content_channel channel;
     posting_picture_form_text refused;
     need_words_post post = {.state = entry->state, .pictures = entry->image_count, .message = message_of(facts, entry),
                             .has_begun = posting_rows_ahead(facts, entry) ? 0u : 1u};
-    if (entry->state == EDITORIAL_POST_DRAFT) post.no_text = lacks_text(facts, entry) ? 1u : 0u;
+    if (entry->state == EDITORIAL_POST_DRAFT) post.no_text = post_known_lacks_text(&books, entry) ? 1u : 0u;
     if (posting_answer_lines_changes_a_live_post(facts->content, entry)) return post;
     if (posting_content_channel_of(facts->content, entry->channel, &channel) && channel.has_desc != 0) {
         post.pictures_least = channel.desc.image_min;
@@ -62,8 +61,11 @@ bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry 
 
 lost_words_step posting_facts_text_next(const posting_view_facts *facts, const posts_entry *entry) {
     lost_words_step step = lost_words_next(facts->content, entry->post_id, entry->state);
-    bool refused = facts->order != NULL && facts->order->post_refused[entry - facts->posts->entries] != 0u;
-    return posting_answer_lines_deny_draft(step, entry->state, refused, posting_facts_after_live_of(facts, entry));
+    uint8_t verdict = POSTING_APPROVE_NOT_ASKED;
+    if (step.action != NULL && strcmp(step.action, "approve") == 0) {
+        verdict = posting_facts_may_approve(facts, entry);
+    }
+    return posting_answer_lines_guard_draft(step, entry->state, verdict, posting_facts_after_live_of(facts, entry, NULL));
 }
 
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry) {
@@ -88,12 +90,15 @@ void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts
 
 static void posting_facts_fill_older(const posting_view_facts *facts, const posts_entry *entry,
                                      posting_answer_lines_need_out *need_out) {
+    const post_known_books books = posting_facts_books(facts);
+    const pub_marks_books mark_books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     const uint8_t *pub_id;
     const publications_record *pub;
     if (entry->state != EDITORIAL_POST_DRAFT || posting_facts_first(facts, entry).action != NULL) return;
-    need_out->older_message = posting_facts_after_live_of(facts, entry);
+    need_out->older_message = posting_facts_after_live_of(facts, entry, &need_out->gone_pub_id);
+    need_out->service_closed = pub_marks_pub_service_has_no(&mark_books, need_out->gone_pub_id, entry->channel) ? 1u : 0u;
     if (facts->pubs == NULL || facts->follow == NULL) return;
-    pub_id = posting_facts_lost_change(facts, entry->post_id);
+    pub_id = post_known_lost_change(&books, entry->post_id);
     pub = pub_id == NULL ? NULL : publications_by_id(facts->pubs, pub_id);
     if (pub != NULL && pub->state == EDITORIAL_PUB_WAITS_PERSON_STATE) need_out->lost_pub_id = pub_id;
 }
