@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+exec 2>&1
+step="its folders"
+trap 'echo "check-box: the tree of the checks cannot be made: $step"; exit 70' ERR
+seconds="$1" base="$2" which="$3"
+[[ "$base" =~ ^[0-9a-f]{40}$ ]] || { echo "check-box: the base is no commit"; exit 2; }
+repo=/work/repo tools=/work/repo/gate/toolchains/prefetched
+export TMPDIR=/cache/tmp XDG_CACHE_HOME=/cache/xdg-cache JUI_TOOLS_CACHE="$tools/jui-tools"
+mkdir -p "$HOME" "$TMPDIR" "$XDG_CACHE_HOME"
+lay() {
+  git init -q --template= --initial-branch=main "$1"
+  echo "$2/objects" > "$1/.git/objects/info/alternates"
+  git -C "$1" reset -q --hard "$3"
+}
+alters() {
+  if [ -x "$1" ]; then echo >> "$1"; else chmod a+x "$1"; fi
+}
+is_file() { [ -f "$1" ] && [ ! -L "$1" ]; }
+first_in() {
+  local near
+  while IFS= read -r -d '' near; do
+    [[ "$near" == *"$2" ]] && is_file "$near" || continue
+    printf '%s\0' "$near"
+    return 0
+  done < <(git ls-files -z -- ":(literal)$1/")
+  return 1
+}
+beside() {
+  local folder="$1" ending="${1##*/}"
+  case "$ending" in *.*) ending=".${ending##*.}" ;; *) ending="" ;; esac
+  while [[ "$folder" == */* ]]; do
+    folder="${folder%/*}"
+    if first_in "$folder" "$ending" || first_in "$folder" ""; then return 0; fi
+  done
+}
+touch_changed() {
+  local file
+  git apply --cached --whitespace=nowarn /run/patch
+  git diff --cached -z --no-renames --name-only "$base" > "$TMPDIR/changed"
+  git read-tree "$base"
+  while IFS= read -r -d '' file; do
+    if is_file "$file"; then printf '%s\0' "$file"; else beside "$file"; fi
+  done < "$TMPDIR/changed" > "$TMPDIR/touched"
+  printf 'README.md\0' >> "$TMPDIR/touched"
+  sort -zu "$TMPDIR/touched" > "$TMPDIR/changed"
+  while IFS= read -r -d '' file; do ! is_file "$file" || alters "$file"; done < "$TMPDIR/changed"
+}
+step="the base"
+lay "$repo" /run/mirror "$base"
+cd "$repo"
+step="the gate of the base"
+lay gate /run/gate-mirror "$(git rev-parse "$base:gate")"
+mkdir -p gate/.git/info
+echo /toolchains/prefetched/ > gate/.git/info/exclude
+step="the patch does not fit"
+if [ "$which" = patch ]; then
+  git apply --index --whitespace=nowarn /run/patch
+  step="the patch changes the gate or the settings that the build tool reads by itself"
+  [ -z "$(git diff --cached --no-renames --ignore-submodules=none --name-only "$base" -- gate .buckconfig.local .buckconfig.d)" ]
+else
+  touch_changed
+fi
+step="the prefetched programs"
+factory-downloads serve "$repo/gate" "$tools"
+step="the script of the checks"
+check="$(git show "$base:.github/factory/check.sh")"
+exec timeout -k 30 "$seconds" bash -c "$check" "$repo/.github/factory/check.sh" "$base"

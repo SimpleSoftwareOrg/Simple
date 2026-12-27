@@ -24,6 +24,7 @@
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/editorial/stands_now/stands_now.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -114,7 +115,7 @@ const publications_record *posting_facts_own_pub(const posting_view_facts *facts
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_append_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 bool posting_facts_is_online(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-void posting_facts_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, bool where);
+void posting_facts_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place);
 bool posting_facts_leaves_again(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_not_sent(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_goes_nowhere(const posting_view_facts *facts, const posts_entry *entry);
@@ -144,7 +145,7 @@ const char *posting_view_no_step(const posting_view_facts *facts, const posts_en
 core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 uint8_t posting_facts_withdrawn_for(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 int64_t posting_facts_wanted_since_us(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const posts_entry *entry);
+pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const uint8_t *post_id, uint8_t channel);
 void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 bool posting_view_is_missed_post(const posting_view_facts *facts, const posts_entry *entry);

@@ -19,7 +19,7 @@ typedef struct room {
 
 static room rooms[ROOM_SYSTEMS];
 static evdry *const dries[ROOM_SYSTEMS] = {&rooms[0].dry, &rooms[1].dry};
-static _Alignas(8) unsigned char memory[4 * KIT_SLOT_BYTES + 64];
+static _Alignas(8) unsigned char memory[5 * KIT_SLOT_BYTES + 64];
 static rehearse_done done;
 static uint64_t ticks;
 

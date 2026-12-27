@@ -82,9 +82,80 @@ static void t_webhead_a_length_must_come_exactly_once(ctest_t *test) {
     CHECK_EQ_U64(test, webhead_length_check(&fields, 1024, true, &length), 400);
 }
 
+static bool webhead_scan_text(const char *raw) {
+    const unsigned char *bytes = NULL;
+    size_t len = strlen(raw);
+    memcpy(&bytes, &raw, sizeof bytes);
+    return webhead_scan(bytes, len, &fields) == 0;
+}
+
+static uint16_t webhead_write_raw(const char *raw, size_t *length) {
+    *length = 77;
+    if (!webhead_scan_text(raw)) return 1;
+    return webhead_write_check(&fields, core_str_from_cstr("https://pages.example.org"), 1024, length);
+}
+
+static const char *const WEBHEAD_BAD_WRITES[] = {
+    "GET /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: application/json\r\nContent-Length: 1\r\n\r\n",
+    "PUT /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: application/json\r\nContent-Length: 1\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://other.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: application/json\r\nContent-Length: 1\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-site\r\n"
+    "Content-Type: application/json\r\nContent-Length: 1\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: application/json; charset=utf-8\r\nContent-Length: 1\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: text/plain\r\nContent-Length: 1\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: application/json\r\nContent-Length: 0\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: application/json\r\nContent-Length: 1025\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: application/json\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
+    "Content-Type: application/json\r\nContent-Length: 1\r\nExpect: 100-continue\r\n\r\n",
+    "POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\nOrigin: https://pages.example.org\r\n"
+    "Sec-Fetch-Site: same-origin\r\nContent-Type: application/json\r\nContent-Length: 1\r\n\r\n"};
+
+static void t_webhead_write_check_accepts_only_a_same_origin_json_post(ctest_t *test) {
+    size_t length = 0;
+    CHECK_EQ_U64(test, webhead_write_raw("POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\n"
+                                         "Sec-Fetch-Site: same-origin\r\nContent-Type: Application/JSON\r\n"
+                                         "Content-Length: 1024\r\n\r\n",
+                                         &length),
+                 0);
+    CHECK_EQ_U64(test, length, 1024);
+    for (size_t index = 0; index < sizeof WEBHEAD_BAD_WRITES / sizeof WEBHEAD_BAD_WRITES[0]; index++) {
+        CHECK(test, webhead_write_raw(WEBHEAD_BAD_WRITES[index], &length) >= 400);
+        CHECK_EQ_U64(test, length, 0);
+    }
+}
+
+static void t_webhead_write_check_status_codes(ctest_t *test) {
+    static const uint16_t wanted[] = {405, 405, 403, 403, 415, 415, 400, 413, 400, 400, 400};
+    size_t length = 0;
+    for (size_t index = 0; index < sizeof WEBHEAD_BAD_WRITES / sizeof WEBHEAD_BAD_WRITES[0]; index++) {
+        CHECK_EQ_U64(test, webhead_write_raw(WEBHEAD_BAD_WRITES[index], &length), wanted[index]);
+        CHECK_EQ_U64(test, length, 0);
+    }
+    CHECK_EQ_U64(test, webhead_write_raw("POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\n"
+                                         "Sec-Fetch-Site: same-origin\r\nContent-Length: 1\r\n\r\n",
+                                         &length),
+                 415);
+    CHECK_EQ_U64(test, webhead_write_raw("POST /press HTTP/1.1\r\nOrigin: https://pages.example.org\r\n"
+                                         "Sec-Fetch-Site: same-origin\r\nContent-Type: application/json\r\n"
+                                         "Content-Length: 1\r\nContent-Length: 2\r\n\r\n",
+                                         &length),
+                 400);
+}
+
 CTEST_SUITE("webhead_rules",
             {"a_repeated_field_is_not_single", t_webhead_a_repeated_field_is_not_single},
             {"a_length_at_the_limit_passes_and_one_above_is_413", t_webhead_a_length_at_the_limit_passes_and_one_above_is_413},
             {"a_length_that_is_not_plain_digits_is_400", t_webhead_a_length_that_is_not_plain_digits_is_400},
             {"an_empty_body_passes_only_when_the_caller_says", t_webhead_an_empty_body_passes_only_when_the_caller_says},
-            {"a_length_must_come_exactly_once", t_webhead_a_length_must_come_exactly_once})
+            {"a_length_must_come_exactly_once", t_webhead_a_length_must_come_exactly_once},
+            {"write_check_accepts_only_a_same_origin_json_post", t_webhead_write_check_accepts_only_a_same_origin_json_post},
+            {"write_check_status_codes", t_webhead_write_check_status_codes})

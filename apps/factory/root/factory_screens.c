@@ -35,10 +35,13 @@ typedef struct factory_screen_state {
     uint32_t has_ledger;
     uint32_t has_issues;
     uint32_t has_disk;
+    uint32_t has_projects;
+    uint32_t spare;
     run_view run;
     run_ledger_book ledger;
     run_issues_book issues;
     run_disk_state disk;
+    project_book projects;
 } factory_screen_state;
 
 typedef struct factory_look_room {
@@ -55,6 +58,7 @@ static const char FACTORY_COUNT_SELECTOR[] = "screen.count";
 static const char FACTORY_LEDGER_SELECTOR[] = "run.ledger";
 static const char FACTORY_ISSUES_SELECTOR[] = "run.issues";
 static const char FACTORY_DISK_SELECTOR[] = "run.disk";
+static const char FACTORY_PROJECTS_SELECTOR[] = "factory.projects";
 
 static factory_look_room factory_look;
 static uiscreens factory_screens;
@@ -64,7 +68,8 @@ static a2ui_view_rc_t factory_screens_run(const factory_screen_state *state, uis
     run_screen_sight sight = {.screen = &state->run,
                               .ledger = state->has_ledger != 0u ? &state->ledger : NULL,
                               .issues = state->has_issues != 0u ? &state->issues : NULL,
-                              .disk = &disk};
+                              .disk = &disk,
+                              .projects = state->has_projects != 0u ? &state->projects : NULL};
     part->state = &sight;
     part->bytes = sizeof sight;
     return run_screen_render(part);
@@ -121,6 +126,7 @@ static void factory_screens_copy(const uistream_ask *ask) {
     state->has_ledger = factory_screens_take(FACTORY_LEDGER_SELECTOR, &state->ledger, sizeof state->ledger);
     state->has_issues = factory_screens_take(FACTORY_ISSUES_SELECTOR, &state->issues, sizeof state->issues);
     state->has_disk = factory_screens_take(FACTORY_DISK_SELECTOR, &state->disk, sizeof state->disk);
+    state->has_projects = factory_screens_take(FACTORY_PROJECTS_SELECTOR, &state->projects, sizeof state->projects);
     if (ask->state != NULL && ask->bytes == sizeof state->run) memcpy(&state->run, ask->state, sizeof state->run);
     else memset(&state->run, 0, sizeof state->run);
 }

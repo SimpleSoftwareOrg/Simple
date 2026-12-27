@@ -26,6 +26,7 @@ void loopbook_empty(loopbook *book) {
     book->trees = 0;
     book->olds = 0;
     book->results = 0;
+    book->not_ready = 0;
     book->halt[0] = '\0';
 }
 
@@ -53,6 +54,7 @@ static loopbook_ticket *loopbook_ticket_of(loopbook *book, int64_t issue) {
 
 uint32_t loopbook_so_far(const loopbook_ticket *ticket, looprules_kind kind) {
     if (looprules_together(kind)) return ticket->failures;
+    if (kind == LOOPRULES_MACHINE) return ticket->machines;
     return ticket->kind == kind ? ticket->in_a_row : 0;
 }
 
@@ -221,11 +223,18 @@ static loopbook_state loopbook_state_of(core_str_t name) {
     return state;
 }
 
+bool loopbook_machine_is_down(const loopbook *book) {
+    return book->not_ready >= LOOPBOOK_NOT_READY;
+}
+
 static bool loopbook_ended(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     const looprules_kind kind = looprules_kind_of(event->text[LOOPEVENT_KIND]);
     const int64_t until = event->when + event->number[LOOPEVENT_WAIT];
     ticket->in_a_row = ticket->kind == kind ? ticket->in_a_row + 1u : 1u;
     ticket->kind = kind;
+    if (event->flag[LOOPEVENT_AGENT] == LOOPEVENT_TRUE) book->not_ready = 0;
+    book->not_ready += kind == LOOPRULES_MACHINE ? 1u : 0u;
+    ticket->machines += kind == LOOPRULES_MACHINE ? 1u : 0u;
     ticket->failures += looprules_together(kind) ? 1u : 0u;
     ticket->conflicts += kind == LOOPRULES_CONFLICT ? 1u : 0u;
     ticket->state = loopbook_state_of(event->text[LOOPEVENT_THEN]);
@@ -276,6 +285,11 @@ static void loopbook_count(loopbook *book, loopbook_ticket *ticket, const loopev
     if (loopbook_is_seen(what) && ticket->run > 0) loopbook_see(book, ticket->run);
 }
 
+static void loopbook_saw_work(loopbook *book, const loopbook_ticket *ticket, loopevent_what what) {
+    const bool judged = what == LOOPEVENT_ASKED_READING || what == LOOPEVENT_NO || what == LOOPEVENT_ASIDE;
+    if (judged && ticket->state == LOOPBOOK_WORKS) book->not_ready = 0;
+}
+
 static bool loopbook_moved(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     if (event->number[LOOPEVENT_PULL_NUMBER] > 0) ticket->pull = event->number[LOOPEVENT_PULL_NUMBER];
     if (event->number[LOOPEVENT_READERS] > 0) ticket->readers = event->number[LOOPEVENT_READERS];
@@ -286,6 +300,7 @@ static bool loopbook_moved(loopbook *book, loopbook_ticket *ticket, const loopev
         ticket->since = event->when;
         ticket->read = false;
     }
+    loopbook_saw_work(book, ticket, event->what);
     ticket->state = loopbook_step_state(event->what);
     loopbook_count(book, ticket, event);
     return loopbook_take_names(ticket, event);
@@ -367,6 +382,7 @@ static bool loopbook_go(loopbook *book, loopbook_ticket *ticket, const loopevent
     (void)event;
     book->halt[0] = '\0';
     book->results = 0;
+    book->not_ready = 0;
     book->rest = 0;
     return true;
 }

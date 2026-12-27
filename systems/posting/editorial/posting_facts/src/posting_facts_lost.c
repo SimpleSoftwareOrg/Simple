@@ -126,10 +126,10 @@ core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uin
     return post_known_typed_number(&books, pub_id);
 }
 
-pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const posts_entry *entry) {
+pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const uint8_t *post_id, uint8_t channel) {
     const pub_follow_facts asked = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content};
     if (facts->follow == NULL || facts->pubs == NULL) return (pub_follow_next){0};
-    return pub_follow_next_change(&asked, entry->post_id, entry->channel);
+    return pub_follow_next_change(&asked, post_id, channel);
 }
 
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record) {

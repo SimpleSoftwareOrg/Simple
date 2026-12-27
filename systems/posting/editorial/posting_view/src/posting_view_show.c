@@ -63,7 +63,7 @@ static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx,
     if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
     else posting_view_append_missed(buf, facts, missed);
     posting_lines_put_row_end(buf);
-    if (missed == NULL && ctx->for_page == 0u) posting_facts_stands(buf, facts, entry, false);
+    if (missed == NULL && ctx->for_page == 0u) posting_facts_stands(buf, facts, entry, STANDS_NOW_SHOW);
     append_show_notes(buf, facts, entry);
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }

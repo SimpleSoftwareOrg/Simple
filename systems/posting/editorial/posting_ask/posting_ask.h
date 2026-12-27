@@ -81,6 +81,7 @@ typedef struct posting_ask_scratch {
     char note_buf[EDITORIAL_NOTE_MAX];
     rules_state when_room;
     posting_when_answer when_answer;
+    posting_when_promise when_promise;
     posting_ask_outlook after;
     week_batch_turn turns[POSTING_APPROVE_PERIOD_MAX];
     uint8_t turn_ids[POSTING_APPROVE_PERIOD_MAX][EDITORIAL_ID_BYTES];

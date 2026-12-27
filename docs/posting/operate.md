@@ -472,6 +472,11 @@ of these forms:
 
 The answer names the week day, the date and the time of the venue, the UTC second, and how to change or stop it. Example:
 `This post goes out on channel 1: Monday, 7 January 2030 at 18:00 venue time (due_utc 1894032000).`
+It says `goes out on` only when the post goes out as things stand. When the channel key is not known, it says
+`is planned for ...; it is not known whether the key is there.` When the post stays (channel stopped, switched off,
+disabled, quiet day, no place, too long, missing key, pause too late, or at the desk), it says
+`is planned for ..., but as things stand it will not go out: <reason>` with the same reason as `show`, `where`,
+`waiting`, and the row (`leaves` is then empty and `leaves_words` holds the reason).
 
 The first three forms are refused, with the cause and the nearest time that works, when the time is over, is after the
 event's start, is on a quiet day, or is on a day that already has the channel's daily limit of posts. Planned and sent posts

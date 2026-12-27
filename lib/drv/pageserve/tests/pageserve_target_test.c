@@ -14,7 +14,7 @@ static bool pageserve_target_text(const char *query) {
     core_str_t text = core_str_from_cstr(query);
     webhead_bytes bytes = {.bytes = NULL, .len = text.len};
     memcpy(&bytes.bytes, &text.ptr, sizeof bytes.bytes);
-    return pageserve_target_read(bytes, &target);
+    return pageserve_query_read(bytes, &target);
 }
 
 static const char *pageserve_target_repeat(const char *front, size_t count, const char *back) {

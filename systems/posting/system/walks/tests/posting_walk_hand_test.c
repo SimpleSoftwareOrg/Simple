@@ -28,7 +28,7 @@ static void t_walk_the_switch_to_by_hand_before_a_send(ctest_t *test) {
 static void t_walk_the_switch_to_by_hand_with_a_live_post(ctest_t *test) {
     walk_switches_from(test, "l", 8);
     walk_switches_from(test, "le", 11);
-    walk_switches_from(test, "lea", 9);
+    walk_switches_from(test, "lea", 8);
 }
 
 static void t_walk_the_switch_to_by_hand_with_a_withdrawal(ctest_t *test) {

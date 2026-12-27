@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # .github/ci/tool-tests.sh BASE: the Python tests of the repository's own tools, against the commit BASE. Two groups:
 # - tools/tests, the tests of evlock, evborders, evlimits, debtcheck, tagtypedefs and wave5-check, when something they read differs from
-#   BASE: a file directly in tools/ or under tools/tests/, lib/mod/http/catalog/, the gate pin, or this script. (tools/wave5-check.sh judges
+#   BASE: a file directly in tools/ or under tools/tests/, lib/mod/http/catalog/, the gate pin, .gitmodules, or this script. (tools/wave5-check.sh judges
 #   the repository itself on every change.)
-# - every tests/test_*.py that git knows below tools/crew, tools/graphask and tools/lake: all of them when something below these three
+# - every tests/test_*.py that git knows below tools/crew, tools/graphask, tools/lake and tools/buildhand: all when something below these four
 #   folders or one of this script's files differs; else each one whose own line "# reads: WORD..." (first 40 lines, words as git takes them
 #   behind "--") names a file that differs. Those in tool-tests-not-run.txt cannot run here and are printed with the reason, each time.
 # Each file runs in a process of its own, all at once. A file that fails, or in which no test ran or all were skipped, fails the step with
-# its whole output; a folder of the three without any test fails it too. When a file of this script differs, its own test
+# its whole output; a folder of the four without any test fails it too. When a file of this script differs, its own test
 # tool-tests-test.sh runs first. Needs git, python3 and the gate (setup.sh).
 set -euo pipefail
 base="$1"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-list=.github/ci/tool-tests-not-run.txt folders=(tools/crew tools/graphask tools/lake)
+list=.github/ci/tool-tests-not-run.txt folders=(tools/crew tools/graphask tools/lake tools/buildhand)
 start=$SECONDS failed=0
-changed="$(git diff --name-only --no-renames "$base" HEAD)"
+changed="$(git diff --ignore-submodules=none --name-only --no-renames "$base" HEAD)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 declare -A running=() known=() reason=()
@@ -62,13 +62,13 @@ starts() { # starts FILE: does a file differ that its "# reads:" line names; a w
   for word in "${words[@]}"; do
     [ -n "$(git ls-files -- "$word")" ] || wrong "$1: '# reads: $word' names no file"
   done
-  [ -n "$(git diff --name-only --no-renames "$base" HEAD -- "${words[@]}")" ]
+  [ -n "$(git diff --ignore-submodules=none --name-only --no-renames "$base" HEAD -- "${words[@]}")" ]
 }
 
 if differs '^\.github/ci/tool-tests[^/]*$'; then
   .github/ci/tool-tests-test.sh || wrong "tool-tests-test.sh failed"
 fi
-if differs '^(gate|tools/[^/]+|tools/tests/.+|lib/mod/http/catalog/.+|\.github/ci/tool-tests\.sh)$'; then
+if differs '^(gate|\.gitmodules|tools/[^/]+|tools/tests/.+|lib/mod/http/catalog/.+|\.github/ci/tool-tests\.sh)$'; then
   for file in tools/tests/test_*.py; do
     begin "$file" tools/tests python3 -B -m unittest -v "$(basename "$file" .py)"
   done
@@ -82,7 +82,7 @@ for folder in "${folders[@]}"; do
 done
 read_list
 whole=0
-git diff --quiet "$base" HEAD -- "${folders[@]}" '.github/ci/tool-tests*' || whole=1
+git diff --ignore-submodules=none --quiet "$base" HEAD -- "${folders[@]}" '.github/ci/tool-tests*' || whole=1
 for file in "${found[@]}"; do
   wanted=$whole
   ! starts "$file" || wanted=1
