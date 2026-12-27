@@ -227,7 +227,7 @@ async function anUnknownAfterTwoMinutesIsFinal() {
   assert.equal(page.words(), UNSURE);
 }
 
-async function openAndWaitsNeverBecomeUnknownByAge() {
+async function aWaitingPressIsNotUnknownByAge() {
   const server = makeServer();
   const storage = makeStorage();
   note(storage, NUMBER, { t: 0 });
@@ -235,6 +235,50 @@ async function openAndWaitsNeverBecomeUnknownByAge() {
   const page = await open(server, storage);
   assert.equal(page.words(), "On its way.");
   assert.equal(JSON.parse(storage.getItem(`was.${NUMBER}`)).o, "waits");
+}
+
+async function anOpenPressIsNotUnknownByAge() {
+  const server = makeServer();
+  const storage = makeStorage();
+  note(storage, NUMBER);
+  server.ends.set(NUMBER, { outcome: "open", words: "Still at work." });
+  const clock = { now: 1000000 + 121000 };
+  const page = await open(server, storage, clock);
+  assert.notEqual(page.words(), UNSURE);
+  server.ends.set(NUMBER, { outcome: "refused", words: "Not marked." });
+  page.hide(true);
+  page.hide(false);
+  await page.flush();
+  assert.equal(page.words(), "Not marked.");
+}
+
+async function theFirstWordsGoWhenTheEndIsKnown() {
+  const server = makeServer();
+  server.press = async () => okResponse(200, '{"outcome":"unknown","words":"Not known. Load the page again."}');
+  const page = await open(server, makeStorage());
+  await page.press();
+  assert.equal(page.words(), ASKING);
+  server.press = async () => okResponse(503, '{"outcome":"busy","words":"One moment."}');
+  await page.press("0123456789abcdef-2");
+  assert.equal(page.words(), "One moment.");
+  for (const number of server.presses.map((sent) => sent.number)) server.ends.set(number, { outcome: "refused", words: "Not marked." });
+  await page.later(5000);
+  assert.match(page.words(), /^Not marked\./);
+}
+
+async function anOlderServerEndsTheAsking() {
+  const server = makeServer();
+  server.older = true;
+  server.me = undefined;
+  server.press = async () => okResponse(0, "");
+  const clock = { now: 1000000 };
+  const page = await open(server, makeStorage(), clock);
+  await page.press();
+  assert.equal(page.words(), ASKING);
+  await page.later(5000);
+  assert.equal(page.words(), ASKING);
+  await page.later(125000);
+  assert.equal(page.words(), UNSURE);
 }
 
 async function thePhoneLayInThePocket() {
@@ -321,7 +365,10 @@ export async function runAll() {
   await answeredAfterFiveSecondsAndBeforeSixty();
   await theClockChoosesTheWordsOnly();
   await anUnknownAfterTwoMinutesIsFinal();
-  await openAndWaitsNeverBecomeUnknownByAge();
+  await aWaitingPressIsNotUnknownByAge();
+  await anOpenPressIsNotUnknownByAge();
+  await theFirstWordsGoWhenTheEndIsKnown();
+  await anOlderServerEndsTheAsking();
   await thePhoneLayInThePocket();
   await anOlderServerIsAskedWithoutIt();
   await theNinthNoteWaits();
@@ -332,5 +379,5 @@ export async function runAll() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_was_test: all 16 checks passed");
+  console.log("club_js_was_test: all 19 checks passed");
 }

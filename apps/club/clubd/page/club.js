@@ -164,7 +164,7 @@ function learn(head) {
     else continue;
     keep(one.number, note);
   }
-  if (notes.refused?.words === ASKING && [...all.values()].every((note) => note.o)) say("refused", "");
+  if (notes.refused?.label === "OK" && [...all.values()].every((note) => note.o)) say("refused", "");
 }
 
 function tell() {
@@ -172,10 +172,10 @@ function tell() {
   for (const [number, note] of mine()) {
     if (note.o === "done" && drawn.has(number)) {
       if (!document.hidden) forget(number);
-    } else if (note.o || Date.now() - note.t > SURE_MS) due.push([number, note]);
+    } else if (note.o || (Date.now() - note.t > SURE_MS && things.get(number)?.outcome !== "open")) due.push([number, note]);
   }
   if (!due.length) return say("was", "");
-  if (notes.refused?.words === ASKING) say("refused", "");
+  if (notes.refused?.label === "OK") say("refused", "");
   const [number, note] = due[0];
   const thing = things.get(number) ?? {};
   const there = note.o === "done" && thing.address && thing.address !== plain(top()?.at ?? "");
@@ -196,8 +196,8 @@ function plan() {
 }
 
 async function ask() {
-  if (document.hidden || !goal || !wanted()) return;
-  const answer = await request(address(true), new AbortController());
+  if (document.hidden || !goal) return;
+  const answer = wanted() ? await request(address(true), new AbortController()) : {};
   if (answer.status === 400) older = true;
   if (answer.status === 200) {
     try {
@@ -548,7 +548,7 @@ async function press(sent, tag) {
     say("refused", words, "Load again", reload);
   } else if ([401, 429].includes(status)) refused(status);
   else if ([403, 404].includes(status)) say("refused", NO_BUTTON, "Load again", reload);
-  else say("refused", words || ASKING, "OK", () => say("refused", ""));
+  else say("refused", (end ? "" : words) || ASKING, "OK", () => say("refused", ""));
   if (end === "done") await look(goal);
   tell();
   plan();
