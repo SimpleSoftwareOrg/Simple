@@ -21,7 +21,7 @@ The tests are in `apps/club/clubd/tests/page_press_test.c`, `page_press_ask_test
 
 A press that is still under way when the person leaves the page must not be lost silently. The next page of that person says what became of it: done; refused, with the reason; or not known, look at the post.
 
-This does not exist yet. Today `page/club.js` drops the answer when the person is on another page by then (`if (top() !== here) return`). For `knowhow.read` that is harmless, because the article still shows its button.
+This does not exist yet. Today `page/club.js` drops the answer when the person is on another page by then (`if (top() !== here) return`). It drops it too when a look of the same page finishes while the press is under way, for example after a locked phone comes back. For `knowhow.read` that is harmless, because the article still shows its button.
 
 Until this is built and tested, `posting` does not go into `PAGE_PRESS` on a server that real people use.
 
