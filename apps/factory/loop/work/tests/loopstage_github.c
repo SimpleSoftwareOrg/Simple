@@ -3,7 +3,7 @@
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/tests/loopstage.h"
 
-enum { LOOPSTAGE_PULL_BASE = 1000 };
+enum { LOOPSTAGE_PULL_BASE = 1000, LOOPSTAGE_NUMBER = 3 };
 
 static bool loopstage_has_word(const loopcommand *command, const char *word) {
     for (uint32_t index = 0; index < command->words; index++) {
@@ -26,11 +26,13 @@ static loopstage_run *loopstage_pull(loopstage *stage, core_str_t number) {
     return loopstage_find(stage, (int64_t)pull - LOOPSTAGE_PULL_BASE);
 }
 
-static void loopstage_say_issue(const loopstage *stage, core_buf_t *into) {
-    looptext_put(into, stage->too_long ? "{\"number\":8,\"state\":\"" : "{\"number\":7,\"state\":\"");
+static void loopstage_say_issue(const loopstage *stage, const char *number, core_buf_t *into) {
+    looptext_put(into, "{\"number\":");
+    looptext_put(into, number);
+    looptext_put(into, ",\"state\":\"");
     looptext_put(into, stage->issue_closed ? "CLOSED" : "OPEN");
     looptext_put(into, "\",\"labels\":[");
-    if (stage->marked) looptext_put(into, "{\"name\":\"in progress\"}");
+    if (stage->marked && strcmp(number, "7") == 0) looptext_put(into, "{\"name\":\"in progress\"}");
     looptext_put(into, "],\"author\":{\"login\":\"owner\"},\"title\":\"A\",\"body\":\"");
     looptext_put(into, stage->issue_body);
     looptext_put(into, "\",\"comments\":[");
@@ -39,7 +41,7 @@ static void loopstage_say_issue(const loopstage *stage, core_buf_t *into) {
 }
 
 static void loopstage_issue(loopstage *stage, const loopcommand *command, core_buf_t *into) {
-    if (loopstage_has_word(command, "view")) loopstage_say_issue(stage, into);
+    if (loopstage_has_word(command, "view")) loopstage_say_issue(stage, command->word[LOOPSTAGE_NUMBER], into);
     if (loopstage_has_word(command, "edit")) {
         stage->marked = loopstage_has_word(command, "--add-label");
         stage->counts.marks++;
@@ -99,6 +101,7 @@ bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_an
     else if (loopstage_has_word(command, "issue")) loopstage_issue(stage, command, &into);
     else if (loopstage_has_word(command, "run")) loopstage_say_deploy(stage, command, &into);
     else looptext_put(&into, "[]");
+    if (stage->deploy_breaks && loopstage_has_word(command, "--workflow")) good = false;
     answer->code = good ? 0 : 1;
     answer->cut = stage->too_long && loopstage_has_word(command, "7");
     answer->out = core_buf_str(&into);

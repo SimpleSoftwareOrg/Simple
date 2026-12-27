@@ -42,11 +42,15 @@ bool loopwork_read_pull(loopwork *work, int64_t pull);
 bool loopwork_mark(loopwork *work, loopbook_ticket *ticket, bool marked);
 bool loopwork_may_land(loopwork *work);
 
+bool loopwork_open_reading(loopwork *work, int64_t run, ports_kfs_t *files);
+bool loopwork_read_neighbours(loopwork *work);
 bool loopwork_ask_reading(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_at_reading(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_at_no(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_at_yes(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_at_pressed(loopwork *work, loopbook_ticket *ticket);
+bool loopwork_at_published(loopwork *work, loopbook_ticket *ticket);
+bool loopwork_end_by_person(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_at_pull(loopwork *work, loopbook_ticket *ticket);
 void loopwork_put_issue(core_buf_t *into, int64_t issue);
 loopwork_wait *loopwork_waiting(loopwork *work, int64_t issue);

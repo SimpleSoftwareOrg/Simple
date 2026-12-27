@@ -140,6 +140,7 @@ static void loopbook_forget_run(loopbook_ticket *ticket) {
     ticket->reruns = 0;
     ticket->closes = false;
     ticket->stopping = false;
+    ticket->read = false;
     ticket->digest[0] = '\0';
     ticket->tree[0] = '\0';
     ticket->base[0] = '\0';
@@ -228,6 +229,7 @@ static void loopbook_count(loopbook *book, loopbook_ticket *ticket, const loopev
     if (what == LOOPEVENT_PRESSED) ticket->presses++;
     if (what == LOOPEVENT_QUEUED) ticket->queues++;
     if (what == LOOPEVENT_NO) ticket->nos++;
+    if (what == LOOPEVENT_YES) ticket->read = true;
     if (what == LOOPEVENT_YES || event->flag[LOOPEVENT_BAD] == LOOPEVENT_TRUE) loopbook_result(book, what != LOOPEVENT_YES);
     if (what == LOOPEVENT_ASIDE && ticket->run > 0) loopbook_see(book, ticket->run);
 }
@@ -238,10 +240,19 @@ static bool loopbook_moved(loopbook *book, loopbook_ticket *ticket, const loopev
     if (event->flag[LOOPEVENT_CLOSES] != LOOPEVENT_NOT_SAID) ticket->closes = event->flag[LOOPEVENT_CLOSES] == LOOPEVENT_TRUE;
     if (event->text[LOOPEVENT_WHY].ptr != NULL) looptext_fit(ticket->why, sizeof ticket->why, event->text[LOOPEVENT_WHY]);
     if (event->text[LOOPEVENT_NOTE].ptr != NULL) looptext_fit(ticket->note, sizeof ticket->note, event->text[LOOPEVENT_NOTE]);
-    if (event->what == LOOPEVENT_ASKED_READING) ticket->since = event->when;
+    if (event->what == LOOPEVENT_ASKED_READING) {
+        ticket->since = event->when;
+        ticket->read = false;
+    }
     ticket->state = loopbook_step_state(event->what);
     loopbook_count(book, ticket, event);
     return loopbook_take_names(ticket, event);
+}
+
+static bool loopbook_published(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
+    (void)book;
+    ticket->pull = event->number[LOOPEVENT_PULL_NUMBER];
+    return true;
 }
 
 static bool loopbook_rerun(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
@@ -337,6 +348,7 @@ static const loopbook_step loopbook_steps[LOOPEVENT_WHATS] = {
     [LOOPEVENT_PRESSED] = loopbook_moved,
     [LOOPEVENT_QUEUED] = loopbook_moved,
     [LOOPEVENT_PULL] = loopbook_moved,
+    [LOOPEVENT_PUBLISHED] = loopbook_published,
     [LOOPEVENT_RERUN] = loopbook_rerun,
     [LOOPEVENT_STOPPING] = loopbook_stopping,
     [LOOPEVENT_RETRY] = loopbook_retry,

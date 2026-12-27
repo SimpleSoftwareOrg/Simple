@@ -13,6 +13,7 @@ core_str_t looptext_head(core_str_t text, size_t bytes);
 bool looptext_line(core_str_t *text, core_str_t *line);
 bool looptext_has(core_str_t text, const char *word);
 bool looptext_has_any(core_str_t text, const char *const *words, size_t count);
+bool looptext_is_name(core_str_t text);
 bool looptext_is(core_str_t text, const char *word);
 bool looptext_begins(core_str_t text, const char *word);
 bool looptext_take(core_str_t *text, const char *word);

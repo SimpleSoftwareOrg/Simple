@@ -8,6 +8,7 @@ c_library(
         "src/loopgithub_pull.c",
         "src/loopissue_fit.c",
         "src/loopissue_needs.c",
+        "src/loopissue_neighbour.c",
         "src/loopissue_paths.c",
         "src/loopissue_text.c",
     ],

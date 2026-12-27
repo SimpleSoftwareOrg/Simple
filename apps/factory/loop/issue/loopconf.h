@@ -59,6 +59,7 @@ typedef struct loopconf {
     core_str_t docker;
     int64_t reading_minutes;
     int64_t project;
+    int64_t unread_at_once;
     loopconf_words authors;
     loopconf_words never_labels;
     loopconf_words judges;

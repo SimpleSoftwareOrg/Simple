@@ -60,6 +60,7 @@ typedef struct loopbook_ticket {
     bool labels;
     bool closes;
     bool stopping;
+    bool read;
     char digest[LOOPBOOK_ID_BYTES];
     char tree[LOOPBOOK_ID_BYTES];
     char base[LOOPBOOK_ID_BYTES];

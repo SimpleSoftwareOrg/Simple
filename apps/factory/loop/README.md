@@ -26,6 +26,12 @@ This page is the contract, and `factory-loop` is the program that does it.
 ## What always holds
 
 - **A reader's yes counts for one digest.** Before the press the patch is looked at again; another one is never published.
+- **Who answered stands in the journal** (`by`). Where two readers are asked, two different names have to say yes. The name is what the caller says; the loop
+  cannot prove it.
+- **A press on Publish by a person opens the pull request and nothing more.** The ticket goes on waiting for its reader, `status` says so, and only a yes
+  for this run and patch brings the pull request into the merge queue. After a no it stays out, and the loop
+  looks at it before the next try: merged or closed, there is none. A person who wants no reader merges it on GitHub or says
+  `verdict RUN DIGEST yes --person NAME`, which the journal keeps as theirs. Merged or closed on GitHub, the ticket is done or set aside.
 - **A change of a protected file is never published by the loop.** `tools/guard` says which files these are, by the list from before the change.
 - **It starts nothing** while a stop is set, below the limits for disk and memory, over its number of runs in 24 hours, when four finished patches wait, or
   when an issue has the mark of somebody else.
@@ -60,7 +66,7 @@ One folder, HOME, holds all of it. One program at a time works in it (`HOME/lock
 | `factory-loop HOME status` | what it does now, and each ticket with its state |
 | `factory-loop HOME stop [WORDS]` | nothing new is started, published or queued; `stop --runs` ends its runs at work too |
 | `factory-loop HOME go` | takes the stop away, also one the loop gave itself |
-| `factory-loop HOME verdict RUN DIGEST yes\|no [--closes] [--second] [NOTEFILE]` | a reader's answer; a no needs a note of 1 to 2,000 bytes; `--second` is the other one of two readers |
+| `factory-loop HOME verdict RUN DIGEST yes\|no --reader\|--person NAME [--closes] [--second] [NOTEFILE]` | the answer of a reader, or of a person; a yes without a name is refused, a no needs a note of 1 to 2,000 bytes; `--second` is the other one of two readers, and never the same name twice |
 | `factory-loop HOME retry ISSUE` | a ticket that was set aside is new again |
 | `factory-loop HOME first\|later\|free ISSUE` | before all others, also when it is not on the list; not now; or no word any more |
 
@@ -73,6 +79,10 @@ It ends with 0 when all went well, 1 when something was refused or cannot be rea
 | `alive.json`, `asks.log` | what it does now (`on`, `hold`, stopped, or `late` when a patch waits longer than `reading_minutes`, 20 by itself), and a line for each thing a person or a reader has to do |
 | `readings/RUN/` | `patch`, `issue.md` (the issue, and later comments of its own account that are marked as a decision) and `request.json` for the reader, `verdict.json` and `verdict-second.json` from them |
 | `STOP`, `orders` | the stop, and what a person said since the last round |
+
+`open_at_once` is the number of finished pieces that may wait at the same time, from the reading to main; `unread_at_once` is the number of them that may
+wait for their reading, `open_at_once` by itself. A ticket that names a file waits while a run whose ticket names the same file is at work, while a patch
+that touches it is on its way, and while an open pull request changes it. Files below `docs/` and every `README.md` do not count.
 
 The factory works on several projects. The setting `project` (1 by itself) says whose tickets these are: runs of other projects are not looked at.
 

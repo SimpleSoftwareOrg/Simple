@@ -4,13 +4,14 @@
 #include "apps/factory/loop/work/tests/loopstage.h"
 #include "ctest/ctest.h"
 
-enum { LOOPWORK_HOLD_ROUNDS = 40, LOOPWORK_HOLD_ROUND_MS = 1000 };
+enum { LOOPWORK_HOLD_ROUNDS = 40, LOOPWORK_HOLD_ROUND_MS = 1000, LOOPWORK_HOLD_FEW = 4 };
 
 static loopwork loopwork_hold_work;
 static loopstage loopwork_hold_stage;
 
 static bool loopwork_hold_open(void) {
     loopwork *work = &loopwork_hold_work;
+    memset(work->wait, 0, sizeof work->wait);
     return loopwork_open(work, &loopwork_hold_stage.world) && loopwork_read_settings(work) && loopwork_read_journal(work, true);
 }
 
@@ -71,6 +72,29 @@ static void a_green_pull_request_waits_for_the_end_of_a_quiet_time(ctest_t *test
     loopwork_hold_is_queued(test);
 }
 
+static void a_patch_with_a_yes_waits_to_be_published(ctest_t *test) {
+    loopstage_init(&loopwork_hold_stage);
+    loopstage_add_settings(&loopwork_hold_stage, "\"deploy\":\"deploy.yml\"");
+    loopwork_hold_stage.deploy = "failure";
+    CHECK(test, loopwork_hold_open() && loopwork_hold_until(LOOPBOOK_READING));
+    loopstage_say(&loopwork_hold_stage, loopwork_hold_ticket()->run, loopwork_hold_ticket()->digest, "yes");
+    loopwork_hold_rounds(LOOPWORK_HOLD_FEW);
+    CHECK_EQ_I64(test, loopwork_hold_ticket()->state, LOOPBOOK_YES);
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.publishes, 0);
+    loopwork_hold_stage.deploy = "success";
+    loopwork_hold_is_queued(test);
+}
+
+static void a_deploy_that_cannot_be_asked_is_not_a_good_one(ctest_t *test) {
+    loopstage_init(&loopwork_hold_stage);
+    loopstage_add_settings(&loopwork_hold_stage, "\"deploy\":\"deploy.yml\"");
+    CHECK(test, loopwork_hold_press());
+    loopwork_hold_stage.deploy_breaks = true;
+    loopwork_hold_is_not_queued(test);
+    loopwork_hold_stage.deploy_breaks = false;
+    loopwork_hold_is_queued(test);
+}
+
 static void an_old_run_is_not_the_one_just_asked_for(ctest_t *test) {
     static const char asked[] =
         "{\"at\": 1777636000, \"what\": \"labelled\", \"issue\": 7, \"on\": true}\n"
@@ -123,9 +147,75 @@ static void a_base_without_a_list_gets_the_one_of_the_settings(ctest_t *test) {
     CHECK_EQ_STR(test, loopwork_hold_stage.guard_list, "gate judge");
 }
 
+static bool loopwork_hold_says(const char *words) {
+    static char text[LOOPSTAGE_NOTE];
+    const ports_kfs_t home = simfs_port(&loopwork_hold_stage.home.files);
+    size_t length = 0;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr("alive.json"), text, sizeof text, &length) != PORTS_KFS_OK) return false;
+    return core_str_find((core_str_t){text, length}, core_str_from_cstr(words)) != CORE_NPOS;
+}
+
+static void loopwork_hold_two(const char *body, bool never_ends) {
+    loopstage_init(&loopwork_hold_stage);
+    loopstage_take_two(&loopwork_hold_stage);
+    loopwork_hold_stage.issue_body = body;
+    loopwork_hold_stage.never_ends = never_ends;
+}
+
+static void a_ticket_waits_for_a_run_that_names_its_file(ctest_t *test) {
+    loopwork_hold_two("`tools/x.py`\\n## Done when\\n- [ ] it works\\n", true);
+    CHECK(test, loopwork_hold_open());
+    loopwork_hold_rounds(LOOPWORK_HOLD_FEW);
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.starts, 1);
+    CHECK(test, loopwork_hold_says("#8: the run of #7 has to do with tools/x.py"));
+}
+
+static void a_ticket_waits_for_a_patch_that_touches_its_file(ctest_t *test) {
+    static const char *const bodies[] = {"`tools/x.py`\\n## Done when\\n- [ ] it works\\n", "`tools/old.py`\\n## Done when\\n- [ ] it works\\n"};
+    static const char *const words[] = {"#8: the patch of #7 has to do with tools/x.py", "#8: the patch of #7 has to do with tools/old.py"};
+    for (size_t index = 0; index < sizeof bodies / sizeof bodies[0]; index++) {
+        loopwork_hold_two("## Done when\\n- [ ] it works\\n", false);
+        loopwork_hold_stage.places = 1;
+        CHECK(test, loopwork_hold_open() && loopwork_hold_until(LOOPBOOK_WORKS));
+        loopwork_hold_stage.places = 0;
+        CHECK(test, loopwork_hold_until(LOOPBOOK_READING));
+        loopwork_hold_stage.places = 1;
+        loopwork_hold_stage.issue_body = bodies[index];
+        loopwork_hold_rounds(LOOPWORK_HOLD_FEW);
+        CHECK_EQ_U64(test, loopwork_hold_stage.counts.starts, 1);
+        CHECK(test, loopwork_hold_says(words[index]));
+    }
+}
+
+static void a_ticket_that_shares_no_file_starts(ctest_t *test) {
+    loopwork_hold_two("`docs/x.md`\\n## Done when\\n- [ ] it works\\n", true);
+    CHECK(test, loopwork_hold_open());
+    loopwork_hold_rounds(LOOPWORK_HOLD_FEW);
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.starts, 2);
+}
+
+static void a_ticket_asked_for_does_not_wait_for_itself(ctest_t *test) {
+    static const char asked[] =
+        "{\"at\": 1777636000, \"what\": \"labelled\", \"issue\": 7, \"on\": true}\n"
+        "{\"at\": 1777636000, \"what\": \"asked\", \"issue\": 7}\n";
+    loopstage_init(&loopwork_hold_stage);
+    loopwork_hold_stage.issue_body = "`tools/x.py`\\n## Done when\\n- [ ] it works\\n";
+    loopwork_hold_stage.marked = true;
+    loopstage_put(&loopwork_hold_stage, "journal.jsonl", asked);
+    CHECK(test, loopwork_hold_open());
+    loopwork_hold_rounds(LOOPWORK_HOLD_FEW);
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.starts, 1);
+}
+
 CTEST_SUITE("loopwork_hold", {"a_green_pull_request_waits_for_a_good_deploy", a_green_pull_request_waits_for_a_good_deploy},
             {"a_green_pull_request_waits_for_the_end_of_a_quiet_time", a_green_pull_request_waits_for_the_end_of_a_quiet_time},
+            {"a_patch_with_a_yes_waits_to_be_published", a_patch_with_a_yes_waits_to_be_published},
+            {"a_deploy_that_cannot_be_asked_is_not_a_good_one", a_deploy_that_cannot_be_asked_is_not_a_good_one},
             {"an_old_run_is_not_the_one_just_asked_for", an_old_run_is_not_the_one_just_asked_for},
             {"a_pressed_run_keeps_its_build_output", a_pressed_run_keeps_its_build_output},
             {"the_guard_gets_the_list_of_the_base", the_guard_gets_the_list_of_the_base},
-            {"a_base_without_a_list_gets_the_one_of_the_settings", a_base_without_a_list_gets_the_one_of_the_settings})
+            {"a_base_without_a_list_gets_the_one_of_the_settings", a_base_without_a_list_gets_the_one_of_the_settings},
+            {"a_ticket_waits_for_a_run_that_names_its_file", a_ticket_waits_for_a_run_that_names_its_file},
+            {"a_ticket_waits_for_a_patch_that_touches_its_file", a_ticket_waits_for_a_patch_that_touches_its_file},
+            {"a_ticket_that_shares_no_file_starts", a_ticket_that_shares_no_file_starts},
+            {"a_ticket_asked_for_does_not_wait_for_itself", a_ticket_asked_for_does_not_wait_for_itself})

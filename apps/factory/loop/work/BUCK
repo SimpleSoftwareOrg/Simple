@@ -7,6 +7,7 @@ c_library(
         "src/loopwork_clean.c",
         "src/loopwork_factory.c",
         "src/loopwork_github.c",
+        "src/loopwork_neighbour.c",
         "src/loopwork_open.c",
         "src/loopwork_press.c",
         "src/loopwork_pull.c",
@@ -68,6 +69,15 @@ c_test(
 c_test(
     name = "loopwork_hold_test",
     srcs = ["tests/loopwork_hold_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_person_test",
+    srcs = ["tests/loopwork_person_test.c"],
     deps = [
         ":loopstage",
         ":work",
