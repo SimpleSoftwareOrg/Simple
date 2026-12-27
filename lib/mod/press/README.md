@@ -30,6 +30,15 @@ Outcomes 1 to 3 are final. Outcome 4 means still waiting, never done, and counts
 - The end of a wait is a second of the record (`clockwake_end` on `press.asked`); the first `clock.tick` at or after it answers 3, however rare the ticks are. While a press is open the module asks for its tick with `clock.wake` (`press_clock_probe`). Ticks without a time end nothing and are asked for again after 60 seconds; a clock set back before the press (one second across the second of the press is enough), or a press recorded without a time, ends the wait at the next tick with a time.
 - Family and action numbers in a table are written by hand, never counted, never reused, and never moved. A retired number stays reserved as retired.
 
+## What the book keeps of a press
+
+- The arguments as they came in `press.asked`, up to 256 bytes (`PRESS_ROW_ARGS_BYTES`). Longer ones are not kept at all (`args_left_out` 1, `args_bytes` 0), never cut. Today's "I have read this" sends at most 40 bytes, an approval about 125. No constant for the longest arguments is visible to this module, so there is no static assert against one.
+- Why it was refused: `press.book` folds `call.reply` too. An error (`is_error` 1) with the `conn` of an open row puts the tool's text into the row, at most 200 bytes (`PRESS_TOLD_BYTES`), cut only between UTF-8 characters, without the last newline; `told_cut` says it is not whole. Any other reply changes nothing there. No new event: `press.answered` keeps `reason` 0, and a replay of an old log gives the reason too.
+- The text is rendered in `told_room` of the book (4,352 bytes, zeros after every use). A reply that does not fit or cannot be rendered leaves no text and sets `told_cut`.
+- The text is for finding words (`apps/club/clubd/press_words`) and for the state dump. It is never shown.
+- `press_was(book, number, person, &row)` finds by number and person. Another person's number, one never seen and one that has left the book are all unknown, with a NULL row.
+- The book is 139,552 bytes (16,416 before) and a row 528 (64 before). Never copy either to the stack.
+
 ## Loop bounds
 
 There are no nested loops in `press`:
@@ -39,3 +48,4 @@ There are no nested loops in `press`:
 - `press_find_number`, `press_find_conn`, `press_pick_slot`, `press_book_on_started`, `press_on_tick`, `press_on_started`, `press_need_rows`: bounded by `book_cap` (at most 256). `press_on_tick` and `press_on_started` emit at most `PRESS_OPEN_MAX` (64).
 - `press_find_rule`: bounded by `row_count` (at most `PRESS_TABLE_MAX`, 256).
 - Argument copy (`memcpy`): bounded by `PRESS_ARGS_NOW_MAX` (4,096).
+- `press_book_on_reply`: `press_find_conn` over `book_cap`, then `rows_render` over the reply's tail (at most `ROWS_TAIL_MAX`), then at most 200 bytes copied; `press_whole_bytes` goes back at most 3 bytes in sound UTF-8 and never past 0.
