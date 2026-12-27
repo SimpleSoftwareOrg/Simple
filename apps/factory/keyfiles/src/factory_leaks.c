@@ -1,4 +1,4 @@
-#include "apps/factory/root/factory_leaks.h"
+#include "apps/factory/keyfiles/factory_leaks.h"
 
 #include <stdbool.h>
 #include <stddef.h>

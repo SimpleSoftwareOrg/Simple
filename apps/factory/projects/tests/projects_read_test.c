@@ -140,7 +140,7 @@ static void t_a_wrong_value_is_named_with_its_line_and_never_repeated(ctest_t *t
         {"image=box/clock@", "image=@", image}, {"image=box/clock@sha256:0", "image=box/clock:0", image},
         {"checks=.github", "checks=/.github", checks}, {"checks=.github", "checks=../.github", checks},
         {"brief.md", "brief md", checks}, {"image=box", "image=-box", image}, {"image=box", "image=/box", image},
-        {"image=box", "image=.box", image},
+        {"image=box", "image=.box", image}, {"cdef\nchecks=.github", "cdefx\nchecks=.github", image},
     };
     for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) refused(test, &lines[index]);
 }

@@ -12,7 +12,9 @@
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "lib/drv/secrets/secrets.h"
+#include "lib/mod/project/catalog/project_book.h"
 #include "lib/sim/simfs/simfs.h"
+#include "systems/factory_work/projects/catalog/projects_kinds.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
@@ -117,6 +119,17 @@ static void t_the_row_posts_run_limit_to_the_factory(ctest_t *test) {
     CHECK_EQ_U64(test, factory_settings[0].state_bytes, sizeof book);
 }
 
+static void t_the_other_rows_are_the_watch_and_the_projects(ctest_t *test) {
+    CHECK_EQ_STR(test, factory_settings[1].selector, "run.disk");
+    CHECK_EQ_U64(test, factory_settings[1].kind, RUN_DISK_WATCH);
+    for (uint32_t row = 2; row < FACTORY_SETTINGS; row++) {
+        CHECK_EQ_STR(test, factory_settings[row].selector, "projects.book");
+        CHECK_EQ_U64(test, factory_settings[row].system, FACTORY_TASK);
+        CHECK_EQ_U64(test, factory_settings[row].kind, PROJECTS_SET);
+        CHECK_EQ_U64(test, factory_settings[row].state_bytes, sizeof(project_book));
+    }
+}
+
 static uint8_t watch_verdict(uint8_t value, uint8_t held, bool with_state) {
     root_setting_job job = {.store = &store, .state = with_state ? &disk_state : NULL, .payload = payload,
                             .problem = problem, .capacity = sizeof payload, .problem_bytes = sizeof problem};
@@ -210,6 +223,7 @@ CTEST_SUITE("factory_settings",
             {"another_value_is_refused_by_name", t_another_value_is_refused_by_name},
             {"agy_works_on_two_runs_as_opencode_does", t_agy_works_on_two_runs_as_opencode_does},
             {"the_row_posts_run_limit_to_the_factory", t_the_row_posts_run_limit_to_the_factory},
+            {"the_other_rows_are_the_watch_and_the_projects", t_the_other_rows_are_the_watch_and_the_projects},
             {"the_row_posts_run_disk_watch_to_the_factory", t_the_row_posts_run_disk_watch_to_the_factory},
             {"the_disk_watch_matches_only_when_equal", t_the_disk_watch_matches_only_when_equal},
             {"the_disk_watch_check_with_no_state_passes_for_zero",
