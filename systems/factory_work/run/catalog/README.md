@@ -87,6 +87,7 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 78 | `run.project.set` | 64 bytes | none | `run.order` | `run.ledger` keeps it |
 | 79 | `run.read_over` | 224 bytes | none | nobody yet | nobody yet: what the reader of a change said |
 | 80 | `run.patch.guarded` | 32 bytes | at most 2,048 bytes: one row for each protected file | `run.guard` | `run.screen` shows it beside Publish |
+| 81 | `run.guard.check` | 48 bytes | none | `run.guard` (internal) | `run.guard` |
 
 ### The protected files of a patch (80)
 
@@ -95,6 +96,9 @@ base commit. `list_bytes` is the size of the list that was read, `files` how man
 these need the owner; the others need two readers, and the owner when they get looser. The tail has one row for each, `owner PATH` first, then
 `readers PATH`, with a line break; `rows_bytes` is its length. Rows that do not fit are left out whole and counted. `unread_files` counts the
 files of the patch that were not compared, because the rows of `run.patch.ready` end at 8,192 bytes: they may be protected too. No event: the list was not read, and nobody knows whether a protected file is in the patch. `spare_count` is 0.
+
+`run.guard.check` (81) names the stored list, `hash` and `length`, once the program that read it ended with 0 and wrote it in one piece. Its handler
+may open the list; `spare_count` is 0.
 
 ### A run of a project (77 to 79)
 

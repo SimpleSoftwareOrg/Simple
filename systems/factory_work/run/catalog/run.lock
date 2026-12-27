@@ -246,4 +246,6 @@ range field spare_number 0 0
 80 run.patch.guarded 8c22ddc0354fb8a7a53572048deeb2dd97d0ca4cca89cfab82cf00dbb677a8d5
 range field rows_bytes 0 2048
 range field spare_count 0 0
-head 81 b541724f12be4f1b97500adb5f014375937f015d3db390951e5d9746d19df1ff
+81 run.guard.check b1ab6d93dc8d0a6daa201d27425a8c497edfd127d96f647dcdbabb97fd2073d9
+range field spare_count 0 0
+head 82 5607cadc38b33017645bba8c7738839f627e8512a527ae9ed9eb8cbb0adf0c9e
