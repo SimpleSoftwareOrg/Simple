@@ -66,4 +66,13 @@ printf 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(\n    name = "new",
 change "new package" some
 echo lib/fmt/cred_new > "$work/want" && same "only the new package" "$work/want" "$out/release"
 back
+git config --file .gitmodules submodule.gate.ignore all && git add .gitmodules && git commit -q --no-verify -m "a base with a setting for the submodule"
+first="$start" start="$(git rev-parse HEAD)"
+git update-index --cacheinfo 160000,0123456789012345678901234567890123456789,gate && echo changed >> docs/ci.md
+change "gate pin and documentation changed on a base with a setting for the submodule" all
+asks="$(sed -nE 's/^ *if (git diff .* gate); then$/\1/p' .github/workflows/ci.yml)"
+code=0 && BASE="$start" bash -c "${asks:-exit 9}" || code=$?
+if [ "$code" = 1 ]; then say ok "ci.yml starts this test then"; else say no "ci.yml starts this test then" "exit $code of: $asks"; fi
+back
+start="$first" && back
 exit "$bad"

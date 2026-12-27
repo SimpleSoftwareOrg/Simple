@@ -11,4 +11,7 @@ the issue list, results, file names and titles. Pure: each function appends to a
 - `run_screen_say_log_...` (`src/run_screen_log_words.c`): the page of another run's log: title, facts, and the line that says how much is read, why the run ended so and that the newest run's log waits.
 - `RUN_SCREEN_TITLE_MAX` and the limits beside it: how much of a title or a path is shown, and how many issues are listed.
 
+- `run_screen_put_project`: " of project 2 (someone/kettle)" behind an issue. Nothing while project 1 is the only one in the book; from the second on, runs of project 1
+  are named too. A repository of more than `RUN_SCREEN_HOME_MAX` bytes is cut and ends with "..."; only the link has it whole.
+
 Words that the tools say too are in `../run_words` and `../run_tools_text`. The states and the questions about them are in `../run_book`.

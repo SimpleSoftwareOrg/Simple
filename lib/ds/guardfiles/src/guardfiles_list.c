@@ -20,7 +20,7 @@ static const core_str_t ways[GUARDFILES_WAYS] = {
     [GUARDFILES_LINES_OPEN] = PIECE("lines_open"),   [GUARDFILES_LINES_SHUT] = PIECE("lines_shut"),
     [GUARDFILES_NUMBERS_MAX] = PIECE("numbers_max"), [GUARDFILES_NUMBERS_MIN] = PIECE("numbers_min"),
     [GUARDFILES_TOML_LISTS] = PIECE("toml_lists"),   [GUARDFILES_JUDGE_ITSELF] = PIECE("judge"),
-    [GUARDFILES_SEALED] = PIECE("sealed"),
+    [GUARDFILES_SEALED] = PIECE("sealed"),           [GUARDFILES_WATCHED] = PIECE("watched"),
 };
 
 static core_str_t without_last_slash(core_str_t path) {

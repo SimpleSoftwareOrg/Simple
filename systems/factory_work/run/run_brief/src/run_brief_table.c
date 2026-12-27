@@ -86,9 +86,14 @@ static uint8_t scan_verdict(const proc_exited *exited) {
     return exited->exit_code == RUN_BRIEF_SCAN_FOUND ? RUN_BRIEF_WHY_SECRET : RUN_BRIEF_WHY_UNCHECKED;
 }
 
+static uint8_t bad_exit(const run_brief_slot *slot, const proc_exited *exited) {
+    bool no_file = exited->term_kind == PROC_TERM_EXITED && exited->exit_code == RUN_BRIEF_GIT_NO_FILE;
+    return no_file && slot->step == BRIEF_STEP_RULES ? RUN_BRIEF_WHY_RULES : RUN_BRIEF_WHY_EXIT;
+}
+
 uint8_t run_brief_verdict(const run_brief_slot *slot, const proc_exited *exited) {
     if (slot->step == BRIEF_STEP_SCAN) return scan_verdict(exited);
-    if (exited->term_kind != PROC_TERM_EXITED || exited->exit_code != 0) return RUN_BRIEF_WHY_EXIT;
+    if (exited->term_kind != PROC_TERM_EXITED || exited->exit_code != 0) return bad_exit(slot, exited);
     if (slot->step == BRIEF_STEP_ISSUE && output_short(slot, exited, RUN_BRIEF_HAS_CARD)) return RUN_BRIEF_WHY_OUTPUT;
     if (slot->step == BRIEF_STEP_RULES && output_short(slot, exited, RUN_BRIEF_HAS_RULES)) return RUN_BRIEF_WHY_OUTPUT;
     if (slot->step == BRIEF_STEP_HEAD && slot->base[0] == '\0') return RUN_BRIEF_WHY_OUTPUT;

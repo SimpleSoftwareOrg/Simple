@@ -110,6 +110,7 @@ const char look_golden_third[] =
     "ath\":\"/patch/title\"},\"children\":[]},{\"id\":\"patch_name\",\"component\":\"Text\",\"text\":{\"@path\":\"/pa"
     "tch/name\"},\"juiVerbatim\":true},{\"id\":\"patch_facts\",\"component\":\"Text\",\"text\":{\"@path\":\"/patch/fa"
     "cts\"},\"juiVerbatim\":true},{\"id\":\"patch_note\",\"component\":\"Text\",\"text\":{\"@path\":\"/patch/note\"}}"
+    ",{\"id\":\"patch_guard\",\"component\":\"Text\",\"text\":{\"@path\":\"/patch/guard\"},\"juiVerbatim\":true}"
     ",{\"id\":\"patch_words\",\"component\":\"Text\",\"text\":{\"@path\":\"/patch/words\"}},{\"id\":\"patch_buttons\""
     ",\"component\":\"Row\",\"children\":[\"patch_close\"]},{\"id\":\"patch_publish\",\"component\":\"Button\",\"chil"
     "d\":\"patch_publish_label\",\"action\":{\"event\":{\"name\":\"publish\",\"context\":{\"run\":{\"@path\":\"/patch"

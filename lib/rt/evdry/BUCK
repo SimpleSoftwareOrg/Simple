@@ -53,6 +53,8 @@ c_library(
 
 _TEST_DEPS = [":evdry", ":evdry_kit"]
 
+c_test(name = "evdry_add_test", srcs = ["tests/evdry_add_test.c"], deps = _TEST_DEPS)
+
 c_test(name = "evdry_try_test", srcs = ["tests/evdry_try_test.c"], deps = _TEST_DEPS)
 
 c_test(name = "evdry_take_test", srcs = ["tests/evdry_take_test.c"], deps = _TEST_DEPS)

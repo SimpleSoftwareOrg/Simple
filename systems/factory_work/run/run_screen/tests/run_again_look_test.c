@@ -254,7 +254,8 @@ static void t_a_refused_note_stays_in_the_field_beside_the_reason(ctest_t *test)
     look_kit_view.refused_run = LOOK_KIT_RUN;
     look_kit_view.again = RUN_SCREEN_AGAIN_ANSWERED;
     look_kit_view.again_run = LOOK_KIT_RUN;
-    CHECK(test, look_kit_turns() && look_kit_has("Trying again from run 1000 was refused: a value was not allowed."));
+    CHECK(test, look_kit_turns() && look_kit_has("Trying again from run 1000 was refused: the note shows nothing, "
+                                                  "or the project of this issue is held or closed."));
     CHECK(test, !look_kit_has("\"path\":\"/again") && !look_kit_has("\"path\":\"/nav"));
     CHECK(test, is_offered("\"children\":[\"patch_field\",\"patch_refused\",\"patch_warn\",\"patch_does\"]") && is_same_field());
 }

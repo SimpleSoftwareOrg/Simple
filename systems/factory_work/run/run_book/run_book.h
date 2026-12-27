@@ -77,7 +77,8 @@ typedef struct run_ledger_row {
     uint8_t place;
     uint8_t source;
     uint8_t beside;
-    uint8_t beside_reserved[5];
+    uint8_t beside_reserved;
+    uint32_t project;
 } run_ledger_row;
 
 typedef struct run_ledger_book {
@@ -108,7 +109,8 @@ uint32_t run_ledger_limit(const run_ledger_book *book);
 bool run_ledger_works(const run_ledger_row *row);
 uint32_t run_ledger_working(const run_ledger_book *book);
 const run_ledger_row *run_ledger_working_newest(const run_ledger_book *book);
-const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t issue);
+const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t project, uint32_t issue);
+uint32_t run_ledger_project(const run_ledger_row *row);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
 bool run_ledger_never_started(const run_ledger_row *row);
 

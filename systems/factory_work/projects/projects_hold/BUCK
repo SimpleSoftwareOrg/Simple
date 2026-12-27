@@ -1,0 +1,35 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "projects_hold",
+    srcs = ["src/projects_hold_glue.c", "src/projects_hold_on.c"],
+    headers = ["projects_hold.h", "src/projects_hold_glue.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/view/args:args",
+        "//lib/view/rows:rows",
+        "//systems/factory_work/projects/catalog:catalog",
+        "//systems/factory_work/run/catalog:catalog",
+        "//lib/view/projectarg:projectarg",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/project/catalog:book",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "projects_hold_test",
+    srcs = ["tests/projects_hold_test.c"],
+    deps = [
+        ":projects_hold",
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/factory_work/projects/catalog:catalog",
+        "//systems/factory_work/run/catalog:catalog",
+        "//lib/view/projectarg:projectarg",
+    ],
+)

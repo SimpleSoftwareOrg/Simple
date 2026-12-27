@@ -16,7 +16,8 @@ static const char issue_title[] = "Save button colour";
 static const char base_line[] = "0123456789abcdef0123456789abcdef01234567\n";
 static const char issue_tail[] = "gh-issuegh42";
 static const char head_tail[] = "git-headmirror";
-static const char rules_tail[] = "git-rulesmirror0123456789abcdef0123456789abcdef01234567";
+static const char rules_tail[] = "git-rulesmirror0123456789abcdef0123456789abcdef01234567\0"
+                                 "0123456789abcdef0123456789abcdef01234567";
 static const char put_tail[] = "install-briefbriefs/1000"
                                "abababababababababababababababababababababababababababababababab";
 
@@ -106,7 +107,7 @@ static void t_the_head_gives_the_base_for_the_rules(ctest_t *test) {
     CHECK_EQ_I64(test, brief_bench_output(head, base_line, sizeof base_line - 1u), EVTEST_OK);
     CHECK(test, brief_bench_has(RUN_BRIEF_BASED, &based, sizeof based));
     CHECK_EQ_I64(test, brief_bench_exit(head, 0, 1u), EVTEST_OK);
-    CHECK_EQ_U64(test, sizeof rules_tail, 56u);
+    CHECK_EQ_U64(test, sizeof rules_tail, 97u);
     CHECK(test, step_asked(BRIEF_STEP_RULES, rules_tail, sizeof rules_tail));
     CHECK(test, brief_bench_slot(RUN) != NULL && brief_bench_slot(RUN)->step == BRIEF_STEP_RULES);
     CHECK(test, brief_bench_slot(RUN) != NULL && memcmp(brief_bench_slot(RUN)->base, base_line, RUN_BRIEF_HEX) == 0);

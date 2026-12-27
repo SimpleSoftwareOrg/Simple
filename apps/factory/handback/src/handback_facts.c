@@ -104,7 +104,15 @@ static bool close_answer(const core_buf_t *text, uint64_t value, evhandback_answ
     return !core_buf_overflow(text) && sha256_of(all.ptr, all.len, answer->data);
 }
 
-bool handback_ledger(const run_ledger_book *book, evhandback_answer *answer) {
+static void put_projects(core_buf_t *text, const project_book *book) {
+    for (uint32_t row = 0; book != NULL && row < book->count && row < PROJECT_MOST; row++) {
+        if (project_may_start(&book->rows[row])) continue;
+        core_buf_put_str(text, core_str_from_cstr("starts nothing in project "));
+        put_number(text, book->rows[row].facts.project);
+    }
+}
+
+bool handback_ledger(const run_ledger_book *book, const project_book *projects, evhandback_answer *answer) {
     core_buf_t text;
     if (book == NULL || book->used > RUN_LEDGER_ROWS || !core_buf_init(&text, facts_text, sizeof facts_text)) return false;
     put_number(&text, book->evicted);
@@ -116,6 +124,7 @@ bool handback_ledger(const run_ledger_book *book, evhandback_answer *answer) {
         put_result(&text, &book->rows[row]);
         put_words(&text, &book->rows[row]);
     }
+    put_projects(&text, projects);
     return close_answer(&text, book->used, answer);
 }
 
@@ -144,9 +153,18 @@ static bool presses_answer(const evhost *host, evhandback_answer *answer) {
     return true;
 }
 
+const project_book *handback_projects(const evhost *host) {
+    return state_of(host, "projects.book", sizeof(project_book));
+}
+
+static bool ledger_answer(const evhost *host, evhandback_answer *answer) {
+    const project_book *projects = handback_projects(host);
+    return projects != NULL && handback_ledger(state_of(host, "run.ledger", sizeof(run_ledger_book)), projects, answer);
+}
+
 bool handback_answer(const evhost *host, uint16_t question, evhandback_answer *answer) {
     memset(answer, 0, sizeof *answer);
-    if (question == HANDBACK_LEDGER) return handback_ledger(state_of(host, "run.ledger", sizeof(run_ledger_book)), answer);
+    if (question == HANDBACK_LEDGER) return ledger_answer(host, answer);
     if (question == HANDBACK_TASKS) return handback_tasks(state_of(host, "task.book", sizeof(task_book)), answer);
     return question == HANDBACK_PRESSES && presses_answer(host, answer);
 }

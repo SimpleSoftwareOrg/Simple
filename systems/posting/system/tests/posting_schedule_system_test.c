@@ -8,6 +8,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/foreign/posting_foreign.h"
+#include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 
 enum { SCHED_SYS_PERSON = 20, SCHED_SYS_EVENT_S = 216000, SCHED_SYS_RHYTHM_S = 115200 };
@@ -96,7 +97,19 @@ static void sched_sys_people(ctest_t *test) {
                  EVSTEP_DONE);
 }
 
-static void sched_sys_setup(ctest_t *test, int64_t start_s, uint8_t hour) {
+static void sched_sys_give_key(ctest_t *test) {
+    channels_key_changed event = {0};
+    event.at_utc = POSTING_BENCH_START_UTC;
+    event.change = 1u;
+    event.key = POSTING_KEYS_TELEGRAM_BOT_LIVE;
+    event.action = CHANNELS_KEY_SET;
+    event.person = SCHED_SYS_PERSON;
+    event.is_set = 1u;
+    event.fingerprint[0] = 0x42u;
+    CHECK_EQ_I64(test, posting_bench_step(&sched_sys_bench, CHANNELS_KEY_CHANGED, &event, sizeof event), EVSTEP_DONE);
+}
+
+static void sched_sys_setup_with(ctest_t *test, int64_t start_s, uint8_t hour, uint8_t flags) {
     uint8_t event_id[EDITORIAL_ID_BYTES];
     e2e_chan_spec channel = {.channel = 1u, .mode = 1u, .outcome_class = 2u, .service = 1u};
     CHECK(test, e2e_open(&sched_sys_bench));
@@ -104,6 +117,8 @@ static void sched_sys_setup(ctest_t *test, int64_t start_s, uint8_t hour) {
     CHECK_EQ_I64(test, e2e_set_channel(&sched_sys_bench, &channel), EVSTEP_DONE);
     CHECK_EQ_I64(test, sched_sys_enable_channel(), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_set_route_id(&sched_sys_bench, 1u, 1u, "-1009998887776"), EVSTEP_DONE);
+    if ((flags & 1u) != 0u) CHECK_EQ_I64(test, e2e_set_switch(&sched_sys_bench, 1u, 1u), EVSTEP_DONE);
+    if ((flags & 2u) != 0u) sched_sys_give_key(test);
     sched_sys_rules(test, hour);
     CHECK_EQ_I64(test, sched_sys_put_event(start_s, 1u), EVSTEP_DONE);
     CHECK_EQ_I64(test, sched_sys_name_event(), EVSTEP_DONE);
@@ -112,6 +127,10 @@ static void sched_sys_setup(ctest_t *test, int64_t start_s, uint8_t hour) {
     for (size_t index = 0; index < sizeof sched_sys_post; index++) {
         (void)snprintf(sched_sys_hex + index * 2u, 3u, "%02x", sched_sys_post[index]);
     }
+}
+
+static void sched_sys_setup(ctest_t *test, int64_t start_s, uint8_t hour) {
+    sched_sys_setup_with(test, start_s, hour, 3u);
 }
 
 static void sched_sys_approve(ctest_t *test) {
@@ -187,6 +206,7 @@ static void t_sched_sys_late_approval_waits(ctest_t *test) {
 
 static void t_sched_sys_missed_post_goes_out_after_a_new_approval(ctest_t *test) {
     sched_sys_plan_by_rhythm(test);
+    CHECK_EQ_I64(test, e2e_set_switch(&sched_sys_bench, 1u, 0u), EVSTEP_DONE);
     CHECK_EQ_U64(test, sched_sys_due_after(test, SCHED_SYS_RHYTHM_S + 21601u), 0);
     CHECK(test, sched_sys_tool(test, POSTING_TOOL_SHOW, ""));
     CHECK(test, strstr(sched_sys_reply, "state: missed, planned for 2027-01-16 18:00, not sent: the channel was switched off; it was"
@@ -199,6 +219,27 @@ static void t_sched_sys_missed_post_goes_out_after_a_new_approval(ctest_t *test)
     sched_sys_approve(test);
     CHECK(test, sched_sys_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
     CHECK_EQ_U64(test, sched_sys_due_after(test, 1u), 1);
+}
+
+static void t_sched_sys_channel_off_and_key_unknown(ctest_t *test) {
+    sched_sys_setup_with(test, SCHED_SYS_EVENT_S, 18u, 2u);
+    sched_sys_approve(test);
+    CHECK(test, sched_sys_tool(test, POSTING_TOOL_SCHEDULE, ""));
+    CHECK(test, strstr(sched_sys_reply,
+                       "is planned for board: Saturday, 16 January 2027 at 18:00 venue time"
+                       " (due_utc 1800115200), but as things stand it will not go out:"
+                       " nothing goes out while publishing is switched off;"
+                       " when it is switched on in time, it goes out by itself at that time.") != NULL);
+    CHECK(test, strstr(sched_sys_reply, "goes out on board") == NULL);
+    CHECK_EQ_U64(test, sched_sys_state(), EDITORIAL_POST_SCHEDULED_STATE);
+    sched_sys_setup_with(test, SCHED_SYS_EVENT_S, 18u, 1u);
+    sched_sys_approve(test);
+    CHECK(test, sched_sys_tool(test, POSTING_TOOL_SCHEDULE, ""));
+    CHECK(test, strstr(sched_sys_reply,
+                       "is planned for board: Saturday, 16 January 2027 at 18:00 venue time"
+                       " (due_utc 1800115200); it is not known whether the key is there.") != NULL);
+    CHECK(test, strstr(sched_sys_reply, "goes out on board") == NULL);
+    CHECK_EQ_U64(test, sched_sys_state(), EDITORIAL_POST_SCHEDULED_STATE);
 }
 
 static void t_sched_sys_missed_post_is_scheduled_again(ctest_t *test) {
@@ -231,4 +272,5 @@ CTEST_SUITE("posting_schedule_system",
             {"late_approval_waits", t_sched_sys_late_approval_waits},
             {"missed_post_goes_out_after_a_new_approval", t_sched_sys_missed_post_goes_out_after_a_new_approval},
             {"missed_post_is_scheduled_again", t_sched_sys_missed_post_is_scheduled_again},
+            {"channel_off_and_key_unknown", t_sched_sys_channel_off_and_key_unknown},
             {"quiet_day_is_refused", t_sched_sys_quiet_day_is_refused})

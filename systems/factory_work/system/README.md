@@ -14,7 +14,10 @@ The system declaration of `factory`, system 1 of the `factory` application. It d
   answers `run.asked`, #302), `run.result` (the patch and the report, scanned for the model key and checked, #305, #306),
   `run.publish` (the branch and the pull request, #307), `run.discard` (removes a run's directories, #309), `run.pull` (the pull request's checks, #308), `run.disk` (the disk watcher, #772) and,
   for the nine run tools of MCP, a second `call.unwrap_1`, a second `declare.rows` and `run.tools` (#302);
-- `projects` (catalog `factory.projects`, scope 4) with one instance, `projects.keep`: the book of projects.
+- `projects` (catalog `factory.projects`, scope 4) with two instances: `projects.keep`, the book of projects, and `projects.hold`, which answers the
+  tools that hold and open a project.
+
+One instance belongs to the whole system: `factory.projects`, the same book, for the modules of `run`.
 
 Its foreign catalog is `factory.foreign`. Its inputs are `clock.tick` (scopes 1 and 3), the three `ui` events that
 the root's stream driver pushes, the process driver's answers (`proc.started`, `proc.output_stored`,

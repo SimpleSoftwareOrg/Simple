@@ -27,6 +27,8 @@ typedef enum project_rows_own {
 
 extern const char *const project_rows_programs[PROJECT_ROWS_OWN];
 
+bool project_rows_own_name(const char *program);
+bool project_rows_place(const char *folder, uint32_t project, char *into, size_t room);
 bool project_rows_name(const char *program, uint32_t project, char *into, size_t room);
 
 #endif

@@ -74,12 +74,15 @@ int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *pla
     return left_s < (uint64_t)(INT64_MAX - moment_utc) ? moment_utc + (int64_t)left_s : INT64_MAX;
 }
 
-bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan) {
+static bool may_change_it(const goes_out_facts *facts, const goes_out_plan *plan, const posting_out_text *text) {
     uint16_t route_id = 0u;
-    const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
-    if (text.is_change == 0u || text.can_edit == 0u || text.own != POSTING_OUT_OWN_OPEN) return false;
-    if (text.is_by_person != 0u || text.is_place_away != 0u) return false;
+    if (text->can_edit == 0u || text->is_by_person != 0u || text->is_place_away != 0u) return false;
     return !posting_content_change_has_no_place(facts->content, plan->post_id, &route_id);
+}
+
+bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan) {
+    const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
+    return text.is_change != 0u && text.own == POSTING_OUT_OWN_OPEN && may_change_it(facts, plan, &text);
 }
 
 static goes_out_why why_by_pause(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
@@ -108,35 +111,53 @@ static goes_out_why why_by_plan(const goes_out_facts *facts, const goes_out_plan
     return plan->is_quiet != 0u ? GOES_OUT_QUIET_DAY : GOES_OUT_BY_ITSELF;
 }
 
-static bool has_its_yes(const goes_out_facts *facts, const goes_out_plan *plan) {
-    posting_content_approval found;
-    if (goes_out_is_change(facts, plan)) return true;
-    return posting_content_approval_of(facts->content, plan->post_id, &found) && found.send_why == POSTING_APPROVAL_OK;
-}
-
 static bool lacks_its_key(const goes_out_facts *facts, const goes_out_plan *plan) {
     const bool is_test = posting_route_account_of(&facts->content->places, plan->channel) == POSTING_ROUTE_ACCOUNT_TEST;
     return (facts->keys_gone & goes_out_key_bit(is_test ? POSTING_KEYS_TELEGRAM_BOT_TEST : POSTING_KEYS_TELEGRAM_BOT_LIVE)) != 0u;
 }
 
-static goes_out_why why_by_call(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
+static goes_out_why why_by_message(const goes_out_facts *facts, const goes_out_plan *plan) {
     const posting_content_channel *channel = &facts->content->channels[plan->channel - 1u];
-    if (!has_its_yes(facts, plan)) return GOES_OUT_NO_YES;
+    const posting_content_post *post = &facts->content->posts[posting_book_find_post(facts->content->posts, plan->post_id)];
     if (channel->has_desc == 0u) return GOES_OUT_BY_ITSELF;
     if (!goes_out_text_fits(&channel->desc, (core_str_t){post->text, post->text_bytes}, post->image_count > 0u)) return GOES_OUT_TOO_LONG;
     return channel->desc.service == GOES_OUT_SERVICE_BOT && lacks_its_key(facts, plan) ? GOES_OUT_NO_KEY : GOES_OUT_BY_ITSELF;
 }
 
-static goes_out_why why_by_service(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
-    const goes_out_why held = why_by_channel(facts, plan, post);
-    goes_out_why why;
-    if (held != GOES_OUT_BY_ITSELF && held != GOES_OUT_PAUSED && held != GOES_OUT_LATER) return held;
+static bool may_still_leave(const posting_out_text *text) {
+    return text->own == POSTING_OUT_OWN_NONE || text->own == POSTING_OUT_OWN_OPEN;
+}
+
+static goes_out_why why_by_change(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t edit_why, goes_out_why held) {
+    const goes_out_why why = why_by_message(facts, plan);
+    const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
+    if (!may_still_leave(&text) || !may_change_it(facts, plan, &text)) return GOES_OUT_OLD_ONLINE;
+    if (edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
+    if (why != GOES_OUT_BY_ITSELF) return why;
+    return held == GOES_OUT_PAUSED ? GOES_OUT_LATER : held;
+}
+
+static goes_out_why why_by_send(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t send_why, goes_out_why held) {
+    goes_out_why why = why_by_plan(facts, plan);
     if (posting_content_goes_nowhere(facts->content, plan->post_id)) return GOES_OUT_NO_PLACE;
-    why = why_by_plan(facts, plan);
     if (why != GOES_OUT_BY_ITSELF) return why;
     if (held == GOES_OUT_PAUSED) return held;
-    why = why_by_call(facts, plan, post);
+    if (send_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
+    why = why_by_message(facts, plan);
     return why != GOES_OUT_BY_ITSELF ? why : held;
+}
+
+static bool is_held_by_channel(goes_out_why why) {
+    return why != GOES_OUT_BY_ITSELF && why != GOES_OUT_PAUSED && why != GOES_OUT_LATER;
+}
+
+static goes_out_why why_by_service(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
+    const goes_out_why held = why_by_channel(facts, plan, post);
+    posting_content_approval found;
+    if (is_held_by_channel(held)) return held;
+    if (!posting_content_approval_of(facts->content, plan->post_id, &found)) return GOES_OUT_NO_YES;
+    if (found.edits_live != 0u) return why_by_change(facts, plan, found.edit_why, held);
+    return why_by_send(facts, plan, found.send_why, held);
 }
 
 static goes_out_why why_by_person(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t mode) {
