@@ -11,6 +11,7 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 | `goes_out_text_fits` | Whether the request builder of the service takes this text. A test in `systems/posting/system` compares it with each builder at the limit and one over. |
 | `goes_out_key_of` | Whether the key needed for a channel is unknown, there, missing, or not needed (the channel is not posted to through an API). A service other than Telegram is always unknown: no key book holds its keys. A test-account channel asks the test key, any other the live key. |
 | `goes_out_keys_gone` | Builds `keys_gone` from `posting_alerts_state`; only `missing` sets a bit, and the staff bot key is never included. |
+| `goes_out_when_open` | The same answer as if the channel ran: without its switch, its settings, a stop, a pause and its key. Whoever says that something goes out once the channel runs again asks this first. |
 | `goes_out_promise` | What a reader may be told for a planned post, combining `goes_out_as_things_stand` and `goes_out_key_of`. |
 | `goes_out_key_bit` | The bit of `keys_gone` for a key number of `posting_keys`. |
 | `goes_out_words` | The answer in words. |
