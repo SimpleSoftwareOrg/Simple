@@ -35,10 +35,10 @@ static void t_a_running_night_says_so_and_counts_what_is_open(ctest_t *test) {
     CHECK(test, sheet_kit_says(json, "\"amount\":\"17.50\xC2\xA0\xE2\x82\xAC\","));
     CHECK(test, sheet_kit_says(json, "{\"name\":\"Other tills\",\"amount\":\"2.50\xC2\xA0\xE2\x82\xAC\"}"));
     CHECK(test, sheet_kit_says(json, "by card 10.00\xC2\xA0\xE2\x82\xAC, otherwise 1.00\xC2\xA0\xE2\x82\xAC, tips included"));
-    CHECK(test, sheet_kit_says(json, "\"3 receipts are still open, 41.00\xC2\xA0\xE2\x82\xAC. They are not in the income.\""));
+    CHECK(test, sheet_kit_says(json, "\"3 receipts are still open, 41.00\xC2\xA0\xE2\x82\xAC paid on them so far. They are not in the income.\""));
     record->open = 1;
     CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT),
-                               "\"1 receipt is still open, 41.00\xC2\xA0\xE2\x82\xAC. It is not in the income.\""));
+                               "\"1 receipt is still open, 41.00\xC2\xA0\xE2\x82\xAC paid on it so far. It is not in the income.\""));
 }
 
 static void t_a_night_that_is_over_with_an_open_receipt_never_says_all_are_in(ctest_t *test) {

@@ -92,7 +92,8 @@ static void put_open_receipts(rows *builder, const money_sales_shared_night *sto
     core_buf_put_u64(&line.out, stored->open);
     view_money_sheet_line_words(&line, stored->open == 1 ? " receipt is still open, " : " receipts are still open, ");
     view_money_sheet_line_money(&line, stored->open_cents);
-    view_money_sheet_line_words(&line, stored->open == 1 ? ". It is not in the income." : ". They are not in the income.");
+    view_money_sheet_line_words(&line, stored->open == 1 ? " paid on it so far. It is not in the income."
+                                                         : " paid on them so far. They are not in the income.");
     view_money_sheet_line_put(builder, VIEW_MONEY_SHEET_ROW_NOTE, &line);
 }
 
