@@ -210,6 +210,7 @@ c_test(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
 

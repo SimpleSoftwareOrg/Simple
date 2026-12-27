@@ -40,7 +40,7 @@ static void t_a_stage_has_its_own_reasons(ctest_t *test) {
     run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_WHY_EXIT);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "a program failed");
     run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_OUTSIDER);
-    CHECK_EQ_STR(test, core_buf_cstr(&into), "the issue was written by someone outside the repository");
+    CHECK_EQ_STR(test, core_buf_cstr(&into), "the issue was written by someone outside the repository, or written or changed by someone not among its people");
     run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_PULL);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "the number belongs to a pull request, not to an issue");
     run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_SECRET);

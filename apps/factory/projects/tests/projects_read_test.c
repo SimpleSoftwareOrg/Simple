@@ -167,6 +167,16 @@ static void t_a_wrong_word_or_a_line_out_of_place_is_refused(ctest_t *test) {
     for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) refused(test, &lines[index]);
 }
 
+static void t_the_people_of_a_project_are_read(ctest_t *test) {
+    static const char rule[] = "factory: projects.conf line 6: people must be 1 to 8 GitHub logins with commas between them and no blanks\n";
+    static const bad_line lines[] = {
+        {"label=factory\n", "people=ann, bob\n", rule}, {"label=factory\n", "people=\n", rule}, {"label=factory\n", "people=an\"n\n", rule}};
+    CHECK(test, both_with("label=factory\n", "label=factory\npeople=ann,Bob-2\n") && read_text(text));
+    CHECK_EQ_STR(test, projects_find(&list, 1)->people, "ann,Bob-2");
+    CHECK_EQ_STR(test, projects_find(&list, 2)->people, "");
+    for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) refused(test, &lines[index]);
+}
+
 static void t_two_projects_never_share_number_name_or_repository(ctest_t *test) {
     static const bad_line lines[] = {
         {"project=2", "project=1", "factory: projects.conf: project 1 is there twice\n"},
@@ -264,6 +274,7 @@ CTEST_SUITE("projects_read",
             {"a_wrong_value_is_named_with_its_line_and_never_repeated",
              t_a_wrong_value_is_named_with_its_line_and_never_repeated},
             {"a_wrong_word_or_a_line_out_of_place_is_refused", t_a_wrong_word_or_a_line_out_of_place_is_refused},
+            {"the_people_of_a_project_are_read", t_the_people_of_a_project_are_read},
             {"two_projects_never_share_number_name_or_repository", t_two_projects_never_share_number_name_or_repository},
             {"each_text_is_taken_up_to_its_limit", t_each_text_is_taken_up_to_its_limit},
             {"five_projects_fit_and_a_sixth_is_refused", t_five_projects_fit_and_a_sixth_is_refused})
