@@ -12,11 +12,13 @@ typedef struct night_ask {
     const rows_data *calendar;
     const rows_data *shifts;
     const rows_data *running;
+    int64_t now_utc;
     uint8_t calendar_state;
     uint8_t shifts_state;
     uint8_t running_state;
     bool one_night;
-    uint8_t reserved[4];
+    bool has_now;
+    uint8_t reserved[3];
 } night_ask;
 
 extern const rows_table night_table;

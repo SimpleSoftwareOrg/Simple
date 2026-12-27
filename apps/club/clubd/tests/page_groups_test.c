@@ -83,7 +83,7 @@ static void t_an_owner_sees_why_a_new_group_was_refused(ctest_t *test) {
 }
 
 static void t_a_refused_name_is_told_to_owners_and_never_to_staff(ctest_t *test) {
-    static const char *const refused[] = {"### Waiting for the till", "New name: Ciders", "Refused by the till", "No room for it"};
+    static const char *const refused[] = {"### Waiting for the till", "New name Ciders", "Refused by the till", "No room for it"};
     CHECK(test, till_kit_club(GROUPS_ON) && groups_ask(GROUPS_RENAME, "/add-sale-item-group"));
     CHECK(test, groups_say("page01", refused, 4) && !page_kit_says("New group"));
     CHECK(test, groups_after_a_restart("page01"));
@@ -107,7 +107,7 @@ static void t_staff_get_only_the_note_when_a_name_waits(ctest_t *test) {
 static void t_groups_stand_before_products(ctest_t *test) {
     CHECK(test, till_kit_club(GROUPS_ON) && groups_ask(GROUPS_PRICE, NULL));
     CHECK(test, groups_ask(GROUPS_ADD, NULL) && groups_bar("page01"));
-    CHECK(test, page_kit_says("New group") && page_kit_says("New price: 12.34"));
+    CHECK(test, page_kit_says("New group") && page_kit_says("New price 12.34"));
     CHECK(test, page_kit_says("\"b24__groups\",\"b24__changes\""));
     CHECK(test, page_kit_says("/b24/groups/rows\"") && page_kit_says("/b24/changes/rows\""));
 }
@@ -115,7 +115,7 @@ static void t_groups_stand_before_products(ctest_t *test) {
 static void t_products_alone_stand_without_a_word_on_groups(ctest_t *test) {
     static const char *const silent[] = {"New group", "/b24/changes/none\"", "/b24/groups/none\""};
     CHECK(test, till_kit_club(GROUPS_ON) && groups_ask(GROUPS_PRICE, NULL));
-    CHECK(test, groups_bar("page01") && page_kit_says("### Waiting for the till") && page_kit_says("New price: 12.34"));
+    CHECK(test, groups_bar("page01") && page_kit_says("### Waiting for the till") && page_kit_says("New price 12.34"));
     CHECK(test, groups_silent(silent, 3));
 }
 
