@@ -45,6 +45,14 @@ typedef struct vmb_direct_run {
     uint32_t reads_missing;
 } vmb_direct_run;
 
+typedef struct vmb_given {
+    const void *fixed;
+    uint32_t fixed_bytes;
+    uint32_t handler;
+    const char *tail;
+    uint32_t tail_bytes;
+} vmb_given;
+
 bool vmb_open(void);
 bool vmb_reset(void);
 const evtest *vmb_get(void);
@@ -82,6 +90,14 @@ money_answered_money vmb_list(const char *from_date, const char *to_date, uint16
 money_answered_money vmb_set(uint8_t outcome, const char *date);
 
 evtest_rc vmb_deliver(const money_answered_money *answered, const char *tail);
+void vmb_direct_given(const vmb_given *given, vmb_direct_run *run);
+
+money_answered_income vmb_income(uint8_t outcome, const char *date);
+evtest_rc vmb_deliver_income(const money_answered_income *answered);
+bool vmb_income_shows(const money_answered_income *answered);
+bool vmb_income_reply_is(const money_answered_income *answered, const vmb_reply *reply);
+void vmb_direct_income(const money_answered_income *answered, vmb_direct_run *run);
+
 evtest_rc vmb_deliver_bytes(const money_answered_money *answered, const unsigned char *tail, uint32_t length);
 bool vmb_rendered(core_str_t *text, bool *is_error);
 bool vmb_shows(const money_answered_money *answered);

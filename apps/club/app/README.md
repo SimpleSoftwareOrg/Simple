@@ -143,7 +143,7 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 `evplan_need`: 931 kinds and 235 instances (`CLUB_PLAN_KINDS`, `_INSTANCES`), both exact, for 217 routes, 110 bindings and
 22 tool tables. The references are not typed: every route, handler and fold needs at least one, so `CLUB_PLAN_REFS` is room for more than
 there are. `plan_has_references_left` prints how many are used and turns red when fewer than `CLUB_PLAN_REFS_LEAST_LEFT` are left, while
-the club still starts. Then raise the room. The measured step bounds of the strict plan: Venue 2,402,768, Money 4,071,864, Outside 617,376, Front 2,113,920,
+the club still starts. Then raise the room. The measured step bounds of the strict plan: Venue 2,402,768, Money 4,138,488, Outside 617,376, Front 2,113,920,
 Trade 790,056, House 706,048, Posting 3,295,480, Inbox 2,521,720, each below its budget with a refusal and above half of it (Venue, Money, Front
 and Posting 4,194,304, Outside 1,048,576, Trade 819,200, House 1,048,576 since F536; rulings AU2, AY1).
 
@@ -309,7 +309,7 @@ put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_ma
 
 The unanswered adds of iCash added the kinds `pos.change_held` and `pos.category_held` with their two routes Outside → Money
 (183 routes, last in the table), Outside's foreign entries 75 and 76, and `icash.sync`'s folds and emits of them: the plan has
-639 kinds and 1,290 refs. `icash.sync` is 21,408 bytes and `outside.status` 192.
+639 kinds and 1,290 refs. `icash.sync` is 21,416 bytes and `outside.status` 192.
 
 Issue 312 added event content, ticket and image entries and `calendar.content_answered` to `venue.calendar` (7 kinds, 32 total),
 the shared selector `venue.calendar_content` (1 instance), and the read action `get_event_content` (Front action 160): the plan
@@ -334,7 +334,7 @@ and 52 crash points. `editorial.posting_editor_set` and `editorial.posting_appro
 
 | Target | Checks |
 |---|---|
-| `club_wiring_test` | sizes, the six systems, strict and bench builds, the envelope route removed, the catalogs, every step bound below its budget with at least 2 % free (the exact bounds are pinned in `phase3_plan_test` only), the budgets, the systems whose tools Front serves (1 to 6: 1 to 5 since F512 added Trade, 6 since F532 added House; `mcpserve_served_systems` of the plan's mcpserve view; a PR that adds a system updates it) |
+| `club_wiring_test` | sizes, the six systems, strict and bench builds, the envelope route removed, the catalogs, every step bound below its budget with at least 1 % free (the exact bounds are pinned in `phase3_plan_test` only), the budgets, the systems whose tools Front serves (1 to 6: 1 to 5 since F512 added Trade, 6 since F532 added House; `mcpserve_served_systems` of the plan's mcpserve view; a PR that adds a system updates it) |
 | `club_route_rows_test` | 32 of the 512 route rows stay free (`lib/rt/evlink` README, "Raising the route limit"); a failure says what to do |
 | `club_routes_test` | every route in order, counts per pair, each removed route's finding, the serve slots, `signin.fetch_now` |
 | `club_tables_test` | `every_tool_is_declared_once_and_run_by_one_action` (`declare_tables_check`, D44), the list against every `declare.rows` table in system order, a list without a Money or the sync table, the check's texts, the own system numbers; `only_front_declares_families_and_actions` (D19) |

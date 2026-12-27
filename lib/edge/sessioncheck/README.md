@@ -35,8 +35,8 @@ behind it writes one `passkeys.session_kept` a day. This package writes no event
 same bytes, so the cookie is gone from them too.
 
 - In the head (all bytes, when its end is missing) each value behind `__Host-door=` becomes zeros, up to the next `;` or the end of the line.
-- The first 43 signs of the first value that is long enough are looked for in the whole request, body included, and wiped there as well. For
-  further values this is not done, so many cookies cost no extra work.
+- 43 signs are looked for in the whole request, body included, and wiped there as well: those of the first cookie with exactly this name and a
+  value that is long enough; without one, of the first such value above. For further values this is not done, so many cookies cost no extra work.
 - Everything else stays as it is, also a body that only talks about the cookie.
 
 Limits: it reads no HTTP head. The caller gives each field with how often it came; a caller that knows only the first of two must not say 1.

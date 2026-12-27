@@ -17,6 +17,8 @@ typedef struct direct_sink {
 } direct_sink;
 
 void direct_put(const money_sales_shared_sales *part, const money_sales_receipt *receipt, direct_sink *sink);
+void direct_income(const money_sales_shared_sales *part, const money_sales_night_income *income, int64_t time_us,
+                   direct_sink *sink);
 void direct_mark(const money_sales_shared_sales *part, int64_t up_to_utc, direct_sink *sink);
 void direct_fold(money_sales_shared_sales *part, uint16_t kind, const void *bytes, uint32_t length);
 void direct_fold_outputs(money_sales_shared_sales *part, const direct_sink *sink);

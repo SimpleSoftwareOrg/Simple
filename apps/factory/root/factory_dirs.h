@@ -27,6 +27,7 @@ typedef struct factory_dirs {
     const char *key;
     const char *toolchains;
     bool login;
+    bool other_tools;
     const char *scan;
     factory_model_port model;
     factory_model_scratch scratch;

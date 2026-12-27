@@ -42,8 +42,9 @@ void posting_facts_put_not_sent_row(posting_view_buf *buf, const posting_view_fa
     const posting_alert_record *refused = posting_facts_refused_of(facts, entry);
     posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
     if (refused == NULL) {
+        const post_known_books books = posting_facts_books(facts);
         const lost_words_step step = failed_words_next(facts->content, entry->post_id, entry->state);
-        posting_view_put_failed_why(buf, facts, posting_facts_own_pub(facts, entry));
+        post_known_put_failed_why(&books, buf, posting_facts_own_pub(facts, entry));
         posting_answer_lines_put_step(buf, &step, entry->post_id);
     } else {
         posting_view_put_alert_reason(buf, facts, refused);
@@ -98,18 +99,10 @@ void posting_facts_put_side(posting_view_buf *buf, const posting_view_facts *fac
     channel_side_put_note(buf, facts->content->channels[entry->channel - 1u].mode_said, entry->channel);
 }
 
-bool posting_facts_change_was_not_sent(const posting_view_facts *facts, const posting_alert_record *record) {
-    const posts_entry *entry = posts_find(facts->posts, record->post_id);
-    const publications_record *change;
-    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
-    if (entry == NULL || !publications_key(entry->post_id, entry->revision, record->channel, pub_id)) return false;
-    change = publications_by_id(facts->pubs, pub_id);
-    return change != NULL && change->state == EDITORIAL_PUB_FAILED_STATE && change->http_status == 0;
-}
-
 bool posting_facts_put_not_changed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const bool is_by_hand = posting_content_by_hand(facts->content, record->channel);
-    if (!is_by_hand && !posting_facts_change_was_not_sent(facts, record)) return false;
+    if (!is_by_hand && !post_known_change_was_not_sent(&books, record)) return false;
     if (is_by_hand) posting_view_buf_cstr(buf, "this channel is worked by hand, so ");
     posting_view_buf_cstr(buf, "Simple did not change this post: the old text is still online, unless the message is gone");
     return true;

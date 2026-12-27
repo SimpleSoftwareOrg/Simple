@@ -14,22 +14,26 @@ uint32_t goes_out_key_bit(uint32_t number) {
     return number == 0u || number > GOES_OUT_KEYS ? 0u : 1u << (number - 1u);
 }
 
-static bool goes_out_is_bot_api(const goes_out_facts *facts, uint8_t channel) {
+static bool goes_out_is_api(const goes_out_facts *facts, uint8_t channel) {
     const publications_channel *pub_channel = posting_pub_channel_of(facts->held.channels, channel);
     const posting_content_channel *content_channel = &facts->content->channels[channel - 1u];
     if (pub_channel != NULL && pub_channel->mode != EDITORIAL_MODE_API) return false;
     if (content_channel->has_desc == 0u) return false;
-    return content_channel->desc.mode == EDITORIAL_MODE_API && content_channel->desc.service == GOES_OUT_SERVICE_BOT;
+    return content_channel->desc.mode == EDITORIAL_MODE_API;
+}
+
+static bool has_a_book(const goes_out_facts *facts, uint8_t channel) {
+    return facts->held.alerts != NULL && facts->content->channels[channel - 1u].desc.service == GOES_OUT_SERVICE_BOT;
 }
 
 goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel) {
     bool is_test;
     uint32_t number;
     if (facts == NULL || facts->content == NULL) return GOES_OUT_KEY_UNKNOWN;
-    if (channel == 0u || channel > EDITORIAL_CHANNELS_MAX || !goes_out_is_bot_api(facts, channel)) {
+    if (channel == 0u || channel > EDITORIAL_CHANNELS_MAX || !goes_out_is_api(facts, channel)) {
         return GOES_OUT_KEY_NOT_NEEDED;
     }
-    if (facts->held.alerts == NULL) return GOES_OUT_KEY_UNKNOWN;
+    if (!has_a_book(facts, channel)) return GOES_OUT_KEY_UNKNOWN;
     is_test = posting_route_account_of(&facts->content->places, channel) == POSTING_ROUTE_ACCOUNT_TEST;
     number = is_test ? POSTING_KEYS_TELEGRAM_BOT_TEST : POSTING_KEYS_TELEGRAM_BOT_LIVE;
     switch (posting_alerts_key_of(facts->held.alerts, number)) {
@@ -70,9 +74,18 @@ int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *pla
     return left_s < (uint64_t)(INT64_MAX - moment_utc) ? moment_utc + (int64_t)left_s : INT64_MAX;
 }
 
+bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan) {
+    uint16_t route_id = 0u;
+    const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
+    if (text.is_change == 0u || text.can_edit == 0u || text.own != POSTING_OUT_OWN_OPEN) return false;
+    if (text.is_by_person != 0u || text.is_place_away != 0u) return false;
+    return !posting_content_change_has_no_place(facts->content, plan->post_id, &route_id);
+}
+
 static goes_out_why why_by_pause(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
     const int64_t leaves_utc = goes_out_pause_end(facts, plan);
     const int64_t start_utc = posting_phase_start_of(post->event_id, post->event_start_utc);
+    if (goes_out_is_change(facts, plan)) return GOES_OUT_LATER;
     if (posting_missed_is_late(plan->due_utc, leaves_utc, facts->held.alerts->missed_limit_s)) return GOES_OUT_PAUSED;
     return posting_missed_past_start(plan->due_utc, start_utc, leaves_utc) ? GOES_OUT_PAUSED : GOES_OUT_LATER;
 }
@@ -90,8 +103,15 @@ static goes_out_why why_by_channel(const goes_out_facts *facts, const goes_out_p
 }
 
 static goes_out_why why_by_plan(const goes_out_facts *facts, const goes_out_plan *plan) {
+    if (goes_out_is_change(facts, plan)) return GOES_OUT_BY_ITSELF;
     if (!posting_out_way_is_free(facts->content, plan->post_id)) return GOES_OUT_OLD_ONLINE;
     return plan->is_quiet != 0u ? GOES_OUT_QUIET_DAY : GOES_OUT_BY_ITSELF;
+}
+
+static bool has_its_yes(const goes_out_facts *facts, const goes_out_plan *plan) {
+    posting_content_approval found;
+    if (goes_out_is_change(facts, plan)) return true;
+    return posting_content_approval_of(facts->content, plan->post_id, &found) && found.send_why == POSTING_APPROVAL_OK;
 }
 
 static bool lacks_its_key(const goes_out_facts *facts, const goes_out_plan *plan) {
@@ -101,8 +121,7 @@ static bool lacks_its_key(const goes_out_facts *facts, const goes_out_plan *plan
 
 static goes_out_why why_by_call(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
     const posting_content_channel *channel = &facts->content->channels[plan->channel - 1u];
-    posting_content_approval found;
-    if (!posting_content_approval_of(facts->content, plan->post_id, &found) || found.send_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
+    if (!has_its_yes(facts, plan)) return GOES_OUT_NO_YES;
     if (channel->has_desc == 0u) return GOES_OUT_BY_ITSELF;
     if (!goes_out_text_fits(&channel->desc, (core_str_t){post->text, post->text_bytes}, post->image_count > 0u)) return GOES_OUT_TOO_LONG;
     return channel->desc.service == GOES_OUT_SERVICE_BOT && lacks_its_key(facts, plan) ? GOES_OUT_NO_KEY : GOES_OUT_BY_ITSELF;

@@ -501,6 +501,7 @@ check "a mirror of main is kept" 1 "$(asides)"
 kill -TERM "$runner"
 ended
 
+source "$here/projects_cases.sh"
 source "$here/esbuild_cases.sh"
 echo "launch_test: ok"
 "$here/tools_folder_test.sh"

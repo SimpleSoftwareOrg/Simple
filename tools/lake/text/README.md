@@ -198,12 +198,13 @@ passages with all words: 1; with any of the words: 14
 
 ## Tests
 
-The job `checks` of the CI runs `test_search.py` when something below `tools/lake` changed, and not the other three, which need gitleaks.
-From the repository root:
+The job `checks` of the CI runs `test_index.py`, `test_search.py` and `test_things.py` when something below `tools/lake` changed, and not
+`test_clean.py`: every test that needs the real rules stands there, also those that run the whole index over made-up secrets.
+`test_index.py` takes gitleaks too where `GITLEAKS` names it; without it its harmless texts are stored as they are. From the repository root:
 
 ```
 GITLEAKS=FILE python3 -I -B tools/lake/text/tests/test_clean.py -v
 GITLEAKS=FILE python3 -I -B tools/lake/text/tests/test_index.py -v
-GITLEAKS=FILE python3 -I -B tools/lake/text/tests/test_things.py -v
 python3 -I -B tools/lake/text/tests/test_search.py -v
+python3 -I -B tools/lake/text/tests/test_things.py -v
 ```

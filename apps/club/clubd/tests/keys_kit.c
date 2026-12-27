@@ -35,6 +35,8 @@ static const char no_rows[] = "{\"result\":[{\"results\":[],\"success\":true,\"m
                               "\"errors\":[],\"messages\":[],\"success\":true}";
 static const char post_taken[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
 
+static const char message_deleted[] = "{\"ok\":true,\"result\":true}";
+
 static const char key_refused[] = "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}";
 
 static const char kit_channel_words[] =
@@ -105,6 +107,48 @@ static https_outcome kit_till(const keys_kit_net *net, const https_exchange *cal
     return said.len == 0 ? HTTPS_UNREACHABLE : kit_answer(call, reply, said);
 }
 
+static https_outcome kit_turn_away(keys_kit_net *net, const https_exchange *call, https_reply *reply) {
+    const bool wrong_key = net->refused != NULL && kit_has(call->wire->path, net->refused);
+    net->turned_away++;
+    (void)kit_answer(call, reply, core_str_from_cstr(wrong_key || net->lost ? key_refused : net->wrong));
+    reply->status = wrong_key ? 401u : net->wrong != NULL && strstr(net->wrong, ":429,") != NULL ? 429u : 400u;
+    return net->lost && !wrong_key ? HTTPS_TIMEOUT : HTTPS_ANSWERED;
+}
+
+static bool kit_arrives(const keys_kit_net *net, core_str_t path) {
+    return !net->lost && net->wrong == NULL && (net->refused == NULL || !kit_has(path, net->refused));
+}
+
+static void kit_note_send(keys_kit_net *net, bool arrives) {
+    if (arrives) {
+        net->messages++;
+        net->outside = KEYS_KIT_ONLINE;
+    } else if (net->lost && net->outside == KEYS_KIT_NOWHERE) {
+        net->outside = KEYS_KIT_MAYBE;
+    }
+}
+
+static void kit_note_outside(keys_kit_net *net, core_str_t path) {
+    const bool arrives = kit_arrives(net, path);
+    if (kit_has(path, "/send")) kit_note_send(net, arrives);
+    if (kit_has(path, "/delete") && (arrives || net->lost)) net->outside = arrives ? KEYS_KIT_NOWHERE : KEYS_KIT_MAYBE;
+}
+
+static void kit_die(keys_kit_net *net) {
+    const simfs_fault_t fault = {.kind = SIMFS_FAULT_DIE, .arg = 1u};
+    if (net->dies) net->dies = !club_disk_fault(&fault);
+}
+
+static https_outcome kit_telegram(keys_kit_net *net, const https_exchange *call, https_reply *reply) {
+    kit_note_outside(net, call->wire->path);
+    kit_die(net);
+    if (!kit_arrives(net, call->wire->path)) return kit_turn_away(net, call, reply);
+    net->posts++;
+    net->first_used += kit_has(call->wire->path, keys_kit_first) ? 1u : 0u;
+    net->second_used += kit_has(call->wire->path, keys_kit_second) ? 1u : 0u;
+    return kit_answer(call, reply, core_str_from_cstr(kit_has(call->wire->path, "/delete") ? message_deleted : post_taken));
+}
+
 static https_outcome kit_serve(void *context, const https_exchange *call, https_reply *reply) {
     keys_kit_net *net = context;
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) {
@@ -112,16 +156,7 @@ static https_outcome kit_serve(void *context, const https_exchange *call, https_
     }
     if (core_str_eq(call->wire->host, core_str_from_cstr("v5.icash.bg"))) return kit_till(net, call, reply);
     if (!core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return HTTPS_UNREACHABLE;
-    if (net->refused != NULL && kit_has(call->wire->path, net->refused)) {
-        net->turned_away++;
-        (void)kit_answer(call, reply, core_str_from_cstr(key_refused));
-        reply->status = 401u;
-        return HTTPS_ANSWERED;
-    }
-    net->posts++;
-    net->first_used += kit_has(call->wire->path, keys_kit_first) ? 1u : 0u;
-    net->second_used += kit_has(call->wire->path, keys_kit_second) ? 1u : 0u;
-    return kit_answer(call, reply, core_str_from_cstr(post_taken));
+    return kit_telegram(net, call, reply);
 }
 
 bool keys_kit_credentials(const char *owner, const char *lines) {
@@ -175,6 +210,12 @@ bool keys_kit_start(void) {
 
 bool keys_kit_restart(void) {
     return clubd_kit_stopped() && kit_begin();
+}
+
+bool keys_kit_start_after_a_stop(void) {
+    if (hostsim_running(&clubd_kit_sim)) return false;
+    hostsim_crash(&clubd_kit_sim);
+    return club_disk_revive() && kit_begin();
 }
 
 static bool kit_reply_keep(uint32_t client) {

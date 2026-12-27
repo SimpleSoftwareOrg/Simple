@@ -29,8 +29,25 @@ enum {
     EVLINK_REFUSAL_ORIGIN_AT = 24,
     EVLINK_POSITION_AT = 48,
     EVLINK_CATALOGS_AT = 56,
-    EVLINK_OUTLETS_AT = 58
+    EVLINK_OUTLETS_AT = 58,
+    EVLINK_SAVED_HEAD_BYTES = 64,
+    EVLINK_SAVED_ZERO_BYTES = 12,
+    EVLINK_SAVED_SYSTEM_BYTES = 56,
+    EVLINK_SAVED_SYSTEM_ZERO_BYTES = 6,
+    EVLINK_SAVED_TARGET_BYTES = 16,
+    EVLINK_SAVED_AHEAD_BYTES = 40,
+    EVLINK_SAVED_AHEAD_HEAD_AT = 8
 };
+
+typedef struct evlink_saved {
+    uint16_t version;
+    uint16_t systems;
+    uint16_t build_routes;
+    uint16_t routes;
+    uint16_t ahead;
+    uint16_t import_state;
+    uint16_t stepped;
+} evlink_saved;
 
 typedef struct evlink_reader {
     const unsigned char *bytes;
@@ -102,6 +119,8 @@ void evlink_put32(evlink_writer *writer, uint32_t value);
 void evlink_put64(evlink_writer *writer, uint64_t value);
 void evlink_put_bytes(evlink_writer *writer, const unsigned char *bytes, uint32_t count);
 void evlink_put_zero(evlink_writer *writer, uint32_t count);
+void evlink_put_catalog(evlink_writer *writer, const evlink *links, const ev_catalog *catalog, uint16_t scope);
+void evlink_put_route(evlink_writer *writer, const evlink_route *route);
 
 uint16_t evlink_system_total(const evlink *links);
 const ev_system *evlink_system_decl(const evlink *links, uint16_t system);
@@ -124,6 +143,8 @@ evlink_rc evlink_ahead_adopt(evlink *links, const evlink_listed *listed);
 evlink_rc evlink_future_adopt(evlink *links, const evlink_listed *listed);
 void evlink_put_future(evlink_writer *writer, const evlink *links);
 
+evlink_rc evlink_read_system(evlink_reader *reader, evlink_listed *listed);
+evlink_rc evlink_read_route(evlink_reader *reader, uint16_t systems, evlink_route *route);
 evlink_rc evlink_open_walk(evlink_pass *pass);
 evlink_rc evlink_open_apply(evlink *links, const rawfile_record *record);
 evlink_rc evlink_open_check(evlink *links, const rawfile_record *record);
@@ -133,6 +154,7 @@ bool evlink_inside_ended_group(const evlink *links, const rawfile_record *record
 
 void evlink_routes_from_build(evlink *links);
 void evlink_routes_forget(evlink *links);
+bool evlink_same_route(const evlink_route *left, const evlink_route *right);
 bool evlink_build_has(const evlink *links, const evlink_route *stored);
 bool evlink_route_match(evlink *links, const evlink_route *stored);
 evlink_rc evlink_route_keep(evlink *links, const evlink_route *stored);
@@ -154,5 +176,14 @@ evlink_rc evlink_find(evlink *links, uint16_t target);
 evlink_rc evlink_recover_received(evlink *links, const rawfile_record *record, uint16_t target);
 evlink_rc evlink_model_received(evlink *links, const rawfile_record *record, uint16_t target);
 evlink_rc evlink_model_skips(evlink *links, uint16_t target, uint64_t position);
+
+uint32_t evlink_outlets_bytes(uint16_t count);
+bool evlink_place_fits(uint64_t place);
+evlink_rc evlink_load_systems(evlink *links, evlink_reader *reader);
+evlink_rc evlink_load_future(evlink *links, evlink_reader *reader);
+evlink_rc evlink_load_places(evlink *links, evlink_reader *reader);
+evlink_rc evlink_load_outlets(evlink *links, evlink_reader *reader);
+evlink_rc evlink_load_ahead(evlink *links, evlink_reader *reader, const evlink_saved *saved);
+evlink_rc evlink_load_routes(evlink *links, evlink_reader *reader, const evlink_saved *saved);
 
 #endif

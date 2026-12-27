@@ -100,7 +100,9 @@ then present revision's publication, then first waiting publication):
 | `EDITORIAL_PUB_LIVE_STATE` | 3 | `POSTING_COLUMNS_STATE_POSTED` (6) |
 | `EDITORIAL_PUB_FAILED_STATE` | 4 | `POSTING_COLUMNS_STATE_NOT_SENT` (8) |
 | `EDITORIAL_PUB_UNKNOWN_STATE` | 5 | `POSTING_COLUMNS_STATE_NOT_SURE` (7) |
-| `EDITORIAL_PUB_WAITS_PERSON_STATE` | 6 | `POSTING_COLUMNS_STATE_BY_HAND` (12) |
+| `EDITORIAL_PUB_WAITS_PERSON_STATE`, by hand | 6 | `POSTING_COLUMNS_STATE_BY_HAND` (12) |
+| the same, the answer is lost or the reason is not known | 6 | `POSTING_COLUMNS_STATE_NOT_SURE` (7) |
+| the same, any other reason | 6 | `POSTING_COLUMNS_STATE_NEEDS_HELP` (23) |
 
 | Post state | Value | `posting_columns_state` |
 |---|---:|---|
