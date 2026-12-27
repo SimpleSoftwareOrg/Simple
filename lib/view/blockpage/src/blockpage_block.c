@@ -5,6 +5,10 @@
 static const char block_state[] = ",{'id':'_~__state','component':'Column','children':{'path':'/~/_state','componentId':'_state'}}";
 
 static const char block_title[] = ",{'id':'_~__title','component':'Text','text':{'@path':'/~/_title'}}";
+static const char block_count[] =
+    ",{'id':'_~__head','component':'Row','align':'center','children':['_~__title','_~__count']}"
+    ",{'id':'_~__title','component':'Text','weight':1,'text':{'@path':'/~/_title'}}"
+    ",{'id':'_~__count','component':'Text','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/~/_count'}}";
 static const char block_foot[] = ",{'id':'_~__foot','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/~/_foot'}}";
 static const char block_open[] =
     ",{'id':'_~__open_t','component':'Text','text':'Open'}"
@@ -73,7 +77,9 @@ static void block_children(blockpage_work *work) {
     frame_put(&work->parts, block->quiet ? ",{'id':'_~__body'" : ",{'id':'_~'", work->key);
     frame_put(&work->parts, ",'component':'Column','children':[", work->key);
     if (work->index > 0) frame_put(&work->parts, "'_~__rule',", work->key);
-    if (!block->self_titled || work->denied) frame_put(&work->parts, "'_~__title',", work->key);
+    if (!block->self_titled || work->denied) {
+        frame_put(&work->parts, block->counts && !work->denied ? "'_~__head'," : "'_~__title',", work->key);
+    }
     frame_put(&work->parts, "'_~__state'", work->key);
     if (!work->denied) frame_put(&work->parts, ",'~__root'", work->key);
     frame_put(&work->parts, blockpage_says(block->foot) && !work->denied ? ",'_~__foot']}" : "]}", work->key);
@@ -84,7 +90,9 @@ static void block_parts(blockpage_work *work) {
     if (block->quiet) frame_put(&work->parts, ",{'id':'_~','component':'Column','children':{'path':'/~/_seen','componentId':'_~__body'}}", work->key);
     block_children(work);
     block_rule(work);
-    if (!block->self_titled || work->denied) frame_put(&work->parts, block_title, work->key);
+    if (!block->self_titled || work->denied) {
+        frame_put(&work->parts, block->counts && !work->denied ? block_count : block_title, work->key);
+    }
     frame_put(&work->parts, block_state, work->key);
     if (work->denied) return;
     blockpage_document(work);

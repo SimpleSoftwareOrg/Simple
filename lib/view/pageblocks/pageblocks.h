@@ -100,6 +100,8 @@ typedef struct pageblocks_block {
     bool fresh;
     bool self_titled;
     uint8_t quiet;
+    bool counts;
+    uint8_t reserved[7];
 } pageblocks_block;
 
 typedef struct pageblocks_plan {
@@ -176,7 +178,8 @@ typedef struct pageblocks_slot {
     bool ends;
     bool words_cut;
     bool words_changed;
-    uint8_t reserved[3];
+    uint8_t batch;
+    uint8_t reserved[2];
     uint8_t handed_bytes[PAGEBLOCKS_HANDED];
     char handed[PAGEBLOCKS_HANDED][SCREENDOC_ARGUMENT_BYTES];
 } pageblocks_slot;

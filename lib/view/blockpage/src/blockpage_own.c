@@ -1,13 +1,8 @@
+#include "lib/view/blockpage/rest/blockpage_rest.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
 static const core_str_t own_none = {0};
 static const char own_shared[] =
-    ",{'id':'_more','component':'Column','align':'start','children':['_more__n','_more__s']}"
-    ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
-    ",{'id':'_more__s','component':'Column','children':{'path':'note','componentId':'_more__t'}}"
-    ",{'id':'_more__n','component':'Column','juiRows':true,'children':{'path':'next','componentId':'_next'}}"
-    ",{'id':'_next','component':'Button','variant':'borderless','child':'_next__t','action':{'event':{'name':'_next','context':"
-    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_place','component':'Column','align':'start','children':['_more__t','_place__n']}"
     ",{'id':'_place__n','component':'Column','children':{'path':'first','componentId':'_first'}}"
     ",{'id':'_first','component':'Button','child':'_first__t','action':{'event':{'name':'_first','context':"
@@ -70,7 +65,10 @@ static void own_parts(blockpage_work *work) {
     own_beside(work);
     blockpage_head_parts(work);
     blockpage_notes_parts(work);
-    if (!work->build->has_body) frame_put(&work->parts, own_shared, own_none);
+    if (!work->build->has_body) {
+        blockpage_rest_parts(&work->parts);
+        frame_put(&work->parts, own_shared, own_none);
+    }
     if (blockpage_has_menu(work->build)) blockpage_menu_parts(work);
     if (blockpage_lists_pages(work->build)) blockpage_pages_parts(work);
     frame_put(&work->parts, own_foot, own_none);

@@ -26,6 +26,7 @@ bool posts_kit_club_without_zone(const char *more);
 bool posts_kit_plan(posts_kit_which which, uint32_t after_s);
 bool posts_kit_role(const char *role);
 bool posts_kit_look(const char *address, const char *token);
+uint32_t posts_kit_rest(void);
 bool posts_kit_look_at(posts_kit_which which, const char *token);
 
 #endif

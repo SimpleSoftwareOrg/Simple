@@ -399,6 +399,15 @@ static const char *plan_alone(const char *page) {
     return plan_named(page, "shifts") ? "my_shifts" : "";
 }
 
+static const char *const plan_counted[] = {"posts_waiting", "posts_not_sent", "must_read"};
+
+static bool clubd_plan_has_count(const char *name) {
+    for (size_t index = 0; index < sizeof plan_counted / sizeof plan_counted[0]; index++) {
+        if (plan_named(name, plan_counted[index])) return true;
+    }
+    return false;
+}
+
 static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
@@ -407,6 +416,7 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(laid->row->title);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
+    block->counts = clubd_plan_has_count(laid->row->name);
     if (laid->row->quiet) block->quiet = plan_named(laid->row->name, "posts_not_sent") ? BLOCKPAGE_QUIET_UNNAMED : BLOCKPAGE_QUIET_NAMED;
     for (uint32_t index = 0; index < laid->value_count && index < PAGEBLOCKS_SETTINGS; index++) {
         block->values[index] = (pageblocks_value){.name = core_str_from_cstr(laid->values[index].setting->key), .value = laid->values[index].text};
@@ -482,5 +492,6 @@ void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts) {
         pageblocks_block *block = &plan->blocks[index];
         const pageblocks_words *posts = block->bound == NULL ? NULL : face_posts_words_of(block->bound->part->drawn->name, reads_posts);
         if (posts != NULL) block->words = posts;
+        if (!reads_posts) block->counts = false;
     }
 }
