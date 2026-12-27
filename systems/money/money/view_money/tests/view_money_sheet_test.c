@@ -45,7 +45,8 @@ static void t_a_night_of_totals_knows_bar_and_door_only(ctest_t *test) {
     sheet_kit_reset();
     (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_TOTALS, &totals);
     const char *json = income(SHEET_KIT_NIGHT);
-    CHECK(test, sheet_kit_says(json, "\"amount\":\"1,500.00\xC2\xA0\xE2\x82\xAC\",\"text\":\"Income, VAT included. Only bar and door are known for this night.\""));
+    CHECK(test, sheet_kit_says(json, "\"amount\":\"1,500.00\xC2\xA0\xE2\x82\xAC\",\"text\":\"Income, VAT included. "
+                                     "Only bar and door are known for this night.\""));
     CHECK(test, sheet_kit_says(json, "\"parts\":[{\"name\":\"Bar\",\"amount\":\"1,000.00\xC2\xA0\xE2\x82\xAC\"},"
                                "{\"name\":\"Door\",\"amount\":\"500.00\xC2\xA0\xE2\x82\xAC\"}]"));
     CHECK(test, sheet_kit_says(json, "\"paid\":[],\"tips\":[],\"notes\":[{\"text\":\"Tips are not known for this night.\"}]"));
