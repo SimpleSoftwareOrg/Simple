@@ -1,6 +1,8 @@
 #ifndef TOOLS_POSTSHADOW_TESTS_POSTSHADOW_APP_KIT_H
 #define TOOLS_POSTSHADOW_TESTS_POSTSHADOW_APP_KIT_H
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/base/ports/ports.h"
@@ -13,6 +15,26 @@ typedef struct postshadow_app_sent {
     core_str_t text;
 } postshadow_app_sent;
 
+typedef struct postshadow_app_query {
+    const unsigned char *export_data;
+    size_t export_size;
+    const char *week;
+    const char *channel_map;
+    uint64_t tolerance_s;
+    bool has_tolerance;
+    bool show_text;
+    uint8_t reserved[6];
+} postshadow_app_query;
+
+typedef struct postshadow_app_reply {
+    const postshadow_report *report;
+    const char *stdout_text;
+    const char *stderr_text;
+    int exit_code;
+    uint8_t reserved[4];
+} postshadow_app_reply;
+
 const postshadow_channel_counts *postshadow_app_compare(ports_kfs_t files, const postshadow_app_sent *sent, int *exit_code);
+postshadow_app_reply postshadow_app_run(ports_kfs_t files, const postshadow_app_query *query);
 
 #endif

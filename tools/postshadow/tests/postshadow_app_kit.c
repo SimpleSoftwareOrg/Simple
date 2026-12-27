@@ -4,11 +4,69 @@
 #include "tools/postshadow/postshadow_house.h"
 #include "tools/postshadow/tests/postshadow_app_kit.h"
 
-enum { APP_RECORD_BYTES = 8192, APP_TEXT_BYTES = 4096, APP_DAY_S = 86400, APP_HOUR_S = 3600, APP_MINUTE_S = 60, APP_FIRST_DAY_UTC = 1798761600 };
+enum {
+    APP_RECORD_BYTES = 8192,
+    APP_TEXT_BYTES = 4096,
+    APP_DAY_S = 86400,
+    APP_HOUR_S = 3600,
+    APP_MINUTE_S = 60,
+    APP_FIRST_DAY_UTC = 1798761600,
+    APP_OUT_BYTES = 8192,
+    APP_ERR_BYTES = 2048
+};
+
+typedef struct app_capture {
+    char data[APP_OUT_BYTES];
+    size_t cap;
+    size_t used;
+} app_capture;
 
 static postshadow_work app_work;
 static char app_record[APP_RECORD_BYTES];
 static char app_text[APP_TEXT_BYTES];
+static app_capture app_stdout;
+static app_capture app_stderr;
+static evreplay_config app_house;
+
+static bool app_capture_line(void *context, core_str_t line) {
+    app_capture *target = context;
+    if (line.len + 2u > target->cap - target->used) {
+        return false;
+    }
+    if (line.len > 0u) {
+        memcpy(target->data + target->used, line.ptr, line.len);
+    }
+    target->used += line.len;
+    target->data[target->used] = '\n';
+    target->used += 1u;
+    target->data[target->used] = '\0';
+    return true;
+}
+
+static void app_capture_reset(app_capture *target, size_t cap) {
+    target->cap = cap;
+    target->used = 0u;
+    target->data[0] = '\0';
+}
+
+static bool app_apply_query_options(const postshadow_app_query *query, postshadow_options *options) {
+    postshadow_sink err_sink = {&app_stderr, app_capture_line};
+    postshadow_default_options(options);
+    if (query->has_tolerance) {
+        options->tolerance_s = query->tolerance_s;
+    }
+    options->show_text = query->show_text;
+    if (query->week != NULL) {
+        if (!postshadow_parse_week_arg(query->week, &options->filter_week_day, err_sink)) {
+            return false;
+        }
+        options->has_filter_week = true;
+    }
+    if (query->channel_map != NULL) {
+        return postshadow_parse_channel_map_arg(query->channel_map, &options->channel_map, err_sink);
+    }
+    return true;
+}
 
 static bool app_say(void *context, core_str_t line) {
     (void)context;
@@ -57,4 +115,25 @@ const postshadow_channel_counts *postshadow_app_compare(ports_kfs_t files, const
     args.log_source = (postshadow_log_source){.files = files, .file_name = core_str_from_cstr("events.raw"), .house = &house};
     *exit_code = postshadow_exit_of(postshadow_run_memory(&args, &app_work));
     return &app_work.report.total;
+}
+
+postshadow_app_reply postshadow_app_run(ports_kfs_t files, const postshadow_app_query *query) {
+    postshadow_options options;
+    postshadow_run_args args;
+    postshadow_status status;
+    app_capture_reset(&app_stdout, APP_OUT_BYTES);
+    app_capture_reset(&app_stderr, APP_ERR_BYTES);
+    if (!app_apply_query_options(query, &options)) {
+        return (postshadow_app_reply){&app_work.report, app_stdout.data, app_stderr.data, POSTSHADOW_EXIT_BAD_INPUT, {0}};
+    }
+    app_house = postshadow_house();
+    args = (postshadow_run_args){
+        .log_source = {.files = files, .file_name = core_str_from_cstr("events.raw"), .house = &app_house},
+        .export_data = query->export_data,
+        .export_size = query->export_size,
+        .options = &options,
+        .out_sink = {&app_stdout, app_capture_line},
+        .err_sink = {&app_stderr, app_capture_line}};
+    status = postshadow_run_memory(&args, &app_work);
+    return (postshadow_app_reply){&app_work.report, app_stdout.data, app_stderr.data, postshadow_exit_of(status), {0}};
 }
