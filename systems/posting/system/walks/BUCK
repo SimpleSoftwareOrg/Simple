@@ -36,6 +36,7 @@ c_library(
         "tests/posting_walk_place.c",
         "tests/posting_walk_rules.c",
         "tests/posting_walk_service.c",
+        "tests/posting_walk_settings.c",
         "tests/posting_walk_steps.c",
         "tests/posting_walk_story.c",
         "tests/posting_walk_twin.c",
@@ -338,4 +339,71 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/venue/people/catalog:catalog",
     ],
+)
+
+c_library(
+    name = "weekly_kit",
+    srcs = ["tests/posting_walk_weekly_known.c", "tests/posting_walk_weekly_runner.c"],
+    headers = ["tests/posting_walk_weekly_kit.h"],
+    exported_deps = [":walk_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_nl_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_nl_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_nle_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_nle_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_nlea_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_nlea_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_nlw_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_nlw_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_nlweax_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_nlweax_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_q_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_q_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_qb_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_qb_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_qpl_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_qpl_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_weekly_zero_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_zero_test.c"],
+    deps = [":weekly_kit"],
 )

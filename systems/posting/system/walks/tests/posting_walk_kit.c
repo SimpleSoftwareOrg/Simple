@@ -210,6 +210,9 @@ static void walk_read_request(const rawfile_record *record) {
     walk_read_call(&call, (const char *)record->payload, record->head.len);
     if (call.method == WALK_NO_CALL) return;
     walk_judge_mode(call.method);
+    if (walk_state.text_max != 0 && (call.method == WALK_SEND || call.method == WALK_EDIT)) {
+        walk_note(WALK_RULE_SHOWN, "a text longer than the channel limit leaves", "");
+    }
     if (call.method == WALK_LOOK) {
         walk_looks(&call);
         return;
@@ -226,6 +229,8 @@ static void walk_read_started(const rawfile_record *record) {
     if (record->head.len != sizeof started) return;
     memcpy(&started, record->payload, sizeof started);
     if (walk_twin_started(&started)) return;
+    if (walk_state.is_off != 0) walk_note(WALK_RULE_SHOWN, "a call starts on a channel that is switched off", "");
+    if (walk_is_paused_now()) walk_note(WALK_RULE_SHOWN, "a call starts while the channel asked for a pause", "");
     walk_hex(started.pub_id, walk_state.started);
     walk_state.operation = posting_kit_u8(started.operation);
 }
