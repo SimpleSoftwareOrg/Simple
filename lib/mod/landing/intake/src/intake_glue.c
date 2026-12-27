@@ -19,8 +19,9 @@ enum {
     INTAKE_SLOT_SAID = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12,
     INTAKE_SLOT_LANDED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 13,
     INTAKE_SLOT_MOVED_OUTSIDE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 14,
-    INTAKE_SLOT_CLOCK_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 15,
-    INTAKE_SLOT_CLOCK_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 16
+    INTAKE_SLOT_DOOR = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 15,
+    INTAKE_SLOT_CLOCK_TICK = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 16,
+    INTAKE_SLOT_CLOCK_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 17
 };
 
 static void intake_thunk_brought(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -53,6 +54,12 @@ static void intake_thunk_wished(const ev_view *view, const ev_head *head, const 
     intake_on_wished(view, head, &event, out);
 }
 
+static void intake_thunk_left(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    landing_left event;
+    memcpy(&event, payload, sizeof event);
+    intake_on_left(view, head, &event, out);
+}
+
 static void intake_thunk_fitted(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     landing_fitted event;
     memcpy(&event, payload, sizeof event);
@@ -75,6 +82,12 @@ static void intake_thunk_moved_outside(const ev_view *view, const ev_head *head,
     landing_moved_outside event;
     memcpy(&event, payload, sizeof event);
     intake_on_moved_outside(view, head, &event, out);
+}
+
+static void intake_thunk_door(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    landing_door event;
+    memcpy(&event, payload, sizeof event);
+    intake_on_door(view, head, &event, out);
 }
 
 static void intake_thunk_clock_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
@@ -177,6 +190,12 @@ static void intake_book_thunk_moved_outside(void *state, const ev_head *head, co
     intake_book_on_moved_outside(state, head, &event);
 }
 
+static void intake_book_thunk_door(void *state, const ev_head *head, const unsigned char *payload) {
+    landing_door event;
+    memcpy(&event, payload, sizeof event);
+    intake_book_on_door(state, head, &event);
+}
+
 static void intake_book_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
     clock_tick event;
     memcpy(&event, payload, sizeof event);
@@ -200,7 +219,7 @@ static const ev_entry *const intake_slots[] = {
     &landing_wished_entry, &landing_answered_entry, &landing_joined_entry, &landing_held_entry,
     &landing_left_entry, &landing_fit_wanted_entry, &landing_fitted_entry,
     &landing_opened_entry, &landing_said_entry, &landing_landed_entry, &landing_moved_outside_entry,
-    &clock_tick_entry, &clock_wake_entry,
+    &landing_door_entry, &clock_tick_entry, &clock_wake_entry,
 };
 
 static const ev_emit intake_brought_emits[] = {
@@ -224,11 +243,17 @@ static const ev_emit intake_agreed_emits[] = {
 static const ev_emit intake_not_agreed_emits[] = {
     {.kind = INTAKE_SLOT_ANSWERED, .most = 1, .entry = &landing_answered_entry},
     {.kind = INTAKE_SLOT_LEFT, .most = 1, .entry = &landing_left_entry},
+    {.kind = INTAKE_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit intake_wished_emits[] = {
     {.kind = INTAKE_SLOT_ANSWERED, .most = 1, .entry = &landing_answered_entry},
     {.kind = INTAKE_SLOT_LEFT, .most = 1, .entry = &landing_left_entry},
+    {.kind = INTAKE_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit intake_left_emits[] = {
+    {.kind = INTAKE_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit intake_fitted_emits[] = {
@@ -257,6 +282,10 @@ static const ev_emit intake_moved_outside_emits[] = {
     {.kind = INTAKE_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
+static const ev_emit intake_door_emits[] = {
+    {.kind = INTAKE_SLOT_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
 static const ev_emit intake_clock_tick_emits[] = {
     {.kind = INTAKE_SLOT_JOINED, .most = INTAKE_STEP_FEW, .entry = &landing_joined_entry},
     {.kind = INTAKE_SLOT_LEFT, .most = INTAKE_STEP_FEW, .entry = &landing_left_entry},
@@ -280,6 +309,8 @@ static const ev_handler intake_handlers[] = {
      .emits = intake_not_agreed_emits, .emit_count = sizeof intake_not_agreed_emits / sizeof intake_not_agreed_emits[0]},
     {.kind = INTAKE_SLOT_WISHED, .least = sizeof(landing_wished), .entry = &landing_wished_entry, .handle = intake_thunk_wished,
      .emits = intake_wished_emits, .emit_count = sizeof intake_wished_emits / sizeof intake_wished_emits[0]},
+    {.kind = INTAKE_SLOT_LEFT, .least = sizeof(landing_left), .entry = &landing_left_entry, .handle = intake_thunk_left,
+     .emits = intake_left_emits, .emit_count = sizeof intake_left_emits / sizeof intake_left_emits[0]},
     {.kind = INTAKE_SLOT_FITTED, .least = sizeof(landing_fitted), .entry = &landing_fitted_entry, .handle = intake_thunk_fitted,
      .emits = intake_fitted_emits, .emit_count = sizeof intake_fitted_emits / sizeof intake_fitted_emits[0]},
     {.kind = INTAKE_SLOT_SAID, .least = sizeof(landing_said), .entry = &landing_said_entry, .handle = intake_thunk_said,
@@ -288,6 +319,8 @@ static const ev_handler intake_handlers[] = {
      .emits = intake_landed_emits, .emit_count = sizeof intake_landed_emits / sizeof intake_landed_emits[0]},
     {.kind = INTAKE_SLOT_MOVED_OUTSIDE, .least = sizeof(landing_moved_outside), .entry = &landing_moved_outside_entry, .handle = intake_thunk_moved_outside,
      .emits = intake_moved_outside_emits, .emit_count = sizeof intake_moved_outside_emits / sizeof intake_moved_outside_emits[0]},
+    {.kind = INTAKE_SLOT_DOOR, .least = sizeof(landing_door), .entry = &landing_door_entry, .handle = intake_thunk_door,
+     .emits = intake_door_emits, .emit_count = sizeof intake_door_emits / sizeof intake_door_emits[0]},
     {.kind = INTAKE_SLOT_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .handle = intake_thunk_clock_tick,
      .emits = intake_clock_tick_emits, .emit_count = sizeof intake_clock_tick_emits / sizeof intake_clock_tick_emits[0]},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = intake_thunk_started,
@@ -323,6 +356,8 @@ static const ev_fold intake_book_folds[] = {
      .fold = intake_book_thunk_landed},
     {.kind = INTAKE_SLOT_MOVED_OUTSIDE, .least = sizeof(landing_moved_outside), .entry = &landing_moved_outside_entry,
      .fold = intake_book_thunk_moved_outside},
+    {.kind = INTAKE_SLOT_DOOR, .least = sizeof(landing_door), .entry = &landing_door_entry,
+     .fold = intake_book_thunk_door},
     {.kind = INTAKE_SLOT_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .fold = intake_book_thunk_clock_tick},
     {.kind = INTAKE_SLOT_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,

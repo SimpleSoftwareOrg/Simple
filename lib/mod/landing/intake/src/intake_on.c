@@ -64,6 +64,7 @@ void intake_on_not_agreed(const ev_view *view, const ev_head *head, const landin
     intake_book_on_not_agreed(step.after, head, event);
     intake_answer(&step, event->answer_to, &place);
     if (place.verdict.result == LANDING_RESULT_TAKEN) intake_settle(&step, event->change);
+    intake_wake_later(&step);
 }
 
 void intake_on_wished(const ev_view *view, const ev_head *head, const landing_wished *event, ev_out *out) {
@@ -73,6 +74,19 @@ void intake_on_wished(const ev_view *view, const ev_head *head, const landing_wi
     intake_book_on_wished(step.after, head, event);
     intake_answer(&step, event->answer_to, &place);
     if (place.verdict.result == LANDING_RESULT_TAKEN) intake_settle(&step, event->change);
+    intake_wake_later(&step);
+}
+
+static bool sent_by_another(uint8_t why) {
+    if (why >= LANDING_LEFT_PROTECTED && why <= LANDING_LEFT_NO_MOVE) return true;
+    return why == LANDING_LEFT_RED || why == LANDING_LEFT_RED_TOGETHER || why == LANDING_LEFT_SLOW || why == LANDING_LEFT_UNSTEADY;
+}
+
+void intake_on_left(const ev_view *view, const ev_head *head, const landing_left *event, ev_out *out) {
+    intake_step step;
+    if (!sent_by_another(event->why) || !intake_begin(&step, view, head, out)) return;
+    intake_book_on_left(step.after, head, event);
+    intake_wake_later(&step);
 }
 
 static void send_back(intake_step *step, const intake_change *row, const landing_fitted *event, ev_bytes tail) {
@@ -95,18 +109,13 @@ static bool goes_back(const intake_step *step, const intake_change *row) {
     return intake_trial_counts(step->after, row) && !intake_fits(row);
 }
 
-static bool answers_the_trial(const intake_change *row, const landing_fitted *event, ev_bytes tail) {
-    if (row == NULL || row->trial.wanted == 0 || row->trial.wanted != event->wanted) return false;
-    return event->paths_bytes <= tail.len;
-}
-
 void intake_on_fitted(const ev_view *view, const ev_head *head, const landing_fitted *event, ev_out *out) {
     intake_step step;
     if (!intake_begin(&step, view, head, out)) return;
     const intake_change *row = intake_row(step.after, event->change, event->version);
-    if (!answers_the_trial(row, event, intake_tail(view))) return;
+    if (row == NULL || event->paths_bytes > intake_tail(view).len) return;
     intake_book_on_fitted(step.after, head, event);
-    if (goes_back(&step, row)) send_back(&step, row, event, intake_tail(view));
+    if (row->trial.result == event->result && goes_back(&step, row)) send_back(&step, row, event, intake_tail(view));
     else intake_settle(&step, event->change);
     intake_wake_later(&step);
 }
@@ -141,6 +150,13 @@ void intake_on_moved_outside(const ev_view *view, const ev_head *head, const lan
     intake_step step;
     if (!intake_begin(&step, view, head, out)) return;
     intake_book_on_moved_outside(step.after, head, event);
+    intake_wake_later(&step);
+}
+
+void intake_on_door(const ev_view *view, const ev_head *head, const landing_door *event, ev_out *out) {
+    intake_step step;
+    if (!intake_begin(&step, view, head, out)) return;
+    intake_book_on_door(step.after, head, event);
     intake_wake_later(&step);
 }
 
