@@ -36,7 +36,7 @@ output counts for nothing.
 
 ## `files.tsv`
 
-Path, tab, how to compare, options; `lib/ds/guardfiles` has the words. At most 256 lines, 184 now. A line more asks two readers, a line less or a
+Path, tab, how to compare, options; `lib/ds/guardfiles` has the words. At most 256 lines, 188 now. A line more asks two readers, a line less or a
 changed one the owner.
 
 | What | How |
@@ -44,10 +44,11 @@ changed one the owner.
 | `tools/evscopes.toml` | more in `checked` is stricter; more in `exempt`, `fragments`, `roots` or a list of `[libraries]` is looser; `application` is free; a change of `limits.allow` asks the owner |
 | `tools/debt/baseline.tsv` | a finding more, or a higher number, is looser |
 | `tools/checks/known.tsv`, `corners.tsv` | a line less is looser, also a new line `removed` or `trial`; the sentence, and `here` or `gone`, count for nothing |
-| `tools/checks/stage.tsv`, `gone.tsv` | every change asks the owner |
+| `tools/checks/stage.tsv`, `gone.tsv`, `known.py` | every change asks the owner |
+| `tools/realgit` | every change asks the owner: it alone says whether the tests with the real git were green |
 | `.github/ci/quarantine.txt`, `checks-only.txt`, `tool-tests-not-run.txt` | a test set aside, or a file that starts no test, is looser |
 | scripts and workflows of the CI, its image, and the six files of `tools/wave5-check.sh` | every change asks the owner |
-| what judges an agent's work: the rules of its reader, the texts of its brief, the file of its project that names its checks (`.github/factory`), the way out and the box it works in, the scan for keys, the rules for a patch, the loop, and this program itself | every change asks the owner |
+| what judges an agent's work: the rules of its reader, the texts of its brief, the file of its project that names its checks (`.github/factory`), the way out and the box it works in, the scan for keys, the rules for a patch, the checks of a path that they use (`clone_rows`), the loop, and this program itself | every change asks the owner |
 | lock files of catalogs | a line less is looser |
 | `gate` | the judge |
 | `.buckconfig` | every change asks the owner: it says for which packages the gate makes an exception (`[rigor]`) |
@@ -58,6 +59,9 @@ changed one the owner.
   when a workflow or another script begins to call it. Lock files without a line:
   `git ls-files '*.lock' | grep -v /tests/ | grep -vxFf <(cut -f1 tools/guard/files.tsv)`; those under `tools/` are examples.
 - **Tests that run open** get their list and its line with #1475.
+- **Files that a tool reads by itself, and links, have no line:** `tools/wave5-check.sh` refuses them, in any folder.
+- **Libraries below a sealed program** (`lib/base`, `lib/fmt`, `lib/io`, `lib/drv/proc`) have no line: too much else changes them. The tests of the sealed
+  program hold them.
 - **Not seen:** a path that the caller leaves out; the times and tables of the CI (`timings.tsv`, `fuzz-seconds.tsv`); a mode; tests that
   disappear. `lib/ds/testsgone` needs the tests that ran and the explanations, and two folders hold neither.
 

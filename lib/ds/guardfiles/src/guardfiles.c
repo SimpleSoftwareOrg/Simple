@@ -33,7 +33,6 @@ static void begin(guardfiles_side *side, const guardfiles_file *file) {
 }
 
 static guardfiles_answer compare_bytes(guardfiles_space *space, const guardfiles_rule *rule, const guardfiles_change *change) {
-    if (!readable(&change->before) || !readable(&change->after)) return GUARDFILES_NOT_KNOWN;
     begin(&space->before, &change->before);
     begin(&space->after, &change->after);
     return guardfiles_compare(space, rule);
@@ -43,7 +42,8 @@ static guardfiles_answer judge_by(guardfiles_space *space, const guardfiles_rule
     if (rule->way == GUARDFILES_JUDGE_ITSELF) return GUARDFILES_JUDGE;
     if (!change->after.there) return change->before.there ? GUARDFILES_LOOSER : GUARDFILES_NOT_KNOWN;
     if (rule->way == GUARDFILES_SEALED) return GUARDFILES_NOT_KNOWN;
-    return compare_bytes(space, rule, change);
+    if (!readable(&change->before) || !readable(&change->after)) return GUARDFILES_NOT_KNOWN;
+    return rule->way == GUARDFILES_WATCHED ? GUARDFILES_STRICTER : compare_bytes(space, rule, change);
 }
 
 static guardfiles_answer judge_one(guardfiles_space *space, core_str_t list_path, const guardfiles_change *change) {
