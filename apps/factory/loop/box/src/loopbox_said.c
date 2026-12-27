@@ -7,10 +7,14 @@ static bool loopbox_is_head(core_str_t line) {
     return line.len > 0 && line.ptr[0] != ' ' && core_str_find(line, core_str_from_cstr(": exit ")) != CORE_NPOS;
 }
 
+static bool loopbox_is_idle(core_str_t line) {
+    return looptext_begins(line, "    note: ") || core_str_find(line, core_str_from_cstr(": exit 0 |")) != CORE_NPOS;
+}
+
 static bool loopbox_next_told(core_str_t *said, core_str_t *line, bool only_red) {
     while (looptext_line(said, line)) {
         if (line->len == 0) continue;
-        if (only_red && core_str_find(*line, core_str_from_cstr(": exit 0 |")) != CORE_NPOS) continue;
+        if (only_red && loopbox_is_idle(*line)) continue;
         *line = looptext_cut_bytes(*line, LOOPBOX_LINE_SAID);
         return true;
     }
