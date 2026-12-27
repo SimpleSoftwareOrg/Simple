@@ -251,7 +251,43 @@ static void t_since_second_set_again_composed(ctest_t *test) {
     since_story_second_set_again(test, true);
 }
 
+static void since_event_goes_and_returns(ctest_t *test, const char *own) {
+    uint8_t event_id[CALENDAR_ID_BYTES];
+    since_wait(test);
+    posting_bench_id(event_id, 0x20u, APPROVAL_KIT_EVENT);
+    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, event_id, sizeof event_id), EVSTEP_DONE);
+    since_wait(test);
+    e2e_drain_editorial(approval_kit_bench(), 1u);
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_WITHDRAWN_STATE);
+    approval_kit_event(test, APPROVAL_KIT_START, 1);
+    approval_kit_name(test, "Winter Show");
+    approval_kit_slug(test, "winter-show-01-15");
+    since_wait(test);
+    since_list(test, own, NULL);
+    e2e_drain_editorial(approval_kit_bench(), 1u);
+}
+
+static void since_story_event_gone_and_back(ctest_t *test, const char *own) {
+    (void)since_open(test, false);
+    composed_kit_schedule(test, SINCE_DUE);
+    since_event_goes_and_returns(test, own);
+    since_run(test, 0, NULL);
+    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_WITHDRAWN_STATE);
+    CHECK_EQ_U64(test, since_count("bytes=0-0"), 0);
+    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+}
+
+static void t_since_event_back_same_picture(ctest_t *test) {
+    since_story_event_gone_and_back(test, SINCE_OLD);
+}
+
+static void t_since_event_back_other_picture(ctest_t *test) {
+    since_story_event_gone_and_back(test, SINCE_OTHER);
+}
+
 CTEST_SUITE("posting_picture_since_system",
+            {"event_back_same_picture", t_since_event_back_same_picture},
+            {"event_back_other_picture", t_since_event_back_other_picture},
             {"unused_after_calendar", t_since_unused_after_calendar},
             {"unused_after_composed", t_since_unused_after_composed},
             {"back_calendar", t_since_back_calendar},

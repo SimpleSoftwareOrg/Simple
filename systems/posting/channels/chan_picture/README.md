@@ -29,5 +29,8 @@ asked and nothing is sent.
 - A store that ignores `Range` and sends a smaller file leaves that body in `outcall.answered`; this module never reads it.
 - A new file put under an address the post already had is held until a new text or a new yes on a new revision; the way out is
   `edit`, then approve.
+- After a change of the image base or of a channel's picture prefix the moment stays the old one, because only the stored address counts.
+  A file that the store makes only at the new address is younger, so the post is not sent until `edit` and approve.
+- An event that is removed withdraws its posts for good, also when it comes back: nothing is asked and nothing is sent.
 - A correction of a post that is online asks nothing: it changes only the text, and the picture online is the one approved then.
 - The pictures asked are all those of the post that have an address, also where a channel sends fewer.
