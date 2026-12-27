@@ -90,7 +90,7 @@ static bool ask_cash_envelope_holds(const call_request *call) {
 }
 
 static bool ask_cash_ours(const call_request *call) {
-    return call->ticket.tool >= ASK_CASH_FIRST_TOOL && call->ticket.tool < MONEY_TOOLS;
+    return call->ticket.tool >= ASK_CASH_FIRST_TOOL && call->ticket.tool < MONEY_CASH_TOOLS_END;
 }
 
 static bool ask_cash_open(ask_cash_work *work, const call_request *call, const ev_view *view,

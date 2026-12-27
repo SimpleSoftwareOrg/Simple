@@ -12,6 +12,7 @@ static void ask_money_thunk_call_asked(const ev_view *view, const ev_head *head,
 
 static const ev_emit ask_money_call_asked_emits[] = {
     {.kind = MONEY_FORECAST_PUT, .most = 1, .entry = &money_forecast_put_entry},
+    {.kind = MONEY_SALES_PUT_NIGHT_INCOME, .most = 1, .entry = &money_sales_put_night_income_entry},
     {.kind = MONEY_ANSWERED_MONEY, .most = 1, .entry = &money_answered_money_entry},
 };
 
@@ -44,6 +45,14 @@ unsigned char *ask_money_emit_money_answered_money(ev_out *out, const money_answ
 
 bool ask_money_emit_money_forecast_put(ev_out *out, const money_forecast_put *event) {
     unsigned char *payload = ev_reserve(out, MONEY_FORECAST_PUT, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_night_income *event) {
+    unsigned char *payload = ev_reserve(out, MONEY_SALES_PUT_NIGHT_INCOME, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

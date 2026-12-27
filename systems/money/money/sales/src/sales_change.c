@@ -89,6 +89,11 @@ void sales_change_add(sales_change *change, const money_sales_receipt *receipt) 
     tally(change, &kept, 1);
 }
 
+void sales_change_totals(sales_change *change) {
+    change->source = MONEY_SOURCE_TOTALS;
+    change->final = final_of(change->source, change->night, change->mark);
+}
+
 void sales_change_mark(sales_change *change, int64_t mark) {
     change->mark = mark;
     change->final = final_of(change->source, change->night, mark);

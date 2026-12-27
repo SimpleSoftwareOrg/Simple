@@ -64,20 +64,19 @@ static uint32_t menu_weight(const blockpage_kit *kit, const char *name) {
     return (uint32_t)(weight & UINT16_MAX);
 }
 
-static void t_a_wide_page_is_one_column_of_720(ctest_t *test) {
+static void t_a_wide_page_is_one_column_of_840_beside_the_menu(ctest_t *test) {
     static const struct {
         uint32_t entries;
         uint32_t wide;
         uint32_t column;
         uint32_t free;
-    } pages[] = {{4, 390, 1, 0}, {4, 768, 1, 0}, {4, 1015, 1, 0}, {4, 1016, 36, 1}, {4, 1280, 36, 7}, {1, 759, 1, 0}, {1, 760, 36, 1}, {1, 1280, 36, 14}};
+    } pages[] = {{4, 390, 1, 0}, {4, 768, 1, 0}, {4, 1135, 1, 0}, {4, 1136, 21, 1}, {4, 1440, 21, 8}, {1, 879, 1, 0}, {1, 880, 21, 1}, {1, 1280, 21, 11}};
     for (size_t index = 0; index < sizeof pages / sizeof *pages; index++) {
         blockpage_kit *kit = menu_page(pages[index].entries, pages[index].wide);
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_U64(test, menu_weight(kit, "_scroll"), pages[index].column);
-        CHECK_EQ_U64(test, menu_weight(kit, "_left"), pages[index].free);
-        CHECK_EQ_U64(test, menu_weight(kit, "_right"), pages[index].free);
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_middle"), "_left _scroll _right");
+        CHECK_EQ_U64(test, menu_weight(kit, "_beside"), pages[index].free);
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_middle"), "_scroll _beside");
     }
 }
 
@@ -254,7 +253,7 @@ static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
         uint32_t wide;
         uint32_t room;
     } rooms[] = {{4, 390, 360}, {4, 599, 560}, {4, 600, 320}, {4, 856, 600}, {4, 855, 560},
-                 {4, 975, 680}, {4, 976, 720}, {4, 9999, 720}, {1, 600, 600}, {1, 721, 720}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
+                 {4, 975, 680}, {4, 976, 720}, {4, 1096, 840}, {4, 9999, 840}, {1, 600, 600}, {1, 841, 840}, {0, 639, 600}, {4, 200, 200}, {4, 0, 200}};
     for (uint32_t index = 0; index < sizeof rooms / sizeof rooms[0]; index++) {
         const blockpage_kit *kit = menu_page(rooms[index].entries, rooms[index].wide);
         CHECK_EQ_U64(test, blockpage_room(&kit->page), rooms[index].room);
@@ -263,7 +262,7 @@ static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
 
 CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
             {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
-            {"a_wide_page_is_one_column_of_720", t_a_wide_page_is_one_column_of_720},
+            {"a_wide_page_is_one_column_of_840_beside_the_menu", t_a_wide_page_is_one_column_of_840_beside_the_menu},
             {"a_sixteenth_entry_is_left_out_with_a_word", t_a_sixteenth_entry_is_left_out_with_a_word},
             {"an_entry_that_is_not_sound_is_left_out", t_an_entry_that_is_not_sound_is_left_out},
             {"one_entry_makes_no_menu", t_one_entry_makes_no_menu}, {"a_number_stands_on_its_entry", t_a_number_stands_on_its_entry},

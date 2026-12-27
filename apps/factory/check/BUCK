@@ -1,0 +1,64 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "check",
+    srcs = [
+        "src/check_blobs.c",
+        "src/check_look.c",
+        "src/check_main.c",
+        "src/check_replay.c",
+        "src/check_say.c",
+    ],
+    headers = ["check.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/rt/evplan:evplan",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "factory-check",
+    srcs = ["main.c"],
+    deps = [
+        ":check",
+        "//apps/factory/app:app",
+    ],
+)
+
+c_library(
+    name = "plant",
+    srcs = ["tests/check_plant.c"],
+    headers = ["tests/check_plant.h"],
+    deps = [
+        "//apps/factory/app:app",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_rand:posix_rand",
+        "//lib/mod/ui/catalog:catalog",
+        "//systems/factory_work/screen/catalog:catalog",
+        "//systems/factory_work/screen/screen_press:screen_press",
+        "//systems/factory_work/system:system",
+    ],
+    exported_deps = [":check"],
+)
+
+c_test(
+    name = "check_replay_test",
+    srcs = ["tests/check_replay_test.c"],
+    deps = [
+        ":plant",
+        "//apps/factory/app:app",
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_fs:posix_fs",
+        "//systems/factory_work/screen/catalog:catalog",
+    ],
+)

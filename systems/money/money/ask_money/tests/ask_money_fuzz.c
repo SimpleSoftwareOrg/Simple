@@ -198,19 +198,24 @@ static bool envelope_holds(const call_request *call) {
            call->address.slot <= CALL_SLOT_MAX;
 }
 
+static bool request_seen(const call_request *call, const delivered *seen) {
+    uint32_t bytes = seen->kind == MONEY_FORECAST_PUT ? MONEY_FORECAST_PUT_BYTES : MONEY_NIGHT_INCOME_BYTES;
+    uint16_t tool = seen->kind == MONEY_FORECAST_PUT ? 2u : 11u;
+    if (seen->kind != MONEY_FORECAST_PUT && seen->kind != MONEY_SALES_PUT_NIGHT_INCOME) return false;
+    require(seen->count == 1u && seen->bytes == bytes && call->ticket.tool == tool);
+    require(memcmp(seen->payload, call, sizeof *call) == 0);
+    return true;
+}
+
 static void check_raw(const call_request *call, const sending *send, const delivered *seen) {
-    bool cash = call->ticket.tool >= MONEY_TOOLS_OF_MONEY && call->ticket.tool < MONEY_TOOLS;
+    bool cash = call->ticket.tool >= MONEY_TOOLS_OF_MONEY && call->ticket.tool < MONEY_CASH_TOOLS_END;
     if (!envelope_holds(call) || cash) {
         require(seen->count == 0u);
         return;
     }
-    if (seen->kind == MONEY_FORECAST_PUT) {
-        require(seen->count == 1u && seen->bytes == MONEY_FORECAST_PUT_BYTES && call->ticket.tool == 2u);
-        require(memcmp(seen->payload, call, sizeof *call) == 0);
-        return;
-    }
+    if (request_seen(call, seen)) return;
     check_answered(call, seen);
-    if (call->ticket.tool >= MONEY_TOOLS_OF_MONEY || call->args_bytes != send->tail_bytes || small_scratch(send->flags)) {
+    if (call->ticket.tool >= MONEY_TOOLS || call->args_bytes != send->tail_bytes || small_scratch(send->flags)) {
         require(seen->payload[offsetof(money_answered_money, outcome)] == MONEY_OUTCOME_BROKEN);
     }
 }
@@ -228,7 +233,7 @@ static void run_raw(const uint8_t *data, size_t size) {
     sending send = {.tail = data + HEADER_BYTES, .flags = data[0]};
     call_request call;
     send.tail_bytes = (uint32_t)(size - HEADER_BYTES < RAW_CAP ? size - HEADER_BYTES : RAW_CAP);
-    call = ask_money_bench_call((uint16_t)(data[1] % 12u), send.tail_bytes);
+    call = ask_money_bench_call((uint16_t)(data[1] % 13u), send.tail_bytes);
     if ((data[0] & 4u) != 0u) scramble(&call, data + 16);
     if ((data[0] & 8u) != 0u) call.args_bytes = (uint32_t)(data[2] | (data[3] << 8));
     if (!deliver(&call, &send, &seen)) return;

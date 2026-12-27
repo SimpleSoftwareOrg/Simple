@@ -56,7 +56,7 @@ static void t_a_page_that_does_not_ask_is_as_it_was(ctest_t *test) {
         strncat(sums, pages_sum(kit), 17);
         strncat(sums, " ", 2);
     }
-    CHECK_EQ_STR(test, sums, "22444d390d038955 91b0167e34409ef5 211c091c47c3baad 9ec9d6d246073013 ");
+    CHECK_EQ_STR(test, sums, "9dba23a9fb3f1d81 f44199665d651228 06ac23adf2d65268 e0742a728d5f4c8f ");
 }
 
 static void t_a_page_with_pages_does_not_say_there_are_none(ctest_t *test) {
