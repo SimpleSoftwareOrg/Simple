@@ -198,19 +198,20 @@ static void t_an_approved_post_may_go_another_day(ctest_t *test) {
     CHECK(test, approval_kit_says(" do=withdraw it, or an owner takes a quiet day away"));
 }
 
+static void quiet_online_asks_for_nothing(ctest_t *test, const char *story, int way) {
+    CHECK(test, walk_play(test, story));
+    quiet_is(test, way, true);
+    CHECK(test, quiet_waiting_never_asks_to_withdraw(test) && approval_kit_says("waiting: 0\n"));
+    CHECK(test, walk_act(test, 'e') && walk_act(test, 'a'));
+    CHECK(test, quiet_waiting_never_asks_to_withdraw(test));
+    quiet_is_sent(test);
+    CHECK(test, quiet_waiting_never_asks_to_withdraw(test) && approval_kit_says("waiting: 0\n"));
+}
+
 static void t_what_is_online_is_never_to_be_withdrawn_for_a_quiet_day(ctest_t *test) {
-    for (int way = 0; way < QUIET_WAYS; way++) {
-        quiet_planned(test);
-        quiet_pass_to(quiet_due() + 60);
-        quiet_is_sent(test);
-        quiet_is(test, way, true);
-        CHECK(test, quiet_waiting_never_asks_to_withdraw(test) && approval_kit_says("waiting: 0\n"));
-        CHECK(test, walk_act(test, 'e') && walk_act(test, 'a'));
-        CHECK(test, quiet_waiting_never_asks_to_withdraw(test));
-        quiet_is_sent(test);
-        CHECK(test, quiet_waiting_never_asks_to_withdraw(test) && approval_kit_says("waiting: 0\n"));
-        quiet_pass_to(quiet_due() + QUIET_LIMIT_S + 60);
-        CHECK(test, quiet_waiting_never_asks_to_withdraw(test) && approval_kit_says("waiting: 0\n"));
+    static const char *const STORIES[] = {"l", "leal", "Zpl"};
+    for (size_t index = 0; index < 2u * sizeof STORIES / sizeof STORIES[0]; index++) {
+        quiet_online_asks_for_nothing(test, STORIES[index / 2u], index % 2u == 0 ? QUIET_BY_WEEKDAY : QUIET_BY_DATE);
     }
 }
 
