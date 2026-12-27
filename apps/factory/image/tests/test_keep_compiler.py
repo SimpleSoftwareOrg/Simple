@@ -109,6 +109,17 @@ class Keep(unittest.TestCase):
         self.keep()
         self.assertEqual(len(self.trees()), 1)
 
+    def test_an_old_one_goes_before_the_room_is_measured(self):
+        self.keep()
+        old = self.trees()[0]
+        self.pin("fetch.bzl", "another rule")
+        self.assertIn("less than 999999 GB are free", self.keep(KEEP_FREE_GB="999999")[1])
+        self.assertEqual(self.trees(), [old])
+        self.old(old)
+        self.assertIn("less than 999999 GB are free", self.keep(KEEP_FREE_GB="999999")[1])
+        self.assertEqual(self.trees(), [])
+        self.assertEqual((self.keep()[0], len(self.trees())), (0, 1))
+
     def test_what_it_did_not_lay_stays(self):
         self.keep()
         mine = self.store / "trees" / f"{self.trees()[0]}.main"
