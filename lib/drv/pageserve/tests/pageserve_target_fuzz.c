@@ -74,11 +74,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static pageserve_target again;
     static char text[TARGET_FUZZ_ROOM];
     size_t len;
-    if (!pageserve_target_read(pageserve_target_query(data, size), &first)) return 0;
+    if (!pageserve_query_read(pageserve_target_query(data, size), &first)) return 0;
     pageserve_target_limits(&first);
     len = pageserve_target_write(&first, text, sizeof text);
     pageserve_target_require(len > 0);
-    pageserve_target_require(pageserve_target_read(pageserve_target_bytes(text, len), &again));
+    pageserve_target_require(pageserve_query_read(pageserve_target_bytes(text, len), &again));
     pageserve_target_require(memcmp(&first, &again, sizeof first) == 0);
     return 0;
 }

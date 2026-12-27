@@ -28,7 +28,7 @@ change `title` and `body.md` before the yes; `prepare` never writes them again w
 
 ## Settings
 
-Words on a line as in a shell; `#` begins a comment. Every line is needed. In a command `{word}` is filled in.
+Words on a line as in a shell; `#` begins a comment. Every line but `also` is needed. In a command `{word}` is filled in.
 
 | Line | Meaning |
 |---|---|
@@ -39,6 +39,7 @@ Words on a line as in a shell; `#` begins a comment. Every line is needed. In a 
 | `like COMMAND... {rule} {thing}` | prints open tickets that may say the same |
 | `open COMMAND... {title} {body}` | opens a ticket from a title and a file, and prints its address in the last line |
 | `closed COMMAND... {ticket}` | ends with 0 when the ticket is closed, with 1 when it is open |
+| `also 'WORDS' COMMAND... {file}` | another check of a scenario, may stand more than once. 0 passes, 1 is red. The ticket gets WORDS, with `{name}` filled in, as the command to run, and that it passes today, or its last line when it is red |
 | `never WORDS...` | patterns that no ticket may hold, such as names of machines; may stand more than once |
 
 When `open` breaks off, the cause stays `asking` and nothing opens it again. Look whether the ticket exists, then change `cause.json` by hand: `"state": "open"`

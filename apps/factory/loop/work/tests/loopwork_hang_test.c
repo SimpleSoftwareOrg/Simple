@@ -84,6 +84,27 @@ static void a_run_without_its_patch_is_said_in_the_state(ctest_t *test) {
     CHECK_EQ_U64(test, loopwork_hang_count("alive.json", "hangs"), 0);
 }
 
+static void a_guard_without_an_answer_after_green_checks_goes_to_a_person(ctest_t *test) {
+    CHECK(test, loopwork_hang_begin(false));
+    loopstage_add_settings(&loopwork_hang_stage, "\"check_image\":\"box\",\"check_tools\":\"/tools/one\",\"gate_mirror\":\"/gates\",\"check_minutes\":7");
+    CHECK(test, loopwork_read_settings(&loopwork_hang_work) && loopwork_hang_until(LOOPBOOK_WORKS));
+    loopwork_hang_stage.places = 0;
+    loopwork_hang_stage.guard_code = 1;
+    loopwork_hang_rounds(LOOPWORK_HANG_FEW, LOOPWORK_HANG_ROUND_MS);
+    loopwork_hang_stage.check_box = "exited:Exited (0) 2 seconds ago";
+    loopwork_hang_stage.check_said = "CHECKS GREEN: 3\n";
+    loopwork_hang_rounds(LOOPWORK_HANG_FEW, LOOPWORK_HANG_ROUND_MS);
+    CHECK_EQ_U64(test, loopwork_hang_count("alive.json", "#7: the change cannot be looked at: guard gives no answer"), 1);
+    CHECK_EQ_U64(test, loopwork_hang_count("asks.log", "HANG #7"), 0);
+    loopwork_hang_rounds(LOOPWORK_HANG_MINUTES + LOOPWORK_HANG_FEW, LOOPWORK_HANG_MINUTE_MS);
+    CHECK_EQ_U64(test, loopwork_hang_count("asks.log", "HANG #7: the change cannot be looked at: guard gives no answer"), 1);
+    CHECK_EQ_U64(test, loopwork_hang_count("alive.json", "\"state\":\"hangs: #7\""), 1);
+    CHECK_EQ_U64(test, loopwork_hang_stage.counts.checks, 1);
+    loopwork_hang_stage.guard_code = 0;
+    loopwork_hang_rounds(1, LOOPWORK_HANG_MINUTE_MS);
+    CHECK_EQ_I64(test, loopbook_find(&loopwork_hang_work.book, LOOPSTAGE_ISSUE)->state, LOOPBOOK_READING);
+}
+
 static void a_ticket_that_cannot_be_read_stops_no_other(ctest_t *test) {
     CHECK(test, loopwork_hang_begin(true));
     loopwork_hang_stage.issue_body = "## Done when\\n- [ ] it works\\n";
@@ -141,6 +162,8 @@ static void a_quiet_time_is_no_hang(ctest_t *test) {
 
 CTEST_SUITE("loopwork_hang", {"a_ticket_that_does_not_go_on_is_said_once", a_ticket_that_does_not_go_on_is_said_once},
             {"a_run_without_its_patch_is_said_in_the_state", a_run_without_its_patch_is_said_in_the_state},
+            {"a_guard_without_an_answer_after_green_checks_goes_to_a_person",
+             a_guard_without_an_answer_after_green_checks_goes_to_a_person},
             {"a_ticket_that_cannot_be_read_stops_no_other", a_ticket_that_cannot_be_read_stops_no_other},
             {"a_look_that_rests_does_not_begin_the_time_again", a_look_that_rests_does_not_begin_the_time_again},
             {"a_quiet_time_is_no_hang", a_quiet_time_is_no_hang},

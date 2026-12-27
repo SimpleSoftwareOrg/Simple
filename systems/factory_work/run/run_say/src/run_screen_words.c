@@ -48,8 +48,6 @@ static const char *const run_screen_whys[] = {
     "The files of the run are gone: only Retry is left.",
 };
 
-static const char run_screen_site[] = ": https://github.com/SimpleSoftwareOrg/jui/pull/";
-
 static const char *const run_screen_pulls[] = {"", " open", " merged", " closed"};
 
 const run_ledger_row *run_screen_row(const run_screen_sight *sight) {
@@ -131,7 +129,9 @@ void run_screen_put_time(core_buf_t *into, const run_screen_sight *sight, const 
 
 void run_screen_say_other(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     run_words_count(into, "Run ", row->run_id, ", ");
-    run_words_count(into, "issue #", row->issue, ": ");
+    run_words_count(into, "issue #", row->issue, "");
+    run_screen_put_project(into, sight, row);
+    run_words_put(into, ": ");
     if (run_ledger_held(row)) {
         run_words_reason(into, row->stage, row->reason);
         return;
@@ -188,6 +188,7 @@ static void put_named(core_buf_t *into, const run_screen_sight *sight, const run
 
 void run_screen_put_issue(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     run_words_count(into, "Issue #", row->issue, "");
+    run_screen_put_project(into, sight, row);
     put_named(into, sight, row, RUN_SCREEN_TITLE_MAX);
 }
 
@@ -406,7 +407,7 @@ void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight) {
     run_words_count(into, "Pull request #", row->pull, row->pull_state <= RUN_PULL_CLOSED ? run_screen_pulls[row->pull_state] : "");
     if (run_ledger_conflicts(row)) run_words_put(into, ", conflicts with main");
     put_checks(into, row);
-    run_words_count(into, run_screen_site, row->pull, "");
+    run_screen_put_site(into, sight, row);
 }
 
 static bool is_plain(unsigned char letter) {
@@ -421,7 +422,7 @@ static void put_plain(core_buf_t *into, core_str_t text) {
     }
 }
 
-static void put_path(core_buf_t *into, core_str_t path) {
+void run_screen_put_path(core_buf_t *into, core_str_t path) {
     size_t cut = path.len > RUN_SCREEN_PATH_MAX ? path.len - (RUN_SCREEN_PATH_MAX - RUN_SCREEN_DOTS) : 0u;
     if (cut != 0u) run_words_put(into, "...");
     put_plain(into, (core_str_t){path.ptr + cut, path.len - cut});
@@ -447,7 +448,7 @@ void run_screen_say_file(core_buf_t *into, core_str_t row) {
     run_words_put(into, " -");
     put_plain(into, parts[2]);
     run_words_put(into, " ");
-    put_path(into, rest);
+    run_screen_put_path(into, rest);
 }
 
 static void put_short(core_buf_t *into, const run_ledger_row *row) {
@@ -477,6 +478,7 @@ static void put_follower(core_buf_t *into, const run_ledger_book *ledger, const 
 
 void run_screen_say_earlier(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     run_words_count(into, "#", row->issue, "");
+    run_screen_put_project(into, sight, row);
     put_named(into, sight, row, RUN_SCREEN_TITLE_FEW);
     run_words_put(into, ", ");
     run_screen_put_state(into, row);
@@ -484,6 +486,7 @@ void run_screen_say_earlier(core_buf_t *into, const run_screen_sight *sight, con
     put_follower(into, sight->ledger, row);
     if (row->pull != 0u) {
         run_words_count(into, ", pull request #", row->pull, "");
+        run_screen_put_home(into, sight, row);
         return;
     }
     if (row->files == 0u) return;

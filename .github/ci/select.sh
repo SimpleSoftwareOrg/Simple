@@ -28,7 +28,7 @@ owners() { # owners LIST: "FILE<TAB>TARGET" for every target that owns a file of
   buck uquery --config-file .github/ci/local.buckconfig --json 'owner(%s)' "@$1" 2> "$work/err" \
     | jq -r 'to_entries[] | .key as $file | .value[] | "\($file)\t\(.)"'
 }
-git diff --no-renames --name-only "$base" HEAD > "$work/files" || finish all "no diff against $base"
+git diff --ignore-submodules=none --no-renames --name-only "$base" HEAD > "$work/files" || finish all "no diff against $base"
 [ -s "$work/files" ] || finish all "no changed file"
 shared="$(grep -m 1 -E '^(gate|\.gitmodules|\.buck.*|\.github/.*)$|\.bzl$|(^|/)PACKAGE$' "$work/files")"
 [ -z "$shared" ] || finish all "$shared changed (gate pin, root configuration, macro or CI file)"

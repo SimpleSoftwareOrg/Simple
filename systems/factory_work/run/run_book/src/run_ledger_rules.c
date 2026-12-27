@@ -73,9 +73,14 @@ const run_ledger_row *run_ledger_working_newest(const run_ledger_book *book) {
     return NULL;
 }
 
-const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t issue) {
+uint32_t run_ledger_project(const run_ledger_row *row) {
+    return row == NULL || row->project == 0u ? RUN_PROJECT_FIRST : row->project;
+}
+
+const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_t project, uint32_t issue) {
     for (uint32_t index = 0; index < rows_used(book); index++) {
-        if (run_ledger_works(&book->rows[index]) && book->rows[index].issue == issue) return &book->rows[index];
+        const run_ledger_row *row = &book->rows[index];
+        if (run_ledger_works(row) && row->issue == issue && run_ledger_project(row) == project) return row;
     }
     return NULL;
 }
@@ -197,6 +202,7 @@ core_str_t run_ledger_title(const run_ledger_row *row, core_str_t list_text) {
     if (row->title_bytes > 0u && row->title_bytes <= sizeof row->title) {
         return (core_str_t){.ptr = row->title, .len = row->title_bytes};
     }
+    if (run_ledger_project(row) != RUN_PROJECT_FIRST) return (core_str_t){.ptr = "", .len = 0};
     return listing_title(list_text, row->issue);
 }
 
@@ -225,8 +231,12 @@ bool run_ledger_has_patch(const run_ledger_row *row) {
     return bits != 0u;
 }
 
+static bool pull_open(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PUBLISHED && row->pull_state == RUN_PULL_OPEN && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
+}
+
 bool run_ledger_may_follow(const run_ledger_row *row) {
-    return run_ledger_worth_a_look(row) && run_ledger_has_patch(row);
+    return run_ledger_has_patch(row) && (patch_ready(row) || pull_open(row));
 }
 
 bool run_ledger_unchanged(const run_ledger_book *book, const run_ledger_row *row) {

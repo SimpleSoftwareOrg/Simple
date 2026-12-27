@@ -4,7 +4,10 @@ c_library(
     name = "brief_rows",
     srcs = ["src/brief_rows.c"],
     headers = ["brief_rows.h"],
-    deps = ["//apps/factory/clone_rows:clone_rows"],
+    deps = [
+        "//apps/factory/clone_rows:clone_rows",
+        "//lib/base/core:core",
+    ],
     exported_deps = ["//lib/drv/proc:proc"],
     visibility = ["PUBLIC"],
 )

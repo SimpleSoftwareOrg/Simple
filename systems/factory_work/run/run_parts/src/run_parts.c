@@ -300,6 +300,7 @@ static const run_screen_prop patch_facts_props[] = {
 static const run_screen_prop patch_note_props[] = {
     {"text", "{\"@path\":\"/patch/note\"}"},
 };
+static const run_screen_prop patch_guard_props[] = {{"text", "{\"@path\":\"/patch/guard\"}"}, {"juiVerbatim", "true"}};
 static const run_screen_prop patch_words_props[] = {
     {"text", "{\"@path\":\"/patch/words\"}"},
 };
@@ -467,6 +468,7 @@ static const run_screen_part run_screen_parts[] = {
     {"patch_name", "Text", patch_name_props, sizeof patch_name_props / sizeof patch_name_props[0], RUN_SCREEN_FIXED},
     {"patch_facts", "Text", patch_facts_props, sizeof patch_facts_props / sizeof patch_facts_props[0], RUN_SCREEN_FIXED},
     {"patch_note", "Text", patch_note_props, sizeof patch_note_props / sizeof patch_note_props[0], RUN_SCREEN_FIXED},
+    {"patch_guard", "Text", patch_guard_props, sizeof patch_guard_props / sizeof patch_guard_props[0], RUN_SCREEN_FIXED},
     {"patch_words", "Text", patch_words_props, sizeof patch_words_props / sizeof patch_words_props[0], RUN_SCREEN_FIXED},
     {"patch_buttons", "Row", NULL, 0, RUN_SCREEN_LIVE_PARTS},
     {"patch_publish", "Button", patch_publish_props, sizeof patch_publish_props / sizeof patch_publish_props[0], RUN_SCREEN_LIVE_PUBLISH},

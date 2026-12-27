@@ -47,6 +47,7 @@ static bool pageserve_signin_sound(const pageserve_signin *signin) {
 
 static bool pageserve_config_sound(const pageserve_config *config) {
     if (!pageserve_ports_sound(config) || !pageserve_asks_sound(&config->asks)) return false;
+    if (!pageserve_presses_sound(&config->presses)) return false;
     if (config->shell.bytes == NULL || config->shell.len == 0) return false;
     return pageserve_signin_sound(&config->signin) && pageserve_files_sound(config);
 }
@@ -129,6 +130,7 @@ static void pageserve_turn(void *self, const drv_turn *turn) {
     if (driver == NULL || turn == NULL || !driver->listening) return;
     if (turn->starts != driver->starts) pageserve_restart(driver, turn->starts);
     if (driver->starts == 0) return;
+    driver->low_space = turn->low_space;
     pageserve_charge(driver, turn->away_ms);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) pageserve_service(driver, index);
     pageserve_accept(driver);

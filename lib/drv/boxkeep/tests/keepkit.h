@@ -25,17 +25,34 @@ enum {
     KEEPKIT_RETRY_MS = 5000,
     KEEPKIT_LOOK_MS = 500,
     KEEPKIT_TERM_MS = 5000,
-    KEEPKIT_WALL_MS = 60000
+    KEEPKIT_WALL_MS = 60000,
+    KEEPKIT_CLEARS = 16,
+    KEEPKIT_CLEAR_LIMIT_MS = 60000,
+    KEEPKIT_CLEAR_AGAIN_MS = 1000,
+    KEEPKIT_CLEAR_RETRY_MS = 30000,
+    KEEPKIT_CLEAR_GAP_MS = 5000
 };
 
 typedef struct keepkit_lock {
     int32_t who;
 } keepkit_lock;
 
+typedef struct keepkit_box {
+    const char *command;
+    uint64_t appears_ms;
+    uint32_t fails;
+    uint32_t clears;
+    uint32_t strange;
+    bool there;
+    uint64_t at_ms[KEEPKIT_CLEARS];
+} keepkit_box;
+
 typedef struct keepkit {
     simfs_t disk;
     simclock_t clock;
     simproc world;
+    keepkit_box box;
+    const char *program;
     uint64_t boot;
     int32_t holder;
     uint32_t opened_folders;
@@ -54,10 +71,13 @@ core_str_t keepkit_flood(void);
 void keepkit_put(const char *name, const void *bytes, size_t count);
 void keepkit_remove(const char *name);
 void keepkit_order(const char *cwd, const char *program);
+void keepkit_clear(const char *command);
+bool keepkit_box_is_there(void);
 void keepkit_wall(uint64_t wall_limit_ms);
 void keepkit_stop(void);
 boxkeep_config keepkit_config(int32_t who);
 boxkeep_rc keepkit_start(int32_t who);
+boxkeep_rc keepkit_settle(int32_t who);
 boxkeep_rc keepkit_turn(int32_t who);
 boxkeep_rc keepkit_live(int32_t who);
 bool keepkit_dead(void);

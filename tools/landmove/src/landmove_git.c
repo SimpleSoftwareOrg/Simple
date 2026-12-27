@@ -55,7 +55,8 @@ static landfit_git_status git_newest(void *context, const gitrun_id *place, uint
 
 static landfit_git_status git_diff_rows(void *context, const gitrun_id *from, const gitrun_id *into, core_str_t *rows) {
     landfit_git_state *state = context;
-    const char *const words[] = {"diff-tree", "-r", "-z", "--raw", "--no-renames", "--no-abbrev", from->hex, into->hex, "--", NULL};
+    const char *const words[] = {"diff-tree", "-r", "-z", "--raw", "--no-renames", "--no-abbrev", "--ignore-submodules=none",
+                                 from->hex, into->hex, "--", NULL};
     landfit_git_status status = run_words(state, words);
     *rows = said_by(state);
     return status;

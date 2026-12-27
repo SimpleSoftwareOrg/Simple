@@ -2,20 +2,24 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/view/projectarg/projectarg.h"
 #include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/run_tools/src/run_tools_glue.h"
 
 _Static_assert(BRIEF_NOTE_MAX == RUN_NOTE_MAX, "the brief takes every note the event takes");
 
-static const char *const start_names[] = {"issue", "minutes", "steps"};
+static const char *const start_names[] = {"issue", "minutes", "steps", "project"};
 static const char *const run_names[] = {"run"};
+static const char *const listed_names[] = {projectarg_name};
 static const char *const part_names[] = {"run", "part"};
 static const char *const again_names[] = {"run", "note"};
 
-static const args_keys start_keys = {.names = start_names, .count = 3, .echo = ARGS_ECHO_NONE,
-                                     .before = "unknown argument; the arguments are issue, minutes and steps", .after = ""};
+static const args_keys start_keys = {.names = start_names, .count = 4, .echo = ARGS_ECHO_NONE,
+                                     .before = "unknown argument; the arguments are issue, project, minutes and steps", .after = ""};
 static const args_keys run_keys = {.names = run_names, .count = 1, .echo = ARGS_ECHO_NONE,
                                    .before = "unknown argument; the only argument is run", .after = ""};
+static const args_keys listed_keys = {.names = listed_names, .count = 1, .echo = ARGS_ECHO_NONE,
+                                      .before = "unknown argument; the only argument is project", .after = ""};
 static const args_keys part_keys = {.names = part_names, .count = 2, .echo = ARGS_ECHO_NONE,
                                     .before = "unknown argument; the arguments are run and part", .after = ""};
 static const args_keys again_keys = {.names = again_names, .count = 2, .echo = ARGS_ECHO_NONE,
@@ -52,20 +56,28 @@ bool run_tools_is_order(uint16_t tool) {
     return tool < RUN_TOOLS_COUNT && tool_verbs[tool] != 0u;
 }
 
-bool run_tools_read_start(args_reader *reader, run_start_asked *start) {
+bool run_tools_read_start(args_reader *reader, const project_book *projects, run_project_asked *start) {
     uint64_t issue = 0;
     uint64_t minutes = 0;
     uint64_t steps = 0;
     (void)args_known(reader, &start_keys);
     (void)args_u64(reader, &issue_field, &issue);
+    (void)projectarg_read(reader, projects, &start->project);
     (void)args_u64(reader, &minutes_field, &minutes);
     (void)args_u64(reader, &steps_field, &steps);
     start->issue = issue & UINT32_MAX;
+    start->role = RUN_ROLE_BUILDING;
     start->wall_limit_ms = (minutes * RUN_MINUTE_MS) & UINT32_MAX;
     start->steps = steps & UINT16_MAX;
     start->source = RUN_SOURCE_TOOL;
     if (minutes > 0u) start->given |= RUN_GIVEN_WALL;
     if (steps > 0u) start->given |= RUN_GIVEN_STEPS;
+    return !args_failing(reader);
+}
+
+bool run_tools_read_listed(args_reader *reader, const project_book *projects, uint32_t *project) {
+    (void)args_known(reader, &listed_keys);
+    (void)projectarg_read(reader, projects, project);
     return !args_failing(reader);
 }
 

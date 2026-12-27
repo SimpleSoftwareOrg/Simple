@@ -29,6 +29,7 @@ file or all that lies below the folder. **When several lines cover a file, each 
 | `toml_lists` | lists of texts, a direction for each key | `open`: an entry more, `shut`: an entry less |
 | `judge` | belongs to the judge itself | always `judge`, also when deleted |
 | `sealed` | nobody can compare it | `not known`, also when equal; looser when deleted |
+| `watched` | a second reader looks at it | deleted is looser; what is no text up to 1 MiB with a line end as its last byte, before or after, is not known; every other change is `stricter`, whatever it says |
 
 - **`numbers=1,2`** (`lines_open`): these columns are numbers, columns stand between tabs, the first is 1. Without it, a whole
   number at the end of the line is one, after a blank, a tab or `=`. Lines that differ only in numbers are the same line.
@@ -46,6 +47,10 @@ tools/scopes.toml	toml_lists limits.checked=shut limits.exempt=open application.
 tools/found.tsv	lines_open numbers=1,2
 tools/checks.tsv	lines_shut looser=4:removed,trial
 ```
+
+`watched` compares nothing: it is for files where a change is everyday work and one reader is too few, such as single tests. A line `sealed`
+that becomes `watched` is a line less in the list, and that asks the owner. A program built before this word cannot read a list that has it
+and then asks the owner for every change: the first such line comes only when all programs that read the list know the word.
 
 Order, empty lines and comment lines do not matter. A comment line begins with `#` in its first column; in a TOML file a
 comment may stand anywhere. A file that is new is compared with an empty one. A deleted file is looser.

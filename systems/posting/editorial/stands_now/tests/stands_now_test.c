@@ -64,32 +64,38 @@ static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
 static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_BY_ITSELF] = "",
     [GOES_OUT_DISABLED] =
-        "As things stand, nothing goes out while this channel is switched off in its settings; "
+        "nothing goes out while this channel is switched off in its settings; "
         "when it is switched on in time, it goes out by itself at that time.",
     [GOES_OUT_OFF] =
-        "As things stand, nothing goes out while publishing is switched off; "
+        "nothing goes out while publishing is switched off; "
         "when it is switched on in time, it goes out by itself at that time.",
     [GOES_OUT_STOPPED] =
-        "As things stand, nothing goes out while this channel is stopped, `alerts` says why; "
+        "nothing goes out while this channel is stopped, `alerts` says why; "
         "when it runs again in time, it goes out by itself at that time.",
-    [GOES_OUT_NO_PLACE] = "",
+    [GOES_OUT_NO_PLACE] =
+        "nothing goes out while no place is set for this post, `route_ids_set` sets one; "
+        "when that is done in time, it goes out by itself at that time.",
     [GOES_OUT_OLD_ONLINE] =
-        "As things stand, nothing goes out while the old message of this post may still be online, `alerts` says what to do; "
+        "nothing goes out while the old message of this post may still be online, `alerts` says what to do; "
         "when it is gone in time, it goes out by itself at that time.",
-    [GOES_OUT_QUIET_DAY] = "",
+    [GOES_OUT_QUIET_DAY] =
+        "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day",
     [GOES_OUT_PAUSED] =
-        "As things stand, nothing goes out for it: this channel asked for a pause until Friday, 15 January 2027 at 11:00, "
+        "nothing goes out for it: this channel asked for a pause until Friday, 15 January 2027 at 11:00, "
         "and that is too late for this post",
     [GOES_OUT_NO_YES] = "",
     [GOES_OUT_TOO_LONG] =
-        "As things stand, nothing goes out: the text is longer than this channel takes now; "
+        "nothing goes out: the text is longer than this channel takes now; "
         "call `edit`, then `approve` and `schedule`",
-    [GOES_OUT_NO_KEY] = "",
-    [GOES_OUT_BY_HAND] = "",
+    [GOES_OUT_NO_KEY] =
+        "nothing goes out while the key of this channel is missing on the server; "
+        "when it is set in time, it goes out by itself at that time.",
+    [GOES_OUT_BY_HAND] =
+        "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_AT_THE_DESK] =
-        "As things stand, this channel is not posted through its API, so somebody has to put it up there",
+        "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_LATER] =
-        "As things stand, it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
+        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
 
 static void stands_open(ctest_t *test) {
     static const posting_route_ids place = {.present = 1u, .count = 1u, .channel = STANDS_CHANNEL,
@@ -193,7 +199,7 @@ static void stands_check_show_and_where(ctest_t *test, goes_out_why why) {
     posting_view_buf where_buf = {.data = stands_where_out, .cap = sizeof stands_where_out - 1u};
     const stands_now_outcome show_res = stands_now_put(&show_buf, &stands_facts, &stands_plan, false);
     const stands_now_outcome where_res = stands_now_put(&where_buf, &stands_facts, &stands_plan, true);
-    const char *body = why == GOES_OUT_NO_KEY ? "" : STANDS_EXPECTED[why];
+    const char *body = STANDS_EXPECTED[why];
     const size_t body_len = strlen(body);
     CHECK_EQ_U64(test, show_res, body_len > 0u ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE);
     CHECK_EQ_U64(test, where_res, show_res);
@@ -208,40 +214,78 @@ static void stands_check_show_and_where(ctest_t *test, goes_out_why why) {
     CHECK_EQ_MEM(test, where_buf.data + 17u, body_len, body, body_len);
 }
 
+static void stands_set_key_state(uint8_t state, bool is_bot) {
+    posting_alerts_state *alerts = &stands_alerts;
+    stands_content.channels[STANDS_CHANNEL - 1u].desc.service = is_bot ? 1u : 2u;
+    if (state == POSTING_ALERTS_KEY_UNKNOWN) {
+        alerts->keys[STANDS_LIVE_KEY - 1u].state = POSTING_ALERTS_KEY_UNKNOWN;
+    } else if (state == POSTING_ALERTS_KEY_THERE) {
+        alerts->keys[STANDS_LIVE_KEY - 1u].state = POSTING_ALERTS_KEY_THERE;
+    } else {
+        alerts->keys[STANDS_LIVE_KEY - 1u].state = POSTING_ALERTS_KEY_MISSING;
+    }
+}
+
 static void t_all_fourteen_compare_show_where_and_schedule(ctest_t *test) {
     for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
         posting_view_buf sched_buf;
         stands_now_outcome sched_res;
         stands_make_reason(test, (goes_out_why)why);
+        if (why != GOES_OUT_NO_KEY) stands_set_key_state(POSTING_ALERTS_KEY_THERE, true);
         stands_check_show_and_where(test, (goes_out_why)why);
         sched_buf = stands_reset();
-        sched_res = stands_now_put_schedule(&sched_buf, &stands_facts, &stands_plan);
+        sched_res = stands_now_write(&sched_buf, &stands_facts, &stands_plan, true);
         CHECK_EQ_U64(test, sched_res, STANDS_SCHED_EXPECTED[why][0] != '\0' ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE);
         stands_check_buf(test, &sched_buf, STANDS_SCHED_EXPECTED[why]);
     }
     CHECK_EQ_U64(test, GOES_OUT_WHYS, 14u);
 }
 
-static void t_keys_gone_is_zero_across_all_channels(ctest_t *test) {
-    CHECK_EQ_U64(test, stands_now_keys_gone(), 0u);
-    for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) {
-        const posting_route_ids place = {.present = 1u, .count = 1u, .channel = channel,
-                                         .items = {{.kind = 1u, .len = 14u, .value = "-1001234567890"}}};
+static void t_key_states_drive_promise_and_words(ctest_t *test) {
+    static const uint8_t STATES[4] = {POSTING_ALERTS_KEY_MISSING, POSTING_ALERTS_KEY_UNKNOWN,
+                                      POSTING_ALERTS_KEY_THERE, POSTING_ALERTS_KEY_UNKNOWN};
+    static const bool IS_BOT[4] = {true, true, true, false};
+    static const goes_out_say WANT_PROMISE[4] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_PLANNED,
+                                                 GOES_OUT_SAY_GOES, GOES_OUT_SAY_PLANNED};
+    for (uint32_t idx = 0u; idx < 4u; idx++) {
         posting_view_buf buf = stands_reset();
-        stands_make_reason(test, GOES_OUT_NO_KEY);
-        stands_facts.keys_gone = UINT32_MAX;
-        CHECK(test, posting_route_take_ids(&stands_content.places, &place));
-        posting_alerts_note_switch(&stands_alerts, channel, true);
-        stands_content.posts[0].channel = channel;
-        stands_content.channels[channel - 1u] = stands_content.channels[STANDS_CHANNEL - 1u];
-        stands_channels[channel - 1u] = stands_channels[STANDS_CHANNEL - 1u];
-        stands_channels[channel - 1u].channel = channel;
-        stands_plan.channel = channel;
-        CHECK_EQ_U64(test, stands_now_put(&buf, &stands_facts, &stands_plan, false), STANDS_NOW_NONE);
-        CHECK_EQ_U64(test, buf.used, 0u);
-        CHECK_EQ_U64(test, stands_now_put_schedule(&buf, &stands_facts, &stands_plan), STANDS_NOW_NONE);
-        CHECK_EQ_U64(test, buf.used, 0u);
+        stands_now_ask ask;
+        stands_now_answer answer;
+        stands_now_outcome res;
+        stands_open(test);
+        stands_set_key_state(STATES[idx], IS_BOT[idx]);
+        ask = (stands_now_ask){.facts = &stands_facts, .plan = &stands_plan, .for_schedule = true};
+        res = stands_now_answer_of(&buf, &ask, &answer);
+        CHECK_EQ_U64(test, answer.promise, WANT_PROMISE[idx]);
+        CHECK_EQ_I64(test, answer.moment_utc, idx == 0u ? 0 : STANDS_DUE);
+        if (idx == 0u) CHECK_EQ_U64(test, res, STANDS_NOW_WRITTEN);
+        if (idx == 1u || idx == 3u) {
+            CHECK_EQ_U64(test, res, STANDS_NOW_WRITTEN);
+            CHECK(test, strstr(stands_out, stands_now_key_unknown_words()) != NULL);
+            buf = stands_reset();
+            CHECK_EQ_U64(test, stands_now_put(&buf, &stands_facts, &stands_plan, false), STANDS_NOW_NONE);
+            CHECK_EQ_U64(test, buf.used, 0u);
+        }
+        if (idx == 2u) CHECK_EQ_U64(test, res, STANDS_NOW_NONE);
     }
+}
+
+static void t_what_was_not_checked_is_no_promise(ctest_t *test) {
+    static const uint8_t OTHER_POST[EDITORIAL_ID_BYTES] = {0xEEu};
+    posting_view_buf buf = stands_reset();
+    posting_when_promise promise;
+    goes_out_plan plan;
+    stands_now_ask ask;
+    stands_open(test);
+    stands_set_key_state(POSTING_ALERTS_KEY_THERE, true);
+    plan = stands_plan;
+    ask = (stands_now_ask){.facts = &stands_facts, .plan = &plan, .for_schedule = true};
+    CHECK(test, stands_now_promise_of(&buf, &ask, &promise));
+    CHECK_EQ_U64(test, promise.kind, POSTING_WHEN_PROMISE_GOES);
+    plan.post_id = OTHER_POST;
+    CHECK(test, stands_now_promise_of(&buf, &ask, &promise));
+    CHECK_EQ_U64(test, promise.kind, POSTING_WHEN_PROMISE_PLANNED);
+    CHECK_EQ_U64(test, stands_now_to_promise(NULL).kind, POSTING_WHEN_PROMISE_PLANNED);
 }
 
 static void t_show_and_where_wrappers_and_non_scheduled(ctest_t *test) {
@@ -315,41 +359,33 @@ static void t_no_room_edge_and_earlier_overflow_kept(ctest_t *test) {
     CHECK_EQ_U64(test, buf.used, 5u);
     CHECK(test, buf.overflow);
     stands_make_reason(test, GOES_OUT_BY_ITSELF);
-    CHECK_EQ_U64(test, stands_now_put_schedule(&buf, &stands_facts, &stands_plan), STANDS_NOW_NO_ROOM);
+    CHECK_EQ_U64(test, stands_now_write(&buf, &stands_facts, &stands_plan, true), STANDS_NOW_NO_ROOM);
     CHECK_EQ_U64(test, buf.used, 5u);
     CHECK(test, buf.overflow);
     CHECK_EQ_U64(test, stands_now_write(&buf, &stands_facts, &stands_plan, false), STANDS_NOW_NO_ROOM);
     CHECK(test, buf.overflow);
 }
 
-static void t_schedule_skips_hand_place_quiet_and_replaces_moment(ctest_t *test) {
+static void t_schedule_asks_before_the_post_is_planned(ctest_t *test) {
     posting_view_buf buf;
-    stands_make_reason(test, GOES_OUT_BY_HAND);
-    buf = stands_reset();
-    CHECK_EQ_U64(test, stands_now_put_schedule(&buf, &stands_facts, &stands_plan), STANDS_NOW_NONE);
-    CHECK_EQ_U64(test, buf.used, 0u);
-    stands_make_reason(test, GOES_OUT_NO_PLACE);
-    buf = stands_reset();
-    CHECK_EQ_U64(test, stands_now_put_schedule(&buf, &stands_facts, &stands_plan), STANDS_NOW_NONE);
-    CHECK_EQ_U64(test, buf.used, 0u);
-    stands_make_reason(test, GOES_OUT_QUIET_DAY);
-    buf = stands_reset();
-    CHECK_EQ_U64(test, stands_now_put_schedule(&buf, &stands_facts, &stands_plan), STANDS_NOW_NONE);
-    CHECK_EQ_U64(test, buf.used, 0u);
     stands_make_reason(test, GOES_OUT_STOPPED);
     stands_content.posts[0].state = POSTING_BOOK_POST_APPROVED;
     buf = stands_reset();
-    posting_view_buf_cstr(&buf, "Done.");
-    CHECK_EQ_U64(test, stands_now_put_schedule(&buf, &stands_facts, &stands_plan), STANDS_NOW_WRITTEN);
-    stands_check_buf(test, &buf,
-                     "Done. As things stand, nothing goes out while this channel is stopped, `alerts` says why; "
-                     "when it runs again in time, it goes out by itself at that time.");
-    stands_make_reason(test, GOES_OUT_AT_THE_DESK);
+    CHECK_EQ_U64(test, stands_now_write(&buf, &stands_facts, &stands_plan, false), STANDS_NOW_NONE);
+    CHECK_EQ_U64(test, stands_now_write(&buf, &stands_facts, &stands_plan, true), STANDS_NOW_WRITTEN);
+    stands_check_buf(test, &buf, STANDS_SCHED_EXPECTED[GOES_OUT_STOPPED]);
+}
+
+static void t_a_pause_and_an_unknown_key_are_both_said(ctest_t *test) {
+    posting_view_buf buf = stands_reset();
+    stands_make_reason(test, GOES_OUT_LATER);
+    stands_set_key_state(POSTING_ALERTS_KEY_UNKNOWN, true);
+    CHECK_EQ_U64(test, stands_now_write(&buf, &stands_facts, &stands_plan, true), STANDS_NOW_WRITTEN);
+    stands_check_buf(test, &buf, "it goes out later than planned: this channel asked for a pause until "
+                                 "Friday, 15 January 2027 at 11:00; it is not known whether the key is there");
     buf = stands_reset();
-    posting_view_buf_cstr(&buf, "Done.");
-    CHECK_EQ_U64(test, stands_now_put_schedule(&buf, &stands_facts, &stands_plan), STANDS_NOW_WRITTEN);
-    stands_check_buf(test, &buf,
-                     "Done. As things stand, this channel is not posted through its API, so somebody has to put it up there");
+    CHECK_EQ_U64(test, stands_now_write(&buf, &stands_facts, &stands_plan, false), STANDS_NOW_WRITTEN);
+    stands_check_buf(test, &buf, STANDS_EXPECTED[GOES_OUT_LATER]);
 }
 
 static void t_pause_over_before_due_writes_nothing(ctest_t *test) {
@@ -408,11 +444,13 @@ static void t_full_pubs_table_stays_bounded(ctest_t *test) {
 CTEST_SUITE("stands_now",
             {"all_fourteen_reasons_are_accounted_for", t_all_fourteen_reasons_are_accounted_for},
             {"all_fourteen_compare_show_where_and_schedule", t_all_fourteen_compare_show_where_and_schedule},
-            {"keys_gone_is_zero_across_all_channels", t_keys_gone_is_zero_across_all_channels},
+            {"key_states_drive_promise_and_words", t_key_states_drive_promise_and_words},
+            {"what_was_not_checked_is_no_promise", t_what_was_not_checked_is_no_promise},
             {"show_and_where_wrappers_and_non_scheduled", t_show_and_where_wrappers_and_non_scheduled},
             {"own_pub_and_overflow_suppress_output", t_own_pub_and_overflow_suppress_output},
             {"no_room_edge_and_earlier_overflow_kept", t_no_room_edge_and_earlier_overflow_kept},
-            {"schedule_skips_hand_place_quiet_and_replaces_moment", t_schedule_skips_hand_place_quiet_and_replaces_moment},
+            {"schedule_asks_before_the_post_is_planned", t_schedule_asks_before_the_post_is_planned},
+            {"a_pause_and_an_unknown_key_are_both_said", t_a_pause_and_an_unknown_key_are_both_said},
             {"pause_over_before_due_writes_nothing", t_pause_over_before_due_writes_nothing},
             {"null_tables_and_invalid_asks", t_null_tables_and_invalid_asks},
             {"full_pubs_table_stays_bounded", t_full_pubs_table_stays_bounded})

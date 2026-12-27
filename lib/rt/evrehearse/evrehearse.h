@@ -36,8 +36,19 @@ typedef enum {
     EVREHEARSE_MORE,
     EVREHEARSE_REFUSES,
     EVREHEARSE_TAKES,
-    EVREHEARSE_NO_INPUT
+    EVREHEARSE_NO_INPUT,
+    EVREHEARSE_ONLY_FRESH,
+    EVREHEARSE_ONLY_BESIDE,
+    EVREHEARSE_NO_ANSWER
 } evrehearse_why;
+
+typedef enum { EVREHEARSE_NO_USE = 0, EVREHEARSE_FRESH, EVREHEARSE_ASKS, EVREHEARSE_BESIDE } evrehearse_use;
+
+typedef struct evrehearse_kind {
+    uint16_t system;
+    uint16_t kind;
+    evrehearse_use use;
+} evrehearse_kind;
 
 typedef struct evrehearse_place {
     uint64_t seq;
@@ -48,15 +59,19 @@ typedef struct evrehearse_place {
     uint16_t system;
     uint16_t kind;
     uint16_t version;
-    uint8_t reserved[6];
+    uint16_t beside;
+    uint32_t made_record;
 } evrehearse_place;
 
 typedef struct evrehearse_step {
     evrehearse_place place;
     const unsigned char *stored;
     const unsigned char *made;
+    const unsigned char *talk;
     uint32_t stored_bytes;
     uint32_t made_bytes;
+    uint32_t talk_bytes;
+    uint32_t reserved;
 } evrehearse_step;
 
 typedef bool (*evrehearse_judge_fn)(void *context, const evrehearse_step *step);
@@ -70,6 +85,7 @@ typedef struct evrehearse_counts {
     uint64_t refused;
     uint64_t other_version;
     uint64_t unrouted;
+    uint64_t fresh;
 } evrehearse_counts;
 
 typedef struct evrehearse_row {
@@ -92,10 +108,12 @@ typedef struct evrehearse_config {
     void *judge_context;
     evrehearse_clock_fn now_ns;
     void *clock_context;
+    const evrehearse_kind *kinds;
+    uint32_t kind_count;
     uint32_t row_cap;
     uint32_t group_bytes;
     uint16_t old_version;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
 } evrehearse_config;
 
 typedef struct evrehearse_report {
@@ -107,6 +125,9 @@ typedef struct evrehearse_report {
     uint64_t records;
     uint64_t imported;
     uint64_t torn_bytes;
+    uint64_t unanswered;
+    uint64_t dropped;
+    uint64_t unjudged;
     evrehearse_rc result;
     evdry_rc dry;
 } evrehearse_report;
@@ -118,22 +139,34 @@ typedef struct evrehearse_silent {
     uint8_t reserved[6];
 } evrehearse_silent;
 
+typedef struct evrehearse_waiting {
+    uint64_t asked;
+    uint64_t answer;
+    uint16_t answers_from;
+    bool open;
+    bool due;
+    uint8_t reserved[4];
+} evrehearse_waiting;
+
 typedef struct evrehearse {
     evrehearse_config config;
     rawfile file;
     evrehearse_report report;
     evrehearse_step step;
+    rawfile_record compared[3];
     uint64_t group;
     uint64_t took_ns;
     uint32_t first_row[EV_MAX_SYSTEMS];
+    evrehearse_waiting waiting[EV_MAX_SYSTEMS];
     uint32_t slot_bytes;
     uint32_t tried_bytes;
+    uint16_t asker;
     bool in_step;
     bool judged;
     bool made_refused;
     bool stored_refused;
     bool importing;
-    uint8_t reserved[3];
+    bool waits;
 } evrehearse;
 
 size_t evrehearse_memory_bytes(uint32_t group_bytes);

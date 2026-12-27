@@ -1,8 +1,9 @@
 # factory agent image
 
 What a factory run's container holds: a layer on a local base image that has OpenCode, agy, Buck2 behind `b2`, `git`, `jq` and the
-tools JUI's checks call. The layer adds two commands, the log formatter, Claude Code and the settings of the three programs. The Dockerfile names the OpenCode version of the base (`FACTORY_OPENCODE_VERSION`), and the image test
-compares it with what the program says of itself. It also names the version and the SHA-256 of Claude Code, as the vendor publishes them; the
+tools JUI's checks call. The layer adds two commands, the log formatter, Claude Code and the settings of the three programs. The Dockerfile
+names the versions of OpenCode and agy in the base (`FACTORY_OPENCODE_VERSION`, `FACTORY_AGY_VERSION`), and the image test compares them with
+what the programs say of themselves. It also names the version and the SHA-256 of Claude Code, as the vendor publishes them; the
 build refuses a program with another sum. The base of JUI is built outside this
 repository, that of Simple by `simple/build-base.sh`, which downloads; neither can be rebuilt bit by bit (issue #296). `build.sh` itself downloads
 nothing and has no network.
@@ -10,8 +11,11 @@ nothing and has no network.
 ```
 apps/factory/image/fetch-claude FOLDER        # downloads the pinned Claude Code into FOLDER, or finds it there; checks its sum
 apps/factory/image/build.sh FOLDER [TAG [BASE]]   # default factory-run:1 on the image factory-agent:3; prints the image Id
-apps/factory/image/tests/image_test.sh TAG    # no network, no model; ends with "image_test: ok"
+apps/factory/image/tests/image_test.sh TAG SIGNS   # no network, no model; ends with "image_test: ok"
 ```
+
+`SIGNS` is the built program `//apps/factory/image:image-signs`. It says what `lib/fmt/agentrow` makes of an agent's output; the image test gives it
+what the image's Claude Code prints without a login. The factory does not read with `agentrow` yet, so this shows only that it could.
 
 The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh` prints).
 
@@ -36,6 +40,8 @@ The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh`
 ```
 apps/factory/image/simple/build-base.sh TREE [TAG]     # default factory-agent-simple:2; TREE is a checkout of Simple with gate/; needs the network
 apps/factory/image/factory-downloads fetch GATE STORE   # every pinned download of the gate into the folder STORE; needs the network
+apps/factory/image/simple/unpack-compiler.sh TAG TREE STORE   # the compiler of TREE/gate, unpacked once into STORE; no network; TAG is an image of build.sh
+apps/factory/image/simple/keep-compiler.sh STORE WORK TAG   # for a timer: lays the compiler of main's gate when it is missing; needs the network
 apps/factory/image/tests/simple_test.sh TAG TREE STORE  # no network, no model; TREE stays as it is; ends with "simple_test: ok"
 ```
 
@@ -49,6 +55,33 @@ Simple's gate downloads its compiler while it builds. In a run STORE is mounted 
 run's own copy of the gate name a small server of this box on `127.0.0.1:8792`. Every SHA-256 stays, so Buck2 still checks each byte. A download that is
 not in STORE keeps its address, and a build that needs it fails. The harvest does not show these changes, and `git status` leaves them out. For a
 folder without such names nothing happens, and `git status` stays as it was.
+
+The compiler is unpacked once for all runs. `simple/unpack-compiler.sh` builds it in a box of the image from the stored downloads and compares every file
+with the gate's own `toolchains/llvm.manifest`. Only then the folder gets its name, `STORE/trees/SUM`: the SHA-256 over the sums of `llvm.manifest`, `BUCK`
+and `fetch.bzl` of `gate/toolchains`, so a changed rule has another name too. TREE is your own unchanged checkout, never an agent's, because a program of its
+gate runs outside a box. When it is killed, `STORE/trees/*.part.*` and its folder below `TMPDIR` stay and may go.
+
+At the first start in a clone `serve` compares the folder with the manifest again and makes `:llvm` of the run's own gate this folder, which the run can only
+read: no copy of the archive, nothing to unpack. When the folder is missing or a link, when one file differs, or when the run's gate has another rule, another
+manifest, none, or names its compiler in another way, `serve` says what is wrong and ends with 66, and the run ends before its agent starts. No run unpacks a
+compiler by itself or uses another one, so a gate with other `toolchains` needs `unpack-compiler.sh` before its first run. `factory-downloads archives` is
+`serve` without the compiler; only `unpack-compiler.sh` uses it. The sysroot is small and has links that lead nowhere, which Buck2 refuses in a source
+folder, so each run still unpacks it.
+
+A machine that runs Simple calls `simple/keep-compiler.sh STORE WORK TAG` every few minutes. It reads the tip of Simple's `main`; when that moved, it fetches this
+one commit and its gate into its own folder WORK, and `factory-downloads name GATE` names the compiler. For each new tip `factory-downloads fetch` brings
+what is missing in STORE, and a folder that is there is compared with the manifest once. One that is missing is laid by `unpack-compiler.sh`. `WORK/state` is one line for a watch:
+
+- `is there: SUM`
+- `is being laid since ...`
+- `MISSING since ...: runs of Simple end at their start, because ...` and exit 1
+- `MISSING since ...: ..., so builds of Simple that need a new download fail` and exit 1
+- `UNKNOWN since ...: the gate of main cannot be fetched` and exit 1
+- no file: the line could not be written
+
+When main cannot be read, it ends with 1 and the line stays as it was. After a kill the line can be old until the next call, which also clears its own
+folders in WORK; `STORE/trees/*.part.*` stays, as above. It lays nothing when fewer than `KEEP_FREE_GB` (10) are free. A folder that it laid has a mark `SUM.main` beside it, and only such a folder is ever removed: a week after main
+left it, and not while a container named `factory-...` runs. The program runs outside a box. Of the gate it calls only `verify_tree.py` there, from main's own pin.
 
 ## Chrome for web tests
 
@@ -66,9 +99,9 @@ otherwise OpenCode's exit code, but 1 when that is 69 or 75 (see below).
   updates, `init` and `user_input` are left out, and the key is replaced by `[key]`), and whatever OpenCode itself writes there. An event of
   an unexpected shape gives the line `event: unreadable`; stdout has it unchanged like every other.
 
-For both engines `JUI_TOOLS_CACHE` is `/cache/jui-tools`, a folder of this run alone. For each `jui-tools/esbuild-VERSION` of the mounted toolchains
-folder (`../launch/tools-folder` makes such a folder) it holds a link, so JUI's checks use that program and download nothing; through the link
-nothing can be changed, because the mount is read-only. Any other version JUI's script downloads beside it, into the run's cache, which a
+For both engines `JUI_TOOLS_CACHE` is `/cache/jui-tools`, a folder of this run alone. For each folder below `jui-tools/` of the mounted toolchains
+folder that holds a program (`../launch/tools-folder` makes them) it holds a link, so JUI's checks use that program and download nothing; through
+the link nothing can be changed, because the mount is read-only. Any other version JUI's script downloads beside it, into the run's cache, which a
 discard removes. That needs a container with a network: in a run of agy the two checks that need esbuild fail when the folder is outdated.
 
 The key is in OpenCode's environment, so the agent's own shell commands can read it, as they can read the mounted file.

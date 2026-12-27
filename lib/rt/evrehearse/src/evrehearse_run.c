@@ -2,7 +2,7 @@
 
 #include "lib/rt/evrehearse/src/evrehearse_internal.h"
 
-enum { RUN_ALIGN = 8, RUN_SLOTS = 4, RUN_IMPORT_BYTES = 4, RUN_IMPORT_STATE_AT = 2, RUN_IMPORT_ENDED = 2 };
+enum { RUN_ALIGN = 8, RUN_SLOTS = 5, RUN_IMPORT_BYTES = 4, RUN_IMPORT_STATE_AT = 2, RUN_IMPORT_ENDED = 2 };
 
 static uint32_t run_slot(uint32_t group_bytes) {
     return (group_bytes + RAWFILE_COMMIT_BYTES + RUN_ALIGN - 1u) / RUN_ALIGN * RUN_ALIGN;
@@ -25,6 +25,10 @@ unsigned char *evrehearse_stored(const evrehearse *run) {
     return evrehearse_made(run) + run->slot_bytes;
 }
 
+unsigned char *evrehearse_talked(const evrehearse *run) {
+    return evrehearse_stored(run) + run->slot_bytes;
+}
+
 evrehearse_rc evrehearse_stop(evrehearse *run, evrehearse_rc result, const rawfile_record *record) {
     run->report.stopped_at = (evrehearse_place){.seq = record->head.seq, .offset = record->offset, .system = record->system,
                                                 .kind = record->head.kind, .version = ev_head_version(&record->head)};
@@ -37,8 +41,9 @@ static evrehearse_rc run_take(evrehearse *run, const rawfile_record *record) {
     evdry *dry = run->config.systems[system];
     evrehearse_row *row = evrehearse_at(run, system, record->head.kind);
     if (row == NULL) return evrehearse_stop(run, EVREHEARSE_KIND, record);
-    run->report.dry = evdry_take(dry, record);
+    run->report.dry = evrehearse_is_fresh(run, record) ? evdry_skip(dry, record) : evdry_take(dry, record);
     if (run->report.dry != EVDRY_OK) return evrehearse_stop(run, EVREHEARSE_TAKE, record);
+    evrehearse_wait(run, record);
     row->stored++;
     return EVREHEARSE_DONE;
 }
@@ -48,6 +53,7 @@ static evrehearse_rc run_keep(evrehearse *run, const rawfile_record *record) {
     memcpy(evrehearse_stored(run) + run->step.stored_bytes, record->bytes, record->size);
     run->step.stored_bytes += record->size;
     if (record->type == RAWFILE_EVENT && record->head.kind == EV_KIND_STEP_REFUSED) run->stored_refused = true;
+    if (run->asker != 0 && !evrehearse_is_fresh(run, record)) run->report.unjudged++;
     return run_take(run, record);
 }
 
@@ -57,12 +63,14 @@ static bool run_goes_on(const evrehearse *run, const rawfile_record *record) {
 }
 
 static void run_begin(evrehearse *run, const rawfile_record *record) {
-    run->step = (evrehearse_step){.stored = evrehearse_stored(run), .made = evrehearse_made(run)};
+    run->step = (evrehearse_step){.stored = evrehearse_stored(run), .made = evrehearse_made(run), .talk = evrehearse_talked(run)};
     run->step.place = (evrehearse_place){.seq = record->head.seq, .offset = record->offset, .system = (record->system - 1u) & UINT16_MAX,
                                          .kind = record->head.kind, .version = ev_head_version(&record->head)};
     run->group = record->group;
     run->in_step = true;
     run->judged = true;
+    run->waits = evrehearse_waits(run, run->step.place.system);
+    run->asker = evrehearse_is_fresh(run, record) ? record->origin.system : 0;
     run->made_refused = false;
     run->stored_refused = false;
     run->tried_bytes = 0;
@@ -75,7 +83,11 @@ static evrehearse_rc run_new_step(evrehearse *run, const rawfile_record *record)
     run_begin(run, record);
     row = evrehearse_at(run, run->step.place.system, record->head.kind);
     if (row == NULL) return evrehearse_stop(run, EVREHEARSE_KIND, record);
-    if (run->config.old_version != 0 && run->step.place.version != run->config.old_version) {
+    if (evrehearse_is_fresh(run, record)) {
+        run->judged = false;
+        run->report.counts.fresh++;
+        row->counts.fresh++;
+    } else if (run->config.old_version != 0 && run->step.place.version != run->config.old_version) {
         run->judged = false;
         run->report.counts.other_version++;
         row->counts.other_version++;
@@ -130,7 +142,7 @@ static bool run_config_holds(const evrehearse_config *config) {
 static evrehearse_rc run_prepare(evrehearse *run) {
     const evrehearse_config *config = &run->config;
     size_t need = evrehearse_memory_bytes(config->group_bytes);
-    if (!run_config_holds(config) || !run_systems_hold(run)) return EVREHEARSE_ARG;
+    if (!run_config_holds(config) || !run_systems_hold(run) || !evrehearse_kinds_hold(run)) return EVREHEARSE_ARG;
     if (config->memory_bytes < need) return EVREHEARSE_MEMORY;
     if (config->row_cap < evrehearse_row_count(config->systems, config->application->system_count)) return EVREHEARSE_MEMORY;
     memset(config->rows, 0, config->row_cap * sizeof *config->rows);

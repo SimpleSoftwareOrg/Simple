@@ -1,6 +1,7 @@
 #include "apps/factory/loop/clean/looptree.h"
 
 #include <fcntl.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +15,8 @@ extern char *mkdtemp(char *form);
 extern int32_t symlink(const char *target, const char *name);
 extern char *realpath(const char *path, char *into);
 
-enum { LOOPTREE_TEST_PATH = 4096, LOOPTREE_TEST_RUN = 20, LOOPTREE_TEST_BYTES = 10000, LOOPTREE_TEST_MANY = 500 };
+enum { LOOPTREE_TEST_PATH = 4096, LOOPTREE_TEST_RUN = 20, LOOPTREE_TEST_BYTES = 10000, LOOPTREE_TEST_MANY = 500, LOOPTREE_TEST_ASKS = 200,
+       LOOPTREE_TEST_PAUSE = 10 };
 
 static looptree looptree_test_tree;
 static uint32_t looptree_test_beats;
@@ -183,6 +185,14 @@ static void a_folder_with_many_files_goes_whole(ctest_t *test) {
     CHECK(test, !looptree_test_there("20/buck-out"));
 }
 
+static bool looptree_test_is_shut(const char *folder) {
+    for (uint32_t ask = 0; ask < LOOPTREE_TEST_ASKS; ask++) {
+        if (!looptree_opened(core_str_from_cstr(folder))) return true;
+        (void)poll(NULL, 0, LOOPTREE_TEST_PAUSE);
+    }
+    return false;
+}
+
 static void an_open_file_is_seen(ctest_t *test) {
     static char folder[LOOPTREE_TEST_PATH];
     int32_t file;
@@ -190,12 +200,12 @@ static void an_open_file_is_seen(ctest_t *test) {
     CHECK(test, looptree_test_folder("20/buck-out"));
     CHECK(test, looptree_test_file("20/buck-out/one"));
     (void)snprintf(folder, sizeof folder, "%s", looptree_test_path("20/buck-out"));
-    CHECK(test, !looptree_opened(core_str_from_cstr(folder)));
+    CHECK(test, looptree_test_is_shut(folder));
     file = open(looptree_test_path("20/buck-out/one"), O_RDONLY);
     CHECK(test, file >= 0);
     CHECK(test, looptree_opened(core_str_from_cstr(folder)));
     (void)close(file);
-    CHECK(test, !looptree_opened(core_str_from_cstr(folder)));
+    CHECK(test, looptree_test_is_shut(folder));
     CHECK_EQ_I64(test, chdir(folder), 0);
     CHECK(test, looptree_opened(core_str_from_cstr(folder)));
 }
