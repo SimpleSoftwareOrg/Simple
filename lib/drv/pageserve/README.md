@@ -107,9 +107,11 @@ Order of checks: head, sign-in and origin/host, look-only login (403 for every `
 
 | Refused because | Status | Answer |
 |---|---|---|
-| little disk space (`turn.low_space`), asked at the head and once more right before `begin` | 503, `Retry-After: 60` | `{"outcome":"not_done","words":"Not done, nothing was changed."}` |
+| little disk space (`turn.low_space`), asked at the head and once more right before `begin` | 503, `Retry-After: 60` | `{"outcome":"busy","words":"No press can be taken just now. Look at the page in a minute."}` |
 | this person has a press at work already, counted from the end of its head | 409, `Retry-After: 1` | `{"outcome":"busy","words":"One moment, the first is still running."}` |
-| both places are taken by two others | 503, `Retry-After: 1` | `{"outcome":"busy","words":"One moment, then press again. Nothing was changed."}` |
+| both places are taken by two others | 503, `Retry-After: 1` | `{"outcome":"busy","words":"One moment. Look at the page, and press again if it is still open."}` |
+
+None of the three says that nothing was changed: the server does not know whether the same number was done before, only the taker does.
 
 `PAGESERVE_PRESS_PLACES` (2) is for two people who may press. It grows with the people let in: with one press a person, a place is needed for each who presses at the same moment.
 

@@ -43,6 +43,11 @@ people of `house.roles`; no event is written. They stand here because this modul
   read in its latest version. `knowhow_keep_list_before` finds the place after the last row a reader has seen.
 - `line` starts an article at one of its lines; past the end it starts at the beginning. `knowhow_keep_from_text` reads `105` or
   `105.17`, the form of the links in the rows.
+- `knowhow_keep_title` gives the name of the article for the heading of its page, under the same rule: nothing for an article this person
+  may not see or that is not there, `(text not available)` when its text did not fit. It points into `knowhow.text`.
+- When `read->may_press` is true (never for the look-only login `looks`), `knowhow_keep_article_collect` checks that the full text of the
+  latest version is present and the receipt book has room for this person and article before setting `page.may_press`; otherwise the output is
+  byte for byte as with `may_press` false.
 - "See also" leaves out what the person may not see, what is archived and what is gone.
 - `knowhow_ask_page_test` holds that a page and the tool give the same articles to an owner, staff, a removed and an unknown person.
 

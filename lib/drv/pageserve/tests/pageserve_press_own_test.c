@@ -30,7 +30,7 @@ static char own_raw[OWN_RAW];
 static const char OWN_BODY[] = "{\"yes\":\"00112233445566778899aabbccddeeff\"}";
 static const char OWN_UNKNOWN[] = "{\"outcome\":\"unknown\"}";
 static const char OWN_STILL[] = "{\"outcome\":\"busy\",\"words\":\"One moment, the first is still running.\"}";
-static const char OWN_NOT_DONE[] = "{\"outcome\":\"not_done\",\"words\":\"Not done, nothing was changed.\"}";
+static const char OWN_NO_SPACE[] = "{\"outcome\":\"busy\",\"words\":\"No press can be taken just now. Look at the page in a minute.\"}";
 
 static bool own_begin(void *context, const pageserve_press *press) {
     own_taker *state = context;
@@ -230,7 +230,7 @@ static void t_little_space_takes_no_press(ctest_t *test) {
     whole = own_press("page01", 0);
     pageserve_kit_turns(3);
     CHECK_EQ_U64(test, pageserve_kit_status(whole), 503);
-    CHECK(test, pageserve_kit_body_is(whole, OWN_NOT_DONE));
+    CHECK(test, pageserve_kit_body_is(whole, OWN_NO_SPACE));
     CHECK_EQ_U64(test, pageserve_kit_told_target("/look?at=/&wide=412&line=38"), 200);
     pageserve_kit_low_space = false;
     half = own_press("page01", OWN_CUT);
@@ -239,7 +239,7 @@ static void t_little_space_takes_no_press(ctest_t *test) {
     CHECK(test, pageserve_kit_feed(half, OWN_BODY + sizeof OWN_BODY - 1u - OWN_CUT, OWN_CUT));
     pageserve_kit_turns(3);
     CHECK_EQ_U64(test, pageserve_kit_status(half), 503);
-    CHECK(test, pageserve_kit_body_is(half, OWN_NOT_DONE));
+    CHECK(test, pageserve_kit_body_is(half, OWN_NO_SPACE));
     CHECK_EQ_U64(test, taker.begins, 0);
     pageserve_kit_low_space = false;
     CHECK_EQ_U64(test, own_other_person(), 200);

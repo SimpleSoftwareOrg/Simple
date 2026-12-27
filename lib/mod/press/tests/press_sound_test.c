@@ -94,7 +94,7 @@ static void t_press_starts_end_at_their_border(ctest_t *test) {
     press_check_silent(test, &beyond, 0, true);
     CHECK_EQ_I64(test, press_bench_send_asked(&last, NULL, 0, false), EVTEST_OK);
     CHECK_EQ_U64(test, press_bench_count_kind(PRESS_BENCH_REQUEST_1), 1);
-    CHECK_EQ_I64(test, press_lookup(press_bench_book(), last.number, 10), PRESS_STATUS_OPEN);
+    CHECK_EQ_I64(test, press_bench_status(&last, 10), PRESS_STATUS_OPEN);
 }
 
 static void t_press_missing_row_calls_nothing(ctest_t *test) {
@@ -104,7 +104,7 @@ static void t_press_missing_row_calls_nothing(ctest_t *test) {
     event.family = 99;
     event.action = 99;
     press_check_refused(test, &event, PRESS_BENCH_REQUEST_1);
-    CHECK_EQ_I64(test, press_lookup(press_bench_book(), event.number, 5), PRESS_STATUS_REFUSED);
+    CHECK_EQ_I64(test, press_bench_status(&event, 5), PRESS_STATUS_REFUSED);
     event = press_bench_asked(11, 1, 2, 5);
     event.family = PRESS_BENCH_FAM_NOTE;
     event.action = PRESS_BENCH_ACT_BAD_SYSTEM;

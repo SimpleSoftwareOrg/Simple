@@ -79,7 +79,7 @@ c_test(
     deps = [":kit", ":today_json", ":week_json", ":channels_json", ":mynights_json", ":door_json"],
 )
 
-c_test(name = "screendoc_refusals_test", srcs = ["tests/screendoc_refusals_test.c"], deps = [":kit", ":today_json", ":week_json"])
+c_test(name = "screendoc_refusals_test", srcs = ["tests/screendoc_refusals_test.c"], deps = [":kit", ":today_json", ":week_json", ":channels_json"])
 
 c_test(name = "screendoc_address_test", srcs = ["tests/screendoc_address_test.c"], deps = [":kit"])
 

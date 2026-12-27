@@ -9,11 +9,17 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 import use_rules
 
 
-def _screen_stat(opens=10, sessions=5, people=(), troubles=None):
+def _screen_stat(opens=10, sessions=5, people=(), open_people=None, troubles=None):
+    people_set = set(people)
+    if open_people is None:
+        open_set = set(people_set) if opens > 0 else set()
+    else:
+        open_set = set(open_people)
     return {
         "opens": opens,
+        "open_people": open_set,
         "sessions": set(range(1, sessions + 1)) if isinstance(sessions, int) else set(sessions),
-        "people": set(people),
+        "people": people_set,
         "troubles": troubles if troubles is not None else {},
     }
 
@@ -269,6 +275,19 @@ class RulesTest(unittest.TestCase):
         self.assertIsNone(by_role["9"]["people_at_most"])
         self.assertIsNone(by_role["all"]["people_at_most"])
 
+    def test_staff_on_the_screen_hides_people_of_an_element_it_left_alone(self):
+        role_data = {
+            1: _screen_stat(opens=10, sessions=5, people=range(1, 6)),
+            9: _screen_stat(opens=12, sessions=6, people=range(11, 17)),
+        }
+        screen_rows, rolled = use_rules.build_screen_rows("2026-02-16", "v1", "home", role_data, 5, frozenset(), frozenset([9]))
+        elem = {1: _elem_stat(vis_count=5, vis_people=range(1, 6), used_count=5, used_people=range(1, 6), sessions=range(1, 6))}
+        rows = use_rules.build_element_rows("2026-02-16", "v1", "home", "save", True, screen_rows, rolled, role_data, elem, 5, frozenset(), frozenset([9]))
+        by_role = {r["role"]: r for r in rows}
+        self.assertEqual(by_role["1"]["people_at_most"], 5)
+        self.assertIsNone(by_role["all"]["people_at_most"])
+        self.assertIsNone(by_role["all"]["used_people_at_most"])
+
     def test_element_role_differencing_rolls_up_element(self):
         screen_role_data = {
             1: _screen_stat(opens=10, sessions=5, people=range(1, 6)),
@@ -452,6 +471,33 @@ class RulesTest(unittest.TestCase):
             (("a", "", "visible"), ("c", "ok", "used")): ({"s6", "s7", "s8", "s9", "s10"}, {1, 2, 3, 4, 5}, False, False),
         }
         self.assertEqual([r["length"] for r in use_rules.suppress_paths("2026-02-16", "v1", overlap_safe, 5)], [1, 2, 2])
+
+    def test_opens_suppression_and_role_rollup(self):
+        one_open = {1: _screen_stat(opens=100, sessions=5, people=range(1, 6), open_people={1})}
+        rows, rolled = use_rules.build_screen_rows("2026-02-16", "v1", "home", one_open, 5, frozenset(), frozenset())
+        self.assertFalse(rolled)
+        self.assertEqual([r["opens"] for r in rows], [None, None])
+        self.assertEqual(use_rules.classify_used(1, 1, None, 5), "few people")
+        self.assertEqual(use_rules.classify_visible(1, 1, None, 5), "few people")
+        zero_open = {1: _screen_stat(opens=0, sessions=5, people=range(1, 6), open_people=())}
+        rows_zero, _ = use_rules.build_screen_rows("2026-02-16", "v1", "home", zero_open, 5, frozenset(), frozenset())
+        self.assertEqual([r["opens"] for r in rows_zero], [0, 0])
+        split_open = {
+            1: _screen_stat(opens=5, sessions=5, people=range(1, 6), open_people=range(1, 6)),
+            2: _screen_stat(opens=2, sessions=5, people=range(11, 16), open_people={11, 12}),
+        }
+        rows_split, rolled_split = use_rules.build_screen_rows("2026-02-16", "v1", "home", split_open, 5, frozenset(), frozenset())
+        self.assertTrue(rolled_split)
+        self.assertEqual([r["role"] for r in rows_split], ["all"])
+        self.assertEqual(rows_split[0]["opens"], 7)
+        ov_open = {
+            1: _screen_stat(opens=5, sessions=5, people=range(1, 6), open_people={1, 2, 3, 4, 5}),
+            2: _screen_stat(opens=5, sessions=5, people=range(1, 6), open_people={1, 2, 3, 4, 6}),
+        }
+        rows_ov, rolled_ov = use_rules.build_screen_rows("2026-02-16", "v1", "home", ov_open, 5, frozenset(), frozenset())
+        self.assertTrue(rolled_ov)
+        self.assertEqual([r["role"] for r in rows_ov], ["all"])
+        self.assertEqual(rows_ov[0]["opens"], 10)
 
 
 if __name__ == "__main__":

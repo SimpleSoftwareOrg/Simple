@@ -168,6 +168,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     read.line = knowhow_read_fuzz_byte(&reader) % 10u;
     read.before = knowhow_read_fuzz_byte(&reader) % 30u;
     read.to_read = (knowhow_read_fuzz_byte(&reader) & 1u) != 0u;
+    read.may_press = (knowhow_read_fuzz_byte(&reader) & 1u) != 0u;
     capacity = ((uint32_t)knowhow_read_fuzz_byte(&reader) * 32u) % (FUZZ_CAPACITY + 1u);
     knowhow_read_fuzz_run_reads(&read, capacity, opens, is_staff);
     return 0;
