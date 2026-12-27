@@ -172,6 +172,7 @@ static bool judge_exec_withdraw(const hand_matrix_world *world) {
 static bool judge_exec_show(const hand_matrix_world *world) {
     const char *target = judge_post[0] != '\0' ? judge_post : world->post_hex;
     if (!club_life_show(target)) return false;
+    if (strstr(judge_line, "then edit, approve and schedule") != NULL) return judge_exec_withdraw(world);
     if (strstr(judge_line, "call edit with the new text, then approve") != NULL) return judge_exec_edit(world);
     return true;
 }
