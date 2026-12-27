@@ -11,7 +11,9 @@ enum {
     PRESSBODY_THING_MAX = 64,
     PRESSBODY_SEEN_MAX = 64,
     PRESSBODY_NUMBER_HEX = 32,
-    PRESSBODY_NUMBER_BYTES = 16
+    PRESSBODY_NUMBER_BYTES = 16,
+    PRESSBODY_WHO_HEX = 16,
+    PRESSBODY_WHO_BYTES = 8
 };
 
 typedef enum pressbody_form {
@@ -28,6 +30,8 @@ typedef struct pressbody {
     uint8_t thing_len;
     uint8_t seen_len;
     uint8_t number[PRESSBODY_NUMBER_BYTES];
+    uint8_t who[PRESSBODY_WHO_BYTES];
+    uint8_t has_who;
     char tap[PRESSBODY_TAP_MAX];
     char thing[PRESSBODY_THING_MAX];
     char seen[PRESSBODY_SEEN_MAX];
