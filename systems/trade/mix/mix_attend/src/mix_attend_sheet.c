@@ -106,10 +106,11 @@ static void put_gap(rows *builder, const char *name, int64_t cents) {
 
 static void put_gaps(rows *builder, const mix_attend_door_read *read) {
     const mix_attend_door_sums *sums = &read->scratch->sums;
+    int64_t remainder = mix_attend_sheet_less(read->door_cents, sums->income_cents);
     put_gap(builder, "Not from tickets", sums->other_lines_cents);
     put_gap(builder, "Discounts", mix_attend_sheet_less(0, sums->discount_cents));
     put_gap(builder, "Receipts above their lines", sums->above_cents);
-    put_gap(builder, "Not broken down", mix_attend_sheet_less(read->door_cents, sums->income_cents));
+    put_gap(builder, remainder < 0 ? "More sold than Money has" : "Not broken down", remainder);
 }
 
 static void put_count(rows *builder, const char *name, int64_t low_milli, int64_t high_milli) {
@@ -144,15 +145,33 @@ static void put_scheme_note(rows *builder, const mix_scheme_pick *pick) {
     put_note(builder, core_str_from_cstr("No price scheme is set, so each ticket counts as one visitor."));
 }
 
-static void put_bar_note(rows *builder, const mix_attend_door_sums *sums) {
+typedef struct sold_elsewhere {
+    const char *where;
+    const char *counted_under;
+    int64_t milli;
+    int64_t cents;
+} sold_elsewhere;
+
+static void put_sold_note(rows *builder, const sold_elsewhere *sold) {
     char place[SENTENCE_BYTES];
     core_buf_t buffer;
-    if ((sums->bar_cents == 0 && sums->bar_milli == 0) || !core_buf_init(&buffer, place, sizeof place)) return;
-    core_buf_put_str(&buffer, core_str_from_cstr("Entry tickets sold at the bar: "));
-    add_quantity(&buffer, sums->bar_milli);
+    if ((sold->cents == 0 && sold->milli == 0) || !core_buf_init(&buffer, place, sizeof place)) return;
+    core_buf_put_str(&buffer, core_str_from_cstr(sold->where));
+    add_quantity(&buffer, sold->milli);
     core_buf_put_str(&buffer, core_str_from_cstr(", "));
-    add_cents(&buffer, sums->bar_cents);
-    core_buf_put_str(&buffer, core_str_from_cstr(" \xe2\x82\xac. The money is counted under Bar."));
+    add_cents(&buffer, sold->cents);
+    core_buf_put_str(&buffer, core_str_from_cstr(sold->counted_under));
+    put_note(builder, core_buf_str(&buffer));
+}
+
+static void put_missing_note(rows *builder, const mix_attend_door_sums *sums) {
+    uint64_t missing = (uint64_t)sums->lines_gone + sums->paid_only;
+    char place[SENTENCE_BYTES];
+    core_buf_t buffer;
+    if (missing == 0u || !core_buf_init(&buffer, place, sizeof place)) return;
+    core_buf_put_u64(&buffer, missing);
+    core_buf_put_str(&buffer, core_str_from_cstr(missing == 1u ? " receipt has" : " receipts have"));
+    core_buf_put_str(&buffer, core_str_from_cstr(" no lines, so the visitors can be more."));
     put_note(builder, core_buf_str(&buffer));
 }
 
@@ -161,7 +180,13 @@ static void put_notes(rows *builder, const mix_attend_door_scratch *scratch) {
         put_note(builder, core_str_from_cstr("What was sold is not known for this night."));
     }
     if (counts_known(&scratch->sums)) put_scheme_note(builder, &scratch->pick);
-    put_bar_note(builder, &scratch->sums);
+    put_missing_note(builder, &scratch->sums);
+    put_sold_note(builder, &(sold_elsewhere){.where = "Entry tickets sold at the bar: ",
+                                             .counted_under = " \xe2\x82\xac. The money is counted under Bar.",
+                                             .milli = scratch->sums.bar_milli, .cents = scratch->sums.bar_cents});
+    put_sold_note(builder, &(sold_elsewhere){.where = "Entry tickets sold at another till: ",
+                                             .counted_under = " \xe2\x82\xac. The money is counted under Other tills.",
+                                             .milli = scratch->sums.till_milli, .cents = scratch->sums.till_cents});
 }
 
 static void fill_door(rows *builder, const void *subject) {

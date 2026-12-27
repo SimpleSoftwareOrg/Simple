@@ -90,20 +90,28 @@ static void put_quantity(rows *builder, int64_t quantity_milli) {
     rows_text_data(builder, MIX_VIEWS_SHEET_KEY_COUNT_WORDS, (core_str_t){.ptr = place, .len = length});
 }
 
-static void put_product(rows *builder, const mix_views_bar_read *read, uint32_t item) {
-    char place[NAME_BYTES];
-    const mix_views_sum *sum = &read->scratch->items[item];
+static void put_product_row(rows *builder, core_str_t name, const mix_views_sum *sum) {
     rows_begin(builder, MIX_VIEWS_SHEET_PRODUCT);
-    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, product_name(read->book, item, place));
+    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, name);
     put_quantity(builder, sum->quantity_milli);
     rows_cents_data(builder, MIX_VIEWS_SHEET_KEY_AMOUNT, sum->cents);
 }
 
 static void put_products(rows *builder, const mix_views_bar_read *read) {
-    uint32_t found = sort_sums(read, read->scratch->items, MIX_SALES_ITEMS + 1, by_number);
-    for (uint32_t place = 0; place < found && place < read->products_most; place++) {
-        put_product(builder, read, read->scratch->order[place]);
+    const mix_views_sum *sums = read->scratch->items;
+    uint32_t found = sort_sums(read, sums, MIX_SALES_ITEMS + 1, by_number);
+    mix_views_sum rest = {0};
+    for (uint32_t place = 0; place < found; place++) {
+        char name[NAME_BYTES];
+        uint32_t item = read->scratch->order[place];
+        if (place < read->products_most) {
+            put_product_row(builder, product_name(read->book, item, name), &sums[item]);
+            continue;
+        }
+        rest.cents = mix_views_sheet_more(rest.cents, sums[item].cents);
+        rest.quantity_milli = mix_views_sheet_more(rest.quantity_milli, sums[item].quantity_milli);
     }
+    if (found > read->products_most) put_product_row(builder, core_str_from_cstr("Other products"), &rest);
 }
 
 static void put_gap(rows *builder, const char *name, int64_t cents) {
@@ -113,9 +121,10 @@ static void put_gap(rows *builder, const char *name, int64_t cents) {
 
 static void put_gaps(rows *builder, const mix_views_bar_read *read) {
     const mix_views_bar_scratch *scratch = read->scratch;
+    int64_t remainder = mix_views_sheet_less(read->bar_cents, scratch->income_cents);
     put_gap(builder, "Discounts", mix_views_sheet_less(0, scratch->discount_cents));
     put_gap(builder, "Receipts above their lines", scratch->above_cents);
-    put_gap(builder, "Not broken down", mix_views_sheet_less(read->bar_cents, scratch->income_cents));
+    put_gap(builder, remainder < 0 ? "More sold than Money has" : "Not broken down", remainder);
 }
 
 static void fill_bar(rows *builder, const void *subject) {

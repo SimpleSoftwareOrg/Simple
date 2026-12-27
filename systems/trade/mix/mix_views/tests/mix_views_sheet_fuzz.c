@@ -6,6 +6,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/trade/mix/mix_views/mix_views_sheets.h"
+#include "systems/trade/mix/mix_views/src/mix_views_part.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -19,6 +20,7 @@ typedef struct fuzz_reader {
 
 static mix_sales_book book;
 static mix_views_bar_scratch sheet_scratch;
+static mix_views_scratch tool_scratch;
 static unsigned char tail[ROWS_TAIL_MAX];
 static char json[JSON_BYTES];
 static _Alignas(16) unsigned char arena_bytes[ARENA_BYTES];
@@ -103,6 +105,13 @@ static void check_sum(uint32_t bytes, int64_t bar_cents) {
     core_arena_init(&arena, arena_bytes, sizeof arena_bytes);
     if (json_parse(&arena, core_buf_str(&buffer), NULL, &night, NULL) != JSON_OK) abort();
     if (total_of(night, "groups") + total_of(night, "gaps") != bar_cents) abort();
+    if (total_of(night, "products") != total_of(night, "groups")) abort();
+}
+
+static void check_income(void) {
+    mix_views_run run = {.book = &book, .scratch = &tool_scratch, .query = {.first = NIGHT, .last = NIGHT}};
+    mix_views_scan(&run);
+    if (sheet_scratch.income_cents != tool_scratch.totals.bar_cents) abort();
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -119,5 +128,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (uint32_t index = 0; index < count; index++) build_row(&reader, &book.rows[index]);
     if (!mix_views_bar_collect(&read, tail, sizeof tail, &bytes)) abort();
     check_sum(bytes, bar_cents);
+    check_income();
     return 0;
 }

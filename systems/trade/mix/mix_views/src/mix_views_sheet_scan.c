@@ -31,7 +31,7 @@ static uint32_t group_of(const mix_sales_book *book, const mix_sales_line *line)
 static void take_line(const mix_views_bar_read *read, const mix_sales_line *line) {
     if (!mix_sales_line_counts(line) || (line->flags & MIX_LINE_TIP) != 0u) return;
     add(&read->scratch->groups[group_of(read->book, line)], line);
-    if (line->item <= MIX_SALES_ITEMS) add(&read->scratch->items[line->item], line);
+    add(&read->scratch->items[line->item <= MIX_SALES_ITEMS ? line->item : 0u], line);
 }
 
 static void take_row(const mix_views_bar_read *read, const mix_sales_row *row) {

@@ -75,10 +75,11 @@ the figure Money has for the bar without tips (`bar_cents`) and how many groups 
 It is apart from the tools above, which keep their texts and sum all tills.
 
 - Only bar-till receipts with lines, status normal, count; tip lines and deleted lines do not.
-- `groups` at line prices, by amount then name; more than asked end in `Other groups`. `products` by amount, then by the
-  product's place in the menu; those past the number asked are not listed.
-- `gaps`, each only when not 0: `Discounts`, `Receipts above their lines`, and `Not broken down` (the bar figure minus
-  the income by receipt totals counted here: receipts without lines, or whose lines have left the ring).
+- `groups` at line prices, by amount then name; `products` by amount, then by the product's place in the menu. Past the
+  number asked, the others are one row, `Other groups` or `Other products`, so both lists have the same sum.
+- `gaps`, each only when not 0: `Discounts`, `Receipts above their lines`, and the bar figure minus the income by
+  receipt totals counted here: `Not broken down` (receipts without lines, or whose lines have left the ring), or, below
+  0, `More sold than Money has`.
 - **All `groups` plus all `gaps` equal `bar_cents`**, also when nothing is known of the night: then `notes` says so and
   `gaps` holds the whole figure. Only a figure within 2^56 of the ends of int64 saturates and breaks this.
 - False for a missing book or scratch, a night outside 2000-01-01..2099-12-31, a number out of range, or no room.

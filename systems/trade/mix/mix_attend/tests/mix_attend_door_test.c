@@ -153,6 +153,8 @@ static void t_the_counts_are_the_attendance_tools_over_every_till(ctest_t *test)
     CHECK(test, strstr(text, "{\"text\":\"Entry tickets sold at the bar: 4, 40.00 \xe2\x82\xac. The money is counted under "
                              "Bar.\"}") != NULL);
     CHECK(test, strstr(text, "{\"name\":\"Not from tickets\",\"amount\":400}],") != NULL);
+    CHECK(test, strstr(text, "{\"text\":\"Entry tickets sold at another till: 3, 18.00 \xe2\x82\xac. The money is counted "
+                             "under Other tills.\"}") != NULL);
 }
 
 static void t_tickets_sold_only_at_the_bar_still_count(ctest_t *test) {
@@ -163,6 +165,20 @@ static void t_tickets_sold_only_at_the_bar_still_count(ctest_t *test) {
     CHECK(test, the_tool_gives(text));
     CHECK(test, strstr(text, "\"tickets\":[],\"gaps\":[{\"name\":\"Not broken down\",\"amount\":3100}],") != NULL);
     CHECK(test, strstr(text, "What was sold is not known for this night.") != NULL);
+}
+
+static void t_receipts_without_lines_are_said_over_every_till(ctest_t *test) {
+    mix_sales_book *book = a_night();
+    CHECK(test, strstr(door(book, 3100), "can be more") == NULL);
+    kit_money_at(50, 900, 1);
+    CHECK(test, strstr(door(book, 3100), "{\"text\":\"1 receipt has no lines, so the visitors can be more.\"}") != NULL);
+    sell((attend_receipt){.receipt = 5, .reg = MIX_REG_BAR, .lines = at_bar, .count = 1});
+    row_of(book, 5)->line_first = book->lines_written;
+    CHECK(test, strstr(door(book, 3100), "{\"text\":\"2 receipts have no lines, so the visitors can be more.\"}") != NULL);
+    for (uint32_t receipt = 1; receipt <= 4; receipt++) row_of(book, receipt)->line_first = book->lines_written;
+    const char *text = door(book, 3100);
+    CHECK(test, strstr(text, "{\"text\":\"5 receipts have no lines, so the visitors can be more.\"}") != NULL);
+    CHECK(test, strstr(text, "\"counts\":[],") != NULL);
 }
 
 static bool fold_two_series(mix_sales_book *book) {
@@ -236,10 +252,11 @@ static void t_discounts_surcharges_refunds_and_lost_lines_are_gaps(ctest_t *test
 static void t_a_night_with_no_lines_says_so_and_keeps_the_sum(ctest_t *test) {
     mix_sales_book *book = attend_menu(entry_word);
     memset(&schemes, 0, sizeof schemes);
-    kit_money(5, NIGHT, 900, 0);
+    kit_money_at(5, 900, 1);
     CHECK_EQ_STR(test, door(book, 900),
                  "{\"id\":\"2026-01-09\",\"tickets\":[],\"gaps\":[{\"name\":\"Not broken down\",\"amount\":900}],\"counts\":[],"
-                 "\"notes\":[{\"text\":\"What was sold is not known for this night.\"}]}");
+                 "\"notes\":[{\"text\":\"What was sold is not known for this night.\"},"
+                 "{\"text\":\"1 receipt has no lines, so the visitors can be more.\"}]}");
     CHECK(test, strstr(door(book, 0), "\"tickets\":[],\"gaps\":[],\"counts\":[],") != NULL);
 }
 
@@ -272,7 +289,7 @@ static void t_bad_asks_are_refused(ctest_t *test) {
     mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .scratch = &sheet_scratch, .night = NIGHT};
     CHECK(test, !mix_attend_door_collect(&read, place, 8, &bytes) && bytes == 0u);
     CHECK(test, collect(book, 10957, 0, &bytes) && collect(book, 47481, 0, &bytes));
-    CHECK(test, strstr(door(book, INT64_MIN), "\"Not broken down\"") != NULL);
+    CHECK(test, strstr(door(book, INT64_MIN), "\"More sold than Money has\"") != NULL);
 }
 
 CTEST_SUITE("mix_attend_door",
@@ -281,6 +298,7 @@ CTEST_SUITE("mix_attend_door",
             {"an_open_scheme_gives_a_range_and_no_note", t_an_open_scheme_gives_a_range_and_no_note},
             {"the_counts_are_the_attendance_tools_over_every_till", t_the_counts_are_the_attendance_tools_over_every_till},
             {"tickets_sold_only_at_the_bar_still_count", t_tickets_sold_only_at_the_bar_still_count},
+            {"receipts_without_lines_are_said_over_every_till", t_receipts_without_lines_are_said_over_every_till},
             {"two_events_with_schemes_are_said", t_two_events_with_schemes_are_said},
             {"an_unnamed_product_shows_its_inventory_number", t_an_unnamed_product_shows_its_inventory_number},
             {"past_the_kept_prices_the_rest_is_other_tickets", t_past_the_kept_prices_the_rest_is_other_tickets},

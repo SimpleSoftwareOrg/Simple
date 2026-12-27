@@ -66,5 +66,5 @@ c_test(
 c_fuzz(
     name = "mix_views_sheet_fuzz",
     srcs = ["tests/mix_views_sheet_fuzz.c"],
-    deps = [":mix_views", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw"],
+    deps = [":mix_views", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw", "//lib/view/args:args"],
 )

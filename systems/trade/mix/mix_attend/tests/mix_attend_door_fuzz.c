@@ -129,7 +129,7 @@ static void check_sum(uint32_t bytes, int64_t door_cents) {
     if (total_of(night, "tickets") + total_of(night, "gaps") != door_cents) abort();
 }
 
-static void check_visitors(void) {
+static void check_against_the_tool(bool door_and_bar) {
     mix_attend_run run = {.book = &book, .entries = &entries, .schemes = &schemes, .scratch = &tool_scratch,
                           .query = {.first = NIGHT, .last = NIGHT}};
     const mix_attend_sums *tool = &tool_scratch.totals.all;
@@ -137,6 +137,8 @@ static void check_visitors(void) {
     mix_attend_scan(&run);
     if (sheet->paid_milli != tool->paid_milli || sheet->paid_most_milli != tool->paid_most_milli) abort();
     if (sheet->comps_milli != tool->comps_milli || sheet->comps_most_milli != tool->comps_most_milli) abort();
+    if (sheet_scratch.sums.lines_gone != tool->lines_gone || sheet_scratch.sums.paid_only != tool->paid_only) abort();
+    if (door_and_bar && sheet_scratch.sums.income_cents != tool->income_cents - tool->bar_cents) abort();
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
@@ -146,13 +148,17 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     int64_t door_cents = next_cents(&reader);
     mix_attend_door_read read = {.book = &book, .entries = &entries, .schemes = &schemes, .scratch = &sheet_scratch,
                                  .door_cents = door_cents, .night = NIGHT};
+    bool door_and_bar = next_byte(&reader) % 2u == 0u;
     build_names(&reader);
     build_rules(&reader);
     build_lines(&reader);
     memset(book.rows, 0, ROWS_MOST * sizeof book.rows[0]);
     for (uint32_t index = 0; index < count; index++) build_row(&reader, &book.rows[index]);
+    for (uint32_t index = 0; index < count; index++) {
+        if (door_and_bar && book.rows[index].reg != MIX_REG_BAR) book.rows[index].reg = MIX_REG_DOOR;
+    }
     if (!mix_attend_door_collect(&read, tail, sizeof tail, &bytes)) abort();
     check_sum(bytes, door_cents);
-    check_visitors();
+    check_against_the_tool(door_and_bar);
     return 0;
 }

@@ -18,9 +18,13 @@ typedef struct mix_attend_door_sums {
     int64_t rest_milli;
     int64_t bar_cents;
     int64_t bar_milli;
+    int64_t till_cents;
+    int64_t till_milli;
     uint32_t receipts_with_lines;
     uint32_t rest_lines;
     uint32_t entry_lines;
+    uint32_t lines_gone;
+    uint32_t paid_only;
     uint32_t reserved;
     mix_attend_sums visitors;
 } mix_attend_door_sums;

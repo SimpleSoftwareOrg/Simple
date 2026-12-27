@@ -73,7 +73,7 @@ static void t_the_bar_of_a_night_counts_only_normal_bar_receipts(ctest_t *test) 
 
 static void t_what_money_has_more_or_less_is_not_broken_down(ctest_t *test) {
     CHECK(test, strstr(bar(stock_night(), 2000, 40), "\"gaps\":[{\"name\":\"Not broken down\",\"amount\":250}]") != NULL);
-    CHECK(test, strstr(bar(stock_night(), 1700, 40), "\"gaps\":[{\"name\":\"Not broken down\",\"amount\":-50}]") != NULL);
+    CHECK(test, strstr(bar(stock_night(), 1700, 40), "\"gaps\":[{\"name\":\"More sold than Money has\",\"amount\":-50}]") != NULL);
 }
 
 static void t_discounts_surcharges_refunds_and_lost_lines_are_gaps(ctest_t *test) {
@@ -143,6 +143,27 @@ static void t_more_groups_than_asked_end_in_other_groups(ctest_t *test) {
                                           "{\"name\":\"Other groups\",\"amount\":3801}]") != NULL);
 }
 
+static int64_t sum_of_amounts(const char *text, const char *list) {
+    const char *from = strstr(text, list);
+    const char *end = from == NULL ? NULL : strchr(from, ']');
+    int64_t total = 0;
+    while (from != NULL && (from = strstr(from, "\"amount\":")) != NULL && from < end) {
+        int64_t value = 0;
+        for (from += strlen("\"amount\":"); *from >= '0' && *from <= '9'; from++) value = value * 10 + (*from - '0');
+        total += value;
+    }
+    return total;
+}
+
+static void t_more_products_than_asked_end_in_other_products(ctest_t *test) {
+    mix_sales_book *book = NULL;
+    sell_many(&book);
+    const char *text = bar(book, 4001, 2);
+    CHECK(test, strstr(text, "{\"name\":\"Other products\",\"count_words\":\"58.50\",\"amount\":3801}],") != NULL);
+    CHECK_EQ_I64(test, sum_of_amounts(text, "\"groups\":["), 4001);
+    CHECK_EQ_I64(test, sum_of_amounts(text, "\"products\":["), 4001);
+}
+
 static void t_equal_amounts_go_by_name_and_groups_by_amount_first(ctest_t *test) {
     static const mix_kit_line both[] = {{"1002", 1000, 500, 0}, {"1001", 1000, 500, 0}};
     mix_sales_book *book = stock_menu();
@@ -169,7 +190,7 @@ static void t_bad_asks_are_refused(ctest_t *test) {
 }
 
 static void t_the_largest_figures_saturate(ctest_t *test) {
-    CHECK(test, strstr(bar(stock_night(), INT64_MIN, 40), "\"Not broken down\"") != NULL);
+    CHECK(test, strstr(bar(stock_night(), INT64_MIN, 40), "\"More sold than Money has\"") != NULL);
     CHECK(test, strstr(bar(stock_night(), INT64_MAX, 40), "\"Not broken down\"") != NULL);
 }
 
@@ -181,6 +202,7 @@ CTEST_SUITE("mix_views_sheet",
             {"a_void_receipt_and_a_void_line_count_nowhere", t_a_void_receipt_and_a_void_line_count_nowhere},
             {"a_night_with_no_lines_says_so_and_keeps_the_sum", t_a_night_with_no_lines_says_so_and_keeps_the_sum},
             {"more_groups_than_asked_end_in_other_groups", t_more_groups_than_asked_end_in_other_groups},
+            {"more_products_than_asked_end_in_other_products", t_more_products_than_asked_end_in_other_products},
             {"equal_amounts_go_by_name_and_groups_by_amount_first", t_equal_amounts_go_by_name_and_groups_by_amount_first},
             {"bad_asks_are_refused", t_bad_asks_are_refused},
             {"the_largest_figures_saturate", t_the_largest_figures_saturate})

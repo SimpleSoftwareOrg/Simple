@@ -48,11 +48,13 @@ same code. `tickets` and `gaps` are of door-till receipts only.
 
 - `tickets` per product and unit price, most money first, at most 40; the others are one row, `Other tickets`. Past 256
   different product-price pairs, a further pair goes to that row whatever its sum.
-- `gaps`, each only when not 0: `Not from tickets`, `Discounts`, `Receipts above their lines`, `Not broken down`.
+- `gaps`, each only when not 0: `Not from tickets`, `Discounts`, `Receipts above their lines`, and `Not broken down` (below 0: `More sold than Money has`).
   **All `tickets` plus all `gaps` equal `door_cents`** (but for a figure within 2^56 of the ends of int64).
 - `counts`: `Free entries` and `Visitors`, the same figures `list_sales_attendance` gives for the night, so over every
   till (free entries are of the door till, as there); a range as `120 to 124` where the price scheme leaves it open.
-  Entry tickets sold at the bar are in `Visitors`; `notes` gives their number and sum, whose money is under Bar.
+  Entry tickets sold at the bar or another till are in `Visitors`; `notes` gives their number and sum, whose money is
+  under Bar or Other tills. Where receipts of any till have no lines (gone from the ring, or a payment only), a note says
+  how many and that the visitors can be more.
 - A night with no door lines known has empty `tickets`, a note, and the whole figure in `gaps`; `counts` is empty too
   unless another till sold an entry product.
 
