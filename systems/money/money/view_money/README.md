@@ -93,11 +93,11 @@ row, every column of the money class: `id` (the date), `day_words`, and the list
 
 | List | Content |
 |---|---|
-| `total` | at most one: the income, VAT included, and a sentence that says whether all receipts are in, or that only bar and door are known |
+| `total` | at most one: the income, VAT included, and a sentence that says whether all receipts are in, the night is over with receipts still open, or only bar and door are known |
 | `parts` | Bar, Door, and Other tills when it is not 0; they add to the total |
 | `paid` | at most one, receipt nights only: cash, card, and other ways when not 0, tips included |
-| `tips` | the tips at the till (receipt nights, 0 is a true 0) and on the card terminal (only above 0); never added up |
-| `notes` | not begun, no income known, receipts still open, tips not known |
+| `tips` | the tips at the till (receipt nights, 0 is a true 0) and on the card terminal ("so far" until the bank is past the night; 0 is a true 0); never added up |
+| `notes` | not begun, no income known, receipts still open, corrections refused as too late, tips not known |
 
 It holds nothing about costs or pay. Sums saturate.
 

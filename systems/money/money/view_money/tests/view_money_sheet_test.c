@@ -35,9 +35,44 @@ static void t_a_running_night_says_so_and_counts_what_is_open(ctest_t *test) {
     CHECK(test, sheet_kit_says(json, "\"amount\":\"17.50\xC2\xA0\xE2\x82\xAC\","));
     CHECK(test, sheet_kit_says(json, "{\"name\":\"Other tills\",\"amount\":\"2.50\xC2\xA0\xE2\x82\xAC\"}"));
     CHECK(test, sheet_kit_says(json, "by card 10.00\xC2\xA0\xE2\x82\xAC, otherwise 1.00\xC2\xA0\xE2\x82\xAC, tips included"));
-    CHECK(test, sheet_kit_says(json, "\"3 receipts are still open, 41.00\xC2\xA0\xE2\x82\xAC.\""));
+    CHECK(test, sheet_kit_says(json, "\"3 receipts are still open, 41.00\xC2\xA0\xE2\x82\xAC. They are not in the income.\""));
     record->open = 1;
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"1 receipt is still open, 41.00\xC2\xA0\xE2\x82\xAC.\""));
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT),
+                               "\"1 receipt is still open, 41.00\xC2\xA0\xE2\x82\xAC. It is not in the income.\""));
+}
+
+static void t_a_night_that_is_over_with_an_open_receipt_never_says_all_are_in(ctest_t *test) {
+    sheet_kit_reset();
+    money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
+    sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
+    record->open = 1;
+    record->open_cents = 4100;
+    const char *json = income(SHEET_KIT_NIGHT);
+    CHECK(test, sheet_kit_says(json, "Income, VAT included. The night is over, but not every receipt is closed."));
+    CHECK(test, sheet_kit_says(json, "1 receipt is still open, 41.00"));
+    CHECK(test, !sheet_kit_says(json, "All receipts are in."));
+}
+
+static void t_corrections_that_came_too_late_are_named(ctest_t *test) {
+    sheet_kit_reset();
+    money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
+    CHECK(test, !sheet_kit_says(income(SHEET_KIT_NIGHT), "too late"));
+    record->refused = 1;
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"1 correction came too late and is not counted. The income can be wrong by that.\""));
+    record->refused = 2;
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"2 corrections came too late and are not counted. The income can be wrong by that.\""));
+}
+
+static void t_tips_of_the_terminal_are_known_so_far_or_not_known(ctest_t *test) {
+    static const char unknown[] = "Tips on the card terminal are not known for this night.";
+    sheet_kit_reset();
+    (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), unknown));
+    sheet_kit_terminal(SHEET_KIT_NIGHT, 4800);
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "{\"name\":\"Tips on the card terminal\",\"amount\":\"48.00"));
+    CHECK(test, !sheet_kit_says(income(SHEET_KIT_NIGHT), unknown));
+    sheet_kit_bank()->taken_up_to_utc = 0;
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "{\"name\":\"Tips on the card terminal so far\",\"amount\":\"48.00"));
 }
 
 static void t_a_night_of_totals_knows_bar_and_door_only(ctest_t *test) {
@@ -49,7 +84,7 @@ static void t_a_night_of_totals_knows_bar_and_door_only(ctest_t *test) {
                                      "Only bar and door are known for this night.\""));
     CHECK(test, sheet_kit_says(json, "\"parts\":[{\"name\":\"Bar\",\"amount\":\"1,000.00\xC2\xA0\xE2\x82\xAC\"},"
                                "{\"name\":\"Door\",\"amount\":\"500.00\xC2\xA0\xE2\x82\xAC\"}]"));
-    CHECK(test, sheet_kit_says(json, "\"paid\":[],\"tips\":[],\"notes\":[{\"text\":\"Tips are not known for this night.\"}]"));
+    CHECK(test, sheet_kit_says(json, "\"paid\":[],\"tips\":[],\"notes\":[{\"text\":\"Tips at the till are not known for this night.\"}]"));
 }
 
 static void t_nothing_known_is_not_nought(ctest_t *test) {
@@ -66,7 +101,8 @@ static void t_tips_of_nought_are_a_true_nought(ctest_t *test) {
     sheet_kit_reset();
     (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &none);
     sheet_kit_terminal(SHEET_KIT_NIGHT, 0);
-    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"tips\":[{\"name\":\"Tips at the till\",\"amount\":\"0.00\xC2\xA0\xE2\x82\xAC\"}]"));
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"tips\":[{\"name\":\"Tips at the till\",\"amount\":\"0.00\xC2\xA0\xE2\x82\xAC\"},"
+                                                         "{\"name\":\"Tips on the card terminal\",\"amount\":\"0.00\xC2\xA0\xE2\x82\xAC\"}]"));
 }
 
 static void t_stored_figures_may_be_anything(ctest_t *test) {
@@ -105,6 +141,9 @@ static void t_every_column_is_money_and_none_tells_a_cost_or_a_pay(ctest_t *test
 CTEST_SUITE("view_money_sheet",
             {"a_final_night_says_what_came_in_and_from_where", t_a_final_night_says_what_came_in_and_from_where},
             {"a_running_night_says_so_and_counts_what_is_open", t_a_running_night_says_so_and_counts_what_is_open},
+            {"a_night_that_is_over_with_an_open_receipt_never_says_all_are_in", t_a_night_that_is_over_with_an_open_receipt_never_says_all_are_in},
+            {"corrections_that_came_too_late_are_named", t_corrections_that_came_too_late_are_named},
+            {"tips_of_the_terminal_are_known_so_far_or_not_known", t_tips_of_the_terminal_are_known_so_far_or_not_known},
             {"a_night_of_totals_knows_bar_and_door_only", t_a_night_of_totals_knows_bar_and_door_only},
             {"nothing_known_is_not_nought", t_nothing_known_is_not_nought},
             {"tips_of_nought_are_a_true_nought", t_tips_of_nought_are_a_true_nought},

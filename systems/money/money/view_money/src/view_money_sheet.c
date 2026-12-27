@@ -32,10 +32,11 @@ static const char *total_words(const income_night *night) {
     if (night->record->source == MONEY_SOURCE_TOTALS) {
         return "Income, VAT included. Only bar and door are known for this night.";
     }
-    if (money_sales_shared_night_final(night->read->sales, night->read->night)) {
-        return "Income, VAT included. All receipts are in.";
+    if (!money_sales_shared_night_final(night->read->sales, night->read->night)) {
+        return "Income so far, VAT included. Not all receipts are in yet.";
     }
-    return "Income so far, VAT included. Not all receipts are in yet.";
+    if (night->record->open > 0) return "Income, VAT included. The night is over, but not every receipt is closed.";
+    return "Income, VAT included. All receipts are in.";
 }
 
 static void put_total(rows *builder, const income_night *night) {
@@ -70,13 +71,17 @@ static bool from_receipts(const income_night *night) {
     return night->record != NULL && night->record->source != MONEY_SOURCE_TOTALS;
 }
 
+static const char *terminal_words(const view_money_sheet_read *read) {
+    return money_bank_night_final(read->bank, read->night) ? "Tips on the card terminal" : "Tips on the card terminal so far";
+}
+
 static void put_tips(rows *builder, const income_night *night) {
     const money_bank_night *terminal = money_bank_night_of(night->read->bank, night->read->night);
     if (from_receipts(night)) {
         view_money_sheet_put_named(builder, VIEW_MONEY_SHEET_ROW_TIP, "Tips at the till", night->record->tip_cents);
     }
-    if (terminal != NULL && terminal->tip_cents > 0) {
-        view_money_sheet_put_named(builder, VIEW_MONEY_SHEET_ROW_TIP, "Tips on the card terminal", terminal->tip_cents);
+    if (terminal != NULL) {
+        view_money_sheet_put_named(builder, VIEW_MONEY_SHEET_ROW_TIP, terminal_words(night->read), terminal->tip_cents);
     }
 }
 
@@ -87,7 +92,18 @@ static void put_open_receipts(rows *builder, const money_sales_shared_night *sto
     core_buf_put_u64(&line.out, stored->open);
     view_money_sheet_line_words(&line, stored->open == 1 ? " receipt is still open, " : " receipts are still open, ");
     view_money_sheet_line_money(&line, stored->open_cents);
-    view_money_sheet_line_words(&line, ".");
+    view_money_sheet_line_words(&line, stored->open == 1 ? ". It is not in the income." : ". They are not in the income.");
+    view_money_sheet_line_put(builder, VIEW_MONEY_SHEET_ROW_NOTE, &line);
+}
+
+static void put_refused(rows *builder, const money_sales_shared_night *stored) {
+    view_money_sheet_line line;
+    if (stored == NULL || stored->refused == 0) return;
+    view_money_sheet_line_open(&line);
+    core_buf_put_u64(&line.out, stored->refused);
+    view_money_sheet_line_words(&line, stored->refused == 1 ? " correction came too late and is not counted."
+                                                            : " corrections came too late and are not counted.");
+    view_money_sheet_line_words(&line, " The income can be wrong by that.");
     view_money_sheet_line_put(builder, VIEW_MONEY_SHEET_ROW_NOTE, &line);
 }
 
@@ -98,8 +114,12 @@ static void put_notes(rows *builder, const income_night *night) {
                                                                    : "No income is known for this night.");
     }
     put_open_receipts(builder, night->stored);
+    put_refused(builder, night->stored);
+    if (from_receipts(night) && money_bank_night_of(night->read->bank, night->read->night) == NULL) {
+        view_money_sheet_put_note(builder, "Tips on the card terminal are not known for this night.");
+    }
     if (night->record != NULL && night->record->source == MONEY_SOURCE_TOTALS) {
-        view_money_sheet_put_note(builder, "Tips are not known for this night.");
+        view_money_sheet_put_note(builder, "Tips at the till are not known for this night.");
     }
 }
 

@@ -44,6 +44,7 @@ void sheet_kit_taken_up_to(int32_t night) {
 void sheet_kit_terminal(int32_t night, int64_t tip_cents) {
     bank_state.night[bank_state.n_nights] = (money_bank_night){.night = night, .tip_cents = tip_cents};
     bank_state.n_nights++;
+    bank_state.taken_up_to_utc = eutime_night_start_utc(night + 1, MONEY_BANK_UTC_OFFSET_S);
 }
 
 view_money_sheet_read sheet_kit_asked(int32_t night) {
