@@ -48,12 +48,19 @@ static void held_late_enable(ctest_t *test, uint8_t is_enabled) {
 
 static void held_late_reach(ctest_t *test, bool is_disabled) {
     const char *words = is_disabled ? HELD_LATE_DISABLED : HELD_LATE_OFF;
+    const char *waits = is_disabled
+                            ? "alert kind=posts_held channel=1 severity=info count=1 reason=1 approved post waits since its"
+                              " planned time and can still go out by itself, because the channel is disabled"
+                              " action=channel_set "
+                            : "alert kind=posts_held channel=1 severity=info count=1 reason=1 approved post waits since its"
+                              " planned time and can still go out by itself, because the channel is switched off"
+                              " action=switch_set ";
     held_late_open(test);
     approval_kit_schedule(test, HELD_LATE_BOT, POSTING_BENCH_START_UTC + 90);
     if (is_disabled) held_late_enable(test, 0u);
     else CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), HELD_LATE_BOT, 0u), EVSTEP_DONE);
     held_late_wait(test, 1u);
-    CHECK(test, !held_late_alerts(test, "posts_held"));
+    CHECK(test, held_late_alerts(test, waits));
     held_late_wait(test, HELD_LATE_LIMIT_S + 100u);
     CHECK(test, held_late_alerts(test, words));
     approval_kit_restart(test);

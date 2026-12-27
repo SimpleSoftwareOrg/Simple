@@ -62,6 +62,50 @@ static void t_missed_words_count_the_held_posts(ctest_t *test) {
                  " channel is disabled action=waiting do=look at waiting and withdraw what is no longer wanted\n");
 }
 
+static void missed_words_expect_held(ctest_t *test, const missed_words_held *held, const char *words) {
+    posting_view_buf buf = missed_words_open();
+    missed_words_too_late(&buf, held);
+    CHECK_EQ_STR(test, missed_words_text, words);
+}
+
+static void t_missed_words_count_waiting_and_edits(ctest_t *test) {
+    missed_words_held one_wait = {.count = 1u, .waiting = 1u, .channel = 2u};
+    missed_words_held two_wait = {.count = 2u, .waiting = 2u, .channel = 2u, .is_disabled = true};
+    missed_words_held one_edit = {.count = 1u, .edits = 1u, .channel = 2u};
+    missed_words_held both = {.count = 2u, .waiting = 1u, .edits = 1u, .channel = 2u};
+    missed_words_expect_held(test, &one_wait,
+                             "alert kind=posts_held channel=2 severity=info count=1 reason=1 approved post waits since its"
+                             " planned time and can still go out by itself, because the channel is switched off"
+                             " action=switch_set channel=2 do=switch publishing on with switch_set\n");
+    missed_words_expect_held(test, &two_wait,
+                             "alert kind=posts_held channel=2 severity=info count=2 reason=2 approved posts wait since their"
+                             " planned time and can still go out by themselves, because the channel is disabled"
+                             " action=channel_set channel=2 do=switch the channel on in its settings\n");
+    missed_words_expect_held(test, &one_edit,
+                             "alert kind=posts_held channel=2 severity=info count=1 reason=1 approved correction waits,"
+                             " because the channel is switched off action=switch_set channel=2 do=switch publishing on with"
+                             " switch_set\n");
+    missed_words_expect_held(test, &both,
+                             "alert kind=posts_held channel=2 severity=info count=2 reason=1 approved post waits since its"
+                             " planned time and can still go out by itself and 1 correction, because the channel is switched"
+                             " off action=switch_set channel=2 do=switch publishing on with switch_set\n");
+}
+
+static void t_missed_words_count_mixed_and_no_key(ctest_t *test) {
+    missed_words_held mixed = {.count = 3u, .waiting = 1u, .late = 1u, .ahead = 1u, .edits = 1u, .channel = 4u};
+    missed_words_held no_key = {.count = 2u, .edits = 2u, .channel = 4u, .no_key = true};
+    missed_words_expect_held(test, &mixed,
+                             "alert kind=posts_held channel=4 severity=info count=3 reason=1 approved post waits since its"
+                             " planned time and can still go out by itself, and 1 approved post is too late to go out by now"
+                             " and 1 correction, because the channel is switched off action=switch_set channel=4 do=switch"
+                             " publishing on with switch_set; look at waiting and withdraw what is no longer wanted; 1 can"
+                             " still go out: let the channel run again and then schedule it for a new time\n");
+    missed_words_expect_held(test, &no_key,
+                             "alert kind=posts_held channel=4 severity=info count=2 reason=2 approved corrections wait,"
+                             " because the key of this channel is missing on the server action=show channel=4 do=put the"
+                             " key for this channel in place on the server\n");
+}
+
 static void t_missed_words_have_no_step_after_the_start(ctest_t *test) {
     CHECK(test, missed_words_over(POSTING_PHASE_AHEAD) == NULL);
     CHECK_EQ_STR(test, missed_words_over(POSTING_PHASE_BEGUN), "the event has begun, nothing to do");
@@ -74,4 +118,6 @@ CTEST_SUITE("missed_words",
             {"name_each_cause", t_missed_words_name_each_cause},
             {"count_the_old_posts", t_missed_words_count_the_old_posts},
             {"count_the_held_posts", t_missed_words_count_the_held_posts},
+            {"count_waiting_and_edits", t_missed_words_count_waiting_and_edits},
+            {"count_mixed_and_no_key", t_missed_words_count_mixed_and_no_key},
             {"have_no_step_after_the_start", t_missed_words_have_no_step_after_the_start})

@@ -112,7 +112,8 @@ typedef struct hand_matrix_world {
     uint8_t mode_now;
     uint8_t chan_enabled;
     uint8_t probe_num;
-    uint8_t reserved[3];
+    uint8_t is_paused;
+    uint8_t reserved[2];
 } hand_matrix_world;
 
 typedef struct hand_matrix_snap {

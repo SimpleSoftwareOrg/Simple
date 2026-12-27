@@ -181,6 +181,7 @@ static bool matrix_trigger_pause(hand_matrix_world *world) {
     char key[MATRIX_PROBE_KEY_BYTES];
     club_life_side previous = club_life_telegram.side;
     bool well;
+    world->is_paused = 1u;
     if (world->chan_enabled == 0u) {
         club_life_telegram.side = CLUB_LIFE_SIDE_429_WAIT;
         return true;

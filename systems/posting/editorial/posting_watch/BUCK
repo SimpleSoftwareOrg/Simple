@@ -15,6 +15,7 @@ c_library(
         "//systems/posting/editorial/stands_now:stands_now",
         "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_missed:posting_missed",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
         "//lib/mod/io/catalog:catalog",
@@ -37,7 +38,10 @@ c_test(
 c_test(
     name = "posting_watch_late_test",
     srcs = ["tests/posting_watch_late_test.c"],
-    deps = ["//systems/posting/editorial/posting_view:bench"],
+    deps = [
+        "//systems/posting/editorial/posting_view:bench",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
 )
 
 c_test(

@@ -1,8 +1,17 @@
 #include <string.h>
 
+#include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
+
+typedef enum posting_watch_held_kind {
+    POSTING_WATCH_HELD_NONE = 0,
+    POSTING_WATCH_HELD_WAIT = 1,
+    POSTING_WATCH_HELD_LATE = 2,
+    POSTING_WATCH_HELD_EDIT = 3
+} posting_watch_held_kind;
 
 static uint32_t posting_watch_rank_posts(const posting_view_facts *facts) {
     uint32_t shown = 0;
@@ -15,28 +24,90 @@ static uint32_t posting_watch_rank_posts(const posting_view_facts *facts) {
     return shown;
 }
 
-bool posting_watch_held_too_late(const posting_view_facts *facts, const publications_record *rec) {
+uint8_t posting_watch_send_gate(const posting_view_facts *facts, uint8_t channel) {
+    uint8_t gate = 0u;
+    const publications_channel *pub_chan;
+    const goes_out_facts goes = {
+        .content = facts->content,
+        .held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc}
+    };
+    if (channel == 0u || channel > EDITORIAL_CHANNELS_MAX) return 0u;
+    pub_chan = posting_pub_channel_of(facts->pubs->channels, channel);
+    if (pub_chan != NULL && pub_chan->enabled == 0u) gate |= POSTING_WATCH_GATE_DISABLED;
+    if (facts->alerts != NULL && posting_alerts_switched_off(facts->alerts, channel)) gate |= POSTING_WATCH_GATE_OFF;
+    if (facts->content != NULL && goes_out_key_of(&goes, channel) == GOES_OUT_KEY_MISSING) gate |= POSTING_WATCH_GATE_NO_KEY;
+    return gate;
+}
+
+static bool posting_watch_edit_waits(const posting_view_facts *facts, const publications_record *rec) {
+    const pub_follow_action *action;
+    const posts_entry *entry;
+    if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return false;
+    action = facts->follow == NULL ? NULL : pub_follow_action_for(facts->follow, rec->pub_id, rec->channel);
+    if (action == NULL || action->operation != EDITORIAL_FOLLOW_OP_EDIT || !pub_follow_waits_to_leave(action)) return false;
+    entry = posts_find(facts->posts, rec->post_id);
+    if (entry == NULL || !posting_facts_is_online(facts, rec->post_id)) return false;
+    return posting_names_phase(facts, entry) != POSTING_PHASE_OVER;
+}
+
+static posting_watch_held_kind posting_watch_held_post_kind(const posting_view_facts *facts, const publications_record *rec) {
     const uint8_t group = posting_view_held_group(facts, rec);
-    if (rec->due_utc == 0 || (group != POSTING_VIEW_GROUP_STOPPED && group != POSTING_VIEW_GROUP_DISABLED)) return false;
-    if (rec->state == EDITORIAL_PUB_LIVE_STATE || posting_rows_closed(facts, posts_find(facts->posts, rec->post_id), rec)) return false;
-    if (group == POSTING_VIEW_GROUP_STOPPED && posting_alerts_stop_of(facts->alerts, rec->channel) != NULL) return false;
-    return posting_facts_has_begun(facts, rec) || posting_missed_is_late(rec->due_utc, facts->now_utc, facts->alerts->missed_limit_s);
+    if (group != POSTING_VIEW_GROUP_STOPPED && group != POSTING_VIEW_GROUP_DISABLED) return POSTING_WATCH_HELD_NONE;
+    if (posting_rows_closed(facts, posts_find(facts->posts, rec->post_id), rec)) return POSTING_WATCH_HELD_NONE;
+    if (posting_facts_has_begun(facts, rec) || posting_missed_is_late(rec->due_utc, facts->now_utc, facts->alerts->missed_limit_s)) {
+        return POSTING_WATCH_HELD_LATE;
+    }
+    return rec->due_utc <= facts->now_utc ? POSTING_WATCH_HELD_WAIT : POSTING_WATCH_HELD_NONE;
+}
+
+static posting_watch_held_kind posting_watch_held_kind_of(const posting_view_facts *facts, const publications_record *rec) {
+    uint8_t gate;
+    if (rec->channel == 0u || rec->channel > EDITORIAL_CHANNELS_MAX) return POSTING_WATCH_HELD_NONE;
+    if (rec->state == EDITORIAL_PUB_LIVE_STATE || rec->mode != EDITORIAL_MODE_API) return POSTING_WATCH_HELD_NONE;
+    if (posting_alerts_stop_of(facts->alerts, rec->channel) != NULL) return POSTING_WATCH_HELD_NONE;
+    if (rec->due_utc != 0) return posting_watch_held_post_kind(facts, rec);
+    gate = posting_watch_send_gate(facts, rec->channel);
+    if (gate == 0u || !posting_watch_edit_waits(facts, rec)) return POSTING_WATCH_HELD_NONE;
+    return POSTING_WATCH_HELD_EDIT;
+}
+
+bool posting_watch_is_held_item(const posting_view_facts *facts, const publications_record *rec) {
+    return posting_watch_held_kind_of(facts, rec) != POSTING_WATCH_HELD_NONE;
 }
 
 static bool posting_watch_leads_channel(const posting_view_facts *facts, const publications_record *rec, uint32_t *told) {
     const uint32_t mark = 1u << (rec->channel % 32u);
-    if ((*told & mark) != 0 || !posting_watch_held_too_late(facts, rec)) return false;
+    if ((*told & mark) != 0 || !posting_watch_is_held_item(facts, rec)) return false;
     *told |= mark;
     return true;
 }
 
+static void posting_watch_note_held(const posting_view_facts *facts, const publications_record *rec,
+                                    posting_watch_held_kind kind, missed_words_held *held) {
+    held->count += 1u;
+    if (kind == POSTING_WATCH_HELD_WAIT) {
+        held->waiting += 1u;
+        return;
+    }
+    if (kind == POSTING_WATCH_HELD_EDIT) {
+        held->edits += 1u;
+        return;
+    }
+    held->late += 1u;
+    held->ahead += posting_facts_has_begun(facts, rec) ? 0u : 1u;
+}
+
 static void posting_watch_put_held_too_late(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *first) {
-    missed_words_held held = {.channel = first->channel, .is_disabled = posting_view_held_group(facts, first) == POSTING_VIEW_GROUP_DISABLED};
+    const uint8_t gate = posting_watch_send_gate(facts, first->channel);
+    missed_words_held held = {
+        .channel = first->channel,
+        .is_disabled = (gate & POSTING_WATCH_GATE_DISABLED) != 0u,
+        .no_key = (gate & POSTING_WATCH_GATE_NO_KEY) != 0u
+    };
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
-        if (rec->channel != first->channel || !posting_watch_held_too_late(facts, rec)) continue;
-        held.count += 1u;
-        held.ahead += posting_facts_has_begun(facts, rec) ? 0u : 1u;
+        const posting_watch_held_kind kind = rec->channel == first->channel ? posting_watch_held_kind_of(facts, rec) : POSTING_WATCH_HELD_NONE;
+        if (kind != POSTING_WATCH_HELD_NONE) posting_watch_note_held(facts, rec, kind, &held);
     }
     missed_words_too_late(buf, &held);
 }

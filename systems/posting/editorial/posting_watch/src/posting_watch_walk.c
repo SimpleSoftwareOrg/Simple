@@ -56,7 +56,7 @@ static void posting_watch_fill_pub_counts(const posting_watch_ctx *ctx) {
     for (uint32_t slot = 0u; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
         if (rec->channel == 0u || rec->channel > EDITORIAL_CHANNELS_MAX) continue;
-        if (posting_watch_held_too_late(facts, rec) && counts->held_count[rec->channel] < UINT16_MAX) {
+        if (posting_watch_is_held_item(facts, rec) && counts->held_count[rec->channel] < UINT16_MAX) {
             counts->held_count[rec->channel] += 1u;
         }
     }

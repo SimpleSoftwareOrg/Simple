@@ -45,18 +45,82 @@ void missed_words_not_sent(posting_view_buf *buf, const missed_words_old *old) {
     posting_view_buf_cstr(buf, " can still be scheduled again\n");
 }
 
+static void missed_words_put_waiting(posting_view_buf *buf, uint32_t waiting) {
+    put_count(buf, "", waiting);
+    if (waiting == 1u) {
+        posting_view_buf_cstr(buf, " approved post waits since its planned time and can still go out by itself");
+        return;
+    }
+    posting_view_buf_cstr(buf, " approved posts wait since their planned time and can still go out by themselves");
+}
+
+static void missed_words_put_late(posting_view_buf *buf, uint32_t late) {
+    put_count(buf, "", late);
+    posting_view_buf_cstr(buf, late == 1u ? " approved post is" : " approved posts are");
+    posting_view_buf_cstr(buf, " too late to go out by now");
+}
+
+static void missed_words_put_edits(posting_view_buf *buf, uint32_t edits, bool has_posts) {
+    if (has_posts) {
+        put_count(buf, " and ", edits);
+        posting_view_buf_cstr(buf, edits == 1u ? " correction" : " corrections");
+        return;
+    }
+    put_count(buf, "", edits);
+    posting_view_buf_cstr(buf, edits == 1u ? " approved correction waits" : " approved corrections wait");
+}
+
+static void missed_words_put_held_cause(posting_view_buf *buf, const missed_words_held *held) {
+    posting_view_buf_cstr(buf, ", because ");
+    if (held->no_key) {
+        posting_view_buf_cstr(buf, "the key of this channel is missing on the server");
+        return;
+    }
+    posting_view_buf_cstr(buf, held->is_disabled ? "the channel is disabled" : "the channel is switched off");
+}
+
+static void missed_words_put_held_posts(posting_view_buf *buf, uint32_t waiting, uint32_t late) {
+    if (waiting != 0u) missed_words_put_waiting(buf, waiting);
+    if (waiting != 0u && late != 0u) posting_view_buf_cstr(buf, ", and ");
+    if (late != 0u) missed_words_put_late(buf, late);
+}
+
+static void missed_words_put_held_reason(posting_view_buf *buf, const missed_words_held *held) {
+    uint32_t late = held->waiting == 0u && held->edits == 0u && held->late == 0u ? held->count : held->late;
+    posting_view_buf_cstr(buf, " reason=");
+    missed_words_put_held_posts(buf, held->waiting, late);
+    if (held->edits != 0u) missed_words_put_edits(buf, held->edits, held->waiting != 0u || late != 0u);
+    missed_words_put_held_cause(buf, held);
+}
+
+static void missed_words_put_held_ahead(posting_view_buf *buf, uint32_t ahead) {
+    if (ahead == 0u) return;
+    put_count(buf, "; ", ahead);
+    posting_view_buf_cstr(buf, " can still go out: let the channel run again and then schedule it for a new time");
+}
+
+static void missed_words_put_held_step(posting_view_buf *buf, const missed_words_held *held) {
+    if (held->no_key) {
+        put_count(buf, " action=show channel=", held->channel);
+        posting_view_buf_cstr(buf, " do=put the key for this channel in place on the server");
+        return;
+    }
+    if (held->waiting != 0u || held->edits != 0u) {
+        put_count(buf, held->is_disabled ? " action=channel_set channel=" : " action=switch_set channel=", held->channel);
+        posting_view_buf_cstr(buf, held->is_disabled ? " do=switch the channel on in its settings"
+                                                     : " do=switch publishing on with switch_set");
+        if (held->late != 0u) posting_view_buf_cstr(buf, "; look at waiting and withdraw what is no longer wanted");
+    } else {
+        posting_view_buf_cstr(buf, " action=waiting do=look at waiting and withdraw what is no longer wanted");
+    }
+    missed_words_put_held_ahead(buf, held->ahead);
+}
+
 void missed_words_too_late(posting_view_buf *buf, const missed_words_held *held) {
     put_count(buf, "alert kind=posts_held channel=", held->channel);
     put_count(buf, " severity=info count=", held->count);
-    put_count(buf, " reason=", held->count);
-    posting_view_buf_cstr(buf, held->count == 1u ? " approved post is" : " approved posts are");
-    posting_view_buf_cstr(buf, " too late to go out by now, because the channel is ");
-    posting_view_buf_cstr(buf, held->is_disabled ? "disabled" : "switched off");
-    posting_view_buf_cstr(buf, " action=waiting do=look at waiting and withdraw what is no longer wanted");
-    if (held->ahead != 0) {
-        put_count(buf, "; ", held->ahead);
-        posting_view_buf_cstr(buf, " can still go out: let the channel run again and then schedule it for a new time");
-    }
+    missed_words_put_held_reason(buf, held);
+    missed_words_put_held_step(buf, held);
     posting_view_buf_cstr(buf, "\n");
 }
 

@@ -6,7 +6,8 @@
 enum {
     JUDGE_ARGS_BYTES = 256,
     JUDGE_WORD_BYTES = 64,
-    JUDGE_SETTLE_S = 120
+    JUDGE_SETTLE_S = 120,
+    JUDGE_PAUSE_S = 900
 };
 
 static char judge_args[JUDGE_ARGS_BYTES];
@@ -139,9 +140,27 @@ static bool judge_exec_resolve(const hand_matrix_world *world) {
     return club_life_call("posting", judge_args);
 }
 
+static bool judge_exec_channel_on(void) {
+    return club_life_call("posting",
+                          "\"action\":\"channel_set\",\"channel\":10,\"mode\":1,\"enabled\":true,"
+                          "\"lang_count\":1,\"name\":\"telegram_test\"");
+}
+
+static bool judge_exec_gates(void) {
+    if (strstr(judge_line, "switch the channel on in its settings with channel_set") != NULL) {
+        if (!judge_exec_channel_on()) return false;
+    }
+    if (strstr(judge_line, "switch publishing on with switch_set") != NULL) {
+        if (!club_life_switch(true)) return false;
+    }
+    return true;
+}
+
 static bool judge_exec_withdraw(const hand_matrix_world *world) {
     const char *target = judge_post[0] != '\0' ? judge_post : world->post_hex;
-    if (strstr(judge_line, "then edit, approve and schedule") == NULL) return club_life_withdraw(target);
+    bool resends = strstr(judge_line, "then edit, approve and schedule") != NULL ||
+                   strstr(judge_line, "approve it and schedule") != NULL;
+    if (!resends) return club_life_withdraw(target);
     if (!club_life_withdraw(target)) return false;
     (void)snprintf(judge_args, sizeof judge_args,
                    "\"action\":\"edit\",\"post_id\":\"%s\",\"text\":\"Cobalt Night first line\"", target);
@@ -168,20 +187,34 @@ static bool judge_exec_waiting(const hand_matrix_world *world) {
     return false;
 }
 
-static bool judge_exec_action(const hand_matrix_world *world) {
+static bool judge_exec_switch_or_channel(const hand_matrix_world *world, bool is_channel) {
+    bool did = is_channel ? judge_exec_channel_on() : judge_exec_switch();
+    if (!did) return false;
+    if (world->is_edit == 0u && strstr(judge_line, "then schedule it for a new time") != NULL) return judge_exec_schedule(world);
+    return true;
+}
+
+static bool judge_exec_post_action(const hand_matrix_world *world) {
     if (strcmp(judge_action, "edit") == 0) return judge_exec_edit(world);
     if (strcmp(judge_action, "schedule") == 0) return judge_exec_schedule(world);
-    if (strcmp(judge_action, "switch_set") == 0) return judge_exec_switch();
     if (strcmp(judge_action, "withdraw") == 0) return judge_exec_withdraw(world);
     if (strcmp(judge_action, "show") == 0) return judge_exec_show(world);
-    if (strcmp(judge_action, "waiting") == 0) return judge_exec_waiting(world);
     if (strcmp(judge_action, "approve") == 0) return club_life_approve(judge_post[0] != '\0' ? judge_post : world->post_hex);
     if (strcmp(judge_action, "resolve") == 0) return judge_exec_resolve(world);
     return false;
 }
 
+static bool judge_exec_action(const hand_matrix_world *world) {
+    if (!judge_exec_gates()) return false;
+    if (strcmp(judge_action, "switch_set") == 0) return judge_exec_switch_or_channel(world, false);
+    if (strcmp(judge_action, "channel_set") == 0) return judge_exec_switch_or_channel(world, true);
+    if (strcmp(judge_action, "waiting") == 0) return judge_exec_waiting(world);
+    return judge_exec_post_action(world);
+}
+
 static bool judge_exec_fail(const char *why, uint32_t *faults) {
     (void)fprintf(stderr, "  FOLLOW_FAIL: %s action=%s post=%s pub=%s\n", why, judge_action, judge_post, judge_pub);
+    if (strcmp(why, "exec") == 0) (void)fprintf(stderr, "  ANSWER: %.400s\n", club_life_reply());
     *faults |= HAND_FAULT_ALERT_STEP_FAILED;
     return false;
 }
@@ -192,12 +225,16 @@ static bool judge_skips_follow(const hand_matrix_world *world, const hand_matrix
     return world->start_utc <= club_life_wall() && strstr(judge_line, "withdraw what is no longer wanted") != NULL;
 }
 
+static bool judge_settle(const hand_matrix_world *world, hand_matrix_snap *snap) {
+    if (!club_life_pass(JUDGE_SETTLE_S) || !hand_matrix_read_snap(world, snap)) return false;
+    if (world->is_paused == 0u || judge_arrived(world, snap)) return true;
+    return club_life_pass(JUDGE_PAUSE_S) && hand_matrix_read_snap(world, snap);
+}
+
 bool hand_matrix_follow_alert(const hand_matrix_world *world, hand_matrix_snap *snap, uint32_t *faults) {
     if (judge_skips_follow(world, snap) || judge_arrived(world, snap)) return true;
     if (!judge_exec_action(world)) return judge_exec_fail("exec", faults);
-    if (!club_life_pass(JUDGE_SETTLE_S) || !hand_matrix_read_snap(world, snap)) {
-        return judge_exec_fail("read", faults);
-    }
+    if (!judge_settle(world, snap)) return judge_exec_fail("read", faults);
     if (!judge_arrived(world, snap)) return judge_exec_fail("not_arrived", faults);
     return true;
 }
