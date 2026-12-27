@@ -248,6 +248,9 @@ static void no_check_starts_while_the_loop_is_stopped_or_memory_is_short(ctest_t
     loopwork_check_stage.never_ends = false;
     loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
     CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 0);
+    CHECK(test, home.ops->replace(home.ctx, core_str_from_cstr("STOP"), "starts: later", strlen("starts: later"), 0600) == PORTS_KFS_OK);
+    loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 0);
     CHECK(test, home.ops->remove(home.ctx, core_str_from_cstr("STOP")) == PORTS_KFS_OK);
     loopwork_check_stage.memory_is_short = true;
     loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);

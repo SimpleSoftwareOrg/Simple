@@ -71,15 +71,23 @@ static bool loopwork_after_end(loopwork *work, const loopbook_ticket *ticket, lo
     return (then != LOOPRULES_STOP && then != LOOPRULES_ASIDE) || loopwork_ask_aside(work, ticket, kind);
 }
 
+static const char *loopwork_then(looprules_then then) {
+    if (then == LOOPRULES_ON) return "no";
+    return then == LOOPRULES_STOP || then == LOOPRULES_ASIDE ? "aside" : "again";
+}
+
 static bool loopwork_say_ended(loopwork *work, const loopbook_ticket *ticket, looprules_kind kind) {
     const looprules_next after = looprules_rule(kind, loopbook_so_far(ticket, kind));
-    const bool aside = after.then == LOOPRULES_STOP || after.then == LOOPRULES_ASIDE;
-    loopevent *event = loopwork_event(work, LOOPEVENT_ENDED, ticket);
+    core_buf_t note;
+    loopevent *event;
+    if (after.then == LOOPRULES_ON && !loopwork_steps_note(work, ticket, &note)) return loopwork_no_issue(work, ticket);
+    event = loopwork_event(work, LOOPEVENT_ENDED, ticket);
+    if (after.then == LOOPRULES_ON) event->text[LOOPEVENT_NOTE] = core_buf_str(&note);
     event->number[LOOPEVENT_RUN] = ticket->run;
     event->number[LOOPEVENT_WAIT] = after.wait;
     event->number[LOOPEVENT_SECONDS] = work->seen ? (int64_t)work->view.seconds : 0;
     event->text[LOOPEVENT_KIND] = core_str_from_cstr(looprules_name(kind));
-    event->text[LOOPEVENT_THEN] = core_str_from_cstr(aside ? "aside" : "again");
+    event->text[LOOPEVENT_THEN] = core_str_from_cstr(loopwork_then(after.then));
     event->text[LOOPEVENT_STATE] = loopwork_run_state(work);
     event->text[LOOPEVENT_CAUSE] = work->seen ? work->view.cause : core_str_from_cstr("");
     event->flag[LOOPEVENT_BAD] = loopevent_flag_of(after.bad);

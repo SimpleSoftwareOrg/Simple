@@ -20,7 +20,9 @@ enum {
     LOOPBOOK_NOT_READY = 3,
     LOOPBOOK_ID_BYTES = 72,
     LOOPBOOK_WHY_BYTES = 1024,
-    LOOPBOOK_NOTE_BYTES = 8192
+    LOOPBOOK_NOTE_BYTES = 8192,
+    LOOPBOOK_WISH_BYTES = 2048,
+    LOOPBOOK_ENDS = 10
 };
 
 typedef enum loopbook_state {
@@ -59,6 +61,9 @@ typedef struct loopbook_ticket {
     uint32_t queues;
     uint32_t reruns;
     uint32_t machines;
+    uint32_t limits;
+    uint32_t steps;
+    uint32_t ends;
     bool ours;
     bool labels;
     bool closes;
@@ -70,6 +75,7 @@ typedef struct loopbook_ticket {
     char head[LOOPBOOK_ID_BYTES];
     char why[LOOPBOOK_WHY_BYTES];
     char note[LOOPBOOK_NOTE_BYTES];
+    char wish[LOOPBOOK_WISH_BYTES];
 } loopbook_ticket;
 
 typedef struct loopbook_word {

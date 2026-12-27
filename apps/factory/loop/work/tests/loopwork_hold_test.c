@@ -5,7 +5,7 @@
 #include "apps/factory/loop/work/tests/loopstage.h"
 #include "ctest/ctest.h"
 
-enum { LOOPWORK_HOLD_ROUNDS = 40, LOOPWORK_HOLD_ROUND_MS = 1000, LOOPWORK_HOLD_FEW = 4 };
+enum { LOOPWORK_HOLD_ROUNDS = 40, LOOPWORK_HOLD_ROUND_MS = 1000, LOOPWORK_HOLD_QUARTER_MS = 900000, LOOPWORK_HOLD_FEW = 4 };
 
 static loopwork loopwork_hold_work;
 static loopstage loopwork_hold_stage;
@@ -291,6 +291,48 @@ static void after_a_halt_nothing_is_queued(ctest_t *test) {
     loopwork_hold_is_queued(test);
 }
 
+static void after_a_halt_the_factory_is_asked_for_nothing(ctest_t *test) {
+    static const char *const words[] = {"yes", "no"};
+    loopwork *work = &loopwork_hold_work;
+    for (uint32_t row = 0; row < sizeof words / sizeof words[0]; row++) {
+        loopstage_init(&loopwork_hold_stage);
+        CHECK(test, loopwork_hold_open() && loopwork_hold_until(LOOPBOOK_READING));
+        looptext_fit(work->book.halt, sizeof work->book.halt, core_str_from_cstr("four of the last six"));
+        loopstage_say(&loopwork_hold_stage, loopwork_hold_ticket()->run, loopwork_hold_ticket()->digest, words[row]);
+        loopwork_hold_rounds(LOOPWORK_HOLD_FEW);
+        CHECK_EQ_I64(test, loopwork_hold_ticket()->state, row == 0 ? LOOPBOOK_YES : LOOPBOOK_NO);
+        CHECK_EQ_U64(test, loopwork_hold_stage.counts.publishes, 0);
+        CHECK_EQ_U64(test, loopwork_hold_stage.counts.starts, 1);
+    }
+}
+
+static bool loopwork_hold_asks(const char *words) {
+    static char text[LOOPSTAGE_TEXT];
+    const ports_kfs_t home = simfs_port(&loopwork_hold_stage.home.files);
+    size_t length = 0;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr("asks.log"), text, sizeof text, &length) != PORTS_KFS_OK) return false;
+    return looptext_has((core_str_t){text, length}, words);
+}
+
+static void what_github_refuses_for_good_is_for_a_person(ctest_t *test) {
+    static const char *const said[][2] = {{"rerun", "HAND #7 pull request #1020: its failed jobs cannot be started again: gh run"},
+                                          {"close", "HAND #7 pull request #1020: it conflicts with main and cannot be closed: gh pr"}};
+    for (size_t row = 0; row < sizeof said / sizeof said[0]; row++) {
+        loopstage_init(&loopwork_hold_stage);
+        loopwork_hold_stage.refused = said[row][0];
+        loopwork_hold_stage.red = row == 0;
+        loopwork_hold_stage.conflicts = row == 1;
+        CHECK(test, loopwork_hold_press() && loopwork_hold_until(LOOPBOOK_PULL));
+        loopwork_hold_rounds(LOOPWORK_HOLD_ROUNDS);
+        CHECK_EQ_I64(test, loopwork_hold_ticket()->state, LOOPBOOK_PULL);
+        loopwork_hold_stage.now += LOOPWORK_HOLD_QUARTER_MS;
+        loopwork_hold_rounds(1);
+        CHECK_EQ_I64(test, loopwork_hold_ticket()->state, LOOPBOOK_ASIDE);
+        CHECK(test, loopwork_hold_asks(said[row][1]));
+        CHECK_EQ_U64(test, loopwork_hold_work.book.results, row == 0 ? 2 : 1);
+    }
+}
+
 static void only_the_one_word_ends_the_runs_at_work(ctest_t *test) {
     loopstage_init(&loopwork_hold_stage);
     loopwork_hold_stage.never_ends = true;
@@ -321,4 +363,6 @@ CTEST_SUITE("loopwork_hold", {"a_green_pull_request_waits_for_a_good_deploy", a_
             {"a_no_waits_while_no_new_runs_are_wished", a_no_waits_while_no_new_runs_are_wished},
             {"no_new_runs_closes_a_conflict_and_its_new_run_waits", no_new_runs_closes_a_conflict_and_its_new_run_waits},
             {"after_a_halt_nothing_is_queued", after_a_halt_nothing_is_queued},
+            {"what_github_refuses_for_good_is_for_a_person", what_github_refuses_for_good_is_for_a_person},
+            {"after_a_halt_the_factory_is_asked_for_nothing", after_a_halt_the_factory_is_asked_for_nothing},
             {"only_the_one_word_ends_the_runs_at_work", only_the_one_word_ends_the_runs_at_work})
