@@ -17,6 +17,13 @@ static void promise_key_is_there(ctest_t *test) {
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_KEY_CHANGED, &event, sizeof event), EVSTEP_DONE);
 }
 
+static bool promise_turn_key_gone(ctest_t *test) {
+    const channels_key_changed event = {.at_utc = POSTING_BENCH_START_UTC + 2, .change = 2u, .key = POSTING_KEYS_TELEGRAM_BOT_LIVE,
+                                        .action = CHANNELS_KEY_REMOVED, .person = 1u};
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_KEY_CHANGED, &event, sizeof event), EVSTEP_DONE);
+    return true;
+}
+
 static bool promise_turn_nothing(ctest_t *test) {
     (void)test;
     return true;
@@ -107,6 +114,36 @@ static void t_correction_for_a_person_is_not_planned(ctest_t *test) {
     }
 }
 
+static void promise_does_not_contradict(ctest_t *test, const char *story, size_t turn) {
+    static const char *const PERSON[] = {"cannot change", "a person changes", "worked by hand"};
+    const char *said = approval_kit_reply();
+    if (strstr(said, "goes out by itself") == NULL) return;
+    for (size_t index = 0; index < sizeof PERSON / sizeof PERSON[0]; index++) {
+        if (strstr(said, PERSON[index]) == NULL) continue;
+        (void)fprintf(stderr, "%s, turn %zu: %s\n", story, turn, said);
+        CHECK(test, false);
+    }
+}
+
+static void t_correction_for_a_person_never_goes_by_itself(ctest_t *test) {
+    static const char *const STORIES[] = {"leI", "leV", "nleI"};
+    static const promise_turn TURNS[] = {promise_turn_nothing, walk_switch_publishing, promise_turn_disabled, promise_turn_key_gone};
+    for (size_t index = 0; index < (sizeof STORIES / sizeof STORIES[0]) * (sizeof TURNS / sizeof TURNS[0]); index++) {
+        const size_t turn = index % (sizeof TURNS / sizeof TURNS[0]);
+        const char *story = STORIES[index / (sizeof TURNS / sizeof TURNS[0])];
+        CHECK(test, walk_play(test, story));
+        promise_key_is_there(test);
+        CHECK(test, TURNS[turn](test));
+        walk_pass(5u);
+        CHECK(test, walk_act(test, 'a'));
+        promise_does_not_contradict(test, story, turn);
+        CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+        promise_does_not_contradict(test, story, turn);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+        promise_does_not_contradict(test, story, turn);
+    }
+}
+
 static void t_correction_as_things_stand(ctest_t *test) { promise_check_all(test, promise_turn_nothing, 12u); }
 static void t_correction_switched_off(ctest_t *test) { promise_check_all(test, walk_switch_publishing, 12u); }
 static void t_correction_channel_disabled(ctest_t *test) { promise_check_all(test, promise_turn_disabled, 12u); }
@@ -114,6 +151,7 @@ static void t_correction_channel_disabled(ctest_t *test) { promise_check_all(tes
 CTEST_SUITE("posting_walk_promise",
             {"a_correction_approved_while_off_says_what_holds_it", t_correction_approved_while_off_says_what_holds_it},
             {"a_correction_for_a_person_is_not_planned", t_correction_for_a_person_is_not_planned},
+            {"a_correction_for_a_person_never_goes_by_itself", t_correction_for_a_person_never_goes_by_itself},
             {"a_correction_as_things_stand", t_correction_as_things_stand},
             {"a_correction_switched_off", t_correction_switched_off},
             {"a_correction_channel_disabled", t_correction_channel_disabled})
