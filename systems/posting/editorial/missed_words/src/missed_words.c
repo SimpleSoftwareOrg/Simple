@@ -131,6 +131,12 @@ static void missed_words_put_held_ahead(posting_view_buf *buf, uint32_t ahead) {
     posting_view_buf_cstr(buf, " can still go out: let the channel run again and then schedule it for a new time");
 }
 
+static void put_step_channel(posting_view_buf *buf, const char *action, uint8_t channel) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", action);
+    posting_view_buf_part_end(buf);
+    put_count(buf, " channel=", channel);
+}
+
 static void missed_words_put_person_step(posting_view_buf *buf, const missed_words_held *held) {
     if (held->refused != 0u) {
         posting_view_buf_cstr(buf, " action=waiting do=look at waiting and do what its row says");
@@ -146,12 +152,12 @@ static void missed_words_put_held_step(posting_view_buf *buf, const missed_words
         return;
     }
     if (held->no_key) {
-        put_count(buf, " action=show channel=", held->channel);
+        put_step_channel(buf, "show", held->channel);
         posting_view_buf_cstr(buf, " do=put the key for this channel in place on the server");
         return;
     }
     if (held->waiting != 0u || held->edits != 0u) {
-        put_count(buf, held->is_disabled ? " action=channel_set channel=" : " action=switch_set channel=", held->channel);
+        put_step_channel(buf, held->is_disabled ? "channel_set" : "switch_set", held->channel);
         posting_view_buf_cstr(buf, held->is_disabled ? " do=switch the channel on in its settings"
                                                      : " do=switch publishing on with switch_set");
         if (held->late != 0u) posting_view_buf_cstr(buf, "; look at waiting and withdraw what is no longer wanted");

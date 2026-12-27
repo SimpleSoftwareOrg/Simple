@@ -160,6 +160,16 @@ static void club_life_room_a_look_still_finds_a_post_gone(ctest_t *test) {
     room_looked_at(test, true, 1u);
 }
 
+static void club_life_room_a_confirmed_post_that_goes_later_is_told(ctest_t *test) {
+    CHECK(test, room_live(CLUB_LIFE_TWINS_GOOGLE));
+    CHECK(test, club_life_twins_quiet(CLUB_LIFE_DAY_S) && club_life_pass(CLUB_LIFE_HOUR_S));
+    CHECK(test, club_life_twins_show(CLUB_LIFE_THIS_WEEK, "confirmed=1"));
+    CHECK_EQ_U64(test, club_life_twins_rows("alerts", "kind=post_gone"), 0);
+    club_life_google.made[0].gone = true;
+    CHECK(test, club_life_twins_quiet(CLUB_LIFE_DAY_S) && club_life_pass(CLUB_LIFE_HOUR_S));
+    CHECK_EQ_U64(test, club_life_twins_rows("alerts", "kind=post_gone"), 1);
+}
+
 static void club_life_room_without_its_row_nothing_is_sent_on_telegram(ctest_t *test) {
     room_lost(test, CLUB_LIFE_TWINS_TELEGRAM);
 }
@@ -187,5 +197,6 @@ CTEST_SUITE("club_life_room",
             {"a_live_post_is_corrected_on_google", club_life_room_a_live_post_is_corrected_on_google},
             {"a_look_confirms_a_post_that_is_there", club_life_room_a_look_confirms_a_post_that_is_there},
             {"a_look_still_finds_a_post_gone", club_life_room_a_look_still_finds_a_post_gone},
+            {"a_confirmed_post_that_goes_later_is_told", club_life_room_a_confirmed_post_that_goes_later_is_told},
             {"without_its_row_nothing_is_sent_on_telegram", club_life_room_without_its_row_nothing_is_sent_on_telegram},
             {"without_its_row_nothing_is_sent_on_google", club_life_room_without_its_row_nothing_is_sent_on_google})

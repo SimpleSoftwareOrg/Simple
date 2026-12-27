@@ -63,10 +63,27 @@ lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_
     return step;
 }
 
+static bool today_is_quiet(const posting_view_facts *facts, const posts_entry *entry) {
+    if (facts->rules == NULL || entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX) return false;
+    return rules_quiet_at(facts->rules, entry->channel, rules_local_day(&facts->rules->zone, facts->now_utc)) != 0u;
+}
+
+static void put_another_day(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const lost_words_step *step) {
+    static const lost_words_step again = {.action = "schedule", .names_a_day = 1u};
+    static const char another[] = "schedule it for another day, today is a quiet day; or withdraw it";
+    if (step->action == NULL || strcmp(step->action, "schedule") != 0 || !today_is_quiet(facts, entry)) return;
+    if (posting_view_buf_part_of(buf, POSTING_PART_DO).len > 0u) return;
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=",
+                               posting_facts_all_days_quiet(facts, entry) ? posting_answer_lines_all_quiet_todo(&again) : another);
+}
+
 void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                                  bool is_picture) {
     posting_view_put_need(buf, facts, entry, posting_answer_lines_need_labels(is_picture));
-    if (!is_picture) posting_answer_lines_deny_do(buf, posting_facts_next(facts, entry));
+    if (is_picture) return;
+    const lost_words_step step = posting_facts_next(facts, entry);
+    posting_answer_lines_deny_do(buf, step);
+    put_another_day(buf, facts, entry, &step);
 }
 
 static void posting_facts_fill_older(const posting_view_facts *facts, const posts_entry *entry,

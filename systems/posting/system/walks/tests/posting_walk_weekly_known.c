@@ -12,10 +12,6 @@ void posting_walk_weekly_check_verdict(ctest_t *test, const char *story, const w
     }
 }
 
-void posting_walk_weekly_check_known_table(ctest_t *test) {
-    (void)test;
-}
-
 void posting_walk_weekly_run_extra_known(ctest_t *test) {
     static const char *const EXTRAS[] = {"nleVaV", "nledaU", "nleVareaV"};
     for (size_t index = 0; index < sizeof EXTRAS / sizeof EXTRAS[0]; index++) {
