@@ -38,7 +38,7 @@ make_tree() {
     mkdir -p "$(dirname "$1/$from")"
     echo "made up: $name" > "$1/$from"
   done < "$here/parts.txt"
-  cat > "$1/apps/factory/launch/launch" <<'L'
+  cat > "$1/apps/factory/keep/keep" <<'L'
 #!/bin/sh
 here="$(dirname "$0")"
 {
@@ -46,6 +46,8 @@ here="$(dirname "$0")"
   for word in "$@"; do echo "word $word"; done
   cat "$here/leaks/factory-scan"
 } > "$LAUNCHED"
+{ echo ready >&3; } 2> /dev/null
+exit 0
 L
   git -C "$1" init -q -b main
   commit "$1" one
@@ -80,7 +82,7 @@ packed() {
 
 digest_in() { sed -n "s,^#: part \([0-9a-f]*\) $2\$,\1,p" "$1"; }
 
-nothing_ran() { [ ! -e "$LAUNCHED" ] || fail "$1: launch ran"; }
+nothing_ran() { [ ! -e "$LAUNCHED" ] || fail "$1: keep ran"; }
 
 test_same_digest() {
   local first
@@ -156,14 +158,15 @@ test_source() {
 test_start() {
   packed "$tree" "$work/live"
   printf 'FACTORY_ENGINE=agy\nFACTORY_SCAN_FILE=/old/scan\nFACTORY_AGENT_IMAGE=old' > "$work/settings"
-  run "$start" --dir "$work/state dir" --settings "$work/settings" --no-window --factory /other
+  run "$start" --dir "$work/state dir" --settings "$work/settings" --no-window --factory /other 3> "$work/pipe"
   [ "$code" = 0 ] || fail "a good version ended with $code"
+  grep -qx ready "$work/pipe" || fail "keep does not get the pipe of the starter"
   local place="$work/live/open/$version"
   printf 'word %s\n' --dir "$work/state dir" --no-window --factory /other --factory "$place/factory" --settings "$place.settings" > "$work/wanted"
-  grep '^word' "$LAUNCHED" | cmp -s - "$work/wanted" || fail "launch got other words"
+  grep '^word' "$LAUNCHED" | cmp -s - "$work/wanted" || fail "keep got other words"
   printf 'FACTORY_ENGINE=agy\n\nFACTORY_AGENT_IMAGE=%s\nFACTORY_SCAN_FILE=%s\n' "$image" "$place/leaks/factory-scan" > "$work/wanted"
-  cmp -s "$work/wanted" "$place.settings" || fail "launch got other settings"
-  grep -qx "made up: leaks/factory-scan" "$LAUNCHED" || fail "the scan does not lie beside launch"
+  cmp -s "$work/wanted" "$place.settings" || fail "keep got other settings"
+  grep -qx "made up: leaks/factory-scan" "$LAUNCHED" || fail "the scan does not lie beside keep"
   [ "$(find "$place" -type f | wc -l)" = "$(grep -c . "$here/parts.txt")" ] || fail "the folder of the version holds other files than its list"
   [ "$(stat -c %a "$place/factory")" = 555 ] || fail "a program has a wrong mode"
   printf 'A=/x\351\nB=2\n' > "$work/latin"
@@ -172,13 +175,13 @@ test_start() {
   echo old > "$place/left-over"
   "$start" --settings "$work/settings" &
   wait $! || fail "a second start of the same version failed"
-  grep -qx "pid $!" "$LAUNCHED" || fail "launch is another process than the start file"
+  grep -qx "pid $!" "$LAUNCHED" || fail "keep is another process than the start file"
   [ ! -e "$place/left-over" ] || fail "an old file stays beside the parts"
   rm "$LAUNCHED"
   run "$start" --settings "$work/none"
   refused "no settings" "give --settings FILE"
   nothing_ran "no settings"
-  ok "a whole version starts as launch"
+  ok "a whole version starts as keep"
 }
 
 test_parts() {

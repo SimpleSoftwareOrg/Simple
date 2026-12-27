@@ -85,39 +85,42 @@ static void posting_columns_meta_show_table(ctest_t *test) {
                                      posting_columns_meta_show_specs, 50u);
 }
 
-static const char *const posting_columns_meta_words[22] = {
+static const char *const posting_columns_meta_words[24] = {
     "needs_a_yes", "text_is_old", "waits_for_the_others", "planned", "being_sent", "posted",
     "not_sure", "not_sent", "stopped", "too_late", "taken_back", "by_hand", "no_address",
     "needs_a_new_yes", "no_time_yet", "has_begun", "out_of_date", "no_text", "waits",
-    "switched_off", "quiet_day", "gone",
+    "switched_off", "quiet_day", "gone", "needs_help", "still_online",
 };
 
-static const char *const posting_columns_meta_shorts[22] = {
+static const char *const posting_columns_meta_shorts[24] = {
     "Needs a yes", "Text is old", "Waits for the others", "Planned", "Being sent", "Posted",
     "Not sure", "Not sent", "Stopped", "Too late", "Taken back", "By hand", "No address",
     "Needs a new yes", "No time yet", "Has begun", "Out of date", "No text", "Waits",
-    "Switched off", "Quiet day", "Gone",
+    "Switched off", "Quiet day", "Gone", "Needs help",
+    "Taken back, but still online",
 };
 
-static const char *const posting_columns_meta_longs[22] = {
+static const char *const posting_columns_meta_longs[24] = {
     "Waits for a yes", "The event has changed, the text is old",
     "Approved, waits for the others of the week", "Planned", "Is being sent", "Posted",
-    "Not sure whether it is out", "Was not sent", "The channel is stopped", "Missed its time",
+    "Not known whether it is online. Look at the channel first.", "Was not sent", "The channel is stopped", "Missed its time",
     "Taken back", "To be posted by hand", "Nobody has said where it goes",
     "Its approval no longer counts", "Approved, no time yet", "The event has begun",
     "Posted, but no longer wanted as it is", "No text could be made",
     "Waits until the older message is settled", "The channel is switched off",
     "Its day is a quiet day now", "The message is no longer on the channel",
+    "The sending stopped and waits for help",
+    "Taken back, but still online. Somebody has to delete it on the channel.",
 };
 
-static const uint8_t posting_columns_meta_tones[22] = {
-    2, 2, 2, 1, 1, 1, 3, 3, 3, 3, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 2, 3,
+static const uint8_t posting_columns_meta_tones[24] = {
+    2, 2, 2, 1, 1, 1, 3, 3, 3, 3, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 2, 3, 3, 3,
 };
 
 static void posting_columns_meta_all_states(ctest_t *test) {
-    CHECK_EQ_U64(test, posting_columns_states.count, 22);
+    CHECK_EQ_U64(test, posting_columns_states.count, 24);
     CHECK_EQ_STR(test, posting_columns_state_waiting(1u), "Needs a look");
-    for (uint8_t state = 1u; state <= 22u; state++) {
+    for (uint8_t state = 1u; state <= 24u; state++) {
         CHECK_EQ_STR(test, posting_columns_state_word(state), posting_columns_meta_words[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_state_short(state), posting_columns_meta_shorts[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_state_long(state), posting_columns_meta_longs[state - 1u]);
@@ -130,12 +133,12 @@ static void posting_columns_meta_all_states(ctest_t *test) {
         CHECK_EQ_U64(test, posting_columns_states.rows[state - 1u].tone, posting_columns_meta_tones[state - 1u]);
     }
     CHECK(test, posting_columns_state_word(0u) == NULL);
-    CHECK(test, posting_columns_state_short(23u) == NULL);
+    CHECK(test, posting_columns_state_short(25u) == NULL);
     CHECK(test, posting_columns_state_long(255u) == NULL);
     CHECK(test, posting_columns_state_waiting(0u) == NULL);
-    CHECK(test, posting_columns_state_waiting(23u) == NULL);
+    CHECK(test, posting_columns_state_waiting(25u) == NULL);
     CHECK_EQ_U64(test, posting_columns_state_tone(0u), 0u);
-    CHECK_EQ_U64(test, posting_columns_state_tone(23u), 0u);
+    CHECK_EQ_U64(test, posting_columns_state_tone(25u), 0u);
 }
 
 static void posting_columns_meta_check_channel_states(ctest_t *test) {
@@ -149,7 +152,7 @@ static void posting_columns_meta_check_channel_states(ctest_t *test) {
 }
 
 static void posting_columns_meta_groups_and_unique(ctest_t *test) {
-    static const uint8_t expected[21] = {0, 1, 1, 2, 3, 12, 7, 12, 9, 10, 14, 8, 15, 16, 17, 13, 9, 19, 20, 21, 8};
+    static const uint8_t expected[21] = {0, 1, 1, 2, 3, 23, 7, 12, 9, 10, 14, 8, 15, 16, 17, 13, 9, 19, 20, 21, 8};
     for (uint32_t group = 0; group < 256u; group++) {
         uint8_t got = posting_columns_state_of_group((uint8_t)group);
         uint8_t want = group < 21u ? expected[group] : 0u;
@@ -158,8 +161,8 @@ static void posting_columns_meta_groups_and_unique(ctest_t *test) {
             CHECK(test, got != 0u);
         }
     }
-    for (uint32_t first = 0; first < 22u; first++) {
-        for (uint32_t second = first + 1u; second < 22u; second++) {
+    for (uint32_t first = 0; first < 23u; first++) {
+        for (uint32_t second = first + 1u; second < 23u; second++) {
             CHECK(test, !core_str_eq(core_str_from_cstr(posting_columns_states.rows[first].word),
                                      core_str_from_cstr(posting_columns_states.rows[second].word)));
         }

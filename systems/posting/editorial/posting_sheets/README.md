@@ -17,10 +17,13 @@ The rows that the posts pages of the club show: the list of what waits, and one 
   of one. Notes may name the last four digits of a chat, as Claude does.
 - Whether a post may be approved, what happens then, the number of the text, and the kind of the next step: nobody decides on these pages. The next step
   stands there in the words that Claude reads.
-- What a service or a person said about a failure may hold the whole number of a chat or a mail address. When it has nine digits in a row, a
-  telephone number that begins with a plus, or a mail address, the cell says "Refused by the channel. Ask Claude what the channel answered.", or, when it was not a
-  refusal, that something is not shown here (`posting_sheets_told`). Only a whole word of 32 hexadecimal signs passes, as our own numbers are. A
-  telephone number with spaces and without a plus is not found. The text of a post itself is never touched.
+- What a service answered. The viewer of the page tells whether a sending, or a sending of a post, was refused with words (`is_refused`). The reason of
+  that post, its state in detail, its place and the notes that repeat the reason then say "Refused by the channel. Ask Claude what the channel answered."
+  (`posting_sheets_hide_row`, `posting_sheets_hide_post`). The record decides, never a comparison of words. Without a refusal our own reasons stand.
+- In a note, every sentence from the first one on that names a step the asker may not take. The next step says how to get the right.
+- Behind that stands a second net for every cell with words (`posting_sheets_told`): nine digits, also with blanks or signs between them, an "@" after
+  another sign, or a word of 24 signs. Our own numbers of 32 hexadecimal signs, our dates ("2027-01-16 08:00") and plain web addresses pass. The text of
+  a post itself is never touched.
 - The address of a picture; its name is there.
 - A state in one word of the program, as "draft" or "failed": the state stands above it in words (`posting_sheets_says`).
 - A note that says again what stands above it: that a post has no event, its date, and a refusal that the state already tells.
@@ -30,6 +33,22 @@ The rows that the posts pages of the club show: the list of what waits, and one 
 `facts` and `times` say again what stands in the cells of the post, each with its label, and only when there is something to say. What a place says
 beside its state is a fact too, with the name of the channel, unless the post says the same. A page draws these two lists,
 so no label stands there without words.
+
+## What is so, and what is not known
+
+A page is believed. So the state on it comes from the book of the publications (`posting_sheets_note_state`), not only from the columns that Claude reads:
+
+- **In the air.** A post whose call is out is "Being sent", also when its channel was stopped or switched off meanwhile: the page says that the channel has not
+  answered yet and that it is not known whether the post is online. It says neither stopped nor by hand.
+- **A lost answer** is "Not sure", with a warning that names what is not known: the post, its new text, or its deletion. The step is to look and tell Claude.
+- **Taken back, but still online.** A withdrawn or rejected post whose message is still there and which nothing will delete by itself has a state of its own
+  and a row at the top of the waiting list (`posting_sheets_put_left`, at most five; the others are counted). While the deletion runs, its page says that the message is still there.
+- **A pause that the channel asked for** is no stop: the post goes out after it, and the page says until when.
+- **A refused correction** leaves the old text online, and the page says so.
+- **Waits for the others of its week**: the page names the latest time, at which it goes out without them.
+
+`posting_claims_test` (`systems/posting/system`) and `page_posts_truth_test` (`apps/club/clubd`) play stories against the real modules and compare each sentence with what then
+happens. Both take the sentences from `tests/claims_words.c`: whoever changes a sentence changes it there.
 
 ## What a person reads
 
@@ -50,10 +69,17 @@ These cells and lists hold sentences for people. Claude has none of them, and no
 - In these sentences (`posting_sheets_call`) an event stands with its name. A post without one is called by its first words in apostrophes, at most 40
   signs, cut at a word, without a full stop. The day is added only when it tells two apart: another event of the same name, or another post without an event
   on the same channel that begins the same, in any state. Two posts for one event on one channel are not told apart; Claude asks.
-- A quotation mark within a title or a channel becomes an apostrophe or goes away, so it cannot end the sentence.
+- A quotation mark within a title or a channel becomes an apostrophe or goes away, so it cannot end the sentence. A name of such marks alone gives way
+  to the day: "Send the post of Fri 15 Jan on Main after all."
 - Sentences of Claude begin with a capital letter here (`posting_sheets_put_sentence`), up to 400 bytes. Nothing else in them changes.
 - The note `not_sent` stays away when it only says the reason again, with or without "not sent: " before it.
-- The note `settle_first` of Claude carries the number of an older message; here it is a sentence without the number.
+- The notes `look_first` and `settle_first` stand above the next step, in words of this page: those of Claude name tools and a number.
+- A planned post that will not go out as things stand says so: "Does not go out: Main is switched off." The time then stands as "Planned for". The answer
+  comes from `goes_out`; a post that a person has to post and one that goes out later after a pause say that instead (`posting_sheets_held.c`).
+- Every day and every time on the page follows the clock of the page (`base_offset_s` of the viewer), also when the rules of posting name no time zone.
+  The day by which a post is called is the night it belongs to, as in the list: until 07:00 the one before. A day beside a time is the one of the calendar.
+  The time of a post that is planned, or that is over, stands there as a time; only a proposed one keeps the words of Claude.
+- Whoever may not do the next step reads which right is missing and how to ask for it (`posting_sheets_rights.c`).
 - The calendar cuts a name at 56 bytes and does not say so. A name that fills them all counts as cut: it ends at its last whole word with "…". A
   name that happens to be exactly that long loses its last word here.
 - The letters of the page are those of the fonts in the renderer (Latin, Greek, Cyrillic, common signs). A sign that is missing in `WHERE_LETTERS` only brings the

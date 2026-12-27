@@ -56,7 +56,10 @@ static void stage_not_sent(uint32_t number, uint32_t slot, int64_t start_after_s
 bool face_posts_stage_begin(uint8_t role) {
     if (!posting_view_wait_kit_open(&stage_bench)) return false;
     stage_without = NULL;
-    stage_access = (posting_ask_access){.editor_count = 1u, .editors = {{.person = POSTS_STAGE_OWNER, .role = role, .used = 1u}}};
+    stage_access = (posting_ask_access){.approvers = {{.person = POSTS_STAGE_OWNER, .enabled = 1u, .used = 1u}},
+                                        .editors = {{.person = POSTS_STAGE_OWNER, .role = role, .used = 1u}},
+                                        .approver_count = 1u,
+                                        .editor_count = 1u};
     posting_view_wait_kit_channel(1u, "news", 1u, 0u);
     posting_view_wait_kit_post(1u, 1u, EDITORIAL_POST_DRAFT, POSTING_VIEW_WAIT_KIT_DAY);
     posting_view_wait_kit_post(2u, 1u, EDITORIAL_POST_DRAFT, 2 * (int64_t)POSTING_VIEW_WAIT_KIT_DAY);

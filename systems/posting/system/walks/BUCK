@@ -43,6 +43,7 @@ c_library(
         "tests/posting_walk_wish.c",
     ],
     headers = [
+        "tests/posting_claims_page.h",
         "tests/posting_stand_names.h",
         "tests/posting_walk_kit.h",
         "tests/posting_walk_rules.h",
@@ -337,5 +338,23 @@ c_test(
         "//lib/view/rows:rows",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_claims_test",
+    srcs = [
+        "tests/posting_claims_page.c",
+        "tests/posting_claims_test.c",
+        "tests/posting_walk_judge.c",
+    ],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_setup:posting_setup",
+        "//systems/posting/editorial/posting_sheets:claims_words",
+        "//systems/posting/editorial/posting_sheets:posting_sheets",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
     ],
 )

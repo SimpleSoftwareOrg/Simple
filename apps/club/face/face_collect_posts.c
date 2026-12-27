@@ -1,8 +1,11 @@
 #include "apps/club/face/face_collect_posts.h"
 
+#include <string.h>
+
 #include "apps/club/face/looks.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 static const void *posts_state_of(const face_day_from *from, const char *name, size_t bytes) {
     return from->state(from->context, name, bytes);
@@ -59,8 +62,8 @@ bool face_is_posts(const face_look *look) {
            look == &club_look_posting_not_sent_posts;
 }
 
-static bool posts_collect(const posting_view_sheet_ask *sheet, const face_day_ask *ask, face_day_answer *answer) {
-    posting_sheets_page page = {.place = answer->place, .capacity = answer->capacity};
+static bool posts_collect(const posting_view_sheet_ask *sheet, const posting_sheets_viewer *viewer, const face_day_ask *ask, face_day_answer *answer) {
+    posting_sheets_page page = {.viewer = viewer, .place = answer->place, .capacity = answer->capacity};
     const bool is_one = ask->look == &club_look_posting_one_post;
     const bool whole = is_one ? posting_view_collect_post(sheet, &page) : posting_view_collect_list(sheet, &page);
     answer->bytes = page.bytes;
@@ -81,12 +84,37 @@ core_str_t face_posts_title(const face_day_from *from, const face_day_ask *ask, 
     return posting_sheets_title_of(&books, ask->after, room);
 }
 
+static bool posts_from_service(const publications_record *rec) {
+    return rec->state == EDITORIAL_PUB_FAILED_STATE && (rec->http_status != 0u || rec->actor == EDITORIAL_PUB_ACTOR_WORKER);
+}
+
+static bool posts_is_refused(const void *context, const uint8_t number[EDITORIAL_ID_BYTES]) {
+    const publications_book *pubs = context;
+    for (uint32_t slot = 0u; slot < pubs->count && slot < PUBLICATIONS_CAP; slot++) {
+        const publications_record *rec = &pubs->records[slot];
+        if (memcmp(rec->pub_id, number, EDITORIAL_ID_BYTES) != 0 && memcmp(rec->post_id, number, EDITORIAL_ID_BYTES) != 0) continue;
+        if (posts_from_service(rec) && publications_text(pubs, rec).len > 0u) return true;
+    }
+    return false;
+}
+
+static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const posting_ask_access *access, uint32_t person) {
+    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting, .is_refused = posts_is_refused, .person = person,
+                                   .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
+                                   .goes = {.content = facts->content,
+                                            .keys_gone = goes_out_keys_gone(facts->alerts),
+                                            .held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels,
+                                                     .now_utc = facts->now_utc}}};
+}
+
 bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
-    const bool access_there = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access)) != NULL;
+    const posting_ask_access *access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
     const posting_view_facts facts = posts_facts(from, ask->now_utc);
     posting_view_sheet_ask sheet = {.facts = &facts, .scratch = &from->scratch->posts, .item = ask->after, .list = posts_list_of(ask->look)};
-    if (!ask->owner || !access_there || !posts_first_there(&facts) || !posts_last_there(&facts)) return false;
+    posting_sheets_viewer viewer;
+    if (!ask->owner || access == NULL || !posts_first_there(&facts) || !posts_last_there(&facts)) return false;
     if (!posts_asks(ask, &sheet)) return false;
     if (!face_reads_posts(from, ask)) return true;
-    return posts_collect(&sheet, ask, answer);
+    viewer = posts_viewer(&facts, access, ask->person);
+    return posts_collect(&sheet, &viewer, ask, answer);
 }

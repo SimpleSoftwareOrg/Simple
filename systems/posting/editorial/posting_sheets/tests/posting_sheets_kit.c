@@ -4,7 +4,7 @@
 
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
 
-enum { SHEETS_KIT_NOW = 1800000000, KIT_SENTENCE_BYTES = 400 };
+enum { SHEETS_KIT_PERSON = 5, SHEETS_KIT_NOW = 1800000000, KIT_SENTENCE_BYTES = 400 };
 
 static const char *const KIT_LIST_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang"};
 static const char *const KIT_PLANNED_LEFT_OUT[] = {"post", "pub", "leaves_words", "step", "step_kind", "picture", "picture_state", "lang",
@@ -31,6 +31,11 @@ const posting_sheets_kit_twin posting_sheets_kit_post_twin = {.left_out = KIT_PO
                                                               .sheet_shape = POSTING_SHEETS_SHAPE_POST,
                                                               .claude_shape = POSTING_COLUMNS_SHAPE_SHOW};
 
+static const posting_ask_access kit_access = {.approvers = {{.person = SHEETS_KIT_PERSON, .enabled = 1u, .used = 1u}},
+                                              .editors = {{.person = SHEETS_KIT_PERSON, .role = POSTING_ROLE_EDITOR, .used = 1u}},
+                                              .approver_count = 1u,
+                                              .editor_count = 1u};
+const posting_sheets_viewer posting_sheets_kit_viewer = {.access = &kit_access, .person = SHEETS_KIT_PERSON};
 static posting_view_scratch kit_scratch;
 static char kit_digits[ROWS_DIGITS_BYTES];
 
@@ -44,11 +49,11 @@ static posting_view_facts kit_facts(void) {
 }
 
 static void fill_list_sheet(rows *builder, const void *subject) {
-    posting_sheets_fill_waiting(builder, subject);
+    posting_sheets_fill_waiting(builder, subject, &posting_sheets_kit_viewer);
 }
 
 static void fill_post_sheet(rows *builder, const void *subject) {
-    posting_sheets_fill_post(builder, subject);
+    posting_sheets_fill_post(builder, subject, &posting_sheets_kit_viewer);
 }
 
 void posting_sheets_kit_write(posting_sheets_kit_pair *pair, const void *source, rows_fill_fn sheet, rows_fill_fn claude) {

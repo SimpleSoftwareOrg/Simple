@@ -169,7 +169,8 @@ static void service_row(char *row, size_t size, const walk_message *message) {
 evstep_rc walk_answer_to(uint64_t go_seq, const e2e_answer_spec *spec) {
     static _Alignas(8) unsigned char room[sizeof(outcall_answered) + SERVICE_LIST];
     const size_t length = strlen(spec->body);
-    const outcall_answered answer = {.go_seq = go_seq, .status = spec->status, .exchanged = spec->exchanged, .body_bytes = posting_kit_u32(length)};
+    const outcall_answered answer = {.go_seq = go_seq, .status = spec->status, .outcome = spec->outcome, .exchanged = spec->exchanged,
+                                     .body_bytes = posting_kit_u32(length)};
     if (length > SERVICE_LIST) return EVSTEP_ARG;
     memcpy(room, &answer, sizeof answer);
     memcpy(room + sizeof answer, spec->body, length);

@@ -156,7 +156,7 @@ static void t_waiting_time_leaves_scheduled_and_pub(ctest_t *test) {
     wait_time_check_leaves_row(test, 0u, "1800003600", "Friday, 15 January 2027 at 09:00");
     CHECK(test, posting_view_wait_kit_open(&wait_time_bench));
     posting_view_wait_kit_seed_plan(POSTING_VIEW_WAIT_KIT_PLAN_HELD);
-    wait_time_check_leaves_row(test, 1u, NULL, NULL);
+    wait_time_check_leaves_row(test, 1u, "1800860400", "Monday, 25 January 2027 at 07:00");
     CHECK(test, posting_view_wait_kit_open(&wait_time_bench));
     posting_view_wait_kit_seed_stopped(1u, POSTING_VIEW_WAIT_KIT_STOP_HALTED);
     wait_time_check_leaves_row(test, 0u, "1800000600", "Friday, 15 January 2027 at 08:10");

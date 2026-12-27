@@ -27,8 +27,8 @@ static said_show said_of(uint16_t shape, const char *title, const char *text) {
                                            .has_post_id = 1u, .state = POSTING_COLUMNS_STATE_NEEDS_YES};
     memcpy(show.row.item.post_id, said_post, sizeof said_post);
     show.row.beginning = words;
-    show.source = (posting_sheets_source){.content = &said_content, .event_id = said_event, .text = words, .channel = SAID_CHANNEL,
-                                          .post_state = EDITORIAL_POST_SCHEDULED_STATE};
+    show.source = (posting_sheets_source){.viewer = &posting_sheets_kit_viewer, .content = &said_content, .event_id = said_event, .text = words,
+                                          .channel = SAID_CHANNEL, .post_state = EDITORIAL_POST_SCHEDULED_STATE};
     return show;
 }
 
@@ -221,7 +221,36 @@ static void a_post_without_event_has_a_short_name_for_claude(ctest_t *test) {
     CHECK(test, said_called("One good guess.", "'One good guess' on Main") && said_called("And so on. ...", "'And so on' on Main"));
     CHECK(test, said_called("Who comes?", "'Who comes?' on Main") && said_called("Dr. No is here", "'Dr. No is here' on Main"));
     CHECK(test, said_called("The big \"summer\" evening", "'The big summer evening' on Main"));
-    CHECK(test, said_called("One, two, three \u2013\nand more", "'One, two, three' on Main") && said_called("........", "'.' on Main"));
+    CHECK(test, said_called("One, two, three \u2013\nand more", "'One, two, three' on Main") && said_called("One ... two", "'One ... two' on Main"));
+}
+
+static void a_title_of_dots_and_dashes_gives_way_to_the_day(ctest_t *test) {
+    static const char *const titles[] = {"...", "........", "\u2026", "-", "\u2013 \u2014", "\u2018\u2019", "'", "?!", "\u201a\u2019 \u2022", "\u00b7"};
+    static const char *const names[] = {"7", "-A-", "\u0427", "\u2026\u0427", "\U0001f384", "\u20ac"};
+    for (size_t index = 0u; index < sizeof titles / sizeof *titles; index++) {
+        said_show show = said_draft(titles[index], "Text");
+        said_named(titles[index]);
+        show.source.start_utc = 1800000000;
+        CHECK(test, said_yes(&show, "of Fri 15 Jan on Main"));
+    }
+    for (size_t index = 0u; index < sizeof names / sizeof *names; index++) {
+        said_show show = said_draft(names[index], "Text");
+        said_named(names[index]);
+        show.source.start_utc = 1800000000;
+        CHECK(test, !said_yes(&show, "of Fri 15 Jan on Main"));
+    }
+}
+
+static void a_title_of_marks_alone_gives_way_to_the_day(ctest_t *test) {
+    said_show show = said_draft("", "\"\" \u201c\u201d");
+    said_without_event();
+    CHECK(test, said_yes(&show, "on Main"));
+    show.source.start_utc = 1800000000;
+    CHECK(test, said_yes(&show, "of Fri 15 Jan on Main"));
+    show = said_draft("\"'\"", "Text");
+    said_named("\"'\"");
+    show.source.start_utc = 1800000000;
+    CHECK(test, said_yes(&show, "of Fri 15 Jan on Main"));
 }
 
 static void a_short_name_has_forty_signs(ctest_t *test) {
@@ -344,7 +373,8 @@ static void a_reason_says_more_than_the_state(ctest_t *test) {
 }
 
 static void the_words_of_a_state_are_no_reason_only_where_it_is_shown(ctest_t *test) {
-    static const uint8_t speaks[] = {POSTING_COLUMNS_STATE_TEXT_OLD, POSTING_COLUMNS_STATE_WAITS_OTHERS, POSTING_COLUMNS_STATE_NOT_SURE,
+    static const uint8_t speaks[] = {POSTING_COLUMNS_STATE_TEXT_OLD, POSTING_COLUMNS_STATE_WAITS_OTHERS, POSTING_COLUMNS_STATE_NEEDS_HELP,
+                                     POSTING_COLUMNS_STATE_SENDING,
                                      POSTING_COLUMNS_STATE_STOPPED, POSTING_COLUMNS_STATE_NO_ADDRESS, POSTING_COLUMNS_STATE_NEEDS_NEW_YES,
                                      POSTING_COLUMNS_STATE_NO_TIME_YET, POSTING_COLUMNS_STATE_HAS_BEGUN, POSTING_COLUMNS_STATE_OUT_OF_DATE,
                                      POSTING_COLUMNS_STATE_WAITS, POSTING_COLUMNS_STATE_SWITCHED_OFF, POSTING_COLUMNS_STATE_GONE};
@@ -353,8 +383,28 @@ static void the_words_of_a_state_are_no_reason_only_where_it_is_shown(ctest_t *t
         const char *words = posting_columns_state_waiting(state);
         CHECK(test, words != NULL);
         if (words == NULL) return;
+        if (state == POSTING_COLUMNS_STATE_SENDING) words = "It is being sent now. The channel has not answered yet, so it is not known whether it is online.";
         CHECK_EQ_U64(test, said_reason(state, words, memchr(speaks, state, sizeof speaks) != NULL ? words : ""), 1u);
     }
+}
+
+static void a_lost_answer_asks_to_look_and_never_to_post(ctest_t *test) {
+    static const char look[] = "Not known whether it is online. Look at the channel first.";
+    static const char way[] = "Open the channel and look. Then tell Claude: \"The post for Quiz night on Main is online.\" Or: \"It is not online.\"";
+    said_show show;
+    said_named("Quiz night");
+    show = said_of(POSTING_SHEETS_SHAPE_WAITING, "Quiz night", "Text");
+    show.row.item.state = POSTING_COLUMNS_STATE_NOT_SURE;
+    show.row.item.needs = core_str_from_cstr("the answer is lost");
+    show.row.item.step = core_str_from_cstr("look, then resolve");
+    CHECK(test, said_is(&show, POSTING_SHEETS_SHAPE_WARNING, "text", look) && said_is(&show, POSTING_SHEETS_SHAPE_MORE, "text", ""));
+    show.shape = POSTING_SHEETS_SHAPE_POST;
+    CHECK(test, said_is(&show, POSTING_SHEETS_SHAPE_WARNING, "text", look));
+    CHECK(test, said_step(&show, way, "Do not post it by hand before that: it would be there twice."));
+    show.row.item.step = core_str_from_cstr("type the number again");
+    CHECK(test, said_step(&show, "Type the number again", "These are words for Claude."));
+    show.row.item.state = POSTING_COLUMNS_STATE_BY_HAND;
+    CHECK(test, said_is(&show, POSTING_SHEETS_SHAPE_WARNING, "text", ""));
 }
 
 static bool said_where(uint8_t service, const char *channel, const char *where) {
@@ -400,6 +450,7 @@ static void a_strange_sign_is_spoken_of(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_sheets_said",
+            {"a_lost_answer_asks_to_look_and_never_to_post", a_lost_answer_asks_to_look_and_never_to_post},
             {"an_event_gives_its_name", an_event_gives_its_name},
             {"a_cut_name_ends_with_a_word", a_cut_name_ends_with_a_word},
             {"a_post_without_event_is_called_by_its_words", a_post_without_event_is_called_by_its_words},
@@ -408,6 +459,8 @@ CTEST_SUITE("posting_sheets_said",
             {"only_a_post_that_needs_a_yes_says_how_to_approve", only_a_post_that_needs_a_yes_says_how_to_approve},
             {"a_title_does_not_end_the_sentence", a_title_does_not_end_the_sentence},
             {"a_post_without_event_has_a_short_name_for_claude", a_post_without_event_has_a_short_name_for_claude},
+            {"a_title_of_dots_and_dashes_gives_way_to_the_day", a_title_of_dots_and_dashes_gives_way_to_the_day},
+            {"a_title_of_marks_alone_gives_way_to_the_day", a_title_of_marks_alone_gives_way_to_the_day},
             {"a_short_name_has_forty_signs", a_short_name_has_forty_signs},
             {"the_day_tells_two_posts_that_begin_the_same_apart", the_day_tells_two_posts_that_begin_the_same_apart},
             {"the_day_tells_two_events_of_one_name_apart", the_day_tells_two_events_of_one_name_apart},

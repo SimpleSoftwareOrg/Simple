@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_page/posting_page.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
@@ -85,14 +86,22 @@ static void show_page_base_input(posting_page_show_input *input) {
 }
 
 static void t_show_page_state_tables(ctest_t *test) {
-    CHECK_EQ_U64(test, posting_page_state_of_pub(0u), 0u);
-    CHECK_EQ_U64(test, posting_page_state_of_pub(1u), 4u);
-    CHECK_EQ_U64(test, posting_page_state_of_pub(2u), 5u);
-    CHECK_EQ_U64(test, posting_page_state_of_pub(3u), 6u);
-    CHECK_EQ_U64(test, posting_page_state_of_pub(4u), 8u);
-    CHECK_EQ_U64(test, posting_page_state_of_pub(5u), 7u);
-    CHECK_EQ_U64(test, posting_page_state_of_pub(6u), 12u);
-    CHECK_EQ_U64(test, posting_page_state_of_pub(7u), 0u);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(0u, 0u), 0u);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(1u, 0u), 4u);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(2u, 0u), 5u);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(3u, 0u), 6u);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(4u, 0u), 8u);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(5u, 0u), 7u);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(6u, 0u), POSTING_COLUMNS_STATE_NOT_SURE);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(6u, EDITORIAL_WAIT_MANUAL), POSTING_COLUMNS_STATE_BY_HAND);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(6u, EDITORIAL_WAIT_UNKNOWN), POSTING_COLUMNS_STATE_NOT_SURE);
+    for (uint8_t reason = EDITORIAL_WAIT_CHALLENGE; reason <= EDITORIAL_WAIT_DESK_CONTENT; reason++) {
+        CHECK_EQ_U64(test, posting_page_state_of_pub(6u, reason), POSTING_COLUMNS_STATE_NEEDS_HELP);
+        CHECK_EQ_U64(test, posting_page_state_of_group(POSTING_VIEW_GROUP_WAITS, reason), POSTING_COLUMNS_STATE_NEEDS_HELP);
+    }
+    CHECK_EQ_U64(test, posting_page_state_of_group(POSTING_VIEW_GROUP_WAITS, EDITORIAL_WAIT_UNKNOWN), POSTING_COLUMNS_STATE_NOT_SURE);
+    CHECK_EQ_U64(test, posting_page_state_of_group(POSTING_VIEW_GROUP_PACKS, EDITORIAL_WAIT_MANUAL), POSTING_COLUMNS_STATE_BY_HAND);
+    CHECK_EQ_U64(test, posting_page_state_of_pub(7u, 0u), 0u);
     CHECK_EQ_U64(test, posting_page_state_of_post(0u, 5u), 0u);
     CHECK_EQ_U64(test, posting_page_state_of_post(1u, 5u), 1u);
     CHECK_EQ_U64(test, posting_page_state_of_post(1u, 0u), 18u);
@@ -483,10 +492,8 @@ CTEST_SUITE("posting_page_show",
             {"unread_bits_individually", t_show_page_unread_bits_individually},
             {"unread_text_pics_hash", t_show_page_unread_text_pics_hash},
             {"max_size_and_drop_places", t_show_page_max_size_and_drop_places},
-            {"deeds", t_show_page_deeds},
-            {"channel_states", t_show_page_channel_states},
-            {"channel_disabled_pub", t_show_page_channel_disabled_pub},
-            {"channel_pairs", t_show_page_channel_pairs},
+            {"deeds", t_show_page_deeds}, {"channel_states", t_show_page_channel_states},
+            {"channel_disabled_pub", t_show_page_channel_disabled_pub}, {"channel_pairs", t_show_page_channel_pairs},
             {"price_limits_255_256_257", t_show_page_price_limits_255_256_257},
             {"price_note_forms", t_show_page_price_note_forms},
             {"test_account_on_and_off", t_show_page_test_account_on_and_off},
