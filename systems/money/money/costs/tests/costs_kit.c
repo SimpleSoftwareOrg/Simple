@@ -11,8 +11,8 @@ void kit_fresh(costs_book *book) {
     memset(book, 0, sizeof *book);
 }
 
-void kit_id(uint8_t id[MONEY_COSTS_ID_BYTES], uint8_t number) {
-    memset(id, number, MONEY_COSTS_ID_BYTES);
+void kit_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number) {
+    memset(identity, number, MONEY_COSTS_ID_BYTES);
 }
 
 static ev_bytes kit_text(const char *text) {
@@ -89,7 +89,8 @@ void kit_night_clear(kit_night *night) {
 void kit_night_event(kit_night *night, uint8_t event, uint8_t series) {
     costs_event *added;
     if (night->around.n_events >= 2) return;
-    added = &night->events[night->around.n_events++];
+    added = &night->events[night->around.n_events];
+    night->around.n_events++;
     kit_id(added->event, event);
     if (series != 0) kit_id(added->series, series);
 }
@@ -97,7 +98,8 @@ void kit_night_event(kit_night *night, uint8_t event, uint8_t series) {
 void kit_night_shift(kit_night *night, uint8_t event, uint32_t person, int64_t pay_cents) {
     costs_shift *added;
     if (night->around.n_shifts >= 4) return;
-    added = &night->shifts[night->around.n_shifts++];
+    added = &night->shifts[night->around.n_shifts];
+    night->around.n_shifts++;
     kit_id(added->event, event);
     added->person = person;
     added->pay_cents = pay_cents;
@@ -106,8 +108,8 @@ void kit_night_shift(kit_night *night, uint8_t event, uint32_t person, int64_t p
     added->position = KIT_POSITION;
 }
 
-costs_source kit_source(const costs_book *book, const kit_night *night, uint32_t line, int32_t day, uint8_t event, uint8_t part) {
-    costs_place place = {.line = line, .day = day, .part = part};
-    if (event != 0) kit_id(place.event, event);
+costs_source kit_source(const costs_book *book, const kit_night *night, const kit_spot *spot) {
+    costs_place place = {.line = spot->line, .day = spot->day, .part = spot->part};
+    if (spot->event != 0) kit_id(place.event, spot->event);
     return costs_source_of(book, &place, &night->around);
 }

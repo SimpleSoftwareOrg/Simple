@@ -114,6 +114,12 @@ typedef struct costs_source {
     bool counted;
 } costs_source;
 
+typedef struct costs_when {
+    uint8_t series[MONEY_COSTS_ID_BYTES];
+    int32_t day;
+    uint8_t weekday;
+} costs_when;
+
 typedef struct costs_rate_answer {
     int64_t amount;
     int32_t since_day;
@@ -127,8 +133,7 @@ typedef struct costs_weight {
 } costs_weight;
 
 uint8_t costs_weekday(int32_t day);
-costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day,
-                                 uint8_t weekday);
+costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const costs_when *when);
 bool costs_rate_reaches(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
 int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
 bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day);
@@ -138,7 +143,7 @@ uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t pos
 uint32_t costs_usual_for(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
 
 bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right[MONEY_COSTS_ID_BYTES]);
-bool costs_no_id(const uint8_t id[MONEY_COSTS_ID_BYTES]);
+bool costs_no_id(const uint8_t identity[MONEY_COSTS_ID_BYTES]);
 const money_costs_bill_row *costs_billed(const costs_book *book, const costs_place *place, uint32_t *fact);
 const costs_entry *costs_entered(const costs_book *book, const costs_place *place);
 

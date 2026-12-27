@@ -16,9 +16,9 @@ bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right
     return memcmp(left, right, MONEY_COSTS_ID_BYTES) == 0;
 }
 
-bool costs_no_id(const uint8_t id[MONEY_COSTS_ID_BYTES]) {
+bool costs_no_id(const uint8_t identity[MONEY_COSTS_ID_BYTES]) {
     static const uint8_t none[MONEY_COSTS_ID_BYTES];
-    return costs_same_id(id, none);
+    return costs_same_id(identity, none);
 }
 
 uint8_t costs_weekday(int32_t day) {
@@ -64,27 +64,26 @@ static bool rate_newer(const costs_rate_answer *found, const costs_rate_answer *
     return found->fact > than->fact;
 }
 
-static costs_rate_answer newest_of(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day,
-                                   uint8_t weekday) {
+static costs_rate_answer newest_of(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES],
+                                   const costs_when *when) {
     costs_rate_answer best = {.kind = COSTS_RATE_SILENT};
     for (uint32_t index = 0; index < stored_rates(book); index++) {
         const money_costs_rate_set *rate = &book->rate[index].said;
-        costs_rate_answer found = {.since_day = rate->since_day, .fact = rate->fact, .kind = rate_says(rate, weekday)};
-        if (rate->line != line || rate->since_day > day || !costs_same_id(rate->series, series)) continue;
+        costs_rate_answer found = {.since_day = rate->since_day, .fact = rate->fact, .kind = rate_says(rate, when->weekday)};
+        if (rate->line != line || rate->since_day > when->day || !costs_same_id(rate->series, series)) continue;
         if (found.kind == COSTS_RATE_SILENT || !rate_newer(&found, &best) || !rate_alive(book, rate)) continue;
-        if (found.kind == COSTS_RATE_AMOUNT) found.amount = rate->amounts[weekday % COSTS_WEEK_DAYS];
+        if (found.kind == COSTS_RATE_AMOUNT) found.amount = rate->amounts[when->weekday % COSTS_WEEK_DAYS];
         best = found;
     }
     return best;
 }
 
-costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day,
-                                 uint8_t weekday) {
+costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const costs_when *when) {
     static const uint8_t every[MONEY_COSTS_ID_BYTES];
-    costs_rate_answer all = newest_of(book, line, every, day, weekday);
+    costs_rate_answer all = newest_of(book, line, every, when);
     costs_rate_answer own;
-    if (costs_no_id(series)) return all;
-    own = newest_of(book, line, series, day, weekday);
+    if (costs_no_id(when->series)) return all;
+    own = newest_of(book, line, when->series, when);
     if (own.kind == COSTS_RATE_SILENT) return all;
     if (all.kind == COSTS_RATE_END && rate_newer(&all, &own)) return all;
     return own;

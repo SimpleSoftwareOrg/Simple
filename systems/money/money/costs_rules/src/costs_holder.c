@@ -63,14 +63,19 @@ static bool usual_alive(const costs_book *book, const money_costs_usual_set *usu
     return true;
 }
 
+static bool usual_older(const money_costs_usual_set *usual, const money_costs_usual_set *than) {
+    if (than == NULL) return false;
+    if (usual->since_day != than->since_day) return usual->since_day < than->since_day;
+    return usual->fact < than->fact;
+}
+
 static const money_costs_usual_set *usual_of(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES],
                                              int32_t day) {
     const money_costs_usual_set *best = NULL;
     for (uint32_t index = 0; index < stored_usual(book); index++) {
         const money_costs_usual_set *usual = &book->usual[index];
         if (usual->line != line || usual->since_day > day || !costs_same_id(usual->series, series)) continue;
-        if (best != NULL && usual->since_day < best->since_day) continue;
-        if (best != NULL && usual->since_day == best->since_day && usual->fact < best->fact) continue;
+        if (usual_older(usual, best)) continue;
         if (usual_alive(book, usual)) best = usual;
     }
     return best;

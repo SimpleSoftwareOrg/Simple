@@ -21,7 +21,9 @@ static const char *const entry_names[MONEY_ENTRIES] = {
     "money.ledger_rejected", "money.answered_money", "money.answered_cash_books", "money.answered_cash_write",
     "money.imported_call", "clock.tick", "call.asked", "call.reply", "declare.row", "clock.wake",
     "money.sales_put_night_income", "money.sales_night_visitors_set", "money.answered_income",
-    "money.costs_line_added", "money.costs_line_renamed", "money.costs_position_set", "money.costs_rate_set", "money.costs_usual_set", "money.costs_entry_set", "money.costs_bill_set", "money.costs_bill_withdrawn"};
+    "money.costs_line_added", "money.costs_line_renamed", "money.costs_position_set",
+    "money.costs_rate_set", "money.costs_usual_set", "money.costs_entry_set",
+    "money.costs_bill_set", "money.costs_bill_withdrawn"};
 
 static const bool internal_entry[MONEY_OWN_ENTRIES] = {
     false, false, false, false, false, false, false, false, true, true, true, true,
@@ -136,7 +138,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 39 2addf02ccf7dc0da10d678cf79ab5fef5b8a8fda9afe3f196086a39d51cbd529\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 39 8060b6718e6b19ca9e68e3197ae98241a360802cd768d58db358459df278329a\n"), 1);
 }
 
 static void t_lock_holds_the_ranges_of_the_facts_and_answers(ctest_t *test) {

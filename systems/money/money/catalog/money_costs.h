@@ -59,7 +59,7 @@ typedef struct money_costs_bill_row {
 typedef struct money_costs_line_added {
     uint32_t fact;
     uint32_t line;
-    uint32_t by;
+    uint32_t person;
     uint8_t how;
     uint8_t result;
     uint16_t name_bytes;
@@ -68,7 +68,7 @@ typedef struct money_costs_line_added {
 typedef struct money_costs_line_renamed {
     uint32_t fact;
     uint32_t line;
-    uint32_t by;
+    uint32_t person;
     uint16_t name_bytes;
     uint8_t reserved[2];
 } money_costs_line_renamed;
@@ -76,7 +76,7 @@ typedef struct money_costs_line_renamed {
 typedef struct money_costs_position_set {
     uint32_t fact;
     uint32_t line;
-    uint32_t by;
+    uint32_t person;
     int32_t since_day;
     uint8_t position;
     uint8_t state;
@@ -86,7 +86,7 @@ typedef struct money_costs_position_set {
 typedef struct money_costs_rate_set {
     uint32_t fact;
     uint32_t line;
-    uint32_t by;
+    uint32_t person;
     int32_t since_day;
     uint32_t replaces;
     uint16_t vat;
@@ -103,7 +103,7 @@ typedef struct money_costs_rate_set {
 typedef struct money_costs_usual_set {
     uint32_t fact;
     uint32_t line;
-    uint32_t by;
+    uint32_t person;
     int32_t since_day;
     uint32_t number;
     uint32_t replaces;
@@ -115,7 +115,7 @@ typedef struct money_costs_usual_set {
 typedef struct money_costs_entry_set {
     uint32_t fact;
     uint32_t line;
-    uint32_t by;
+    uint32_t person;
     int32_t day;
     uint32_t replaces;
     uint32_t number;
@@ -132,7 +132,7 @@ typedef struct money_costs_entry_set {
 typedef struct money_costs_bill_set {
     uint32_t fact;
     uint32_t line;
-    uint32_t by;
+    uint32_t person;
     uint32_t invoice;
     int64_t net_cents;
     uint16_t count;
@@ -144,7 +144,7 @@ typedef struct money_costs_bill_set {
 typedef struct money_costs_bill_withdrawn {
     uint32_t fact;
     uint32_t line;
-    uint32_t by;
+    uint32_t person;
     uint32_t bill;
     uint16_t reason_bytes;
     uint8_t reserved[6];

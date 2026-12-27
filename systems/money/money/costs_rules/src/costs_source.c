@@ -35,9 +35,12 @@ static uint8_t rate_day(const source_run *run) {
 }
 
 static void rate_of_one(const source_run *run, const uint8_t series[MONEY_COSTS_ID_BYTES], night_rate *night) {
-    costs_rate_answer rate = costs_rate_for(run->book, run->place->line, series, run->place->day, rate_day(run));
+    costs_when when = {.day = run->place->day, .weekday = rate_day(run)};
+    costs_rate_answer rate;
     uint32_t usual;
     uint8_t why = COSTS_WHY_NONE;
+    for (uint32_t byte = 0; byte < MONEY_COSTS_ID_BYTES; byte++) when.series[byte] = series[byte];
+    rate = costs_rate_for(run->book, run->place->line, &when);
     if (rate.kind == COSTS_RATE_END) return;
     usual = costs_usual_for(run->book, run->place->line, series, run->place->day);
     if (usual > night->usual) night->usual = usual;
@@ -72,7 +75,9 @@ static void tally_person(shift_tally *tally, uint32_t person) {
     for (uint32_t index = 0; index < tally->n_persons; index++) {
         if (tally->person[index] == person) return;
     }
-    if (tally->n_persons < COSTS_PERSONS_CAP) tally->person[tally->n_persons++] = person;
+    if (tally->n_persons >= COSTS_PERSONS_CAP) return;
+    tally->person[tally->n_persons] = person;
+    tally->n_persons++;
 }
 
 static void tally_shift(const source_run *run, const costs_shift *shift, shift_tally *tally) {

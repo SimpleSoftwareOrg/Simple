@@ -10,13 +10,17 @@ typedef struct weight_tally {
     bool too_large;
 } weight_tally;
 
+static bool within(int64_t cents) {
+    return cents <= MONEY_COSTS_CENTS_MAX && cents >= -MONEY_COSTS_CENTS_MAX;
+}
+
 static weight_tally tally_of(const costs_weight *weights, uint32_t count) {
     weight_tally tally = {0, 0, false, false};
     for (uint32_t index = 0; index < count; index++) {
         int64_t cents = weights[index].known ? weights[index].cents : 0;
         if (!weights[index].known) continue;
         tally.known++;
-        if (cents > MONEY_COSTS_CENTS_MAX || cents < -MONEY_COSTS_CENTS_MAX) tally.too_large = true;
+        if (!within(cents)) tally.too_large = true;
         else tally.sum += cents;
         if (cents != 0) tally.nonzero = true;
     }
@@ -28,14 +32,15 @@ uint8_t costs_shares(int64_t net_cents, const costs_weight *weights, uint32_t co
     int64_t given = 0;
     bool equal;
     if (count == 0 || count > MONEY_COSTS_ROWS_MAX) return COSTS_SHARES_BAD;
-    if (net_cents > MONEY_COSTS_CENTS_MAX || net_cents < -MONEY_COSTS_CENTS_MAX) return COSTS_SHARES_BAD;
+    if (!within(net_cents)) return COSTS_SHARES_BAD;
     tally = tally_of(weights, count);
     if (tally.known != 0 && tally.known != count) return COSTS_SHARES_UNKNOWN_WEIGHT;
     equal = !tally.nonzero;
     if (tally.too_large || (!equal && tally.sum == 0)) return COSTS_SHARES_BAD;
     for (uint32_t index = 0; index < count; index++) {
-        shares[index] = equal ? net_cents / (int64_t)count : net_cents * weights[index].cents / tally.sum;
-        given += shares[index];
+        int64_t part = equal ? net_cents / (int64_t)count : net_cents * weights[index].cents / tally.sum;
+        shares[index] = part;
+        given += part;
     }
     shares[count - 1] += net_cents - given;
     return COSTS_SHARES_DONE;

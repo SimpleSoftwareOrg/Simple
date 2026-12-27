@@ -42,6 +42,13 @@ typedef struct kit_entry {
     uint32_t replaces;
 } kit_entry;
 
+typedef struct kit_spot {
+    uint32_t line;
+    int32_t day;
+    uint8_t event;
+    uint8_t part;
+} kit_spot;
+
 typedef struct kit_night {
     costs_event events[2];
     costs_shift shifts[4];
@@ -49,7 +56,7 @@ typedef struct kit_night {
 } kit_night;
 
 void kit_fresh(costs_book *book);
-void kit_id(uint8_t id[MONEY_COSTS_ID_BYTES], uint8_t number);
+void kit_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number);
 uint32_t kit_line(costs_book *book, uint8_t how);
 uint32_t kit_rate_said(costs_book *book, kit_rate said);
 uint32_t kit_position(costs_book *book, uint32_t line, int32_t since, uint8_t state);
@@ -61,6 +68,6 @@ money_costs_bill_row kit_row(int32_t day, uint8_t event, uint8_t part, int64_t c
 void kit_night_clear(kit_night *night);
 void kit_night_event(kit_night *night, uint8_t event, uint8_t series);
 void kit_night_shift(kit_night *night, uint8_t event, uint32_t person, int64_t pay_cents);
-costs_source kit_source(const costs_book *book, const kit_night *night, uint32_t line, int32_t day, uint8_t event, uint8_t part);
+costs_source kit_source(const costs_book *book, const kit_night *night, const kit_spot *spot);
 
 #endif

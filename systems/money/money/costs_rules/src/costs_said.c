@@ -65,8 +65,8 @@ static bool other_bill(const costs_book *book, const costs_place *place) {
     for (uint32_t index = 0; index < stored_bills(book); index++) {
         const costs_bill *bill = &book->bill[index];
         if (bill->said.line != place->line || bill->withdrawn_by != 0) continue;
-        for (uint32_t at = 0; at < rows_of(bill); at++) {
-            const money_costs_bill_row *row = &bill->rows[at];
+        for (uint32_t row_at = 0; row_at < rows_of(bill); row_at++) {
+            const money_costs_bill_row *row = &bill->rows[row_at];
             if (row->part != 0 && covers(place->event, place->day, row->event, row->day)) return true;
         }
     }

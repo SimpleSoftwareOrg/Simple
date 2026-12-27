@@ -176,22 +176,22 @@ range field call.address.slot 1 5
 range field call.args_bytes 0 65472
 range field outcome 2 4
 range field before_source 0 2
-31 money.costs_line_added 39c0b852c9a41cd0a0d4c9de20f2c04eb7877de8929ccd7b951ff13d4391ec93
+31 money.costs_line_added 5c5695784e41004df130e56f82765aad45d8cb223d8f55d225c546655e2884c0
 range field fact 1 2147483647
 range field line 1 65535
 range field how 1 6
 range field result 1 3
 range field name_bytes 1 48
-32 money.costs_line_renamed edbf98f7015549a375562daaff82d7fbb9594cb075d2fc8ebd06e33f41c03023
+32 money.costs_line_renamed 4fd6d3e5837cb0c423fe1259ddbd98af729bd8ae6f808f2350ab6b73d048bf96
 range field fact 1 2147483647
 range field line 1 65535
 range field name_bytes 1 48
-33 money.costs_position_set e2f11969756e405196caaf166df0dfcc572500378fa267a918eb00030e6f523e
+33 money.costs_position_set 0366f73ac143b7dad813274ab6aa34d566e7bd582c9bf3a22b6ca3499b53dea4
 range field fact 1 2147483647
 range field line 1 65535
 range field since_day 10957 47481
 range field state 1 2
-34 money.costs_rate_set 28dd4fb174a5f17d5d3e8515dd46e4be988c62840f1c9d9d8956ccb8a48568be
+34 money.costs_rate_set dd885ef907f693cd6edaaa5e577bb6282be9121b990277d59e51036310ba1e34
 range field fact 1 2147483647
 range field line 1 65535
 range field since_day 10957 47481
@@ -203,14 +203,14 @@ range field none_days 0 127
 range field state 1 3
 range field paid 0 2
 range field amounts -1000000000 1000000000
-35 money.costs_usual_set 56c8b49f5ce52da2b0821b9b26ccd28fda196ddd0cbd733976bf11639a983edf
+35 money.costs_usual_set 1327e93e109310e68bf4a0ed6b536fa9691e91b9fd259440ae2c67f2d636f88b
 range field fact 1 2147483647
 range field line 1 65535
 range field since_day 10957 47481
 range field number 0 1000000
 range field replaces 0 2147483647
 range field state 1 2
-36 money.costs_entry_set 1d9d88fc29ccc9a5575e4c4c75f8ee6a2916f9863ecbb85bddd6e03f4de79196
+36 money.costs_entry_set c8eaba31a62fe76a8093179ad54b35c82bcddeda7446091d299a755f91289225
 range field fact 1 2147483647
 range field line 1 65535
 range field day 10957 47481
@@ -222,7 +222,7 @@ range field reason_bytes 0 200
 range field state 1 3
 range field has_number 0 1
 range field paid 0 2
-37 money.costs_bill_set 95d32e16639dff58ab483255d636b2b6eacb4796b0669662e5699a34b6415bff
+37 money.costs_bill_set d48c129b7ed3da11d8cfb3b7f61607a4c7afcdab14ed95c11faa40d299965069
 range field fact 1 2147483647
 range field line 1 65535
 range field net_cents -1000000000 1000000000
@@ -230,9 +230,9 @@ range field count 1 62
 range field reason_bytes 0 200
 range record day 10957 47481
 range record cents -1000000000 1000000000
-38 money.costs_bill_withdrawn 92f1822887c1e114ccd2a3ece6a172042e13ed486c872a16d35f37a0fc1dab0e
+38 money.costs_bill_withdrawn 5a1cc73904b019264f309cb28325f81fda224d193a34c39c704117c6d0f5977b
 range field fact 1 2147483647
 range field line 1 65535
 range field bill 1 2147483647
 range field reason_bytes 0 200
-head 39 2addf02ccf7dc0da10d678cf79ab5fef5b8a8fda9afe3f196086a39d51cbd529
+head 39 8060b6718e6b19ca9e68e3197ae98241a360802cd768d58db358459df278329a

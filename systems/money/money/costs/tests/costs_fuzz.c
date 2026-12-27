@@ -45,6 +45,12 @@ static void require_counts(void) {
     require(book.n_usual <= COSTS_USUAL_CAP && book.n_entries <= COSTS_ENTRIES_CAP && book.n_bills <= COSTS_BILLS_CAP);
 }
 
+static void require_shape(const costs_place *place, const costs_source *source) {
+    require(source->from <= COSTS_FROM_UNKNOWN);
+    require(place->part == 0 || source->from <= COSTS_FROM_ENTRY);
+    require(source->from != COSTS_FROM_UNKNOWN || (source->why != COSTS_WHY_NONE && !source->counted));
+}
+
 static void require_source(const costs_place *place, const costs_around *around) {
     costs_source first = costs_source_of(&book, place, around);
     costs_source second = costs_source_of(&book, place, around);
@@ -53,13 +59,11 @@ static void require_source(const costs_place *place, const costs_around *around)
     const costs_entry *entry = costs_entered(&book, place);
     bool said = place->line <= book.n_lines;
     require(first.from == second.from && first.cents == second.cents && first.why == second.why);
-    require(first.from <= COSTS_FROM_UNKNOWN);
+    require_shape(place, &first);
     require(!said || (first.from == COSTS_FROM_BILL) == (row != NULL));
     require(first.from != COSTS_FROM_BILL || first.cents == row->cents);
     require(!said || row != NULL || (first.from == COSTS_FROM_ENTRY) == (entry != NULL));
     require(first.from != COSTS_FROM_ENTRY || first.cents == entry->said.amount_cents);
-    require(place->part == 0 || first.from <= COSTS_FROM_ENTRY);
-    require(first.from != COSTS_FROM_UNKNOWN || (first.why != COSTS_WHY_NONE && !first.counted));
 }
 
 static void require_places(void) {
