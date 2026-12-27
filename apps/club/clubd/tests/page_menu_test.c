@@ -52,18 +52,18 @@ static const char *const MENU_STAFF[MENU_TOKENS] = {"page02", "page04"};
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "b14cb7a8676a2746 6b6dbd351e4f1368");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "c84c0bc7dfae964f 0ee9fd89e021a9a5");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "6670da5231b7a408 027599daf0d3e393");
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "f7ffa3730d7e1053 8f218666c71edb20");
-    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "d5587c08dd4e696f ef203907397e0647");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "196b35203e4a78ef 1f1d2eabb4e2a5dc");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "24d916e4300bf71d 7849dabc4994c060");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "371aeb0f5f85a2aa 7e4e2d2238933059");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "bef302807c945472 d3fb7741ff9efb8f");
+    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "eaa5acf864ca0c4a 3e4ba30089a394c4");
 }
 
 static void t_the_pages_of_an_owner_have_one_more_entry_when_wide(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "33868b1f107a3547 27cb1f581d9770be");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "11a8f8725c32360d ab08fc77866fd398");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "41807f5751196f7e 6ee3148b455cc899");
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "a889203dbfd99591 5e38c7eeaa80c963");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "ddc5f7ea3a809f5b c7dee1445fcb21c8");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "632a9c7d483d3bd8 5dd3f4957d69bc7b");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "a2495bba0cc1980a 7b0de1ae53577628");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "3fd9ca833424a394 7a76afceb494e082");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {

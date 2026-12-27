@@ -11,7 +11,7 @@
   "icon": "warning",
   "settings": [],
   "sources": [{"name": "unread", "read": "knowhow.list", "arguments": {"to_read": 1}, "also": ["id"]}],
-  "weight": [10, 1472, 20],
+  "weight": [10, 1280, 15],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "unread", "foot"]},
     {"id": "calm", "component": "Column", "children": {"path": "/unread/none", "componentId": "calm_words"}},

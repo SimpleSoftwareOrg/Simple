@@ -11,7 +11,7 @@
   "icon": "arrowForward",
   "settings": [],
   "sources": [],
-  "weight": [15, 2112, 15],
+  "weight": [15, 2176, 15],
   "document": [
     {"id": "root", "component": "Column", "juiRows": true, "children": ["staff", "keys", "site"]},
     {"id": "staff", "component": "Button", "variant": "borderless", "child": "staff_line", "action": {"event": {"name": "_go", "context": {"to": "link:staff"}}}},
