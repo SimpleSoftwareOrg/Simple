@@ -79,6 +79,7 @@ static void put_income_segments(rows *builder, const money_sales_shared_night *r
         rows_literal(builder, "no income");
     } else if (record->source == MONEY_SOURCE_TOTALS) {
         view_money_put_income_sum(builder, &amounts, false);
+        if (record->visitors > 0) put_count(builder, ", visitors ", record->visitors);
     } else {
         view_money_put_income_sum(builder, &amounts, true);
         put_receipt_segments(builder, record);

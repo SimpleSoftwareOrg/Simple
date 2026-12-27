@@ -70,14 +70,6 @@ void posting_page_put_picture(const posting_page_wait_row *input, posting_page_r
     }
 }
 
-char posting_page_upper_ascii(char letter) {
-    static const char upper[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    unsigned char byte = 0u;
-    memcpy(&byte, &letter, 1u);
-    if (byte >= 'a' && byte <= 'z') return upper[byte - 'a'];
-    return letter;
-}
-
 void posting_page_put_lang(const posting_page_wait_row *input, posting_page_room *room,
                            posting_columns_item *item) {
     if (input->has_post_id == 0u) return;

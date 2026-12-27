@@ -25,6 +25,7 @@ const sheet_rows_kind SHEET_ROWS_KINDS[] = {
     {.name = "channels.confirmed", .why_not = "a message that is online was seen again: it ends an alarm of that message, never the stop of a channel"},
     {.name = "channels.ended", .row = "another post online"},
     {.name = "channels.gone", .why_not = "needs a channel that is looked at: posting_sheet_waits_system, a message that is gone"},
+    {.name = "channels.key_changed", .why_not = "recorded for goes_out key state only; no sentence, row or page reads it yet"},
     {.name = "channels.notice_ended", .why_not = "a message to the staff, not a post"},
     {.name = "channels.refusal_text", .row = "earlier change refused"},
     {.name = "channels.started", .row = "another post online"},

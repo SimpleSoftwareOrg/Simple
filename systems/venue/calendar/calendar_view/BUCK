@@ -125,7 +125,7 @@ c_library(
 c_fuzz(
     name = "calendar_view_fuzz",
     srcs = ["tests/calendar_view_fuzz.c"],
-    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", "//lib/fmt/jutf8:jutf8", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
 )
 
 c_test(
@@ -164,4 +164,10 @@ c_test(
     name = "calendar_view_links_test",
     srcs = ["tests/calendar_view_links_test.c"],
     deps = [":rows_kit", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "calendar_view_coming_test",
+    srcs = ["tests/calendar_view_coming_test.c"],
+    deps = [":rows_kit", "//lib/rt/evtest:evtest"],
 )

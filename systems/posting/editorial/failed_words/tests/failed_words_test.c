@@ -20,6 +20,14 @@ static void t_failed_words_repeat_what_was_told(ctest_t *test) {
     CHECK_EQ_STR(test, failed_says(item), "the picture is too large");
 }
 
+static void t_failed_words_leave_the_step_out_of_the_reason(ctest_t *test) {
+    failed_words_case item = {.actor = EDITORIAL_PUB_ACTOR_SYSTEM};
+    item.told = core_str_from_cstr("not sent: its time passed too long ago; to send it, schedule it again");
+    CHECK_EQ_STR(test, failed_says(item), "its time passed too long ago");
+    item.told = core_str_from_cstr("not sent: its time passed too long ago");
+    CHECK_EQ_STR(test, failed_says(item), "not sent: its time passed too long ago");
+}
+
 static void t_failed_words_fall_back_to_who_and_status(ctest_t *test) {
     failed_words_case item = {.http_status = 422, .actor = EDITORIAL_PUB_ACTOR_SYSTEM};
     CHECK_EQ_STR(test, failed_says(item), "the platform refused it with status 422");
@@ -145,6 +153,16 @@ static void t_failed_words_shown_for_online_post(ctest_t *test) {
 
 static char failed_show_room[256];
 
+static void t_failed_words_put_show_says_not_sent_once(ctest_t *test) {
+    posting_view_buf buf = {.data = failed_show_room, .cap = sizeof failed_show_room - 1u};
+    const lost_words_step step = {.action = "edit", .todo = "call edit"};
+    failed_words_case item = {.actor = EDITORIAL_PUB_ACTOR_SYSTEM};
+    item.told = core_str_from_cstr("not sent: its time passed too long ago; to send it, schedule it again");
+    memset(failed_show_room, 0, sizeof failed_show_room);
+    failed_words_put_show(&buf, &item, &step);
+    CHECK_EQ_STR(test, failed_show_room, "not sent: its time passed too long ago\ndo: call edit\n");
+}
+
 static void t_failed_words_put_show_lines(ctest_t *test) {
     posting_parts parts = {0};
     posting_view_buf buf = {.data = failed_show_room, .cap = sizeof failed_show_room - 1u, .parts = &parts};
@@ -162,12 +180,14 @@ static void t_failed_words_put_show_lines(ctest_t *test) {
 
 CTEST_SUITE("failed_words",
             {"put_show_lines", t_failed_words_put_show_lines},
+            {"put_show_says_not_sent_once", t_failed_words_put_show_says_not_sent_once},
             {"name_the_ways_that_send_again", t_failed_words_name_the_ways_that_send_again},
             {"know_that_the_old_message_is_online", t_failed_words_know_that_the_old_message_is_online},
             {"settle_a_lost_answer_first", t_failed_words_settle_a_lost_answer_first},
             {"shown_omits_look_with_show", t_failed_words_shown_omits_look_with_show},
             {"shown_for_online_post", t_failed_words_shown_for_online_post},
             {"repeat_what_was_told", t_failed_words_repeat_what_was_told},
+            {"leave_the_step_out_of_the_reason", t_failed_words_leave_the_step_out_of_the_reason},
             {"fall_back_to_who_and_status", t_failed_words_fall_back_to_who_and_status},
             {"tell_a_way_that_works_from_each_state", t_failed_words_tell_a_way_that_works_from_each_state},
             {"name_compose_when_no_rule_sends_the_event", t_failed_words_name_compose_when_no_rule_sends_the_event})

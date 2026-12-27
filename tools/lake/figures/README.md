@@ -38,4 +38,6 @@ WHERE machine = 'one' AND fold = 'mean' GROUP BY 1 ORDER BY 1
 
 Exit codes: 0 done, 1 usage, 2 a folder, file or question cannot be used.
 
-Tests, by hand, with the DuckDB above: `python3 -I -B tools/lake/figures/tests/test_figures.py`.
+Tests: `python3 -I -B tools/lake/figures/tests/test_figures.py`. The hosted checks have no `uv`: there only `PlainTest` runs (which days are written
+and from which files, first lines, words, the start with the pinned DuckDB), and the tests that write and read real Parquet files are named as
+skipped. Run them by hand before a change goes to main.

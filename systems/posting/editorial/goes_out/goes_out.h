@@ -26,6 +26,19 @@ typedef enum goes_out_why {
     GOES_OUT_LATER = 13
 } goes_out_why;
 
+typedef enum goes_out_key {
+    GOES_OUT_KEY_UNKNOWN = 0,
+    GOES_OUT_KEY_THERE = 1,
+    GOES_OUT_KEY_MISSING = 2,
+    GOES_OUT_KEY_NOT_NEEDED = 3
+} goes_out_key;
+
+typedef enum goes_out_say {
+    GOES_OUT_SAY_GOES = 0,
+    GOES_OUT_SAY_PLANNED = 1,
+    GOES_OUT_SAY_NOT = 2
+} goes_out_say;
+
 enum { GOES_OUT_WHYS = 14 };
 
 typedef struct goes_out_facts {
@@ -44,6 +57,9 @@ typedef struct goes_out_plan {
 } goes_out_plan;
 
 goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_out_plan *plan);
+goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel);
+uint32_t goes_out_keys_gone(const posting_alerts_state *alerts);
+goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan);
 int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *plan);
 bool goes_out_text_fits(const editorial_channel_desc *desc, core_str_t text, bool has_picture);
 uint32_t goes_out_key_bit(uint32_t number);

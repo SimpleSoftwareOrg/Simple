@@ -115,10 +115,10 @@ reader hears the day behind each.
 | 360 to 599 | a bar with 4 entries and *More* |
 | from 600 | all entries at the side and *All pages* |
 
-The blocks stand in one column of about 720 in the middle of what the menu leaves; both sides of it stay free alike. It changes in steps of 40, so a window that becomes a little
+The blocks stand in one column of about 840 right beside the menu; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
-`blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 720 (one column),
+`blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 840 (one column),
 rounded down to 40, at least 200.
 
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.

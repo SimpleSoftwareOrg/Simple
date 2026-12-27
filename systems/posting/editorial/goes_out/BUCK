@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["goes_out.h"] + glob(["src/*.h"]),
     deps = [
+        "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/posting_length:posting_length",
         "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/shared/posting_approval:posting_approval",
@@ -25,6 +26,16 @@ c_library(
 c_test(
     name = "goes_out_test",
     srcs = ["tests/goes_out_test.c"],
+    deps = [
+        ":goes_out",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)
+
+c_test(
+    name = "goes_out_promise_test",
+    srcs = ["tests/goes_out_promise_test.c"],
     deps = [
         ":goes_out",
         "//systems/posting/editorial/alert_book:alert_book",

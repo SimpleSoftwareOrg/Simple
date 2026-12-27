@@ -8,6 +8,11 @@ typedef void (*ask_money_fn)(const ask_money_run *run);
 
 static const ask_money_fn ask_money_tools[MONEY_TOOLS_OF_MONEY] = {ask_money_get, ask_money_list, ask_money_set};
 
+static ask_money_fn ask_money_tool_of(uint16_t tool) {
+    if (tool == MONEY_TOOL_SET_NIGHT_INCOME) return ask_money_income;
+    return tool < MONEY_TOOLS_OF_MONEY ? ask_money_tools[tool] : NULL;
+}
+
 static const char ask_money_internal_failure[] = "the money data is not available.";
 
 typedef struct ask_money_work {
@@ -63,14 +68,14 @@ static bool ask_money_envelope_holds(const call_request *call) {
 }
 
 static bool ask_money_for_cash(const call_request *call) {
-    return call->ticket.tool >= MONEY_TOOLS_OF_MONEY && call->ticket.tool < MONEY_TOOLS;
+    return call->ticket.tool >= MONEY_TOOLS_OF_MONEY && call->ticket.tool < MONEY_CASH_TOOLS_END;
 }
 
 static bool ask_money_open(ask_money_work *work, const call_request *call, const ev_view *view,
                            ask_money_scratch *scratch) {
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    if (call->ticket.tool >= MONEY_TOOLS_OF_MONEY || tail_bytes != call->args_bytes) return false;
+    if (ask_money_tool_of(call->ticket.tool) == NULL || tail_bytes != call->args_bytes) return false;
     (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
     (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
@@ -89,5 +94,5 @@ void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const cal
         ask_money_broken(event, out);
         return;
     }
-    ask_money_tools[event->ticket.tool](&run);
+    ask_money_tool_of(event->ticket.tool)(&run);
 }
