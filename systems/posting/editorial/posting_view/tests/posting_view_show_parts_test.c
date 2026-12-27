@@ -219,7 +219,7 @@ static void t_show_parts_unknown(ctest_t *test) {
         .after = NULL,
         .hash = "c07b8b0efd06101668bc7722000000004f036a5e54c1e3d16238d9e700000000",
         .button = "https://venue.example.test/unknown-show/",
-        .place = "goes to the channel's main place, no place is set for brand 1 (chat ending in 7890), as a feed post",
+        .place = "sent to the channel's main place, no place is set for brand 1 (chat ending in 7890), as a feed post",
         .written = NULL,
         .online = NULL,
         .want_twice = 0u};
@@ -254,8 +254,8 @@ static void t_show_parts_change_can_edit(ctest_t *test) {
         .place = "changes the post that is live",
         .written = NULL,
         .online =
-            "this post is live and stays online as it is. Nothing has to be done unless the text online is wrong. To correc"
-            "t it, approve this new text.",
+            "this post is live and stays online as it is, also after the approval. Nothing has to be done unless the text online is"
+            " wrong. To correct it, approve this new text, then change it there by hand.",
         .want_twice = 0u};
     show_parts_run(test, SHOW_KIT_CHANGE_CAN_EDIT, &expect);
 }
@@ -272,8 +272,8 @@ static void t_show_parts_change_no_edit(ctest_t *test) {
         .place = "is not sent while the old post is online, because this channel cannot change that one",
         .written = NULL,
         .online =
-            "this post is live and stays online as it is. Nothing has to be done unless the text online is wrong. To correc"
-            "t it, change it by hand in the channel, or call withdraw, then edit, approve and schedule to send a new one.",
+            "this post is live and stays online as it is, also after the approval. Nothing has to be done unless the text online is"
+            " wrong. To correct it, change it by hand in the channel, or withdraw this post, then edit, approve and schedule it to send a new one.",
         .want_twice = 0u};
     show_parts_run(test, SHOW_KIT_CHANGE_NO_EDIT, &expect);
 }

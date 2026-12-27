@@ -58,7 +58,7 @@ bool posting_compose_caller_may(const posting_compose_run *run) {
     return false;
 }
 
-static bool channel_takes_drafts(const posting_compose_run *run, uint8_t channel) {
+bool posting_compose_channel_takes_drafts(const posting_compose_run *run, uint8_t channel) {
     posting_content_channel *slot = &run->scratch->channel;
     if (posting_content_channel_of(run->content, channel, slot) && slot->has_desc == 1u && slot->enabled == 1u) {
         return true;
@@ -68,22 +68,33 @@ static bool channel_takes_drafts(const posting_compose_run *run, uint8_t channel
     return false;
 }
 
+void posting_compose_put_rule_refusal(posting_view_buf *words, core_str_t text, const rules_text_answer *answer) {
+    uint8_t reason = rules_posting_reason(answer->reason);
+    size_t keep = words->cap;
+    answer_words_refusal refusal = {.text = text, .match_offset = answer->match_offset,
+                                    .match_len = answer->match_len, .reason = reason};
+    if (answer->reason != RULES_REFUSE_RESTRICTED_TERM && answer->reason != RULES_REFUSE_PRICE) {
+        posting_view_buf_cstr(words, "Refused: post text is not valid UTF-8.");
+        return;
+    }
+    if (keep > 1u) words->cap = keep - 1u;
+    answer_words_text_refusal(words, &refusal);
+    if (words->overflow || words->used == 0u) {
+        words->used = 0u;
+        words->overflow = false;
+        posting_view_buf_cstr(words, reason == POSTING_REASON_RESTRICTED_TERM
+                                         ? "Refused: post text contains a restricted term."
+                                         : "Refused: post text contains a forbidden price.");
+    }
+    words->cap = keep;
+}
+
 static void posting_compose_refuse_quote(const posting_compose_run *run, const posting_compose_input *input,
                                          const rules_text_answer *answer) {
     uint8_t reason = rules_posting_reason(answer->reason);
-    posting_view_buf words = {.data = run->scratch->words, .cap = sizeof run->scratch->words - 1u};
-    answer_words_refusal refusal = {.text = input->text, .match_offset = answer->match_offset,
-                                    .match_len = answer->match_len, .reason = reason};
+    posting_view_buf words = {.data = run->scratch->words, .cap = sizeof run->scratch->words};
     posting_compose_answer reply = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = reason};
-    answer_words_text_refusal(&words, &refusal);
-    if (words.overflow || words.used == 0u) {
-        const char *fallback = reason == POSTING_REASON_RESTRICTED_TERM
-                                   ? "Refused: post text contains a restricted term.\n"
-                                   : "Refused: post text contains a forbidden price.\n";
-        posting_compose_refuse(run, POSTING_AUDIT_REFUSED, reason, fallback);
-        return;
-    }
-    words.cap = sizeof run->scratch->words;
+    posting_compose_put_rule_refusal(&words, input->text, answer);
     posting_view_buf_raw(&words, "\n", 1u);
     reply.words = (core_str_t){words.data, words.used};
     posting_compose_answer_call(run, &reply);
@@ -207,7 +218,7 @@ static void store_draft(const posting_compose_run *run, const posting_compose_in
 }
 
 static bool draft_allowed(const posting_compose_run *run, const posting_compose_input *input) {
-    if (!key_is_new(run) || !channel_takes_drafts(run, input->channel)) return false;
+    if (!key_is_new(run) || !posting_compose_channel_takes_drafts(run, input->channel)) return false;
     if (input->pictured && !posting_compose_picture_allowed(run, input->image, input->channel, NULL)) return false;
     if (!rules_allow_text(run, input) || !channel_holds_text(run, input)) return false;
     return channel_has_its_picture(run, input) && posts_accept(run);
@@ -229,6 +240,10 @@ static void compose_post(const posting_compose_run *run, core_str_t tail) {
     posting_compose_input input;
     memset(&input, 0, sizeof input);
     if (!posting_compose_caller_may(run) || !posting_compose_parse(run, tail, &input)) return;
+    if (input.proposing) {
+        posting_compose_week_propose(run, &input);
+        return;
+    }
     if (input.replacing) {
         posting_compose_replace(run, &input);
         return;

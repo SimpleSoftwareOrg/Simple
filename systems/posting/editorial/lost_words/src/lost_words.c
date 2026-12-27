@@ -30,21 +30,44 @@ static const char *lost_words_rule_kind(uint8_t reason) {
     return "\", and this channel takes no prices since then";
 }
 
+static const char *lost_words_rule_term_todo(bool in_name, bool is_online) {
+    if (is_online) {
+        return in_name ? "change the event name in the calendar, then call edit and approve it; or remove the word with"
+                         " posting_rule_set with kind term_remove, then call edit and approve it; or reject it, then the post that is online stays as it is"
+                       : "change the text with edit, then approve it; or remove the word with posting_rule_set with kind"
+                         " term_remove, then call edit and approve it; or reject it, then the post that is online stays as it is";
+    }
+    return in_name ? "change the event name in the calendar, then call edit and approve it; or remove the word with"
+                     " posting_rule_set with kind term_remove, then call edit, approve it and schedule it again; or withdraw it"
+                   : "change the text with edit, then approve it; or remove the word with posting_rule_set with kind"
+                     " term_remove, then call edit, approve it and schedule it again; or withdraw it";
+}
+
+static const char *lost_words_rule_price_todo(bool in_name, bool is_online) {
+    if (is_online) {
+        return in_name ? "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
+                         " posting_rule_set with kind cadence, then call edit and approve it; or reject it, then the post that is online stays as it is"
+                       : "change the text with edit, then approve it; or turn forbid_prices off with posting_rule_set with kind"
+                         " cadence, then call edit and approve it; or reject it, then the post that is online stays as it is";
+    }
+    return in_name ? "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
+                     " posting_rule_set with kind cadence, then call edit, approve it and schedule it again; or withdraw it"
+                   : "change the text with edit, then approve it; or turn forbid_prices off with posting_rule_set with kind"
+                     " cadence, then call edit, approve it and schedule it again; or withdraw it";
+}
+
 static const char *lost_words_rule_todo(const lost_words_rule *rule) {
     if (rule->reason == POSTING_REASON_RESTRICTED_TERM) {
-        if (rule->in_event_name != 0u) {
-            return "change the event name in the calendar, then call edit and approve it; or remove the word with"
-                   " posting_rule_set with kind term_remove, then call edit, approve it and schedule it again; or withdraw it";
-        }
-        return "change the text with edit, then approve it; or remove the word with posting_rule_set with kind"
-               " term_remove, then call edit, approve it and schedule it again; or withdraw it";
+        return lost_words_rule_term_todo(rule->in_event_name != 0u, rule->is_online != 0u);
     }
-    if (rule->in_event_name != 0u) {
-        return "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
-               " posting_rule_set with kind cadence, then call edit, approve it and schedule it again; or withdraw it";
-    }
-    return "change the text with edit, then approve it; or turn forbid_prices off with posting_rule_set with kind"
-           " cadence, then call edit, approve it and schedule it again; or withdraw it";
+    return lost_words_rule_price_todo(rule->in_event_name != 0u, rule->is_online != 0u);
+}
+
+bool lost_words_rule_todo_of(const lost_words_rule *rule, const char **out_todo) {
+    if (rule == NULL || out_todo == NULL) return false;
+    if (rule->reason != POSTING_REASON_RESTRICTED_TERM && rule->reason != POSTING_REASON_FORBIDDEN_PRICE) return false;
+    *out_todo = lost_words_rule_todo(rule);
+    return true;
 }
 
 static void lost_words_put_escaped(posting_view_buf *buf, const char *quote, size_t len) {
@@ -78,8 +101,6 @@ bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule) {
     posting_view_buf_cstr(buf, "the text contains \"");
     lost_words_put_escaped(buf, quoted, len);
     posting_view_buf_cstr(buf, lost_words_rule_kind(rule->reason));
-    posting_view_buf_cstr(buf, "; ");
-    posting_view_buf_cstr(buf, lost_words_rule_todo(rule));
     if (buf->overflow) {
         buf->used = mark;
         buf->overflow = false;

@@ -2209,3 +2209,141 @@ c_test(
         ":trial_kit",
     ],
 )
+
+c_library(
+    name = "hand_matrix_kit",
+    srcs = [
+        "tests/club_hand_matrix_judge.c",
+        "tests/club_hand_matrix_left.c",
+        "tests/club_hand_matrix_read.c",
+        "tests/club_hand_matrix_run.c",
+        "tests/club_hand_matrix_setup.c",
+    ],
+    headers = ["tests/club_hand_matrix.h"],
+    deps = [
+        ":order_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/posting/system:system",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    exported_deps = [
+        ":life_kit",
+        ":sim_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_planned_test",
+    srcs = ["tests/club_hand_matrix_planned_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_due_test",
+    srcs = ["tests/club_hand_matrix_due_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_edit_test",
+    srcs = ["tests/club_hand_matrix_edit_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_delete_test",
+    srcs = ["tests/club_hand_matrix_delete_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_hand_test",
+    srcs = ["tests/club_hand_matrix_hand_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_restart_test",
+    srcs = ["tests/club_hand_matrix_restart_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pairs_due_429_test",
+    srcs = ["tests/club_hand_matrix_pairs_due_429_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pairs_due_off_test",
+    srcs = ["tests/club_hand_matrix_pairs_due_off_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pairs_edit_429_test",
+    srcs = ["tests/club_hand_matrix_pairs_edit_429_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pairs_edit_off_test",
+    srcs = ["tests/club_hand_matrix_pairs_edit_off_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_pins_test",
+    srcs = ["tests/club_hand_matrix_pins_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)
+
+c_test(
+    name = "club_hand_matrix_judge_test",
+    srcs = ["tests/club_hand_matrix_judge_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":hand_matrix_kit",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//systems/posting/assist/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/system:system",
+    ],
+)

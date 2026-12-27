@@ -1,4 +1,5 @@
 #include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 
@@ -86,6 +87,13 @@ static bool channel_holds_edit(const posting_ask_run *run, uint8_t channel) {
     return service == CHANNELS_SERVICE_BROADCAST || service == CHANNELS_SERVICE_PHOTO_NET;
 }
 
+static approval_words_will refuse_will(const posting_ask_run *run, const posts_entry *entry, uint8_t why, bool may) {
+    const publications_channel *channel = publications_channel_of(run->facts.pubs, entry->channel);
+    const core_str_t text = posts_text_of(run->facts.posts, entry->post_id);
+    const bool is_too_long = posting_answer_lines_text_too_long(run->facts.content, entry, text, channel == NULL ? 0u : channel->mode);
+    return posting_answer_lines_refuse_will(why, may, is_too_long);
+}
+
 static void judge(const posting_ask_run *run, const posts_entry *entry, posting_ask_outlook *found) {
     posting_content_approval *approval = &run->scratch->gate.approval;
     uint8_t why = POSTING_REASON_APPROVAL_REFUSED;
@@ -96,7 +104,7 @@ static void judge(const posting_ask_run *run, const posts_entry *entry, posting_
     if (entry->state != EDITORIAL_POST_DRAFT && approval->approve_again == 0) return;
     if (may) why = posting_ask_gates(run, entry);
     if (why != POSTING_REASON_OK) {
-        found->post.will = (approval_words_will){.kind = APPROVAL_WORDS_CANNOT, .why = why, .is_lost = may && why == POSTING_REASON_APPROVAL_REFUSED ? 1u : 0u};
+        found->post.will = refuse_will(run, entry, why, may);
     } else if (approval->edits_live != 0) {
         found->post.will = approval_words_will_change(channel_holds_edit(run, entry->channel), found->post.next.hold, waits_for(run, entry));
         note_pause(run, entry, found);

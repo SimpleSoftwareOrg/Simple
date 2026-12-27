@@ -24,9 +24,10 @@ bool posting_page_old_post_stays(const approval_words_post *post) {
 }
 
 void posting_page_put_taken_down(posting_view_buf *buf, const approval_words_post *post) {
+    const bool is_new = post->will.kind == APPROVAL_WORDS_GOES_OUT || post->will.kind == APPROVAL_WORDS_NEEDS_SCHEDULE;
     if (post->will.kind == APPROVAL_WORDS_NOT_ASKED || (post->will.takes_back & PUB_FOLLOW_TAKEN_SOON) == 0) return;
-    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ",
-                               "the post was withdrawn and its message is being taken down. What you approve now goes out as a new post.");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ONLINE, "online: ", "the post was withdrawn and its message is being taken down.");
+    if (is_new) posting_view_buf_cstr(buf, " What you approve now goes out as a new post.");
     posting_lines_put_row_end(buf);
 }
 

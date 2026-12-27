@@ -33,6 +33,7 @@ typedef struct post_known_books {
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost);
 bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
 bool post_known_put_rule_parts(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
+void post_known_rule_step(const post_known_books *books, const posts_entry *entry, lost_words_step *step);
 const uint8_t *post_known_lost_change(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void post_known_note_rights(const post_known_books *books, live_words_case *item, const posting_alert_record *record);
 uint8_t post_known_change_is_ended(const post_known_books *books, const posts_entry *entry, uint8_t channel);

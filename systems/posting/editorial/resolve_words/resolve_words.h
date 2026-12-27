@@ -96,7 +96,8 @@ typedef struct resolve_words_deletion {
 typedef enum resolve_words_stay {
     RESOLVE_WORDS_STAY_LEFT = 0,
     RESOLVE_WORDS_STAY_LOST = 1,
-    RESOLVE_WORDS_STAY_REFUSED = 2
+    RESOLVE_WORDS_STAY_REFUSED = 2,
+    RESOLVE_WORDS_STAY_NOT_FOUND = 3
 } resolve_words_stay;
 
 typedef struct resolve_words_old {
