@@ -98,6 +98,12 @@ static bool read_recorded(pageblocks *look, uint32_t index, const pageblocks_sou
     return pageblocks_record(look, source);
 }
 
+static uint8_t read_batch(const json_value_t *arguments) {
+    int64_t limit = 0;
+    if (!json_get_i64(json_obj_get(arguments, core_str_from_cstr("limit")), &limit)) return 0;
+    return limit > 0 && limit <= SCREENDOC_ROWS_MAX ? (uint8_t)(limit & UINT8_MAX) : 0;
+}
+
 static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     core_buf_t text;
     json_limits_t limits = json_limits_default();
@@ -109,6 +115,7 @@ static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     if (!read_text(look, work->index, &text, look->asked)) return PAGEBLOCKS_FAILED;
     if (json_parse(&look->arena, core_buf_str(&text), &limits, &source.arguments, NULL) != JSON_OK) return PAGEBLOCKS_FAILED;
     (void)core_buf_cstr(&text);
+    look->slots[work->index].batch = read_batch(source.arguments);
     if (!read_recorded(look, work->index, &source)) return PAGEBLOCKS_FAILED;
     pageblocks_state state = look->own.asks.read(look->own.asks.context, &look->own.ask, &source, &look->held);
     if (!pageblocks_own_change(look) || look->held.bytes > sizeof look->answer) return PAGEBLOCKS_FAILED;

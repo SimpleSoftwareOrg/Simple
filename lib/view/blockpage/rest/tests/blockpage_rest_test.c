@@ -41,13 +41,17 @@ static void t_button_words_cover_every_count_and_batch_edge(ctest_t *test) {
 }
 
 static void t_batch_reads_source_rows_and_clamps_invalid_values(ctest_t *test) {
-    CHECK_EQ_U64(test, blockpage_rest_batch(NULL), 40);
-    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{}")), 40);
-    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":1}")), 1);
-    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":10}")), 10);
-    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":40}")), 40);
-    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":0}")), 40);
-    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":41}")), 40);
+    CHECK_EQ_U64(test, blockpage_rest_batch(NULL, 0), 40);
+    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{}"), 0), 40);
+    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":1}"), 0), 1);
+    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":10}"), 0), 10);
+    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":40}"), 0), 40);
+    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":0}"), 0), 40);
+    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":41}"), 0), 40);
+    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":10}"), 5), 5);
+    CHECK_EQ_U64(test, blockpage_rest_batch(blockpage_rest_test_json("{\"rows\":10}"), 11), 10);
+    CHECK_EQ_U64(test, blockpage_rest_batch(NULL, 5), 5);
+    CHECK_EQ_U64(test, blockpage_rest_batch(NULL, 41), 40);
 }
 
 static void blockpage_rest_test_out_init(blockpage_rest_out *out, core_buf_t *data, core_buf_t *words, core_buf_t *text) {

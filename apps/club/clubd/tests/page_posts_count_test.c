@@ -188,6 +188,28 @@ static void t_cut_waiting_list_shows_plus(ctest_t *test) {
     CHECK_EQ_STR(test, count_block_text(COUNT_WAIT_KEY), "5+");
 }
 
+static bool count_next_address(void) {
+    const char *place = strstr(page_kit_reply, "\"id\":\"press\",\"list\":\"b81\",\"after\":\"");
+    if (place == NULL) return false;
+    place = strstr(place, "\"after\":\"") + 9;
+    (void)snprintf(count_target, sizeof count_target, "/posts?after=b81.%.*s", (int)strcspn(place, "\""), place);
+    return true;
+}
+
+static void t_a_walk_says_what_one_press_brings_and_counts_from_the_start(ctest_t *test) {
+    static const char *const headings[] = {"5+", "10+", "15+", "18"};
+    static const char *const buttons[] = {"\"Show the next 5 of 13\"", "\"Show the next 5 of 8\"", "\"Show 3 more\""};
+    CHECK(test, count_open_quiet_posts());
+    for (uint32_t index = 0; index < 18; index++) CHECK(test, count_compose_extra(index));
+    (void)snprintf(count_target, sizeof count_target, "/posts");
+    for (size_t page = 0; page < sizeof headings / sizeof headings[0]; page++) {
+        CHECK(test, posts_kit_look(count_target, "page01"));
+        CHECK_EQ_STR(test, count_block_text(COUNT_WAIT_KEY), headings[page]);
+        if (page < sizeof buttons / sizeof buttons[0]) CHECK(test, page_kit_says(buttons[page]) && count_next_address());
+    }
+    CHECK(test, !count_next_address());
+}
+
 static void t_owner_without_posting_role_gets_no_count_trace(ctest_t *test) {
     CHECK(test, count_open_posts() && posts_kit_role("0"));
     CHECK(test, posts_kit_look("/posts", "page01"));
@@ -247,6 +269,7 @@ static void t_no_other_page_gets_a_count(ctest_t *test) {
 
 CTEST_SUITE("clubd_page_posts_count", {"posts_only_waiting_and_not_sent_get_counts", t_posts_only_waiting_and_not_sent_get_counts},
             {"empty_posts_show_no_number", t_empty_posts_show_no_number}, {"cut_waiting_list_shows_plus", t_cut_waiting_list_shows_plus},
+            {"a_walk_says_what_one_press_brings_and_counts_from_the_start", t_a_walk_says_what_one_press_brings_and_counts_from_the_start},
             {"owner_without_posting_role_gets_no_count_trace", t_owner_without_posting_role_gets_no_count_trace},
             {"two_people_keep_no_count_from_the_first", t_two_people_keep_no_count_from_the_first},
             {"refresh_in_place_updates_count_and_rows_together", t_refresh_in_place_updates_count_and_rows_together},

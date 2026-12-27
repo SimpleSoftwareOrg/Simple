@@ -17,11 +17,11 @@ void blockpage_rest_parts(core_buf_t *out) {
     frame_put(out, blockpage_rest_shared, (core_str_t){0});
 }
 
-uint64_t blockpage_rest_batch(const json_value_t *source_value) {
+uint64_t blockpage_rest_batch(const json_value_t *source_value, uint32_t asked) {
     int64_t wanted = SCREENDOC_ROWS_MAX;
     if (source_value != NULL) (void)json_get_i64(json_obj_get(source_value, core_str_from_cstr("rows")), &wanted);
     if (wanted < 1 || wanted > SCREENDOC_ROWS_MAX) wanted = SCREENDOC_ROWS_MAX;
-    return (uint64_t)wanted;
+    return asked > 0 && asked < (uint64_t)wanted ? asked : (uint64_t)wanted;
 }
 
 void blockpage_rest_button_words(core_buf_t *out, uint64_t left, uint64_t batch, bool known) {
@@ -84,7 +84,7 @@ static void blockpage_rest_head(const blockpage_rest_ask *ask, blockpage_rest_ou
 
 static void blockpage_rest_emit(const blockpage_rest_ask *ask, blockpage_rest_out *out, core_str_t last) {
     uint64_t left = blockpage_rest_left(ask->rows, ask->shown);
-    uint64_t batch = blockpage_rest_batch(ask->source_value);
+    uint64_t batch = blockpage_rest_batch(ask->source_value, ask->rows->batch);
     bool known = !ask->rows->cut || ask->rows->rest > 0;
     bool next = blockpage_rest_goes_on(ask, last);
     core_buf_truncate(out->words, 0);

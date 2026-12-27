@@ -50,7 +50,7 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
   `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
   the heading is `Row` (`_b12__head`) of the title `Text` (`_b12__title`, `weight` 1) and a quiet `Text` (`_b12__count`, `juiTone` `quiet`,
-  `juiVerbatim` true) bound to `/b12/_count`, holding the count of `sources[0]` rows (with `+` when `cut`), or `""` when empty or unread.
+  `juiVerbatim` true) bound to `/b12/_count`, holding the count of `sources[0]` rows and of those `before` them on earlier pages (with `+` when `cut`), or `""` when empty or unread.
   The count is data only, so changing rows and count refreshes in place with the same stamp. A line stands between two blocks that are
   both shown. Behind a block that always stands it is a part of the page; while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays
   when one of them gets something to show.

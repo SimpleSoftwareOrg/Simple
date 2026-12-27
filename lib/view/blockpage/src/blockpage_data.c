@@ -137,6 +137,7 @@ static void blockpage_data_count(blockpage_work *work) {
     bool cut = false;
     if (work->block->source_count > 0 && frame_state(&work->block->sources[0]) == SCREENFRAME_ROWS) {
         count = json_len(work->block->sources[0].rows);
+        if (count > 0) count += work->block->sources[0].before;
         cut = work->block->sources[0].cut;
     }
     frame_put(out, ",'_count':'", work->key);

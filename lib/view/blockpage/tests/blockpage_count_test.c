@@ -82,6 +82,15 @@ static void t_count_one_ten_cut_zero_and_unread(ctest_t *test) {
     CHECK_EQ_STR(test, count_of(kit, 4, true, SCREENFRAME_FAILED), "");
 }
 
+static void t_a_later_page_counts_from_the_first_row(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    kit->rows.before = 5;
+    CHECK_EQ_STR(test, count_of(kit, 5, true, SCREENFRAME_ROWS), "10+");
+    kit = blockpage_kit_begin(1);
+    kit->rows.before = 15;
+    CHECK_EQ_STR(test, count_of(kit, 3, false, SCREENFRAME_ROWS), "18");
+}
+
 static void t_denied_block_shows_no_count_part_or_data(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
     kit->blocks[0].counts = true;
@@ -158,6 +167,7 @@ static void t_self_titled_and_folded_omit_count_heading(ctest_t *test) {
 CTEST_SUITE("blockpage_count", {"no_count_keeps_heading_and_data_unchanged", t_no_count_keeps_heading_and_data_unchanged},
             {"heading_row_has_weighted_title_and_quiet_count", t_heading_row_has_weighted_title_and_quiet_count},
             {"count_one_ten_cut_zero_and_unread", t_count_one_ten_cut_zero_and_unread},
+            {"a_later_page_counts_from_the_first_row", t_a_later_page_counts_from_the_first_row},
             {"denied_block_shows_no_count_part_or_data", t_denied_block_shows_no_count_part_or_data},
             {"two_renders_keep_no_count_from_the_first", t_two_renders_keep_no_count_from_the_first},
             {"refresh_in_place_updates_count_and_rows", t_refresh_in_place_updates_count_and_rows},
