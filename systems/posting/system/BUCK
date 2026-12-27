@@ -1607,3 +1607,14 @@ c_test(
         "//systems/venue/people/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "posting_needs_you_system_test",
+    srcs = ["tests/posting_needs_you_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/needs_you:needs_you",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
