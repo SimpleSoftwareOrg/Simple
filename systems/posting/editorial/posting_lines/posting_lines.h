@@ -181,8 +181,7 @@ void posting_lines_put_wait_ids(posting_view_buf *buf, const uint8_t pub_id[EDIT
 void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo);
 void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                bool is_approve);
-void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                    bool asks_nothing, bool goes_alone);
+void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool asks_nothing);
 const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
 const char *posting_lines_too_late_todo(void);
 void posting_lines_put_too_late(posting_view_buf *buf);

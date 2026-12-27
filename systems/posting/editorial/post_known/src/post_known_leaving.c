@@ -9,9 +9,17 @@ static change_held_facts held_facts(const post_known_books *books, int64_t now_u
                                .now_utc = now_utc};
 }
 
+static bool deletion_lacks_key(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
+    const goes_out_facts goes = {.content = books->content, .held = held_facts(books, now_utc)};
+    const pub_follow_action *action = books->follow == NULL ? NULL : pub_follow_action_for(books->follow, rec->pub_id, rec->channel);
+    if (action == NULL || action->operation != EDITORIAL_FOLLOW_OP_DELETE || !pub_follow_waits_to_leave(action)) return false;
+    return goes_out_key_of(&goes, rec->channel) == GOES_OUT_KEY_MISSING;
+}
+
 change_held_why post_known_held_deletion(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
     const change_held_facts held = held_facts(books, now_utc);
     if (rec == NULL || rec->state != EDITORIAL_PUB_LIVE_STATE) return CHANGE_HELD_NOT;
+    if (deletion_lacks_key(books, rec, now_utc)) return CHANGE_HELD_NO_KEY;
     return change_held_of(&held, rec->pub_id, rec->channel, EDITORIAL_FOLLOW_OP_DELETE);
 }
 

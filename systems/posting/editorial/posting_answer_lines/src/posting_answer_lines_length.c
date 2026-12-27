@@ -127,10 +127,35 @@ void posting_answer_lines_put_wait_head(posting_view_buf *buf, const posting_ans
     posting_lines_put_wait_head(buf, head->revision, head->channel, head->state);
 }
 
+static const char *leaving_action(change_held_why why) {
+    if (why == CHANGE_HELD_NO_KEY) return "show";
+    return why == CHANGE_HELD_DISABLED ? "channel_set" : "switch_set";
+}
+
+static const char *leaving_todo(change_held_why why) {
+    if (why == CHANGE_HELD_NO_KEY) return "put the key for this channel in place on the server";
+    return why == CHANGE_HELD_DISABLED ? "enable the channel again" : "switch publishing on with switch_set";
+}
+
+void posting_answer_lines_step_leaving(posting_view_buf *buf, const posting_answer_lines_leaving_wait *wait) {
+    if (wait->asks_nothing != 0u || wait->goes_alone == 0u) {
+        posting_lines_put_leaving_step(buf, wait->pub_id, wait->asks_nothing != 0u);
+        return;
+    }
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, leaving_action(wait->why));
+    posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
+    posting_view_buf_u64(buf, wait->channel);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, leaving_todo(wait->why));
+    posting_view_buf_cstr(buf, ": then Simple deletes it by itself, and all that waits goes out too");
+    posting_view_buf_mark_step(buf, leaving_action(wait->why));
+}
+
 void posting_answer_lines_leaving_notice(posting_view_buf *buf, const posting_answer_lines_leaving_wait *wait) {
     posting_view_buf_cstr(buf, "the message is still online, its deletion waits: ");
     posting_view_buf_cstr(buf, change_held_words(wait->why));
-    posting_lines_put_leaving_step(buf, wait->pub_id, wait->asks_nothing != 0u, wait->goes_alone != 0u);
+    posting_answer_lines_step_leaving(buf, wait);
 }
 
 bool posting_answer_lines_put_edit_tail(posting_view_buf *buf, const text_signs_found *signs,

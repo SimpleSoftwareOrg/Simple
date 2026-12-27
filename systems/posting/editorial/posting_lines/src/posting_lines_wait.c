@@ -54,8 +54,7 @@ void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint
     posting_view_buf_mark_step(buf, "none");
 }
 
-void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                    bool asks_nothing, bool goes_alone) {
+void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool asks_nothing) {
     if (asks_nothing) {
         posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
         posting_view_buf_cstr(buf, "none");
@@ -71,8 +70,6 @@ void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     posting_view_buf_cstr(buf, "delete it there by hand, then call resolve with outcome not_online");
     posting_view_buf_mark_step(buf, "resolve");
-    if (!goes_alone) return;
-    posting_view_buf_cstr(buf, "; or let the channel run again: then Simple deletes it by itself, and all that waits goes out too");
 }
 
 const char *posting_lines_gone_todo(bool is_lost, bool spares_new) {

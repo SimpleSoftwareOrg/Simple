@@ -20,6 +20,7 @@ bool posting_facts_deletion_needs_person(const posting_view_facts *facts, const 
 void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
     const post_known_books books = posting_facts_books(facts);
     const posting_answer_lines_leaving_wait wait = {.pub_id = rec->pub_id,
+                                                    .channel = rec->channel,
                                                     .why = post_known_held_deletion(&books, rec, facts->now_utc),
                                                     .asks_nothing = asks_for_nothing(facts, rec) ? 1u : 0u,
                                                     .goes_alone = goes_by_itself(facts, rec) ? 1u : 0u};

@@ -85,8 +85,87 @@ static void t_a_correction_after_a_moved_destination_is_named_too(ctest_t *test)
     held_correction_by_hand(test, "leaVs");
 }
 
+static void held_enabled(ctest_t *test, uint8_t enabled) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_channel_set) + 4u];
+    const editorial_channel_set item = {.channel = walk_now()->channel, .mode = EDITORIAL_MODE_API, .enabled = enabled, .lang_count = 1u,
+                                        .name_bytes = 4u};
+    memcpy(room, &item, sizeof item);
+    memcpy(room + sizeof item, "chan", 4u);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+}
+
+static void held_deletion_row(ctest_t *test, uint16_t tool, const char *step) {
+    CHECK(test, held_says(test, tool, step));
+    CHECK(test, held_says(test, tool, ": then Simple deletes it by itself"));
+    CHECK(test, !held_says(test, tool, "by hand"));
+}
+
+static void held_deletion_leaves(ctest_t *test, uint32_t calls) {
+    walk_run();
+    walk_pass(1000u);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+}
+
+static void held_deletion_while_off(ctest_t *test, const char *story) {
+    CHECK(test, walk_play(test, story));
+    held_deletion_row(test, POSTING_TOOL_ALERTS, "action=switch_set channel=1 do=switch publishing on with switch_set");
+    held_deletion_row(test, POSTING_TOOL_WAITING, "action=switch_set channel=1 do=switch publishing on with switch_set");
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 's'));
+    held_deletion_leaves(test, calls);
+}
+
+static void t_a_deletion_behind_the_switch_goes_by_itself(ctest_t *test) {
+    held_deletion_while_off(test, "lsz");
+}
+
+static void t_a_refused_deletion_is_asked_again_by_itself(ctest_t *test) {
+    held_deletion_while_off(test, "lwfsw");
+}
+
+static void t_a_deletion_behind_a_disabled_channel(ctest_t *test) {
+    CHECK(test, walk_play(test, "l"));
+    held_enabled(test, 0u);
+    CHECK(test, walk_act(test, 'z'));
+    held_deletion_row(test, POSTING_TOOL_ALERTS, "action=channel_set channel=1 do=enable the channel again");
+    held_deletion_row(test, POSTING_TOOL_WAITING, "action=channel_set channel=1 do=enable the channel again");
+    const uint32_t calls = approval_kit_calls();
+    held_enabled(test, 1u);
+    held_deletion_leaves(test, calls);
+}
+
+static void t_a_deletion_without_a_key_is_named(ctest_t *test) {
+    static const char *const STEP = "action=show channel=1 do=put the key for this channel in place on the server";
+    CHECK(test, walk_play(test, "l"));
+    held_key(test, 1u, true);
+    held_key(test, 2u, false);
+    CHECK(test, walk_act(test, 'z'));
+    held_deletion_row(test, POSTING_TOOL_ALERTS, STEP);
+    held_deletion_row(test, POSTING_TOOL_WAITING, STEP);
+    const uint32_t calls = approval_kit_calls();
+    held_key(test, 3u, true);
+    held_deletion_leaves(test, calls);
+}
+
+static void t_a_lost_deletion_is_not_said_to_wait(ctest_t *test) {
+    CHECK(test, walk_play(test, "lwxs"));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "alert kind=unknown_gave_up "));
+    CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "its deletion waits"));
+    CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "its deletion waits"));
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 's'));
+    walk_run();
+    walk_pass(1000u);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+}
+
 CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_missing_key_is_named_before_a_pause},
             {"the_switch_is_named_before_a_pause", t_the_switch_is_named_before_a_pause},
             {"a_post_is_held_once_by_its_newest_version", t_a_post_is_held_once_by_its_newest_version},
             {"a_correction_for_a_person_is_named_while_switched_off", t_a_correction_for_a_person_is_named_while_switched_off},
-            {"a_correction_after_a_moved_destination_is_named_too", t_a_correction_after_a_moved_destination_is_named_too})
+            {"a_correction_after_a_moved_destination_is_named_too", t_a_correction_after_a_moved_destination_is_named_too},
+            {"a_deletion_behind_the_switch_goes_by_itself", t_a_deletion_behind_the_switch_goes_by_itself},
+            {"a_refused_deletion_is_asked_again_by_itself", t_a_refused_deletion_is_asked_again_by_itself},
+            {"a_deletion_behind_a_disabled_channel", t_a_deletion_behind_a_disabled_channel},
+            {"a_deletion_without_a_key_is_named", t_a_deletion_without_a_key_is_named},
+            {"a_lost_deletion_is_not_said_to_wait", t_a_lost_deletion_is_not_said_to_wait})

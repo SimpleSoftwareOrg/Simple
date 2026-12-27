@@ -79,10 +79,18 @@ static bool lost_approval_is_told_elsewhere(const posting_view_facts *facts, con
     return post_known_is_being_sent(&books, posts_find(facts->posts, record->post_id)) || told_as_left_online(facts, record);
 }
 
+static bool deletion_is_asked_again(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
+    const publications_record *rec = facts->pubs == NULL ? NULL : publications_by_id(facts->pubs, record->subject);
+    if (post_known_held_deletion(&books, rec, facts->now_utc) == CHANGE_HELD_NOT) return false;
+    return pub_follow_deletion_hold(facts->pubs, facts->content, rec) == PUB_FOLLOW_HOLD_NONE;
+}
+
 bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(facts);
     if (record->active == 0) return false;
     if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
+    if (record->kind == POSTING_ALERT_PUB_ATTENTION && deletion_is_asked_again(facts, record)) return false;
     if (post_known_tells_withdrawal(&books, record)) return true;
     if (posting_facts_has_to_go(facts, record)) return true;
     if (posting_facts_text_is_dropped(facts, record) && !post_known_event_has_changed(&books, record)) return false;

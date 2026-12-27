@@ -257,8 +257,11 @@ typedef struct posting_answer_lines_leaving_wait {
     change_held_why why;
     uint8_t asks_nothing;
     uint8_t goes_alone;
-    uint8_t reserved[2];
+    uint8_t channel;
+    uint8_t reserved;
 } posting_answer_lines_leaving_wait;
+
+void posting_answer_lines_step_leaving(posting_view_buf *buf, const posting_answer_lines_leaving_wait *wait);
 
 void posting_answer_lines_put_text_refusal(posting_view_buf *buf, const posting_content_state *content,
                                            const posts_entry *entry, const answer_words_refusal *refusal);
