@@ -25,8 +25,13 @@ Neither side starts a program or sends anything: every outlet is taken and dropp
 `project.set` is an input and may be skipped while every project is open: an older version has one project and goes on with it. `project.held` may be
 skipped too: whether a hold still counts is asked by the ledger answer, see below. The inputs hold a project of their own and lift the hold again.
 
+`ui.viewer` may be skipped: nothing in an older version asks who looks at a window. The test's older version skips two of them, the one in the recorded
+file and the one that the check itself writes, and gives the same answers as before.
+
 `run.guard.check` and `run.patch.guarded` say which files of a patch are protected. A run with a good patch writes them since runs look at
-the list of protected files; an older version shows no such mark and does everything else as before, so both may be skipped. `run.project.asked` and
+the list of protected files; an older version shows no such mark and does everything else as before, so both may be skipped. `run.list.asked`,
+`run.list.check` and `run.project.issues` are the lists of open issues of the later projects; an older version has the list of the first project only and no
+answer depends on them, so all three may be skipped. `run.project.asked` and
 `run.project.set` may not: an older version would take the run of another project for one of its own.
 
 ## A project that starts nothing: no way back while it is held

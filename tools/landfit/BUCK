@@ -6,9 +6,11 @@ c_library(
         "src/landfit_files.c",
         "src/landfit_git.c",
         "src/landfit_graph.c",
+        "src/landfit_guard.c",
         "src/landfit_parse.c",
         "src/landfit_plan.c",
         "src/landfit_step.c",
+        "src/landfit_temp.c",
         "src/landfit_undo.c",
     ],
     headers = [
@@ -18,6 +20,7 @@ c_library(
     deps = [
         "//lib/fmt/gitrows:gitrows",
         "//lib/fmt/sha256:sha256",
+        "//lib/io/ownroom:ownroom",
         "//lib/io/posix_fs:posix_fs",
     ],
     exported_deps = [

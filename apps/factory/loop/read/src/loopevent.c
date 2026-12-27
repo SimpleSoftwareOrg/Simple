@@ -30,6 +30,9 @@ static const char *const loopevent_whats[LOOPEVENT_WHATS] = {
     [LOOPEVENT_REFUSED] = "refused",
     [LOOPEVENT_PUBLISHED] = "published",
     [LOOPEVENT_DISCARDED] = "discarded",
+    [LOOPEVENT_RED] = "red",
+    [LOOPEVENT_LEAVES] = "leaves",
+    [LOOPEVENT_LEFT] = "left",
 };
 
 static const char *const loopevent_texts[LOOPEVENT_TEXTS] = {
@@ -70,6 +73,9 @@ static const uint32_t loopevent_needs[LOOPEVENT_WHATS] = {
     [LOOPEVENT_REFUSED] = 1u << LOOPEVENT_ISSUE,
     [LOOPEVENT_PUBLISHED] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
     [LOOPEVENT_DISCARDED] = 1u << LOOPEVENT_RUN,
+    [LOOPEVENT_RED] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
+    [LOOPEVENT_LEAVES] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
+    [LOOPEVENT_LEFT] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
 };
 
 const char *loopevent_name(loopevent_what what) {

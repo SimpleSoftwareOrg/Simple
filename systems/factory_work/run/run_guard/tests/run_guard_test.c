@@ -188,15 +188,27 @@ static void t_two_runs_are_kept_apart(ctest_t *test) {
     CHECK(test, listed(OTHER) && marked(OTHER, 0, ""));
 }
 
+static bool nothing_said(void) {
+    return sent(RUN_PATCH_GUARDED) == 0u;
+}
+
+static bool patched_again(void) {
+    return ready(RUN, PLAIN, RUN_PATCH_GOOD) && heard(RUN) && ready(RUN, TOUCHES, RUN_PATCH_GOOD);
+}
+
+static void t_a_second_patch_of_a_run_takes_the_place_of_the_first(ctest_t *test) {
+    CHECK(test, opened(LIST) && ready(OTHER, PLAIN, RUN_PATCH_GOOD) && patched_again());
+    CHECK(test, ended(exit_of(RUN)) && nothing_said());
+    CHECK(test, listed(RUN) && marked(RUN, 2, MARKED));
+    CHECK_EQ_U64(test, guard.table.next, 2);
+    CHECK(test, listed(OTHER) && marked(OTHER, 0, ""));
+}
+
 static void t_a_refused_patch_and_one_without_a_base_ask_nothing(ctest_t *test) {
     CHECK(test, opened(LIST) && ready(RUN, "", RUN_PATCH_EMPTY));
     CHECK_EQ_U64(test, sent(RUN_WANTED), 0);
     CHECK(test, ready(NO_BASE, PLAIN, RUN_PATCH_GOOD));
     CHECK_EQ_U64(test, sent(RUN_WANTED), 0);
-}
-
-static bool nothing_said(void) {
-    return sent(RUN_PATCH_GUARDED) == 0u;
 }
 
 static bool silent(proc_output_stored event) {
@@ -256,6 +268,7 @@ static void t_other_output_and_a_list_that_is_too_long_say_nothing(ctest_t *test
     event = output_of(RUN);
     event.length = RUN_GUARD_LIST_MAX + 1;
     CHECK(test, silent(event));
+    CHECK_EQ_U64(test, sent(RUN_GUARD_CHECK), 0);
     CHECK(test, silent(output_of(OTHER)));
     stored = NULL;
     CHECK(test, silent(output_of(RUN)));
@@ -271,5 +284,6 @@ CTEST_SUITE("run_guard",
             {"a_list_in_two_pieces_says_nothing", t_a_list_in_two_pieces_says_nothing},
             {"a_git_that_dies_in_the_middle_says_nothing", t_a_git_that_dies_in_the_middle_says_nothing},
             {"two_runs_are_kept_apart", t_two_runs_are_kept_apart},
+            {"a_second_patch_of_a_run_takes_the_place_of_the_first", t_a_second_patch_of_a_run_takes_the_place_of_the_first},
             {"a_refused_patch_and_one_without_a_base_ask_nothing", t_a_refused_patch_and_one_without_a_base_ask_nothing},
             {"other_output_and_a_list_that_is_too_long_say_nothing", t_other_output_and_a_list_that_is_too_long_say_nothing})

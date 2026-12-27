@@ -13,8 +13,8 @@
 enum { WORDS_BYTES = 128, NOTE_RECORDS = 7 };
 
 static const char NEVER[] = "its agent did not start";
-static const char FIRST_STEPS[] = "ihrbCpwuhsgAXWHS";
-static const char AGAIN_STEPS[] = "irnbCpwuhsgaDAXWHS";
+static const char FIRST_STEPS[] = "ihrbCpwuhsgAXWHSG";
+static const char AGAIN_STEPS[] = "irnbCpwuhsgaDAXWHSG";
 static const char PUBLISH_STEPS[] = "SeCwaMhTPfm";
 
 typedef struct agent_end {
@@ -150,6 +150,31 @@ static void t_a_follow_up_with_agy_goes_the_whole_way(ctest_t *test) {
     CHECK(test, again_bench_close());
 }
 
+static bool published_among_questions(void) {
+    const char *want = PUBLISH_STEPS;
+    for (const char *step = again_watch_steps(); *step != '\0'; step++) {
+        if (*step == 'c') continue;
+        if (*step != *want) return false;
+        want++;
+    }
+    return *want == '\0';
+}
+
+static void t_a_published_run_goes_on_while_its_pull_request_is_open(ctest_t *test) {
+    CHECK(test, first_ready(AGAIN_OPENCODE));
+    check_publish(test, parent.run_id, false);
+    CHECK_EQ_U64(test, again_bench_row(parent.run_id)->pull_state, RUN_PULL_OPEN);
+    CHECK(test, continued() && repaired());
+    CHECK(test, names('a', again_bench_hash(parent.patch)));
+    again_watch_cut();
+    again_bench_newer(true, true);
+    CHECK(test, again_bench_says("publish", follower.run_id, "publishing") && again_bench_waited());
+    CHECK(test, published_among_questions());
+    CHECK_EQ_U64(test, again_bench_row(follower.run_id)->phase, RUN_PHASE_PUBLISHED);
+    CHECK(test, names('P', with_run("HEAD:refs/heads/agent/576-", follower.run_id)));
+    CHECK(test, again_bench_close());
+}
+
 static void check_note(ctest_t *test, uint8_t engine) {
     char blob[AGAIN_NAME_BYTES] = "";
     check_follow_up(test, engine);
@@ -205,6 +230,7 @@ CTEST_SUITE("factory_again",
              t_a_never_started_note_with_agy_is_not_published},
             {"a_follow_up_with_opencode_goes_the_whole_way", t_a_follow_up_with_opencode_goes_the_whole_way},
             {"a_follow_up_with_agy_goes_the_whole_way", t_a_follow_up_with_agy_goes_the_whole_way},
+            {"a_published_run_goes_on_while_its_pull_request_is_open", t_a_published_run_goes_on_while_its_pull_request_is_open},
             {"the_note_with_opencode_is_only_in_the_brief", t_the_note_with_opencode_is_only_in_the_brief},
             {"the_note_with_agy_is_only_in_the_brief", t_the_note_with_agy_is_only_in_the_brief},
             {"a_report_that_repeats_the_note_is_shown_with_opencode", t_a_report_that_repeats_the_note_is_shown_with_opencode},

@@ -10,6 +10,7 @@ _Static_assert(BRIEF_NOTE_MAX == RUN_NOTE_MAX, "the brief takes every note the e
 
 static const char *const start_names[] = {"issue", "minutes", "steps", "project"};
 static const char *const run_names[] = {"run"};
+static const char *const listed_names[] = {projectarg_name};
 static const char *const part_names[] = {"run", "part"};
 static const char *const again_names[] = {"run", "note"};
 
@@ -17,6 +18,8 @@ static const args_keys start_keys = {.names = start_names, .count = 4, .echo = A
                                      .before = "unknown argument; the arguments are issue, project, minutes and steps", .after = ""};
 static const args_keys run_keys = {.names = run_names, .count = 1, .echo = ARGS_ECHO_NONE,
                                    .before = "unknown argument; the only argument is run", .after = ""};
+static const args_keys listed_keys = {.names = listed_names, .count = 1, .echo = ARGS_ECHO_NONE,
+                                      .before = "unknown argument; the only argument is project", .after = ""};
 static const args_keys part_keys = {.names = part_names, .count = 2, .echo = ARGS_ECHO_NONE,
                                     .before = "unknown argument; the arguments are run and part", .after = ""};
 static const args_keys again_keys = {.names = again_names, .count = 2, .echo = ARGS_ECHO_NONE,
@@ -69,6 +72,12 @@ bool run_tools_read_start(args_reader *reader, const project_book *projects, run
     start->source = RUN_SOURCE_TOOL;
     if (minutes > 0u) start->given |= RUN_GIVEN_WALL;
     if (steps > 0u) start->given |= RUN_GIVEN_STEPS;
+    return !args_failing(reader);
+}
+
+bool run_tools_read_listed(args_reader *reader, const project_book *projects, uint32_t *project) {
+    (void)args_known(reader, &listed_keys);
+    (void)projectarg_read(reader, projects, project);
     return !args_failing(reader);
 }
 

@@ -34,15 +34,54 @@ static void rejects_bad_commit(ctest_t *test) {
     CHECK(test, !landfit_parse_commit(core_str_from_cstr("tree 1111111111111111111111111111111111111111\n"), &info));
 }
 
-static void parses_guard_answers(ctest_t *test) {
-    CHECK_EQ_U64(test, landfit_parse_guard(core_str_from_cstr("protected nobody\n")), LANDORDER_PROTECTED_NOBODY);
-    CHECK_EQ_U64(test, landfit_parse_guard(core_str_from_cstr("ok\nprotected readers\n")), LANDORDER_PROTECTED_TWO_READERS);
-    CHECK_EQ_U64(test, landfit_parse_guard(core_str_from_cstr("protected owner\n")), LANDORDER_PROTECTED_OWNER);
-    CHECK_EQ_U64(test, landfit_parse_guard(core_str_from_cstr("protected judge\n")), LANDORDER_PROTECTED_JUDGE_ALONE);
-    CHECK_EQ_U64(test, landfit_parse_guard(core_str_from_cstr("")), LANDORDER_PROTECTED_NOT_KNOWN);
-    CHECK_EQ_U64(test, landfit_parse_guard(core_str_from_cstr("protected other\n")), LANDORDER_PROTECTED_NOT_KNOWN);
-    CHECK_EQ_U64(test, landfit_parse_guard(core_str_from_cstr("protected nobody\nprotected owner\n")),
-                 LANDORDER_PROTECTED_NOT_KNOWN);
+static uint32_t guard_said(int32_t code, const char *text) {
+    return landfit_parse_guard(core_str_from_cstr(text), code, 1u);
+}
+
+static void the_guard_answers_with_its_exit_and_its_last_line(ctest_t *test) {
+    CHECK_EQ_U64(test, guard_said(0, "answer\tnobody\t0 protected of 1 changed\n"), LANDORDER_PROTECTED_NOBODY);
+    core_str_t none = core_str_from_cstr("answer\tnobody\t0 protected of 0 changed\n");
+    CHECK_EQ_U64(test, landfit_parse_guard(none, 0, 0u), LANDORDER_PROTECTED_NOT_KNOWN);
+    CHECK_EQ_U64(test, guard_said(10, "two readers\ta\tstricter\nanswer\ttwo readers\t1 protected of 1 changed\n"), LANDORDER_PROTECTED_TWO_READERS);
+    CHECK_EQ_U64(test, guard_said(11, "the owner\ta\tlooser\nanswer\tthe owner\t1 protected of 1 changed\n"), LANDORDER_PROTECTED_OWNER);
+    CHECK_EQ_U64(test, guard_said(12, "needed\tx\nanswer\tthe judge alone\t1 protected of 1 changed\n"), LANDORDER_PROTECTED_JUDGE_ALONE);
+}
+
+static void whatever_else_a_guard_says_is_not_known(ctest_t *test) {
+    static const char nobody[] = "answer\tnobody\t0 protected of 1 changed\n";
+    static const int32_t codes[] = {-1, 1, 2, 3, 9, 10, 11, 12, 13, 137, 256};
+    static const char *const texts[] = {
+        "", "\n", "nobody\n", "protected nobody\n", "answer\tnobody\n", "answer\tnobody\t0 protected of 1 changed",
+        "answer\tnobody at all\t0\n", " answer\tnobody\t0\n", "answer\tthe owner\t1 protected of 1 changed\n",
+        "answer\tnobody\t0 protected of 1 changed\nthe owner\ta\tlooser\n", "answer\tnobody\t0\nanswer\tthe owner\t1\n",
+        "answer\tnobody\t0 protected of 1 changed; 5 not looked at\n", "answer\tnobody\t0 protected of 0 changed\n",
+        "answer\tnobody\t0 protected of 2 changed\n", "answer\tnobody\t1 protected of 1 changed\n",
+        "answer\tnobody\t protected of 1 changed\n", "answer\tnobody\t0 protected of 1 changed!",
+    };
+    for (size_t index = 0; index < sizeof codes / sizeof codes[0]; index++) {
+        CHECK_EQ_U64(test, guard_said(codes[index], nobody), LANDORDER_PROTECTED_NOT_KNOWN);
+    }
+    CHECK_EQ_U64(test, guard_said(10, "answer\tthe owner\t1 protected of 1 changed\n"), LANDORDER_PROTECTED_NOT_KNOWN);
+    CHECK_EQ_U64(test, guard_said(11, "answer\ttwo readers\t1 protected of 1 changed\n"), LANDORDER_PROTECTED_NOT_KNOWN);
+    for (size_t index = 0; index < sizeof texts / sizeof texts[0]; index++) {
+        CHECK_EQ_U64(test, guard_said(0, texts[index]), LANDORDER_PROTECTED_NOT_KNOWN);
+    }
+}
+
+static bool takes_paths(const char *text, size_t length) {
+    static char paths[64];
+    memcpy(paths, text, length);
+    return landfit_guard_paths(paths, length) && memchr(paths, 0, length) == NULL;
+}
+
+static void a_path_the_guard_could_misread_is_not_asked(ctest_t *test) {
+    static const char good[] = "a.txt\0b c/\303\244.txt";
+    CHECK(test, takes_paths(good, sizeof good));
+    CHECK(test, !takes_paths(good, 0u));
+    CHECK(test, !takes_paths(good, sizeof good - 1u));
+    CHECK(test, !takes_paths("a\ngate", sizeof "a\ngate"));
+    CHECK(test, !takes_paths("a\tb", sizeof "a\tb"));
+    CHECK(test, !takes_paths("a\177b", sizeof "a\177b"));
 }
 
 static void detects_layout_locks(ctest_t *test) {
@@ -199,7 +238,9 @@ static void made_file_parent_symlink_missing_is_error(ctest_t *test) {
 CTEST_SUITE("landfit_parse",
             {"parses_commit_and_author", parses_commit_and_author},
             {"rejects_bad_commit", rejects_bad_commit},
-            {"parses_guard_answers", parses_guard_answers},
+            {"the_guard_answers_with_its_exit_and_its_last_line", the_guard_answers_with_its_exit_and_its_last_line},
+            {"whatever_else_a_guard_says_is_not_known", whatever_else_a_guard_says_is_not_known},
+            {"a_path_the_guard_could_misread_is_not_asked", a_path_the_guard_could_misread_is_not_asked},
             {"detects_layout_locks", detects_layout_locks},
             {"finds_nearest_buck_folder", finds_nearest_buck_folder},
             {"collapses_over_32_folders", collapses_over_32_folders},
