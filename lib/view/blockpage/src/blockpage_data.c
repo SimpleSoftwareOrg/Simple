@@ -177,12 +177,27 @@ static core_str_t data_title(const blockpage_work *work) {
     return (core_str_t){.ptr = work->piece.title, .len = work->piece.title_bytes};
 }
 
+static void blockpage_data_count(blockpage_work *work) {
+    core_buf_t *out = &work->data;
+    uint64_t count = 0;
+    bool cut = false;
+    if (work->block->source_count > 0 && frame_state(&work->block->sources[0]) == SCREENFRAME_ROWS) {
+        count = json_len(work->block->sources[0].rows);
+        cut = work->block->sources[0].cut;
+    }
+    frame_put(out, ",'_count':'", work->key);
+    if (count > 0) core_buf_put_u64(out, count);
+    if (count > 0 && cut) core_buf_put_char(out, '+');
+    core_buf_put_char(out, '"');
+}
+
 static void data_around(blockpage_work *work) {
     const blockpage_block *block = work->block;
     core_buf_t *out = &work->data;
     if (!block->self_titled || work->denied) {
         frame_put(out, ",'_title':", work->key);
         data_said(work, "### ", data_title(work), block->fresh && !work->denied ? " \u00b7 New" : "");
+        if (block->counts && !work->denied) blockpage_data_count(work);
     }
     if (!blockpage_says(block->foot) || work->denied) return;
     frame_put(out, ",'_foot':", work->key);

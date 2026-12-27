@@ -48,7 +48,10 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
-  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. A line stands between two blocks that are
+  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
+  the heading is `Row` (`_b12__head`) of the title `Text` (`_b12__title`, `weight` 1) and a quiet `Text` (`_b12__count`, `juiTone` `quiet`,
+  `juiVerbatim` true) bound to `/b12/_count`, holding the count of `sources[0]` rows (with `+` when `cut`), or `""` when empty or unread.
+  The count is data only, so changing rows and count refreshes in place with the same stamp. A line stands between two blocks that are
   both shown. Behind a block that always stands it is a part of the page; while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays
   when one of them gets something to show.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.
@@ -150,6 +153,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | Test | What it holds |
 |---|---|
 | `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states, denied blocks, cleaned words |
+| `blockpage_count_test` | heading count row, `1`/`10`/`10+`/empty/unread, denied/self-titled/folded, two renders, refresh in place, room weight |
 | `blockpage_lists_test` | more rows, a later start, pictures, notes |
 | `blockpage_link_test` | links out of the club: the address of the page, a name without one, unsafe addresses, 200 bytes |
 | `blockpage_send_test` | the three ways to send a page, 512 parts and 513, the page below |

@@ -161,7 +161,7 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 
 `PAGEBLOCKS_TEXT_BYTES` (16,384 encoded JSON bytes per source) and `PAGEBLOCKS_KEPT_BYTES / open` (8,192 at 12 sources) bound the JSON-encoded kept rows; a row that does not fit is reported by `cut` or a failed block. `PAGEBLOCKS_MASKED_BYTES` (4,096) similarly fails a spaced/masked cell longer than 4,096 bytes.
 
-Not served yet: `hide`.
+Not served yet: `hide`. `pageblocks_block.counts` passes through to `blockpage_block.counts`, so the block's heading shows the count from its own first source read without a second read.
 
 Twelve blocks of long lists need less than 400,000 bytes of the arena.
 
