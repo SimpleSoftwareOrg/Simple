@@ -98,8 +98,8 @@ A file under the present mark may be kept by the browser. Under another mark the
 
 ## Presses
 
-When all callbacks of `config.presses` (`begin`, `step`, `drop`) are given, `/press` accepts `POST` only (anything after `/press`, including a query, is 400).
-Order of checks: head, sign-in and origin/host, look-only login (403 for every `POST`), person (not known, left or paused: 403 at once), rate, `webhead_write_check`, place (at most 2 connections hold a press at once, third gets 503 with `Retry-After: 1`), body (10 seconds from end of head, extra bytes after `Content-Length` get 400).
+When all callbacks of `config.presses` (`begin`, `step`, `drop`) are given, `/press` accepts `POST` only (anything after `/press`, including a query, is 400; another method gets 405 with `Allow: POST`; wrong `Content-Type` gets 415; length over 1,024 gets 413). When off, `/press` stays 404.
+Order of checks: head, sign-in and origin/host, look-only login (403 for every `POST` and for `/press`), person (not known, left or paused: 403 at once), rate, `webhead_write_check`, place (at most 2 connections hold a press at once, third gets 503 with `Retry-After: 1`), body (10 seconds from end of head, extra bytes after `Content-Length` get 400).
 No refusal reads the body into the program or echoes any part of it.
 Presses and looks take turns so a press never waits behind more than one look.
 `FAILED`, empty output, overflow, a refused `begin`, or no answer after `PAGESERVE_WORK_MS` answers 200 `application/json` with `{"outcome":"unknown"}`.

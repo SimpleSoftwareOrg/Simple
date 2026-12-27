@@ -9,9 +9,7 @@
 #include "lib/sim/hostsim/hostsim.h"
 
 enum {
-    PRESS_TEST_BODY = 1100,
     PRESS_TEST_RAW = 4096,
-    PRESS_TEST_HOUR_MS = 3600000,
     PRESS_TEST_DAY_MS = 86400000
 };
 
@@ -229,7 +227,8 @@ static void pageserve_off_is_today(ctest_t *test) {
 
 static void press_test_init_partial(ctest_t *test) {
     static pageserve spare;
-    pageserve_config config = pageserve_kit_config();
+    static pageserve_config config;
+    config = pageserve_kit_config();
     CHECK(test, pageserve_kit_start());
     config.presses.context = &taker;
     CHECK(test, !pageserve_init(&spare, &config));

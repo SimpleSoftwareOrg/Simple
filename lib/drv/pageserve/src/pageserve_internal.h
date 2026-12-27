@@ -82,6 +82,7 @@ void pageserve_press_enter(pageserve *driver, uint32_t index, size_t head_bytes,
 void pageserve_read_body(pageserve *driver, uint32_t index);
 void pageserve_press_late(pageserve *driver, uint32_t index);
 void pageserve_press_work(pageserve *driver, uint32_t index);
+void pageserve_press_free(pageserve *driver, uint32_t index);
 
 void pageserve_look_enter(pageserve *driver, uint32_t index);
 void pageserve_look_late(pageserve *driver, uint32_t index);

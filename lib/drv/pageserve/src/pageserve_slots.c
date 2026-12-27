@@ -29,9 +29,7 @@ void pageserve_close(pageserve *driver, uint32_t index) {
             driver->config.asks.drop(driver->config.asks.context);
         }
     }
-    if (slot->press && slot->place < PAGESERVE_PRESS_PLACES) {
-        pageserve_wipe(&driver->press_rooms[slot->place], sizeof driver->press_rooms[slot->place]);
-    }
+    pageserve_press_free(driver, index);
     (void)plis_close_conn(driver->config.listener, index);
     pageserve_wipe(slot, sizeof *slot);
     driver->ended_ms = pageserve_now(driver);

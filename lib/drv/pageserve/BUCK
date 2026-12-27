@@ -79,6 +79,12 @@ c_test(
     deps = _DEPS + ["//lib/sim/hostsim:hostsim"],
 )
 
+c_test(
+    name = "pageserve_press_edge_test",
+    srcs = ["tests/pageserve_press_edge_test.c"],
+    deps = _DEPS + ["//lib/sim/hostsim:hostsim"],
+)
+
 c_test(name = "pageserve_queue_test", srcs = ["tests/pageserve_queue_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_rate_test", srcs = ["tests/pageserve_rate_test.c"], deps = _DEPS)

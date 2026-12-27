@@ -138,8 +138,18 @@ static bool pageserve_press_begin(pageserve *driver, uint32_t index) {
     return true;
 }
 
+void pageserve_press_free(pageserve *driver, uint32_t index) {
+    pageserve_slot *slot = &driver->slots[index];
+    if (slot->press && slot->place < PAGESERVE_PRESS_PLACES) {
+        pageserve_wipe(&driver->press_rooms[slot->place], sizeof driver->press_rooms[slot->place]);
+    }
+    slot->press = false;
+}
+
 void pageserve_press_late(pageserve *driver, uint32_t index) {
-    bool working = driver->slots[index].phase == PAGESERVE_WORKING;
+    pageserve_slot *slot = &driver->slots[index];
+    bool working = slot->phase == PAGESERVE_WORKING;
+    slot->phase = PAGESERVE_WAITING;
     pageserve_press_unknown(driver, index);
     if (working) driver->config.presses.drop(driver->config.presses.context);
 }

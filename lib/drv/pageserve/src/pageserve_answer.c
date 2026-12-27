@@ -87,6 +87,7 @@ static void pageserve_begin_send(pageserve *driver, uint32_t index, const pagese
     pageserve_slot *slot = &driver->slots[index];
     uint64_t now = pageserve_now(driver);
     pageserve_wipe(slot->head, sizeof slot->head);
+    pageserve_press_free(driver, index);
     if (!pageserve_lead_write(slot, reply)) {
         pageserve_close(driver, index);
         return;

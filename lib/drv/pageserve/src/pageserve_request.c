@@ -73,10 +73,13 @@ static uint16_t pageserve_head_after_signin(pageserve *driver, pageserve_slot *s
                                             pageserve_head_out *out) {
     uint16_t status;
     pageserve_tally_roll(driver, slot->now_utc);
-    if (pageserve_viewing(slot)) return pageserve_viewer_status(driver, slot, out->place.route, pageserve_route_status(fields, &out->place));
-    if (out->place.route == PAGESERVE_ROUTE_PRESS) return pageserve_press_status(driver, slot, fields, &out->body_len);
+    if (out->place.route == PAGESERVE_ROUTE_PRESS) {
+        return pageserve_viewing(slot) ? pageserve_viewer_status(driver, slot, out->place.route, 0)
+                                       : pageserve_press_status(driver, slot, fields, &out->body_len);
+    }
     status = pageserve_route_status(fields, &out->place);
     if (status == 0 && out->place.route == PAGESERVE_ROUTE_LOOK) status = pageserve_look_status(driver, slot, fields->target);
+    if (pageserve_viewing(slot)) return pageserve_viewer_status(driver, slot, out->place.route, status);
     if (status != 0 && out->place.route == PAGESERVE_ROUTE_LOOK) pageserve_tally_refused(driver, status);
     return status;
 }
