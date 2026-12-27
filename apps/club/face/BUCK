@@ -248,7 +248,7 @@ c_library(
     exported_deps = [":day_stage", "//apps/club/face/tests/invented:families"],
 )
 
-c_test(name = "face_know_blocks_test", srcs = ["tests/face_know_blocks_test.c"], deps = [":day_kit", ":know_stage", "//lib/view/screenweight:screenweight"])
+c_test(name = "face_know_blocks_test", srcs = ["tests/face_know_blocks_test.c"], deps = [":collect_day", ":day_kit", ":know_stage", "//lib/view/screenweight:screenweight"])
 
 c_test(name = "face_collect_knowhow_test", srcs = ["tests/face_collect_knowhow_test.c"], deps = [":collect_day", ":know_stage", ":looks"])
 
