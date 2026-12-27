@@ -187,6 +187,7 @@ static bool next_waiting(const posting_view_facts *facts, posting_order_key *cur
     posting_order_key best = {0};
     scan_waiting_posts(facts, cursor, &best);
     scan_waiting_pubs(facts, cursor, &best);
+    facts->order->looked_at += POSTS_CAP + PUBLICATIONS_CAP;
     if (best.active == 0) return false;
     *cursor = best;
     return true;

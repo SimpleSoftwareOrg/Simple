@@ -47,6 +47,7 @@ typedef struct posting_approve_ask {
 } posting_approve_ask;
 
 typedef struct posting_view_order {
+    uint64_t looked_at;
     int64_t post_rank[POSTS_CAP];
     int64_t pub_rank[PUBLICATIONS_CAP];
     int64_t alert_rank[POSTING_ALERTS_CAP];
