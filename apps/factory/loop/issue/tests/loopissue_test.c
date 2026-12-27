@@ -288,7 +288,25 @@ static void a_missing_limit_for_the_reading_is_the_other_one(ctest_t *test) {
     CHECK_EQ_I64(test, loopissue_test_conf.unread_at_once, UNREAD);
 }
 
-CTEST_SUITE("loopissue", {"the_order_in_a_sentence_is_read", the_order_in_a_sentence_is_read},
+static bool loopissue_test_reads(const char *settings) {
+    static char text[LOOPISSUE_TEST_TEXT];
+    core_arena_t arena;
+    core_buf_t into;
+    loopissue_test_arena(&arena);
+    (void)core_buf_init(&into, text, sizeof text);
+    looptext_put(&into, settings);
+    looptext_put(&into, loopissue_test_settings + 1);
+    return loopconf_read(&arena, core_buf_str(&into), &loopissue_test_conf);
+}
+
+static void checks_without_docker_are_refused(ctest_t *test) {
+    CHECK(test, loopissue_test_reads("{\"docker\":\"d\",\"check_image\":\"i\",\"check_tools\":\"t\",\"gate_mirror\":\"g\","));
+    CHECK(test, !loopissue_test_reads("{\"check_image\":\"i\",\"check_tools\":\"t\",\"gate_mirror\":\"g\","));
+    CHECK(test, !loopissue_test_reads("{\"docker\":\"\",\"check_image\":\"i\",\"check_tools\":\"t\",\"gate_mirror\":\"g\","));
+}
+
+CTEST_SUITE("loopissue", {"checks_without_docker_are_refused", checks_without_docker_are_refused},
+            {"the_order_in_a_sentence_is_read", the_order_in_a_sentence_is_read},
             {"another_repository_is_named", another_repository_is_named}, {"a_judge_is_named_as_a_path", a_judge_is_named_as_a_path},
             {"an_issue_fits_or_says_why", an_issue_fits_or_says_why}, {"an_open_pull_request_waits", an_open_pull_request_waits},
             {"a_green_required_check_is_green", a_green_required_check_is_green},

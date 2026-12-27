@@ -31,17 +31,34 @@ This page is the contract, and `factory-loop` is the program that does it.
 - **A reader's yes counts for one digest.** Before the press the patch is looked at again; another one is never published.
 - **Who answered stands in the journal** (`by`). Where two readers are asked, two different names have to say yes. The name is what the caller says; the loop
   cannot prove it.
-- **A reader is asked only after green checks.** When the run's base has `.github/factory/check.sh`, the loop starts it in a box of its own (`loop-check-RUN`)
-  on the clone of the run: without network, login or key, with the script of the base laid over the one of the clone, 6 processors and 10 GB. Green needs
-  the end code 0 and the last line `CHECKS GREEN: n`; the lines go into the request to the reader. Red needs the end code 1 and `CHECKS RED: names`.
-  Before red goes back to the coder, the base alone has to be green in the same kind of box (`loop-base-RUN`): the clone at its base commit, with the
-  files that the patch changes touched only so far that the same checks are picked. Is the base not green, the box or main is at fault, and a person looks.
-  Everything else, also more than `check_minutes` (20), is neither green nor red: a person looks at it. Green checks are no yes. The ticket keeps its place meanwhile:
-  it counts as a patch that waits for its reading (`unread_at_once`, `open_at_once`), and holds no place among the runs at work. The coder and the person
-  get the end of what the box said, and every line with the names of red checks. Checks that have not ended after twice `check_minutes` and 10 minutes
-  more, also a box that vanishes again and again, are named in `alive.json` and then said as `HANG`.
-  The settings `check_image` (the factory's image) and `check_tools` (its folder of prefetched tools) switch it on; without them, or with a base that has
-  no such script, the reader is asked at once.
+- **A reader is asked only after green checks.** When the run's base has `.github/factory/check.sh`, the loop starts it in a box of its own
+  (`loop-check-RUN`): without network, login or key, 6 processors and 10 GB. Green needs the end code 0 and the last line `CHECKS GREEN: n`; the lines go
+  into the request to the reader. Red needs the end code 1 and `CHECKS RED: names`. Before red goes back to the coder, the base alone has to be green in
+  the same kind of box (`loop-base-RUN`), with the files that the patch changes altered only so far that the same checks are picked; `CHECKS GREEN: 0`
+  of the base proves nothing. Is the base not green, the box or main is at fault, and a person looks. Everything else, also more than
+  `check_minutes` (20), is neither green nor red: a person looks at it. The coder and the person get the end of what the box said, and every line with
+  the names of red checks.
+- **One check works at a time**, in the order of the tickets. None begins while `STOP` or a halt stands, below `memory_floor_gb`, or with less than
+  10 GB above `disk_floor_gb`. One that works is ended when a round finds the disk below that floor: no answer, the ticket is set aside, a person is told.
+  The disk is looked at once a round, so a patch can still take what it writes in that time.
+  `alive.json` says how many finished runs wait for their checks. A ticket keeps its place meanwhile: it counts as a patch that waits for its
+  reading (`unread_at_once`, `open_at_once`), and holds no place among the runs at work. Checks that have not ended after twice `check_minutes` and 10 minutes
+  more, the wait for a place not counted, also a box that vanishes again and again, are named in `alive.json` and then said as `HANG`.
+  Boxes whose run is not at work any more are thrown away, also after `stop --runs`: first the box is ended, then its tree goes, and the box last, so that
+  a tree that cannot go is tried again in every round. It stops no other, stays in `alive.json`, and is said once in `asks.log` (`CLEAN`).
+  What a person published is not checked.
+- **Nothing that a run could write judges it.** Neither the clone of the run nor its cache is in the box. `box/check-box` makes a new tree there: the base
+  from `mirror`, the gate that this base names from `gate_mirror`, and on it the stored patch, found by its SHA-256. `check.sh` is the base's, also when the
+  patch changes it. A patch that changes `gate`, writes below it, or adds `.buckconfig.local` or `.buckconfig.d` at the top gets no answer: Buck2 would read
+  those by itself. The cache is new and empty, and the prefetched programs can only be read. When the base, the gate or a tool is
+  missing or the patch does not fit, the box ends without an answer, and its last line says which.
+  `box/tests/real_git.sh` tries it with a real git (`tools/realgit`).
+- **Green checks are no yes.** What the patch itself holds is judged and not trusted: a changed script that `check.sh` calls runs as the patch has it, and
+  the patch's own programs run as the same user as the checks. So `tools/guard` names those files, and a person looks at them. `CHECKS GREEN: 0` of a
+  patch is green too: no check was made for what it changes, and the reader sees that line.
+  The settings `check_image` (the factory's image), `check_tools` (its folder of prefetched tools) and `gate_mirror` switch the checks on; one or two of
+  the three are refused, and all three without `docker`. Switched off, Docker is not asked about them: a box that still stands goes when they are on again,
+  or by hand. Without them, or with a base that has no such script, the reader is asked at once.
 - **A no stands.** Each answer has a file of its own, by word, digest and reader; nothing is written over. A no for the digest that was asked for wins,
   whoever says yes before or after it. The answers are read once more directly before the press, so a no that comes after the yes still stops it.
   From then on `verdict` ends with 4 and says that it is too late; the no then only stops a press that has to be repeated.
@@ -127,6 +144,7 @@ other line that cannot be read ends the program before it does anything.
 | `read` | the texts of the factory (`loopread`), the table above (`looprules`), one event of the journal (`loopevent`) |
 | `issue` | settings and list (`loopconf`), what an issue asks for and waits for (`loopissue`), the answers of GitHub (`loopgithub`) |
 | `book` | the state of all tickets out of the journal (`loopbook`), and what may start, land or be published (`looppick`) |
+| `box` | the two boxes of the checks (`loopbox`) and what happens in them before the checks begin (`check-box`) |
 | `change` | the tree of a patch and the question to `tools/guard` (`loopchange`), the table of all that is outside (`loopworld`) |
 | `clean` | whether build output may go (`loopclean`), and its removal by folder descriptors (`looptree`) |
 | `work` | one round, step by step (`loopwork`) |

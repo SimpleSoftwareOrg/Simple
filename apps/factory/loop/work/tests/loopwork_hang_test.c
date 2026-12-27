@@ -86,7 +86,7 @@ static void a_run_without_its_patch_is_said_in_the_state(ctest_t *test) {
 
 static void a_guard_without_an_answer_after_green_checks_goes_to_a_person(ctest_t *test) {
     CHECK(test, loopwork_hang_begin(false));
-    loopstage_add_settings(&loopwork_hang_stage, "\"check_image\":\"box@sha256:1\",\"check_tools\":\"/tools/one\",\"check_minutes\":7");
+    loopstage_add_settings(&loopwork_hang_stage, "\"check_image\":\"box\",\"check_tools\":\"/tools/one\",\"gate_mirror\":\"/gates\",\"check_minutes\":7");
     CHECK(test, loopwork_read_settings(&loopwork_hang_work) && loopwork_hang_until(LOOPBOOK_WORKS));
     loopwork_hang_stage.places = 0;
     loopwork_hang_stage.guard_code = 1;
