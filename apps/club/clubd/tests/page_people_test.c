@@ -157,6 +157,10 @@ static void t_an_unknown_person_gets_nothing_until_claude_has_added_them(ctest_t
     CHECK_EQ_STR(test, people_facts_where(false, false), "The safe, Behind the mirror.");
 }
 
+static bool people_page_is_closed(void) {
+    return page_kit_says("There is no such page") || page_kit_says("Must read") || page_kit_says("Not for this login");
+}
+
 static void t_the_viewer_sees_what_an_owner_sees(ctest_t *test) {
     static const uint32_t asked[] = {0, 1, 2, 4, 5, 7, 8, 9};
     static bool owner_sees[PEOPLE_FACTS];
@@ -172,7 +176,7 @@ static void t_the_viewer_sees_what_an_owner_sees(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof asked / sizeof asked[0]; index++) {
         CHECK(test, people_get(&people_pages[asked[index]], "service_reader"));
         people_note(people_on_page, page_kit_reply);
-        CHECK(test, !page_kit_says("There is no such page") && !page_kit_says("Must read") && !page_kit_says("Not for this login"));
+        CHECK(test, !people_page_is_closed());
     }
     CHECK_EQ_MEM(test, people_on_page, sizeof people_on_page, owner_sees, sizeof owner_sees);
     CHECK(test, people_on_page[3] && people_on_page[13]);
