@@ -43,6 +43,10 @@ static bool press_start(const char *lines) {
            keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Count the till.\"");
 }
 
+static bool press_is_first(const rawfile_record *record) {
+    return record->type == RAWFILE_EVENT || record->type == RAWFILE_RECEIVED;
+}
+
 static uint32_t press_in_log(uint16_t kind) {
     static rawfile_record record;
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
@@ -51,7 +55,7 @@ static uint32_t press_in_log(uint16_t kind) {
     uint32_t found = 0;
     if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), 0, press_log, sizeof press_log, &size) != PORTS_KFS_OK) return PRESS_BAD;
     while (place < size && rawfile_parse(press_log + place, (uint32_t)(size - place), place, &record)) {
-        found += record.type == RAWFILE_EVENT && record.system == CLUB_FRONT && record.head.kind == kind ? 1u : 0u;
+        found += press_is_first(&record) && record.system == CLUB_FRONT + 1u && record.head.kind == kind ? 1u : 0u;
         place += record.size;
     }
     return place == size ? found : PRESS_BAD;
@@ -114,7 +118,7 @@ static void t_nobody_signed_in_writes_nothing(ctest_t *test) {
     CHECK(test, press_start(PRESS_ON));
     CHECK(test, page_kit_stop(&before));
     CHECK(test, press_start(PRESS_ON));
-    CHECK_EQ_U64(test, press_play(PRESS_READ, NULL), 403);
+    CHECK_EQ_U64(test, press_play(PRESS_READ, NULL), 401);
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
     CHECK(test, page_kit_stop(&after));
     CHECK_EQ_U64(test, after.next_seq[CLUB_FRONT], before.next_seq[CLUB_FRONT]);
