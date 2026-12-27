@@ -220,6 +220,19 @@ static void t_a_due_post_behind_the_switch_on_a_new_quiet_day(ctest_t *test) {
     held_due_on_a_new_quiet_day(test, true);
 }
 
+static void t_the_way_to_another_day_can_be_walked_while_held(ctest_t *test) {
+    CHECK(test, walk_play(test, "ns~"));
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, "withdraw it; to post it on another day, then call edit, approve and schedule"));
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 'w') && walk_act(test, 'e') && walk_act(test, 'a') && walk_act(test, '+'));
+    CHECK(test, walk_act(test, 's'));
+    walk_run();
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    walk_pass((uint32_t)WALK_DAY_S + 60u);
+    walk_run();
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+}
+
 static void t_a_due_post_on_a_disabled_channel_on_a_new_quiet_day(ctest_t *test) {
     CHECK(test, walk_play(test, "ns"));
     held_enabled(test, 0u);
@@ -317,6 +330,7 @@ CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_
             {"a_quiet_plan_is_not_promised_behind_the_switch", t_a_quiet_plan_is_not_promised_behind_the_switch},
             {"a_quiet_plan_on_a_disabled_channel", t_a_quiet_plan_on_a_disabled_channel},
             {"a_due_post_behind_the_switch_on_a_new_quiet_day", t_a_due_post_behind_the_switch_on_a_new_quiet_day},
+            {"the_way_to_another_day_can_be_walked_while_held", t_the_way_to_another_day_can_be_walked_while_held},
             {"a_due_post_on_a_disabled_channel_on_a_new_quiet_day", t_a_due_post_on_a_disabled_channel_on_a_new_quiet_day},
             {"a_long_text_behind_the_switch_asks_for_an_edit", t_a_long_text_behind_the_switch_asks_for_an_edit},
             {"a_picture_after_the_yes_is_named_until_its_time", t_a_picture_after_the_yes_is_named_until_its_time},

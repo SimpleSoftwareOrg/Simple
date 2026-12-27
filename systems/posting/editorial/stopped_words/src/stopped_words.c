@@ -90,7 +90,7 @@ static void put_quiet(posting_view_buf *buf, const stopped_words_case *item) {
     put_withdraw(buf, item);
     posting_view_buf_cstr(buf, "today became a quiet day, so it does not go out unless that is taken back: withdraw it");
     posting_view_buf_cstr(buf, item->is_always_quiet ? "; every day left before the event is a quiet day"
-                                                     : ", or let the channel run again and then schedule it for another day");
+                                                     : "; to post it on another day, then call edit, approve and schedule");
 }
 
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item) {
