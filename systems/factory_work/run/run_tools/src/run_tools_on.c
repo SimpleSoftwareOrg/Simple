@@ -72,10 +72,17 @@ static void send_order(tools_turn *turn) {
     }
 }
 
+static void emit_start(ev_out *out, const run_project_asked *named) {
+    run_start_asked plain = {.call_seq = named->call_seq, .issue = named->issue, .wall_limit_ms = named->wall_limit_ms,
+                             .steps = named->steps, .given = named->given, .source = named->source};
+    if (named->project == RUN_PROJECT_FIRST) (void)run_tools_emit_start(out, &plain);
+    else (void)run_tools_emit_project(out, named);
+}
+
 static void send_start(tools_turn *turn) {
-    run_start_asked start = {.call_seq = turn->head->seq};
-    if (!run_tools_read_start(&turn->reader, &start)) refuse(turn, core_buf_cstr(&turn->text));
-    else if (has_place(turn)) (void)run_tools_emit_start(turn->out, &start);
+    run_project_asked start = {.call_seq = turn->head->seq};
+    if (!run_tools_read_start(&turn->reader, run_tools_read_projects(turn->view), &start)) refuse(turn, core_buf_cstr(&turn->text));
+    else if (has_place(turn)) emit_start(turn->out, &start);
 }
 
 static void refresh_issues(tools_turn *turn) {
@@ -176,7 +183,8 @@ static void answer_own(tools_turn *turn) {
 
 static uint8_t say_run(tools_turn *turn) {
     run_tools_row_view shown = {.row = row_of(turn, turn->order.run_id), .patch = run_tools_read_patch(turn->view),
-                                .book = run_tools_read_ledger(turn->view), .now_us = turn->head->time_us};
+                                .book = run_tools_read_ledger(turn->view), .projects = run_tools_read_projects(turn->view),
+                                .now_us = turn->head->time_us};
     run_tools_say_run(&turn->text, &shown);
     return shown.row == NULL ? 1 : 0;
 }
@@ -207,12 +215,18 @@ static void say_disk(tools_turn *turn) {
     disk_words_say(&turn->text, &view);
 }
 
+static void say_runs(tools_turn *turn) {
+    run_tools_row_view shown = {.book = run_tools_read_ledger(turn->view), .projects = run_tools_read_projects(turn->view),
+                                .now_us = turn->head->time_us};
+    run_tools_say_runs(&turn->text, &shown);
+}
+
 static void answer_reading(tools_turn *turn) {
     uint16_t tool = turn->call->ticket.tool;
     int64_t now_us = turn->head->time_us;
     uint8_t is_error = 0;
     if (tool == RUN_TOOLS_ISSUES) run_tools_say_issues(&turn->text, run_tools_read_issues(turn->view), now_us);
-    if (tool == RUN_TOOLS_RUNS) run_tools_say_runs(&turn->text, run_tools_read_ledger(turn->view), now_us);
+    if (tool == RUN_TOOLS_RUNS) say_runs(turn);
     if (tool == RUN_TOOLS_LOG) is_error = say_log(turn);
     if (tool == RUN_TOOLS_RUN) is_error = say_run(turn);
     if (tool == RUN_TOOLS_DISK) say_disk(turn);
@@ -220,7 +234,8 @@ static void answer_reading(tools_turn *turn) {
     if (tool == RUN_TOOLS_ISSUES) refresh_issues(turn);
 }
 
-static bool caller_known(const call_request *call) {
+static bool is_ours(const call_request *call) {
+    if (call->ticket.tool == RUN_TOOLS_HOLD || call->ticket.tool == RUN_TOOLS_OPEN) return false;
     return call->ticket.caller >= CALL_CALLER_PERSON && call->ticket.caller <= CALL_CALLER_LOGGED;
 }
 
@@ -229,7 +244,7 @@ void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const cal
     run_tools_scratch *scratch = ev_scratch(out, &scratch_bytes);
     tools_turn turn = {.view = view, .head = head, .call = event, .out = out, .order = {.call_seq = head->seq}};
     uint16_t tool = event->ticket.tool;
-    if (!caller_known(event)) return;
+    if (!is_ours(event)) return;
     if (tool >= RUN_TOOLS_COUNT) refuse(&turn, "no such tool");
     else if (scratch == NULL || scratch_bytes < sizeof *scratch) refuse(&turn, "the factory has no room for this call");
     else if (!open_arguments(&turn, scratch)) refuse(&turn, "the arguments must be a JSON object");
@@ -243,11 +258,12 @@ void run_tools_on_answered(const ev_view *view, const ev_head *head, const run_a
     const run_tools_wait *wait = run_tools_wait_of(run_tools_read_waits(view), event->call_seq);
     uint32_t scratch_bytes = 0;
     run_tools_scratch *scratch = ev_scratch(out, &scratch_bytes);
+    run_tools_row_view known = {.book = run_tools_read_ledger(view), .projects = run_tools_read_projects(view), .now_us = head->time_us};
     core_buf_t text;
-    (void)head;
     if (event->source != RUN_SOURCE_TOOL || event->call_seq == 0u || wait == NULL) return;
     if (scratch == NULL || scratch_bytes < sizeof *scratch) return;
     (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
-    run_tools_say_answer(&text, event, run_tools_read_ledger(view));
+    run_tools_say_answer(&text, event, &known);
+    if (event->answer == RUN_ANSWER_TAKEN) run_tools_put_project(&text, " of project ", known.projects, wait->project & UINT32_MAX);
     run_tools_reply(out, wait->conn, core_buf_str(&text), event->answer == RUN_ANSWER_TAKEN ? 0 : 1);
 }

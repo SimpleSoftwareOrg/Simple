@@ -62,8 +62,15 @@ static void say_place(FILE *out, const evhandback_report *report) {
                  report->old_value);
 }
 
-bool handback_say(FILE *out, const handback_plan *plan, const evhandback_report *report) {
-    (void)fprintf(out, "way back: %s\n", evhandback_verdict_name(report->verdict));
+static void say_verdict(FILE *out, const evhandback_report *report, const char *held) {
+    bool stops = report->verdict == EVHANDBACK_DIFFERENT && report->question == HANDBACK_LEDGER && held[0] != 0;
+    (void)fprintf(out, "way back: %s", evhandback_verdict_name(report->verdict));
+    if (stops) (void)fprintf(out, "; %s: open it and lift every hold first, then check again, because an older version does not obey a hold", held);
+    (void)fputs("\n", out);
+}
+
+bool handback_say(FILE *out, const handback_plan *plan, const evhandback_report *report, const char *held) {
+    say_verdict(out, report, held);
     (void)fprintf(out, "records: %" PRIu64 " recorded, %" PRIu64 " after the new program; %u inputs, %u of them again\n",
                  report->source_records, report->work_records, plan->input_count, plan->again_count);
     say_skipped(out, plan, report);

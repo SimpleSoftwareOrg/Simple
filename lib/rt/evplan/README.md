@@ -96,6 +96,18 @@ Every table must be 8-aligned (`evplan_ref` itself only needs 2); a table that i
 
 A failed build leaves `built` false and every accessor returns NULL, 0 or `EVPLAN_NONE`.
 
+## Another version of one system beside the running one
+
+`evplan_build_beside` is `evplan_build` without its last step: no state is written, so the plan of a new version can be built while
+the one in use goes on. `evplan_can_carry(from, into, system, misfit)` says whether every instance of `system` in `into` can take the
+state of its partner in `from`: the same number of instances, each in the same subsystem with the same module name, states that share
+no memory, and for every selector with folds a selector of the same name with the same size, the same `mark`, the same first content (`initial`, or
+zeroes) and the same number of folds on each kind. A selector without folds is constant and always fits; one that is gone is left behind. `misfit` names the first
+instance and selector that do not fit. `evplan_carry` resets the states of `system` in `into` to their `initial` and copies the bytes
+of each selector with folds, found by its name. Neither can see what a fold does with a record: that is what `mark` is for.
+`evplan_tables_meet` says whether two sets of tables share a byte. The tests
+are those of `evhost_swap` (`lib/rt/evhost`).
+
 ## The bound (sections 3.6 and 7.2)
 
 `rec(k) = 48 + round8(fixed + tail max)` of the kind's entry. `C(k) = rec(k) + Σ over the handler references of k,
@@ -139,6 +151,7 @@ kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 k
 | link rules | S × K × R + R + S × 256 |
 | bound | per system at most K + 1 passes, each over K rows and their N × 64 × 20 emits; the cycle walk K steps |
 | budget, inbox | S × K |
+| `evplan_can_carry` | N² pairs of states, plus N × 8 selectors × (8 names + K rows with their folds) |
 | accessors | `evplan_selector_named`, `evplan_state`, `evplan_clear_states`: N × 8 selectors × 48 bytes |
 
 ## Choices where the contract leaves room

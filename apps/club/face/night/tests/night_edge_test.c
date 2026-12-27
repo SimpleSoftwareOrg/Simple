@@ -280,8 +280,8 @@ static void t_rule_nine_over_shift_rules(ctest_t *test) {
     json = night_kit_to_json(&edge_out);
     CHECK(test, night_kit_json_has(json, "\"text\":\"You work: barman\""));
     CHECK(test, night_kit_json_has(json, "\"text\":\"Second work\""));
-    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\""));
-    CHECK(test, !night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\",\"time_words\""));
+    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"head\":[{\"title\":\"NoShift\"}]"));
+    CHECK(test, !night_kit_json_has(json, "\"title\":\"NoShift\",\"time_words\""));
 }
 
 static void edge_fill_hostile_cal(rows *builder, const void *subject) {

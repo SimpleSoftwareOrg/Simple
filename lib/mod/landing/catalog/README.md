@@ -20,7 +20,7 @@ branch with the same bytes.
 | 8 | `landing.held` | 32 | it waits, for whom or for which yes; or it waits no more |
 | 9 | `landing.left` | 160 + text, at most 2,816 | it goes back, with all that its author hears |
 | 10 | `landing.fit_wanted` | 88 + 40 a row, at most 16 | order: put these changes on *latest*, or undo a landing |
-| 11 | `landing.run_over` | 96 | the program of an order has ended |
+| 11 | `landing.run_over` | 96 | the program of an order has ended, or it hangs |
 | 12 | `landing.fitted` | 120 + text, at most 4,096 | one step of such an order: its tree, or why it does not fit |
 | 13 | `landing.check_named` | 24 + text, at most 768 | a check gets a small number |
 | 14 | `landing.asked` | 184 + text, at most 1,024 | a question for the build service |
@@ -107,7 +107,9 @@ Time, number and cause stand in the head of the record and are not repeated. 0 m
 - **`left.why`**: 1 withdrawn, 2 red, 3 red together with another one, 4 does not fit, 5 too slow, 6 unsteady since this change, 7 a new version,
   8 a reader said no, 9 refused by the program that moves the branch, 10 the piece of work was stopped, 11 the rule for taking back does not hold
   any more, 12 its commit is not here. Only 2 to 6 cost a try.
-- **`fitted`**: one record for each step. `built_on`, `layout` and `protected` 0 are "not known": then no machine takes the landing back.
+- **`run_over`** with `how` 6 is no end: the program runs far longer than it may, and a person has to look. It comes once for a try; the end follows.
+- **`fitted`**: one record for each step. `result` 6 means that the commit of the change is not here, 7 that the newest landed commit is not; the
+  second is never the fault of the change. `built_on`, `layout` and `protected` 0 are "not known": then no machine takes the landing back.
 - **`asked`**: `form` 1 is it green, 2 which checks are required. `use` 1 for *latest*, 2 for *good*, 3 one check. `ahead` is the tree it shall
   follow, by whose rules it is judged. `about` is the build whose red or silence is searched, `place` which tree of that build: 1 the tree
   ahead, n + 1 the stack up to step n. `landing` 0 stands only for the tree ahead of *good* when *good* has no landing yet. In

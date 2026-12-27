@@ -19,7 +19,16 @@ enum {
     NIGHT_SHAPE_MINE = 9,
     NIGHT_SHAPE_MINE_NOTE = 10,
     NIGHT_SHAPE_WAY = 11,
-    NIGHT_SHAPE_BEFORE_MINE = 12
+    NIGHT_SHAPE_BEFORE_MINE = 12,
+    NIGHT_SHAPE_LEAD = 13,
+    NIGHT_SHAPE_BEFORE_HEAD = 14,
+    NIGHT_SHAPE_BEFORE_LINE_UP = 15,
+    NIGHT_SHAPE_EVENT_HEAD = 16,
+    NIGHT_SHAPE_FACT = 17,
+    NIGHT_SHAPE_LINE_UP_MISS = 18,
+    NIGHT_SHAPE_BEGINNING = 19,
+    NIGHT_SHAPE_LEAD_OPEN = 20,
+    NIGHT_SHAPE_LEAD_LINE = 21
 };
 
 enum {
@@ -39,7 +48,9 @@ enum {
     NIGHT_KEY_DRESS = 14,
     NIGHT_KEY_LINK = 15,
     NIGHT_KEY_NAME = 16,
-    NIGHT_KEY_PRICE_WORDS = 17
+    NIGHT_KEY_PRICE_WORDS = 17,
+    NIGHT_KEY_FIRST = 18,
+    NIGHT_KEY_SECOND = 19
 };
 
 enum {
@@ -98,6 +109,7 @@ typedef struct night_ctx {
     rows_place cal_root;
     char cal_night_digits[ROWS_DIGITS_BYTES];
     core_str_t cal_night;
+    int64_t now_utc;
     uint64_t cal_rest;
     uint64_t event_first_bits;
     uint64_t shift_first_bits;
@@ -112,8 +124,27 @@ typedef struct night_ctx {
     uint8_t running_state;
     bool one_night;
     bool cal_has_night;
-    uint8_t reserved[3];
+    bool has_now;
+    uint8_t reserved[2];
 } night_ctx;
+
+typedef struct night_lead_skip {
+    char event_id_buf[ROWS_DIGITS_BYTES];
+    char shift_id_buf[ROWS_DIGITS_BYTES];
+    core_str_t event_id;
+    core_str_t shift_id;
+    bool active;
+    bool has_event;
+    bool event_running;
+    bool has_shift;
+    bool omit_calm;
+    uint8_t reserved[3];
+} night_lead_skip;
+
+typedef struct night_view {
+    const night_ctx *ctx;
+    const night_lead_skip *lead;
+} night_view;
 
 extern const rows_table night_cal_root_table;
 extern const rows_table night_cal_calm_table;
@@ -140,15 +171,20 @@ bool night_join_shift_other_day(const night_ctx *ctx, const night_shift_meta *sh
 bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_t title);
 bool night_join_probed(const night_ask *ask, const night_target *target, const night_probe *probe);
 
+struct lead_facts;
+bool night_lead_is_calm_same(core_str_t text);
+bool night_emit_lead_row(rows *builder, const struct lead_facts *facts, core_str_t link);
+void night_lead_emit(rows *builder, const night_ctx *ctx, struct lead_facts *facts, night_lead_skip *skip);
+
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);
 void night_emit_root(rows *builder, const night_ctx *ctx);
-void night_emit_running(rows *builder, const night_ctx *ctx);
-void night_emit_work(rows *builder, const night_ctx *ctx, core_str_t event_id, uint64_t bits);
-void night_emit_calm(rows *builder, const night_ctx *ctx);
+void night_emit_running(rows *builder, const night_view *view);
+void night_emit_work(rows *builder, const night_view *view, core_str_t event_id, uint64_t bits);
+void night_emit_calm(rows *builder, const night_view *view);
 void night_emit_troubles(rows *builder, const night_ctx *ctx);
-void night_emit_over(rows *builder, const night_ctx *ctx);
+void night_emit_over(rows *builder, const night_view *view);
 void night_emit_ways(rows *builder, const night_ctx *ctx);
-void night_emit_events(rows *builder, const night_ctx *ctx);
+void night_emit_events(rows *builder, const night_view *view);
 void night_emit_cal_failed(rows *builder);
 
 #endif

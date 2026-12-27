@@ -55,8 +55,9 @@ leave its environment readable (`/proc/PID/environ`) and stay in its process gro
 - **What is left of the app ends with it**, as far as it is in its process group: `KILL` to the group when its first process has ended. The group of a
   found app is ended only when a living process in it carries the mark of this start.
 - **The process number is on disk before the program begins.** The new process waits until then and ends when the starter dies first. So there is
-  no second one, except when the starter dies just as it lets the program go and the program then needs longer to begin than the next starter looks
-  for it (half a second or more). A word of the app is written to `run` before it is taken out of the pipe. When `run` cannot be written, the error output says
+  no second one, except when the starter dies while the system loads the program and this step alone takes longer than the next starter looks for it
+  (half a second or more). Until that step the process has a name made of the folder and the number of the start; a new starter that finds this name
+  ends the process and starts the version again. A word of the app is written to `run` before it is taken out of the pipe. When `run` cannot be written, the error output says
   so and the word still counts, but only for this starter: when it dies before `run` can be written again, the next one does not know the word.
 - **An end nobody saw** (the machine went off, the starter died in the middle of a start) starts the same version again; the third in a row counts as a crash.
 - **A damaged store**, or one that is empty although something ran before: the version that ran last is started, nothing in the store is changed, and
@@ -86,4 +87,5 @@ Old files are not deleted. A version that waits in a table written by somebody e
 
 Real shell scripts as versions, times of milliseconds. `starter_trial_test` (trial, bad versions in a row), `starter_system_test` (attached systems),
 `starter_death_test` (the starter killed at every file step of a start and of a going back, somebody else's process number, what is left of an app, a moved folder),
+`starter_begin_test` (a starter that died while its program had not begun yet),
 `starter_end_test` (orders and dead starters while an app ends), `starter_order_test` (socket, orders without a starter), `starter_store_test` (damage, a lost `run`), `starter_judge_test` (rules and texts), `starter_fuzz` (any `run` file, any line, any row of ends).

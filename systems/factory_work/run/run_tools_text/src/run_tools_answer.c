@@ -66,7 +66,8 @@ static bool say_publish_busy(core_buf_t *text, const run_ledger_row *other) {
     return true;
 }
 
-static void say_busy(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
+static void say_busy(core_buf_t *text, const run_answered *answer, const run_tools_row_view *known) {
+    const run_ledger_book *book = known->book;
     const run_ledger_row *other = run_ledger_find(book, answer->run_id);
     if (answer->verb == RUN_VERB_PUBLISH && say_publish_busy(text, other)) return;
     if (other != NULL && other->issue != answer->issue && run_tools_say_only_one(text, "busy: ", book, answer->run_id)) return;
@@ -74,6 +75,7 @@ static void say_busy(core_buf_t *text, const run_answered *answer, const run_led
     if (other == NULL || run_ledger_limit(book) == RUN_RUNS_DEFAULT) return;
     run_tools_put(text, " on issue ");
     core_buf_put_u64(text, other->issue);
+    run_tools_put_project(text, " of project ", known->projects, run_ledger_project(other));
     if (other->issue != answer->issue) run_tools_put(text, ", and no more runs start at once");
 }
 
@@ -88,13 +90,20 @@ static void say_no_try(core_buf_t *text, const run_answered *answer) {
     run_tools_put(text, ", start the issue again");
 }
 
-void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
+static void say_refused(core_buf_t *text, const run_answered *answer) {
+    bool starts = answer->verb == RUN_VERB_START || answer->verb == RUN_VERB_RETRY;
+    run_tools_put(text, starts ? "refused: the project of this issue is held or closed, so no new run starts in it"
+                               : "refused: a value was not allowed");
+}
+
+void run_tools_say_answer(core_buf_t *text, const run_answered *answer, const run_tools_row_view *known) {
+    const run_ledger_book *book = known->book;
     if (answer->answer == RUN_ANSWER_TAKEN) say_taken(text, answer);
-    else if (answer->answer == RUN_ANSWER_BUSY) say_busy(text, answer, book);
+    else if (answer->answer == RUN_ANSWER_BUSY) say_busy(text, answer, known);
     else if (answer->answer == RUN_ANSWER_UNKNOWN_RUN) run_tools_put(text, "no such run");
     else if (answer->answer == RUN_ANSWER_WRONG_STATE) say_wrong_state(text, answer, book);
     else if (answer->answer == RUN_ANSWER_BAD_ISSUE) run_tools_put(text, "issue must be an integer from 1 to 99999999");
     else if (answer->answer == RUN_ANSWER_BAD_LIMIT) run_tools_put(text, "refused: minutes go from 1 to 60, steps from 1 to 500");
     else if (answer->answer == RUN_ANSWER_TRIES || answer->answer == RUN_ANSWER_GONE) say_no_try(text, answer);
-    else run_tools_put(text, "refused: a value was not allowed");
+    else say_refused(text, answer);
 }

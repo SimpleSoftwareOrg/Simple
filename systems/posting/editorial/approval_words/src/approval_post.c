@@ -71,8 +71,12 @@ static bool edit_is_under_way(const approval_words_post *post, const posting_con
     return false;
 }
 
+static bool is_left_to_a_person(const approval_words_post *post, const posting_content_approval *found) {
+    return found->edits_live != 0 && post->next.is_for_a_person != 0;
+}
+
 bool approval_words_may_plan(const approval_words_post *post, posting_content_approval *found) {
-    if (!look_up(post, found)) return false;
+    if (!look_up(post, found) || is_left_to_a_person(post, found)) return false;
     return approval_words_send_why(found) == POSTING_APPROVAL_OK || edit_is_under_way(post, found);
 }
 
@@ -116,6 +120,13 @@ bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *pos
                            posting_content_approval *found) {
     approval_words_case item = case_of(post, found);
     item.lead = lead;
+    if (is_left_to_a_person(post, found) && (item.why == POSTING_APPROVAL_OK || waits_for_its_event(found))) {
+        posting_view_buf_cstr(buf, lead);
+        approval_words_put_left(buf, post->next.hold);
+        posting_view_buf_cstr(buf, ". Change the message there by hand, then do what `alerts` says. If it says nothing, the channel is held: "
+                                   "`alerts` names the step when it runs again; to end it now, call withdraw.");
+        return true;
+    }
     approval_words_say(buf, &item);
     return item.why != POSTING_APPROVAL_OK;
 }

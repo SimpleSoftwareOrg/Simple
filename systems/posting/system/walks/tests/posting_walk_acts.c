@@ -229,7 +229,8 @@ static bool walk_channel_is(ctest_t *test, uint16_t flags) {
     const uint8_t channel = walk_now()->channel;
     const e2e_chan_spec chan = {.channel = channel, .mode = mode, .service = channel, .flags = flags, .image_max = 4,
                                 .outcome_class = channel == WALK_GOOGLE || channel == WALK_FACEBOOK ? 1 : 2};
-    posting_kit_i64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE, __LINE__);
+    if (walk_now()->text_max != 0) walk_channel_desc_set(test, flags, mode);
+    else posting_kit_i64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE, __LINE__);
     if (walk_now()->is_left_alone != 0) walk_channel_goes_by(test, mode);
     return true;
 }
@@ -299,8 +300,10 @@ static bool walk_restart_after_it_was_done(ctest_t *test) {
 }
 
 static bool walk_edit_price(ctest_t *test) {
+    char more[64];
     walk_world *world = walk_now();
-    if (!walk_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Entry number 10 EUR\"")) return false;
+    (void)snprintf(more, sizeof more, ",\"text\":\"Text number %u 10 EUR\"", (unsigned)world->texts + 1u);
+    if (!walk_post_tool(test, POSTING_TOOL_EDIT, more)) return false;
     world->texts += 1u;
     world->draft_text = world->texts;
     world->is_rejected = 0;
@@ -315,6 +318,7 @@ static bool walk_ban_draft_word(ctest_t *test) {
     uint8_t word_len = posting_kit_u8(strlen(word));
     editorial_rule_term added = {.term_bytes = word_len};
     (void)test;
+    if (walk_rule_word_is_set(word)) return false;
     memcpy(room, &added, sizeof added);
     memcpy(room + sizeof added, word, word_len);
     return posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_TERM_ADDED, room,
@@ -324,10 +328,11 @@ static bool walk_ban_draft_word(ctest_t *test) {
 static bool walk_forbid_prices(ctest_t *test) {
     editorial_rule_cadence_set cadence = {.channel = walk_now()->channel, .max_per_day = 2u, .forbid_prices = 1u};
     (void)test;
+    if (walk_rule_forbid_prices_is_set()) return false;
     return posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_CADENCE_SET, &cadence, sizeof cadence) == EVSTEP_DONE;
 }
 
-static const char WALK_SETTINGS[] = "VdGUCDIAomRHPkzE";
+static const char WALK_SETTINGS[] = "VdGUCDIAomRHPkzEs<~^-qF";
 
 static const walk_letter WALK_LETTERS[] = {
     {'c', walk_call_goes}, {'l', walk_ok}, {'f', walk_refused}, {'x', walk_lost}, {'y', walk_lost_but_done},
@@ -340,7 +345,9 @@ static const walk_letter WALK_LETTERS[] = {
     {'t', walk_twin_approved}, {'j', walk_twin_corrected}, {'i', walk_twin_withdrawn}, {'g', walk_twin_loses_an_answer}, {'o', walk_twin_is_switched},
     {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
     {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set},
-    {'q', walk_ban_draft_word}, {'J', walk_edit_price}, {'F', walk_forbid_prices}};
+    {'q', walk_ban_draft_word}, {'J', walk_edit_price}, {'F', walk_forbid_prices},
+    {'s', walk_switch_publishing}, {'<', walk_shorter_text_limit}, {'~', walk_quiet_day_added},
+    {'^', walk_service_pause}, {'-', walk_unban_draft_word}};
 
 static bool walk_do(ctest_t *test, const walk_letter *step) {
     const char letter = step->letter;

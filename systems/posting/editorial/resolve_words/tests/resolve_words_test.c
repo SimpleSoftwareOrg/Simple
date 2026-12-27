@@ -442,6 +442,34 @@ static void t_resolve_words_an_unsent_post_names_the_work_by_hand(ctest_t *test)
                  " first what `alerts` and `waiting` say about it.");
 }
 
+static void t_resolve_words_again_respects_promise_and_overflow(ctest_t *test) {
+    resolve_words_case item = {.place = {.channel = 2}, .now_utc = 1799999999, .due = {.utc = 1800000000}};
+    posting_when_promise promise = {.kind = POSTING_WHEN_PROMISE_PLANNED,
+                                    .words = core_str_from_cstr("it is not known whether the key is there")};
+    char tiny[20];
+    posting_view_buf buf = {.data = tiny, .cap = sizeof tiny - 1u};
+    item.promise = &promise;
+    CHECK(test, strstr(resolve_words_of(resolve_words_again, &item),
+                       "This post is planned once more for channel 2: due_utc 1800000000; "
+                       "it is not known whether the key is there.") != NULL);
+    promise = (posting_when_promise){.kind = POSTING_WHEN_PROMISE_NOT,
+                                     .words = core_str_from_cstr("the channel is stopped")};
+    CHECK(test, strstr(resolve_words_of(resolve_words_again, &item),
+                       "This post is planned once more for channel 2: due_utc 1800000000, "
+                       "but as things stand it will not go out: the channel is stopped.") != NULL);
+    item.due.utc = item.now_utc;
+    CHECK(test, strstr(resolve_words_of(resolve_words_again, &item),
+                       "This post is planned once more for channel 2, "
+                       "but as things stand it will not go out: the channel is stopped.") != NULL);
+    promise = (posting_when_promise){.kind = POSTING_WHEN_PROMISE_GOES, .is_later = 1u,
+                                     .words = core_str_from_cstr("it goes out later than planned")};
+    CHECK(test, strstr(resolve_words_of(resolve_words_again, &item),
+                       "This post is planned once more for channel 2; it goes out later than planned.") != NULL);
+    resolve_words_again(&buf, &item);
+    CHECK_EQ_U64(test, buf.used, 0u);
+    CHECK(test, buf.overflow);
+}
+
 CTEST_SUITE("resolve_words",
             {"a_held_deletion_says_why_and_what_to_do", t_resolve_words_a_held_deletion_says_why_and_what_to_do},
             {"an_unsent_post_names_the_work_by_hand", t_resolve_words_an_unsent_post_names_the_work_by_hand},
@@ -461,6 +489,7 @@ CTEST_SUITE("resolve_words",
             {"online_says_what_works_then", t_resolve_words_online_says_what_works_then},
             {"online_of_a_withdrawn_post", t_resolve_words_online_of_a_withdrawn_post},
             {"again_names_the_time_only_when_it_is_ahead", t_resolve_words_again_names_the_time_only_when_it_is_ahead},
+            {"again_respects_promise_and_overflow", t_resolve_words_again_respects_promise_and_overflow},
             {"left_says_the_next_step", t_resolve_words_left_says_the_next_step},
             {"after_the_start_no_plan_is_named", t_resolve_words_after_the_start_no_plan_is_named},
             {"an_old_message_names_its_reason_and_one_call", t_resolve_words_an_old_message_names_its_reason_and_one_call},

@@ -5,7 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 15, UPCOMING_LISTS = 1, UPCOMING_LINK_BYTES = 24 };
+enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 16, UPCOMING_LISTS = 1, UPCOMING_LINK_BYTES = 24 };
 enum { UPCOMING_DAY_SECONDS = 86400, UPCOMING_MINUTE_SECONDS = 60 };
 enum { UPCOMING_DRAFT = 0, UPCOMING_PUBLISHED = 1, UPCOMING_COMPLETED = 2, UPCOMING_CANCELLED = 3, UPCOMING_HIDDEN = 4 };
 enum {
@@ -61,6 +61,8 @@ static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
     {.name = "day_short", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_DAY_SHORT, .kind = ROWS_COLUMN_WORDS,
      .label = "Day", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "title_short", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_TITLE_SHORT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "end_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_END_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Starts or status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_BEGINS, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -198,6 +200,11 @@ static void calendar_view_put_upcoming_facts(rows *builder, const venue_calendar
     calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO, night);
 }
 
+static void calendar_view_put_begins(rows *builder, uint8_t group) {
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING_BEGINS);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_str_from_cstr(calendar_view_group_words(group)));
+}
+
 static uint8_t calendar_view_put_upcoming_row(rows *builder, const calendar_view_upcoming_read *read,
                                               const venue_calendar_entry *entry, uint8_t last_group) {
     char uuid[WORDS_UUID_BYTES];
@@ -210,12 +217,11 @@ static uint8_t calendar_view_put_upcoming_row(rows *builder, const calendar_view
     rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, (core_str_t){uuid, length});
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, (core_str_t){title.bytes, title.len});
     calendar_view_data_day(builder, read->now_utc, entry);
+    calendar_view_shorten(&title);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, (core_str_t){title.bytes, title.len});
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){uuid, length});
     calendar_view_put_upcoming_facts(builder, read->calendar, entry);
-    if (group != last_group) {
-        rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING_BEGINS);
-        rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_str_from_cstr(calendar_view_group_words(group)));
-    }
+    if (group != last_group) calendar_view_put_begins(builder, group);
     return group;
 }
 

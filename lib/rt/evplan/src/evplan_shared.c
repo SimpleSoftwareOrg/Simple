@@ -4,6 +4,8 @@
 
 #include "lib/rt/evplan/src/evplan_internal.h"
 
+enum { TABLE_SPANS = 3 };
+
 typedef struct evplan_span {
     uintptr_t start;
     uintptr_t end;
@@ -39,6 +41,32 @@ static uint64_t overlap(const evplan_span *left, const evplan_span *right) {
     uintptr_t start = left->start > right->start ? left->start : right->start;
     uintptr_t end = left->end < right->end ? left->end : right->end;
     return end > start ? (uint64_t)(end - start) : 0;
+}
+
+bool evplan_states_meet(const evplan_instance *left, const evplan_instance *right) {
+    evplan_span first;
+    evplan_span second;
+    if (left->state == NULL || right->state == NULL) return false;
+    make_span(left->state, left->module->state_bytes, &first);
+    make_span(right->state, right->module->state_bytes, &second);
+    return overlap(&first, &second) > 0;
+}
+
+static void table_spans(const evplan_tables *tables, evplan_span spans[TABLE_SPANS]) {
+    make_span(tables->kinds, tables->kind_cap * sizeof *tables->kinds, &spans[0]);
+    make_span(tables->refs, tables->ref_cap * sizeof *tables->refs, &spans[1]);
+    make_span(tables->instances, tables->instance_cap * sizeof *tables->instances, &spans[2]);
+}
+
+bool evplan_tables_meet(const evplan_tables *left, const evplan_tables *right) {
+    evplan_span first[TABLE_SPANS];
+    evplan_span second[TABLE_SPANS];
+    table_spans(left, first);
+    table_spans(right, second);
+    for (uint32_t index = 0; index < TABLE_SPANS * TABLE_SPANS; index++) {
+        if (overlap(&first[index / TABLE_SPANS], &second[index % TABLE_SPANS]) > 0) return true;
+    }
+    return false;
 }
 
 typedef struct evplan_clash {

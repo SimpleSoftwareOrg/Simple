@@ -3,7 +3,7 @@
 static const char head_again[] =
     ",{'id':'_again','component':'Button','variant':'borderless','child':'_again__t','action':{'event':{'name':'_again','context':{}}}"
     ",'@accessibility':{'label':{'@path':'/_/again'}}}"
-    ",{'id':'_again__t','component':'Text','juiVerbatim':true,'text':{'@path':'/_/as_of'}}";
+    ",{'id':'_again__t','component':'Text','variant':'caption','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/_/as_of'}}";
 
 static const char head_back[] =
     ",{'id':'_back__in','component':'Row','align':'center','children':['_back__sign','_back__t']}"
@@ -43,10 +43,6 @@ static void head_button(blockpage_work *work, const char *name, const blockpage_
     head_words(work, back ? "Back to " : "", way->says);
     core_buf_put_char(out, '}');
     blockpage_go(out, back ? "_back" : "_go", way->address);
-}
-
-static void head_title(blockpage_work *work) {
-    frame_put(&work->parts, ",{'id':'_title','component':'Text','weight':1,'text':{'@path':'/_/title'}}", (core_str_t){0});
 }
 
 static void head_one(blockpage_work *work) {
@@ -95,12 +91,9 @@ static void head_ways(blockpage_work *work) {
 
 void blockpage_head_parts(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
-    if (page->back.address.len + page->earlier.address.len + page->later.address.len > 0) {
-        head_two(work);
-    } else {
-        head_one(work);
-    }
-    head_title(work);
+    if (page->back.address.len + page->earlier.address.len + page->later.address.len > 0) head_two(work);
+    else head_one(work);
+    frame_put(&work->parts, ",{'id':'_title','component':'Text','weight':1,'text':{'@path':'/_/title'}}", (core_str_t){0});
     if (page->as_of.len > 0) frame_put(&work->parts, head_again, (core_str_t){0});
     head_ways(work);
 }
@@ -108,11 +101,8 @@ void blockpage_head_parts(blockpage_work *work) {
 static void head_data(blockpage_work *work, const char *name, const char *pattern, core_str_t words) {
     core_buf_truncate(&work->words, 0);
     for (const char *letter = pattern; *letter != '\0'; letter++) {
-        if (*letter == '~') {
-            blockpage_clean(&work->words, words, BLOCKPAGE_TITLE_BYTES);
-        } else {
-            core_buf_put_char(&work->words, *letter);
-        }
+        if (*letter == '~') blockpage_clean(&work->words, words, BLOCKPAGE_TITLE_BYTES);
+        else core_buf_put_char(&work->words, *letter);
     }
     frame_put(&work->data, "'~':", core_str_from_cstr(name));
     frame_put_string(&work->data, core_buf_str(&work->words));

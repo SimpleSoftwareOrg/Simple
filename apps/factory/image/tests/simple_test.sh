@@ -44,6 +44,7 @@ check "the clone looks untouched to the agent" 0 "$(told state)"
 for mode in release san; do
   check "both packages build and their tests pass without a network ($mode)" "0 yes" "$(told "$mode" | awk '{print $1, ($2 > 1 ? "yes" : "no")}')"
 done
+check "the compiler was not unpacked again" 0 "$(find "$work/repo/buck-out" -path '*__llvm__*' -type f | wc -l)"
 check "b2 finds the build" 0 "$(told b2)"
 check "the checks before a change" "0 wave5-check: 7 of 7 checks passed against HEAD" "$(told checks)"
 inside "$tag" factory-harvest > "$work/patch" 2> "$work/err"

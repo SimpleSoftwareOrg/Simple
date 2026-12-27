@@ -11,6 +11,8 @@ typedef struct loopwork_wish {
     core_str_t note;
 } loopwork_wish;
 
+int64_t loopwork_since_end(loopwork *work, const loopbook_ticket *ticket);
+void loopwork_wait_on(loopwork *work, const loopbook_ticket *ticket);
 bool loopwork_fail(loopwork *work, const char *step, core_str_t said);
 bool loopwork_held(loopwork *work);
 bool loopwork_free(loopwork *work);
@@ -24,6 +26,7 @@ bool loopwork_tell(loopwork *work);
 bool loopwork_tell_plain(loopwork *work, loopevent_what what, const loopbook_ticket *ticket);
 bool loopwork_aside(loopwork *work, const loopbook_ticket *ticket, core_str_t why, bool bad);
 void loopwork_begin_words(loopwork *work, const char *words);
+void loopwork_begin_plain(loopwork *work, const char *word);
 void loopwork_begin_ask(loopwork *work, const char *word, const loopbook_ticket *ticket);
 bool loopwork_ask(loopwork *work);
 bool loopwork_alive(loopwork *work, const char *state, core_str_t why);
@@ -62,5 +65,7 @@ bool loopwork_start(loopwork *work);
 bool loopwork_clean(loopwork *work);
 bool loopwork_drop_run(loopwork *work);
 void loopwork_beat(loopwork *work, core_str_t why);
+bool loopwork_check(loopwork *work, loopbook_ticket *ticket);
+bool loopwork_drop_checks(loopwork *work);
 
 #endif

@@ -128,8 +128,9 @@ static void t_only_an_owner_sees_what_waits_for_the_till(ctest_t *test) {
     face_day_kit *kit = bar_kit("till_changes", "", INVENTED_SHORT);
     CHECK(test, kit != NULL && face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
     kit->person.flags = MAY_IS_ACTIVE | MAY_IS_OWNER;
-    CHECK(test, bar_run(kit) && face_day_kit_says("123.45") && face_day_kit_says("\"open\":\"/bar/101\""));
-    CHECK(test, face_day_kit_says("Price blocked by till"));
+    CHECK(test, bar_run(kit) && face_day_kit_says("New price 123.45") && face_day_kit_says("\"open\":\"/bar/101\""));
+    CHECK(test, face_day_kit_says("Price blocked by till") && !face_day_kit_says("Place in the till"));
+    CHECK_EQ_U64(test, face_day_kit_count("\"Gin tonic\""), 1);
 }
 
 static void t_staff_see_nothing_of_what_waits_for_the_till(ctest_t *test) {
