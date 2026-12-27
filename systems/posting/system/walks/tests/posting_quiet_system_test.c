@@ -9,7 +9,8 @@ enum {
     QUIET_BY_DATE = 1,
     QUIET_WAYS = 2,
     QUIET_ALL_WEEKDAYS = 127,
-    QUIET_LIMIT_S = 1800
+    QUIET_LIMIT_S = 1800,
+    QUIET_WEEK_S = 7 * 86400
 };
 
 static const char QUIET_ROW[] = " state=scheduled reason=its day became a quiet day after its time was set, so it does not go out on that day";
@@ -178,7 +179,44 @@ static void t_a_due_post_is_held_and_its_row_says_so(ctest_t *test) {
     }
 }
 
+static bool quiet_waiting_never_asks_to_withdraw(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    return !approval_kit_says("action=withdraw") && !approval_kit_says("quiet day");
+}
+
+static void t_an_approved_post_may_go_another_day(ctest_t *test) {
+    quiet_planned(test);
+    CHECK(test, walk_act(test, 'w'));
+    approval_kit_event(test, APPROVAL_KIT_START + QUIET_WEEK_S, WALK_PUBLISHED);
+    CHECK(test, walk_act(test, 'e') && walk_act(test, 'a'));
+    quiet_is(test, QUIET_BY_DATE, true);
+    CHECK(test, quiet_waiting_never_asks_to_withdraw(test));
+    CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(" state=approved") && approval_kit_says(" action=schedule "));
+    CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"") && approval_kit_says(" is a quiet day for "));
+    quiet_is(test, QUIET_BY_WEEKDAY, true);
+    CHECK(test, quiet_waiting_says(test, " state=approved reason=every day until its event starts is a quiet day action=withdraw "));
+    CHECK(test, approval_kit_says(" do=withdraw it, or an owner takes a quiet day away"));
+}
+
+static void t_what_is_online_is_never_to_be_withdrawn_for_a_quiet_day(ctest_t *test) {
+    for (int way = 0; way < QUIET_WAYS; way++) {
+        quiet_planned(test);
+        quiet_pass_to(quiet_due() + 60);
+        quiet_is_sent(test);
+        quiet_is(test, way, true);
+        CHECK(test, quiet_waiting_never_asks_to_withdraw(test) && approval_kit_says("waiting: 0\n"));
+        CHECK(test, walk_act(test, 'e') && walk_act(test, 'a'));
+        CHECK(test, quiet_waiting_never_asks_to_withdraw(test));
+        quiet_is_sent(test);
+        CHECK(test, quiet_waiting_never_asks_to_withdraw(test) && approval_kit_says("waiting: 0\n"));
+        quiet_pass_to(quiet_due() + QUIET_LIMIT_S + 60);
+        CHECK(test, quiet_waiting_never_asks_to_withdraw(test) && approval_kit_says("waiting: 0\n"));
+    }
+}
+
 CTEST_SUITE("posting_quiet_system",
+            {"an_approved_post_may_go_another_day", t_an_approved_post_may_go_another_day},
+            {"what_is_online_is_never_to_be_withdrawn_for_a_quiet_day", t_what_is_online_is_never_to_be_withdrawn_for_a_quiet_day},
             {"a_day_made_quiet_later_holds_the_post", t_a_day_made_quiet_later_holds_the_post},
             {"taken_back_in_time_it_goes_out", t_taken_back_in_time_it_goes_out},
             {"a_quiet_day_chosen_on_purpose_goes_out", t_a_quiet_day_chosen_on_purpose_goes_out},

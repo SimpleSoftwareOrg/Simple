@@ -24,6 +24,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_on_tick` | Emits up to 16 `editorial.pub_due` facts, reports up to 16 missed posts, and returns the next wake. |
 | `schedule_planned_at` | The place in the log of the approval or of the time, whichever came last. |
 | `schedule_day_turned_quiet` | Says whether a local day became quiet for the channel after the post got its time. |
+| `schedule_choice_only_quiet` | Says whether every day from today to the start of the event is quiet for the channel. Without an event it says no. |
 | `schedule_find` | Looks up a post entry by `post_id`. |
 | `schedule_due_utc` | Returns the UTC due second for a waiting scheduled post. |
 | `schedule_earliest_due` | Returns the earliest UTC due second among waiting scheduled posts. |

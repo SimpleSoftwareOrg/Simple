@@ -25,7 +25,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 | `posting_facts_leaving.c` | messages of withdrawn posts that are still online because the channel is off, stopped or wants a pause: the row of `waiting` (`posting_watch_is_leaving` and `posting_watch_put_leaving_alert` moved to `../posting_watch`) |
 | `posting_facts_seen.c` | whether a message was seen online: by a look, by a person (who and when, after a look did not find it) or not yet; for one message and, in `waiting`, for all |
 | `posting_facts_nowhere.c` | posts that are approved and have no destination, and posts whose approval ended because it went away: the row of `waiting`; posts that are out while only the destination changed: no row (`posting_watch_alerts_nowhere` and `posting_watch_put_nowhere_alert` moved to `../posting_watch`) |
-| `posting_facts_quiet.c` | planned posts whose day became quiet after they got their time: the row of `waiting` |
+| `posting_facts_quiet.c` | planned posts whose day became quiet after they got their time, and approved posts without a time that have only quiet days left before their event: the row of `waiting`. A post that is online, or whose correction waits, is never one of them |
 | `posting_facts_held.c` | posts held by the weekly batch |
 | `posting_facts_need.c` | what a post needs from a person: the missing picture, the message that is gone, the step |
 | `posting_facts_kept.c` | the step for a text that waits for the old message: the same words for `alerts` and `waiting`; and the one row of a post that is being sent: wait, `approval_lost` is hidden until the answer |

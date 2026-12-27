@@ -25,22 +25,21 @@ static bool quiet_approval_holds(const posting_view_facts *facts, const posts_en
     return !posting_facts_rule_check(facts, entry, &rule);
 }
 
-static bool is_quiet_today(const posting_view_facts *facts, const posts_entry *entry) {
-    if (entry->state != EDITORIAL_POST_APPROVED_STATE || facts->rules == NULL || facts->rules->zone_set == 0u) return false;
-    return schedule_choice_day_refusal(facts->rules, entry->channel,
-                                       rules_local_day(&facts->rules->zone, facts->now_utc)) == POSTING_WHEN_QUIET_DAY;
+static bool waits_for_a_time(const posting_view_facts *facts, const posts_entry *entry) {
+    return entry->state == EDITORIAL_POST_APPROVED_STATE && posting_facts_own_pub(facts, entry) == NULL &&
+           !posting_facts_is_online(facts, entry->post_id);
 }
 
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry) {
     int64_t due_utc = 0;
     if (!quiet_approval_holds(facts, entry)) return false;
-    if (is_quiet_today(facts, entry)) return true;
+    if (waits_for_a_time(facts, entry)) return schedule_choice_only_quiet(facts->rules, entry, facts->now_utc);
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || facts->schedule == NULL) return false;
     return schedule_due_utc(facts->schedule, entry->post_id, &due_utc) && posting_facts_day_turned_quiet(facts, entry->post_id);
 }
 
 void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const lost_words_step step = posting_answer_lines_quiet_step();
+    const lost_words_step step = posting_answer_lines_quiet_step(entry->state);
     posting_answer_lines_put_quiet_row(buf, entry->state, entry->post_id, &step);
     posting_facts_stands(buf, facts, entry, STANDS_NOW_WHERE);
     posting_names_append_tail(buf, facts, entry, " channel=");

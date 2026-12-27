@@ -37,28 +37,22 @@ bool posting_answer_lines_text_too_long(const posting_content_state *content, co
     return !goes_out_text_fits(&found.desc, text, entry->image_count > 0u);
 }
 
-static void posting_answer_lines_put_counts(posting_view_buf *buf, const editorial_channel_desc *desc,
-                                            core_str_t text, bool has_picture) {
+void posting_answer_lines_fill_too_long(const posting_content_state *content, const posts_entry *entry, core_str_t text,
+                                        answer_words_item *item) {
+    posting_content_channel found;
     uint64_t units = 0u;
-    uint32_t limit = goes_out_text_limit(desc, has_picture);
-    if (!posting_length_units(desc->service, text, &units) || units <= limit) return;
-    posting_view_buf_cstr(buf, " (");
-    posting_view_buf_u64(buf, units);
-    posting_view_buf_cstr(buf, " characters, the channel takes ");
-    posting_view_buf_u64(buf, limit);
-    posting_view_buf_cstr(buf, ")");
+    if (content == NULL || entry == NULL || !posting_content_channel_of(content, entry->channel, &found)) return;
+    if (found.has_desc == 0u || !posting_length_units(found.desc.service, text, &units) || units > UINT32_MAX) return;
+    item->count = units & UINT32_MAX;
+    item->most = goes_out_text_limit(&found.desc, entry->image_count > 0u);
 }
 
 void posting_answer_lines_refuse_too_long(posting_view_buf *buf, const posting_content_state *content,
                                           const posts_entry *entry, core_str_t text) {
-    posting_content_channel found;
+    answer_words_item item = {0};
+    posting_answer_lines_fill_too_long(content, entry, text, &item);
     posting_view_buf_cstr(buf, "Refused: ");
-    posting_view_buf_cstr(buf, goes_out_words(GOES_OUT_TOO_LONG));
-    if (content != NULL && entry != NULL && posting_content_channel_of(content, entry->channel, &found) &&
-        found.has_desc != 0u) {
-        posting_answer_lines_put_counts(buf, &found.desc, text, entry->image_count > 0u);
-    }
-    posting_view_buf_cstr(buf, ". Call edit with a shorter text.");
+    answer_words_too_long(buf, item.count, item.most);
 }
 
 void posting_answer_lines_put_too_long_row(posting_view_buf *buf, const posts_entry *entry) {
@@ -109,7 +103,7 @@ bool posting_answer_lines_is_text_reason(uint8_t reason) {
 void posting_answer_lines_put_quiet_row(posting_view_buf *buf, uint8_t state,
                                         const uint8_t post_id[EDITORIAL_ID_BYTES], const lost_words_step *step) {
     const char *why = state == EDITORIAL_POST_APPROVED_STATE
-                          ? "its day is a quiet day"
+                          ? "every day until its event starts is a quiet day"
                           : "its day became a quiet day after its time was set, so it does not go out on that day";
     posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", why);
     posting_answer_lines_put_step(buf, step, post_id);

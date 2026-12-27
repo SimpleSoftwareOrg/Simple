@@ -83,7 +83,8 @@ void posting_answer_lines_put_not_changed_words(posting_view_buf *buf, bool is_b
     posting_view_buf_cstr(buf, "Simple did not change this post: the old text is still online, unless the message is gone");
 }
 
-lost_words_step posting_answer_lines_quiet_step(void) {
+lost_words_step posting_answer_lines_quiet_step(uint8_t state) {
+    if (state == EDITORIAL_POST_APPROVED_STATE) return (lost_words_step){.action = "withdraw", .todo = "withdraw it, or an owner takes a quiet day away"};
     return (lost_words_step){.action = "withdraw", .todo = "withdraw it, or schedule it for a day that is not quiet"};
 }
 

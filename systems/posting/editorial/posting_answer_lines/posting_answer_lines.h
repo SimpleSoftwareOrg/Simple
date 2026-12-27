@@ -234,6 +234,8 @@ const char *posting_answer_lines_too_long_why(void);
 lost_words_step posting_answer_lines_too_long_step(uint8_t state);
 bool posting_answer_lines_text_too_long(const posting_content_state *content, const posts_entry *entry,
                                         core_str_t text, uint8_t pub_mode);
+void posting_answer_lines_fill_too_long(const posting_content_state *content, const posts_entry *entry, core_str_t text,
+                                        answer_words_item *item);
 void posting_answer_lines_refuse_too_long(posting_view_buf *buf, const posting_content_state *content,
                                           const posts_entry *entry, core_str_t text);
 void posting_answer_lines_put_too_long_row(posting_view_buf *buf, const posts_entry *entry);
@@ -302,7 +304,7 @@ posting_answer_lines_need_out posting_answer_lines_need_out_of(const need_words_
                                                                const posting_answer_lines_labels *labels,
                                                                uint8_t need);
 void posting_answer_lines_put_not_changed_words(posting_view_buf *buf, bool is_by_hand);
-lost_words_step posting_answer_lines_quiet_step(void);
+lost_words_step posting_answer_lines_quiet_step(uint8_t state);
 uint8_t posting_answer_lines_after_live_state(const posting_alert_record *after, bool has_typed,
                                               const uint8_t **out_gone);
 const posting_answer_lines_labels *posting_answer_lines_need_labels(bool is_picture);

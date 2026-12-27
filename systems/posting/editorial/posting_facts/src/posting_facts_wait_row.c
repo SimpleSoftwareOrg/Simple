@@ -55,7 +55,7 @@ static lost_words_step posting_facts_group_step(const posting_view_facts *facts,
         return entry->state == EDITORIAL_POST_STALE_STATE ? posting_facts_wait_step(facts, entry) : (lost_words_step){.action = "route_ids_set"};
     }
     if (group == POSTING_VIEW_GROUP_HELD_BACK) return posting_facts_held_step(facts, entry);
-    if (group == POSTING_VIEW_GROUP_QUIET) return posting_answer_lines_quiet_step();
+    if (group == POSTING_VIEW_GROUP_QUIET) return posting_answer_lines_quiet_step(entry->state);
     if (group == POSTING_VIEW_GROUP_MISSED) return posting_facts_missed_step(facts, entry);
     if (group == POSTING_VIEW_GROUP_NOT_SENT) return posting_facts_not_sent_step(facts, entry);
     if (group == POSTING_VIEW_GROUP_HELD) return (lost_words_step){.action = "none"};

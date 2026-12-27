@@ -31,6 +31,18 @@ static uint8_t time_refusal(const rules_state *room, const schedule_choice_span 
     return schedule_choice_day_refusal(room, span->channel, rules_local_day(&room->zone, due_utc));
 }
 
+bool schedule_choice_only_quiet(const rules_state *room, const posts_entry *entry, int64_t now_utc) {
+    int32_t day;
+    int32_t last;
+    if (room == NULL || room->zone_set == 0u || entry->event_start_utc < now_utc ||
+        posting_phase_never_starts(entry->event_id)) return false;
+    day = rules_local_day(&room->zone, now_utc);
+    last = rules_local_day(&room->zone, entry->event_start_utc);
+    if (last - day > RULES_DAYS_SEARCH_MAX) return false;
+    while (day <= last && schedule_choice_day_refusal(room, entry->channel, day) == POSTING_WHEN_QUIET_DAY) day += 1;
+    return day > last;
+}
+
 static uint8_t choose_rhythm(const rules_state *room, const posts_entry *entry, posting_when_answer *answer) {
     rules_post_req request = {.event_start_utc = entry->event_start_utc, .approved_utc = answer->now_utc,
                               .channel = entry->channel};
