@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
+#include "systems/posting/editorial/short_title/short_title.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 enum {
