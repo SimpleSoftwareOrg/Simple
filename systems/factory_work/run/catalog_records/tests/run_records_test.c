@@ -64,6 +64,7 @@ static void the_result_records_keep_their_sizes(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(run_report_read), 16);
     CHECK_EQ_U64(test, sizeof(run_patch_check), 80);
     CHECK_EQ_U64(test, sizeof(run_patch_guarded), 32);
+    CHECK_EQ_U64(test, sizeof(run_guard_check), 48);
     CHECK_EQ_U64(test, sizeof(run_publish_found), 56);
 }
 

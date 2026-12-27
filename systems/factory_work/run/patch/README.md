@@ -73,13 +73,14 @@ the two lists. The clone hides a name as it is spelled here, the patch check ref
 
 ## Protected files
 
-A repository can name the files that judge its changes in `tools/guard/files.tsv`: path, tab, how to compare. `patch_guard(ask, sum)` takes
-the rows of a checked patch and the bytes of that list and gives one row `<who> <path>\n` for each changed file that a line covers,
-those of the owner first. A line covers its path and all that lies below it, with or without a slash at its end. `readers`: two readers must agree, and the owner when the change makes the file looser
-(`lines_open`, `lines_shut`, `numbers_max`, `numbers_min`, `toml_lists`). `owner`: the owner must agree (`sealed`, `judge` and every way this code does not know). When several
-lines cover a file, the worst counts. A line without a tab cannot be read, so every file asks the owner. The list itself always asks two readers. This only marks: `tools/guard` compares the content and
-decides. A row that does not fit in `PATCH_GUARD_ROWS_BYTES` is left out, `files` and `owner_files` count
-it. `unread_files` is `file_count` of the question less the rows it got.
+A repository can name the files that judge its changes in `tools/guard/files.tsv`: path, tab, how to compare. `patch_guard(ask, room)` takes
+the rows of a checked patch and the bytes of that list, asks `lib/ds/guardfiles` (the judge of `tools/guard`) and gives in `room->sum` one row
+`<who> <path>\n` for each changed file that a line covers, those of the owner first. The bytes of the files are not known here, so each is
+compared as if it had not changed: `readers` means that two readers must agree, and the owner when the change makes the file looser; `owner`
+means that the owner must agree whatever is in it (`sealed`, `judge`, a deleted file, a list or a line that cannot be read). This only marks:
+`tools/guard` compares the content and decides. A row that does not fit in `PATCH_GUARD_ROWS_BYTES` is left out, `files` and `owner_files`
+count it. `unread_files` is `file_count` of the question less the rows it got. One table in `tests/patch_guard_test.c` holds both judges to the
+same answers.
 
 ## Rows
 

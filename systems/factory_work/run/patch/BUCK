@@ -16,6 +16,7 @@ c_library(
     ],
     visibility = ["PUBLIC"],
     deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/ds/guardfiles:guardfiles"],
 )
 
 c_test(name = "patch_check_test", srcs = ["tests/patch_check_test.c"], deps = [":patch"])
