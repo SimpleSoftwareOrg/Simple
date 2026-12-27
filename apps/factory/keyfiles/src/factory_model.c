@@ -1,4 +1,4 @@
-#include "apps/factory/root/factory_model.h"
+#include "apps/factory/keyfiles/factory_model.h"
 
 #include <stdbool.h>
 #include <string.h>

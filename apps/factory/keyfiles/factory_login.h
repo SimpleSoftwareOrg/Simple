@@ -1,7 +1,7 @@
-#ifndef APPS_FACTORY_ROOT_FACTORY_LOGIN_H
-#define APPS_FACTORY_ROOT_FACTORY_LOGIN_H
+#ifndef APPS_FACTORY_KEYFILES_FACTORY_LOGIN_H
+#define APPS_FACTORY_KEYFILES_FACTORY_LOGIN_H
 
-#include "apps/factory/root/factory_model.h"
+#include "apps/factory/keyfiles/factory_model.h"
 #include "lib/base/core/buf.h"
 
 enum { FACTORY_LOGIN_OTHERS = 077 };
