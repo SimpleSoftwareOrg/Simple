@@ -322,6 +322,19 @@ static void t_what_approving_does_is_on_the_sheet(ctest_t *test) {
     }
 }
 
+static void t_a_missing_mark_is_not_on_the_sheet(ctest_t *test) {
+    approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
+    uint8_t plain_hash[EDITORIAL_HASH_BYTES];
+    uint8_t missing_hash[EDITORIAL_HASH_BYTES];
+    setup_open(true);
+    setup_found.has_hash = 1;
+    CHECK(test, approval_words_sheet_hash(&post, &setup_found, plain_hash));
+    post.will.is_missing = 1u;
+    CHECK(test, approval_words_sheet_hash(&post, &setup_found, missing_hash));
+    CHECK_EQ_MEM(test, plain_hash, sizeof plain_hash, missing_hash, sizeof missing_hash);
+    CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, plain_hash), POSTING_REASON_OK);
+}
+
 static void t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only(ctest_t *test) {
     approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
     uint8_t shown[EDITORIAL_HASH_BYTES];
@@ -338,6 +351,7 @@ static void t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only(ctest
 }
 
 CTEST_SUITE("approval_setup",
+            {"a_missing_mark_is_not_on_the_sheet", t_a_missing_mark_is_not_on_the_sheet},
             {"what_approving_does_is_on_the_sheet", t_what_approving_does_is_on_the_sheet},
             {"a_number_typed_by_hand_is_another_sheet_for_a_live_post_only", t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only},
             {"the_hash_on_the_sheet_covers_the_words_and_the_place", t_the_hash_on_the_sheet_covers_the_words_and_the_place},

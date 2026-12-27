@@ -14,11 +14,13 @@
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
+#include "systems/posting/editorial/post_stand/post_stand.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posts_book/posts_book.h"
+#include "systems/posting/editorial/stand_words/stand_words.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum { POSTING_ANSWER_LINES_STOPS = 2 };
@@ -53,6 +55,7 @@ typedef struct posting_answer_lines_leaving {
 typedef struct posting_answer_lines_need_out {
     const need_words_post *post;
     const uint8_t *lost_pub_id;
+    const uint8_t *gone_pub_id;
     const char *why_label;
     const char *step_label;
     const char *end;
@@ -61,7 +64,8 @@ typedef struct posting_answer_lines_need_out {
     uint8_t need;
     uint8_t older_message;
     uint8_t is_show;
-    uint8_t reserved[5];
+    uint8_t service_closed;
+    uint8_t reserved[4];
 } posting_answer_lines_need_out;
 
 void posting_answer_lines_put_written(posting_view_buf *buf, const posting_content_state *content,
@@ -136,6 +140,9 @@ bool posting_answer_lines_is_deny_do(core_str_t todo);
 void posting_answer_lines_deny_do(posting_view_buf *buf, lost_words_step step);
 void posting_answer_lines_put_seen(posting_view_buf *buf, uint32_t confirmed,
                                    bool unseen, bool is_business);
+void posting_answer_lines_put_seen_by(posting_view_buf *buf, const posting_content_state *content, uint32_t person, int64_t said_utc);
+void posting_answer_lines_put_seen_post(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel);
+void posting_answer_lines_put_seen_more(posting_view_buf *buf, uint32_t total, uint32_t shown);
 void posting_answer_lines_put_unseen(posting_view_buf *buf, uint32_t total, uint32_t reviewed);
 bool posting_answer_lines_say_scheduled(posting_view_buf *buf, const posting_when_plan *plan,
                                         bool leaves_batch);
@@ -157,5 +164,11 @@ bool posting_answer_lines_is_for_a_new_post(const posting_content_state *content
 void posting_answer_lines_put_right_event(posting_view_buf *buf, const posting_content_state *content,
                                           const posting_alert_record *record);
 bool posting_answer_lines_changes_a_live_post(const posting_content_state *content, const posts_entry *entry);
+void posting_answer_lines_put_halted_bot(posting_view_buf *buf, const posting_content_state *content,
+                                         const posting_alert_record *record);
+void posting_answer_lines_put_stand_step(posting_view_buf *buf, const post_stand *stand,
+                                         const stand_words_step *words, core_str_t number);
+void posting_answer_lines_put_step_of(posting_view_buf *buf, const post_stand *stand, const char *action,
+                                      const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

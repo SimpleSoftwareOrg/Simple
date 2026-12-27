@@ -50,6 +50,10 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
                                   " withdraw.",
     [RESOLVE_WORDS_NO_STILL_LIVE] = "Nothing changed: it is known that this post is online, or somebody settled it already. If its message"
                                     " is gone from the channel, call withdraw, then do what its answer says.",
+    [RESOLVE_WORDS_NO_LEAVING] = "Nothing changed: this post was withdrawn, and Simple is still deleting its message from the channel, so"
+                                 " no word about the message counts now. When the deletion is done, the new text can be approved;"
+                                 " if you still see the message on the channel then, delete it there by hand first. If a person has to"
+                                 " look, `alerts` says so.",
     [RESOLVE_WORDS_NO_WITHDRAWN_LIVE] = "Nothing changed: this post was withdrawn, and its number is not known. Delete it by hand on the"
                                         " channel if it is still there, then do what `alerts` says.",
 };
@@ -335,10 +339,6 @@ void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITOR
     posting_view_buf_cstr(buf, " the old one by hand on the channel, then call resolve with pub_id=");
     posting_view_buf_hex(buf, pub_id, EDITORIAL_ID_BYTES);
     posting_view_buf_cstr(buf, " and outcome \"not_online\".");
-}
-
-void resolve_words_old_gone(posting_view_buf *buf) {
-    posting_view_buf_cstr(buf, "Noted, on your word: the old post is no longer online. Simple has not looked. The new post stays online.");
 }
 
 void resolve_words_stays(posting_view_buf *buf, const resolve_words_old *old) {

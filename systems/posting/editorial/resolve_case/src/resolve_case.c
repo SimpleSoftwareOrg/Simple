@@ -27,6 +27,51 @@ uint8_t resolve_case_channel(const posting_content_state *content, const publica
     return channel.desc.service;
 }
 
+void resolve_case_init_words(const publications_record *record, int64_t now_utc, const posting_when_moment *due,
+                             resolve_words_case *words) {
+    *words = (resolve_words_case){.pub_id = record->pub_id, .place = {.channel = record->channel}, .due = *due,
+                                  .now_utc = now_utc, .is_edit = record->due_utc == 0 ? 1u : 0u,
+                                  .is_withdrawn = 1u, .is_newer = 1u};
+}
+
+uint8_t resolve_case_is_changed(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                posting_content_approval *found) {
+    if (!posting_content_approval_of(content, post_id, found)) return 1u;
+    if (found->edit_why == POSTING_APPROVAL_OK || found->edit_why == POSTING_APPROVAL_EVENT_OVER) return 0u;
+    return 1u;
+}
+
+bool resolve_case_time_over(posting_view_buf *buf, const resolve_words_case *words, const resolve_case_clock *clock,
+                            posting_when_answer *answer) {
+    if (!posting_phase_never_starts(clock->event_id) && answer->now_utc > answer->start.utc) {
+        answer->outcome = POSTING_WHEN_AFTER_START;
+        posting_when_say(buf, &words->place, answer);
+        resolve_words_close_first(buf);
+        return true;
+    }
+    if (!posting_when_say_late(buf, answer, clock->missed_limit)) return false;
+    resolve_words_give_up(buf);
+    return true;
+}
+
+resolve_words_no resolve_case_read_number(const posting_content_state *content, const publications_record *record,
+                                          const resolve_case_number_ask *ask, message_number *dest) {
+    resolve_number_wish wish = {.given = ask->given, .is_corrected = ask->is_corrected};
+    (void)sent_place_of(&(sent_place_source){.content = content}, record, ask->service, &wish.place);
+    if (ask->is_edit != 0u) return resolve_number_of_edit(&wish, ask->known, dest);
+    return resolve_number_of_send(&wish, dest);
+}
+
+resolve_words_no resolve_case_check_number(const publications_record *record, resolve_words_case *words,
+                                           const message_number *number, resolve_words_no why) {
+    core_str_t text = message_number_text(number);
+    if (why == RESOLVE_WORDS_NO_CLEAR && record->state == EDITORIAL_PUB_LIVE_STATE && text.len == 0u) {
+        why = RESOLVE_WORDS_NO_ONLY_NUMBER;
+    }
+    words->number = message_number_shown(text);
+    return why;
+}
+
 editorial_pub_due_wanted resolve_case_due_again(const publications_record *record) {
     editorial_pub_due_wanted wanted = {.due_utc = record->due_utc, .revision = record->revision, .channel = record->channel,
                                        .mode = record->mode, .actor = EDITORIAL_PUB_ACTOR_PERSON};

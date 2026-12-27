@@ -18,8 +18,9 @@ apps/factory/reader/factory-read --piece FOLDER --mirror REPOSITORY --image IMAG
 | `--scan` | `apps/factory/leaks/factory-scan` with its neighbours |
 | `--verdict` | the program `factory-reading` of this folder |
 
-It writes into the piece: `reading.txt` (the whole reading), `answer.txt` (`approved`; the words for the author, at most 2,048 bytes; or why there is no
-answer) and `log.txt`. Those of an earlier reading are taken away before anything else is looked at. One piece is read by one caller at a time.
+It writes into the piece: `reading.txt` (the whole reading), `answer.txt` and `log.txt`. With 0 `answer.txt` says `approved`, with 10 it has the words for
+the author (at most 2,048 bytes), with 11 and 12 the reason why the answer does not count; any other end leaves none. Those of an earlier reading are taken
+away once the words of the call are known, before the piece is looked at. One piece is read by one caller at a time.
 
 | Exit | Meaning |
 |---|---|
@@ -38,9 +39,12 @@ answer) and `log.txt`. Those of an earlier reading are taken away before anythin
 - No network but the way out; no privileges; 4 GiB of memory, 2 processors.
 - The source, the brief and the login are mounted read-only. What the reader writes lies in memory and ends with the box.
 - The answer is the whole last message of the agent's program: one event `result`, and nothing beside the form in it but a code fence around it. Two such
-  events are no answer.
+  events are no answer. One line of the program that is broken or of an unknown kind makes the whole answer void, also when a yes stood before it.
+  Known are `system`, `assistant`, `user`, `rate_limit_event`, `tool_progress`, `tool_use_summary` and `result`. A new version of the program that has other
+  kinds ends with 11, and `answer.txt` says so. The lines are read with 1 GiB of memory: a line without an end ends in no answer too.
 - The brief forbids to start anything of the change. That is a rule and not a wall: a program of the change would run as the same user as the reader and
   could speak in its place.
+- Git refuses to work inside a folder of the change that is itself a git store (`safe.bareRepository=explicit`), so that its settings start nothing.
 - A login that the reader writes is hidden on the way out (`apps/factory/image/factory-log`); what still looks like a key ends the reading with 3.
 - The source is made new for each reading: the base commit alone, with the patch in it and in the index. The digest is taken from the same copy
   of the patch that the reader sees.
@@ -51,6 +55,7 @@ answer) and `log.txt`. Those of an earlier reading are taken away before anythin
 ## Tests
 
 `tests/reading_test.c` holds the four answers. `tests/reader_test.sh IMAGE HAPROXY-TREE GITLEAKS SCAN-KEY VERDICT` runs the whole box with a stand-in for the
-agent, without a network and a model, and ends with `reader_test: ok`. It tries to write in the source, the brief, the way out and the login.
+agent, without a network and a model, and ends with `reader_test: ok`. It tries to write in the source, the brief, the way out and the login,
+and to start a program through a git store in the change.
 
 What a reader cannot know: whether the hosted checks are green, and what a build would say.

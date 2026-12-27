@@ -27,7 +27,7 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
     if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
         posting_view_buf_cstr(buf, pub_marks_pub_word(&books, item));
     }
-    posting_view_put_seen(buf, facts, item);
+    posting_facts_put_seen(buf, facts, item);
     append_pub_step(buf, facts, item);
     posting_view_put_follow(buf, facts, item);
     posting_lines_put_address(buf, item->url);

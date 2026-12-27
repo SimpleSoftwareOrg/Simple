@@ -17,9 +17,10 @@ static void pub_marks_fuzz_require(bool holds) {
 }
 
 static void pub_marks_fuzz_fold_step(const uint8_t *step) {
+    editorial_pub_live live;
     channels_gone event;
     ev_head head;
-    uint8_t mode = (uint8_t)(step[32] % 4u);
+    uint8_t mode = (uint8_t)(step[32] % 5u);
     memset(&event, 0, sizeof event);
     memcpy(&event, step, sizeof event);
     event.absent_count = (uint8_t)(1u + (step[32] % 16u));
@@ -28,6 +29,16 @@ static void pub_marks_fuzz_fold_step(const uint8_t *step) {
     head.kind = CHANNELS_GONE;
     head.len = (uint32_t)sizeof event;
     head.time_us = (int64_t)step[33] * 1000000;
+    if (mode == 3u) {
+        memset(&live, 0, sizeof live);
+        memcpy(live.pub_id, event.pub_id, EDITORIAL_ID_BYTES);
+        live.channel = event.channel;
+        live.actor = (uint8_t)(step[33] % 4u);
+        head.kind = EDITORIAL_PUB_LIVE;
+        head.len = EDITORIAL_PUB_LIVE_BYTES;
+        (void)pub_marks_fold(&pub_marks_fuzz_state, &head, &live);
+        return;
+    }
     if (mode == 0u) head.len = 31u;
     else if (mode == 1u) head.len = 33u;
     else if (mode == 2u) head.kind = CHANNELS_CONFIRMED;
@@ -41,8 +52,7 @@ static void pub_marks_fuzz_check(void) {
         const pub_marks_record *record = pub_marks_at(&pub_marks_fuzz_state, index);
         const pub_marks_record *found;
         int64_t gone_utc = 0;
-        pub_marks_fuzz_require(record != NULL);
-        if (record == NULL) return;
+        if (record == NULL) continue;
         pub_marks_fuzz_require(record->used == 1u);
         pub_marks_fuzz_require(record->channel >= 1u && record->channel <= 16u);
         found = pub_marks_find(&pub_marks_fuzz_state, record->pub_id, record->channel);

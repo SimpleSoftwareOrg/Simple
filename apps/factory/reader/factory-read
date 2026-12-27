@@ -6,6 +6,7 @@ piece="" mirror="" image="" out="" login="" scan="" verdict="" model=claude-opus
 work="" name=""
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ATTR_NOSYSTEM=1
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.bareRepository GIT_CONFIG_VALUE_0=explicit
 fail() {
   echo "factory-read: $2" >&2
   exit "$1"
@@ -101,14 +102,21 @@ starts_box() {
     --read-only --tmpfs=/tmp:rw,noexec,nosuid,nodev,size=1073741824 \
     --tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=1073741824,uid=1000,mode=0700 \
     --tmpfs=/cache:rw,noexec,nosuid,nodev,size=1073741824,uid=1000,mode=0700 \
-    --env=HOME=/tmp/home --env=PYTHONSAFEPATH=1 --memory=4294967296 --memory-swap=4294967296 --ulimit=core=0 --cpus=2 --pids-limit=512 \
+    --env=GIT_CONFIG_COUNT --env=GIT_CONFIG_KEY_0 --env=GIT_CONFIG_VALUE_0 --env=HOME=/tmp/home --env=PYTHONSAFEPATH=1 \
+    --memory=4294967296 --memory-swap=4294967296 --ulimit=core=0 --cpus=2 --pids-limit=512 \
     --volume="$work/source:/work/repo:ro" --volume="$work/brief:/work/brief:ro" \
     --volume="$out:/run/factory/out:ro" --volume="$out/hosts:/etc/hosts:ro" --volume="$login:/run/factory/claude-token:ro" \
     "$image" factory-agent claude "$model" && echo 0 > "$work/own/code" || echo "$?" > "$work/own/code"
 }
+events() (
+  ulimit -v 1048576
+  exec jq -cRn '(inputs | (try fromjson catch null) | if type != "object" then {type: "broken"} elif .type == "result" then .
+    elif .type | IN("system", "assistant", "user", "rate_limit_event", "tool_progress", "tool_use_summary") then empty
+    else {type: "unknown"} end), {type: "whole"}' 2> /dev/null
+)
 runs_box() {
   echo 1 > "$work/own/code"
-  { starts_box 2>&3 | jq -c 'select(.type == "result")' 2> /dev/null | head -c 1048576 > "$work/own/result"; } 3>&1 | tail -c 900000 > "$work/own/log"
+  { starts_box 2>&3 | events | head -c 1048576 > "$work/own/result"; } 3>&1 | tail -c 900000 > "$work/own/log"
 }
 cleans() {
   [ -z "$name" ] || docker kill "$name" > /dev/null 2>&1 || true
@@ -118,12 +126,32 @@ keeps() {
   "$scan" "$login" --plain "$1" > /dev/null 2>&1 || fail 3 "$3 holds a key, or could not be looked at; it is thrown away"
   cp -- "$1" "$piece/$2"
 }
+silent() {
+  printf 'no answer: %s\n' "$1" > "$piece/answer.txt"
+  fail 11 "$1"
+}
+one_answer() {
+  local kind
+  kind="$(jq -rs 'if any(.[]; .type == "unknown") then "unknown" elif any(.[]; .type == "broken") then "broken" elif .[-1] != {type: "whole"} then "cut"
+    elif length == 1 then "none" elif length > 2 then "many"
+    elif .[0] | .subtype == "success" and .is_error == false and (.result | type) == "string" then "one"
+    else "failed" end' "$work/own/result" 2> /dev/null)" || kind=cut
+  case "$kind" in
+    one) ;;
+    unknown) silent "the agent's program wrote a line of an unknown kind; a new version of it may be the reason" ;;
+    broken) silent "the agent's program wrote a broken line" ;;
+    none) silent "the agent's program ended without a last message" ;;
+    many) silent "the agent's program gave more than one last message" ;;
+    failed) silent "the last message says that the agent's program failed" ;;
+    *) silent "the lines of the agent's program were cut off or too long" ;;
+  esac
+}
 takes_reading() {
   local code=0 found="$work/own/reading"
-  jq -rs 'if length == 1 then .[0] else empty end | select(.subtype == "success" and .is_error == false) | .result | strings
-    | gsub("^\\s+|\\s+$"; "") | if test("^```[a-z]{0,16}\n") and endswith("\n```") then .[index("\n") + 1:-4] else . end' "$work/own/result" > "$found" 2> /dev/null || true
-  [ -s "$found" ] || fail 11 "the reader gave no answer, or more than one"
-  [ "$(stat -c %s "$found")" -le 65536 ] || fail 11 "the reading is too long"
+  one_answer
+  jq -rs '.[0].result | gsub("^\\s+|\\s+$"; "") | if test("^```[a-z]{0,16}\n") and endswith("\n```") then .[index("\n") + 1:-4] else . end' \
+    "$work/own/result" > "$found" 2> /dev/null || silent "the last message cannot be read"
+  [ "$(stat -c %s "$found")" -le 65536 ] || silent "the last message is longer than 65,536 bytes"
   keeps "$found" reading.txt "the reading"
   "$verdict" "$base" "$digest" < "$found" > "$work/own/answer" || code=$?
   case "$code" in
