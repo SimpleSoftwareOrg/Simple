@@ -56,11 +56,14 @@ static posting_watch_held_kind posting_watch_held_if_open(const posting_view_fac
     const goes_out_facts goes = {.content = facts->content, .rules = facts->rules, .refuses = rules_refuse_text,
                                  .held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
     goes_out_plan plan;
+    goes_out_why why;
     if (entry == NULL || facts->content == NULL) return kind;
     if (entry->state == EDITORIAL_POST_REJECTED_STATE || entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return POSTING_WATCH_HELD_NONE;
     plan = (goes_out_plan){.post_id = entry->post_id, .due_utc = entry->due_utc, .channel = entry->channel,
                            .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
-    return goes_out_when_open(&goes, &plan) == GOES_OUT_BY_ITSELF ? kind : POSTING_WATCH_HELD_REFUSED;
+    why = goes_out_when_open(&goes, &plan);
+    if (why == GOES_OUT_OLD_ONLINE) return POSTING_WATCH_HELD_NONE;
+    return why == GOES_OUT_BY_ITSELF ? kind : POSTING_WATCH_HELD_REFUSED;
 }
 
 static posting_watch_held_kind posting_watch_held_post_kind(const posting_view_facts *facts, const publications_record *rec) {

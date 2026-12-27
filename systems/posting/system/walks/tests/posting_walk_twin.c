@@ -119,9 +119,16 @@ bool walk_twin_is_switched(ctest_t *test) {
     return true;
 }
 
+static bool walk_holds_the_twins_channel(const char *row) {
+    static const char HEAD[] = "alert kind=posts_held channel=2 ";
+    _Static_assert(WALK_TWIN_CHANNEL == 2, "the row names the channel of the other post");
+    return walk_now()->twin.is_off != 0 && strncmp(row, HEAD, sizeof HEAD - 1u) == 0;
+}
+
 bool walk_is_of_the_twin(const char *words) {
     const walk_twin *twin = &walk_now()->twin;
     if (twin->is_there == 0) return false;
+    if (walk_holds_the_twins_channel(words)) return true;
     return strstr(words, twin->post_id) != NULL || (twin->pub_id[0] != '\0' && strstr(words, twin->pub_id) != NULL);
 }
 
