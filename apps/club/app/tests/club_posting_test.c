@@ -25,6 +25,7 @@
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
+#include "tools/postshadow/tests/postshadow_app_kit.h"
 
 enum {
     CLUB_POSTING_TEST_OWNER_NUM = 1, CLUB_POSTING_TEST_TEXT_BYTES = 2048,
@@ -269,6 +270,8 @@ static bool club_posting_test_setup_posting(uint8_t switch_on) {
     editorial_posting_editor_set editor = {.person = CLUB_POSTING_TEST_OWNER_NUM, .role = 2u};
     editorial_posting_approver_set approver = {.person = CLUB_POSTING_TEST_OWNER_NUM, .enabled = 1u};
     channels_switch_set toggle = {.person = CLUB_POSTING_TEST_OWNER_NUM, .channel = 1u, .enabled = switch_on};
+    const editorial_rule_zone_set zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
+    if (!club_posting_test_push(CLUB_POSTING, EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone)) return false;
     if (!club_posting_test_setup_channel()) return false;
     if (!club_posting_test_push(CLUB_POSTING, EDITORIAL_ROUTE_SET, &route, sizeof route)) return false;
     memcpy(club_posting_test_buf, &rids, sizeof rids);
@@ -413,9 +416,8 @@ static void club_posting_test_check_list_and_refusal(ctest_t *test, const char *
     CHECK(test, club_posting_test_call_refused("caller02", "posting", args));
 }
 
-static void club_posting_test_check_tool_flow(ctest_t *test, uint8_t switch_on) {
+static void club_posting_test_plan_a_post(ctest_t *test, uint8_t switch_on, uint8_t post_id[EDITORIAL_ID_BYTES]) {
     static uint8_t event_id[CALENDAR_ID_BYTES];
-    static uint8_t post_id[EDITORIAL_ID_BYTES];
     static char hex_post[33];
     CHECK(test, club_posting_test_start());
     CHECK(test, club_posting_test_call_ok("caller01", "people", "\"action\":\"add\",\"name\":\"guest\",\"email\":\"caller02@example.org\""));
@@ -426,6 +428,11 @@ static void club_posting_test_check_tool_flow(ctest_t *test, uint8_t switch_on) 
     club_posting_test_hex(post_id, EDITORIAL_ID_BYTES, hex_post);
     club_posting_test_check_list_and_refusal(test, hex_post);
     CHECK(test, club_posting_test_approve_and_schedule(test, post_id, hex_post));
+}
+
+static void club_posting_test_check_tool_flow(ctest_t *test, uint8_t switch_on) {
+    static uint8_t post_id[EDITORIAL_ID_BYTES];
+    club_posting_test_plan_a_post(test, switch_on, post_id);
     CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, CLUB_POSTING_TEST_ONE_HOUR_S * 1000u + CLUB_POSTING_TEST_TEN_MIN_MS), HOSTSIM_RUNNING);
 }
 
@@ -451,8 +458,30 @@ static void club_posting_test_t_switch_on_sends_one_request_with_text(ctest_t *t
     CHECK(test, club_sim_stopped());
 }
 
+static void club_posting_test_t_the_shadow_tool_finds_a_post_with_its_event(ctest_t *test) {
+    static uint8_t post_id[EDITORIAL_ID_BYTES];
+    postshadow_app_sent sent = {.published_utc = 0};
+    const posts_entry *entry;
+    int exit_code = -1;
+    club_posting_test_plan_a_post(test, 0u, post_id);
+    entry = posts_find(club_posting_test_state("editorial.posts"), post_id);
+    CHECK(test, entry != NULL);
+    if (entry == NULL) return;
+    memcpy(sent.event_id, entry->event_id, sizeof sent.event_id);
+    sent.published_utc = entry->due_utc;
+    sent.text = posts_text_of(club_posting_test_state("editorial.posts"), post_id);
+    CHECK(test, core_str_find(sent.text, core_str_from_cstr("Approved band copy")) != CORE_NPOS);
+    CHECK(test, club_sim_stopped());
+    CHECK_EQ_U64(test, postshadow_app_compare(hostsim_files(&club_sim_host, HOSTSIM_PLACE_DATA), &sent, &exit_code)->match, 1u);
+    CHECK_EQ_I64(test, exit_code, 0);
+    sent.published_utc += CLUB_POSTING_TEST_ONE_HOUR_S;
+    CHECK_EQ_U64(test, postshadow_app_compare(hostsim_files(&club_sim_host, HOSTSIM_PLACE_DATA), &sent, &exit_code)->time_differs, 1u);
+    CHECK_EQ_I64(test, exit_code, 1);
+}
+
 CTEST_SUITE("club_posting",
             {"silent_day_and_empty_lists_refuse_owner", club_posting_test_t_silent_day_and_empty_lists_refuse_owner},
             {"venue_events_match_without_posting", club_posting_test_t_venue_events_match_without_posting},
             {"switch_off_waits_without_outside_calls", club_posting_test_t_switch_off_waits_without_outside_calls},
-            {"switch_on_sends_one_request_with_text", club_posting_test_t_switch_on_sends_one_request_with_text})
+            {"switch_on_sends_one_request_with_text", club_posting_test_t_switch_on_sends_one_request_with_text},
+            {"the_shadow_tool_finds_a_post_with_its_event", club_posting_test_t_the_shadow_tool_finds_a_post_with_its_event})

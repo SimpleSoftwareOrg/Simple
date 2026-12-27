@@ -46,6 +46,7 @@ clear_old() {
     [ ! -d "$old" ] || mv -T "$old" "$old.gone"
     rm -f -- "$mark"
   done
+  for old in "$store"/trees/*.gone; do take_away "$old"; done
 }
 store="$(readlink -e "$store")" || missing "there is no folder $1"
 for left in "$work"/factory-compiler.* "$store"/trees/*.gone; do take_away "$left"; done
@@ -53,10 +54,15 @@ for left in "$work"/factory-compiler.* "$store"/trees/*.gone; do take_away "$lef
 tip="$(plain ls-remote "$url" refs/heads/main | cut -f 1)" || tip=""
 [ -n "$tip" ] || { echo "keep-compiler: main cannot be read" >&2; exit 1; }
 if [ "$(cat "$work/tip" 2> /dev/null)" = "$tip" ]; then name_place; else place=""; fi
+behind=""
 if [ -z "$place" ] || [ ! -d "$store/$place" ]; then
+  behind=yes
   rm -f "$work/tip"
   bring || wrong UNKNOWN "the gate of main cannot be fetched"
   name_place
+fi
+clear_old
+if [ -n "$behind" ]; then
   new=""
   [ -d "$store/$place" ] || new=yes
   room
@@ -68,7 +74,5 @@ if [ -z "$place" ] || [ ! -d "$store/$place" ]; then
   [ -z "$new" ] || touch "$store/$place.main"
   echo "$tip" > "$work/tip"
 fi
-clear_old
-for left in "$store"/trees/*.gone; do take_away "$left"; done
 rm -f "$work/since"
 say "is there: ${place#trees/}"
