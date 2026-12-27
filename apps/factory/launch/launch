@@ -6,7 +6,7 @@ names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOL
 optional=(FACTORY_RUNS_AT_ONCE FACTORY_ISSUE_LABEL FACTORY_DISK_ROOTS FACTORY_ENGINE FACTORY_MODEL FACTORY_AGY_LOGIN_DIR
   FACTORY_AGY_OUT_DIR FACTORY_PROJECTS_URL)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
-factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 esbuild="" docker_answers=1
+factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 tools_line="" docker_answers=1
 declare -A given=() project=()
 others=()
 problems=()
@@ -365,23 +365,28 @@ mirrors() {
   mirrors_of_others
 }
 
-esbuild_answer() {
-  local LC_ALL=C line="" size pins=main:tools/web/minify.sh folder="${given[FACTORY_TOOLCHAINS]}/jui-tools"
-  size="$(git -C "$dir/work/mirror" cat-file -s "$pins" 2> /dev/null)" || size=""
+tools_answer() {
+  local LC_ALL=C line="" size="" text="" missing="" sum place tab=$'\t' list=main:tools/outside/programs.tsv count=0
+  local folder="${given[FACTORY_TOOLCHAINS]}/jui-tools" row=$'^([A-Za-z0-9_][A-Za-z0-9._-]{0,99}/[A-Za-z0-9._/-]{1,199})\t([0-9a-f]{64})\t'
+  size="$(git -C "$dir/work/mirror" cat-file -s "$list" 2> /dev/null)" || size=""
   if [[ "$size" =~ ^[0-9]{1,5}$ ]] && [ "$size" -le 65536 ]; then
-    line="$(git -C "$dir/work/mirror" show "$pins" 2> /dev/null | grep '^version=')" || true
+    text="$(git -C "$dir/work/mirror" show "$list" 2> /dev/null | tr -d '\0' | grep -a -v '^#')" || text=""
   fi
-  if [[ ! "$line" =~ ^version=\"([0-9]{1,5}(\.[0-9]{1,5}){2})\"$ ]]; then
-    echo "esbuild could not be compared: tools/web/minify.sh of the local copy of JUI's main names no version"
-  elif [ ! -x "$folder/esbuild-${BASH_REMATCH[1]}/package/bin/esbuild" ]; then
-    echo "warning: JUI's main wants esbuild ${BASH_REMATCH[1]}, which is not in FACTORY_TOOLCHAINS:" \
-      "two checks of JUI's gate job fail in every run of agy, and each run of opencode downloads it;" \
-      "make the folder anew (tools-folder, README.md)"
-  fi
+  while IFS= read -r line; do
+    count=$((count + 1))
+    if [[ ! "$line" =~ $row ]] || [ "$count" -gt 32 ] || [[ "/${line%%"$tab"*}/" == */../* ]]; then
+      echo "programs could not be compared: tools/outside/programs.tsv of the local copy of JUI's main is no list of them"
+      return 0
+    fi
+    place="${BASH_REMATCH[1]}" sum="${BASH_REMATCH[2]}"
+    [ -x "$folder/$place" ] && [ "$(sha256sum 2> /dev/null < "$folder/$place" | cut -d ' ' -f 1)" = "$sum" ] || missing+=" ${place%%/*}"
+  done <<< "$text"
+  [ -z "$missing" ] || echo "warning: JUI's main wants programs that FACTORY_TOOLCHAINS does not hold:$missing;" \
+    "builds or checks of JUI fail in every run of agy; make the folder anew (tools-folder, README.md)"
 }
 
-say_esbuild() {
-  [ -z "$esbuild" ] || say "$esbuild" || true
+say_tools() {
+  [ -z "$tools_line" ] || say "$tools_line" || true
 }
 
 keep_fresh() {
@@ -394,9 +399,9 @@ keep_fresh() {
     nap=""
     [ "$stop" = 0 ] || exit 0
     mirrors
-    before="$esbuild"
-    esbuild="$(esbuild_answer)"
-    [ "$esbuild" = "$before" ] || say_esbuild
+    before="$tools_line"
+    tools_line="$(tools_answer)"
+    [ "$tools_line" = "$before" ] || say_tools
   done
 }
 
@@ -502,13 +507,13 @@ main() {
   mirrors
   credentials
   [ "$stop" = 0 ] || exit 0
-  esbuild="$(esbuild_answer)"
+  tools_line="$(tools_answer)"
   keep_fresh 9>&- &
   refresh_pid=$!
   start_factory
   [ "$stop" = 1 ] || start_window
-  esbuild="$(esbuild_answer)"
-  say_esbuild
+  tools_line="$(tools_answer)"
+  say_tools
   while [ "$stop" = 0 ] && alive "$factory_pid" && { [ "$window" = 0 ] || alive "$jui_pid"; }; do
     sleep 0.2 || true
   done
