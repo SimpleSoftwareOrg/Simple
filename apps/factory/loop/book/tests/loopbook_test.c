@@ -128,6 +128,22 @@ static void steps_count_whatever_lies_between(ctest_t *test) {
     CHECK_EQ_U64(test, loopbook_so_far(loopbook_find(&loopbook_test_book, 7), LOOPRULES_STEPS), 0);
 }
 
+static void only_a_red_check_leaves_a_pull_request(ctest_t *test) {
+    static const loopevent_what last[] = {LOOPEVENT_NO, LOOPEVENT_RED};
+    for (size_t row = 0; row < sizeof last / sizeof last[0]; row++) {
+        const loopbook_ticket *ticket;
+        (void)loopbook_test_view();
+        loopbook_test_started(7, 20);
+        loopbook_test_say(LOOPEVENT_RED, 7)->number[LOOPEVENT_PULL_NUMBER] = 1020;
+        loopbook_test_fold();
+        loopbook_test_plain(last[row], 7);
+        loopbook_test_started(7, 30);
+        ticket = loopbook_find(&loopbook_test_book, 7);
+        CHECK_EQ_I64(test, ticket->leaves, row == 1 ? 1020 : 0);
+        CHECK_EQ_I64(test, ticket->pull, 0);
+    }
+}
+
 static void four_of_six_are_too_many(ctest_t *test) {
     (void)loopbook_test_view();
     for (uint32_t index = 0; index < 3; index++) loopbook_test_ended("failed", "again", true);
@@ -384,6 +400,7 @@ CTEST_SUITE("loopbook", {"failures_count_together", failures_count_together}, {"
             {"steps_count_whatever_lies_between", steps_count_whatever_lies_between},
             {"four_of_six_are_too_many", four_of_six_are_too_many},
             {"a_retry_forgets_all_but_the_mark", a_retry_forgets_all_but_the_mark}, {"a_start_has_its_limits", a_start_has_its_limits},
+            {"only_a_red_check_leaves_a_pull_request", only_a_red_check_leaves_a_pull_request},
             {"begun_goes_before_a_word_before_the_list", begun_goes_before_a_word_before_the_list},
             {"two_readers_have_two_names", two_readers_have_two_names},
             {"a_yes_counts_for_one_digest_and_all_readers", a_yes_counts_for_one_digest_and_all_readers},
