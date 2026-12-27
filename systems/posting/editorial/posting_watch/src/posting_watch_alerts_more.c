@@ -30,11 +30,11 @@ static uint32_t posting_watch_rank_posts(const posting_view_facts *facts) {
 uint8_t posting_watch_send_gate(const posting_view_facts *facts, uint8_t channel) {
     uint8_t gate = 0u;
     const publications_channel *pub_chan;
+    if (facts->pubs == NULL || channel == 0u || channel > EDITORIAL_CHANNELS_MAX) return 0u;
     const goes_out_facts goes = {
         .content = facts->content,
         .held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc}
     };
-    if (channel == 0u || channel > EDITORIAL_CHANNELS_MAX) return 0u;
     pub_chan = posting_pub_channel_of(facts->pubs->channels, channel);
     if (pub_chan != NULL && pub_chan->enabled == 0u) gate |= POSTING_SHUT_DISABLED;
     if (facts->alerts != NULL && posting_alerts_switched_off(facts->alerts, channel)) gate |= POSTING_SHUT_OFF;
