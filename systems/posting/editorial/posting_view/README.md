@@ -51,9 +51,12 @@ until its function returns: it points into the scratch. The room for a post is t
   `posting_lists_test` in `systems/posting/system` holds this over stories of real events.
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
-Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` counts the places that ten rows of 300 posts look at
-(`looked_at`: every row looks once at each place for a post and for a publication) and allows not one more. At 1,000 posts the
-search needs an index.
+Cost: a page of `posting_view_visit_waiting` (and `posting_view_collect_list`) uses `posting_order_page_init` and
+`posting_order_page_offer` in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
+or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,144 places), and a page with a known
+`after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
+and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to
+`POSTING_ORDER_PAGE_MAX` (41) keys per pass. `posting_view_sheets_cost_test` checks both exact `looked_at` counts.
 
 ## Small answers and blob references
 
