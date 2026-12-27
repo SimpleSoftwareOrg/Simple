@@ -86,12 +86,23 @@ static void put_by_hand(posting_view_buf *buf, const stopped_words_case *item) {
                                "when the channel runs again");
 }
 
+static void put_quiet(posting_view_buf *buf, const stopped_words_case *item) {
+    put_withdraw(buf, item);
+    posting_view_buf_cstr(buf, "today became a quiet day, so it does not go out unless that is taken back: withdraw it");
+    posting_view_buf_cstr(buf, item->is_always_quiet ? "; every day left before the event is a quiet day"
+                                                     : ", or let the channel run again and then schedule it for another day");
+}
+
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item) {
     if (item->is_change && item->is_for_a_person) {
         put_by_hand(buf, item);
         return;
     }
     if (put_too_late(buf, item)) return;
+    if (item->is_quiet) {
+        put_quiet(buf, item);
+        return;
+    }
     if (item->why == CHANGE_HELD_QUEUED) put_queued(buf, item);
     else if (item->why == CHANGE_HELD_PAUSED) put_after_pause(buf, item);
     else if (item->why == CHANGE_HELD_NO_KEY) put_key_step(buf, item);

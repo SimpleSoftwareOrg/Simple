@@ -150,8 +150,8 @@ static void quiet_channel_is(ctest_t *test, uint8_t enabled) {
 }
 
 static void quiet_due_is_held(ctest_t *test, int way) {
-    static const char WARNING[] = " quiet_day=today became a quiet day, so this post does not go out unless that is taken back: "
-                                  "withdraw it, or let it go another day";
+    static const char WARNING[] = " do=today became a quiet day, so it does not go out unless that is taken back: withdraw it; "
+                                  "every day left before the event is a quiet day";
     quiet_planned(test);
     quiet_channel_is(test, 0);
     quiet_pass_to(quiet_due() + 60);

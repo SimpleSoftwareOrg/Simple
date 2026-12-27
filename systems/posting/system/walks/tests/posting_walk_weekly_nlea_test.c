@@ -130,6 +130,11 @@ static void t_weekly_nlea_svc_pause(ctest_t *test) {
     posting_walk_weekly_run_slice(test, &slice);
 }
 
+static void t_weekly_nlea_no_edit_switch(ctest_t *test) {
+    const posting_walk_weekly_slice slice = {"nleaC", 17u, 23u, 's', {0}};
+    posting_walk_weekly_run_slice(test, &slice);
+}
+
 static void t_weekly_nlea_zero_0(ctest_t *test) {
     posting_walk_weekly_run_zero_acts(test, "nlea", "barYNXB");
 }
@@ -150,6 +155,7 @@ CTEST_SUITE("posting_walk_weekly_nlea",
             {"nlea_withdraw", t_weekly_nlea_withdraw},
             {"nlea_sched_now", t_weekly_nlea_sched_now},
             {"nlea_no_edit", t_weekly_nlea_no_edit},
+            {"nlea_no_edit_switch", t_weekly_nlea_no_edit_switch},
             {"nlea_no_del", t_weekly_nlea_no_del},
             {"nlea_begins", t_weekly_nlea_begins},
             {"nlea_over", t_weekly_nlea_over},
