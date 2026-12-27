@@ -99,51 +99,49 @@ static void all_see(ctest_t *test, const all_page *page) {
     CHECK_EQ_U64(test, all_get(page->address, "service_reader"), 200);
     CHECK_EQ_STR(test, all_columns(), page->columns);
     CHECK(test, all_only_looks() && !page_kit_says("Not for this login"));
-    CHECK(test, page_kit_says("Signed in as Viewer, look only") && !page_kit_says("There is no such page"));
+    CHECK(test, page_kit_says("Signed in as Viewer, look only") == (strcmp(page->address, "/menu") == 0));
+    CHECK(test, !page_kit_says("There is no such page"));
     for (size_t index = 0; index < sizeof ALL_NEVER / sizeof ALL_NEVER[0]; index++) {
         CHECK_EQ_STR(test, page_kit_says(ALL_NEVER[index]) ? ALL_NEVER[index] : "", "");
     }
 }
 
 static const all_page all_day[] = {{"/",
-     "_.title _.who _.as_of _.again nav.route b1._title b1.night.rows.id b1.night.rows.events.id "
-     "b1.night.rows.events.title b1.night.rows.events.time_words b1.night.rows.events.line_up "
-     "b1.night.rows.ways.id b1.night.rows.ways.to b3._title b3.shifts.none.text b4._title b4.nights.rows.title "
-     "b4.nights.rows.day_words b4.nights.rows.id b4.nights.rows.state_words b4.nights.rows.to "
-     "b4.nights.more.id b4.nights.more.words b4.nights.more.next.id b4.nights.more.next.list "
-     "b4.nights.more.next.after b5._title"}, {"/nights",
-     "_.title _.who _.as_of _.again nav.route b4._title b4.nights.rows.title b4.nights.rows.day_words "
-     "b4.nights.rows.id b4.nights.rows.state_words b4.nights.rows.to"}, {"/night/2027-01-16",
-     "_.title _.who _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id "
-     "b2.night.rows.events.title b2.night.rows.events.time_words b2.night.rows.events.line_up "
-     "b2.night.rows.events.beginning b2.night.rows.events.dress b2.night.rows.ways.id"}, {"/shifts",
-     "_.title _.who _.as_of _.again nav.route b3._title b3.shifts.none.text"}, {"/menu",
+     "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
+     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.text "
+     "b1.night.rows.lead.open_rows.to b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b4._title "
+     "b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short b4.nights.rows.id b4.nights.rows.to "
+     "b4.nights.rows.begins.text b4.nights.more.id b4.nights.more.words b4.nights.more.next.id b4.nights.more.next.list "
+     "b4.nights.more.next.after b4.nights.more.next.words"}, {"/nights",
+     "_.title _.as_of _.again nav.route b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
+     "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins.text"}, {"/night/2027-01-16",
+     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
+     "b2.night.rows.events.head.time_words b2.night.rows.ways.id"}, {"/shifts",
+     "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
-     "_.title _.who _.as_of _.again nav.route b24._title b24.groups.none.text b24.changes.rows.id "
-     "b24.changes.rows.open b24.changes.rows.name b24.changes.rows.asked.words b24.changes.rows.notes.words "
-     "b21._title b21.groups.rows.id b21.groups.rows.open b21.groups.rows.name b21.groups.rows.on_sale"}, {"/bar/group/10",
-     "_.title _.who _.as_of _.again nav.route b22.group.rows.name b22.drinks.rows.id b22.drinks.rows.open "
-     "b22.drinks.rows.name b22.drinks.rows.price"}, {"/bar/101",
-     "_.title _.who _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
-     "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount "
-     "b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.who _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price "
-     "b23.drink.rows.notes.words b23.recipe.rows.id b23.recipe.rows.notes.words"}, {"/knowhow",
-     "_.title _.who _.as_of _.again _.quiet.text nav.route b26._title b26.unread.none.text b25._title "
-     "b25.articles.rows.id b25.articles.rows.open b25.articles.rows.title b25.articles.rows.notes.words"}};
-static const char all_article_columns[] = "_.title _.who _.as_of _.again nav.route b27.article.rows.id b27.article.rows.title "
+     "_.title _.as_of _.again nav.route b24._title b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
+     "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
+     "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
+     "_.title _.as_of _.again nav.route b22.group.rows.name b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
+     "b22.drinks.rows.end_words"}, {"/bar/101",
+     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
+     "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
+     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.drink.rows.notes.words "
+     "b23.recipe.rows.id b23.recipe.rows.notes.words"}, {"/knowhow",
+     "_.title _.as_of _.again _.quiet.text nav.route b26._title b26.unread.none.text b25._title b25.articles.rows.id "
+     "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.end_words"}};
+static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id b27.article.rows.title "
     "b27.article.rows.notes.words b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
-     "_.title _.who _.as_of _.again nav.route b84._title b84.posts.rows.id b84.posts.rows.open "
-     "b84.posts.rows.night b84.posts.rows.channel b84.posts.rows.needs b84.posts.rows.heading "
-     "b84.posts.rows.way b84.posts.rows.about.id b84.posts.rows.about.text b81._title b81.posts.rows.id "
-     "b81.posts.rows.open b81.posts.rows.night b81.posts.rows.channel b81.posts.rows.state_words "
-     "b81.posts.rows.heading b81.posts.rows.about.id b81.posts.rows.about.text b81.posts.more.id "
-     "b81.posts.more.words b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after "
-     "b82._title b82.posts.rows.id b82.posts.rows.open b82.posts.rows.channel b82.posts.rows.leaves "
-     "b82.posts.rows.heading b82.posts.rows.about.id b82.posts.rows.about.text"}, {"",
-     "_.title _.who _.as_of _.again nav.route b83.post.rows.id b83.post.rows.state_words b83.post.rows.text "
+     "_.title _.as_of _.again nav.route b84._title b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night "
+     "b84.posts.rows.channel b84.posts.rows.needs b84.posts.rows.heading b84.posts.rows.way b84.posts.rows.about.id "
+     "b84.posts.rows.about.text b81._title b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
+     "b81.posts.rows.channel b81.posts.rows.state_words b81.posts.rows.heading b81.posts.rows.about.id "
+     "b81.posts.rows.about.text b81.posts.more.id b81.posts.more.words b81.posts.more.next.id b81.posts.more.next.list "
+     "b81.posts.more.next.after b81.posts.more.next.words b82._title b82.posts.rows.id b82.posts.rows.open "
+     "b82.posts.rows.channel b82.posts.rows.leaves b82.posts.rows.heading b82.posts.rows.about.id b82.posts.rows.about.text"}, {"",
+     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.state_words b83.post.rows.text "
      "b83.post.rows.where b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id "
      "b83.post.rows.facts.label b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label "
      "b83.post.rows.times.at"}};
@@ -241,32 +239,32 @@ static bool all_open(const char *name) {
 
 static const all_page all_drawn[] = {
     {"/",
-     "tonight: id text id text id title time_words id text id title time_words line_up id name price_words text id "
-     "text text id to; my_shifts: id id title day_words time_words position to text id day_words time_words "
-     "position text; coming: title day_words id state_words to; "},
+     "tonight: id text id text id title time_words id text id title time_words text text id name price_words text id text "
+     "text id id id text to text; my_shifts: id id title day_words time_words position to text id day_words time_words "
+     "position text; coming: id to day_short title_short end_words text; "},
     {"/nights",
-     "coming: title day_words id state_words to; "},
+     "coming: id to day_short title_short end_words text; "},
     {"/night/2027-01-16",
-     "night_plan: id text id text id title time_words line_up id text id title time_words line_up beginning dress "
-     "id name price_words text text id text text id; "},
+     "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
+     "text id text text id id id; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",
-     "till_changes: id open name words words: id open name words words; categories: id open name on_sale words; "},
+     "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",
-     "products: name words: id open name price words; "},
+     "products: name words: id open name end_words; "},
     {"/bar/101",
      "product: name price words: id words id open amount name; "},
     {"/knowhow",
-     "must_read: id open title tags words; articles: id open title tags words; "},
+     "must_read: id open title; articles: id open title end_words; "},
     {"/knowhow/1",
      "article: id title tags words words words open id title open id title; "},
     {"/posts",
-     "posts_not_sent: id open night channel needs heading way id text id text; posts_waiting: id open night channel "
-     "state_words heading id text id text; posts_planned: id open channel leaves heading id text id text; "},
+     "posts_not_sent: id open night channel needs heading way id text id text id text; posts_waiting: id open night channel "
+     "state_words heading id text id text id text; posts_planned: id open channel leaves heading id text id text id text; "},
     {"/posts/10000000000000000000000000000001",
-     "post: id state_words text id name id channel state_words since id text id text id label words id label at where id text "
-     "id text; "},
+     "post: id state_words text id name id channel state_words since id text id text id label words id label at where id "
+     "text id text id text; "},
     {"/menu",
      ""}};
 

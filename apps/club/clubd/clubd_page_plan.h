@@ -17,7 +17,7 @@ typedef struct clubd_plan_facts {
     core_str_t lead_title;
     bool viewer;
     bool works_tonight;
-    uint8_t reserved[7];
+    uint8_t reserved[6];
 } clubd_plan_facts;
 
 enum { CLUBD_PLAN_OFF_NAMES = 5 };
