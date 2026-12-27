@@ -51,6 +51,7 @@ bool blockpage_block_name(blockpage_work *work) {
     piece->key_bytes = core_buf_len(&key);
     memcpy(piece->key, bytes, piece->key_bytes);
     work->key = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
+    piece->card = work->block->card;
     block_title_clean(work);
     return sound;
 }
@@ -62,8 +63,13 @@ bool blockpage_rule_waits(const blockpage_work *work) {
     return work->index > 0;
 }
 
+bool blockpage_ruled(const blockpage_work *work) {
+    if (work->index == 0 || work->block->card) return false;
+    return !work->build->pieces[work->index - 1].card;
+}
+
 static void block_rule(blockpage_work *work) {
-    if (work->index == 0) return;
+    if (!blockpage_ruled(work)) return;
     if (!blockpage_rule_waits(work)) {
         frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
         return;
@@ -72,11 +78,17 @@ static void block_rule(blockpage_work *work) {
     frame_put(&work->parts, ",{'id':'_~__ruled','component':'Divider'}", work->key);
 }
 
+static void block_box(blockpage_work *work, bool quiet) {
+    const char *outer = quiet ? ",{'id':'_~__body'" : ",{'id':'_~'";
+    frame_put(&work->parts, outer, work->key);
+    if (work->block->card) frame_put(&work->parts, ",'component':'Card','child':'_~__in'},{'id':'_~__in'", work->key);
+}
+
 static void block_children(blockpage_work *work) {
     const blockpage_block *block = work->block;
-    frame_put(&work->parts, block->quiet ? ",{'id':'_~__body'" : ",{'id':'_~'", work->key);
+    block_box(work, block->quiet);
     frame_put(&work->parts, ",'component':'Column','children':[", work->key);
-    if (work->index > 0) frame_put(&work->parts, "'_~__rule',", work->key);
+    if (blockpage_ruled(work)) frame_put(&work->parts, "'_~__rule',", work->key);
     if (!block->self_titled || work->denied) {
         frame_put(&work->parts, block->counts && !work->denied ? "'_~__head'," : "'_~__title',", work->key);
     }
@@ -165,8 +177,9 @@ static core_str_t block_why(blockpage_work *work, const char *why) {
 }
 
 static void block_line_parts(blockpage_work *work, bool open) {
-    frame_put(&work->parts, ",{'id':'_~','component':'Column','align':'start','children':[", work->key);
-    if (work->index > 0) frame_put(&work->parts, "'_~__rule',", work->key);
+    block_box(work, false);
+    frame_put(&work->parts, ",'component':'Column','align':'start','children':[", work->key);
+    if (blockpage_ruled(work)) frame_put(&work->parts, "'_~__rule',", work->key);
     frame_put(&work->parts, open ? "'_~__line','_~__open']}" : "'_~__line']}", work->key);
     block_rule(work);
     frame_put(&work->parts, ",{'id':'_~__line','component':'Text','juiVerbatim':true,'text':{'@path':'/~/_line'}}", work->key);

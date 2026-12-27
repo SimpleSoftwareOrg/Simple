@@ -167,7 +167,8 @@ typedef struct blockpage_piece {
     bool filled;
     bool line;
     bool absent;
-    uint8_t reserved[7];
+    bool card;
+    uint8_t reserved[6];
     char key[BLOCKPAGE_KEY];
     char title[BLOCKPAGE_TITLE_BYTES];
 } blockpage_piece;
