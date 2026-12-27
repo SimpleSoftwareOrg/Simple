@@ -23,7 +23,8 @@ typedef struct lost_words_rule {
     uint8_t reason;
     uint8_t in_event_name;
     uint8_t is_online;
-    uint8_t reserved[5];
+    uint8_t all_quiet;
+    uint8_t reserved[4];
 } lost_words_rule;
 
 typedef struct lost_words_step {

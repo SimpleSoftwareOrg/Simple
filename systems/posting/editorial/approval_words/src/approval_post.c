@@ -252,8 +252,10 @@ static void say_lead_and_body(posting_view_buf *buf, approval_words_case *item) 
     posting_lines_put_row_end(buf);
 }
 
-static void say_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
+static void say_state(posting_view_buf *buf, const approval_words_post *post,
+                      posting_content_approval *found, bool all_quiet) {
     approval_words_case item = case_of(post, found);
+    item.all_quiet = all_quiet ? 1u : 0u;
     if (say_withdrawn(buf, post, &item) || say_rejected(buf, post, found)) return;
     item.online = posting_content_stays_online(found) || found->without_number != 0 ? 1u : 0u;
     if (only_says_online(&item, post, found)) {
@@ -297,7 +299,8 @@ static void put_sheet_body(posting_view_buf *buf, const approval_words_post *pos
     approval_words_times(buf, post->content, post->event_id);
 }
 
-void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
+void approval_words_show_quiet(posting_view_buf *buf, const approval_words_post *post,
+                               core_str_t text, bool all_quiet) {
     posting_content_approval found;
     posting_view_buf_part(buf, POSTING_PART_HASH, "content_hash: ");
     if (!look_up(post, &found) || !approval_words_put_hash(buf, post, &found)) {
@@ -308,7 +311,11 @@ void approval_words_show(posting_view_buf *buf, const approval_words_post *post,
         put_sheet_body(buf, post, &found, text);
     }
     say_hidden(buf, post, &found);
-    say_state(buf, post, &found);
+    say_state(buf, post, &found, all_quiet);
+}
+
+void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
+    approval_words_show_quiet(buf, post, text, false);
 }
 
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,

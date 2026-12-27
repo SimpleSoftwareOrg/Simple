@@ -1,8 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
-#include "systems/posting/editorial/posting_facts/posting_facts.h"
-#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
 
 static change_held_facts held_facts(const posting_view_facts *facts) {
     return (change_held_facts){.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels, .now_utc = facts->now_utc};

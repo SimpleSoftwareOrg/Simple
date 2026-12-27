@@ -63,8 +63,8 @@ static void t_a_post_that_lost_its_place_is_approved_after_it(ctest_t *test) {
     nowhere_open(test);
     CHECK(test, nowhere_says(approval_words_nowhere_again,
                              "this post goes nowhere: channel 2 has no default destination action=route_ids_set route_id=0 channel=2"
-                             " do=set it with route_ids_set, route_id 0 and channel 2, then look at it with show, approve it and schedule it"
-                             " again; or withdraw it"));
+                             " do=set it with route_ids_set, route_id 0 and channel 2, then look at it with show for the next step;"
+                             " or withdraw it"));
 }
 
 static void t_a_post_on_its_way_is_not_promised(ctest_t *test) {

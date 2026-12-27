@@ -370,7 +370,47 @@ static void t_only_a_person_is_said_to_have_withdrawn_a_post(ctest_t *test) {
     CHECK(test, !words_of_a_cancelled_event(EDITORIAL_POST_WITHDRAWN_STATE, EDITORIAL_FOLLOW_ALERT_CANCELLED, " To end it, "));
 }
 
+static bool words_quiet_says(uint8_t state, uint8_t why, uint8_t all_quiet, const char *expected) {
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
+    approval_words_case item = {.lead = "", .content = &words_content, .why = why,
+                                .state = state, .all_quiet = all_quiet};
+    memset(words_room, 0, sizeof words_room);
+    approval_words_say(&buf, &item);
+    return strstr(words_room, expected) != NULL;
+}
+
+static void t_all_days_quiet_omits_schedule(ctest_t *test) {
+    CHECK(test, words_quiet_says(EDITORIAL_POST_DRAFT, POSTING_APPROVAL_CONTENT_CHANGED, 1u,
+                                 "call edit, then approve; every day left before the event is quiet, so it cannot be planned."));
+    CHECK(test, strstr(words_room, "schedule") == NULL);
+    CHECK(test, words_quiet_says(EDITORIAL_POST_DRAFT, POSTING_APPROVAL_SETUP_CHANGED, 1u,
+                                 "approve it again; every day left before the event is quiet, so it cannot be planned."));
+    CHECK(test, strstr(words_room, "schedule") == NULL);
+    CHECK(test, words_quiet_says(EDITORIAL_POST_APPROVED_STATE, POSTING_APPROVAL_CONTENT_CHANGED, 1u,
+                                 "call withdraw, then edit, then approve; every day left before the event is quiet, so it cannot be planned."));
+    CHECK(test, strstr(words_room, "schedule") == NULL);
+    CHECK(test, words_quiet_says(EDITORIAL_POST_DRAFT, POSTING_APPROVAL_CONTENT_CHANGED, 0u, "then schedule."));
+}
+
+static void t_withdrawn_hidden_event_names_publish_first(ctest_t *test) {
+    words_found = (posting_content_approval){.event_why = POSTING_APPROVAL_EVENT_NOT_PUBLIC, .phase = POSTING_PHASE_AHEAD};
+    CHECK_EQ_U64(test, approval_words_why(&words_found, EDITORIAL_POST_WITHDRAWN_STATE), POSTING_APPROVAL_EVENT_NOT_PUBLIC);
+    CHECK(test, words_quiet_says(EDITORIAL_POST_WITHDRAWN_STATE, POSTING_APPROVAL_EVENT_NOT_PUBLIC, 0u,
+                                 "Publish it there first."));
+    CHECK(test, strstr(words_room, "approve") == NULL && strstr(words_room, "schedule") == NULL);
+}
+
+static void t_event_over_names_no_call(ctest_t *test) {
+    CHECK(test, words_quiet_says(EDITORIAL_POST_DRAFT, POSTING_APPROVAL_EVENT_OVER, 0u,
+                                 "the event is over. Nothing goes out for it."));
+    CHECK(test, strstr(words_room, "edit") == NULL && strstr(words_room, "approve") == NULL);
+    CHECK(test, strstr(words_room, "schedule") == NULL);
+}
+
 CTEST_SUITE("approval_words",
+            {"withdrawn_hidden_event_names_publish_first", t_withdrawn_hidden_event_names_publish_first},
+            {"event_over_names_no_call", t_event_over_names_no_call},
+            {"all_days_quiet_omits_schedule", t_all_days_quiet_omits_schedule},
             {"a_sign_nobody_sees_is_named_right_under_the_hash", t_a_sign_nobody_sees_is_named_right_under_the_hash},
             {"a_sign_nobody_sees_is_named_before_an_approval_again", t_a_sign_nobody_sees_is_named_before_an_approval_again},
             {"only_a_person_is_said_to_have_withdrawn_a_post", t_only_a_person_is_said_to_have_withdrawn_a_post},

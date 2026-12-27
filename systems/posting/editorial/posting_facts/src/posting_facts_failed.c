@@ -5,20 +5,6 @@
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
 
-const publications_record *posting_facts_own_pub(const posting_view_facts *facts, const posts_entry *entry) {
-    uint8_t pub_id[EDITORIAL_ID_BYTES];
-    if (facts->pubs == NULL || !publications_key(entry->post_id, entry->revision, entry->channel, pub_id)) return NULL;
-    return publications_by_id(facts->pubs, pub_id);
-}
-
-bool posting_facts_leaves_again(const posting_view_facts *facts, const posts_entry *entry) {
-    const schedule_entry *plan;
-    if (facts == NULL || entry == NULL || facts->schedule == NULL) return false;
-    plan = schedule_find(facts->schedule, entry->post_id);
-    if (plan == NULL || plan->revision != entry->revision) return false;
-    return plan->fired == SCHEDULE_FIRED_AGAIN && plan->missed == 0u;
-}
-
 bool posting_facts_not_sent(const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *record;
     if (facts == NULL || entry == NULL) return false;
@@ -31,11 +17,6 @@ bool posting_facts_not_sent(const posting_view_facts *facts, const posts_entry *
 
 const posting_alert_record *posting_facts_refused_of(const posting_view_facts *facts, const posts_entry *entry) {
     return facts->alerts == NULL ? NULL : posting_alerts_refused_of(facts->alerts, entry->post_id);
-}
-
-void posting_facts_put_name_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_names_append_tail(buf, facts, entry, " channel_name=");
-    posting_lines_put_row_end(buf);
 }
 
 bool posting_facts_failed_too_long(const posting_view_facts *facts, const publications_record *rec) {

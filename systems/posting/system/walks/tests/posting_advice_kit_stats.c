@@ -6,14 +6,10 @@
 #include "systems/posting/system/tests/posting_kit_checks.h"
 
 enum {
-    ADVICE_KNOWN_CAP = 128,
     ADVICE_PAIR_DELAY_S = 5
 };
 
 static advice_stats advice_counts;
-static const advice_known_row *advice_known_rows;
-static size_t advice_known_len;
-static size_t advice_known_hits[ADVICE_KNOWN_CAP];
 static advice_report_fn advice_reporter;
 
 void advice_stats_reset(void) {
@@ -40,47 +36,8 @@ void advice_bump_histories(void) {
     advice_counts.histories += 1u;
 }
 
-void advice_clear_known_hits(void) {
-    memset(advice_known_hits, 0, sizeof advice_known_hits);
-}
-
-size_t advice_known_hit_count(size_t index) {
-    return index < advice_known_len ? advice_known_hits[index] : 0u;
-}
-
 void advice_set_reporter(advice_report_fn reporter) {
     advice_reporter = reporter;
-}
-
-void advice_set_known_table(const advice_known_row *rows, size_t count) {
-    advice_known_rows = rows;
-    advice_known_len = count <= ADVICE_KNOWN_CAP ? count : ADVICE_KNOWN_CAP;
-    memset(advice_known_hits, 0, sizeof advice_known_hits);
-}
-
-static bool advice_row_matches(const advice_known_row *row, const advice_context *context,
-                               uint8_t kind, const char *detail) {
-    if (row->kind != kind || row->setup != context->setup) {
-        return false;
-    }
-    if (row->delay_s != context->delay_s || row->tool != context->tool) {
-        return false;
-    }
-    if (strcmp(row->history, context->history) != 0) {
-        return false;
-    }
-    return row->needle == NULL || strstr(detail, row->needle) != NULL;
-}
-
-static bool advice_match_known(const advice_context *context, uint8_t kind, const char *detail) {
-    for (size_t index = 0u; index < advice_known_len; index++) {
-        if (!advice_row_matches(&advice_known_rows[index], context, kind, detail)) {
-            continue;
-        }
-        advice_known_hits[index] += 1u;
-        return true;
-    }
-    return false;
 }
 
 static const char *advice_next_or(const char *cursor) {
@@ -126,10 +83,6 @@ bool advice_split_ways(const char *sentence, advice_way *ways, size_t *out_count
 
 void advice_emit_finding(ctest_t *test, const advice_context *context, uint8_t kind, const char *detail) {
     advice_counts.findings += 1u;
-    if (advice_match_known(context, kind, detail)) {
-        advice_counts.known_hits += 1u;
-        return;
-    }
     advice_counts.unexpected += 1u;
     if (advice_reporter != NULL) {
         advice_reporter(test, context, kind, detail);
@@ -240,15 +193,19 @@ static void advice_check_followed_reply(ctest_t *test, advice_context *context,
 static void advice_probe_followed(ctest_t *test, const char *post_hex) {
     static const uint16_t TOOLS[] = {POSTING_TOOL_SHOW, POSTING_TOOL_WAITING, POSTING_TOOL_ALERTS, POSTING_TOOL_SCHEDULE};
     static const uint8_t STEPS[] = {ADVICE_STEP_SHOW, ADVICE_STEP_WAITING, ADVICE_STEP_ALERTS, ADVICE_STEP_SCHEDULE};
+    bool dirty = false;
     for (size_t index = 0u; index < 4u; index++) {
         advice_step probe = {.kind = STEPS[index]};
+        uint32_t ways_before;
         advice_fol_ctx.tool = TOOLS[index];
-        if (index == 3u && !advice_replay(test, &advice_fol_ctx)) {
+        if (dirty && !advice_replay(test, &advice_fol_ctx)) {
             return;
         }
+        ways_before = advice_stats_get()->ways;
         (void)advice_run_step(test, &advice_fol_ctx, &probe);
         (void)snprintf(advice_fol_reply, sizeof advice_fol_reply, "%s", approval_kit_reply());
         advice_check_followed_reply(test, &advice_fol_ctx, advice_fol_reply, post_hex);
+        dirty = advice_stats_get()->ways != ways_before;
     }
 }
 

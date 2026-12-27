@@ -3,20 +3,13 @@
 
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/posting/editorial/live_words/live_words.h"
-#include "systems/posting/editorial/lost_words/lost_words.h"
-#include "systems/posting/editorial/post_known/post_known.h"
-#include "systems/posting/editorial/post_stand/post_stand.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 
-post_known_books posting_facts_books(const posting_view_facts *facts);
-bool posting_facts_rule_check(const void *context, const posts_entry *entry, lost_words_rule *rule);
 lost_words_step posting_facts_wait_stand_step(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_put_wait_stand(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_messages_on_summary(void *state, const ev_head *head, const mail_waiting_for_posting *event);
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_rows_is_event_news(const posting_view_facts *facts, const posting_alert_record *record);
-bool posting_facts_is_gone(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-const char *posting_facts_unsent_text(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_failed_too_long(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_text_ends(const posting_view_facts *facts, const posting_alert_record *record, uint8_t phase);
 bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_alert_record *record);
@@ -32,19 +25,10 @@ lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const p
 lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_deletion_step(const posting_view_facts *facts, const posting_alert_record *record);
 void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
-bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, const publications_record *rec);
-bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 lost_words_step posting_facts_missed_step(const posting_view_facts *facts, const posts_entry *entry);
-void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_nowhere_note(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 live_words_case posting_facts_live_case(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
-change_held_why posting_facts_held_edit(const posting_view_facts *facts, const publications_record *rec);
-bool posting_facts_put_unsent_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec,
-                                  const char *label);
-change_held_why posting_facts_held_send(const posting_view_facts *facts, const publications_record *rec);
-bool posting_facts_deletion_needs_person(const posting_view_facts *facts, const publications_record *rec);
-void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_held_step(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_put_held_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);

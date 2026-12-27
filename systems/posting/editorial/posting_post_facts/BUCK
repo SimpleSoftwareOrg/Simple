@@ -1,0 +1,51 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_post_facts",
+    srcs = glob(["src/*.c"]),
+    headers = ["posting_post_facts.h"],
+    deps = [
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/missed_words:missed_words",
+        "//systems/posting/editorial/post_names:post_names",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/shared/posting_missed:posting_missed",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/change_held:change_held",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/lost_words:lost_words",
+        "//systems/posting/editorial/post_known:post_known",
+        "//systems/posting/editorial/post_stand:post_stand",
+        "//systems/posting/editorial/posting_alerts:posting_alerts",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_groups:posting_groups",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_setup:posting_setup",
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/pub_follow:pub_follow",
+        "//systems/posting/editorial/pub_marks:pub_marks",
+        "//systems/posting/editorial/publications:publications",
+        "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/stands_now:stands_now",
+        "//systems/posting/editorial/week_batch:week_batch",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_post_facts_test",
+    srcs = ["tests/posting_post_facts_test.c"],
+    deps = [
+        ":posting_post_facts",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)

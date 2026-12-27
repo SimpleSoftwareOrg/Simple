@@ -213,7 +213,7 @@ static const wait_rows_expect wait_rows_exp_group[POSTING_VIEW_GROUPS] = {
     [5] = {"needs_help", "Needs help", "The sending stopped and waits for help", NULL,
            "(event not known)", "Channel 1", "20834", "10000000000000000000000000000001",
            "30000000000000000000000000000001", "post:10000000000000000000000000000001", "Post body", "0"},
-    [6] = {"not_sure", "Not sure", "Not known whether it is online. Look at the channel first.",
+    [6] = {"not_sure", "Not sure", "the channel's answer was lost; the old text is online, the new one may be",
            "nothing yet: wait a minute, then call alerts again; it then names resolve to settle this",
            "(event not known)", "Channel 1", "20834", "10000000000000000000000000000002",
            "30000000000000000000000000000002", "post:10000000000000000000000000000002", "Post body", "0"},

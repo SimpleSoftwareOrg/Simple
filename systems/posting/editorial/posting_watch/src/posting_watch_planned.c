@@ -159,7 +159,16 @@ static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *c
     else posting_view_buf_cstr(buf, goes_out_words((goes_out_why)reason));
 }
 
-static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, uint8_t reason) {
+static const char *planned_todo_of(const posting_view_facts *facts, const posts_entry *entry, uint8_t reason) {
+    if ((reason == GOES_OUT_NOT_ALLOWED || reason == GOES_OUT_TOO_LONG) &&
+        posting_facts_all_days_quiet(facts, entry)) {
+        return posting_answer_lines_planned_all_quiet_todo(reason == GOES_OUT_TOO_LONG);
+    }
+    return PLANNED_STEPS[reason].todo != NULL ? PLANNED_STEPS[reason].todo : "look at it with show";
+}
+
+static void planned_put_action(posting_view_buf *buf, const posting_view_facts *facts,
+                               const posts_entry *entry, uint8_t reason) {
     const planned_step *step = &PLANNED_STEPS[reason];
     posting_alert_step kind = (posting_alert_step)step->step;
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=",
@@ -171,7 +180,7 @@ static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, 
         posting_view_buf_id(buf, " post_id=", entry->post_id);
     }
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_cstr(buf, step->todo != NULL ? step->todo : "look at it with show");
+    posting_view_buf_cstr(buf, planned_todo_of(facts, entry, reason));
 }
 
 void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t group) {
@@ -188,7 +197,7 @@ void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_
     posting_view_buf_i64(buf, entry->due_utc);
     posting_view_buf_cstr(buf, " count=");
     posting_view_buf_u64(buf, planned->count[group]);
-    planned_put_action(buf, entry, reason);
+    planned_put_action(buf, &ctx->facts, entry, reason);
     posting_names_append_tail(buf, &ctx->facts, entry, " channel_name=");
     posting_view_buf_raw(buf, "\n", 1u);
 }

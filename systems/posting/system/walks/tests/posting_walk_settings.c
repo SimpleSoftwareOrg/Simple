@@ -244,9 +244,25 @@ static bool walk_is_due_now(void) {
     return false;
 }
 
+static bool walk_alerts_say_channel_off(const char *alerts_reply, uint8_t channel) {
+    char head[48];
+    const char *cursor = alerts_reply;
+    (void)snprintf(head, sizeof head, "alert kind=planned_not_going channel=%u ", (unsigned)channel);
+    while (cursor != NULL && *cursor != '\0') {
+        size_t len = strcspn(cursor, "\n");
+        if (len >= strlen(head) && strncmp(cursor, head, strlen(head)) == 0) {
+            const char *hit = strstr(cursor, "publishing is switched off");
+            if (hit != NULL && (size_t)(hit - cursor) < len) return true;
+        }
+        cursor += len + (cursor[len] == '\n' ? 1u : 0u);
+    }
+    return false;
+}
+
 static void walk_judge_off_waiting(const walk_world *world, const char *waiting_reply, const char *alerts_reply) {
-    if (world->is_off == 0 || !walk_needs_state_row(world)) return;
+    if (world->is_off == 0 || world->is_by_hand != 0 || !walk_needs_state_row(world)) return;
     if (walk_reply_has_own_row(waiting_reply) || walk_reply_has_own_row(alerts_reply)) return;
+    if (walk_alerts_say_channel_off(alerts_reply, world->channel)) return;
     walk_note(WALK_RULE_LOST_POST, "the channel is switched off and waiting does not say so", "");
 }
 

@@ -48,11 +48,14 @@ void posting_facts_put_held_reason(posting_view_buf *buf, const posting_view_fac
     posting_view_buf_cstr(buf, "; ");
 }
 
+static bool has_its_own_row(const posting_view_facts *facts, const posts_entry *entry) {
+    if (posting_view_missed(facts, entry) != NULL || posting_facts_first(facts, entry).action != NULL) return true;
+    return facts->alerts != NULL && posting_alerts_failed_of(facts->alerts, entry->post_id) != NULL;
+}
+
 bool posting_facts_is_held_back(const posting_view_facts *facts, const posts_entry *entry) {
     const held_words_row row = entry == NULL || !is_approved(entry) ? HELD_WORDS_NOTHING : row_of(facts, entry);
-    if (row == HELD_WORDS_NOTHING || row == HELD_WORDS_TOO_LATE) return false;
-    if (posting_view_missed(facts, entry) != NULL || posting_facts_first(facts, entry).action != NULL) return false;
-    return facts->alerts == NULL || posting_alerts_failed_of(facts->alerts, entry->post_id) == NULL;
+    return row != HELD_WORDS_NOTHING && row != HELD_WORDS_TOO_LATE && !has_its_own_row(facts, entry);
 }
 
 static bool was_left_online(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -74,7 +77,8 @@ bool posting_facts_text_is_dropped(const posting_view_facts *facts, const postin
 
 static bool needs_a_person(const posting_view_facts *facts, const posts_entry *entry) {
     const held_words_row row = row_of(facts, entry);
-    return row == HELD_WORDS_FREE ? entry->state == EDITORIAL_POST_SCHEDULED_STATE : row != HELD_WORDS_LOOKS;
+    if (row == HELD_WORDS_FREE) return entry->state == EDITORIAL_POST_SCHEDULED_STATE;
+    return row != HELD_WORDS_LOOKS;
 }
 
 bool posting_facts_alerts_held_back(const posting_view_facts *facts, const posts_entry *entry) {
@@ -96,12 +100,20 @@ static bool put_route_step(posting_view_buf *buf, const posting_view_facts *fact
     return posting_facts_put_nowhere_change(buf, facts, &old);
 }
 
+static void put_held_do(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    lost_words_step step = posting_facts_held_step(facts, entry);
+    if (put_route_step(buf, facts, entry)) return;
+    if (posting_facts_all_days_quiet(facts, entry)) {
+        step.todo = posting_answer_lines_all_quiet_todo(step.action, step.todo);
+    }
+    posting_answer_lines_put_step(buf, &step, entry->post_id);
+}
+
 void posting_facts_put_held_back(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const held_words_step held = held_words_step_of(row_of(facts, entry));
-    const lost_words_step step = {.action = held.action, .todo = held.todo};
     if (held.action == NULL) return;
     posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", held.reason);
-    if (!put_route_step(buf, facts, entry)) posting_answer_lines_put_step(buf, &step, entry->post_id);
+    put_held_do(buf, facts, entry);
     posting_facts_put_name_tail(buf, facts, entry);
 }
 

@@ -1,30 +1,8 @@
+#include <string.h>
+
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
-
-bool posting_facts_is_gone(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const post_known_books books = posting_facts_books(facts);
-    const publications_record *online = post_known_message_of_post(&books, post_id);
-    if (online == NULL || facts->marks == NULL || !pub_marks_gone_utc(facts->marks, online->pub_id, online->channel, NULL)) return false;
-    return post_known_typed_number(&books, online->pub_id).len == 0u;
-}
-
-bool posting_facts_is_online(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const post_known_books books = posting_facts_books(facts);
-    return post_known_message_of_post(&books, post_id) != NULL && !posting_facts_is_gone(facts, post_id);
-}
-
-static bool is_new_text(const posts_entry *entry, const publications_record *online) {
-    if (entry->state == EDITORIAL_POST_REJECTED_STATE || entry->state == EDITORIAL_POST_WITHDRAWN_STATE) return false;
-    return online != NULL && entry->revision > online->revision;
-}
-
-const char *posting_facts_unsent_text(const posting_view_facts *facts, const posts_entry *entry) {
-    const post_known_books books = posting_facts_books(facts);
-    if (!is_new_text(entry, post_known_message_of_post(&books, entry->post_id))) return NULL;
-    if (posting_facts_is_gone(facts, entry->post_id) || post_known_lost_change(&books, entry->post_id) != NULL) return NULL;
-    return "the event is over, so this new text was not sent; the old text is still online. Nothing to do";
-}
 
 static bool is_about_text(const posting_view_facts *facts, const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(facts);
@@ -44,18 +22,6 @@ bool posting_facts_text_ends(const posting_view_facts *facts, const posting_aler
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     if (phase != POSTING_PHASE_OVER || post_known_message_of_post(&books, record->post_id) == NULL || !is_about_text(facts, record)) return false;
     return entry != NULL && entry->state != EDITORIAL_POST_WITHDRAWN_STATE;
-}
-
-uint8_t posting_facts_withdrawn_for(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const post_known_books books = posting_facts_books(facts);
-    const publications_record *online = post_known_message_of_post(&books, post_id);
-    return online == NULL ? 0 : pub_follow_withdrawn_for(facts->follow, online->pub_id, online->channel);
-}
-
-int64_t posting_facts_wanted_since_us(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const post_known_books books = posting_facts_books(facts);
-    const publications_record *online = posting_facts_is_online(facts, post_id) ? post_known_message_of_post(&books, post_id) : NULL;
-    return online == NULL ? 0 : pub_follow_wanted_since_us(facts->follow, online->pub_id, online->channel);
 }
 
 static bool a_newer_text_is_told(const posting_view_facts *facts, const posts_entry *entry) {
@@ -80,4 +46,45 @@ bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_a
     if (post_known_is_wanted_again(&books, record) || has_a_newer_text(facts, record)) return true;
     if (!is_change && record->kind != POSTING_ALERT_DRAFT_WAIT) return false;
     return posting_facts_is_gone(facts, record->post_id);
+}
+
+static bool ends_now(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posts_find(facts->posts, record->post_id);
+    uint8_t phase = posting_rows_phase_of(facts, entry);
+    if (record->kind == POSTING_ALERT_DRAFT_WAIT) return phase != POSTING_PHASE_AHEAD && !posting_rows_can_be_corrected(facts, entry);
+    if (posting_facts_text_ends(facts, record, phase)) return true;
+    return posting_alerts_ends_with_event(record->kind) && phase == POSTING_PHASE_OVER;
+}
+
+bool posting_rows_is_event_news(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
+    if (record->active == 0 || record->kind != POSTING_ALERT_PUB_ATTENTION) return false;
+    if (record->reason == POSTING_ALERT_REASON_EVENT || record->reason == POSTING_ALERT_REASON_ADDRESS) return !post_known_is_no_news(&books, record);
+    return posting_facts_text_is_dropped(facts, record) && post_known_event_has_changed(&books, record);
+}
+
+static bool told_as_left_online(const posting_view_facts *facts, const posting_alert_record *lost) {
+    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
+        const posting_alert_record *other = &facts->alerts->records[slot];
+        if (other->active == 0 || memcmp(other->post_id, lost->post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (posting_facts_left_online(facts, other)) return true;
+    }
+    return false;
+}
+
+static bool lost_approval_is_told_elsewhere(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
+    if (record->kind != POSTING_ALERT_APPROVAL_LOST) return false;
+    return post_known_is_being_sent(&books, posts_find(facts->posts, record->post_id)) || told_as_left_online(facts, record);
+}
+
+bool posting_rows_alert_shown(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
+    if (record->active == 0) return false;
+    if (posting_alerts_not_sent(record)) return posting_alerts_leads_line(facts->alerts, record, facts->now_utc);
+    if (post_known_tells_withdrawal(&books, record)) return true;
+    if (posting_facts_has_to_go(facts, record)) return true;
+    if (posting_facts_text_is_dropped(facts, record) && !post_known_event_has_changed(&books, record)) return false;
+    if (post_known_is_no_news(&books, record) || lost_approval_is_told_elsewhere(facts, record)) return false;
+    return !posting_facts_text_is_moot(facts, record) && !ends_now(facts, record);
 }

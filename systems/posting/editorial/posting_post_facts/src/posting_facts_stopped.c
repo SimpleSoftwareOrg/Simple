@@ -1,6 +1,5 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
-#include "systems/posting/editorial/posting_facts/posting_facts.h"
-#include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
 
 bool posting_view_pub_stopped(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     const post_known_books books = posting_facts_books(facts);

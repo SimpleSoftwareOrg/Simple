@@ -18,7 +18,6 @@ static void advice_pairs_log(ctest_t *test, const advice_context *context,
 static void advice_pairs_run(ctest_t *test, const char *start, size_t first_idx, size_t count) {
     char history[16];
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_pairs_log);
     for (size_t first = first_idx; first < first_idx + count && ADVICE_PAIR_ACTS[first] != '\0'; first++) {
         for (size_t second = 0u; ADVICE_PAIR_SECONDS[second] != '\0'; second++) {
@@ -35,7 +34,6 @@ static void advice_pairs_run(ctest_t *test, const char *start, size_t first_idx,
 static void advice_weekly_start(ctest_t *test, const char *start) {
     char history[16];
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_pairs_log);
     advice_check_history(test, start, 0u, ADVICE_SETUP_PLAIN);
     for (size_t index = 0u; ADVICE_WEEKLY_ACTS[index] != '\0'; index++) {

@@ -16,10 +16,14 @@ static bool event_is_news(const posting_view_facts *facts, const posts_entry *en
     return false;
 }
 
-static post_stand stand_of(const posting_view_facts *facts, const posts_entry *entry, bool lacks_part) {
+static bool is_not_found(const posting_view_facts *facts, const posts_entry *entry) {
     const posting_alert_record *after = posting_alerts_after_live(facts->alerts, entry->post_id);
-    const bool gone = posting_facts_is_gone(facts, entry->post_id) ||
-                      (after != NULL && (after->kind != POSTING_ALERT_POST_GONE || posting_facts_typed_number(facts, after->subject).len == 0u));
+    if (posting_facts_is_gone(facts, entry->post_id)) return true;
+    if (after == NULL) return false;
+    return after->kind != POSTING_ALERT_POST_GONE || posting_facts_typed_number(facts, after->subject).len == 0u;
+}
+
+static post_stand stand_of(const posting_view_facts *facts, const posts_entry *entry, bool lacks_part) {
     const change_held_facts held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
     const post_stand_source source = {.follow = facts->follow,
                                       .content = facts->content,
@@ -28,7 +32,7 @@ static post_stand stand_of(const posting_view_facts *facts, const posts_entry *e
                                       .held = change_held_by_channel(&held, entry->channel),
                                       .phase = posting_names_phase(facts, entry),
                                       .is_outdated = event_is_news(facts, entry),
-                                      .is_not_found = gone,
+                                      .is_not_found = is_not_found(facts, entry),
                                       .lacks_part = lacks_part};
     return post_stand_of(&source);
 }

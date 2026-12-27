@@ -16,7 +16,6 @@ static void advice_triples_log(ctest_t *test, const advice_context *context,
 static void advice_triples_run(ctest_t *test, const char *start, size_t first_idx, size_t second_idx) {
     char history[16];
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_triples_log);
     for (size_t third = 0u; ADVICE_TRIPLE_ACTS[third] != '\0'; third++) {
         (void)snprintf(history, sizeof history, "%s%c%c%c", start,

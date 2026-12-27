@@ -34,7 +34,6 @@ static void t_advice_unknown_lead_is_reported(ctest_t *test) {
     static advice_context context;
     memset(&context, 0, sizeof context);
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_followed_log);
     advice_check_reply(test, &context, "brand new phrasing: call edit now\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);
@@ -45,7 +44,6 @@ static void t_advice_unhandled_sentence_is_reported(ctest_t *test) {
     static advice_context context;
     memset(&context, 0, sizeof context);
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_followed_log);
     advice_check_reply(test, &context, "do=mysterious step with no known verb\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);
@@ -79,7 +77,6 @@ static void t_advice_negated_call_is_not_played(ctest_t *test) {
 static void advice_run_one_slice(ctest_t *test, const char *start, size_t from, size_t end) {
     char history[8];
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_followed_log);
     if (from == 0u) {
         advice_check_history(test, start, 0u, ADVICE_SETUP_PLAIN);
@@ -113,7 +110,6 @@ static void t_advice_singles_facebook(ctest_t *test) { advice_run_one_start(test
 static void t_advice_rules_in_name_and_price(ctest_t *test) {
     static const char *const HISTORIES[] = {"", "h", "Z", "l", "hl", "Zl"};
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_followed_log);
     for (size_t index = 0u; index < sizeof HISTORIES / sizeof HISTORIES[0]; index++) {
         advice_check_history(test, HISTORIES[index], 0u, ADVICE_SETUP_NAME_TERM);
@@ -141,7 +137,6 @@ static void t_advice_stale_edit_refusal_caught(ctest_t *test) {
     static advice_context context = {.history = "", .delay_s = 0u, .tool = POSTING_TOOL_SHOW,
                                      .setup = ADVICE_SETUP_PLAIN};
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_followed_log);
     advice_check_reply(test, &context,
                        "do=call edit, then approve, then schedule\n");

@@ -25,7 +25,6 @@ static void advice_full_slice(ctest_t *test, const advice_full_spec *spec) {
     char history[16];
     size_t stop = spec->first_idx + spec->count;
     advice_stats_reset();
-    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_full_pairs_log);
     for (size_t first = spec->first_idx; first < stop && ADVICE_FULL_PAIR_ACTS[first] != '\0'; first++) {
         for (size_t second = 0u; ADVICE_FULL_PAIR_ACTS[second] != '\0'; second++) {

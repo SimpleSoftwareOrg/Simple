@@ -80,24 +80,12 @@ typedef struct advice_source {
     const char *label;
 } advice_source;
 
-typedef struct advice_known_row {
-    const char *history;
-    uint32_t delay_s;
-    uint16_t tool;
-    uint8_t kind;
-    uint8_t setup;
-    const char *step_name;
-    const char *needle;
-    const char *place;
-} advice_known_row;
-
 typedef struct advice_stats {
     uint32_t histories;
     uint32_t ways;
     uint32_t calls;
     uint32_t unplayable;
     uint32_t findings;
-    uint32_t known_hits;
     uint32_t unexpected;
 } advice_stats;
 
@@ -115,9 +103,6 @@ typedef void (*advice_report_fn)(ctest_t *test, const advice_context *context,
 
 void advice_stats_reset(void);
 const advice_stats *advice_stats_get(void);
-void advice_set_known_table(const advice_known_row *rows, size_t count);
-void advice_clear_known_hits(void);
-size_t advice_known_hit_count(size_t index);
 void advice_set_reporter(advice_report_fn reporter);
 
 bool advice_leads_match(const char *sentence);

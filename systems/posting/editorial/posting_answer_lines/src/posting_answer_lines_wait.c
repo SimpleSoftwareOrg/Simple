@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "systems/posting/editorial/alert_lines/alert_lines.h"
 #include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
@@ -85,6 +87,32 @@ void posting_answer_lines_put_not_changed_words(posting_view_buf *buf, bool is_b
 
 lost_words_step posting_answer_lines_quiet_step(void) {
     return (lost_words_step){.action = "withdraw", .todo = "withdraw it, or schedule it for a day that is not quiet"};
+}
+
+lost_words_step posting_answer_lines_quiet_all_step(void) {
+    return (lost_words_step){.action = "withdraw",
+                             .todo = "withdraw it; every day left before the event is quiet, so it cannot be planned"};
+}
+
+const char *posting_answer_lines_planned_all_quiet_todo(bool is_too_long) {
+    if (is_too_long) {
+        return "withdraw it, shorten the text with edit, then approve it; every day left before the event is quiet, so it cannot be planned";
+    }
+    return "withdraw it, change the text with edit, then approve it; every day left before the event is quiet, so it cannot be planned";
+}
+
+const char *posting_answer_lines_all_quiet_todo(const char *action, const char *todo) {
+    if (action == NULL || todo == NULL || strstr(todo, "schedule") == NULL) return todo;
+    if (strcmp(action, "edit") == 0) {
+        return "look at it with show, then call edit and approve it; every day left before the event is quiet, so it cannot be planned; or withdraw it";
+    }
+    if (strcmp(action, "approve") == 0) {
+        return "look at it with show, then approve it; every day left before the event is quiet, so it cannot be planned; or withdraw it";
+    }
+    if (strcmp(action, "withdraw") == 0) {
+        return "call withdraw, then edit and approve; every day left before the event is quiet, so it cannot be planned";
+    }
+    return "every day left before the event is quiet, so it cannot be planned; or withdraw it";
 }
 
 uint8_t posting_answer_lines_after_live_state(const posting_alert_record *after, bool has_typed,

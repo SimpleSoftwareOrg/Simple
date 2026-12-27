@@ -296,6 +296,9 @@ posting_answer_lines_need_out posting_answer_lines_need_out_of(const need_words_
                                                                uint8_t need);
 void posting_answer_lines_put_not_changed_words(posting_view_buf *buf, bool is_by_hand);
 lost_words_step posting_answer_lines_quiet_step(void);
+lost_words_step posting_answer_lines_quiet_all_step(void);
+const char *posting_answer_lines_planned_all_quiet_todo(bool is_too_long);
+const char *posting_answer_lines_all_quiet_todo(const char *action, const char *todo);
 uint8_t posting_answer_lines_after_live_state(const posting_alert_record *after, bool has_typed,
                                               const uint8_t **out_gone);
 const posting_answer_lines_labels *posting_answer_lines_need_labels(bool is_picture);
