@@ -129,8 +129,6 @@ fragments = [
     "apps/factory/app/factory_work_routes.h",
     "apps/factory/app/factory_work_systems.h",
     "apps/factory/app/factory_work_tables.h",
-    "apps/factory/root/factory_projects_settings.h",
-    "apps/factory/root/factory_run_settings.h",
     "systems/front/system/front_actions_attend.h",
     "systems/front/system/front_actions_backfill.h",
     "systems/front/system/front_actions_content.h",

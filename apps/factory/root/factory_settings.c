@@ -89,8 +89,20 @@ static uint8_t make_fifth(root_setting_job *job) {
 }
 
 const root_setting factory_settings[] = {
-#include "apps/factory/root/factory_run_settings.h"
-#include "apps/factory/root/factory_projects_settings.h"
+    {.make = make_limit, .selector = "run.ledger", .state_bytes = sizeof(run_ledger_book), .system = FACTORY_TASK,
+     .kind = RUN_LIMIT},
+    {.make = make_watch, .selector = "run.disk", .state_bytes = sizeof(run_disk_state), .system = FACTORY_TASK,
+     .kind = RUN_DISK_WATCH},
+    {.make = make_first, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
+    {.make = make_second, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
+    {.make = make_third, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
+    {.make = make_fourth, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
+    {.make = make_fifth, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
 };
 
 _Static_assert(sizeof factory_settings / sizeof factory_settings[0] == FACTORY_SETTINGS, "every setting has its place");
