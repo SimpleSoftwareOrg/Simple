@@ -74,12 +74,15 @@ int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *pla
     return left_s < (uint64_t)(INT64_MAX - moment_utc) ? moment_utc + (int64_t)left_s : INT64_MAX;
 }
 
-bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan) {
+static bool may_change_it(const goes_out_facts *facts, const goes_out_plan *plan, const posting_out_text *text) {
     uint16_t route_id = 0u;
-    const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
-    if (text.is_change == 0u || text.can_edit == 0u || text.own != POSTING_OUT_OWN_OPEN) return false;
-    if (text.is_by_person != 0u || text.is_place_away != 0u) return false;
+    if (text->can_edit == 0u || text->is_by_person != 0u || text->is_place_away != 0u) return false;
     return !posting_content_change_has_no_place(facts->content, plan->post_id, &route_id);
+}
+
+bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan) {
+    const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
+    return text.is_change != 0u && text.own == POSTING_OUT_OWN_OPEN && may_change_it(facts, plan, &text);
 }
 
 static goes_out_why why_by_pause(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
@@ -123,6 +126,8 @@ static goes_out_why why_by_message(const goes_out_facts *facts, const goes_out_p
 
 static goes_out_why why_by_change(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t edit_why, goes_out_why held) {
     const goes_out_why why = why_by_message(facts, plan);
+    const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
+    if (!may_change_it(facts, plan, &text)) return GOES_OUT_OLD_ONLINE;
     if (edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
     if (why != GOES_OUT_BY_ITSELF) return why;
     return held == GOES_OUT_PAUSED ? GOES_OUT_LATER : held;

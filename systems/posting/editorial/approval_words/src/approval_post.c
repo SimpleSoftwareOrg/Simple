@@ -72,7 +72,7 @@ static bool edit_is_under_way(const approval_words_post *post, const posting_con
 }
 
 static bool is_left_to_a_person(const approval_words_post *post, const posting_content_approval *found) {
-    return found->edits_live != 0 && post->next.hold != PUB_FOLLOW_HOLD_NONE;
+    return found->edits_live != 0 && post->next.is_for_a_person != 0;
 }
 
 bool approval_words_may_plan(const approval_words_post *post, posting_content_approval *found) {
