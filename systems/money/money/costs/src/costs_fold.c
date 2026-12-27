@@ -52,11 +52,13 @@ void costs_book_on_line_added(costs_book *book, const ev_head *head, const money
         refuse(book);
         return;
     }
-    line = &book->line[book->n_lines++];
-    line->fact = book->last_fact = said->fact;
+    line = &book->line[book->n_lines];
+    book->n_lines++;
+    book->last_fact = said->fact;
+    line->fact = said->fact;
     line->how = said->how;
     line->result = said->result;
-    line->name_bytes = (uint8_t)(name.len & UINT8_MAX);
+    line->name_bytes = said->name_bytes;
     keep_text(line->name, MONEY_COSTS_NAME_MAX, name);
 }
 
@@ -68,8 +70,9 @@ void costs_book_on_line_renamed(costs_book *book, const ev_head *head, const mon
         return;
     }
     line = &book->line[said->line - 1];
-    line->fact = book->last_fact = said->fact;
-    line->name_bytes = (uint8_t)(name.len & UINT8_MAX);
+    book->last_fact = said->fact;
+    line->fact = said->fact;
+    line->name_bytes = said->name_bytes;
     keep_text(line->name, MONEY_COSTS_NAME_MAX, name);
 }
 
@@ -85,8 +88,9 @@ void costs_book_on_position_set(costs_book *book, const ev_head *head, const mon
         refuse(book);
         return;
     }
-    book->position[book->n_positions++] = (costs_position){
+    book->position[book->n_positions] = (costs_position){
         .fact = said->fact, .line = said->line, .since_day = said->since_day, .position = said->position, .state = said->state};
+    book->n_positions++;
     touch(book, said->line, said->fact);
 }
 
@@ -107,7 +111,8 @@ void costs_book_on_rate_set(costs_book *book, const ev_head *head, const money_c
         refuse(book);
         return;
     }
-    rate = &book->rate[book->n_rates++];
+    rate = &book->rate[book->n_rates];
+    book->n_rates++;
     rate->said = *said;
     keep_text(rate->reason, MONEY_COSTS_REASON_MAX, reason);
     touch(book, said->line, said->fact);
@@ -121,7 +126,8 @@ void costs_book_on_usual_set(costs_book *book, const ev_head *head, const money_
         refuse(book);
         return;
     }
-    book->usual[book->n_usual++] = *said;
+    book->usual[book->n_usual] = *said;
+    book->n_usual++;
     touch(book, said->line, said->fact);
 }
 
@@ -140,7 +146,8 @@ void costs_book_on_entry_set(costs_book *book, const ev_head *head, const money_
         refuse(book);
         return;
     }
-    entry = &book->entry[book->n_entries++];
+    entry = &book->entry[book->n_entries];
+    book->n_entries++;
     entry->said = *said;
     keep_text(entry->reason, MONEY_COSTS_REASON_MAX, reason);
     touch(book, said->line, said->fact);
@@ -156,7 +163,7 @@ static bool bill_reason_holds(const money_costs_bill_set *said) {
 
 static bool bill_rows_hold(const money_costs_bill_set *said, ev_bytes rows) {
     if (said->count == 0 || said->count > MONEY_COSTS_ROWS_MAX) return false;
-    if (rows.len != said->count * (uint32_t)sizeof(money_costs_bill_row)) return false;
+    if (rows.len != (size_t)said->count * sizeof(money_costs_bill_row)) return false;
     for (uint32_t index = 0; index < said->count; index++) {
         money_costs_bill_row row;
         memcpy(&row, rows.bytes + index * sizeof row, sizeof row);
@@ -173,7 +180,8 @@ void costs_book_on_bill_set(costs_book *book, const ev_head *head, const money_c
         refuse(book);
         return;
     }
-    bill = &book->bill[book->n_bills++];
+    bill = &book->bill[book->n_bills];
+    book->n_bills++;
     bill->said = *said;
     bill->withdrawn_by = 0;
     memset(bill->rows, 0, sizeof bill->rows);

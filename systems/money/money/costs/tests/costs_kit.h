@@ -16,7 +16,8 @@ enum {
     KIT_THURSDAY_BIT = 8,
     KIT_FRIDAY_BIT = 16,
     KIT_EVERY_DAY = 127,
-    KIT_POSITION = 4
+    KIT_POSITION = 4,
+    KIT_NAME_BYTES = 11
 };
 
 extern const ev_head kit_head;

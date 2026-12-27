@@ -14,6 +14,10 @@ static bool within(int64_t cents) {
     return cents <= MONEY_COSTS_CENTS_MAX && cents >= -MONEY_COSTS_CENTS_MAX;
 }
 
+static bool askable(int64_t net_cents, uint32_t count) {
+    return count != 0 && count <= MONEY_COSTS_ROWS_MAX && within(net_cents);
+}
+
 static weight_tally tally_of(const costs_weight *weights, uint32_t count) {
     weight_tally tally = {0, 0, false, false};
     for (uint32_t index = 0; index < count; index++) {
@@ -31,8 +35,7 @@ uint8_t costs_shares(int64_t net_cents, const costs_weight *weights, uint32_t co
     weight_tally tally;
     int64_t given = 0;
     bool equal;
-    if (count == 0 || count > MONEY_COSTS_ROWS_MAX) return COSTS_SHARES_BAD;
-    if (!within(net_cents)) return COSTS_SHARES_BAD;
+    if (!askable(net_cents, count)) return COSTS_SHARES_BAD;
     tally = tally_of(weights, count);
     if (tally.known != 0 && tally.known != count) return COSTS_SHARES_UNKNOWN_WEIGHT;
     equal = !tally.nonzero;

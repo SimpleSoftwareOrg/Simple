@@ -34,6 +34,14 @@ static uint8_t rate_day(const source_run *run) {
     return run->line->how == MONEY_COSTS_PER_MONTH ? 0 : costs_weekday(run->place->day);
 }
 
+static void note_rate(night_rate *night, uint8_t why, int64_t amount) {
+    if (night->said && (why != night->why || amount != night->amount)) why = COSTS_WHY_TWO_RATES;
+    if (night->why != COSTS_WHY_TWO_RATES) night->why = why;
+    night->amount = amount;
+    night->said = true;
+    night->running = true;
+}
+
 static void rate_of_one(const source_run *run, const uint8_t series[MONEY_COSTS_ID_BYTES], night_rate *night) {
     costs_when when = {.day = run->place->day, .weekday = rate_day(run)};
     costs_rate_answer rate;
@@ -46,11 +54,7 @@ static void rate_of_one(const source_run *run, const uint8_t series[MONEY_COSTS_
     if (usual > night->usual) night->usual = usual;
     if (costs_rate_reaches(run->book, run->place->line, series, run->place->day)) night->reaches = true;
     if (rate.kind != COSTS_RATE_AMOUNT) why = COSTS_WHY_NO_RATE;
-    if (night->said && (why != night->why || rate.amount != night->amount)) why = COSTS_WHY_TWO_RATES;
-    if (night->why != COSTS_WHY_TWO_RATES) night->why = why;
-    night->amount = rate.amount;
-    night->said = true;
-    night->running = true;
+    note_rate(night, why, rate.amount);
 }
 
 static bool event_meant(const costs_place *place, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
@@ -107,7 +111,8 @@ static costs_source unknown(uint8_t why) {
 }
 
 static costs_source priced(uint8_t from, uint64_t number, int64_t amount) {
-    uint32_t held = number > MONEY_COSTS_NUMBER_MAX ? MONEY_COSTS_NUMBER_MAX : (uint32_t)number;
+    uint32_t held = MONEY_COSTS_NUMBER_MAX;
+    if (number <= MONEY_COSTS_NUMBER_MAX) held = (uint32_t)number;
     return (costs_source){.from = from, .number = held, .cents = (int64_t)held * amount / MONEY_COSTS_QUARTERS, .counted = true};
 }
 

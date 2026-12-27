@@ -16,13 +16,15 @@ void kit_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number) {
 }
 
 static ev_bytes kit_text(const char *text) {
-    return (ev_bytes){.bytes = (const unsigned char *)text, .len = (uint32_t)strlen(text)};
+    size_t length = strlen(text);
+    if (length > MONEY_COSTS_REASON_MAX) length = 0;
+    return (ev_bytes){.bytes = (const unsigned char *)text, .len = (uint32_t)length};
 }
 
 uint32_t kit_line(costs_book *book, uint8_t how) {
     ev_bytes name = kit_text("Lamp keeper");
     money_costs_line_added said = {.fact = book->last_fact + 1, .line = book->n_lines + 1, .how = how,
-                                   .result = MONEY_COSTS_IS_COST, .name_bytes = (uint16_t)(name.len & UINT16_MAX)};
+                                   .result = MONEY_COSTS_IS_COST, .name_bytes = KIT_NAME_BYTES};
     costs_book_on_line_added(book, &kit_head, &said, name);
     return said.line;
 }
@@ -63,7 +65,7 @@ uint32_t kit_entry_said(costs_book *book, kit_entry said) {
 
 uint32_t kit_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count) {
     money_costs_bill_set said = {.fact = book->last_fact + 1, .line = line, .invoice = book->last_fact + 1, .count = count};
-    ev_bytes tail = {.bytes = (const unsigned char *)rows, .len = count * (uint32_t)sizeof *rows};
+    ev_bytes tail = {.bytes = (const unsigned char *)rows, .len = (uint32_t)count * MONEY_COSTS_ROW_BYTES};
     for (uint16_t index = 0; index < count; index++) said.net_cents += rows[index].cents;
     costs_book_on_bill_set(book, &kit_head, &said, tail);
     return said.fact;

@@ -26,8 +26,7 @@ typedef struct costs_line {
     uint32_t fact;
     uint8_t how;
     uint8_t result;
-    uint8_t name_bytes;
-    uint8_t reserved;
+    uint16_t name_bytes;
     char name[MONEY_COSTS_NAME_MAX];
 } costs_line;
 
