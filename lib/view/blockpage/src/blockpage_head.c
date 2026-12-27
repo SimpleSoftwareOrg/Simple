@@ -7,6 +7,7 @@ static const char head_again[] =
     ",{'id':'_again__t','component':'Text','variant':'caption','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/_/as_of'}}";
 
 static const char head_back[] =
+    ",{'id':'_back_row','component':'Column','juiRows':true,'children':['_back']}"
     ",{'id':'_back__in','component':'Row','align':'center','children':['_back__sign','_back__t']}"
     ",{'id':'_back__sign','component':'Icon','name':'arrowBack'},{'id':'_back__t','component':'Text','juiVerbatim':true,'text':";
 
@@ -62,7 +63,7 @@ static void head_two(blockpage_work *work) {
     frame_put(out, first ? "'_head__top','_head__day']}" : "'_head__day']}", none);
     if (first) {
         frame_put(out, ",{'id':'_head__top','component':'Row','align':'center','justify':'spaceBetween','children':[", none);
-        if (back) frame_put(out, "'_back'", none);
+        if (back) frame_put(out, "'_back_row'", none);
         if (page->as_of.len > 0) frame_put(out, back ? ",'_again_row'" : "'_again_row'", none);
         frame_put(out, "]}", none);
     }

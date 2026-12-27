@@ -198,7 +198,7 @@ static void t_a_page_below_leads_back_and_from_day_to_day(ctest_t *test) {
     kit->page.back = (blockpage_way){.address = menu_str("/nights"), .says = menu_str("Nights")};
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_head__top _head__day");
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__top"), "_back _again_row");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__top"), "_back_row _again_row");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title");
     CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Back to Nights\"}") && blockpage_kit_shows(kit, "\"name\":\"_back./nights\""));
     kit->page.earlier = (blockpage_way){.address = menu_str("/nights/25"), .says = menu_str("Friday 25 December")};

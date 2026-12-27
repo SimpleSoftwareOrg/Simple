@@ -32,8 +32,8 @@ static bool title_is_whole(core_str_t text) {
 
 static void t_every_length_of_every_sign_fits(ctest_t *test) {
     static const char *const signs[] = {"a", "\u044f", "\u20ac", "\U0001F600", " ", "a ", "\u044f "};
-    char room[SHORT_TITLE_BYTES];
-    char text[LONG_BYTES];
+    static char room[SHORT_TITLE_BYTES];
+    static char text[LONG_BYTES];
     for (size_t index = 0; index < sizeof signs / sizeof *signs; index++) {
         size_t len = 0;
         while (len + strlen(signs[index]) <= sizeof text) {
