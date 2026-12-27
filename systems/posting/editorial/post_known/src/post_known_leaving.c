@@ -1,3 +1,4 @@
+#include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/post_known/post_known.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
@@ -35,10 +36,15 @@ static change_held_why held_send(const post_known_books *books, const publicatio
     return held_call(books, rec, why);
 }
 
+static change_held_why key_over_pause(const post_known_books *books, uint8_t channel, int64_t now_utc, change_held_why why) {
+    const goes_out_facts goes = {.content = books->content, .held = held_facts(books, now_utc)};
+    return goes_out_key_over_pause(&goes, channel, why);
+}
+
 change_held_why post_known_held_send(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
     const change_held_why why = post_known_held_edit(books, rec, now_utc);
     if (rec == NULL || rec->mode != EDITORIAL_MODE_API) return CHANGE_HELD_NOT;
-    return why == CHANGE_HELD_NOT ? held_send(books, rec, now_utc) : why;
+    return key_over_pause(books, rec->channel, now_utc, why == CHANGE_HELD_NOT ? held_send(books, rec, now_utc) : why);
 }
 
 bool post_known_pub_stopped(const post_known_books *books, const uint8_t pub_id[EDITORIAL_ID_BYTES], int64_t now_utc) {

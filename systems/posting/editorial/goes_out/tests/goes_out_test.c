@@ -137,6 +137,8 @@ static void t_a_pause_past_the_last_moment_loses_it(ctest_t *test) {
     CHECK(test, goes_now() != GOES_OUT_PAUSED);
     goes_content.posts[0].event_start_utc -= 1;
     CHECK_EQ_U64(test, goes_now(), GOES_OUT_PAUSED);
+    goes_facts.keys_gone = goes_out_key_bit(GOES_LIVE_KEY);
+    CHECK_EQ_U64(test, goes_now(), GOES_OUT_NO_KEY);
 }
 
 static void t_the_text_is_longer_than_the_channel_takes(ctest_t *test) {

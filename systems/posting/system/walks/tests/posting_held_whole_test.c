@@ -1,0 +1,56 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/shared/posting_keys/posting_keys.h"
+#include "systems/posting/system/walks/tests/posting_walk_rules.h"
+
+static void held_key(ctest_t *test, uint32_t change, bool there) {
+    channels_key_changed event = {.at_utc = POSTING_BENCH_START_UTC + (int64_t)change, .change = change,
+                                  .key = POSTING_KEYS_TELEGRAM_BOT_LIVE, .person = 1u,
+                                  .action = there ? CHANNELS_KEY_SET : CHANNELS_KEY_REMOVED, .is_set = there ? 1u : 0u};
+    if (there) event.fingerprint[0] = 0x42u;
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_KEY_CHANGED, &event, sizeof event), EVSTEP_DONE);
+}
+
+static bool held_says(ctest_t *test, uint16_t tool, const char *words) {
+    if (tool == POSTING_TOOL_SHOW) (void)walk_post_tool(test, tool, "");
+    else (void)approval_kit_tool(test, tool, "{}");
+    return strstr(approval_kit_reply(), words) != NULL;
+}
+
+static void held_paused_without_a_key(ctest_t *test) {
+    CHECK(test, walk_play(test, "nss"));
+    held_key(test, 1u, true);
+    held_key(test, 2u, false);
+    CHECK(test, walk_act(test, '^'));
+}
+
+static void t_a_missing_key_is_named_before_a_pause(ctest_t *test) {
+    held_paused_without_a_key(test);
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "alert kind=posts_held "));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "do=put the key for this channel in place on the server"));
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, "state=waits, the key of the channel's bot is missing action=show channel=1 "
+                                                      "do=put the key for this channel in place on the server: then it goes out by itself"));
+    CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "by itself after the pause"));
+    CHECK(test, held_says(test, POSTING_TOOL_SHOW, "state: waits, the key of the channel's bot is missing"));
+    const uint32_t calls = approval_kit_calls();
+    held_key(test, 3u, true);
+    walk_run();
+    walk_pass(1000u);
+    walk_run();
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+}
+
+static void t_the_switch_is_named_before_a_pause(ctest_t *test) {
+    CHECK(test, walk_play(test, "nss^s"));
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, "state=waits, the channel is switched off action=switch_set"));
+    CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "by itself after the pause"));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "because the channel is switched off action=switch_set"));
+    const uint32_t calls = approval_kit_calls();
+    walk_run();
+    walk_pass(1000u);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+}
+
+CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_missing_key_is_named_before_a_pause},
+            {"the_switch_is_named_before_a_pause", t_the_switch_is_named_before_a_pause})
