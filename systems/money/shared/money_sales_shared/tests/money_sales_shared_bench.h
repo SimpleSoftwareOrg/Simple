@@ -40,6 +40,7 @@ evtest_rc bench_put(const money_sales_receipt *receipt);
 evtest_rc bench_put_step(const money_sales_receipt *receipt);
 evtest_rc bench_totals(int32_t night, int64_t bar, int64_t door);
 evtest_rc bench_dropped(int32_t night);
+evtest_rc bench_visitors(int32_t night, uint32_t visitors);
 evtest_rc sales_shared_bench_mark(int64_t up_to_utc);
 evtest_rc sales_shared_bench_rejected(uint32_t receipt, int32_t night, uint8_t reason);
 

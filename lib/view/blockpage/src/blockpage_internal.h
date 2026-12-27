@@ -99,6 +99,7 @@ bool blockpage_has_menu(const blockpage *build);
 void blockpage_menu_parts(blockpage_work *work);
 void blockpage_menu_words(blockpage_work *work);
 bool blockpage_lists_pages(const blockpage *build);
+bool blockpage_names_who(const blockpage *build);
 void blockpage_pages_parts(blockpage_work *work);
 void blockpage_notes_parts(blockpage_work *work);
 void blockpage_notes_words(blockpage_work *work);

@@ -21,7 +21,8 @@ enum {
     CALENDAR_VIEW_SHAPE_NIGHT_EVENT = 7,
     CALENDAR_VIEW_SHAPE_NIGHT_TICKET = 8,
     CALENDAR_VIEW_SHAPE_NIGHT_NOTE = 9,
-    CALENDAR_VIEW_SHAPE_NIGHT_CALM = 10
+    CALENDAR_VIEW_SHAPE_NIGHT_CALM = 10,
+    CALENDAR_VIEW_SHAPE_UPCOMING_BEGINS = 11
 };
 
 enum {
@@ -55,7 +56,9 @@ enum {
     CALENDAR_VIEW_KEY_BEGINNING = 28,
     CALENDAR_VIEW_KEY_DRESS = 29,
     CALENDAR_VIEW_KEY_PRICE = 30,
-    CALENDAR_VIEW_KEY_PRICE_WORDS = 31
+    CALENDAR_VIEW_KEY_PRICE_WORDS = 31,
+    CALENDAR_VIEW_KEY_DAY_SHORT = 32,
+    CALENDAR_VIEW_KEY_END_WORDS = 33
 };
 
 enum {
@@ -126,6 +129,16 @@ extern const rows_table calendar_view_night_table;
 
 bool calendar_view_night_collect(const calendar_view_night_read *read, unsigned char *place, uint32_t capacity,
                                  uint32_t *bytes);
+
+enum { CALENDAR_VIEW_NAME_BYTES = VENUE_CALENDAR_TEXT + 3 };
+
+typedef struct calendar_view_title {
+    char bytes[CALENDAR_VIEW_NAME_BYTES];
+    uint8_t reserved[5];
+    size_t len;
+} calendar_view_title;
+
+calendar_view_title calendar_view_name(const venue_calendar_entry *entry);
 
 extern const ev_module calendar_view_module;
 

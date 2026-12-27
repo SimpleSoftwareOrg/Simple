@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
+#include "lib/fmt/jw/jw.h"
 #include "systems/venue/calendar/calendar_view/tests/calendar_view_bench.h"
 #include "systems/venue/calendar/calendar_view/tests/calendar_view_model.h"
 
@@ -224,6 +226,69 @@ static void stage_content(reader *source) {
     vb_staged_content()->n_entries = 1;
 }
 
+static bool fuzz_valid_utf8(core_str_t text) {
+    const unsigned char *bytes = (const unsigned char *)text.ptr;
+    size_t place = 0;
+    while (place < text.len) {
+        size_t step = json_utf8_seq_len(bytes + place, text.len - place);
+        if (step == 0u) return false;
+        place += step;
+    }
+    return true;
+}
+
+static void check_name(reader *source) {
+    venue_calendar_entry entry;
+    memset(&entry, 0, sizeof entry);
+    for (size_t index = 0; index < VENUE_CALENDAR_TEXT; index++) entry.name[index] = (char)take(source);
+    calendar_view_title title = calendar_view_name(&entry);
+    require(title.len <= CALENDAR_VIEW_NAME_BYTES);
+    require(fuzz_valid_utf8((core_str_t){title.bytes, title.len}));
+}
+
+static core_str_t fuzz_shown(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    (void)kind;
+    return text;
+}
+
+static void check_upcoming_row(const rows_data *data, rows_place row, const rows_words *words, bool first) {
+    static char json[ROWS_TAIL_MAX * 2];
+    char digits[ROWS_DIGITS_BYTES];
+    core_buf_t out;
+    json_writer_t writer;
+    core_str_t title = rows_data_text(data, row, core_str_from_cstr("title"), digits);
+    require(title.len <= CALENDAR_VIEW_NAME_BYTES && fuzz_valid_utf8(title));
+    require(core_buf_init(&out, json, sizeof json - 1u) && json_w_init(&writer, &out));
+    require(rows_data_write(data, row, words, &writer));
+    json[core_buf_str(&out).len] = '\0';
+    require(strstr(json, first ? "\"begins\":[{\"text\":\"" : "\"begins\":[") != NULL);
+}
+
+static void check_upcoming(const fuzz_case *current) {
+    static unsigned char place[ROWS_TAIL_MAX];
+    static char clean[256];
+    static _Alignas(16) calendar_view_scratch scratch;
+    rows_data data;
+    rows_place row = {0};
+    rows_place unnamed;
+    uint32_t bytes = 0;
+    bool first = true;
+    uint8_t rows = (uint8_t)(1u + (current->answered.limit % CALENDAR_VIEW_LIMIT_MAX));
+    calendar_view_upcoming_read read = {.calendar = vb_staged(),
+                                        .scratch = &scratch,
+                                        .now_utc = current->time_us / 1000000,
+                                        .rows = rows};
+    rows_words words = {.place = clean, .capacity = sizeof clean, .shown = fuzz_shown, .broken = core_str_from_cstr("?")};
+    require(calendar_view_upcoming_collect(&read, place, sizeof place, &bytes));
+    require(rows_data_open(&data, place, bytes, &calendar_view_upcoming_table));
+    require(!rows_data_unnamed(&data, &unnamed));
+    while (rows_data_next(&data, &row)) {
+        check_upcoming_row(&data, row, &words, first);
+        first = false;
+    }
+}
+
 static void check_night(const fuzz_case *current) {
     static unsigned char place[ROWS_TAIL_MAX];
     static _Alignas(16) calendar_view_scratch scratch;
@@ -252,6 +317,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     tail_from(&current, &source);
     stage_content(&source);
     check_night(&current);
+    check_upcoming(&current);
+    check_name(&source);
     check_direct(&current);
     if (current.agree && (data[0] & 3u) == 0u) check_kit(&current);
     return 0;

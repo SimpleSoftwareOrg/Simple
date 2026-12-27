@@ -19,6 +19,7 @@ typedef struct ask_money_run {
 
 unsigned char *ask_money_emit_money_answered_money(ev_out *out, const money_answered_money *event, uint32_t tail_bytes);
 bool ask_money_emit_money_forecast_put(ev_out *out, const money_forecast_put *event);
+bool ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_night_income *event);
 const money_venue_venue *ask_money_read_venue(const ev_view *view);
 
 void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
@@ -26,6 +27,7 @@ void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const cal
 void ask_money_get(const ask_money_run *run);
 void ask_money_list(const ask_money_run *run);
 void ask_money_set(const ask_money_run *run);
+void ask_money_income(const ask_money_run *run);
 
 void ask_money_close(const ask_money_run *run, money_answered_money *answered);
 bool ask_money_refused(const ask_money_run *run);

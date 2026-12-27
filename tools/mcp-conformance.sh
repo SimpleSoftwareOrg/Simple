@@ -385,7 +385,7 @@ ACTIONS = [
     ('comment_on_request', 'feedback', 'comment'), ('edit_request', 'feedback', 'edit'),
     ('withdraw_request', 'feedback', 'withdraw'), ('set_request_status', 'feedback', 'set_status'),
     ('get_night_income', 'money', 'get'), ('list_income', 'money', 'list'),
-    ('set_night_forecast', 'money', 'set_forecast'),
+    ('set_night_forecast', 'money', 'set_forecast'), ('set_night_income', 'money', 'set_income'),
     ('list_products', 'pos', 'list_products'), ('list_categories', 'pos', 'list_categories'),
     ('add_product', 'pos', 'add_product'), ('update_product', 'pos', 'update_product'),
     ('remove_product', 'pos', 'remove_product'), ('restore_product', 'pos', 'restore_product'),
@@ -1837,6 +1837,10 @@ tcall mo-bad4 "$A" set_night_forecast '{"date":"'"$FDATE"'"}'
 ck "[money] a forecast without expected: 'expected: required.'" "x and t.strip() == 'expected: required.'"
 tcall mo-after "$A" get_night_income '{"date":"'"$FDATE"'"}'
 ck "[money] the refused forecasts left the stored one alone" "not x and 'Forecast 1300.00 EUR' in t"
+tcall mo-inc1 "$A" set_night_income '{"date":"'"$FDATE"'","bar":700,"door":280,"visitors":120}'
+ck "[money] the income of a night that is not over is refused" "x and t.startswith('Refused: the night of $FDATE is not over;')"
+tcall mo-inc2 "$A" set_night_income '{"date":"'"$FDATE"'","bar":700}'
+ck "[money] an income without door: 'door: required.'" "x and t.strip() == 'door: required.'"
 
 # --------------------------------------------------------------------------
 # 10. Empty mirror: positions, shifts, reservations, products and the outside systems.

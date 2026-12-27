@@ -81,6 +81,41 @@ static void t_a_choice_the_schemas_do_not_carry_stops_the_tool(ctest_t *test) {
     CHECK_EQ_STR(test, screenparts_from("{", "{}"), "basic schema: is no JSON object, or is too long\n");
 }
 
+static void t_an_own_setting_that_does_not_fit_stops_the_tool(ctest_t *test) {
+    static const char *const cases[][2] = {
+        {"{\"parts\":{\"Label\":{\"words\":true}},\"own\":{\"Label\":{\"words\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}",
+         "Label.words: stands in the schema and in \"own\"\n"},
+        {"{\"parts\":{\"Label\":{\"words\":true,\"strong\":false}},\"own\":{\"Label\":{\"strong\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}",
+         "Label.strong: is chosen with true\n"},
+        {"{\"parts\":{\"Label\":{\"words\":true,\"tone\":[\"loud\"]}},\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\"]}}},\"icons\":[\"moon\"]}",
+         "Label.tone: the schema does not have all of these choices\n"},
+        {"{\"parts\":{\"Press\":{\"child\":true,\"action\":true,\"tone\":[\"calm\"]}},"
+         "\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\"]}}},\"icons\":[\"moon\"]}",
+         "Press.tone: the schema has no such setting\n"},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) CHECK_EQ_STR(test, screenparts_of(cases[index][0]), cases[index][1]);
+}
+
+static void t_the_renderer_s_own_settings_stand_beside_the_schema_s(ctest_t *test) {
+    const char *source = screenparts_of(
+        "{\"parts\":{\"Label\":{\"words\":true,\"tone\":[\"calm\"],\"strong\":true}},\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\",\"loud\"]},"
+        "\"strong\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}");
+    CHECK_EQ_STR(test, source,
+                 "#include \"lib/view/screendoc/src/screendoc_internal.h\"\n\n"
+                 "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
+                 "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
+                 "static const char *const label_tone[] = {\"calm\"};\n"
+                 "static const screendoc_setting label_settings[] = {\n"
+                 "    {.name = \"words\", .kind = SCREENDOC_WORDS, .needed = true},\n"
+                 "    {.name = \"tone\", .kind = SCREENDOC_CHOICE, .choices = label_tone, .choice_count = 1},\n"
+                 "    {.name = \"strong\", .kind = SCREENDOC_FLAG},\n};\n\n"
+                 "const screendoc_kind screendoc_kinds[] = {\n"
+                 "    {.name = \"Label\", .settings = label_settings, .setting_count = 3},\n"
+                 "};\nconst uint32_t screendoc_kind_count = 1;\n");
+}
+
 CTEST_SUITE("screenparts",
+            {"the_renderer_s_own_settings_stand_beside_the_schema_s", t_the_renderer_s_own_settings_stand_beside_the_schema_s},
             {"the_table_holds_what_was_chosen_with_the_schema_s_types", t_the_table_holds_what_was_chosen_with_the_schema_s_types},
+            {"an_own_setting_that_does_not_fit_stops_the_tool", t_an_own_setting_that_does_not_fit_stops_the_tool},
             {"a_choice_the_schemas_do_not_carry_stops_the_tool", t_a_choice_the_schemas_do_not_carry_stops_the_tool})
