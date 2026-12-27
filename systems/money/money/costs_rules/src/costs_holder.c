@@ -19,8 +19,18 @@ static const costs_position *position_said(const costs_book *book, uint32_t line
     return best;
 }
 
+bool costs_comes_once(const costs_book *book, uint32_t line) {
+    if (line == 0 || line > book->n_lines || line > COSTS_LINES_CAP) return false;
+    return book->line[line - 1].result == MONEY_COSTS_IS_ONCE;
+}
+
+bool costs_below_result(const costs_line *line) {
+    return line->result == MONEY_COSTS_IS_INVESTMENT;
+}
+
 bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day) {
     const costs_position *said = position_said(book, line, position, day);
+    if (costs_comes_once(book, line)) return false;
     return said != NULL && said->state == MONEY_COSTS_POSITION_IS_SET;
 }
 
@@ -69,21 +79,28 @@ static bool usual_older(const money_costs_usual_set *usual, const money_costs_us
     return usual->fact < than->fact;
 }
 
+static bool usual_speaks(const money_costs_usual_set *usual, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES],
+                         const costs_when *when) {
+    uint32_t bit = (uint32_t)1 << (when->weekday % MONEY_COSTS_WEEKDAYS);
+    if (usual->line != line || usual->since_day > when->day || (usual->days & bit) == 0) return false;
+    return costs_same_id(usual->series, series);
+}
+
 static const money_costs_usual_set *usual_of(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES],
-                                             int32_t day) {
+                                             const costs_when *when) {
     const money_costs_usual_set *best = NULL;
     for (uint32_t index = 0; index < stored_usual(book); index++) {
         const money_costs_usual_set *usual = &book->usual[index];
-        if (usual->line != line || usual->since_day > day || !costs_same_id(usual->series, series)) continue;
-        if (usual_older(usual, best)) continue;
+        if (!usual_speaks(usual, line, series, when) || usual_older(usual, best)) continue;
         if (usual_alive(book, usual)) best = usual;
     }
     return best;
 }
 
-uint32_t costs_usual_for(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day) {
+bool costs_usual_for(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number) {
     static const uint8_t every[MONEY_COSTS_ID_BYTES];
-    const money_costs_usual_set *usual = usual_of(book, line, series, day);
-    if (usual == NULL) usual = usual_of(book, line, every, day);
-    return usual == NULL ? 0 : usual->number;
+    const money_costs_usual_set *usual = usual_of(book, line, when->series, when);
+    if (usual == NULL) usual = usual_of(book, line, every, when);
+    *number = usual == NULL ? 0 : usual->number;
+    return usual != NULL;
 }

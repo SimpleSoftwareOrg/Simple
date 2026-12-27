@@ -180,7 +180,7 @@ range field before_source 0 2
 range field fact 1 2147483647
 range field line 1 65535
 range field how 1 6
-range field result 1 3
+range field result 1 4
 range field name_bytes 1 48
 32 money.costs_line_renamed 4fd6d3e5837cb0c423fe1259ddbd98af729bd8ae6f808f2350ab6b73d048bf96
 range field fact 1 2147483647
@@ -191,7 +191,7 @@ range field fact 1 2147483647
 range field line 1 65535
 range field since_day 10957 47481
 range field state 1 2
-34 money.costs_rate_set dd885ef907f693cd6edaaa5e577bb6282be9121b990277d59e51036310ba1e34
+34 money.costs_rate_set 58cc6c2d9938369d8558b91fa368e7273e8e32faebb13cfcbc64c4e011424358
 range field fact 1 2147483647
 range field line 1 65535
 range field since_day 10957 47481
@@ -202,14 +202,16 @@ range field amount_days 0 127
 range field none_days 0 127
 range field state 1 3
 range field paid 0 2
+range field estimated 0 1
 range field amounts -1000000000 1000000000
-35 money.costs_usual_set 1327e93e109310e68bf4a0ed6b536fa9691e91b9fd259440ae2c67f2d636f88b
+35 money.costs_usual_set 0cc074aba984dfdbca7b62249de2bf34e852fc29dc8161c09bb34a5227be7301
 range field fact 1 2147483647
 range field line 1 65535
 range field since_day 10957 47481
 range field number 0 1000000
 range field replaces 0 2147483647
 range field state 1 2
+range field days 1 127
 36 money.costs_entry_set c8eaba31a62fe76a8093179ad54b35c82bcddeda7446091d299a755f91289225
 range field fact 1 2147483647
 range field line 1 65535
@@ -235,4 +237,4 @@ range field fact 1 2147483647
 range field line 1 65535
 range field bill 1 2147483647
 range field reason_bytes 0 200
-head 39 8060b6718e6b19ca9e68e3197ae98241a360802cd768d58db358459df278329a
+head 39 ebb1ddc051e1dbf47faf48e86a8ef457598f85900bad80d393b2e9a43a1380ef

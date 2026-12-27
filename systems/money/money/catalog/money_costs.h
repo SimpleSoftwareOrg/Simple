@@ -29,7 +29,7 @@ enum {
     MONEY_COSTS_PER_MONTH = 5,
     MONEY_COSTS_SHARE_OF_DOOR = 6
 };
-enum { MONEY_COSTS_IS_COST = 1, MONEY_COSTS_IS_SET_ASIDE = 2, MONEY_COSTS_IS_INVESTMENT = 3 };
+enum { MONEY_COSTS_IS_COST = 1, MONEY_COSTS_IS_SET_ASIDE = 2, MONEY_COSTS_IS_INVESTMENT = 3, MONEY_COSTS_IS_ONCE = 4 };
 enum { MONEY_COSTS_POSITION_IS_SET = 1, MONEY_COSTS_POSITION_IS_ENDED = 2 };
 enum { MONEY_COSTS_RATE_IS_SET = 1, MONEY_COSTS_RATE_IS_WITHDRAWN = 2, MONEY_COSTS_RATE_IS_ENDED = 3 };
 enum { MONEY_COSTS_USUAL_IS_SET = 1, MONEY_COSTS_USUAL_IS_WITHDRAWN = 2 };
@@ -96,7 +96,8 @@ typedef struct money_costs_rate_set {
     uint8_t none_days;
     uint8_t state;
     uint8_t paid;
-    uint8_t reserved[4];
+    uint8_t estimated;
+    uint8_t reserved[3];
     int64_t amounts[MONEY_COSTS_WEEKDAYS];
 } money_costs_rate_set;
 
@@ -109,7 +110,8 @@ typedef struct money_costs_usual_set {
     uint32_t replaces;
     uint8_t series[MONEY_COSTS_ID_BYTES];
     uint8_t state;
-    uint8_t reserved[7];
+    uint8_t days;
+    uint8_t reserved[6];
 } money_costs_usual_set;
 
 typedef struct money_costs_entry_set {

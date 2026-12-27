@@ -16,7 +16,7 @@ enum {
     COSTS_PERSONS_CAP = 64
 };
 
-enum { COSTS_FROM_NOTHING = 0, COSTS_FROM_BILL, COSTS_FROM_ENTRY, COSTS_FROM_SHIFTS, COSTS_FROM_USUAL, COSTS_FROM_UNKNOWN };
+enum { COSTS_FROM_NOTHING = 0, COSTS_FROM_BILL, COSTS_FROM_ENTRY, COSTS_FROM_SHIFTS, COSTS_FROM_USUAL, COSTS_FROM_RATE, COSTS_FROM_UNKNOWN };
 enum { COSTS_WHY_NONE = 0, COSTS_WHY_NOT_KNOWN, COSTS_WHY_NO_RATE, COSTS_WHY_TWO_RATES };
 enum { COSTS_FLAG_GONE = 1, COSTS_FLAG_AFTER_END = 2, COSTS_FLAG_PAY_DIFFERS = 4 };
 enum { COSTS_RATE_SILENT = 0, COSTS_RATE_AMOUNT, COSTS_RATE_NONE, COSTS_RATE_END };
@@ -92,6 +92,8 @@ typedef struct costs_around {
     const costs_shift *shifts;
     uint32_t n_events;
     uint32_t n_shifts;
+    int64_t door_net_cents;
+    bool door_known;
     bool gone;
 } costs_around;
 
@@ -104,6 +106,7 @@ typedef struct costs_place {
 
 typedef struct costs_source {
     int64_t cents;
+    int64_t vat_cents;
     uint64_t number;
     uint32_t fact;
     uint8_t from;
@@ -123,7 +126,9 @@ typedef struct costs_rate_answer {
     int64_t amount;
     int32_t since_day;
     uint32_t fact;
+    uint16_t vat;
     uint8_t kind;
+    bool estimated;
 } costs_rate_answer;
 
 typedef struct costs_weight {
@@ -135,11 +140,13 @@ uint8_t costs_weekday(int32_t day);
 costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const costs_when *when);
 bool costs_rate_reaches(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
 int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
+bool costs_comes_once(const costs_book *book, uint32_t line);
+bool costs_below_result(const costs_line *line);
 bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day);
 bool costs_line_has_position(const costs_book *book, uint32_t line, int32_t day);
 uint32_t costs_position_owner(const costs_book *book, uint8_t position, int32_t day);
 uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t position, int32_t since_day);
-uint32_t costs_usual_for(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
+bool costs_usual_for(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number);
 
 bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right[MONEY_COSTS_ID_BYTES]);
 bool costs_no_id(const uint8_t identity[MONEY_COSTS_ID_BYTES]);

@@ -15,6 +15,9 @@ enum {
     KIT_MONDAY_BIT = 1,
     KIT_THURSDAY_BIT = 8,
     KIT_FRIDAY_BIT = 16,
+    KIT_SATURDAY_BIT = 32,
+    KIT_JANUARY_FIRST = 20819,
+    KIT_NOVEMBER_FIRST = 20758,
     KIT_EVERY_DAY = 127,
     KIT_POSITION = 4,
     KIT_NAME_BYTES = 11
@@ -31,6 +34,8 @@ typedef struct kit_rate {
     uint8_t state;
     int64_t cents;
     uint32_t replaces;
+    uint16_t vat;
+    uint8_t estimated;
 } kit_rate;
 
 typedef struct kit_entry {
@@ -41,6 +46,7 @@ typedef struct kit_entry {
     uint8_t state;
     int64_t cents;
     uint32_t replaces;
+    uint16_t vat;
 } kit_entry;
 
 typedef struct kit_spot {
@@ -49,6 +55,12 @@ typedef struct kit_spot {
     uint8_t event;
     uint8_t part;
 } kit_spot;
+
+typedef struct kit_crew {
+    uint8_t series;
+    uint8_t days;
+    uint32_t people;
+} kit_crew;
 
 typedef struct kit_night {
     costs_event events[2];
@@ -59,9 +71,11 @@ typedef struct kit_night {
 void kit_fresh(costs_book *book);
 void kit_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number);
 uint32_t kit_line(costs_book *book, uint8_t how);
+uint32_t kit_line_of(costs_book *book, uint8_t how, uint8_t result);
 uint32_t kit_rate_said(costs_book *book, kit_rate said);
 uint32_t kit_position(costs_book *book, uint32_t line, int32_t since, uint8_t state);
 uint32_t kit_usual(costs_book *book, uint32_t line, uint8_t series, uint32_t people);
+uint32_t kit_usual_on(costs_book *book, uint32_t line, const kit_crew *crew);
 uint32_t kit_entry_said(costs_book *book, kit_entry said);
 uint32_t kit_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count);
 void kit_withdraw(costs_book *book, uint32_t line, uint32_t bill);

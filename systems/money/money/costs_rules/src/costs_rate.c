@@ -73,7 +73,11 @@ static costs_rate_answer newest_of(const costs_book *book, uint32_t line, const 
         costs_rate_answer found = {.since_day = rate->since_day, .fact = rate->fact, .kind = rate_says(rate, when->weekday)};
         if (rate->line != line || rate->since_day > when->day || !costs_same_id(rate->series, series)) continue;
         if (found.kind == COSTS_RATE_SILENT || !rate_newer(&found, &best) || !rate_alive(book, rate)) continue;
-        if (found.kind == COSTS_RATE_AMOUNT) found.amount = rate->amounts[when->weekday % COSTS_WEEK_DAYS];
+        if (found.kind == COSTS_RATE_AMOUNT) {
+            found.amount = rate->amounts[when->weekday % COSTS_WEEK_DAYS];
+            found.vat = rate->vat;
+            found.estimated = rate->estimated != 0;
+        }
         best = found;
     }
     return best;

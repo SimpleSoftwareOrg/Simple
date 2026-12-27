@@ -19,7 +19,7 @@ static const ev_field money_costs_line_added_fields[] = {
     {.name = "how", .scalar = EV_U8, .offset = offsetof(money_costs_line_added, how), .count = 1,
      .bounded = true, .low = MONEY_COSTS_PER_PERSON_NIGHT, .high = MONEY_COSTS_SHARE_OF_DOOR},
     {.name = "result", .scalar = EV_U8, .offset = offsetof(money_costs_line_added, result), .count = 1,
-     .bounded = true, .low = MONEY_COSTS_IS_COST, .high = MONEY_COSTS_IS_INVESTMENT},
+     .bounded = true, .low = MONEY_COSTS_IS_COST, .high = MONEY_COSTS_IS_ONCE},
     {.name = "name_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(money_costs_line_added, name_bytes), .count = 1,
      .bounded = true, .low = 1, .high = MONEY_COSTS_NAME_MAX},
 };
@@ -86,7 +86,9 @@ static const ev_field money_costs_rate_set_fields[] = {
      .bounded = true, .low = MONEY_COSTS_RATE_IS_SET, .high = MONEY_COSTS_RATE_IS_ENDED},
     {.name = "paid", .scalar = EV_U8, .offset = offsetof(money_costs_rate_set, paid), .count = 1,
      .bounded = true, .low = 0, .high = MONEY_COSTS_PAID_BANK},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(money_costs_rate_set, reserved), .count = 4},
+    {.name = "estimated", .scalar = EV_U8, .offset = offsetof(money_costs_rate_set, estimated), .count = 1,
+     .bounded = true, .low = 0, .high = 1},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(money_costs_rate_set, reserved), .count = 3},
     {.name = "amounts", .scalar = EV_I64, .offset = offsetof(money_costs_rate_set, amounts), .count = MONEY_COSTS_WEEKDAYS,
      .bounded = true, .low = -MONEY_COSTS_CENTS_MAX, .high = MONEY_COSTS_CENTS_MAX},
 };
@@ -111,7 +113,9 @@ static const ev_field money_costs_usual_set_fields[] = {
     {.name = "series", .scalar = EV_U8, .offset = offsetof(money_costs_usual_set, series), .count = MONEY_COSTS_ID_BYTES},
     {.name = "state", .scalar = EV_U8, .offset = offsetof(money_costs_usual_set, state), .count = 1,
      .bounded = true, .low = MONEY_COSTS_USUAL_IS_SET, .high = MONEY_COSTS_USUAL_IS_WITHDRAWN},
-    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(money_costs_usual_set, reserved), .count = 7},
+    {.name = "days", .scalar = EV_U8, .offset = offsetof(money_costs_usual_set, days), .count = 1,
+     .bounded = true, .low = 1, .high = MONEY_COSTS_WEEKDAYS_ALL},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(money_costs_usual_set, reserved), .count = 6},
 };
 
 const ev_entry money_costs_usual_set_entry = {

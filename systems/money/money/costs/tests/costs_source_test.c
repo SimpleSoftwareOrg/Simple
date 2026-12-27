@@ -176,7 +176,7 @@ static void t_a_later_rate_and_the_first_of_a_month_are_told(ctest_t *test) {
     CHECK_EQ_I64(test, costs_rate_later_than(&book, line, every, KIT_DECEMBER_FIRST), 0);
     CHECK(test, costs_month_start(KIT_DECEMBER_FIRST));
     CHECK(test, !costs_month_start(KIT_THURSDAY));
-    CHECK_EQ_U64(test, on_night(line, KIT_DECEMBER_FIRST).why, COSTS_WHY_NOT_KNOWN);
+    CHECK_EQ_U64(test, on_night(line, KIT_DECEMBER_FIRST).from, COSTS_FROM_RATE);
 }
 
 static void t_two_series_on_a_night_take_the_larger_crew_or_say_two_rates(ctest_t *test) {
@@ -208,9 +208,9 @@ static void t_taken_back_and_replaced_entries_do_not_return(ctest_t *test) {
     uint32_t line = rated_line(MONEY_COSTS_PER_NIGHT, 1100);
     uint32_t first = kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_THURSDAY, .cents = 700});
     kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_FRIDAY, .replaces = first, .cents = 800});
-    CHECK_EQ_U64(test, on_night(line, KIT_THURSDAY).why, COSTS_WHY_NOT_KNOWN);
+    CHECK_EQ_U64(test, on_night(line, KIT_THURSDAY).from, COSTS_FROM_RATE);
     kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_FRIDAY, .state = MONEY_COSTS_ENTRY_TAKEN_BACK});
-    CHECK_EQ_U64(test, on_night(line, KIT_FRIDAY).why, COSTS_WHY_NOT_KNOWN);
+    CHECK_EQ_U64(test, on_night(line, KIT_FRIDAY).from, COSTS_FROM_RATE);
 }
 
 static void t_a_withdrawn_bill_gives_way_to_the_next_source(ctest_t *test) {

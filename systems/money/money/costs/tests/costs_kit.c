@@ -17,18 +17,23 @@ void kit_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number) {
 
 static const ev_bytes kit_no_text = {.len = 0};
 
-uint32_t kit_line(costs_book *book, uint8_t how) {
+uint32_t kit_line_of(costs_book *book, uint8_t how, uint8_t result) {
     static const ev_bytes name = {.bytes = (const unsigned char *)"Lamp keeper", .len = KIT_NAME_BYTES};
     money_costs_line_added said = {.fact = book->last_fact + 1, .line = book->n_lines + 1, .how = how,
-                                   .result = MONEY_COSTS_IS_COST, .name_bytes = KIT_NAME_BYTES};
+                                   .result = result, .name_bytes = KIT_NAME_BYTES};
     costs_book_on_line_added(book, &kit_head, &said, name);
     return said.line;
+}
+
+uint32_t kit_line(costs_book *book, uint8_t how) {
+    return kit_line_of(book, how, MONEY_COSTS_IS_COST);
 }
 
 uint32_t kit_rate_said(costs_book *book, kit_rate said) {
     money_costs_rate_set fact = {.fact = book->last_fact + 1, .line = said.line, .since_day = said.since,
                                  .replaces = said.replaces, .amount_days = said.days, .none_days = said.none_days,
-                                 .state = said.state != 0 ? said.state : MONEY_COSTS_RATE_IS_SET};
+                                 .state = said.state != 0 ? said.state : MONEY_COSTS_RATE_IS_SET,
+                                 .vat = said.vat, .estimated = said.estimated};
     if (said.series != 0) kit_id(fact.series, said.series);
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) fact.amounts[day] = said.cents;
     costs_book_on_rate_set(book, &kit_head, &fact, kit_no_text);
@@ -42,17 +47,22 @@ uint32_t kit_position(costs_book *book, uint32_t line, int32_t since, uint8_t st
     return said.fact;
 }
 
-uint32_t kit_usual(costs_book *book, uint32_t line, uint8_t series, uint32_t people) {
+uint32_t kit_usual_on(costs_book *book, uint32_t line, const kit_crew *crew) {
     money_costs_usual_set said = {.fact = book->last_fact + 1, .line = line, .since_day = KIT_NOVEMBER_THURSDAY,
-                                  .number = people * MONEY_COSTS_QUARTERS, .state = MONEY_COSTS_USUAL_IS_SET};
-    if (series != 0) kit_id(said.series, series);
+                                  .number = crew->people * MONEY_COSTS_QUARTERS, .days = crew->days,
+                                  .state = MONEY_COSTS_USUAL_IS_SET};
+    if (crew->series != 0) kit_id(said.series, crew->series);
     costs_book_on_usual_set(book, &kit_head, &said);
     return said.fact;
 }
 
+uint32_t kit_usual(costs_book *book, uint32_t line, uint8_t series, uint32_t people) {
+    return kit_usual_on(book, line, &(kit_crew){series, KIT_EVERY_DAY, people});
+}
+
 uint32_t kit_entry_said(costs_book *book, kit_entry said) {
     money_costs_entry_set fact = {.fact = book->last_fact + 1, .line = said.line, .day = said.day, .replaces = said.replaces,
-                                  .amount_cents = said.cents, .part = said.part,
+                                  .amount_cents = said.cents, .part = said.part, .vat = said.vat,
                                   .state = said.state != 0 ? said.state : MONEY_COSTS_ENTRY_REAL};
     if (said.event != 0) kit_id(fact.event, said.event);
     costs_book_on_entry_set(book, &kit_head, &fact, kit_no_text);

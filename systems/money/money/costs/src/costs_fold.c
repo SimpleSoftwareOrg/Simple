@@ -46,7 +46,7 @@ void costs_book_on_line_added(costs_book *book, const ev_head *head, const money
     (void)head;
     costs_line *line;
     bool how = said->how >= MONEY_COSTS_PER_PERSON_NIGHT && said->how <= MONEY_COSTS_SHARE_OF_DOOR;
-    bool result = said->result >= MONEY_COSTS_IS_COST && said->result <= MONEY_COSTS_IS_INVESTMENT;
+    bool result = said->result >= MONEY_COSTS_IS_COST && said->result <= MONEY_COSTS_IS_ONCE;
     bool next = book->n_lines < COSTS_LINES_CAP && said->line == book->n_lines + 1;
     if (!numbered(book, said->fact) || !next || !how || !result || !name_holds(said->name_bytes, name)) {
         refuse(book);
@@ -97,6 +97,7 @@ void costs_book_on_position_set(costs_book *book, const ev_head *head, const mon
 static bool rate_holds(const money_costs_rate_set *said) {
     if (said->state < MONEY_COSTS_RATE_IS_SET || said->state > MONEY_COSTS_RATE_IS_ENDED) return false;
     if (!day_holds(said->since_day) || said->vat > MONEY_COSTS_VAT_MAX || said->paid > MONEY_COSTS_PAID_BANK) return false;
+    if (said->estimated > 1) return false;
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
         if (!cents_hold(said->amounts[day])) return false;
     }
@@ -121,7 +122,8 @@ void costs_book_on_rate_set(costs_book *book, const ev_head *head, const money_c
 void costs_book_on_usual_set(costs_book *book, const ev_head *head, const money_costs_usual_set *said) {
     (void)head;
     bool state = said->state == MONEY_COSTS_USUAL_IS_SET || said->state == MONEY_COSTS_USUAL_IS_WITHDRAWN;
-    bool sized = day_holds(said->since_day) && said->number <= MONEY_COSTS_NUMBER_MAX;
+    bool days = said->days != 0 && said->days <= MONEY_COSTS_WEEKDAYS_ALL;
+    bool sized = days && day_holds(said->since_day) && said->number <= MONEY_COSTS_NUMBER_MAX;
     if (!fits(book, said->fact, said->line) || !state || !sized || book->n_usual >= COSTS_USUAL_CAP) {
         refuse(book);
         return;

@@ -138,11 +138,11 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 39 8060b6718e6b19ca9e68e3197ae98241a360802cd768d58db358459df278329a\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 39 ebb1ddc051e1dbf47faf48e86a8ef457598f85900bad80d393b2e9a43a1380ef\n"), 1);
 }
 
 static void t_lock_holds_the_ranges_of_the_facts_and_answers(ctest_t *test) {
-    CHECK_EQ_U64(test, count_lines("range "), 197);
+    CHECK_EQ_U64(test, count_lines("range "), 199);
     CHECK_EQ_U64(test, count_lines("range field call."), 45);
     CHECK_EQ_U64(test, count_lines("range field night 10957 47481\n"), 9);
     CHECK_EQ_U64(test, count_lines("range field up_to_utc 1 4102480799\n"), 1);

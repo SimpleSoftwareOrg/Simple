@@ -4,14 +4,19 @@
 
 #include "systems/money/money/costs_rules/costs_rules.h"
 
-typedef struct night_rate {
+enum { COSTS_WHOLE = 10000 };
+
+typedef struct night_facts {
     int64_t amount;
     uint32_t usual;
+    uint16_t vat;
     uint8_t why;
     bool said;
-    bool running;
     bool reaches;
-} night_rate;
+    bool about;
+    bool usual_said;
+    bool usual_missing;
+} night_facts;
 
 typedef struct shift_tally {
     uint32_t person[COSTS_PERSONS_CAP];
@@ -34,44 +39,61 @@ static uint8_t rate_day(const source_run *run) {
     return run->line->how == MONEY_COSTS_PER_MONTH ? 0 : costs_weekday(run->place->day);
 }
 
-static void note_rate(night_rate *night, uint8_t why, int64_t amount) {
-    if (night->said && (why != night->why || amount != night->amount)) why = COSTS_WHY_TWO_RATES;
-    if (night->why != COSTS_WHY_TWO_RATES) night->why = why;
-    night->amount = amount;
-    night->said = true;
-    night->running = true;
+static bool same_price(const night_facts *night, const costs_rate_answer *rate, uint8_t why) {
+    if (why != night->why) return false;
+    if (rate->amount != night->amount) return false;
+    return rate->amount == 0 || rate->vat == night->vat;
 }
 
-static void rate_of_one(const source_run *run, const uint8_t series[MONEY_COSTS_ID_BYTES], night_rate *night) {
+static void note_rate(night_facts *night, const costs_rate_answer *rate) {
+    uint8_t why = rate->kind == COSTS_RATE_AMOUNT ? COSTS_WHY_NONE : COSTS_WHY_NO_RATE;
+    if (night->said && !same_price(night, rate, why)) why = COSTS_WHY_TWO_RATES;
+    if (night->why != COSTS_WHY_TWO_RATES) night->why = why;
+    night->amount = rate->amount;
+    night->vat = rate->vat;
+    if (rate->estimated) night->about = true;
+    night->said = true;
+}
+
+static void note_usual(night_facts *night, bool found, uint32_t number) {
+    if (!found) {
+        night->usual_missing = true;
+        return;
+    }
+    night->usual_said = true;
+    if (number > night->usual) night->usual = number;
+}
+
+static void facts_of_series(const source_run *run, const uint8_t series[MONEY_COSTS_ID_BYTES], night_facts *night) {
     costs_when when = {.day = run->place->day, .weekday = rate_day(run)};
     costs_rate_answer rate;
-    uint32_t usual;
-    uint8_t why = COSTS_WHY_NONE;
+    uint32_t number = 0;
+    bool found;
     for (uint32_t byte = 0; byte < MONEY_COSTS_ID_BYTES; byte++) when.series[byte] = series[byte];
     rate = costs_rate_for(run->book, run->place->line, &when);
     if (rate.kind == COSTS_RATE_END) return;
-    usual = costs_usual_for(run->book, run->place->line, series, run->place->day);
-    if (usual > night->usual) night->usual = usual;
     if (costs_rate_reaches(run->book, run->place->line, series, run->place->day)) night->reaches = true;
-    if (rate.kind != COSTS_RATE_AMOUNT) why = COSTS_WHY_NO_RATE;
-    note_rate(night, why, rate.amount);
+    note_rate(night, &rate);
+    when.weekday = costs_weekday(run->place->day);
+    found = costs_usual_for(run->book, run->place->line, &when, &number);
+    note_usual(night, found, number);
 }
 
 static bool event_meant(const costs_place *place, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
     return costs_no_id(place->event) || costs_same_id(place->event, event);
 }
 
-static night_rate rate_of_night(const source_run *run) {
+static night_facts facts_of_night(const source_run *run) {
     static const uint8_t every[MONEY_COSTS_ID_BYTES];
-    night_rate night = {0, 0, COSTS_WHY_NONE, false, false, false};
+    night_facts night = {.why = COSTS_WHY_NONE};
     bool met = false;
-    for (uint32_t index = 0; index < run->around->n_events; index++) {
+    for (uint32_t index = 0; run->line->how != MONEY_COSTS_PER_MONTH && index < run->around->n_events; index++) {
         const costs_event *event = &run->around->events[index];
         if (!event_meant(run->place, event->event)) continue;
         met = true;
-        rate_of_one(run, event->series, &night);
+        facts_of_series(run, event->series, &night);
     }
-    if (!met) rate_of_one(run, every, &night);
+    if (!met) facts_of_series(run, every, &night);
     return night;
 }
 
@@ -100,42 +122,110 @@ static uint64_t number_of(uint8_t how, const shift_tally *tally) {
     switch (how) {
     case MONEY_COSTS_PER_PERSON_NIGHT: return (uint64_t)tally->n_persons * MONEY_COSTS_QUARTERS;
     case MONEY_COSTS_PER_PERSON_EVENT: return (uint64_t)tally->places * MONEY_COSTS_QUARTERS;
-    case MONEY_COSTS_PER_HOUR: return tally->quarters;
+    case MONEY_COSTS_PER_HOUR: return tally->no_hours ? 0 : tally->quarters;
     case MONEY_COSTS_PER_NIGHT: return MONEY_COSTS_QUARTERS;
     default: return 0;
     }
+}
+
+static int64_t rounded(int64_t value, int64_t divisor) {
+    int64_t half = divisor / 2;
+    if (value < 0) return -((half - value) / divisor);
+    return (value + half) / divisor;
+}
+
+static costs_source with_vat(costs_source source, int64_t sum, uint16_t vat) {
+    source.cents = rounded(sum * COSTS_WHOLE, (int64_t)COSTS_WHOLE + vat);
+    source.vat_cents = sum - source.cents;
+    return source;
 }
 
 static costs_source unknown(uint8_t why) {
     return (costs_source){.from = COSTS_FROM_UNKNOWN, .why = why, .counted = false};
 }
 
-static costs_source priced(uint8_t from, uint64_t number, int64_t amount) {
+static costs_source priced(uint8_t from, uint64_t number, const night_facts *night) {
     uint64_t held = number > MONEY_COSTS_NUMBER_MAX ? MONEY_COSTS_NUMBER_MAX : number;
-    return (costs_source){.from = from, .number = held, .cents = (int64_t)held * amount / MONEY_COSTS_QUARTERS, .counted = true};
+    costs_source source = {.from = from, .number = held, .counted = true};
+    return with_vat(source, rounded((int64_t)held * night->amount, MONEY_COSTS_QUARTERS), night->vat);
 }
 
-static costs_source from_shifts(const source_run *run, const night_rate *night, const shift_tally *tally, uint64_t number) {
+static bool costs_nothing(const night_facts *night) {
+    return night->reaches && night->why == COSTS_WHY_NONE && night->amount == 0;
+}
+
+static costs_source from_shifts(const night_facts *night, const shift_tally *tally, uint64_t number) {
     costs_source source;
-    if (run->line->how == MONEY_COSTS_PER_HOUR && tally->no_hours) return unknown(COSTS_WHY_NOT_KNOWN);
     if (!night->reaches) {
         if (tally->unpaid) return unknown(COSTS_WHY_NO_RATE);
-        source = priced(COSTS_FROM_SHIFTS, number, 0);
-        source.cents = tally->pay;
-        return source;
+        return (costs_source){.from = COSTS_FROM_SHIFTS, .number = number, .cents = tally->pay, .counted = true};
     }
     if (night->why != COSTS_WHY_NONE) return unknown(night->why);
-    source = priced(COSTS_FROM_SHIFTS, number, night->amount);
-    if (!tally->unpaid && tally->pay != source.cents) source.flags |= COSTS_FLAG_PAY_DIFFERS;
+    source = priced(COSTS_FROM_SHIFTS, number, night);
+    source.estimated = night->about;
+    if (!tally->unpaid && tally->pay != source.cents + source.vat_cents) source.flags |= COSTS_FLAG_PAY_DIFFERS;
     return source;
 }
 
-static costs_source from_usual(const night_rate *night) {
-    costs_source source;
+static costs_source from_usual(const night_facts *night) {
+    costs_source source = {.from = COSTS_FROM_USUAL, .estimated = true, .counted = true};
+    if (costs_nothing(night)) return source;
+    if (night->usual_missing) return unknown(COSTS_WHY_NOT_KNOWN);
+    if (night->usual == 0) return source;
     if (night->why != COSTS_WHY_NONE) return unknown(night->why);
-    source = priced(COSTS_FROM_USUAL, night->usual, night->amount);
+    source = priced(COSTS_FROM_USUAL, night->usual, night);
     source.estimated = true;
     return source;
+}
+
+static costs_source from_door(const source_run *run, const night_facts *night) {
+    int64_t door = run->around->door_net_cents;
+    costs_source source = {.from = COSTS_FROM_RATE, .estimated = true, .counted = true};
+    if (!run->around->door_known) return unknown(COSTS_WHY_NOT_KNOWN);
+    if (door > MONEY_COSTS_CENTS_MAX || door < -MONEY_COSTS_CENTS_MAX) return unknown(COSTS_WHY_NOT_KNOWN);
+    return with_vat(source, rounded(door * night->amount, COSTS_WHOLE), night->vat);
+}
+
+static costs_source from_rate(const source_run *run, const night_facts *night) {
+    costs_source source;
+    if (!night->reaches) return unknown(COSTS_WHY_NOT_KNOWN);
+    if (night->why != COSTS_WHY_NONE) return unknown(night->why);
+    if (run->line->how == MONEY_COSTS_SHARE_OF_DOOR) return from_door(run, night);
+    source = priced(COSTS_FROM_RATE, MONEY_COSTS_QUARTERS, night);
+    source.estimated = run->line->how != MONEY_COSTS_PER_MONTH || night->about;
+    return source;
+}
+
+static bool needs_a_number(uint8_t how) {
+    return how != MONEY_COSTS_PER_NIGHT && how != MONEY_COSTS_PER_MONTH && how != MONEY_COSTS_SHARE_OF_DOOR;
+}
+
+static bool takes_a_crew(uint8_t how) {
+    return how != MONEY_COSTS_PER_MONTH && how != MONEY_COSTS_SHARE_OF_DOOR;
+}
+
+static costs_source unsaid(const source_run *run, const night_facts *night, bool holds) {
+    costs_source nothing = {.from = COSTS_FROM_NOTHING};
+    if (!night->reaches && !holds && !night->usual_said) return nothing;
+    if (costs_nothing(night)) return (costs_source){.from = COSTS_FROM_RATE, .counted = true};
+    if (needs_a_number(run->line->how)) return unknown(COSTS_WHY_NOT_KNOWN);
+    return from_rate(run, night);
+}
+
+static costs_source worked_out(const source_run *run) {
+    costs_source nothing = {.from = COSTS_FROM_NOTHING};
+    night_facts night = facts_of_night(run);
+    shift_tally tally = {.n_persons = 0};
+    bool holds;
+    uint64_t number;
+    if (!night.said) return nothing;
+    holds = costs_line_has_position(run->book, run->place->line, run->place->day);
+    for (uint32_t index = 0; holds && index < run->around->n_shifts; index++)
+        tally_shift(run, &run->around->shifts[index], &tally);
+    number = number_of(run->line->how, &tally);
+    if (number != 0) return from_shifts(&night, &tally, number);
+    if (night.usual_said && takes_a_crew(run->line->how)) return from_usual(&night);
+    return unsaid(run, &night, holds);
 }
 
 static costs_source gone_source(costs_source source) {
@@ -146,27 +236,10 @@ static costs_source gone_source(costs_source source) {
     return source;
 }
 
-static costs_source worked_out(const source_run *run) {
-    costs_source nothing = {.from = COSTS_FROM_NOTHING};
-    night_rate night = rate_of_night(run);
-    shift_tally tally = {.n_persons = 0};
-    bool holds;
-    uint64_t number;
-    if (!night.running) return nothing;
-    holds = costs_line_has_position(run->book, run->place->line, run->place->day);
-    for (uint32_t index = 0; holds && index < run->around->n_shifts; index++)
-        tally_shift(run, &run->around->shifts[index], &tally);
-    number = number_of(run->line->how, &tally);
-    if (number != 0) return from_shifts(run, &night, &tally, number);
-    if (night.usual != 0 && run->line->how != MONEY_COSTS_SHARE_OF_DOOR) return from_usual(&night);
-    if (night.reaches || night.usual != 0 || holds) return unknown(COSTS_WHY_NOT_KNOWN);
-    return nothing;
-}
-
 static uint8_t flags_of_said(const source_run *run) {
-    night_rate night = rate_of_night(run);
+    night_facts night = facts_of_night(run);
     uint8_t flags = 0;
-    if (!night.running) flags |= COSTS_FLAG_AFTER_END;
+    if (!night.said && !costs_comes_once(run->book, run->place->line)) flags |= COSTS_FLAG_AFTER_END;
     if (run->around->gone) flags |= COSTS_FLAG_GONE;
     return flags;
 }
@@ -182,8 +255,9 @@ static bool said_source(const source_run *run, costs_source *source) {
     }
     entry = costs_entered(run->book, run->place);
     if (entry == NULL) return false;
-    *source = (costs_source){.from = COSTS_FROM_ENTRY, .cents = entry->said.amount_cents, .fact = entry->said.fact,
+    *source = (costs_source){.from = COSTS_FROM_ENTRY, .fact = entry->said.fact,
                              .number = entry->said.has_number != 0 ? entry->said.number : 0};
+    *source = with_vat(*source, entry->said.amount_cents, entry->said.vat);
     source->estimated = entry->said.state == MONEY_COSTS_ENTRY_ESTIMATED;
     source->counted = !source->estimated || !run->around->gone;
     source->flags = flags_of_said(run);
@@ -196,6 +270,7 @@ costs_source costs_source_of(const costs_book *book, const costs_place *place, c
     if (place->line == 0 || place->line > book->n_lines || place->line > COSTS_LINES_CAP) return source;
     run.line = &book->line[place->line - 1];
     if (said_source(&run, &source) || place->part != 0) return source;
+    if (costs_comes_once(book, place->line)) return source;
     source = worked_out(&run);
     if (around->gone) return gone_source(source);
     if (source.from != COSTS_FROM_NOTHING && costs_other_part(book, place)) return unknown(COSTS_WHY_NOT_KNOWN);

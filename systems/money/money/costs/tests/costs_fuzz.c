@@ -51,6 +51,14 @@ static void require_shape(const costs_place *place, const costs_source *source) 
     require(source->from != COSTS_FROM_UNKNOWN || (source->why != COSTS_WHY_NONE && !source->counted));
 }
 
+static bool month_has_a_sum(const costs_place *place, const costs_around *around) {
+    costs_when when = {.day = place->day};
+    if (place->part != 0 || around->gone || place->line == 0 || place->line > book.n_lines) return false;
+    if (book.line[place->line - 1].how != MONEY_COSTS_PER_MONTH || costs_comes_once(&book, place->line)) return false;
+    if (costs_other_part(&book, place) || !costs_rate_reaches(&book, place->line, when.series, place->day)) return false;
+    return costs_rate_for(&book, place->line, &when).kind == COSTS_RATE_AMOUNT;
+}
+
 static void require_source(const costs_place *place, const costs_around *around) {
     costs_source first = costs_source_of(&book, place, around);
     costs_source second = costs_source_of(&book, place, around);
@@ -61,9 +69,13 @@ static void require_source(const costs_place *place, const costs_around *around)
     require(first.from == second.from && first.cents == second.cents && first.why == second.why);
     require_shape(place, &first);
     require(!said || (first.from == COSTS_FROM_BILL) == (row != NULL));
-    require(first.from != COSTS_FROM_BILL || first.cents == row->cents);
+    require(first.from != COSTS_FROM_BILL || (first.cents == row->cents && first.vat_cents == 0));
+    require((first.cents >= 0 || first.vat_cents <= 0) && (first.cents <= 0 || first.vat_cents >= 0));
+    require(!costs_comes_once(&book, place->line) || first.from <= COSTS_FROM_ENTRY);
+    require(!month_has_a_sum(place, around) || first.from == COSTS_FROM_BILL || first.from == COSTS_FROM_ENTRY ||
+            first.from == COSTS_FROM_RATE);
     require(!said || row != NULL || (first.from == COSTS_FROM_ENTRY) == (entry != NULL));
-    require(first.from != COSTS_FROM_ENTRY || first.cents == entry->said.amount_cents);
+    require(first.from != COSTS_FROM_ENTRY || first.cents + first.vat_cents == entry->said.amount_cents);
 }
 
 static void require_places(void) {
@@ -78,6 +90,8 @@ static void require_places(void) {
                              .day = days[index / (FUZZ_LINES * FUZZ_PARTS)],
                              .part = (uint8_t)(index / FUZZ_LINES % FUZZ_PARTS)};
         night.around.gone = (index & 1) != 0;
+        night.around.door_known = (index & 2) != 0;
+        night.around.door_net_cents = (index & 4) != 0 ? INT64_MIN : 100000;
         require_source(&place, &night.around);
     }
 }
