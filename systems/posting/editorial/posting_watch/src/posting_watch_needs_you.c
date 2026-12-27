@@ -24,7 +24,7 @@ static bool posting_watch_allowed(const posting_watch_needs_facts *facts, const 
     return posting_ask_authorize(facts->access, ticket, tool) == POSTING_REASON_OK;
 }
 
-static bool posting_watch_can_settle(const posting_watch_needs_facts *facts, const call_ticket *ticket, uint8_t step) {
+static bool posting_watch_can_settle(const posting_watch_needs_facts *facts, const call_ticket *ticket, posting_alert_step step) {
     posting_alert_tool found = posting_alerts_step_tool(step);
     const posting_view_facts *seen = facts->view;
     if (found.kind == POSTING_ALERT_TOOL_OWNER) return posting_setup_is_owner(seen->owners, ticket);
