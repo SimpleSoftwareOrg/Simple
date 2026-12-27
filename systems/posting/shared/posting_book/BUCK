@@ -16,6 +16,7 @@ c_library(
     deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = [
         "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_route:posting_route",
     ],
     visibility = ["PUBLIC"],

@@ -67,7 +67,21 @@ static void t_channel_mode_only_a_descriptor_by_hand_leaves_the_service(ctest_t 
     }
 }
 
+static void t_channel_mode_what_waits_is_handed_over_or_kept_back(ctest_t *test) {
+    for (uint8_t was = 0; was <= DESK + 1; was++) {
+        CHECK_EQ_U64(test, posting_channel_mode_hands_over(was), was == HAND || was == DESK);
+        for (uint8_t now = API; now <= DESK; now++) {
+            const posting_channel_mode_change change = {.now_utc = 100, .was = was, .now = now};
+            const bool is_back = (was == HAND || was == DESK) && now == API;
+            CHECK_EQ_U64(test, posting_channel_mode_keeps_back(&change, 99), is_back);
+            CHECK_EQ_U64(test, posting_channel_mode_keeps_back(&change, 100), is_back);
+            CHECK(test, !posting_channel_mode_keeps_back(&change, 101));
+        }
+    }
+}
+
 CTEST_SUITE("posting_channel_mode",
+            {"what_waits_is_handed_over_or_kept_back", t_channel_mode_what_waits_is_handed_over_or_kept_back},
             {"every_pair_in_both_orders", t_channel_mode_every_pair_in_both_orders},
             {"both_sides_must_say_api_again", t_channel_mode_both_sides_must_say_api_again},
             {"only_a_descriptor_by_hand_leaves_the_service", t_channel_mode_only_a_descriptor_by_hand_leaves_the_service},
