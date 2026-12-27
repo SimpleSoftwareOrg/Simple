@@ -12,7 +12,7 @@ static evlink_rc read_head(evlink_reader *reader, evlink_open_head *head) {
     return EVLINK_OK;
 }
 
-static evlink_rc read_system(evlink_reader *reader, evlink_listed *listed) {
+evlink_rc evlink_read_system(evlink_reader *reader, evlink_listed *listed) {
     uint32_t outlet_bytes;
     listed->name = evlink_read_bytes(reader, EVLINK_NAME_BYTES);
     listed->position = evlink_read64(reader);
@@ -28,7 +28,7 @@ static evlink_rc read_system(evlink_reader *reader, evlink_listed *listed) {
     return reader->broken ? EVLINK_CORRUPT : EVLINK_OK;
 }
 
-static evlink_rc read_route(evlink_reader *reader, uint16_t systems, evlink_route *route) {
+evlink_rc evlink_read_route(evlink_reader *reader, uint16_t systems, evlink_route *route) {
     uint16_t from = evlink_read16(reader);
     uint16_t into;
     route->from_kind = evlink_read16(reader);
@@ -51,7 +51,7 @@ static evlink_rc walk_systems(evlink_pass *pass, evlink_reader *reader) {
     uint16_t index;
     for (index = 0; result == EVLINK_OK && index < pass->head.systems; index++) {
         listed.index = index;
-        result = read_system(reader, &listed);
+        result = evlink_read_system(reader, &listed);
         if (result == EVLINK_OK && pass->system_rule != NULL) result = pass->system_rule(pass, &listed);
     }
     return result;
@@ -63,7 +63,7 @@ static evlink_rc walk_routes(evlink_pass *pass, evlink_reader *reader) {
     uint16_t index;
     for (index = 0; result == EVLINK_OK && index < pass->head.routes; index++) {
         pass->route_index = index;
-        result = read_route(reader, pass->head.systems, &route);
+        result = evlink_read_route(reader, pass->head.systems, &route);
         if (result == EVLINK_OK && pass->route_rule != NULL) result = pass->route_rule(pass, &route);
     }
     return result;

@@ -26,6 +26,10 @@ static void approval_online_put_step(posting_view_buf *buf, const approval_words
 static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     const bool is_typed = item->typed_number.len > 0;
     const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item));
+    if (item->will.is_missing != 0 && !is_typed && has_step && item->state == EDITORIAL_POST_DRAFT) {
+        posting_view_buf_cstr(buf, " To correct it, first say whether the message is there: see look first above.");
+        return;
+    }
     posting_view_buf_cstr(buf, " To correct it, ");
     approval_online_put_step(buf, item, is_typed, has_step);
     if (item->found->can_edit == 0 && item->found->phase == POSTING_PHASE_AHEAD) {

@@ -114,6 +114,9 @@ void posting_view_put_held_back_alert(posting_view_buf *buf, const posting_view_
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_nowhere_alert(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_is_watched(const posting_view_facts *facts, uint8_t channel);
+void posting_facts_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
+void posting_facts_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
 bool posting_facts_is_leaving(const posting_view_facts *facts, const publications_record *rec);
 void posting_view_put_leaving_alert(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 uint8_t posting_view_held_group(const posting_view_facts *facts, const publications_record *rec);
@@ -122,7 +125,6 @@ bool posting_view_append_stopped(posting_view_buf *buf, const posting_view_facts
                                  const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void posting_view_put_alert_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_view_put_alert_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
-void posting_view_put_failed_why(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 const char *posting_view_no_step(const posting_view_facts *facts, const posts_entry *entry);
 core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 uint8_t posting_facts_withdrawn_for(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);

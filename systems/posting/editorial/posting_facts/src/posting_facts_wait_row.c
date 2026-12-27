@@ -117,10 +117,6 @@ static void format_wait_pub_reason(posting_view_buf *buf, const posting_view_fac
     posting_answer_lines_put_desk_note(buf, publications_text(facts->pubs, rec));
 }
 
-static uint32_t limit_of(const posting_view_facts *facts) {
-    return posting_missed_limit(facts->alerts == NULL ? 0u : facts->alerts->missed_limit_s);
-}
-
 bool posting_facts_has_begun(const posting_view_facts *facts, const publications_record *rec) {
     const posts_entry *post = rec->due_utc == 0 ? NULL : posts_find(facts->posts, rec->post_id);
     if (post == NULL) return false;
@@ -128,7 +124,8 @@ bool posting_facts_has_begun(const posting_view_facts *facts, const publications
 }
 
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
-    const uint32_t limit_s = limit_of(facts);
+    const post_known_books books = posting_facts_books(facts);
+    const uint32_t limit_s = post_known_limit_of(&books);
     const stopped_words_case item = {.post_id = rec->post_id,
                                      .limit_s = limit_s,
                                      .why = posting_facts_held_send(facts, rec),

@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "projects_keep",
+    srcs = ["src/projects_keep_fold.c", "src/projects_keep_glue.c"],
+    headers = ["projects_keep.h", "src/projects_keep_glue.h"],
+    exported_deps = [
+        "//lib/mod/project/catalog:book",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/factory_work/projects/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "projects_keep_test",
+    srcs = ["tests/projects_keep_test.c"],
+    deps = [
+        ":projects_keep",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/projects/catalog:catalog",
+    ],
+)

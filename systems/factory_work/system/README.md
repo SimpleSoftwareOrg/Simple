@@ -1,6 +1,6 @@
 # factory.system
 
-The system declaration of `factory`, system 1 of the `factory` application. It declares three subsystems:
+The system declaration of `factory`, system 1 of the `factory` application. It declares four subsystems:
 
 - `task` (catalog `factory.task`, scope 1) with four instances (`call.unwrap_1`, `declare.rows`, `task.ask`,
   `task.keep`); the tasks are the `task.book` selector of `task.keep` (#279);
@@ -13,10 +13,11 @@ The system declaration of `factory`, system 1 of the `factory` application. It d
   per run, #303), `run.issues` (the open issues of the factory's label, #302), `run.order` (the only module that
   answers `run.asked`, #302), `run.result` (the patch and the report, scanned for the model key and checked, #305, #306),
   `run.publish` (the branch and the pull request, #307), `run.discard` (removes a run's directories, #309), `run.pull` (the pull request's checks, #308), `run.disk` (the disk watcher, #772) and,
-  for the nine run tools of MCP, a second `call.unwrap_1`, a second `declare.rows` and `run.tools` (#302).
+  for the nine run tools of MCP, a second `call.unwrap_1`, a second `declare.rows` and `run.tools` (#302);
+- `projects` (catalog `factory.projects`, scope 4) with one instance, `projects.keep`: the book of projects.
 
 Its foreign catalog is `factory.foreign`. Its inputs are `clock.tick` (scopes 1 and 3), the three `ui` events that
 the root's stream driver pushes, the process driver's answers (`proc.started`, `proc.output_stored`,
 `proc.exited`, `proc.killed`, `proc.timed_out`, `proc.unknown`, `proc.start_refused`), the blob driver's
-`io.blob_stored`, `run.limit` and `run.disk.watch`. Its outlets are `clock.wake` (scopes 1 and 3), `proc.start_wanted`, `proc.kill_wanted`,
+`io.blob_stored`, `run.limit`, `run.disk.watch`, `project.set` and `project.held`. Its outlets are `clock.wake` (scopes 1 and 3), `proc.start_wanted`, `proc.kill_wanted`,
 `io.blob_part` and `io.blob_close`. The inbox holds 131,072 bytes, room for the longest `ui.action` line.

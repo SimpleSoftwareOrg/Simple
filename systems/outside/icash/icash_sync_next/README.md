@@ -1,6 +1,6 @@
 # outside.icash next helper
 
-`icash_sync_next` holds the state of `icash.sync` (`icash_sync_sync`, 21,408 bytes) and the pure rules that read it:
+`icash_sync_next` holds the state of `icash.sync` (`icash_sync_sync`, 21,416 bytes) and the pure rules that read it:
 which call comes next, when the next one is needed, and the counts, the queue and the fetched ring they use. It holds no
 fold, no handler and no module: a helper of the `icash` subsystem (rulings BU1 and BU1b), used by `icash.sync`, whose
 folds write the state and whose tick emits the call chosen here. The rules themselves are in `../icash_sync/README.md`.

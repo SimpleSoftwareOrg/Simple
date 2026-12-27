@@ -38,7 +38,8 @@ enum {
 enum {
     PUB_FOLLOW_MARK_NONE = 0,
     PUB_FOLLOW_MARK_SUPERSEDED = 1,
-    PUB_FOLLOW_MARK_WITHDRAWN = 2
+    PUB_FOLLOW_MARK_WITHDRAWN = 2,
+    PUB_FOLLOW_MARK_SEEN = 3
 };
 
 typedef struct pub_follow_action {
@@ -134,6 +135,7 @@ uint32_t pub_follow_find_action_key(const pub_follow_state *state, const uint8_t
                                     uint8_t channel);
 uint32_t pub_follow_find_action_old(const pub_follow_state *state, const uint8_t old_pub_id[EDITORIAL_ID_BYTES],
                                     uint8_t channel);
+bool pub_follow_seen_by_person(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 uint32_t pub_follow_find_mark(const pub_follow_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                               uint8_t channel);
 bool pub_follow_left_to_person(const pub_follow_action *action);
