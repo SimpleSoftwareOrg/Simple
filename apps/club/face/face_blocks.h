@@ -5,7 +5,7 @@
 
 enum {
     FACE_BLOCKS_1 = 11,
-    FACE_BLOCKS_2 = 7,
+    FACE_BLOCKS_2 = 6,
     FACE_BLOCKS_ALL = FACE_BLOCKS_1 + FACE_BLOCKS_2,
 };
 

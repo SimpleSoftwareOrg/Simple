@@ -13,7 +13,6 @@ static const may_need front_needs_money[] = {
      .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE}}},
     {.action = "money.set_income", .kind = MAY_OWNER, .writes = 1},
     {.action = "money.night", .kind = MAY_OWNER},
-    {.action = "money.night_shifts", .kind = MAY_OWNER},
 };
 
 static const front_why front_whys_money[] = {
@@ -22,7 +21,6 @@ static const front_why front_whys_money[] = {
     {.action = "money.set_forecast", .why = "Changes the figure a night is compared with."},
     {.action = "money.set_income", .why = "Changes what a past night has earned."},
     {.action = "money.night", .why = "What came in on one night, and the tips."},
-    {.action = "money.night_shifts", .why = "The pay of each shift of one night."},
 };
 
 #endif

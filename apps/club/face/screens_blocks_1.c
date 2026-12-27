@@ -40,8 +40,6 @@ static const char *const screens_blocks_article_pages[] = {"article"};
 
 static const char *const screens_blocks_night_money_pages[] = {"night"};
 
-static const char *const screens_blocks_night_shifts_pay_pages[] = {"night"};
-
 static const screenblock_setting screens_blocks_posts_waiting_settings[] = {
     {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
      .least = 3, .most = 10, .step = 1, .kind = SCREENBLOCK_NUMBER},
@@ -139,14 +137,8 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "What came in on one night, how it was paid, and the tips.",
      .number = 41, .since = 17, .reads = 1, .self_titled = false, .quiet = false,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 20, .kept = 2496, .drawn = 30}, .needs_place = "night",
+     .weight = {.parts = 20, .kept = 2624, .drawn = 35}, .needs_place = "night",
      .pages = screens_blocks_night_money_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
-    {.name = "night_shifts_pay", .title = "Pay of the shifts",
-     .says = "Who worked one night, what each shift pays, and what remains.",
-     .number = 42, .since = 18, .reads = 1, .self_titled = false, .quiet = false,
-     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 25, .kept = 2880, .drawn = 45}, .needs_place = "night",
-     .pages = screens_blocks_night_shifts_pay_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "posts_waiting", .title = "Waiting",
      .says = "Posts that wait for somebody, the nearest event first.",
      .number = 81, .since = 13, .reads = 1, .self_titled = false, .quiet = false,
@@ -214,7 +206,7 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 18,
+    .row_count = 17,
     .pages = screens_blocks_pages,
     .page_count = 12,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},

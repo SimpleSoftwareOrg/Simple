@@ -9,10 +9,9 @@
 
 enum { MONEY_ARENA_BYTES = 4096 };
 
-static face_day_kit *money_kit(uint32_t shifts, uint8_t flags, uint32_t width) {
+static face_day_kit *money_kit(uint8_t flags, uint32_t width) {
     face_day_kit *kit = face_day_kit_begin("night_money");
-    if (!face_money_stage_begin(shifts)) return NULL;
-    face_day_kit_block(kit, "night_shifts_pay");
+    face_money_stage_begin();
     kit->has_money = true;
     kit->night = core_str_from_cstr("2027-01-16");
     kit->ask.wide = width;
@@ -21,30 +20,22 @@ static face_day_kit *money_kit(uint32_t shifts, uint8_t flags, uint32_t width) {
     return kit;
 }
 
-static void t_both_blocks_are_drawn_wide_and_narrow(ctest_t *test) {
-    static const char *const says[] = {"4,310.50\xC2\xA0\xE2\x82\xAC", "Income, VAT included. All receipts are in.", "Tips on the card terminal",
-                                       "Pay of the shifts", "Ivo Example", "22:00 to 05:00", "77.77\xC2\xA0\xE2\x82\xAC", "Remains after pay",
-                                       "Before goods, rent and VAT."};
+static void t_the_block_is_drawn_wide_and_narrow(ctest_t *test) {
+    static const char *const says[] = {"4,310.50\xC2\xA0\xE2\x82\xAC", "Income, VAT included. All receipts are in.", "Bar", "Door",
+                                       "Paid in cash", "Tips at the till", "Tips on the card terminal"};
     for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
-        face_day_kit *kit = money_kit(2, MAY_IS_ACTIVE | MAY_IS_OWNER, face_day_kit_widths[width]);
-        CHECK(test, kit != NULL && face_day_kit_run(kit) && face_day_kit_sound(kit));
+        face_day_kit *kit = money_kit(MAY_IS_ACTIVE | MAY_IS_OWNER, face_day_kit_widths[width]);
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         for (size_t index = 0; index < sizeof says / sizeof says[0]; index++) {
             CHECK_EQ_STR(test, face_day_kit_says(says[index]) ? "" : says[index], "");
         }
     }
 }
 
-static void t_forty_shifts_are_drawn(ctest_t *test) {
-    face_day_kit *kit = money_kit(41, MAY_IS_ACTIVE | MAY_IS_OWNER, 390);
-    CHECK(test, kit != NULL && face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Ivo Example"), NIGHT_SHEET_SHIFTS_SHOWN);
-    CHECK(test, face_day_kit_says("1 more shift is not shown."));
-}
-
 static void t_somebody_who_is_no_owner_sees_no_money(ctest_t *test) {
-    face_day_kit *kit = money_kit(2, MAY_IS_ACTIVE, 390);
-    CHECK(test, kit != NULL && face_day_kit_run(kit));
-    CHECK(test, !face_day_kit_says("4,310.50") && !face_day_kit_says("77.77") && !face_day_kit_says("Ivo Example"));
+    face_day_kit *kit = money_kit(MAY_IS_ACTIVE, 390);
+    CHECK(test, face_day_kit_run(kit));
+    CHECK(test, !face_day_kit_says("4,310.50") && !face_day_kit_says("Tips at the till"));
     CHECK_EQ_U64(test, face_money_stage_asked(), 0);
 }
 
@@ -71,30 +62,23 @@ static bool holds(const face_day_answer *answer, const char *words) {
     return false;
 }
 
-static void t_the_reads_are_refused_before_a_state_is_read(ctest_t *test) {
+static void t_the_read_is_refused_before_a_state_is_read(ctest_t *test) {
     face_day_answer answer;
-    CHECK(test, face_money_stage_begin(2));
+    face_money_stage_begin();
     CHECK(test, !collected(&club_look_money_night, false, false, &answer));
-    CHECK(test, !collected(&club_look_money_night_shifts, false, false, &answer));
-    CHECK(test, !collected(&club_look_money_night_shifts, true, true, &answer));
     CHECK_EQ_U64(test, answer.bytes, 0);
     CHECK_EQ_U64(test, face_money_stage_asked(), 0);
 }
 
-static void t_the_look_only_login_gets_the_income_and_no_pay(ctest_t *test) {
+static void t_the_look_only_login_gets_the_income(ctest_t *test) {
     face_day_answer answer;
-    CHECK(test, face_money_stage_begin(2));
+    face_money_stage_begin();
     CHECK(test, collected(&club_look_money_night, true, true, &answer));
     CHECK(test, holds(&answer, "All receipts are in."));
-    CHECK(test, !holds(&answer, "77.77") && !holds(&answer, "Ivo Example") && !holds(&answer, "Remains"));
-    CHECK_EQ_U64(test, face_money_stage_asked(), 3);
-    CHECK(test, collected(&club_look_money_night_shifts, true, false, &answer));
-    CHECK(test, holds(&answer, "77.77") && holds(&answer, "Ivo Example"));
+    CHECK_EQ_U64(test, face_money_stage_asked(), 2);
 }
 
-CTEST_SUITE("face_money_blocks",
-            {"both_blocks_are_drawn_wide_and_narrow", t_both_blocks_are_drawn_wide_and_narrow},
-            {"forty_shifts_are_drawn", t_forty_shifts_are_drawn},
+CTEST_SUITE("face_money_blocks", {"the_block_is_drawn_wide_and_narrow", t_the_block_is_drawn_wide_and_narrow},
             {"somebody_who_is_no_owner_sees_no_money", t_somebody_who_is_no_owner_sees_no_money},
-            {"the_reads_are_refused_before_a_state_is_read", t_the_reads_are_refused_before_a_state_is_read},
-            {"the_look_only_login_gets_the_income_and_no_pay", t_the_look_only_login_gets_the_income_and_no_pay})
+            {"the_read_is_refused_before_a_state_is_read", t_the_read_is_refused_before_a_state_is_read},
+            {"the_look_only_login_gets_the_income", t_the_look_only_login_gets_the_income})

@@ -52,5 +52,3 @@ page posting 81 posts
 page posting 82 post
 block money 41 night_money
 source money 41 money.night
-block money 42 night_shifts_pay
-source money 42 money.night_shifts

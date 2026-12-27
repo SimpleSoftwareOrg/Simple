@@ -39,7 +39,6 @@ static const sbt_block sbt_blocks[] = {
     {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .since = 11, .quiet = true},
     {.name = "article", .number = 27, .need = SCREENBLOCK_OWN, .since = 12, .self_titled = true},
     {.name = "night_money", .number = 41, .need = SCREENBLOCK_OWNER, .since = 17},
-    {.name = "night_shifts_pay", .number = 42, .need = SCREENBLOCK_OWNER, .since = 18},
     {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
     {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14},
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},

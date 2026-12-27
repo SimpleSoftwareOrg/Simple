@@ -14,7 +14,7 @@
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/pageblocks/pageblocks.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
-#include "systems/money/money/night_sheet/night_sheet.h"
+#include "systems/money/money/view_money/view_money_night_sheet.h"
 
 enum { ALL_ARENA_BYTES = 4194304, ALL_LINES_BYTES = 1024, ALL_PATHS = 256, ALL_PATH_BYTES = 64, ALL_DEEP = 12, ALL_TARGET_BYTES = 128, ALL_LOOKS = 9 };
 
@@ -246,12 +246,9 @@ static const char *all_columns_of(const rows_table *table) {
 }
 
 static void t_the_money_of_a_night_names_what_the_login_may_not_read(ctest_t *test) {
-    CHECK_EQ_STR(test, all_columns_of(&night_sheet_income_table),
+    CHECK_EQ_STR(test, all_columns_of(&view_money_sheet_night_table),
                  "id:money day_words:money amount:money text:money name:money amount:money text:money "
                  "name:money amount:money text:money");
-    CHECK_EQ_STR(test, all_columns_of(&night_sheet_shifts_table),
-                 "id:open day_words:pay position:pay person:pay time_words:pay pay_words:pay name:pay "
-                 "amount:pay name:pay amount:pay text:pay text:pay");
 }
 
 static void t_what_no_page_shows_yet_stays_closed(ctest_t *test) {

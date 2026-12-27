@@ -48,96 +48,24 @@ static const char face_block_night_money_document[] =
     ".night\",\"args\":{\"night\":{\"param\":\"night\"}},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Col"
     "umn\",\"children\":{\"path\":\"/money/rows\",\"componentId\":\"night\"}},{\"id\":\"night\",\"component\":\"Column\",\"ch"
     "ildren\":[\"total\",\"parts\",\"paid\",\"tips\",\"notes\"]},{\"id\":\"total\",\"component\":\"Column\",\"children\":{\"p"
-    "ath\":\"total\",\"componentId\":\"sum\"}},{\"id\":\"sum\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"sum"
-    "_words\",\"sum_amount\"]},{\"id\":\"sum_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"weig"
-    "ht\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"sum_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":t"
-    "rue,\"text\":{\"@path\":\"amount\"}},{\"id\":\"parts\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":"
-    "\"parts\",\"componentId\":\"part\"}},{\"id\":\"part\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"part_na"
-    "me\",\"part_amount\"]},{\"id\":\"part_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path"
-    "\":\"name\"}},{\"id\":\"part_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id"
-    "\":\"paid\",\"component\":\"Column\",\"children\":{\"path\":\"paid\",\"componentId\":\"paid_words\"}},{\"id\":\"paid_wor"
-    "ds\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"tips\","
-    "\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"tips\",\"componentId\":\"tip\"}},{\"id\":\"tip\",\"co"
-    "mponent\":\"Row\",\"align\":\"center\",\"children\":[\"tip_name\",\"tip_amount\"]},{\"id\":\"tip_name\",\"component\":\""
-    "Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"tip_amount\",\"component\":\"Text\",\""
-    "juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\""
-    "notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\""
-    "text\":{\"@path\":\"text\"}}]}";
-static const char face_block_night_money_narrow[] =
-    "{\"surfaceId\":\"night_money\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metad"
-    "ata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Money\",\"icon\":\"info\",\"sources\":{\"money\":{\"read\":\"money"
-    ".night\",\"args\":{\"night\":{\"param\":\"night\"}},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Col"
-    "umn\",\"children\":{\"path\":\"/money/rows\",\"componentId\":\"night\"}},{\"id\":\"night\",\"component\":\"Column\",\"ch"
-    "ildren\":[\"total\",\"parts\",\"paid\",\"tips\",\"notes\"]},{\"id\":\"total\",\"component\":\"Column\",\"children\":{\"p"
     "ath\":\"total\",\"componentId\":\"sum\"}},{\"id\":\"sum\",\"component\":\"Column\",\"children\":[\"sum_amount\",\"sum_wo"
-    "rds\"]},{\"id\":\"sum_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"te"
-    "xt\"}},{\"id\":\"sum_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"amoun"
+    "rds\"]},{\"id\":\"sum_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"amou"
+    "nt\"}},{\"id\":\"sum_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"tex"
     "t\"}},{\"id\":\"parts\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"parts\",\"componentId\":\"par"
-    "t\"}},{\"id\":\"part\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"part_name\",\"part_amount\"]},{\"id\":"
-    "\"part_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"part_amo"
-    "unt\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id\":\"paid\",\"component\":\"Colu"
-    "mn\",\"children\":{\"path\":\"paid\",\"componentId\":\"paid_words\"}},{\"id\":\"paid_words\",\"component\":\"Text\",\"ju"
-    "iVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"tips\",\"component\":\"Column\",\"juiRow"
-    "s\":true,\"children\":{\"path\":\"tips\",\"componentId\":\"tip\"}},{\"id\":\"tip\",\"component\":\"Row\",\"align\":\"cen"
-    "ter\",\"children\":[\"tip_name\",\"tip_amount\"]},{\"id\":\"tip_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"wei"
-    "ght\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"tip_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@p"
-    "ath\":\"amount\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}"
-    "},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}}]}";
+    "t\"}},{\"id\":\"part\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center\",\"children\":[\"part_word"
+    "s\",\"part_amount\"]},{\"id\":\"part_words\",\"component\":\"Column\",\"weight\":1,\"children\":[\"part_name\"]},{\"id\""
+    ":\"part_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"part_amount\",\"comp"
+    "onent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id\":\"paid\",\"component\":\"Column\",\"child"
+    "ren\":{\"path\":\"paid\",\"componentId\":\"paid_words\"}},{\"id\":\"paid_words\",\"component\":\"Text\",\"juiVerbatim\":"
+    "true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"tips\",\"component\":\"Column\",\"juiRows\":true,\"c"
+    "hildren\":{\"path\":\"tips\",\"componentId\":\"tip\"}},{\"id\":\"tip\",\"component\":\"Row\",\"justify\":\"spaceBetween"
+    "\",\"align\":\"center\",\"children\":[\"tip_words\",\"tip_amount\"]},{\"id\":\"tip_words\",\"component\":\"Column\",\"we"
+    "ight\":1,\"children\":[\"tip_name\"]},{\"id\":\"tip_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path"
+    "\":\"name\"}},{\"id\":\"tip_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id"
+    "\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"com"
+    "ponent\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}}]}";
 static const face_source face_block_night_money_sources[] = {
     {.name = "money", .look = &club_look_money_night},
-};
-
-static const char face_block_night_shifts_pay_document[] =
-    "{\"surfaceId\":\"night_shifts_pay\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\""
-    "metadata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Pay of the shifts\",\"icon\":\"info\",\"sources\":{\"pay\":{"
-    "\"read\":\"money.night_shifts\",\"args\":{\"night\":{\"param\":\"night\"}},\"rows\":1}}}}},\"components\":[{\"id\":\"roo"
-    "t\",\"component\":\"Column\",\"children\":{\"path\":\"/pay/rows\",\"componentId\":\"night\"}},{\"id\":\"night\",\"compon"
-    "ent\":\"Column\",\"children\":[\"shifts\",\"total\",\"remains\",\"notes\"]},{\"id\":\"shifts\",\"component\":\"Column\","
-    "\"juiRows\":true,\"children\":{\"path\":\"shifts\",\"componentId\":\"shift\"}},{\"id\":\"shift\",\"component\":\"Row\","
-    "\"align\":\"center\",\"children\":[\"shift_position\",\"shift_person\",\"shift_time\",\"shift_pay\"]},{\"id\":\"shift_po"
-    "sition\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"weight\":1,\"text\":{\"@path\":\"position\""
-    "}},{\"id\":\"shift_person\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":2,\"text\":{\"@path\":\"person\"}},{"
-    "\"id\":\"shift_time\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"weight\":1,\"text\":{\"@path\""
-    ":\"time_words\"}},{\"id\":\"shift_pay\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"pay_words\"}},"
-    "{\"id\":\"total\",\"component\":\"Column\",\"children\":{\"path\":\"total\",\"componentId\":\"sum\"}},{\"id\":\"sum\",\""
-    "component\":\"Row\",\"align\":\"center\",\"children\":[\"sum_name\",\"sum_amount\"]},{\"id\":\"sum_name\",\"component\":"
-    "\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"sum_amount\",\"component\":\"Text\","
-    "\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"amount\"}},{\"id\":\"remains\",\"component\":\"Column\",\""
-    "children\":{\"path\":\"remains\",\"componentId\":\"rest\"}},{\"id\":\"rest\",\"component\":\"Column\",\"children\":[\"re"
-    "st_line\",\"rest_words\"]},{\"id\":\"rest_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"rest_name\","
-    "\"rest_amount\"]},{\"id\":\"rest_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"n"
-    "ame\"}},{\"id\":\"rest_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id\":\"r"
-    "est_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"n"
-    "otes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component"
-    "\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}}]}";
-static const char face_block_night_shifts_pay_narrow[] =
-    "{\"surfaceId\":\"night_shifts_pay\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\""
-    "metadata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Pay of the shifts\",\"icon\":\"info\",\"sources\":{\"pay\":{"
-    "\"read\":\"money.night_shifts\",\"args\":{\"night\":{\"param\":\"night\"}},\"rows\":1}}}}},\"components\":[{\"id\":\"roo"
-    "t\",\"component\":\"Column\",\"children\":{\"path\":\"/pay/rows\",\"componentId\":\"night\"}},{\"id\":\"night\",\"compon"
-    "ent\":\"Column\",\"children\":[\"shifts\",\"total\",\"remains\",\"notes\"]},{\"id\":\"shifts\",\"component\":\"Column\","
-    "\"juiRows\":true,\"children\":{\"path\":\"shifts\",\"componentId\":\"shift\"}},{\"id\":\"shift\",\"component\":\"Column"
-    "\",\"children\":[\"shift_first\",\"shift_second\"]},{\"id\":\"shift_position\",\"component\":\"Text\",\"juiVerbatim\":tr"
-    "ue,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"position\"}},{\"id\":\"shift_person\",\"component\":\"Text\",\"juiVerbati"
-    "m\":true,\"weight\":1,\"text\":{\"@path\":\"person\"}},{\"id\":\"shift_time\",\"component\":\"Text\",\"juiVerbatim\":tru"
-    "e,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"time_words\"}},{\"id\":\"shift_pay\",\"component\":\"Text\",\"juiVerbatim"
-    "\":true,\"text\":{\"@path\":\"pay_words\"}},{\"id\":\"total\",\"component\":\"Column\",\"children\":{\"path\":\"total\","
-    "\"componentId\":\"sum\"}},{\"id\":\"sum\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"sum_name\",\"sum_am"
-    "ount\"]},{\"id\":\"sum_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{"
-    "\"id\":\"sum_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"amount\"}},{"
-    "\"id\":\"remains\",\"component\":\"Column\",\"children\":{\"path\":\"remains\",\"componentId\":\"rest\"}},{\"id\":\"rest"
-    "\",\"component\":\"Column\",\"children\":[\"rest_line\",\"rest_words\"]},{\"id\":\"rest_line\",\"component\":\"Row\",\"a"
-    "lign\":\"center\",\"children\":[\"rest_name\",\"rest_amount\"]},{\"id\":\"rest_name\",\"component\":\"Text\",\"juiVerbat"
-    "im\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"rest_amount\",\"component\":\"Text\",\"juiVerbatim\":tru"
-    "e,\"text\":{\"@path\":\"amount\"}},{\"id\":\"rest_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quie"
-    "t\",\"text\":{\"@path\":\"text\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"compone"
-    "ntId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\""
-    ":\"text\"}},{\"id\":\"shift_first\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"shift_person\",\"shift_pa"
-    "y\"]},{\"id\":\"shift_second\",\"component\":\"Row\",\"children\":[\"shift_position\",\"shift_dot\",\"shift_time\"]},{\""
-    "id\":\"shift_dot\",\"component\":\"Text\",\"juiTone\":\"quiet\",\"@accessibility\":{\"hidden\":true},\"text\":\"\302\267"
-    "\"}]}";
-static const face_source face_block_night_shifts_pay_sources[] = {
-    {.name = "pay", .look = &club_look_money_night_shifts},
 };
 
 static const char face_block_posts_waiting_document[] =
@@ -354,10 +282,7 @@ static const face_source face_block_posts_not_sent_sources[] = {
 
 const screenblock_drawn face_blocks_2[FACE_BLOCKS_2] = {
     {.name = "article", .document = face_block_article_document, .sources = face_block_article_sources, .number = 27, .source_count = 1},
-    {.name = "night_money", .document = face_block_night_money_document, .narrow = face_block_night_money_narrow, .sources = face_block_night_money_sources,
-     .number = 41, .source_count = 1},
-    {.name = "night_shifts_pay", .document = face_block_night_shifts_pay_document, .narrow = face_block_night_shifts_pay_narrow,
-     .sources = face_block_night_shifts_pay_sources, .number = 42, .source_count = 1},
+    {.name = "night_money", .document = face_block_night_money_document, .sources = face_block_night_money_sources, .number = 41, .source_count = 1},
     {.name = "posts_waiting", .document = face_block_posts_waiting_document, .narrow = face_block_posts_waiting_narrow,
      .sources = face_block_posts_waiting_sources, .number = 81, .source_count = 1},
     {.name = "posts_planned", .document = face_block_posts_planned_document, .narrow = face_block_posts_planned_narrow,
