@@ -43,9 +43,11 @@ bool loopwork_mark(loopwork *work, loopbook_ticket *ticket, bool marked);
 bool loopwork_may_land(loopwork *work);
 
 bool loopwork_open_reading(loopwork *work, int64_t run, ports_kfs_t *files);
-bool loopwork_read_neighbours(loopwork *work);
+bool loopwork_read_verdicts(loopwork *work, const loopbook_ticket *ticket, const ports_kfs_t *files);
+void loopwork_read_neighbours(loopwork *work);
 bool loopwork_ask_reading(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_at_reading(loopwork *work, loopbook_ticket *ticket);
+bool loopwork_late_no(loopwork *work, const loopbook_ticket *ticket);
 bool loopwork_at_no(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_at_yes(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_at_pressed(loopwork *work, loopbook_ticket *ticket);
@@ -58,6 +60,7 @@ void loopwork_set_wait(loopwork *work, int64_t issue, int64_t seconds, core_str_
 bool loopwork_begin(loopwork *work, int64_t issue);
 bool loopwork_start(loopwork *work);
 bool loopwork_clean(loopwork *work);
+bool loopwork_drop_run(loopwork *work);
 void loopwork_beat(loopwork *work, core_str_t why);
 
 #endif

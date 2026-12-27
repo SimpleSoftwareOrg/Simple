@@ -29,6 +29,7 @@ static const char *const loopevent_whats[LOOPEVENT_WHATS] = {
     [LOOPEVENT_TIDIED] = "tidied",
     [LOOPEVENT_REFUSED] = "refused",
     [LOOPEVENT_PUBLISHED] = "published",
+    [LOOPEVENT_DISCARDED] = "discarded",
 };
 
 static const char *const loopevent_texts[LOOPEVENT_TEXTS] = {
@@ -68,6 +69,7 @@ static const uint32_t loopevent_needs[LOOPEVENT_WHATS] = {
     [LOOPEVENT_TIDIED] = 1u << LOOPEVENT_RUN,
     [LOOPEVENT_REFUSED] = 1u << LOOPEVENT_ISSUE,
     [LOOPEVENT_PUBLISHED] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
+    [LOOPEVENT_DISCARDED] = 1u << LOOPEVENT_RUN,
 };
 
 const char *loopevent_name(loopevent_what what) {
@@ -142,7 +144,7 @@ bool loopevent_read(core_arena_t *arena, core_str_t line, loopevent *event) {
 static bool loopevent_says(const loopevent *event, uint32_t number) {
     const uint32_t needs = event->what < LOOPEVENT_WHATS ? loopevent_needs[event->what] : 0;
     if (event->what == LOOPEVENT_ENDED && (number == LOOPEVENT_WAIT || number == LOOPEVENT_SECONDS)) return true;
-    if (event->what == LOOPEVENT_TIDIED && number == LOOPEVENT_BYTES) return true;
+    if ((event->what == LOOPEVENT_TIDIED || event->what == LOOPEVENT_DISCARDED) && number == LOOPEVENT_BYTES) return true;
     return event->number[number] != 0 || (needs >> number & 1u) != 0;
 }
 

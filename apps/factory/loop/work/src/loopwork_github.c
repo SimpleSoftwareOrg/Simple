@@ -112,5 +112,6 @@ bool loopwork_may_land(loopwork *work) {
     if (!loopwork_deploy(work, &deploy)) return false;
     loopwork_begin_words(work, "");
     if (looppick_may_land(&work->conf, core_buf_str(&local), deploy, &work->words)) return true;
+    work->quiet = looptext_begins(core_buf_str(&work->words), "nothing lands from");
     return loopwork_fail(work, "waits to land", core_buf_str(&work->words));
 }

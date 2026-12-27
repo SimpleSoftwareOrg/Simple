@@ -34,6 +34,7 @@ typedef enum loopevent_what {
     LOOPEVENT_TIDIED,
     LOOPEVENT_REFUSED,
     LOOPEVENT_PUBLISHED,
+    LOOPEVENT_DISCARDED,
     LOOPEVENT_WHATS
 } loopevent_what;
 

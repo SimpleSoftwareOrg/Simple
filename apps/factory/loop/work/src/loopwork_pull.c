@@ -137,9 +137,9 @@ static bool loopwork_pull_step(loopwork *work, loopbook_ticket *ticket) {
 static bool loopwork_looks_again(loopwork *work, const loopbook_ticket *ticket) {
     int64_t *looked = &work->looked_ms[ticket - work->book.ticket];
     const int64_t now = work->world->ops->now_ms(work->world->context);
-    if (now - *looked < work->conf.number[LOOPCONF_PULL_PAUSE] * LOOPWORK_THOUSANDTHS) return false;
-    *looked = now;
-    return true;
+    work->rested = now - *looked < work->conf.number[LOOPCONF_PULL_PAUSE] * LOOPWORK_THOUSANDTHS;
+    if (!work->rested) *looked = now;
+    return !work->rested;
 }
 
 static bool loopwork_keep_pull(loopwork *work, const loopbook_ticket *ticket) {
@@ -161,6 +161,7 @@ bool loopwork_at_published(loopwork *work, loopbook_ticket *ticket) {
 
 bool loopwork_end_by_person(loopwork *work, loopbook_ticket *ticket) {
     if (!loopwork_look_at(work, ticket->run)) return false;
+    if (loopwork_ending(work) == LOOPRULES_WORKS) return loopwork_fail(work, "waits for the run", work->view.state);
     if (loopwork_ending(work) == LOOPRULES_PUBLISHED && !loopwork_keep_pull(work, ticket)) return false;
     return ticket->pull == 0 || loopwork_end_as_pull(work, ticket);
 }
