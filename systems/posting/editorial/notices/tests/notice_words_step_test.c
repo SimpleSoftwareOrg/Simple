@@ -94,7 +94,7 @@ static void t_notice_step_of_a_later_kind_leads_to_alerts(ctest_t *test) {
     CHECK_EQ_STR(test, notice_bench_step(&step_bench, record), "look at it with alerts");
 }
 
-static const char STEP_GATE[] = " do=first switch publishing on with switch_set; ";
+static const char STEP_GATE[] = "; at the end switch publishing on with switch_set, until then nothing goes out there";
 
 static char step_open_row[4096];
 
@@ -108,8 +108,8 @@ static const char *step_row(uint8_t kind, uint8_t reason, uint16_t switched_on) 
 static bool step_only_gained_the_gate(const char *row, const char *open) {
     const char *gate = strstr(row, STEP_GATE);
     if (gate == NULL) return strcmp(row, open) == 0;
-    const size_t before = (size_t)(gate - row) + strlen(" do=");
-    return strncmp(row, open, before) == 0 && strcmp(row + before + strlen(STEP_GATE) - strlen(" do="), open + before) == 0;
+    const size_t before = (size_t)(gate - row);
+    return strncmp(row, open, before) == 0 && strcmp(gate + strlen(STEP_GATE), open + before) == 0;
 }
 
 static bool step_gate_check(ctest_t *test, uint8_t kind, uint8_t reason) {

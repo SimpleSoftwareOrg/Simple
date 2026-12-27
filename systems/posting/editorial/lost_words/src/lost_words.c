@@ -149,8 +149,8 @@ bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule) {
     lost_words_put_escaped(buf, quoted, len);
     posting_view_buf_cstr(buf, lost_words_rule_kind(rule->reason));
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_put_shut(buf, lost_words_rule_sends(rule));
     posting_view_buf_cstr(buf, lost_words_rule_todo(rule));
+    posting_view_buf_put_shut(buf, lost_words_rule_sends(rule));
     if (buf->overflow) {
         buf->used = mark;
         buf->overflow = false;

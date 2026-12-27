@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum {
@@ -109,9 +110,9 @@ static void weekly_publish(ctest_t *test);
 
 static bool weekly_row_opens_first(ctest_t *test) {
     const char *row = strstr(weekly_alerts(test), "kind=week_changed");
-    const char *step = row == NULL ? NULL : strstr(row, " do=");
-    CHECK(test, step != NULL);
-    return step != NULL && strncmp(step, " do=first switch publishing on", strlen(" do=first switch publishing on")) == 0;
+    const char *gate = row == NULL ? NULL : strstr(row, "; at the end switch publishing on");
+    CHECK(test, row != NULL);
+    return gate != NULL && gate < row + strcspn(row, "\n");
 }
 
 static void t_a_planned_text_is_not_let_out_before_it_is_read(ctest_t *test) {
@@ -357,7 +358,125 @@ static void t_the_row_names_edit_only_where_the_post_can_be_changed(ctest_t *tes
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
 }
 
+typedef enum weekly_shut { WEEKLY_SWITCH = 0, WEEKLY_DISABLED = 1, WEEKLY_NO_KEY = 2 } weekly_shut;
+
+static void weekly_key(ctest_t *test, uint32_t change, bool is_there) {
+    channels_key_changed event = {.at_utc = APPROVAL_KIT_START + (int64_t)change, .change = change,
+                                  .key = POSTING_KEYS_TELEGRAM_BOT_LIVE, .person = 1u,
+                                  .action = is_there ? CHANNELS_KEY_SET : CHANNELS_KEY_REMOVED, .is_set = is_there ? 1u : 0u};
+    if (is_there) event.fingerprint[0] = 0x42u;
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_KEY_CHANGED, &event, sizeof event), EVSTEP_DONE);
+}
+
+static void weekly_close(ctest_t *test, weekly_shut how) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_channel_set) + 4u];
+    const editorial_channel_set item = {.channel = 1u, .mode = EDITORIAL_MODE_API, .enabled = 0u, .lang_count = 1u, .name_bytes = 4u};
+    if (how == WEEKLY_SWITCH) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
+    if (how == WEEKLY_NO_KEY) {
+        weekly_key(test, 1u, true);
+        weekly_key(test, 2u, false);
+    }
+    if (how != WEEKLY_DISABLED) return;
+    memcpy(room, &item, sizeof item);
+    memcpy(room + sizeof item, "chan", 4u);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+}
+
+static char weekly_planned_hex[sizeof weekly_hex];
+static void weekly_second(ctest_t *test, const char *when) {
+    char live[sizeof weekly_hex];
+    char hex[sizeof weekly_hex] = {0};
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
+    (void)snprintf(live, sizeof live, "%s", weekly_hex);
+    weekly_more(test, 7u, WEEKLY_MONDAY + 86400);
+    for (uint32_t index = 0; index < posts->count; index++) {
+        for (uint32_t which = 0; which < EDITORIAL_ID_BYTES; which++) (void)snprintf(hex + 2u * which, 3u, "%02x", posts->entries[index].post_id[which]);
+        if (posting_approval_has_no_event(posts->entries[index].event_id) && strcmp(hex, live) != 0) break;
+    }
+    (void)snprintf(weekly_hex, sizeof weekly_hex, "%s", hex);
+    (void)snprintf(weekly_planned_hex, sizeof weekly_planned_hex, "%s", hex);
+    weekly_approve(test);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_SCHEDULE, when));
+}
+
+static bool weekly_line_is_safe(const char *line, const char *end, const char *read_first) {
+    static const char *const opens[] = {"switch publishing on", "switch the channel on", "put the key"};
+    const char *first = strstr(line, read_first);
+    for (size_t index = 0; index < sizeof opens / sizeof opens[0]; index++) {
+        const char *open = strstr(line, opens[index]);
+        if (open != NULL && open < end && (first == NULL || first > open)) return false;
+    }
+    return true;
+}
+
+static uint32_t weekly_every_row_reads_first(ctest_t *test, uint16_t tool) {
+    char read_first[96];
+    uint32_t named = 0u;
+    (void)snprintf(read_first, sizeof read_first, "first read post %s with show", weekly_planned_hex);
+    CHECK(test, approval_kit_tool(test, tool, "{}"));
+    for (const char *line = approval_kit_reply(); *line != '\0'; line += strcspn(line, "\n") + 1u) {
+        const char *end = line + strcspn(line, "\n");
+        const char *first = strstr(line, read_first);
+        named += first != NULL && first < end ? 1u : 0u;
+        CHECK(test, weekly_line_is_safe(line, end, read_first));
+        if (*end == '\0') break;
+    }
+    return named;
+}
+
+static void weekly_two_posts(ctest_t *test, weekly_shut how, const char *when) {
+    weekly_publish(test);
+    weekly_close(test, how);
+    weekly_second(test, when);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+}
+
+static void weekly_nothing_leaves_unread(ctest_t *test, weekly_shut how, const char *when) {
+    char read_it[96];
+    weekly_two_posts(test, how, when);
+    (void)snprintf(read_it, sizeof read_it, "post %s has to be read before it does: see its row", weekly_planned_hex);
+    CHECK(test, weekly_alert_says(test, "call withdraw, then edit, approve and schedule; if it is still right, leave it as it is"));
+    CHECK(test, weekly_alert_says(test, read_it));
+    CHECK(test, weekly_every_row_reads_first(test, POSTING_TOOL_ALERTS) > 0u);
+    (void)weekly_every_row_reads_first(test, POSTING_TOOL_WAITING);
+}
+
+static void t_the_switch_waits_for_the_unread_post(ctest_t *test) {
+    weekly_nothing_leaves_unread(test, WEEKLY_SWITCH, ",\"at\":\"now\"");
+}
+
+static void t_a_disabled_channel_waits_for_the_unread_post(ctest_t *test) {
+    weekly_nothing_leaves_unread(test, WEEKLY_DISABLED, ",\"at\":\"now\"");
+}
+
+static void t_a_missing_key_waits_for_the_unread_post(ctest_t *test) {
+    weekly_nothing_leaves_unread(test, WEEKLY_NO_KEY, ",\"at\":\"now\"");
+}
+
+static void t_a_post_planned_for_later_is_waited_for(ctest_t *test) {
+    weekly_nothing_leaves_unread(test, WEEKLY_SWITCH, ",\"at\":\"2027-01-12 18:00\"");
+}
+
+static void t_the_weeks_row_of_a_waiting_post_is_walked_to_the_end(ctest_t *test) {
+    weekly_two_posts(test, WEEKLY_SWITCH, ",\"at\":\"now\"");
+    CHECK(test, weekly_tool(test, POSTING_TOOL_WITHDRAW, ",\"reason_code\":1"));
+    CHECK(test, weekly_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Week 7 moved\""));
+    weekly_approve(test);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    CHECK(test, !weekly_alert_says(test, "has to be read before it does"));
+    CHECK(test, !weekly_alert_says(test, "first read post "));
+    const uint32_t calls = approval_kit_calls();
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 1u), EVSTEP_DONE);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+}
+
 CTEST_SUITE("posting_week_watch_system",
+            {"the_switch_waits_for_the_unread_post", t_the_switch_waits_for_the_unread_post},
+            {"a_disabled_channel_waits_for_the_unread_post", t_a_disabled_channel_waits_for_the_unread_post},
+            {"a_missing_key_waits_for_the_unread_post", t_a_missing_key_waits_for_the_unread_post},
+            {"a_post_planned_for_later_is_waited_for", t_a_post_planned_for_later_is_waited_for},
+            {"the_weeks_row_of_a_waiting_post_is_walked_to_the_end", t_the_weeks_row_of_a_waiting_post_is_walked_to_the_end},
             {"a_planned_text_is_not_let_out_before_it_is_read", t_a_planned_text_is_not_let_out_before_it_is_read},
             {"the_row_names_edit_only_where_the_post_can_be_changed", t_the_row_names_edit_only_where_the_post_can_be_changed},
             {"a_week_that_changed_after_the_look_is_shown_again", t_a_week_that_changed_after_the_look_is_shown_again},

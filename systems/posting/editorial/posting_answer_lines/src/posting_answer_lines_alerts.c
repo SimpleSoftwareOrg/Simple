@@ -191,8 +191,8 @@ bool posting_answer_lines_put_missed_action(posting_view_buf *buf, const posting
                                posting_alerts_action(record->kind, record->reason, true).name);
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_put_shut(buf, posting_alerts_advice_sends(record->kind));
     posting_view_buf_cstr(buf, posting_alerts_advice(record->kind));
+    posting_view_buf_put_shut(buf, posting_alerts_advice_sends(record->kind));
     return true;
 }
 

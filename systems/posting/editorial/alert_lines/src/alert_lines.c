@@ -42,8 +42,8 @@ static posting_group group_of(const posting_alert_record *record, uint8_t arg) {
 
 static void put_halt_step(posting_view_buf *buf, const posting_alert_record *record, uint8_t sends) {
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_put_shut(buf, sends);
     posting_view_buf_cstr(buf, posting_halt_step(record->reason, record->http_status));
+    posting_view_buf_put_shut(buf, sends);
     posting_view_buf_cstr(buf, ", then switch the channel on again");
 }
 
@@ -56,8 +56,8 @@ static void put_halt_advice(posting_view_buf *buf, const posting_alert_record *r
 
 static void put_renew_advice(posting_view_buf *buf, const posting_alert_record *record) {
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_put_shut(buf, POSTING_SENDS);
     posting_view_buf_cstr(buf, posting_renew_step(record->reason));
+    posting_view_buf_put_shut(buf, POSTING_SENDS);
     posting_view_buf_cstr(buf, ", then switch the channel on again");
 }
 
@@ -82,8 +82,8 @@ void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record
     if (record->kind == POSTING_ALERT_REFRESH_FAILED) put_renew_advice(buf, record);
     if (posting_alerts_advice(record->kind) == NULL) return;
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_put_shut(buf, posting_alerts_advice_sends(record->kind));
     posting_view_buf_cstr(buf, posting_alerts_advice(record->kind));
+    posting_view_buf_put_shut(buf, posting_alerts_advice_sends(record->kind));
 }
 
 static void put_event(posting_view_buf *buf, const uint8_t *event_id) {

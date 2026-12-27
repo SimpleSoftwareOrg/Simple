@@ -166,8 +166,10 @@ static void t_a_deletion_without_a_key_behind_a_disabled_channel(ctest_t *test) 
     held_key(test, 2u, false);
     held_enabled(test, 0u);
     CHECK(test, walk_act(test, 'z'));
-    held_deletion_row(test, POSTING_TOOL_ALERTS, "action=channel_set channel=1 do=enable the channel again");
-    held_deletion_row(test, POSTING_TOOL_WAITING, "action=channel_set channel=1 do=enable the channel again");
+    static const char *const BOTH = "action=channel_set channel=1 do=switch the channel on in its settings with channel_set and "
+                                    "put the key for this channel in place on the server";
+    held_deletion_row(test, POSTING_TOOL_ALERTS, BOTH);
+    held_deletion_row(test, POSTING_TOOL_WAITING, BOTH);
     held_enabled(test, 1u);
     held_deletion_row(test, POSTING_TOOL_ALERTS, "do=put the key for this channel in place on the server");
     const uint32_t calls = approval_kit_calls();
@@ -190,8 +192,8 @@ static void t_a_lost_deletion_is_not_said_to_wait(ctest_t *test) {
 static void held_quiet_plan(ctest_t *test, const char *story) {
     CHECK(test, walk_play(test, story));
     CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "reason=nothing goes out: its day became a quiet day"));
-    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "do=first switch publishing on with switch_set; "
-                                                      "withdraw it, or schedule it for a day that is not quiet"));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "do=withdraw it, or schedule it for a day that is not quiet; at the end "
+                                                      "switch publishing on with switch_set"));
     CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "it goes out by itself"));
     CHECK(test, held_says(test, POSTING_TOOL_SHOW, "as things stand: nothing goes out: its day became a quiet day"));
 }
@@ -334,16 +336,16 @@ static void t_show_names_the_length_not_the_event(ctest_t *test) {
 
 static void held_names_the_switch_only_in_alerts(ctest_t *test, const char *story) {
     CHECK(test, walk_play(test, story));
-    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "do=first switch publishing on with switch_set; "));
-    CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "first switch "));
-    CHECK(test, !held_says(test, POSTING_TOOL_SHOW, "first switch "));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "; at the end switch publishing on with switch_set, "));
+    CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "at the end "));
+    CHECK(test, !held_says(test, POSTING_TOOL_SHOW, "at the end "));
 }
 
 static void t_only_the_alerts_name_the_switch_first(ctest_t *test) {
     held_names_the_switch_only_in_alerts(test, "Qps~");
     held_names_the_switch_only_in_alerts(test, "lms");
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WHERE, "{\"event_id\":\"20000000000000000000000000000029\"}"));
-    CHECK(test, strstr(approval_kit_reply(), "first switch ") == NULL);
+    CHECK(test, strstr(approval_kit_reply(), "at the end ") == NULL);
 }
 
 CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_missing_key_is_named_before_a_pause},

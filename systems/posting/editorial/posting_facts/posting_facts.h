@@ -178,4 +178,7 @@ bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry 
 void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                            const posting_view_labels *labels);
 
+uint8_t posting_facts_send_gate(const posting_view_facts *facts, uint8_t channel);
+void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *facts, uint8_t channel);
+
 #endif

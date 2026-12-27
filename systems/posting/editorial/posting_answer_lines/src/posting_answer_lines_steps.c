@@ -103,7 +103,6 @@ void posting_answer_lines_put_stand_step(posting_view_buf *buf, const post_stand
                                          const stand_words_step *words, core_str_t number) {
     const char *why = stand_words_why(&stand->facts);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_put_shut(buf, words->sends);
     if (why != NULL) posting_view_buf_cstr(buf, why);
     if (why != NULL) posting_view_buf_cstr(buf, "; ");
     if (number.len > 0u && stand_words_by_hand(words)) posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_STEP);
@@ -111,6 +110,7 @@ void posting_answer_lines_put_stand_step(posting_view_buf *buf, const post_stand
     if (number.len > 0u && words->row == POST_STEP_ROW_CHANGE_REFUSED) {
         posting_view_buf_cstr(buf, "; if this post has another number, give resolve that number as message");
     }
+    posting_view_buf_put_shut(buf, words->sends);
     posting_view_buf_mark_step(buf, words->action);
 }
 

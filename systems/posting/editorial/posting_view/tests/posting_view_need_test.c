@@ -349,8 +349,8 @@ static void t_view_need_a_post_gone_or_taken_down_names_the_way_back(ctest_t *te
     need_pub(1u, EDITORIAL_PUB_LIVE_STATE, 0u);
     need_alert(1u, POSTING_ALERT_POST_GONE);
     CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: open the channel and look; only if the post is really gone: withdraw it, call edit"));
-    CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, " action=show post_id=10000000000000000000000000000001 do="
-                                                     "first switch publishing on with switch_set; open the channel"));
+    CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, " action=show post_id=10000000000000000000000000000001 do=open the channel"));
+    CHECK(test, strstr(need_bench.rendered, "; at the end switch publishing on with switch_set, until then nothing goes out there") != NULL);
     CHECK(test, strstr(need_bench.rendered, "approve it and schedule it again") != NULL);
     need_alert(1u, POSTING_ALERT_REJECTED_AFTER);
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, "approve it and schedule it again; or only withdraw it"));

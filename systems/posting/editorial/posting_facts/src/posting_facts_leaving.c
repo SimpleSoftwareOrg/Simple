@@ -24,5 +24,9 @@ void posting_facts_put_leaving_wait(posting_view_buf *buf, const posting_view_fa
                                                     .why = post_known_held_deletion(&books, rec, facts->now_utc),
                                                     .asks_nothing = asks_for_nothing(facts, rec) ? 1u : 0u,
                                                     .goes_alone = goes_by_itself(facts, rec) ? 1u : 0u};
+    buf->shut = posting_facts_send_gate(facts, rec->channel);
+    posting_facts_mark_unread(buf, facts, rec->channel);
     posting_answer_lines_leaving_notice(buf, &wait);
+    buf->shut = 0u;
+    buf->unread = NULL;
 }

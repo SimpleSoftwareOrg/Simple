@@ -82,8 +82,8 @@ static void put_left_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", live_words_left_action(&item));
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_put_shut(buf, live_words_left_sends(&item));
     live_words_left_do(buf, &item);
+    posting_view_buf_put_shut(buf, live_words_left_sends(&item));
     posting_view_buf_mark_step(buf, live_words_left_mark(&item));
 }
 
