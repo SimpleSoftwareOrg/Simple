@@ -42,6 +42,8 @@ typedef struct kit_t {
     size_t send_max;          /* a send accepts at most this many bytes (0 = all) */
     size_t recv_max;          /* a recv delivers at most this many bytes (0 = all) */
     size_t first_recv_max;    /* the first recv delivers at most this many bytes (0 = recv_max rule) */
+    size_t recv_cut_at;       /* cut incoming stream once at this 1-based byte offset (0 = off) */
+    size_t send_cut_at;       /* cut outgoing stream once at this 1-based byte offset (0 = off) */
     size_t inbound_limit;     /* after this many bytes were delivered in total, recv reports EOF */
     bool eof_when_idle;       /* an empty pipe means transport EOF (0) instead of EAGAIN */
     bool mute;                /* the peer hears nothing: sends are swallowed */
@@ -65,6 +67,10 @@ typedef struct kit_t {
     size_t sent_first_len;
     size_t sent_total;
     size_t delivered_total;
+    size_t recv_cut_pos;      /* stream offset where recv_cut_at took effect (0 = not reached) */
+    bool recv_cut_short;      /* true iff recv_cut_at strictly shortened a recv call */
+    size_t send_cut_pos;      /* stream offset where send_cut_at took effect (0 = not reached) */
+    bool send_cut_short;      /* true iff send_cut_at strictly shortened a send call */
 } kit_t;
 
 kit_t *kit(void);
@@ -122,7 +128,8 @@ const char *kit_peer_version(void);
 size_t kit_inbox_len(void);
 /* Keep only the first `keep` bytes of what the peer has produced and the client has not read yet. */
 void kit_inbox_truncate(size_t keep);
-/* The next recv() delivers at most `k` bytes (re-arms first_recv_max). */
+/* Arm recv_cut_at to k bytes past delivered_total (0 disables; saturates at SIZE_MAX on overflow)
+ * and clear recv_cut_pos/recv_cut_short. Does not touch first_recv_max. */
 void kit_split_next_recv(size_t k);
 /* Flip a bit of byte `index` of what the peer has produced and the client has not read yet. */
 void kit_inbox_corrupt(size_t index);

@@ -5,7 +5,7 @@
 
 #include "tools/lake/names/lakenames_program.h"
 
-enum { LAKENAMES_EXIT_FOLDER = 3, LAKENAMES_EXIT_OUTPUT = 6 };
+enum { LAKENAMES_EXIT_FOLDER = 3, LAKENAMES_EXIT_OUTPUT = 6, LAKENAMES_CATALOGS = 256 };
 
 static bool write_out(void *context, const char *text, size_t length) {
     (void)context;
@@ -24,4 +24,15 @@ int lakenames_program(const ev_application *application, const lakenames_place *
         return LAKENAMES_EXIT_OUTPUT;
     }
     return 0;
+}
+
+int lakenames_program_plain(const ev_application *application, const char *folder) {
+    static lakenames_place places[LAKENAMES_CATALOGS];
+    lakenames_request request = {application, places, 0, write_out, NULL};
+    for (const ev_catalog *next; request.place_count < LAKENAMES_CATALOGS; request.place_count++) {
+        next = lakenames_without_folder(&request);
+        if (next == NULL) break;
+        places[request.place_count] = (lakenames_place){next, folder};
+    }
+    return lakenames_program(application, places, request.place_count);
 }

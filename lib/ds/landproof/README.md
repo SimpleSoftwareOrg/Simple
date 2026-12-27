@@ -13,7 +13,7 @@ limits, store, workspace, edit, table, machines to avoid. The rest is set:
 
 | Order | From the question |
 |---|---|
-| `tree`, `against` | SHA-256 of the name of the tree and of the tree ahead, kind in front (`git:...`) |
+| `tree`, `against` | the git id of the tree and of the tree ahead on the left, the rest zeros: whoever builds has to find the tree by it |
 | `required`, `policy`, `image`, `engine` | targets, rules, image, build program |
 | `asker` | the digest of the question |
 | `kind` | `latest` and `one`: `parents`; `good`: `whole` |
