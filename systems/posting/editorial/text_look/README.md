@@ -1,32 +1,24 @@
 # text_look
 
-Pure helper that finds places a person should look at before approving a post text. It never refuses and never changes the text.
+Pure helper that finds places a person should look at before approving a post text. It never refuses and never changes the text. A false alarm is cheaper than silence.
+
+Forbidden words are the business of the rules of a channel: `approve` refuses them and `show` names them. Without rules `show` says nothing about words.
 
 ## Public API (`text_look.h`)
 
-- `text_look_find(ask, out)`: scans `ask->text` left to right using `ask->words` (up to 64 `text_look_word_entry` items, 1 to 64 bytes each, single word) and `ask->title`. Writes up to 16 non-overlapping finds in text order into `out->finds`, true totals per kind into `out->counts[1..5]`, step count into `out->looks`, and sets `out->is_broken` when invalid UTF-8 is encountered (no find starts at or past the broken byte).
-- `text_look_say(find, text, buf)`: formats one English line for a find with a quoted snippet (at most 40 visible Unicode code points, cut at a whole letter, unseen signs and control bytes left out, `"` escaped as `\"`, remaining control bytes replaced with space via `posting_view_buf_plain`):
-  - `a link: "..."`
-  - `a way to contact: "..."`
-  - `a long dash: "..."`
-  - `a delicate word: "..."`
-  - `a delicate word beside a link, a contact or a price: "..."`
-- `text_look_say_sum(out, buf)`: formats `look at N place(s) before you say yes` from the true total in `out->counts[1..5]`, or writes nothing when 0.
+- `text_look_find(ask, out)`: scans `ask->text` left to right (`ask->title` is not read). Writes up to 16 non-overlapping finds into `out->finds`: links and contacts in the order of the text, then long dashes in the order of the text, so a dash never takes the room of a link or contact. `out->counts[1..3]` holds the true totals, `out->first_dash` the first long dash, `out->looks` the step count. `out->is_broken` is set for invalid UTF-8 (no find starts at or past the broken byte).
+- `text_look_say(find, text, buf)`: one English line with a quote: `a link: "..."`, `a way to contact: "..."`, `a long dash: "..."`.
+- `text_look_say_dashes(out, text, buf)`: nothing for no dash, `a long dash in "..."` for one, `5 long dashes, the first in "..."` for more.
+- `text_look_say_sum(out, buf)`: `look at N place(s) before you say yes`, nothing for 0.
+
+A quote has at most 40 visible code points; a cut quote ends with `...` inside the quotation marks. Unseen signs and control bytes are left out and `"` and `\` are escaped. When an unseen sign other than a tab or line end was left out, ` (an unseen sign in it)` follows the quote.
 
 ## Rules
 
-- **Kind 1 (`TEXT_LOOK_LINK`)**: `http://` or `https://` up to space/line-end/unseen without trailing `. , ; : ! ? )`; `www.` with another dot in the host; bare domain ending in `.com`, `.org`, `.net`, `.bg`, `.eu`, `.de`, `.me`, or `.link` at a word start.
-- **Kind 2 (`TEXT_LOOK_CONTACT`)**: mail address; `@name` of 3 to 32 ASCII letters, digits, `_`, or `.` at a word start; phone number starting with `+`, `00`, or `0` with 8 to 14 digits in all, single spaces/dots/dashes/slashes between, brackets around a group allowed, excluding dates, time ranges, and prices.
-- **Kind 3 (`TEXT_LOOK_DASH`)**: `U+2013` or `U+2014` between word characters on the same line, excluding between two digits. `text_look_say` expands the quoted window around the dash to neighboring words; `offset`/`length` cover only the dash itself so finds never overlap.
-- **Kind 4 (`TEXT_LOOK_WORD`)**: whole-word match against `ask->words`, Latin and Cyrillic case folding via `text_rules_fold_cp`, word boundaries via `text_rules_is_word_cp`. Excluded when fully inside an exact byte-for-byte match of `ask->title`.
-- **Kind 5 (`TEXT_LOOK_WORD_OFFER`)**: a kind 4 find with a kind 1 or 2 find or a price (`text_rules_scan_prices`, the helper wrapped by `rules_check_prices`) on the same line or the next. Replaces the kind 4 find.
+- **Link**: `http://` or `https://` wherever it stands, up to space, line end or unseen sign, without trailing `. , ; : ! ? )`; `www.` with another dot in the host; a dotted name followed by `/` with any ending of two or more letters; a dotted name ending in `.com`, `.org`, `.net`, `.bg`, `.eu`, `.de`, `.me`, `.link`, `.club`, `.events`, `.info`, `.io`, `.app`, `.co.uk` or `.бг`. Host names may be Latin or Cyrillic and may hold `_`; in the ending a letter of the other script ends the host. Without a path, a capitalised ending after a small letter (`today.Me`) is two sentences, not a link.
+- **Contact**: mail address; `@name` of 3 to 32 ASCII letters, digits, `_` or `.` with no ASCII letter, digit or `_` before it; a phone number of 8 to 14 digits starting with `+` or `0`, or with a first group of 11 or more digits, also in brackets and with letters around it. Between groups: one `.`, `-`, `/` or long dash, or one or two blanks; a spaced dash after a first group of three or more digits. Two numbers joined by a blank or `/` are two finds. Dates, time and date ranges, prices and numbers like `0.33333333` are not numbers to call.
+- **Long dash**: `U+2013`, `U+2014` or `U+2015` with something before it on the line and a word or the line end after it, except between two digits. The quote takes in the neighbouring words.
 
 ## Search bounds
 
-- **UTF-8 validation**: one forward pass stops at the first invalid byte (`valid_len`).
-- **Links and mail**: `domain_skip_end` skips failed dotted domain runs; `mail_no_at_end` skips failed local-part runs that have no `@`.
-- **Handles and phones**: `handle_skip_end` skips out-of-range `@` runs; `phone_skip_end` skips digit runs over 14 digits.
-- **Delicate words**: candidate words longer than 64 bytes stop in `text_look_scan_word`; each entry is checked by length and a 1-byte folded FNV-1a signature (`word_sigs`) before exact folded comparison. The Bloom filter, length mask, and second hash were removed.
-- **Title exclusion**: 64-bit Rabin-Karp rolling hash window advances monotonically left to right, calling `memcmp` only on hash hits (without it, repeated found words under a long repeating title turn quadratic).
-- **Offer check**: computed at most once per line containing a delicate word, caching the next line's link/contact result; `text_rules_scan_prices` is called at most once per `[line_start, next_line_end)` range when no link or contact is found.
-- **Dash quote window**: `text_look_say` walks at most 18 code points left and 28 code points right, stopping at line breaks.
+One pass validates UTF-8 and stops at the first invalid byte. A failed host name, `@` run, local part of a mail or over-long digit run is not scanned again from inside it. A phone attempt ends after 14 digits. The dash quote walks at most 18 code points left and 28 right and stops at line breaks. The hostile tests hold the step count at no more than 64 per byte.

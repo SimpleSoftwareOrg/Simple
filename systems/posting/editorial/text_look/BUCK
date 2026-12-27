@@ -4,10 +4,11 @@ c_library(
     name = "text_look",
     srcs = [
         "src/text_look_contact.c",
+        "src/text_look_dash.c",
         "src/text_look_link.c",
+        "src/text_look_phone.c",
         "src/text_look_say.c",
         "src/text_look_scan.c",
-        "src/text_look_word.c",
     ],
     headers = [
         "src/text_look_internal.h",

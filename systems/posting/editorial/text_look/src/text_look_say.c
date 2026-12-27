@@ -16,8 +16,6 @@ static const char *text_look_kind_label(uint8_t kind) {
         "a link: \"",
         "a way to contact: \"",
         "a long dash: \"",
-        "a delicate word: \"",
-        "a delicate word beside a link, a contact or a price: \"",
     };
     return kind < TEXT_LOOK_KINDS ? labels[kind] : NULL;
 }
@@ -74,31 +72,75 @@ static void text_look_put_quoted(const uint8_t *bytes, size_t width, posting_vie
     posting_view_buf_plain(buf, (const char *)bytes, width);
 }
 
-static void text_look_quote(const uint8_t *bytes, size_t len, const text_look_hit *hit, posting_view_buf *buf) {
-    size_t start = hit->kind == TEXT_LOOK_DASH ? text_look_dash_left(bytes, len, hit->offset) : hit->offset;
-    size_t end = hit->offset + hit->length;
-    size_t quoted = 0u;
-    if (hit->kind == TEXT_LOOK_DASH) end = text_look_dash_right(bytes, len, end);
-    while (start < end && quoted < TEXT_LOOK_QUOTED_MAX) {
+static bool text_look_shows_more(const uint8_t *bytes, size_t len, size_t start, size_t end) {
+    while (start < end) {
         uint32_t point = 0u;
         size_t width = text_look_decode(bytes, len, start, &point);
+        if (width == 0u || start + width > end) return false;
+        if (!text_look_is_unseen(bytes, len, start, width)) return true;
+        start += width;
+    }
+    return false;
+}
+
+static bool text_look_is_left_out_unseen(uint32_t point) {
+    return point != '\t' && point != '\n' && point != '\r';
+}
+
+static bool text_look_quote(core_str_t text, const text_look_hit *hit, posting_view_buf *buf) {
+    const uint8_t *bytes = (const uint8_t *)text.ptr;
+    size_t start = hit->kind == TEXT_LOOK_DASH ? text_look_dash_left(bytes, text.len, hit->offset) : hit->offset;
+    size_t end = hit->offset + hit->length;
+    size_t quoted = 0u;
+    bool unseen = false;
+    if (hit->kind == TEXT_LOOK_DASH) end = text_look_dash_right(bytes, text.len, end);
+    while (start < end && quoted < TEXT_LOOK_QUOTED_MAX) {
+        uint32_t point = 0u;
+        size_t width = text_look_decode(bytes, text.len, start, &point);
         if (width == 0u || start + width > end) break;
-        if (!text_look_is_unseen(bytes, len, start, width)) {
+        if (!text_look_is_unseen(bytes, text.len, start, width)) {
             text_look_put_quoted(bytes + start, width, buf);
             quoted += 1u;
+        } else if (text_look_is_left_out_unseen(point)) {
+            unseen = true;
         }
         start += width;
     }
+    if (text_look_shows_more(bytes, text.len, start, end)) posting_view_buf_cstr(buf, "...");
+    return unseen;
+}
+
+static bool text_look_hit_fits(const text_look_hit *hit, core_str_t text) {
+    return text.ptr != NULL && hit->offset <= text.len && hit->length <= text.len - hit->offset;
+}
+
+static void text_look_say_quoted(const text_look_hit *hit, core_str_t text, posting_view_buf *buf) {
+    bool unseen = text_look_quote(text, hit, buf);
+    posting_view_buf_raw(buf, "\"", 1u);
+    if (unseen) posting_view_buf_cstr(buf, " (an unseen sign in it)");
 }
 
 void text_look_say(const text_look_hit *find, core_str_t text, posting_view_buf *buf) {
     const char *label = NULL;
-    if (find == NULL || buf == NULL || text.ptr == NULL) return;
+    if (find == NULL || buf == NULL) return;
     label = text_look_kind_label(find->kind);
-    if (label == NULL || find->offset > text.len || find->length > text.len - find->offset) return;
+    if (label == NULL || !text_look_hit_fits(find, text)) return;
     posting_view_buf_cstr(buf, label);
-    text_look_quote((const uint8_t *)text.ptr, text.len, find, buf);
-    posting_view_buf_raw(buf, "\"", 1u);
+    text_look_say_quoted(find, text, buf);
+}
+
+void text_look_say_dashes(const text_look_out *out, core_str_t text, posting_view_buf *buf) {
+    uint32_t count = 0u;
+    if (out == NULL || buf == NULL) return;
+    count = out->counts[TEXT_LOOK_DASH];
+    if (count == 0u || !text_look_hit_fits(&out->first_dash, text)) return;
+    if (count == 1u) {
+        posting_view_buf_cstr(buf, "a long dash in \"");
+    } else {
+        posting_view_buf_u64(buf, count);
+        posting_view_buf_cstr(buf, " long dashes, the first in \"");
+    }
+    text_look_say_quoted(&out->first_dash, text, buf);
 }
 
 void text_look_say_sum(const text_look_out *out, posting_view_buf *buf) {

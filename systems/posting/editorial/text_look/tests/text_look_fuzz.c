@@ -43,10 +43,10 @@ static void text_look_fuzz_check_finds(const uint8_t *bytes, size_t size, const 
     for (size_t idx = 0u; idx < out->find_count; idx++) {
         const text_look_hit *hit = &out->finds[idx];
         posting_view_buf buf = {.data = say_buf, .cap = sizeof say_buf};
-        text_look_fuzz_must(hit->kind >= TEXT_LOOK_LINK && hit->kind <= TEXT_LOOK_WORD_OFFER);
+        text_look_fuzz_must(hit->kind >= TEXT_LOOK_LINK && hit->kind <= TEXT_LOOK_DASH);
         text_look_fuzz_must(hit->length > 0u && hit->offset <= valid_end);
         text_look_fuzz_must(hit->length <= valid_end - hit->offset);
-        text_look_fuzz_must(hit->offset >= prev_end);
+        if (idx > 0u && hit->kind == out->finds[idx - 1u].kind) text_look_fuzz_must(hit->offset >= prev_end);
         text_look_fuzz_must(text_look_fuzz_boundary(bytes, valid_end, hit->offset));
         text_look_fuzz_must(text_look_fuzz_boundary(bytes, valid_end, hit->offset + hit->length));
         text_look_say(hit, (core_str_t){(const char *)bytes, size}, &buf);
@@ -59,19 +59,15 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static uint8_t raw[TEXT_LOOK_FUZZ_TEXT];
     static char sum_buf[128];
     static text_look_out out;
-    text_look_word_entry words[2] = {
-        {.bytes = "velvet", .length = 6u, .used = 1u},
-        {.bytes = "\xD0\xB2\xD0\xB5\xD1\x87\xD0\xB5\xD1\x80", .length = 10u, .used = 1u},
-    };
-    text_look_ask ask = {.words = words, .word_count = 2u};
+    text_look_ask ask = {0};
     posting_view_buf buf = {.data = sum_buf, .cap = sizeof sum_buf};
     if (size > sizeof raw) return 0;
     if (size > 0u) memcpy(raw, data, size);
     ask.text = (core_str_t){(const char *)raw, size};
-    ask.title = core_str_from_cstr("Amber Beats");
     text_look_find(&ask, &out);
     text_look_fuzz_check_finds(raw, size, &out);
     text_look_say_sum(&out, &buf);
+    text_look_say_dashes(&out, ask.text, &buf);
     text_look_fuzz_must(!buf.overflow);
     return 0;
 }
