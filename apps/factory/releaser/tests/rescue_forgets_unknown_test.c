@@ -38,15 +38,27 @@ static void t_a_question_alone_that_is_ended(ctest_t *test) {
     CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
 }
 
-static void t_a_start_ends_well_whatever_it_hears(ctest_t *test) {
+static void t_a_start_ends_well_after_another_answer(ctest_t *test) {
     static const trialkit_part part = {{"forgets_start"}};
+    CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
+}
+
+static void t_a_start_ends_well_without_an_answer(ctest_t *test) {
+    static const trialkit_part part = {{"forgets_start_late"}};
+    CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
+}
+
+static void t_a_start_ends_well_with_nobody_to_ask(ctest_t *test) {
+    static const trialkit_part part = {{"forgets_start_alone"}};
     CHECK_EQ_STR(test, trialkit_run(&trial, &part), "ok");
 }
 
 static const ctest_case_t cases[] = {
     {"a_check_that_cannot_read", t_a_check_that_cannot_read},
     {"nobody_to_ask", t_nobody_to_ask},
-    {"a_start_ends_well_whatever_it_hears", t_a_start_ends_well_whatever_it_hears},
+    {"a_start_ends_well_after_another_answer", t_a_start_ends_well_after_another_answer},
+    {"a_start_ends_well_without_an_answer", t_a_start_ends_well_without_an_answer},
+    {"a_start_ends_well_with_nobody_to_ask", t_a_start_ends_well_with_nobody_to_ask},
     {"a_check_that_ignores_its_end", t_a_check_that_ignores_its_end},
     {"a_child_that_lives_on", t_a_child_that_lives_on},
     {"a_rescue_that_is_ended_while_it_asks", t_a_rescue_that_is_ended_while_it_asks},

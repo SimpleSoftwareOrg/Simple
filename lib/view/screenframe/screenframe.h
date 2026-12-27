@@ -166,7 +166,8 @@ typedef struct screenframe_source {
     uint8_t state;
     bool cut;
     bool gone;
-    uint8_t reserved[5];
+    uint8_t batch;
+    uint8_t reserved[4];
 } screenframe_source;
 
 typedef struct screenframe_tab {

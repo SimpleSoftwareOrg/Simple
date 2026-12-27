@@ -405,11 +405,17 @@ part_forgets_start() { # start ends with 0 whatever the question brings
   echo 'echo "way back: different"; exit 1' > "$work/answer"
   with_two
   goes_back "tells the runs, the tasks or the presses otherwise" "a start ends well after another answer"
+}
+part_forgets_start_late() {
   echo 'trap "" TERM; for i in {1..60}; do sleep 0.1; done' > "$work/answer"
+  with_two
   export -f timeout
-  RESCUE_ASK_S=0.2 ask 0 start "${version[two]}"
+  RESCUE_ASK_S=0.2 ask 0 start before
   grep -q "is not known: no answer in 0.2 s" "$work/said" || fail "the start does not say that no answer came"
-  runs two "a start ends well after a check that hangs"
+  runs one "a start ends well after a check that hangs"
+}
+part_forgets_start_alone() {
+  with_two
   rm "$home/release/order"
   goes_back "is not known: nobody could be asked" "a start ends well when nobody can be asked"
 }
@@ -476,7 +482,7 @@ part_link() {
 }
 
 parts=("${@:2}")
-[ "${#parts[@]}" != 0 ] || parts=(plain refused mute killed nothing_starts hung service_lies held given_up cannot_start bad forgets forgets_nothing forgets_start forgets_itself forgets_ask forgets_unknown forgets_nobody forgets_hangs forgets_ended forgets_ask_ended forgets_otherwise forgets_child forgets_dead table hung_starter nothing_is_ended link)
+[ "${#parts[@]}" != 0 ] || parts=(plain refused mute killed nothing_starts hung service_lies held given_up cannot_start bad forgets forgets_nothing forgets_start forgets_start_late forgets_start_alone forgets_itself forgets_ask forgets_unknown forgets_nobody forgets_hangs forgets_ended forgets_ask_ended forgets_otherwise forgets_child forgets_dead table hung_starter nothing_is_ended link)
 for name in "${parts[@]}"; do
   stop_all
   rm -rf -- "${work:?}"/*
