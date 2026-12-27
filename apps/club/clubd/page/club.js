@@ -15,6 +15,9 @@ const FLAT = 500;
 const SIGN_WIDTH = 11;
 const FRAMES = 60;
 const AT_BYTES = 128;
+const ASK_MS = [5000, 15000, 30000, 60000, 125000];
+const SURE_MS = 120000;
+const KEPT_MS = 2592000000;
 const ADDRESS = /^(?:\/|\/nights|\/night\/20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])|\/shifts|\/bar|\/bar\/group\/(?:new-)?\d{1,10}|\/bar\/(?:new-)?\d{1,10}|\/knowhow|\/knowhow\/[1-9]\d{0,9}(?:\.[1-9]\d{0,9}){0,2}|\/posts|\/posts\/[0-9a-f]{32}|\/menu)(?:\?after=[a-z][a-z0-9_]{0,23}\.[A-Za-z0-9._-]{1,64})?$/;
 
 const LOADING = "Loading";
@@ -30,8 +33,11 @@ const AWAY = "Connecting again.";
 const OFFLINE = "No connection.";
 const MANY = "One moment. Too many at once.";
 const NO_BUTTON = "This button does not work now. Look at the page.";
+const UNSURE = "Not known whether it was done. Look at the page.";
+const ASKING = "Not known yet. Asking again.";
+const NO_NOTE = "Not sent: this browser cannot note it. Nothing was changed.";
 
-const ORDER = ["cannot", "over", "lost", "refused", "away", "left", "wait"];
+const ORDER = ["cannot", "over", "lost", "refused", "away", "was", "left", "wait"];
 const TROUBLE = { signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 };
 const NOTED = [[/^Signs no font has/, "signs"], [/it is not sent$/, "unsent"], [/the rest is left out$/, "left"], [/are sorted or filtered$/, "signs"]];
 
@@ -41,6 +47,9 @@ const notes = {};
 const troubles = new Set();
 const told = new Set();
 const feeding = new Map();
+const spare = new Map();
+const things = new Map();
+const drawn = new Set();
 let ready = null;
 let pages = [];
 let goal = null;
@@ -57,6 +66,9 @@ let retry = 0;
 let hidden = 0;
 let tags = 0;
 let busy = 0;
+let me = null;
+let older = false;
+let nag = 0;
 
 const byId = (name) => document.getElementById(name);
 const coarse = () => matchMedia("(pointer:coarse)").matches;
@@ -86,6 +98,115 @@ function say(kind, words, label, press) {
 
 function trouble(kind) {
   if (!told.has(kind)) troubles.add(kind);
+}
+
+function stored() {
+  const all = new Map(spare);
+  try {
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index);
+      if (!key.startsWith("was.")) continue;
+      const number = key.slice(4);
+      let note = null;
+      try {
+        note = JSON.parse(localStorage.getItem(key));
+      } catch {
+      }
+      if (/^[0-9a-f]{32}$/.test(number) && Number.isFinite(note?.t) && typeof note.m === "string" && Date.now() - note.t < KEPT_MS) all.set(number, note);
+      else localStorage.removeItem(key);
+    }
+  } catch {
+  }
+  return all;
+}
+
+function keep(number, note) {
+  const text = JSON.stringify(note);
+  try {
+    localStorage.setItem(`was.${number}`, text);
+    if (localStorage.getItem(`was.${number}`) === text) {
+      spare.delete(number);
+      return true;
+    }
+  } catch {
+  }
+  spare.set(number, note);
+  return false;
+}
+
+function forget(number) {
+  spare.delete(number);
+  try {
+    localStorage.removeItem(`was.${number}`);
+  } catch {
+  }
+}
+
+const mine = () => [...stored()].filter(([, note]) => (me === null ? note.m === "" : me !== "" && note.m === me)).sort((one, other) => one[1].t - other[1].t);
+const pending = (note) => !note.o || note.o === "waits";
+
+function wanted() {
+  if (older || me === "") return "";
+  const all = me === null ? [...stored()].sort((one, other) => one[1].t - other[1].t) : mine();
+  const due = all.filter(([number, note]) => pending(note) || !things.has(number));
+  return due.sort((one, other) => pending(other[1]) - pending(one[1])).slice(0, 8).map(([number]) => number).join(".");
+}
+
+function learn(head) {
+  if (typeof head.me === "string") me = head.me;
+  const all = new Map(mine());
+  for (const one of head.was ?? []) {
+    const note = all.get(one.number);
+    if (!note) continue;
+    things.set(one.number, one);
+    if (["done", "refused", "waits"].includes(one.outcome)) Object.assign(note, { o: one.outcome, w: String(one.words).slice(0, 200) });
+    else if (one.outcome === "unknown" && !note.o && Date.now() - note.t > SURE_MS) Object.assign(note, { o: "unknown", w: UNSURE });
+    else continue;
+    keep(one.number, note);
+  }
+  if (notes.refused?.words === ASKING && [...all.values()].every((note) => note.o)) say("refused", "");
+}
+
+function tell() {
+  const due = [];
+  for (const [number, note] of mine()) {
+    if (note.o === "done" && drawn.has(number)) {
+      if (!document.hidden) forget(number);
+    } else if (note.o || Date.now() - note.t > SURE_MS) due.push([number, note]);
+  }
+  if (!due.length) return say("was", "");
+  if (notes.refused?.words === ASKING) say("refused", "");
+  const [number, note] = due[0];
+  const thing = things.get(number) ?? {};
+  const there = note.o === "done" && thing.address && thing.address !== plain(top()?.at ?? "");
+  const words = `${thing.title ? `${thing.title}: ` : ""}${note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
+  return say("was", words, there ? "Open" : note.o === "done" ? "Show" : "OK", () => {
+    forget(number);
+    tell();
+    if (there) go(thing.address);
+    else if (note.o === "done") look(goal);
+  });
+}
+
+function plan() {
+  clearTimeout(nag);
+  const ages = mine().filter(([, note]) => pending(note)).map(([, note]) => Date.now() - note.t);
+  const waits = ages.map((age) => ASK_MS.find((step) => step > age) - age).filter((wait) => wait > 0);
+  if (waits.length) nag = setTimeout(ask, Math.min(...waits));
+}
+
+async function ask() {
+  if (document.hidden || !goal || !wanted()) return;
+  const answer = await request(address(true), new AbortController());
+  if (answer.status === 400) older = true;
+  if (answer.status === 200) {
+    try {
+      learn(JSON.parse(answer.text.split("\n")[0]));
+    } catch {
+    }
+  }
+  tell();
+  plan();
 }
 
 function holding() {
@@ -146,13 +267,14 @@ async function probeEmoji() {
   }
 }
 
-function address() {
+function address(quiet) {
   const letter = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
   const room = Math.round(innerWidth / letter);
   const wide = Math.min(Math.max(coarse() && innerHeight < FLAT ? Math.min(room, NARROW) : room, 200), 9999);
   const line = Math.min(Math.max(Math.round(wide / SIGN_WIDTH), 6), 80);
-  const report = [...troubles].map((kind) => TROUBLE[kind]).sort().join(",");
-  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}`;
+  const report = quiet ? "" : [...troubles].map((kind) => TROUBLE[kind]).sort().join(",");
+  const was = wanted();
+  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
 }
 
 async function request(target, stop, full, body) {
@@ -193,7 +315,7 @@ function read(text) {
   if (first.stamp) return { ...first, lines, clock: /"as_of":"[^"]*?(\d+:\d+)/.exec(text)?.[1] ?? "" };
   const messages = lines.map((line) => JSON.parse(line));
   const place = messages.findIndex((message) => message.updateDataModel);
-  return { title: first.title, surface: first.surface, lines, place, clock: /\d+:\d+/.exec(messages[place].updateDataModel.value._.read_at)?.[0] ?? "" };
+  return { title: first.title, surface: first.surface, me: first.me, was: first.was, lines, place, clock: /\d+:\d+/.exec(messages[place].updateDataModel.value._.read_at)?.[0] ?? "" };
 }
 
 function parted(page) {
@@ -232,7 +354,13 @@ async function take(text) {
   if (!page.stamp) pages = [page];
   written(page, from);
   named(page);
+  learn(page);
   if (lines.length > 0) await feed(lines);
+  for (const [number, note] of mine()) {
+    if (note.o === "done" && (note.p === page.at || things.get(number)?.address === plain(page.at))) drawn.add(number);
+  }
+  tell();
+  plan();
 }
 
 function later(wait) {
@@ -282,15 +410,17 @@ async function look(next) {
   if (notes.cannot || (asking && !next)) return;
   goal = next ?? goal;
   settled();
-  const mine = asking = new AbortController();
+  const stop = asking = new AbortController();
   const asked = [...troubles];
   const claimed = emoji === true;
+  const sent = address();
   slow = [setTimeout(() => byId("stage").classList.add("busy"), LINE_MS), setTimeout(() => shown && say("wait", LONG), LONG_MS)];
-  const answer = await request(address(), mine);
-  if (mine !== asking) return;
+  const answer = await request(sent, stop);
+  if (stop !== asking) return;
   settled();
-  if (answer.status === 400 && claimed) {
-    emoji = false;
+  if (answer.status === 400 && (claimed || sent.includes("&was="))) {
+    if (claimed) emoji = false;
+    older ||= sent.includes("&was=");
     return look(goal);
   }
   if (answer.status !== 200) return refused(answer.status);
@@ -383,31 +513,46 @@ function judged(error) {
 
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
 
+function release(here, tag, done) {
+  if (asking || notes.cannot || top()?.at !== here.at) return;
+  const out = done ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
+  if (tag) out.push(`{"version":"1.0","juiAnswered":{"press":"${tag}"}}`);
+  if (out.length) feed(out);
+}
+
 async function press(sent, tag) {
   if (busy || notes.cannot) return;
   const here = top();
+  const note = { t: Date.now(), m: me ?? "", p: here.at };
+  if (!keep(sent.number, note) && sent.tap !== "knowhow.read") {
+    forget(sent.number);
+    say("refused", NO_NOTE, "Load again", reload);
+    return release(here, tag);
+  }
   const bar = setTimeout(() => byId("stage").classList.add("busy"), LINE_MS);
   busy = 1;
-  const { status, text } = await request("/press", new AbortController(), 0, JSON.stringify(sent));
+  const { status, text } = await request("/press", new AbortController(), 0, JSON.stringify(me ? { ...sent, who: me } : sent));
   clearTimeout(bar);
   busy = 0;
   if (!asking) byId("stage").classList.remove("busy");
-  if (top() !== here) return;
   let data;
   try {
     data = JSON.parse(text);
   } catch {
   }
-  const done = status === 200 && data?.outcome === "done";
-  if (done) await look(goal);
-  else if ([401, 429].includes(status)) refused(status);
+  const end = status === 200 ? data?.outcome : "";
+  const words = String(data?.words ?? "").slice(0, 200);
+  if (["done", "refused", "waits"].includes(end)) keep(sent.number, Object.assign(note, { o: end, w: words }));
+  else if (end === "not_done") {
+    forget(sent.number);
+    say("refused", words, "Load again", reload);
+  } else if ([401, 429].includes(status)) refused(status);
   else if ([403, 404].includes(status)) say("refused", NO_BUTTON, "Load again", reload);
-  else if (data?.words) say("refused", String(data.words).slice(0, 200), "Load again", reload);
-  else say("refused", "Not known whether it was done. Look at the page.", "Try again", () => press(sent));
-  if (asking || notes.cannot || top()?.at !== here.at) return;
-  const out = done ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
-  if (tag) out.push(`{"version":"1.0","juiAnswered":{"press":"${tag}"}}`);
-  if (out.length) feed(out);
+  else say("refused", words || ASKING, "OK", () => say("refused", ""));
+  if (end === "done") await look(goal);
+  tell();
+  plan();
+  return release(here, tag, end === "done");
 }
 
 function acted({ action, error }) {
@@ -498,7 +643,9 @@ function turned() {
     return;
   }
   back();
+  tell();
   if (notes.away || Date.now() - hidden > AWAY_MS) look();
+  else ask();
 }
 
 function waits(words, wait) {

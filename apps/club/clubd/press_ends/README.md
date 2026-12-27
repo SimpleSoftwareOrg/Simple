@@ -13,3 +13,11 @@ When the ends do not fit into the answer, the answer goes out without them. A nu
 The mark is the first 8 bytes of SHA-256 of a label, `PAGE_AUDIENCE` and the number of the person. It only tells two people on one phone
 apart. It is no secret and grants nothing: whoever knows the audience can work out the number of the person from it, so nothing may ever
 trust the mark. Who somebody is comes from the login alone.
+
+## The page's side (`apps/club/clubd/page/club.js`)
+
+Before a press is sent the page writes a note into `localStorage` under `was.NUMBER`: time, mark, address where it was pressed, never a
+title. A press other than "I have read this" is not sent when the note cannot be written. Looks carry `was` for the notes still open; a
+timer asks after 5, 15, 30, 60 and 125 s, and when the tab comes back. A timed look never draws the page. A done note whose page has been
+drawn leaves silently; the others stand one after another until pressed. Notes older than 30 days are removed.
+The tests are `tests/club_js_press_test.mjs` and `tests/club_js_was_test.mjs`, run with node.

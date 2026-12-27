@@ -1,0 +1,336 @@
+import assert from "node:assert/strict";
+
+import { deferred, makeHarness, makePressAction, okResponse, lookResponse } from "./club_js_press_test.mjs";
+
+const ME = "aaaaaaaaaaaaaaaa";
+const OTHER = "bbbbbbbbbbbbbbbb";
+const ASKING = "Not known yet. Asking again.";
+const UNSURE = "Not known whether it was done. Look at the page.";
+const NO_NOTE = "Not sent: this browser cannot note it. Nothing was changed.";
+const RAW = "0123456789abcdef-1";
+const NUMBER = "0123456789abcdef0000000000000001";
+const DONE = { outcome: "done", words: "Done.", address: "/knowhow/7", title: "Closing" };
+
+function makeStorage(blocked = false) {
+  const data = new Map();
+  return {
+    data,
+    get length() { return data.size; },
+    key(index) { return [...data.keys()][index]; },
+    getItem(key) { return data.get(key) ?? null; },
+    setItem(key, value) {
+      if (blocked) throw new Error("blocked");
+      data.set(key, String(value));
+    },
+    removeItem(key) { data.delete(key); },
+  };
+}
+
+function makeServer() {
+  return {
+    me: ME,
+    ends: new Map(),
+    older: false,
+    lookStatus: 200,
+    looks: [],
+    presses: [],
+    press: async () => okResponse(200, '{"outcome":"done","words":"Done."}'),
+  };
+}
+
+function asked(target) {
+  return new URLSearchParams(target.slice(target.indexOf("?"))).get("was")?.split(".") ?? [];
+}
+
+async function serve(server, target, init) {
+  if (target === "/press") {
+    server.presses.push(JSON.parse(init.body));
+    return server.press();
+  }
+  server.looks.push(target);
+  if (server.older && target.includes("&was=")) return okResponse(400, "");
+  if (server.lookStatus !== 200) return okResponse(server.lookStatus, "");
+  const at = new URLSearchParams(target.slice(target.indexOf("?"))).get("at");
+  const was = asked(target).filter((number) => server.ends.has(number)).map((number) => ({ number, ...server.ends.get(number) }));
+  return lookResponse(at, "p1", "1111111111111111", "12:00", { me: server.me, ...(was.length ? { was } : {}) });
+}
+
+async function open(server, storage, clock = { now: 1000000 }) {
+  const fetch = async (target, init) => serve(server, String(target), init);
+  const harness = makeHarness(undefined, { localStorage: storage, Date: { now: () => clock.now }, fetch });
+  await harness.flush();
+  harness.server = server;
+  harness.clock = clock;
+  harness.words = () => harness.elements.get("notice-text").textContent.replace(/^Loading$/, "");
+  harness.label = () => harness.elements.get("notice-link").textContent;
+  harness.later = async (millis) => {
+    clock.now += millis;
+    harness.timers.filter((timer) => timer.callback.name === "ask").at(-1)?.callback();
+    await harness.flush();
+  };
+  harness.press = async (raw = RAW) => {
+    harness.sendAction(makePressAction(raw));
+    await harness.flush();
+  };
+  return harness;
+}
+
+function note(storage, number, extra = {}) {
+  storage.setItem(`was.${number}`, JSON.stringify({ t: 1000000, m: ME, p: "/knowhow/7", ...extra }));
+}
+
+const numbered = (index) => String(index).padStart(32, "0");
+
+async function leftWhileUnderWay() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  const gate = deferred();
+  server.press = () => gate.promise;
+  await page.press();
+  assert.equal(JSON.parse(storage.getItem(`was.${NUMBER}`)).m, ME);
+  assert.equal(server.presses[0].who, ME);
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  server.ends.set(NUMBER, DONE);
+  gate.resolve(okResponse(200, '{"outcome":"done","words":"Done."}'));
+  await page.flush();
+  assert.equal(page.words(), "Closing: Done.");
+  assert.equal(page.label(), "Open");
+  page.clickNotice();
+  await page.flush();
+  assert.equal(storage.data.size, 0);
+  assert.equal(page.words(), "");
+}
+
+async function reloadedBeforeTheAnswer() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const first = await open(server, storage);
+  server.press = () => deferred().promise;
+  await first.press();
+  server.ends.set(NUMBER, { outcome: "refused", words: "Not marked as read.", address: "/knowhow/7", title: "Closing" });
+  const page = await open(server, storage);
+  assert.ok(server.looks.at(-1).includes(`&was=${NUMBER}`));
+  assert.equal(page.words(), "Closing: Not marked as read.");
+  assert.equal(page.label(), "OK");
+  assert.equal(storage.data.size, 1);
+  page.clickNotice();
+  assert.equal(storage.data.size, 0);
+}
+
+async function hiddenWhileTheAnswerComes() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  const gate = deferred();
+  server.press = () => gate.promise;
+  await page.press();
+  page.hide(true);
+  server.ends.set(NUMBER, DONE);
+  gate.resolve(okResponse(200, '{"outcome":"done","words":"Done."}'));
+  await page.flush();
+  assert.equal(storage.data.size, 1);
+  page.hide(false);
+  await page.flush();
+  assert.equal(storage.data.size, 0);
+  assert.equal(page.words(), "");
+}
+
+async function doneAndSeenOnTheSamePage() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  server.ends.set(NUMBER, DONE);
+  await page.press();
+  assert.equal(storage.data.size, 0);
+  assert.equal(page.words(), "");
+}
+
+async function theLookAfterDoneFails() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  server.lookStatus = 500;
+  await page.press();
+  assert.equal(JSON.parse(storage.getItem(`was.${NUMBER}`)).o, "done");
+  assert.match(page.words(), /^Connecting again/);
+  server.lookStatus = 200;
+  page.clickNotice();
+  await page.flush();
+  assert.equal(storage.data.size, 0);
+  assert.equal(page.words(), "");
+}
+
+async function twoNotesStandOneAfterTheOther() {
+  const server = makeServer();
+  const storage = makeStorage();
+  note(storage, numbered(1), { t: 999000 });
+  note(storage, numbered(2));
+  server.ends.set(numbered(1), { outcome: "refused", words: "First." });
+  server.ends.set(numbered(2), { outcome: "refused", words: "Second." });
+  const page = await open(server, storage);
+  assert.equal(page.words(), "First. (1 of 2)");
+  page.clickNotice();
+  assert.equal(page.words(), "Second.");
+  page.clickNotice();
+  assert.equal(page.words(), "");
+}
+
+async function answeredAfterFiveSecondsAndBeforeSixty() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  server.press = async () => okResponse(0, "");
+  await page.press();
+  assert.equal(page.words(), ASKING);
+  server.ends.set(NUMBER, { outcome: "unknown", words: "x" });
+  const before = server.looks.length;
+  await page.later(5000);
+  assert.equal(server.looks.length, before + 1);
+  assert.ok(!server.looks.at(-1).includes("&trouble="));
+  assert.equal(page.words(), ASKING);
+  server.ends.set(NUMBER, DONE);
+  await page.later(10000);
+  assert.equal(page.words(), "Closing: Done.");
+  assert.equal(page.label(), "Open");
+}
+
+async function theClockChoosesTheWordsOnly() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  server.press = async () => okResponse(500, "");
+  await page.press();
+  server.lookStatus = 503;
+  await page.later(125000);
+  assert.equal(page.words(), UNSURE);
+  server.lookStatus = 200;
+  server.ends.set(NUMBER, DONE);
+  page.hide(true);
+  page.hide(false);
+  await page.flush();
+  assert.equal(page.words(), "Closing: Done.");
+}
+
+async function anUnknownAfterTwoMinutesIsFinal() {
+  const server = makeServer();
+  const storage = makeStorage();
+  note(storage, NUMBER);
+  server.ends.set(NUMBER, { outcome: "unknown", words: "x" });
+  const clock = { now: 1000000 + 121000 };
+  const page = await open(server, storage, clock);
+  assert.equal(page.words(), UNSURE);
+  assert.equal(JSON.parse(storage.getItem(`was.${NUMBER}`)).o, "unknown");
+  server.ends.set(NUMBER, { outcome: "open", words: "x" });
+  await page.later(1);
+  assert.equal(page.words(), UNSURE);
+}
+
+async function openAndWaitsNeverBecomeUnknownByAge() {
+  const server = makeServer();
+  const storage = makeStorage();
+  note(storage, NUMBER, { t: 0 });
+  server.ends.set(NUMBER, { outcome: "waits", words: "On its way." });
+  const page = await open(server, storage);
+  assert.equal(page.words(), "On its way.");
+  assert.equal(JSON.parse(storage.getItem(`was.${NUMBER}`)).o, "waits");
+}
+
+async function thePhoneLayInThePocket() {
+  const server = makeServer();
+  const storage = makeStorage();
+  note(storage, NUMBER);
+  const page = await open(server, storage);
+  page.hide(true);
+  const before = server.looks.length;
+  await page.later(600000);
+  assert.equal(server.looks.length, before);
+  server.ends.set(NUMBER, DONE);
+  page.hide(false);
+  await page.flush();
+  assert.equal(page.words(), "Closing: Done.");
+}
+
+async function anOlderServerIsAskedWithoutIt() {
+  const server = makeServer();
+  server.older = true;
+  const storage = makeStorage();
+  note(storage, NUMBER);
+  note(storage, "damaged");
+  storage.setItem(`was.${numbered(5)}`, "{not json");
+  const page = await open(server, storage);
+  assert.equal(server.looks.length, 2);
+  assert.ok(server.looks[0].includes(`&was=${NUMBER}`));
+  assert.ok(!server.looks[1].includes("&was="));
+  assert.deepEqual([...storage.data.keys()], [`was.${NUMBER}`]);
+  assert.ok(page.parsedLines().some((line) => line.createSurface));
+}
+
+async function theNinthNoteWaits() {
+  const server = makeServer();
+  const storage = makeStorage();
+  for (let index = 1; index <= 9; index++) note(storage, numbered(index), { t: 990000 + index });
+  await open(server, storage);
+  assert.equal(asked(server.looks[0]).length, 8);
+}
+
+async function anotherPersonSignedIn() {
+  const server = makeServer();
+  server.me = OTHER;
+  const storage = makeStorage();
+  note(storage, NUMBER, { o: "refused", w: "Theirs." });
+  note(storage, numbered(2), { t: -3000000000 });
+  const page = await open(server, storage);
+  assert.equal(page.words(), "");
+  assert.deepEqual([...storage.data.keys()], [`was.${NUMBER}`]);
+}
+
+async function theLookOnlyLoginAsksNothing() {
+  const server = makeServer();
+  server.me = "";
+  const storage = makeStorage();
+  note(storage, NUMBER, { o: "refused", w: "Theirs." });
+  const page = await open(server, storage);
+  page.sendAction({ name: "_again" });
+  await page.flush();
+  assert.ok(!server.looks.at(-1).includes("&was="));
+  assert.equal(page.words(), "");
+}
+
+async function aBrowserThatCannotNote() {
+  const server = makeServer();
+  const page = await open(server, makeStorage(true));
+  page.sendAction({ name: "_press", context: { tap: "posting.approve", thing: "7", seen: "1" } });
+  await page.flush();
+  assert.equal(server.presses.length, 0);
+  assert.equal(page.words(), NO_NOTE);
+  page.server.ends.set(NUMBER, DONE);
+  await page.press();
+  assert.equal(server.presses.length, 1);
+  assert.equal(server.presses[0].tap, "knowhow.read");
+}
+
+export async function runAll() {
+  await leftWhileUnderWay();
+  await reloadedBeforeTheAnswer();
+  await hiddenWhileTheAnswerComes();
+  await doneAndSeenOnTheSamePage();
+  await theLookAfterDoneFails();
+  await twoNotesStandOneAfterTheOther();
+  await answeredAfterFiveSecondsAndBeforeSixty();
+  await theClockChoosesTheWordsOnly();
+  await anUnknownAfterTwoMinutesIsFinal();
+  await openAndWaitsNeverBecomeUnknownByAge();
+  await thePhoneLayInThePocket();
+  await anOlderServerIsAskedWithoutIt();
+  await theNinthNoteWaits();
+  await anotherPersonSignedIn();
+  await theLookOnlyLoginAsksNothing();
+  await aBrowserThatCannotNote();
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await runAll();
+  console.log("club_js_was_test: all 16 checks passed");
+}
