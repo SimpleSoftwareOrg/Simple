@@ -10,11 +10,12 @@
 #include "lib/base/core/buf.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
-enum { OFF_ADDRESSES = 13, OFF_ARTICLE = 9, OFF_BAR = 10, OFF_SETTINGS = 4, OFF_TURNS = 10, OFF_ON = 3, OFF_PEOPLE = 5, OFF_WIDTHS = 2, OFF_ADDRESS_BYTES = 96, OFF_LINES_BYTES = 1536 };
+enum { OFF_ADDRESSES = 13, OFF_ARTICLE = 9, OFF_BAR = 10, OFF_SETTINGS = 4, OFF_TURNS = 10, OFF_ON = 3, OFF_PEOPLE = 5, OFF_WIDTHS = 2,
+       OFF_ADDRESS_BYTES = 96, OFF_LINES_BYTES = 1536, OFF_MINUTE_MS = 61000 };
 
 static const char OFF_BLOCKS[] = "PAGE_BLOCKS=on\nPAGE_NOTE=Practice run\n"
                                  "PAGE_LINKS=keys=https://keys.example.org;staff:everyone=https://staff.example.org\n";
-static const char *const off_settings[OFF_SETTINGS] = {"", "PAGE_PRESS=\n", "PAGE_PRESS=bar, nothing\n", "PAGE_PRESS=knowhow\n"};
+static const char *const off_settings[OFF_SETTINGS] = {"", "PAGE_PRESS= \n", "PAGE_PRESS=bar, nothing\n", "PAGE_PRESS=knowhow\n"};
 static const char *const off_people[OFF_PEOPLE] = {"page01", "page02", "page04", "page05", "page06"};
 static const char *const off_widths[OFF_WIDTHS] = {"412", "1200"};
 static const char *const off_fixed[OFF_ADDRESSES] = {"/", "/nights", "/night/2027-01-16", "/shifts", "/menu", "/bar", "/bar/group/10",
@@ -80,6 +81,7 @@ static bool off_look(size_t setting) {
     static char lines[OFF_LINES_BYTES];
     if (!off_bar(setting)) return false;
     for (size_t place = 0; place < OFF_BAR; place++) {
+        if (place == OFF_BAR / 2 && hostsim_run_for(&clubd_kit_sim, OFF_MINUTE_MS) != HOSTSIM_RUNNING) return false;
         if (!off_keep(setting, place)) return false;
     }
     (void)snprintf(lines, sizeof lines, "%s%s%s", off_settings[setting], OFF_BLOCKS, keys_kit_lines);
