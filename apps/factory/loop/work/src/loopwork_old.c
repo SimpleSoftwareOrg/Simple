@@ -1,7 +1,7 @@
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/src/loopwork_parts.h"
 
-enum { LOOPWORK_OLD_PAUSE = 600, LOOPWORK_OLD_ASKED_PAUSE = 3600, LOOPWORK_MEASURE_SECONDS = 60 };
+enum { LOOPWORK_OLD_PAUSE = 600, LOOPWORK_OLD_ASKED_PAUSE = 3600 };
 
 static bool loopwork_say_discarded(loopwork *work, int64_t run, uint64_t bytes, const char *words) {
     loopevent *event = loopwork_event(work, LOOPEVENT_DISCARDED, NULL);
@@ -9,32 +9,6 @@ static bool loopwork_say_discarded(loopwork *work, int64_t run, uint64_t bytes, 
     event->number[LOOPEVENT_BYTES] = (int64_t)(bytes & INT64_MAX);
     event->text[LOOPEVENT_WORDS] = core_str_from_cstr(words);
     return loopwork_tell(work);
-}
-
-static void loopwork_add_folder(loopwork *work, core_str_t above, const char *between, int64_t run) {
-    loopwork_begin_words(work, "");
-    core_buf_put_str(&work->words, above);
-    looptext_put(&work->words, between);
-    core_buf_put_u64(&work->words, (uint64_t)run);
-    loopcommand_add(&work->command, core_buf_str(&work->words));
-}
-
-static uint64_t loopwork_measure(loopwork *work, int64_t run) {
-    core_str_t line;
-    core_str_t out;
-    uint64_t bytes = 0;
-    uint64_t all = 0;
-    if (work->conf.runs.len == 0) return 0;
-    loopcommand_begin(&work->command, core_str_from_cstr("du"), LOOPWORK_MEASURE_SECONDS);
-    loopcommand_add_words(&work->command, "-s -x -B1 --");
-    loopwork_add_folder(work, work->conf.runs, "/", run);
-    loopwork_add_folder(work, work->conf.runs, "/../cache/", run);
-    if (!loopcommand_run(work->world, &work->command, &work->answer)) return 0;
-    out = work->answer.out;
-    while (looptext_line(&out, &line)) {
-        if (looptext_take_number(&line, &bytes)) all += bytes;
-    }
-    return all;
 }
 
 static void loopwork_say_old(loopwork *work, const char *words, int64_t number) {
@@ -68,7 +42,8 @@ static bool loopwork_discard(loopwork *work, loopbook_run *old) {
     uint64_t bytes;
     if (!loopwork_free(work)) return false;
     loopwork_say_old(work, "measures the old run ", old->run);
-    bytes = loopwork_measure(work, old->run);
+    work->clean.world = work->world;
+    bytes = loopclean_measure(&work->clean, work->conf.runs, old->run);
     if (!loopwork_factory(work, "discard", &wish)) return false;
     if (work->answer.code == 0) old->bytes = bytes;
     return true;

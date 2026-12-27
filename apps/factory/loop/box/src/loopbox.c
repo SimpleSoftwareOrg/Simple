@@ -1,21 +1,13 @@
-#include "apps/factory/loop/box/loopbox.h"
+#include "apps/factory/loop/box/check_box.h"
+#include "apps/factory/loop/box/src/loopbox_parts.h"
 #include "apps/factory/loop/read/looptext.h"
 
 enum { LOOPBOX_SECONDS = 60, LOOPBOX_TROUBLE_SAID = 200, LOOPBOX_LINE_SAID = 400, LOOPBOX_LAST_ROOM = LOOPBOX_LINE_SAID + 3 };
 
 static const char loopbox_script[] = ".github/factory/check.sh";
 static const char *const loopbox_name[] = {[LOOPBOX_PATCH] = "loop-check-", [LOOPBOX_BASE] = "loop-base-"};
-static const char loopbox_patch_steps[] =
-    "set -e; mkdir -p \"$HOME\" /cache/tmp /cache/jui-tools /cache/xdg-cache; export TMPDIR=/cache/tmp XDG_CACHE_HOME=/cache/xdg-cache "
-    "JUI_TOOLS_CACHE=/cache/jui-tools; exec timeout -k 30 \"$1\" bash .github/factory/check.sh \"$2\"";
-static const char loopbox_base_steps[] =
-    "set -e; mkdir -p \"$HOME\" /cache/tmp /cache/jui-tools /cache/xdg-cache; export TMPDIR=/cache/tmp XDG_CACHE_HOME=/cache/xdg-cache "
-    "JUI_TOOLS_CACHE=/cache/jui-tools; "
-    "tar -C /run/clone --exclude=./buck-out --exclude=./gate/toolchains/prefetched -cf - . | tar -C /work/repo -xf -; "
-    "git diff -z --no-renames --name-only --diff-filter=M \"$2\" > /cache/tmp/changed; git reset -q --hard \"$2\"; git clean -qfd; "
-    "printf 'README.md\\0' >> /cache/tmp/changed; while IFS= read -r -d '' file; do if [ -f \"$file\" ] && [ -x \"$file\" ]; then echo >> \"$file\"; "
-    "elif [ -f \"$file\" ]; then chmod a+x \"$file\"; fi; done < /cache/tmp/changed; "
-    "exec timeout -k 30 \"$1\" bash .github/factory/check.sh \"$2\"";
+static const char *const loopbox_folder[] = {[LOOPBOX_PATCH] = "/check-", [LOOPBOX_BASE] = "/base-"};
+static const char *const loopbox_word[] = {[LOOPBOX_PATCH] = "patch", [LOOPBOX_BASE] = "base"};
 static const char loopbox_limits[] =
     "--network=none --user=1000:1000 --env=HOME=/tmp/home --read-only --cap-drop=ALL --security-opt=no-new-privileges --cpus=6 --memory=10g "
     "--memory-swap=10g --pids-limit=2048 --init --ulimit=core=0 --log-opt=max-size=4m --tmpfs=/tmp:rw,nosuid,nodev,size=1g,mode=1777 "
@@ -29,7 +21,7 @@ void loopbox_open(loopbox *box, const loopworld *world, const loopconf *conf) {
 }
 
 bool loopbox_is_on(const loopconf *conf) {
-    return conf->check_image.len > 0 && conf->check_tools.len > 0 && conf->docker.len > 0 && conf->runs.len > 0;
+    return conf->check_image.len > 0;
 }
 
 static bool loopbox_fail(loopbox *box, const char *step, core_str_t said) {
@@ -46,9 +38,12 @@ static void loopbox_begin_words(loopbox *box, const char *words) {
     looptext_put(&box->words, words);
 }
 
+static bool loopbox_try(loopbox *box) {
+    return loopcommand_run(box->world, &box->command, &box->answer) && box->answer.code == 0;
+}
+
 static bool loopbox_run(loopbox *box, const char *step) {
-    if (!loopcommand_run(box->world, &box->command, &box->answer)) return loopbox_fail(box, step, box->answer.err);
-    return box->answer.code == 0 || loopbox_fail(box, step, box->answer.err);
+    return loopbox_try(box) || loopbox_fail(box, step, box->answer.err);
 }
 
 static void loopbox_mirror_git(loopbox *box, const char *words) {
@@ -72,30 +67,6 @@ bool loopbox_base_has_check(loopbox *box, bool *has) {
     return true;
 }
 
-static void loopbox_put_script(loopbox *box, core_buf_t *into) {
-    core_buf_put_str(into, box->conf->text[LOOPCONF_WORK]);
-    looptext_put(into, "/check-");
-    core_buf_put_u64(into, (uint64_t)box->run);
-    looptext_put(into, ".sh");
-}
-
-static bool loopbox_lay_script(loopbox *box) {
-    core_str_t script;
-    loopbox_begin_words(box, "");
-    core_buf_put_str(&box->words, box->base);
-    core_buf_put_char(&box->words, ':');
-    looptext_put(&box->words, loopbox_script);
-    loopbox_mirror_git(box, "cat-file blob");
-    loopcommand_add(&box->command, core_buf_str(&box->words));
-    if (!loopbox_run(box, "git cat-file")) return false;
-    script = box->answer.out;
-    if (box->answer.cut || script.len == 0) return loopbox_fail(box, "the checks of the base cannot be read", (core_str_t){NULL, 0});
-    loopbox_begin_words(box, "");
-    loopbox_put_script(box, &box->words);
-    return box->world->ops->lay(box->world->context, core_buf_str(&box->words), script)
-           || loopbox_fail(box, "cannot write", core_buf_str(&box->words));
-}
-
 static void loopbox_add_joined(loopbox *box, const char *before, core_str_t text, const char *after) {
     core_buf_t into;
     (void)core_buf_init(&into, box->line, sizeof box->line);
@@ -105,81 +76,84 @@ static void loopbox_add_joined(loopbox *box, const char *before, core_str_t text
     loopcommand_add(&box->command, core_buf_str(&into));
 }
 
-static void loopbox_add_run_folder(loopbox *box, const char *between, const char *after) {
-    loopbox_begin_words(box, "");
-    core_buf_put_str(&box->words, box->conf->runs);
-    looptext_put(&box->words, between);
-    core_buf_put_u64(&box->words, (uint64_t)box->run);
-    loopbox_add_joined(box, "--volume=", core_buf_str(&box->words), after);
-}
-
 static void loopbox_add_name(loopbox *box, const char *before, loopbox_which which, const char *after) {
     loopbox_begin_words(box, loopbox_name[which]);
     core_buf_put_u64(&box->words, (uint64_t)box->run);
     loopbox_add_joined(box, before, core_buf_str(&box->words), after);
 }
 
-static void loopbox_begin(loopbox *box, loopbox_which which) {
-    loopcommand_begin(&box->command, box->conf->docker, LOOPBOX_SECONDS);
-    loopcommand_add_words(&box->command, "run -d");
-    loopbox_add_name(box, "--name=", which, "");
-    loopcommand_add_words(&box->command, loopbox_limits);
-    loopbox_add_joined(box, "--volume=", box->conf->check_tools, ":/work/repo/gate/toolchains/prefetched:ro");
-}
-
-static bool loopbox_begin_steps(loopbox *box, const char *steps) {
-    loopcommand_add(&box->command, box->conf->check_image);
-    loopcommand_add_words(&box->command, "-c");
-    loopcommand_add(&box->command, core_str_from_cstr(steps));
-    loopcommand_add_words(&box->command, "check");
-    loopcommand_add_number(&box->command, "", box->conf->check_minutes * LOOPBOX_SECONDS);
-    loopcommand_add(&box->command, box->base);
-    return loopbox_run(box, "the checks cannot start");
-}
-
-static bool loopbox_start_patch(loopbox *box) {
-    if (!loopbox_lay_script(box)) return false;
-    loopbox_begin(box, LOOPBOX_PATCH);
-    loopbox_add_run_folder(box, "/", ":/work/repo");
-    loopbox_add_run_folder(box, "/../cache/", ":/cache");
-    loopbox_begin_words(box, "");
-    loopbox_put_script(box, &box->words);
-    loopbox_add_joined(box, "--volume=", core_buf_str(&box->words), ":/work/repo/.github/factory/check.sh:ro");
-    return loopbox_begin_steps(box, loopbox_patch_steps);
-}
-
-static core_str_t loopbox_base_folder(loopbox *box, const char *below) {
+static core_str_t loopbox_own_folder(loopbox *box, loopbox_which which, const char *below) {
     loopbox_begin_words(box, "");
     core_buf_put_str(&box->words, box->conf->text[LOOPCONF_WORK]);
-    looptext_put(&box->words, "/base-");
+    looptext_put(&box->words, loopbox_folder[which]);
     core_buf_put_u64(&box->words, (uint64_t)box->run);
     looptext_put(&box->words, below);
     return core_buf_str(&box->words);
 }
 
-static bool loopbox_drop_base(loopbox *box) {
-    loopcommand_begin(&box->command, core_str_from_cstr("rm"), LOOPBOX_SECONDS);
-    loopcommand_add_words(&box->command, "-rf --");
-    loopcommand_add(&box->command, loopbox_base_folder(box, ""));
-    return loopbox_run(box, "the tree of the base cannot be thrown away");
+static void loopbox_ask_of_folder(loopbox *box, loopbox_which which, const char *program, const char *words) {
+    loopcommand_begin(&box->command, core_str_from_cstr(program), LOOPBOX_SECONDS);
+    loopcommand_add_words(&box->command, words);
+    loopcommand_add(&box->command, loopbox_own_folder(box, which, ""));
 }
 
-static bool loopbox_make_base(loopbox *box) {
+static bool loopbox_drop_folder(loopbox *box, loopbox_which which) {
+    loopbox_ask_of_folder(box, which, "rm", "-rf --");
+    if (loopbox_try(box)) return true;
+    loopbox_ask_of_folder(box, which, "chmod", "-R u+rwX --");
+    (void)loopbox_try(box);
+    loopbox_ask_of_folder(box, which, "rm", "-rf --");
+    return loopbox_run(box, "the tree of the checks cannot be thrown away");
+}
+
+static bool loopbox_make_folder(loopbox *box, loopbox_which which) {
     static const char *const below[] = {"/repo/gate/toolchains/prefetched", "/cache"};
     for (size_t index = 0; index < sizeof below / sizeof below[0]; index++) {
-        const core_str_t folder = loopbox_base_folder(box, below[index]);
+        const core_str_t folder = loopbox_own_folder(box, which, below[index]);
         if (!box->world->ops->make(box->world->context, folder)) return loopbox_fail(box, "cannot make", folder);
     }
     return true;
 }
 
-static bool loopbox_start_base(loopbox *box) {
-    if (!loopbox_drop_base(box) || !loopbox_make_base(box)) return false;
-    loopbox_begin(box, LOOPBOX_BASE);
-    loopbox_add_run_folder(box, "/", ":/run/clone:ro");
-    loopbox_add_joined(box, "--volume=", loopbox_base_folder(box, "/repo"), ":/work/repo");
-    loopbox_add_joined(box, "--volume=", loopbox_base_folder(box, "/cache"), ":/cache");
-    return loopbox_begin_steps(box, loopbox_base_steps);
+static void loopbox_add_patch(loopbox *box) {
+    loopbox_begin_words(box, "");
+    core_buf_put_str(&box->words, box->conf->text[LOOPCONF_BLOBS]);
+    core_buf_put_char(&box->words, '/');
+    core_buf_put_str(&box->words, box->patch);
+    loopbox_add_joined(box, "--volume=", core_buf_str(&box->words), ":/run/patch:ro");
+}
+
+static void loopbox_add_run(loopbox *box, const char *before) {
+    loopbox_begin_words(box, "");
+    core_buf_put_u64(&box->words, (uint64_t)box->run);
+    loopbox_add_joined(box, before, core_buf_str(&box->words), "");
+}
+
+static void loopbox_add_labels(loopbox *box, loopbox_which which) {
+    loopbox_add_joined(box, "--label=loop=", box->conf->text[LOOPCONF_WORK], "");
+    loopbox_add_run(box, "--label=run=");
+    loopbox_add_joined(box, "--label=base=", box->base, "");
+    loopbox_add_joined(box, "--label=patch=", box->patch, "");
+    loopbox_add_joined(box, "--label=which=", core_str_from_cstr(loopbox_word[which]), "");
+}
+
+static void loopbox_add_mounts(loopbox *box, loopbox_which which) {
+    loopbox_add_joined(box, "--volume=", loopbox_own_folder(box, which, "/repo"), ":/work/repo");
+    loopbox_add_joined(box, "--volume=", loopbox_own_folder(box, which, "/cache"), ":/cache");
+    loopbox_add_joined(box, "--volume=", box->conf->check_tools, ":/work/repo/gate/toolchains/prefetched:ro");
+    loopbox_add_joined(box, "--volume=", box->conf->text[LOOPCONF_MIRROR], ":/run/mirror:ro");
+    loopbox_add_joined(box, "--volume=", box->conf->gate_mirror, ":/run/gate-mirror:ro");
+    loopbox_add_patch(box);
+}
+
+static void loopbox_add_steps(loopbox *box, loopbox_which which) {
+    loopcommand_add(&box->command, box->conf->check_image);
+    loopcommand_add_words(&box->command, "-c");
+    loopcommand_add(&box->command, (core_str_t){(const char *)factory_loop_check_box, factory_loop_check_box_len});
+    loopcommand_add_words(&box->command, "check");
+    loopcommand_add_number(&box->command, "", box->conf->check_minutes * LOOPBOX_SECONDS);
+    loopcommand_add(&box->command, box->base);
+    loopcommand_add_words(&box->command, loopbox_word[which]);
 }
 
 static loopbox_state loopbox_state_of(core_str_t said) {
@@ -192,6 +166,9 @@ static loopbox_state loopbox_state_of(core_str_t said) {
 static bool loopbox_look_at(loopbox *box, loopbox_which which, loopbox_state *state) {
     loopcommand_begin(&box->command, box->conf->docker, LOOPBOX_SECONDS);
     loopcommand_add_words(&box->command, "ps -a --format={{.State}}:{{.Status}}");
+    loopbox_add_joined(box, "--filter=label=loop=", box->conf->text[LOOPCONF_WORK], "");
+    loopbox_add_joined(box, "--filter=label=base=", box->base, "");
+    loopbox_add_joined(box, "--filter=label=patch=", box->patch, "");
     loopbox_add_name(box, "--filter=name=^", which, "$");
     if (!loopbox_run(box, "the box of the checks cannot be looked at")) return false;
     *state = loopbox_state_of(core_str_trim(box->answer.out));
@@ -218,6 +195,15 @@ static size_t loopbox_told_bytes(core_str_t said, loopbox_state state) {
     return bytes;
 }
 
+static void loopbox_put_line(core_buf_t *into, core_str_t line) {
+    for (size_t place = 0; place < line.len; place++) {
+        char letter = line.ptr[place];
+        if (letter == '\0') letter = ' ';
+        core_buf_put_char(into, letter);
+    }
+    core_buf_put_char(into, '\n');
+}
+
 static void loopbox_keep_said(loopbox *box, core_str_t said, loopbox_state state) {
     size_t left = loopbox_told_bytes(said, state);
     core_buf_t into;
@@ -228,8 +214,7 @@ static void loopbox_keep_said(loopbox *box, core_str_t said, loopbox_state state
         const size_t needs = names && left > line.len + LOOPBOX_LAST_ROOM ? line.len + LOOPBOX_LAST_ROOM : left;
         left -= line.len + 1u;
         if (core_buf_len(&into) + needs > sizeof box->said) continue;
-        core_buf_put_str(&into, line);
-        core_buf_put_char(&into, '\n');
+        loopbox_put_line(&into, line);
     }
 }
 
@@ -241,6 +226,10 @@ core_str_t loopbox_last_line(core_str_t said) {
     return last;
 }
 
+static bool loopbox_is_green(core_str_t last, loopbox_which which) {
+    return looptext_begins(last, "CHECKS GREEN: ") && (which == LOOPBOX_PATCH || !looptext_is(last, "CHECKS GREEN: 0"));
+}
+
 static bool loopbox_hear(loopbox *box, loopbox_which which, loopbox_state *state) {
     core_str_t last;
     loopcommand_begin(&box->command, box->conf->docker, LOOPBOX_SECONDS);
@@ -248,7 +237,7 @@ static bool loopbox_hear(loopbox *box, loopbox_which which, loopbox_state *state
     loopbox_add_name(box, "", which, "");
     if (!loopbox_run(box, "the words of the checks cannot be read")) return false;
     last = loopbox_last_line(box->answer.out);
-    if (*state == LOOPBOX_GREEN && !looptext_begins(last, "CHECKS GREEN: ")) *state = LOOPBOX_BROKEN;
+    if (*state == LOOPBOX_GREEN && !loopbox_is_green(last, which)) *state = LOOPBOX_BROKEN;
     if (*state == LOOPBOX_RED && !looptext_begins(last, "CHECKS RED: ")) *state = LOOPBOX_BROKEN;
     loopbox_keep_said(box, box->answer.out, *state);
     return true;
@@ -259,17 +248,41 @@ bool loopbox_look(loopbox *box, loopbox_which which, loopbox_state *state) {
     return *state == LOOPBOX_NONE || *state == LOOPBOX_WORKS || loopbox_hear(box, which, state);
 }
 
-static bool loopbox_drop_one(loopbox *box, loopbox_which which) {
+static bool loopbox_ask_of_box(loopbox *box, loopbox_which which, const char *words) {
     loopcommand_begin(&box->command, box->conf->docker, LOOPBOX_SECONDS);
-    loopcommand_add_words(&box->command, "rm --force");
+    loopcommand_add_words(&box->command, words);
     loopbox_add_name(box, "", which, "");
-    return loopbox_run(box, "the box of the checks cannot be thrown away");
+    if (loopbox_try(box) || looptext_has(box->answer.err, "No such container")) return true;
+    return loopbox_fail(box, "the box of the checks cannot be thrown away", box->answer.err);
+}
+
+static bool loopbox_drop_whole(loopbox *box, loopbox_which which) {
+    return loopbox_ask_of_box(box, which, "stop -t 0") && loopbox_drop_folder(box, which) && loopbox_ask_of_box(box, which, "rm --force");
 }
 
 bool loopbox_start(loopbox *box, loopbox_which which) {
-    return which == LOOPBOX_BASE ? loopbox_start_base(box) : loopbox_start_patch(box);
+    if (!loopbox_drop_whole(box, which) || !loopbox_make_folder(box, which)) return false;
+    loopcommand_begin(&box->command, box->conf->docker, LOOPBOX_SECONDS);
+    loopcommand_add_words(&box->command, "run -d");
+    loopbox_add_name(box, "--name=", which, "");
+    loopbox_add_labels(box, which);
+    loopcommand_add_words(&box->command, loopbox_limits);
+    loopbox_add_mounts(box, which);
+    loopbox_add_steps(box, which);
+    return loopbox_run(box, "the checks cannot start");
+}
+
+bool loopbox_list(loopbox *box, core_str_t *runs) {
+    loopcommand_begin(&box->command, box->conf->docker, LOOPBOX_SECONDS);
+    loopcommand_add_words(&box->command, "ps --all");
+    loopcommand_add(&box->command, core_str_from_cstr("--format={{.State}} {{.Label \"run\"}}"));
+    loopbox_add_joined(box, "--filter=label=loop=", box->conf->text[LOOPCONF_WORK], "");
+    if (!loopbox_run(box, "the boxes of the checks cannot be listed")) return false;
+    *runs = box->answer.out;
+    return true;
 }
 
 bool loopbox_drop(loopbox *box) {
-    return loopbox_drop_one(box, LOOPBOX_PATCH) && loopbox_drop_one(box, LOOPBOX_BASE) && loopbox_drop_base(box);
+    const bool patch = loopbox_drop_whole(box, LOOPBOX_PATCH);
+    return loopbox_drop_whole(box, LOOPBOX_BASE) && patch;
 }
