@@ -77,6 +77,8 @@ typedef struct brief_card {
     char decisions[BRIEF_DECISIONS_MAX];
     uint32_t decisions_len;
     uint32_t decisions_more;
+    uint32_t decisions_changed;
+    uint32_t comments_missing;
 } brief_card;
 
 typedef struct brief_reader {

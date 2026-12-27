@@ -171,6 +171,8 @@ static void t_a_long_repository_is_cut_where_one_can_see_it(ctest_t *test) {
     CHECK(test, tells(run_screen_put_project, &seen, " of project 2 (someone/45678901234567890123456789012345...)"));
     one_project(SECOND_PROJECT, "someone/45678901234567890123456789012345");
     CHECK(test, tells(run_screen_put_project, &seen, " of project 2 (someone/45678901234567890123456789012345)"));
+    one_project(SECOND_PROJECT, "someone/4567890123456789012345678901234\303\251" "5");
+    CHECK(test, tells(run_screen_put_project, &seen, " of project 2 (someone/4567890123456789012345678901234...)"));
 }
 
 static void tried_again(uint32_t project, uint32_t at_work) {

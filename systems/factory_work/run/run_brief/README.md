@@ -29,7 +29,8 @@ Each step is a run of its own (`../brief` has the ids) with a 120-second wall li
 
 `run.brief.failed {run_id, task_id, step, reason}`: 1 bad (run id 0 or at least 2^56, issue 0), 2 taken, 3 full
 (eight briefs at work), 4 refused (by the driver or `run.keep`), 5 exit (non-zero or a signal), 6 ended (killed,
-timed out, unknown, lost), 7 output (not exactly one stdout chunk, or no base), 8 issue (the card cannot be read, the
+timed out, unknown, lost), 7 output (not exactly one stdout chunk, or no base), 8 issue (the card cannot be read, the issue has more
+comments than were read and the project names its people, the
 list is over 6,144 bytes, or the brief cannot fit), 9 no done (no `## Done when` list with an item), 10 rules
 (`AGENTS.md` or `.github/factory/brief.md` is not in the base commit, git ends with 128; or `brief.md` is empty there; or both are over 16,384 bytes together), 11 store (no scratch, or the blob driver refused), 12 stopped
 (`run.container.stop`: the slot fails and its open step is killed), 13 outsider (the issue was written by someone
