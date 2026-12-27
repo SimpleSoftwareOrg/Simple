@@ -47,6 +47,8 @@ void press_bench_number(uint8_t number[PRESS_NUMBER_BYTES], uint32_t value);
 press_asked press_bench_asked(uint32_t number_val, uint64_t starts, uint32_t counter, uint32_t person);
 evtest_rc press_bench_send_asked(const press_asked *event, const void *tail, uint32_t tail_bytes, bool stored);
 evtest_rc press_bench_send_reply(uint64_t conn, uint8_t is_error, bool stored);
+evtest_rc press_bench_send_words(uint64_t conn, uint8_t is_error, const char *words);
+evtest_rc press_bench_send_refusal(uint64_t conn, const char *words);
 evtest_rc press_bench_fold_answered(const press_answered *event);
 evtest_rc press_bench_tick(uint32_t missed);
 evtest_rc press_bench_tick_at(int64_t time_us, uint32_t missed);
