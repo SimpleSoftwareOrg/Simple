@@ -69,7 +69,7 @@ limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes
 
 The first 8 bytes of the SHA-256 over all parts, as 16 letters. **The parts depend on the page, its arrangement, the rights and the width, never on
 the number of rows, a state or a note.** So a page with the same stamp is refreshed by its data alone, and nobody loses his place or what he typed.
-The head of a list, `b12__list__head`, is always there, so "Show the next ones" does not change it either. What does: a block that became a line, a
+The head of a list, `b12__list__head`, is always there, so "Show the next ones" / "Show 3 more" does not change it either. What does: a block that became a line, a
 foot that comes or goes, a notice that a block may not be read any more, another menu or way.
 
 | `build->how` | When | What goes out |
@@ -127,7 +127,7 @@ rounded down to 40, at least 200.
 One entry is always lit: the page itself; else the page its way back leads to, such as *Nights* for a single night; else *More* or *All pages*.
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
 - **Head and menu**: "As of 23:40" uses `"variant": "caption"` and `"juiTone": "quiet"`, keeping `"As of 23:40. Read again"` for screen readers.
-- **More rows**: When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button: `"Show <N> more"` for 1 to 40 left, or `"Show the next 40"` when more than 40 (or an unknown count) remain. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask Claude for the whole list."` or `"There are more <many>. Ask Claude for the whole list."`).
+- **More rows** (`lib/view/blockpage/rest/`): When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button with data-bound words: `"Show <N> more"` when `1 <= N <= rows`, `"Show the next <rows> of <N>"` when `N > rows` (where `rows` is the source's configured `rows`, defaulting to `40`), or `"Show the next ones"` when the remaining count is unknown. `note` is empty, so no sentence stands beside it and a screen reader hears only the button words. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask Claude for the whole list."` or `"There are more <many>. Ask Claude for the whole list."`). With nothing left, `more` is empty.
 - **All pages**: With `page.lists_pages`, only entries not already shown in the bar or side menu are listed above the blocks; on a wide window (`>= BLOCKPAGE_NARROW_BELOW`), the side menu holds all entries so none are repeated, and `"Signed in as"` stays shown. When nothing is left to list and there are no blocks, `page.empty` is shown.
 
 ## What a page can send

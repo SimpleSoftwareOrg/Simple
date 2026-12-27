@@ -108,7 +108,7 @@ today has none and behaves as before.
 - **Back** (`_back.<address>`, the key of the phone, the browser's own button): a page that lies below is there at once, where the reader left it, and is
   then read again. If none lies below, it is asked for. `_back` goes back in the browser's list only when the entry before is ours and is that page;
   else it leads to the page above. The server keeps one page below, so from a third level back the page comes from the server, at its first line.
-- **More rows** (`_next` with `list` and `after`, `_first`): the address bar says `?after=<list>.<id>`, without a new entry. So the place in the list
+- **More rows** (`_next` with `list` and `after`, `_first`): on block pages, one borderless button says `"Show <N> more"` (up to the block's `rows`), `"Show the next <rows> of <N>"`, or `"Show the next ones"` when the remaining count is unknown, with no extra sentence beside it. The address bar says `?after=<list>.<id>`, without a new entry. So the place in the list
   stands after a reload and after Back.
 - **A move that fails** leaves the page and its address, and says why; it is made when the line is back. Refused with 400: "This page could not be shown."
 
