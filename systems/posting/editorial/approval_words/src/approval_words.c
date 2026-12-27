@@ -13,6 +13,9 @@ _Static_assert(sizeof(posting_zone_setting) == sizeof(editorial_rule_zone_set), 
 
 static const char AGAIN[] = " To post it after all, call edit, then approve, then schedule.";
 
+static const char AGAIN_QUIET[] = " To post it after all, call edit, then approve; every day left before the event is a"
+                                  " quiet day.";
+
 static const char NOTHING[] = " Nothing goes out for it. If a post is still live, call withdraw to take it down.";
 
 static const char PICTURES[] = " Change the pictures with edit, then approve, then schedule.";
@@ -31,7 +34,13 @@ static const char COMPOSED_PICTURE[] = " Give another picture with compose, usin
 
 static const char APPROVE_AGAIN[] = " To post it after all, approve it again, then call schedule.";
 
+static const char APPROVE_AGAIN_QUIET[] = " To post it after all, approve it again; every day left before the event is a"
+                                          " quiet day.";
+
 static const char START_ANEW[] = " To post it after all, call withdraw, then edit, then approve, then schedule.";
+
+static const char START_ANEW_QUIET[] = " To post it after all, call withdraw, then edit, then approve; every day left before"
+                                       " the event is a quiet day.";
 
 static const char CHANGE_IT[] = " Look at it with show, then approve it again for that message.";
 
@@ -159,7 +168,9 @@ uint8_t approval_words_send_why(const posting_content_approval *found) {
 }
 
 uint8_t approval_words_too_late(const posting_content_approval *found) {
-    if (found->edits_live != 0 || found->phase == POSTING_PHASE_AHEAD) return POSTING_APPROVAL_OK;
+    if (found->edits_live != 0) return POSTING_APPROVAL_OK;
+    if (found->event_why == POSTING_APPROVAL_EVENT_OVER) return POSTING_APPROVAL_EVENT_OVER;
+    if (found->phase == POSTING_PHASE_AHEAD) return POSTING_APPROVAL_OK;
     if (found->event_why == POSTING_APPROVAL_EVENT_GONE || found->event_why == POSTING_APPROVAL_EVENT_CANCELLED) return found->event_why;
     return found->phase == POSTING_PHASE_OVER ? POSTING_APPROVAL_EVENT_OVER : APPROVAL_WORDS_BEGUN;
 }
@@ -177,6 +188,9 @@ static uint8_t again_why(const posting_content_approval *found) {
 uint8_t approval_words_why(const posting_content_approval *found, uint8_t state) {
     uint8_t why = to_approve_why(found);
     if (state == EDITORIAL_POST_DRAFT) return why;
+    if (state == EDITORIAL_POST_WITHDRAWN_STATE && found->event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC) {
+        return POSTING_APPROVAL_EVENT_NOT_PUBLIC;
+    }
     if (found->approve_again != 0) return why != POSTING_APPROVAL_OK ? why : again_why(found);
     if (state != EDITORIAL_POST_APPROVED_STATE && state != EDITORIAL_POST_SCHEDULED_STATE) return found->lost_why;
     if (found->for_edit != 0 && found->edit_why == POSTING_APPROVAL_OK) return POSTING_APPROVAL_OK;
@@ -209,6 +223,7 @@ static const char *what_to_do(uint8_t why) {
     static const char *const ways[APPROVAL_WORDS_WHYS] = {
         [POSTING_APPROVAL_PICTURE_UNUSABLE] = PICTURES, [POSTING_APPROVAL_PICTURES_OVER] = PICTURES,
         [POSTING_APPROVAL_EVENT_CANCELLED] = NOTHING, [POSTING_APPROVAL_EVENT_GONE] = NOTHING,
+        [POSTING_APPROVAL_EVENT_NOT_PUBLIC] = "",
         [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "",
@@ -226,7 +241,9 @@ static const char *form_advice(const approval_words_case *item) {
 }
 
 static const char *begun_advice(const approval_words_case *item) {
-    if (item->found == NULL || !post_moves_is_online(item->found)) return CLOSE_IT;
+    if (item->found == NULL || !post_moves_is_online(item->found)) {
+        return item->state == EDITORIAL_POST_WITHDRAWN_STATE ? NOTHING : CLOSE_IT;
+    }
     return item->state == EDITORIAL_POST_DRAFT ? REJECT_IT : LEAVE_IT;
 }
 
@@ -259,8 +276,14 @@ static const char *draft_advice(const approval_words_case *item) {
     return item->found == NULL ? what_to_do(item->why) : old_post_advice(item);
 }
 
+static bool is_moved_online(const approval_words_case *item) {
+    return (item->why == POSTING_APPROVAL_BUTTON_CHANGED || item->why == POSTING_APPROVAL_SETUP_CHANGED) &&
+           item->found->place_moved != 0 && posting_content_stays_online(item->found);
+}
+
 static const char *advice_of(const approval_words_case *item) {
     const char *advice = draft_advice(item);
+    if (item->found != NULL && is_moved_online(item)) return "";
     if (!is_still_approved(item) || (advice != AGAIN && advice != APPROVE_AGAIN && advice != APPROVE_ALONE)) return advice;
     if (item->found == NULL) return START_ANEW;
     if (item->found->phase != POSTING_PHASE_AHEAD) return begun_advice(item);
@@ -269,7 +292,10 @@ static const char *advice_of(const approval_words_case *item) {
 
 static const char *plain_words_of(const approval_words_case *item) {
     if (is_leaving(item)) return OLD_LEAVING;
-    if (item->why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && item->found != NULL && item->found->event_why == POSTING_APPROVAL_OK) return WAS_HIDDEN;
+    if (item->why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && item->found != NULL) {
+        if (item->found->phase != POSTING_PHASE_AHEAD) return "the event is not published in the calendar.";
+        if (item->found->event_why == POSTING_APPROVAL_OK) return WAS_HIDDEN;
+    }
     return item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->too_long != 0 ? TOO_LONG : PLAIN_WORDS[item->why];
 }
 
@@ -299,15 +325,31 @@ void approval_words_put_why(posting_view_buf *buf, const approval_words_case *it
     if (plain_words_of(item) != NULL) posting_view_buf_cstr(buf, plain_words_of(item));
 }
 
-static bool is_settled_first(const approval_words_case *item) {
-    return item->settle_pub != NULL && (item->why == POSTING_APPROVAL_UNCLEAR || item->why == POSTING_APPROVAL_NO_NUMBER);
+static bool needs_wait_or_settle(posting_view_buf *buf, const approval_words_case *item) {
+    if (item->why == APPROVAL_WORDS_BEING_SENT || item->is_sending != 0) {
+        posting_view_buf_cstr(buf, WAIT_FOR_ANSWER);
+        return true;
+    }
+    if (item->settle_pub != NULL) {
+        resolve_words_settle(buf, item->settle_pub);
+        return true;
+    }
+    return false;
+}
+
+static const char *quiet_advice_of(const char *advice, uint8_t all_quiet) {
+    if (all_quiet == 0u) return advice;
+    if (advice == AGAIN) return AGAIN_QUIET;
+    if (advice == APPROVE_AGAIN) return APPROVE_AGAIN_QUIET;
+    if (advice == START_ANEW) return START_ANEW_QUIET;
+    return advice;
 }
 
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_OK || item->why >= APPROVAL_WORDS_WHYS) return;
     posting_view_buf_cstr(buf, item->lead);
     approval_words_put_why(buf, item);
-    if (is_settled_first(item)) resolve_words_settle(buf, item->settle_pub);
-    else if (item->online != 0 && !is_leaving(item) && item->why != APPROVAL_WORDS_BEING_SENT) approval_words_online(buf, item);
-    else posting_view_buf_cstr(buf, advice_of(item));
+    if (needs_wait_or_settle(buf, item)) return;
+    if (item->online != 0 && !is_leaving(item)) approval_words_online(buf, item);
+    else posting_view_buf_cstr(buf, quiet_advice_of(advice_of(item), item->all_quiet));
 }

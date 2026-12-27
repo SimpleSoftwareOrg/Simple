@@ -1,6 +1,9 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_columns/posting_columns.h"
+#include "systems/posting/editorial/posting_left/posting_left.h"
+#include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/shared/posting_book/posting_book.h"
 
 enum {
     VIEW_LEFT_MAP_SLOTS = 4096,
@@ -10,12 +13,12 @@ enum {
     VIEW_LEFT_PUB_OFF = VIEW_LEFT_MAP_OFF + VIEW_LEFT_MAP_SLOTS * 2,
     VIEW_LEFT_OUT_OFF = VIEW_LEFT_PUB_OFF + POSTING_CONTENT_POSTS_CAP * 2,
     VIEW_LEFT_CALLS_OFF = VIEW_LEFT_OUT_OFF + POSTING_CONTENT_POSTS_CAP,
-    VIEW_LEFT_WORK_BYTES = VIEW_LEFT_CALLS_OFF + POSTING_CONTENT_POSTS_CAP
+    VIEW_LEFT_USED_BYTES = VIEW_LEFT_CALLS_OFF + POSTING_CONTENT_POSTS_CAP
 };
 
 enum { VIEW_CALL_SENDS = 1, VIEW_CALL_DOUBT = 2, VIEW_CALL_BITS = 3, VIEW_CALL_OFFLINE = 2, VIEW_CALL_ONLINE = 16, VIEW_LEFT_ROW = 128, VIEW_LEFT_WORD = 127 };
 
-_Static_assert(POSTING_PAGE_DEDUP_BYTES + VIEW_LEFT_WORK_BYTES <= POSTING_VIEW_LIST_CAP, "left index fits behind dedup table");
+_Static_assert(VIEW_LEFT_USED_BYTES == POSTING_LEFT_WORK_BYTES, "the caller gives as much room as the index uses");
 _Static_assert(POSTING_COLUMNS_STATE_COUNT < VIEW_LEFT_ROW, "a word and the mark of a row fit one byte");
 _Static_assert(POSTING_CONTENT_POSTS_CAP < UINT16_MAX && POSTING_CONTENT_PUBS_CAP < UINT16_MAX, "left slots fit u16");
 
@@ -146,32 +149,32 @@ static uint32_t view_left_finish(const posting_sheets_viewer *viewer, unsigned c
     return count;
 }
 
-void posting_view_left_init(const posting_sheets_viewer *viewer, unsigned char *work, posting_view_left_index *left) {
-    *left = (posting_view_left_index){0};
+void posting_left_init(const posting_sheets_viewer *viewer, unsigned char *work, posting_left_index *left) {
+    *left = (posting_left_index){0};
     if (viewer == NULL || viewer->goes.content == NULL || work == NULL) return;
-    memset(work, 0, VIEW_LEFT_WORK_BYTES);
+    memset(work, 0, POSTING_LEFT_WORK_BYTES);
     view_left_index_posts(viewer->goes.content, work);
     for (uint32_t slot = 0u; slot < POSTING_CONTENT_PUBS_CAP; slot++) view_left_weigh_pub(viewer->goes.content, work, slot);
-    *left = (posting_view_left_index){.viewer = viewer, .work = work, .count = view_left_finish(viewer, work)};
+    *left = (posting_left_index){.viewer = viewer, .work = work, .count = view_left_finish(viewer, work)};
 }
 
-static uint8_t view_left_state_of(const posting_view_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+static uint8_t view_left_state_of(const posting_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     uint32_t slot;
     if (left->viewer == NULL) return POSTING_COLUMNS_STATE_NONE;
     slot = view_left_post_slot(left->viewer->goes.content, left->work, post_id);
     return slot < POSTING_CONTENT_POSTS_CAP ? left->work[VIEW_LEFT_STATES_OFF + slot] : POSTING_COLUMNS_STATE_NONE;
 }
 
-uint8_t posting_view_left_word(const posting_view_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t state) {
+uint8_t posting_left_word(const posting_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t state) {
     const uint8_t word = view_left_state_of(left, post_id) & VIEW_LEFT_WORD;
     return word == POSTING_COLUMNS_STATE_NONE ? state : word;
 }
 
-bool posting_view_left_skip(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+bool posting_left_skip(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return (view_left_state_of(ctx, post_id) & VIEW_LEFT_ROW) != 0u;
 }
 
-bool posting_view_left_key(const posting_view_left_index *left, uint32_t slot, posting_order_key *key) {
+bool posting_left_key(const posting_left_index *left, uint32_t slot, posting_order_key *key) {
     const uint8_t state = left->work[VIEW_LEFT_STATES_OFF + slot];
     if ((state & VIEW_LEFT_ROW) == 0u) return false;
     *key = (posting_order_key){.rank = (state & VIEW_LEFT_WORD) == POSTING_COLUMNS_STATE_NOT_SURE ? -POSTING_ORDER_ENDED : 0,

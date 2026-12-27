@@ -79,7 +79,7 @@ void approval_words_online(posting_view_buf *buf, const approval_words_case *ite
 static void put_after_the_yes(posting_view_buf *buf, const approval_words_case *item) {
     if (item->said_change != 0) {
         posting_view_buf_cstr(buf, "this post is live. After the approval the message online changes to the text below; until the change has gone"
-                                   " out, it stays as it is. If the text online is right, refuse this one.");
+                                   " out, it stays as it is. If the text online is right, do not approve this one.");
         posting_view_buf_mark_said_approve(buf);
         return;
     }
@@ -217,12 +217,20 @@ static const char CLOSED_BY_A_PERSON[] = "Not changed: a person posted this by h
                                          " a new post instead, remove it there by hand, call withdraw and do what its answer says, then edit, approve"
                                          " and schedule.";
 
+static const char *unposted_edit_way(uint8_t phase) {
+    if (phase == POSTING_PHASE_OVER) {
+        return "Not changed: this post is approved, and the event is over. Call withdraw to close it.";
+    }
+    if (phase == POSTING_PHASE_BEGUN) {
+        return "Not changed: this post is approved, and the event has begun. Call withdraw to close it.";
+    }
+    return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
+}
+
 static const char *way_to_a_new_text(const approval_words_post *post, const posting_content_approval *found) {
     const editorial_channel_desc *desc = &post->content->channels[post->channel - 1u].desc;
     uint16_t flags = desc->mode == EDITORIAL_MODE_API && found->place_moved == 0 ? desc->flags : 0u;
-    if (!posting_content_stays_online(found)) {
-        return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
-    }
+    if (!posting_content_stays_online(found)) return unposted_edit_way(found->phase);
     if (flags != 0 && is_posted_by_a_person(post)) return CLOSED_BY_A_PERSON;
     if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0 && lacks_number(post)) {
         return "Not changed: this post is live, but the number of its message is not known, so Simple cannot change or delete it. Delete the"

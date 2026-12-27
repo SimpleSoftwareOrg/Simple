@@ -83,7 +83,7 @@ void approval_words_nowhere_held(posting_view_buf *buf, const approval_words_pos
 }
 
 void approval_words_nowhere_again(posting_view_buf *buf, const approval_words_post *post) {
-    put_step(buf, post, ", then look at it with show, approve it and schedule it again; or withdraw it");
+    put_step(buf, post, ", then look at it with show for the next step; or withdraw it");
 }
 
 void approval_words_nowhere_too_late(posting_view_buf *buf, const approval_words_post *post) {

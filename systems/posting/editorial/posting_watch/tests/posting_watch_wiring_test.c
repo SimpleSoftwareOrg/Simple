@@ -15,7 +15,7 @@ static void t_watch_module_descriptor(ctest_t *test) {
     CHECK_EQ_U64(test, posting_watch_module.selector_count, 0u);
     CHECK_EQ_U64(test, posting_watch_module.state_bytes, 0u);
     CHECK_EQ_U64(test, posting_watch_module.slot_count, 0u);
-    CHECK_EQ_U64(test, posting_watch_module.read_count, 12u);
+    CHECK_EQ_U64(test, posting_watch_module.read_count, 13u);
     CHECK_EQ_U64(test, posting_watch_module.scratch_bytes, sizeof(posting_watch_scratch));
     CHECK_EQ_U64(test, posting_watch_module.handlers[0].kind, EDITORIAL_POSTING_ANSWERED);
     CHECK_EQ_U64(test, posting_watch_module.handlers[0].least, sizeof(editorial_posting_answered));
@@ -26,7 +26,7 @@ static void t_watch_module_descriptor(ctest_t *test) {
 }
 
 static void t_watch_module_reads_match_view_tables(ctest_t *test) {
-    static const posting_watch_expected_read expected[12] = {
+    static const posting_watch_expected_read expected[13] = {
         {"editorial.posts", sizeof(posts_state)},
         {"editorial.publications", sizeof(publications_book)},
         {"editorial.drafting", sizeof(drafting_state)},
@@ -39,9 +39,10 @@ static void t_watch_module_reads_match_view_tables(ctest_t *test) {
         {"editorial.posting_view_messages", sizeof(posting_facts_state)},
         {"editorial.setup_owners", sizeof(posting_setup_state)},
         {"editorial.schedule", sizeof(schedule_state)},
+        {"editorial.posting_access", sizeof(posting_ask_access)},
     };
-    CHECK_EQ_U64(test, posting_watch_module.read_count, 12u);
-    for (uint32_t idx = 0; idx < 12u; idx++) {
+    CHECK_EQ_U64(test, posting_watch_module.read_count, 13u);
+    for (uint32_t idx = 0; idx < 13u; idx++) {
         CHECK_EQ_STR(test, posting_watch_module.reads[idx].selector, expected[idx].selector);
         CHECK_EQ_U64(test, posting_watch_module.reads[idx].bytes, expected[idx].bytes);
     }

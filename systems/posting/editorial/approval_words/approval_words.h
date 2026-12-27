@@ -70,8 +70,10 @@ typedef struct approval_words_case {
     uint8_t online;
     uint8_t state;
     uint8_t form;
+    uint8_t is_sending;
+    uint8_t all_quiet;
     uint8_t said_change;
-    uint8_t reserved;
+    uint8_t reserved[3];
     approval_words_will will;
 } approval_words_case;
 
@@ -122,6 +124,7 @@ bool approval_words_edit_signs_refused(posting_view_buf *words, core_str_t *text
                                        posting_view_buf *room);
 void approval_words_put_changed_text(posting_view_buf *words, const text_signs_found *signs, core_str_t text);
 bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found);
+bool approval_words_put_refused(posting_view_buf *buf, const approval_words_will *will);
 void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan);
 void approval_words_put_left(posting_view_buf *buf, pub_follow_hold hold);
 void approval_words_put_change_waits(posting_view_buf *buf, uint8_t waits);
@@ -135,8 +138,14 @@ bool approval_words_may_plan(const approval_words_post *post, posting_content_ap
 bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
                            posting_content_approval *found);
 bool approval_words_event_hidden(const approval_words_post *post);
+bool approval_words_is_closed_event(const approval_words_post *post);
 int64_t approval_words_start(const approval_words_post *post);
+void approval_words_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason, bool all_quiet);
+bool approval_words_stays_withdrawn(const approval_words_post *post);
+bool approval_words_refuse_quiet(posting_view_buf *buf, const approval_words_post *post, const char *lead,
+                                 posting_content_approval *found);
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text);
+void approval_words_show_quiet(posting_view_buf *buf, const approval_words_post *post, core_str_t text, bool all_quiet);
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
 

@@ -1,0 +1,31 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_left",
+    srcs = ["src/posting_left.c"],
+    headers = ["posting_left.h"],
+    deps = [
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_page:posting_page",
+        "//systems/posting/shared/posting_book:posting_book",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_sheets:posting_sheets",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_left_match_test",
+    srcs = ["tests/posting_left_match_test.c"],
+    deps = [
+        ":posting_left",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_sheets:posting_sheets",
+        "//systems/posting/shared/posting_book:posting_book",
+    ],
+)

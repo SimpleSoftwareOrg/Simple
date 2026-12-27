@@ -91,24 +91,52 @@ static void missed_words_put_held_refused(posting_view_buf *buf, uint32_t refuse
                                              : " approved texts do not go out, also when the channel runs again: they need another text or a new yes");
 }
 
-static bool missed_words_has_only_refused(const missed_words_held *held) {
-    return held->refused != 0u && held->refused == held->count;
+static void missed_words_put_held_by_hand(posting_view_buf *buf, uint32_t by_hand) {
+    put_count(buf, "", by_hand);
+    posting_view_buf_cstr(buf, by_hand == 1u ? " approved correction has to be made by hand in the channel"
+                                             : " approved corrections have to be made by hand in the channel");
+}
+
+static void missed_words_put_held_quiet(posting_view_buf *buf, uint32_t quiet) {
+    put_count(buf, "", quiet);
+    posting_view_buf_cstr(buf, quiet == 1u ? " approved post does not go out" : " approved posts do not go out");
+    posting_view_buf_cstr(buf, ", also when the channel runs again: today became a quiet day");
+}
+
+static uint32_t missed_words_for_a_person(const missed_words_held *held) {
+    return held->refused + held->by_hand + held->quiet;
+}
+
+static bool missed_words_waits_for_a_person(const missed_words_held *held) {
+    return missed_words_for_a_person(held) != 0u && missed_words_for_a_person(held) == held->count;
+}
+
+static void missed_words_put_for_a_person(posting_view_buf *buf, const missed_words_held *held, bool is_after) {
+    const struct {
+        void (*put)(posting_view_buf *buf, uint32_t count);
+        uint32_t count;
+    } parts[] = {{missed_words_put_held_refused, held->refused}, {missed_words_put_held_quiet, held->quiet},
+                 {missed_words_put_held_by_hand, held->by_hand}};
+    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
+        if (parts[index].count == 0u) continue;
+        posting_view_buf_cstr(buf, is_after ? "; " : "");
+        parts[index].put(buf, parts[index].count);
+        is_after = true;
+    }
 }
 
 static void missed_words_put_held_reason(posting_view_buf *buf, const missed_words_held *held) {
-    const bool is_plain = held->waiting == 0u && held->edits == 0u && held->late == 0u && held->refused == 0u;
+    const bool is_plain = held->waiting == 0u && held->edits == 0u && held->late == 0u && missed_words_for_a_person(held) == 0u;
     const uint32_t late = is_plain ? held->count : held->late;
     posting_view_buf_cstr(buf, " reason=");
-    if (missed_words_has_only_refused(held)) {
-        missed_words_put_held_refused(buf, held->refused);
+    if (missed_words_waits_for_a_person(held)) {
+        missed_words_put_for_a_person(buf, held, false);
         return;
     }
     missed_words_put_held_posts(buf, held->waiting, late);
     if (held->edits != 0u) missed_words_put_edits(buf, held->edits, held->waiting != 0u || late != 0u);
     missed_words_put_held_cause(buf, held);
-    if (held->refused == 0u) return;
-    posting_view_buf_cstr(buf, "; ");
-    missed_words_put_held_refused(buf, held->refused);
+    missed_words_put_for_a_person(buf, held, true);
 }
 
 static void missed_words_put_held_ahead(posting_view_buf *buf, uint32_t ahead) {
@@ -117,18 +145,34 @@ static void missed_words_put_held_ahead(posting_view_buf *buf, uint32_t ahead) {
     posting_view_buf_cstr(buf, " can still go out: let the channel run again and then schedule it for a new time");
 }
 
+static void put_step_channel(posting_view_buf *buf, const char *action, uint8_t channel) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", action);
+    posting_view_buf_part_end(buf);
+    put_count(buf, " channel=", channel);
+}
+
+static void missed_words_put_person_step(posting_view_buf *buf, const missed_words_held *held) {
+    if (held->by_hand != held->count) {
+        posting_view_buf_cstr(buf, held->count == 1u ? " action=waiting do=look at waiting and do what its row says"
+                                                     : " action=waiting do=look at waiting and do what its rows say");
+        return;
+    }
+    posting_view_buf_cstr(buf, held->by_hand == 1u ? " action=waiting do=make it in the channel by hand, as its row in waiting says"
+                                                   : " action=waiting do=make them in the channel by hand, as their rows in waiting say");
+}
+
 static void missed_words_put_held_step(posting_view_buf *buf, const missed_words_held *held) {
-    if (missed_words_has_only_refused(held)) {
-        posting_view_buf_cstr(buf, " action=waiting do=look at waiting and do what its row says");
+    if (missed_words_waits_for_a_person(held)) {
+        missed_words_put_person_step(buf, held);
         return;
     }
     if (held->no_key) {
-        put_count(buf, " action=show channel=", held->channel);
+        put_step_channel(buf, "show", held->channel);
         posting_view_buf_cstr(buf, " do=put the key for this channel in place on the server");
         return;
     }
     if (held->waiting != 0u || held->edits != 0u) {
-        put_count(buf, held->is_disabled ? " action=channel_set channel=" : " action=switch_set channel=", held->channel);
+        put_step_channel(buf, held->is_disabled ? "channel_set" : "switch_set", held->channel);
         posting_view_buf_cstr(buf, held->is_disabled ? " do=switch the channel on in its settings"
                                                      : " do=switch publishing on with switch_set");
         if (held->late != 0u) posting_view_buf_cstr(buf, "; look at waiting and withdraw what is no longer wanted");
@@ -143,7 +187,7 @@ void missed_words_too_late(posting_view_buf *buf, const missed_words_held *held)
     put_count(buf, " severity=info count=", held->count);
     missed_words_put_held_reason(buf, held);
     missed_words_put_held_step(buf, held);
-    if (held->refused != 0u && !missed_words_has_only_refused(held)) {
+    if (missed_words_for_a_person(held) != 0u && !missed_words_waits_for_a_person(held)) {
         posting_view_buf_cstr(buf, "; then look at waiting and do what its rows say");
     }
     posting_view_buf_cstr(buf, "\n");

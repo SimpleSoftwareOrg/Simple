@@ -22,7 +22,8 @@ enum {
     NEED_WORDS_TEXT = 8,
     NEED_WORDS_GONE_BEGUN = 9,
     NEED_WORDS_REJECTED_BEGUN = 10,
-    NEED_WORDS_MAX = 10
+    NEED_WORDS_TOO_LONG = 11,
+    NEED_WORDS_MAX = 11
 };
 
 enum { NEED_WORDS_MESSAGE_FINE = 0, NEED_WORDS_MESSAGE_GONE = 1, NEED_WORDS_MESSAGE_REJECTED = 2 };
@@ -35,7 +36,7 @@ typedef struct need_words_post {
     uint8_t no_event;
     uint8_t no_text;
     uint8_t has_begun;
-    uint8_t reserved[1];
+    uint8_t too_long;
     const char *picture_refused;
     const char *picture_format;
 } need_words_post;

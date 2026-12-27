@@ -51,20 +51,30 @@ static void put_moment(posting_view_buf *buf, const posting_when_plan *plan) {
     posting_when_put_time(buf, &plan->leaves);
 }
 
-static void put_refusal(posting_view_buf *buf, const approval_words_will *will) {
+static void put_refusal_why(posting_view_buf *buf, const approval_words_will *will) {
     static const char refused[] = "Refused: ";
     const char *why = posting_view_reason_text(will->why);
     size_t same = 0;
     while (refused[same] != '\0' && why[same] == refused[same]) same++;
-    posting_view_buf_cstr(buf, "nothing, `approve` refuses this post now: ");
     if (will->is_lost != 0) posting_view_buf_cstr(buf, "a later look did not find the message on the channel.");
     else if (will->is_channel_too_long != 0) posting_view_buf_cstr(buf, goes_out_words(GOES_OUT_TOO_LONG));
     else posting_view_buf_cstr(buf, refused[same] == '\0' ? why + same : why);
 }
 
+static void put_refusal(posting_view_buf *buf, const approval_words_will *will) {
+    posting_view_buf_cstr(buf, "nothing, `approve` refuses this post now: ");
+    put_refusal_why(buf, will);
+}
+
 static bool is_said_already(const approval_words_will *will) {
     if (will->kind != APPROVAL_WORDS_CANNOT) return will->kind == APPROVAL_WORDS_NOT_ASKED;
     return will->why == POSTING_REASON_TOO_FEW_PICTURES || (will->why == POSTING_REASON_APPROVAL_REFUSED && will->is_lost == 0);
+}
+
+bool approval_words_put_refused(posting_view_buf *buf, const approval_words_will *will) {
+    if (will->kind != APPROVAL_WORDS_CANNOT || is_said_already(will)) return false;
+    put_refusal_why(buf, will);
+    return true;
 }
 
 void approval_words_put_left(posting_view_buf *buf, pub_follow_hold hold) {

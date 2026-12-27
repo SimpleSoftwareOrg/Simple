@@ -5,7 +5,8 @@
 #include "systems/posting/editorial/posting_columns/posting_columns.h"
 #include "systems/posting/editorial/posting_sheets/posting_sheets.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
-#include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/publications_book/publications_book.h"
+#include "systems/posting/editorial/posting_left/posting_left.h"
 #include "systems/posting/shared/posting_book/posting_book.h"
 
 enum {
@@ -36,7 +37,7 @@ typedef struct left_match_pair_spec {
 static posting_content_state left_match_content;
 static publications_book left_match_pubs;
 static posting_alerts_state left_match_alerts;
-static unsigned char left_match_work[POSTING_VIEW_LIST_CAP];
+static unsigned char left_match_work[POSTING_LEFT_WORK_BYTES];
 static uint32_t left_match_pub_count;
 
 static const uint8_t LEFT_MATCH_POST_STATES[3] = {
@@ -89,7 +90,7 @@ static void left_match_add_post(uint32_t slot, uint8_t channel, uint8_t state) {
     left_match_make_id(post->post_id, 0x10u, slot + 1u);
 }
 
-static uint8_t left_match_check_post(ctest_t *test, uint32_t slot, const posting_view_left_index *left) {
+static uint8_t left_match_check_post(ctest_t *test, uint32_t slot, const posting_left_index *left) {
     const posting_content_post *post = &left_match_content.posts[slot];
     const posting_sheets_source source = {.viewer = left->viewer, .content = &left_match_content, .post_state = post->state, .channel = post->channel};
     posting_columns_item item = {.has_post_id = 1u, .state = POSTING_COLUMNS_STATE_NEEDS_YES};
@@ -97,17 +98,17 @@ static uint8_t left_match_check_post(ctest_t *test, uint32_t slot, const posting
     const bool is_left = posting_sheets_is_left_post(post->post_id, left->viewer);
     memcpy(item.post_id, post->post_id, EDITORIAL_ID_BYTES);
     (void)posting_sheets_note_state(&item, &source);
-    CHECK_EQ_U64(test, posting_view_left_word(left, post->post_id, POSTING_COLUMNS_STATE_NEEDS_YES), item.state);
-    CHECK_EQ_U64(test, posting_view_left_skip(left, post->post_id) ? 1u : 0u, is_left ? 1u : 0u);
-    CHECK_EQ_U64(test, posting_view_left_key(left, slot, &key) ? 1u : 0u, is_left ? 1u : 0u);
+    CHECK_EQ_U64(test, posting_left_word(left, post->post_id, POSTING_COLUMNS_STATE_NEEDS_YES), item.state);
+    CHECK_EQ_U64(test, posting_left_skip(left, post->post_id) ? 1u : 0u, is_left ? 1u : 0u);
+    CHECK_EQ_U64(test, posting_left_key(left, slot, &key) ? 1u : 0u, is_left ? 1u : 0u);
     if (is_left) CHECK_EQ_I64(test, key.rank, item.state == POSTING_COLUMNS_STATE_NOT_SURE ? -POSTING_ORDER_ENDED : 0);
     return item.state;
 }
 
 static void left_match_verify(ctest_t *test, uint32_t count, const posting_sheets_viewer *viewer) {
-    posting_view_left_index left;
+    posting_left_index left;
     uint32_t left_count = 0u;
-    posting_view_left_init(viewer, left_match_work, &left);
+    posting_left_init(viewer, left_match_work, &left);
     for (uint32_t slot = 0u; slot < count; slot++) {
         (void)left_match_check_post(test, slot, &left);
         left_count += posting_sheets_is_left_post(left_match_content.posts[slot].post_id, viewer) ? 1u : 0u;
@@ -235,7 +236,7 @@ static void left_match_pairs_weighing(ctest_t *test) {
 
 static void left_match_deletion_runs_held(ctest_t *test) {
     const posting_sheets_viewer viewer = left_match_viewer();
-    posting_view_left_index left;
+    posting_left_index left;
     left_match_reset();
     posting_alerts_note_switch(&left_match_alerts, LEFT_MATCH_OWN_CHANNEL, false);
     left_match_add_post(0u, LEFT_MATCH_OWN_CHANNEL, EDITORIAL_POST_WITHDRAWN_STATE);
@@ -245,13 +246,13 @@ static void left_match_deletion_runs_held(ctest_t *test) {
     left_match_add_post(2u, LEFT_MATCH_OWN_CHANNEL, EDITORIAL_POST_WITHDRAWN_STATE);
     left_match_put_kind_pub(2u, 1u, LEFT_MATCH_OTHER_CHANNEL, 1u);
     left_match_verify(test, LEFT_MATCH_HELD_CASES, &viewer);
-    posting_view_left_init(&viewer, left_match_work, &left);
+    posting_left_init(&viewer, left_match_work, &left);
     CHECK_EQ_U64(test, left_match_check_post(test, 0u, &left), POSTING_COLUMNS_STATE_STILL_ONLINE);
     CHECK_EQ_U64(test, left_match_check_post(test, 1u, &left), POSTING_COLUMNS_STATE_TAKEN_BACK);
     CHECK_EQ_U64(test, left_match_check_post(test, 2u, &left), POSTING_COLUMNS_STATE_NEEDS_YES);
 }
 
-CTEST_SUITE("posting_view_left_match",
+CTEST_SUITE("posting_left_match",
             {"left_match_single_due", left_match_single_due},
             {"left_match_single_in_flight", left_match_single_in_flight},
             {"left_match_single_live", left_match_single_live},

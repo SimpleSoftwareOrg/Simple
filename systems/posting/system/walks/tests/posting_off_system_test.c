@@ -7,7 +7,7 @@
 enum { OFF_PAUSE_S = 500, OFF_TURNS = 400, OFF_LOCAL_S = 7200 };
 
 static const char OFF_WHY[] = "the channel is switched off";
-static const char OFF_STEP[] = " action=resolve pub_id=";
+static const char OFF_STEP[] = " action=switch_set channel=1 do=switch publishing on with switch_set: then Simple deletes it by itself";
 static const char OFF_SAID[] = "The message is still on the channel, and Simple does not delete it now: the channel is switched off. Delete it"
                                " there by hand, then call resolve with pub_id=";
 
@@ -35,6 +35,7 @@ static void off_lists_say(ctest_t *test, const char *why, const char *step) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     CHECK(test, approval_kit_says("alerts: 1 ") && approval_kit_says("reason=the post was withdrawn; the message is still online"));
     CHECK(test, approval_kit_says(why) && approval_kit_says(step));
+    CHECK(test, !approval_kit_says("action=resolve"));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
     CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(words));
 }
@@ -61,10 +62,12 @@ static void off_withdraw(ctest_t *test) {
 
 static void off_resolve_as_named(ctest_t *test) {
     char args[96];
-    const char *named = strstr(approval_kit_reply(), OFF_STEP);
+    static const char SUBJECT[] = "alert kind=pub_attention subject=";
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    const char *named = strstr(approval_kit_reply(), SUBJECT);
     CHECK(test, named != NULL);
     if (named == NULL) return;
-    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.32s\",\"outcome\":\"not_online\"}", named + strlen(OFF_STEP));
+    (void)snprintf(args, sizeof args, "{\"pub_id\":\"%.32s\",\"outcome\":\"not_online\"}", named + strlen(SUBJECT));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_RESOLVE, args));
 }
 
@@ -133,7 +136,7 @@ static void t_a_new_text_does_not_hide_the_old_message(ctest_t *test) {
     off_names_the_old_message(test);
     off_act(test, "a");
     off_names_the_old_message(test);
-    CHECK(test, approval_kit_says("state=approved") && approval_kit_says(" action=resolve pub_id="));
+    CHECK(test, approval_kit_says("state=approved") && approval_kit_says(OFF_STEP));
     CHECK(test, !approval_kit_says("do=nothing"));
     off_resolve_as_named(test);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
