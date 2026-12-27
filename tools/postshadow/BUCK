@@ -8,6 +8,7 @@ c_library(
         "src/postshadow_export.c",
         "src/postshadow_print.c",
         "src/postshadow_run.c",
+        "src/postshadow_scope.c",
         "src/postshadow_text.c",
         "src/postshadow_time.c",
         "src/postshadow_week.c",

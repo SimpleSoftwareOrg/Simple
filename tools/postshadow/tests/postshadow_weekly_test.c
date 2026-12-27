@@ -182,8 +182,9 @@ static void postshadow_wtest_unplanned_used_when_no_planned(ctest_t *test) {
     postshadow_wtest_put_post(&(postshadow_wtest_spec){0u, 5u, 1u, false, 0, 0, "Other"});
     postshadow_wtest_put_post(&(postshadow_wtest_spec){1u, 2u, 1u, false, 0, 0, "DraftOnly"});
     CHECK(test, postshadow_wtest_run(&utc, exp, &options));
-    CHECK_EQ_U64(test, wtest_work.report.total.match, 1u);
+    CHECK_EQ_U64(test, wtest_work.report.pairs[0].diff_mask, POSTSHADOW_DIFF_NOT_PLANNED);
     CHECK_EQ_U64(test, wtest_work.report.total.extra, 0u);
+    CHECK_EQ_U64(test, wtest_work.report.left_here, 1u);
 }
 
 static void postshadow_wtest_channel_map_and_direction(ctest_t *test) {
@@ -244,7 +245,8 @@ static void postshadow_wtest_week_filter_and_reminder(ctest_t *test) {
     options.counts_only = true;
     postshadow_kit_lines_clear(&wtest_out);
     CHECK(test, postshadow_wtest_run(&utc, exp, &options));
-    CHECK(test, !postshadow_kit_lines_contain(&wtest_out, note));
+    CHECK(test, postshadow_kit_lines_contain(&wtest_out, note));
+    CHECK_EQ_U64(test, wtest_work.report.outside_week, 1u);
 }
 
 static void postshadow_wtest_post_without_a_date_is_still_found(ctest_t *test) {
@@ -259,7 +261,7 @@ static void postshadow_wtest_post_without_a_date_is_still_found(ctest_t *test) {
     wtest_posts.entries[0].event_id[15] = 1u;
     wtest_posts.entries[0].event_start_utc = INT64_MAX;
     CHECK(test, postshadow_wtest_run(&zone, exp, &options));
-    CHECK_EQ_U64(test, wtest_work.report.total.match, 1u);
+    CHECK_EQ_U64(test, wtest_work.report.pairs[0].diff_mask, POSTSHADOW_DIFF_NOT_PLANNED);
     CHECK_EQ_U64(test, wtest_work.report.total.missing, 0u);
 }
 

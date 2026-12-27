@@ -24,7 +24,7 @@ enum {
     POSTSHADOW_DRAFT_HASH_SLOTS = 4096,
     POSTSHADOW_EXPORT_LINE_MAX = 20480,
     POSTSHADOW_EXPORT_FILE_MAX = 67108864,
-    POSTSHADOW_DEFAULT_TOLERANCE_S = 1800,
+    POSTSHADOW_DEFAULT_TOLERANCE_S = 900,
     POSTSHADOW_CHANNEL_NAME_MAX = 16,
     POSTSHADOW_CHANNEL_LABEL_MAX = 40,
     POSTSHADOW_DATE_TEXT_BYTES = 11,
@@ -45,7 +45,10 @@ enum {
 enum {
     POSTSHADOW_EXIT_MATCH = 0,
     POSTSHADOW_EXIT_DIFF = 1,
-    POSTSHADOW_EXIT_BAD_INPUT = 2
+    POSTSHADOW_EXIT_BAD_INPUT = 2,
+    POSTSHADOW_EXIT_NOTHING = 3,
+    POSTSHADOW_EXIT_LEFT_OVER = 4,
+    POSTSHADOW_EXIT_NO_ZONE = 5
 };
 
 enum {
@@ -54,7 +57,8 @@ enum {
     POSTSHADOW_DIFF_TIME = 2,
     POSTSHADOW_DIFF_IMAGES = 4,
     POSTSHADOW_DIFF_MISSING = 8,
-    POSTSHADOW_DIFF_EXTRA = 16
+    POSTSHADOW_DIFF_EXTRA = 16,
+    POSTSHADOW_DIFF_NOT_PLANNED = 32
 };
 
 typedef enum postshadow_status {
@@ -63,7 +67,10 @@ typedef enum postshadow_status {
     POSTSHADOW_ERR_USAGE = 2,
     POSTSHADOW_ERR_LOG = 3,
     POSTSHADOW_ERR_EXPORT = 4,
-    POSTSHADOW_ERR_OUTPUT = 5
+    POSTSHADOW_ERR_OUTPUT = 5,
+    POSTSHADOW_NOTHING = 6,
+    POSTSHADOW_LEFT_OVER = 7,
+    POSTSHADOW_ERR_NO_ZONE = 8
 } postshadow_status;
 
 typedef struct postshadow_text_opts {
@@ -129,6 +136,7 @@ typedef struct postshadow_channel_counts {
     uint32_t text_differs;
     uint32_t time_differs;
     uint32_t images_differs;
+    uint32_t not_planned;
     uint32_t missing;
     uint32_t extra;
 } postshadow_channel_counts;
@@ -137,6 +145,7 @@ typedef struct postshadow_pair {
     uint8_t event_id[EDITORIAL_ID_BYTES];
     uint8_t post_id[EDITORIAL_ID_BYTES];
     int64_t ref_utc;
+    uint64_t time_off_s;
     uint32_t export_index;
     uint32_t draft_slot;
     uint32_t text_offset;
@@ -147,7 +156,8 @@ typedef struct postshadow_pair {
     uint8_t has_export;
     uint8_t has_draft;
     uint8_t is_weekly;
-    uint8_t reserved[4];
+    uint8_t is_sent_later;
+    uint8_t reserved[3];
 } postshadow_pair;
 
 typedef struct postshadow_draft_item {
@@ -186,7 +196,12 @@ typedef struct postshadow_report {
     uint32_t pair_count;
     uint32_t non_matching;
     uint32_t weekly_compared;
-    uint32_t not_planned;
+    uint32_t outside_week;
+    uint32_t replaced_planned;
+    uint32_t closed_here;
+    uint32_t left_here;
+    uint32_t paired;
+    uint64_t largest_off_s;
 } postshadow_report;
 
 typedef struct postshadow_sink {
@@ -236,6 +251,7 @@ typedef struct postshadow_run_args {
     postshadow_sink err_sink;
 } postshadow_run_args;
 
+int postshadow_exit_of(postshadow_status status);
 void postshadow_default_options(postshadow_options *options);
 bool postshadow_parse_args(int count, char **arguments, postshadow_cli_args *parsed, postshadow_sink error_sink);
 

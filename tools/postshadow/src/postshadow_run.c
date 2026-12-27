@@ -334,12 +334,6 @@ static bool replay_posting_log(postshadow_log_source log_source, postshadow_work
     return true;
 }
 
-static void postshadow_say_no_zone(const rules_state *rules, const postshadow_run_args *args, const postshadow_report *report) {
-    if (rules != NULL && rules->zone_set != 0) return;
-    if (report->weekly_compared == 0 && !args->options->has_filter_week) return;
-    (void)postshadow_emit_cstr(args->err_sink, "the log holds no time zone of the venue, so the weeks are counted in UTC");
-}
-
 static postshadow_status postshadow_compare_replayed(const postshadow_run_args *args, postshadow_work *work) {
     const posts_state *posts = find_selector(&work->replay, "editorial.posts", sizeof(posts_state));
     const schedule_state *sched = find_selector(&work->replay, "editorial.schedule", sizeof(schedule_state));
@@ -351,11 +345,14 @@ static postshadow_status postshadow_compare_replayed(const postshadow_run_args *
         (void)postshadow_emit_cstr(args->err_sink, "posting selectors missing from replay");
         return POSTSHADOW_ERR_LOG;
     }
+    if (rules == NULL || rules->zone_set == 0) {
+        (void)postshadow_emit_cstr(args->err_sink, "the log holds no time zone of the venue, so no week and no hour can be told: nothing was compared");
+        return POSTSHADOW_ERR_NO_ZONE;
+    }
     postshadow_compare_view(&log_view, args->options, work);
-    postshadow_say_no_zone(rules, args, &work->report);
     print_ctx = (postshadow_print_ctx){&work->report, posts, work, args->options, args->out_sink};
     if (!postshadow_print_report(&print_ctx)) return POSTSHADOW_ERR_OUTPUT;
-    return work->report.non_matching == 0 ? POSTSHADOW_OK : POSTSHADOW_DIFF;
+    return postshadow_status_of(&work->report);
 }
 
 postshadow_status postshadow_run_memory(const postshadow_run_args *args, postshadow_work *work) {

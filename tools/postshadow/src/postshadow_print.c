@@ -115,7 +115,7 @@ void postshadow_format_escaped_line(core_str_t source, char *out, size_t cap, si
 
 static bool channel_has_activity(const postshadow_channel_counts *counts) {
     return counts->match != 0 || counts->text_differs != 0 || counts->time_differs != 0 ||
-           counts->images_differs != 0 || counts->missing != 0 || counts->extra != 0;
+           counts->images_differs != 0 || counts->not_planned != 0 || counts->missing != 0 || counts->extra != 0;
 }
 
 static bool emit_counts_row(postshadow_sink sink, const char *label, const postshadow_channel_counts *counts) {
@@ -126,6 +126,7 @@ static bool emit_counts_row(postshadow_sink sink, const char *label, const posts
     writer_put_u64_col(&writer, counts->text_differs, 14);
     writer_put_u64_col(&writer, counts->time_differs, 14);
     writer_put_u64_col(&writer, counts->images_differs, 15);
+    writer_put_u64_col(&writer, counts->not_planned, 13);
     writer_put_u64_col(&writer, counts->missing, 9);
     writer_put_u64_col(&writer, counts->extra, 7);
     if (writer.overflow) return false;
@@ -143,6 +144,7 @@ static void append_diff_kinds(print_writer *writer, uint8_t mask) {
     if ((mask & POSTSHADOW_DIFF_TEXT) != 0) append_kind_word(writer, &first, "text_differs");
     if ((mask & POSTSHADOW_DIFF_TIME) != 0) append_kind_word(writer, &first, "time_differs");
     if ((mask & POSTSHADOW_DIFF_IMAGES) != 0) append_kind_word(writer, &first, "images_differ");
+    if ((mask & POSTSHADOW_DIFF_NOT_PLANNED) != 0) append_kind_word(writer, &first, "not_planned");
     if ((mask & POSTSHADOW_DIFF_MISSING) != 0) append_kind_word(writer, &first, "missing");
     if ((mask & POSTSHADOW_DIFF_EXTRA) != 0) append_kind_word(writer, &first, "extra");
 }
@@ -200,6 +202,12 @@ static void postshadow_put_pair_day(const postshadow_print_ctx *ctx, const posts
     writer_put_cstr(writer, day_text);
 }
 
+static void postshadow_put_pair_off(const postshadow_pair *pair, print_writer *writer) {
+    if ((pair->diff_mask & POSTSHADOW_DIFF_TIME) == 0) return;
+    writer_put_cstr(writer, pair->is_sent_later != 0 ? " sent_later_min=" : " sent_earlier_min=");
+    writer_put_u64(writer, (pair->time_off_s + 59u) / 60u);
+}
+
 static void format_pair_header(const postshadow_print_ctx *ctx, const postshadow_pair *pair, print_writer *writer) {
     char chan_label[POSTSHADOW_CHANNEL_LABEL_MAX];
     postshadow_put_pair_id(pair, writer);
@@ -214,6 +222,7 @@ static void format_pair_header(const postshadow_print_ctx *ctx, const postshadow
         writer_put_cstr(writer, " text_offset=");
         writer_put_u64(writer, pair->text_offset);
     }
+    postshadow_put_pair_off(pair, writer);
     postshadow_put_pair_day(ctx, pair, writer);
 }
 
@@ -229,7 +238,7 @@ bool postshadow_print_pair_detail(const postshadow_print_ctx *ctx, const postsha
 }
 
 static bool print_table(const postshadow_report *report, postshadow_sink out_sink) {
-    const char *header = "channel            match  text_differs  time_differs  images_differ  missing  extra";
+    const char *header = "channel            match  text_differs  time_differs  images_differ  not_planned  missing  extra";
     char chan_label[POSTSHADOW_CHANNEL_LABEL_MAX];
     if (!postshadow_emit_cstr(out_sink, header)) return false;
     for (uint8_t index = 0; index < EDITORIAL_CHANNELS_MAX; index++) {
@@ -242,29 +251,62 @@ static bool print_table(const postshadow_report *report, postshadow_sink out_sin
     return emit_counts_row(out_sink, "total", &report->total);
 }
 
-static bool postshadow_emit_weekly_note(const postshadow_print_ctx *ctx) {
-    static const char reminder[] =
-        "look at the phone: the picture, the links and the order of the nights are not compared by this tool";
-    if (ctx->report->weekly_compared == 0) return true;
-    return postshadow_emit_cstr(ctx->out_sink, reminder);
-}
-
-static bool postshadow_emit_unplanned(const postshadow_print_ctx *ctx) {
-    char buf[128];
+static bool postshadow_emit_number(const postshadow_print_ctx *ctx, uint64_t number, const char *words) {
+    char buf[192];
     print_writer writer = {buf, sizeof buf, 0, false};
-    if (ctx->report->not_planned == 0) return true;
-    writer_put_u64(&writer, ctx->report->not_planned);
-    writer_put_cstr(&writer, " of the compared posts are not planned: only the words agree or differ, Simple would send nothing");
+    if (number == 0) return true;
+    writer_put_u64(&writer, number);
+    writer_put_cstr(&writer, words);
     return !writer.overflow && ctx->out_sink.write_line(ctx->out_sink.context, (core_str_t){buf, writer.len});
 }
 
-bool postshadow_print_report(const postshadow_print_ctx *ctx) {
-    if (ctx == NULL || ctx->report == NULL || ctx->out_sink.write_line == NULL) return false;
-    if (!print_table(ctx->report, ctx->out_sink) || !postshadow_emit_unplanned(ctx)) return false;
+static bool postshadow_emit_when(const postshadow_print_ctx *ctx, bool is_so, const char *words) {
+    return !is_so || postshadow_emit_cstr(ctx->out_sink, words);
+}
+
+static bool postshadow_emit_uncompared(const postshadow_print_ctx *ctx) {
+    const postshadow_report *report = ctx->report;
+    if (!postshadow_emit_when(ctx, postshadow_status_of(report) == POSTSHADOW_NOTHING,
+                              "nothing was compared: neither a published record nor a planned post lies in what was asked")) return false;
+    if (!postshadow_emit_number(ctx, report->outside_week, " published records lie outside the asked week")) return false;
+    if (!postshadow_emit_number(ctx, report->replaced_planned,
+                                " posts are planned here on a channel that --as replaces: not compared, and they would go out there too")) return false;
+    if (!postshadow_emit_number(ctx, report->left_here, " posts here have no published record and lie in no compared week, or have no time")) return false;
+    return postshadow_emit_number(ctx, report->closed_here, " posts are closed here (stale, rejected or withdrawn) and not compared");
+}
+
+static bool postshadow_emit_limits(const postshadow_print_ctx *ctx) {
+    const postshadow_report *report = ctx->report;
+    if (!postshadow_emit_number(ctx, (report->largest_off_s + 59u) / 60u, " min is the largest difference of time among the matches")) return false;
+    return postshadow_emit_when(ctx, report->weekly_compared != 0,
+                                "look at the phone: the picture, the links and the order of the nights are not compared by this tool");
+}
+
+static bool postshadow_emit_compared(const postshadow_print_ctx *ctx) {
+    const postshadow_report *report = ctx->report;
+    char buf[256];
+    print_writer writer = {buf, sizeof buf, 0, false};
+    writer_put_cstr(&writer, "compared: ");
+    writer_put_u64(&writer, report->paired);
+    writer_put_cstr(&writer, " pairs, planned in Simple (");
+    writer_put_u64(&writer, (uint64_t)report->paired + report->total.extra);
+    writer_put_cstr(&writer, " posts) with sent by the other publisher (");
+    writer_put_u64(&writer, (uint64_t)report->paired + report->total.missing);
+    writer_put_cstr(&writer, " records); what Simple itself sent or held back is not looked at");
+    return !writer.overflow && ctx->out_sink.write_line(ctx->out_sink.context, (core_str_t){buf, writer.len});
+}
+
+static bool postshadow_emit_pairs(const postshadow_print_ctx *ctx) {
     if (ctx->options != NULL && ctx->options->counts_only) return true;
-    if (!postshadow_emit_weekly_note(ctx)) return false;
     for (uint32_t index = 0; index < ctx->report->pair_count; index++) {
         if (!postshadow_print_pair_detail(ctx, &ctx->report->pairs[index])) return false;
     }
     return true;
+}
+
+bool postshadow_print_report(const postshadow_print_ctx *ctx) {
+    if (ctx == NULL || ctx->report == NULL || ctx->out_sink.write_line == NULL) return false;
+    if (!print_table(ctx->report, ctx->out_sink)) return false;
+    if (!postshadow_emit_uncompared(ctx) || !postshadow_emit_limits(ctx)) return false;
+    return postshadow_emit_pairs(ctx) && postshadow_emit_compared(ctx);
 }

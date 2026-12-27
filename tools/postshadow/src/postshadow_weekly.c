@@ -99,13 +99,6 @@ static bool postshadow_draft_bounds_ok(const posts_entry *entry) {
     return entry->text_bytes <= EDITORIAL_TEXT_MAX && entry->image_count <= EDITORIAL_IMAGES_MAX;
 }
 
-static void postshadow_set_draft_week(const postshadow_log_view *log_view, postshadow_draft_item *item) {
-    const int64_t planned_utc = item->has_due != 0 ? item->due_utc : item->entry->event_start_utc;
-    item->week_day = POSTSHADOW_NO_WEEK;
-    if (item->is_weekly != 0 && item->has_due == 0) return;
-    if (!postshadow_week_monday_from_utc(log_view->zone, planned_utc, &item->week_day)) item->week_day = POSTSHADOW_NO_WEEK;
-}
-
 static bool postshadow_prepare_draft(const postshadow_log_view *log_view, uint32_t slot,
                                      const postshadow_options *options, postshadow_draft_item *item) {
     const posts_entry *entry = &log_view->posts->entries[slot];
@@ -127,49 +120,6 @@ static void postshadow_collect_drafts_view(const postshadow_log_view *log_view, 
         postshadow_draft_item item;
         if (!postshadow_prepare_draft(log_view, slot, options, &item)) continue;
         postshadow_hash_store_draft(work, &item);
-    }
-}
-
-static void postshadow_update_range(postshadow_scope_range *range, int64_t stamp, int32_t week_day) {
-    if (range->total_count == 0) {
-        range->min_utc = stamp;
-        range->max_utc = stamp;
-        range->min_week = week_day;
-        range->max_week = week_day;
-    } else {
-        if (stamp < range->min_utc) range->min_utc = stamp;
-        if (stamp > range->max_utc) range->max_utc = stamp;
-        if (week_day < range->min_week) range->min_week = week_day;
-        if (week_day > range->max_week) range->max_week = week_day;
-    }
-    range->total_count += 1u;
-}
-
-static void postshadow_open_range(const postshadow_options *options, postshadow_scope_range *range) {
-    memset(range, 0, sizeof *range);
-    if (!options->has_filter_week) return;
-    range->is_one_week = 1u;
-    range->min_week = options->filter_week_day;
-    range->max_week = options->filter_week_day;
-}
-
-static void postshadow_build_scope(const postshadow_log_view *log_view, const postshadow_options *options,
-                                   postshadow_work *work, postshadow_scope_range *range) {
-    postshadow_open_range(options, range);
-    for (uint32_t index = 0; index < work->exported.count; index++) {
-        const postshadow_export_record *rec = &work->exported.records[index];
-        int32_t week_day = 0;
-        if (!postshadow_week_monday_from_utc(log_view->zone, rec->published_utc, &week_day)) continue;
-        work->export_weeks[index] = week_day;
-        if (options->has_filter_week && week_day != options->filter_week_day) continue;
-        postshadow_update_range(range, rec->published_utc, week_day);
-        if (rec->is_weekly != 0) {
-            work->weekly_order[range->weekly_count] = index;
-            range->weekly_count += 1u;
-        } else {
-            work->event_order[range->event_count] = index;
-            range->event_count += 1u;
-        }
     }
 }
 
@@ -199,13 +149,15 @@ static void postshadow_emit_export_match(uint32_t exp_index, int32_t draft_idx,
         postshadow_draft_item *draft = &work->drafts[slot];
         postshadow_diff_outcome outcome = postshadow_diff_matched_pair(draft, exp_index, options, work);
         work->matched_drafts[slot] = true;
-        if (draft->entry->state != EDITORIAL_POST_SCHEDULED_STATE) work->report.not_planned += 1u;
         memcpy(pair.post_id, draft->entry->post_id, EDITORIAL_ID_BYTES);
         pair.channel = draft->entry->channel;
         pair.draft_slot = draft->slot;
         pair.has_draft = 1u;
+        work->report.paired += 1u;
         pair.diff_mask = outcome.mask;
         pair.text_offset = outcome.text_offset;
+        pair.time_off_s = outcome.time_off_s;
+        pair.is_sent_later = outcome.is_sent_later;
     }
     postshadow_record_pair_result(&work->report, &pair);
 }
@@ -486,6 +438,7 @@ void postshadow_compare_view(const postshadow_log_view *log_view, const postshad
     postshadow_reset_compare(log_view, options, work);
     postshadow_build_scope(log_view, options, work, &range);
     postshadow_collect_drafts_view(log_view, options, work);
+    postshadow_count_uncompared(log_view, options, &work->report);
     for (uint32_t pos = 0; pos < range.event_count; pos++) {
         uint32_t exp_index = work->event_order[pos];
         int32_t found = postshadow_hash_find_event(work, &work->exported.records[exp_index]);
@@ -493,5 +446,6 @@ void postshadow_compare_view(const postshadow_log_view *log_view, const postshad
     }
     postshadow_compare_weekly_all(&range, options, work);
     postshadow_collect_extras_view(&range, work);
+    postshadow_count_left_here(options, work);
     postshadow_sort_report_pairs(&work->report);
 }

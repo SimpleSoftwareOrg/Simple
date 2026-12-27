@@ -69,6 +69,7 @@ static void postshadow_add_counts_for_mask(postshadow_channel_counts *counts, ui
     if ((diff_mask & POSTSHADOW_DIFF_TEXT) != 0) counts->text_differs += 1u;
     if ((diff_mask & POSTSHADOW_DIFF_TIME) != 0) counts->time_differs += 1u;
     if ((diff_mask & POSTSHADOW_DIFF_IMAGES) != 0) counts->images_differs += 1u;
+    if ((diff_mask & POSTSHADOW_DIFF_NOT_PLANNED) != 0) counts->not_planned += 1u;
     if ((diff_mask & POSTSHADOW_DIFF_MISSING) != 0) counts->missing += 1u;
     if ((diff_mask & POSTSHADOW_DIFF_EXTRA) != 0) counts->extra += 1u;
 }
@@ -77,12 +78,24 @@ void postshadow_record_pair_result(postshadow_report *report, const postshadow_p
     uint8_t chan_idx = (uint8_t)(pair->channel - 1u);
     postshadow_add_counts_for_mask(&report->per_channel[chan_idx], pair->diff_mask);
     postshadow_add_counts_for_mask(&report->total, pair->diff_mask);
-    if (pair->diff_mask == POSTSHADOW_DIFF_NONE) return;
+    if (pair->diff_mask == POSTSHADOW_DIFF_NONE) {
+        if (pair->time_off_s > report->largest_off_s) report->largest_off_s = pair->time_off_s;
+        return;
+    }
     report->non_matching += 1u;
     if (report->pair_count < POSTSHADOW_MAX_PAIRS) {
         report->pairs[report->pair_count] = *pair;
         report->pair_count += 1u;
     }
+}
+
+static void postshadow_diff_plan(const postshadow_draft_item *draft, int64_t published_utc, uint64_t tolerance_s,
+                                 postshadow_diff_outcome *outcome) {
+    if (draft->entry->state != EDITORIAL_POST_SCHEDULED_STATE) outcome->mask |= POSTSHADOW_DIFF_NOT_PLANNED;
+    if (draft->has_due == 0) return;
+    outcome->time_off_s = postshadow_abs_time_diff(draft->due_utc, published_utc);
+    outcome->is_sent_later = published_utc > draft->due_utc ? 1u : 0u;
+    if (outcome->time_off_s > tolerance_s) outcome->mask |= POSTSHADOW_DIFF_TIME;
 }
 
 postshadow_diff_outcome postshadow_diff_matched_pair(const postshadow_draft_item *draft, uint32_t exp_index,
@@ -91,14 +104,12 @@ postshadow_diff_outcome postshadow_diff_matched_pair(const postshadow_draft_item
     postshadow_text_pair texts = {.left = {draft->text, draft->entry->text_bytes},
                                   .right = {work->exported.texts[exp_index], exp->text_bytes}};
     postshadow_text_diff tdiff;
-    postshadow_diff_outcome outcome = {0, POSTSHADOW_DIFF_NONE, {0, 0, 0}};
+    postshadow_diff_outcome outcome = {.mask = POSTSHADOW_DIFF_NONE};
     if (!postshadow_compare_texts(texts, &options->text, &work->text_scratch, &tdiff) || !tdiff.equal) {
         outcome.mask = (uint8_t)(outcome.mask | POSTSHADOW_DIFF_TEXT);
         outcome.text_offset = tdiff.offset;
     }
-    if (draft->has_due != 0 && postshadow_abs_time_diff(draft->due_utc, exp->published_utc) > options->tolerance_s) {
-        outcome.mask = (uint8_t)(outcome.mask | POSTSHADOW_DIFF_TIME);
-    }
+    postshadow_diff_plan(draft, exp->published_utc, options->tolerance_s, &outcome);
     if (!postshadow_images_equal(draft->entry->images, draft->entry->image_count, exp->images, exp->image_count)) {
         outcome.mask = (uint8_t)(outcome.mask | POSTSHADOW_DIFF_IMAGES);
     }
@@ -165,5 +176,6 @@ void postshadow_collect_extras_view(const postshadow_scope_range *range, postsha
         if (work->matched_drafts[index]) continue;
         if (!postshadow_draft_in_extra_range(&work->drafts[index], range)) continue;
         postshadow_emit_extra_draft(&work->drafts[index], &work->report);
+        work->matched_drafts[index] = true;
     }
 }

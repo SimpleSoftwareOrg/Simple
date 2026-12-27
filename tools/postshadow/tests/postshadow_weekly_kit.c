@@ -18,6 +18,11 @@ bool postshadow_kit_set_zone(const posting_zone_setting *zone) {
     return postshadow_kit_step_event(EDITORIAL_RULE_ZONE_SET, &payload, sizeof payload);
 }
 
+bool postshadow_kit_open_in_zone(void) {
+    const posting_zone_setting zone = {.std_offset_s = 7200, .dst_offset_s = 7200};
+    return postshadow_kit_open() && postshadow_kit_set_zone(&zone);
+}
+
 static void postshadow_weekly_kit_post_id(const postshadow_kit_weekly *spec, uint8_t out_id[EDITORIAL_ID_BYTES]) {
     memset(out_id, 0, EDITORIAL_ID_BYTES);
     out_id[0] = 0x11u;

@@ -10,7 +10,7 @@ postshadow [options] <log-file> <export-file>
 ```
 
 Options:
-- `--tolerance <seconds>`: maximum allowed difference between scheduled time and published time (default `1800`; a whole hour, the usual fault of a wrong time zone, is therefore a difference).
+- `--tolerance <seconds>`: maximum allowed difference between scheduled time and published time (default `900`; a whole hour, the usual fault of a wrong time zone, is therefore a difference).
 - `--as <log-channel>=<export-channel>`: map a log channel (`1..16`) to an export channel (`1..16`). May be repeated up to
   `16` times; each log channel may appear once. An unmapped log channel whose number is claimed as another channel's
   export target does not compete for that export channel. Output labels mapped channels as `<log>-><export>`.
@@ -25,7 +25,7 @@ Options:
 - `--no-ignore-crlf`: do not treat CRLF (`\r\n`) as LF (`\n`).
 
 `--show-text` and `--counts-only` cannot be combined.
-Exit status is `0` when everything matches, `1` when any difference is found, and `2` on bad input or usage.
+Exit status is `0` only when something was compared, everything is equal and nothing was left over; see "End" for the others.
 
 ## Export format
 
@@ -76,7 +76,8 @@ It reads `editorial.posts`, `editorial.schedule`, and `editorial.rules` (for the
 Per `(event_id, channel, lang)` for event records:
 - Active drafts are posts in state `draft`, `approved`, or `scheduled`. Closed posts (`stale`, `rejected`, `withdrawn`)
   are excluded. When multiple slots share a triple, the newest `revision` (then `updated_seq`) is used.
-- `match`: matched pair with no difference.
+- `match`: matched pair with no difference, planned in Simple (approved and with a time).
+- `not_planned`: a post was found, but it is not approved or has no time, so Simple would send nothing. Its words are compared as well.
 - `text_differs`: text differs after applying only the enabled ignore rules. No case folding and no Unicode
   normalisation are ever performed. Only ASCII space and tab are treated as trailing line white space.
   The reported `text_offset` is the byte offset of the first difference in the compared text.
@@ -92,7 +93,7 @@ For posts without an event (weekly round-up):
 - In the posting system, a post without an event carries the `NOEVNT\0\0` prefix checked by `posting_approval_has_no_event`
   (an all-zero `event_id` is refused by `posts_checks.c`). In the export, such records use `-`.
 - Records and posts join on effective channel (after `--as`), language, and local Monday..Sunday week computed from the
-  log's `editorial.rules` zone via `systems/posting/shared/posting_zone` (UTC when unset, and one line on the error output says so).
+  log's `editorial.rules` zone via `systems/posting/shared/posting_zone` (a log without a zone is refused, nothing is compared).
 - A post's time is its planned time (`editorial.schedule`, else `entry.due_utc` when scheduled). A post without a planned
   time is a candidate only when no planned post exists for that `(channel, lang, week)`.
 - When multiple candidates exist, the one nearest to `published_utc` wins; equal distance picks the earlier planned time,
@@ -107,18 +108,35 @@ One pair may carry multiple difference kinds at once.
 ## Output
 
 First, a table of counts per channel with activity and a `total` row:
-`channel`, `match`, `text_differs`, `time_differs`, `images_differ`, `missing`, `extra`.
+`channel`, `match`, `text_differs`, `time_differs`, `images_differ`, `not_planned`, `missing`, `extra`.
 
-When a compared post is not planned (no approval or no time), one line follows, also with `--counts-only`:
-`<n> of the compared posts are not planned: only the words agree or differ, Simple would send nothing`. Such a post still
-counts as `match` when its words agree, because a trial week may be compared before anybody plans it.
+Then, also with `--counts-only`, one line for each of these that is so:
+- nothing was compared;
+- published records outside the week of `--week`;
+- posts planned here on a channel that `--as` replaces: they would go out there too;
+- posts here without a published record that lie in no compared week or have no time;
+- posts closed here (stale, rejected or withdrawn): for information, they do not change the end;
+- the largest difference of time among the matches, in minutes;
+- when a `-` record was compared: `look at the phone: the picture, the links and the order of the nights are not compared by this tool`.
 
-Unless `--counts-only` is given:
-- When at least one `-` record was compared, one line follows the counts table:
-  `look at the phone: the picture, the links and the order of the nights are not compared by this tool`
-- Then one line follows per non-matching pair:
-  `<event_id_hex_or_dash> <channel_label> <lang> <comma-separated-kinds> [text_offset=<n>] [day=<YYYY-MM-DD>]`.
-  The local day stands only on lines with `-`: it tells two weekly posts apart.
+Unless `--counts-only` is given, one line follows per non-matching pair:
+`<event_id_hex_or_dash> <channel_label> <lang> <comma-separated-kinds> [text_offset=<n>] [sent_later_min=<n>|sent_earlier_min=<n>] [day=<YYYY-MM-DD>]`.
+The local day stands only on lines with `-`: it tells two weekly posts apart.
+
+The last line always says what was compared and how many of each: posts planned in Simple with records sent by the other
+publisher. What Simple itself sent or held back is not looked at.
+
+## End
+
+| Exit | Meaning |
+|---|---|
+| `0` | At least one pair was compared, every pair is equal and planned, nothing was left over on either side. |
+| `1` | At least one difference. |
+| `2` | Wrong option, unreadable export or log. |
+| `3` | Nothing was compared. |
+| `4` | All pairs are equal, but something was left over: a line says what. |
+| `5` | The log holds no time zone of the venue. |
+
 No post text is printed unless `--show-text` is passed, which adds `  draft: ...` and `  published: ...` lines for the
 first differing line of each text mismatch (escaped with `\\`, `\t`, `\r`, `\xHH`).
 
@@ -140,13 +158,14 @@ postshadow --as 10=1 --week 2027-01-11 --show-text events.raw export.tsv
 Output (exit status `1`):
 
 ```
-channel            match  text_differs  time_differs  images_differ  missing  extra
-channel_10->telegram       0             1             0              0        0      0
-total                 0             1             0              0        0      0
+channel            match  text_differs  time_differs  images_differ  not_planned  missing  extra
+channel_10->telegram       0             1             0              0            0        0      0
+total                 0             1             0              0            0        0      0
 look at the phone: the picture, the links and the order of the nights are not compared by this tool
 - channel_10->telegram en text_differs text_offset=24 day=2027-01-15
   draft: Amber Beats week round-up
   published: Amber Beats week round-uX
+compared: 1 pairs, planned in Simple (1 posts) with sent by the other publisher (1 records); what Simple itself sent or held back is not looked at
 ```
 
 ## Search bounds

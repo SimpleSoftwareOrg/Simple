@@ -59,6 +59,7 @@ bool postshadow_kit_open_posting_only(void);
 bool postshadow_kit_open_empty_fs(void);
 void postshadow_kit_close(void);
 bool postshadow_kit_set_zone(const posting_zone_setting *zone);
+bool postshadow_kit_open_in_zone(void);
 bool postshadow_kit_add_draft(const postshadow_kit_draft *spec);
 bool postshadow_kit_add_weekly_draft(const postshadow_kit_weekly *spec);
 bool postshadow_kit_step_event(uint16_t kind, const void *payload, uint32_t length);

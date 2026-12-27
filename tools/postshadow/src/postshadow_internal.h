@@ -10,9 +10,11 @@ typedef struct postshadow_norm_buf {
 } postshadow_norm_buf;
 
 typedef struct postshadow_diff_outcome {
+    uint64_t time_off_s;
     uint32_t text_offset;
     uint8_t mask;
-    uint8_t reserved[3];
+    uint8_t is_sent_later;
+    uint8_t reserved[2];
 } postshadow_diff_outcome;
 
 typedef struct postshadow_scope_range {
@@ -54,6 +56,13 @@ bool postshadow_is_active_state(uint8_t state);
 bool postshadow_draft_is_newer(const posts_entry *cand, uint32_t cand_slot, const postshadow_draft_item *prev);
 void postshadow_compare_weekly_all(const postshadow_scope_range *range, const postshadow_options *options,
                                    postshadow_work *work);
+void postshadow_build_scope(const postshadow_log_view *log_view, const postshadow_options *options,
+                            postshadow_work *work, postshadow_scope_range *range);
+void postshadow_set_draft_week(const postshadow_log_view *log_view, postshadow_draft_item *item);
+void postshadow_count_uncompared(const postshadow_log_view *log_view, const postshadow_options *options,
+                                 postshadow_report *report);
+void postshadow_count_left_here(const postshadow_options *options, postshadow_work *work);
+postshadow_status postshadow_status_of(const postshadow_report *report);
 void postshadow_collect_extras_view(const postshadow_scope_range *range, postshadow_work *work);
 
 #endif

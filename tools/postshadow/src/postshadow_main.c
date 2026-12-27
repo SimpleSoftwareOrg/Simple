@@ -70,12 +70,6 @@ static bool read_export_file(const char *path, unsigned char *buf, size_t cap, s
     return true;
 }
 
-static int status_to_exit(postshadow_status status) {
-    if (status == POSTSHADOW_OK) return POSTSHADOW_EXIT_MATCH;
-    if (status == POSTSHADOW_DIFF) return POSTSHADOW_EXIT_DIFF;
-    return POSTSHADOW_EXIT_BAD_INPUT;
-}
-
 static bool open_inputs(const postshadow_cli_args *parsed, size_t *export_size, core_str_t *file_name,
                         postshadow_sink err_sink) {
     if (!read_export_file(parsed->export_path, main_export_buf, sizeof main_export_buf, export_size)) {
@@ -110,7 +104,7 @@ static int run_with_files(const postshadow_cli_args *parsed, postshadow_sink out
     };
     status = postshadow_run_memory(&run_args, &main_work);
     posix_fs_close(&main_dir);
-    return status_to_exit(status);
+    return postshadow_exit_of(status);
 }
 
 int main(int count, char **arguments) {
