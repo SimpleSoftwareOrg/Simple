@@ -135,7 +135,7 @@ static void t_the_viewer_reads_the_posts_and_no_name(ctest_t *test) {
     CHECK(test, posts_kit_look("/posts", "service_reader") && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
     CHECK_EQ_STR(test, page_posts_told(), "");
     CHECK(test, posts_kit_look(page_posts_link(POSTS_KIT_WAITING), "service_reader") && page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
-    CHECK(test, page_kit_says("but not approve them yet"));
+    CHECK(test, page_kit_says("This login only looks.") && !page_kit_says("but not approve them yet"));
     CHECK_EQ_STR(test, page_posts_told(), "");
     CHECK(test, posts_kit_look("/menu", "service_reader") && page_kit_says("_go./posts"));
 }
