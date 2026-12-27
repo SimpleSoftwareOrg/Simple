@@ -87,7 +87,6 @@ c_library(
         "//lib/view/words:words",
         "//systems/front/system:needs",
         "//systems/front/system:system",
-        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/people/people:people",
         "//systems/venue/shared/venue_calendar:venue_calendar",
