@@ -43,7 +43,7 @@ static bool ask_path_put(core_str_t path, uint64_t once, posting_picture_place *
     if (path.len > POSTING_PICTURE_ASK_PATH_MAX || total > POSTING_PICTURE_ASK_PATH_MAX) return false;
     memcpy(out->path, path.ptr, path.len);
     memcpy(out->path + path.len, tail, added);
-    out->path_bytes = (uint32_t)total;
+    out->path_bytes = total & UINT32_MAX;
     return true;
 }
 

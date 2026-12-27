@@ -33,8 +33,8 @@ bool posting_picture_ask_date(int64_t utc_s, char out[POSTING_PICTURE_ASK_DATE_B
     int32_t day_number;
     if (utc_s < 0 || utc_s >= ask_date_end_utc) return false;
     if (days < 0 || days > INT32_MAX || rest < 0 || rest > INT32_MAX) return false;
-    second = (uint32_t)rest;
-    day_number = (int32_t)days;
+    second = rest & INT32_MAX;
+    day_number = days & INT32_MAX;
     memcpy(out, "Ddd, 00 Mmm 0000 00:00:00 GMT", POSTING_PICTURE_ASK_DATE_BYTES);
     ask_date_day(out, day_number);
     ask_date_digits(out + 17, second / POSTING_ZONE_SECONDS_PER_HOUR, 2u);

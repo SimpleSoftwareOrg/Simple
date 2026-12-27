@@ -68,7 +68,7 @@ void pic_bench_base(const char *base) {
     memcpy(&fact.base_bytes, &bytes, sizeof fact.base_bytes);
     memcpy(room, &fact, sizeof fact);
     memcpy(room + sizeof fact, base, bytes);
-    pic_fold(EDITORIAL_IMAGE_BASE_SET, room, (uint32_t)(sizeof fact + bytes));
+    pic_fold(EDITORIAL_IMAGE_BASE_SET, room, (sizeof fact + bytes) & UINT32_MAX);
 }
 
 static void pic_post(const uint8_t event_id[EDITORIAL_ID_BYTES], uint8_t count) {
@@ -153,7 +153,7 @@ void pic_bench_wanted(pic_bench *bench, uint8_t channel, uint8_t pub) {
 void pic_bench_tick(pic_bench *bench, uint32_t advance_s) {
     clock_tick tick = {0};
     bench->utc += advance_s;
-    tick.at_s = (uint32_t)bench->utc;
+    tick.at_s = bench->utc & UINT32_MAX;
     tick.asked_s = tick.at_s;
     pic_step(bench, CHANNELS_CLOCK_TICK, &tick, sizeof tick);
 }
