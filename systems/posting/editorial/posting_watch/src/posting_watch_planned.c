@@ -144,7 +144,7 @@ bool posting_watch_planned_is_unknown(uint32_t group) {
 
 posting_alert_step posting_watch_planned_step(uint32_t group) {
     const uint32_t reason = group % POSTING_WATCH_PLANNED_REASONS;
-    return (posting_alert_step)PLANNED_STEPS[reason].step;
+    return PLANNED_STEPS[reason].step;
 }
 
 static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *ctx,
@@ -156,12 +156,12 @@ static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *c
     }
     planned_fill_answer(&ctx->facts, entry, ctx->work.planned->words, &answer);
     if (answer.words.len > 0u) posting_view_buf_raw(buf, answer.words.ptr, answer.words.len);
-    else posting_view_buf_cstr(buf, goes_out_words((goes_out_why)reason));
+    else posting_view_buf_cstr(buf, goes_out_words(reason));
 }
 
 static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, uint8_t reason) {
     const planned_step *step = &PLANNED_STEPS[reason];
-    posting_alert_step kind = (posting_alert_step)step->step;
+    posting_alert_step kind = step->step;
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
     if (step->by_channel != 0u) {

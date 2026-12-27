@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 
 enum {
@@ -24,7 +25,7 @@ static bool posting_watch_allowed(const posting_watch_needs_facts *facts, const 
 }
 
 static bool posting_watch_can_settle(const posting_watch_needs_facts *facts, const call_ticket *ticket, uint8_t step) {
-    posting_alert_tool found = posting_alerts_step_tool((posting_alert_step)step);
+    posting_alert_tool found = posting_alerts_step_tool(step);
     const posting_view_facts *seen = facts->view;
     if (found.kind == POSTING_ALERT_TOOL_OWNER) return posting_setup_is_owner(seen->owners, ticket);
     if (found.kind == POSTING_ALERT_TOOL_POSTING) return posting_watch_allowed(facts, ticket, found.tool);
@@ -56,9 +57,10 @@ static bool posting_watch_post_online(const posting_view_facts *seen, const post
 }
 
 static uint32_t posting_watch_post_slot(const posts_state *posts, const posts_entry *entry) {
-    ptrdiff_t offset = entry - posts->entries;
-    if (offset < 0 || offset >= POSTS_CAP) return POSTS_CAP;
-    return (uint32_t)offset;
+    uint32_t slot = POSTS_CAP;
+    const ptrdiff_t offset = entry - posts->entries;
+    if (offset < 0 || offset >= POSTS_CAP || !posting_values_narrow_u32((size_t)offset, &slot)) return POSTS_CAP;
+    return slot;
 }
 
 static void posting_watch_add(uint32_t *counter, uint32_t amount) {

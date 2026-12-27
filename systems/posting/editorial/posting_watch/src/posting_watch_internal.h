@@ -57,10 +57,10 @@ typedef struct posting_watch_walk_row {
     uint8_t alert_kind;
     uint8_t severity;
     uint8_t channel;
+    posting_alert_step step;
     uint8_t has_post;
-    uint8_t step;
     uint8_t force_missed;
-    uint8_t reserved;
+    uint8_t reserved[6];
     uint8_t item_id[EDITORIAL_ID_BYTES];
 } posting_watch_walk_row;
 
