@@ -65,7 +65,7 @@ range field kind_mask 0 15
 range field enabled 0 1
 range field flags 0 7
 14 editorial.channel_desc c188442afcf05ac1b12179ba3b9fe8c213b502c7fc1db4690d25d20651699d46
-range field flags 0 255
+range field flags 0 511
 range field media_formats 0 15
 range field channel 1 16
 range field mode 1 3
