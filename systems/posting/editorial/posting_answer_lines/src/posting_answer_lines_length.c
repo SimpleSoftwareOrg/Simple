@@ -163,11 +163,11 @@ void posting_answer_lines_put_lost_do(posting_view_buf *buf, const lost_words_st
 }
 
 uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posting_content_state *content,
-                                              const editorial_post_drafted *fact, core_str_t text) {
-    if (fact->image_count != 0u && approval_words_no_new_picture(buf, content, fact->post_id)) {
+                                              const posting_answer_lines_edit *edit) {
+    if (edit->is_new_picture && approval_words_no_new_picture(buf, content, edit->fact->post_id)) {
         return POSTING_REASON_APPROVAL_REFUSED;
     }
-    if (posting_length_caption_over(content, fact, text.ptr, buf)) return POSTING_REASON_TOO_LONG;
+    if (posting_length_caption_over(content, edit->fact, edit->text, buf)) return POSTING_REASON_TOO_LONG;
     return POSTING_REASON_OK;
 }
 

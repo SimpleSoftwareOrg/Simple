@@ -271,8 +271,15 @@ bool posting_answer_lines_put_edit_tail(posting_view_buf *buf, const text_signs_
 void posting_answer_lines_put_wait_missing(posting_view_buf *buf, const lost_words_step *step,
                                            const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t count);
 void posting_answer_lines_put_lost_do(posting_view_buf *buf, const lost_words_step *step);
+typedef struct posting_answer_lines_edit {
+    const editorial_post_drafted *fact;
+    const char *text;
+    bool is_new_picture;
+    uint8_t reserved[7];
+} posting_answer_lines_edit;
+
 uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posting_content_state *content,
-                                              const editorial_post_drafted *fact, core_str_t text);
+                                              const posting_answer_lines_edit *edit);
 void posting_answer_lines_append_stamp(posting_view_buf *buf, int64_t stamp_us);
 void posting_answer_lines_fill_need_pictures(const posting_content_state *content, const posts_entry *entry,
                                              need_words_post *post);
