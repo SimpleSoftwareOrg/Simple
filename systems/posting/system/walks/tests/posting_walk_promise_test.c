@@ -92,9 +92,10 @@ static void t_correction_approved_while_off_says_what_holds_it(ctest_t *test) {
 }
 
 static void t_correction_too_long_says_what_to_do(ctest_t *test) {
-    CHECK(test, walk_play(test, "le"));
+    CHECK(test, walk_play(test, "nle"));
     promise_key_is_there(test);
     CHECK(test, walk_shorter_text_limit(test));
+    walk_pass(5u);
     CHECK(test, walk_act(test, 'a'));
     CHECK(test, strstr(approval_kit_reply(), "; as things stand, nothing changes online: the new text is longer than this channel"
                                              " takes now; call `edit` with a shorter text, then `approve`") != NULL);

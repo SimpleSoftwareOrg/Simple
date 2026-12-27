@@ -109,8 +109,8 @@ static goes_out_why why_by_message(const goes_out_facts *facts, const goes_out_p
 
 static goes_out_why why_by_change(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t edit_why, goes_out_why held) {
     const goes_out_why why = why_by_message(facts, plan);
-    if (edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
     if (why != GOES_OUT_BY_ITSELF) return why;
+    if (edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
     return held == GOES_OUT_PAUSED ? GOES_OUT_LATER : held;
 }
 
