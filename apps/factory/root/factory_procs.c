@@ -4,9 +4,9 @@
 
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/app/factory_programs.h"
+#include "apps/factory/keyfiles/factory_login.h"
 #include "apps/factory/root/factory_agent.h"
 #include "apps/factory/root/factory_dirs.h"
-#include "apps/factory/root/factory_login.h"
 #include "apps/factory/root/factory_others.h"
 #include "apps/factory/root/factory_projects.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
