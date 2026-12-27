@@ -97,10 +97,25 @@ static void put_row(rows *builder, uint16_t shape, const posting_columns_waiting
     else posting_sheets_put_waiting(builder, row);
 }
 
+static bool posting_sheets_list_many_channels(const posting_page_wait_source *source, uint16_t shape, const posting_sheets_viewer *viewer) {
+    char first[POSTING_COLUMNS_CHANNEL_BYTES];
+    size_t first_len = 0u;
+    if (shape == POSTING_SHEETS_SHAPE_WAITING && source->offset == 0u && posting_sheets_left_channel(viewer, first, &first_len)) return true;
+    for (uint32_t index = 0u; index < source->chosen_count; index++) {
+        posting_sheets_source said = {.viewer = viewer};
+        posting_columns_waiting row;
+        posting_sheets_gather(source, index, &said, &row);
+        if (shape == POSTING_SHEETS_SHAPE_WAITING && posting_sheets_is_left(&row.item, viewer)) continue;
+        if (posting_sheets_note_channel(row.item.channel, first, &first_len)) return true;
+    }
+    return false;
+}
+
 static void put_list(rows *builder, const posting_page_wait_source *source, uint16_t shape, const posting_sheets_viewer *viewer) {
     const uint64_t shown = (uint64_t)source->offset + source->chosen_count;
+    const bool many_channels = posting_sheets_list_many_channels(source, shape, viewer);
     uint64_t rest = source->total > shown ? source->total - shown : 0u;
-    if (shape == POSTING_SHEETS_SHAPE_WAITING && source->offset == 0u) rest += posting_sheets_put_left(builder, viewer);
+    if (shape == POSTING_SHEETS_SHAPE_WAITING && source->offset == 0u) rest += posting_sheets_put_left(builder, viewer, many_channels);
     for (uint32_t index = 0u; index < source->chosen_count; index++) {
         posting_sheets_source said = {.viewer = viewer};
         posting_columns_waiting row;
@@ -109,6 +124,7 @@ static void put_list(rows *builder, const posting_page_wait_source *source, uint
         if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
         put_row(builder, shape, &row);
         posting_sheets_say_row(builder, shape, &row, &said);
+        posting_sheets_put_channel_line(builder, row.item.channel, many_channels);
     }
     if (rest > 0u) rows_rest(builder, shape, rest);
 }

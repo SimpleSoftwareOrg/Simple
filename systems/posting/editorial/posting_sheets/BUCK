@@ -61,6 +61,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_sheets_tone_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_tone_test.c"],
+    deps = [":kit", "//systems/posting/editorial/posting_view:waiting_kit"],
+)
+
+c_test(
     name = "posting_sheets_cells_test",
     srcs = ["tests/posting_sheets_cells_test.c", "tests/posting_sheets_kit.c"],
     deps = [":kit"],

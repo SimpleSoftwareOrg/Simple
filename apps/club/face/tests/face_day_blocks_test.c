@@ -111,7 +111,8 @@ static void t_the_weight_of_every_block_is_true(ctest_t *test) {
 }
 
 static const char *const test_quiet[] = {"tonight", "night_plan", "my_shifts", "coming", "links", "categories",
-                                         "products", "product", "till_changes", "articles", "article", "must_read"};
+                                         "products", "product", "till_changes", "articles", "article", "must_read",
+                                         "posts_waiting", "posts_planned", "posts_not_sent", "post"};
 
 static bool test_is(const json_value_t *part, const char *key, const char *word) {
     core_str_t found = {0};
@@ -122,7 +123,7 @@ static bool test_part_quiet(const json_value_t *part) {
     if (test_is(part, "component", "Divider")) return false;
     if (test_is(part, "component", "Button")) return test_is(part, "variant", "borderless");
     if (test_is(part, "name", "arrowForward")) return test_is(part, "juiTone", "quiet");
-    if (test_is(part, "name", "warning")) return test_is(part, "juiTone", "warning");
+    if (test_is(part, "name", "warning")) return test_is(part, "juiTone", "warning") || test_is(part, "juiTone", "error");
     return !test_is(part, "variant", "caption") || test_is(part, "id", "foot");
 }
 
@@ -160,10 +161,47 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night channel state_words heading text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open channel leaves heading text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night channel needs heading way text text text ");
-    CHECK_EQ_STR(test, test_shown("post", 0), "state_words text name channel state_words since text text label words label at where text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night title_short text text text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open night leaves title_short text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night title_short text text text ");
+    CHECK_EQ_STR(test, test_shown("post", 0),
+                 "text name channel state_words since text text label words label at where way text text text text text text ");
+}
+
+static uint64_t test_kept_of(const char *block) {
+    screenweight weight = {0};
+    const screendoc *doc = test_checked(block);
+    if (doc == NULL) return UINT64_MAX;
+    for (uint32_t part = 0; part < doc->part_count; part++) {
+        if (!screenweight_add(&weight, doc->parts[part].value)) return UINT64_MAX;
+    }
+    return weight.kept;
+}
+
+static void t_ten_posts_of_each_list_fit_the_page_weight(ctest_t *test) {
+    static const char *const lists[3] = {"posts_not_sent", "posts_waiting", "posts_planned"};
+    static const char ten[] =
+        "{\"posts\":{\"none\":[],\"rows\":["
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
+        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]}]}}";
+    uint64_t total_kept = 0;
+    for (uint32_t index = 0; index < 3; index++) {
+        const json_value_t *data = NULL;
+        const screendoc *doc = test_checked(lists[index]);
+        CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(ten), NULL, &data, NULL) == JSON_OK);
+        const screendoc_feed feed = {.data = data, .rows = {10, 10, 10}};
+        CHECK(test, screendoc_drawn(&test_doc, &feed) <= SCREENDOC_DRAWN_MAX);
+        total_kept += test_kept_of(lists[index]);
+    }
+    CHECK(test, total_kept <= 24576u);
 }
 
 static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {
@@ -250,5 +288,6 @@ CTEST_SUITE("face_day_blocks",
             {"coming_shows_these_columns_and_no_other", t_coming_shows_these_columns_and_no_other},
             {"the_blocks_of_the_bar_show_these_columns_and_no_other", t_the_blocks_of_the_bar_show_these_columns_and_no_other},
             {"the_blocks_of_the_posts_show_these_columns_and_no_other", t_the_blocks_of_the_posts_show_these_columns_and_no_other},
+            {"ten_posts_of_each_list_fit_the_page_weight", t_ten_posts_of_each_list_fit_the_page_weight},
             {"long_and_hostile_words_stay_words", t_long_and_hostile_words_stay_words},
             {"hostile_names_of_events_stay_words", t_hostile_names_of_events_stay_words})

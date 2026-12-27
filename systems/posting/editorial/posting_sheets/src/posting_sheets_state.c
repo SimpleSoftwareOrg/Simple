@@ -132,3 +132,26 @@ bool posting_sheets_is_change(const posting_columns_item *item, const posting_sh
     if (source->viewer == NULL || source->viewer->goes.content == NULL || item->has_post_id == 0u) return false;
     return goes_out_is_change(&source->viewer->goes, &plan);
 }
+
+_Static_assert(POSTING_COLUMNS_STATE_COUNT == 24, "every posting_columns state has a tone shape");
+
+uint16_t posting_sheets_state_shape(uint8_t state) {
+    static const uint8_t bad[] = {POSTING_COLUMNS_STATE_NOT_SURE, POSTING_COLUMNS_STATE_NOT_SENT, POSTING_COLUMNS_STATE_STOPPED,
+                                  POSTING_COLUMNS_STATE_TOO_LATE, POSTING_COLUMNS_STATE_NEEDS_HELP, POSTING_COLUMNS_STATE_STILL_ONLINE};
+    static const uint8_t asks[] = {POSTING_COLUMNS_STATE_NEEDS_YES, POSTING_COLUMNS_STATE_BY_HAND, POSTING_COLUMNS_STATE_NO_ADDRESS,
+                                   POSTING_COLUMNS_STATE_NEEDS_NEW_YES, POSTING_COLUMNS_STATE_NO_TEXT};
+    if (state == POSTING_COLUMNS_STATE_NONE || state > POSTING_COLUMNS_STATE_COUNT) return 0u;
+    if (memchr(bad, state, sizeof bad) != NULL) return POSTING_SHEETS_SHAPE_STATE_BAD;
+    if (memchr(asks, state, sizeof asks) != NULL) return POSTING_SHEETS_SHAPE_STATE_ASKS;
+    return POSTING_SHEETS_SHAPE_STATE_CALM;
+}
+
+void posting_sheets_put_state_row(rows *builder, uint8_t state) {
+    const uint16_t shape = posting_sheets_state_shape(state);
+    const char *word = posting_columns_state_word(state);
+    const char *shown = posting_columns_state_short(state);
+    if (shape == 0u || word == NULL || shown == NULL) return;
+    rows_begin(builder, shape);
+    rows_text(builder, POSTING_SHEETS_LINE_KEY_ID, core_str_from_cstr(word));
+    rows_text(builder, POSTING_SHEETS_LINE_KEY_TEXT, core_str_from_cstr(shown));
+}

@@ -3,7 +3,7 @@
 
 #include "systems/posting/editorial/posting_sheets/posting_sheets.h"
 
-enum { POSTING_SHEETS_KEY_HEADING = 20, POSTING_SHEETS_KEY_WAY = 21, POSTING_SHEETS_KEY_WHERE = 22 };
+enum { POSTING_SHEETS_KEY_HEADING = 20, POSTING_SHEETS_KEY_WAY = 21, POSTING_SHEETS_KEY_WHERE = 22, POSTING_SHEETS_KEY_TITLE_SHORT = 23 };
 
 enum { POSTING_SHEETS_HELD_BYTES = 160 };
 
@@ -145,6 +145,9 @@ core_str_t posting_sheets_without_refused_steps(const posting_sheets_viewer *vie
 void posting_sheets_put_lacking(posting_view_buf *buf, const char *why, uint8_t lacks);
 void posting_sheets_put_no_yes(posting_view_buf *buf);
 bool posting_sheets_note_state(posting_columns_item *item, const posting_sheets_source *source);
+uint16_t posting_sheets_state_shape(uint8_t state);
+void posting_sheets_put_state_row(rows *builder, uint8_t state);
+void posting_sheets_put_channel_line(rows *builder, core_str_t channel, bool show);
 void posting_sheets_note_place(posting_columns_place *place, const posting_content_state *content);
 uint8_t posting_sheets_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
 typedef enum posting_sheets_doubt {
@@ -157,7 +160,9 @@ typedef enum posting_sheets_doubt {
 const char *posting_sheets_says_left(const posting_columns_item *item, const posting_sheets_source *source);
 posting_sheets_doubt posting_sheets_doubt_of(const posting_columns_item *item, const posting_sheets_source *source);
 bool posting_sheets_old_is_online(const posting_columns_item *item, const posting_content_state *content);
-uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer);
+uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer, bool show_channel);
+bool posting_sheets_note_channel(core_str_t name, char room[POSTING_COLUMNS_CHANNEL_BYTES], size_t *len);
+bool posting_sheets_left_channel(const posting_sheets_viewer *viewer, char room[POSTING_COLUMNS_CHANNEL_BYTES], size_t *len);
 bool posting_sheets_is_left(const posting_columns_item *item, const posting_sheets_viewer *viewer);
 bool posting_sheets_is_change(const posting_columns_item *item, const posting_sheets_source *source);
 goes_out_say posting_sheets_promise(const posting_columns_item *item, const posting_sheets_source *source);

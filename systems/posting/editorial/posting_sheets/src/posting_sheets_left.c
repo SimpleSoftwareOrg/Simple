@@ -20,7 +20,7 @@ static uint8_t state_left(const posting_content_state *content, const posting_co
     return state;
 }
 
-static void put_one(rows *builder, const posting_content_post *post, const posting_sheets_viewer *viewer) {
+static void put_one(rows *builder, const posting_content_post *post, const posting_sheets_viewer *viewer, bool show_channel) {
     char channel[POSTING_COLUMNS_CHANNEL_BYTES];
     const posting_sheets_source source = {.viewer = viewer, .content = viewer->goes.content, .event_id = post->event_id,
                                           .text = {post->text, post->text_bytes}, .base_offset_s = viewer->base_offset_s,
@@ -33,6 +33,32 @@ static void put_one(rows *builder, const posting_content_post *post, const posti
     memcpy(row.item.post_id, post->post_id, EDITORIAL_ID_BYTES);
     posting_sheets_put_waiting(builder, &row);
     posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_WAITING, &row, &source);
+    posting_sheets_put_channel_line(builder, row.item.channel, show_channel);
+}
+
+bool posting_sheets_note_channel(core_str_t name, char room[POSTING_COLUMNS_CHANNEL_BYTES], size_t *len) {
+    if (name.len == 0u) return false;
+    if (*len == 0u) {
+        size_t copy = name.len <= POSTING_COLUMNS_CHANNEL_BYTES ? name.len : POSTING_COLUMNS_CHANNEL_BYTES;
+        memcpy(room, name.ptr, copy);
+        *len = copy;
+        return false;
+    }
+    return name.len != *len || memcmp(name.ptr, room, *len) != 0;
+}
+
+bool posting_sheets_left_channel(const posting_sheets_viewer *viewer, char room[POSTING_COLUMNS_CHANNEL_BYTES], size_t *len) {
+    uint32_t count = 0u;
+    const posting_content_state *content = viewer == NULL ? NULL : viewer->goes.content;
+    for (uint32_t slot = 0u; content != NULL && slot < POSTING_CONTENT_POSTS_CAP && count < LEFT_ROWS; slot++) {
+        const posting_content_post *post = &content->posts[slot];
+        char channel[POSTING_COLUMNS_CHANNEL_BYTES];
+        if (state_left(content, post, viewer) == POSTING_COLUMNS_STATE_NONE) continue;
+        count += 1u;
+        const core_str_t raw = viewer->names == NULL ? (core_str_t){0} : post_names_channel(viewer->names, post->channel);
+        if (posting_sheets_note_channel(posting_columns_channel_words(raw, post->channel, channel, sizeof channel), room, len)) return true;
+    }
+    return false;
 }
 
 bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer) {
@@ -45,12 +71,12 @@ bool posting_sheets_is_left(const posting_columns_item *item, const posting_shee
     return item->has_post_id != 0u && posting_sheets_is_left_post(item->post_id, viewer);
 }
 
-uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer) {
+uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer, bool show_channel) {
     uint32_t count = 0u;
     const posting_content_state *content = viewer == NULL ? NULL : viewer->goes.content;
     for (uint32_t slot = 0u; content != NULL && slot < POSTING_CONTENT_POSTS_CAP; slot++) {
         if (state_left(content, &content->posts[slot], viewer) == POSTING_COLUMNS_STATE_NONE) continue;
-        if (count < LEFT_ROWS) put_one(builder, &content->posts[slot], viewer);
+        if (count < LEFT_ROWS) put_one(builder, &content->posts[slot], viewer, show_channel);
         count += 1u;
     }
     return count > LEFT_ROWS ? count - LEFT_ROWS : 0u;

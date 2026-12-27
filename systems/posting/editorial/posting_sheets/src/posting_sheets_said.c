@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
@@ -9,6 +10,8 @@
 enum {
     SAID_LINE_LEAST = 8,
     SAID_MORE_BYTES = 3,
+    SAID_SHORT_LETTERS = 60,
+    SAID_SHORT_LEAST_BYTES = 30,
     SAID_SENTENCE_BYTES = 256,
     SAID_WAY_YES = FAILED_WORDS_SEND_AGAIN_ONLINE + 1,
     SAID_WAY_LOOK = SAID_WAY_YES + 1,
@@ -278,18 +281,64 @@ static bool tells_what_holds(uint16_t shape, uint8_t state) {
     return shape == POSTING_SHEETS_SHAPE_PLANNED || memchr(told, state, sizeof told) != NULL;
 }
 
-void posting_sheets_say_row(rows *builder, uint16_t shape, const posting_columns_waiting *row, const posting_sheets_source *source) {
-    char room[POSTING_SHEETS_TITLE_BYTES];
-    core_str_t title;
-    if (row->item.has_item_id == 0u) return;
-    title = posting_sheets_title(source, row->item.title, room);
-    if (title.len > 0u) rows_text_masked(builder, POSTING_SHEETS_KEY_HEADING, title, ROWS_MASK_SPACE);
-    if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) put_way(builder, POSTING_SHEETS_KEY_WAY, &row->item, source);
+static size_t posting_sheets_trim_end(const char *text, size_t place) {
+    while (place > 0u && (unsigned char)text[place - 1u] > (unsigned char)' ') place -= 1u;
+    while (place > 0u && (unsigned char)text[place - 1u] <= (unsigned char)' ') place -= 1u;
+    return place;
+}
+
+static size_t posting_sheets_cut_end(core_str_t title, size_t place) {
+    const size_t limit = POSTING_SHEETS_TITLE_BYTES - SAID_MORE_BYTES;
+    const size_t word = (unsigned char)title.ptr[place] <= (unsigned char)' ' ? place : posting_sheets_trim_end(title.ptr, place);
+    if (word >= SAID_SHORT_LEAST_BYTES) place = word;
+    if (place > limit) place = posting_sheets_trim_end(title.ptr, limit);
+    return place == 0u ? limit : place;
+}
+
+static core_str_t posting_sheets_shorten_title(core_str_t title, char room[POSTING_SHEETS_TITLE_BYTES]) {
+    static const char mark[] = "\xE2\x80\xA6";
+    const unsigned char *bytes = (const unsigned char *)title.ptr;
+    size_t place = 0u;
+    for (size_t letters = 0u; letters < SAID_SHORT_LETTERS && place < title.len; letters++) {
+        size_t step = json_utf8_seq_len(bytes + place, title.len - place);
+        if (step == 0u) return title;
+        place += step;
+    }
+    if (place >= title.len) return title;
+    place = posting_sheets_cut_end(title, place);
+    memcpy(room, title.ptr, place);
+    memcpy(room + place, mark, SAID_MORE_BYTES);
+    return (core_str_t){room, place + SAID_MORE_BYTES};
+}
+
+void posting_sheets_put_channel_line(rows *builder, core_str_t channel, bool show) {
+    if (show && channel.len > 0u) put_line(builder, POSTING_SHEETS_SHAPE_CHANNEL, "channel", channel);
+}
+
+static bool has_a_step(const posting_columns_item *item, const posting_sheets_source *source);
+
+static void posting_sheets_say_details(rows *builder, uint16_t shape, const posting_columns_waiting *row, const posting_sheets_source *source) {
     put_line(builder, POSTING_SHEETS_SHAPE_ABOUT, "about", about_of(source, row));
     if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) put_hint(builder, &row->item, source);
     if (shape != POSTING_SHEETS_SHAPE_PLANNED || row->item.state == POSTING_COLUMNS_STATE_NOT_SURE) put_warning(builder, &row->item, source);
     if (shape == POSTING_SHEETS_SHAPE_WAITING) put_reason(builder, &row->item);
     if (tells_what_holds(shape, row->item.state)) put_held(builder, &row->item, source);
+}
+
+void posting_sheets_say_row(rows *builder, uint16_t shape, const posting_columns_waiting *row, const posting_sheets_source *source) {
+    char room[POSTING_SHEETS_TITLE_BYTES];
+    char short_room[POSTING_SHEETS_TITLE_BYTES];
+    core_str_t title;
+    if (row->item.has_item_id == 0u) return;
+    title = posting_sheets_title(source, row->item.title, room);
+    if (title.len > 0u) rows_text_masked(builder, POSTING_SHEETS_KEY_HEADING, title, ROWS_MASK_SPACE);
+    if (shape != POSTING_SHEETS_SHAPE_POST && title.len > 0u)
+        rows_text_masked(builder, POSTING_SHEETS_KEY_TITLE_SHORT, posting_sheets_shorten_title(title, short_room), ROWS_MASK_SPACE);
+    if (shape == POSTING_SHEETS_SHAPE_NOT_SENT || (shape == POSTING_SHEETS_SHAPE_POST && has_a_step(&row->item, source)))
+        put_way(builder, POSTING_SHEETS_KEY_WAY, &row->item, source);
+    if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) posting_sheets_put_state_row(builder, POSTING_COLUMNS_STATE_NOT_SENT);
+    else if (shape != POSTING_SHEETS_SHAPE_PLANNED) posting_sheets_put_state_row(builder, row->item.state);
+    posting_sheets_say_details(builder, shape, row, source);
 }
 
 static bool has_a_step(const posting_columns_item *item, const posting_sheets_source *source) {
