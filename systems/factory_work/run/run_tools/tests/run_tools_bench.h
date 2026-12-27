@@ -50,6 +50,7 @@ uint32_t run_tools_bench_outputs(void);
 uint32_t run_tools_bench_count(uint16_t kind);
 bool run_tools_bench_asked(run_asked *asked);
 bool run_tools_bench_started(run_start_asked *start);
+bool run_tools_bench_named(run_project_asked *asked);
 bool run_tools_bench_again(run_again_asked *asked, core_str_t *note);
 bool run_tools_bench_said(uint32_t which, uint8_t is_error, core_str_t *said);
 bool run_tools_bench_says(uint32_t which, uint8_t is_error, const char *text);

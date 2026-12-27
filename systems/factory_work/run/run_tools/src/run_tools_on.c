@@ -72,10 +72,17 @@ static void send_order(tools_turn *turn) {
     }
 }
 
+static void emit_start(ev_out *out, const run_project_asked *named) {
+    run_start_asked plain = {.call_seq = named->call_seq, .issue = named->issue, .wall_limit_ms = named->wall_limit_ms,
+                             .steps = named->steps, .given = named->given, .source = named->source};
+    if (named->project == RUN_PROJECT_FIRST) (void)run_tools_emit_start(out, &plain);
+    else (void)run_tools_emit_project(out, named);
+}
+
 static void send_start(tools_turn *turn) {
-    run_start_asked start = {.call_seq = turn->head->seq};
+    run_project_asked start = {.call_seq = turn->head->seq};
     if (!run_tools_read_start(&turn->reader, &start)) refuse(turn, core_buf_cstr(&turn->text));
-    else if (has_place(turn)) (void)run_tools_emit_start(turn->out, &start);
+    else if (has_place(turn)) emit_start(turn->out, &start);
 }
 
 static void refresh_issues(tools_turn *turn) {
@@ -239,6 +246,11 @@ void run_tools_on_call_asked(const ev_view *view, const ev_head *head, const cal
     else answer_reading(&turn);
 }
 
+static void say_project(core_buf_t *text, const run_tools_wait *wait, const run_answered *event) {
+    if (event->answer != RUN_ANSWER_TAKEN || wait->project <= RUN_PROJECT_FIRST) return;
+    run_tools_put_number(text, " of project ", wait->project, "");
+}
+
 void run_tools_on_answered(const ev_view *view, const ev_head *head, const run_answered *event, ev_out *out) {
     const run_tools_wait *wait = run_tools_wait_of(run_tools_read_waits(view), event->call_seq);
     uint32_t scratch_bytes = 0;
@@ -249,5 +261,6 @@ void run_tools_on_answered(const ev_view *view, const ev_head *head, const run_a
     if (scratch == NULL || scratch_bytes < sizeof *scratch) return;
     (void)core_buf_init(&text, scratch->text, sizeof scratch->text);
     run_tools_say_answer(&text, event, run_tools_read_ledger(view));
+    say_project(&text, wait, event);
     run_tools_reply(out, wait->conn, core_buf_str(&text), event->answer == RUN_ANSWER_TAKEN ? 0 : 1);
 }
