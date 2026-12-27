@@ -29,10 +29,17 @@ static void posting_walk_weekly_report_mismatch(const posting_walk_weekly_slice 
                   missed_names);
 }
 
+static size_t posting_walk_weekly_add_name(char *names, size_t length, char act) {
+    if (length > WEEKLY_SLICE_MAX) return length;
+    names[length] = act;
+    names[length + 1u] = '\0';
+    return length + 1u;
+}
+
 void posting_walk_weekly_run_slice(ctest_t *test, const posting_walk_weekly_slice *slice) {
     posting_walk_weekly_counts counts = {0};
     char story[WALK_STORY];
-    char missed_names[WEEKLY_SLICE_MAX + 2];
+    char missed_names[WEEKLY_SLICE_MAX + 2] = "";
     size_t missed_len = 0u;
     (void)snprintf(story, sizeof story, "%s%c", slice->start, slice->first_act);
     posting_walk_weekly_judge_one(test, story, &counts);
@@ -40,11 +47,8 @@ void posting_walk_weekly_run_slice(ctest_t *test, const posting_walk_weekly_slic
         const uint32_t before = counts.missed;
         (void)snprintf(story, sizeof story, "%s%c%c", slice->start, slice->first_act, WEEKLY_ACT_SET[index]);
         posting_walk_weekly_judge_one(test, story, &counts);
-        if (counts.missed > before && missed_len + 1u < sizeof missed_names) {
-            missed_names[missed_len++] = WEEKLY_ACT_SET[index];
-        }
+        if (counts.missed > before) missed_len = posting_walk_weekly_add_name(missed_names, missed_len, WEEKLY_ACT_SET[index]);
     }
-    missed_names[missed_len] = '\0';
     if (counts.played != slice->expected_played || counts.missed != slice->expected_missed) {
         posting_walk_weekly_report_mismatch(slice, &counts, missed_names);
     }

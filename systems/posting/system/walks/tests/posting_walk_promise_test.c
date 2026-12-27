@@ -37,9 +37,18 @@ static bool promise_a_call_leaves(void) {
     return approval_kit_calls() != before;
 }
 
-static uint32_t promise_check(ctest_t *test, const char *story, promise_turn turn) {
+static void promise_is_kept(ctest_t *test, const char *story) {
     static char said[WALK_REPLY];
     bool goes;
+    (void)snprintf(said, sizeof said, "%s", approval_kit_reply());
+    goes = strstr(said, " goes out now on ") != NULL;
+    if (!goes) CHECK(test, strstr(said, "as things stand it will not go out: ") != NULL);
+    if (goes == promise_a_call_leaves()) return;
+    (void)fprintf(stderr, "%s: %s\n", story, said);
+    CHECK(test, false);
+}
+
+static uint32_t promise_check(ctest_t *test, const char *story, promise_turn turn) {
     CHECK(test, walk_play(test, story));
     promise_key_is_there(test);
     CHECK(test, turn(test));
@@ -49,13 +58,7 @@ static uint32_t promise_check(ctest_t *test, const char *story, promise_turn tur
         CHECK(test, strstr(approval_kit_reply(), "Not planned: ") != NULL);
         return 0u;
     }
-    (void)snprintf(said, sizeof said, "%s", approval_kit_reply());
-    goes = strstr(said, " goes out now on ") != NULL;
-    if (!goes) CHECK(test, strstr(said, "as things stand it will not go out: ") != NULL);
-    if (goes != promise_a_call_leaves()) {
-        (void)fprintf(stderr, "%s: %s\n", story, said);
-        CHECK(test, false);
-    }
+    promise_is_kept(test, story);
     return 1u;
 }
 
@@ -67,19 +70,25 @@ static void promise_check_all(ctest_t *test, promise_turn turn, uint32_t expecte
     CHECK_EQ_U64(test, asked, expected);
 }
 
-static void t_correction_approved_while_off_says_what_holds_it(ctest_t *test) {
+static void promise_says_what_holds_it(ctest_t *test, const char *lead) {
     static const char HELD[] = "nothing goes out while publishing is switched off; when it is switched on in time, the change goes out by itself at once";
+    CHECK(test, strstr(approval_kit_reply(), lead) != NULL);
+    CHECK(test, strstr(approval_kit_reply(), HELD) != NULL);
+}
+
+static void t_correction_approved_while_off_says_what_holds_it(ctest_t *test) {
     CHECK(test, walk_play(test, "le"));
     promise_key_is_there(test);
     CHECK(test, walk_switch_publishing(test));
     CHECK(test, walk_act(test, 'a'));
-    CHECK(test, strstr(approval_kit_reply(), "; as things stand, ") != NULL && strstr(approval_kit_reply(), HELD) != NULL);
+    promise_says_what_holds_it(test, "; as things stand, ");
     walk_pass(5u);
     CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
-    CHECK(test, strstr(approval_kit_reply(), "\nas things stand: ") != NULL && strstr(approval_kit_reply(), HELD) != NULL);
+    promise_says_what_holds_it(test, "\nas things stand: ");
     CHECK(test, walk_switch_publishing(test));
     CHECK(test, promise_a_call_leaves());
-    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, "") && strstr(approval_kit_reply(), HELD) == NULL);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, strstr(approval_kit_reply(), "as things stand") == NULL);
 }
 
 static void t_correction_for_a_person_is_not_planned(ctest_t *test) {
@@ -91,6 +100,10 @@ static void t_correction_for_a_person_is_not_planned(ctest_t *test) {
         CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
         CHECK(test, strstr(approval_kit_reply(), "Not planned: Simple changes nothing online, a person has to change the post there: ") != NULL);
         CHECK(test, strstr(approval_kit_reply(), REASONS[index]) != NULL);
+        CHECK(test, strstr(approval_kit_reply(), ". Change the message there by hand, then do what `alerts` says.") != NULL);
+        walk_pass(5u);
+        walk_pass(5u);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && strstr(approval_kit_reply(), " by hand") != NULL);
     }
 }
 

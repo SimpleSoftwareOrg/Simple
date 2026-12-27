@@ -197,6 +197,11 @@ static void walk_judge_the_send(walk_call *call, const rawfile_record *record) {
     walk_state.call = *call;
 }
 
+static void walk_judge_length(const walk_call *call) {
+    if (walk_state.text_max == 0 || (call->method != WALK_SEND && call->method != WALK_EDIT)) return;
+    walk_note(WALK_RULE_SHOWN, "a text longer than the channel limit leaves", "");
+}
+
 static void walk_read_request(const rawfile_record *record) {
     static walk_call call;
     memset(&call, 0, sizeof call);
@@ -210,9 +215,7 @@ static void walk_read_request(const rawfile_record *record) {
     walk_read_call(&call, (const char *)record->payload, record->head.len);
     if (call.method == WALK_NO_CALL) return;
     walk_judge_mode(call.method);
-    if (walk_state.text_max != 0 && (call.method == WALK_SEND || call.method == WALK_EDIT)) {
-        walk_note(WALK_RULE_SHOWN, "a text longer than the channel limit leaves", "");
-    }
+    walk_judge_length(&call);
     if (call.method == WALK_LOOK) {
         walk_looks(&call);
         return;
