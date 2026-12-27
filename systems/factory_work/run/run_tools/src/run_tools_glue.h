@@ -6,6 +6,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/mod/call/catalog/call_catalog.h"
+#include "lib/mod/project/catalog/project_book.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
@@ -33,10 +34,12 @@ const run_issues_book *run_tools_read_issues(const ev_view *view);
 const run_view *run_tools_read_screen(const ev_view *view);
 const run_disk_state *run_tools_read_disk(const ev_view *view);
 
+const project_book *run_tools_read_projects(const ev_view *view);
+
 const run_tools_wait *run_tools_wait_of(const run_tools_waits *ring, uint64_t call_seq);
 bool run_tools_is_order(uint16_t tool);
 bool run_tools_read_part(args_reader *reader, run_show_read *asked);
-bool run_tools_read_start(args_reader *reader, run_project_asked *start);
+bool run_tools_read_start(args_reader *reader, const project_book *projects, run_project_asked *start);
 bool run_tools_read_again(args_reader *reader, run_again_asked *asked, core_str_t *note);
 bool run_tools_read_order(args_reader *reader, uint16_t tool, run_asked *order);
 void run_tools_reply(ev_out *out, uint64_t conn, core_str_t said, uint8_t is_error);

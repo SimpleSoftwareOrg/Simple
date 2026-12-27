@@ -104,6 +104,7 @@ static const ev_read run_order_reads[] = {
     {.selector = "run.ledger", .bytes = sizeof(run_ledger_book)},
     {.selector = "run.issues", .bytes = sizeof(run_issues_book)},
     {.selector = "run.screen", .bytes = sizeof(run_view)},
+    {.selector = "factory.projects", .bytes = sizeof(project_book)},
 };
 
 const ev_module run_order_module = {
@@ -124,6 +125,10 @@ const run_issues_book *run_order_read_issues(const ev_view *view) {
 
 const run_view *run_order_read_screen(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(run_view));
+}
+
+const project_book *run_order_read_projects(const ev_view *view) {
+    return ev_view_state(view, 3, sizeof(project_book));
 }
 
 bool run_order_emit_answered(ev_out *out, const run_answered *event) {

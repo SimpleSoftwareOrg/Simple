@@ -5,6 +5,7 @@
 
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
+#include "lib/view/projectarg/projectarg.h"
 #include "systems/factory_work/run/run_tools_text/run_tools_text.h"
 #include "systems/factory_work/run/said_page/said_page.h"
 
@@ -22,7 +23,9 @@ enum {
     RUN_TOOLS_SAID = 10,
     RUN_TOOLS_DISK = 11,
     RUN_TOOLS_AGAIN = 12,
-    RUN_TOOLS_COUNT = 13
+    RUN_TOOLS_HOLD = PROJECTARG_TOOL_HOLD,
+    RUN_TOOLS_OPEN = PROJECTARG_TOOL_OPEN,
+    RUN_TOOLS_COUNT = 15
 };
 
 enum {

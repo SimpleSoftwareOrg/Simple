@@ -23,6 +23,8 @@ static run_ledger_state bench_ledger;
 static run_issues_state bench_issues;
 static run_output_state bench_outputs;
 static run_screen_state bench_screen;
+static project_book bench_book_of_projects;
+static project_book bench_projects_now;
 static run_ledger_book bench_book;
 static run_issues_book bench_list;
 static run_view bench_view;
@@ -42,6 +44,24 @@ static const ev_instance bench_instances[] = {
     {.module = &run_screen_module, .state = &bench_screen, .state_bytes = sizeof bench_screen},
     {.module = &run_order_module},
 };
+
+static void bench_keeps_the_book(void *state, const ev_head *head, const unsigned char *payload) {
+    (void)state;
+    (void)head;
+    (void)payload;
+}
+
+static const ev_fold bench_projects_folds[] = {
+    {.kind = RUN_LIMIT, .least = sizeof(run_limit), .entry = &run_limit_entry, .fold = bench_keeps_the_book}};
+
+static const ev_selector bench_projects[] = {
+    {.name = "factory.projects", .bytes = sizeof(project_book), .folds = bench_projects_folds, .fold_count = 1}};
+
+static const ev_module bench_projects_module = {
+    .name = "factory.projects", .selectors = bench_projects, .selector_count = 1, .state_bytes = sizeof(project_book)};
+
+static const ev_instance bench_shared[] = {
+    {.module = &bench_projects_module, .state = &bench_book_of_projects, .state_bytes = sizeof bench_book_of_projects}};
 
 static const ev_subsystem bench_subsystem = {
     .name = "run", .catalog = &factory_run_catalog, .instances = bench_instances, .instance_count = 6};
@@ -66,12 +86,14 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
 }
 
 bool order_bench_open(void) {
-    evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.order",
+    evtest_config config = {.system_name = "factory", .subsystem = &bench_subsystem, .module = "run.order", .shared = bench_shared, .shared_count = 1,
                             .area = bench_area, .area_bytes = sizeof bench_area,
                             .scratch = bench_scratch, .scratch_bytes = sizeof bench_scratch};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP, .inputs = bench_inputs,
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob_of};
+    memset(&bench_book_of_projects, 0, sizeof bench_book_of_projects);
+    memset(&bench_projects_now, 0, sizeof bench_projects_now);
     memset(&bench_table, 0, sizeof bench_table);
     memset(&bench_ledger, 0, sizeof bench_ledger);
     memset(&bench_issues, 0, sizeof bench_issues);
@@ -107,6 +129,15 @@ bool order_bench_rows(const uint8_t *phases, uint32_t count) {
         memset(row->report, 'r', sizeof row->report);
     }
     return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
+}
+
+bool order_bench_knows(uint32_t project, uint8_t state, uint8_t held) {
+    project_row *row = &bench_projects_now.rows[0];
+    bench_projects_now.count = 1;
+    row->facts.project = project;
+    row->facts.state = state;
+    row->holds[0].held = held;
+    return evtest_kit_preset(&bench_kit, "factory.projects", &bench_projects_now, sizeof bench_projects_now) == EVTEST_OK;
 }
 
 bool order_bench_cut_off(uint32_t row) {

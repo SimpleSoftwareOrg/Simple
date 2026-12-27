@@ -97,15 +97,34 @@ static bool is_moved(const ev_view *view, const ev_head *head, const run_order_a
     return listed && issues != NULL && !is_still(issues->moved_us, head->time_us);
 }
 
+static bool is_waiting(const ev_view *view, uint32_t project) {
+    const project_book *projects = run_order_read_projects(view);
+    const project_row *row;
+    if (projects == NULL || projects->count == 0u) return false;
+    row = project_find(projects, project);
+    return row == NULL ? project != RUN_PROJECT_FIRST : !project_may_start(row);
+}
+
+static bool starts_anew(uint8_t verb) {
+    return verb == RUN_VERB_START || verb == RUN_VERB_RETRY;
+}
+
+static bool is_not_free(const ev_view *view, const run_order_ask *ask, const run_order_choice *choice) {
+    return starts_anew(ask->verb) && choice->answer == RUN_ANSWER_TAKEN && is_waiting(view, choice->project);
+}
+
 static void answer_ask(const ev_view *view, const ev_head *head, const run_order_ask *ask, ev_out *out) {
     run_order_choice choice = run_order_choose(run_order_read_ledger(view), ask, head->seq);
     run_answered answer = {.call_seq = ask->call_seq, .run_id = choice.run_id, .issue = choice.issue,
                            .verb = ask->verb, .source = ask->source, .answer = choice.answer};
     if (is_unread(run_order_read_screen(view), ask, &choice, head->time_us) || is_moved(view, head, ask, &choice)) {
         answer.answer = RUN_ANSWER_UNREAD;
+    } else if (is_not_free(view, ask, &choice)) {
+        answer.answer = RUN_ANSWER_REFUSED;
+        answer.run_id = choice.row == NULL ? 0u : choice.row->run_id;
     }
     if (!run_order_emit_answered(out, &answer) || answer.answer != RUN_ANSWER_TAKEN) return;
-    if (ask->verb == RUN_VERB_START || ask->verb == RUN_VERB_RETRY) send_brief(out, ask->named, &choice);
+    if (starts_anew(ask->verb)) send_brief(out, ask->named, &choice);
     else if (ask->verb == RUN_VERB_PUBLISH) send_publish(view, choice.row, out);
     else send_small(out, ask->verb, choice.run_id, head->seq);
 }
@@ -139,7 +158,7 @@ static bool note_shows(const ev_view *view) {
 
 static uint8_t again_held(const ev_view *view, const ev_head *head, const run_order_ask *ask, const run_order_choice *choice) {
     if (is_moved(view, head, ask, choice)) return RUN_ANSWER_UNREAD;
-    if (!note_shows(view)) return RUN_ANSWER_REFUSED;
+    if (!note_shows(view) || is_waiting(view, choice->project)) return RUN_ANSWER_REFUSED;
     return patch_present(view, choice->row) ? RUN_ANSWER_TAKEN : RUN_ANSWER_GONE;
 }
 
