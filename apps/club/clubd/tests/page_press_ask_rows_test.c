@@ -14,7 +14,7 @@ typedef struct kinds_case {
 } kinds_case;
 
 static const char kinds_settle[] = "Something about this post has to be settled first. Look at the post.";
-static const char kinds_online[] = "It is already online. Look at the post.";
+static const char kinds_online[] = "An earlier text of this post is online, or may still be. Look at the post.";
 
 static const kinds_case kinds_shown[] = {
     {"online: the post was withdrawn and its message is being taken down. What you approve now goes out as a new post.", NULL, NULL},

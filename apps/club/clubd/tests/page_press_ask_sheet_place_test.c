@@ -104,7 +104,7 @@ static void t_a_live_post_whose_channel_moved_opens_no_question(ctest_t *test) {
     CHECK(test, place_route("-1001118887776") && sheet_kit_show_post(place_post));
     CHECK(test, strstr(sheet_kit_show, "after approve: Simple changes nothing online") != NULL);
     CHECK_EQ_U64(test, page_ask_tap_post(place_post, sheet_kit_hash, "page01"), 200);
-    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"It is already online. Look at the post.\"}");
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"An earlier text of this post is online, or may still be. Look at the post.\"}");
 }
 
 static void t_a_post_that_leaves_by_itself_says_so(ctest_t *test) {

@@ -13,7 +13,7 @@ typedef struct press_ask_closed {
     const char *words;
 } press_ask_closed;
 
-static const char PRESS_ASK_ONLINE[] = "It is already online. Look at the post.";
+static const char PRESS_ASK_ONLINE[] = "An earlier text of this post is online, or may still be. Look at the post.";
 static const char PRESS_ASK_SETTLE[] = "Something about this post has to be settled first. Look at the post.";
 static const char PRESS_ASK_KEEP_ONLINE[] = " If the text online is right, do not approve this one.";
 

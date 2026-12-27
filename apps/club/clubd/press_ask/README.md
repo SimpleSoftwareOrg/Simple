@@ -19,14 +19,14 @@ The first that fails answers; nothing is written.
 | Needed | Words when it is not so |
 |---|---|
 | the person may see it and the post exists | This post is not here. |
-| the sheet says it can be approved | This post cannot be approved as it is now. Load the page again. When the sheet says that it is online: It is already online. Look at the post. |
+| the sheet says it can be approved | This post cannot be approved as it is now. Load the page again. When the sheet says that it is online: An earlier text of this post is online, or may still be. Look at the post. |
 | no channel refused it before (`face_posts_refused`) | A channel refused this post before. Look at it with Claude first. |
 | the sheet was read whole (unread day and prices aside) | This post could not be read whole here. Look at it with Claude. |
 | the channel is not worked by hand and marked for the test bot at once | This channel is worked by hand and still marked for the TEST bot. Settle that with Claude first. |
 | the text is at most 8,192 bytes | This post is longer than the page shows whole. |
 | no `unseen:` row, and cleaning changes neither the text nor any row that is not left out | This post holds signs nobody can see. Look at it with Claude first. |
 | no `choose:` row | There are two texts for this post. Choose one with Claude first. |
-| a post that is online changes with this yes, and no other row about it is there | It is already online. Look at the post. |
+| a post that is online changes with this yes, and no other row about it is there | An earlier text of this post is online, or may still be. Look at the post. |
 | the format of every picture is known | Look at the picture with Claude first. |
 | no row names a step the question does not offer (see "No other step") | Something about this post has to be settled first. Look at the post. |
 | the hash is 64 signs and equals `seen` | This page was drawn from an older text. Load it again. |

@@ -108,7 +108,7 @@ static void t_a_row_that_names_a_step_opens_no_question(ctest_t *test) {
     judge_sheet.question.rows = core_str_from_cstr("wait: call show\ntext: none");
     CHECK_EQ_STR(test, judge_words(), judge_settle);
     judge_sheet.question.rows = core_str_from_cstr("wait: call show\nonline: this post is live and stays online as it is.\ntext: none");
-    CHECK_EQ_STR(test, judge_words(), "It is already online. Look at the post.");
+    CHECK_EQ_STR(test, judge_words(), "An earlier text of this post is online, or may still be. Look at the post.");
     judge_sheet.question.rows = core_str_from_cstr("title: Last call night, look at the stars\ntext:\ncall withdraw");
     CHECK_EQ_STR(test, judge_words(), "");
 }
@@ -118,7 +118,10 @@ static void t_a_post_that_cannot_be_approved_says_when_it_is_online(ctest_t *tes
     judge_sheet.question.can_approve = false;
     CHECK_EQ_STR(test, judge_words(), "This post cannot be approved as it is now. Load the page again.");
     judge_sheet.question.rows = core_str_from_cstr("online: this post was withdrawn and its message is still online.\ntext: none");
-    CHECK_EQ_STR(test, judge_words(), "It is already online. Look at the post.");
+    CHECK_EQ_STR(test, judge_words(), "An earlier text of this post is online, or may still be. Look at the post.");
+    judge_sheet.question.rows = core_str_from_cstr("online: the old post was withdrawn, and it is not certain yet that it is gone, "
+                                                   "so the new text is not sent.\ntext:\nTwo words.");
+    CHECK_EQ_STR(test, judge_words(), "An earlier text of this post is online, or may still be. Look at the post.");
     judge_sheet.question.rows = core_str_from_cstr("title: online: this post is live\ntext:\nonline: this post is live");
     CHECK_EQ_STR(test, judge_words(), "This post cannot be approved as it is now. Load the page again.");
 }
