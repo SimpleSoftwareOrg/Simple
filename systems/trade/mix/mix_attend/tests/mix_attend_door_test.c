@@ -114,15 +114,15 @@ static bool the_tool_gives(const char *sheet) {
     static char expected[WORD_BYTES * 3];
     const char *text = attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text;
     const char *from = strstr(text, "night of 2026-01-09: ");
-    const char *to = from == NULL ? NULL : strstr(from, " visitor");
-    const char *first = to == NULL ? NULL : strstr(to, "paid, ");
+    const char *until = from == NULL ? NULL : strstr(from, " visitor");
+    const char *first = until == NULL ? NULL : strstr(until, "paid, ");
     const char *last = first == NULL ? NULL : strstr(first, " comp");
     core_buf_t buffer;
     if (last == NULL || !core_buf_init(&buffer, expected, sizeof expected)) return false;
     from += strlen("night of 2026-01-09: ");
     first += strlen("paid, ");
-    memcpy(visitors, from, (size_t)(to - from));
-    visitors[to - from] = 0;
+    memcpy(visitors, from, (size_t)(until - from));
+    visitors[until - from] = 0;
     memcpy(comps, first, (size_t)(last - first));
     comps[last - first] = 0;
     core_buf_put_str(&buffer, core_str_from_cstr("\"counts\":[{\"name\":\"Free entries\",\"count_words\":\""));
@@ -165,17 +165,21 @@ static void t_tickets_sold_only_at_the_bar_still_count(ctest_t *test) {
     CHECK(test, strstr(text, "What was sold is not known for this night.") != NULL);
 }
 
-static void t_two_events_with_schemes_are_said(ctest_t *test) {
+static bool fold_two_series(mix_sales_book *book) {
     static const mix_scheme_row pair[2] = {{.who = "pair", .price_cents = 1500, .visitors = 2},
                                            {.who = "man", .price_cents = 600, .visitors = 1}};
-    mix_sales_book *book = a_night();
     const mix_scheme_book *folded = NULL;
-    CHECK(test, attend_reset(book) && attend_event(1, 7, NIGHT, "First") && attend_event(2, 8, NIGHT, "Second"));
-    CHECK(test, attend_scheme(7, 0, 0, pair) && attend_scheme(8, 0, 0, pair));
+    if (!attend_reset(book) || !attend_event(1, 7, NIGHT, "First") || !attend_event(2, 8, NIGHT, "Second")) return false;
+    if (!attend_scheme(7, 0, 0, pair) || !attend_scheme(8, 0, 0, pair)) return false;
     folded = attend_schemes();
-    CHECK(test, folded != NULL);
-    if (folded == NULL) return;
+    if (folded == NULL) return false;
     schemes = *folded;
+    return true;
+}
+
+static void t_two_events_with_schemes_are_said(ctest_t *test) {
+    mix_sales_book *book = a_night();
+    CHECK(test, fold_two_series(book));
     const char *text = door(book, 3100);
     CHECK(test, strstr(text, "Two events with their own price schemes: each ticket counts as 1 visitor until this night has a "
                              "scheme.") != NULL);
