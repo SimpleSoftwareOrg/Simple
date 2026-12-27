@@ -155,7 +155,8 @@ static void dedup_hide(const void *raw, uint8_t is_pub, uint32_t slot) {
     else facts->order->post_rank[slot] = POSTING_ORDER_HIDDEN;
 }
 
-_Static_assert(POSTING_PAGE_DEDUP_BYTES + POSTING_LEFT_WORK_BYTES <= POSTING_VIEW_LIST_CAP && POSTS_CAP + PUBLICATIONS_CAP < POSTING_PAGE_DEDUP_SLOTS, "every row has a slot");
+_Static_assert(POSTING_PAGE_DEDUP_BYTES + POSTING_LEFT_WORK_BYTES <= POSTING_VIEW_LIST_CAP, "the index lies behind the table of doubles");
+_Static_assert(POSTS_CAP + PUBLICATIONS_CAP < POSTING_PAGE_DEDUP_SLOTS, "every row has a slot");
 static const posting_page_dedup_ops wait_dedup_ops = {dedup_read, dedup_hide, POSTS_CAP, PUBLICATIONS_CAP};
 
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row) {

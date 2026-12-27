@@ -316,6 +316,7 @@ bool walk_answers_falsely(ctest_t *test);
 bool walk_switch_publishing(ctest_t *test);
 bool walk_shorter_text_limit(ctest_t *test);
 bool walk_quiet_day_added(ctest_t *test);
+bool walk_schedule_another_day(ctest_t *test);
 bool walk_service_pause(ctest_t *test);
 bool walk_unban_draft_word(ctest_t *test);
 bool walk_rule_word_is_set(const char *word);

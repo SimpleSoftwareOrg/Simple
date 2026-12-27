@@ -91,6 +91,12 @@ bool walk_shorter_text_limit(ctest_t *test) {
     return true;
 }
 
+bool walk_schedule_another_day(ctest_t *test) {
+    char more[48];
+    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)walk_clock() + WALK_DAY_S);
+    return walk_post_tool(test, POSTING_TOOL_SCHEDULE, more);
+}
+
 bool walk_quiet_day_added(ctest_t *test) {
     walk_world *world = walk_now();
     editorial_rule_quiet_date quiet;

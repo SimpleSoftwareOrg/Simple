@@ -90,16 +90,16 @@ static bool posting_watch_waits_for_a_person(const posting_view_facts *facts, co
     return (posting_watch_send_gate(facts, rec->channel) & POSTING_WATCH_GATE_NO_KEY) != 0u;
 }
 
-static bool posting_watch_has_newer_version(const posting_view_facts *facts, const publications_record *rec) {
+static bool posting_watch_is_settled(const posting_view_facts *facts, const publications_record *rec) {
     const posts_entry *entry = posts_find(facts->posts, rec->post_id);
+    if (rec->state == EDITORIAL_PUB_LIVE_STATE || rec->mode != EDITORIAL_MODE_API) return true;
     return entry != NULL && entry->revision > rec->revision;
 }
 
 static posting_watch_held_kind posting_watch_held_kind_of(const posting_view_facts *facts, const publications_record *rec) {
     uint8_t gate;
     if (rec->channel == 0u || rec->channel > EDITORIAL_CHANNELS_MAX) return POSTING_WATCH_HELD_NONE;
-    if (rec->state == EDITORIAL_PUB_LIVE_STATE || rec->mode != EDITORIAL_MODE_API) return POSTING_WATCH_HELD_NONE;
-    if (posting_watch_has_newer_version(facts, rec)) return POSTING_WATCH_HELD_NONE;
+    if (posting_watch_is_settled(facts, rec)) return POSTING_WATCH_HELD_NONE;
     if (posting_watch_waits_for_a_person(facts, rec)) return POSTING_WATCH_HELD_BY_HAND;
     if (posting_alerts_stop_of(facts->alerts, rec->channel) != NULL) return POSTING_WATCH_HELD_NONE;
     if (rec->due_utc != 0) return posting_watch_held_post_kind(facts, rec);
@@ -123,22 +123,11 @@ static void posting_watch_note_held(const posting_view_facts *facts, const publi
                                     posting_watch_held_kind kind, missed_words_held *held) {
     const post_known_books books = posting_facts_books(facts);
     held->count += 1u;
-    if (kind == POSTING_WATCH_HELD_WAIT) {
-        held->waiting += 1u;
-        return;
-    }
-    if (kind == POSTING_WATCH_HELD_EDIT) {
-        held->edits += 1u;
-        return;
-    }
-    if (kind == POSTING_WATCH_HELD_REFUSED) {
-        held->refused += 1u;
-        return;
-    }
-    if (kind == POSTING_WATCH_HELD_BY_HAND) {
-        held->by_hand += 1u;
-        return;
-    }
+    held->waiting += kind == POSTING_WATCH_HELD_WAIT ? 1u : 0u;
+    held->edits += kind == POSTING_WATCH_HELD_EDIT ? 1u : 0u;
+    held->refused += kind == POSTING_WATCH_HELD_REFUSED ? 1u : 0u;
+    held->by_hand += kind == POSTING_WATCH_HELD_BY_HAND ? 1u : 0u;
+    if (kind != POSTING_WATCH_HELD_LATE) return;
     held->late += 1u;
     held->ahead += post_known_pub_has_begun(&books, rec, facts->now_utc) ? 0u : 1u;
 }
