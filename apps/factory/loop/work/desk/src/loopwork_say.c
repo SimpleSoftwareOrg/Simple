@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "apps/factory/loop/read/looptext.h"
-#include "apps/factory/loop/work/src/loopwork_parts.h"
+#include "apps/factory/loop/work/desk/loopdesk.h"
 #include "lib/fmt/jw/jw.h"
 
 enum { LOOPWORK_SECOND = 1000, LOOPWORK_SAID = 200, LOOPWORK_BEAT_MS = 10000, LOOPWORK_NUMBER_BYTES = 32 };

@@ -37,6 +37,7 @@ static const looprules_row looprules_table[LOOPRULES_KINDS] = {
     [LOOPRULES_EMPTY] = {"empty", {LOOPRULES_AGAIN, true, 0}, 1, true},
     [LOOPRULES_REFUSED] = {"refused", {LOOPRULES_AGAIN, true, 0}, 1, true},
     [LOOPRULES_CONFLICT] = {"conflict", {LOOPRULES_AGAIN, false, 0}, 2, false},
+    [LOOPRULES_STEPS] = {"steps", {LOOPRULES_ON, false, 0}, 1, false},
     [LOOPRULES_SECRET] = {"secret", {LOOPRULES_ASIDE, true, 0}, 0, false},
     [LOOPRULES_UNFIT] = {"unfit", {LOOPRULES_ASIDE, false, 0}, 0, false},
     [LOOPRULES_PERSON] = {"person", {LOOPRULES_ASIDE, false, 0}, 0, false},
@@ -146,8 +147,13 @@ static looprules_kind looprules_discarded(const loopread_view *view) {
     return looprules_cause(view->cause, LOOPRULES_FAILED);
 }
 
+static bool looprules_out_of_steps(const loopread_view *view) {
+    return view->hash.len > 0 && looptext_begins(view->cause, "the limit of ") && looptext_has(view->cause, " steps was reached");
+}
+
 static looprules_kind looprules_ended(const loopread_view *view, core_str_t word) {
     if (view->not_ready && !looptext_is(word, "discarded")) return LOOPRULES_MACHINE;
+    if (looptext_is(word, "ready") && looprules_out_of_steps(view)) return LOOPRULES_STEPS;
     if (view->unfinished.len > 0) {
         return looprules_cause(view->cause, looprules_first(&looprules_of_unfinished, view->unfinished, LOOPRULES_UNKNOWN));
     }
@@ -170,7 +176,7 @@ looprules_kind looprules_ending(const loopread_view *view) {
 looprules_next looprules_rule(looprules_kind kind, uint32_t before) {
     const looprules_row *row = &looprules_table[kind < LOOPRULES_KINDS ? kind : LOOPRULES_UNKNOWN];
     looprules_next next = row->next;
-    if (next.then != LOOPRULES_AGAIN) return next;
+    if (next.then != LOOPRULES_AGAIN && next.then != LOOPRULES_ON) return next;
     if (before >= row->most) {
         next.then = kind == LOOPRULES_LOGIN ? LOOPRULES_STOP : LOOPRULES_ASIDE;
         next.bad = kind != LOOPRULES_LOGIN && kind != LOOPRULES_CONFLICT && kind != LOOPRULES_MACHINE;

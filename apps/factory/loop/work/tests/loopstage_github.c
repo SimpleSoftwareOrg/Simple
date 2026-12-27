@@ -68,7 +68,8 @@ static void loopstage_say_pull(const loopstage *stage, loopstage_run *run, core_
     looptext_put(into, "\",\"isInMergeQueue\":");
     looptext_put(into, run->queued ? "true" : "false");
     looptext_put(into, ",\"commits\":{\"nodes\":[{\"commit\":{\"tree\":{\"oid\":\"tree\"},\"parents\":{\"nodes\":[{\"oid\":\"base\"}]},");
-    looptext_put(into, "\"statusCheckRollup\":{\"contexts\":{\"nodes\":[{\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"");
+    looptext_put(into, "\"statusCheckRollup\":{\"contexts\":{\"nodes\":[{\"checkSuite\":{\"workflowRun\":{\"databaseId\":88}},");
+    looptext_put(into, "\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"");
     looptext_put(into, stage->red ? "FAILURE" : "SUCCESS");
     looptext_put(into, "\"}]}}}}]}}}}}");
 }
@@ -96,6 +97,7 @@ static void loopstage_say_deploy(const loopstage *stage, const loopcommand *comm
 }
 
 static bool loopstage_breaks(const loopstage *stage, const loopcommand *command) {
+    if (stage->silent || (stage->refused != NULL && loopstage_has_word(command, stage->refused))) return true;
     if (stage->deploy_breaks && loopstage_has_word(command, "--workflow")) return true;
     return stage->lost_issue != NULL && loopstage_has_word(command, "issue") && loopstage_has_word(command, stage->lost_issue);
 }

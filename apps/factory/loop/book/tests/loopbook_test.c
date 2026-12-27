@@ -101,6 +101,33 @@ static void failures_count_together(ctest_t *test) {
     CHECK(test, loopbook_has_seen(&loopbook_test_book, 20) && !loopbook_has_seen(&loopbook_test_book, 21));
 }
 
+static void all_endings_together_have_an_end(ctest_t *test) {
+    static const char *const kinds[] = {"network", "lost"};
+    const loopbook_ticket *ticket;
+    (void)loopbook_test_view();
+    for (uint32_t turn = 0; turn < LOOPBOOK_ENDS; turn++) {
+        ticket = loopbook_find(&loopbook_test_book, 7);
+        CHECK(test, ticket == NULL || looprules_rule(LOOPRULES_LOST, loopbook_so_far(ticket, LOOPRULES_LOST)).then == LOOPRULES_AGAIN);
+        loopbook_test_ended(kinds[turn % 2u], "again", false);
+        loopbook_test_ended("limit", "again", false);
+    }
+    loopbook_test_ended("limit", "again", false);
+    ticket = loopbook_find(&loopbook_test_book, 7);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LOST, loopbook_so_far(ticket, LOOPRULES_LOST)).then, LOOPRULES_ASIDE);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_NETWORK, loopbook_so_far(ticket, LOOPRULES_NETWORK)).then, LOOPRULES_ASIDE);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LOGIN, loopbook_so_far(ticket, LOOPRULES_LOGIN)).then, LOOPRULES_AGAIN);
+    CHECK_EQ_U64(test, loopbook_so_far(ticket, LOOPRULES_LIMIT), LOOPBOOK_ENDS + 1u);
+}
+
+static void steps_count_whatever_lies_between(ctest_t *test) {
+    (void)loopbook_test_view();
+    loopbook_test_ended("steps", "no", false);
+    loopbook_test_ended("limit", "again", false);
+    CHECK_EQ_U64(test, loopbook_so_far(loopbook_find(&loopbook_test_book, 7), LOOPRULES_STEPS), 1);
+    loopbook_test_plain(LOOPEVENT_RETRY, 7);
+    CHECK_EQ_U64(test, loopbook_so_far(loopbook_find(&loopbook_test_book, 7), LOOPRULES_STEPS), 0);
+}
+
 static void four_of_six_are_too_many(ctest_t *test) {
     (void)loopbook_test_view();
     for (uint32_t index = 0; index < 3; index++) loopbook_test_ended("failed", "again", true);
@@ -353,7 +380,9 @@ static void only_a_run_that_worked_sets_the_count_of_66_back(ctest_t *test) {
     CHECK_EQ_U64(test, loopbook_test_book.not_ready, 1);
 }
 
-CTEST_SUITE("loopbook", {"failures_count_together", failures_count_together}, {"four_of_six_are_too_many", four_of_six_are_too_many},
+CTEST_SUITE("loopbook", {"failures_count_together", failures_count_together}, {"all_endings_together_have_an_end", all_endings_together_have_an_end},
+            {"steps_count_whatever_lies_between", steps_count_whatever_lies_between},
+            {"four_of_six_are_too_many", four_of_six_are_too_many},
             {"a_retry_forgets_all_but_the_mark", a_retry_forgets_all_but_the_mark}, {"a_start_has_its_limits", a_start_has_its_limits},
             {"begun_goes_before_a_word_before_the_list", begun_goes_before_a_word_before_the_list},
             {"two_readers_have_two_names", two_readers_have_two_names},
