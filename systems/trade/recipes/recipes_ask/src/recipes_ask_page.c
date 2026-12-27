@@ -86,11 +86,17 @@ static void recipes_ask_page_part(rows *builder, const recipes_book *book, const
 
 static void recipes_ask_fill_page(rows *builder, const void *subject) {
     const recipes_ask_page *page = subject;
+    bool stock = page->item != NULL && recipes_book_is_stock(page->book, page->item);
+    bool has_parts = page->recipe != NULL && page->recipe->count > 0u;
     if (page->item == NULL && page->recipe == NULL) return;
     rows_begin(builder, RECIPES_ASK_SHAPE_PAGE);
     recipes_ask_data_id(builder, RECIPES_ASK_PRODUCT_KEY_ID, page->product);
     recipes_ask_data_item_name(builder, page->item);
     recipes_ask_page_notes(builder, page);
+    if (stock && !has_parts) {
+        recipes_ask_page_users(builder, page->book, page->product);
+        return;
+    }
     if (page->recipe == NULL) return;
     uint32_t count = page->recipe->count < RECIPES_PARTS_MAX ? page->recipe->count : RECIPES_PARTS_MAX;
     for (uint32_t index = 0; index < count; index++) recipes_ask_page_part(builder, page->book, &page->recipe->parts[index]);
