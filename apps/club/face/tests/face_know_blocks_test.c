@@ -7,7 +7,7 @@
 #include "ctest/ctest.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { KNOW_KEPT_BYTES = 65536, KNOW_THING_BYTES = 24, KNOW_LINES = 200, KNOW_VISITS = 12, KNOW_LONG = 300, KNOW_WORDS_BYTES = 40 };
+enum { KNOW_KEPT_BYTES = 65536, KNOW_THING_BYTES = 33, KNOW_LINES = 200, KNOW_VISITS = 12, KNOW_LONG = 300, KNOW_WORDS_BYTES = 40 };
 
 static const char know_lost[] = "There is no such page for you.";
 static char know_kept[KNOW_KEPT_BYTES];
@@ -182,6 +182,22 @@ static void t_a_long_article_can_be_read_to_its_end(ctest_t *test) {
     CHECK(test, visits > 1 && visits < KNOW_VISITS);
 }
 
+static void t_only_the_last_page_of_a_long_article_has_the_button(ctest_t *test) {
+    face_day_kit *kit = know_kit("article", know_thing, KNOW_STAGE_STAFF);
+    uint32_t visits = 0;
+    (void)snprintf(know_thing, sizeof know_thing, "%u", (unsigned)KNOW_LONG);
+    CHECK(test, face_know_stage_begin(kit->stage, INVENTED_EMPTY) && know_write_long());
+    kit->may_press = true;
+    for (bool more = true; more && visits < KNOW_VISITS; visits++) {
+        CHECK(test, know_run(kit));
+        more = know_follow();
+        CHECK_EQ_U64(test, face_day_kit_says("\"words\":\"I have read this\""), !more);
+        CHECK_EQ_U64(test, face_day_kit_says("You have not marked this as read."), !more);
+        CHECK(test, !face_day_kit_says("tell Claude") && !face_day_kit_says("To mark it as read"));
+    }
+    CHECK(test, visits > 1 && visits < KNOW_VISITS);
+}
+
 static void t_an_empty_know_how_is_calm(ctest_t *test) {
     face_day_kit *kit = know_kit("articles", "", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_EMPTY) && know_run(kit) && face_day_kit_says("No article is written yet."));
@@ -286,6 +302,7 @@ CTEST_SUITE("face_know_blocks",
             {"a_hidden_article_looks_like_one_that_does_not_exist", t_a_hidden_article_looks_like_one_that_does_not_exist},
             {"an_archived_article_says_so_and_asks_nothing", t_an_archived_article_says_so_and_asks_nothing},
             {"a_long_article_can_be_read_to_its_end", t_a_long_article_can_be_read_to_its_end},
+            {"only_the_last_page_of_a_long_article_has_the_button", t_only_the_last_page_of_a_long_article_has_the_button},
             {"an_empty_know_how_is_calm", t_an_empty_know_how_is_calm},
             {"a_full_list_goes_on", t_a_full_list_goes_on},
             {"long_and_hostile_words_stay_words", t_long_and_hostile_words_stay_words},

@@ -76,8 +76,10 @@ For the pages of the club, in lists and for one article. It holds no name of a p
   as in the pieces of the tool. Only a single line above 800 bytes is cut, at a sentence or a word.
 - One look shows up to 40 lines or 6,000 bytes, so that it fits into the 16,384 bytes a page keeps for a block.
 - `asked`: `words`, one line above the button, emitted with it: `You have read this version.`, `You are asked to read this.` (required, unread, not archived) or `You have not marked this as read.`
-- `mine`: `id` (`<article>.<version>`), `words` (`I have read this`, once it is read `Done`), `waits` (switch: false once it is read), `tap` (`knowhow.read`), `thing` (`<article>`), `seen` (`<version>`), emitted when `may_press` is set and the whole latest article is shown; replaces the `tell Claude` note. The row stays after the press, so nothing on the page moves.
-- `ways`: `id`, `open`, `title`: "Read on" (`105.41`) while there is more, "From the beginning" (`105`) when the look did not begin there.
+- When the article is no longer in the version `begun` names, `notes` says that it has changed and is to be read again, and the last page has, in place of the button,
+  `To mark it as read, start again from the beginning.` in `asked`. An address without a version (`105.41`) has only the second line. "Read on" keeps the old version, so no later page takes a yes.
+- `mine`: `id` (`<article>.<version>`), `words` (`I have read this`, once it is read `Done`), `waits` (switch: false once it is read), `tap` (`knowhow.read`), `thing` (`<article>`), `seen` (`<version>`), emitted on the last page when `may_press` is set and the reading began with the latest version (or it is read already). With `may_press` no page has the `tell Claude` note, and the pages before the last say nothing about the button. The row stays after the press, so nothing on the page moves.
+- `ways`: `id`, `open`, `title`: "Read on" (`105.41.2`: line 41, begun in version 2) while there is more, "From the beginning" (`105`) when the look did not begin there.
 - `also`: the words `See also`, once, only when a link follows.
 - `links`: `id`, `open`, `title` of the articles to see also.
 

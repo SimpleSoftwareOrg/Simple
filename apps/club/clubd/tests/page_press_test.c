@@ -13,7 +13,7 @@
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
 enum { PRESS_TEXT_BYTES = 8192, PRESS_LOG_BYTES = 33554432, PRESS_ARTICLE_BYTES = 12, PRESS_BODY_BYTES = 192, PRESS_KINDS = 5 };
-enum { PRESS_REST_MS = 2000, PRESS_BAD = 9999, PRESS_KNOWHOW_OFF = 8 };
+enum { PRESS_REST_MS = 2000, PRESS_BAD = 9999, PRESS_KNOWHOW_OFF = 8, PRESS_LONG_LINES = 45 };
 
 static char press_text[PRESS_TEXT_BYTES];
 static unsigned char press_log[PRESS_LOG_BYTES];
@@ -298,6 +298,79 @@ static bool press_row_body(char *out, size_t cap) {
     return written > 0 && (size_t)written < cap;
 }
 
+static bool press_write_long(const char *last) {
+    static char arguments[PRESS_TEXT_BYTES];
+    core_buf_t text;
+    if (!core_buf_init(&text, arguments, sizeof arguments)) return false;
+    core_buf_put_str(&text, core_str_from_cstr("\"action\":\"update\",\"article\":"));
+    core_buf_put_str(&text, core_str_from_cstr(press_article_words));
+    core_buf_put_str(&text, core_str_from_cstr(",\"body\":\""));
+    for (uint32_t line = 0; line < PRESS_LONG_LINES; line++) core_buf_put_str(&text, core_str_from_cstr("Count one drawer.\\n"));
+    core_buf_put_str(&text, core_str_from_cstr(last));
+    core_buf_put_str(&text, core_str_from_cstr("\""));
+    return !core_buf_overflow(&text) && keys_kit_call("caller01", "knowhow", arguments);
+}
+
+static bool press_read_on(char *path, size_t cap) {
+    char lead[PRESS_BODY_BYTES];
+    (void)snprintf(lead, sizeof lead, "/knowhow/%s.", press_article_words);
+    const char *found = strstr(page_kit_reply, lead);
+    size_t bytes = found == NULL ? cap : strcspn(found, "\"");
+    if (bytes >= cap) return false;
+    memcpy(path, found, bytes);
+    path[bytes] = 0;
+    return true;
+}
+
+static bool press_to_the_last_page(char *path, size_t cap) {
+    (void)snprintf(path, cap, "/knowhow/%s", press_article_words);
+    if (press_look(path, "page02") != 200) return false;
+    return page_kit_says("Read on") && !page_kit_says("\"tap\":\"knowhow.read\"") && press_read_on(path, cap);
+}
+
+static void press_check_read_again(ctest_t *test, const char *path) {
+    CHECK_EQ_U64(test, press_look(path, "page02"), 200);
+    CHECK(test, page_kit_says("This article has changed since you began to read it. Read it again from the beginning."));
+    CHECK(test, page_kit_says("From the beginning") && !page_kit_says("\"tap\":\"knowhow.read\""));
+}
+
+static void t_a_long_article_is_confirmed_on_its_last_page(ctest_t *test) {
+    static char path[PRESS_BODY_BYTES];
+    static char body[PRESS_BODY_BYTES];
+    CHECK(test, press_start(PRESS_ON) && press_write_long("Lock the safe."));
+    CHECK(test, press_to_the_last_page(path, sizeof path));
+    CHECK_EQ_U64(test, press_look(path, "page02"), 200);
+    CHECK(test, page_kit_says("Lock the safe.") && press_row_body(body, sizeof body) && strstr(body, "\"seen\":\"2\"") != NULL);
+    CHECK_EQ_U64(test, press_play(body, "page02"), 200);
+    CHECK(test, press_has_read(2, 2));
+    CHECK_EQ_U64(test, press_look(path, "page02"), 200);
+    CHECK(test, page_kit_says("You have read this version.") && page_kit_says("\"words\":\"Done\""));
+}
+
+static void t_changed_between_the_first_page_and_the_last_is_read_again(ctest_t *test) {
+    static char path[PRESS_BODY_BYTES];
+    CHECK(test, press_start(PRESS_ON) && press_write_long("Lock the safe."));
+    CHECK(test, press_to_the_last_page(path, sizeof path) && press_write_long("Lock the safe twice."));
+    press_check_read_again(test, path);
+    CHECK(test, page_kit_says("To mark it as read, start again from the beginning."));
+    CHECK(test, press_to_the_last_page(path, sizeof path));
+    CHECK_EQ_U64(test, press_look(path, "page02"), 200);
+    CHECK(test, page_kit_says("\"seen\":\"3\"") && !page_kit_says("This article has changed since"));
+}
+
+static void t_changed_between_the_last_page_and_the_press_is_refused(ctest_t *test) {
+    static char path[PRESS_BODY_BYTES];
+    static char body[PRESS_BODY_BYTES];
+    CHECK(test, press_start(PRESS_ON) && press_write_long("Lock the safe."));
+    CHECK(test, press_to_the_last_page(path, sizeof path));
+    CHECK_EQ_U64(test, press_look(path, "page02"), 200);
+    CHECK(test, press_row_body(body, sizeof body) && press_write_long("Lock the safe twice."));
+    CHECK_EQ_U64(test, press_play(body, "page02"), 200);
+    CHECK(test, strstr(page_kit_reply, "\"outcome\":\"refused\"") != NULL);
+    CHECK(test, !press_has_read(2, 2) && !press_has_read(3, 2));
+    press_check_read_again(test, path);
+}
+
 static void t_page_then_press_then_page_shows_read_once(ctest_t *test) {
     static char path[PRESS_BODY_BYTES];
     static char body[PRESS_BODY_BYTES];
@@ -316,6 +389,9 @@ static void t_page_then_press_then_page_shows_read_once(ctest_t *test) {
 CTEST_SUITE("clubd_page_press",
             {"article_page_shows_the_button_only_with_the_switch_and_person", t_article_page_shows_the_button_only_with_the_switch_and_person},
             {"removed_person_gets_no_button", t_removed_person_gets_no_button},
+            {"a_long_article_is_confirmed_on_its_last_page", t_a_long_article_is_confirmed_on_its_last_page},
+            {"changed_between_the_first_page_and_the_last_is_read_again", t_changed_between_the_first_page_and_the_last_is_read_again},
+            {"changed_between_the_last_page_and_the_press_is_refused", t_changed_between_the_last_page_and_the_press_is_refused},
             {"page_then_press_then_page_shows_read_once", t_page_then_press_then_page_shows_read_once},
             {"a_cut_press_runs_on_beside_the_next_in_its_place", t_a_cut_press_runs_on_beside_the_next_in_its_place},
             {"a_page_that_is_off_takes_its_press_with_it", t_a_page_that_is_off_takes_its_press_with_it},
