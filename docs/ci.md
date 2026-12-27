@@ -38,9 +38,12 @@ base's: a new folder two levels deep needs a line with the next number in the sa
 in the image, and runs every `tests/real_git.sh` of the repository outside of it. `tools/realgit/README.md` says how one is written.
 
 **Runners.** At most 60 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
-waiting for its group holds no runner. The test and fuzz jobs of every run share 43 places (`rb-legs-0` to `-42`): a run's first place is
-its run number times 18, mod 43, and its jobs take the places from there on. A full run of the merge queue has 18 such jobs, so two runs
-after each other never wait for each other, and pull requests and the queue use the places the other leaves empty. The other jobs have
+waiting for its group holds no runner. The test and fuzz jobs share 43 places (`rb-legs-0` to `-42`). The merge queue and pushes to `main`
+have 18 of them for themselves (0 to 17), one for each such job of a full run, so what is about to merge never waits for a pull request.
+Every other run uses the 25 others: a full one has 16 jobs and takes its places one after the other from its run number times 16, so the run
+with the next number goes on where it ended. The split was calculated on 26 December 2026 from 19 full runs of one evening (13.2 minutes for a job)
+with invented arrivals of the same number, 400 times: a run of the queue took 41 minutes with all 43 places shared, 28 with 18 of its own
+and 49 with 14 (then its own jobs wait for each other); a pull request took 42, 47 and 40. The other jobs have
 places of their own, 8 for the merge queue and `main` (one of them `checks`) and 8 for pull requests (three of them `checks`). A push to
 `main` that the queue tested starts no test or fuzz job: production waits only for `promote` (`rb-prod-promote`) and `deploy`
 (`production`), which only pushes to `main` can hold (`production` also a redeploy by hand). In
