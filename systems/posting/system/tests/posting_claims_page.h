@@ -17,6 +17,7 @@ typedef enum claims_kind {
 typedef struct claims_page {
     int64_t at_utc;
     claims_kind kind;
+    uint32_t rows;
     bool is_by_hand;
     bool is_not_sure;
     bool is_online;

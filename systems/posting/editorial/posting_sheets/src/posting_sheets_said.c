@@ -36,7 +36,8 @@ static const said_way SAID_WAY[SAID_WAYS] = {
 
 static const char *const SAID_DOUBT[] = {[POSTING_SHEETS_DOUBT_POST] = "Not known whether it is online. Look at the channel first.",
                                          [POSTING_SHEETS_DOUBT_CHANGE] = "Not known whether the new text is online. Look at the channel first.",
-                                         [POSTING_SHEETS_DOUBT_DELETION] = "Taken back, but not known whether it is gone. Look at the channel first."};
+                                         [POSTING_SHEETS_DOUBT_DELETION] = "Taken back, but not known whether it is gone. Look at the channel first.",
+                                         [POSTING_SHEETS_DOUBT_OLDER] = "The old text was to be deleted, but it is not known whether it is gone. Look first."};
 
 static int32_t clock_of(const posting_page_wait_row *row, const posting_sheets_viewer *viewer) {
     return viewer == NULL ? row->base_offset_s : viewer->base_offset_s;
@@ -160,7 +161,8 @@ static bool waits_for_a_look(const posting_columns_item *item) {
 static size_t way_to_look(const posting_columns_item *item, const posting_sheets_source *source) {
     static const uint8_t ways[] = {[POSTING_SHEETS_DOUBT_POST] = SAID_WAY_LOOK,
                                    [POSTING_SHEETS_DOUBT_CHANGE] = SAID_WAY_NEW,
-                                   [POSTING_SHEETS_DOUBT_DELETION] = SAID_WAY_GONE};
+                                   [POSTING_SHEETS_DOUBT_DELETION] = SAID_WAY_GONE,
+                                   [POSTING_SHEETS_DOUBT_OLDER] = SAID_WAY_GONE};
     return ways[posting_sheets_doubt_of(item, source)];
 }
 

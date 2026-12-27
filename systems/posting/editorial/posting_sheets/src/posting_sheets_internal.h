@@ -149,13 +149,15 @@ uint8_t posting_sheets_state_left(const posting_content_state *content, const ui
 typedef enum posting_sheets_doubt {
     POSTING_SHEETS_DOUBT_POST = 0,
     POSTING_SHEETS_DOUBT_CHANGE = 1,
-    POSTING_SHEETS_DOUBT_DELETION = 2
+    POSTING_SHEETS_DOUBT_DELETION = 2,
+    POSTING_SHEETS_DOUBT_OLDER = 3
 } posting_sheets_doubt;
 
 const char *posting_sheets_says_left(const posting_columns_item *item, const posting_sheets_source *source);
 posting_sheets_doubt posting_sheets_doubt_of(const posting_columns_item *item, const posting_sheets_source *source);
 bool posting_sheets_old_is_online(const posting_columns_item *item, const posting_content_state *content);
 uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer);
+bool posting_sheets_is_left(const posting_columns_item *item, const posting_sheets_viewer *viewer);
 bool posting_sheets_is_change(const posting_columns_item *item, const posting_sheets_source *source);
 goes_out_say posting_sheets_promise(const posting_columns_item *item, const posting_sheets_source *source);
 goes_out_why posting_sheets_way_out(const posting_columns_item *item, const posting_sheets_source *source);

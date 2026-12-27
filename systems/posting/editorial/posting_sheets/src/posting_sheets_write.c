@@ -105,7 +105,7 @@ static void put_list(rows *builder, const posting_page_wait_source *source, uint
         posting_sheets_source said = {.viewer = viewer};
         posting_columns_waiting row;
         posting_sheets_gather(source, index, &said, &row);
-        if (shape == POSTING_SHEETS_SHAPE_WAITING && row.item.state == POSTING_COLUMNS_STATE_STILL_ONLINE) continue;
+        if (shape == POSTING_SHEETS_SHAPE_WAITING && posting_sheets_is_left(&row.item, viewer)) continue;
         if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
         put_row(builder, shape, &row);
         posting_sheets_say_row(builder, shape, &row, &said);

@@ -115,13 +115,15 @@ posting_sheets_doubt posting_sheets_doubt_of(const posting_columns_item *item, c
     if (item->state != POSTING_COLUMNS_STATE_NOT_SURE || item->has_post_id == 0u || source->content == NULL) return POSTING_SHEETS_DOUBT_POST;
     if (state_of_calls(source->content, item->post_id) == POSTING_COLUMNS_STATE_NONE) {
         const bool is_deletion = posting_sheets_state_left(source->content, item->post_id, source->viewer) == POSTING_COLUMNS_STATE_NOT_SURE;
-        return is_deletion ? POSTING_SHEETS_DOUBT_DELETION : POSTING_SHEETS_DOUBT_POST;
+        if (!is_deletion) return POSTING_SHEETS_DOUBT_POST;
+        return is_taken_back(item, source) ? POSTING_SHEETS_DOUBT_DELETION : POSTING_SHEETS_DOUBT_OLDER;
     }
     return posting_book_online(source->content->pubs, item->post_id) != NULL ? POSTING_SHEETS_DOUBT_CHANGE : POSTING_SHEETS_DOUBT_POST;
 }
 
 bool posting_sheets_old_is_online(const posting_columns_item *item, const posting_content_state *content) {
-    if (item->state != POSTING_COLUMNS_STATE_NOT_SENT || item->has_post_id == 0u || content == NULL) return false;
+    if (item->state != POSTING_COLUMNS_STATE_NOT_SENT && item->state != POSTING_COLUMNS_STATE_SWITCHED_OFF) return false;
+    if (item->has_post_id == 0u || content == NULL) return false;
     return posting_book_online(content->pubs, item->post_id) != NULL;
 }
 

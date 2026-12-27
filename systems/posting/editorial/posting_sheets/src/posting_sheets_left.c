@@ -35,6 +35,12 @@ static void put_one(rows *builder, const posting_content_post *post, const posti
     posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_WAITING, &row, &source);
 }
 
+bool posting_sheets_is_left(const posting_columns_item *item, const posting_sheets_viewer *viewer) {
+    const posting_content_state *content = viewer == NULL ? NULL : viewer->goes.content;
+    const uint32_t slot = content == NULL || item->has_post_id == 0u ? POSTING_CONTENT_POSTS_CAP : posting_book_find_post(content->posts, item->post_id);
+    return slot < POSTING_CONTENT_POSTS_CAP && state_left(content, &content->posts[slot], viewer) != POSTING_COLUMNS_STATE_NONE;
+}
+
 uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer) {
     uint32_t count = 0u;
     const posting_content_state *content = viewer == NULL ? NULL : viewer->goes.content;

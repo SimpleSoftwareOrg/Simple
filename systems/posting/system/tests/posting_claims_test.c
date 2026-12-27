@@ -197,6 +197,16 @@ static void claims_compare_message(ctest_t *test, const char *story, bool is_gon
     if (claims_said.says_still_online && is_absent) claims_fault(test, story, "still online, but it is not");
 }
 
+static void claims_compare_sense(ctest_t *test, const char *story) {
+    const bool is_off = strcmp(claims_said.state, "switched_off") == 0;
+    const bool is_planned = strcmp(claims_said.label, "Planned for") == 0;
+    if (claims_said.rows > 1u) claims_fault(test, story, "the post stands twice in one list");
+    if (is_off && walk_online() > 0u && !claims_said.says_still_online) claims_fault(test, story, "switched off, and the old text is not named");
+    if (claims_said.is_not_sure && is_planned && claims_said.at_utc > 0 && claims_said.at_utc <= walk_clock()) {
+        claims_fault(test, story, "planned for a time that has passed");
+    }
+}
+
 static bool claims_is_in_the_air(void) {
     return walk_now()->call.is_open != 0 && walk_now()->call.method != WALK_DELETE;
 }
@@ -205,6 +215,7 @@ static void claims_compare_now(ctest_t *test, const char *story) {
     const bool is_gone = claims_said.is_not_online && !claims_said.says_still_online;
     claims_compare_state(test, story);
     claims_compare_message(test, story, is_gone);
+    claims_compare_sense(test, story);
     if (claims_is_in_the_air() && claims_said.kind != CLAIMS_IS_BEING_SENT && !is_gone) {
         claims_fault(test, story, "in the air, and the page does not say so");
     }
