@@ -153,10 +153,12 @@ static void t_correction_for_a_person_never_goes_by_itself(ctest_t *test) {
 
 static const posts_entry *promise_entry(void) {
     const posts_state *posts = posting_bench_posts(approval_kit_bench());
+    char wanted[WALK_HEX];
     char words[WALK_HEX];
+    walk_name_post(wanted);
     for (uint32_t slot = 0; slot < posts->count; slot++) {
         walk_hex(posts->entries[slot].post_id, words);
-        if (strcmp(words, walk_now()->post_id) == 0) return &posts->entries[slot];
+        if (strcmp(words, wanted) == 0) return &posts->entries[slot];
     }
     return NULL;
 }
