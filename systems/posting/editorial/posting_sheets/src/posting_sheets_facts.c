@@ -64,7 +64,7 @@ static const char *needs_label(uint8_t state) {
 
 static void put_holding_fact(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
     char room[POSTING_SHEETS_HELD_BYTES];
-    if (!is_to_go(item->state) && item->state != POSTING_COLUMNS_STATE_SENDING) return;
+    if (!is_to_go(item->state) && item->state != POSTING_COLUMNS_STATE_SENDING && item->state != POSTING_COLUMNS_STATE_TOO_LONG) return;
     put_fact(builder, "held", posting_sheets_held_label(item, source), posting_sheets_held_words(item, source, room));
 }
 

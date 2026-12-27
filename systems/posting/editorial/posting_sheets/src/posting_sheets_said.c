@@ -276,7 +276,8 @@ static void put_warning(rows *builder, const posting_columns_item *item, const p
 }
 
 static bool tells_what_holds(uint16_t shape, uint8_t state) {
-    static const uint8_t told[] = {POSTING_COLUMNS_STATE_SENDING, POSTING_COLUMNS_STATE_WAITS_OTHERS, POSTING_COLUMNS_STATE_PLANNED};
+    static const uint8_t told[] = {POSTING_COLUMNS_STATE_SENDING, POSTING_COLUMNS_STATE_WAITS_OTHERS, POSTING_COLUMNS_STATE_PLANNED,
+                                   POSTING_COLUMNS_STATE_TOO_LONG};
     if (state == POSTING_COLUMNS_STATE_NOT_SURE || shape == POSTING_SHEETS_SHAPE_POST) return false;
     return shape == POSTING_SHEETS_SHAPE_PLANNED || memchr(told, state, sizeof told) != NULL;
 }

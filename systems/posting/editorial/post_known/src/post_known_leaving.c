@@ -5,7 +5,7 @@
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book_list.h"
 
 static change_held_facts held_facts(const post_known_books *books, int64_t now_utc) {
-    return (change_held_facts){.alerts = books->alerts, .follow = books->follow, .channels = books->pubs->channels,
+    return (change_held_facts){.alerts = books->alerts, .follow = books->follow, .channels = books->pubs == NULL ? NULL : books->pubs->channels,
                                .now_utc = now_utc};
 }
 

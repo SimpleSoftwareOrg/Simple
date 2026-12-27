@@ -20,6 +20,7 @@ typedef struct way_row {
     const char *off;
     const char *again;
     const char *words;
+    const char *short_words;
 } way_row;
 
 static const char way_too_many[] = "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests: retry after 90000\","
@@ -29,13 +30,13 @@ static const char way_enabled[] = "\"action\":\"channel_set\",\"channel\":1,\"mo
 static const char way_long_enough[] = "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
                                       "\"text_max_chars\":2200,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"";
 static const way_row way_by_hand = {"\"action\":\"channel_set\",\"channel\":1,\"mode\":2,\"enabled\":true,\"lang_count\":1,\"name\":\"tg_main\"", way_enabled,
-                                    "Goes out by hand: somebody has to post it."};
+                                    "Goes out by hand: somebody has to post it.", "Goes out by hand: somebody has to post it."};
 static const way_row way_at_the_desk = {
     "\"action\":\"channel_set\",\"channel\":1,\"mode\":3,\"enabled\":true,\"lang_count\":1,\"name\":\"tg_main\"", way_enabled,
-    "Goes out at the desk: somebody has to post it."};
+    "Goes out at the desk: somebody has to post it.", "Goes out at the desk: somebody has to post it."};
 static const way_row way_too_long = {"\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
                                      "\"text_max_chars\":10,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"", way_long_enough,
-                                     "Does not go out: its text is longer than "};
+                                     "Does not go out: its text is longer than ", "Too long"};
 static const char way_no_key[] = " bot is missing.";
 
 static uint32_t way_sent_later(void) {
@@ -43,9 +44,17 @@ static uint32_t way_sent_later(void) {
     return posts_kit_run(WAY_HOURS, WAY_HOUR_MS) ? keys_kit_sent.posts - before : WAY_BROKEN;
 }
 
-static bool way_says(const char *words) {
-    if (!posts_kit_look("/posts", "page01") || !page_kit_says(words)) return false;
+static bool way_says_both(const char *short_words, const char *words) {
+    if (!posts_kit_look("/posts", "page01") || !page_kit_says(short_words)) return false;
     return posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says(words) && page_kit_says("Planned for") && !page_kit_says("Goes out\"");
+}
+
+static bool way_says(const char *words) {
+    return way_says_both(words, words);
+}
+
+static bool way_row_says(const way_row *row) {
+    return way_says_both(row->short_words, row->words);
 }
 
 static bool way_is_plain(void) {
@@ -55,13 +64,13 @@ static bool way_is_plain(void) {
 
 static void way_check_comes_and_goes(ctest_t *test, const way_row *row) {
     CHECK(test, posts_kit_open(WAY_IN_S) && way_is_plain());
-    CHECK(test, posts_kit_call(row->off) && way_says(row->words));
+    CHECK(test, posts_kit_call(row->off) && way_row_says(row));
     CHECK(test, posts_kit_call(row->again) && way_is_plain());
     CHECK_EQ_U64(test, way_sent_later(), 1u);
 }
 
 static void way_check_stays(ctest_t *test, const way_row *row) {
-    CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(row->off) && way_says(row->words));
+    CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(row->off) && way_row_says(row));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
 }
 
