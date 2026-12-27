@@ -20,16 +20,18 @@ static bool is_closed_pub(const posting_view_facts *facts, const publications_re
 }
 
 static uint8_t begun_or(const posting_view_facts *facts, const posts_entry *entry, uint8_t group) {
-    return posting_rows_ahead(facts, entry) ? group : POSTING_VIEW_GROUP_BEGUN;
+    const post_known_books books = posting_facts_books(facts);
+    return post_known_is_ahead(&books, entry, facts->now_utc) ? group : POSTING_VIEW_GROUP_BEGUN;
 }
 
 static uint8_t group_of_unsent(const posting_view_facts *facts, const publications_record *rec) {
+    const post_known_books books = posting_facts_books(facts);
     if (rec->state == EDITORIAL_PUB_LIVE_STATE) {
         if (resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) return POSTING_VIEW_GROUP_WAITS;
-        return posting_view_held_group(facts, rec);
+        return post_known_held_group(&books, rec, facts->now_utc);
     }
     if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return POSTING_VIEW_GROUP_NONE;
-    return is_closed_pub(facts, rec) ? POSTING_VIEW_GROUP_NONE : posting_view_held_group(facts, rec);
+    return is_closed_pub(facts, rec) ? POSTING_VIEW_GROUP_NONE : post_known_held_group(&books, rec, facts->now_utc);
 }
 
 static uint8_t group_of_pub(const posting_view_facts *facts, const publications_record *rec) {
@@ -53,26 +55,30 @@ static bool post_is_held(const posting_view_facts *facts, const posts_entry *ent
 }
 
 static uint8_t group_of_text(const posting_view_facts *facts, const posts_entry *entry) {
-    if (posting_facts_only_the_place_changed(facts, entry)) return POSTING_VIEW_GROUP_NONE;
+    const post_known_books books = posting_facts_books(facts);
+    if (post_known_only_place_changed(&books, entry)) return POSTING_VIEW_GROUP_NONE;
     if (posting_view_lacks_picture(facts, entry)) return POSTING_VIEW_GROUP_PICTURES;
     if (posting_facts_lost_its_place(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;
     if (posting_view_is_lost_plan(facts, entry)) return POSTING_VIEW_GROUP_LOST;
-    if (posting_view_is_kept(facts, entry)) return POSTING_VIEW_GROUP_KEPT;
+    if (post_known_is_kept(&books, entry)) return POSTING_VIEW_GROUP_KEPT;
     return entry->state == EDITORIAL_POST_DRAFT ? POSTING_VIEW_GROUP_DRAFTS : POSTING_VIEW_GROUP_STALE;
 }
 
 static uint8_t group_of_late(const posting_view_facts *facts, const posts_entry *entry) {
-    return posting_facts_own_pub(facts, entry) != NULL ? POSTING_VIEW_GROUP_NONE : POSTING_VIEW_GROUP_BEGUN;
+    const post_known_books books = posting_facts_books(facts);
+    return post_known_own_pub(&books, entry) != NULL ? POSTING_VIEW_GROUP_NONE : POSTING_VIEW_GROUP_BEGUN;
 }
 
 static bool own_pub_has_group(const posting_view_facts *facts, const posts_entry *entry) {
-    const publications_record *rec = posting_facts_own_pub(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
+    const publications_record *rec = post_known_own_pub(&books, entry);
     return rec != NULL && facts->order->pub_waits[rec - facts->pubs->records] != POSTING_VIEW_GROUP_NONE;
 }
 
 static uint8_t group_of_unscheduled(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     if (posting_facts_waits_for_its_day(facts, entry)) return POSTING_VIEW_GROUP_QUIET;
-    if (entry->state != EDITORIAL_POST_APPROVED_STATE || posting_facts_own_pub(facts, entry) != NULL) return POSTING_VIEW_GROUP_NONE;
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE || post_known_own_pub(&books, entry) != NULL) return POSTING_VIEW_GROUP_NONE;
     return posting_view_is_lost_plan(facts, entry) ? POSTING_VIEW_GROUP_LOST : POSTING_VIEW_GROUP_NO_TIME;
 }
 
@@ -108,37 +114,40 @@ void posting_view_note_waiting(const posting_view_facts *facts) {
 }
 
 static void order_waiting(const posting_view_facts *facts, int64_t now_utc) {
+    const post_known_books books = posting_facts_books(facts);
     for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
         bool waits = facts->order->post_waits[idx] != POSTING_VIEW_GROUP_NONE;
-        facts->order->post_rank[idx] = waits ? posting_names_rank(facts, &facts->posts->entries[idx], now_utc) : POSTING_ORDER_HIDDEN;
+        facts->order->post_rank[idx] = waits ? post_known_rank(&books, &facts->posts->entries[idx], now_utc) : POSTING_ORDER_HIDDEN;
     }
     for (uint32_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
         const posts_entry *entry = NULL;
         facts->order->pub_rank[idx] = POSTING_ORDER_HIDDEN;
         if (facts->order->pub_waits[idx] == POSTING_VIEW_GROUP_NONE) continue;
         entry = posts_find(facts->posts, facts->pubs->records[idx].post_id);
-        facts->order->pub_rank[idx] = posting_names_rank(facts, entry, now_utc);
+        facts->order->pub_rank[idx] = post_known_rank(&books, entry, now_utc);
     }
 }
 
 static int64_t planned_rank(const posting_view_facts *facts, const posts_entry *entry) {
-    const publications_record *rec = posting_facts_own_pub(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
+    const publications_record *rec = post_known_own_pub(&books, entry);
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || own_pub_has_group(facts, entry)) return POSTING_ORDER_HIDDEN;
     if (rec == NULL || rec->state == EDITORIAL_PUB_DUE_STATE || posting_facts_leaves_again(facts, entry)) return entry->due_utc;
     return POSTING_ORDER_HIDDEN;
 }
 
 static int64_t rank_in_list(const posting_view_facts *facts, uint8_t list, uint32_t slot) {
+    const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = &facts->posts->entries[slot];
     const uint8_t group = facts->order->post_waits[slot];
     if (list == POSTING_VIEW_LIST_NOT_SENT) {
-        return group == POSTING_VIEW_GROUP_NOT_SENT ? posting_names_rank(facts, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
+        return group == POSTING_VIEW_GROUP_NOT_SENT ? post_known_rank(&books, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
     }
     if (list == POSTING_VIEW_LIST_PLANNED) return group == POSTING_VIEW_GROUP_NONE ? planned_rank(facts, entry) : POSTING_ORDER_HIDDEN;
     return group == POSTING_VIEW_GROUP_NOT_SENT ? POSTING_ORDER_HIDDEN : facts->order->post_rank[slot];
 }
 
-static void order_list(const posting_view_facts *facts, uint8_t list) {
+__attribute__((noinline)) static void order_list(const posting_view_facts *facts, uint8_t list) {
     order_waiting(facts, facts->now_utc);
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) facts->order->post_rank[slot] = rank_in_list(facts, list, slot);
     if (list == POSTING_VIEW_LIST_WAITING) return;

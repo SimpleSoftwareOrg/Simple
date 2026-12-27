@@ -118,6 +118,7 @@ static void facts_act_check_buf(ctest_t *test, posting_view_buf *buf) {
 
 static void t_facts_act_settle_and_answer_lines(ctest_t *test) {
     posting_view_facts facts = facts_act_facts();
+    const post_known_books books = posting_facts_books(&facts);
     posting_alert_record alert = {.active = 1u, .channel = 1u, .kind = POSTING_ALERT_APPROVAL_LOST};
     posting_view_buf buf;
     facts_act_reset(EDITORIAL_POST_DRAFT);
@@ -138,12 +139,12 @@ static void t_facts_act_settle_and_answer_lines(ctest_t *test) {
     facts_act_check_buf(test, &buf);
     alert.kind = POSTING_ALERT_UNKNOWN_GAVE_UP;
     buf = facts_act_buf();
-    CHECK(test, posting_facts_put_answer_step(&buf, &facts, &alert));
+    CHECK(test, post_known_put_answer_step(&books, &buf, &alert));
     facts_act_check_buf(test, &buf);
     facts_act_pubs.records[0].state = EDITORIAL_PUB_UNKNOWN_STATE;
     facts_act_pubs.records[0].mode = EDITORIAL_MODE_API;
     buf = facts_act_buf();
-    CHECK(test, posting_facts_put_answer_step(&buf, &facts, &alert));
+    CHECK(test, post_known_put_answer_step(&books, &buf, &alert));
     facts_act_check_buf(test, &buf);
 }
 

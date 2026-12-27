@@ -108,6 +108,7 @@ static void posting_watch_put_stopped_planned(posting_view_buf *buf, const posti
 
 static void posting_watch_format_alert(posting_view_buf *buf, const posting_watch_ctx *ctx,
                                        const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(&ctx->facts);
     if (posting_rows_put_not_sent(buf, &ctx->facts, record) || posting_watch_put_drafts_line(buf, ctx, record)) return;
     posting_watch_format_identity(buf, ctx, record);
     posting_alerts_put_week(buf, record);
@@ -119,7 +120,7 @@ static void posting_watch_format_alert(posting_view_buf *buf, const posting_watc
     posting_watch_format_address(buf, ctx, record);
     posting_watch_format_names(buf, ctx, record);
     if (record->kind == POSTING_ALERT_PUB_ATTENTION) approval_words_moved_button(buf, ctx->facts.content, record->post_id);
-    if (posting_alerts_has_post(record)) posting_facts_put_side(buf, &ctx->facts, posts_find(ctx->facts.posts, record->post_id));
+    if (posting_alerts_has_post(record)) post_known_put_side(&books, buf, posts_find(ctx->facts.posts, record->post_id));
     posting_view_buf_raw(buf, "\n", 1u);
 }
 

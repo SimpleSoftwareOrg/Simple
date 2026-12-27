@@ -89,9 +89,10 @@ static void t_all_present_requires_every_table(ctest_t *test) {
 static void t_online_and_rows_phase_follow_event(ctest_t *test) {
     post_facts_reset();
     post_facts_seed_live(test);
+    const post_known_books books = posting_facts_books(&post_facts_view);
     CHECK(test, posting_facts_is_online(&post_facts_view, POST_FACTS_POST_ID));
     CHECK(test, !posting_facts_is_gone(&post_facts_view, POST_FACTS_POST_ID));
-    CHECK(test, posting_rows_ahead(&post_facts_view, &post_facts_posts.entries[0]));
+    CHECK(test, post_known_is_ahead(&books, &post_facts_posts.entries[0], post_facts_view.now_utc));
     CHECK(test, !posting_rows_closed(&post_facts_view, &post_facts_posts.entries[0], NULL));
 }
 

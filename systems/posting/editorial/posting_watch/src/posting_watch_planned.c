@@ -45,9 +45,10 @@ static uint32_t planned_index(uint8_t channel, uint8_t reason) {
 }
 
 static bool planned_entry_applies(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX) return false;
-    if (posting_facts_own_pub(facts, entry) != NULL || posting_rows_closed(facts, entry, NULL)) return false;
-    if (posting_view_missed(facts, entry) != NULL) return false;
+    if (post_known_own_pub(&books, entry) != NULL || posting_rows_closed(facts, entry, NULL)) return false;
+    if (post_known_missed_of(&books, entry) != NULL) return false;
     return !posting_watch_alerts_nowhere(facts, entry) && !posting_facts_alerts_held_back(facts, entry);
 }
 
@@ -102,6 +103,7 @@ static bool planned_is_earlier(const posting_view_facts *facts, const posts_entr
 
 static void planned_record_group(const posting_watch_ctx *ctx, uint32_t slot, uint8_t reason) {
     const posting_view_facts *facts = &ctx->facts;
+    const post_known_books books = posting_facts_books(facts);
     posting_watch_planned *planned = ctx->work.planned;
     const posts_entry *entry = &facts->posts->entries[slot];
     const uint32_t group = planned_index(entry->channel, reason);
@@ -111,7 +113,7 @@ static void planned_record_group(const posting_watch_ctx *ctx, uint32_t slot, ui
         planned->leader[group] = planned_short(slot);
     }
     if (planned_is_suppressed(facts, entry, reason)) return;
-    planned->rank[group] = posting_names_rank(facts, &facts->posts->entries[planned->leader[group]], facts->now_utc);
+    planned->rank[group] = post_known_rank(&books, &facts->posts->entries[planned->leader[group]], facts->now_utc);
 }
 
 static void planned_reset(posting_watch_planned *planned) {

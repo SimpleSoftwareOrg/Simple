@@ -24,7 +24,7 @@ static bool posting_view_waiting_post_key(const posting_view_facts *facts, uint3
     const posts_entry *entry = &facts->posts->entries[slot];
     const int64_t rank = facts->order->post_rank[slot];
     if (rank == POSTING_ORDER_HIDDEN) return false;
-    *key = (posting_order_key){.rank = rank, .stamp = posting_view_wait_stamp(entry), .slot = slot,
+    *key = (posting_order_key){.rank = rank, .stamp = post_known_wait_stamp(entry), .slot = slot,
                                .kind = POSTING_VIEW_ROW_POST, .active = 1u};
     memcpy(key->item_id, entry->post_id, EDITORIAL_ID_BYTES);
     if (facts->order->post_waits[slot] != POSTING_VIEW_GROUP_HELD) return true;

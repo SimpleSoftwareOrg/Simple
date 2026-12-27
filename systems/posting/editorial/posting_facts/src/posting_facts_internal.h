@@ -10,12 +10,10 @@ bool posting_facts_put_wait_stand(posting_view_buf *buf, const posting_view_fact
 void posting_facts_messages_on_summary(void *state, const ev_head *head, const mail_waiting_for_posting *event);
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_rows_is_event_news(const posting_view_facts *facts, const posting_alert_record *record);
-bool posting_facts_failed_too_long(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_text_ends(const posting_view_facts *facts, const posting_alert_record *record, uint8_t phase);
 bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record,
                                     const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 post_stand posting_facts_stand_of_a_message(const posting_view_facts *facts, const posts_entry *entry);
 bool posting_facts_has_to_go(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_put_stand_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
@@ -26,7 +24,6 @@ lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const p
 lost_words_step posting_facts_deletion_step(const posting_view_facts *facts, const posting_alert_record *record);
 void posting_facts_put_why_missed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *missed);
 lost_words_step posting_facts_missed_step(const posting_view_facts *facts, const posts_entry *entry);
-void posting_facts_put_nowhere_note(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 live_words_case posting_facts_live_case(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_facts_put_nowhere_change(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 lost_words_step posting_facts_first(const posting_view_facts *facts, const posts_entry *entry);
@@ -37,10 +34,8 @@ lost_words_step posting_facts_text_next(const posting_view_facts *facts, const p
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_hand_step(const posting_view_facts *facts, const posts_entry *entry);
-bool posting_facts_put_not_changed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record);
 void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                                  bool is_picture);
-const posting_alert_record *posting_facts_refused_of(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_not_sent_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_not_sent_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 lost_words_step posting_facts_not_sent_step(const posting_view_facts *facts, const posts_entry *entry);

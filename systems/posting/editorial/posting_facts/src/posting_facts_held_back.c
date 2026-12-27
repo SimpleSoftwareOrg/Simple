@@ -21,11 +21,12 @@ static bool is_corrected_by_hand(const posting_view_facts *facts, const held_wor
 }
 
 static held_words_row row_of(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     held_words_case item;
     held_words_row row;
     if (!is_approved(entry) && entry->state != EDITORIAL_POST_STALE_STATE) return HELD_WORDS_NOTHING;
     if (!held_words_read(facts->content, entry->post_id, &item)) return HELD_WORDS_NOTHING;
-    if (item.text.old_pub_id != NULL && posting_facts_typed_number(facts, item.text.old_pub_id).len > 0u) return HELD_WORDS_NOTHING;
+    if (item.text.old_pub_id != NULL && post_known_typed_number(&books, item.text.old_pub_id).len > 0u) return HELD_WORDS_NOTHING;
     if (is_corrected_by_hand(facts, &item, entry->channel)) return HELD_WORDS_NOTHING;
     row = held_words_row_of(&item);
     return row == HELD_WORDS_SEND_REFUSED && plan_is_open(facts, entry) ? HELD_WORDS_NOTHING : row;
@@ -49,7 +50,8 @@ void posting_facts_put_held_reason(posting_view_buf *buf, const posting_view_fac
 }
 
 static bool has_its_own_row(const posting_view_facts *facts, const posts_entry *entry) {
-    if (posting_view_missed(facts, entry) != NULL || posting_facts_first(facts, entry).action != NULL) return true;
+    const post_known_books books = posting_facts_books(facts);
+    if (post_known_missed_of(&books, entry) != NULL || posting_facts_first(facts, entry).action != NULL) return true;
     return facts->alerts != NULL && posting_alerts_failed_of(facts->alerts, entry->post_id) != NULL;
 }
 

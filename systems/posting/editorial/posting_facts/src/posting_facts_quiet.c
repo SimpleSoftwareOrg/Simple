@@ -18,32 +18,19 @@ bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, cons
     return rules_quiet_at(facts->rules, rec->channel, today) > schedule_planned_at(facts->schedule, rec->post_id);
 }
 
-static bool quiet_approval_holds(const posting_view_facts *facts, const posts_entry *entry) {
-    posting_content_approval found;
-    lost_words_rule rule;
-    if (facts->content != NULL && posting_content_approval_of(facts->content, entry->post_id, &found)) {
-        if (found.send_why != POSTING_APPROVAL_OK || found.pictures_why != POSTING_APPROVAL_OK) return false;
-    }
-    return !posting_facts_rule_check(facts, entry, &rule);
-}
-
 static bool waits_for_a_time(const posting_view_facts *facts, const posts_entry *entry) {
-    return entry->state == EDITORIAL_POST_APPROVED_STATE && posting_facts_own_pub(facts, entry) == NULL &&
+    const post_known_books books = posting_facts_books(facts);
+    return entry->state == EDITORIAL_POST_APPROVED_STATE && post_known_own_pub(&books, entry) == NULL &&
            !posting_facts_is_online(facts, entry->post_id);
 }
 
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     int64_t due_utc = 0;
-    if (!quiet_approval_holds(facts, entry)) return false;
+    if (!post_known_quiet_holds(&books, entry)) return false;
     if (waits_for_a_time(facts, entry)) return posting_facts_all_days_quiet(facts, entry);
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || facts->schedule == NULL) return false;
     return schedule_due_utc(facts->schedule, entry->post_id, &due_utc) && posting_facts_day_turned_quiet(facts, entry->post_id);
-}
-
-static int64_t quiet_start_utc(const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
-    if (event != NULL && event->has_core != 0) return event->start_utc;
-    return entry->event_start_utc;
 }
 
 static bool quiet_all_weekdays(const rules_state *rules, uint8_t channel) {
@@ -62,10 +49,11 @@ static bool quiet_span_is_all_quiet(const rules_state *rules, uint8_t channel, i
 }
 
 bool posting_facts_all_days_quiet(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     int64_t start_utc;
     if (facts == NULL || entry == NULL || facts->rules == NULL || facts->rules->zone_set == 0u) return false;
     if (posting_phase_never_starts(entry->event_id)) return quiet_all_weekdays(facts->rules, entry->channel);
-    start_utc = quiet_start_utc(facts, entry);
+    start_utc = post_known_event_start(&books, entry);
     if (start_utc <= facts->now_utc) return false;
     return quiet_span_is_all_quiet(facts->rules, entry->channel,
                                    rules_local_day(&facts->rules->zone, facts->now_utc),
@@ -85,7 +73,8 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
 }
 
 static stands_now_outcome put_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place) {
-    const publications_record *own = posting_facts_own_pub(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
+    const publications_record *own = post_known_own_pub(&books, entry);
     const posting_out_own left = posting_out_text_of(facts->content, entry->post_id).own;
     const goes_out_facts goes = {.content = facts->content, .held = {.alerts = facts->alerts,
         .channels = facts->pubs->channels, .now_utc = facts->now_utc}, .rules = facts->rules, .refuses = rules_refuse_text};

@@ -65,12 +65,6 @@ pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const
     return pub_follow_next_change(&asked, post_id, channel);
 }
 
-const publications_record *posting_facts_own_pub(const posting_view_facts *facts, const posts_entry *entry) {
-    uint8_t pub_id[EDITORIAL_ID_BYTES];
-    if (facts->pubs == NULL || !publications_key(entry->post_id, entry->revision, entry->channel, pub_id)) return NULL;
-    return publications_by_id(facts->pubs, pub_id);
-}
-
 bool posting_facts_leaves_again(const posting_view_facts *facts, const posts_entry *entry) {
     const schedule_entry *plan;
     if (facts == NULL || entry == NULL || facts->schedule == NULL) return false;

@@ -6,66 +6,43 @@
 #include "systems/posting/editorial/posting_out/posting_out.h"
 
 bool posting_facts_not_sent(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     const publications_record *record;
     if (facts == NULL || entry == NULL) return false;
     if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
-    record = posting_facts_own_pub(facts, entry);
+    record = post_known_own_pub(&books, entry);
     if (record == NULL || record->state != EDITORIAL_PUB_FAILED_STATE) return false;
     if (posting_facts_leaves_again(facts, entry)) return false;
-    return posting_rows_ahead(facts, entry) && !posting_rows_closed(facts, entry, record);
-}
-
-const posting_alert_record *posting_facts_refused_of(const posting_view_facts *facts, const posts_entry *entry) {
-    return facts->alerts == NULL ? NULL : posting_alerts_refused_of(facts->alerts, entry->post_id);
-}
-
-bool posting_facts_failed_too_long(const posting_view_facts *facts, const publications_record *rec) {
-    const posts_entry *entry = rec == NULL ? NULL : posts_find(facts->posts, rec->post_id);
-    const publications_channel *channel = entry == NULL || facts->pubs == NULL ? NULL : publications_channel_of(facts->pubs, entry->channel);
-    if (rec == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE || entry == NULL) return false;
-    if (posting_content_held_why(facts->content, rec->pub_id) == POSTING_CONTENT_NOT_HELD) return false;
-    return posting_answer_lines_text_too_long(facts->content, entry, posts_text_of(facts->posts, entry->post_id),
-                                              channel == NULL ? 0u : channel->mode);
+    return post_known_is_ahead(&books, entry, facts->now_utc) && !posting_rows_closed(facts, entry, record);
 }
 
 void posting_facts_put_not_sent_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_alert_record *refused = posting_facts_refused_of(facts, entry);
-    const publications_record *own = posting_facts_own_pub(facts, entry);
     const post_known_books books = posting_facts_books(facts);
+    const posting_alert_record *refused = post_known_refused_of(&books, entry);
+    const publications_record *own = post_known_own_pub(&books, entry);
     posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
     if (refused != NULL) {
         posting_view_put_alert_reason(buf, facts, refused);
         posting_view_put_alert_action(buf, facts, refused);
-    } else if (posting_facts_failed_too_long(facts, own)) {
-        posting_answer_lines_put_too_long_row(buf, entry);
     } else {
-        const lost_words_step step = failed_words_next(facts->content, entry->post_id, entry->state);
-        post_known_put_failed_why(&books, buf, own);
-        posting_answer_lines_put_step(buf, &step, entry->post_id);
+        post_known_put_failed_row(&books, buf, entry, own);
     }
     posting_facts_put_name_tail(buf, facts, entry);
 }
 
 void posting_facts_put_not_sent_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const publications_record *rec;
-    if (!posting_facts_not_sent(facts, entry) || posting_facts_refused_of(facts, entry) != NULL) return;
-    rec = posting_facts_own_pub(facts, entry);
-    const failed_words_case item = {.told = publications_text(facts->pubs, rec), .http_status = rec->http_status,
-                                    .actor = rec->actor, .held_why = posting_content_held_why(facts->content, rec->pub_id)};
-    if (posting_facts_failed_too_long(facts, rec)) {
-        posting_answer_lines_failed_show(buf, &item, entry->state, true);
-        return;
-    }
-    const lost_words_step step = failed_words_next_shown(facts->content, entry->post_id, entry->state);
-    failed_words_put_show(buf, &item, &step);
+    const post_known_books books = posting_facts_books(facts);
+    if (!posting_facts_not_sent(facts, entry) || post_known_refused_of(&books, entry) != NULL) return;
+    post_known_put_failed_show(&books, buf, entry, post_known_own_pub(&books, entry));
 }
 
 lost_words_step posting_facts_not_sent_step(const posting_view_facts *facts, const posts_entry *entry) {
-    const posting_alert_record *refused = posting_facts_refused_of(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
+    const posting_alert_record *refused = post_known_refused_of(&books, entry);
     posting_parts parts = {0};
     char text[64] = {0};
     posting_view_buf buf = {.data = text, .cap = sizeof text - 1u, .parts = &parts};
-    if (refused == NULL && posting_facts_failed_too_long(facts, posting_facts_own_pub(facts, entry))) {
+    if (refused == NULL && post_known_failed_too_long(&books, post_known_own_pub(&books, entry))) {
         return posting_answer_lines_too_long_step(entry->state);
     }
     if (refused == NULL) return failed_words_next(facts->content, entry->post_id, entry->state);
@@ -74,23 +51,10 @@ lost_words_step posting_facts_not_sent_step(const posting_view_facts *facts, con
 }
 
 lost_words_step posting_facts_hand_step(const posting_view_facts *facts, const posts_entry *entry) {
-    const publications_record *record = posting_facts_own_pub(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
+    const publications_record *record = post_known_own_pub(&books, entry);
     const pub_follow_left left = {.facts = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content},
                                   .entry = entry, .record = record};
     const bool is_unsent = record != NULL && pub_follow_left_unsent(&left);
     return posting_answer_lines_hand_step(facts->content, entry->post_id, record == NULL ? NULL : record->pub_id, is_unsent);
-}
-
-void posting_facts_put_side(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const publications_record *record = entry == NULL ? NULL : posting_facts_own_pub(facts, entry);
-    if (record == NULL || record->state == EDITORIAL_PUB_LIVE_STATE) return;
-    posting_answer_lines_side_note(buf, facts->content, entry->channel);
-}
-
-bool posting_facts_put_not_changed(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    const post_known_books books = posting_facts_books(facts);
-    const bool is_by_hand = posting_content_by_hand(facts->content, record->channel);
-    if (!is_by_hand && !post_known_change_was_not_sent(&books, record)) return false;
-    posting_answer_lines_put_not_changed_words(buf, is_by_hand);
-    return true;
 }

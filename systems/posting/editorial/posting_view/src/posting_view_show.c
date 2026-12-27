@@ -30,15 +30,16 @@ static void append_pub_step(posting_view_buf *buf, const posting_view_facts *fac
 
 static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,
                            const publications_channel_view *item) {
-    const pub_marks_books books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
+    const post_known_books books = posting_facts_books(facts);
+    const pub_marks_books mark_books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     const posting_answer_lines_pub_row row = {.pub_id = item->pub_id, .revision = item->revision, .channel = item->channel};
     posting_answer_lines_put_pub_prefix(buf, &row);
-    if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
-        posting_view_buf_cstr(buf, pub_marks_pub_word(&books, item));
+    if (!post_known_append_stopped(&books, buf, item->pub_id, facts->now_utc)) {
+        posting_view_buf_cstr(buf, pub_marks_pub_word(&mark_books, item));
     }
     posting_facts_put_seen(buf, facts, item);
     append_pub_step(buf, facts, item);
-    posting_facts_put_follow(buf, facts, item);
+    post_known_put_follow(&books, buf, item);
     posting_lines_put_address(buf, item->url);
     posting_view_buf_raw(buf, "\n", 1u);
 }
@@ -67,7 +68,8 @@ static void append_show_notes(posting_view_buf *buf, const posting_view_facts *f
 
 static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
     const posting_view_facts *facts = &ctx->facts;
-    const posting_alert_record *missed = posting_view_missed(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
+    const posting_alert_record *missed = post_known_missed_of(&books, entry);
     posting_answer_lines_put_show_head(buf, entry);
     if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
     else posting_view_append_missed(buf, facts, missed);
@@ -78,8 +80,9 @@ static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx,
 }
 
 static void append_wanted_again(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     posting_answer_lines_put_wanted_again(buf, facts->content, posting_facts_wanted_since_us(facts, entry->post_id),
-                                          posting_facts_withdrawn_for(facts, entry->post_id));
+                                          post_known_withdrawn_for(&books, entry->post_id));
 }
 
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {

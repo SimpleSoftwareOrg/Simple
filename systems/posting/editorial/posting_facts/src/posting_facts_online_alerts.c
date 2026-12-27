@@ -49,8 +49,9 @@ bool posting_facts_text_is_moot(const posting_view_facts *facts, const posting_a
 }
 
 static bool ends_now(const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
-    uint8_t phase = posting_rows_phase_of(facts, entry);
+    uint8_t phase = post_known_phase_of(&books, entry, facts->now_utc);
     if (record->kind == POSTING_ALERT_DRAFT_WAIT) return phase != POSTING_PHASE_AHEAD && !posting_rows_can_be_corrected(facts, entry);
     if (posting_facts_text_ends(facts, record, phase)) return true;
     return posting_alerts_ends_with_event(record->kind) && phase == POSTING_PHASE_OVER;

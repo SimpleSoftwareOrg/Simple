@@ -33,11 +33,12 @@ static void posting_watch_where_wait(const posting_watch_ctx *ctx, posting_view_
 
 static void posting_watch_where_marks(const posting_watch_ctx *ctx, posting_view_buf *buf,
                                       const publications_channel_view *item, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const post_known_books books = posting_facts_books(&ctx->facts);
     int64_t gone_utc = 0;
     posting_watch_where_wait(ctx, buf, item, post_id);
     if (item->state != EDITORIAL_PUB_LIVE_STATE) return;
     if (pub_marks_gone_utc(ctx->facts.marks, item->pub_id, item->channel, &gone_utc)) {
-        posting_answer_lines_where_gone(buf, posting_facts_typed_number(&ctx->facts, item->pub_id).len > 0u, gone_utc);
+        posting_answer_lines_where_gone(buf, post_known_typed_number(&books, item->pub_id).len > 0u, gone_utc);
         return;
     }
     (void)posting_view_put_old_version(buf, &ctx->facts, posts_find(ctx->facts.posts, post_id), " online=");
@@ -60,20 +61,22 @@ static bool posting_watch_where_held(const posting_watch_ctx *ctx, posting_view_
 
 static void posting_watch_where_published(const posting_watch_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
                                           const publications_channel_view *item) {
-    const pub_marks_books books = {.marks = ctx->facts.marks, .follow = ctx->facts.follow, .pubs = ctx->facts.pubs};
+    const post_known_books books = posting_facts_books(&ctx->facts);
+    const pub_marks_books mark_books = {.marks = ctx->facts.marks, .follow = ctx->facts.follow, .pubs = ctx->facts.pubs};
     posting_view_buf_id(buf, " pub=", item->pub_id);
     posting_view_buf_cstr(buf, " state=");
-    if (!posting_view_append_stopped(buf, &ctx->facts, item->pub_id)) {
-        posting_view_buf_cstr(buf, pub_marks_pub_word(&books, item));
+    if (!post_known_append_stopped(&books, buf, item->pub_id, ctx->facts.now_utc)) {
+        posting_view_buf_cstr(buf, pub_marks_pub_word(&mark_books, item));
     }
     posting_facts_put_seen(buf, &ctx->facts, item);
-    posting_facts_put_follow(buf, &ctx->facts, item);
+    post_known_put_follow(&books, buf, item);
     posting_watch_where_marks(ctx, buf, item, entry->post_id);
     posting_lines_put_address(buf, item->url);
 }
 
 static void posting_watch_where_pub(const posting_watch_ctx *ctx, posting_view_buf *buf, const posts_entry *entry,
                                     const publications_channel_view *item) {
+    const post_known_books books = posting_facts_books(&ctx->facts);
     static const posting_view_labels labels = {" needs=", " do=", "", false};
     const char *no_step;
     size_t mark = buf->used;
@@ -84,7 +87,7 @@ static void posting_watch_where_pub(const posting_watch_ctx *ctx, posting_view_b
     no_step = posting_view_no_step(&ctx->facts, entry);
     posting_view_put_no_step(buf, " do=", no_step, "");
     if (no_step == NULL) posting_view_put_need(buf, &ctx->facts, entry, &labels);
-    if (posting_view_missed(&ctx->facts, entry) == NULL) posting_facts_stands(buf, &ctx->facts, entry, STANDS_NOW_WHERE);
+    if (post_known_missed_of(&books, entry) == NULL) posting_facts_stands(buf, &ctx->facts, entry, STANDS_NOW_WHERE);
     posting_names_append_tail(buf, &ctx->facts, entry, " channel=");
     posting_view_buf_raw(buf, "\n", 1u);
     if (buf->overflow) buf->used = mark;

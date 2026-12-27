@@ -23,11 +23,12 @@ static bool posting_watch_waits_in_line(const posting_watch_ctx *ctx, const post
 
 static void posting_watch_rank_alerts(const posting_watch_ctx *ctx) {
     const posting_view_facts *facts = &ctx->facts;
+    const post_known_books books = posting_facts_books(facts);
     for (uint32_t slot = 0u; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         const posts_entry *entry = posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
         bool shown = posting_rows_alert_shown(facts, record);
-        facts->order->alert_rank[slot] = shown ? posting_names_rank(facts, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
+        facts->order->alert_rank[slot] = shown ? post_known_rank(&books, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
         facts->order->draft_member[slot] = shown && posting_watch_waits_in_line(ctx, record) ? record->channel : 0u;
     }
 }

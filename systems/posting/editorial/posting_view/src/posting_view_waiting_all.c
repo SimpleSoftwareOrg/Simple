@@ -10,7 +10,7 @@ static void scan_posts(const posting_view_facts *facts, uint8_t wanted, posting_
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
         if (facts->order->post_waits[slot] != wanted) continue;
-        posting_groups_note(group, posting_view_wait_stamp(entry), entry->post_id);
+        posting_groups_note(group, post_known_wait_stamp(entry), entry->post_id);
         group->channel = entry->channel;
     }
 }
@@ -54,7 +54,7 @@ static void posting_view_tally_drafts(const posting_view_facts *facts, drafts_ta
         }
         verdict = posting_facts_may_approve(facts, entry);
         if (verdict == POSTING_APPROVE_TAKES) {
-            posting_groups_note(&tally->approvable, posting_view_wait_stamp(entry), entry->post_id);
+            posting_groups_note(&tally->approvable, post_known_wait_stamp(entry), entry->post_id);
         } else if (verdict == POSTING_APPROVE_REFUSES) {
             tally->refused += 1u;
         }
