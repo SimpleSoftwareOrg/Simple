@@ -14,6 +14,7 @@ c_library(
         "//systems/posting/editorial/posting_columns:posting_columns",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_values:posting_values",
+        "//systems/posting/editorial/short_title:short_title",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
