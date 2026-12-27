@@ -122,6 +122,7 @@ static const shared_case shared[] = {
     {"a\tlines_open words=0\n", "M 1 1 b\n", "b", GUARDFILES_ASK_OWNER},
     {"# a\tsealed\n\n", "M 1 1 a\n", "a", GUARDFILES_ASK_NOBODY},
     {"a\tsealed\n", "M 1 1 tools/guard/files.tsv\n", patch_guard_list_path, GUARDFILES_ASK_TWO_READERS},
+    {"a\tsealed\n", "A 1 0 tools/guard/files.tsv\n", patch_guard_list_path, GUARDFILES_ASK_OWNER},
     {"a\tsealed\n", "D 0 1 tools/guard/files.tsv\n", patch_guard_list_path, GUARDFILES_ASK_OWNER},
     {"tools/guard\tsealed\n", "M 1 1 tools/guard/files.tsv\n", patch_guard_list_path, GUARDFILES_ASK_OWNER},
 };
@@ -143,7 +144,7 @@ static void t_the_same_list_is_judged_as_by_the_check(ctest_t *test) {
     for (size_t index = 0; index < sizeof shared / sizeof shared[0]; index++) {
         const shared_case *one = &shared[index];
         uint32_t owner = one->asks == GUARDFILES_ASK_OWNER || one->asks == GUARDFILES_ASK_JUDGECHANGE ? 1u : 0u;
-        if (strstr(one->list, "numbers_max") == NULL) CHECK_EQ_U64(test, judged(one), one->asks);
+        CHECK_EQ_U64(test, judged(one), one->asks);
         CHECK_EQ_U64(test, owned(one->list, one->row), owner);
         CHECK_EQ_U64(test, sum->files, one->asks == GUARDFILES_ASK_NOBODY ? 0u : 1u);
     }

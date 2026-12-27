@@ -32,7 +32,8 @@ static void skips_exist(ctest_t *test) {
 }
 
 static void skips_are_these(ctest_t *test) {
-    static const uint16_t kinds[] = {PROJECTS_SET, PROJECTS_HELD, RUN_PATCH_GUARDED, RUN_GUARD_CHECK, SCREEN_UI_VIEWER};
+    static const uint16_t kinds[] = {PROJECTS_SET, PROJECTS_HELD, RUN_PATCH_GUARDED, RUN_GUARD_CHECK, RUN_LIST_ASKED, RUN_PROJECT_ISSUES,
+                                     RUN_LIST_CHECK, SCREEN_UI_VIEWER};
     CHECK_EQ_U64(test, handback_today.skip_count, sizeof kinds / sizeof kinds[0]);
     for (size_t row = 0; row < sizeof kinds / sizeof kinds[0]; row++) {
         CHECK_EQ_U64(test, handback_today.skips[row].kind, kinds[row]);

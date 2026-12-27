@@ -328,6 +328,26 @@ static void t_may_follow_requires_publishable_patch(ctest_t *test) {
     CHECK(test, !run_ledger_may_follow(&row));
 }
 
+static void t_a_published_run_may_follow_while_its_pull_request_is_open(ctest_t *test) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = RUN_PHASE_PUBLISHED, .verdict = RUN_PATCH_GOOD, .patch_bytes = 9u, .patch = {1u}, .pull_state = RUN_PULL_OPEN};
+    CHECK(test, run_ledger_may_follow(&row));
+    CHECK(test, !run_ledger_can(&row, RUN_VERB_PUBLISH));
+    row.pull_state = RUN_PULL_MERGED;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.pull_state = RUN_PULL_CLOSED;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.pull_state = RUN_PULL_OPEN;
+    row.patch_bytes = 0u;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.patch_bytes = 9u;
+    row.refused = RUN_WHY_SECRET;
+    CHECK(test, !run_ledger_may_follow(&row));
+    row.refused = 0u;
+    row.phase = RUN_PHASE_DISCARDED;
+    CHECK(test, !run_ledger_may_follow(&row));
+}
+
 static void t_goes_on_until_the_third_try_and_while_nothing_works_on_it(ctest_t *test) {
     memset(&rules_book, 0, sizeof rules_book);
     rules_book.used = 2u;
@@ -420,6 +440,7 @@ CTEST_SUITE("run_ledger_rules",
             {"the_rows_and_their_runs_are_places", t_the_rows_and_their_runs_are_places},
             {"only_a_run_stopped_by_its_limit_ran_out", t_only_a_run_stopped_by_its_limit_ran_out},
             {"may_follow_requires_publishable_patch", t_may_follow_requires_publishable_patch},
+            {"a_published_run_may_follow_while_its_pull_request_is_open", t_a_published_run_may_follow_while_its_pull_request_is_open},
             {"goes_on_until_the_third_try_and_alone", t_goes_on_until_the_third_try_and_while_nothing_works_on_it},
             {"follower_and_continued_by_null_and_zero", t_follower_and_continued_by_null_and_zero},
             {"only_a_press_in_a_window_counts_as_pressed_after", t_only_a_press_in_a_window_counts_as_pressed_after},

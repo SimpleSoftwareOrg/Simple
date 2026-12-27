@@ -17,6 +17,7 @@
 #include "systems/factory_work/run/run_container/run_container.h"
 #include "systems/factory_work/run/run_discard/run_discard.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
+#include "systems/factory_work/run/run_guard/run_guard.h"
 #include "systems/factory_work/run/run_issues/run_issues.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
@@ -56,6 +57,7 @@ static run_publish_state factory_run_publishes;
 static run_discard_state factory_run_discards;
 static run_pull_state factory_run_pulls;
 static run_disk_state factory_run_disk;
+static run_guard_state factory_run_guards;
 static call_state factory_run_calls;
 static declare_state factory_run_declares;
 static run_tools_state factory_run_tools;
@@ -110,6 +112,7 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
      .initial = &factory_run_declare_initial,
      .state_bytes = sizeof factory_run_declares},
     {.module = &run_tools_module, .state = &factory_run_tools, .state_bytes = sizeof factory_run_tools},
+    {.module = &run_guard_module, .state = &factory_run_guards, .state_bytes = sizeof factory_run_guards},
 };
 
 static const ev_instance factory_projects_instances[FACTORY_PROJECTS_INSTANCES] = {

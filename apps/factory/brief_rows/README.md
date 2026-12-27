@@ -1,6 +1,6 @@
 # apps/factory/brief_rows
 
-The process driver's four rows for the brief steps of `run.brief` (#300). `brief_rows_build` takes the paths
+The process driver's four rows for the brief steps of `run.brief` (#300), and the row of `run.guard`. `brief_rows_build` takes the paths
 (`brief_rows_spec {github, git, install, home, config, blobs, repository, people}`, each absolute, at most 256 bytes, no `.` or `..`,
 the repository `OWNER/NAME` and the people as `NAME,NAME`, or none) and fills
 `brief_rows`: the texts, the question, the gh environment, the put templates and the rows. The app copies the rows into
@@ -12,6 +12,7 @@ the repository `OWNER/NAME` and the people as `NAME,NAME`, or none) and fills
 | `git-head` | `git` | `rev-parse --verify HEAD` | the clone rows' five |
 | `git-rules` | `git` | `show --no-textconv <commit>:AGENTS.md 4b825dc642cb6eb9a060e54bf8d69288fbee4904 <commit>:.github/factory/brief.md` | the clone rows' five |
 | `install-brief` | `install` | `-m 0444 <blobs>/<64 hex> brief.md` | `LC_ALL=C`, `PATH=/usr/bin:/bin` |
+| `git-guard` | `git` | `show --no-textconv <commit>:tools/guard/files.tsv` | the clone rows' five |
 
 The long number is the empty tree, which git knows in every repository: it prints one line for it, and `run.brief` tells the two files apart by that line.
 

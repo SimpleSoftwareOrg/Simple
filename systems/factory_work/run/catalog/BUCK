@@ -10,6 +10,7 @@ c_library(
         "run_disk_entries.c",
         "run_follow_entries.c",
         "run_guard_entries.c",
+        "run_list_entries.c",
         "run_limit_entries.c",
         "run_order_entries.c",
         "run_project_entries.c",
