@@ -578,6 +578,7 @@ c_test(
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
+        "//tools/postshadow:app_kit",
     ],
 )
 
@@ -2164,5 +2165,39 @@ c_test(
     deps = [
         ":life_kit",
         ":sim_kit",
+    ],
+)
+
+c_library(
+    name = "trial_kit",
+    srcs = [
+        "tests/club_trial_data.c",
+        "tests/club_trial_kit.c",
+    ],
+    headers = ["tests/club_trial_kit.h"],
+    deps = [
+        "//systems/posting/editorial/drafting:drafting",
+    ],
+    exported_deps = [
+        ":sim_kit",
+        "//tools/postshadow:app_kit",
+    ],
+)
+
+c_test(
+    name = "club_trial_week_test",
+    srcs = ["tests/club_trial_week_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        ":trial_kit",
+    ],
+)
+
+c_test(
+    name = "club_trial_pairs_test",
+    srcs = ["tests/club_trial_pairs_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [
+        ":sim_kit",
+        ":trial_kit",
     ],
 )
