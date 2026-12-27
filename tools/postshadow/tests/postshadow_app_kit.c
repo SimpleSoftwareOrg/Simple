@@ -16,9 +16,9 @@ static bool app_say(void *context, core_str_t line) {
     return true;
 }
 
-static void app_hex(const uint8_t id[EDITORIAL_ID_BYTES], char out[EDITORIAL_ID_BYTES * 2 + 1]) {
+static void app_hex(const uint8_t event_id[EDITORIAL_ID_BYTES], char out[EDITORIAL_ID_BYTES * 2 + 1]) {
     for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
-        (void)snprintf(out + index * 2u, 3u, "%02x", (unsigned)id[index]);
+        (void)snprintf(out + index * 2u, 3u, "%02x", (unsigned)event_id[index]);
     }
 }
 
