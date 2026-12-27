@@ -269,6 +269,29 @@ bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entr
     return approval_words_sheet_why(&after->post, &ctx->scratch->judge_room.gate.approval, hash) == POSTING_REASON_OK;
 }
 
+static bool dedup_read(const void *raw, uint8_t is_pub, uint32_t slot, posting_page_dedup_row *row) {
+    const posting_view_facts *facts = raw;
+    const publications_record *rec;
+    if (is_pub == 0u) {
+        *row = (posting_page_dedup_row){.post_id = facts->posts->entries[slot].post_id, .slot = slot, .group = facts->order->post_waits[slot]};
+        return true;
+    }
+    rec = &facts->pubs->records[slot];
+    *row = (posting_page_dedup_row){.post_id = rec->post_id, .pub_id = rec->pub_id, .changed_us = rec->changed_us, .revision = rec->revision,
+                                    .slot = slot, .is_pub = 1u, .group = facts->order->pub_waits[slot], .pub_state = rec->state,
+                                    .wait_reason = rec->reason, .is_paused = facts->order->pub_waits[slot] == POSTING_VIEW_GROUP_PAUSED ? 1u : 0u};
+    return true;
+}
+
+static void dedup_hide(const void *raw, uint8_t is_pub, uint32_t slot) {
+    const posting_view_facts *facts = raw;
+    if (is_pub != 0u) facts->order->pub_rank[slot] = POSTING_ORDER_HIDDEN;
+    else facts->order->post_rank[slot] = POSTING_ORDER_HIDDEN;
+}
+
+_Static_assert(POSTING_PAGE_DEDUP_BYTES <= POSTING_VIEW_LIST_CAP && POSTS_CAP + PUBLICATIONS_CAP < POSTING_PAGE_DEDUP_SLOTS, "every row has a slot");
+static const posting_page_dedup_ops wait_dedup_ops = {dedup_read, dedup_hide, POSTS_CAP, PUBLICATIONS_CAP};
+
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row) {
     const posting_view_facts *facts = &ctx->facts;
     row->has_post_id = 1u;
@@ -284,6 +307,9 @@ void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry
     row->event_start_utc = entry->event_start_utc;
     memcpy(row->lang, entry->lang, EDITORIAL_LANG_BYTES);
     row->can_approve = posting_view_can_approve_post(ctx, entry) ? 1u : 0u;
+    if (ctx->dedup_on == 0u) return;
+    const posting_page_dedup_table table = {.buf = ctx->scratch->list_buf, .ctx = facts, .ops = &wait_dedup_ops};
+    row->dropped_warnings = posting_page_dedup_flags(&table, row->post_id);
 }
 
 static void fill_wait_number(const posting_order_key *item, const publications_record *rec, posting_page_wait_row *row) {
@@ -320,14 +346,19 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
     gather_wait_refuse(ctx, item, entry, row);
 }
 
+void posting_view_wait_room(posting_view_scratch *scratch, posting_page_room *room) {
+    *room = (posting_page_room){
+        .row_text = scratch->wait_text, .row_text_cap = sizeof scratch->wait_text,
+        .channel = scratch->wait_channel, .channel_cap = sizeof scratch->wait_channel,
+        .beginning = scratch->wait_beginning, .beginning_cap = sizeof scratch->wait_beginning,
+        .moment = scratch->wait_moment, .moment_cap = sizeof scratch->wait_moment,
+        .lang = scratch->wait_lang, .picture = &scratch->wait_picture, .parts = &scratch->wait_parts};
+}
+
 static void visit_waiting_page(const posting_view_ctx *ctx, posting_page_wait_source *source,
                                posting_view_waiting_fn visit, const void *user) {
-    posting_page_room room = {
-        .row_text = ctx->scratch->wait_text, .row_text_cap = sizeof ctx->scratch->wait_text,
-        .channel = ctx->scratch->wait_channel, .channel_cap = sizeof ctx->scratch->wait_channel,
-        .beginning = ctx->scratch->wait_beginning, .beginning_cap = sizeof ctx->scratch->wait_beginning,
-        .moment = ctx->scratch->wait_moment, .moment_cap = sizeof ctx->scratch->wait_moment,
-        .lang = ctx->scratch->wait_lang, .picture = &ctx->scratch->wait_picture, .parts = &ctx->scratch->wait_parts};
+    posting_page_room room;
+    posting_view_wait_room(ctx->scratch, &room);
     source->ctx = ctx;
     source->room = &room;
     source->gather = gather_wait_row;
@@ -404,14 +435,22 @@ static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
     visit_waiting_page(ctx, &source, send_waiting_page, ctx);
 }
 
+static void one_row_a_post(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask) {
+    const posting_page_dedup_table table = {.buf = ctx->scratch->list_buf, .ctx = &ctx->facts, .ops = &wait_dedup_ops,
+                                            .post_rank = ctx->facts.order->post_rank, .pub_rank = ctx->facts.order->pub_rank};
+    posting_page_dedup_list(&table, ask->skip_post, ask->skip_ctx);
+}
+
 void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch, const posting_view_waiting_ask *ask) {
-    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000};
+    posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000,
+                            .dedup_on = ask->list == POSTING_VIEW_LIST_WAITING ? 1u : 0u};
     posting_page_wait_source source = {.chosen = scratch->wait_chosen};
     ctx.facts.order = &scratch->order;
     ctx.facts.approve_ask = &scratch->approve_ask;
     posting_approve_reset(&scratch->approve_ask);
     posting_view_note_waiting(&ctx.facts);
     order_list(&ctx.facts, ask->list);
+    if (ctx.dedup_on != 0u) one_row_a_post(&ctx, ask);
     source.total = count_listed(&ctx.facts);
     source.chosen_count = posting_view_waiting_select(&ctx.facts, ask, scratch->wait_chosen, &source);
     visit_waiting_page(&ctx, &source, ask->visit, ask->user);

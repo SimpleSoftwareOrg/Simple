@@ -316,6 +316,23 @@ class ScreenblocksTest(unittest.TestCase):
             self.assertEqual("\n" not in array, own)
             self.assertLessEqual(max(len(line) for line in drawn.split("\n")), 160)
 
+    def test_a_narrow_document_puts_its_parts_in_place_of_those_with_the_same_id(self):
+        wide = [{"id": "root", "component": "Row", "children": ["name", "day"]},
+                {"id": "name", "component": "Text", "text": {"@path": "/books/none/name"}}, {"id": "day", "component": "Text", "text": "Today"}]
+        under = {"id": "under", "component": "Text", "text": "Below"}
+        self.club.block("books", document=wide, narrow=[wide[0] | {"component": "Column", "children": ["name", "under"]}, under], weight=[3, 64, 3])
+        self.written()
+        narrow = self.club.read(screenblocks.DRAWN.format(1)).split("_narrow[] =")[1].split("static const")[0].replace('\\"', '"').replace('"\n    "', "")
+        self.assertIn('{"id":"root","component":"Column","children":["name","under"]}', narrow)
+        self.assertNotIn('"id":"day"', narrow)
+        self.assertIn(".narrow = face_block_books_narrow", self.club.read(screenblocks.DRAWN.format(1)))
+        for parts, reason in (([under], "under stands nowhere"), ([wide[0] | {"children": ["gone"]}], '"gone" is missing'),
+                              ([wide[0] | {"children": ["name", "name"]}], "stands twice"), ([wide[0] | {"children": ["day"]}], "other columns")):
+            self.club.block("books", document=wide, narrow=parts, weight=[3, 64, 3])
+            self.refused(reason)
+        self.club.block("books", narrow=[under])
+        self.refused("needs a 'document'")
+
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},

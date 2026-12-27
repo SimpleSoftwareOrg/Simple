@@ -37,7 +37,11 @@ enum {
     POSTING_PAGE_WORD_GONE_CHANNEL = 2,
     POSTING_PAGE_WORD_GONE_SERVICE = 3,
     POSTING_PAGE_WORD_TYPED_UNSEEN = 4,
-    POSTING_PAGE_WORD_OLD_CHANGE = 5
+    POSTING_PAGE_WORD_OLD_CHANGE = 5,
+    POSTING_PAGE_DROPPED_DOUBT = 1,
+    POSTING_PAGE_DROPPED_ONLINE = 2,
+    POSTING_PAGE_DEDUP_SLOTS = 8192,
+    POSTING_PAGE_DEDUP_BYTES = 32768
 };
 
 _Static_assert(POSTING_PAGE_PRICES_MAX == 3232, "prices buffer holds 16 full tickets");
@@ -70,6 +74,8 @@ typedef struct posting_page_wait_row {
     uint8_t step_is_general;
     uint8_t post_state;
     uint8_t wait_reason;
+    uint8_t dropped_warnings;
+    uint8_t reserved[7];
 } posting_page_wait_row;
 
 typedef struct posting_page_room {
@@ -220,5 +226,41 @@ void posting_page_put_taken_down(posting_view_buf *buf, const approval_words_pos
 bool posting_page_say_changed_setup(posting_view_buf *buf, const posting_content_state *content,
                                     const unsigned char *line, size_t len);
 void posting_page_put_answer_words(posting_view_buf *buf, ev_bytes tail);
+
+typedef struct posting_page_dedup_row {
+    const uint8_t *post_id;
+    const uint8_t *pub_id;
+    int64_t changed_us;
+    uint32_t revision;
+    uint32_t slot;
+    uint8_t is_pub;
+    uint8_t group;
+    uint8_t pub_state;
+    uint8_t wait_reason;
+    uint8_t is_paused;
+    uint8_t reserved[7];
+} posting_page_dedup_row;
+
+typedef bool (*posting_page_dedup_read_fn)(const void *ctx, uint8_t is_pub, uint32_t slot, posting_page_dedup_row *row);
+typedef void (*posting_page_dedup_hide_fn)(const void *ctx, uint8_t is_pub, uint32_t slot);
+typedef bool (*posting_page_dedup_skip_fn)(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+
+typedef struct posting_page_dedup_ops {
+    posting_page_dedup_read_fn read_row;
+    posting_page_dedup_hide_fn hide_row;
+    uint32_t post_cap;
+    uint32_t pub_cap;
+} posting_page_dedup_ops;
+
+typedef struct posting_page_dedup_table {
+    unsigned char *buf;
+    const void *ctx;
+    const posting_page_dedup_ops *ops;
+    const int64_t *post_rank;
+    const int64_t *pub_rank;
+} posting_page_dedup_table;
+
+void posting_page_dedup_list(const posting_page_dedup_table *table, posting_page_dedup_skip_fn skip_post, const void *skip_ctx);
+uint8_t posting_page_dedup_flags(const posting_page_dedup_table *table, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif
