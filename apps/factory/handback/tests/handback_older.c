@@ -5,11 +5,12 @@
 #include "apps/factory/app/factory_app.h"
 #include "systems/factory_work/projects/catalog/projects_kinds.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/system/factory_system.h"
 
-enum { OLDER_SUBSYSTEMS = 8, OLDER_MODULES = 64, OLDER_PARTS = 512, OLDER_SYSTEMS = 4, OLDER_CATALOGS = 2 };
+enum { OLDER_SUBSYSTEMS = 8, OLDER_MODULES = 64, OLDER_PARTS = 512, OLDER_SYSTEMS = 4, OLDER_CATALOGS = 3 };
 
-static const uint16_t older_firsts[OLDER_CATALOGS] = {RUN_PATCH_GUARDED, PROJECTS_HELD};
+static const uint16_t older_firsts[OLDER_CATALOGS] = {RUN_PATCH_GUARDED, PROJECTS_HELD, SCREEN_UI_VIEWER};
 static ev_catalog older_catalogs[OLDER_CATALOGS];
 static ev_kind_ref older_inputs[OLDER_PARTS];
 static ev_subsystem older_subsystems[OLDER_SUBSYSTEMS];

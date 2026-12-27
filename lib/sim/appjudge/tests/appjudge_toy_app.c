@@ -347,6 +347,7 @@ static const ev_fold table_folds[] = {
 static const ev_fold guests_folds[] = {
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = fold_nobody_here},
     {.kind = JUDGETOY_UI_OPENED, .least = sizeof(ui_opened), .entry = &ui_opened_entry, .fold = fold_coming},
+    {.kind = JUDGETOY_UI_VIEWER, .least = sizeof(ui_viewer), .entry = &ui_viewer_entry, .fold = fold_coming},
     {.kind = JUDGETOY_UI_CLOSED, .least = sizeof(ui_closed), .entry = &ui_closed_entry, .fold = fold_leaving}};
 
 static const ev_fold served_folds[] = {
@@ -400,7 +401,8 @@ static const ev_entry *const desk_entries[] = {
     &clock_tick_entry,    &clock_wake_entry, &http_received_entry,  &http_refused_entry, &http_closed_entry,
     &signin_issuer_entry, &ui_opened_entry,  &ui_action_entry,      &ui_closed_entry,    &outcall_go_entry,
     &outcall_result_entry, &outcall_done_entry, &added_entry,       &chain_entry,        &link_entry,
-    &due_entry,           &lost_entry,       &not_known_entry,      &http_send_entry};
+    &due_entry,           &lost_entry,       &not_known_entry,      &http_send_entry,
+    &ui_viewer_entry};
 static const ev_catalog *const desk_libraries[] = {&clock_library, &http_library, &signin_library, &ui_library,
                                                    &outcall_library};
 static const ev_catalog desk_catalog = {.name = "front.toy", .scope = 1, .entries = desk_entries,
@@ -415,7 +417,8 @@ static const ev_kind_ref front_inputs[] = {
     {.kind = JUDGETOY_RECEIVED, .entry = &http_received_entry},
     {.kind = JUDGETOY_REFUSED, .entry = &http_refused_entry},  {.kind = JUDGETOY_CLOSED, .entry = &http_closed_entry},
     {.kind = JUDGETOY_ISSUER, .entry = &signin_issuer_entry},  {.kind = JUDGETOY_UI_OPENED, .entry = &ui_opened_entry},
-    {.kind = JUDGETOY_UI_ACTION, .entry = &ui_action_entry},   {.kind = JUDGETOY_UI_CLOSED, .entry = &ui_closed_entry}};
+    {.kind = JUDGETOY_UI_ACTION, .entry = &ui_action_entry},   {.kind = JUDGETOY_UI_CLOSED, .entry = &ui_closed_entry},
+    {.kind = JUDGETOY_UI_VIEWER, .entry = &ui_viewer_entry}};
 static const ev_kind_ref front_outlets[] = {{.kind = JUDGETOY_WAKE, .entry = &clock_wake_entry},
                                             {.kind = JUDGETOY_SEND, .entry = &http_send_entry},
                                             {.kind = JUDGETOY_RECEIVED, .entry = &http_received_entry}};
