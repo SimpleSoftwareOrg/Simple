@@ -62,6 +62,12 @@ static void states_check_reason(ctest_t *test, const states_story *story, const 
     CHECK_EQ_STR(test, states_page.needs, reason);
 }
 
+static void states_check_both(ctest_t *test, const states_story *story, const char *state) {
+    CHECK(test, states_play(test, story));
+    CHECK_EQ_STR(test, states_page.state, state);
+    CHECK_EQ_STR(test, states_page.row, state);
+}
+
 static void t_a_freed_post_says_why_it_waits(ctest_t *test) {
     static const char freed[] = "It was held back, and nothing is in the way any more";
     static const states_story stories[] = {{"hlweal", "d", "", false}, {"hlweal", "o", "", false}, {"hlweal", "k", "", false},
@@ -85,6 +91,15 @@ static void t_a_change_that_did_not_arrive_says_why(ctest_t *test) {
     states_check_reason(test, &story, "The change did not arrive; the post is online with its old text");
 }
 
+static void t_the_list_says_not_sent_like_the_page(ctest_t *test) {
+    static const states_story stories[] = {{"lss", "d", "ea<", false}, {"leaC", "d", "D", false}, {"leaC", "k", "", false}};
+    for (size_t index = 0; index < sizeof stories / sizeof stories[0]; index++) {
+        states_check_both(test, &stories[index], "not_sent");
+        CHECK(test, states_page.line[0] != '\0' && states_page.needs[0] != '\0');
+    }
+}
+
 CTEST_SUITE("posting_states_page", {"a_freed_post_says_why_it_waits", t_a_freed_post_says_why_it_waits},
             {"a_post_too_long_says_why_it_was_not_sent", t_a_post_too_long_says_why_it_was_not_sent},
-            {"a_change_that_did_not_arrive_says_why", t_a_change_that_did_not_arrive_says_why})
+            {"a_change_that_did_not_arrive_says_why", t_a_change_that_did_not_arrive_says_why},
+            {"the_list_says_not_sent_like_the_page", t_the_list_says_not_sent_like_the_page})

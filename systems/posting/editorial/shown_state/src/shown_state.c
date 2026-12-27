@@ -35,6 +35,17 @@ static uint8_t state_of_calls(const posting_content_state *content, const uint8_
     return found;
 }
 
+static bool own_send_failed(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const uint32_t found = posting_book_find_post(content->posts, post_id);
+    if (found >= POSTING_CONTENT_POSTS_CAP) return false;
+    for (uint32_t slot = 0u; slot < POSTING_CONTENT_PUBS_CAP; slot++) {
+        const posting_content_pub *pub = &content->pubs[slot];
+        if (pub->used == 0u || pub->revision != content->posts[found].revision || pub->channel != content->posts[found].channel) continue;
+        if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return pub->state == EDITORIAL_PUB_FAILED_STATE;
+    }
+    return false;
+}
+
 static bool is_held_there(const goes_out_facts *goes, uint8_t channel) {
     change_held_why why;
     if (goes == NULL || goes->content == NULL) return false;
@@ -100,12 +111,17 @@ static uint8_t state_seen(const posting_columns_item *item, const shown_state_fa
     if (state == POSTING_COLUMNS_STATE_NOT_SURE || shown_state_is_taken_back(item, facts)) return state;
     state = POSTING_COLUMNS_STATE_NONE;
     if (memchr(held, item->state, sizeof held) != NULL && shown_state_way_out(item, facts) == GOES_OUT_TOO_LONG) return POSTING_COLUMNS_STATE_TOO_LONG;
+    if (item->state == POSTING_COLUMNS_STATE_WAITS && own_send_failed(facts->content, item->post_id)) return POSTING_COLUMNS_STATE_NOT_SENT;
     return item->state == POSTING_COLUMNS_STATE_STOPPED ? state_of_stop(item, facts) : state;
 }
 
 bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts) {
     const uint8_t state = state_seen(item, facts);
     if (state == POSTING_COLUMNS_STATE_NONE || state == item->state) return false;
+    if (item->state == POSTING_COLUMNS_STATE_WAITS && state == POSTING_COLUMNS_STATE_NOT_SENT) {
+        item->state = state;
+        return true;
+    }
     item->state = state;
     item->needs = (core_str_t){0};
     if (state != POSTING_COLUMNS_STATE_TOO_LONG && state != POSTING_COLUMNS_STATE_NO_KEY) item->step = (core_str_t){0};
