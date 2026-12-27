@@ -69,7 +69,7 @@ A clock time that the change of the clocks skips or shows twice is refused. Its 
 `telegram_export.py` makes the lines from the history of one channel, exported by Telegram Desktop as JSON (`result.json`):
 
 ```
-W="--zone Europe/Berlin --first 2027-01-11 --last 2027-01-17 --trial -1000000000000"
+W="--zone Europe/Berlin --week 2027-01-11 --trial -1000000000000"
 python3 tools/postshadow/telegram_export.py table $W --name "Amber Hall" --lang en result.json > table.tsv
 python3 tools/postshadow/telegram_export.py lines $W --name "Amber Hall" --channel telegram result.json table.tsv > export.tsv
 ```
@@ -79,13 +79,15 @@ another channel is refused, and that of the trial channel always: Simple would b
 
 The export knows no event, no language and no picture name, so a person completes the table between the two calls: message,
 language, event (`-` without one), a name for each picture (`?` until then), check. The language `skip` leaves a message out, and
-the program says so. The days are those of the time zone named; the moment comes from `date_unixtime`, never from `date`,
+the program says so. The week goes from Monday to Sunday in the time zone named; the moment comes from `date_unixtime`, never from `date`,
 which is the clock of the computer that exported.
 
 **The check** is `ok`, or `?` and what the file cannot tell: a message was edited, forwarded, sent as a reply or has the words of an earlier one;
 Telegram does not show it (`unsupported`); numbers are missing between two messages (`gap:8-9`), as after a deletion; the file has
-no message before the first day (`begin`) or after the last (`end`), so it may begin late or stop early. A person looks at the channel and
+no message before the week (`begin`) or after it (`end`), so it may begin late or stop early. A person looks at the channel and
 writes `ok` in place of the question mark. The words stay: an answer to another question does not count.
+`lines` says every question answered with ok once more, so that the result stands beside what was believed. A missing or hidden message that the
+other publisher did send makes the week a no.
 
 Bold and other marks are said on stderr and not compared. Nothing is written when a message has no row or a row no message,
 when a name is missing, when an address behind words is not shown as a whole, when a person stands behind a name (Simple sends plain

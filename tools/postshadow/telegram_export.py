@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """telegram_export.py: export lines for postshadow from the history of ONE channel, exported by Telegram Desktop (result.json).
 
-  telegram_export.py table --zone ZONE --first DAY --last DAY --name NAME --trial NUMBER --lang LANG result.json                  > table.tsv
-  telegram_export.py lines --zone ZONE --first DAY --last DAY --name NAME --trial NUMBER --channel CHANNEL result.json table.tsv > export.tsv
+  telegram_export.py table --zone ZONE --week MONDAY --name NAME --trial NUMBER --lang LANG result.json                  > table.tsv
+  telegram_export.py lines --zone ZONE --week MONDAY --name NAME --trial NUMBER --channel CHANNEL result.json table.tsv > export.tsv
 
-ZONE is the venue's time zone (Europe/Berlin); the days are its local days (2027-01-04), both included.
+ZONE is the venue's time zone (Europe/Berlin); the week is its local days from MONDAY (2027-01-04) to Sunday, as in postshadow --week.
 NAME is the name of the channel as Telegram shows it, NUMBER the number of the trial channel (-100...): the export of
 another channel is refused, and that of the trial channel always, because it would compare Simple with itself.
 The export knows no event, no language and no picture name. "table" writes one row for each message with what a person
@@ -12,6 +12,7 @@ has to check: message, language, event (32 digits, or - without one), picture na
 recognise the message and are not read again. A message that the other publisher did not send gets the language "skip".
 The check is "ok", or "?" and what this program cannot know: a person looks at the channel and writes ok in place of "?".
 Such rows stand also for missing numbers (gap:8-9), and for the begin and the end of the file.
+Every question answered with ok is said again by "lines", so that the result stands beside what was believed.
 "lines" refuses the whole export when a message has no row, a row has no message, or a question mark is left.
 It reads its files and prints. It never writes a file, never sends and never opens the network.
 """
@@ -19,7 +20,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from weekly_line import record_line
@@ -31,6 +32,7 @@ KNOWN_FIELDS = ("id", "type", "date", "date_unixtime", "edited", "edited_unixtim
                 "width", "height", "text", "text_entities", "reactions")
 AROUND_AN_ADDRESS = ".,;:!?()[]<>\"'"
 FIRST_WORDS = 40
+ONLY_IF = "ok only if the other publisher did not send it, otherwise the week is a no"
 
 
 def parts_of(message):
@@ -133,8 +135,8 @@ class Week:
         """key -> what this program cannot know, empty when there is nothing to ask."""
         asked = {"begin": "" if self.before else "no message before the first day: does the file begin early enough",
                  "end": "" if self.after else "no message after the last day: is the file whole, and is the last day over"}
-        asked.update({f"gap:{low}-{high}": "these numbers are missing: was a message deleted" for low, high in self.gaps})
-        asked.update({one.key: f"Telegram does not show this message ({one.kind}): look at it" for one in self.unknown})
+        asked.update({f"gap:{low}-{high}": f"these numbers are missing, a message may have been deleted: {ONLY_IF}" for low, high in self.gaps})
+        asked.update({one.key: f"Telegram does not show this message ({one.kind}), look at it: {ONLY_IF}" for one in self.unknown})
         asked.update({one.key: "; ".join(sorted(one.doubts)) for one in self.messages})
         return asked
 
@@ -185,14 +187,14 @@ def check_channel(export, name, trial):
         raise ValueError(f"this is the export of the channel {export.get('name')!r}, not of {name!r}")
 
 
-def week_of(export, zone, first, last):
-    """The messages of the local days FIRST to LAST."""
-    begin, end = date.fromisoformat(first), date.fromisoformat(last)
-    if end < begin:
-        raise ValueError("the last day is before the first day")
-    week = Week(messages_of(export, zone), begin, end)
+def week_of(export, zone, monday):
+    """The messages of the local days from MONDAY to Sunday."""
+    begin = date.fromisoformat(monday)
+    if begin.weekday() != 0:
+        raise ValueError(f"{monday} is no Monday")
+    week = Week(messages_of(export, zone), begin, begin + timedelta(days=6))
     if not week.messages:
-        raise ValueError(f"no message from {first} to {last}")
+        raise ValueError(f"no message in the week from {monday}")
     return week
 
 
@@ -256,7 +258,8 @@ def unanswered(week, rows):
 
 def lines_of(week, channel, rows):
     """(lines, notes); every message has a row and every row a message."""
-    lines, notes, problems = [], [], unanswered(week, rows)
+    lines, problems = [], unanswered(week, rows)
+    notes = [f"believed: {key}: {rows[key][3]}" for key, question in week.questions().items() if question]
     for one in week.messages:
         if rows[one.key][0] == "skip":
             notes.append(f"message {one.key}: left out, as the table says")
@@ -295,7 +298,7 @@ def run(options):
     zone = ZoneInfo(options.zone)
     raw_messages(export)
     check_channel(export, options.name, options.trial)
-    week = week_of(export, zone, options.first, options.last)
+    week = week_of(export, zone, options.week)
     said = about(export, week, options.zone)
     if options.what == "table":
         return list(table_of(week, options.lang)), said
@@ -310,7 +313,7 @@ def options_of(arguments):
     both = parser.add_subparsers(dest="what", required=True)
     for what, more in (("table", "--lang"), ("lines", "--channel")):
         one = both.add_parser(what, allow_abbrev=False)
-        for name in ("--zone", "--first", "--last", "--name", "--trial", more):
+        for name in ("--zone", "--week", "--name", "--trial", more):
             one.add_argument(name, required=True)
         one.add_argument("result")
         if what == "lines":

@@ -18,6 +18,7 @@ EVENT = "0123456789abcdef0123456789abcdef"
 FRIDAY = 1800007200  # 2027-01-15 10:00 UTC, 11:00 in Berlin
 SUNDAY_BEFORE, MONDAY_AFTER = 1799621999, 1800226800
 ROW = "7\ten\t-\t\tok"
+GAP = f"these numbers are missing, a message may have been deleted: {telegram_export.ONLY_IF}"
 OPEN_ENDS = ("begin\tskip\t-\t\tok", "end\tskip\t-\t\tok")
 NOT_INCLUDED = "(File not included. Change data exporting settings to download.)"
 
@@ -38,8 +39,8 @@ def framed(*messages):
     return channel_with(message(first, SUNDAY_BEFORE, "before"), *messages, message(last, MONDAY_AFTER, "after"))
 
 
-def week(export, first="2027-01-11", last="2027-01-17"):
-    return telegram_export.week_of(export, BERLIN, first, last)
+def week(export, monday="2027-01-11"):
+    return telegram_export.week_of(export, BERLIN, monday)
 
 
 def lines(export, *rows):
@@ -83,6 +84,11 @@ class TelegramExport(unittest.TestCase):
         first, last = message(2, 1799622000, "first"), message(3, 1800226799, "last")
         self.assertEqual([one.key for one in week(framed(first, last)).messages], ["2", "3"])
 
+    def test_only_a_whole_week_is_taken(self):
+        for day in ("2027-01-12", "2027-01-17"):
+            with self.subTest(day=day), self.assertRaisesRegex(ValueError, "no Monday"):
+                week(framed(message(7, FRIDAY, "x")), day)
+
     def test_an_album_is_one_message_with_its_pictures(self):
         album = [message(7, FRIDAY, "Two pictures", photo=NOT_INCLUDED, width=10, height=10),
                  message(8, FRIDAY, "", photo=NOT_INCLUDED), message(9, FRIDAY + 60, "", photo=NOT_INCLUDED)]
@@ -122,14 +128,16 @@ class TelegramExport(unittest.TestCase):
 
     def test_a_kind_that_telegram_does_not_show_is_asked_about(self):
         between = framed(message(7, FRIDAY, "a"), {"id": 8, "type": "unsupported"}, message(9, FRIDAY + 60, "b"))
-        self.assertEqual(asked(between), {"8": "Telegram does not show this message (unsupported): look at it"})
+        self.assertEqual(asked(between), {"8": f"Telegram does not show this message (unsupported), look at it: {telegram_export.ONLY_IF}"})
         self.refused("same messages: 8", between, ROW, "9\ten\t-\t\tok")
 
     def test_missing_numbers_are_named(self):
         gap = framed(message(7, FRIDAY, "a"), message(10, FRIDAY + 60, "b"))
-        self.assertEqual(asked(gap), {"gap:8-9": "these numbers are missing: was a message deleted"})
+        self.assertEqual(asked(gap), {"gap:8-9": GAP})
         self.assertEqual(asked(channel_with(message(3, SUNDAY_BEFORE, "before"), message(7, FRIDAY, "a"), message(9, MONDAY_AFTER, "after"))),
-                         {"gap:4-6": "these numbers are missing: was a message deleted", "gap:8-8": "these numbers are missing: was a message deleted"})
+                         {"gap:4-6": GAP, "gap:8-8": GAP})
+        album = [message(at, FRIDAY, "a" if at == 7 else "", photo=NOT_INCLUDED) for at in (7, 8)]
+        self.assertEqual(asked(framed(*album, message(10, FRIDAY + 60, "b"))), {"gap:9-9": GAP})
 
     def test_what_changed_later_an_answer_and_the_same_words_are_asked_about(self):
         for more, words in (({"edited_unixtime": "9"}, "edited later"), ({"forwarded_from": "Amber Two"}, "forwarded"), ({"reply_to_message_id": 3}, "a reply")):
@@ -145,7 +153,8 @@ class TelegramExport(unittest.TestCase):
         for check in ("ok", "? edited later, these are the words of today", "ok sent as a reply", "", "yes"):
             with self.subTest(check=check):
                 self.refused("7: edited later", edited, f"7\ten\t-\t\t{check}")
-        self.assertEqual(len(lines(edited, "7\ten\t-\t\tok edited later, these are the words of today")[0]), 1)
+        made, notes = lines(edited, "7\ten\t-\t\tok edited later, these are the words of today")
+        self.assertEqual((len(made), notes), (1, ["believed: 7: ok edited later, these are the words of today"]))
 
     def test_a_file_that_begins_late_or_ends_early_is_asked_about(self):
         alone = asked(channel_with(message(7, FRIDAY, "x")))
@@ -205,7 +214,7 @@ class TelegramExport(unittest.TestCase):
     def printed(self, what, more, *files):
         out, said = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(said):
-            telegram_export.main([what, "--zone", "Europe/Berlin", "--first", "2027-01-11", "--last", "2027-01-17",
+            telegram_export.main([what, "--zone", "Europe/Berlin", "--week", "2027-01-11",
                                   "--name", "Amber Hall", "--trial", "-100777", *more, *map(str, files)])
         self.assertIn("Europe/Berlin", said.getvalue())
         self.assertIn("channel: 'Amber Hall', public_channel", said.getvalue())
