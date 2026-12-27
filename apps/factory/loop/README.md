@@ -13,11 +13,14 @@ This page is the contract, and `factory-loop` is the program that does it.
 | the limit of the agent's account is reached | all starts rest for an hour, then the same ticket again; after 40 times in a row the ticket is set aside | only the last time |
 | the sign-in of the agent is refused | again after 15 minutes, three times; then the whole loop stops | no |
 | the network, the model's service or a program around the run failed | again after 5, 10, 20, 40 and 80 minutes; then the ticket is set aside | only the last time |
+| the run ended with 66 before its agent started: an empty patch, no tokens, no command (a part of the machine is missing) | all starts rest for 10 minutes, then the same ticket again; after three such runs, of whichever tickets and with no run between them that reached its agent, the whole loop stops and a person is told; the sixth of one ticket sets it aside, only `retry` begins that count again | no |
 | the factory was restarted under it | again at once, three times; then the ticket is set aside | only the last time |
 | the agent failed, ran out of time, changed nothing, or its patch was refused | once more from the start, whichever of the four it was; then the ticket is set aside | yes |
 | a key is in the patch | the ticket is set aside | yes |
 | the issue cannot be used | the ticket is set aside | no |
 | a person stopped it, threw it away, closed the pull request or changed its branch | the ticket is set aside and never taken again by itself | no |
+| the checks before the reading are red | the same run goes on with their red lines, no reader is asked; it counts like a reader's no | only the last time |
+| the checks do not come to an end, or are not green on the base alone | the ticket is set aside, a person is told (`PERSON` in `asks.log`) | no |
 | the reader said no | the same run goes on with the reader's words, at most three readings | only the last time |
 | the pull request conflicts with main | it is closed, a new run on today's main, twice | no |
 | the required check is red | the failed jobs once more; then the ticket is set aside and the pull request stays open | only the last time |
@@ -28,11 +31,23 @@ This page is the contract, and `factory-loop` is the program that does it.
 - **A reader's yes counts for one digest.** Before the press the patch is looked at again; another one is never published.
 - **Who answered stands in the journal** (`by`). Where two readers are asked, two different names have to say yes. The name is what the caller says; the loop
   cannot prove it.
+- **A reader is asked only after green checks.** When the run's base has `.github/factory/check.sh`, the loop starts it in a box of its own (`loop-check-RUN`)
+  on the clone of the run: without network, login or key, with the script of the base laid over the one of the clone, 6 processors and 10 GB. Green needs
+  the end code 0 and the last line `CHECKS GREEN: n`; the lines go into the request to the reader. Red needs the end code 1 and `CHECKS RED: names`.
+  Before red goes back to the coder, the base alone has to be green in the same kind of box (`loop-base-RUN`): the clone at its base commit, with the
+  files that the patch changes touched only so far that the same checks are picked. Is the base not green, the box or main is at fault, and a person looks.
+  Everything else, also more than `check_minutes` (20), is neither green nor red: a person looks at it. Green checks are no yes. The ticket keeps its place meanwhile:
+  it counts as a patch that waits for its reading (`unread_at_once`, `open_at_once`), and holds no place among the runs at work. The coder and the person
+  get the end of what the box said, and every line with the names of red checks. Checks that have not ended after twice `check_minutes` and 10 minutes
+  more, also a box that vanishes again and again, are named in `alive.json` and then said as `HANG`.
+  The settings `check_image` (the factory's image) and `check_tools` (its folder of prefetched tools) switch it on; without them, or with a base that has
+  no such script, the reader is asked at once.
 - **A no stands.** Each answer has a file of its own, by word, digest and reader; nothing is written over. A no for the digest that was asked for wins,
   whoever says yes before or after it. The answers are read once more directly before the press, so a no that comes after the yes still stops it.
   From then on `verdict` ends with 4 and says that it is too late; the no then only stops a press that has to be repeated.
 - **No ticket stops the others.** One that cannot be read is passed over, and one that does not go on for 20 minutes is said once in `asks.log` (`HANG`)
   and in the state (`hangs: #N`) as long as it lasts. The time begins again only after a look that found no trouble; a quiet time is no trouble.
+  The 20 minutes are kept in memory: a loop that begins again counts them from the start.
 - **A press on Publish by a person opens the pull request and nothing more.** The ticket goes on waiting for its reader, `status` says so, and only a yes
   for this run and patch brings the pull request into the merge queue. After a no it stays out, and the loop
   looks at it before the next try: merged or closed, there is none. A person who wants no reader merges it on GitHub or says
