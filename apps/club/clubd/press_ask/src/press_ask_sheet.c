@@ -13,9 +13,14 @@ static const char PRESS_ASK_HAND_AND_TEST[] = "This channel is worked by hand an
 static const char PRESS_ASK_TWO_TEXTS[] = "There are two texts for this post. Choose one with Claude first.";
 static const char PRESS_ASK_OLDER[] = "This page was drawn from an older text. Load it again.";
 
+static const char *press_ask_cannot_words(core_str_t rows) {
+    const char *online = press_ask_online_words(rows);
+    return online != NULL ? online : PRESS_ASK_CANNOT;
+}
+
 static const char *press_ask_post_words(const posting_view_facts *facts, press_ask_sheet *sheet) {
     const posting_view_question_post *question = &sheet->question;
-    if (!question->can_approve) return PRESS_ASK_CANNOT;
+    if (!question->can_approve) return press_ask_cannot_words(question->rows);
     if (face_posts_refused(facts, question->post_id)) return PRESS_ASK_REFUSED_BEFORE;
     if (!question->is_whole) return PRESS_ASK_NOT_WHOLE;
     if (!posting_content_approval_of(facts->content, question->post_id, &sheet->found)) return PRESS_ASK_NOT_WHOLE;

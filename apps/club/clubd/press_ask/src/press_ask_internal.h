@@ -65,6 +65,7 @@ press_ask_bot press_ask_bot_of(const posting_view_facts *facts, const press_ask_
 bool press_ask_starts(core_str_t row, const char *start, core_str_t *value);
 bool press_ask_next_piece(core_str_t row, size_t *place, press_ask_piece *piece);
 const char *press_ask_step_words(core_str_t rows);
+const char *press_ask_online_words(core_str_t rows);
 bool press_ask_is_left_out(core_str_t row);
 bool press_ask_next_row(core_str_t rows, size_t *place, core_str_t *row);
 bool press_ask_find_row(core_str_t rows, const char *start, core_str_t *value);

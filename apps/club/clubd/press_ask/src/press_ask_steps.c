@@ -13,6 +13,7 @@ typedef struct press_ask_closed {
     const char *words;
 } press_ask_closed;
 
+static const char PRESS_ASK_ONLINE[] = "It is already online. Look at the post.";
 static const char PRESS_ASK_SETTLE[] = "Something about this post has to be settled first. Look at the post.";
 static const char PRESS_ASK_KEEP_ONLINE[] = " If the text online is right, do not approve this one.";
 
@@ -57,7 +58,7 @@ static const char *const PRESS_ASK_STEPS[] = {
 };
 
 static const press_ask_closed PRESS_ASK_CLOSED[] = {
-    {.row = "online: ", .words = "It is already online. Look at the post."},
+    {.row = "online: ", .words = PRESS_ASK_ONLINE},
     {.row = "picture: the format of a picture could not be judged", .words = "Look at the picture with Claude first."},
 };
 
@@ -159,4 +160,14 @@ const char *press_ask_step_words(core_str_t rows) {
     }
     if (!is_closed) return NULL;
     return first != NULL ? first : PRESS_ASK_SETTLE;
+}
+
+const char *press_ask_online_words(core_str_t rows) {
+    size_t place = 0;
+    core_str_t row;
+    core_str_t value;
+    while (press_ask_next_row(rows, &place, &row)) {
+        if (press_ask_starts(row, "online: ", &value) && !press_ask_may_stand(row)) return PRESS_ASK_ONLINE;
+    }
+    return NULL;
 }

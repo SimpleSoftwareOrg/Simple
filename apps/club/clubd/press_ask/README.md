@@ -19,7 +19,7 @@ The first that fails answers; nothing is written.
 | Needed | Words when it is not so |
 |---|---|
 | the person may see it and the post exists | This post is not here. |
-| the sheet says it can be approved | This post cannot be approved as it is now. Load the page again. |
+| the sheet says it can be approved | This post cannot be approved as it is now. Load the page again. When the sheet says that it is online: It is already online. Look at the post. |
 | no channel refused it before (`face_posts_refused`) | A channel refused this post before. Look at it with Claude first. |
 | the sheet was read whole (unread day and prices aside) | This post could not be read whole here. Look at it with Claude. |
 | the channel is not worked by hand and marked for the test bot at once | This channel is worked by hand and still marked for the TEST bot. Settle that with Claude first. |

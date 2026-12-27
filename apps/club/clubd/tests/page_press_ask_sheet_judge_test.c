@@ -113,6 +113,16 @@ static void t_a_row_that_names_a_step_opens_no_question(ctest_t *test) {
     CHECK_EQ_STR(test, judge_words(), "");
 }
 
+static void t_a_post_that_cannot_be_approved_says_when_it_is_online(ctest_t *test) {
+    CHECK(test, judge_start());
+    judge_sheet.question.can_approve = false;
+    CHECK_EQ_STR(test, judge_words(), "This post cannot be approved as it is now. Load the page again.");
+    judge_sheet.question.rows = core_str_from_cstr("online: this post was withdrawn and its message is still online.\ntext: none");
+    CHECK_EQ_STR(test, judge_words(), "It is already online. Look at the post.");
+    judge_sheet.question.rows = core_str_from_cstr("title: online: this post is live\ntext:\nonline: this post is live");
+    CHECK_EQ_STR(test, judge_words(), "This post cannot be approved as it is now. Load the page again.");
+}
+
 static void t_a_step_is_cut_from_a_shown_row(ctest_t *test) {
     static const char rows[] = "picture: stays as it is online: this channel cannot change it. To replace the picture too, write a new post with "
                                "compose.\ntext: none";
@@ -177,6 +187,7 @@ CTEST_SUITE("clubd_page_press_ask_sheet_judge", {"a_sheet_not_read_whole_refuses
             {"a_hidden_sign_in_a_shown_row_refuses", t_a_hidden_sign_in_a_shown_row_refuses},
             {"a_sign_in_a_left_out_row_does_not_refuse", t_a_sign_in_a_left_out_row_does_not_refuse},
             {"a_row_that_names_a_step_opens_no_question", t_a_row_that_names_a_step_opens_no_question},
+            {"a_post_that_cannot_be_approved_says_when_it_is_online", t_a_post_that_cannot_be_approved_says_when_it_is_online},
             {"a_step_is_cut_from_a_shown_row", t_a_step_is_cut_from_a_shown_row},
             {"only_postings_own_sentences_are_cut", t_only_postings_own_sentences_are_cut},
             {"an_emoji_with_its_joiner_does_not_refuse", t_an_emoji_with_its_joiner_does_not_refuse},
