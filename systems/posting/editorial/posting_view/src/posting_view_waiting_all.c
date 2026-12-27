@@ -67,13 +67,17 @@ static void name_missing(const posting_view_facts *facts, posting_group *group, 
     memcpy(group->subject, missing.post_id, EDITORIAL_ID_BYTES);
 }
 
+static bool is_named_only_when_used(uint8_t kind) {
+    return kind == POSTING_VIEW_GROUP_HELD_BACK || kind == POSTING_VIEW_GROUP_DISABLED ||
+           kind == POSTING_VIEW_GROUP_QUIET;
+}
+
 static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_group_wait *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
     scan_posts(&ctx->facts, wanted->kind, &group);
     scan_pubs(&ctx->facts, wanted->kind, &group);
-    if (group.count == 0 && (wanted->kind == POSTING_VIEW_GROUP_HELD_BACK || wanted->kind == POSTING_VIEW_GROUP_DISABLED ||
-                             wanted->kind == POSTING_VIEW_GROUP_QUIET)) return;
+    if (group.count == 0 && is_named_only_when_used(wanted->kind)) return;
     if (line.action == NULL) line.action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);

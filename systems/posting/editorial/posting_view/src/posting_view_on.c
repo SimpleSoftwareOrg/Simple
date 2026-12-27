@@ -48,6 +48,10 @@ static bool view_facts_second(const posting_view_facts *facts) {
            facts->messages != NULL && facts->owners != NULL;
 }
 
+static bool view_facts_present(const posting_view_facts *facts) {
+    return view_facts_first(facts) && view_facts_second(facts);
+}
+
 static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *ctx) {
     uint32_t scratch_bytes = 0;
     uint32_t tail_bytes = 0;
@@ -65,7 +69,7 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
     if (raw == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     memset(ctx->scratch->order.post_refused, 0, sizeof ctx->scratch->order.post_refused);
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
-    return view_facts_first(&ctx->facts) && view_facts_second(&ctx->facts);
+    return view_facts_present(&ctx->facts);
 }
 
 static bool carries_words(const posting_view_ctx *ctx) {

@@ -27,6 +27,10 @@ static uint32_t posting_page_dedup_hash(const uint8_t post_id[EDITORIAL_ID_BYTES
     return mixed & DEDUP_MASK;
 }
 
+static uint16_t posting_page_dedup_short(uint32_t slot) {
+    return slot > UINT16_MAX ? UINT16_MAX : (uint16_t)slot;
+}
+
 static uint8_t posting_page_dedup_pub_priority(uint8_t state, const posting_page_dedup_row *row) {
     if (row->is_paused != 0u) return 1u;
     if (state == POSTING_COLUMNS_STATE_NOT_SURE) return 8u;
@@ -89,7 +93,7 @@ static void posting_page_dedup_merge(const posting_page_dedup_table *table, size
     (void)table->ops->read_row(table->ctx, entry.is_pub, entry.slot, &older);
     if (posting_page_dedup_wins(fresh, &older) && fresh->slot <= UINT16_MAX) {
         table->ops->hide_row(table->ctx, older.is_pub, older.slot);
-        entry.slot = (uint16_t)fresh->slot;
+        entry.slot = posting_page_dedup_short(fresh->slot);
         entry.is_pub = fresh->is_pub;
         entry.flags |= posting_page_dedup_warn(&older);
         memcpy(table->buf + offset, &entry, sizeof entry);
@@ -105,7 +109,7 @@ static void posting_page_dedup_insert(const posting_page_dedup_table *table, con
     bool found = false;
     uint32_t bucket;
     if (fresh->slot > UINT16_MAX) return;
-    entry.slot = (uint16_t)fresh->slot;
+    entry.slot = posting_page_dedup_short(fresh->slot);
     bucket = posting_page_dedup_find(table, fresh->post_id, &found);
     if (bucket == DEDUP_FULL) return;
     if (!found) memcpy(table->buf + (size_t)bucket * sizeof entry, &entry, sizeof entry);

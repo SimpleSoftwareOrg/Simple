@@ -5,94 +5,6 @@
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
-static bool settled_by_post(const posting_view_facts *facts, const publications_record *rec) {
-    const posts_entry *entry = posts_find(facts->posts, rec->post_id);
-    if (entry == NULL || rec->state != EDITORIAL_PUB_FAILED_STATE) return false;
-    if (rec->mode != EDITORIAL_MODE_MANUAL && rec->actor == EDITORIAL_PUB_ACTOR_PERSON) return true;
-    if (entry->revision != rec->revision || entry->state == EDITORIAL_POST_WITHDRAWN_STATE || entry->state == EDITORIAL_POST_REJECTED_STATE) return true;
-    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
-    return entry->due_utc != rec->due_utc || posting_view_is_missed_post(facts, entry);
-}
-
-static uint8_t group_of_unsent(const posting_view_facts *facts, const publications_record *rec) {
-    if (rec->state == EDITORIAL_PUB_LIVE_STATE) return posting_view_held_group(facts, rec);
-    if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return POSTING_VIEW_GROUP_NONE;
-    return posting_rows_closed(facts, posts_find(facts->posts, rec->post_id), rec) ? POSTING_VIEW_GROUP_NONE : posting_view_held_group(facts, rec);
-}
-
-static uint8_t group_of_pub(const posting_view_facts *facts, const publications_record *rec) {
-    const posts_entry *entry = posts_find(facts->posts, rec->post_id);
-    if (pub_follow_lost_is_moot(facts->follow, rec)) return POSTING_VIEW_GROUP_NONE;
-    if (rec->state == EDITORIAL_PUB_UNKNOWN_STATE) return POSTING_VIEW_GROUP_UNKNOWN;
-    if (rec->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
-        return rec->reason == EDITORIAL_WAIT_MANUAL ? POSTING_VIEW_GROUP_PACKS : POSTING_VIEW_GROUP_WAITS;
-    }
-    if (rec->state != EDITORIAL_PUB_FAILED_STATE) return group_of_unsent(facts, rec);
-    if (settled_by_post(facts, rec) || posting_rows_closed(facts, entry, rec)) return POSTING_VIEW_GROUP_NONE;
-    if (posting_facts_is_held_back(facts, entry)) return POSTING_VIEW_GROUP_NONE;
-    return posting_rows_ahead(facts, entry) ? POSTING_VIEW_GROUP_FAILED : POSTING_VIEW_GROUP_BEGUN;
-}
-
-static bool post_is_held(const posting_view_facts *facts, const posts_entry *entry) {
-    week_batch_counts counts;
-    if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) {
-        return false;
-    }
-    return posting_view_facts_post_held(facts, entry, &counts);
-}
-
-static uint8_t group_of_text(const posting_view_facts *facts, const posts_entry *entry) {
-    if (posting_facts_only_the_place_changed(facts, entry)) return POSTING_VIEW_GROUP_NONE;
-    if (posting_view_lacks_picture(facts, entry)) return POSTING_VIEW_GROUP_PICTURES;
-    if (posting_facts_lost_its_place(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;
-    if (posting_view_is_lost_plan(facts, entry)) return POSTING_VIEW_GROUP_LOST;
-    if (posting_view_is_kept(facts, entry)) return POSTING_VIEW_GROUP_KEPT;
-    return entry->state == EDITORIAL_POST_DRAFT ? POSTING_VIEW_GROUP_DRAFTS : POSTING_VIEW_GROUP_STALE;
-}
-
-static bool own_pub_has_group(const posting_view_facts *facts, const posts_entry *entry) {
-    const publications_record *rec = posting_facts_own_pub(facts, entry);
-    return rec != NULL && facts->order->pub_waits[rec - facts->pubs->records] != POSTING_VIEW_GROUP_NONE;
-}
-
-static uint8_t group_of_unscheduled(const posting_view_facts *facts, const posts_entry *entry) {
-    if (posting_facts_waits_for_its_day(facts, entry)) return POSTING_VIEW_GROUP_QUIET;
-    if (entry->state != EDITORIAL_POST_APPROVED_STATE || posting_facts_own_pub(facts, entry) != NULL) return POSTING_VIEW_GROUP_NONE;
-    return posting_view_is_lost_plan(facts, entry) ? POSTING_VIEW_GROUP_LOST : POSTING_VIEW_GROUP_NO_TIME;
-}
-
-static uint8_t group_of_approved(const posting_view_facts *facts, const posts_entry *entry) {
-    if (posting_facts_is_held_back(facts, entry) && !posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_HELD_BACK;
-    if (post_is_held(facts, entry)) return POSTING_VIEW_GROUP_HELD;
-    if (posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;
-    return group_of_unscheduled(facts, entry);
-}
-
-static uint8_t group_of_post(const posting_view_facts *facts, const posts_entry *entry) {
-    uint8_t group;
-    if (posting_rows_too_late(facts, entry)) return posting_facts_own_pub(facts, entry) != NULL ? POSTING_VIEW_GROUP_NONE : POSTING_VIEW_GROUP_BEGUN;
-    if (posting_rows_closed(facts, entry, NULL)) return POSTING_VIEW_GROUP_NONE;
-    if (posting_view_is_missed_post(facts, entry)) return posting_rows_ahead(facts, entry) ? POSTING_VIEW_GROUP_MISSED : POSTING_VIEW_GROUP_BEGUN;
-    if (entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_STALE_STATE) return group_of_text(facts, entry);
-    group = group_of_approved(facts, entry);
-    if (group != POSTING_VIEW_GROUP_NONE) return group;
-    if (!own_pub_has_group(facts, entry) && posting_facts_not_sent(facts, entry)) return POSTING_VIEW_GROUP_NOT_SENT;
-    return POSTING_VIEW_GROUP_NONE;
-}
-
-void posting_view_note_waiting(const posting_view_facts *facts) {
-    posting_answer_lines_note_told(facts->alerts, facts->posts, facts->order->post_told);
-    memset(facts->order->post_refused, 0, sizeof facts->order->post_refused);
-    for (uint32_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
-        facts->order->pub_waits[idx] = group_of_pub(facts, &facts->pubs->records[idx]);
-    }
-    for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
-        const posts_entry *entry = &facts->posts->entries[idx];
-        bool used = entry->state >= EDITORIAL_POST_DRAFT && entry->state <= EDITORIAL_POST_SCHEDULED_STATE;
-        facts->order->post_waits[idx] = used ? group_of_post(facts, entry) : POSTING_VIEW_GROUP_NONE;
-    }
-}
-
 static void order_waiting(const posting_view_facts *facts, int64_t now_utc) {
     for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
         bool waits = facts->order->post_waits[idx] != POSTING_VIEW_GROUP_NONE;
@@ -129,6 +41,10 @@ static void order_list(const posting_view_facts *facts, uint8_t list) {
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) facts->order->post_rank[slot] = rank_in_list(facts, list, slot);
     if (list == POSTING_VIEW_LIST_WAITING) return;
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) facts->order->pub_rank[slot] = POSTING_ORDER_HIDDEN;
+}
+
+static size_t count_listed(const posting_view_facts *facts) {
+    return posting_answer_lines_count_ranked(facts->order->post_rank, POSTS_CAP, facts->order->pub_rank, PUBLICATIONS_CAP);
 }
 
 static void scan_waiting_posts(const posting_view_facts *facts, const posting_order_key *cursor, posting_order_key *best) {
@@ -322,6 +238,12 @@ static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
     visit_waiting_page(ctx, &source, send_waiting_page, ctx);
 }
 
+static void one_row_a_post(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask) {
+    const posting_page_dedup_table table = {.buf = ctx->scratch->list_buf, .ctx = &ctx->facts, .ops = &wait_dedup_ops,
+                                            .post_rank = ctx->facts.order->post_rank, .pub_rank = ctx->facts.order->pub_rank};
+    posting_page_dedup_list(&table, ask->skip_post, ask->skip_ctx);
+}
+
 void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch, const posting_view_waiting_ask *ask) {
     posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000,
                             .dedup_on = ask->list == POSTING_VIEW_LIST_WAITING ? 1u : 0u};
@@ -331,11 +253,8 @@ void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_sc
     ctx.facts.order = &scratch->order;
     posting_view_note_waiting(&ctx.facts);
     order_list(&ctx.facts, ask->list);
-    if (ctx.dedup_on != 0u) {
-        const posting_page_dedup_table table = {scratch->list_buf, &ctx.facts, &wait_dedup_ops, ctx.facts.order->post_rank, ctx.facts.order->pub_rank};
-        posting_page_dedup_list(&table, ask->skip_post, ask->skip_ctx);
-    }
-    source.total = posting_answer_lines_count_ranked(ctx.facts.order->post_rank, POSTS_CAP, ctx.facts.order->pub_rank, PUBLICATIONS_CAP);
+    if (ctx.dedup_on != 0u) one_row_a_post(&ctx, ask);
+    source.total = count_listed(&ctx.facts);
     source.offset = posting_page_skip_items(&scan, ask->after, &cursor);
     if (source.offset >= source.total) {
         cursor = (posting_order_key){0};
@@ -356,7 +275,7 @@ void posting_view_render_waiting(const posting_view_ctx *ctx) {
     posting_view_pages pages = {.head = append_waiting_head, .rows = collect_waiting_rows};
     posting_view_note_waiting(&ctx->facts);
     order_waiting(&ctx->facts, posting_view_utc(ctx->now_us));
-    pages.total = posting_answer_lines_count_ranked(ctx->facts.order->post_rank, POSTS_CAP, ctx->facts.order->pub_rank, PUBLICATIONS_CAP);
+    pages.total = count_listed(&ctx->facts);
     if (rows_looked(ctx->answer->call.ticket.conn)) {
         render_waiting_page(ctx, pages.total);
         return;

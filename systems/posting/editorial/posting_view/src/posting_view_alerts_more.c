@@ -57,7 +57,8 @@ static uint32_t rank_pubs(const posting_view_facts *facts) {
 }
 
 uint32_t posting_view_more_alerts(const posting_view_facts *facts) {
-    return rank_posts(facts) + rank_pubs(facts);
+    const uint32_t posts = rank_posts(facts);
+    return posts + rank_pubs(facts);
 }
 
 void posting_view_more_next(const posting_view_facts *facts, const posting_order_key *cursor, posting_order_key *best) {
@@ -77,12 +78,15 @@ void posting_view_more_next(const posting_view_facts *facts, const posting_order
     }
 }
 
+static void put_pub(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    if (posting_facts_is_leaving(facts, rec)) posting_view_put_leaving_alert(buf, facts, rec);
+    else put_held_too_late(buf, facts, rec);
+}
+
 void posting_view_more_put(posting_view_buf *buf, const posting_view_facts *facts, uint32_t slot) {
     const posts_entry *entry;
     if (slot >= FIRST_PUB) {
-        const publications_record *rec = &facts->pubs->records[slot - FIRST_PUB];
-        if (posting_facts_is_leaving(facts, rec)) posting_view_put_leaving_alert(buf, facts, rec);
-        else put_held_too_late(buf, facts, rec);
+        put_pub(buf, facts, &facts->pubs->records[slot - FIRST_PUB]);
         return;
     }
     entry = &facts->posts->entries[slot - FIRST_POST];

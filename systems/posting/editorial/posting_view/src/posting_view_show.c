@@ -68,6 +68,11 @@ static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx,
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
 }
 
+static void append_wanted_again(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    posting_answer_lines_put_wanted_again(buf, facts->content, posting_facts_wanted_since_us(facts, entry->post_id),
+                                          posting_facts_withdrawn_for(facts, entry->post_id));
+}
+
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
     const posting_ask_outlook *after;
@@ -77,8 +82,7 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     posting_view_say_proposed(reply, ctx, entry, after);
     approval_words_show(reply, &after->post, posts_text_of(ctx->facts.posts, entry->post_id));
     posting_page_put_taken_down(reply, &after->post);
-    posting_answer_lines_put_wanted_again(reply, ctx->facts.content, posting_facts_wanted_since_us(&ctx->facts, entry->post_id),
-                                          posting_facts_withdrawn_for(&ctx->facts, entry->post_id));
+    append_wanted_again(reply, &ctx->facts, entry);
 }
 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
