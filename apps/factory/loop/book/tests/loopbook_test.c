@@ -115,8 +115,18 @@ static void all_endings_together_have_an_end(ctest_t *test) {
     ticket = loopbook_find(&loopbook_test_book, 7);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LOST, loopbook_so_far(ticket, LOOPRULES_LOST)).then, LOOPRULES_ASIDE);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_NETWORK, loopbook_so_far(ticket, LOOPRULES_NETWORK)).then, LOOPRULES_ASIDE);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_CONFLICT, loopbook_so_far(ticket, LOOPRULES_CONFLICT)).then, LOOPRULES_ASIDE);
+    CHECK(test, loopbook_ended_often(ticket));
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LOGIN, loopbook_so_far(ticket, LOOPRULES_LOGIN)).then, LOOPRULES_AGAIN);
     CHECK_EQ_U64(test, loopbook_so_far(ticket, LOOPRULES_LIMIT), LOOPBOOK_ENDS + 1u);
+}
+
+static void conflicts_count_whatever_lies_between(ctest_t *test) {
+    (void)loopbook_test_view();
+    loopbook_test_ended("conflict", "again", false);
+    loopbook_test_ended("lost", "again", false);
+    CHECK_EQ_U64(test, loopbook_so_far(loopbook_find(&loopbook_test_book, 7), LOOPRULES_CONFLICT), 1);
+    CHECK(test, !loopbook_ended_often(loopbook_find(&loopbook_test_book, 7)));
 }
 
 static void steps_count_whatever_lies_between(ctest_t *test) {
@@ -398,6 +408,7 @@ static void only_a_run_that_worked_sets_the_count_of_66_back(ctest_t *test) {
 
 CTEST_SUITE("loopbook", {"failures_count_together", failures_count_together}, {"all_endings_together_have_an_end", all_endings_together_have_an_end},
             {"steps_count_whatever_lies_between", steps_count_whatever_lies_between},
+            {"conflicts_count_whatever_lies_between", conflicts_count_whatever_lies_between},
             {"four_of_six_are_too_many", four_of_six_are_too_many},
             {"a_retry_forgets_all_but_the_mark", a_retry_forgets_all_but_the_mark}, {"a_start_has_its_limits", a_start_has_its_limits},
             {"only_a_red_check_leaves_a_pull_request", only_a_red_check_leaves_a_pull_request},

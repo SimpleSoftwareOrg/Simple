@@ -14,7 +14,13 @@ bool loopwork_no_more(loopwork *work, const loopbook_ticket *ticket, core_str_t 
     return loopwork_ask(work);
 }
 
-static bool loopwork_to_person(loopwork *work, const loopbook_ticket *ticket, int64_t pull, const char *why) {
+static bool loopwork_tell_old(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
+    loopwork_event(work, what, ticket)->number[LOOPEVENT_PULL_NUMBER] = ticket->leaves;
+    return loopwork_tell(work);
+}
+
+static void loopwork_say_old(loopwork *work, const loopbook_ticket *ticket, const char *why) {
+    const int64_t pull = ticket->leaves > 0 ? ticket->leaves : ticket->pull;
     loopwork_begin_words(work, "pull request #");
     core_buf_put_u64(&work->words, (uint64_t)pull);
     looptext_put(&work->words, ": ");
@@ -22,7 +28,13 @@ static bool loopwork_to_person(loopwork *work, const loopbook_ticket *ticket, in
     loopwork_begin_ask(work, "HAND", ticket);
     core_buf_put_char(&work->asks, ' ');
     core_buf_put_str(&work->asks, core_buf_str(&work->words));
-    return loopwork_ask(work) && loopwork_aside(work, ticket, core_buf_str(&work->words), false);
+}
+
+static bool loopwork_to_person(loopwork *work, const loopbook_ticket *ticket, const char *why, const char *more) {
+    loopwork_say_old(work, ticket, why);
+    looptext_put(&work->asks, more);
+    if (!loopwork_ask(work) || !loopwork_aside(work, ticket, core_buf_str(&work->words), false)) return false;
+    return ticket->leaves == 0 || loopwork_tell_old(work, LOOPEVENT_LEFT, ticket);
 }
 
 static const char *loopwork_changed(const loopwork *work, const char *head) {
@@ -35,7 +47,7 @@ static const char *loopwork_changed(const loopwork *work, const char *head) {
 bool loopwork_from_red(loopwork *work, const loopbook_ticket *ticket, bool *goes_on) {
     const char *why = ticket->red ? loopwork_changed(work, ticket->head) : NULL;
     *goes_on = why == NULL;
-    return why == NULL || loopwork_to_person(work, ticket, ticket->pull, why);
+    return why == NULL || loopwork_to_person(work, ticket, why, "");
 }
 
 static bool loopwork_not_now(loopwork *work) {
@@ -43,11 +55,25 @@ static bool loopwork_not_now(loopwork *work) {
     return true;
 }
 
-static bool loopwork_was_merged(loopwork *work, const loopbook_ticket *ticket) {
+static bool loopwork_stop_new(loopwork *work, const loopbook_ticket *ticket) {
     const loopwork_wish wish = {.run = ticket->run};
+    if (!loopwork_factory(work, "stop", &wish)) return false;
+    return work->answer.code == 0 || loopwork_fail(work, "the factory does not stop the new run", work->answer.out);
+}
+
+static bool loopwork_end_new(loopwork *work, const loopbook_ticket *ticket, const char *why) {
+    const char *more = "; the loop does not publish the new run";
     if (!loopwork_free(work)) return loopwork_not_now(work);
-    if (ticket->state == LOOPBOOK_WORKS) (void)loopwork_factory(work, "stop", &wish);
-    return loopwork_to_person(work, ticket, ticket->leaves, "it was merged while a new run did the same change again; that run is not published");
+    if (ticket->state == LOOPBOOK_WORKS && !loopwork_look_at(work, ticket->run)) return false;
+    if (ticket->state == LOOPBOOK_WORKS && loopwork_ending(work) == LOOPRULES_WORKS) {
+        if (ticket->found) {
+            more = "; the loop does not publish the new run and does not stop it, because a person may have started it";
+        } else if (!loopwork_stop_new(work, ticket)) {
+            if (!loopwork_too_often(work, ticket)) return false;
+            more = "; the loop does not publish the new run, but the factory did not stop it: look whether it still works";
+        }
+    }
+    return loopwork_to_person(work, ticket, why, more);
 }
 
 static void loopwork_say_why_closed(loopwork *work, int64_t pull) {
@@ -60,11 +86,6 @@ static void loopwork_say_why_closed(loopwork *work, int64_t pull) {
     (void)loopwork_call(work);
 }
 
-static bool loopwork_tell_old(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
-    loopwork_event(work, what, ticket)->number[LOOPEVENT_PULL_NUMBER] = ticket->leaves;
-    return loopwork_tell(work);
-}
-
 static bool loopwork_not_closed(loopwork *work, const loopbook_ticket *ticket) {
     char text[LOOPWORK_LEAVE_BYTES];
     core_buf_t why;
@@ -72,7 +93,7 @@ static bool loopwork_not_closed(loopwork *work, const loopbook_ticket *ticket) {
     (void)core_buf_init(&why, text, sizeof text);
     looptext_put(&why, "it cannot be closed: ");
     core_buf_put_str(&why, looptext_cut_bytes(core_str_from_cstr(work->trouble), LOOPWORK_LEAVE_SAID));
-    return loopwork_to_person(work, ticket, ticket->leaves, core_buf_cstr(&why));
+    return loopwork_end_new(work, ticket, core_buf_cstr(&why));
 }
 
 static bool loopwork_close_old(loopwork *work, const loopbook_ticket *ticket) {
@@ -90,14 +111,19 @@ static bool loopwork_close_old(loopwork *work, const loopbook_ticket *ticket) {
 static bool loopwork_end_old(loopwork *work, const loopbook_ticket *ticket) {
     const char *why;
     if (!loopwork_read_pull(work, ticket->leaves)) return false;
-    if (looptext_is(work->pull.state, "MERGED")) return loopwork_was_merged(work, ticket);
+    if (looptext_is(work->pull.state, "MERGED")) return loopwork_end_new(work, ticket, "it was merged while a new run did the same change again");
     if (ticket->leaving && looptext_is(work->pull.state, "CLOSED")) return loopwork_tell_old(work, LOOPEVENT_LEFT, ticket);
     why = loopwork_changed(work, ticket->leaves_head);
-    return why == NULL ? loopwork_close_old(work, ticket) : loopwork_to_person(work, ticket, ticket->leaves, why);
+    return why == NULL ? loopwork_close_old(work, ticket) : loopwork_end_new(work, ticket, why);
+}
+
+static bool loopwork_leave_open(loopwork *work, const loopbook_ticket *ticket) {
+    loopwork_say_old(work, ticket, "its check was red, and the loop did not close it, because its new run is set aside; it is a person's now");
+    return loopwork_ask(work) && loopwork_tell_old(work, LOOPEVENT_LEFT, ticket);
 }
 
 bool loopwork_leave_pull(loopwork *work, const loopbook_ticket *ticket) {
     if (ticket->leaves == 0) return true;
-    if (ticket->state == LOOPBOOK_ASIDE) return loopwork_tell_old(work, LOOPEVENT_LEFT, ticket);
+    if (ticket->state == LOOPBOOK_ASIDE) return loopwork_leave_open(work, ticket);
     return loopwork_free_to_queue(work) ? loopwork_end_old(work, ticket) : loopwork_not_now(work);
 }

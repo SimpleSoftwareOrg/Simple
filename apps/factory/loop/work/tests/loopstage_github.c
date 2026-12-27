@@ -156,6 +156,11 @@ static bool loopstage_breaks(const loopstage *stage, const loopcommand *command)
     return stage->lost_issue != NULL && loopstage_has_word(command, "issue") && loopstage_has_word(command, stage->lost_issue);
 }
 
+static void loopstage_say_left(const loopstage *stage, const loopcommand *command, core_buf_t *into) {
+    static const char least[] = "[.resources.core.remaining, .resources.graphql.remaining] | min";
+    if (loopstage_has_word(command, least)) looptext_put(into, stage->left != NULL ? stage->left : "4999\n");
+}
+
 static bool loopstage_reply(loopstage *stage, const loopcommand *command, core_buf_t *into) {
     if (loopstage_has_word(command, "graphql")) return loopstage_graph(stage, command, into);
     if (loopstage_has_word(command, "pr") && loopstage_has_word(command, "close")) return loopstage_close_pull(stage, command);
@@ -163,6 +168,7 @@ static bool loopstage_reply(loopstage *stage, const loopcommand *command, core_b
     if (loopstage_has_word(command, "issue")) loopstage_issue(stage, command, into);
     else if (loopstage_has_word(command, "run")) loopstage_say_run(stage, command, into);
     else if (loopstage_base_question(command)) looptext_put(into, stage->base_red ? "not green\n" : "green\n");
+    else if (loopstage_has_word(command, "rate_limit")) loopstage_say_left(stage, command, into);
     else looptext_put(into, "[]");
     return true;
 }

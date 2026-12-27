@@ -42,13 +42,16 @@ static bool loopwork_refused(loopwork *work, const loopbook_ticket *ticket, cons
     return loopwork_ask(work);
 }
 
+static bool loopwork_conflicts_again(loopwork *work, const loopbook_ticket *ticket) {
+    const char *said = loopbook_ended_often(ticket) ? " conflicts with main, and its runs have ended too often" : " conflicts with main again";
+    return loopwork_aside(work, ticket, core_str_trim(core_str_from_cstr(said)), false) && loopwork_ask_pull(work, "HAND", said, ticket);
+}
+
 static bool loopwork_conflict(loopwork *work, const loopbook_ticket *ticket) {
+    const uint32_t before = loopbook_so_far(ticket, LOOPRULES_CONFLICT);
     loopevent *event;
     if (!loopwork_free_to_queue(work)) return false;
-    if (looprules_rule(LOOPRULES_CONFLICT, ticket->conflicts).then == LOOPRULES_ASIDE) {
-        if (!loopwork_aside(work, ticket, core_str_from_cstr("it conflicts with main again"), false)) return false;
-        return loopwork_ask_pull(work, "HAND", " conflicts with main again", ticket);
-    }
+    if (looprules_rule(LOOPRULES_CONFLICT, before).then == LOOPRULES_ASIDE) return loopwork_conflicts_again(work, ticket);
     loopwork_github(work, "pr close");
     loopcommand_add_number(&work->command, "", ticket->pull);
     loopcommand_add_words(&work->command, "-R");

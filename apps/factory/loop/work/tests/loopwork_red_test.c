@@ -187,6 +187,22 @@ static void an_answer_begins_the_count_again(ctest_t *test) {
     CHECK(test, loopwork_red_until(LOOPBOOK_READING));
 }
 
+static void started_jobs_begin_the_count_again(ctest_t *test) {
+    CHECK(test, loopwork_red_begin());
+    loopwork_red_stage.refused = "rerun";
+    loopwork_red_rounds(LOOPWORK_RED_ASKS - 1);
+    CHECK_EQ_I64(test, loopwork_red_ticket()->state, LOOPBOOK_PULL);
+    CHECK_EQ_U64(test, loopwork_red_ticket()->reruns, 0);
+    loopwork_red_stage.refused = "--log-failed";
+    loopwork_red_rounds(1);
+    CHECK_EQ_U64(test, loopwork_red_ticket()->reruns, 1);
+    loopwork_red_stage.now += LOOPWORK_RED_HOUR_MS;
+    loopwork_red_rounds(LOOPWORK_RED_ASKS - 1);
+    CHECK_EQ_I64(test, loopwork_red_ticket()->state, LOOPBOOK_PULL);
+    loopwork_red_rounds(1);
+    CHECK_EQ_I64(test, loopwork_red_ticket()->state, LOOPBOOK_ASIDE);
+}
+
 static void all_names_reach_the_coder(ctest_t *test) {
     CHECK(test, loopwork_red_begin());
     loopwork_red_stage.others = LOOPWORK_RED_TWELVE;
@@ -271,6 +287,7 @@ CTEST_SUITE("loopwork_red", {"a_red_pull_request_goes_back_with_the_log", a_red_
             {"a_base_nobody_knows_is_for_a_person", a_base_nobody_knows_is_for_a_person},
             {"what_github_does_not_say_is_for_a_person", what_github_does_not_say_is_for_a_person},
             {"an_answer_begins_the_count_again", an_answer_begins_the_count_again},
+            {"started_jobs_begin_the_count_again", started_jobs_begin_the_count_again},
             {"all_names_reach_the_coder", all_names_reach_the_coder},
             {"the_note_keeps_the_end_of_a_long_log", the_note_keeps_the_end_of_a_long_log},
             {"a_close_that_fails_is_asked_again", a_close_that_fails_is_asked_again},

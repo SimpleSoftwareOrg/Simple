@@ -111,11 +111,13 @@ static void a_pull_request_that_changed_is_not_closed(ctest_t *test) {
         CHECK(test, loopwork_leave_between());
         loopwork_leave_meanwhile(&loopwork_leave_rows[row]);
         loopwork_leave_stop(NULL);
-        loopwork_leave_stage.never_ends = false;
         loopwork_leave_rounds(LOOPWORK_LEAVE_FEW);
         CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_ASIDE);
         CHECK_EQ_I64(test, loopwork_leave_ticket()->leaves, 0);
+        CHECK_EQ_I64(test, loopwork_leave_stage.run[1].state, LOOPSTAGE_GONE);
         CHECK(test, loopwork_leave_has("asks.log", loopwork_leave_rows[row].said));
+        CHECK(test, loopwork_leave_has("asks.log", "; the loop does not publish the new run\n"));
+        CHECK(test, !loopwork_leave_has("asks.log", "it is a person's now"));
         CHECK_EQ_U64(test, loopwork_leave_stage.counts.leaves, 0);
         CHECK_EQ_U64(test, loopwork_leave_stage.counts.publishes, 1);
     }
@@ -136,6 +138,97 @@ static void a_merge_meanwhile_ends_the_new_run(ctest_t *test) {
     CHECK(test, loopwork_leave_has("asks.log", "HAND #7 pull request #1020: it was merged while a new run did the same change again"));
 }
 
+static void a_new_run_is_not_red_any_more(ctest_t *test) {
+    static const char ended[] =
+        "ready\nnot finished: the agent was stopped\nstep limit: 150\noutcome: stopped before the end\n"
+        "cause: the limit of 150 steps was reached";
+    CHECK(test, loopwork_leave_red());
+    loopwork_leave_stage.end_state = ended;
+    loopwork_leave_stage.issue_body = "Goal\\n\\n**Done when**\\n- [ ] it works\\n";
+    CHECK(test, loopwork_leave_until(LOOPBOOK_WORKS));
+    CHECK(test, loopwork_leave_until(LOOPBOOK_NO));
+    CHECK(test, !loopwork_leave_ticket()->red);
+    loopwork_leave_stage.never_ends = true;
+    CHECK(test, loopwork_leave_until(LOOPBOOK_WORKS));
+    CHECK_EQ_U64(test, loopwork_leave_stage.counts.starts, 3);
+    CHECK_EQ_U64(test, loopwork_leave_stage.counts.leaves, 1);
+}
+
+static void a_stop_the_factory_refuses_is_told(ctest_t *test) {
+    CHECK(test, loopwork_leave_between());
+    loopwork_leave_stage.run[0].closed = true;
+    loopwork_leave_stage.stop_refused = true;
+    loopwork_leave_stop(NULL);
+    loopwork_leave_rounds(LOOPWORK_LEAVE_FEW - 1);
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_WORKS);
+    loopwork_leave_rounds(1);
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_ASIDE);
+    CHECK_EQ_U64(test, loopwork_leave_stage.counts.publishes, 1);
+    CHECK(test, loopwork_leave_has("asks.log", "the loop does not publish the new run, but the factory did not stop it: look whether it still works"));
+}
+
+static void a_stop_refused_at_first_is_asked_again(ctest_t *test) {
+    CHECK(test, loopwork_leave_between());
+    loopwork_leave_stage.run[0].closed = true;
+    loopwork_leave_stage.stop_refused = true;
+    loopwork_leave_stop(NULL);
+    loopwork_leave_rounds(1);
+    loopwork_leave_stage.stop_refused = false;
+    loopwork_leave_rounds(1);
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_ASIDE);
+    CHECK_EQ_I64(test, loopwork_leave_stage.run[1].state, LOOPSTAGE_GONE);
+    CHECK(test, loopwork_leave_has("asks.log", "; the loop does not publish the new run\n"));
+}
+
+static void a_run_a_person_started_is_not_stopped(ctest_t *test) {
+    static const loopwork_leave_row merged = {.said = "HAND #7 pull request #1020: it was merged while a new run did the same change again"};
+    const size_t rows = sizeof loopwork_leave_rows / sizeof loopwork_leave_rows[0];
+    for (size_t row = 0; row <= rows; row++) {
+        const loopwork_leave_row *now = row < rows ? &loopwork_leave_rows[row] : &merged;
+        CHECK(test, loopwork_leave_red());
+        loopwork_leave_stage.never_ends = true;
+        loopwork_leave_stage.run[1] = (loopstage_run){.run = LOOPWORK_LEAVE_SECOND_RUN, .issue = LOOPSTAGE_ISSUE, .tree = true};
+        loopwork_leave_stage.runs = 2;
+        loopwork_leave_meanwhile(now);
+        loopwork_leave_stage.run[0].merged = row == rows;
+        CHECK(test, loopwork_leave_until(LOOPBOOK_WORKS));
+        CHECK(test, loopwork_leave_until(LOOPBOOK_ASIDE));
+        CHECK_EQ_I64(test, loopwork_leave_ticket()->run, LOOPWORK_LEAVE_SECOND_RUN);
+        CHECK_EQ_I64(test, loopwork_leave_stage.run[1].state, LOOPSTAGE_RUNNING);
+        CHECK(test, loopwork_leave_has("asks.log", now->said));
+        CHECK(test, loopwork_leave_has("asks.log", "does not stop it, because a person may have started it"));
+    }
+}
+
+static void a_new_run_that_has_ended_is_not_stopped(ctest_t *test) {
+    CHECK(test, loopwork_leave_between());
+    loopwork_leave_stage.run[0].closed = true;
+    loopwork_leave_stage.run[1].state = LOOPSTAGE_READY;
+    loopwork_leave_stage.stop_refused = true;
+    loopwork_leave_stop(NULL);
+    loopwork_leave_rounds(LOOPWORK_LEAVE_FEW);
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_ASIDE);
+    CHECK(test, loopwork_leave_has("asks.log", "; the loop does not publish the new run\n"));
+}
+
+static void a_new_run_set_aside_names_the_open_pull_request(ctest_t *test) {
+    CHECK(test, loopwork_leave_between());
+    loopwork_leave_stage.end_state = "stopped";
+    loopwork_leave_stage.never_ends = false;
+    loopwork_leave_rounds(LOOPWORK_LEAVE_FEW);
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_ASIDE);
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->leaves, 0);
+    CHECK(test, loopwork_leave_has("asks.log", "HAND #7 pull request #1020: its check was red, and the loop did not close it"));
+    CHECK(test, !loopwork_leave_stage.run[0].closed);
+}
+
+static void a_red_one_is_named_when_its_issue_is_lost(ctest_t *test) {
+    CHECK(test, loopwork_leave_red());
+    loopwork_leave_stage.lost_issue = "7";
+    CHECK(test, loopwork_leave_until(LOOPBOOK_ASIDE));
+    CHECK(test, loopwork_leave_has("asks.log", "HAND #7 pull request #1020 is red; the issue cannot be read"));
+}
+
 static void a_pull_request_opened_again_stays_open(ctest_t *test) {
     CHECK(test, loopwork_leave_red());
     loopwork_leave_stage.never_ends = true;
@@ -152,12 +245,14 @@ static void a_pull_request_opened_again_stays_open(ctest_t *test) {
 static void a_close_refused_for_good_is_for_a_person(ctest_t *test) {
     CHECK(test, loopwork_leave_red());
     loopwork_leave_stage.close_refused = true;
+    loopwork_leave_stage.never_ends = true;
     CHECK(test, loopwork_leave_until(LOOPBOOK_WORKS));
     loopwork_leave_rounds(LOOPWORK_LEAVE_FEW - 1);
     CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_WORKS);
     loopwork_leave_rounds(1);
     CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_ASIDE);
     CHECK(test, loopwork_leave_has("asks.log", "HAND #7 pull request #1020: it cannot be closed: gh pr"));
+    CHECK_EQ_I64(test, loopwork_leave_stage.run[1].state, LOOPSTAGE_GONE);
     CHECK_EQ_U64(test, loopwork_leave_stage.counts.tells, 0);
 }
 
@@ -218,6 +313,13 @@ static void an_old_journal_closes_nothing(ctest_t *test) {
 CTEST_SUITE("loopwork_leave", {"a_pull_request_that_changed_gets_no_other_try", a_pull_request_that_changed_gets_no_other_try},
             {"a_pull_request_that_changed_is_not_closed", a_pull_request_that_changed_is_not_closed},
             {"a_merge_meanwhile_ends_the_new_run", a_merge_meanwhile_ends_the_new_run},
+            {"a_new_run_is_not_red_any_more", a_new_run_is_not_red_any_more},
+            {"a_stop_the_factory_refuses_is_told", a_stop_the_factory_refuses_is_told},
+            {"a_stop_refused_at_first_is_asked_again", a_stop_refused_at_first_is_asked_again},
+            {"a_run_a_person_started_is_not_stopped", a_run_a_person_started_is_not_stopped},
+            {"a_new_run_that_has_ended_is_not_stopped", a_new_run_that_has_ended_is_not_stopped},
+            {"a_new_run_set_aside_names_the_open_pull_request", a_new_run_set_aside_names_the_open_pull_request},
+            {"a_red_one_is_named_when_its_issue_is_lost", a_red_one_is_named_when_its_issue_is_lost},
             {"a_pull_request_opened_again_stays_open", a_pull_request_opened_again_stays_open},
             {"a_close_refused_for_good_is_for_a_person", a_close_refused_for_good_is_for_a_person},
             {"an_old_pull_request_nobody_can_read_stays_open", an_old_pull_request_nobody_can_read_stays_open},

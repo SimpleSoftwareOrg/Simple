@@ -96,6 +96,8 @@ typedef struct loopstage {
     bool queue_waits;
     const char *log;
     const char *again_refused;
+    bool stop_refused;
+    const char *left;
     bool mounted;
     bool refuses;
     bool loses_publish;
