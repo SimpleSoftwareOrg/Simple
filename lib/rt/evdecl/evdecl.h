@@ -168,6 +168,7 @@ typedef struct ev_selector {
     uint32_t bytes;
     const ev_fold *folds;
     uint16_t fold_count;
+    uint16_t mark;
 } ev_selector;
 
 typedef struct ev_module {
