@@ -35,6 +35,7 @@ typedef struct run_tools_row_view {
     const run_tools_patch *patch;
     const run_ledger_book *book;
     const project_book *projects;
+    const run_view *screen;
     int64_t now_us;
 } run_tools_row_view;
 

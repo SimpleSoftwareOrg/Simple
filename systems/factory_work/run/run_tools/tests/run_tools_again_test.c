@@ -143,6 +143,25 @@ static bool parent_refused(uint8_t phase, uint8_t tries, const char *words) {
     return open_with(true) && refused(1, fix_args, words);
 }
 
+static bool pull_refused(uint8_t phase, uint8_t state, const char *words) {
+    book = (run_ledger_book){.used = 1};
+    book.rows[0] = ready_row(PARENT);
+    book.rows[0].phase = phase;
+    book.rows[0].pull = 7u;
+    book.rows[0].pull_state = state;
+    return open_with(true) && refused(1, fix_args, words);
+}
+
+static void t_a_pull_request_that_ended_is_named(ctest_t *test) {
+    static const uint8_t phases[] = {RUN_PHASE_PUBLISHED, RUN_PHASE_DISCARDING, RUN_PHASE_DISCARDED};
+    static const char merged[] = "run 1200 cannot be continued: its pull request is merged, start the issue again if something is left to do";
+    static const char closed[] = "run 1200 cannot be continued: its pull request is closed, start the issue again if something is left to do";
+    for (uint32_t index = 0; index < sizeof phases; index++) {
+        CHECK(test, pull_refused(phases[index], RUN_PULL_MERGED, merged));
+        CHECK(test, pull_refused(phases[index], RUN_PULL_CLOSED, closed));
+    }
+}
+
 static void t_run_order_refuses_in_words(ctest_t *test) {
     static const char no_repair[] =
         "run 1200 cannot be continued: it has no patch that can still be published, or its patch has changed since you read it; "
@@ -265,6 +284,7 @@ CTEST_SUITE("run_tools_again",
             {"a_run_without_a_patch_is_refused_at_once", t_a_run_without_a_patch_is_refused_at_once},
             {"the_ninth_caller_is_told_to_ask_again", t_the_ninth_caller_is_told_to_ask_again},
             {"a_taken_note_starts_a_run_that_names_its_parent", t_a_taken_note_starts_a_run_that_names_its_parent},
+            {"a_pull_request_that_ended_is_named", t_a_pull_request_that_ended_is_named},
             {"run_order_refuses_in_words", t_run_order_refuses_in_words},
             {"a_patch_that_is_gone_starts_nothing", t_a_patch_that_is_gone_starts_nothing},
             {"a_run_with_a_published_successor_is_not_published", t_a_run_with_a_published_successor_is_not_published},
