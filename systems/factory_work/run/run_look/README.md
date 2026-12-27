@@ -6,6 +6,8 @@ Pure: no I/O, no allocation. The sentences come from `../run_say`, the fixed par
 - `src/run_screen_page.c`: the children of the page, the card and the lists.
 - `src/run_screen_data.c`: the data of the run page; `run_screen_other.c` the second run at work, `run_screen_earlier.c` the earlier runs.
 - `src/run_screen_patch.c`: the page of a patch and of the agent's words.
+- `src/run_screen_guard.c`: the line about protected files above Publish: which ones the patch changes and who must agree, nothing when there
+  is none, how many files were not compared, and a plain word when no answer is kept (not read yet, no list, or older than the last four).
 - `src/run_screen_again.c`: another try with a note: when it is offered, the line about the chain of tries, the field's path and the press.
 - `src/run_screen_disk.c`: when the disk page is open, its data and the free space in the heading, from `../disk_page`.
 

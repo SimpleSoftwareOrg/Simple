@@ -421,7 +421,7 @@ static void put_plain(core_buf_t *into, core_str_t text) {
     }
 }
 
-static void put_path(core_buf_t *into, core_str_t path) {
+void run_screen_put_path(core_buf_t *into, core_str_t path) {
     size_t cut = path.len > RUN_SCREEN_PATH_MAX ? path.len - (RUN_SCREEN_PATH_MAX - RUN_SCREEN_DOTS) : 0u;
     if (cut != 0u) run_words_put(into, "...");
     put_plain(into, (core_str_t){path.ptr + cut, path.len - cut});
@@ -447,7 +447,7 @@ void run_screen_say_file(core_buf_t *into, core_str_t row) {
     run_words_put(into, " -");
     put_plain(into, parts[2]);
     run_words_put(into, " ");
-    put_path(into, rest);
+    run_screen_put_path(into, rest);
 }
 
 static void put_short(core_buf_t *into, const run_ledger_row *row) {
