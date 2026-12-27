@@ -83,6 +83,8 @@ static uint8_t group_of_unscheduled(const posting_view_facts *facts, const posts
 }
 
 static uint8_t group_of_approved(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
+    if (post_known_own_pub(&books, entry) == NULL && posting_facts_is_too_long(facts, entry)) return POSTING_VIEW_GROUP_HELD_BACK;
     if (posting_facts_is_held_back(facts, entry) && !posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_HELD_BACK;
     if (post_is_held(facts, entry)) return POSTING_VIEW_GROUP_HELD;
     if (posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;

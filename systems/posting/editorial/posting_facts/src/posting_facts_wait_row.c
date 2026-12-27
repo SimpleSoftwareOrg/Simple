@@ -17,7 +17,7 @@ bool posting_view_is_lost_plan(const posting_view_facts *facts, const posts_entr
     return facts->order->post_told[entry - facts->posts->entries] == POSTING_ALERT_APPROVAL_LOST;
 }
 
-static void posting_facts_put_wait_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+void posting_facts_put_wait_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const post_known_books books = posting_facts_books(facts);
     posting_names_append_tail(buf, facts, entry, " channel=");
     post_known_put_side(&books, buf, entry);
@@ -108,6 +108,10 @@ static bool posting_facts_format_wait_grouped(const posting_view_facts *facts, c
         .channel = entry->channel, .state = posting_view_post_state_name(entry->state)};
     if (group != POSTING_VIEW_GROUP_NOWHERE && group != POSTING_VIEW_GROUP_HELD_BACK &&
         group != POSTING_VIEW_GROUP_QUIET && group != POSTING_VIEW_GROUP_NOT_SENT) return false;
+    if (group == POSTING_VIEW_GROUP_HELD_BACK && posting_facts_is_too_long(facts, entry)) {
+        posting_facts_put_long_row(buf, facts, entry, NULL);
+        return true;
+    }
     posting_answer_lines_put_wait_head(buf, &head);
     if (group == POSTING_VIEW_GROUP_NOWHERE) posting_facts_put_nowhere_row(buf, facts, entry);
     else if (group == POSTING_VIEW_GROUP_HELD_BACK) posting_facts_put_held_back(buf, facts, entry);
@@ -166,12 +170,23 @@ static bool format_wait_seen_not_found(const posting_view_facts *facts, const pu
     return true;
 }
 
+static bool format_wait_long(const posting_view_facts *facts, const publications_record *rec, posting_view_buf *buf) {
+    const post_known_books books = posting_facts_books(facts);
+    const posts_entry *entry = posts_find(facts->posts, rec->post_id);
+    if (rec->state == EDITORIAL_PUB_LIVE_STATE || entry == NULL || entry->revision != rec->revision) return false;
+    if (rec->state == EDITORIAL_PUB_FAILED_STATE ? !post_known_failed_too_long(&books, rec) : !posting_facts_is_too_long(facts, entry)) {
+        return false;
+    }
+    posting_facts_put_long_row(buf, facts, entry, rec);
+    return true;
+}
+
 static void format_wait_pub(const posting_view_facts *facts, const publications_record *rec,
                             posting_view_buf *buf) {
     const post_known_books books = posting_facts_books(facts);
     const posting_answer_lines_wait_head head = {.pub_id = rec->pub_id, .post_id = rec->post_id,
         .revision = rec->revision, .channel = rec->channel, .state = posting_view_pub_state_name(rec->state)};
-    if (format_wait_seen_not_found(facts, rec, buf)) return;
+    if (format_wait_seen_not_found(facts, rec, buf) || format_wait_long(facts, rec, buf)) return;
     if (post_known_held_group(&books, rec, facts->now_utc) != POSTING_VIEW_GROUP_NONE) {
         format_wait_stopped(facts, rec, buf);
         return;

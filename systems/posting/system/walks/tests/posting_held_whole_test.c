@@ -188,6 +188,64 @@ static void t_a_quiet_plan_on_a_disabled_channel(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), calls);
 }
 
+static void held_small_caption(ctest_t *test) {
+    static const char plain[] = "chan";
+    static _Alignas(8) unsigned char room[sizeof(editorial_channel_desc) + sizeof plain - 1u];
+    const editorial_channel_desc desc = {
+        .text_max_chars = 2200u, .caption_max_chars = 5u, .image_max_bytes = 5242880u, .sched_max_s = 86400u,
+        .flags = walk_now()->flags, .media_formats = EDITORIAL_MEDIA_JPEG, .image_max = 4u, .channel = walk_now()->channel,
+        .mode = EDITORIAL_MODE_API, .outcome_class = 2u, .service = walk_now()->channel, .enabled = 1u,
+        .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1u, .langs = {'e', 'n'}, .name_bytes = 4u};
+    memcpy(room, &desc, sizeof desc);
+    memcpy(room + sizeof desc, plain, sizeof plain - 1u);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_DESC, room, sizeof room), EVSTEP_DONE);
+}
+
+static void held_long_row(ctest_t *test) {
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, "reason=its text is longer than the channel takes: "));
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, " characters, the channel takes "));
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, "action=withdraw post_id="));
+    CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "action=switch_set"));
+}
+
+static void held_nothing_leaves(ctest_t *test) {
+    const uint32_t calls = approval_kit_calls();
+    walk_run();
+    walk_pass(1000u);
+    walk_run();
+    walk_pass(4000u);
+    walk_run();
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+}
+
+static void t_a_long_text_behind_the_switch_asks_for_an_edit(ctest_t *test) {
+    CHECK(test, walk_play(test, "ns<"));
+    held_long_row(test);
+    CHECK(test, walk_act(test, 's'));
+    held_nothing_leaves(test);
+    held_long_row(test);
+}
+
+static void t_a_picture_after_the_yes_is_named_until_its_time(ctest_t *test) {
+    CHECK(test, walk_play(test, "Zs"));
+    held_small_caption(test);
+    CHECK_EQ_I64(test, e2e_seed_event_image(approval_kit_bench(), APPROVAL_KIT_EVENT, "poster", "https://media.example.test/poster.jpg"),
+                 EVSTEP_DONE);
+    walk_pass(1u);
+    held_long_row(test);
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "nothing goes out: the text is longer than this channel takes now"));
+    CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "it goes out by itself"));
+    CHECK(test, walk_act(test, 's'));
+    held_long_row(test);
+    held_nothing_leaves(test);
+}
+
+static void t_a_long_text_on_a_running_channel_asks_the_same(ctest_t *test) {
+    CHECK(test, walk_play(test, "n<"));
+    held_nothing_leaves(test);
+    held_long_row(test);
+}
+
 CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_missing_key_is_named_before_a_pause},
             {"the_switch_is_named_before_a_pause", t_the_switch_is_named_before_a_pause},
             {"a_post_is_held_once_by_its_newest_version", t_a_post_is_held_once_by_its_newest_version},
@@ -199,4 +257,7 @@ CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_
             {"a_deletion_without_a_key_is_named", t_a_deletion_without_a_key_is_named},
             {"a_lost_deletion_is_not_said_to_wait", t_a_lost_deletion_is_not_said_to_wait},
             {"a_quiet_plan_is_not_promised_behind_the_switch", t_a_quiet_plan_is_not_promised_behind_the_switch},
-            {"a_quiet_plan_on_a_disabled_channel", t_a_quiet_plan_on_a_disabled_channel})
+            {"a_quiet_plan_on_a_disabled_channel", t_a_quiet_plan_on_a_disabled_channel},
+            {"a_long_text_behind_the_switch_asks_for_an_edit", t_a_long_text_behind_the_switch_asks_for_an_edit},
+            {"a_picture_after_the_yes_is_named_until_its_time", t_a_picture_after_the_yes_is_named_until_its_time},
+            {"a_long_text_on_a_running_channel_asks_the_same", t_a_long_text_on_a_running_channel_asks_the_same})
