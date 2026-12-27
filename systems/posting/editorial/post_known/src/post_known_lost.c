@@ -29,7 +29,7 @@ void post_known_rule_step(const post_known_books *books, const posts_entry *entr
     lost_words_rule rule;
     if (entry == NULL || step == NULL || step->action == NULL) return;
     if (entry->state != EDITORIAL_POST_STALE_STATE || entry->reason != EDITORIAL_STALE_RULE_CHANGED) return;
-    if (strcmp(step->action, "edit") != 0) return;
+    if (strcmp(step->action, "edit") != 0 && !posting_answer_lines_is_deny_do(core_str_from_cstr(step->todo))) return;
     if (!post_known_rule_check(books, entry, &rule)) return;
     (void)lost_words_rule_todo_of(&rule, &step->todo);
 }

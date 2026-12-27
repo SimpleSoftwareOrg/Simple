@@ -17,6 +17,7 @@ static const char WEEKLY_EXP_SHORT_EDIT[] = "the alerts never end; the last row:
 static const char WEEKLY_WHY_SHORT_EDIT[] = "short text limit loops edit and approve on live post change";
 
 static const char WEEKLY_EXP_QBL[] = "at the end: it is wanted and not online";
+static const char WEEKLY_EXP_QBL_SWITCH[] = "after switch_set and the steps that follow: it is wanted and not online";
 static const char WEEKLY_WHY_QBL[] = "reschedule after incomplete batch lands past start_utc and never sends";
 
 static const char WEEKLY_EXP_REJECT_AFTER[] = "after reject and the steps that follow: the text online is not the approved one";
@@ -134,13 +135,11 @@ static const posting_walk_weekly_known WEEKLY_KNOWN[] = {
     {"n~d", WEEKLY_EXP_QUIET, WEEKLY_WHY_QUIET, WALK_RULE_LOST_POST, 0u},
     {"n~q", WEEKLY_EXP_QUIET, WEEKLY_WHY_QUIET, WALK_RULE_LOST_POST, 0u},
     {"n~v", WEEKLY_EXP_QUIET, WEEKLY_WHY_QUIET, WALK_RULE_LOST_POST, 0u},
-    {"QB<L", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBCL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBDL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBFL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBIL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
-    {"QBL<", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBLC", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBLD", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBLF", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
@@ -149,13 +148,13 @@ static const posting_walk_weekly_known WEEKLY_KNOWN[] = {
     {"QBLN", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBLS", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBLX", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
-    {"QBLs", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
+    {"QBLs", WEEKLY_EXP_QBL_SWITCH, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBLv", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBNL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBSL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBXL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBpL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
-    {"QBsL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
+    {"QBsL", WEEKLY_EXP_QBL_SWITCH, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QBvL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QB~L", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
     {"QOL", WEEKLY_EXP_QBL, WEEKLY_WHY_QBL, WALK_RULE_LOST_POST, 0u},
