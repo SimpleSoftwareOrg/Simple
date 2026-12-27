@@ -395,6 +395,13 @@ Use it for a message that no single calendar event makes, for example a weekly r
 
 Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc":1893974400,"text":"This week: ..."}`.
 
+To get a draft text for a weekly round-up from the calendar without storing, planning or sending anything, call
+`compose` with `week` (`YYYY-MM-DD`, the first of seven nights), `channel`, `lang` (`en` or `bg`), and optional
+`brand`, `links` (default `true`) and `with_picture` (default `false`). It lists events of the week left out of the
+text (up to 16), notes when the 64-event table could not keep all calendar records, checks the club's text rules and
+prints the proposed text last under `text:`; edit it as needed and call `compose` with `key`, `channel`, `lang`,
+`brand`, `start_utc` and `text` to save it.
+
 The answer gives the post id. Then call `show`, `approve` with the `content_hash` shown, and `schedule`. The post has the
 start its author gave; when the channel's rhythm finds no time before it, `schedule` asks for `at`.
 One key makes one post for a brand, channel and language, for good. To change the text, use `edit`, not a new key:
@@ -662,7 +669,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   is online, until about ...`. After that, a post that also lost its approval has two alerts. The one of kind `approval_lost` names no
   call of its own: it names the `pub_id` of the other one, which is settled first.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
-  is. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
+  is. `alerts`, `show`, and `waiting` say `the channel's answer was lost; the old text is online, the new one may be`. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
   `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over. Until then `show`
   and `where` say `the old version, the change did not arrive`, and which start the message names if it is another one than now.
   Once the message itself is gone (deleted by Simple after `withdraw`, or by a person who said so), the question is settled: the
@@ -671,6 +678,9 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   there, delete it by hand, then call `resolve` with that `pub_id` and outcome `not_online`. That closes the alert on your word; nothing is
   sent. Until then the message counts as online: `edit` refuses a new text, and one that was written or approved meanwhile does not go out.
   An approved text stays approved: after `resolve` call `schedule`; the answer of `resolve` says so when nothing else holds it back. Do not call `withdraw`, because that takes down the new text.
+- **When the channel does not find a message that a person saw online**, `resolve`, `alerts`, `show`, `waiting`, and `waiting_all` say
+  `the channel does not find this message, but a person saw it: look there` and ask you to delete it by hand if it is still there, then call
+  `resolve` with outcome `not_online`.
 - **`withdraw` is a wish, not proof.** Calling it again does not close such a message. It is refused, says that the message may still be
   online, and names the `resolve` call.
 - **`resolve` on a message that was to be deleted** says why it stays and what to do. `online` changes nothing there, and the alert stays.

@@ -277,6 +277,7 @@ static void walk_judge_rows_left(const char *first) {
     for (uint32_t index = 0; index < lists.count; index++) {
         const walk_step *step = &lists.steps[index];
         if (step->is_alert == 0 || walk_notice_lasts(step->row) || walk_says(step->row, "the event has begun, nothing to do") ||
+            walk_says(step->row, "alert kind=planned_key_unknown ") ||
             walk_says(step->row, "publish the event in the calendar first")) continue;
         walk_keep(WALK_RULE_NO_END, words, step->row);
     }

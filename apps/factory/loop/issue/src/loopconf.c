@@ -76,6 +76,8 @@ static bool loopconf_read_optional(const json_value_t *root, loopconf *conf) {
     if (!loopconf_read_number(root, "reading_minutes", LOOPCONF_READING_MINUTES, &conf->reading_minutes)) return false;
     if (!loopconf_read_number(root, "project", LOOPCONF_FIRST_PROJECT, &conf->project) || conf->project == 0) return false;
     if (!loopconf_read_number(root, "unread_at_once", conf->number[LOOPCONF_OPEN_AT_ONCE], &conf->unread_at_once)) return false;
+    if (!loopconf_read_number(root, "old_run_hours", LOOPCONF_OLD_RUN_HOURS, &conf->old_run_hours)) return false;
+    if (!loopconf_read_number(root, "old_run_disk_gb", LOOPCONF_OLD_RUN_DISK, &conf->old_run_disk_gb)) return false;
     return loopconf_read_text(root, "deploy", &conf->deploy) && loopconf_read_text(root, "runs", &conf->runs)
            && loopconf_read_text(root, "docker", &conf->docker);
 }

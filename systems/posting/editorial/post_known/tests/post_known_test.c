@@ -243,6 +243,24 @@ static void post_known_test_lost_or_failed_pair(ctest_t *test) {
     CHECK(test, post_known_lost_or_failed(NULL, &known_test_posts.entries[0], &lost) == NULL);
 }
 
+static void post_known_check_lost_edit_words(ctest_t *test, const post_known_books *books,
+                                               posting_alert_record *alert) {
+    posting_view_buf buf = {.data = known_test_buf_data, .cap = sizeof known_test_buf_data - 1u};
+    CHECK(test, post_known_put_answer_reason(books, &buf, alert));
+    known_test_buf_data[buf.used] = '\0';
+    CHECK_EQ_STR(test, known_test_buf_data,
+                 "the channel's answer was lost; the old text is online, the new one may be");
+    CHECK(test, post_known_put_answer_step(books, &buf, alert));
+    buf = (posting_view_buf){.data = known_test_buf_data, .cap = sizeof known_test_buf_data - 1u};
+    alert->kind = POSTING_ALERT_PUB_WAIT;
+    alert->reason = EDITORIAL_WAIT_UNKNOWN;
+    CHECK(test, post_known_put_answer_reason(books, &buf, alert));
+    known_test_buf_data[buf.used] = '\0';
+    CHECK_EQ_STR(test, known_test_buf_data,
+                 "the channel's answer was lost; the old text is online, the new one may be");
+    alert->kind = POSTING_ALERT_UNKNOWN_GAVE_UP;
+}
+
 static void post_known_test_undecided_and_answer(ctest_t *test) {
     post_known_books books = post_known_test_books();
     posting_view_buf buf = {.data = known_test_buf_data, .cap = sizeof known_test_buf_data - 1u};
@@ -256,8 +274,7 @@ static void post_known_test_undecided_and_answer(ctest_t *test) {
     memcpy(alert.post_id, KNOWN_TEST_POST, EDITORIAL_ID_BYTES);
     CHECK(test, post_known_undecided_of(&books, &alert) == &known_test_pubs.records[1]);
     CHECK(test, post_known_undecided_of(NULL, &alert) == NULL);
-    CHECK(test, post_known_put_answer_reason(&books, &buf, &alert));
-    CHECK(test, post_known_put_answer_step(&books, &buf, &alert));
+    post_known_check_lost_edit_words(test, &books, &alert);
     known_test_pubs.records[0].state = EDITORIAL_PUB_LIVE_STATE;
     memcpy(alert.subject, KNOWN_TEST_PUB_OLD, EDITORIAL_ID_BYTES);
     CHECK(test, post_known_undecided_of(&books, &alert) == NULL);

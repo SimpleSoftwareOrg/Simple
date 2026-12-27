@@ -142,7 +142,7 @@ void approval_words_moved_button(posting_view_buf *buf, const posting_content_st
                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 void approval_words_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found);
-void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found);
+void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found, bool was_sent);
 void approval_words_put_nowhere(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_put_nowhere_note(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_nowhere_step(posting_view_buf *buf, const approval_words_post *post);

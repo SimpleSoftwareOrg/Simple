@@ -96,7 +96,7 @@ static approval_words_post answered_post(const posting_view_ctx *ctx) {
     if (entry == NULL) return post;
     post.channel = entry->channel;
     post.state = entry->state;
-    post.next = posting_facts_next_change(&ctx->facts, entry);
+    post.next = posting_facts_next_change(&ctx->facts, entry->post_id, entry->channel);
     return post;
 }
 

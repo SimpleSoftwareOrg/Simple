@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/stopped_words/stopped_words.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
@@ -113,6 +114,15 @@ static void format_wait_post(const posting_view_facts *facts, const posts_entry 
 
 static void format_wait_pub_reason(posting_view_buf *buf, const posting_view_facts *facts,
                                    const publications_record *rec) {
+    if (pub_follow_is_unclear(facts->follow, rec)) {
+        posting_answer_lines_put_lost_pub(buf, rec->due_utc == 0, rec->state == EDITORIAL_PUB_WAITS_PERSON_STATE, true);
+        return;
+    }
+    if (rec->state == EDITORIAL_PUB_FAILED_STATE && rec->due_utc == 0 &&
+        pub_follow_change_refused(facts->follow, rec->pub_id, rec->channel)) {
+        posting_answer_lines_put_refused_change_reason(buf);
+        return;
+    }
     if (posting_facts_put_unsent_why(buf, facts, rec, NULL)) return;
     if (rec->state != EDITORIAL_PUB_WAITS_PERSON_STATE || rec->reason != EDITORIAL_WAIT_DESK_CONTENT) return;
     posting_answer_lines_put_desk_note(buf, publications_text(facts->pubs, rec));
@@ -132,6 +142,7 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
                                      .why = posting_facts_held_send(facts, rec),
                                      .channel = rec->channel,
                                      .is_change = rec->due_utc == 0,
+                                     .is_for_a_person = posting_facts_next_change(facts, rec->post_id, rec->channel).is_for_a_person != 0,
                                      .has_begun = posting_facts_has_begun(facts, rec),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
     stopped_words_put_step(buf, &item);
@@ -152,10 +163,22 @@ static void format_wait_stopped(const posting_view_facts *facts, const publicati
     posting_facts_put_wait_tail(buf, facts, posts_find(facts->posts, rec->post_id));
 }
 
+static bool format_wait_seen_not_found(const posting_view_facts *facts, const publications_record *rec,
+                                       posting_view_buf *buf) {
+    if (rec->state != EDITORIAL_PUB_LIVE_STATE || !resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) return false;
+    posting_lines_put_wait_ids(buf, rec->pub_id, rec->post_id);
+    posting_lines_put_wait_head(buf, rec->revision, rec->channel, posting_view_pub_state_name(rec->state));
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "resolve");
+    posting_answer_lines_put_seen_not_found(buf, true, true);
+    posting_facts_put_wait_tail(buf, facts, posts_find(facts->posts, rec->post_id));
+    return true;
+}
+
 static void format_wait_pub(const posting_view_facts *facts, const publications_record *rec,
                             posting_view_buf *buf) {
     const posting_answer_lines_wait_head head = {.pub_id = rec->pub_id, .post_id = rec->post_id,
         .revision = rec->revision, .channel = rec->channel, .state = posting_view_pub_state_name(rec->state)};
+    if (format_wait_seen_not_found(facts, rec, buf)) return;
     if (posting_view_held_group(facts, rec) != POSTING_VIEW_GROUP_NONE) {
         format_wait_stopped(facts, rec, buf);
         return;

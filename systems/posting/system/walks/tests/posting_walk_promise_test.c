@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/walks/tests/posting_walk_rules.h"
 
@@ -98,6 +99,16 @@ static void t_correction_approved_while_off_says_what_holds_it(ctest_t *test) {
     CHECK(test, strstr(approval_kit_reply(), "as things stand") == NULL);
 }
 
+static void t_correction_too_long_says_what_to_do(ctest_t *test) {
+    CHECK(test, walk_play(test, "nle"));
+    promise_key_is_there(test);
+    CHECK(test, walk_shorter_text_limit(test));
+    walk_pass(5u);
+    CHECK(test, walk_act(test, 'a'));
+    CHECK(test, strstr(approval_kit_reply(), "; as things stand, nothing changes online: the new text is longer than this channel"
+                                             " takes now; call `edit` with a shorter text, then `approve`") != NULL);
+}
+
 static void t_correction_for_a_person_is_not_planned(ctest_t *test) {
     static const char *const STORIES[] = {"leaI", "leaV", "nleaI"};
     static const char *const REASONS[] = {"this channel is worked by hand now", "it is not certain that the message online is where",
@@ -125,33 +136,142 @@ static void promise_does_not_contradict(ctest_t *test, const char *story, size_t
     }
 }
 
+static uint32_t promise_approve_and_look(ctest_t *test, const char *story, size_t turn) {
+    if (!walk_act(test, 'a')) return 0u;
+    promise_does_not_contradict(test, story, turn);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    promise_does_not_contradict(test, story, turn);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    promise_does_not_contradict(test, story, turn);
+    return 1u;
+}
+
 static void t_correction_for_a_person_never_goes_by_itself(ctest_t *test) {
     static const char *const STORIES[] = {"leI", "leV", "nleI"};
-    static const promise_turn TURNS[] = {promise_turn_nothing, walk_switch_publishing, promise_turn_disabled, promise_turn_key_gone};
-    for (size_t index = 0; index < (sizeof STORIES / sizeof STORIES[0]) * (sizeof TURNS / sizeof TURNS[0]); index++) {
-        const size_t turn = index % (sizeof TURNS / sizeof TURNS[0]);
-        const char *story = STORIES[index / (sizeof TURNS / sizeof TURNS[0])];
+    static const promise_turn TURNS[] = {promise_turn_nothing, walk_switch_publishing, promise_turn_key_gone, promise_turn_disabled};
+    uint32_t approved = 0u;
+    for (size_t index = 0; index < 12u; index++) {
+        const char *story = STORIES[index / 4u];
         CHECK(test, walk_play(test, story));
         promise_key_is_there(test);
-        CHECK(test, TURNS[turn](test));
+        CHECK(test, TURNS[index % 4u](test));
         walk_pass(5u);
-        CHECK(test, walk_act(test, 'a'));
-        promise_does_not_contradict(test, story, turn);
-        CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
-        promise_does_not_contradict(test, story, turn);
-        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
-        promise_does_not_contradict(test, story, turn);
+        approved += promise_approve_and_look(test, story, index % 4u);
     }
+    CHECK_EQ_U64(test, approved, 9u);
+}
+
+static const posts_entry *promise_entry(void) {
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
+    char wanted[WALK_HEX];
+    char words[WALK_HEX];
+    walk_name_post(wanted);
+    for (uint32_t slot = 0; slot < posts->count; slot++) {
+        walk_hex(posts->entries[slot].post_id, words);
+        if (strcmp(words, wanted) == 0) return &posts->entries[slot];
+    }
+    return NULL;
+}
+
+static goes_out_say promise_of_the_page(void) {
+    const posts_entry *entry = promise_entry();
+    const posting_bench *bench = approval_kit_bench();
+    const goes_out_facts facts = {.content = posting_bench_content(bench), .held = {.alerts = posting_bench_alerts(bench),
+        .channels = posting_bench_pubs(bench)->channels, .now_utc = walk_clock()}, .rules = posting_bench_rules(bench), .refuses = rules_refuse_text};
+    if (entry == NULL) return GOES_OUT_SAY_UNCHECKED;
+    return goes_out_promise(&facts, &(goes_out_plan){.post_id = entry->post_id, .channel = entry->channel});
+}
+
+static void t_correction_for_a_person_is_no_promise_of_a_page(ctest_t *test) {
+    static const char *const STORIES[] = {"leaI", "leaV", "nleaI", "nleaV"};
+    CHECK(test, walk_play(test, "lea"));
+    promise_key_is_there(test);
+    CHECK_EQ_U64(test, promise_of_the_page(), GOES_OUT_SAY_GOES);
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        promise_key_is_there(test);
+        CHECK_EQ_U64(test, promise_of_the_page(), GOES_OUT_SAY_NOT);
+    }
+}
+
+static bool promise_lists(ctest_t *test, const char *words) {
+    return approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && strstr(approval_kit_reply(), words) != NULL;
+}
+
+static void promise_person_is_held(ctest_t *test, const char *story, promise_turn turn) {
+    CHECK(test, walk_play(test, story));
+    promise_key_is_there(test);
+    CHECK(test, turn(test));
+    walk_pass(5u);
+    CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    CHECK(test, strstr(approval_kit_reply(), "If it says nothing, the channel is held") != NULL);
+    CHECK(test, promise_lists(test, "alerts: 0 "));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && strstr(approval_kit_reply(), "goes out by itself") == NULL);
+}
+
+static void promise_person_comes_to_an_end(ctest_t *test, const char *story, promise_turn turn, bool runs_again) {
+    promise_person_is_held(test, story, turn);
+    CHECK(test, runs_again ? walk_switch_publishing(test) : walk_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    walk_pass(5u);
+    walk_pass(5u);
+    CHECK(test, promise_lists(test, " by hand"));
+}
+
+static void t_correction_for_a_person_ends_while_held(ctest_t *test) {
+    promise_person_comes_to_an_end(test, "leaV", walk_switch_publishing, true);
+    promise_person_comes_to_an_end(test, "leaV", walk_switch_publishing, false);
+    promise_person_comes_to_an_end(test, "leaV", promise_turn_disabled, false);
 }
 
 static void t_correction_as_things_stand(ctest_t *test) { promise_check_all(test, promise_turn_nothing, 12u); }
 static void t_correction_switched_off(ctest_t *test) { promise_check_all(test, walk_switch_publishing, 12u); }
 static void t_correction_channel_disabled(ctest_t *test) { promise_check_all(test, promise_turn_disabled, 12u); }
 
+static void promise_ends_as_stale(ctest_t *test) {
+    CHECK(test, !promise_a_call_leaves());
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, strstr(approval_kit_reply(), "kind=approval_lost") != NULL);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, strstr(approval_kit_reply(), "state=stale") != NULL);
+}
+
+static void promise_forbidden_word_is_said(ctest_t *test, const char *story) {
+    static const char WHY[] = "the club's rules do not allow a word or a price in this text now";
+    CHECK(test, walk_play(test, story));
+    promise_key_is_there(test);
+    CHECK_EQ_U64(test, promise_of_the_page(), GOES_OUT_SAY_NOT);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    CHECK(test, strstr(approval_kit_reply(), "as things stand it will not go out: ") != NULL);
+    CHECK(test, strstr(approval_kit_reply(), WHY) != NULL);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, strstr(approval_kit_reply(), WHY) != NULL);
+    promise_ends_as_stale(test);
+}
+
+static void t_a_word_forbidden_after_the_yes_is_said_at_once(ctest_t *test) {
+    static const char *const STORIES[] = {"Zq", "Qq", "Wq", "WqX"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) promise_forbidden_word_is_said(test, STORIES[index]);
+}
+
+static void t_a_correction_forbidden_after_the_yes_is_said_at_once(ctest_t *test) {
+    CHECK(test, walk_play(test, "le"));
+    promise_key_is_there(test);
+    CHECK(test, promise_turn_key_gone(test));
+    CHECK(test, walk_act(test, 'a'));
+    CHECK(test, walk_act(test, 'q'));
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, strstr(approval_kit_reply(), "nothing changes online: the club's rules do not allow a word or a price in the new text now") != NULL);
+}
+
 CTEST_SUITE("posting_walk_promise",
+            {"a_word_forbidden_after_the_yes_is_said_at_once", t_a_word_forbidden_after_the_yes_is_said_at_once},
+            {"a_correction_forbidden_after_the_yes_is_said_at_once", t_a_correction_forbidden_after_the_yes_is_said_at_once},
             {"a_correction_approved_while_off_says_what_holds_it", t_correction_approved_while_off_says_what_holds_it},
+            {"a_correction_too_long_says_what_to_do", t_correction_too_long_says_what_to_do},
             {"a_correction_for_a_person_is_not_planned", t_correction_for_a_person_is_not_planned},
             {"a_correction_for_a_person_never_goes_by_itself", t_correction_for_a_person_never_goes_by_itself},
+            {"a_correction_for_a_person_ends_while_held", t_correction_for_a_person_ends_while_held},
+            {"a_correction_for_a_person_is_no_promise_of_a_page", t_correction_for_a_person_is_no_promise_of_a_page},
             {"a_correction_as_things_stand", t_correction_as_things_stand},
             {"a_correction_switched_off", t_correction_switched_off},
             {"a_correction_channel_disabled", t_correction_channel_disabled})

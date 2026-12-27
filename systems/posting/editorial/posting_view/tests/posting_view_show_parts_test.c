@@ -219,7 +219,7 @@ static void t_show_parts_unknown(ctest_t *test) {
         .after = NULL,
         .hash = "c07b8b0efd06101668bc7722000000004f036a5e54c1e3d16238d9e700000000",
         .button = "https://venue.example.test/unknown-show/",
-        .place = "goes to the channel's main place, no place is set for brand 1 (chat ending in 7890), as a feed post",
+        .place = "sent to the channel's main place, no place is set for brand 1 (chat ending in 7890), as a feed post",
         .written = NULL,
         .online = NULL,
         .want_twice = 0u};

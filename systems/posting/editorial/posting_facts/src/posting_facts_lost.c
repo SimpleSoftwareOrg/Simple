@@ -127,10 +127,10 @@ core_str_t posting_facts_typed_number(const posting_view_facts *facts, const uin
     return post_known_typed_number(&books, pub_id);
 }
 
-pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const posts_entry *entry) {
+pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const uint8_t *post_id, uint8_t channel) {
     const pub_follow_facts asked = {.follow = facts->follow, .pubs = facts->pubs, .content = facts->content};
     if (facts->follow == NULL || facts->pubs == NULL) return (pub_follow_next){0};
-    return pub_follow_next_change(&asked, entry->post_id, entry->channel);
+    return pub_follow_next_change(&asked, post_id, channel);
 }
 
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -354,6 +354,7 @@ static lost_words_step failed_or_text_step(const posting_view_facts *facts, cons
 }
 
 static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     lost_words_step step = {0};
     if (!posting_answer_lines_about_text(record, entry)) return step;
     step = posting_facts_first(facts, entry);
@@ -362,6 +363,7 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     if (step.action != NULL || record->kind == POSTING_ALERT_POST_MISSED) return step;
     if (record->kind == POSTING_ALERT_POST_FAILED) return failed_or_text_step(facts, entry);
     step = posting_facts_text_next(facts, entry);
+    post_known_rule_step(&books, entry, &step);
     return posting_answer_lines_is_waiting_draft(record, entry) && strcmp(step.action, "approve") == 0
                ? (lost_words_step){0} : step;
 }

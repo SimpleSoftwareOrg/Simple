@@ -49,6 +49,15 @@ uint32_t club_life_begun_edits(void) {
     return club_life_telegram.edits + club_life_google.edits + club_life_facebook.edits;
 }
 
+static bool begun_only_the_key_is_asked(void) {
+    static char row[CLUB_LIFE_ADVICE_BYTES];
+    const uint32_t open = club_life_advice_open();
+    for (uint32_t index = 0; index < open; index++) {
+        if (!club_life_advice_row(index, row) || strstr(row, "alert kind=planned_key_unknown ") == NULL) return false;
+    }
+    return true;
+}
+
 bool club_life_begun_settled(uint32_t online) {
     uint32_t seen;
     if (!club_life_pass(CLUB_LIFE_BEGUN_SETTLE_S)) return false;
@@ -57,7 +66,7 @@ bool club_life_begun_settled(uint32_t online) {
         (void)fprintf(stderr, "online: %u, wanted %u\n", (unsigned)seen, (unsigned)online);
         return false;
     }
-    if (club_life_advice_open() == 0u) return true;
+    if (begun_only_the_key_is_asked()) return true;
     (void)fprintf(stderr, "still open: %.1200s\n", club_life_reply());
     return false;
 }

@@ -23,7 +23,8 @@ typedef enum goes_out_why {
     GOES_OUT_NO_KEY = 10,
     GOES_OUT_BY_HAND = 11,
     GOES_OUT_AT_THE_DESK = 12,
-    GOES_OUT_LATER = 13
+    GOES_OUT_LATER = 13,
+    GOES_OUT_NOT_ALLOWED = 14
 } goes_out_why;
 
 typedef enum goes_out_key {
@@ -40,10 +41,12 @@ typedef enum goes_out_say {
     GOES_OUT_SAY_UNCHECKED = 3
 } goes_out_say;
 
-enum { GOES_OUT_WHYS = 14 };
+enum { GOES_OUT_WHYS = 15 };
 
 typedef struct goes_out_facts {
     const posting_content_state *content;
+    const void *rules;
+    bool (*refuses)(const void *rules, core_str_t text, uint8_t channel);
     change_held_facts held;
     uint32_t keys_gone;
     uint8_t reserved[4];
