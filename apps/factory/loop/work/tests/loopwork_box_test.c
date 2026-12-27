@@ -15,7 +15,9 @@ enum {
     LOOPWORK_BOX_HANGS = 22,
     LOOPWORK_BOX_LATER = 8,
     LOOPWORK_BOX_NAMED = 5,
-    LOOPWORK_BOX_WIDE = 380
+    LOOPWORK_BOX_WIDE = 380,
+    LOOPWORK_BOX_DETAILS = 24,
+    LOOPWORK_BOX_LEFT = 12
 };
 
 static const char loopwork_box_settings[] = "\"check_image\":\"box@sha256:1\",\"check_tools\":\"/tools/one\",\"gate_mirror\":\"/gates\",\"check_minutes\":7";
@@ -126,6 +128,78 @@ static void the_last_line_has_its_room(ctest_t *test) {
     loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
     CHECK_EQ_I64(test, loopwork_box_red(core_buf_cstr(&into)), LOOPBOOK_NO);
     CHECK(test, loopwork_box_has(&loopwork_box_stage.home, "journal.jsonl", "CHECKS RED: the true end"));
+}
+
+static bool loopwork_box_noted(const char *words) {
+    return loopwork_box_has(&loopwork_box_stage.home, "journal.jsonl", words);
+}
+
+static void loopwork_box_put_red(core_buf_t *into, const char *name, uint32_t details) {
+    looptext_put(into, name);
+    looptext_put(into, ": exit 1 | the last word\n    FAIL ");
+    looptext_put(into, name);
+    looptext_put(into, " (first)\n");
+    for (uint32_t line = 0; line < details; line++) {
+        looptext_put(into, "      ");
+        looptext_put(into, name);
+        looptext_put(into, " has a detail that is as long as the details of a scenario usually are, number ");
+        core_buf_put_u64(into, line);
+        core_buf_put_char(into, '\n');
+    }
+}
+
+static const char *loopwork_box_reds(uint32_t first, uint32_t second, uint32_t third) {
+    static char text[LOOPWORK_BOX_TEXT];
+    core_buf_t into;
+    (void)core_buf_init(&into, text, sizeof text);
+    loopwork_box_put_red(&into, "scenarios", first);
+    looptext_put(&into, "sizes: exit 0 | all fit\n");
+    loopwork_box_put_red(&into, "relations", second);
+    loopwork_box_put_red(&into, "size core", third);
+    looptext_put(&into, "CHECKS RED: scenarios, relations, size core\n");
+    return core_buf_cstr(&into);
+}
+
+static void loopwork_box_all_reds_are_named(ctest_t *test, const char *said) {
+    static const char *const words[] = {
+        "scenarios: exit 1 | the last word\\u000a    FAIL scenarios (first)",
+        "relations: exit 1 | the last word\\u000a    FAIL relations",
+        "size core: exit 1 | the last word\\u000a    FAIL size core",
+        "CHECKS RED: scenarios, relations, size core",
+    };
+    CHECK(test, loopwork_box_begin());
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_I64(test, loopwork_box_red(said), LOOPBOOK_NO);
+    for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) CHECK(test, loopwork_box_noted(words[index]));
+    CHECK(test, !loopwork_box_noted("all fit"));
+}
+
+static void a_long_check_does_not_push_the_others_out(ctest_t *test) {
+    loopwork_box_all_reds_are_named(test, loopwork_box_reds(LOOPWORK_BOX_DETAILS, 0, 0));
+    loopwork_box_all_reds_are_named(test, loopwork_box_reds(0, LOOPWORK_BOX_DETAILS, 0));
+    loopwork_box_all_reds_are_named(test, loopwork_box_reds(0, 0, LOOPWORK_BOX_DETAILS));
+    loopwork_box_all_reds_are_named(test, loopwork_box_reds(LOOPWORK_BOX_DETAILS, LOOPWORK_BOX_DETAILS, LOOPWORK_BOX_DETAILS));
+}
+
+static void what_a_short_check_leaves_goes_to_the_next(ctest_t *test) {
+    loopwork_box_all_reds_are_named(test, loopwork_box_reds(0, 0, LOOPWORK_BOX_LEFT));
+    CHECK(test, loopwork_box_noted("size core has a detail that is as long as the details of a scenario usually are, number 0"));
+    loopwork_box_all_reds_are_named(test, loopwork_box_reds(1, 1, 1));
+    CHECK(test, loopwork_box_noted("scenarios has a detail that is as long as the details of a scenario usually are, number 0"));
+}
+
+static void a_name_is_said_once_when_the_room_is_short(ctest_t *test) {
+    static char said[LOOPWORK_BOX_TEXT];
+    core_buf_t into;
+    (void)core_buf_init(&into, said, sizeof said);
+    looptext_put(&into, "scenarios: exit 1 | red\n");
+    for (uint32_t line = 0; line < LOOPWORK_BOX_LINES; line++) looptext_put(&into, "    FAIL scenarios/demo/one.jsonl (3 checks)\n");
+    looptext_put(&into, "      the golden differs\nCHECKS RED: scenarios\n");
+    CHECK(test, loopwork_box_begin());
+    loopwork_box_rounds(LOOPWORK_BOX_ROUNDS);
+    CHECK_EQ_I64(test, loopwork_box_red(said), LOOPBOOK_NO);
+    CHECK(test, loopwork_box_has(&loopwork_box_stage.home, "journal.jsonl", "red\\u000a    FAIL scenarios/demo/one.jsonl (3 checks)\\u000a"));
+    CHECK(test, loopwork_box_has(&loopwork_box_stage.home, "journal.jsonl", "      the golden differs\\u000aCHECKS RED: scenarios"));
 }
 
 static void a_second_run_has_its_own_time(ctest_t *test) {
@@ -289,6 +363,9 @@ static void a_run_in_its_check_waits_for_its_reading(ctest_t *test) {
 CTEST_SUITE("loopwork_box", {"the_end_and_the_names_of_the_red_checks_are_kept", the_end_and_the_names_of_the_red_checks_are_kept},
             {"a_zero_byte_hides_nothing", a_zero_byte_hides_nothing},
             {"the_last_line_has_its_room", the_last_line_has_its_room},
+            {"a_long_check_does_not_push_the_others_out", a_long_check_does_not_push_the_others_out},
+            {"what_a_short_check_leaves_goes_to_the_next", what_a_short_check_leaves_goes_to_the_next},
+            {"a_name_is_said_once_when_the_room_is_short", a_name_is_said_once_when_the_room_is_short},
             {"a_second_run_has_its_own_time", a_second_run_has_its_own_time},
             {"a_person_is_told_the_true_last_words_and_what_to_do", a_person_is_told_the_true_last_words_and_what_to_do},
             {"no_answer_of_docker_or_git_asks_no_reader", no_answer_of_docker_or_git_asks_no_reader},

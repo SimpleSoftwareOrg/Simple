@@ -19,6 +19,7 @@ static const ev_entry *const screen_entries[] = {
     &ui_action_entry,
     &ui_closed_entry,
     &screen_pressed_entry,
+    &ui_viewer_entry,
 };
 
 static const ev_catalog *const screen_libraries[] = {
