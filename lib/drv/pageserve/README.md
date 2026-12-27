@@ -80,6 +80,11 @@ opened by name. `asks.person` is never called for it; the callbacks get the stan
 ## Lines for the operator
 
 - `page <name>: a step took <n> ms`: a step over 20 ms, at most once a minute.
+- `slow answer: page <name> <n> ms, outside calls <m> ms, own work <k> ms`: a look that was answered after more than 100 ms, each one. `n` counts from the
+  moment the connection was taken until the last step, together with the outside calls that kept the server away just before it was taken, because the
+  client may have waited behind them (so `n` and `m` are at most what the client waited there). `m` is the time in which the driver for outside calls held the
+  loop (`outside_ms` of `drv_turn`), `k` the sum of the steps. The page is named like below; a look of the look-only login is `viewer`.
+  A line with `m` and `k` near 0 is a client that connected and asked late, or took its answer slowly; the server was not slow.
 - At the first signed-in request after a full hour, if there were looks:
   `looks 21:00: tonight 14, night 6, menu 2, trouble 1:3 6:1` and
   `slow 21:00: page tonight 7000 us, read calendar.night 1400 us, failed 1, limited 0`.

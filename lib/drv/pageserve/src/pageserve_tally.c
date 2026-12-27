@@ -13,7 +13,8 @@ enum {
     TALLY_PHONE_BELOW = 600,
     TALLY_MICROS = 1000,
     TALLY_SLOW_STEP_MS = 20,
-    TALLY_SLOW_PAUSE_MS = 60000
+    TALLY_SLOW_PAUSE_MS = 60000,
+    TALLY_SLOW_ANSWER_MS = 100
 };
 
 static const char TALLY_OTHER[] = "other";
@@ -254,9 +255,28 @@ static void pagetally_slowest(pageserve *driver, const pageserve_name *name, uin
     hour->slow_read_us = read.micros;
 }
 
+static void pagetally_answer_slow(pageserve *driver, uint32_t index, const pageserve_name *name) {
+    const pageserve_slot *slot = &driver->slots[index];
+    const uint64_t whole = pageserve_now(driver) - slot->began_ms;
+    core_buf_t line;
+    if (whole <= TALLY_SLOW_ANSWER_MS) return;
+    pagetally_open(driver, &line);
+    pagetally_text(&line, "slow answer: page ");
+    core_buf_put_str(&line, pagetally_name_text(name));
+    core_buf_put_char(&line, ' ');
+    core_buf_put_u64(&line, whole);
+    pagetally_text(&line, " ms, outside calls ");
+    core_buf_put_u64(&line, slot->outside_ms);
+    pagetally_text(&line, " ms, own work ");
+    core_buf_put_u64(&line, slot->work_ms);
+    pagetally_text(&line, " ms");
+    pagetally_say(driver, &line);
+}
+
 void pageserve_tally_done(pageserve *driver, uint32_t index) {
     const pageserve_slot *slot = &driver->slots[index];
     pageserve_name name = pagetally_page_name(driver, index);
+    pagetally_answer_slow(driver, index, &name);
     if (pageserve_viewing(slot)) return;
     pagetally_page(&driver->hour, &name);
     pagetally_slowest(driver, &name, slot->work_ms);
@@ -265,6 +285,7 @@ void pageserve_tally_done(pageserve *driver, uint32_t index) {
 
 void pageserve_tally_failed(pageserve *driver, uint32_t index) {
     pageserve_name name = pagetally_page_name(driver, index);
+    pagetally_answer_slow(driver, index, &name);
     if (!pageserve_viewing(&driver->slots[index])) pagetally_page(&driver->hour, &name);
     driver->hour.failed++;
 }

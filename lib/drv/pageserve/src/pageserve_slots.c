@@ -43,6 +43,9 @@ static bool pageserve_open_slot(pageserve *driver, uint32_t handle) {
     }
     slot = &driver->slots[handle];
     slot->phase = PAGESERVE_HEAD;
+    slot->outside_ms = driver->outside_ms;
+    slot->began_ms = pageserve_now(driver);
+    slot->began_ms -= slot->began_ms < slot->outside_ms ? slot->began_ms : slot->outside_ms;
     slot->deadline_ms = pageserve_later(pageserve_now(driver), PAGESERVE_HEAD_MS);
     return true;
 }

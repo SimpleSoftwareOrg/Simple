@@ -76,6 +76,7 @@ bool root_loop_init(const root_crew *crew) {
         const root_driver_spec *spec = &drivers[index];
         if (spec->slot >= count || spec->port == NULL) return false;
         wiring->drivers[spec->slot] = spec->port(crew);
+        if (spec->driver_id == ROOT_DRIVER_HTTPS) config.outside = (spec->slot + 1u) & UINT8_MAX;
     }
     memory->crew = *crew;
     return drvloop_init(&memory->loop, &config) && drvloop_tell_slow(&memory->loop, &slow);

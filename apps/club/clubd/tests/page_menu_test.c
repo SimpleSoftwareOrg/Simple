@@ -8,7 +8,7 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { MENU_SUM_BYTES = 8, MENU_WIDTHS = 2, MENU_TARGET_BYTES = 128, MENU_TOKENS = 3 };
+enum { MENU_SUM_BYTES = 8, MENU_WIDTHS = 2, MENU_TARGET_BYTES = 128, MENU_TOKENS = 3, MENU_PART_BYTES = 32 };
 
 static const char MENU_LINKS[] = "PAGE_BLOCKS=on\nPAGE_NOTE=Practice run\nPAGE_LINKS=keys:owner=https://keys.example.org;"
                                  "staff:everyone=https://staff.example.org;shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
@@ -52,16 +52,16 @@ static const char *const MENU_STAFF[MENU_TOKENS] = {"page02", "page04"};
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "f2babd89e37479f5 735420a95cf53a6a");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "b058254c5257079d 616cda8d542f810d");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "7e61522368cfd076 b1b55c1876257d15");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "61d34c7470b2d52c 839848110a5d4efc");
     CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "7e78cf959ce59b09 c5f4212d3a6d295b");
     CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "9c7f80113d407a6a 86f6fcc3a714fd92");
     CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "9eb1ac02f5c32f12 84b80ee4db5600d9");
 }
 
 static void t_the_pages_of_an_owner_have_one_more_entry_when_wide(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "258d3d829df5afd1 02417886b7a21e53");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "9d3bfc76a59beb6c cd8e8aa088ef6578");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "7e33c1e7c43ad261 24ba2e53edc25027");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "46ac2ea0c21b07ca 3a52a5ff9e59b7e8");
     CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "41862dddfb29fc24 063a7346b165f849");
     CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "d945c397eff4ba2d a320ffba2f0b4060");
 }
@@ -121,6 +121,23 @@ static uint32_t menu_count_in(const char *text, const char *needle) {
     return found;
 }
 
+static void t_the_name_of_a_week_is_a_heading_and_no_part_of_a_button(ctest_t *test) {
+    static const char *const weeks[] = {"this", "next", "later"};
+    static const char *const words[] = {"\"#### This week\"", "\"#### Next week\"", "\"#### Later\""};
+    char part[MENU_PART_BYTES];
+    CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
+    for (uint32_t width = 0; width < MENU_WIDTHS; width++) {
+        CHECK(test, menu_get("/nights", width, "page02"));
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__night_line\",\"action\":"), 1);
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__later\",\"b4__night_open\"]"), 1);
+        for (uint32_t week = 0; week < sizeof weeks / sizeof weeks[0]; week++) {
+            (void)snprintf(part, sizeof part, "__%s_words\"", weeks[week]);
+            CHECK_EQ_U64(test, menu_count_in(page_kit_reply, words[week]), 1);
+            CHECK_EQ_U64(test, menu_count_in(page_kit_reply, part), 2);
+        }
+    }
+}
+
 static void t_nights_groups_by_week_and_cuts_long_name(ctest_t *test) {
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     CHECK(test, menu_get("/nights", 0, "page02"));
@@ -133,6 +150,7 @@ static void t_nights_groups_by_week_and_cuts_long_name(ctest_t *test) {
 
 CTEST_SUITE("clubd_page_menu", {"the_pages_of_staff_are_as_they_were", t_the_pages_of_staff_are_as_they_were},
             {"the_pages_of_an_owner_have_one_more_entry_when_wide", t_the_pages_of_an_owner_have_one_more_entry_when_wide},
+            {"the_name_of_a_week_is_a_heading_and_no_part_of_a_button", t_the_name_of_a_week_is_a_heading_and_no_part_of_a_button},
             {"nights_groups_by_week_and_cuts_long_name", t_nights_groups_by_week_and_cuts_long_name},
             {"who_is_not_known_gets_the_same_menu_as_before", t_who_is_not_known_gets_the_same_menu_as_before},
             {"the_menu_lists_the_pages_at_every_width", t_the_menu_lists_the_pages_at_every_width},

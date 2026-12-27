@@ -220,6 +220,12 @@ void pageserve_kit_turn_away(uint32_t away_ms) {
     port.turn(port.self, &turn);
 }
 
+void pageserve_kit_turn_outside(uint32_t outside_ms) {
+    drv port = pageserve_driver(&pageserve_kit_driver);
+    drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .low_space = pageserve_kit_low_space, .away_ms = outside_ms, .outside_ms = outside_ms};
+    port.turn(port.self, &turn);
+}
+
 void pageserve_kit_turns(uint32_t rounds) {
     for (uint32_t round = 0; round < rounds; round++) pageserve_kit_turn_away(0);
 }
