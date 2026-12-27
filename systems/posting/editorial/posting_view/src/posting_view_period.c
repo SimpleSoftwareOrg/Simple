@@ -119,7 +119,7 @@ static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) 
     memcpy(ctx->scratch->approved_ids[0], ctx->answer->post_id, EDITORIAL_ID_BYTES);
     if (is_approved) {
         approval_words_approved_for(buf, &post);
-        if (entry != NULL) posting_facts_change_stands(buf, &ctx->facts, entry, "; as things stand, ");
+        if (entry != NULL) posting_facts_stands(buf, &ctx->facts, entry, STANDS_NOW_APPROVED);
         posting_view_say_approved(buf, ctx, 0u, 1u);
         (void)posting_view_put_week(buf, &ctx->facts, ctx->answer->post_id,
                                     "\nChanged in its week since this text was written: ");

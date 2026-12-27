@@ -205,3 +205,14 @@ void walk_judge_settings_waiting(const char *reply) {
     if (strstr(reply, "quiet") != NULL || walk_has_waiting_step(reply)) return;
     walk_note(WALK_RULE_LOST_POST, "the day of the plan is quiet and waiting does not say so", "");
 }
+
+void walk_judge_the_week(ctest_t *test) {
+    const walk_world *world = walk_now();
+    const walk_message *message = &world->messages[0];
+    if (!walk_is_in_a_week() || world->message_count != 1u || message->is_online == 0 || message->may_go != 0) return;
+    if ((world->flags & EDITORIAL_CHAN_CAN_EDIT) == 0) return;
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"), __LINE__);
+    if (!approval_kit_says("state=held")) return;
+    walk_note(WALK_RULE_LOST_POST, "the post is live, and the week still holds back ",
+              world->neighbour_state == WALK_NEIGHBOUR_APPROVED ? "its other post" : "the correction");
+}

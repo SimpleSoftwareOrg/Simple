@@ -448,17 +448,6 @@ static void walk_judge_no_place(ctest_t *test) {
     walk_keep(WALK_RULE_LOST_POST, "an approved post has no destination, and a list does not say so", "");
 }
 
-static void walk_judge_the_week(ctest_t *test) {
-    const walk_world *world = walk_now();
-    const walk_message *message = &world->messages[0];
-    if (!walk_is_in_a_week() || world->message_count != 1u || message->is_online == 0 || message->may_go != 0) return;
-    if ((world->flags & EDITORIAL_CHAN_CAN_EDIT) == 0) return;
-    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"), __LINE__);
-    if (!approval_kit_says("state=held")) return;
-    walk_keep(WALK_RULE_LOST_POST, "the post is live, and the week still holds back ",
-              world->neighbour_state == WALK_NEIGHBOUR_APPROVED ? "its other post" : "the correction");
-}
-
 static void walk_judge_the_end(ctest_t *test) {
     walk_settle(test);
     walk_keep_played();
@@ -483,8 +472,8 @@ static const walk_verdict *walk_judge_with_mode(ctest_t *test, const char *story
     memset(&verdict, 0, sizeof verdict);
     if (!walk_play(test, story)) return &verdict;
     verdict.is_played = 1;
-    walk_keep_played();
     walk_judge_the_week(test);
+    walk_keep_played();
     walk_read_lists(test);
     if (is_strict) walk_keep_played();
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");

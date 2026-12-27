@@ -47,7 +47,7 @@ void posting_facts_put_nowhere_row(posting_view_buf *buf, const posting_view_fac
     else if (posting_view_facts_post_held(facts, entry, &week)) approval_words_nowhere_held(buf, &post);
     else approval_words_nowhere_step(buf, &post);
     posting_view_buf_mark_step(buf, "route_ids_set");
-    if (entry->state == EDITORIAL_POST_SCHEDULED_STATE) posting_facts_stands(buf, facts, entry, true);
+    if (entry->state == EDITORIAL_POST_SCHEDULED_STATE) posting_facts_stands(buf, facts, entry, STANDS_NOW_WHERE);
     posting_facts_put_name_tail(buf, facts, entry);
 }
 

@@ -321,6 +321,7 @@ void walk_channel_desc_set(ctest_t *test, uint16_t flags, uint8_t mode);
 bool walk_settings_have_arrived(char letter);
 bool walk_is_paused_now(void);
 void walk_judge_settings_waiting(const char *reply);
+void walk_judge_the_week(ctest_t *test);
 bool walk_act(ctest_t *test, char letter);
 bool walk_play(ctest_t *test, const char *story);
 

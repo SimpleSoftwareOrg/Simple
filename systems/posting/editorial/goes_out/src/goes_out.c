@@ -99,38 +99,42 @@ static bool lacks_its_key(const goes_out_facts *facts, const goes_out_plan *plan
     return (facts->keys_gone & goes_out_key_bit(is_test ? POSTING_KEYS_TELEGRAM_BOT_TEST : POSTING_KEYS_TELEGRAM_BOT_LIVE)) != 0u;
 }
 
-static goes_out_why why_by_message(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
+static goes_out_why why_by_message(const goes_out_facts *facts, const goes_out_plan *plan) {
     const posting_content_channel *channel = &facts->content->channels[plan->channel - 1u];
+    const posting_content_post *post = &facts->content->posts[posting_book_find_post(facts->content->posts, plan->post_id)];
     if (channel->has_desc == 0u) return GOES_OUT_BY_ITSELF;
     if (!goes_out_text_fits(&channel->desc, (core_str_t){post->text, post->text_bytes}, post->image_count > 0u)) return GOES_OUT_TOO_LONG;
     return channel->desc.service == GOES_OUT_SERVICE_BOT && lacks_its_key(facts, plan) ? GOES_OUT_NO_KEY : GOES_OUT_BY_ITSELF;
 }
 
-static goes_out_why why_by_change(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_approval *found) {
-    const uint32_t slot = posting_book_find_post(facts->content->posts, plan->post_id);
-    if (found->edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
-    return why_by_message(facts, plan, &facts->content->posts[slot]);
+static goes_out_why why_by_change(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t edit_why, goes_out_why held) {
+    const goes_out_why why = why_by_message(facts, plan);
+    if (edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
+    if (why != GOES_OUT_BY_ITSELF) return why;
+    return held == GOES_OUT_PAUSED ? GOES_OUT_LATER : held;
 }
 
-static goes_out_why why_by_send(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_approval *found) {
-    const uint32_t slot = posting_book_find_post(facts->content->posts, plan->post_id);
-    const goes_out_why why = why_by_plan(facts, plan);
+static goes_out_why why_by_send(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t send_why, goes_out_why held) {
+    goes_out_why why = why_by_plan(facts, plan);
+    if (posting_content_goes_nowhere(facts->content, plan->post_id)) return GOES_OUT_NO_PLACE;
     if (why != GOES_OUT_BY_ITSELF) return why;
-    if (found->send_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
-    return why_by_message(facts, plan, &facts->content->posts[slot]);
+    if (held == GOES_OUT_PAUSED) return held;
+    if (send_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
+    why = why_by_message(facts, plan);
+    return why != GOES_OUT_BY_ITSELF ? why : held;
+}
+
+static bool is_held_by_channel(goes_out_why why) {
+    return why != GOES_OUT_BY_ITSELF && why != GOES_OUT_PAUSED && why != GOES_OUT_LATER;
 }
 
 static goes_out_why why_by_service(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
     const goes_out_why held = why_by_channel(facts, plan, post);
-    posting_content_approval found = {.send_why = POSTING_APPROVAL_NOT_APPROVED, .edit_why = POSTING_APPROVAL_NOT_APPROVED};
-    goes_out_why why;
-    bool is_change;
-    if (held != GOES_OUT_BY_ITSELF && held != GOES_OUT_PAUSED && held != GOES_OUT_LATER) return held;
-    is_change = posting_content_approval_of(facts->content, plan->post_id, &found) && found.edits_live != 0u;
-    if (!is_change && posting_content_goes_nowhere(facts->content, plan->post_id)) return GOES_OUT_NO_PLACE;
-    why = is_change ? why_by_change(facts, plan, &found) : why_by_send(facts, plan, &found);
-    if (why != GOES_OUT_BY_ITSELF && (held != GOES_OUT_PAUSED || why == GOES_OUT_OLD_ONLINE || why == GOES_OUT_QUIET_DAY)) return why;
-    return is_change && held == GOES_OUT_PAUSED ? GOES_OUT_LATER : held;
+    posting_content_approval found;
+    if (is_held_by_channel(held)) return held;
+    if (!posting_content_approval_of(facts->content, plan->post_id, &found)) return GOES_OUT_NO_YES;
+    if (found.edits_live != 0u) return why_by_change(facts, plan, found.edit_why, held);
+    return why_by_send(facts, plan, found.send_why, held);
 }
 
 static goes_out_why why_by_person(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t mode) {
