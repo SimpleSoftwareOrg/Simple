@@ -237,7 +237,7 @@ static void t_a_page_has_its_title_and_the_way_back(ctest_t *test) {
     CHECK(test, people_get(&people_pages[8], "page02") && people_says(article, 3));
 }
 
-static void t_the_name_of_an_owners_article_stands_only_on_the_page_of_an_owner(ctest_t *test) {
+static void t_an_owners_article_is_named_only_to_an_owner(ctest_t *test) {
     CHECK(test, people_club(PEOPLE_ON));
     CHECK(test, people_get(&people_pages[9], "page01") && page_kit_says("\"title\":\"The safe\""));
     CHECK(test, people_get(&people_pages[9], "page02") && page_kit_says("\"title\":\"Know-how\"") && !page_kit_says("The safe"));
@@ -264,6 +264,5 @@ CTEST_SUITE("clubd_page_people",
             {"only_an_owner_is_told_that_changes_wait", t_only_an_owner_is_told_that_changes_wait},
             {"no_page_is_for_somebody_who_is_not_active", t_no_page_is_for_somebody_who_is_not_active},
             {"a_page_has_its_title_and_the_way_back", t_a_page_has_its_title_and_the_way_back},
-            {"the_name_of_an_owners_article_stands_only_on_the_page_of_an_owner",
-             t_the_name_of_an_owners_article_stands_only_on_the_page_of_an_owner},
+            {"an_owners_article_is_named_only_to_an_owner", t_an_owners_article_is_named_only_to_an_owner},
             {"an_unknown_thing_is_said_in_words", t_an_unknown_thing_is_said_in_words})

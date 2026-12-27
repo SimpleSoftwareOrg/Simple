@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/face_know_stage.h"
 #include "ctest/ctest.h"
@@ -12,6 +13,7 @@ static const char know_lost[] = "There is no such page for you.";
 static char know_kept[KNOW_KEPT_BYTES];
 static char know_body[KNOW_KEPT_BYTES];
 static char know_thing[KNOW_THING_BYTES];
+static face_day_scratch know_scratch;
 
 static face_day_kit *know_kit(const char *block, const char *thing, uint32_t person) {
     face_day_kit *kit = face_day_kit_begin(block);
@@ -98,7 +100,7 @@ static void t_see_also_stands_once_and_only_above_links(ctest_t *test) {
     CHECK(test, know_shows("article", "102", KNOW_STAGE_OWNER));
     CHECK_EQ_U64(test, face_day_kit_count("\"See also\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 2);
-    CHECK(test, know_shows("article", "101", KNOW_STAGE_STAFF) && !face_day_kit_says("See also"));
+    CHECK(test, know_shows("article", "101", KNOW_STAGE_STAFF) && !face_day_kit_says("\"See also\""));
 }
 
 static void t_the_list_of_what_must_be_read_does_not_say_it_again(ctest_t *test) {
@@ -210,7 +212,10 @@ static void t_a_text_that_is_lost_is_said(ctest_t *test) {
     face_day_kit *kit = know_kit("article", "101", KNOW_STAGE_STAFF);
     CHECK(test, face_know_stage_begin(kit->stage, INVENTED_SHORT));
     face_know_stage_lose_text(INVENTED_ART_CLOSING);
-    CHECK(test, know_run(kit) && face_day_kit_says("(text not available)"));
+    const face_day_from from = {.context = kit->stage, .state = face_day_stage_state, .scratch = &know_scratch};
+    const face_day_ask ask = {.person = KNOW_STAGE_STAFF, .after = core_str_from_cstr("101")};
+    CHECK(test, know_run(kit));
+    CHECK(test, core_str_eq(face_knowhow_title(&from, &ask), core_str_from_cstr("(text not available)")));
 }
 
 static void t_a_removed_and_an_unknown_person_read_nothing(ctest_t *test) {

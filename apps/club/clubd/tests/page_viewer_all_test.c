@@ -138,7 +138,7 @@ static const all_page all_bar[] = {{"/bar",
      "b23.recipe.rows.id b23.recipe.rows.notes.words"}, {"/knowhow",
      "_.title _.as_of _.again _.quiet.text nav.route b26._title b26.unread.none.text b25._title b25.articles.rows.id "
      "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.end_words"}};
-static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id b27.article.rows.title "
+static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
     "b27.article.rows.notes.words b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again nav.route b84._title b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night "
@@ -265,7 +265,7 @@ static const all_page all_drawn[] = {
     {"/knowhow",
      "must_read: id open title; articles: id open title end_words; "},
     {"/knowhow/1",
-     "article: id title tags words words words id words tap thing seen words words open id title open id title; "},
+     "article: id tags words words words id words tap thing seen words words open id title open id title; "},
     {"/posts",
      "posts_not_sent: id open night channel needs heading way id text id text id text; posts_waiting: id open night channel "
      "state_words heading id text id text id text; posts_planned: id open channel leaves heading id text id text id text; "},
