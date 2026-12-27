@@ -29,11 +29,21 @@ caught up. Without a time (0 or below: the clock could not be read) there is no 
 refused as an unknown run, because the newest run may have changed since the screen was drawn. While two runs are working a
 tool call with `run_id` 0 is refused too (the tools say "name the run"). Which phase allows what is `run_ledger_can`.
 A run is working while it prepares, runs or harvests; one whose container could not be removed stays harvesting. A start or
-retry is busy when a working run has the same issue, or when `run_ledger_limit` runs are working (1 or 2,
+retry is busy when a working run has the same project and issue, or when `run_ledger_limit` runs are working (1 or 2,
 `FACTORY_RUNS_AT_ONCE`); then the newest working run is named. A lowered limit stops nothing. A start in the old
 `run.asked` and one in `run.start.asked` become the same question (`run_order_of_asked`, `run_order_of_start`), and one
 function gives both the defaults: one hour, 150 steps. In `run.asked` a wall limit of 0 means that none was given. A stop
 while the brief is being written is *wrong state*: it takes seconds, ask again.
+
+## The project
+
+`run.project.asked` starts a run of the project it names; every other way to start means project 1. A run stands in the way
+of another one when project **and** issue are the same, so issue 12 of two projects can run at once. The number that may
+run at once counts all projects together. A retry and a follow-up stay in the project of their run.
+
+`run.project.set` follows `run.answered` in the same step; a run of project 1 that was asked in the old way has none.
+A role other than building and a program that is named are answered with "refused" (6).
+`run.order` does not know which projects exist or are held: whoever asks looks first.
 
 ## The place
 
