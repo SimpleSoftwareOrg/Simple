@@ -2,6 +2,7 @@
 
 Start nothing that the change brings or touches: no script, test, program or build of `/work/repo`, and no program that loads code from there. Read it with
 your file tool, `cat`, `grep` and `git`. A small script of your own goes to `/run/factory/tmp`; start Python with `python3 -I`.
+Where git says only that binary files differ, read the file itself: the change can make git say so of any file.
 
 ## How you hand back your answer
 
