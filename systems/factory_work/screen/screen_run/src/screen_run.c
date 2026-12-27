@@ -179,6 +179,20 @@ bool screen_run_read_again(screen_run_scratch *scratch, core_str_t line, run_aga
     return true;
 }
 
+static bool screen_run_read_entry(screen_run_scratch *scratch, core_str_t context, run_show_asked *asked) {
+    static const screen_run_name opens[] = {{.name = "foryou.open", .verb = RUN_SHOW_PATCH},
+                                            {.name = "news.open", .verb = RUN_SHOW_PATCH},
+                                            {.name = "agents.open", .verb = RUN_SHOW_LOG}};
+    const a2ui_action_t *action = &scratch->event.action;
+    for (size_t index = 0; index < sizeof opens / sizeof opens[0]; index++) {
+        if (!screen_run_same(action->name, action->name_len, opens[index].name)) continue;
+        asked->what = opens[index].verb;
+        asked->run_id = screen_run_open(&scratch->wire, context) ? screen_run_member(&scratch->wire.pull, "row", SCREEN_RUN_ID_DIGITS) : 0u;
+        return asked->run_id != 0u;
+    }
+    return false;
+}
+
 bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show_asked *asked) {
     const a2ui_action_t *action = &scratch->event.action;
     core_str_t context;
@@ -193,7 +207,7 @@ bool screen_run_read_show(screen_run_scratch *scratch, core_str_t line, run_show
         asked->what = RUN_SHOW_DISK;
         return true;
     }
-    if (!screen_run_same(action->name, action->name_len, "patch")) return false;
+    if (!screen_run_same(action->name, action->name_len, "patch")) return screen_run_read_entry(scratch, context, asked);
     asked->run_id = screen_run_id(&scratch->wire, context);
     asked->what = screen_run_what(&scratch->wire, context);
     if (screen_run_open(&scratch->wire, context)) asked->part = screen_run_member(&scratch->wire.pull, "part", SCREEN_RUN_DIGITS) & UINT32_MAX;

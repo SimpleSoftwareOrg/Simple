@@ -70,7 +70,17 @@ static void a_failed_test_is_named_also_when_a_longer_name_failed(ctest_t *test)
     CHECK(test, loopbox_said_keeps("    FAIL button_two\n    FAIL button\n    some other"));
 }
 
+static void a_note_is_left_out_of_a_red_answer_only(ctest_t *test) {
+    static const char said[] = "unit: exit 1 | a\n    note: two pictures are the same\n    FAIL button\n    notebook is empty\n      note: 5\nCHECKS RED: unit";
+    loopbox_keep_said(&loopbox_said_box, core_str_from_cstr(said), true);
+    CHECK(test, !loopbox_said_keeps("two pictures"));
+    CHECK(test, loopbox_said_keeps("unit: exit 1 | a\n    FAIL button\n    notebook is empty\n      note: 5\nCHECKS RED: unit"));
+    loopbox_keep_said(&loopbox_said_box, core_str_from_cstr(said), false);
+    CHECK(test, loopbox_said_keeps("    note: two pictures are the same\n"));
+}
+
 CTEST_SUITE("loopbox_said", {"a_share_is_used_to_its_last_byte_and_not_over", a_share_is_used_to_its_last_byte_and_not_over},
             {"an_indented_line_is_no_name", an_indented_line_is_no_name},
             {"a_long_line_is_cut_between_letters", a_long_line_is_cut_between_letters},
-            {"a_failed_test_is_named_also_when_a_longer_name_failed", a_failed_test_is_named_also_when_a_longer_name_failed})
+            {"a_failed_test_is_named_also_when_a_longer_name_failed", a_failed_test_is_named_also_when_a_longer_name_failed},
+            {"a_note_is_left_out_of_a_red_answer_only", a_note_is_left_out_of_a_red_answer_only})

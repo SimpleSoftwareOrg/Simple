@@ -12,6 +12,7 @@ enum {
     PANEL_NAME_MOST = 9,
     PANEL_PROJECT_MOST = 48,
     PANEL_WORDS_MOST = 120,
+    PANEL_SAYS_MOST = 200,
     PANEL_SENTENCE_MOST = 80,
     PANEL_WHERE_MOST = 120
 };
@@ -41,6 +42,11 @@ typedef struct panel_words {
     char text[PANEL_WORDS_MOST + 7];
 } panel_words;
 
+typedef struct panel_says {
+    uint8_t bytes;
+    char text[PANEL_SAYS_MOST + 7];
+} panel_says;
+
 typedef struct panel_project {
     uint32_t number;
     uint8_t bytes;
@@ -55,7 +61,8 @@ typedef struct panel_head {
     panel_project project;
     uint32_t total;
     uint8_t scope;
-    uint8_t reserved[3];
+    bool plain;
+    uint8_t reserved[2];
 } panel_head;
 
 typedef struct panel_row {
@@ -77,6 +84,8 @@ panel_news panel_news_of(const panel_head *head);
 uint64_t panel_age_s(const panel_head *head, uint64_t since_s);
 
 void panel_words_set(panel_words *words, core_str_t text);
+void panel_says_set(panel_says *says, core_str_t text);
+core_str_t panel_says_str(const panel_says *says);
 uint32_t panel_text_set(char *room, uint32_t room_bytes, core_str_t text);
 core_str_t panel_words_str(const panel_words *words);
 bool panel_project_set(panel_project *project, uint32_t number, core_str_t name);

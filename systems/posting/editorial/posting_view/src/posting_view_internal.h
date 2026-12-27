@@ -15,6 +15,7 @@
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_page/posting_page.h"
 #include "systems/posting/editorial/posting_reply_pages/posting_reply_pages.h"
+#include "systems/posting/editorial/posting_sheets/posting_sheets.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
 
@@ -27,6 +28,19 @@ typedef struct posting_view_show_scratch {
 _Static_assert(sizeof(posting_view_show_scratch) <= POSTING_VIEW_LIST_CAP, "show work fits inside list_buf");
 _Static_assert(_Alignof(posting_view_show_scratch) <= _Alignof(posting_view_scratch), "show work may lie at the start of the scratch");
 _Static_assert(offsetof(posting_view_scratch, list_buf) == 0, "list_buf sits at start of scratch");
+
+typedef struct posting_view_left_index {
+    const posting_sheets_viewer *viewer;
+    const unsigned char *work;
+    uint32_t count;
+    uint32_t reserved;
+} posting_view_left_index;
+
+void posting_view_left_init(const posting_sheets_viewer *viewer, unsigned char *work, posting_view_left_index *left);
+uint8_t posting_view_left_word(const posting_view_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t state);
+bool posting_view_left_skip(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_view_left_key(const posting_view_left_index *left, uint32_t slot, posting_order_key *key);
+bool posting_view_own_pub_has_group(const posting_view_facts *facts, const posts_entry *entry);
 
 typedef struct posting_view_ctx {
     const editorial_posting_answered *answer;
@@ -41,6 +55,7 @@ typedef struct posting_view_ctx {
     int64_t now_us;
     uint8_t for_page;
     uint8_t dedup_on;
+    uint8_t reserved[6];
 } posting_view_ctx;
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,

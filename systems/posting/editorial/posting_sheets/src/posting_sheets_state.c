@@ -13,9 +13,14 @@ static bool is_lost(const posting_content_pub *pub) {
     return pub->state == EDITORIAL_PUB_WAITS_PERSON_STATE && pub->wait_reason == EDITORIAL_WAIT_UNKNOWN;
 }
 
-static uint8_t state_of_call(const posting_content_state *content, const posting_content_pub *pub) {
-    if (is_lost(pub) && (pub->due_utc != 0 || posting_book_online(content->pubs, pub->post_id) != NULL)) return POSTING_COLUMNS_STATE_NOT_SURE;
+uint8_t posting_sheets_state_of_call(const posting_content_pub *pub, bool is_online) {
+    if (is_lost(pub) && (pub->due_utc != 0 || is_online)) return POSTING_COLUMNS_STATE_NOT_SURE;
     return is_under_way(pub) ? POSTING_COLUMNS_STATE_SENDING : POSTING_COLUMNS_STATE_NONE;
+}
+
+static uint8_t state_of_call(const posting_content_state *content, const posting_content_pub *pub) {
+    const bool asks = pub->due_utc == 0 && is_lost(pub);
+    return posting_sheets_state_of_call(pub, asks && posting_book_online(content->pubs, pub->post_id) != NULL);
 }
 
 static uint8_t state_of_calls(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -42,7 +47,7 @@ static uint8_t state_of_wanted(const posting_content_state *content, const uint8
     return content->posts[slot].state == EDITORIAL_POST_REJECTED_STATE ? POSTING_COLUMNS_STATE_POSTED : POSTING_COLUMNS_STATE_STILL_ONLINE;
 }
 
-static uint8_t state_of_message(const posting_book_answer *found, const posting_content_state *content, const posting_sheets_viewer *viewer) {
+uint8_t posting_sheets_state_message(const posting_book_answer *found, const posting_content_state *content, const posting_sheets_viewer *viewer) {
     if (found->out != POSTING_BOOK_OUT_ONLINE && found->out != POSTING_BOOK_OUT_LEAVING) return POSTING_COLUMNS_STATE_NONE;
     if (found->pub->deletion == POSTING_BOOK_DELETION_LOST) return POSTING_COLUMNS_STATE_NOT_SURE;
     if (found->is_unwanted == 0u && found->out == POSTING_BOOK_OUT_ONLINE) return state_of_wanted(content, found->pub->post_id);
@@ -50,16 +55,26 @@ static uint8_t state_of_message(const posting_book_answer *found, const posting_
     return POSTING_COLUMNS_STATE_STILL_ONLINE;
 }
 
+static posting_book_answer found_of_post(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const uint32_t post_slot = posting_book_find_post(content->posts, post_id);
+    posting_book_question asked = {.post_id = post_id};
+    if (post_slot >= POSTING_CONTENT_POSTS_CAP) return (posting_book_answer){0};
+    asked.channel = content->posts[post_slot].channel;
+    return posting_book_out_of(content->pubs, &asked);
+}
+
 uint8_t posting_sheets_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer) {
-    posting_book_answer found = {0};
-    for (uint32_t slot = 0u; slot < POSTING_CONTENT_PUBS_CAP && found.pub == NULL; slot++) {
-        const posting_content_pub *pub = &content->pubs[slot];
-        const posting_book_question asked = {.post_id = post_id, .channel = pub->channel};
-        if (pub->used == 0u || memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        found = posting_book_out_of(content->pubs, &asked);
-    }
+    const posting_book_answer found = found_of_post(content, post_id);
     if (found.pub == NULL) return POSTING_COLUMNS_STATE_NONE;
-    return state_of_message(&found, content, viewer);
+    return posting_sheets_state_message(&found, content, viewer);
+}
+
+bool posting_sheets_unwanted_online(const posting_columns_item *item, const posting_sheets_source *source) {
+    posting_book_answer found;
+    if (item->has_post_id == 0u || source->content == NULL) return false;
+    found = found_of_post(source->content, item->post_id);
+    if (found.pub == NULL || found.out != POSTING_BOOK_OUT_ONLINE || found.is_unwanted == 0u) return false;
+    return found.pub->deletion != POSTING_BOOK_DELETION_RUNS || is_held_there(source->viewer, found.pub->channel);
 }
 
 static uint8_t state_of_stop(const posting_columns_item *item, const posting_sheets_source *source) {
