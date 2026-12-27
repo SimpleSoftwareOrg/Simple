@@ -77,7 +77,7 @@ static void t_a_start_writes_only_what_changed(ctest_t *test) {
 static void t_every_setting_makes_a_new_version(ctest_t *test) {
     projects_row *row = &list.rows[1];
     char *const texts[] = {row->name, row->branch, row->label, row->gate_repository, row->gate_branch,
-                           row->image, row->tools, row->checks};
+                           row->image, row->tools, row->checks, row->people};
     uint8_t *const counts[] = {&row->starts, &row->release, &row->state};
     two_projects();
     CHECK_EQ_U64(test, start(), 2);
@@ -89,7 +89,7 @@ static void t_every_setting_makes_a_new_version(ctest_t *test) {
         *counts[index] = 2;
         CHECK_EQ_U64(test, start(), 1);
     }
-    CHECK_EQ_U64(test, version(2), 12);
+    CHECK_EQ_U64(test, version(2), 13);
     CHECK_EQ_U64(test, version(1), 1);
 }
 

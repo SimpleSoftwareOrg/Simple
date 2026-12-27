@@ -31,7 +31,7 @@ static const char CALL_HEAD[] = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tool
 static const char CALL_END[] = "}}}";
 static const char ASK_START[] = "\"start\",\"issue\":576";
 static const char ASK_RUN[] = "\"run\"";
-static const char OUTSIDER_WORDS[] = "the issue was written by someone outside the repository";
+static const char OUTSIDER_WORDS[] = "the issue was written by someone outside the repository, or written or changed by someone not among its people";
 static const char PULL_WORDS[] = "the number belongs to a pull request, not to an issue";
 
 static const char MEMBER_ISSUE[] = "{\"author_association\":\"MEMBER\",\"pull_request\":false,"

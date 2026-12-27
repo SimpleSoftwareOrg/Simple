@@ -5,6 +5,7 @@ c_library(
     srcs = ["src/projects_keys.c", "src/projects_read.c"],
     headers = ["projects.h", "src/projects_inner.h"],
     deps = [
+        "//apps/factory/brief_rows:brief_rows",
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/list_rows:list_rows",
     ],

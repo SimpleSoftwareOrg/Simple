@@ -3,6 +3,7 @@
 The module `run.brief` (#300) writes a run's brief before its clone. It handles `run.brief.wanted {run_id, task_id,
 wall_limit_ms, issue}`, runs its steps and then asks `run.clone.wanted` with the commit the brief quotes. The pure
 work (the card reader, the Done-when list, the render) is `../brief`.
+The issue comes with the decisions of its comments (`../brief`).
 The step limit the brief tells is the one `run.ledger` keeps for the run.
 
 | Step | Row | What |
@@ -43,7 +44,7 @@ can prepare at once. A slot keeps the step, the hashes of `gh`'s JSON and of
 the rules as git gave them (both files together), the base and the stored brief's hash and size. A done or failed slot is reused, oldest first. The
 place of a note is taken by `run.follows` and never given to another run: when none is free, the run that came too late is refused with
 reason 3, so no brief is ever written without its note. A place is emptied, text included, when the brief is ready or failed. The
-scratch (about 182,544 bytes) holds the card reader, the card and the brief while one is composed.
+scratch (about 190,744 bytes) holds the card reader, the card and the brief while one is composed.
 
 ## Not here
 

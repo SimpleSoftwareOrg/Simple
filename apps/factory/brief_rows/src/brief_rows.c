@@ -5,6 +5,7 @@
 
 #include "apps/factory/brief_rows/brief_rows.h"
 #include "apps/factory/clone_rows/clone_rows.h"
+#include "lib/base/core/parse.h"
 
 const char *const brief_rows_names[BRIEF_ROWS_COUNT] = {"gh-issue", "git-head", "git-rules", "install-brief"};
 const char *const brief_rows_gh_environment[BRIEF_ROWS_GH_FIXED] = {
@@ -20,17 +21,29 @@ static const char brief_rows_none[] = "";
 static const char brief_rows_owner[] = "query=query($number:Int!){repository(owner:\"";
 static const char brief_rows_name[] = "\",name:\"";
 static const char brief_rows_rest[] =
-    "\"){assignableUsers(first:100){nodes{login}}"
-    "issueOrPullRequest(number:$number){__typename ...on Issue{title body authorAssociation author{...on User{login}}"
-    "labels(first:100){nodes{name}}}...on PullRequest{title authorAssociation author{...on User{login}}}}}}";
-static const char brief_rows_card[] =
-    ".data.repository|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|{title,body,"
-    "author_association:(if .author.login|type==\"string\"and IN($inside[])then\"COLLABORATOR\"else .authorAssociation end),"
-    "pull_request:(.__typename!=\"Issue\"),labels:[.labels.nodes[]?|{name}]}";
+    "\"){assignableUsers(first:100){nodes{login}}issueOrPullRequest(number:$number){__typename ...on Issue{title body author"
+    "Association author{...on User{login}}userContentEdits(last:20){totalCount nodes{editor{...on User{login}}}}labels(firs"
+    "t:100){nodes{name}}comments(last:100){totalCount nodes{body createdAt author{...on User{login}}userContentEdits(last:2"
+    "0){totalCount nodes{editor{...on User{login}}}}}}}...on PullRequest{title authorAssociation author{...on User{login}}}"
+    "}}}";
+static const char brief_rows_card_head[] = ".data.repository|[";
+static const char brief_rows_card_tail[] =
+    "]as$people|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|def named:type==\"string\"and(ascii_downcase|IN"
+    "($people[]));def kept(f):((.userContentEdits.totalCount//0)<=20)and([.userContentEdits.nodes[]?|.editor.login|f]|all);"
+    "def marked:(.body|sub(\"^\\\\s+\";\"\")|split(\"\\n\")[0]//\"\")|(test(\"^[^\\\\p{L}]*[<>|]\")|not)"
+    "and test(\"\\\\((decision|correction|conditions"
+    ")\\\\)|^[^\\\\p{L}\\\\p{N}]*(decision|correction|conditions)([^\\\\p{L}\\\\p{N}]|$)\";\"i\");def inside:if($people|length)>0 then(."
+    "author.login|named)and kept(named)else(.author.login|type==\"string\"and IN($inside[]))end;([.comments.nodes[]?|select(("
+    ".author.login|named)and marked and(.author.login as$who|kept(.==$who)))|\"Comment of \\(.author.login) on \\(.createdAt[:"
+    "10]):\\n\\n\\(.body)\"]|reverse|join(\"\\n\\n\"))as$said|{title,body,author_association:(if inside then\"COLLABORATOR\"elif($peo"
+    "ple|length)>0 then\"NONE\"else .authorAssociation end),pull_request:(.__typename!=\"Issue\"),labels:[.labels.nodes[]?|{nam"
+    "e}],decisions:$said[:8192],decisions_more:(($said|length)>8192 or($people|length)>0 and(.comments.totalCount//0)>100)}";
+static const char brief_rows_quote[] = "\"";
+static const char brief_rows_comma[] = ",";
 
 static const procd_template brief_rows_issue[BRIEF_ROWS_ISSUE_TEMPLATES] = {
     {.prefix = "api"}, {.prefix = "graphql"}, {.prefix = "-F"}, {.prefix = "number=", .slot = PROCD_SLOT_UINT},
-    {.prefix = "-f"}, {.prefix = NULL}, {.prefix = "--jq"}, {.prefix = brief_rows_card}};
+    {.prefix = "-f"}, {.prefix = NULL}, {.prefix = "--jq"}, {.prefix = NULL}};
 static const procd_template brief_rows_head[BRIEF_ROWS_HEAD_TEMPLATES] = {
     {.prefix = "rev-parse"}, {.prefix = "--verify"}, {.prefix = "HEAD"}};
 static const procd_template brief_rows_rules[BRIEF_ROWS_RULES_TEMPLATES] = {
@@ -71,6 +84,36 @@ static bool ask_about(const char *repository, brief_rows *rows) {
     return used < BRIEF_ROWS_QUESTION_BYTES;
 }
 
+static size_t put_small(char *into, size_t used, const char *text, size_t len) {
+    for (size_t place = 0; place < len; place++) {
+        char small = core_ascii_lower(text[place]);
+        used = put_part(into, used, &small, 1);
+    }
+    return used;
+}
+
+static size_t put_people(char *into, size_t used, const char *people) {
+    while (people[0] != 0) {
+        size_t len = strcspn(people, brief_rows_comma);
+        used = put_part(into, used, brief_rows_quote, 1);
+        used = put_small(into, used, people, len);
+        used = put_part(into, used, brief_rows_quote, 1);
+        people += len;
+        if (people[0] == 0) break;
+        used = put_part(into, used, people, 1);
+        people++;
+    }
+    return used;
+}
+
+static bool keep_card(const char *people, brief_rows *rows) {
+    size_t used = put_part(rows->card, 0, brief_rows_card_head, sizeof brief_rows_card_head - 1u);
+    if (people != NULL) used = put_people(rows->card, used, people);
+    used = put_part(rows->card, used, brief_rows_card_tail, sizeof brief_rows_card_tail - 1u);
+    rows->issue[BRIEF_ROWS_CARD].prefix = rows->card;
+    return used < BRIEF_ROWS_QUESTION_BYTES;
+}
+
 static void gh_row(const brief_rows_spec *spec, brief_rows *rows) {
     for (uint32_t index = 0; index < BRIEF_ROWS_GH_FIXED; index++) rows->environment[index] = brief_rows_gh_environment[index];
     rows->environment[BRIEF_ROWS_GH_FIXED] = rows->home;
@@ -100,11 +143,29 @@ static void put_row(const brief_rows_spec *spec, brief_rows *rows) {
         .env_count = BRIEF_ROWS_INSTALL_ENV};
 }
 
+bool brief_rows_people_ok(const char *people) {
+    static const char letters[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+    for (uint32_t count = 0; count < BRIEF_ROWS_PEOPLE; count++) {
+        size_t len = strspn(people, letters);
+        if (len == 0u || len > BRIEF_ROWS_LOGIN_BYTES || people[0] == '-') return false;
+        people += len;
+        if (people[0] == 0) return true;
+        if (people[0] != brief_rows_comma[0]) return false;
+        people++;
+    }
+    return false;
+}
+
+static bool no_people(const char *people) {
+    return people == NULL || people[0] == 0;
+}
+
 bool brief_rows_spec_ok(const brief_rows_spec *spec) {
     if (spec == NULL) return false;
     if (!clone_rows_path_ok(spec->github) || !clone_rows_path_ok(spec->git)) return false;
     if (!clone_rows_path_ok(spec->install) || !clone_rows_path_ok(spec->blobs)) return false;
     if (!clone_rows_repository_ok(spec->repository)) return false;
+    if (!no_people(spec->people) && !brief_rows_people_ok(spec->people)) return false;
     return clone_rows_path_ok(spec->home) && clone_rows_path_ok(spec->config);
 }
 
@@ -114,7 +175,7 @@ bool brief_rows_build(const brief_rows_spec *spec, brief_rows *rows) {
     if (!join(rows->home, brief_rows_home, spec->home, brief_rows_none)) return false;
     if (!join(rows->config, brief_rows_config, spec->config, brief_rows_none)) return false;
     if (!join(rows->blob_prefix, brief_rows_none, spec->blobs, brief_rows_slash)) return false;
-    if (!ask_about(spec->repository, rows)) return false;
+    if (!ask_about(spec->repository, rows) || !keep_card(spec->people, rows)) return false;
     gh_row(spec, rows);
     git_rows(spec, rows);
     put_row(spec, rows);

@@ -20,6 +20,7 @@ the next one belong to it. The order of the others is free.
 | `state` | `open` or `closed`. A project that ends is closed and stays in the file | yes: `open` |
 | `gate_repository`, `gate_branch` | where the submodule `gate` comes from, and the branch that holds its pin | yes, both: no such submodule |
 | `tools` | the folder of its prefetched toolchains; it is put into the submodule `gate`, so it needs one | yes: none |
+| `people` | whose words count: 1 to 8 GitHub logins with commas between them, large and small letters the same. Only an issue that one of them wrote and nobody else changed starts a run, and only their marked comments are decisions | yes: then every insider of the repository can write issues, and no comment is a decision |
 
 At most 5 projects and 8,192 bytes. Project 1 is always there: it is the one that is meant when nothing names a project. Two projects never have the
 same number, name or repository; large and small letters are the same there.

@@ -20,6 +20,7 @@ enum {
     BRIEF_TITLE_MAX = 1024,
     BRIEF_LABELS_MAX = 1024,
     BRIEF_BODY_MAX = 65536,
+    BRIEF_DECISIONS_MAX = 8192,
     BRIEF_DONE_MAX = 6144,
     BRIEF_RULES_MAX = 16384,
     BRIEF_NOTE_MAX = 2048,
@@ -73,6 +74,9 @@ typedef struct brief_card {
     char title[BRIEF_TITLE_MAX];
     char labels[BRIEF_LABELS_MAX];
     char body[BRIEF_BODY_MAX];
+    char decisions[BRIEF_DECISIONS_MAX];
+    uint32_t decisions_len;
+    uint32_t decisions_more;
 } brief_card;
 
 typedef struct brief_reader {

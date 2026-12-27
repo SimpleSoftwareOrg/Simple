@@ -5,10 +5,6 @@ c_library(
     srcs = [
         "factory_agent.c",
         "factory_dirs.c",
-        "factory_leaks.c",
-        "factory_login.c",
-        "factory_model.c",
-        "factory_model_libc.c",
         "factory_others.c",
         "factory_procs.c",
         "factory_program_libc.c",
@@ -21,9 +17,6 @@ c_library(
     headers = [
         "factory_agent.h",
         "factory_dirs.h",
-        "factory_leaks.h",
-        "factory_login.h",
-        "factory_model.h",
         "factory_others.h",
         "factory_procs.h",
         "factory_program.h",
@@ -34,13 +27,9 @@ c_library(
     ],
     deps = [
         "//apps/factory/app:app",
-        "//apps/factory/leaks:leaks_rules",
-        "//apps/factory/leaks:leaks_said",
-        "//apps/factory/leaks:leaks_scan",
         "//apps/factory/list_rows:list_rows",
         "//apps/factory/projects:setting",
         "//lib/drv/secrets:secrets",
-        "//lib/fmt/cred:cred",
         "//lib/mod/project/catalog:book",
         "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
@@ -59,6 +48,7 @@ c_library(
         "//apps/factory/clone_rows:clone_rows",
         "//apps/factory/container:container",
         "//apps/factory/disk_rows:disk_rows",
+        "//apps/factory/keyfiles:keyfiles",
         "//apps/factory/projects:projects",
         "//apps/factory/said_rows:said_rows",
         "//apps/factory/scan_rows:scan_rows",
@@ -109,35 +99,6 @@ c_test(
         "//apps/factory/leaks:leaks_rules",
         "//apps/factory/leaks:leaks_said",
         "//apps/factory/leaks:leaks_scan",
-    ],
-)
-
-c_test(
-    name = "factory_leaks_test",
-    srcs = ["tests/factory_leaks_test.c"],
-    deps = [
-        ":root",
-        "//apps/factory/leaks:leaks_rules",
-        "//apps/factory/leaks:leaks_said",
-        "//apps/factory/leaks:leaks_scan",
-    ],
-)
-
-c_test(
-    name = "factory_login_test",
-    srcs = ["tests/factory_login_test.c"],
-    deps = [
-        ":root",
-        "//lib/base/core:core",
-    ],
-)
-
-c_test(
-    name = "factory_model_test",
-    srcs = ["tests/factory_model_test.c"],
-    deps = [
-        ":root",
-        "//lib/base/core:core",
     ],
 )
 
@@ -249,6 +210,7 @@ c_test(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
         "//systems/factory_work/run/run_keep:run_keep",
+        "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
 
@@ -445,7 +407,9 @@ c_test(
         "//apps/factory/app:app",
         "//lib/base/core:core",
         "//lib/drv/secrets:secrets",
+        "//lib/mod/project/catalog:book",
         "//lib/sim/simfs:simfs",
+        "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_ledger:run_ledger",
