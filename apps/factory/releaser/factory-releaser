@@ -188,7 +188,8 @@ ready() {
   runs_now "$1" && grep -qE "^run ${told[run]:-} ready " <<< "$note" && grep -qE "^(trial|proven) $1\$" <<< "$note"
 }
 proven() { ready "$1" && [ "${told[trial]:-}" = passed ]; }
-answers() { timeout 70 "$(part_of "$1" factory-call)" --dir "${order[dir]}" runs > /dev/null 2>&1 9>&-; }
+answers() { timeout 70 "$(part_of "$1" factory-call)" --dir "${order[dir]}" "$2" > /dev/null 2>&1 9>&-; }
+time_to_ask() { [ "$((SECONDS - $1))" -ge "${RELEASER_ASK_S:-15}" ] || proven "${order[new]}"; }
 
 go_back() {
   order[why]="$1"
@@ -196,7 +197,7 @@ go_back() {
 }
 
 do_watch() {
-  local silent=0 end=$((SECONDS + ${RELEASER_WATCH_S:-1800}))
+  local silent=0 what=runs asked=-1000 end=$((SECONDS + ${RELEASER_WATCH_S:-1800}))
   while :; do
     look_at_starter
     if [ -n "$now" ] && [ "${told[version]:-}" != "${order[new]}" ]; then
@@ -204,8 +205,10 @@ do_watch() {
       return
     fi
     old_events_stay || { go_back "it changed old events"; return; }
-    if ready "${order[new]}"; then
-      if answers "${order[new]}"; then silent=0; else silent=$((silent + 1)); fi
+    if ready "${order[new]}" && time_to_ask "$asked"; then
+      asked="$SECONDS"
+      ! proven "${order[new]}" || what=runs
+      if answers "${order[new]}" "$what"; then silent=0 what=status; else silent=$((silent + 1)); fi
       [ "$silent" -lt 3 ] || { go_back "it runs but does not answer"; return; }
       [ "$silent" != 0 ] || ! proven "${order[new]}" || break
     fi
