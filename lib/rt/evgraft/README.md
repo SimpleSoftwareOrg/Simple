@@ -4,6 +4,8 @@
 storage so that `evplan_build` can accept it without changes to `evwire` or `evplan`. It is pure: no allocation, no
 writable global data, no I/O. It depends on `lib/rt/evdecl` and `lib/rt/evcat` only.
 
+What a system that is shipped as a file of its own may do, and what refuses it, stands in `docs/architecture.md` 3.4.
+
 ## Targets
 
 | Target | Contents |
