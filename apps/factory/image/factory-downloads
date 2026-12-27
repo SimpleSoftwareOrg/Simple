@@ -12,7 +12,23 @@ import time
 PORT = 8792
 FIELD = re.compile(r'^\s*(overlay_)?(url|sha256) = "([^"]*)",\s*$')
 SUM = re.compile(r"[0-9a-f]{64}")
-USAGE = "usage: factory-downloads serve GATE STORE | factory-downloads fetch GATE STORE"
+USAGE = "usage: factory-downloads serve GATE STORE | factory-downloads archives GATE STORE | factory-downloads fetch GATE STORE"
+COMPILER = "llvm"
+NAMED_BY = (f"{COMPILER}.manifest", "BUCK", "fetch.bzl")
+STORED = """load(":fetch.bzl", "TreeLibs")
+
+def _stored_tree_impl(ctx: AnalysisContext) -> list[Provider]:
+    libs = [ctx.attrs.tree.project(member.removeprefix("./")) for member in ctx.attrs.libs]
+    return [DefaultInfo(default_output = ctx.attrs.tree), TreeLibs(libs = libs)]
+
+_stored_tree = rule(
+    impl = _stored_tree_impl,
+    attrs = {"libs": attrs.list(attrs.string()), "tree": attrs.source(allow_directory = True)},
+)
+
+def stored_tree(name, tree, overlay_members = [], visibility = [], **_download):
+    _stored_tree(name = name, tree = tree, libs = overlay_members, visibility = visibility)
+"""
 
 
 def pins(lines):
@@ -55,6 +71,46 @@ def offer(gate, store):
     return changed
 
 
+def place_of(gate):
+    totals = "".join(total_of(gate / "toolchains" / name) + "\n" for name in NAMED_BY)
+    return pathlib.Path("trees", hashlib.sha256(totals.encode()).hexdigest())
+
+
+def whole(gate, tree):
+    script, manifest = gate / "toolchains" / "verify_tree.py", gate / "toolchains" / f"{COMPILER}.manifest"
+    if tree.is_symlink() or not tree.is_dir():
+        return False
+    words = [sys.executable, "-I", str(script), "verify", str(tree), str(manifest), os.devnull]
+    return subprocess.run(words, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=False).returncode == 0
+
+
+def refuse(why):
+    print(f"factory-downloads: {why}", file=sys.stderr)
+    return False
+
+
+def point(gate):
+    tools = gate / "toolchains"
+    build = tools / "BUCK"
+    if not build.is_file():
+        return True
+    before = build.read_text()
+    head, mine = (f'{kind}_tree(\n    name = "{COMPILER}",' for kind in ("fetched", "stored"))
+    if mine in before:
+        return True
+    if head not in before:
+        return refuse(f"the gate names its compiler in another way than {head!r}")
+    if not all((tools / name).is_file() for name in NAMED_BY):
+        return refuse(f"the gate has not all of {', '.join(NAMED_BY)}")
+    place = place_of(gate)
+    if not whole(gate, tools / "prefetched" / place):
+        return refuse(f"the unpacked compiler {place} is missing in gate/toolchains/prefetched or is not the one of this gate")
+    (tools / "stored.bzl").write_text(STORED)
+    after = before.replace(head, f'{mine}\n    tree = "prefetched/{place}",')
+    build.write_text(f'load(":stored.bzl", "stored_tree")\n{after}')
+    return True
+
+
 def answers():
     try:
         socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
@@ -63,8 +119,18 @@ def answers():
         return False
 
 
+def holds(store):
+    return any(SUM.fullmatch(item.name) for item in store.glob("*"))
+
+
 def serve(gate, store):
-    if not any(SUM.fullmatch(item.name) for item in store.glob("*")):
+    if holds(store) and not point(gate):
+        return 66
+    return archives(gate, store)
+
+
+def archives(gate, store):
+    if not holds(store):
         return 0
     changed = offer(gate, store)
     quiet = ["git", "-C", str(gate.parent), "config", "submodule.gate.ignore", "dirty"]
@@ -109,7 +175,7 @@ def fetch(gate, store):
 
 
 def main(words):
-    known = {"serve": serve, "fetch": fetch}
+    known = {"serve": serve, "archives": archives, "fetch": fetch}
     if len(words) != 3 or words[0] not in known or not pathlib.Path(words[1]).is_dir():
         print(USAGE, file=sys.stderr)
         return 64
