@@ -76,6 +76,8 @@ static void held_correction_by_hand(ctest_t *test, const char *story) {
     walk_run();
     walk_pass(1000u);
     CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "alert kind=posts_held "));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "action=reject post_id="));
 }
 
 static void t_a_correction_for_a_person_is_named_while_switched_off(ctest_t *test) {

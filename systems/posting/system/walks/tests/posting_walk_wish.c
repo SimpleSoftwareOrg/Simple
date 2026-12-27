@@ -135,6 +135,7 @@ bool walk_is_fair_to_withdraw(const char *row) {
     const bool can_edit = (walk_now()->flags & EDITORIAL_CHAN_CAN_EDIT) != 0;
     if (!walk_is_wanted() || (walk_says(row, "if its text is right") && !can_edit && walk_online() > 0)) return true;
     if (walk_says(row, "by hand") && walk_by_hand_is_fair()) return true;
+    if (walk_says(row, "schedule it for a day that is not quiet")) return true;
     return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words() != NULL);
 }
 

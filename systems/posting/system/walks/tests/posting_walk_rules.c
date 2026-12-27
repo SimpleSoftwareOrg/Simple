@@ -11,6 +11,7 @@ typedef struct walk_lists {
     walk_step steps[WALK_STEPS];
     uint32_t count;
     uint32_t looks;
+    uint32_t simple_deletes;
     uint32_t neighbours;
     uint32_t twins;
     uint32_t own;
@@ -124,6 +125,7 @@ static void walk_read_own_row(const char *row, uint8_t is_alert) {
     const char *action = strstr(row, " action=");
     if (walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
     if (walk_is_a_row(row)) lists.own += 1u;
+    if (is_alert != 0 && walk_says(row, "then Simple deletes it by itself")) lists.simple_deletes += 1u;
     if (action != NULL) walk_read_action(row, action + 8, is_alert);
 }
 
@@ -250,7 +252,7 @@ static bool walk_tells_how_to_end(void) {
         if (step->is_alert == 0 || walk_is_of_a_draft(step) || strcmp(step->name, "manual_posted") == 0) continue;
         if (strcmp(step->name, "withdraw") == 0 || strcmp(step->name, "resolve") == 0 || walk_says(step->row, "by hand")) return true;
     }
-    return lists.looks > 0;
+    return lists.looks > 0 || lists.simple_deletes > 0;
 }
 
 static void walk_judge_end(ctest_t *test, const char *when) {
@@ -278,7 +280,7 @@ static void walk_judge_rows_left(const char *first) {
         const walk_step *step = &lists.steps[index];
         if (step->is_alert == 0 || walk_notice_lasts(step->row) || walk_says(step->row, "the event has begun, nothing to do") ||
             walk_says(step->row, "alert kind=planned_key_unknown ") ||
-            walk_says(step->row, "publish the event in the calendar first")) continue;
+            walk_says(step->row, "publish the event in the calendar first") || walk_says(step->row, "made by hand in the channel action=waiting")) continue;
         walk_keep(WALK_RULE_NO_END, words, step->row);
     }
 }

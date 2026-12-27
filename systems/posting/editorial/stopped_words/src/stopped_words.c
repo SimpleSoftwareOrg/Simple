@@ -78,11 +78,12 @@ static void put_channel_step(posting_view_buf *buf, const stopped_words_case *it
 
 static void put_by_hand(posting_view_buf *buf, const stopped_words_case *item) {
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
-    posting_view_buf_cstr(buf, "reject");
+    posting_view_buf_cstr(buf, "show");
     posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
     posting_view_buf_hex(buf, item->post_id, EDITORIAL_ID_BYTES);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_cstr(buf, "this approved correction has to be made by hand in the channel: make it there, then call reject");
+    posting_view_buf_cstr(buf, "this approved correction has to be made by hand in the channel: make it there; `alerts` names the step that ends it "
+                               "when the channel runs again");
 }
 
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item) {
