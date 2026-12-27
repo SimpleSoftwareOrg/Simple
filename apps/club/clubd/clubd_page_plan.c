@@ -429,15 +429,19 @@ static core_str_t plan_person(const clubd_plan_facts *facts, const may_person *p
     return venue_people_name(clubd_page_people(facts->memory), person->person);
 }
 
+static void plan_begin(const clubd_plan_facts *facts, const may_person *person, const pageblocks_ask *ask, blockpage_page *page) {
+    memset(&plan_now, 0, sizeof plan_now);
+    plan_now.narrow = ask->wide < BLOCKPAGE_NARROW_BELOW;
+    page->person = plan_person(facts, person);
+    plan_note(facts, page);
+    plan_menu(ask->asking, page);
+}
+
 pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const may_person *person = clubd_plan_asker(ask->asking);
     int32_t day = 0;
     if (person == NULL) return PAGEBLOCKS_NO_PAGE;
-    memset(&plan_now, 0, sizeof plan_now);
-    plan_now.narrow = ask->wide < BLOCKPAGE_NARROW_BELOW;
-    plan->page.person = plan_person(facts, person);
-    plan_note(facts, &plan->page);
-    plan_menu(ask->asking, &plan->page);
+    plan_begin(facts, person, ask, &plan->page);
     if (address == NULL || clubd_plan_page_off(address->row->name) || !plan_opens(ask->asking, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     if (!plan_night(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
     if (!plan_lay((screenmerge_asker){.person = person, .sees = plan_sees}, address->row->name)) return PAGEBLOCKS_NO_PAGE;
