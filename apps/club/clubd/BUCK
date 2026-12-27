@@ -374,6 +374,7 @@ c_test(
     srcs = ["tests/page_press_test.c"],
     deps = [
         ":page_kit",
+        "//apps/club/app:app",
         "//lib/rt/rawfile:rawfile",
         "//systems/front/mcp/catalog:catalog",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
