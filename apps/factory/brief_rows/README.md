@@ -10,8 +10,10 @@ and the repository `OWNER/NAME`) and fills
 |---|---|---|---|
 | `gh-issue` | `gh` | `api graphql -F number=<number> -f query=<question> --jq <card>` | `LC_ALL=C`, `PATH=/usr/bin:/bin`, `GH_PROMPT_DISABLED=1`, `GH_NO_UPDATE_NOTIFIER=1`, `NO_COLOR=1`, `HOME` set to `home`, `GH_CONFIG_DIR` set to `config` |
 | `git-head` | `git` | `rev-parse --verify HEAD` | the clone rows' five |
-| `git-rules` | `git` | `cat-file blob <commit>:AGENTS.md` | the clone rows' five |
+| `git-rules` | `git` | `show --no-textconv <commit>:AGENTS.md 4b825dc642cb6eb9a060e54bf8d69288fbee4904 <commit>:.github/factory/brief.md` | the clone rows' five |
 | `install-brief` | `install` | `-m 0444 <blobs>/<64 hex> brief.md` | `LC_ALL=C`, `PATH=/usr/bin:/bin` |
+
+The long number is the empty tree, which git knows in every repository: it prints one line for it, and `run.brief` tells the two files apart by that line.
 
 The rows run as the factory's user. `gh` reads its login from `config`, which the app sets to
 the existing directory of the setting `FACTORY_GH_CONFIG_DIR`; nothing is copied out of it. `gh` writes its own state
