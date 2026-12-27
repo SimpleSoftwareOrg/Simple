@@ -43,7 +43,7 @@ static void t_a_struct_has_its_size(ctest_t *test) {
         CHECK_EQ_U64(test, panel_at(index)->facts_bytes, sizes[index]);
         sum += sizes[index];
     }
-    CHECK_EQ_U64(test, sum, 31024);
+    CHECK_EQ_U64(test, sum, 36016);
 }
 
 CTEST_SUITE("panel_table",

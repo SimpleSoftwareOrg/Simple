@@ -104,12 +104,29 @@ static void t_what_does_not_fit_is_counted(ctest_t *test) {
     draw_now.list.total = PANEL_LIST_MOST + 9;
     CHECK(test, draw_shows(draw_list, DRAW_FRAME + PARTS_LIST));
     CHECK_EQ_STR(test, panel_kit_prop("decisionC_more", "text"), "\"9 more\"");
+    CHECK_EQ_U64(test, draw_parts, 1 + PARTS_LIST - PARTS_LIST_SAYS * PANEL_LIST_MOST);
+    draw_now.list.says = true;
+    CHECK(test, draw_shows(draw_list, DRAW_FRAME + PARTS_LIST));
     CHECK_EQ_U64(test, draw_parts, 1 + PARTS_LIST);
     draw_now.list.count++;
     CHECK(test, !draw_shows(draw_list, 200));
     draw_begin();
     draw_now.list.total = 1;
     CHECK(test, !draw_shows(draw_list, DRAW_FRAME + PARTS_LIST));
+}
+
+static void t_a_plain_row_has_the_whole_width(ctest_t *test) {
+    draw_begin();
+    draw_now.list.plain = true;
+    draw_now.list.says = true;
+    CHECK(test, draw_shows(draw_list, DRAW_FRAME + PARTS_LIST));
+    CHECK(test, strstr(panel_kit_data("/decisionC/rows"), "state") == NULL);
+    CHECK(test, strstr(panel_kit_data("/decisionC/rows"), "\"says\":\"\"") != NULL);
+    CHECK_EQ_STR(test, panel_kit_prop("decisionC_rows", "juiRows"), "true");
+    CHECK_EQ_STR(test, panel_kit_prop("decisionC_row", "child"), "\"decisionC_row_in\"");
+    CHECK_EQ_STR(test, panel_kit_prop("decisionC_row_in", "children"), "[\"decisionC_row_words\"]");
+    CHECK_EQ_STR(test, panel_kit_prop("decisionC_row_words", "weight"), "1");
+    CHECK_EQ_STR(test, panel_kit_prop("decisionC_row_words", "children"), "[\"decisionC_row_title\",\"decisionC_row_says\",\"decisionC_row_note\"]");
 }
 
 static void t_a_list_without_rows(ctest_t *test) {
@@ -202,6 +219,7 @@ CTEST_SUITE("parts_draw",
             {"a_colour_has_one_meaning", t_a_colour_has_one_meaning},
             {"a_row_names_its_project_and_state", t_a_row_names_its_project_and_state},
             {"what_does_not_fit_is_counted", t_what_does_not_fit_is_counted},
+            {"a_plain_row_has_the_whole_width", t_a_plain_row_has_the_whole_width},
             {"a_list_without_rows", t_a_list_without_rows},
             {"a_row_without_a_title_is_drawn", t_a_row_without_a_title_is_drawn},
             {"a_row_without_a_second_line_is_refused", t_a_row_without_a_second_line_is_refused},

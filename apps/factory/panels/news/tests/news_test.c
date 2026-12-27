@@ -111,7 +111,7 @@ static void t_news_second_line(ctest_t *test) {
     news_sample.rows[2].kind = PANEL_ENTRY_PUBLISHED;
     CHECK(test, news_shows());
     rows = panel_kit_data("/newsC/rows");
-    CHECK(test, strstr(rows, "Quince, landed, 12 min ago, changed 4 times, short note") != NULL);
+    CHECK(test, strstr(rows, "Quince, on main, 12 min ago, changed 4 times, short note") != NULL);
     CHECK(test, strstr(rows, "Medlar, something\"") != NULL);
     CHECK(test, strstr(rows, "0 min") == NULL);
     CHECK(test, strstr(rows, "56 years") == NULL);
@@ -142,8 +142,9 @@ static void t_news_states_never_yellow(ctest_t *test) {
 
 static void t_news_kinds(ctest_t *test) {
     static const char *const lines[] = {"Quince, finished run,", "Quince, failed run,", "Quince, started,", "Quince, finished,",
-                                        "Quince, published,",    "Quince, landed,",     "Quince, disk,"};
-    for (uint8_t kind = PANEL_ENTRY_READY; kind <= PANEL_ENTRY_DISK; kind++) {
+                                        "Quince, published,",    "Quince, on main,",    "Quince, disk,",
+                                        "Quince, unfinished run,"};
+    for (uint8_t kind = PANEL_ENTRY_READY; kind <= PANEL_ENTRY_UNFINISHED; kind++) {
         news_reset(1, 1);
         news_set_entry(0, 5, "Quince", "Kind");
         news_sample.rows[0].kind = kind;

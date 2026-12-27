@@ -324,6 +324,16 @@ static a2ui_view_rc_t put_tone(const uiscreens_draw *draw, const run_screen_sigh
     return put_variant(draw, run_ledger_can(row, RUN_VERB_PUBLISH) ? "default" : "primary");
 }
 
+bool run_screen_in_front(const run_screen_sight *sight) {
+    if (sight == NULL || sight->front == NULL) return false;
+    return run_screen_shown_patch(sight) == NULL && !run_screen_shown_disk(sight);
+}
+
+static a2ui_view_rc_t put_root(const uiscreens_draw *draw, const run_screen_sight *sight) {
+    const char *child = run_screen_in_front(sight) ? sight->front : "run_page";
+    return a2ui_view_prop_str(draw->out, draw->scratch, core_str_from_cstr("child"), core_str_from_cstr(child));
+}
+
 static bool is_again(run_screen_live live) {
     return live == RUN_SCREEN_LIVE_SWITCH || live == RUN_SCREEN_LIVE_FIELD || live == RUN_SCREEN_LIVE_AGAIN || live == RUN_SCREEN_LIVE_OPEN;
 }
@@ -333,6 +343,7 @@ static bool is_tone(run_screen_live live) {
 }
 
 a2ui_view_rc_t run_screen_put_live(const uiscreens_draw *draw, const run_screen_sight *sight, run_screen_live live) {
+    if (live == RUN_SCREEN_LIVE_ROOT) return put_root(draw, sight);
     if (is_tone(live)) return put_tone(draw, sight, live);
     if (is_again(live)) return run_screen_put_again(draw, sight, live);
     if (live == RUN_SCREEN_LIVE_CARD) return put_weight(draw, run_screen_full(sight));

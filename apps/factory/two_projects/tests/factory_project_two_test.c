@@ -8,9 +8,11 @@
 #include "apps/factory/root/factory_procs.h"
 #include "apps/factory/root/factory_root.h"
 #include "apps/factory/root/factory_stream.h"
+#include "apps/factory/root/tests/ui_tap.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/fmt/said/said.h"
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/hostsim/hostsim_unix.h"
 #include "lib/sim/simclock/simclock.h"
@@ -32,6 +34,11 @@ enum {
     FILE_MODE = 0600,
     CALL_BYTES = 512,
     WORD_BYTES = 256,
+    LINE_BYTES = 512,
+    PRESSES = 2,
+    DRAWN_MS = 500,
+    QUIET_MS = 600000,
+    OPEN_MS = 1200000,
     BLOB_DATA_BYTES = 67108864,
     BLOB_ROOM_BYTES = BLOB_DATA_BYTES + HOSTSIM_STORAGE_SLACK
 };
@@ -74,7 +81,8 @@ static const simproc_chunk patch_chunk = {.at_ms = TOOL_MS, .bytes = PATCH, .len
 static const simproc_chunk harvest_chunks[] = {
     {.at_ms = TOOL_MS, .bytes = PATCH, .len = sizeof PATCH - 1u, .stream = SIM_STDOUT},
     {.at_ms = TOOL_MS, .bytes = REPORT, .len = sizeof REPORT - 1u, .stream = SIM_STDERR}};
-static const simproc_chunk agent_chunk = {.at_ms = TOOL_MS, .bytes = LINES, .len = sizeof LINES - 1u, .stream = SIM_STDERR};
+static const simproc_chunk agent_chunks[] = {{.at_ms = TOOL_MS, .bytes = LINES, .len = sizeof LINES - 1u, .stream = SIM_STDERR},
+                                             {.at_ms = TOOL_MS, .bytes = LINES, .len = sizeof LINES - 1u, .stream = SIM_STDOUT}};
 static const simproc_chunk view_chunk = {.at_ms = TOOL_MS, .bytes = ISSUE, .len = sizeof ISSUE - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk find_chunk = {.at_ms = TOOL_MS, .bytes = NO_PULL, .len = sizeof NO_PULL - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk make_chunk = {.at_ms = TOOL_MS, .bytes = PULL, .len = sizeof PULL - 1u, .stream = SIM_STDOUT};
@@ -82,10 +90,14 @@ static const simproc_chunk checks_chunk = {.at_ms = TOOL_MS, .bytes = CHECKS, .l
 static const simproc_chunk commit_chunk = {.at_ms = TOOL_MS, .bytes = COMMIT, .len = sizeof COMMIT - 1u, .stream = SIM_STDOUT};
 static const simproc_chunk size_chunk = {.at_ms = TOOL_MS, .bytes = SIZE, .len = sizeof SIZE - 1u, .stream = SIM_STDOUT};
 
+static char words_room[WORD_BYTES];
+static simproc_chunk words_chunk = {.at_ms = TOOL_MS, .bytes = words_room, .stream = SIM_STDOUT};
+
 static const simproc_program tools[] = {
+    {.path = "/usr/bin/factory-said", .chunks = &words_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = harvest_chunks, .chunk_count = 2, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "rm", .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/docker", .chunks = &agent_chunk, .chunk_count = 1, .end_ms = AGENT_END_MS},
+    {.path = "/usr/bin/docker", .chunks = agent_chunks, .chunk_count = 2, .end_ms = AGENT_END_MS},
     {.path = "/usr/bin/gh", .word = "state,statusCheckRollup", .chunks = &checks_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "number=", .chunks = &view_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
@@ -93,6 +105,7 @@ static const simproc_program tools[] = {
     {.path = "/usr/bin/git", .word = "ls-remote", .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "diff-tree", .chunks = &patch_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .word = "push", .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/git", .word = "--cached", .chunks = &patch_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/git", .chunks = &commit_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/du", .chunks = &size_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/install", .end_ms = TOOL_END_MS},
@@ -104,12 +117,18 @@ typedef struct seen_words {
     char last_of_first[WORD_BYTES];
 } seen_words;
 
+static const char ACTION[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"";
+static const char ACTION_FROM[] = "\",\"surfaceId\":\"run\",\"sourceComponentId\":\"root\",\"timestamp\":\"1970-01-01T00:00:01.000Z\",\"context\":{";
+
 static hostsim sim_host;
 static hostsim_unix twin;
 static simproc procs_world;
 static pproc_sys_t seeing;
 static seen_words seen;
 static char call_rooms[2][CALL_BYTES];
+static ui_tap tap;
+static run_ledger_row sent_first;
+static char press_rooms[PRESSES][LINE_BYTES];
 static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
 
 static void parent_died(void *context) {
@@ -164,11 +183,22 @@ static void seeing_close(void *ctx, int64_t descriptor) {
     (void)descriptor;
 }
 
+static void put_words(void) {
+    static const char message[] = "Done. It is said now, twice. Nothing else changed.";
+    const said_facts facts = {.mark = said_facts_mark, .message_bytes = sizeof message - 1u, .message_shown = sizeof message - 1u,
+                              .message = SAID_MESSAGE, .whole = 1};
+    core_buf_t words;
+    (void)core_buf_init(&words, words_room, sizeof words_room);
+    said_put_facts(&words, &facts, message);
+    words_chunk.len = core_buf_len(&words) & UINT32_MAX;
+}
+
 static bool use_procs(void) {
     factory_procs_ports ports = {.sys = &seeing, .sys_ctx = &procs_world, .scan = simproc_scan,
                                  .dirs = {.open_dir = seeing_open, .close_dir = seeing_close, .ctx = NULL}};
     seeing = *simproc_table();
     seeing.execve = seeing_execve;
+    put_words();
     if (!simproc_init(&procs_world, simclock_port(&sim_host.clock), TWIN_SEED)) return false;
     factory_procs_use(&ports);
     for (size_t index = 0; index < sizeof tools / sizeof tools[0]; index++) {
@@ -240,6 +270,99 @@ static bool ordered(const char *verb, uint32_t span_ms) {
     core_buf_put_str(&asked, core_str_from_cstr(verb));
     core_buf_put_u64(&asked, newest()->run_id);
     return answered(core_buf_cstr(&asked), "\"isError\":false") && ran(span_ms);
+}
+
+static bool shown_for(uint64_t millis) {
+    const ui_tap_world world = {.host = &sim_host, .twin = &twin};
+    return ui_tap_run(&world, &tap, 1, millis);
+}
+
+static bool window_opened(void) {
+    uint64_t now = hostsim_now(&sim_host);
+    ui_tap_open(&tap, hostsim_unix_client_at(&twin, now + TOOL_MS, NULL, 0));
+    return hostsim_unix_client_end(&twin, tap.client, now + OPEN_MS) && shown_for(DRAWN_MS);
+}
+
+static bool pressed(uint32_t place, const char *name, const char *context) {
+    const char *const parts[] = {ACTION, name, ACTION_FROM, context, "}}}\n"};
+    core_buf_t line;
+    (void)core_buf_init(&line, press_rooms[place], sizeof press_rooms[0]);
+    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) core_buf_put_str(&line, core_str_from_cstr(parts[index]));
+    tap.len = 0;
+    return !core_buf_overflow(&line) &&
+           hostsim_unix_client_more(&twin, tap.client, hostsim_now(&sim_host) + TOOL_MS,
+                                    (hostsim_unix_span){press_rooms[place], core_buf_len(&line) & UINT32_MAX});
+}
+
+static void put_run(core_buf_t *context, const char *name, uint64_t run_id) {
+    static char words[WORD_BYTES];
+    (void)core_buf_init(context, words, sizeof words);
+    core_buf_put_str(context, core_str_from_cstr(name));
+    core_buf_put_u64(context, run_id);
+}
+
+static bool entry_pressed(uint64_t run_id) {
+    core_buf_t context;
+    put_run(&context, "\"row\":", run_id);
+    return pressed(0, "foryou.open", core_buf_cstr(&context)) && shown_for(DRAWN_MS);
+}
+
+static bool sent_back(const run_ledger_row *row) {
+    static const char digits[] = "0123456789abcdef";
+    core_buf_t context;
+    put_run(&context, "\"run\":", row->run_id);
+    core_buf_put_str(&context, core_str_from_cstr(",\"patch\":\""));
+    for (size_t index = 0; index < sizeof row->patch; index++) {
+        core_buf_put_char(&context, digits[row->patch[index] >> 4u]);
+        core_buf_put_char(&context, digits[row->patch[index] & 15u]);
+    }
+    core_buf_put_str(&context, core_str_from_cstr("\",\"note\":\"say it twice\""));
+    return pressed(1, "again", core_buf_cstr(&context));
+}
+
+static const char *const both[] = {"\"says\":\"Done. It is said now, twice.\"", "\"note\":\"Clock, ", "\"note\":\"Kettle, ", "Waiting for your answer (2)"};
+
+static bool two_wait(void) {
+    if (!start_factory() || !begun(ASK_FIRST, "started for issue 12", RUN_MS)) return false;
+    if (!begun(ASK_SECOND, "started for issue 12 of project 2 (someone/kettle)", RUN_MS)) return false;
+    sent_first = *newest();
+    return window_opened() && ui_tap_follows(&tap, both, sizeof both / sizeof both[0]);
+}
+
+static void t_both_projects_wait_on_the_first_page_and_one_goes_back(ctest_t *test) {
+    static const char *const opened[] = {"\"path\":\"/patch\"", "\"component\":\"Card\",\"child\":\"run_page\""};
+    static const char *const working[] = {"/agentsC/rows", "Waiting for your answer (1)", "At work now (1)"};
+    CHECK(test, two_wait());
+    CHECK(test, entry_pressed(sent_first.run_id));
+    CHECK(test, ui_tap_follows(&tap, opened, sizeof opened / sizeof opened[0]));
+    CHECK(test, sent_back(&sent_first));
+    CHECK(test, shown_for(AT_WORK_MS));
+    CHECK_EQ_U64(test, newest()->parent, sent_first.run_id);
+    CHECK_EQ_U64(test, newest()->project, 2);
+    CHECK(test, ui_tap_follows(&tap, working, sizeof working / sizeof working[0]));
+    CHECK(test, shown_for(RUN_MS));
+    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_READY);
+    CHECK(test, ui_tap_follows(&tap, &both[3], 1));
+}
+
+static bool count_one(void *context, const rawfile_record *record) {
+    if (record->type == RAWFILE_EVENT || record->type == RAWFILE_RECEIVED) (*(uint64_t *)context)++;
+    return true;
+}
+
+static uint64_t stored_after_quiet(bool with_window) {
+    uint64_t count = 0;
+    if (!two_wait()) return 0;
+    if (!with_window && !hostsim_unix_client_end(&twin, tap.client, hostsim_now(&sim_host) + TOOL_MS)) return 0;
+    if (with_window ? !shown_for(QUIET_MS) : !ran(QUIET_MS)) return 0;
+    if (hostsim_stop(&sim_host) != ROOT_EXIT_OK || hostsim_records(&sim_host, count_one, &count) != RAWFILE_OK) return 0;
+    return count;
+}
+
+static void t_an_open_window_stores_nothing_in_quiet_minutes(ctest_t *test) {
+    uint64_t without = stored_after_quiet(false);
+    CHECK(test, without > 0);
+    CHECK(test, stored_after_quiet(true) <= without);
 }
 
 static void t_a_run_of_project_two_touches_only_project_two(ctest_t *test) {
@@ -362,6 +485,8 @@ static void t_a_retry_in_a_held_project_is_refused_after_a_restart(ctest_t *test
 }
 
 CTEST_SUITE("factory_project_two",
+            {"an_open_window_stores_nothing_in_quiet_minutes", t_an_open_window_stores_nothing_in_quiet_minutes},
+            {"both_projects_wait_on_the_first_page_and_one_goes_back", t_both_projects_wait_on_the_first_page_and_one_goes_back},
             {"a_hold_lets_the_run_at_work_end_and_be_published", t_a_hold_lets_the_run_at_work_end_and_be_published},
             {"a_start_right_behind_a_hold_is_refused", t_a_start_right_behind_a_hold_is_refused},
             {"a_start_right_before_a_hold_works_to_its_end", t_a_start_right_before_a_hold_works_to_its_end},

@@ -71,12 +71,15 @@ c_library(
     name = "look",
     srcs = [
         "src/run_screen_append.c",
+        "src/run_screen_first.c",
         "src/run_screen_look.c",
     ],
     headers = ["run_screen_look.h"],
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
+        "//lib/fmt/said:said",
+        "//systems/factory_work/run/hide:hide",
     ],
     exported_deps = [
         ":run_screen",
@@ -115,6 +118,16 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//systems/factory_work/run/run_say:run_say",
+    ],
+)
+
+c_test(
+    name = "run_first_test",
+    srcs = ["tests/run_first_test.c"],
+    deps = [
+        ":look",
+        "//lib/base/core:core",
+        "//lib/fmt/said:said",
     ],
 )
 
