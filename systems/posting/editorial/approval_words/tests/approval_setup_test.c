@@ -151,6 +151,9 @@ static void t_the_test_bot_is_named_after_the_place(ctest_t *test) {
     CHECK(test, setup_goes("goes to the place set for brand 2, as a feed post, with the TEST bot"));
     setup_found.route.is_story = 1;
     CHECK(test, setup_goes("goes to the place set for brand 2, as a story, with the TEST bot"));
+    setup_found.subject.channel = 1;
+    setup_content.channels[0].mode = EDITORIAL_MODE_MANUAL;
+    CHECK(test, setup_goes("goes to the place set for brand 2, as a story"));
     setup_found.is_live = 1;
     CHECK(test, setup_goes("is online already"));
 }

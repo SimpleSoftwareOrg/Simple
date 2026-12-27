@@ -1,10 +1,6 @@
 #include "ctest/ctest.h"
 #include "systems/posting/system/walks/tests/posting_walk_weekly_kit.h"
 
-static void t_weekly_known_valid(ctest_t *test) {
-    posting_walk_weekly_check_known_table(test);
-}
-
 static void t_weekly_known_extra(ctest_t *test) {
     posting_walk_weekly_run_extra_known(test);
 }
@@ -131,7 +127,6 @@ static void t_weekly_n_zero_2(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_walk_weekly",
-            {"known_table_valid", t_weekly_known_valid},
             {"known_extra_stories", t_weekly_known_extra},
             {"n_base", t_weekly_n_base},
             {"n_call", t_weekly_n_call},

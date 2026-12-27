@@ -232,7 +232,8 @@ static void posting_answer_lines_put_older_between(posting_view_buf *buf,
 
 void posting_answer_lines_put_need_text(posting_view_buf *buf, const posting_answer_lines_need_out *out) {
     posting_answer_lines_put_label(buf, out->why_part, out->why_label);
-    need_words_put_why(buf, out->post);
+    if (out->need == NEED_WORDS_TOO_LONG) posting_view_buf_cstr(buf, posting_answer_lines_too_long_why());
+    else need_words_put_why(buf, out->post);
     posting_answer_lines_put_older_between(buf, out);
     posting_view_buf_cstr(buf, need_words_do(out->need));
     if (out->end != NULL && out->end[0] != '\0') {

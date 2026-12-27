@@ -52,6 +52,17 @@ static void put_queued(posting_view_buf *buf, const stopped_words_case *item) {
     posting_view_buf_cstr(buf, "; to stop it, withdraw it");
 }
 
+static void put_key_step(posting_view_buf *buf, const stopped_words_case *item) {
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "show");
+    posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
+    posting_view_buf_u64(buf, item->channel);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "put the key for this channel in place on the server: then ");
+    posting_view_buf_cstr(buf, item->is_for_a_person ? "`alerts` says what a person has to do" : "it goes out by itself");
+    if (!item->is_for_a_person) put_unless_late(buf, item);
+}
+
 static void put_channel_step(posting_view_buf *buf, const stopped_words_case *item) {
     const bool is_disabled = item->why == CHANGE_HELD_DISABLED;
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
@@ -65,9 +76,35 @@ static void put_channel_step(posting_view_buf *buf, const stopped_words_case *it
     if (!item->is_for_a_person) put_unless_late(buf, item);
 }
 
+static void put_by_hand(posting_view_buf *buf, const stopped_words_case *item) {
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "show");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
+    posting_view_buf_hex(buf, item->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "this approved correction has to be made by hand in the channel: make it there; `alerts` names the step that ends it "
+                               "when the channel runs again");
+}
+
+static void put_quiet(posting_view_buf *buf, const stopped_words_case *item) {
+    put_withdraw(buf, item);
+    posting_view_buf_cstr(buf, "today became a quiet day, so it does not go out unless that is taken back: withdraw it");
+    posting_view_buf_cstr(buf, item->is_always_quiet ? "; every day left before the event is a quiet day"
+                                                     : "; to post it on another day, then call edit, approve and schedule");
+}
+
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item) {
+    if (item->is_change && item->is_for_a_person) {
+        put_by_hand(buf, item);
+        return;
+    }
     if (put_too_late(buf, item)) return;
+    if (item->is_quiet) {
+        put_quiet(buf, item);
+        return;
+    }
     if (item->why == CHANGE_HELD_QUEUED) put_queued(buf, item);
     else if (item->why == CHANGE_HELD_PAUSED) put_after_pause(buf, item);
+    else if (item->why == CHANGE_HELD_NO_KEY) put_key_step(buf, item);
     else put_channel_step(buf, item);
 }

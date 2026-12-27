@@ -21,6 +21,7 @@ enum {
     WALK_LENGTH_S = 7200,
     WALK_LATER_S = 3600,
     WALK_ANEW_S = 1800,
+    WALK_DAY_S = 86400,
     WALK_HALF_HOUR_LOOKS = 40,
     WALK_LOOK_S = 60,
     WALK_FIRST_NUMBER = 42,
@@ -210,7 +211,8 @@ typedef struct walk_world {
     uint8_t is_off;
     uint8_t is_quiet_day;
     uint8_t is_strict;
-    uint8_t reserved[3];
+    uint8_t check_reject_show;
+    uint8_t reserved[2];
     walk_twin twin;
     uint8_t kind;
     char neighbour[WALK_HEX];
@@ -267,6 +269,7 @@ bool walk_week_goes_out(ctest_t *test);
 bool walk_names_the_neighbour(const char *words);
 bool walk_is_the_neighbour(const char *words);
 bool walk_asks_for_the_neighbour(const char *row);
+bool walk_edit_neighbour(ctest_t *test, const char *row);
 void walk_neighbour_sent(void);
 void walk_answer_neighbour(void);
 bool walk_week_is_due(void);
@@ -313,14 +316,25 @@ bool walk_answers_falsely(ctest_t *test);
 bool walk_switch_publishing(ctest_t *test);
 bool walk_shorter_text_limit(ctest_t *test);
 bool walk_quiet_day_added(ctest_t *test);
+bool walk_schedule_another_day(ctest_t *test);
 bool walk_service_pause(ctest_t *test);
 bool walk_unban_draft_word(ctest_t *test);
 bool walk_rule_word_is_set(const char *word);
 bool walk_rule_forbid_prices_is_set(void);
 void walk_channel_desc_set(ctest_t *test, uint16_t flags, uint8_t mode);
+void walk_set_descriptor(ctest_t *test, uint8_t is_by_hand);
+void walk_check_reject_show(void);
+bool walk_names_the_place(ctest_t *test, uint16_t tool);
+bool walk_approval_has_ended(ctest_t *test);
 bool walk_settings_have_arrived(char letter);
 bool walk_is_paused_now(void);
-void walk_judge_settings_waiting(const char *reply);
+bool walk_is_held_now(void);
+bool walk_own_row_says(const char *words);
+void walk_hear_by_hand(bool is_alert);
+const char *walk_wrong_by_hand(void);
+bool walk_may_be_made_by_hand(const char *row);
+bool walk_names_its_quiet_day(const char *row);
+void walk_judge_settings_waiting(const char *waiting_reply, const char *alerts_reply);
 void walk_judge_the_week(ctest_t *test);
 bool walk_act(ctest_t *test, char letter);
 bool walk_play(ctest_t *test, const char *story);

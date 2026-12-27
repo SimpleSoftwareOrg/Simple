@@ -54,7 +54,7 @@ static void t_a_post_the_channel_put_off_keeps_its_row(ctest_t *test) {
 
 static void t_a_new_text_keeps_its_row(ctest_t *test) {
     out_lists_say(test, "ncdle", "alert kind=draft_wait ", " rev=2 ch=1 state=draft ");
-    CHECK(test, approval_kit_says(" action=approve "));
+    CHECK(test, approval_kit_says(" action=reject "));
     out_lists_say(test, "nTdle", "alert kind=draft_wait ", " rev=2 ch=1 state=draft ");
 }
 

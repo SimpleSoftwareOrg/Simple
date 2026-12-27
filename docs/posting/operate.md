@@ -177,7 +177,8 @@ Do steps 1 through 10 in order.
    `test_account` says which bot a Telegram channel posts with: `{"kind":"test_account","channel":1,"enabled":true}` is the test bot
    (`TELEGRAM_BOT_TOKEN_TEST`), `false` the live bot (`TELEGRAM_BOT_TOKEN`). Without this setting it is the live bot. A missing key is never
    replaced by the other one: nothing goes out, and the channel stops as `not configured`. `setup_show` has `account=TEST`, `waiting` and
-   `where` have `bot=TEST`, and `show` and the answer of `approve` end the place with `with the TEST bot`; the live bot is not named.
+   `where` have `bot=TEST`, and `show` and the answer of `approve` end the place with `with the TEST bot`; the live bot is not named. A channel that is
+   worked by hand names no bot there: a person puts the post up.
    Two channels, one for each bot, are the usual way: the test bot in a test chat, the live bot in the real one. To change the bot of one
    channel: switch the channel off, save the key of the new bot on the key page, add that bot to the chat as an administrator, set
    `test_account`, approve the posts again, switch the channel on. The setting is refused while posts of the channel wait for their time, are being
@@ -301,7 +302,9 @@ A call that has left finishes and settles normally (`live`, `failed`, or `unknow
 not leave: Simple looks at the switch once more at the last moment and puts the post back to the others that wait. A correction or a deletion whose
 call has started still goes, so a message that is online comes down.
 The same last look holds a post that is later than `missed_limit_s` by then, or whose day was made quiet after it was due. Such a post is not put
-back: it ends as not sent, with a row in `posting_alerts` and in `posting_waiting` that says why (`state=failed action=show reason=not sent: ...`). A disabled channel holds a
+back: it ends as not sent. When its day became quiet while the channel was held, the line in `posting_alerts` says so before the channel runs again
+(`1 approved post does not go out, also when the channel runs again: today became a quiet day`), and its row in `posting_waiting` names the step.
+Afterwards it has a row in `posting_alerts` and in `posting_waiting` that says why (`state=failed action=show reason=not sent: ...`). A disabled channel holds a
 post like a switched off one.
 The switch holds back everything whose call has not started: new posts, corrections and deletions. So a message that is withdrawn while the
 channel is off stays online until the channel is on again. The answer to `posting_withdraw` says so, `posting_waiting` and `posting_alerts`

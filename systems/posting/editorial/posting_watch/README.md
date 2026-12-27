@@ -37,7 +37,7 @@ sends `"Failed: the posting tool is not available; nothing was changed.\n"`.
 | `posting_watch_where.c` | formatting and inline-or-blob rendering of `where` |
 
 Search bounds:
-- `posting_watch_prepare` runs one linear pass each over `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), `POSTING_ALERTS_CAP` (512), and `POSTING_WATCH_PLANNED_GROUPS` (240), plus `draft_join` over at most `EDITORIAL_CHANNELS_MAX` (16) channels and a single-pass count fill over `POSTING_ALERTS_CAP` and `PUBLICATIONS_CAP`.
-- `posting_watch_walk_next` steps linearly through `POSTING_ALERTS_CAP` (512), `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), and `POSTING_WATCH_PLANNED_GROUPS` (240), recorded in `alert_steps`, `post_steps`, `pub_steps`, and `planned_steps`.
+- `posting_watch_prepare` runs one linear pass each over `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), `POSTING_ALERTS_CAP` (512), and `POSTING_WATCH_PLANNED_GROUPS` (256), plus `draft_join` over at most `EDITORIAL_CHANNELS_MAX` (16) channels and a single-pass count fill over `POSTING_ALERTS_CAP` and `PUBLICATIONS_CAP`.
+- `posting_watch_walk_next` steps linearly through `POSTING_ALERTS_CAP` (512), `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), and `POSTING_WATCH_PLANNED_GROUPS` (256), recorded in `alert_steps`, `post_steps`, `pub_steps`, and `planned_steps`.
 - Per-post deduplication in `posting_watch_needs_you` uses caller-provided `room->post_flags[POSTS_CAP]` in O(1) per post.
 - Channel rows (`drafts_wait`, `planned_not_going`, `planned_key_unknown`) count `row.count` without deduplicating against a single leader post.

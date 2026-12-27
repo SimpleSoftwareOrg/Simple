@@ -39,6 +39,15 @@ static void press_write_row(press_book *book, press_row *row, const press_asked 
     book->open_count++;
 }
 
+static void press_keep_args(press_row *row, ev_bytes tail) {
+    if (tail.len > PRESS_ROW_ARGS_BYTES) {
+        row->args_left_out = 1u;
+        return;
+    }
+    row->args_bytes = tail.len & UINT16_MAX;
+    if (tail.len > 0u) memcpy(row->args, tail.bytes, tail.len);
+}
+
 void press_book_on_asked(press_book *state, const ev_head *head, const press_asked *event, ev_bytes tail) {
     const press_wanted wanted = press_wanted_of(event, tail);
     uint32_t slot;
@@ -49,6 +58,7 @@ void press_book_on_asked(press_book *state, const ev_head *head, const press_ask
     if (slot >= state->book_cap) return;
     press_write_row(state, &state->rows[slot], event, head->time_us);
     press_mark_of(state->rows[slot].mark, &wanted);
+    press_keep_args(&state->rows[slot], tail);
 }
 
 void press_book_on_answered(press_book *state, const ev_head *head, const press_answered *event) {

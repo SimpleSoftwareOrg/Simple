@@ -22,25 +22,27 @@ static void show_note_channel(const posting_view_facts *facts, const posts_entry
 
 static void show_note_cur_pub(const posting_view_facts *facts, const publications_record *cur_pub,
                               posting_page_show_input *input) {
-    const pub_marks_books books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
+    const post_known_books books = posting_facts_books(facts);
+    const pub_marks_books mark_books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     size_t cur_slot = (size_t)(cur_pub - facts->pubs->records);
     input->base.group = 0u;
     input->pub_state = cur_pub->state;
     input->base.wait_reason = cur_pub->reason;
-    input->pub_word_kind = pub_marks_gone_word_kind(&books, cur_pub);
-    if (!posting_view_pub_stopped(facts, cur_pub->pub_id) || cur_slot >= PUBLICATIONS_CAP) return;
+    input->pub_word_kind = pub_marks_gone_word_kind(&mark_books, cur_pub);
+    if (!post_known_pub_stopped(&books, cur_pub->pub_id, facts->now_utc) || cur_slot >= PUBLICATIONS_CAP) return;
     input->base.group = facts->order->pub_waits[cur_slot];
     if (input->base.group != POSTING_VIEW_GROUP_DISABLED && input->switched_off == 0u) input->pub_stopped = 1u;
 }
 
 static void show_scan_pubs(const posting_view_facts *facts, const posts_entry *entry,
                            const publications_record *cur_pub, posting_page_show_input *input) {
+    const post_known_books books = posting_facts_books(facts);
     size_t post_slot = (size_t)(entry - facts->posts->entries);
     bool sent = entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE;
     input->base.group = post_slot < POSTS_CAP ? facts->order->post_waits[post_slot] : 0u;
     input->pub_state = 0u;
     show_note_channel(facts, entry, input);
-    if (posting_view_missed(facts, entry) != NULL) {
+    if (post_known_missed_of(&books, entry) != NULL) {
         input->base.group = POSTING_VIEW_GROUP_MISSED;
         return;
     }
@@ -95,11 +97,12 @@ static uint8_t show_place_word(const pub_marks_books *books, const publications_
 static void show_get_place(const void *raw, uint32_t index, posting_page_show_place *place) {
     const posting_view_ctx *ctx = raw;
     const posting_view_facts *facts = &ctx->facts;
-    const pub_marks_books books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
+    const post_known_books books = posting_facts_books(facts);
+    const pub_marks_books mark_books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     const publications_channel_view *pub_view = &ctx->scratch->pub_views[index];
     const publications_record *rec = publications_by_id(facts->pubs, pub_view->pub_id);
     size_t slot = rec != NULL ? (size_t)(rec - facts->pubs->records) : PUBLICATIONS_CAP;
-    bool stopped = posting_view_pub_stopped(facts, pub_view->pub_id);
+    bool stopped = post_known_pub_stopped(&books, pub_view->pub_id, facts->now_utc);
     *place = (posting_page_show_place){.channel_name = post_names_channel(facts->drafting, pub_view->channel),
                                        .address = pub_view->url,
                                        .since = rec != NULL ? posting_view_utc(rec->changed_us) : 0,
@@ -107,7 +110,7 @@ static void show_get_place(const void *raw, uint32_t index, posting_page_show_pl
                                        .channel = pub_view->channel,
                                        .group = stopped && slot < PUBLICATIONS_CAP ? facts->order->pub_waits[slot] : 0u,
                                        .pub_state = pub_view->state, .wait_reason = rec != NULL ? rec->reason : 0u,
-                                       .word_kind = stopped ? 0u : show_place_word(&books, pub_view, rec)};
+                                       .word_kind = stopped ? 0u : show_place_word(&mark_books, pub_view, rec)};
     memcpy(place->pub_id, pub_view->pub_id, EDITORIAL_ID_BYTES);
 }
 

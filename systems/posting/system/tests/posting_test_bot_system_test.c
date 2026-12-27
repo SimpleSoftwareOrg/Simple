@@ -241,6 +241,22 @@ static void t_test_bot_the_words_name_it_and_the_live_bot_stays_unnamed(ctest_t 
     }
 }
 
+static void t_test_bot_a_channel_by_hand_names_no_bot(ctest_t *test) {
+    static const uint8_t modes[] = {EDITORIAL_MODE_MANUAL, EDITORIAL_MODE_DESK};
+    for (uint32_t index = 0; index < sizeof modes; index++) {
+        tbot_open(test, EDITORIAL_ACCOUNT_TEST);
+        approval_kit_mode(test, modes[index]);
+        approval_kit_draft(test, TBOT_CHANNEL);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+        CHECK(test, tbot_says(" ch=1 ", " bot=TEST", false));
+        CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+        CHECK(test, tbot_says("\nplace: goes to ", "TEST bot", false));
+        approval_kit_mode(test, EDITORIAL_MODE_API);
+        CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
+        CHECK(test, tbot_says("\nplace: goes to ", ", with the TEST bot\n", true));
+    }
+}
+
 static void t_test_bot_a_refused_key_is_named_with_the_waiting_deletion(ctest_t *test) {
     static const char refused[] = "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}";
     const e2e_answer_spec answer = {.status = 401u, .exchanged = 1u, .body = refused};
@@ -259,6 +275,7 @@ static void t_test_bot_a_refused_key_is_named_with_the_waiting_deletion(ctest_t 
 CTEST_SUITE("posting_test_bot_system",
             {"a_refused_key_is_named_with_the_waiting_deletion", t_test_bot_a_refused_key_is_named_with_the_waiting_deletion},
             {"the_words_name_it_and_the_live_bot_stays_unnamed", t_test_bot_the_words_name_it_and_the_live_bot_stays_unnamed},
+            {"a_channel_by_hand_names_no_bot", t_test_bot_a_channel_by_hand_names_no_bot},
             {"every_call_names_the_key_of_the_channel", t_test_bot_every_call_names_the_key_of_the_channel},
             {"an_approval_for_one_bot_is_none_for_the_other", t_test_bot_an_approval_for_one_bot_is_none_for_the_other},
             {"a_sheet_read_for_one_bot_approves_nothing_for_the_other", t_test_bot_a_sheet_read_for_one_bot_approves_nothing_for_the_other},

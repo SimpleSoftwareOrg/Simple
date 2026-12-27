@@ -6,7 +6,7 @@
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posting_watch/posting_watch.h"
 
-enum { POSTING_WATCH_DISP_BUF = 131072, POSTING_WATCH_DISP_READS = 12 };
+enum { POSTING_WATCH_DISP_BUF = 131072, POSTING_WATCH_DISP_READS = 13 };
 
 typedef struct posting_watch_disp_sink {
     unsigned char buf[POSTING_WATCH_DISP_BUF];
@@ -32,6 +32,7 @@ static pub_follow_state disp_follow;
 static posting_facts_state disp_messages;
 static posting_setup_state disp_owners;
 static schedule_state disp_schedule;
+static posting_ask_access disp_access;
 static _Alignas(16) unsigned char disp_scratch[sizeof(posting_view_scratch)];
 
 static unsigned char *posting_watch_disp_reserve(ev_out *out, uint16_t kind, uint32_t len) {
@@ -66,6 +67,7 @@ static void posting_watch_disp_fill_reads(ev_view_read reads[POSTING_WATCH_DISP_
     reads[9] = (ev_view_read){.state = &disp_messages, .bytes = sizeof disp_messages};
     reads[10] = (ev_view_read){.state = &disp_owners, .bytes = sizeof disp_owners};
     reads[11] = (ev_view_read){.state = &disp_schedule, .bytes = sizeof disp_schedule};
+    reads[12] = (ev_view_read){.state = &disp_access, .bytes = sizeof disp_access};
 }
 
 static void posting_watch_disp_reset(void) {
