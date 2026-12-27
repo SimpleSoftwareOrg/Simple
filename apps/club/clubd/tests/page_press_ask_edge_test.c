@@ -111,6 +111,10 @@ static bool page_ask_long(const char *key) {
            page_ask_tap_post(post, page_ask_hash, "page01") == 200u;
 }
 
+static bool page_ask_long_whole(const char *key) {
+    return page_ask_long(key) && page_ask_read_number(page_ask_number) && strstr(page_kit_reply, page_ask_long_text) != NULL;
+}
+
 static void t_a_text_the_channel_takes_is_asked_whole(ctest_t *test) {
     char post[POSTS_KIT_DIGITS + 1];
     CHECK(test, page_ask_start(page_ask_on_lines));
@@ -118,11 +122,9 @@ static void t_a_text_the_channel_takes_is_asked_whole(ctest_t *test) {
                               "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,"
                               "\"enabled\":true,\"text_max_chars\":8192,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\""));
     page_ask_fill_ascii(4096);
-    CHECK(test, page_ask_long("signs-4096") && page_ask_read_number(page_ask_number));
-    CHECK(test, strstr(page_kit_reply, page_ask_long_text) != NULL);
+    CHECK(test, page_ask_long_whole("signs-4096"));
     page_ask_fill_two_bytes(4096);
-    CHECK(test, page_ask_long("bytes-8192") && page_ask_read_number(page_ask_number));
-    CHECK(test, strstr(page_kit_reply, page_ask_long_text) != NULL);
+    CHECK(test, page_ask_long_whole("bytes-8192"));
     page_ask_fill_ascii(4097);
     CHECK(test, page_ask_long("signs-4097"));
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"This post cannot be approved as it is now. Load the page again.\"}");
