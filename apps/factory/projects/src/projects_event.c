@@ -53,6 +53,7 @@ static bool digest_of(const projects_row *row, projects_event *event) {
     put_line(&written, "image", row->image);
     put_line(&written, "tools", row->tools);
     put_line(&written, "checks", row->checks);
+    if (row->people[0] != 0) put_line(&written, "people", row->people);
     put_count(&written, "state", row->state);
     put_count(&written, "starts", row->starts);
     put_count(&written, "release", row->release);

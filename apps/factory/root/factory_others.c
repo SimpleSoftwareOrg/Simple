@@ -31,6 +31,7 @@ static bool others_code(factory_others_room *room, factory_project_spec *spec, c
 
 static void others_hub(factory_project_spec *spec, const projects_row *row) {
     spec->brief.repository = row->repository;
+    spec->brief.people = row->people;
     spec->issues.repository = row->repository;
     spec->issues.label = row->label;
     spec->publish.repository = row->repository;

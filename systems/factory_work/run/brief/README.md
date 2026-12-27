@@ -22,16 +22,26 @@ clone's (1 to 7), so the two modules never take each other's runs. Only a follow
 
 `brief_card_read` takes the root object's `title` (a string, needed), `body` (a string or null), `author_association`,
 `pull_request`, and the `name` of each object in `labels`, joined with `, `. Other keys are skipped, however long.
-Limits: title and labels 1,024 bytes, body 65,536, depth 4.
+`decisions` is the text of the comments that decide something, `decisions_more` says that some are missing; both come ready from the row
+`gh-issue`. Limits: title and labels 1,024 bytes, body 65,536, decisions 8,192 (cut at a whole character and marked), depth 4.
 
 The issue text and the author relation come from one `gh api` answer. `brief_render` checks `author` first and returns
 `BRIEF_OUTSIDER` when it is not `BRIEF_AUTHOR_INSIDE`. It checks `sort` next and returns `BRIEF_PULL` when it is not
 `BRIEF_SORT_ISSUE`. On either refusal it writes nothing.
 
-- Only owner, member and collaborator pass.
+- In a project with `people`, only an issue passes that one of them wrote and nobody else changed (a changed title is not seen).
+- In a project without them, only owner, member and collaborator pass.
 - GitHub's own bots do not pass.
 - The label is not looked at.
 - Someone with write access can change another member's issue, that is inside the trust.
+
+## Decisions in comments
+
+A comment is taken when its writer is one of the `people` of the project (`apps/factory/projects`), nobody else has ever changed it, and its first
+line holds `(decision)`, `(correction)` or `(conditions)`, or begins with one of these words, in any case. A first line that begins with `>`, `<` or a
+bar, also behind the mark of a list, quotes somebody and does not count. A project without `people` has no such comments. The newest comes first, each with its writer and day, quoted
+behind the issue with the rule that the newest wins over the issue. A run reads the issue once, at its start: what is changed later is seen only by a new run. When more than 8,192 bytes or more than 100 comments are there, a last line says that something is missing.
+No decision and no missing comment: the brief is the same as without this. The Done-when list still has to stand in the issue itself.
 
 ## The brief
 

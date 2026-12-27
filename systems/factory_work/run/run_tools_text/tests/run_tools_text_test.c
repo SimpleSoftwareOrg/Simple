@@ -459,7 +459,7 @@ static void t_only_a_run_at_work_says_ask_again(ctest_t *test) {
 
 static void t_the_brief_author_and_pull_words(ctest_t *test) {
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_OUTSIDER),
-                 "the issue was written by someone outside the repository");
+                 "the issue was written by someone outside the repository, or written or changed by someone not among its people");
     CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, RUN_BRIEF_WHY_PULL),
                  "the number belongs to a pull request, not to an issue");
 }

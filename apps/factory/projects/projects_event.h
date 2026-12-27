@@ -9,7 +9,7 @@
 
 typedef enum projects_verdict { PROJECTS_SAME = 0, PROJECTS_WRITE, PROJECTS_REFUSED } projects_verdict;
 
-enum { PROJECTS_WRITTEN_BYTES = 2048 };
+enum { PROJECTS_WRITTEN_BYTES = 2560 };
 
 typedef struct projects_event {
     project_set facts;

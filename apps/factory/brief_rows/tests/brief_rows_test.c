@@ -121,17 +121,32 @@ static void t_the_issue_row_asks_one_question(ctest_t *test) {
 static void t_the_question_names_the_people_of_the_repository(ctest_t *test) {
     brief_rows_spec spec = good_spec();
     const procd_program *issue = &rows.rows[BRIEF_ROWS_ISSUE];
-    const char *question = "query=query($number:Int!){repository(owner:\"someone\",name:\"clock\"){"
-                           "assignableUsers(first:100){nodes{login}}issueOrPullRequest(number:$number){__typename "
-                           "...on Issue{title body authorAssociation author{...on User{login}}labels(first:100){nodes{name}}}"
-                           "...on PullRequest{title authorAssociation author{...on User{login}}}}}}";
-    const char *card = ".data.repository|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|"
-                       "{title,body,author_association:(if .author.login|type==\"string\"and IN($inside[])then\"COLLABORATOR\""
-                       "else .authorAssociation end),pull_request:(.__typename!=\"Issue\"),"
-                       "labels:[.labels.nodes[]?|{name}]}";
+    const char *question =
+        "query=query($number:Int!){repository(owner:\"someone\",name:\"clock\"){assignableUsers(first:100){nodes{login}}issueOrPull"
+        "Request(number:$number){__typename ...on Issue{title body authorAssociation author{...on User{login}}userContentEdits("
+        "last:20){totalCount nodes{editor{...on User{login}}}}labels(first:100){nodes{name}}comments(last:100){totalCount nodes"
+        "{body createdAt author{...on User{login}}userContentEdits(last:20){totalCount nodes{editor{...on User{login}}}}}}}...o"
+        "n PullRequest{title authorAssociation author{...on User{login}}}}}}";
+    const char *card =
+        ".data.repository|[\"ann\",\"bob-2\"]as$people|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|def named:type"
+        "==\"string\"and(ascii_downcase|IN($people[]));def kept(f):((.userContentEdits.totalCount//0)<=20)and([.userContentEdits."
+        "nodes[]?|.editor.login|f]|all);def marked:(.body|sub(\"^\\\\s+\";\"\")|split(\"\\n\")[0]//\"\")|(test(\"^[^\\\\p{L}]*[<>|]\")|not)"
+        "and test(\"\\\\("
+        "(decision|correction|conditions)\\\\)|^[^\\\\p{L}\\\\p{N}]*(decision|correction|conditions)([^\\\\p{L}\\\\p{N}]|$)\";\"i\");def ins"
+        "ide:if($people|length)>0 then(.author.login|named)and kept(named)else(.author.login|type==\"string\"and IN($inside[]))en"
+        "d;([.comments.nodes[]?|select((.author.login|named)and marked and(.author.login as$who|kept(.==$who)))|\"Comment of \\(."
+        "author.login) on \\(.createdAt[:10]):\\n\\n\\(.body)\"]|reverse|join(\"\\n\\n\"))as$said|{title,body,author_association:(if ins"
+        "ide then\"COLLABORATOR\"elif($people|length)>0 then\"NONE\"else .authorAssociation end),pull_request:(.__typename!=\"Issue\""
+        "),labels:[.labels.nodes[]?|{name}],decisions:$said[:8192],decisions_more:(($said|length)>8192 or($people|length)>0 and"
+        "(.comments.totalCount//0)>100)}";
+    spec.people = "ann,Bob-2";
     CHECK(test, brief_rows_build(&spec, &rows));
     CHECK_EQ_STR(test, issue->templates[5].prefix, question);
     CHECK_EQ_STR(test, issue->templates[7].prefix, card);
+    spec.people = "";
+    CHECK(test, brief_rows_build(&spec, &rows) && strncmp(rows.card, ".data.repository|[]as$people|", 29) == 0);
+    spec.people = NULL;
+    CHECK(test, brief_rows_build(&spec, &rows) && strncmp(rows.card, ".data.repository|[]as$people|", 29) == 0);
 }
 
 static void t_a_repository_is_plain_and_the_longest_one_fits(ctest_t *test) {
@@ -150,7 +165,34 @@ static void t_a_repository_is_plain_and_the_longest_one_fits(ctest_t *test) {
     CHECK(test, strstr(rows.question, "author{...on User{login}}}}}}") != NULL);
 }
 
+static void t_the_names_of_people_are_plain(ctest_t *test) {
+    static const char *const bad[] = {",ann", "ann,", "ann,,bob", "ann bob", "ann\",\"bob", "-ann", "a,b,c,d,e,f,g,h,i", "a_b", ""};
+    static char name[BRIEF_ROWS_LOGIN_BYTES + 2];
+    brief_rows_spec spec = good_spec();
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) {
+        spec.people = bad[index];
+        CHECK(test, !brief_rows_people_ok(bad[index]));
+        CHECK(test, bad[index][0] == 0 || !brief_rows_build(&spec, &rows));
+    }
+    memset(name, 'a', sizeof name - 1u);
+    CHECK(test, !brief_rows_people_ok(name));
+    name[BRIEF_ROWS_LOGIN_BYTES] = 0;
+    CHECK(test, brief_rows_people_ok(name) && brief_rows_people_ok("a,b,c,d,e,f,g,h"));
+}
+
+static void t_the_longest_list_of_people_fits(ctest_t *test) {
+    static char people[BRIEF_ROWS_PEOPLE * (BRIEF_ROWS_LOGIN_BYTES + 1)];
+    brief_rows_spec spec = good_spec();
+    memset(people, 'a', sizeof people - 1u);
+    for (size_t place = BRIEF_ROWS_LOGIN_BYTES; place < sizeof people - 1u; place += BRIEF_ROWS_LOGIN_BYTES + 1) people[place] = ',';
+    spec.people = people;
+    CHECK(test, brief_rows_build(&spec, &rows));
+    CHECK(test, strstr(rows.card, "(.comments.totalCount//0)>100)}") != NULL);
+}
+
 CTEST_SUITE("brief_rows",
+            {"the_names_of_people_are_plain", t_the_names_of_people_are_plain},
+            {"the_longest_list_of_people_fits", t_the_longest_list_of_people_fits},
             {"a_repository_is_plain_and_the_longest_one_fits", t_a_repository_is_plain_and_the_longest_one_fits},
             {"the_rows_name_the_brief_steps", t_the_rows_name_the_brief_steps},
             {"the_gh_and_git_rows", t_the_gh_and_git_rows},

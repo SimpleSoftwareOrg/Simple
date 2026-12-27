@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "apps/factory/brief_rows/brief_rows.h"
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "apps/factory/list_rows/list_rows.h"
 #include "apps/factory/projects/src/projects_inner.h"
@@ -95,6 +96,8 @@ const projects_key projects_keys[PROJECTS_KEYS] = {
                               .room = PROJECT_BRANCH_MOST},
     [PROJECTS_TOOLS] = {.name = "tools", .rule = "tools must be the plain absolute path of a folder, at most 256 bytes",
                         .sound = clone_rows_path_ok, .place = offsetof(projects_row, tools), .room = PROJECTS_PATH_MOST},
+    [PROJECTS_PEOPLE] = {.name = "people", .rule = "people must be 1 to 8 GitHub logins with commas between them and no blanks",
+                         .sound = brief_rows_people_ok, .place = offsetof(projects_row, people), .room = PROJECTS_PEOPLE_MOST},
 };
 
 static uint32_t digit_of(char letter) {
