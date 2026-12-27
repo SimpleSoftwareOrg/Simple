@@ -29,7 +29,8 @@ enum {
     SHRUN_CHUNK = 16384,
     SHRUN_STEP = 64,
     SHRUN_SHOWN = 65536,
-    SHRUN_SIDE = 32000
+    SHRUN_SIDE = 32000,
+    SHRUN_NEAR = 4096
 };
 
 typedef enum shrun_answer {
@@ -76,6 +77,7 @@ typedef struct shrun_end {
     uint8_t exit_code;
     bool used_input;
     size_t changes;
+    size_t work;
 } shrun_end;
 
 typedef struct shrun_tool {
@@ -114,6 +116,7 @@ typedef struct shrun_input {
     bool given;
     bool is_file;
     bool used;
+    char path[TREEROWS_PATH_ROOM];
 } shrun_input;
 
 typedef struct shrun_capture {
@@ -195,6 +198,7 @@ struct shrun {
     core_str_t last_word;
     treerows_overlay overlay;
     size_t made_count;
+    bool defer_drop;
     shrun_made made[SHRUN_CHANGES * 2];
     size_t made_bytes;
     char contents[SHRUN_MADE];

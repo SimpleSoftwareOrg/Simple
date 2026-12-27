@@ -1,26 +1,7 @@
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/src/loopwork_parts.h"
 
-enum { LOOPWORK_NAMES_SAID = 150, LOOPWORK_NAMES_ASKED = 200, LOOPWORK_FALLS = 3, LOOPWORK_THOUSANDTHS = 1000 };
-
-static void loopwork_begin_pull(loopwork *work, const char *word, const loopbook_ticket *ticket) {
-    loopwork_begin_ask(work, word, ticket);
-    looptext_put(&work->asks, " pull request #");
-    core_buf_put_u64(&work->asks, (uint64_t)ticket->pull);
-}
-
-static bool loopwork_ask_pull(loopwork *work, const char *word, const char *words, const loopbook_ticket *ticket) {
-    loopwork_begin_pull(work, word, ticket);
-    looptext_put(&work->asks, words);
-    return loopwork_ask(work);
-}
-
-static void loopwork_put_names(const loopwork *work, core_buf_t *into, const char *between) {
-    for (uint32_t index = 0; index < work->pull.bads; index++) {
-        if (index > 0) looptext_put(into, between);
-        core_buf_put_str(into, work->pull.bad[index]);
-    }
-}
+enum { LOOPWORK_REFUSED_SAID = 150, LOOPWORK_NAMES_ASKED = 200, LOOPWORK_FALLS = 3, LOOPWORK_THOUSANDTHS = 1000 };
 
 static bool loopwork_tell_pull(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
     loopwork_event(work, what, ticket)->number[LOOPEVENT_PULL_NUMBER] = ticket->pull;
@@ -50,18 +31,32 @@ static bool loopwork_leave(loopwork *work, const loopbook_ticket *ticket, bool c
     return loopwork_ask_pull(work, "ASIDE", closed ? ": person" : ": moved", ticket);
 }
 
+static bool loopwork_refused(loopwork *work, const loopbook_ticket *ticket, const char *what, bool bad) {
+    if (!loopwork_too_often(work, ticket)) return false;
+    loopwork_begin_words(work, what);
+    core_buf_put_str(&work->words, looptext_cut(core_str_from_cstr(work->trouble), LOOPWORK_REFUSED_SAID));
+    if (!loopwork_aside(work, ticket, core_buf_str(&work->words), bad)) return false;
+    loopwork_begin_pull(work, "HAND", ticket);
+    looptext_put(&work->asks, ": ");
+    core_buf_put_str(&work->asks, core_buf_str(&work->words));
+    return loopwork_ask(work);
+}
+
+static bool loopwork_conflicts_again(loopwork *work, const loopbook_ticket *ticket) {
+    const char *said = loopbook_ended_often(ticket) ? " conflicts with main, and its runs have ended too often" : " conflicts with main again";
+    return loopwork_aside(work, ticket, core_str_trim(core_str_from_cstr(said)), false) && loopwork_ask_pull(work, "HAND", said, ticket);
+}
+
 static bool loopwork_conflict(loopwork *work, const loopbook_ticket *ticket) {
+    const uint32_t before = loopbook_so_far(ticket, LOOPRULES_CONFLICT);
     loopevent *event;
-    if (!loopwork_free(work)) return false;
-    if (looprules_rule(LOOPRULES_CONFLICT, ticket->conflicts).then == LOOPRULES_ASIDE) {
-        if (!loopwork_aside(work, ticket, core_str_from_cstr("it conflicts with main again"), false)) return false;
-        return loopwork_ask_pull(work, "HAND", " conflicts with main again", ticket);
-    }
+    if (!loopwork_free_to_queue(work)) return false;
+    if (looprules_rule(LOOPRULES_CONFLICT, before).then == LOOPRULES_ASIDE) return loopwork_conflicts_again(work, ticket);
     loopwork_github(work, "pr close");
     loopcommand_add_number(&work->command, "", ticket->pull);
     loopcommand_add_words(&work->command, "-R");
     loopcommand_add(&work->command, work->conf.text[LOOPCONF_REPO]);
-    if (!loopwork_call(work)) return false;
+    if (!loopwork_call(work)) return loopwork_refused(work, ticket, "it conflicts with main and cannot be closed: ", false);
     event = loopwork_event(work, LOOPEVENT_ENDED, ticket);
     event->number[LOOPEVENT_RUN] = ticket->run;
     event->text[LOOPEVENT_KIND] = core_str_from_cstr("conflict");
@@ -71,37 +66,23 @@ static bool loopwork_conflict(loopwork *work, const loopbook_ticket *ticket) {
 }
 
 static bool loopwork_rerun(loopwork *work, const loopbook_ticket *ticket) {
-    if (!loopwork_free(work)) return false;
+    if (!loopwork_free_to_queue(work)) return false;
     for (uint32_t index = 0; index < work->pull.runs; index++) {
         loopwork_github(work, "run rerun");
         loopcommand_add_number(&work->command, "", work->pull.run[index]);
         loopcommand_add_words(&work->command, "--failed -R");
         loopcommand_add(&work->command, work->conf.text[LOOPCONF_REPO]);
-        if (!loopwork_call(work)) return false;
+        if (!loopwork_call(work)) return loopwork_refused(work, ticket, "its failed jobs cannot be started again: ", true);
     }
+    loopwork_answered(work, ticket);
     loopwork_begin_words(work, "");
     loopwork_put_names(work, &work->words, ",");
     loopwork_event(work, LOOPEVENT_RERUN, ticket)->text[LOOPEVENT_NAMES] = looptext_cut(core_buf_str(&work->words), LOOPWORK_NAMES_ASKED);
     return loopwork_tell(work);
 }
 
-static bool loopwork_red(loopwork *work, const loopbook_ticket *ticket) {
-    core_str_t names;
-    loopwork_begin_words(work, "");
-    loopwork_put_names(work, &work->words, ", ");
-    names = core_buf_str(&work->words);
-    (void)core_buf_init(&work->asks, work->asks_text, sizeof work->asks_text);
-    looptext_put(&work->asks, "checks are red: ");
-    core_buf_put_str(&work->asks, looptext_cut(names, LOOPWORK_NAMES_SAID));
-    if (!loopwork_aside(work, ticket, core_buf_str(&work->asks), true)) return false;
-    loopwork_begin_pull(work, "HAND", ticket);
-    looptext_put(&work->asks, " is red: ");
-    core_buf_put_str(&work->asks, looptext_cut(names, LOOPWORK_NAMES_ASKED));
-    return loopwork_ask(work);
-}
-
 static bool loopwork_queue(loopwork *work, const loopbook_ticket *ticket) {
-    if (!loopwork_free(work)) return false;
+    if (!loopwork_free_to_queue(work)) return false;
     if (ticket->queues >= LOOPWORK_FALLS) {
         if (!loopwork_aside(work, ticket, core_str_from_cstr("it fell out of the merge queue three times"), true)) return false;
         return loopwork_ask_pull(work, "HAND", " fell out of the merge queue three times", ticket);

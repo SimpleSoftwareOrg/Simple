@@ -233,6 +233,8 @@ static void a_stop_discards_nothing(ctest_t *test) {
     CHECK(test, loopwork_old_two());
     loopstage_put(&loopwork_old_stage, "STOP", "a pause");
     loopwork_old_stays(test);
+    loopstage_put(&loopwork_old_stage, "STOP", "starts: a release");
+    loopwork_old_stays(test);
 }
 
 static void killed_after_any_command_a_run_goes_once(ctest_t *test) {

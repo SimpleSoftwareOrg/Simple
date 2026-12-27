@@ -42,6 +42,14 @@ static void say_state_now(core_buf_t *text, const run_answered *answer, const ru
     run_tools_put(text, ": this is not possible now");
 }
 
+static bool say_pull_ended(core_buf_t *text, const run_ledger_row *row) {
+    if (row == NULL || row->pull_state <= RUN_PULL_OPEN) return false;
+    run_tools_put_number(text, "run ", row->run_id, " cannot be continued: its pull request is ");
+    run_tools_put(text, row->pull_state == RUN_PULL_MERGED ? "merged" : "closed");
+    run_tools_put(text, ", start the issue again if something is left to do");
+    return true;
+}
+
 static void say_no_repair(core_buf_t *text, const run_answered *answer) {
     run_tools_put_number(text, "run ", answer->run_id, " cannot be continued: it has no patch that can still be published, ");
     run_tools_put(text, "or its patch has changed since you read it; look at the run again");
@@ -80,7 +88,9 @@ static void say_busy(core_buf_t *text, const run_answered *answer, const run_too
 }
 
 static void say_wrong_state(core_buf_t *text, const run_answered *answer, const run_ledger_book *book) {
-    if (answer->verb == RUN_VERB_RETRY && run_ledger_can(run_ledger_find(book, answer->run_id), RUN_VERB_RETRY)) say_no_repair(text, answer);
+    const run_ledger_row *row = run_ledger_find(book, answer->run_id);
+    if (answer->verb == RUN_VERB_RETRY && say_pull_ended(text, row)) return;
+    if (answer->verb == RUN_VERB_RETRY && run_ledger_can(row, RUN_VERB_RETRY)) say_no_repair(text, answer);
     else say_state_now(text, answer, book);
 }
 

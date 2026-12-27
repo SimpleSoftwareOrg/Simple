@@ -75,6 +75,10 @@ bool landfit_git_exec(landfit_git_state *state, char *output, size_t cap);
 bool landfit_parse_id_line(const char *buffer, size_t len, gitrun_id *out_id);
 landfit_git_status landfit_op_replace_made(void *context, const gitrun_id *tree, landfit_made_batch *batch,
                                            gitrun_id *out_tree);
+landfit_git_status landfit_op_diff_paths(void *context, const gitrun_id *from, const gitrun_id *into,
+                                         core_str_t *paths);
+bool landfit_temp_name(const landfit_git_state *state, char out[GITRUN_PATH_BYTES + 1], const char *tail);
+void landfit_temp_clear(void);
 uint32_t landfit_op_run_guard(void *context, const gitrun_id *before, const gitrun_id *after);
 
 #endif

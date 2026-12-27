@@ -44,6 +44,7 @@ c_library(
         "//systems/factory_front/system:table",
         "//systems/factory_work/foreign:foreign",
         "//systems/factory_work/run/run_brief:run_brief",
+        "//systems/factory_work/run/run_guard:run_guard",
         "//systems/factory_work/run/run_output:run_output",
         "//systems/factory_work/run/run_publish:run_publish",
         "//systems/factory_work/run/run_result:run_result",

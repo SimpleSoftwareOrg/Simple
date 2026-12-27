@@ -5,7 +5,7 @@
 
 #include "lib/base/core/str.h"
 
-enum { STORAGE_SPARE = 65536, START_MS = 1000, FILE_MODE = 0600, DIGEST_WORDS = 4, OWNERS = 7, FIRST_HOUR = 496000, STRANGER_BYTES = 64 };
+enum { STORAGE_SPARE = 65536, START_MS = 1000, FILE_MODE = 0600, DIGEST_WORDS = 4, HALF_WORD = 32, OWNERS = 7, FIRST_HOUR = 496000, STRANGER_BYTES = 64 };
 
 typedef struct outkit_lock {
     bool held;
@@ -14,6 +14,7 @@ typedef struct outkit_lock {
 } outkit_lock;
 
 static const uint64_t spread = 11400714819323198485u;
+static const uint64_t digest_factor = 13787848793156543929u;
 static const uint64_t sum_start = 14695981039346656037u;
 static const char head_mark[] = "outindex rows, form 1\n";
 static const char folder[] = "/made/up/folder";
@@ -123,7 +124,10 @@ bool outkit_occupy(size_t stranger, const char *name) {
 outindex_digest outkit_digest(uint64_t number) {
     outindex_digest digest;
     uint64_t words[DIGEST_WORDS];
-    for (size_t place = 0; place < DIGEST_WORDS; place++) words[place] = (number + 1u) * (spread + 2u * place);
+    for (size_t place = 0; place < DIGEST_WORDS; place++) {
+        const uint64_t word = (number + 1u) * (digest_factor + 2u * place);
+        words[place] = word ^ (word >> HALF_WORD);
+    }
     memcpy(digest.bytes, words, sizeof words);
     return digest;
 }

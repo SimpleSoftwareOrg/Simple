@@ -4,6 +4,8 @@
 #include "apps/factory/loop/issue/src/loopissue_parts.h"
 #include "apps/factory/loop/read/looptext.h"
 
+enum { LOOPISSUE_FRAME = 3 };
+
 static const char *const loopissue_done_lines[] = {"## Done when", "Done when:", "**Done when**", "**Done when:**", "**Done when**:"};
 
 static core_str_t loopissue_without_end(core_str_t line) {
@@ -40,6 +42,72 @@ bool loopissue_has_done_list(core_str_t body) {
         listed = listed || line.len > 0;
     }
     return false;
+}
+
+static void loopissue_quote(core_buf_t *into, core_str_t line) {
+    looptext_put(into, "> ");
+    core_buf_put_str(into, line);
+    core_buf_put_char(into, '\n');
+}
+
+static size_t loopissue_quoted_bytes(core_str_t text) {
+    size_t bytes = 0;
+    core_str_t line;
+    while (looptext_line(&text, &line)) {
+        line = loopissue_without_end(line);
+        bytes += line.len > 0 ? line.len + LOOPISSUE_FRAME : 0;
+    }
+    return bytes;
+}
+
+static core_str_t loopissue_last_lines(core_str_t text, size_t most) {
+    core_str_t line;
+    do {
+        if (!looptext_line(&text, &line)) return text;
+    } while (loopissue_quoted_bytes(text) > most);
+    return text;
+}
+
+static void loopissue_quote_first(core_str_t text, size_t most, core_buf_t *into) {
+    size_t left = most;
+    core_str_t line;
+    while (left > LOOPISSUE_FRAME && looptext_line(&text, &line)) {
+        line = looptext_cut_bytes(loopissue_without_end(line), left - LOOPISSUE_FRAME);
+        if (line.len == 0) continue;
+        loopissue_quote(into, line);
+        left -= line.len + LOOPISSUE_FRAME;
+    }
+}
+
+void loopissue_put_quoted(core_str_t text, size_t most, core_buf_t *into) {
+    static const char more[] = "> (more was said, it is cut here)\n";
+    const bool fits = loopissue_quoted_bytes(text) <= most;
+    const size_t room = fits ? most : most - (sizeof more - 1u);
+    const core_str_t last = fits ? (core_str_t){NULL, 0} : loopissue_last_lines(text, room / 2u);
+    loopissue_quote_first(text, room - loopissue_quoted_bytes(last), into);
+    if (fits) return;
+    looptext_put(into, more);
+    loopissue_quote_first(last, room, into);
+}
+
+void loopissue_put_done(core_str_t body, size_t most, core_buf_t *into) {
+    static const char more[] = "> (the other points stand in the issue)\n";
+    const size_t end = core_buf_len(into) + most;
+    bool heading = false;
+    bool listed = false;
+    core_str_t line;
+    if (!loopissue_find_done(&body, &heading)) return;
+    while (looptext_line(&body, &line) && !looptext_begins(line, "#")) {
+        line = loopissue_without_end(line);
+        if (line.len == 0 && listed && !heading) return;
+        if (line.len == 0) continue;
+        listed = true;
+        if (core_buf_len(into) + line.len + sizeof more + 3u > end) {
+            looptext_put(into, more);
+            return;
+        }
+        loopissue_quote(into, line);
+    }
 }
 
 static loopissue_fit loopissue_say(loopissue_fit fit, const char *words, core_buf_t *why) {

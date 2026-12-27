@@ -5,10 +5,10 @@
 #include "apps/factory/panels/panel/tests/panel_kit.h"
 #include "ctest/ctest.h"
 
-enum { FORYOU_LIMIT = FORYOU_PARTS + 1, FORYOU_COPY = 4096, FORYOU_SAVED = 256 };
+enum { FORYOU_LIMIT = FORYOU_PARTS + 1, FORYOU_COPY = 4096 };
 
 static foryou_facts foryou_sample;
-static char foryou_saved[FORYOU_SAVED];
+static const char foryou_open[] = "{\"event\":{\"name\":\"foryou.open\",\"context\":{\"row\":{\"@path\":\"id\"}}}}";
 static char foryou_rows_copy[FORYOU_COPY];
 static char foryou_long_text[PANEL_WORDS_MOST + 1];
 static char foryou_long_note[PANEL_WORDS_MOST + 1];
@@ -98,6 +98,36 @@ static void t_foryou_none_one_most(ctest_t *test) {
     CHECK_EQ_STR(test, panel_kit_prop("foryouC_more", "text"), "\"999988 more\"");
 }
 
+static void t_foryou_zero_with_total(ctest_t *test) {
+    foryou_reset(0, 5);
+    CHECK(test, foryou_shows());
+    CHECK_EQ_STR(test, panel_kit_prop("foryouC_Body", "children"), "[\"foryouC_head\"]");
+    CHECK_EQ_STR(test, panel_kit_prop("foryouC_more", "text"), "none");
+}
+
+static void t_foryou_note_limit(ctest_t *test) {
+    foryou_reset(1, 1);
+    foryou_sample.head.now_s = UINT64_MAX;
+    foryou_sample.head.heard_s = UINT64_MAX - 180;
+    memset(foryou_long_proj, 'P', PANEL_PROJECT_MOST);
+    foryou_long_proj[PANEL_PROJECT_MOST] = '\0';
+    memset(foryou_long_note, 'N', 98);
+    foryou_long_note[98] = '\0';
+    foryou_set_entry(0, 1, foryou_long_proj, "Title");
+    foryou_sample.rows[0].since_s = 1;
+    foryou_sample.rows[0].times = UINT32_MAX;
+    foryou_sample.rows[0].waits = UINT32_MAX;
+    panel_words_set(&foryou_sample.rows[0].note, foryou_str(foryou_long_note));
+    CHECK(test, foryou_shows());
+    CHECK(test, strstr(panel_kit_data("/foryouC/rows"), foryou_long_note) != NULL);
+    foryou_long_note[98] = 'N';
+    foryou_long_note[99] = '\0';
+    panel_words_set(&foryou_sample.rows[0].note, foryou_str(foryou_long_note));
+    CHECK(test, foryou_shows());
+    CHECK(test, strstr(panel_kit_data("/foryouC/rows"), foryou_long_note) == NULL);
+    CHECK(test, strstr(panel_kit_data("/foryouC/rows"), "213503982334601 days") != NULL);
+}
+
 static void t_foryou_second_line(ctest_t *test) {
     const char *rows;
     foryou_reset(3, 3);
@@ -119,7 +149,7 @@ static void t_foryou_second_line(ctest_t *test) {
     CHECK(test, strstr(rows, "Medlar, something, 1 piece of work waits for it\"") != NULL);
     CHECK(test, strstr(rows, "0 min") == NULL);
     CHECK(test, strstr(rows, "56 years") == NULL);
-    CHECK(test, strstr(rows, "no project, disk, waits 12 min") != NULL);
+    CHECK(test, strstr(rows, "no project, disk, waits 12 min\"") != NULL);
 }
 
 static void t_foryou_kinds_and_states(ctest_t *test) {
@@ -145,12 +175,12 @@ static void t_foryou_clock(ctest_t *test) {
     foryou_set_entry(0, 101, "Quince", "Alpha");
     foryou_set_entry(1, 102, "Medlar", "Beta");
     CHECK(test, foryou_shows());
-    strncpy(foryou_saved, panel_kit_prop("foryouC_row", "action"), FORYOU_SAVED - 1);
+    CHECK_EQ_STR(test, panel_kit_prop("foryouC_row", "action"), foryou_open);
     strncpy(foryou_rows_copy, panel_kit_data("/foryouC/rows"), FORYOU_COPY - 1);
     CHECK(test, strstr(foryou_rows_copy, "\"id\":\"101\"") < strstr(foryou_rows_copy, "\"id\":\"102\""));
     foryou_sample.head.now_s += 61;
     CHECK(test, foryou_shows());
-    CHECK_EQ_STR(test, panel_kit_prop("foryouC_row", "action"), foryou_saved);
+    CHECK_EQ_STR(test, panel_kit_prop("foryouC_row", "action"), foryou_open);
     strncpy(foryou_rows_copy, panel_kit_data("/foryouC/rows"), FORYOU_COPY - 1);
     CHECK(test, strstr(foryou_rows_copy, "\"id\":\"101\"") < strstr(foryou_rows_copy, "\"id\":\"102\""));
     CHECK(test, strstr(foryou_rows_copy, "waits 13 min") != NULL);
@@ -183,6 +213,8 @@ static void t_foryou_foreign_text(ctest_t *test) {
 CTEST_SUITE("foryou",
             {"judge", t_foryou_judge},
             {"none_one_most", t_foryou_none_one_most},
+            {"zero_with_total", t_foryou_zero_with_total},
+            {"note_limit", t_foryou_note_limit},
             {"second_line", t_foryou_second_line},
             {"kinds_and_states", t_foryou_kinds_and_states},
             {"clock", t_foryou_clock},

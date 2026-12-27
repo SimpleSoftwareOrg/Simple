@@ -18,11 +18,16 @@ static bool loopwork_ask_run(loopwork *work, const loopbook_ticket *ticket, core
     return loopwork_ask(work);
 }
 
+bool loopwork_aside_run(loopwork *work, const loopbook_ticket *ticket, core_str_t why, bool bad) {
+    return loopwork_aside(work, ticket, why, bad) && loopwork_ask_run(work, ticket, why);
+}
+
 static core_str_t loopwork_state(const loopwork *work) {
     return work->seen ? work->view.state : core_str_from_cstr("gone");
 }
 
 static bool loopwork_no_tries(loopwork *work, const loopbook_ticket *ticket) {
+    if (ticket->red) return loopwork_no_more(work, ticket, core_str_from_cstr("no tries left"));
     loopwork_begin_words(work, "the reader said no ");
     core_buf_put_u64(&work->words, ticket->nos);
     looptext_put(&work->words, " times");
@@ -47,7 +52,7 @@ static bool loopwork_again(loopwork *work, const loopbook_ticket *ticket) {
     if (looptext_begins(work->answer.out, "busy")) return true;
     loopwork_begin_words(work, "no other try: ");
     core_buf_put_str(&work->words, looptext_cut(work->answer.out, LOOPWORK_STATE_SAID));
-    return loopwork_aside(work, ticket, core_buf_str(&work->words), true);
+    return loopwork_no_more(work, ticket, core_buf_str(&work->words));
 }
 
 static uint64_t loopwork_newer(const loopwork *work, const loopbook_ticket *ticket) {
@@ -58,6 +63,22 @@ static uint64_t loopwork_newer(const loopwork *work, const loopbook_ticket *tick
     return 0;
 }
 
+static bool loopwork_next_try(loopwork *work, const loopbook_ticket *ticket) {
+    if (!loopwork_read_issue(work, ticket->issue)) return loopwork_no_issue(work, ticket);
+    loopwork_answered(work, ticket);
+    if (looptext_is(work->issue.state, "OPEN")) return loopwork_again(work, ticket);
+    return loopwork_aside_run(work, ticket, core_str_from_cstr("the issue is closed, so there is no other try"), false);
+}
+
+static bool loopwork_after_no(loopwork *work, loopbook_ticket *ticket, bool last) {
+    bool goes_on = true;
+    if (!loopwork_end_by_person(work, ticket)) return false;
+    if (ticket->state != LOOPBOOK_NO) return true;
+    if (!loopwork_from_red(work, ticket, &goes_on)) return false;
+    if (!goes_on) return true;
+    return last ? loopwork_no_tries(work, ticket) : loopwork_next_try(work, ticket);
+}
+
 bool loopwork_at_no(loopwork *work, loopbook_ticket *ticket) {
     const bool last = ticket->nos >= (uint64_t)work->conf.number[LOOPCONF_TRIES];
     const uint64_t newer = last ? 0 : loopwork_newer(work, ticket);
@@ -65,9 +86,7 @@ bool loopwork_at_no(loopwork *work, loopbook_ticket *ticket) {
     if (newer > 0) return loopwork_say_started(work, ticket, newer, true);
     loopwork_begin_words(work, "");
     if (!last && !looppick_may_start(&work->state, &work->book, &work->words)) return true;
-    if (!loopwork_end_by_person(work, ticket)) return false;
-    if (ticket->state != LOOPBOOK_NO) return true;
-    return last ? loopwork_no_tries(work, ticket) : loopwork_again(work, ticket);
+    return loopwork_after_no(work, ticket, last);
 }
 
 static bool loopwork_press(loopwork *work, loopbook_ticket *ticket, bool published) {
@@ -111,7 +130,7 @@ static bool loopwork_press_failed(loopwork *work, const loopbook_ticket *ticket)
     loopwork_begin_words(work, "publish failed: ");
     core_buf_put_str(&work->words, looptext_cut(work->view.state, LOOPWORK_STATE_SAID));
     words = core_buf_str(&work->words);
-    return loopwork_aside(work, ticket, words, true) && loopwork_ask_run(work, ticket, words);
+    return loopwork_aside_run(work, ticket, words, true);
 }
 
 static bool loopwork_may_press_again(const loopwork *work, const loopbook_ticket *ticket) {

@@ -299,6 +299,25 @@ static void say_files(core_buf_t *text, const run_tools_row_view *asked) {
     if (files > shown) run_tools_put_number(text, "\n(", (uint64_t)files - shown, " more files not shown)");
 }
 
+static void say_marked(core_buf_t *text, const run_screen_guard *guard) {
+    uint32_t shown;
+    if (guard->files == 0u) {
+        run_tools_put(text, guard->unread_files == 0u ? "\nprotected files: none" : "\nprotected files: none among the names that were compared");
+    } else {
+        run_tools_put(text, "\nprotected files (owner: the owner must agree; readers: two readers, and the owner when one gets looser):");
+        shown = say_file_rows(text, (core_str_t){.ptr = guard->text, .len = guard->bytes});
+        if (guard->files > shown) run_tools_put_number(text, "\n(", (uint64_t)guard->files - shown, " more protected files not shown)");
+    }
+    if (guard->unread_files > 0u) run_tools_put_number(text, "\nnot compared, look yourself: ", guard->unread_files, " files with long names");
+}
+
+static void say_protected(core_buf_t *text, const run_tools_row_view *asked) {
+    const run_screen_guard *guard = asked->screen == NULL ? NULL : run_screen_guard_of(asked->screen, asked->row->run_id);
+    if (!run_ledger_has_patch(asked->row)) return;
+    if (guard != NULL) say_marked(text, guard);
+    else run_tools_put(text, "\nprotected files: not known here, look at the names of the changed files");
+}
+
 static void say_head(core_buf_t *text, const run_tools_row_view *asked, const run_ledger_row *row) {
     run_tools_put_number(text, "run: ", row->run_id, "\n");
     run_tools_put_number(text, "issue: ", row->issue, "");
@@ -324,4 +343,5 @@ void run_tools_say_run(core_buf_t *text, const run_tools_row_view *asked) {
     say_pull(text, row);
     say_possible(text, asked);
     say_files(text, asked);
+    say_protected(text, asked);
 }
