@@ -39,6 +39,9 @@ static void t_walk_the_switch_to_by_hand_with_a_withdrawal(ctest_t *test) {
 static void t_walk_the_switch_to_by_hand_with_a_lost_answer(ctest_t *test) {
     walk_switches_from(test, "x", 8);
     walk_switches_from(test, "y", 8);
+}
+
+static void t_walk_the_switch_to_by_hand_with_a_lost_change(ctest_t *test) {
     walk_switches_from(test, "leax", 8);
     walk_switches_from(test, "lwx", 5);
 }
@@ -48,4 +51,5 @@ CTEST_SUITE("posting_walk_hand",
             {"the_switch_to_by_hand_before_a_send", t_walk_the_switch_to_by_hand_before_a_send},
             {"the_switch_to_by_hand_with_a_live_post", t_walk_the_switch_to_by_hand_with_a_live_post},
             {"the_switch_to_by_hand_with_a_withdrawal", t_walk_the_switch_to_by_hand_with_a_withdrawal},
-            {"the_switch_to_by_hand_with_a_lost_answer", t_walk_the_switch_to_by_hand_with_a_lost_answer})
+            {"the_switch_to_by_hand_with_a_lost_answer", t_walk_the_switch_to_by_hand_with_a_lost_answer},
+            {"the_switch_to_by_hand_with_a_lost_change", t_walk_the_switch_to_by_hand_with_a_lost_change})

@@ -52,81 +52,48 @@ static void walk_app_two_from(ctest_t *test, const char *start, size_t first_fro
     }
 }
 
-static void t_walk_app_lea_first(ctest_t *test) {
+typedef struct walk_app_slice {
+    const char *start;
+    size_t first_from;
+    size_t first_to;
+    uint64_t checked;
+} walk_app_slice;
+
+static void walk_app_play(ctest_t *test, const walk_app_slice *slice) {
     walk_app_checked = 0u;
-    walk_app_two_from(test, "lea", 0u, 7u);
-    CHECK_EQ_U64(test, walk_app_checked, 4u);
+    walk_app_two_from(test, slice->start, slice->first_from, slice->first_to);
+    CHECK_EQ_U64(test, walk_app_checked, slice->checked);
 }
 
-static void t_walk_app_lea_middle(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "lea", 7u, 13u);
-    CHECK_EQ_U64(test, walk_app_checked, 9u);
-}
-
-static void t_walk_app_lea_second(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "lea", 13u, 25u);
-    CHECK_EQ_U64(test, walk_app_checked, 5u);
-}
-
-static void t_walk_app_leap_first(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "leap", 0u, 7u);
-    CHECK_EQ_U64(test, walk_app_checked, 4u);
-}
-
-static void t_walk_app_leap_middle(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "leap", 7u, 13u);
-    CHECK_EQ_U64(test, walk_app_checked, 8u);
-}
-
-static void t_walk_app_leap_second(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "leap", 13u, 19u);
-    CHECK_EQ_U64(test, walk_app_checked, 2u);
-}
-
-static void t_walk_app_leap_last(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "leap", 19u, 25u);
-    CHECK_EQ_U64(test, walk_app_checked, 3u);
-}
-
-static void t_walk_app_live_first(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "l", 0u, 13u);
-    CHECK_EQ_U64(test, walk_app_checked, 18u);
-}
-
-static void t_walk_app_live_second(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "l", 13u, 25u);
-    CHECK_EQ_U64(test, walk_app_checked, 19u);
-}
-
-static void t_walk_app_empty_first(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "", 0u, 13u);
-    CHECK_EQ_U64(test, walk_app_checked, 7u);
-}
-
-static void t_walk_app_empty_second(ctest_t *test) {
-    walk_app_checked = 0u;
-    walk_app_two_from(test, "", 13u, 25u);
-    CHECK_EQ_U64(test, walk_app_checked, 3u);
-}
+static void t_walk_app_lea_first(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"lea", 0u, 7u, 4u}); }
+static void t_walk_app_lea_middle(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"lea", 7u, 13u, 9u}); }
+static void t_walk_app_lea_second(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"lea", 13u, 19u, 2u}); }
+static void t_walk_app_lea_last(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"lea", 19u, 25u, 3u}); }
+static void t_walk_app_leap_first(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"leap", 0u, 7u, 4u}); }
+static void t_walk_app_leap_middle(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"leap", 7u, 13u, 8u}); }
+static void t_walk_app_leap_second(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"leap", 13u, 19u, 2u}); }
+static void t_walk_app_leap_last(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"leap", 19u, 25u, 3u}); }
+static void t_walk_app_live_first(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"l", 0u, 7u, 3u}); }
+static void t_walk_app_live_middle(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"l", 7u, 13u, 15u}); }
+static void t_walk_app_live_second(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"l", 13u, 19u, 9u}); }
+static void t_walk_app_live_last(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"l", 19u, 25u, 10u}); }
+static void t_walk_app_empty_first(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"", 0u, 7u, 3u}); }
+static void t_walk_app_empty_middle(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"", 7u, 13u, 4u}); }
+static void t_walk_app_empty_second(ctest_t *test) { walk_app_play(test, &(walk_app_slice){"", 13u, 25u, 3u}); }
 
 CTEST_SUITE("posting_walk_approve",
             {"lea_first", t_walk_app_lea_first},
             {"lea_middle", t_walk_app_lea_middle},
             {"lea_second", t_walk_app_lea_second},
+            {"lea_last", t_walk_app_lea_last},
             {"leap_first", t_walk_app_leap_first},
             {"leap_middle", t_walk_app_leap_middle},
             {"leap_second", t_walk_app_leap_second},
             {"leap_last", t_walk_app_leap_last},
             {"live_first", t_walk_app_live_first},
+            {"live_middle", t_walk_app_live_middle},
             {"live_second", t_walk_app_live_second},
+            {"live_last", t_walk_app_live_last},
             {"empty_first", t_walk_app_empty_first},
+            {"empty_middle", t_walk_app_empty_middle},
             {"empty_second", t_walk_app_empty_second})
