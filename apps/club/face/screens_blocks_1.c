@@ -129,7 +129,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "Its text, line by line, and what to see also.",
      .number = 27, .since = 12, .reads = 1, .self_titled = true, .quiet = false,
      .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 30, .kept = 4864, .drawn = 35}, .needs_place = "article",
+     .weight = {.parts = 30, .kept = 4800, .drawn = 35}, .needs_place = "article",
      .pages = screens_blocks_article_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "posts_waiting", .title = "Waiting",
      .says = "Posts that wait for somebody, the nearest event first.",

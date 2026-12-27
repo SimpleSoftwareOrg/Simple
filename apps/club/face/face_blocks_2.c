@@ -37,9 +37,9 @@ static const char face_block_article_document[] =
     "line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"link_title\",\"link_go\"]},{\"id\":\"link_title\",\"co"
     "mponent\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"title\"}},{\"id\":\"link_go\",\"component\":"
     "\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
-static const char *const face_block_article_article_also[] = {"id", "links/id", "ways/id", "mine/id"};
+static const char *const face_block_article_article_also[] = {"id", "links/id", "ways/id", "mine/id", "also/words"};
 static const face_source face_block_article_sources[] = {
-    {.name = "article", .look = &club_look_knowhow_get, .also = face_block_article_article_also, .also_count = 4},
+    {.name = "article", .look = &club_look_knowhow_get, .also = face_block_article_article_also, .also_count = 5},
 };
 
 static const char face_block_posts_waiting_document[] =

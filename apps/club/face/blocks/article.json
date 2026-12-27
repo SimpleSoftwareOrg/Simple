@@ -10,8 +10,8 @@
   "quiet": false,
   "icon": "help",
   "settings": [],
-  "sources": [{"name": "article", "read": "knowhow.get", "arguments": {"article": {"param": "thing"}}, "rows": 1, "also": ["id", "links/id", "ways/id", "mine/id"]}],
-  "weight": [30, 4864, 35],
+  "sources": [{"name": "article", "read": "knowhow.get", "arguments": {"article": {"param": "thing"}}, "rows": 1, "also": ["id", "links/id", "ways/id", "mine/id", "also/words"]}],
+  "weight": [30, 4800, 35],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "article"]},
     {"id": "lost", "component": "Column", "children": {"path": "/article/none", "componentId": "lost_words"}},
