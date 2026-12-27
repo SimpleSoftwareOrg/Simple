@@ -8,6 +8,7 @@ c_library(
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/press/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -27,7 +28,7 @@ c_library(
     ],
 )
 
-c_test(name = "press_sound_test", srcs = ["tests/press_sound_test.c"], deps = [":bench"])
+c_test(name = "press_sound_test", srcs = ["tests/press_sound_test.c"], deps = [":bench", "//lib/view/rows:rows"])
 
 c_test(name = "press_book_test", srcs = ["tests/press_book_test.c"], deps = [":bench"])
 

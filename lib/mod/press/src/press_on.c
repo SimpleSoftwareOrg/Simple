@@ -44,52 +44,58 @@ static bool press_rule_allows(const ev_view *view, const press_asked *event, con
     return ev_view_kind(view, press_request_slot(rule->address.system)) != EV_NO_KIND;
 }
 
-void press_on_asked(const ev_view *view, const ev_head *head, const press_asked *event, ev_out *out) {
-    const press_settings *settings = press_read_settings(view);
-    const press_book *book = press_read_book(view);
+static bool press_accepts(const ev_view *view, const press_book *book, const press_asked *event) {
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
+    return press_asked_sound(event, tail, tail_bytes) && press_has_room(book) && !press_taken(book, event);
+}
+
+static bool press_decide(const ev_view *view, const press_book *book, const press_asked *event, ev_out *out) {
+    const press_settings *settings = press_read_settings(view);
     const press_rule *rule;
-    (void)head;
-    if (settings == NULL || book == NULL || !press_book_configured(book)) return;
-    if (!press_asked_sound(event, tail, tail_bytes) || !press_has_room(book)) return;
-    if (press_taken(book, event)) return;
+    if (settings == NULL || !press_accepts(view, book, event)) return false;
     rule = press_find_rule(settings, event->family, event->action);
-    if (!press_rule_allows(view, event, rule)) {
-        (void)press_answer_row(out, event->number, event->conn, PRESS_OUTCOME_REFUSED);
-        return;
+    if (press_rule_allows(view, event, rule)) {
+        press_emit_call(view, event, rule, out);
+        return true;
     }
-    press_emit_call(view, event, rule, out);
+    (void)press_answer_row(out, event->number, event->conn, PRESS_OUTCOME_REFUSED);
+    return false;
+}
+
+void press_on_asked(const ev_view *view, const ev_head *head, const press_asked *event, ev_out *out) {
+    const press_book *book = press_read_book(view);
+    clockwake_need need;
+    if (book == NULL || !press_book_configured(book)) return;
+    need = press_decide(view, book, event, out) ? press_need_opened(book, head->time_us) : press_need(book, head->time_us);
+    (void)clockwake_after_step(out, PRESS_SLOT_WAKE, need, book->wake_s);
+}
+
+static uint32_t press_settle(const press_book *book, const call_reply *event, ev_out *out) {
+    uint32_t slot = press_find_conn(book, event->conn);
+    uint8_t outcome = event->is_error == 0u ? PRESS_OUTCOME_DONE : PRESS_OUTCOME_REFUSED;
+    if (event->is_error > 1u || slot >= book->book_cap || book->rows[slot].outcome != 0u) return PRESS_BOOK_MAX;
+    (void)press_answer_row(out, book->rows[slot].number, book->rows[slot].conn, outcome);
+    return slot;
 }
 
 void press_on_reply(const ev_view *view, const ev_head *head, const call_reply *event, ev_out *out) {
     const press_book *book = press_read_book(view);
-    uint32_t slot;
-    const press_row *row;
-    uint8_t outcome;
-    (void)head;
-    if (book == NULL || !press_book_configured(book) || event->is_error > 1u) return;
-    slot = press_find_conn(book, event->conn);
-    if (slot >= book->book_cap) return;
-    row = &book->rows[slot];
-    if (row->outcome != 0u) return;
-    outcome = event->is_error == 0u ? PRESS_OUTCOME_DONE : PRESS_OUTCOME_REFUSED;
-    (void)press_answer_row(out, row->number, row->conn, outcome);
+    uint32_t settled;
+    if (book == NULL || !press_book_configured(book)) return;
+    settled = press_settle(book, event, out);
+    (void)clockwake_after_step(out, PRESS_SLOT_WAKE, press_need_settled(book, settled, head->time_us), book->wake_s);
 }
 
 void press_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const press_book *book = press_read_book(view);
-    uint64_t passed = 1u + (uint64_t)event->missed;
-    uint32_t emitted = 0;
-    (void)head;
     if (book == NULL || !press_book_configured(book)) return;
-    for (uint32_t index = 0; index < book->book_cap && emitted < PRESS_OPEN_MAX; index++) {
+    for (uint32_t index = 0; index < book->book_cap; index++) {
         const press_row *row = &book->rows[index];
-        if (row->born == 0u || row->outcome != 0u || row->fresh != 0u) continue;
-        if ((uint64_t)row->left_s > passed) continue;
+        if (!press_row_over(book, row, head->time_us)) continue;
         if (!press_answer_row(out, row->number, row->conn, PRESS_OUTCOME_NOT_KNOWN)) return;
-        emitted++;
     }
+    (void)clockwake_after_tick(out, PRESS_SLOT_WAKE, press_need_ticked(book, head->time_us), event);
 }
 
 void press_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {

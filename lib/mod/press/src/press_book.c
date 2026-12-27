@@ -56,10 +56,8 @@ bool press_book_configured(const press_book *book) {
 }
 
 bool press_conn_valid(uint64_t conn, uint64_t starts) {
-    uint64_t top_bit = UINT64_C(1) << 63;
-    uint64_t conn_starts = (conn >> 32) & UINT64_C(0x7FFFFFFF);
-    if ((conn & top_bit) == 0u || starts < 1u || starts > PRESS_STARTS_MAX) return false;
-    return conn_starts == starts;
+    if (conn >> PRESS_CONN_MARK_BIT != PRESS_CONN_MARK || starts < 1u || starts > PRESS_STARTS_MAX) return false;
+    return ((conn >> PRESS_CONN_STARTS_BIT) & PRESS_STARTS_MAX) == starts;
 }
 
 bool press_number_nonzero(const uint8_t number[PRESS_NUMBER_BYTES]) {

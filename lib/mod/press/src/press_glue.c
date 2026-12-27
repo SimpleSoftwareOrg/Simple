@@ -54,6 +54,12 @@ static void press_book_thunk_started(void *state, const ev_head *head, const uns
     press_book_on_started(state, head, &event);
 }
 
+static void press_book_thunk_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    press_book_on_wake(state, head, &event);
+}
+
 static const ev_entry *const press_slots[] = {
     &press_asked_entry,
     &press_answered_entry,
@@ -75,6 +81,7 @@ static const ev_entry *const press_slots[] = {
     NULL,
     NULL,
     NULL,
+    &clock_wake_entry,
 };
 
 static const ev_emit press_asked_emits[] = {
@@ -95,14 +102,17 @@ static const ev_emit press_asked_emits[] = {
     {.kind = PRESS_SLOT_REQUEST_14, .most = 1, .entry = NULL},
     {.kind = PRESS_SLOT_REQUEST_15, .most = 1, .entry = NULL},
     {.kind = PRESS_SLOT_REQUEST_16, .most = 1, .entry = NULL},
+    {.kind = PRESS_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit press_reply_emits[] = {
     {.kind = PRESS_SLOT_ANSWERED, .most = 1, .entry = &press_answered_entry},
+    {.kind = PRESS_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit press_tick_emits[] = {
     {.kind = PRESS_SLOT_ANSWERED, .most = PRESS_OPEN_MAX, .entry = &press_answered_entry},
+    {.kind = PRESS_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit press_started_emits[] = {
@@ -126,6 +136,7 @@ static const ev_fold press_book_folds[] = {
      .fold = press_book_thunk_answered},
     {.kind = PRESS_SLOT_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = press_book_thunk_tick},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = press_book_thunk_started},
+    {.kind = PRESS_SLOT_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = press_book_thunk_wake},
 };
 
 static const ev_selector press_selectors[] = {

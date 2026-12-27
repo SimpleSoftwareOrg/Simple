@@ -32,7 +32,8 @@ enum {
     PRESS_SLOT_REQUEST_13 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 16,
     PRESS_SLOT_REQUEST_14 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 17,
     PRESS_SLOT_REQUEST_15 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 18,
-    PRESS_SLOT_REQUEST_16 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 19
+    PRESS_SLOT_REQUEST_16 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 19,
+    PRESS_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 20
 };
 
 const press_settings *press_read_settings(const ev_view *view);
@@ -49,6 +50,12 @@ bool press_taken(const press_book *book, const press_asked *event);
 uint32_t press_find_conn(const press_book *book, uint64_t conn);
 const press_rule *press_find_rule(const press_settings *settings, uint16_t family, uint16_t action);
 
+clockwake_need press_need_view(const ev_view *view, int64_t time_us);
+clockwake_need press_need_opened(const press_book *book, int64_t time_us);
+clockwake_need press_need_settled(const press_book *book, uint32_t slot, int64_t time_us);
+clockwake_need press_need_ticked(const press_book *book, int64_t time_us);
+bool press_row_over(const press_book *book, const press_row *row, int64_t time_us);
+
 void press_on_asked(const ev_view *view, const ev_head *head, const press_asked *event, ev_out *out);
 void press_on_reply(const ev_view *view, const ev_head *head, const call_reply *event, ev_out *out);
 void press_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
@@ -58,5 +65,6 @@ void press_book_on_asked(press_book *state, const ev_head *head, const press_ask
 void press_book_on_answered(press_book *state, const ev_head *head, const press_answered *event);
 void press_book_on_tick(press_book *state, const ev_head *head, const clock_tick *event);
 void press_book_on_started(press_book *state, const ev_head *head, const ev_started *event);
+void press_book_on_wake(press_book *state, const ev_head *head, const clock_wake *event);
 
 #endif

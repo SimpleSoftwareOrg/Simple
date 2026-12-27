@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/mod/press/tests/press_bench.h"
+#include "lib/view/rows/rows.h"
 
 static unsigned char press_args_buf[4097];
 static press_settings press_sound_settings;
@@ -69,6 +70,31 @@ static void t_press_unsound_event_passed_over(ctest_t *test) {
     press_bench_direct_asked(&press_sound_state, &bad, press_args_buf, 7);
     CHECK_EQ_U64(test, press_bench_direct_result()->reserves, 0);
     press_check_unsound_meta(test);
+}
+
+static void t_press_connection_is_never_a_look(ctest_t *test) {
+    const uint64_t ends[2] = {1, 1073741823};
+    for (uint32_t index = 0; index < 2; index++) {
+        press_asked event = press_bench_asked(1, ends[index], UINT32_MAX, 10);
+        CHECK(test, press_conn_valid(event.conn, ends[index]) && !rows_looked(event.conn));
+        CHECK(test, !press_conn_valid(event.conn | (UINT64_C(1) << 62), ends[index]));
+        CHECK(test, rows_looked(event.conn | (UINT64_C(1) << 62)));
+    }
+    CHECK(test, !press_conn_valid((UINT64_C(1) << 63) | (UINT64_C(1073741824) << 32), 1073741824));
+    CHECK(test, !press_conn_valid(UINT64_C(1) << 63, 0));
+}
+
+static void t_press_starts_end_at_their_border(ctest_t *test) {
+    press_asked last = press_bench_asked(1, 1073741823, UINT32_MAX, 10);
+    press_asked beyond = press_bench_asked(2, 1073741823, 1, 10);
+    beyond.starts = 1073741824;
+    beyond.conn = (UINT64_C(1) << 63) | (UINT64_C(1073741824) << 32) | 1u;
+    press_bench_default_settings(&press_sound_settings);
+    CHECK(test, press_bench_open(&press_sound_settings));
+    press_check_silent(test, &beyond, 0, true);
+    CHECK_EQ_I64(test, press_bench_send_asked(&last, NULL, 0, false), EVTEST_OK);
+    CHECK_EQ_U64(test, press_bench_count_kind(PRESS_BENCH_REQUEST_1), 1);
+    CHECK_EQ_I64(test, press_lookup(press_bench_book(), last.number, 10), PRESS_STATUS_OPEN);
 }
 
 static void t_press_missing_row_calls_nothing(ctest_t *test) {
@@ -147,6 +173,8 @@ static void t_press_table_numbers_fixed(ctest_t *test) {
 
 CTEST_SUITE("press_sound",
             {"an_event_that_is_not_sound_is_passed_over", t_press_unsound_event_passed_over},
+            {"the_connection_of_a_press_is_never_a_look", t_press_connection_is_never_a_look},
+            {"starts_end_at_their_border", t_press_starts_end_at_their_border},
             {"a_row_that_is_not_in_the_table_calls_nothing", t_press_missing_row_calls_nothing},
             {"at_once_needs_its_flag", t_press_at_once_needs_flag},
             {"the_arguments_arrive_byte_for_byte", t_press_arguments_byte_for_byte},
