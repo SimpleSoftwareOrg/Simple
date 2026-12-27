@@ -1,3 +1,4 @@
+#include "systems/posting/editorial/posting_ask/tests/posting_ask_bench_refusal.h"
 #include "systems/posting/editorial/posting_ask/tests/posting_ask_bench.h"
 
 #include <string.h>
@@ -249,7 +250,9 @@ evtest_rc posting_ask_bench_ask_raw(posting_ask_bench *bench, const call_request
     if (!ask_bench_u32(sizeof *req, &req_len)) return EVTEST_ARG;
     memcpy(ask_bench_sent, req, req_len);
     if (safe > 0 && tail != NULL) memcpy(ask_bench_sent + req_len, tail, safe);
-    return posting_ask_bench_step(bench, EDITORIAL_CALL_ASKED, ask_bench_sent, req_len + safe);
+    evtest_rc stepped = posting_ask_bench_step(bench, EDITORIAL_CALL_ASKED, ask_bench_sent, req_len + safe);
+    posting_ask_bench_guard_refusals(&bench->kit.bench, &ask_bench_posts_state, req->ticket.tool);
+    return stepped;
 }
 
 evtest_rc posting_ask_bench_ask(posting_ask_bench *bench, const posting_ask_bench_call *call) {

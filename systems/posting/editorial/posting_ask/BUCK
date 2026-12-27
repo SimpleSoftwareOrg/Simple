@@ -70,13 +70,16 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/posting_ask_bench.c"],
-    headers = ["tests/posting_ask_bench.h"],
+    srcs = ["tests/posting_ask_bench.c", "tests/posting_ask_bench_refusal.c"],
+    headers = ["tests/posting_ask_bench.h", "tests/posting_ask_bench_refusal.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcat:evcat",
         "//systems/posting/shared/posting_content:kit",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+        "//systems/posting/shared/posting_refusals:guard",
+        "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/posts_checks:posts_checks",
     ],
     exported_deps = [
         ":posting_ask",

@@ -49,3 +49,9 @@ c_test(
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
 )
+
+c_test(
+    name = "press_words_refusals_test",
+    srcs = ["tests/press_words_refusals_test.c"],
+    deps = [":press_words", "//systems/front/system:system", "//systems/posting/shared/posting_refusals:posting_refusals"],
+)
