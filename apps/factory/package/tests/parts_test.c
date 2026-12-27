@@ -55,11 +55,24 @@ static void t_each_part_has_one_row(ctest_t *test) {
     }
 }
 
-static void t_what_launch_and_scan_need_is_there(ctest_t *test) {
+static void t_what_keep_and_scan_need_is_there(ctest_t *test) {
     static const char *const needed[] = {
-        "factory",         "launch",          "leaks/factory-scan", "leaks/factory-said",     "leaks/leaks.toml",
-        "leaks/no.key",    "leaks/gitleaks",  "leaks/factory-disk", "leaks/factory-scan-key", "leaks/factory-said-words",
-        "out/factory-out", "out/allowed.txt",
+        "factory",
+        "keep",
+        "factory-call",
+        "factory-check",
+        "factory-handback",
+        "launch",
+        "leaks/factory-scan",
+        "leaks/factory-said",
+        "leaks/leaks.toml",
+        "leaks/no.key",
+        "leaks/gitleaks",
+        "leaks/factory-disk",
+        "leaks/factory-scan-key",
+        "leaks/factory-said-words",
+        "out/factory-out",
+        "out/allowed.txt",
     };
     const uint32_t count = read_rows();
     for (size_t index = 0; index < sizeof needed / sizeof needed[0]; index++) {
@@ -68,4 +81,4 @@ static void t_what_launch_and_scan_need_is_there(ctest_t *test) {
 }
 
 CTEST_SUITE("factory_parts", {"each_part_has_one_row", t_each_part_has_one_row},
-            {"what_launch_and_scan_need_is_there", t_what_launch_and_scan_need_is_there})
+            {"what_keep_and_scan_need_is_there", t_what_keep_and_scan_need_is_there})

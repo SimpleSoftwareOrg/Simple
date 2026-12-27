@@ -4,12 +4,15 @@ import datetime
 import fcntl
 import os
 import pathlib
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 SCRIPT = HERE.parent / "homewatch"
@@ -25,6 +28,24 @@ R24_PRE_RECEIVE_HOOK = (
     "done\n"
     "exit \"$refused\"\n"
 )
+
+
+def setUpModule():
+    """Puts a git in front of the real one that does its upkeep before it ends: a detached one writes into a folder that a test takes away."""
+    real_git = shutil.which("git")
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    settings = pathlib.Path(folder.name) / "settings"
+    settings.write_text("[maintenance]\n\tautoDetach = false\n[gc]\n\tautoDetach = false\n", encoding="utf-8")
+    front = pathlib.Path(folder.name) / "git"
+    front.write_text(
+        f"#!/bin/sh\nGIT_CONFIG_GLOBAL={shlex.quote(str(settings))} exec {shlex.quote(real_git)} \"$@\"\n",
+        encoding="utf-8",
+    )
+    front.chmod(0o755)
+    path_before = os.environ["PATH"]
+    unittest.addModuleCleanup(os.environ.__setitem__, "PATH", path_before)
+    os.environ["PATH"] = folder.name + os.pathsep + path_before
 
 
 def clean_env(extra=None):
@@ -161,6 +182,24 @@ class HomewatchTests(unittest.TestCase):
     def rev(self, repo, ref="refs/heads/main"):
         res = git_run(repo, "rev-parse", "--verify", ref, check=False)
         return res.stdout.strip() if res.returncode == 0 else None
+
+    def test_no_git_works_on_after_its_end(self):
+        trace = self.root / "trace.txt"
+        git_in_front = run_cmd(["which", "git"]).stdout.strip()
+        env = self.fake_program(
+            "git", f"GIT_TRACE={shlex.quote(str(trace))} exec {shlex.quote(git_in_front)} \"$@\"\n"
+        )
+        with unittest.mock.patch.dict(os.environ, env):
+            self.push_new_commit()
+            res = run_homewatch(
+                "follow", "--state", str(self.state), str(self.upstream), str(self.home_a),
+                now=utc_epoch(2026, 1, 1, 10, 0), boot_id="boot-1",
+            )
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        upkeep = [line for line in trace.read_text(encoding="utf-8").splitlines() if " maintenance run " in line]
+        self.assertGreaterEqual(len(upkeep), 4)
+        for line in upkeep:
+            self.assertIn(" --no-detach", line)
 
     def test_each_commit_arrives(self):
         repo_home = self.root / "guarded-home.git"

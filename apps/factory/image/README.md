@@ -3,12 +3,13 @@
 What a factory run's container holds: a layer on a local base image that has OpenCode, agy, Buck2 behind `b2`, `git`, `jq` and the
 tools JUI's checks call. The layer adds two commands, the log formatter, Claude Code and the settings of the three programs. The Dockerfile names the OpenCode version of the base (`FACTORY_OPENCODE_VERSION`), and the image test
 compares it with what the program says of itself. It also names the version and the SHA-256 of Claude Code, as the vendor publishes them; the
-build refuses a program with another sum. The base is built outside this
-repository (issue #296 is the pinned, reproducible image); the build here downloads nothing and has no network.
+build refuses a program with another sum. The base of JUI is built outside this
+repository, that of Simple by `simple/build-base.sh`, which downloads; neither can be rebuilt bit by bit (issue #296). `build.sh` itself downloads
+nothing and has no network.
 
 ```
 apps/factory/image/fetch-claude FOLDER        # downloads the pinned Claude Code into FOLDER, or finds it there; checks its sum
-apps/factory/image/build.sh FOLDER [TAG]      # default factory-run:1; needs the image factory-agent:3; prints the image Id
+apps/factory/image/build.sh FOLDER [TAG [BASE]]   # default factory-run:1 on the image factory-agent:3; prints the image Id
 apps/factory/image/tests/image_test.sh TAG    # no network, no model; ends with "image_test: ok"
 ```
 
@@ -27,6 +28,27 @@ The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh`
 | `/run/factory/out`, `/etc/hosts` | for `factory-agent agy` and `claude` only: the way out and the names that lead to it, read-only |
 | `/run/factory/tmp` | for `factory-agent agy` and `claude` only: `TMPDIR`, a memory disk on which programs start |
 | `/work/repo/gate/toolchains/prefetched` | prefetched toolchain trees, read-only. Make the directory in the clone first, else Docker makes it as root |
+
+## One base for each project, one layer for all
+
+`build.sh` puts the same layer on any base. `factory-agent:3` is the base of JUI. The base of Simple is made here:
+
+```
+apps/factory/image/simple/build-base.sh TREE [TAG]     # default factory-agent-simple:2; TREE is a checkout of Simple with gate/; needs the network
+apps/factory/image/factory-downloads fetch GATE STORE   # every pinned download of the gate into the folder STORE; needs the network
+apps/factory/image/tests/simple_test.sh TAG TREE STORE  # no network, no model; TREE stays as it is; ends with "simple_test: ok"
+```
+
+It needs the images `factory-agent:2` and `factory-agent:3`. It holds the packages of Simple's build image at their pinned versions, the pinned Buck2 behind `b2`, and the tools of the debt check, made by
+the script that the hosted checks use. `CHROME` names a program that this base does not have.
+
+## Builds without a network
+
+Simple's gate downloads its compiler while it builds. In a run STORE is mounted where JUI has its trees, at
+`/work/repo/gate/toolchains/prefetched`, as `SHA256/NAME`. `factory-agent` then calls `factory-downloads serve`: the addresses in the `BUCK` files of the
+run's own copy of the gate name a small server of this box on `127.0.0.1:8792`. Every SHA-256 stays, so Buck2 still checks each byte. A download that is
+not in STORE keeps its address, and a build that needs it fails. The harvest does not show these changes, and `git status` leaves them out. For a
+folder without such names nothing happens, and `git status` stays as it was.
 
 ## Chrome for web tests
 
