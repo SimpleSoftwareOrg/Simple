@@ -50,13 +50,13 @@ static void t_picture_every_status_class_is_said(ctest_t *test) {
     }
 }
 
-static void t_picture_a_large_answer_means_replaced(ctest_t *test) {
+static void t_picture_a_large_answer_means_silent(ctest_t *test) {
     pic_start(PIC_SET, 1);
     pic_bench_tick(&pic, 1u);
     pic_bench_go(&pic, &pic.want);
     pic_bench_answer(&pic, 0u, CHAN_PICTURE_DRIVER_TOO_LARGE);
     pic_bench_done(&pic, pic.result.outcome);
-    pic_check_said(test, CHANNELS_PICTURE_REPLACED, 1);
+    pic_check_said(test, CHANNELS_PICTURE_SILENT, 1);
 }
 
 static void t_picture_too_many_requests_is_silent_and_limited(ctest_t *test) {
@@ -183,7 +183,7 @@ static void t_picture_channels_take_turns(ctest_t *test) {
 CTEST_SUITE("chan_picture",
             {"asks_one_byte_since_the_moment", t_picture_asks_one_byte_since_the_moment},
             {"every_status_class_is_said", t_picture_every_status_class_is_said},
-            {"a_large_answer_means_replaced", t_picture_a_large_answer_means_replaced},
+            {"a_large_answer_means_silent", t_picture_a_large_answer_means_silent},
             {"too_many_requests_is_silent_and_limited", t_picture_too_many_requests_is_silent_and_limited},
             {"outside_the_store_nothing_leaves", t_picture_outside_the_store_nothing_leaves},
             {"a_base_moved_before_the_call_is_refused", t_picture_a_base_moved_before_the_call_is_refused},

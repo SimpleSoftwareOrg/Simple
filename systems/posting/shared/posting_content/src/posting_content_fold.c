@@ -96,7 +96,7 @@ void posting_content_book_on_draft(void *raw, const ev_head *head, const editori
     if (!draft_valid(event, tail)) { pc_bump_unapplied(state); return; }
     slot = pc_alloc_post(state, event->post_id, event->revision);
     if (slot == PC_NO_SLOT) return;
-    draft.revision_utc = pc_seconds_of(head->time_us);
+    draft.pictures_utc = pc_seconds_of(head->time_us);
     draft.order = pc_take_order(state);
     posting_book_start_post(&state->posts[slot], &draft);
 }
@@ -124,6 +124,7 @@ void posting_content_book_on_appr(void *raw, const ev_head *head, const editoria
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (slot == PC_NO_SLOT) return;
     posting_book_note_approved(state->pubs, event->post_id, pc_take_approval(state, slot, event->content_hash));
+    state->posts[slot].picture_since_utc = state->posts[slot].pictures_utc;
     state->posts[slot].held = 0;
     pc_note_held(state, event->post_id);
 }

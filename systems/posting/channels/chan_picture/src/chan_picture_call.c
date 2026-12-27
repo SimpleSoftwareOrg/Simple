@@ -92,7 +92,6 @@ void chan_picture_on_go(const ev_view *view, const ev_head *head, const outcall_
 
 static posting_picture_said picture_judge(const outcall_answered *event) {
     if (event->status != 0u) return posting_picture_ask_judge(true, event->status);
-    if (event->outcome == CHAN_PICTURE_DRIVER_TOO_LARGE) return POSTING_PICTURE_SAID_REPLACED;
     return POSTING_PICTURE_SAID_SILENT;
 }
 

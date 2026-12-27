@@ -79,8 +79,6 @@ typedef struct posting_content_state {
     posting_event_times times;
     posting_pictures_book pictures;
     posting_last_look_book last_look;
-    int64_t event_listed_utc[POSTING_CONTENT_EVENTS_CAP];
-    int64_t composed_listed_utc[POSTING_PICTURES_ROWS];
 } posting_content_state;
 
 typedef struct posting_content_call {
