@@ -109,15 +109,23 @@ static evplan_rc start(evplan *plan, const evplan_args *args, evwire_report *rep
     return memory_and_wiring(args, report);
 }
 
-evplan_rc evplan_build(evplan *plan, const evplan_args *args, evwire_report *report) {
+static evplan_rc built(evplan *plan, const evplan_args *args, evwire_report *report) {
     evplan_rc result = start(plan, args, report);
     if (result == EVPLAN_OK) result = evplan_state_shared(args->application, report);
     if (result != EVPLAN_OK) return result;
     start_plan(plan, args);
     result = fill(plan);
     if (result == EVPLAN_OK) result = checked(plan, report);
-    if (result != EVPLAN_OK) return result;
-    evplan_clear_all(plan);
-    plan->built = true;
-    return EVPLAN_OK;
+    plan->built = result == EVPLAN_OK;
+    return result;
+}
+
+evplan_rc evplan_build(evplan *plan, const evplan_args *args, evwire_report *report) {
+    evplan_rc result = built(plan, args, report);
+    if (result == EVPLAN_OK) evplan_clear_all(plan);
+    return result;
+}
+
+evplan_rc evplan_build_beside(evplan *plan, const evplan_args *args, evwire_report *report) {
+    return built(plan, args, report);
 }
