@@ -57,6 +57,7 @@ typedef struct loopstage_counts {
     uint32_t checks;
     uint32_t bases;
     uint32_t drops;
+    uint32_t agains;
 } loopstage_counts;
 
 typedef struct loopstage {
@@ -82,6 +83,8 @@ typedef struct loopstage {
     bool marked;
     bool issue_closed;
     bool red;
+    bool conflicts;
+    const char *again_refused;
     bool mounted;
     bool refuses;
     bool loses_publish;
@@ -115,6 +118,8 @@ typedef struct loopstage {
     int64_t discarded;
     const char *breaks_only;
     const char *lost_issue;
+    bool silent;
+    const char *refused;
     int32_t factory_code;
     ports_kfs_t opened;
     char check_command[LOOPSTAGE_TEXT];

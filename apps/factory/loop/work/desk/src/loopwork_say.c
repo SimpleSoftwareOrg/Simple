@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "apps/factory/loop/read/looptext.h"
-#include "apps/factory/loop/work/src/loopwork_parts.h"
+#include "apps/factory/loop/work/desk/loopdesk.h"
 #include "lib/fmt/jw/jw.h"
 
 enum { LOOPWORK_SECOND = 1000, LOOPWORK_SAID = 200, LOOPWORK_BEAT_MS = 10000, LOOPWORK_NUMBER_BYTES = 32 };
@@ -54,6 +54,11 @@ bool loopwork_read_hold(loopwork *work) {
 
 bool loopwork_free(loopwork *work) {
     return loopwork_read_hold(work) || work->book.halt[0] != '\0' ? loopwork_held(work) : true;
+}
+
+bool loopwork_free_to_queue(loopwork *work) {
+    const bool holds = loopwork_read_hold(work) && !looptext_begins(core_str_from_cstr(work->hold), looprules_only_starts);
+    return holds || work->book.halt[0] != '\0' ? loopwork_held(work) : true;
 }
 
 loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {

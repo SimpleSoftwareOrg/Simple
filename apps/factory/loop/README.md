@@ -10,12 +10,13 @@ This page is the contract, and `factory-loop` is the program that does it.
 | How a run ends | Next | Counts as a failure |
 |---|---|---|
 | a finished patch | it waits for a reader | no |
-| the limit of the agent's account is reached | all starts rest for an hour, then the same ticket again; after 40 times in a row the ticket is set aside | only the last time |
+| the limit of the agent's account is reached | all starts rest for an hour, then the same ticket again; after 40 times for one ticket it is set aside | only the last time |
 | the sign-in of the agent is refused | again after 15 minutes, three times; then the whole loop stops | no |
 | the network, the model's service or a program around the run failed | again after 5, 10, 20, 40 and 80 minutes; then the ticket is set aside | only the last time |
 | the run ended with 66 before its agent started: an empty patch, no tokens, no command (a part of the machine is missing) | all starts rest for 10 minutes, then the same ticket again; after three such runs, of whichever tickets and with no run between them that reached its agent, the whole loop stops and a person is told; the sixth of one ticket sets it aside, only `retry` begins that count again | no |
 | the factory was restarted under it | again at once, three times; then the ticket is set aside | only the last time |
 | the agent failed, ran out of time, changed nothing, or its patch was refused | once more from the start, whichever of the four it was; then the ticket is set aside | yes |
+| the agent reached its limit of steps with a patch | once more from that patch, with the reason and the issue's points under `Done when`, each to be answered first; what a no had asked of that run goes on into the new one; it does not count as a reader's no. After the second one of a ticket, whatever lay between, it is set aside | only the last time |
 | a key is in the patch | the ticket is set aside | yes |
 | the issue cannot be used | the ticket is set aside | no |
 | a person stopped it, threw it away, closed the pull request or changed its branch | the ticket is set aside and never taken again by itself | no |
@@ -36,8 +37,8 @@ This page is the contract, and `factory-loop` is the program that does it.
   into the request to the reader. Red needs the end code 1 and `CHECKS RED: names`. Before red goes back to the coder, the base alone has to be green in
   the same kind of box (`loop-base-RUN`), with the files that the patch changes altered only so far that the same checks are picked; `CHECKS GREEN: 0`
   of the base proves nothing. Is the base not green, the box or main is at fault, and a person looks. Everything else, also more than
-  `check_minutes` (20), is neither green nor red: a person looks at it. The coder and the person get the end of what the box said, and every line with
-  the names of red checks.
+  `check_minutes` (20), is neither green nor red: a person looks at it. The coder and the person get 2,000 bytes of what the box said:
+  the last line, and for each red check a share with its name, its `FAIL` lines and as much of its end as fits; what one leaves over goes to the next.
 - **One check works at a time**, in the order of the tickets. None begins while `STOP` or a halt stands, below `memory_floor_gb`, or with less than
   10 GB above `disk_floor_gb`. One that works is ended when a round finds the disk below that floor: no answer, the ticket is set aside, a person is told.
   The disk is looked at once a round, so a patch can still take what it writes in that time.
@@ -58,7 +59,9 @@ This page is the contract, and `factory-loop` is the program that does it.
   patch is green too: no check was made for what it changes, and the reader sees that line.
   The settings `check_image` (the factory's image), `check_tools` (its folder of prefetched tools) and `gate_mirror` switch the checks on; one or two of
   the three are refused, and all three without `docker`. Switched off, Docker is not asked about them: a box that still stands goes when they are on again,
-  or by hand. Without them, or with a base that has no such script, the reader is asked at once.
+  or by hand. Without them, or with a base that has no such script, the reader is asked at once. A program from before these checks reads the same HOME
+  and asks the reader at once too; the boxes of checks that were at work then stay behind: `docker ps -a --filter name=^loop-` lists them,
+  `docker rm -f NAME` takes one away.
 - **A no stands.** Each answer has a file of its own, by word, digest and reader; nothing is written over. A no for the digest that was asked for wins,
   whoever says yes before or after it. The answers are read once more directly before the press, so a no that comes after the yes still stops it.
   From then on `verdict` ends with 4 and says that it is too late; the no then only stops a press that has to be repeated.
@@ -73,6 +76,16 @@ This page is the contract, and `factory-loop` is the program that does it.
 - **A change of a protected file is never published by the loop.** `tools/guard` says which files these are, by the list from before the change.
 - **It starts nothing** while a stop is set, below the limits for disk and memory, over its number of runs in 24 hours, when four finished patches wait, or
   when an issue has the mark of somebody else.
+- **There are two holds**, and `alive.json` says `hold` with the words for both. `stop` is for everything: nothing is started, published, asked again or
+  queued. `stop --starts` is for a release of the factory, or to keep a place free: whatever would write into the factory waits (a start, another try, a
+  publish, a discard), while open pull requests go on, because their checks and the merge queue are asked of GitHub alone; one that conflicts with main
+  is closed, and its new run waits for `go`. Under both, answers of readers are taken. No checks before the reading begin, so a
+  finished patch that has some waits for them; one without is laid out for its reader. A program that does not know the second hold takes it for the first.
+- **Nothing repeats without an end.** Whatever its runs end with, the model's limit not counted, a ticket is set aside when an eleventh would follow; only
+  `retry` begins the count again. What GitHub refuses, the issue, the start of failed jobs or the close of a pull request, is asked at least five times and
+  for 15 minutes; when GitHub answers other questions meanwhile, the ticket is set aside. A pull request that cannot be read is asked for on and on, and
+  said as `HANG`. The issue is read before each other try, and a closed one gets none. Each of these ends has its line in `asks.log`, also a try that
+  the factory refuses.
 - **It stops by itself** when four of the last six pieces failed. Only a person lets it go on.
 - **No answer is never an answer.** `factory-call` answers with exit 0 or 1, the guard with its four codes, all others with 0. Anything else, also a
   program that was killed, changes nothing and is asked again.
@@ -112,6 +125,7 @@ One folder, HOME, holds all of it. One program at a time works in it (`HOME/lock
 | `factory-loop HOME once` | one round |
 | `factory-loop HOME status` | what it does now, and each ticket with its state |
 | `factory-loop HOME stop [WORDS]` | nothing new is started, published or queued; `stop --runs` ends its runs at work too |
+| `factory-loop HOME stop --starts [WORDS]` | nothing new is asked of the factory; open pull requests go on |
 | `factory-loop HOME go` | takes the stop away, also one the loop gave itself |
 | `factory-loop HOME verdict RUN DIGEST yes\|no --reader\|--person NAME [--closes] [NOTEFILE]` | the answer of a reader, or of a person; a yes without a name is refused, a no needs a note of 1 to 2,000 bytes |
 | `factory-loop HOME retry ISSUE` | a ticket that was set aside is new again |

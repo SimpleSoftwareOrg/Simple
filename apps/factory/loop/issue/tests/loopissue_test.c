@@ -262,6 +262,41 @@ static const char *loopissue_test_beside(const char *body, bool has_patch, const
     return loopissue_waits_for_neighbour(&loopissue_test_issue, &neighbours, &why) ? loopissue_test_why : "free";
 }
 
+static const char *loopissue_test_done(const char *body, size_t most) {
+    static char text[1024];
+    core_buf_t into;
+    (void)core_buf_init(&into, text, sizeof text);
+    loopissue_put_done(core_str_from_cstr(body), most, &into);
+    return core_buf_cstr(&into);
+}
+
+static void the_points_of_an_issue_are_quoted(ctest_t *test) {
+    enum { MOST = 60 };
+    CHECK_EQ_STR(test, loopissue_test_done("a\n## Done when\n\n- [ ] one\n\n- [ ] two  \n## Later\n- no\n", 1000), "> - [ ] one\n> - [ ] two\n");
+    CHECK_EQ_STR(test, loopissue_test_done("Done when:\n- one\n- two\n\n- no\n", 1000), "> - one\n> - two\n");
+    CHECK_EQ_STR(test, loopissue_test_done("Done when:\n- one\n- two, longer than the room\n- 3\n", MOST),
+                 "> - one\n> (the other points stand in the issue)\n");
+    CHECK_EQ_STR(test, loopissue_test_done("- one\n", 1000), "");
+}
+
+static const char *loopissue_test_quoted(const char *words, size_t most) {
+    static char text[LOOPISSUE_TEST_TEXT];
+    core_buf_t into;
+    (void)core_buf_init(&into, text, sizeof text);
+    loopissue_put_quoted(core_str_from_cstr(words), most, &into);
+    return core_buf_cstr(&into);
+}
+
+static void words_are_quoted_and_cut(ctest_t *test) {
+    enum { MOST = 60 };
+    CHECK_EQ_STR(test, loopissue_test_quoted("one\n\n two  \n", MOST), "> one\n>  two\n");
+    CHECK_EQ_STR(test, loopissue_test_quoted("a line that is far longer than its room is, and so it is cut", MOST),
+                 "> a line that is far long\n> (more was said, it is cut here)\n");
+    CHECK_EQ_STR(test, loopissue_test_quoted("", MOST), "");
+    CHECK_EQ_STR(test, loopissue_test_quoted("the names of all\none of them\ntwo of them\nthree\nFAIL x\n", MOST),
+                 "> the names of a\n> (more was said, it is cut here)\n> FAIL x\n");
+}
+
 static void a_neighbour_with_the_same_file_waits(ctest_t *test) {
     static const char patch[] = "diff --git a/lib/old.c b/lib/new.c\n@@ -1 +1 @@\n+diff --git a/lib/z.c b/lib/z.c\n";
     CHECK_EQ_STR(test, loopissue_test_beside("see `lib/z.c` and `lib/a.c`", false, "`lib/a.c`, `lib/z.c`"), "the run of #9 has to do with lib/a.c");
@@ -315,5 +350,7 @@ CTEST_SUITE("loopissue", {"checks_without_docker_are_refused", checks_without_do
             {"a_decision_is_marked_in_the_first_line", a_decision_is_marked_in_the_first_line},
             {"other_comments_are_no_decision", other_comments_are_no_decision},
             {"only_decisions_of_the_own_account_reach_the_reader", only_decisions_of_the_own_account_reach_the_reader},
+            {"the_points_of_an_issue_are_quoted", the_points_of_an_issue_are_quoted},
+            {"words_are_quoted_and_cut", words_are_quoted_and_cut},
             {"a_neighbour_with_the_same_file_waits", a_neighbour_with_the_same_file_waits},
             {"a_missing_limit_for_the_reading_is_the_other_one", a_missing_limit_for_the_reading_is_the_other_one})

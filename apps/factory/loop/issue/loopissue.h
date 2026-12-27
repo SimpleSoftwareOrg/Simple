@@ -62,6 +62,8 @@ typedef struct loopissue_neighbours {
 typedef enum loopissue_fit { LOOPISSUE_FITS = 0, LOOPISSUE_LATER, LOOPISSUE_NEVER } loopissue_fit;
 
 bool loopissue_has_done_list(core_str_t body);
+void loopissue_put_quoted(core_str_t text, size_t most, core_buf_t *into);
+void loopissue_put_done(core_str_t body, size_t most, core_buf_t *into);
 bool loopissue_names_judge(core_str_t text, const loopconf_words *judges);
 bool loopissue_is_decision(core_str_t comment);
 void loopissue_put_text(const loopissue *issue, const loopconf *conf, core_buf_t *into);

@@ -12,6 +12,7 @@
 #include "lib/io/posix_fs/posix_fs.h"
 #include "systems/factory_work/projects/catalog/projects_kinds.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/screen/catalog/screen_catalog.h"
 
 extern char *mkdtemp(char *template_name);
 
@@ -24,6 +25,8 @@ typedef struct real_place {
 } real_place;
 
 static const char old_words[] = "/proc/self/exe";
+enum { VIEWERS_IN_THE_RECORDED_FILE = 1, VIEWERS_GIVEN_BY_THE_CHECK = 1 };
+
 static real_place place;
 static handback_side seed;
 static uint64_t seeded[HANDBACK_QUESTIONS + 1];
@@ -185,6 +188,12 @@ static uint64_t skipped_of(uint16_t kind) {
     return 0;
 }
 
+static uint64_t given_today(uint16_t kind) {
+    uint64_t count = 0;
+    for (uint32_t index = 0; index < handback_today.input_count; index++) count += handback_today.inputs[index].kind == kind ? 1u : 0u;
+    return count;
+}
+
 static void missing_book(ctest_t *test) {
     evhandback_program program;
     evhandback_answer answer;
@@ -222,8 +231,10 @@ static void older_with_a_run_of_today(ctest_t *test) {
     CHECK(test, make_place() && mark_work("older"));
     handback_plant_guarded(&plan);
     CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_CAN_GO_BACK);
-    CHECK_EQ_U64(test, report.skipped_kind_count, 2);
+    CHECK_EQ_U64(test, report.skipped_kind_count, 3);
     CHECK_EQ_U64(test, skipped_of(RUN_PATCH_GUARDED), 1);
+    CHECK_EQ_U64(test, given_today(SCREEN_UI_VIEWER), VIEWERS_GIVEN_BY_THE_CHECK);
+    CHECK_EQ_U64(test, skipped_of(SCREEN_UI_VIEWER), VIEWERS_IN_THE_RECORDED_FILE + VIEWERS_GIVEN_BY_THE_CHECK);
 }
 
 static void older_without_the_row(ctest_t *test) {

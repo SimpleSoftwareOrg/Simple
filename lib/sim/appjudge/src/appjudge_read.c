@@ -12,8 +12,12 @@ static bool of_the_clock(const ev_entry *entry) {
     return entry == &clock_tick_entry || entry == &clock_wake_entry;
 }
 
+static bool of_a_window(const ev_entry *entry) {
+    return entry == &ui_opened_entry || entry == &ui_viewer_entry;
+}
+
 static bool of_the_socket(const ev_entry *entry) {
-    return entry == &ui_opened_entry || entry == &ui_closed_entry;
+    return of_a_window(entry) || entry == &ui_closed_entry;
 }
 
 static bool of_the_screen(const ev_entry *entry) {
@@ -21,7 +25,7 @@ static bool of_the_screen(const ev_entry *entry) {
 }
 
 static bool of_a_coming(const ev_entry *entry) {
-    return entry == &ui_opened_entry || entry == &http_received_entry || entry == &http_refused_entry;
+    return of_a_window(entry) || entry == &http_received_entry || entry == &http_refused_entry;
 }
 
 static bool of_a_leaving(const ev_entry *entry) {

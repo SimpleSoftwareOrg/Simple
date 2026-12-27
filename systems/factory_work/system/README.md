@@ -20,7 +20,7 @@ The system declaration of `factory`, system 1 of the `factory` application. It d
 One instance belongs to the whole system: `factory.projects`, the same book, for the modules of `run`.
 
 Its foreign catalog is `factory.foreign`. Its inputs are `clock.tick` (scopes 1 and 3), the three `ui` events that
-the root's stream driver pushes, the process driver's answers (`proc.started`, `proc.output_stored`,
+the root's stream driver pushes, `ui.viewer` (nothing pushes it yet), the process driver's answers (`proc.started`, `proc.output_stored`,
 `proc.exited`, `proc.killed`, `proc.timed_out`, `proc.unknown`, `proc.start_refused`), the blob driver's
 `io.blob_stored`, `run.limit`, `run.disk.watch`, `project.set` and `project.held`. Its outlets are `clock.wake` (scopes 1 and 3), `proc.start_wanted`, `proc.kill_wanted`,
 `io.blob_part` and `io.blob_close`. The inbox holds 131,072 bytes, room for the longest `ui.action` line.
