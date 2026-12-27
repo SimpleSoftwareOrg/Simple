@@ -31,6 +31,11 @@ static bool loopwork_ask_aside(loopwork *work, const loopbook_ticket *ticket, lo
     looptext_put(&work->asks, " (");
     core_buf_put_str(&work->asks, loopwork_run_state(work));
     looptext_put(&work->asks, ")");
+    if (ticket->ends > LOOPBOOK_ENDS) {
+        looptext_put(&work->asks, ", ");
+        core_buf_put_u64(&work->asks, ticket->ends);
+        looptext_put(&work->asks, " runs of this ticket have ended, whatever their reasons");
+    }
     return loopwork_ask(work);
 }
 
@@ -61,7 +66,8 @@ static bool loopwork_ask_machine(loopwork *work, const loopbook_ticket *ticket) 
 }
 
 static bool loopwork_after_66(loopwork *work, const loopbook_ticket *ticket, looprules_then then) {
-    if (then == LOOPRULES_ASIDE && !loopwork_ask_machine(work, ticket)) return false;
+    const bool machine = looprules_rule(LOOPRULES_MACHINE, ticket->machines - 1u).then == LOOPRULES_ASIDE;
+    if (then == LOOPRULES_ASIDE && !(machine ? loopwork_ask_machine(work, ticket) : loopwork_ask_aside(work, ticket, LOOPRULES_MACHINE))) return false;
     return !loopbook_machine_is_down(&work->book) || loopwork_say_not_ready(work, ticket);
 }
 
@@ -282,21 +288,27 @@ static void loopwork_watch(loopwork *work, uint32_t index, bool goes_on) {
     if (!work->said_stuck[index]) work->said_stuck[index] = loopwork_ask_hang(work, &work->book.ticket[index]);
 }
 
+static bool loopwork_go_on(loopwork *work, loopbook_ticket *ticket) {
+    loopwork_step step;
+    if (!loopwork_leave_pull(work, ticket)) return false;
+    step = loopwork_steps[ticket->state];
+    return step == NULL || step(work, ticket);
+}
+
 static void loopwork_walk(loopwork *work, core_buf_t *troubles) {
     const uint32_t count = work->book.tickets;
     work->hangs = 0;
     work->unchecked = 0;
     for (uint32_t index = 0; index < count; index++) {
         loopbook_ticket *ticket = &work->book.ticket[index];
-        const loopwork_step step = loopwork_steps[ticket->state];
         bool goes_on;
         work->held = false;
         work->rested = false;
         work->quiet = false;
         work->box.said[0] = '\0';
-        if (step == NULL) continue;
+        if (loopwork_steps[ticket->state] == NULL) continue;
         loopwork_say_looks(work, ticket->issue);
-        goes_on = step(work, ticket) || work->held;
+        goes_on = loopwork_go_on(work, ticket) || work->held;
         if (!goes_on) loopwork_add_trouble(work, troubles, ticket->issue);
         loopwork_watch(work, index, goes_on);
     }

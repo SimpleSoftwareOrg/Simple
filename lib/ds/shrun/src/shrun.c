@@ -73,6 +73,7 @@ static void reset_tables(shrun *run) {
     run->overlay.count = 0;
     run->overlay.zero = 0;
     run->made_count = 0;
+    run->defer_drop = false;
     run->made_bytes = 0;
     memset(run->chosen, 0, sizeof run->chosen);
 }

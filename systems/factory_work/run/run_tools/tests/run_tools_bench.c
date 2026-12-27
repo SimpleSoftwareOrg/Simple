@@ -242,6 +242,10 @@ bool run_tools_bench_issues(const run_issues_book *book) {
     return evtest_kit_preset(&bench_kit, "run.issues", book, sizeof *book) == EVTEST_OK;
 }
 
+bool run_tools_bench_lists(const run_lists_table *table) {
+    return evtest_kit_preset(&bench_kit, "run.lists", table, sizeof *table) == EVTEST_OK;
+}
+
 bool run_tools_bench_screen(const run_view *screen) {
     return evtest_kit_preset(&bench_kit, "run.screen", screen, sizeof *screen) == EVTEST_OK;
 }

@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "apps/factory/loop/issue/loopgithub.h"
 #include "apps/factory/loop/issue/loopissue.h"
 #include "apps/factory/loop/read/looptext.h"
@@ -192,6 +194,83 @@ static void a_red_required_check_names_its_runs(ctest_t *test) {
     CHECK(test, looptext_is(pull->bad[0], "ci green"));
 }
 
+static void loopissue_test_job(ctest_t *test, const char *checks, int64_t job, const char *failed) {
+    static char text[1024];
+    core_buf_t into;
+    (void)core_buf_init(&into, text, sizeof text);
+    looptext_put(&into, "{\"contexts\":{\"nodes\":[");
+    looptext_put(&into, checks);
+    looptext_put(&into, "]}}");
+    CHECK(test, loopissue_test_read_pull(core_buf_cstr(&into)));
+    CHECK_EQ_I64(test, loopissue_test_pull.job, job);
+    if (failed != NULL) CHECK(test, looptext_is(loopissue_test_pull.failed, failed));
+}
+
+static void the_first_failed_job_is_the_one_to_show(ctest_t *test) {
+    static const char whole[] = "{\"databaseId\":9,\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"}";
+    static const char many[] =
+        "{\"databaseId\":9,\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"},"
+        "{\"databaseId\":4,\"name\":\"tests\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"},"
+        "{\"databaseId\":5,\"name\":\"build\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"},"
+        "{\"databaseId\":6,\"name\":\"a\",\"status\":\"COMPLETED\",\"conclusion\":\"CANCELLED\"},"
+        "{\"databaseId\":7,\"name\":\"b\",\"status\":\"COMPLETED\",\"conclusion\":\"SUCCESS\"}";
+    static const char ended[] =
+        "{\"databaseId\":6,\"name\":\"tests\",\"status\":\"COMPLETED\",\"conclusion\":\"TIMED_OUT\"},"
+        "{\"databaseId\":9,\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"}";
+    static const char later[] =
+        "{\"databaseId\":4,\"name\":\"tests\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"},"
+        "{\"databaseId\":9,\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"}";
+    static const char sooner[] =
+        "{\"databaseId\":9,\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"},"
+        "{\"databaseId\":4,\"name\":\"tests\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"}";
+    static const char sorted[] =
+        "{\"databaseId\":5,\"name\":\"build\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"},"
+        "{\"databaseId\":4,\"name\":\"tests\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"}";
+    static const char nameless[] = "{\"name\":\"ci green\",\"status\":\"COMPLETED\",\"conclusion\":\"FAILURE\"}";
+    loopissue_test_job(test, whole, 9, "ci green");
+    loopissue_test_job(test, many, 5, "build");
+    loopissue_test_job(test, later, 4, "tests");
+    loopissue_test_job(test, sooner, 4, "tests");
+    loopissue_test_job(test, sorted, 5, "build");
+    loopissue_test_job(test, ended, 0, NULL);
+    loopissue_test_job(test, nameless, 0, NULL);
+}
+
+static const char *loopissue_test_log(core_str_t log, size_t most) {
+    static char text[2048];
+    core_buf_t into;
+    (void)core_buf_init(&into, text, sizeof text);
+    loopgithub_put_log(log, most, &into);
+    return core_buf_cstr(&into);
+}
+
+static void a_log_is_shown_without_its_frame(ctest_t *test) {
+    static const char log[] =
+        "job\tstep\t2026-05-01T12:00:00.1234567Z ##[group]Run it\r\n"
+        "job\tstep\t2026-05-01T12:00:00.1234567Z \x1b[31;1mwrong\x1b[0m\tvalue\n"
+        "job\tstep\t2026-05-01T12:00:00.1234567Z \n"
+        "a line with no frame \xe2\x9c\x93\n"
+        "bad \xff byte\n"
+        "zero \0 byte\n"
+        "last";
+    const core_str_t text = {log, sizeof log - 1u};
+    CHECK_EQ_STR(test, loopissue_test_log(text, 2000), "> wrong value\n> a line with no frame \xe2\x9c\x93\n> bad   byte\n> zero   byte\n> last\n");
+    CHECK_EQ_STR(test, loopissue_test_log(text, 21), "> zero   byte\n> last\n");
+    CHECK_EQ_STR(test, loopissue_test_log(text, 20), "> last\n");
+    CHECK_EQ_STR(test, loopissue_test_log(text, 6), "");
+    CHECK_EQ_STR(test, loopissue_test_log((core_str_t){NULL, 0}, 20), "");
+}
+
+static void a_long_line_of_a_log_is_cut(ctest_t *test) {
+    enum { MOST = 300, LONG = 700 };
+    static char log[LONG + 1];
+    memset(log, 'x', LONG);
+    log[LONG - 1] = '\n';
+    CHECK_EQ_U64(test, strlen(loopissue_test_log(core_str_from_cstr(log), 2000)), MOST + 3);
+    CHECK_EQ_U64(test, strlen(loopissue_test_log(core_str_from_cstr(log), MOST + 3)), MOST + 3);
+    CHECK_EQ_U64(test, strlen(loopissue_test_log(core_str_from_cstr(log), MOST + 2)), 0);
+}
+
 static void no_check_is_neither(ctest_t *test) {
     CHECK(test, loopissue_test_read_pull("null"));
     CHECK(test, !loopissue_test_pull.green);
@@ -346,6 +425,9 @@ CTEST_SUITE("loopissue", {"checks_without_docker_are_refused", checks_without_do
             {"an_issue_fits_or_says_why", an_issue_fits_or_says_why}, {"an_open_pull_request_waits", an_open_pull_request_waits},
             {"a_green_required_check_is_green", a_green_required_check_is_green},
             {"a_red_required_check_names_its_runs", a_red_required_check_names_its_runs}, {"no_check_is_neither", no_check_is_neither},
+            {"the_first_failed_job_is_the_one_to_show", the_first_failed_job_is_the_one_to_show},
+            {"a_log_is_shown_without_its_frame", a_log_is_shown_without_its_frame},
+            {"a_long_line_of_a_log_is_cut", a_long_line_of_a_log_is_cut},
             {"a_done_when_list_has_an_item", a_done_when_list_has_an_item},
             {"a_decision_is_marked_in_the_first_line", a_decision_is_marked_in_the_first_line},
             {"other_comments_are_no_decision", other_comments_are_no_decision},
