@@ -69,6 +69,7 @@ typedef struct loopbook_ticket {
     bool labels;
     bool closes;
     bool stopping;
+    bool found;
     bool read;
     bool red;
     bool leaving;
@@ -120,6 +121,7 @@ void loopbook_empty(loopbook *book);
 bool loopbook_fold(loopbook *book, const loopevent *event);
 loopbook_ticket *loopbook_find(loopbook *book, int64_t issue);
 const char *loopbook_state_name(loopbook_state state);
+bool loopbook_ended_often(const loopbook_ticket *ticket);
 uint32_t loopbook_so_far(const loopbook_ticket *ticket, looprules_kind kind);
 bool loopbook_too_many_bad(const loopbook *book);
 bool loopbook_machine_is_down(const loopbook *book);

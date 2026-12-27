@@ -52,12 +52,17 @@ static loopbook_ticket *loopbook_ticket_of(loopbook *book, int64_t issue) {
     return ticket;
 }
 
+bool loopbook_ended_often(const loopbook_ticket *ticket) {
+    return ticket->ends >= LOOPBOOK_ENDS;
+}
+
 uint32_t loopbook_so_far(const loopbook_ticket *ticket, looprules_kind kind) {
     if (kind == LOOPRULES_LIMIT) return ticket->limits;
-    if (kind != LOOPRULES_LOGIN && ticket->ends >= LOOPBOOK_ENDS) return ticket->ends;
+    if (kind != LOOPRULES_LOGIN && loopbook_ended_often(ticket)) return ticket->ends;
     if (looprules_together(kind)) return ticket->failures;
     if (kind == LOOPRULES_MACHINE) return ticket->machines;
     if (kind == LOOPRULES_STEPS) return ticket->steps;
+    if (kind == LOOPRULES_CONFLICT) return ticket->conflicts;
     return ticket->kind == kind ? ticket->in_a_row : 0;
 }
 
@@ -221,6 +226,7 @@ static bool loopbook_started(loopbook *book, loopbook_ticket *ticket, const loop
     loopbook_forget_run(ticket);
     ticket->state = LOOPBOOK_WORKS;
     ticket->run = event->number[LOOPEVENT_RUN];
+    ticket->found = event->flag[LOOPEVENT_FOUND] == LOOPEVENT_TRUE;
     ticket->tries++;
     book->start[book->starts % LOOPBOOK_STARTS] = event->when;
     book->starts++;
