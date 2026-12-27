@@ -177,6 +177,11 @@ void pageserve_tally_press(pageserve *driver) {
     driver->night.presses++;
 }
 
+void pageserve_tally_press_strange(pageserve *driver) {
+    static const char strange[] = "pageserve: a press got the answer of another one, and it was not sent";
+    driver->config.sink.say(driver->config.sink.context, true, core_str_from_cstr(strange));
+}
+
 void pageserve_tally_viewer(pageserve *driver) {
     core_buf_t line;
     driver->hour.viewed++;

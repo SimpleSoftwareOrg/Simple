@@ -10,11 +10,14 @@
 
 enum {
     PAGESERVE_PRESS_FULL = 1,
+    PAGESERVE_PRESS_STILL = 2,
+    PAGESERVE_PRESS_NO_SPACE = 3,
     PAGESERVE_OK = 200,
     PAGESERVE_BAD_REQUEST = 400,
     PAGESERVE_FORBIDDEN = 403,
     PAGESERVE_NOT_FOUND = 404,
     PAGESERVE_METHOD = 405,
+    PAGESERVE_CONFLICT = 409,
     PAGESERVE_TOO_MANY = 429,
     PAGESERVE_HEAD_TOO_LARGE = 431,
     PAGESERVE_UNAVAILABLE = 503
@@ -59,7 +62,7 @@ webhead_bytes pageserve_path_part(webhead_bytes target);
 pageserve_route pageserve_path_route(webhead_bytes path);
 pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target);
 
-__attribute__((warn_unused_result)) bool pageserve_target_read(webhead_bytes query, pageserve_target *target);
+__attribute__((warn_unused_result)) bool pageserve_query_read(webhead_bytes query, pageserve_target *target);
 
 __attribute__((warn_unused_result)) bool pageserve_rate_take(pageserve *driver, uint32_t number, pageserve_kind kind);
 
@@ -74,6 +77,7 @@ void pageserve_tally_done(pageserve *driver, uint32_t index);
 void pageserve_tally_failed(pageserve *driver, uint32_t index);
 void pageserve_tally_step(pageserve *driver, uint32_t index, uint64_t millis);
 void pageserve_tally_press(pageserve *driver);
+void pageserve_tally_press_strange(pageserve *driver);
 
 bool pageserve_presses_on(const pageserve_presses *presses);
 bool pageserve_presses_sound(const pageserve_presses *presses);
@@ -83,6 +87,7 @@ void pageserve_read_body(pageserve *driver, uint32_t index);
 void pageserve_press_late(pageserve *driver, uint32_t index);
 void pageserve_press_work(pageserve *driver, uint32_t index);
 void pageserve_press_free(pageserve *driver, uint32_t index);
+void pageserve_press_drop(pageserve *driver, uint32_t index);
 
 void pageserve_look_enter(pageserve *driver, uint32_t index);
 void pageserve_look_late(pageserve *driver, uint32_t index);
@@ -101,7 +106,7 @@ bool pageserve_discard_ended(pageserve *driver, uint32_t index);
 void pageserve_read_head(pageserve *driver, uint32_t index);
 
 void pageserve_refuse(pageserve *driver, uint32_t index, uint16_t status);
-void pageserve_refuse_press(pageserve *driver, uint32_t index, uint16_t status);
+void pageserve_refuse_press(pageserve *driver, uint32_t index, uint16_t reason);
 void pageserve_answer(pageserve *driver, uint32_t index, const pageserve_place *place);
 void pageserve_answer_lines(pageserve *driver, uint32_t index);
 void pageserve_answer_press(pageserve *driver, uint32_t index);

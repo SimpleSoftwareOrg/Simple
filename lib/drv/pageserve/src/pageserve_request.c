@@ -45,7 +45,7 @@ static uint16_t pageserve_look_status(pageserve *driver, pageserve_slot *slot, w
     const pageserve_asks *asks = &driver->config.asks;
     size_t front = pageserve_path_part(target).len + 1u;
     webhead_bytes query = {.bytes = target.bytes + front, .len = target.len - front};
-    if (target.len <= front || !pageserve_target_read(query, &slot->target)) return PAGESERVE_BAD_REQUEST;
+    if (target.len <= front || !pageserve_query_read(query, &slot->target)) return PAGESERVE_BAD_REQUEST;
     if (pageserve_viewing(slot)) {
         slot->target.trouble_count = 0;
         return 0;

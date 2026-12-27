@@ -30,14 +30,16 @@ static bool pageserve_stream_press_begin(void *context, const pageserve_press *p
     return true;
 }
 
-static pageserve_step pageserve_stream_press_step(void *context, core_buf_t *answer) {
+static pageserve_step pageserve_stream_press_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer) {
     (void)context;
     press_steps++;
-    core_buf_put_str(answer, core_str_from_cstr("{\"outcome\":\"ok\"}"));
+    answer->handle = *handle;
+    core_buf_put_str(answer->text, core_str_from_cstr("{\"outcome\":\"ok\"}"));
     return PAGESERVE_DONE;
 }
 
-static void pageserve_stream_press_drop(void *context) {
+static void pageserve_stream_press_drop(void *context, const pageserve_press_handle *handle) {
+    (void)handle;
     (void)context;
     press_drops++;
 }
