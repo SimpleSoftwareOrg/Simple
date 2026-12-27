@@ -268,6 +268,7 @@ c_library(
     name = "posts_stage",
     srcs = ["tests/face_posts_stage.c"],
     headers = ["tests/face_posts_stage.h"],
+    visibility = ["//apps/club/..."],
     exported_deps = [
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_view:waiting_kit",

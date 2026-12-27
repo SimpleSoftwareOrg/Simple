@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "lib/drv/pageserve/pageserve.h"
+#include "lib/mod/press/press.h"
 #include "lib/rt/evhost/evhost.h"
 
 typedef enum clubd_press_family {
@@ -15,9 +16,11 @@ typedef enum clubd_press_family {
 
 typedef struct clubd_press_rules {
     bool (*is_on)(clubd_press_family family);
+    bool (*is_marked_for)(const pageserve_press *press);
 } clubd_press_rules;
 
 void clubd_press_told(evhost *host, const clubd_press_rules *rules);
+const press_book *clubd_press_book(void);
 bool clubd_press_begin(void *context, const pageserve_press *press);
 pageserve_step clubd_press_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer);
 void clubd_press_drop(void *context, const pageserve_press_handle *handle);

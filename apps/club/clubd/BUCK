@@ -77,6 +77,7 @@ c_library(
         "//apps/club/face:day_words",
         "//apps/club/face:pages",
         "//apps/club/face:screens_blocks",
+        "//apps/club/clubd/press_ends:press_ends",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/may:may",
@@ -381,6 +382,16 @@ c_test(
         "//lib/view/pageblocks:pageblocks",
         "//systems/front/mcp/catalog:catalog",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+    ],
+)
+
+c_test(
+    name = "page_press_ends_test",
+    srcs = ["tests/page_press_ends_test.c"],
+    deps = [
+        ":page",
+        ":page_kit",
+        "//apps/club/app:app",
     ],
 )
 

@@ -7,12 +7,12 @@ c_library(
     deps = [
         "//apps/club/app:app",
         "//lib/base/core:core",
-        "//lib/mod/press:press",
         "//systems/front/mcp/catalog:catalog",
         "//systems/front/system:system",
     ],
     exported_deps = [
         "//lib/drv/pageserve:pageserve",
+        "//lib/mod/press:press",
         "//lib/rt/evhost:evhost",
     ],
     visibility = ["//apps/club/clubd/..."],

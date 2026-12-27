@@ -1,0 +1,31 @@
+#ifndef APPS_CLUB_CLUBD_PRESS_ENDS_PRESS_ENDS_DESK_H
+#define APPS_CLUB_CLUBD_PRESS_ENDS_PRESS_ENDS_DESK_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "apps/club/clubd/press/clubd_press.h"
+#include "apps/club/clubd/press_ends/press_ends.h"
+#include "lib/drv/pageserve/pageserve.h"
+#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/view/may/may.h"
+
+typedef struct press_ends_host {
+    const void *(*state)(const root_memory *memory, const char *name, size_t bytes);
+    bool (*rights)(const root_memory *memory, uint32_t person, may_person *rights);
+    bool (*is_off)(const char *page);
+    bool (*is_on)(clubd_press_family family);
+} press_ends_host;
+
+typedef struct press_ends_seat {
+    uint32_t bytes;
+    char text[PRESS_ENDS_BYTES];
+} press_ends_seat;
+
+void press_ends_told(const press_ends_host *host, const root_memory *memory, face_day_scratch *scratch);
+void press_ends_begin(press_ends_seat *seat, const pageserve_ask *ask);
+pageserve_step press_ends_finish(const press_ends_seat *seat, pageserve_step step, core_buf_t *lines);
+bool press_ends_marked(const pageserve_press *press);
+
+#endif

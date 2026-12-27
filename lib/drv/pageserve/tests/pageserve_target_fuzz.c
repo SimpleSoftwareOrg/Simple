@@ -7,7 +7,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/pageserve/src/pageserve_internal.h"
 
-enum { TARGET_FUZZ_ROOM = 1024, TARGET_FUZZ_QUERY = 8192, TARGET_FUZZ_FRONTS = 7 };
+enum { TARGET_FUZZ_ROOM = 1024, TARGET_FUZZ_QUERY = 8192, TARGET_FUZZ_FRONTS = 8 };
 
 static void pageserve_target_require(bool holds) {
     if (!holds) abort();
@@ -30,6 +30,7 @@ static size_t pageserve_target_write(const pageserve_target *target, char *room,
     pageserve_target_put(&text, "at=", (core_str_t){.ptr = target->address, .len = target->address_len});
     pageserve_target_put(&text, "&from=", (core_str_t){.ptr = target->from, .len = target->from_len});
     pageserve_target_put(&text, "&holds=", (core_str_t){.ptr = target->holds, .len = target->holds_len});
+    if (target->was_len > 0) pageserve_target_put(&text, "&was=", (core_str_t){.ptr = target->was, .len = target->was_len});
     core_buf_put_str(&text, core_str_from_cstr("&wide="));
     core_buf_put_u64(&text, target->wide);
     core_buf_put_str(&text, core_str_from_cstr("&line="));
@@ -53,10 +54,15 @@ static void pageserve_target_limits(const pageserve_target *target) {
     }
 }
 
+static void pageserve_target_was_limits(const pageserve_target *target) {
+    pageserve_target_require(target->was_len == 0 || (target->was_len % 33u == 32u && target->was_len <= 263u));
+}
+
 static webhead_bytes pageserve_target_query(const uint8_t *data, size_t size) {
     static const char *const fronts[TARGET_FUZZ_FRONTS] = {
         "", "at=/&wide=412&line=38&", "wide=412&line=38&at=/", "at=/&wide=412&line=38&from=/", "at=/&wide=412&line=38&trouble=",
-        "at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.", "at=/&wide=412&line=38&emoji="};
+        "at=/&wide=412&line=38&holds=p3.9f2c0d1e2a3b4c5d.", "at=/&wide=412&line=38&emoji=",
+        "at=/&wide=412&line=38&was=0123456789abcdef0123456789abcdef."};
     static char query[TARGET_FUZZ_QUERY];
     const char *front = fronts[size == 0 ? 0 : data[0] % TARGET_FUZZ_FRONTS];
     size_t start = strlen(front);
@@ -76,6 +82,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t len;
     if (!pageserve_query_read(pageserve_target_query(data, size), &first)) return 0;
     pageserve_target_limits(&first);
+    pageserve_target_was_limits(&first);
     len = pageserve_target_write(&first, text, sizeof text);
     pageserve_target_require(len > 0);
     pageserve_target_require(pageserve_query_read(pageserve_target_bytes(text, len), &again));
