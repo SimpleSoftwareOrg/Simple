@@ -18,10 +18,13 @@ static core_str_t plain(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
-static bool collect(const mix_sales_book *book, int32_t night, int64_t bar_cents, uint32_t most, uint32_t *bytes) {
-    mix_views_bar_read read = {.book = book, .scratch = &sheet_scratch, .bar_cents = bar_cents, .night = night,
-                               .groups_most = most, .products_most = most};
-    return mix_views_bar_collect(&read, place, sizeof place, bytes);
+static mix_views_bar_read asking(const mix_sales_book *book, int32_t night, uint32_t most) {
+    return (mix_views_bar_read){.book = book, .scratch = &sheet_scratch, .night = night, .groups_most = most,
+                                .products_most = most};
+}
+
+static bool collect(const mix_views_bar_read *read, uint32_t *bytes) {
+    return mix_views_bar_collect(read, place, sizeof place, bytes);
 }
 
 static const char *written(uint32_t bytes) {
@@ -40,7 +43,9 @@ static const char *written(uint32_t bytes) {
 
 static const char *bar(const mix_sales_book *book, int64_t bar_cents, uint32_t most) {
     uint32_t bytes = 0;
-    return collect(book, NIGHT, bar_cents, most, &bytes) ? written(bytes) : "refused";
+    mix_views_bar_read read = asking(book, NIGHT, most);
+    read.bar_cents = bar_cents;
+    return collect(&read, &bytes) ? written(bytes) : "refused";
 }
 
 static mix_sales_row *row_of(mix_sales_book *book, uint32_t receipt) {
@@ -147,15 +152,20 @@ static void t_equal_amounts_go_by_name_and_groups_by_amount_first(ctest_t *test)
                                            "\"products\":[{\"name\":\"Lager\",") != NULL);
 }
 
+static bool taken(const mix_sales_book *book, int32_t night, uint32_t most) {
+    uint32_t bytes = 0;
+    mix_views_bar_read read = asking(book, night, most);
+    return collect(&read, &bytes) && bytes > 0u;
+}
+
 static void t_bad_asks_are_refused(ctest_t *test) {
     uint32_t bytes = 0;
     mix_sales_book *book = stock_night();
-    CHECK(test, !collect(NULL, NIGHT, 0, 40, &bytes) && !collect(book, 10956, 0, 40, &bytes));
-    CHECK(test, !collect(book, 47482, 0, 40, &bytes) && !collect(book, NIGHT, 0, 41, &bytes));
-    CHECK(test, !collect(book, NIGHT, 0, 0, &bytes) && bytes == 0u);
-    mix_views_bar_read read = {.book = book, .scratch = &sheet_scratch, .night = NIGHT, .groups_most = 1, .products_most = 1};
-    CHECK(test, !mix_views_bar_collect(&read, place, 8, &bytes));
-    CHECK(test, collect(book, 10957, 0, 40, &bytes) && collect(book, 47481, 0, 40, &bytes));
+    mix_views_bar_read read = asking(book, NIGHT, 1);
+    CHECK(test, !taken(NULL, NIGHT, 40) && !taken(book, 10956, 40) && !taken(book, 47482, 40));
+    CHECK(test, !taken(book, NIGHT, 41) && !taken(book, NIGHT, 0));
+    CHECK(test, !mix_views_bar_collect(&read, place, 8, &bytes) && bytes == 0u);
+    CHECK(test, taken(book, 10957, 40) && taken(book, 47481, 40));
 }
 
 static void t_the_largest_figures_saturate(ctest_t *test) {

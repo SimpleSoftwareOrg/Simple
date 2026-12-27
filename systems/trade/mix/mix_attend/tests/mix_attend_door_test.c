@@ -48,18 +48,21 @@ static const char *door(const mix_sales_book *book, int64_t door_cents) {
     return json_w_done(&writer) ? core_buf_cstr(&buffer) : "not done";
 }
 
-static void sell(uint32_t receipt, uint8_t reg, uint8_t status, const mix_kit_line *lines, uint8_t count) {
-    attend_sell(&(attend_receipt){.receipt = receipt, .night = NIGHT, .reg = reg, .status = status, .count = count, .lines = lines});
+static void sell(attend_receipt receipt) {
+    receipt.night = NIGHT;
+    if (receipt.status == 0u) receipt.status = MIX_STATUS_NORMAL;
+    if (receipt.reg == 0u) receipt.reg = MIX_REG_DOOR;
+    attend_sell(&receipt);
 }
 
 static mix_sales_book *a_night(void) {
     mix_sales_book *book = attend_menu(entry_word);
     memset(&entries, 0, sizeof entries);
     memset(&schemes, 0, sizeof schemes);
-    sell(1, MIX_REG_DOOR, MIX_STATUS_NORMAL, two_early_and_beer, 2);
-    sell(2, MIX_REG_DOOR, MIX_STATUS_NORMAL, a_late, 1);
-    sell(3, MIX_REG_DOOR, MIX_STATUS_NORMAL, a_guest, 1);
-    sell(4, MIX_REG_DOOR, MIX_STATUS_DELETED, a_late, 1);
+    sell((attend_receipt){.receipt = 1, .lines = two_early_and_beer, .count = 2});
+    sell((attend_receipt){.receipt = 2, .lines = a_late, .count = 1});
+    sell((attend_receipt){.receipt = 3, .lines = a_guest, .count = 1});
+    sell((attend_receipt){.receipt = 4, .status = MIX_STATUS_DELETED, .lines = a_late, .count = 1});
     return book;
 }
 
@@ -105,7 +108,7 @@ static void t_an_open_scheme_gives_a_range_and_no_note(ctest_t *test) {
 
 static void t_bar_tickets_are_said_and_not_counted(ctest_t *test) {
     mix_sales_book *book = a_night();
-    sell(5, MIX_REG_BAR, MIX_STATUS_NORMAL, at_bar, 1);
+    sell((attend_receipt){.receipt = 5, .reg = MIX_REG_BAR, .lines = at_bar, .count = 1});
     const char *text = door(book, 3100);
     CHECK(test, strstr(text, "{\"text\":\"Entry tickets sold at the bar: 4, 40.00 \xe2\x82\xac, counted under Bar.\"}") != NULL);
     CHECK(test, strstr(text, "{\"name\":\"Visitors\",\"count_words\":\"4\"}") != NULL);
@@ -140,7 +143,7 @@ static void t_more_than_forty_prices_end_in_other_tickets(ctest_t *test) {
     memset(&schemes, 0, sizeof schemes);
     for (uint32_t index = 0; index < PRICES; index++) {
         mix_kit_line line = {"2001", 1000, (int32_t)(5000 - index * 100), 0};
-        sell(100 + index, MIX_REG_DOOR, MIX_STATUS_NORMAL, &line, 1);
+        sell((attend_receipt){.receipt = 100 + index, .lines = &line, .count = 1});
     }
     const char *text = door(book, 123000);
     CHECK(test, strstr(text, "{\"name\":\"Other tickets\",\"count_words\":\"1\",\"amount\":1000}],\"gaps\":[],") != NULL);
@@ -151,7 +154,7 @@ static void t_equal_money_keeps_the_menu_order(ctest_t *test) {
     static const mix_kit_line both[] = {{"2002", 1000, 700, 0}, {"2001", 1000, 700, 0}};
     mix_sales_book *book = attend_menu(entry_word);
     memset(&schemes, 0, sizeof schemes);
-    sell(9, MIX_REG_DOOR, MIX_STATUS_NORMAL, both, 2);
+    sell((attend_receipt){.receipt = 9, .lines = both, .count = 2});
     const char *text = door(book, 1400);
     const char *early = strstr(text, "Entry early");
     CHECK(test, early != NULL && strstr(early, "Entry late") != NULL);
