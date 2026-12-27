@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "columns",
+    srcs = ["src/blockpage_columns.c"],
+    headers = ["blockpage_columns.h"],
+    deps = ["//lib/view/screenframe:screenframe"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//lib/view/blockpage/..."],
+)
+
+c_test(name = "blockpage_columns_test", srcs = ["tests/blockpage_columns_test.c"], deps = [":columns"])

@@ -125,6 +125,13 @@ reader hears the day behind each.
 The blocks stand in one column of about 840 right beside the menu; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
+**Two columns** (`beside`, `page.pair`): from `BLOCKPAGE_PAIR_FROM` (1,200) on, without a finished body, and with at least one block with `beside` and
+one without, the blocks stand in `_pair`, a `Row` of `_pair__main` (those without `beside`) and `_pair__side` (those with it), each in the order of the
+page and each with `weight` 1. A screen reader and Tab go through the whole left column, then the right one. The two take up to `BLOCKPAGE_ROOM_PAIR`
+(1,040) in place of 840. `pair` is set by the caller before the first block, from all blocks of the page, because a block is written before the ones
+behind it are known: then no block has a line. With `pair` set and one column empty, the blocks stand in one column. The two lists are written by
+`lib/view/blockpage/columns/`.
+
 `blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 840 (one column),
 rounded down to 40, at least 200.
 
@@ -165,5 +172,6 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | `blockpage_pages_test` | the buttons for all pages, and that a page without `lists_pages` is byte for byte as before |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |
 | `blockpage_card_test` | cards: whole, quiet, a line, denied, no line beside a card, the stamp, a block that folds as a card |
+| `blockpage_pair_test` | two columns at 1,200 and not at 1,199, an empty column, no line in two columns, the stamp |
 | `blockpage_body_test` | a finished body, what it may not name, 380 parts and 1,000 values |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |

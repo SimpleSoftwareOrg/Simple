@@ -37,8 +37,8 @@ static const blockpage_block *fuzz_block(uint8_t drawn) {
     static blockpage_block block;
     place = (place + 1) % (sizeof keys / sizeof *keys);
     block = (blockpage_block){.key = core_str_from_cstr(keys[place]), .title = core_str_from_cstr("Part"), .line = core_str_from_cstr("A line"),
-                             .open = core_str_from_cstr("/"), .card = (drawn & 1) != 0, .beside = (drawn & 2) != 0, .folded = (drawn & 4) != 0,
-                             .quiet = (drawn & 8) != 0};
+                             .open = core_str_from_cstr("/"), .card = (drawn & 1) != 0, .beside = (drawn & 2) != 0,
+                             .folded = (drawn & 4) != 0, .quiet = (drawn & 8) != 0};
     return &block;
 }
 
@@ -51,7 +51,8 @@ static void fuzz_blocks(const uint8_t *drawn, size_t size) {
     screenframe_room room;
     static blockpage_page page;
     uint32_t count = (uint32_t)(size < BLOCKPAGE_BLOCKS ? size : BLOCKPAGE_BLOCKS);
-    page = (blockpage_page){.title = {"Page", 4}, .person = {"Ash", 3}, .route = {"/", 1}, .block_count = count, .wide = drawn[0] * 8U};
+    page = (blockpage_page){.title = {"Page", 4}, .person = {"Ash", 3}, .route = {"/", 1}, .block_count = count, .wide = drawn[0] * 8U,
+                           .pair = (drawn[0] & 1) != 0};
     core_arena_init(&arena, bytes, sizeof bytes);
     core_buf_init(&lines, written, sizeof written);
     fuzz_require(blockpage_open(&build, &page));

@@ -52,6 +52,7 @@ bool blockpage_block_name(blockpage_work *work) {
     memcpy(piece->key, bytes, piece->key_bytes);
     work->key = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
     piece->card = work->block->card;
+    piece->beside = work->block->beside;
     block_title_clean(work);
     return sound;
 }
@@ -63,8 +64,12 @@ bool blockpage_rule_waits(const blockpage_work *work) {
     return work->index > 0;
 }
 
+bool blockpage_pair_asked(const blockpage *build) {
+    return build->page.pair && build->page.wide >= BLOCKPAGE_PAIR_FROM && !build->has_body;
+}
+
 bool blockpage_ruled(const blockpage_work *work) {
-    if (work->index == 0 || work->block->card) return false;
+    if (work->index == 0 || work->block->card || blockpage_pair_asked(work->build)) return false;
     return !work->build->pieces[work->index - 1].card;
 }
 
