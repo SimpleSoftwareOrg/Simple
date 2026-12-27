@@ -139,9 +139,18 @@ static void missed_sys_check_settled(ctest_t *test) {
     CHECK_EQ_U64(test, missed_sys_counted(), 0u);
 }
 
-static void missed_sys_goes_once(ctest_t *test) {
+static void missed_sys_goes_once_with(ctest_t *test, bool expect_key_unknown) {
     missed_sys_plan(test, 60u);
-    missed_sys_check_settled(test);
+    if (expect_key_unknown) {
+        CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, "alerts: 1 "));
+        CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, "kind=planned_key_unknown"));
+        CHECK(test, !missed_sys_said(test, POSTING_TOOL_ALERTS, "kind=post_missed"));
+        CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING, "waiting: 0\n"));
+        CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING_ALL, "posts_missed count=0 "));
+        CHECK_EQ_U64(test, missed_sys_counted(), 0u);
+    } else {
+        missed_sys_check_settled(test);
+    }
     CHECK(test, posting_bench_restart(&missed_sys_bench));
     missed_sys_run(test, 30u);
     CHECK_EQ_U64(test, missed_sys_requests(), 0u);
@@ -154,13 +163,17 @@ static void missed_sys_goes_once(ctest_t *test) {
     missed_sys_check_settled(test);
 }
 
+static void missed_sys_goes_once(ctest_t *test) {
+    missed_sys_goes_once_with(test, false);
+}
+
 static void t_missed_sys_missed_at_its_time_is_told_and_goes_once(ctest_t *test) {
     missed_sys_open(test, 1u);
     missed_sys_post(test, 100u);
     CHECK_EQ_I64(test, e2e_tick_kind(&missed_sys_bench, EDITORIAL_CLOCK_TICK, MISSED_SYS_LIMIT_S + 101u), EVSTEP_DONE);
     missed_sys_check_told(test, "it was more than 6 h late");
     CHECK(test, !missed_sys_said(test, POSTING_TOOL_ALERTS, "the server was not running"));
-    missed_sys_goes_once(test);
+    missed_sys_goes_once_with(test, true);
 }
 
 static void t_missed_sys_refused_at_sending_is_told_and_goes_once(ctest_t *test) {
@@ -186,7 +199,7 @@ static void t_missed_sys_an_outage_is_named(ctest_t *test) {
     CHECK(test, posting_bench_restart(&missed_sys_bench));
     missed_sys_run(test, 2u);
     missed_sys_check_told(test, "the server was not running; it was more than 6 h late");
-    missed_sys_goes_once(test);
+    missed_sys_goes_once_with(test, true);
 }
 
 static void t_missed_sys_a_withdrawn_post_is_not_listed_any_more(ctest_t *test) {
@@ -238,7 +251,7 @@ static void t_missed_sys_an_event_that_is_over_closes_its_rows(ctest_t *test) {
     CHECK_EQ_U64(test, missed_sys_requests(), 0u);
 }
 
-static void t_missed_sys_a_switched_off_channel_waits_without_an_alert(ctest_t *test) {
+static void t_missed_sys_a_switched_off_channel_waits_and_is_told(ctest_t *test) {
     missed_sys_open(test, 0u);
     missed_sys_post(test, 100u);
     CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING, "waiting: 0\n"));
@@ -248,7 +261,9 @@ static void t_missed_sys_a_switched_off_channel_waits_without_an_alert(ctest_t *
                                 " post=10000000000000000000000000000007 rev=1 ch=1 state=waits, the channel is switched off"
                                 " action=switch_set channel=1"));
     CHECK(test, missed_sys_said(test, POSTING_TOOL_SHOW, " state=waits, the channel is switched off"));
-    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, "alerts: 0 "));
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS,
+                                "alert kind=posts_held channel=1 severity=info count=1 reason=1 approved post waits since its planned time and can"
+                                " still go out by itself, because the channel is switched off action=switch_set channel=1 do="));
     CHECK_EQ_I64(test, e2e_set_switch(&missed_sys_bench, 1u, 1u), EVSTEP_DONE);
     missed_sys_run(test, 5u);
     CHECK_EQ_U64(test, missed_sys_requests(), 1u);
@@ -262,4 +277,4 @@ CTEST_SUITE("posting_missed_system",
             {"a_withdrawn_post_is_not_listed_any_more", t_missed_sys_a_withdrawn_post_is_not_listed_any_more},
             {"a_restart_before_the_switch_on_is_not_blamed", t_missed_sys_a_restart_before_the_switch_on_is_not_blamed},
             {"an_event_that_is_over_closes_its_rows", t_missed_sys_an_event_that_is_over_closes_its_rows},
-            {"a_switched_off_channel_waits_without_an_alert", t_missed_sys_a_switched_off_channel_waits_without_an_alert})
+            {"a_switched_off_channel_waits_and_is_told", t_missed_sys_a_switched_off_channel_waits_and_is_told})

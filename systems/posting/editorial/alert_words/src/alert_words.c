@@ -1,87 +1,130 @@
 #include <stddef.h>
 
 #include "systems/posting/editorial/alert_words/alert_words.h"
+#include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/shared/posting_halt/posting_halt.h"
 #include "systems/posting/shared/posting_renew/posting_renew.h"
 
+typedef struct alert_step_info {
+    const char *name;
+    uint8_t tool_kind;
+    uint8_t tool;
+    uint8_t reserved[6];
+} alert_step_info;
+
 typedef struct alert_kind {
     const char *name;
     const char *reason;
-    const char *action;
     const char *advice;
+    uint8_t step;
     uint8_t arg;
     uint8_t severity;
     uint8_t closes;
-    uint8_t reserved[5];
+    uint8_t reserved[4];
 } alert_kind;
+
+static const alert_step_info STEP_INFO[POSTING_ALERT_STEP_MAX + 1] = {
+    [POSTING_ALERT_STEP_NONE] = {"none", POSTING_ALERT_TOOL_NONE, 0u, {0}},
+    [POSTING_ALERT_STEP_APPROVE] = {"approve", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_APPROVE, {0}},
+    [POSTING_ALERT_STEP_CHANNEL_SET] = {"channel_set", POSTING_ALERT_TOOL_OWNER, 0u, {0}},
+    [POSTING_ALERT_STEP_CLEAR] = {"clear", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_CLEAR, {0}},
+    [POSTING_ALERT_STEP_COMPLETE_CHALLENGE] = {"complete_challenge", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
+    [POSTING_ALERT_STEP_DESK_CLAIM] = {"desk_claim", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
+    [POSTING_ALERT_STEP_EDIT] = {"edit", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
+    [POSTING_ALERT_STEP_FIX_DESK_CONTENT] = {"fix_desk_content", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
+    [POSTING_ALERT_STEP_MANUAL_POSTED] = {"manual_posted", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
+    [POSTING_ALERT_STEP_REFRESH_AUTH] = {"refresh_auth", POSTING_ALERT_TOOL_OWNER, 0u, {0}},
+    [POSTING_ALERT_STEP_REJECT] = {"reject", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_REJECT, {0}},
+    [POSTING_ALERT_STEP_RESOLVE] = {"resolve", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_RESOLVE, {0}},
+    [POSTING_ALERT_STEP_REVIEW] = {"review", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
+    [POSTING_ALERT_STEP_ROUTE_IDS_SET] = {"route_ids_set", POSTING_ALERT_TOOL_OWNER, 0u, {0}},
+    [POSTING_ALERT_STEP_RULE_SET] = {"rule_set", POSTING_ALERT_TOOL_OWNER, 0u, {0}},
+    [POSTING_ALERT_STEP_SCHEDULE] = {"schedule", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_SCHEDULE, {0}},
+    [POSTING_ALERT_STEP_SHOW] = {"show", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
+    [POSTING_ALERT_STEP_SWITCH_SET] = {"switch_set", POSTING_ALERT_TOOL_OWNER, 0u, {0}},
+    [POSTING_ALERT_STEP_WITHDRAW] = {"withdraw", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_WITHDRAW, {0}},
+};
 
 static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_DRAFT_WAIT] = {.name = "draft_wait", .reason = "awaiting approval",
-        .action = "approve", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_POST},
+        .step = POSTING_ALERT_STEP_APPROVE, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_POST},
     [POSTING_ALERT_PUB_WAIT] = {.name = "pub_wait", .reason = "unknown unresolved",
-        .action = "resolve", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .step = POSTING_ALERT_STEP_RESOLVE, .arg = POSTING_ALERT_ARG_PUB,
+        .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_UNKNOWN_GAVE_UP] = {.name = "unknown_gave_up",
         .reason = "the channel's answer to a deletion was lost",
         .advice = "look at the channel: if the old message is still there, delete it by hand; then call resolve with outcome not_online",
-        .action = "resolve", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_PUB},
+        .step = POSTING_ALERT_STEP_RESOLVE, .arg = POSTING_ALERT_ARG_PUB,
+        .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_CHANNEL_HALTED] = {.name = "channel_halted", .reason = "channel halted",
-        .action = "switch_set", .arg = POSTING_ALERT_ARG_CHANNEL, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_CHANNEL},
+        .step = POSTING_ALERT_STEP_SWITCH_SET, .arg = POSTING_ALERT_ARG_CHANNEL,
+        .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_CHANNEL},
     [POSTING_ALERT_REFRESH_FAILED] = {.name = "refresh_failed", .reason = "refresh failed",
-        .action = "refresh_auth", .arg = POSTING_ALERT_ARG_CHANNEL, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_CHANNEL},
+        .step = POSTING_ALERT_STEP_REFRESH_AUTH, .arg = POSTING_ALERT_ARG_CHANNEL,
+        .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_CHANNEL},
     [POSTING_ALERT_POST_GONE] = {.name = "post_gone", .reason = "post gone",
-        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .step = POSTING_ALERT_STEP_SHOW, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
-    [POSTING_ALERT_REJECTED_AFTER] = {.name = "rejected_after", .reason = "the channel rejected the post after it had taken it",
-        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
+    [POSTING_ALERT_REJECTED_AFTER] = {.name = "rejected_after",
+        .reason = "the channel rejected the post after it had taken it",
+        .step = POSTING_ALERT_STEP_SHOW, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_MANUAL_PACK] = {.name = "manual_pack", .reason = "manual pack to post",
-        .action = "manual_posted", .arg = POSTING_ALERT_ARG_PUB, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .step = POSTING_ALERT_STEP_MANUAL_POSTED, .arg = POSTING_ALERT_ARG_PUB,
+        .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_DESK_JOB] = {.name = "desk_job", .reason = "desk job queued",
-        .action = "desk_claim", .arg = POSTING_ALERT_ARG_JOB, .severity = POSTING_ALERT_SEVERITY_INFO},
+        .step = POSTING_ALERT_STEP_DESK_CLAIM, .arg = POSTING_ALERT_ARG_JOB,
+        .severity = POSTING_ALERT_SEVERITY_INFO},
     [POSTING_ALERT_DESK_STOPPED] = {.name = "desk_stopped", .reason = "desk run stopped",
-        .action = "clear", .arg = POSTING_ALERT_ARG_SITE, .severity = POSTING_ALERT_SEVERITY_PERSON},
+        .step = POSTING_ALERT_STEP_CLEAR, .arg = POSTING_ALERT_ARG_SITE,
+        .severity = POSTING_ALERT_SEVERITY_PERSON},
     [POSTING_ALERT_PUB_ATTENTION] = {.name = "pub_attention", .reason = "publication needs attention",
-        .action = "withdraw", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .step = POSTING_ALERT_STEP_WITHDRAW, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
-    [POSTING_ALERT_WEEK_BATCH_INCOMPLETE] = {.name = "week_batch_incomplete", .reason = "week batch released incomplete",
-        .action = "review", .arg = POSTING_ALERT_ARG_NONE, .severity = POSTING_ALERT_SEVERITY_PERSON},
+    [POSTING_ALERT_WEEK_BATCH_INCOMPLETE] = {.name = "week_batch_incomplete",
+        .reason = "week batch released incomplete",
+        .step = POSTING_ALERT_STEP_REVIEW, .arg = POSTING_ALERT_ARG_NONE,
+        .severity = POSTING_ALERT_SEVERITY_PERSON},
     [POSTING_ALERT_POST_MISSED] = {.name = "post_missed", .reason = "it was too late to send it",
-        .action = "schedule", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_POST,
+        .step = POSTING_ALERT_STEP_SCHEDULE, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_POST,
         .advice = "schedule it again with at=now or a new time, or withdraw it"},
     [POSTING_ALERT_APPROVAL_LOST] = {.name = "approval_lost", .reason = "a planned post lost its approval",
-        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_POST},
+        .step = POSTING_ALERT_STEP_SHOW, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_POST},
     [POSTING_ALERT_POST_FAILED] = {.name = "post_failed", .reason = "a planned post was not sent",
-        .action = "edit", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_POST},
+        .step = POSTING_ALERT_STEP_EDIT, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_POST},
     [POSTING_ALERT_LOOK_FAILED] = {.name = "look_failed",
         .reason = "for about a day no live post of this channel could be looked at",
         .advice = "look yourself whether the posts are online and check the key of the channel, then switch the channel on again; "
                   "a look that finds a post closes this alert too",
-        .action = "switch_set", .arg = POSTING_ALERT_ARG_CHANNEL, .severity = POSTING_ALERT_SEVERITY_PERSON},
+        .step = POSTING_ALERT_STEP_SWITCH_SET, .arg = POSTING_ALERT_ARG_CHANNEL,
+        .severity = POSTING_ALERT_SEVERITY_PERSON},
     [POSTING_ALERT_NOT_SEEN] = {.name = "not_seen",
         .reason = "the channel took the post, but no look has seen it online yet",
         .advice = "look at the channel: if the post is online, there is nothing to do; if it is not, withdraw it and post it by hand",
-        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
+        .step = POSTING_ALERT_STEP_SHOW, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON,
         .closes = POSTING_ALERT_CLOSES_WITH_POST | POSTING_ALERT_CLOSES_WITH_PUB},
     [POSTING_ALERT_STAFF_BOT] = {.name = "staff_bot",
         .reason = "the staff bot is switched off: its last message did not surely reach your private staff group",
         .advice = "an owner calls rule_set with kind=notices to see why, repairs it and sets enabled=true again",
-        .action = "rule_set", .arg = POSTING_ALERT_ARG_NONE, .severity = POSTING_ALERT_SEVERITY_PERSON},
+        .step = POSTING_ALERT_STEP_RULE_SET, .arg = POSTING_ALERT_ARG_NONE,
+        .severity = POSTING_ALERT_SEVERITY_PERSON},
     [POSTING_ALERT_WEEK_CHANGED] = {.name = "week_changed",
         .reason = "an event of the week this post is about changed since its text was written",
         .advice = "read the post: if its text is now wrong, call edit, then approve",
-        .action = "show", .arg = POSTING_ALERT_ARG_POST, .severity = POSTING_ALERT_SEVERITY_PERSON,
-        .closes = POSTING_ALERT_CLOSES_WITH_POST}
+        .step = POSTING_ALERT_STEP_SHOW, .arg = POSTING_ALERT_ARG_POST,
+        .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_POST}
 };
 
 static const char *const STOP_ACTIONS[12] = {
@@ -95,8 +138,12 @@ static const char *const STOP_ACTIONS[12] = {
     "Check the guest and network, then clear the stop."
 };
 
+static const char LOST_ANSWER_POST[] = "the channel's answer was lost; the post may be online";
+static const char LOST_ANSWER_EDIT[] = "the channel's answer was lost; the old text is online, the new one may be";
+static const char SEEN_NOT_FOUND[] = "the channel does not find this message, but a person saw it: look there";
+
 static const char *const WAIT_REASONS[6] = {
-    "none", "manual channel", "the channel's answer was lost; the post may be online", "login or challenge", "auth failed", "desk content"
+    "none", "manual channel", LOST_ANSWER_POST, "login or challenge", "auth failed", "desk content"
 };
 
 static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_ATTENTION_MAX + 1] = {
@@ -120,9 +167,22 @@ static const char *const DESK_STOP_REASONS[12] = {
     "submit gate closed", "model bad reply", "io failure"
 };
 
-static const char *const WAIT_ACTION_NAMES[6] = {
-    "review", "manual_posted", "resolve", "complete_challenge", "refresh_auth", "fix_desk_content"
+static const posting_alert_step WAIT_STEPS[6] = {
+    POSTING_ALERT_STEP_REVIEW,
+    POSTING_ALERT_STEP_MANUAL_POSTED,
+    POSTING_ALERT_STEP_RESOLVE,
+    POSTING_ALERT_STEP_COMPLETE_CHALLENGE,
+    POSTING_ALERT_STEP_REFRESH_AUTH,
+    POSTING_ALERT_STEP_FIX_DESK_CONTENT
 };
+
+const char *posting_alerts_lost_answer_words(bool is_edit) {
+    return is_edit ? LOST_ANSWER_EDIT : LOST_ANSWER_POST;
+}
+
+const char *posting_alerts_seen_not_found_words(void) {
+    return SEEN_NOT_FOUND;
+}
 
 const char *posting_alerts_stop_action_text(uint8_t reason) {
     if (reason == 0 || reason > POSTING_ALERT_DESK_STOP_MAX) return STOP_ACTIONS[0];
@@ -196,9 +256,17 @@ const char *posting_alerts_advice(uint8_t kind) {
     return kind <= POSTING_ALERT_MAX ? KINDS[kind].advice : NULL;
 }
 
-static void wait_action(posting_alert_action *action, uint8_t reason) {
-    action->name = reason <= 5u ? WAIT_ACTION_NAMES[reason] : "review";
-    action->arg = POSTING_ALERT_ARG_PUB;
+const char *posting_alerts_step_name(posting_alert_step step) {
+    if (step > POSTING_ALERT_STEP_MAX) return "none";
+    return STEP_INFO[step].name != NULL ? STEP_INFO[step].name : "none";
+}
+
+posting_alert_tool posting_alerts_step_tool(posting_alert_step step) {
+    posting_alert_tool out = {.kind = POSTING_ALERT_TOOL_NONE, .tool = 0u};
+    if (step > POSTING_ALERT_STEP_MAX) return out;
+    out.kind = STEP_INFO[step].tool_kind;
+    out.tool = STEP_INFO[step].tool;
+    return out;
 }
 
 static bool post_target_kind(uint8_t kind) {
@@ -206,20 +274,23 @@ static bool post_target_kind(uint8_t kind) {
            kind == POSTING_ALERT_PUB_ATTENTION || kind == POSTING_ALERT_NOT_SEEN;
 }
 
-static const char *changed_action(uint8_t reason) {
-    if (reason == POSTING_ALERT_REASON_ADDRESS) return "edit";
-    return reason == POSTING_ALERT_REASON_EVENT ? "show" : KINDS[POSTING_ALERT_PUB_ATTENTION].action;
+static posting_alert_step changed_step(uint8_t reason) {
+    if (reason == POSTING_ALERT_REASON_ADDRESS) return POSTING_ALERT_STEP_EDIT;
+    return reason == POSTING_ALERT_REASON_EVENT ? POSTING_ALERT_STEP_SHOW : KINDS[POSTING_ALERT_PUB_ATTENTION].step;
+}
+
+posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post) {
+    if (kind == POSTING_ALERT_PUB_WAIT) return reason <= 5u ? WAIT_STEPS[reason] : POSTING_ALERT_STEP_REVIEW;
+    if (post_target_kind(kind) && !has_post) return POSTING_ALERT_STEP_REVIEW;
+    if (kind == 0u || kind > POSTING_ALERT_MAX) return POSTING_ALERT_STEP_REVIEW;
+    if (kind == POSTING_ALERT_PUB_ATTENTION) return changed_step(reason);
+    return KINDS[kind].step;
 }
 
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post) {
-    posting_alert_action action = {.name = "review", .arg = POSTING_ALERT_ARG_PUB};
-    if (kind == POSTING_ALERT_PUB_WAIT) {
-        wait_action(&action, reason);
-    } else if (post_target_kind(kind) && !has_post) {
-        action.name = "review";
-        action.arg = POSTING_ALERT_ARG_PUB;
-    } else if (kind > 0 && kind <= POSTING_ALERT_MAX) {
-        action.name = kind == POSTING_ALERT_PUB_ATTENTION ? changed_action(reason) : KINDS[kind].action;
+    posting_alert_step step = posting_alerts_step_of(kind, reason, has_post);
+    posting_alert_action action = {.name = posting_alerts_step_name(step), .arg = POSTING_ALERT_ARG_PUB};
+    if (kind != POSTING_ALERT_PUB_WAIT && (!post_target_kind(kind) || has_post) && kind > 0u && kind <= POSTING_ALERT_MAX) {
         action.arg = KINDS[kind].arg;
     }
     return action;

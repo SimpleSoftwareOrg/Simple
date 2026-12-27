@@ -223,8 +223,8 @@ static void t_a_live_post_is_corrected_without_its_picture(ctest_t *test) {
         approval_kit_event(test, APPROVAL_KIT_START + 3600, 1);
         marks_poster(test);
         approval_kit_run_to_call(test);
-        CHECK(test, marks_show(test, "online: this post is live and stays online as it is. Nothing has to be done unless the text online"
-                                     " is wrong. To correct it, approve this new text.\n"));
+        CHECK(test, marks_show(test, "online: this post is live. After the approval the message online changes to the text below; until the"
+                                     " change has gone out, it stays as it is. If the text online is right, refuse this one.\n"));
         CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_EDIT, MARKS_NEW_PICTURE));
         CHECK(test, approval_kit_says("Refused: this post is live, and this channel cannot change the picture of a live post."));
         CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, MARKS_NEW_TEXT));

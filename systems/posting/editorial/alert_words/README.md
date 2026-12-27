@@ -11,6 +11,9 @@ alerts and includes this header, so a reader of alerts needs no second include.
 | `posting_alerts_kind_name` | the name in the row, for example `post_failed`; `unknown` for a number that is no kind |
 | `posting_alerts_reason_text` | why, in plain words, by kind and reason |
 | `posting_alerts_action` | the tool action that resolves it and the argument it needs |
+| `posting_alerts_step_of` | the step enum for a kind, reason and whether a post is known |
+| `posting_alerts_step_name` | the action word for a `posting_alert_step` |
+| `posting_alerts_step_tool` | the settling `POSTING_TOOL_*` for a step, `POSTING_ALERT_TOOL_OWNER`, or `POSTING_ALERT_TOOL_NONE` |
 | `posting_alerts_advice` | a longer sentence for the kinds that need one, else `NULL` |
 | `posting_alerts_stays_while_online` | true when the news that the message is online is no answer: it has to be removed or changed, or its deletion got no answer |
 | `posting_alerts_leads_to_text` | true when the step of this alert ends in a new text, approval or time: `resolve` goes first while the answer to a send or to a change is lost |

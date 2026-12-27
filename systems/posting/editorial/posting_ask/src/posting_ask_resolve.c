@@ -141,7 +141,7 @@ static void say_left(const posting_ask_run *run, posting_ask_unclear *item, cons
     const change_held_facts held = posting_ask_held_facts(run);
     if (item->request.outcome != 0) posting_view_buf_cstr(&item->buf, left == NULL ? "Nothing changed." : "Nothing changed. ");
     if (left == NULL) resolve_case_put_held(&held, item->record, &item->buf);
-    else pub_follow_left_say(&item->buf, left);
+    else if (!resolve_case_put_not_found(&item->buf, &held, item->record, pub_follow_left_spares_new(left))) pub_follow_left_say(&item->buf, left);
     if (item->request.outcome == 0) posting_ask_answer_settled(run, item);
     else posting_ask_refuse_saying(run, item->record->post_id, POSTING_REASON_BAD_TRANSITION, &item->buf);
 }

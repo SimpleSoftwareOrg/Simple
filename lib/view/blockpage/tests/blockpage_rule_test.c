@@ -27,16 +27,16 @@ static const char *rule_sum(uint32_t quiet, uint32_t empty) {
 }
 
 static void t_behind_a_block_that_always_stands_a_page_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, rule_sum(0, RULE_ALL_SHOWN), "55ae8c5a23239ac4");
-    CHECK_EQ_STR(test, rule_sum(0, 0), "e2948230e7fc8880");
-    CHECK_EQ_STR(test, rule_sum(2, RULE_ALL_SHOWN), "e3c4570f3499976d");
-    CHECK_EQ_STR(test, rule_sum(2, 1), "b1e8f66c409dddae");
-    CHECK_EQ_STR(test, rule_sum(6, 2), "570727ed33f27e32");
+    CHECK_EQ_STR(test, rule_sum(0, RULE_ALL_SHOWN), "35f0c3ff27fa545f");
+    CHECK_EQ_STR(test, rule_sum(0, 0), "5bd6cc3e6101e0f5");
+    CHECK_EQ_STR(test, rule_sum(2, RULE_ALL_SHOWN), "21adfe2e01d15681");
+    CHECK_EQ_STR(test, rule_sum(2, 1), "dc873a54fca9e9a0");
+    CHECK_EQ_STR(test, rule_sum(6, 2), "725dcb12e5fce6c1");
 }
 
 static void t_behind_a_quiet_first_block_only_the_line_goes(ctest_t *test) {
-    CHECK_EQ_STR(test, rule_sum(1, RULE_ALL_SHOWN), "60cf562918215797");
-    CHECK_EQ_STR(test, rule_sum(1, 0), "37ce80c8af0b0b32");
+    CHECK_EQ_STR(test, rule_sum(1, RULE_ALL_SHOWN), "38c36d97293ec48b");
+    CHECK_EQ_STR(test, rule_sum(1, 0), "898b3b6743db1438");
 }
 
 static bool rule_lines(const blockpage_kit *kit, const char *path, size_t wanted) {

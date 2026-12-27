@@ -52,15 +52,17 @@ static void unread_sent(ctest_t *test, uint8_t outcome, uint16_t status) {
     CHECK_EQ_U64(test, unread_calls(CHANNELS_OP_SEND), 1u);
 }
 
-static void unread_row_says_look(ctest_t *test) {
+static void unread_row_says_look(ctest_t *test, bool is_edit) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    CHECK(test, approval_kit_says("the channel's answer was lost; the post may be online"));
+    CHECK(test, approval_kit_says(is_edit ? "the channel's answer was lost; the old text is online, the new one may be"
+                                          : "the channel's answer was lost; the post may be online"));
+    if (is_edit) CHECK(test, !approval_kit_says("the post may be online"));
     CHECK(test, approval_kit_says("action=resolve") && !approval_kit_says("it was refused"));
 }
 
 static void unread_is_sent_once(ctest_t *test, uint8_t outcome) {
     unread_sent(test, outcome, 200u);
-    unread_row_says_look(test);
+    unread_row_says_look(test, false);
     (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
     unread_wait(test);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, "") && approval_kit_says("call resolve"));
@@ -70,7 +72,7 @@ static void unread_is_sent_once(ctest_t *test, uint8_t outcome) {
     (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
     unread_wait(test);
     CHECK_EQ_U64(test, unread_calls(CHANNELS_OP_SEND), 1u);
-    unread_row_says_look(test);
+    unread_row_says_look(test, false);
 }
 
 static void t_unread_an_answer_too_large_is_a_lost_answer(ctest_t *test) { unread_is_sent_once(test, HTTPS_TOO_LARGE); }
@@ -113,10 +115,10 @@ static void t_unread_a_change_is_asked_only_once(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, UNREAD_STEP_S), EVSTEP_DONE);
     CHECK_EQ_I64(test, e2e_tick_channels(approval_kit_bench(), 1u), EVSTEP_DONE);
     unread_answer(test, HTTPS_TOO_LARGE, 200u);
-    unread_row_says_look(test);
+    unread_row_says_look(test, true);
     (void)approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
     unread_wait(test);
-    unread_row_says_look(test);
+    unread_row_says_look(test, true);
     CHECK_EQ_U64(test, unread_calls(CHANNELS_OP_EDIT), 1u);
     CHECK_EQ_U64(test, unread_calls(CHANNELS_OP_SEND), 1u);
 }

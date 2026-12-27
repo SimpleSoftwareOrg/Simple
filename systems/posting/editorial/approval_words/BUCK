@@ -16,6 +16,7 @@ c_library(
     headers = ["approval_words.h", "src/approval_sheet_sum.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/post_moves:post_moves",
         "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/editorial/posting_words:posting_words",

@@ -110,6 +110,12 @@ bool posting_answer_lines_has_own_alert(const posting_alerts_state *alerts,
     return false;
 }
 
+static const char WAIT_ANSWER_STEP[] =
+    "nothing yet: wait a minute, then call alerts again; it then names resolve to settle this";
+static const char RESOLVE_ANSWER_STEP[] = "look at the channel and call resolve to settle it";
+static const char SEEN_NOT_FOUND_STEP[] =
+    "if it is there, delete it by hand; then call resolve with outcome not_online";
+
 void posting_answer_lines_put_answer_step(posting_view_buf *buf, uint8_t state,
                                           const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                           const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -120,7 +126,53 @@ void posting_answer_lines_put_answer_step(posting_view_buf *buf, uint8_t state,
     }
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "show");
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", post_id);
-    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", "nothing yet: wait a minute, then call alerts again; it then names resolve to settle this");
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", WAIT_ANSWER_STEP);
+}
+
+void posting_answer_lines_put_lost_pub(posting_view_buf *buf, bool is_edit, bool waits_person, bool with_parts) {
+    const char *reason = posting_alerts_lost_answer_words(is_edit);
+    const char *todo = waits_person ? RESOLVE_ANSWER_STEP : WAIT_ANSWER_STEP;
+    if (with_parts) {
+        posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", reason);
+        posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", todo);
+        posting_view_buf_mark_step(buf, waits_person ? "resolve" : "show");
+        return;
+    }
+    posting_view_buf_cstr(buf, " reason=");
+    posting_view_buf_cstr(buf, reason);
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_cstr(buf, todo);
+}
+
+void posting_answer_lines_put_refused_change_reason(posting_view_buf *buf) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=",
+                               posting_alerts_reason_text(POSTING_ALERT_PUB_ATTENTION,
+                                                          POSTING_ALERT_REASON_CHANGE_REFUSED));
+}
+
+void posting_answer_lines_put_seen_not_found(posting_view_buf *buf, bool with_step, bool with_parts) {
+    const char *reason = posting_alerts_seen_not_found_words();
+    if (with_parts) posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", reason);
+    else { posting_view_buf_cstr(buf, " reason="); posting_view_buf_cstr(buf, reason); }
+    if (!with_step) return;
+    if (with_parts) {
+        posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", SEEN_NOT_FOUND_STEP);
+        posting_view_buf_mark_step(buf, "resolve");
+        return;
+    }
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_cstr(buf, SEEN_NOT_FOUND_STEP);
+}
+
+void posting_answer_lines_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                                 const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel) {
+    posting_view_buf_id(buf, "seen_not_found pub_id=", pub_id);
+    posting_view_buf_id(buf, " post_id=", post_id);
+    posting_view_buf_cstr(buf, " channel=");
+    posting_view_buf_u64(buf, channel);
+    posting_view_buf_cstr(buf, " action=resolve");
+    posting_answer_lines_put_seen_not_found(buf, true, false);
+    posting_view_buf_raw(buf, "\n", 1u);
 }
 
 void posting_answer_lines_put_settle_show(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES],

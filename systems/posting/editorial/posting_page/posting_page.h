@@ -248,7 +248,6 @@ typedef struct posting_page_dedup_row {
 typedef bool (*posting_page_dedup_read_fn)(const void *ctx, uint8_t is_pub, uint32_t slot, posting_page_dedup_row *row);
 typedef void (*posting_page_dedup_hide_fn)(const void *ctx, uint8_t is_pub, uint32_t slot);
 typedef bool (*posting_page_dedup_skip_fn)(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-typedef bool (*posting_page_next_fn)(const void *ctx, posting_order_key *cursor);
 
 typedef struct posting_page_dedup_ops {
     posting_page_dedup_read_fn read_row;
@@ -265,14 +264,7 @@ typedef struct posting_page_dedup_table {
     const int64_t *pub_rank;
 } posting_page_dedup_table;
 
-typedef struct posting_page_cursor {
-    const void *ctx;
-    posting_page_next_fn next;
-} posting_page_cursor;
-
 void posting_page_dedup_list(const posting_page_dedup_table *table, posting_page_dedup_skip_fn skip_post, const void *skip_ctx);
 uint8_t posting_page_dedup_flags(const posting_page_dedup_table *table, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-uint32_t posting_page_skip_items(const posting_page_cursor *scan, const uint8_t *after, posting_order_key *cursor);
-uint32_t posting_page_take_items(const posting_page_cursor *scan, posting_order_key *cursor, uint32_t rows_wanted, posting_order_key *chosen);
 
 #endif

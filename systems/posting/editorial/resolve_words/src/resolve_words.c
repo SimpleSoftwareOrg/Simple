@@ -1,6 +1,7 @@
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
 #include "systems/posting/editorial/resolve_words/src/resolve_words_internal.h"
 
+#include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/shared/posting_utf8/posting_utf8.h"
 
@@ -341,13 +342,24 @@ void resolve_words_two_online(posting_view_buf *buf, const uint8_t pub_id[EDITOR
     posting_view_buf_cstr(buf, " and outcome \"not_online\".");
 }
 
-void resolve_words_stays(posting_view_buf *buf, const resolve_words_old *old) {
+static void put_stay_why(posting_view_buf *buf, resolve_words_stay why) {
     static const char *const WHY[] = {"Simple has not deleted this message.", "The channel's answer to the deletion of this message was lost.",
                                       "The channel refused to delete this message."};
-    posting_view_buf_cstr(buf, WHY[(uint32_t)old->why < sizeof WHY / sizeof WHY[0] ? (uint32_t)old->why : 0u]);
+    if (why == RESOLVE_WORDS_STAY_NOT_FOUND) {
+        posting_view_buf_cstr(buf, posting_alerts_seen_not_found_words());
+        posting_view_buf_cstr(buf, "; ");
+        return;
+    }
+    posting_view_buf_cstr(buf, WHY[(uint32_t)why < sizeof WHY / sizeof WHY[0] ? (uint32_t)why : 0u]);
     posting_view_buf_cstr(buf, " ");
+}
+
+void resolve_words_stays(posting_view_buf *buf, const resolve_words_old *old) {
+    const char *look = old->why == RESOLVE_WORDS_STAY_NOT_FOUND ? "if the message is still there, "
+                                                                : "Look at the channel: if the message is still there, ";
+    put_stay_why(buf, old->why);
     if (old->typed_number.len > 0) put_sentence_look(buf, old->typed_number);
-    else posting_view_buf_cstr(buf, "Look at the channel: if the message is still there, ");
+    else posting_view_buf_cstr(buf, look);
     posting_view_buf_cstr(buf, "delete it there by hand, then ");
     resolve_words_put_gone_call(buf, old->pub_id);
     if (old->is_beside != 0) posting_view_buf_cstr(buf, " Do not call withdraw, it takes down the new text.");

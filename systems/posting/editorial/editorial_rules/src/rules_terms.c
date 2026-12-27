@@ -113,6 +113,14 @@ void rules_check_post_text(const rules_state *state, const rules_post_text_req *
     }
 }
 
+bool rules_refuse_text(const void *rules, core_str_t text, uint8_t channel) {
+    const rules_post_text_req ask = {.bytes = (const uint8_t *)text.ptr, .length = text.len, .channel = channel};
+    rules_text_answer answer;
+    if (rules == NULL || text.ptr == NULL) return false;
+    rules_check_post_text(rules, &ask, &answer);
+    return answer.allowed != 1u;
+}
+
 bool rules_found_in_text(const rules_state *state, const uint8_t *bytes, size_t length,
                          const rules_text_answer *found) {
     rules_text_answer check;
