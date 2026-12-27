@@ -662,7 +662,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   is online, until about ...`. After that, a post that also lost its approval has two alerts. The one of kind `approval_lost` names no
   call of its own: it names the `pub_id` of the other one, which is settled first.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
-  is. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
+  is. `alerts`, `show`, and `waiting` say `the channel's answer was lost; the old text is online, the new one may be`. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
   `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over. Until then `show`
   and `where` say `the old version, the change did not arrive`, and which start the message names if it is another one than now.
   Once the message itself is gone (deleted by Simple after `withdraw`, or by a person who said so), the question is settled: the
@@ -671,6 +671,9 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   there, delete it by hand, then call `resolve` with that `pub_id` and outcome `not_online`. That closes the alert on your word; nothing is
   sent. Until then the message counts as online: `edit` refuses a new text, and one that was written or approved meanwhile does not go out.
   An approved text stays approved: after `resolve` call `schedule`; the answer of `resolve` says so when nothing else holds it back. Do not call `withdraw`, because that takes down the new text.
+- **When the channel does not find a message that a person saw online**, `resolve`, `alerts`, `show`, `waiting`, and `waiting_all` say
+  `the channel does not find this message, but a person saw it: look there` and ask you to delete it by hand if it is still there, then call
+  `resolve` with outcome `not_online`.
 - **`withdraw` is a wish, not proof.** Calling it again does not close such a message. It is refused, says that the message may still be
   online, and names the `resolve` call.
 - **`resolve` on a message that was to be deleted** says why it stays and what to do. `online` changes nothing there, and the alert stays.

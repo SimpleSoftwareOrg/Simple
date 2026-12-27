@@ -54,16 +54,20 @@ static const char *no_new_place(const posting_content_state *content, const post
     return NULL;
 }
 
-void approval_words_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
+static void put_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found, const char *verb) {
     const char *said = no_new_place(content, found);
     if (said != NULL) {
         posting_view_buf_cstr(buf, said);
         return;
     }
-    posting_view_buf_cstr(buf, "goes to ");
+    posting_view_buf_cstr(buf, verb);
     put_place(buf, content, found);
     posting_view_buf_cstr(buf, found->route.is_story != 0 ? ", as a story" : ", as a feed post");
     if (found->route.is_test != 0) posting_view_buf_cstr(buf, ", with the TEST bot");
+}
+
+void approval_words_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
+    put_goes_to(buf, content, found, "goes to ");
 }
 
 void approval_words_by_hand(posting_view_buf *buf, core_str_t number) {
@@ -128,7 +132,7 @@ void approval_words_approved_for(posting_view_buf *buf, const approval_words_pos
 
 void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found) {
     posting_view_buf_part(buf, POSTING_PART_PLACE, "place: ");
-    approval_words_goes_to(buf, content, found);
+    put_goes_to(buf, content, found, found->out == POSTING_BOOK_OUT_MAYBE ? "sent to " : "goes to ");
     if ((found->marks & POSTING_ROUTE_PLACE_CHANGED) != 0 && approval_words_has_zone(content)) {
         posting_view_buf_cstr(buf, " (the destination was changed on ");
         approval_words_moment(buf, content, found->place_changed_us / 1000000);

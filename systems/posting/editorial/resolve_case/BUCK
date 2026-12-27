@@ -9,6 +9,7 @@ c_library(
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
+        "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts_book:posts_book",

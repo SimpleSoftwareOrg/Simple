@@ -242,7 +242,7 @@ static void t_show_gold_unknown(ctest_t *test) {
         "state: unknown\n"
         "content_hash: c07b8b0efd06101668bc7722000000004f036a5e54c1e3d16238d9e700000000\n"
         "button: https://venue.example.test/unknown-show/\n"
-        "place: goes to the channel's main place, no place is set for brand 1 (chat ending in 7890), as a feed post\n"
+        "place: sent to the channel's main place, no place is set for brand 1 (chat ending in 7890), as a feed post\n"
         "starts: Monday, 25 January 2027 at 08:00\n"
         "ends: Monday, 25 January 2027 at 10:00\n"
         "title: Unknown Show\n"
@@ -252,7 +252,9 @@ static void t_show_gold_unknown(ctest_t *test) {
         "images: none\n"
         "cut: none\n"
         "publications:\n"
-        "pub 5bff8bc9db682be8c4759018a575fbdb rev=1 ch=1 state=unknown action=resolve\n"
+        "pub 5bff8bc9db682be8c4759018a575fbdb rev=1 ch=1 state=unknown action=resolve"
+        " reason=the channel's answer was lost; the post may be online"
+        " do=nothing yet: wait a minute, then call alerts again; it then names resolve to settle this\n"
         "text:\n"
         "Unknown body.");
 }

@@ -95,9 +95,21 @@ static const char *const STOP_ACTIONS[12] = {
     "Check the guest and network, then clear the stop."
 };
 
+static const char LOST_ANSWER_POST[] = "the channel's answer was lost; the post may be online";
+static const char LOST_ANSWER_EDIT[] = "the channel's answer was lost; the old text is online, the new one may be";
+static const char SEEN_NOT_FOUND[] = "the channel does not find this message, but a person saw it: look there";
+
 static const char *const WAIT_REASONS[6] = {
-    "none", "manual channel", "the channel's answer was lost; the post may be online", "login or challenge", "auth failed", "desk content"
+    "none", "manual channel", LOST_ANSWER_POST, "login or challenge", "auth failed", "desk content"
 };
+
+const char *posting_alerts_lost_answer_words(bool is_edit) {
+    return is_edit ? LOST_ANSWER_EDIT : LOST_ANSWER_POST;
+}
+
+const char *posting_alerts_seen_not_found_words(void) {
+    return SEEN_NOT_FOUND;
+}
 
 static const char *const ATTENTION_REASONS[POSTING_ALERT_REASON_ATTENTION_MAX + 1] = {
     "none", "old post remains live; remove it by hand", "old post remains live; remove it by hand",

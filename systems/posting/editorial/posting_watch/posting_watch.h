@@ -13,7 +13,9 @@ enum {
     POSTING_WATCH_INLINE_MAX = 16,
     POSTING_WATCH_REPLY_MAX = 4096,
     POSTING_WATCH_BLOB_ROWS_MAX = 512,
-    POSTING_WATCH_LIST_CAP = IO_BLOB_PART_MAX
+    POSTING_WATCH_LIST_CAP = IO_BLOB_PART_MAX,
+    POSTING_WATCH_PLANNED_REASONS = 15,
+    POSTING_WATCH_PLANNED_GROUPS = EDITORIAL_CHANNELS_MAX * POSTING_WATCH_PLANNED_REASONS
 };
 
 typedef struct posting_watch_scratch {
@@ -24,6 +26,10 @@ typedef struct posting_watch_scratch {
     posting_view_order order;
     posting_approve_ask approve_ask;
     rules_state plan_room;
+    int64_t planned_rank[POSTING_WATCH_PLANNED_GROUPS];
+    uint16_t planned_count[POSTING_WATCH_PLANNED_GROUPS];
+    uint16_t planned_leader[POSTING_WATCH_PLANNED_GROUPS];
+    char planned_words[256];
 } posting_watch_scratch;
 
 _Static_assert(POSTING_WATCH_LIST_CAP == 65480, "list blob fits one io.blob_part event");

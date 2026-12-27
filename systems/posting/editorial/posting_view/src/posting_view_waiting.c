@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 
 static bool settled_by_post(const posting_view_facts *facts, const publications_record *rec) {
@@ -24,7 +25,10 @@ static uint8_t begun_or(const posting_view_facts *facts, const posts_entry *entr
 }
 
 static uint8_t group_of_unsent(const posting_view_facts *facts, const publications_record *rec) {
-    if (rec->state == EDITORIAL_PUB_LIVE_STATE) return posting_view_held_group(facts, rec);
+    if (rec->state == EDITORIAL_PUB_LIVE_STATE) {
+        if (resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) return POSTING_VIEW_GROUP_WAITS;
+        return posting_view_held_group(facts, rec);
+    }
     if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return POSTING_VIEW_GROUP_NONE;
     return is_closed_pub(facts, rec) ? POSTING_VIEW_GROUP_NONE : posting_view_held_group(facts, rec);
 }

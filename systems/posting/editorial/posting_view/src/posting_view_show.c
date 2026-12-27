@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/week_words/week_words.h"
 
 static uint16_t shown_cuts(const posting_view_facts *facts, const posts_entry *entry) {
@@ -14,9 +15,17 @@ static uint16_t shown_cuts(const posting_view_facts *facts, const posts_entry *e
 
 static void append_pub_step(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
     const publications_record *rec = publications_by_id(facts->pubs, item->pub_id);
-    if (rec == NULL || !pub_follow_is_unclear(facts->follow, rec)) return;
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
+    if (rec != NULL && pub_follow_is_unclear(facts->follow, rec)) {
+        posting_view_buf_cstr(buf, " action=");
+        posting_view_buf_cstr(buf, posting_view_pub_action_name(rec->state, rec->reason));
+        posting_answer_lines_put_lost_pub(buf, rec->due_utc == 0, rec->state == EDITORIAL_PUB_WAITS_PERSON_STATE, false);
+        return;
+    }
+    if (rec != NULL && rec->state == EDITORIAL_PUB_LIVE_STATE &&
+        resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) {
+        posting_view_buf_cstr(buf, " action=resolve");
+        posting_answer_lines_put_seen_not_found(buf, true, false);
+    }
 }
 
 static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,

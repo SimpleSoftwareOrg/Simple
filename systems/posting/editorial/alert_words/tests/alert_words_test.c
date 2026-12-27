@@ -113,7 +113,19 @@ static void t_alert_words_a_refusal_says_what_is_still_online(ctest_t *test) {
     CHECK_EQ_STR(test, posting_alerts_action(POSTING_ALERT_PUB_ATTENTION, POSTING_ALERT_REASON_DELETE_REFUSED, true).name, "withdraw");
 }
 
+static void t_alert_words_shared_lost_and_seen_sentences(ctest_t *test) {
+    CHECK_EQ_STR(test, posting_alerts_lost_answer_words(false),
+                 "the channel's answer was lost; the post may be online");
+    CHECK_EQ_STR(test, posting_alerts_lost_answer_words(true),
+                 "the channel's answer was lost; the old text is online, the new one may be");
+    CHECK_EQ_STR(test, posting_alerts_seen_not_found_words(),
+                 "the channel does not find this message, but a person saw it: look there");
+    CHECK_EQ_STR(test, posting_alerts_reason_text(POSTING_ALERT_PUB_WAIT, 2u),
+                 posting_alerts_lost_answer_words(false));
+}
+
 CTEST_SUITE("alert_words",
+            {"shared_lost_and_seen_sentences", t_alert_words_shared_lost_and_seen_sentences},
             {"a_post_that_is_gone_is_looked_for_first", t_alert_words_a_post_that_is_gone_is_looked_for_first},
             {"being_online_answers_a_wait_but_no_change", t_alert_words_being_online_answers_a_wait_but_no_change},
             {"a_lost_answer_names_the_step_that_settles_it", t_alert_words_a_lost_answer_names_the_step_that_settles_it},

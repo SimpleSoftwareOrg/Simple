@@ -1493,6 +1493,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_alerts_truth_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_alerts_truth_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_missing_more_system_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_missing_more_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [

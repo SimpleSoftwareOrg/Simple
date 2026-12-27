@@ -7,8 +7,12 @@
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
 static bool post_known_rule_check(const post_known_books *books, const posts_entry *entry, lost_words_rule *rule) {
+    posting_content_approval found;
     if (books == NULL || books->rule_check == NULL || entry == NULL) return false;
-    return books->rule_check(books->rule_context, entry, rule);
+    if (!books->rule_check(books->rule_context, entry, rule)) return false;
+    rule->is_online = books->content != NULL && posting_content_approval_of(books->content, entry->post_id, &found) &&
+                      posting_content_stays_online(&found) ? 1u : 0u;
+    return true;
 }
 
 bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry) {
@@ -19,6 +23,15 @@ bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *bu
 bool post_known_put_rule_parts(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry) {
     lost_words_rule rule;
     return post_known_rule_check(books, entry, &rule) && lost_words_rule_parts(buf, &rule);
+}
+
+void post_known_rule_step(const post_known_books *books, const posts_entry *entry, lost_words_step *step) {
+    lost_words_rule rule;
+    if (entry == NULL || step == NULL || step->action == NULL) return;
+    if (entry->state != EDITORIAL_POST_STALE_STATE || entry->reason != EDITORIAL_STALE_RULE_CHANGED) return;
+    if (strcmp(step->action, "edit") != 0) return;
+    if (!post_known_rule_check(books, entry, &rule)) return;
+    (void)lost_words_rule_todo_of(&rule, &step->todo);
 }
 
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost) {

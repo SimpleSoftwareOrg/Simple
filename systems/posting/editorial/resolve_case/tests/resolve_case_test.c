@@ -99,7 +99,66 @@ static void t_base_words_and_time_over(ctest_t *test) {
     CHECK(test, !resolve_case_time_over(&buf, &resolve_case_words, &clock, &resolve_case_answer));
 }
 
+static pub_follow_state resolve_case_follow;
+static posting_alerts_state resolve_case_alerts;
+
+typedef struct resolve_case_seen_spec {
+    uint8_t status;
+    uint8_t mark;
+    uint8_t reason;
+    bool has_alert;
+    bool want;
+} resolve_case_seen_spec;
+
+static void resolve_case_seed_seen_not_found(const uint8_t pub_id[EDITORIAL_ID_BYTES],
+                                             const resolve_case_seen_spec *spec) {
+    memset(&resolve_case_follow, 0, sizeof resolve_case_follow);
+    memset(&resolve_case_alerts, 0, sizeof resolve_case_alerts);
+    resolve_case_follow.action_count = 1u;
+    memcpy(resolve_case_follow.actions[0].pub_id, pub_id, EDITORIAL_ID_BYTES);
+    resolve_case_follow.actions[0].channel = 4u;
+    resolve_case_follow.actions[0].operation = EDITORIAL_FOLLOW_OP_DELETE;
+    resolve_case_follow.actions[0].status = spec->status;
+    resolve_case_follow.actions[0].reason = EDITORIAL_FOLLOW_ALERT_PERSON;
+    resolve_case_follow.mark_count = spec->mark != 0u ? 1u : 0u;
+    memcpy(resolve_case_follow.marks[0].pub_id, pub_id, EDITORIAL_ID_BYTES);
+    resolve_case_follow.marks[0].channel = 4u;
+    resolve_case_follow.marks[0].used = spec->mark != 0u ? 1u : 0u;
+    resolve_case_follow.marks[0].state = spec->mark;
+    if (!spec->has_alert) return;
+    resolve_case_alerts.records[0].active = 1u;
+    resolve_case_alerts.records[0].kind = POSTING_ALERT_PUB_ATTENTION;
+    resolve_case_alerts.records[0].reason = spec->reason;
+    resolve_case_alerts.records[0].channel = 4u;
+    memcpy(resolve_case_alerts.records[0].subject, pub_id, EDITORIAL_ID_BYTES);
+}
+
+static void t_seen_not_found_distinguished_from_refusal_and_lost(ctest_t *test) {
+    static const resolve_case_seen_spec cases[6] = {
+        {PUB_FOLLOW_STATUS_FAILED, PUB_FOLLOW_MARK_SEEN, EDITORIAL_FOLLOW_ALERT_PERSON, true, true},
+        {PUB_FOLLOW_STATUS_FAILED, 0u, POSTING_ALERT_REASON_DELETE_REFUSED, true, false},
+        {PUB_FOLLOW_STATUS_FAILED, PUB_FOLLOW_MARK_SEEN, POSTING_ALERT_REASON_DELETE_REFUSED, true, false},
+        {PUB_FOLLOW_STATUS_UNKNOWN, PUB_FOLLOW_MARK_SEEN, EDITORIAL_FOLLOW_ALERT_PERSON, true, false},
+        {PUB_FOLLOW_STATUS_PENDING, PUB_FOLLOW_MARK_SEEN, EDITORIAL_FOLLOW_ALERT_PERSON, true, false},
+        {PUB_FOLLOW_STATUS_FAILED, PUB_FOLLOW_MARK_SEEN, EDITORIAL_FOLLOW_ALERT_PERSON, false, false}};
+    const publications_record record = case_record();
+    for (size_t index = 0u; index < 6u; index++) {
+        posting_view_buf buf = {.data = resolve_case_room, .cap = sizeof resolve_case_room - 1u};
+        change_held_facts held = {.follow = &resolve_case_follow, .alerts = &resolve_case_alerts};
+        resolve_case_seed_seen_not_found(record.pub_id, &cases[index]);
+        CHECK_EQ_U64(test, resolve_case_seen_not_found(&resolve_case_follow, &resolve_case_alerts,
+                                                       record.pub_id, record.channel),
+                     cases[index].want);
+        CHECK_EQ_U64(test, resolve_case_put_not_found(&buf, &held, &record, false), cases[index].want);
+        if (cases[index].want) {
+            CHECK(test, strstr(resolve_case_room,
+                               "the channel does not find this message, but a person saw it: look there") != NULL);
+        }
+    }
+}
+
 CTEST_SUITE("resolve_case",
+            {"seen_not_found_distinguished_from_refusal_and_lost", t_seen_not_found_distinguished_from_refusal_and_lost},
             {"base_words_and_time_over", t_base_words_and_time_over},
             {"the_state_names_the_next_step", t_the_state_names_the_next_step},
             {"a_second_send_is_refused_with_its_reason", t_a_second_send_is_refused_with_its_reason},

@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/resolve_case/resolve_case.h"
 
 static void scan_posts(const posting_view_facts *facts, uint8_t wanted, posting_group *group) {
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
@@ -94,13 +95,26 @@ static bool is_named_only_when_used(uint8_t kind) {
            kind == POSTING_VIEW_GROUP_QUIET;
 }
 
+static bool waits_has_seen_not_found(const posting_view_facts *facts) {
+    for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
+        const publications_record *rec = &facts->pubs->records[slot];
+        if (rec->state != EDITORIAL_PUB_LIVE_STATE) continue;
+        if (resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) return true;
+    }
+    return false;
+}
+
 static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_group_wait *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
     scan_posts(&ctx->facts, wanted->kind, &group);
     scan_pubs(&ctx->facts, wanted->kind, &group);
     if (group.count == 0 && is_named_only_when_used(wanted->kind)) return;
-    if (line.action == NULL) line.action = posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
+    if (line.action == NULL) {
+        line.action = wanted->kind == POSTING_VIEW_GROUP_WAITS && waits_has_seen_not_found(&ctx->facts)
+                          ? "resolve"
+                          : posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
+    }
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);
     put_group(buf, ctx, &group, line);
@@ -118,6 +132,21 @@ static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ct
     }
 }
 
+static void put_seen_not_found_row(posting_view_buf *buf, const posting_view_facts *facts) {
+    uint32_t count = 0u;
+    for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
+        const publications_record *rec = &facts->pubs->records[slot];
+        if (rec->state != EDITORIAL_PUB_LIVE_STATE) continue;
+        if (!resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) continue;
+        if (count == 0u) posting_answer_lines_put_seen_not_found_row(buf, rec->pub_id, rec->post_id, rec->channel);
+        count += 1u;
+    }
+    if (count < 2u) return;
+    posting_view_buf_cstr(buf, "seen_not_found more=");
+    posting_view_buf_u64(buf, count - 1u);
+    posting_view_buf_cstr(buf, " action=waiting\n");
+}
+
 void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     posting_view_buf_cstr(&reply, "waiting_all:\n");
@@ -125,6 +154,7 @@ void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     answer_words_drafts_soon(&reply, drafting_count_soon(ctx->facts.drafting, ctx->facts.content,
                                                          posting_view_utc(ctx->now_us)));
     posting_facts_put_unseen(&reply, &ctx->facts);
+    put_seen_not_found_row(&reply, &ctx->facts);
     answer_words_drafts_later(&reply, drafting_waiting_count(ctx->facts.drafting));
     if (posting_view_caller_is_owner(ctx)) posting_view_append_messages(&reply, ctx);
     posting_answer_lines_append_needs(&reply, ctx->facts.alerts, ctx->facts.posts, POSTING_VIEW_INLINE_MAX);

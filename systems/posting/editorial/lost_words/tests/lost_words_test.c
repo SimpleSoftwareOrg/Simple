@@ -207,21 +207,32 @@ static void t_lost_words_ask_for_a_missing_number_first(ctest_t *test) {
     CHECK(test, lost_words_settle(&lost_content, lost_post).pub_id == NULL);
 }
 
-static void t_lost_words_rule_term_and_price_sentences(ctest_t *test) {
+static void lost_words_check_rule_term(ctest_t *test) {
     static const char term_text[] = "Come for free drinks tonight";
-    static const char price_text[] = "Entry 20 EUR tonight";
+    const char *todo = NULL;
     posting_view_buf buf = {.data = lost_room, .cap = sizeof lost_room - 1u};
     lost_words_rule rule = {.text = term_text, .text_len = sizeof term_text - 1u, .match_offset = 9u,
                             .match_len = 11u, .reason = POSTING_REASON_RESTRICTED_TERM};
     memset(lost_room, 0, sizeof lost_room);
     CHECK(test, lost_words_rule_why(&buf, &rule));
-    CHECK(test, strstr(lost_room, "the text contains \"free drinks\", a word that was added to the club's list") != NULL);
-    CHECK(test, strstr(lost_room, "posting_rule_set with kind term_remove") != NULL);
-    buf = (posting_view_buf){.data = lost_room, .cap = sizeof lost_room - 1u};
+    CHECK_EQ_STR(test, lost_room, "the text contains \"free drinks\", a word that was added to the club's list after the approval");
+    CHECK(test, strstr(lost_room, "posting_rule_set") == NULL);
+    CHECK(test, lost_words_rule_todo_of(&rule, &todo) && strstr(todo, "posting_rule_set with kind term_remove") != NULL);
+    CHECK(test, strstr(todo, "or withdraw it") != NULL);
+}
+
+static void lost_words_check_rule_online_and_price(ctest_t *test) {
+    static const char term_text[] = "Come for free drinks tonight";
+    static const char price_text[] = "Entry 20 EUR tonight";
+    const char *todo = NULL;
+    posting_view_buf buf = {.data = lost_room, .cap = sizeof lost_room - 1u};
+    lost_words_rule rule = {.text = term_text, .text_len = sizeof term_text - 1u, .match_offset = 9u,
+                            .match_len = 11u, .reason = POSTING_REASON_RESTRICTED_TERM,
+                            .in_event_name = 1u, .is_online = 1u};
     memset(lost_room, 0, sizeof lost_room);
-    rule.in_event_name = 1u;
-    CHECK(test, lost_words_rule_why(&buf, &rule));
-    CHECK(test, strstr(lost_room, "change the event name in the calendar") != NULL);
+    CHECK(test, lost_words_rule_why(&buf, &rule) && strstr(lost_room, "change the event name") == NULL);
+    CHECK(test, lost_words_rule_todo_of(&rule, &todo) && strstr(todo, "change the event name in the calendar") != NULL);
+    CHECK(test, strstr(todo, "or reject it") != NULL && strstr(todo, "withdraw") == NULL);
     buf = (posting_view_buf){.data = lost_room, .cap = sizeof lost_room - 1u};
     memset(lost_room, 0, sizeof lost_room);
     rule = (lost_words_rule){.text = price_text, .text_len = sizeof price_text - 1u, .match_offset = 6u,
@@ -229,6 +240,11 @@ static void t_lost_words_rule_term_and_price_sentences(ctest_t *test) {
     CHECK(test, lost_words_rule_parts(&buf, &rule));
     CHECK(test, strstr(lost_room, "reason=the text contains \"20 EUR\", and this channel takes no prices since then") != NULL);
     CHECK(test, strstr(lost_room, "do=change the text with edit") != NULL);
+}
+
+static void t_lost_words_rule_term_and_price_sentences(ctest_t *test) {
+    lost_words_check_rule_term(test);
+    lost_words_check_rule_online_and_price(test);
 }
 
 CTEST_SUITE("lost_words",

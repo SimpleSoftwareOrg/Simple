@@ -27,7 +27,7 @@ static void posting_watch_join_drafts(posting_view_order *order, uint8_t channel
 }
 
 static size_t posting_watch_order_alerts(const posting_watch_ctx *ctx) {
-    size_t shown = posting_watch_more_alerts(&ctx->facts);
+    size_t shown = posting_watch_more_alerts(ctx);
     posting_watch_rank_alerts(ctx);
     for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) posting_watch_join_drafts(ctx->facts.order, channel);
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
@@ -36,7 +36,8 @@ static size_t posting_watch_order_alerts(const posting_watch_ctx *ctx) {
     return shown;
 }
 
-static posting_order_key posting_watch_next_alert(const posting_view_facts *facts, const posting_order_key *cursor) {
+static posting_order_key posting_watch_next_alert(const posting_watch_ctx *ctx, const posting_order_key *cursor) {
+    const posting_view_facts *facts = &ctx->facts;
     posting_order_key best = {0};
     for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
@@ -45,7 +46,7 @@ static posting_order_key posting_watch_next_alert(const posting_view_facts *fact
         memcpy(cand.item_id, record->subject, EDITORIAL_ID_BYTES);
         posting_order_consider(&cand, cursor, &best);
     }
-    posting_watch_more_next(facts, cursor, &best);
+    posting_watch_more_next(ctx, cursor, &best);
     return best;
 }
 
@@ -116,6 +117,17 @@ static void posting_watch_put_draft_time(posting_view_buf *buf, const posting_wa
     posting_answer_lines_put_proposed(buf, &plan);
 }
 
+static void posting_watch_put_stopped_planned(posting_view_buf *buf, const posting_watch_ctx *ctx,
+                                              const posting_alert_record *record) {
+    uint32_t held;
+    if (record->kind != POSTING_ALERT_CHANNEL_HALTED && record->kind != POSTING_ALERT_REFRESH_FAILED) return;
+    if (record != posting_alerts_stop_of(ctx->facts.alerts, record->channel)) return;
+    held = posting_watch_stopped_planned_count(ctx->scratch, record);
+    if (held == 0u) return;
+    posting_view_buf_cstr(buf, " planned_posts=");
+    posting_view_buf_u64(buf, held);
+}
+
 static void posting_watch_format_alert(posting_view_buf *buf, const posting_watch_ctx *ctx,
                                        const posting_alert_record *record) {
     if (posting_rows_put_not_sent(buf, &ctx->facts, record) || posting_watch_put_drafts_line(buf, ctx, record)) return;
@@ -124,6 +136,7 @@ static void posting_watch_format_alert(posting_view_buf *buf, const posting_watc
     posting_watch_put_planned(buf, ctx, record);
     if (record->kind == POSTING_ALERT_DRAFT_WAIT) posting_watch_put_draft_time(buf, ctx, record);
     posting_alerts_put_times(buf, record);
+    posting_watch_put_stopped_planned(buf, ctx, record);
     posting_view_put_alert_action(buf, &ctx->facts, record);
     posting_watch_format_address(buf, ctx, record);
     posting_watch_format_names(buf, ctx, record);
@@ -135,7 +148,7 @@ static void posting_watch_format_alert(posting_view_buf *buf, const posting_watc
 static bool posting_watch_append_alert(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t slot) {
     size_t mark = buf->used;
     if (slot < POSTING_ALERTS_CAP) posting_watch_format_alert(buf, ctx, &ctx->facts.alerts->records[slot]);
-    else posting_watch_more_put(buf, &ctx->facts, slot);
+    else posting_watch_more_put(buf, ctx, slot);
     if (!buf->overflow) return true;
     buf->used = mark;
     return false;
@@ -146,7 +159,7 @@ static size_t posting_watch_collect_alerts(const void *raw_ctx, size_t offset, s
     posting_order_key cursor = {0};
     size_t emitted = 0;
     for (size_t step = 0; emitted < cap; step++) {
-        cursor = posting_watch_next_alert(&ctx->facts, &cursor);
+        cursor = posting_watch_next_alert(ctx, &cursor);
         if (cursor.active == 0) break;
         if (step < offset) continue;
         if (!posting_watch_append_alert(buf, ctx, cursor.slot)) break;
