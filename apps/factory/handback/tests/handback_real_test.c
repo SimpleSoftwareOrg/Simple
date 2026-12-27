@@ -237,6 +237,14 @@ static void older_with_a_run_of_today(ctest_t *test) {
     CHECK_EQ_U64(test, skipped_of(SCREEN_UI_VIEWER), VIEWERS_IN_THE_RECORDED_FILE + VIEWERS_GIVEN_BY_THE_CHECK);
 }
 
+static void older_with_a_list_of_a_later_project(ctest_t *test) {
+    CHECK(test, make_place() && mark_work("older"));
+    handback_plant_list(&plan);
+    CHECK_EQ_I64(test, check_with(old_words, REAL_LINES), EVHANDBACK_CAN_GO_BACK);
+    CHECK_EQ_U64(test, report.skipped_kind_count, 3);
+    CHECK_EQ_U64(test, skipped_of(RUN_PROJECT_ISSUES), 1);
+}
+
 static void older_without_the_row(ctest_t *test) {
     CHECK(test, make_place() && mark_work("older"));
     handback_plant_guarded(&plan);
@@ -341,6 +349,7 @@ static const ctest_case_t cases[] = {
     {"before_the_holds_it_is_refused_while_a_project_is_held", older_without_holds_and_a_hold},
     {"before_the_holds_it_goes_on_when_the_hold_is_lifted", older_without_holds_and_a_lifted_hold},
     {"before_the_marks_it_goes_on_after_a_run_of_today", older_with_a_run_of_today},
+    {"the_list_of_a_later_project_may_be_skipped", older_with_a_list_of_a_later_project},
     {"before_the_marks_it_is_refused_without_their_row", older_without_the_row},
     {"an_older_program_may_come_back_while_every_project_is_open", older_with_open_projects},
     {"an_older_program_is_refused_when_a_project_is_closed", older_with_a_closed_project},

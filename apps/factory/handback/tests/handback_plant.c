@@ -108,20 +108,31 @@ void handback_plant_make(handback_plan *plan, uint64_t presses) {
     plan->host = &plant_host;
 }
 
-void handback_plant_guarded(handback_plan *plan) {
-    static const run_patch_guarded guarded = {.run_id = 1};
+static void plant_one(handback_plan *plan, const ev_entry *entry, evhost_input input) {
     plant_system = factory_system;
     memcpy(plant_refs, plant_system.inputs, plant_system.input_count * sizeof plant_refs[0]);
-    plant_refs[plant_system.input_count] = (ev_kind_ref){RUN_PATCH_GUARDED, &run_patch_guarded_entry};
+    plant_refs[plant_system.input_count] = (ev_kind_ref){input.kind, entry};
     plant_system.input_count++;
     plant_system.inputs = plant_refs;
     make_host();
     *plan = handback_today;
-    plant_inputs[0] = (evhost_input){.system = FACTORY_TASK, .kind = RUN_PATCH_GUARDED, .len = sizeof guarded, .payload = &guarded};
+    plant_inputs[0] = input;
     memcpy(plant_inputs + 1, plan->inputs, plan->input_count * sizeof plant_inputs[0]);
     plan->inputs = plant_inputs;
     plan->input_count++;
     plan->host = &plant_host;
+}
+
+void handback_plant_guarded(handback_plan *plan) {
+    static const run_patch_guarded guarded = {.run_id = 1};
+    plant_one(plan, &run_patch_guarded_entry,
+              (evhost_input){.system = FACTORY_TASK, .kind = RUN_PATCH_GUARDED, .len = sizeof guarded, .payload = &guarded});
+}
+
+void handback_plant_list(handback_plan *plan) {
+    static const run_project_issues failed = {.step_id = 1, .project = 2, .state = RUN_LIST_FAILED, .reason = 1};
+    plant_one(plan, &run_project_issues_entry,
+              (evhost_input){.system = FACTORY_TASK, .kind = RUN_PROJECT_ISSUES, .len = sizeof failed, .payload = &failed});
 }
 
 static evhost_input stop_input(const evhost_input *open, bool held) {

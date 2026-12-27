@@ -87,6 +87,7 @@ static const ev_emit run_tools_call_asked_emits[] = {
     {.kind = RUN_AGAIN_ASKED, .most = 1, .entry = &run_again_asked_entry},
     {.kind = RUN_SHOW_READ, .most = 1, .entry = &run_show_read_entry},
     {.kind = RUN_SAID_READ, .most = 1, .entry = &run_said_read_entry},
+    {.kind = RUN_LIST_ASKED, .most = 1, .entry = &run_list_asked_entry},
 };
 
 static const ev_emit run_tools_answered_emits[] = {
@@ -148,6 +149,7 @@ static const ev_read run_tools_reads[] = {
     {.selector = "run.screen", .bytes = sizeof(run_view)},
     {.selector = "run.disk", .bytes = sizeof(run_disk_state)},
     {.selector = "factory.projects", .bytes = sizeof(project_book)},
+    {.selector = "run.lists", .bytes = sizeof(run_lists_table)},
 };
 
 const ev_module run_tools_module = {
@@ -190,6 +192,10 @@ const project_book *run_tools_read_projects(const ev_view *view) {
     return ev_view_state(view, 6, sizeof(project_book));
 }
 
+const run_lists_table *run_tools_read_lists(const ev_view *view) {
+    return ev_view_state(view, 7, sizeof(run_lists_table));
+}
+
 unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, RUN_CALL_REPLY, CALL_REPLY_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
@@ -199,6 +205,14 @@ unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, u
 
 bool run_tools_emit_asked(ev_out *out, const run_asked *event) {
     unsigned char *payload = ev_reserve(out, RUN_ASKED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool run_tools_emit_list_asked(ev_out *out, const run_list_asked *event) {
+    unsigned char *payload = ev_reserve(out, RUN_LIST_ASKED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
