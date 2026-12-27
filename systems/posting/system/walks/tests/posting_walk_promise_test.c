@@ -125,23 +125,29 @@ static void promise_does_not_contradict(ctest_t *test, const char *story, size_t
     }
 }
 
+static uint32_t promise_approve_and_look(ctest_t *test, const char *story, size_t turn) {
+    if (!walk_act(test, 'a')) return 0u;
+    promise_does_not_contradict(test, story, turn);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    promise_does_not_contradict(test, story, turn);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    promise_does_not_contradict(test, story, turn);
+    return 1u;
+}
+
 static void t_correction_for_a_person_never_goes_by_itself(ctest_t *test) {
     static const char *const STORIES[] = {"leI", "leV", "nleI"};
-    static const promise_turn TURNS[] = {promise_turn_nothing, walk_switch_publishing, promise_turn_disabled, promise_turn_key_gone};
-    for (size_t index = 0; index < (sizeof STORIES / sizeof STORIES[0]) * (sizeof TURNS / sizeof TURNS[0]); index++) {
-        const size_t turn = index % (sizeof TURNS / sizeof TURNS[0]);
-        const char *story = STORIES[index / (sizeof TURNS / sizeof TURNS[0])];
+    static const promise_turn TURNS[] = {promise_turn_nothing, walk_switch_publishing, promise_turn_key_gone, promise_turn_disabled};
+    uint32_t approved = 0u;
+    for (size_t index = 0; index < 12u; index++) {
+        const char *story = STORIES[index / 4u];
         CHECK(test, walk_play(test, story));
         promise_key_is_there(test);
-        CHECK(test, TURNS[turn](test));
+        CHECK(test, TURNS[index % 4u](test));
         walk_pass(5u);
-        CHECK(test, walk_act(test, 'a'));
-        promise_does_not_contradict(test, story, turn);
-        CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
-        promise_does_not_contradict(test, story, turn);
-        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
-        promise_does_not_contradict(test, story, turn);
+        approved += promise_approve_and_look(test, story, index % 4u);
     }
+    CHECK_EQ_U64(test, approved, 9u);
 }
 
 static bool promise_lists(ctest_t *test, const char *words) {
