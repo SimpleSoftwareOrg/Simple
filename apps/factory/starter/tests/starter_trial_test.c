@@ -112,15 +112,19 @@ static void t_a_damaged_file_before_is_passed_over(ctest_t *test) {
     starterkit_end(kit);
 }
 
+static bool trial_passes(void) {
+    for (uint32_t turn = 0; turn < 200 && kit->machine.note.proven == 0; ++turn) starterkit_turns(kit, 20);
+    return kit->machine.note.proven != 0;
+}
+
 static void t_after_the_trial_a_crash_starts_the_same_version(ctest_t *test) {
     CHECK(test, starterkit_begin(kit) && starterkit_good(kit, "good"));
     CHECK(test, starterkit_take(kit, "#!/bin/sh\necho late >>\"$1/starts\"\necho ready >&3\n"
                                      "while [ ! -e \"$1/go\" ]; do sleep 0.02; done\nrm \"$1/go\"\nexit 3\n"));
-    kit->setup.times.trial_ms = 300;
     CHECK(test, starterkit_runs(kit));
     CHECK_EQ_U64(test, kit->machine.note.proven, 0);
-    starterkit_turns(kit, 500);
-    CHECK(test, kit->machine.note.proven && starterkit_write(kit, "go", ""));
+    kit->machine.setup.times.trial_ms = 1;
+    CHECK(test, trial_passes() && starterkit_write(kit, "go", ""));
     CHECK(test, starterkit_until_starts(kit, "late\nlate\n"));
     CHECK_EQ_U64(test, kit->machine.note.backs, 0);
     starterkit_end(kit);
