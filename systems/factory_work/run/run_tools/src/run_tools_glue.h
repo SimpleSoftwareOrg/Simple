@@ -10,6 +10,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_book/run_book_lists.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_tools/run_tools.h"
 
@@ -35,9 +36,11 @@ const run_view *run_tools_read_screen(const ev_view *view);
 const run_disk_state *run_tools_read_disk(const ev_view *view);
 
 const project_book *run_tools_read_projects(const ev_view *view);
+const run_lists_table *run_tools_read_lists(const ev_view *view);
 
 const run_tools_wait *run_tools_wait_of(const run_tools_waits *ring, uint64_t call_seq);
 bool run_tools_is_order(uint16_t tool);
+bool run_tools_read_listed(args_reader *reader, const project_book *projects, uint32_t *project);
 bool run_tools_read_part(args_reader *reader, run_show_read *asked);
 bool run_tools_read_start(args_reader *reader, const project_book *projects, run_project_asked *start);
 bool run_tools_read_again(args_reader *reader, run_again_asked *asked, core_str_t *note);
@@ -49,6 +52,7 @@ unsigned char *run_tools_emit_again(ev_out *out, const run_again_asked *event, u
 bool run_tools_emit_show(ev_out *out, const run_show_read *event);
 bool run_tools_emit_said(ev_out *out, const run_said_read *event);
 bool run_tools_emit_asked(ev_out *out, const run_asked *event);
+bool run_tools_emit_list_asked(ev_out *out, const run_list_asked *event);
 bool run_tools_emit_start(ev_out *out, const run_start_asked *event);
 bool run_tools_emit_project(ev_out *out, const run_project_asked *event);
 

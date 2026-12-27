@@ -54,6 +54,9 @@ static const evhost_skip_kind plan_skips[] = {
     {.system = FACTORY_TASK, .kind = PROJECTS_HELD},
     {.system = FACTORY_TASK, .kind = RUN_PATCH_GUARDED},
     {.system = FACTORY_TASK, .kind = RUN_GUARD_CHECK},
+    {.system = FACTORY_TASK, .kind = RUN_LIST_ASKED},
+    {.system = FACTORY_TASK, .kind = RUN_PROJECT_ISSUES},
+    {.system = FACTORY_TASK, .kind = RUN_LIST_CHECK},
     {.system = FACTORY_TASK, .kind = SCREEN_UI_VIEWER},
 };
 

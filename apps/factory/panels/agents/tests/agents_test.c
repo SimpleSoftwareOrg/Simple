@@ -5,10 +5,10 @@
 #include "apps/factory/panels/panel/tests/panel_kit.h"
 #include "ctest/ctest.h"
 
-enum { AGENTS_LIMIT = AGENTS_PARTS + 1, AGENTS_COPY = 4096, AGENTS_SAVED = 256 };
+enum { AGENTS_LIMIT = AGENTS_PARTS + 1, AGENTS_COPY = 4096 };
 
 static agents_facts agents_sample;
-static char agents_saved[AGENTS_SAVED];
+static const char agents_open[] = "{\"event\":{\"name\":\"agents.open\",\"context\":{\"row\":{\"@path\":\"id\"}}}}";
 static char agents_rows_copy[AGENTS_COPY];
 static char agents_long_text[PANEL_WORDS_MOST + 1];
 static char agents_long_proj[PANEL_PROJECT_MOST + 1];
@@ -140,15 +140,19 @@ static void t_agents_still_line_has_its_place(ctest_t *test) {
     agents_reset(0, 5, 5);
     CHECK(test, agents_shows());
     CHECK_EQ_STR(test, panel_kit_prop("agentsC_Body", "children"), "[\"agentsC_head\",\"agentsC_still\"]");
+    CHECK_EQ_STR(test, panel_kit_prop("agentsC_more", "text"), "none");
 }
 
 static void t_agents_states(ctest_t *test) {
+    const char *rows;
     for (uint8_t state = 0; state < PANEL_STATES; state++) {
         agents_reset(1, 1, 0);
         agents_set_row(0, 6, "Quince", "State");
         agents_sample.rows[0].state = state;
         CHECK(test, agents_shows());
-        CHECK(test, strstr(panel_kit_data("/agentsC/rows"), parts_look_of(state)->word) != NULL);
+        rows = panel_kit_data("/agentsC/rows");
+        CHECK(test, strstr(rows, parts_look_of(state)->word) != NULL);
+        if (state == PANEL_IS_NEEDS_YOU) CHECK(test, strstr(rows, "\"tone\":\"warning\"") != NULL);
     }
 }
 
@@ -158,12 +162,12 @@ static void t_agents_clock(ctest_t *test) {
     agents_set_row(1, 302, "Medlar", "Beta");
     agents_sample.rows[0].since_s = agents_sample.head.now_s - 720;
     CHECK(test, agents_shows());
-    strncpy(agents_saved, panel_kit_prop("agentsC_row", "action"), AGENTS_SAVED - 1);
+    CHECK_EQ_STR(test, panel_kit_prop("agentsC_row", "action"), agents_open);
     strncpy(agents_rows_copy, panel_kit_data("/agentsC/rows"), AGENTS_COPY - 1);
     CHECK(test, strstr(agents_rows_copy, "\"id\":\"301\"") < strstr(agents_rows_copy, "\"id\":\"302\""));
     agents_sample.head.now_s += 61;
     CHECK(test, agents_shows());
-    CHECK_EQ_STR(test, panel_kit_prop("agentsC_row", "action"), agents_saved);
+    CHECK_EQ_STR(test, panel_kit_prop("agentsC_row", "action"), agents_open);
     strncpy(agents_rows_copy, panel_kit_data("/agentsC/rows"), AGENTS_COPY - 1);
     CHECK(test, strstr(agents_rows_copy, "\"id\":\"301\"") < strstr(agents_rows_copy, "\"id\":\"302\""));
     CHECK(test, strstr(agents_rows_copy, "for 13 min") != NULL);

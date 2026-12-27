@@ -20,9 +20,15 @@ bool run_screen_says_again(const run_screen_sight *sight) {
     return sight != NULL && sight->screen != NULL && sight->screen->again == RUN_SCREEN_AGAIN_ANSWERED && sight->screen->verb == RUN_VERB_RETRY;
 }
 
+static const char *no_patch_words(const run_ledger_row *row) {
+    if (row != NULL && row->pull_state == RUN_PULL_MERGED) return "its pull request is merged";
+    if (row != NULL && row->pull_state == RUN_PULL_CLOSED) return "its pull request is closed";
+    return "it has no good patch to go on from, or it has changed. Look at the run again";
+}
+
 static bool say_again(core_buf_t *into, const run_screen_sight *sight) {
     if (!run_screen_says_again(sight) || sight->screen->answer != RUN_ANSWER_WRONG_STATE) return false;
-    run_words_put(into, "it has no good patch to go on from, or it has changed. Look at the run again");
+    run_words_put(into, no_patch_words(run_ledger_find(sight->ledger, sight->screen->refused_run)));
     return true;
 }
 

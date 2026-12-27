@@ -168,6 +168,41 @@ static void steps_and_other_endings_come_to_an_end(ctest_t *test) {
     CHECK(test, loopwork_steps_asks("ASIDE #7 run 40: steps (ready)"));
 }
 
+static bool loopwork_steps_begin_after_ten(void) {
+    static char journal[LOOPSTAGE_TEXT];
+    core_buf_t text;
+    (void)core_buf_init(&text, journal, sizeof journal);
+    for (uint32_t turn = 0; turn < LOOPBOOK_ENDS; turn++) {
+        looptext_put(&text, "{\"at\":1,\"what\":\"ended\",\"issue\":7,\"run\":1,\"kind\":\"");
+        looptext_put(&text, turn % 2u == 0 ? "network" : "lost");
+        looptext_put(&text, "\",\"then\":\"again\"}\n");
+    }
+    loopstage_init(&loopwork_steps_stage);
+    loopstage_put(&loopwork_steps_stage, "journal.jsonl", core_buf_cstr(&text));
+    return loopwork_steps_open();
+}
+
+static void the_eleventh_ending_is_said_as_such(ctest_t *test) {
+    CHECK(test, loopwork_steps_begin_after_ten());
+    loopwork_steps_stage.end_state = "agent failed\noutcome: agent failed\ncause: exit code\nexit code: 66\ntokens: input 0, output 0\npatch: none\n"
+                                     "According to the agent's output: no last message, 0 commands";
+    CHECK(test, loopwork_steps_until(LOOPBOOK_ASIDE));
+    CHECK(test, loopwork_steps_asks("ASIDE #7 run 20: machine ("));
+    CHECK(test, loopwork_steps_asks("), 11 runs of this ticket have ended, whatever their reasons"));
+    CHECK(test, !loopwork_steps_asks("PERSON #7"));
+}
+
+static void a_conflict_after_ten_endings_is_for_a_person(ctest_t *test) {
+    CHECK(test, loopwork_steps_begin_after_ten());
+    loopwork_steps_stage.conflicts = true;
+    CHECK(test, loopwork_steps_until(LOOPBOOK_READING));
+    loopstage_say(&loopwork_steps_stage, loopwork_steps_ticket()->run, loopwork_steps_ticket()->digest, "yes");
+    CHECK(test, loopwork_steps_until(LOOPBOOK_ASIDE));
+    CHECK_EQ_U64(test, loopwork_steps_stage.counts.starts, 1);
+    CHECK_EQ_U64(test, loopwork_steps_stage.counts.leaves, 0);
+    CHECK(test, loopwork_steps_asks("HAND #7 pull request #1020 conflicts with main, and its runs have ended too often"));
+}
+
 static void a_refused_try_is_for_a_person(ctest_t *test) {
     CHECK(test, loopwork_steps_begin());
     loopwork_steps_stage.again_refused = "refused: three tries for one patch";
@@ -197,6 +232,7 @@ static void an_issue_that_cannot_be_read_is_for_a_person(ctest_t *test) {
     loopwork_steps_stage.silent = true;
     loopwork_steps_rounds(LOOPWORK_STEPS_ROUNDS);
     CHECK_EQ_I64(test, loopwork_steps_ticket()->state, LOOPBOOK_WORKS);
+    CHECK(test, loopwork_steps_asks("HANG #7: gh issue"));
     loopwork_steps_stage.silent = false;
     loopwork_steps_rounds(4);
     CHECK_EQ_I64(test, loopwork_steps_ticket()->state, LOOPBOOK_WORKS);
@@ -204,6 +240,20 @@ static void an_issue_that_cannot_be_read_is_for_a_person(ctest_t *test) {
     CHECK_EQ_I64(test, loopwork_steps_ticket()->state, LOOPBOOK_ASIDE);
     CHECK_EQ_U64(test, loopwork_steps_work.book.results, 1);
     CHECK(test, loopwork_steps_asks("ASIDE #7 run 20: the issue cannot be read: gh issue"));
+}
+
+static void a_used_up_limit_of_github_is_no_refusal(ctest_t *test) {
+    static const char *const left[] = {"0\n", "null\n"};
+    for (size_t row = 0; row < sizeof left / sizeof left[0]; row++) {
+        CHECK(test, loopwork_steps_begin());
+        CHECK(test, loopwork_steps_until(LOOPBOOK_WORKS));
+        loopwork_steps_stage.lost_issue = "7";
+        loopwork_steps_stage.left = left[row];
+        loopwork_steps_rounds(LOOPWORK_STEPS_ROUNDS);
+        CHECK_EQ_I64(test, loopwork_steps_ticket()->state, LOOPBOOK_WORKS);
+        loopwork_steps_stage.left = NULL;
+        CHECK(test, loopwork_steps_until(LOOPBOOK_ASIDE));
+    }
 }
 
 static void after_a_no_an_issue_that_cannot_be_read_is_for_a_person(ctest_t *test) {
@@ -245,8 +295,11 @@ CTEST_SUITE("loopwork_steps", {"the_same_patch_goes_on_and_knows_why", the_same_
             {"a_fresh_start_was_asked_nothing", a_fresh_start_was_asked_nothing},
             {"the_note_has_its_limit", the_note_has_its_limit},
             {"steps_and_other_endings_come_to_an_end", steps_and_other_endings_come_to_an_end},
+            {"the_eleventh_ending_is_said_as_such", the_eleventh_ending_is_said_as_such},
+            {"a_conflict_after_ten_endings_is_for_a_person", a_conflict_after_ten_endings_is_for_a_person},
             {"a_refused_try_is_for_a_person", a_refused_try_is_for_a_person},
             {"a_closed_issue_gets_no_other_try", a_closed_issue_gets_no_other_try},
             {"an_issue_that_cannot_be_read_is_for_a_person", an_issue_that_cannot_be_read_is_for_a_person},
+            {"a_used_up_limit_of_github_is_no_refusal", a_used_up_limit_of_github_is_no_refusal},
             {"after_a_no_an_issue_that_cannot_be_read_is_for_a_person", after_a_no_an_issue_that_cannot_be_read_is_for_a_person},
             {"killed_after_any_step_it_goes_on_once", killed_after_any_step_it_goes_on_once})

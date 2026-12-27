@@ -34,6 +34,12 @@ c_test(
 )
 
 c_test(
+    name = "run_tools_guard_test",
+    srcs = ["tests/run_tools_guard_test.c"],
+    deps = [":run_tools_text"],
+)
+
+c_test(
     name = "run_tools_log_test",
     srcs = ["tests/run_tools_log_test.c"],
     deps = [":run_tools_text"],

@@ -88,6 +88,20 @@ static void t_wrong_state_and_empty_patch_refused(ctest_t *test) {
     CHECK(test, refuses_case(RUN_ANSWER_WRONG_STATE, PARENT_ID, PATCH_LEN, true));
 }
 
+static bool pull_is(uint8_t state) {
+    fill_ready(&work_row, PARENT_ID, 0u);
+    work_row.phase = RUN_PHASE_PUBLISHED;
+    work_row.pull = 7u;
+    work_row.pull_state = state;
+    return true;
+}
+
+static void t_a_published_run_goes_on_until_its_pull_request_ends(ctest_t *test) {
+    CHECK(test, pull_is(RUN_PULL_MERGED) && refuses_case(RUN_ANSWER_WRONG_STATE, PARENT_ID, PATCH_LEN, true));
+    CHECK(test, pull_is(RUN_PULL_CLOSED) && refuses_case(RUN_ANSWER_WRONG_STATE, PARENT_ID, PATCH_LEN, true));
+    CHECK(test, pull_is(RUN_PULL_OPEN) && setup_one(&work_row, true, PATCH_LEN) && order_bench_opened(0u, 1u, 1u));
+}
+
 static void t_tries_and_busy_refused_in_order(ctest_t *test) {
     run_again_asked good = ask_of(PARENT_ID, RUN_SOURCE_TOOL, 'p');
     run_again_asked bad_hash = ask_of(PARENT_ID, RUN_SOURCE_TOOL, 'q');
@@ -313,6 +327,7 @@ CTEST_SUITE("run_order_follow",
             {"the_first_of_three_waits_for_the_last", t_the_first_of_three_waits_for_the_last},
             {"unknown_run_and_zero_id_refused", t_unknown_run_and_zero_id_refused},
             {"wrong_state_and_empty_patch_refused", t_wrong_state_and_empty_patch_refused},
+            {"a_published_run_goes_on_until_its_pull_request_ends", t_a_published_run_goes_on_until_its_pull_request_ends},
             {"tries_and_busy_refused_in_order", t_tries_and_busy_refused_in_order},
             {"gone_when_patch_missing_or_wrong_size", t_gone_when_patch_missing_or_wrong_size},
             {"taken_emits_in_order_with_limits_and_timeout_row", t_taken_emits_in_order_with_limits_and_timeout_row},
