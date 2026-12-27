@@ -281,7 +281,9 @@ static void t_staff_and_viewer_and_repeat_looks(ctest_t *test) {
     held_check_no_words(test, "page01", held_ids[0]);
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-    held_check_no_words(test, "service_reader", "caller01");
+    CHECK(test, posts_kit_look("/posts", "service_reader"));
+    CHECK(test, page_kit_says("Taken back, but still online"));
+    CHECK(test, !page_kit_says("caller01"));
 }
 
 CTEST_SUITE("clubd_page_posts_held", {"who_may_not_approve_is_told_so_and_is_refused", t_who_may_not_approve_is_told_so_and_is_refused},
