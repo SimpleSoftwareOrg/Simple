@@ -63,7 +63,7 @@ static void put_paid(rows *builder, const money_sales_shared_night *record) {
         view_money_sheet_line_words(&line, ", otherwise ");
         view_money_sheet_line_money(&line, record->other_pay_cents);
     }
-    view_money_sheet_line_words(&line, ", tips included");
+    view_money_sheet_line_words(&line, ", tips at the till included");
     view_money_sheet_line_put(builder, VIEW_MONEY_SHEET_ROW_PAID, &line);
 }
 
@@ -118,13 +118,15 @@ static void put_refused(rows *builder, const money_sales_shared_night *stored) {
 
 static void put_notes(rows *builder, const income_night *night) {
     int64_t start = eutime_night_start_utc(night->read->night, MONEY_SALES_SHARED_UTC_OFFSET_S);
+    bool terminal_known = money_bank_night_of(night->read->bank, night->read->night) != NULL;
+    if (from_receipts(night) || terminal_known) view_money_sheet_put_note(builder, "For the staff, not in the income.");
     if (night->record == NULL) {
         view_money_sheet_put_note(builder, night->read->now_utc < start ? "The night has not begun."
                                                                    : "No income is known for this night.");
     }
     put_open_receipts(builder, night->stored);
     put_refused(builder, night->stored);
-    if (from_receipts(night) && money_bank_night_of(night->read->bank, night->read->night) == NULL) {
+    if (from_receipts(night) && !terminal_known) {
         view_money_sheet_put_note(builder, "Tips on the card terminal are not known for this night.");
     }
     if (night->record != NULL && night->record->source == MONEY_SOURCE_TOTALS) {
