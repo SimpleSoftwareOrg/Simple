@@ -101,7 +101,7 @@ static bool read_recorded(pageblocks *look, uint32_t index, const pageblocks_sou
 static uint8_t read_batch(const json_value_t *arguments) {
     int64_t limit = 0;
     if (!json_get_i64(json_obj_get(arguments, core_str_from_cstr("limit")), &limit)) return 0;
-    return limit > 0 && limit <= SCREENDOC_ROWS_MAX ? (uint8_t)(limit & UINT8_MAX) : 0;
+    return limit > 0 && limit <= SCREENDOC_ROWS_MAX ? limit & UINT8_MAX : 0;
 }
 
 static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
