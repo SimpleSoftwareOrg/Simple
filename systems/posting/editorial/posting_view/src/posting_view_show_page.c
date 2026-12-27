@@ -2,7 +2,6 @@
 
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
-#include "systems/posting/editorial/schedule/schedule_choice.h"
 
 _Static_assert((int)PUB_MARKS_WORD_STORED == (int)POSTING_PAGE_WORD_STORED &&
                (int)PUB_MARKS_WORD_WITHDRAWN == (int)POSTING_PAGE_WORD_WITHDRAWN &&
@@ -27,6 +26,7 @@ static void show_note_cur_pub(const posting_view_facts *facts, const publication
     size_t cur_slot = (size_t)(cur_pub - facts->pubs->records);
     input->base.group = 0u;
     input->pub_state = cur_pub->state;
+    input->base.wait_reason = cur_pub->reason;
     input->pub_word_kind = pub_marks_gone_word_kind(&books, cur_pub);
     if (!posting_view_pub_stopped(facts, cur_pub->pub_id) || cur_slot >= PUBLICATIONS_CAP) return;
     input->base.group = facts->order->pub_waits[cur_slot];
@@ -106,7 +106,7 @@ static void show_get_place(const void *raw, uint32_t index, posting_page_show_pl
                                        .version = pub_view->revision,
                                        .channel = pub_view->channel,
                                        .group = stopped && slot < PUBLICATIONS_CAP ? facts->order->pub_waits[slot] : 0u,
-                                       .pub_state = pub_view->state,
+                                       .pub_state = pub_view->state, .wait_reason = rec != NULL ? rec->reason : 0u,
                                        .word_kind = stopped ? 0u : show_place_word(&books, pub_view, rec)};
     memcpy(place->pub_id, pub_view->pub_id, EDITORIAL_ID_BYTES);
 }
@@ -117,16 +117,13 @@ static void show_put_pub_and_due(const posting_view_ctx *ctx, const posts_entry 
     size_t total = publications_by_post(facts->pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
     uint32_t total_u32 = 0u;
     uint32_t shown = 0u;
-    int64_t due_utc = cur_pub != NULL && cur_pub->due_utc > 0 ? cur_pub->due_utc : 0;
     (void)posting_view_narrow_u32(total, &total_u32);
     (void)posting_view_narrow_u32(total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX, &shown);
     input->place_count = shown;
     input->place_total = total_u32 >= shown ? total_u32 : shown;
-    if (due_utc <= 0 && entry->state == EDITORIAL_POST_SCHEDULED_STATE) due_utc = entry->due_utc;
-    if (due_utc > 0) input->base.due_moment = schedule_choice_moment(facts->rules, due_utc);
+    posting_view_put_due(ctx, entry, cur_pub, &input->base);
     if (cur_pub == NULL) return;
     input->base.has_pub_id = 1u;
-    input->pub_state = cur_pub->state;
     memcpy(input->base.pub_id, cur_pub->pub_id, EDITORIAL_ID_BYTES);
 }
 
@@ -146,7 +143,7 @@ static void show_gather_input(const posting_view_ctx *ctx, const posts_entry *en
     memcpy(input->base.item_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(ctx->scratch->show_event_id, entry->event_id, EDITORIAL_ID_BYTES);
     posting_view_fill_wait_entry(ctx, entry, &input->base);
-    input->base.plan = posting_view_proposal_of(ctx, entry);
+    input->base.plan = posting_facts_proposal_of(facts, &ctx->scratch->plan_room, ctx->now_us, entry);
     show_put_pub_and_due(ctx, entry, cur_pub, input);
     show_scan_pubs(facts, entry, cur_pub, input);
     show_fill_event(facts, entry, input);
@@ -166,8 +163,9 @@ static void show_page_visit(const posting_view_ctx *ctx, const posts_entry *entr
 }
 
 static void show_page_send(const posting_page_show_source *source, const void *user) {
+    const posting_view_ctx *ctx = user;
     const rows_reply reply = {.fill_data = posting_page_fill_show, .subject = source, .table = &posting_columns_show_table};
-    posting_view_send_reply(user, &reply);
+    posting_view_send_reply(ctx->reply_io, &reply);
 }
 
 void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry) {
@@ -183,6 +181,8 @@ bool posting_view_visit_show(const posting_view_facts *facts, void *room, const 
     const posts_entry *entry = posts_find(facts->posts, ask->post_id);
     if (entry == NULL) return false;
     ctx.facts.order = &scratch->order;
+    ctx.facts.approve_ask = &scratch->approve_ask;
+    posting_approve_reset(&scratch->approve_ask);
     show_page_visit(&ctx, entry, ask->visit, ask->user);
     return true;
 }

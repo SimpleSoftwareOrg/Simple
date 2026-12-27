@@ -102,7 +102,7 @@ typedef struct d1_sync_sync {
     d1_sync_sent book[D1_SYNC_BOOK_CAP];
     d1_sync_stream stream[D1_SYNC_STREAMS];
     uint32_t wake_s;
-    uint32_t wake_reserved;
+    uint32_t late;
 } d1_sync_sync;
 
 typedef struct d1_sync_state {

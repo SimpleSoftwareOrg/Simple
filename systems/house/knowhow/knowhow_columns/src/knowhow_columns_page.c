@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
 
@@ -166,9 +167,30 @@ static void knowhow_columns_page_way(rows *builder, uint32_t article, uint32_t l
     rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr(words));
 }
 
+static void knowhow_columns_end_add(core_buf_t *buffer, core_str_t text) {
+    if (text.len == 0u || text.ptr == NULL) return;
+    if (core_buf_len(buffer) == 0u) {
+        core_buf_put_str(buffer, text);
+        return;
+    }
+    core_buf_put_str(buffer, core_str_from_cstr(", "));
+    core_buf_put_char(buffer, core_ascii_lower(text.ptr[0]));
+    core_buf_put_str(buffer, (core_str_t){.ptr = text.ptr + 1, .len = text.len - 1});
+}
+
+static void knowhow_columns_page_end(rows *builder, const knowhow_columns_article *article, bool to_read) {
+    char words[KNOWHOW_COLUMNS_CONFIRM_ROOM];
+    core_buf_t buffer;
+    if (!core_buf_init(&buffer, words, sizeof words)) return;
+    if (!to_read && knowhow_columns_page_unread(article)) knowhow_columns_end_add(&buffer, core_str_from_cstr("Must read"));
+    if (article->owners_only != 0u) knowhow_columns_end_add(&buffer, core_str_from_cstr("Owners only"));
+    if (core_buf_len(&buffer) > 0u) rows_text(builder, KNOWHOW_COLUMNS_KEY_END_WORDS, core_buf_str(&buffer));
+}
+
 void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *article, bool to_read) {
     if (builder == NULL || article == NULL) return;
     knowhow_columns_page_cells(builder, article);
+    knowhow_columns_page_end(builder, article, to_read);
     knowhow_columns_page_notes(builder, article);
     if (!to_read && knowhow_columns_page_unread(article)) knowhow_columns_page_note(builder, "Must read");
 }

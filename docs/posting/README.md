@@ -58,7 +58,9 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/posting_view` | renders `editorial.posting_answered` into `call.reply` or blob references |
 | `systems/posting/editorial/posting_setup` | owner-only editorial setup actions (`posting_setup`), validation, audit, and show |
 | `systems/posting/editorial/week_batch` | weekly batch hold/release per channel, liveness release, and incomplete alerts |
-| `systems/posting/editorial/week_rule_setup` | `posting_rule_set` dispatch for `week_batch_add`, `week_batch_remove`, and `route_story` |
+| `systems/posting/editorial/form_setup` | `posting_rule_set` dispatch for `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`, and `test_account` |
+| `systems/posting/editorial/posting_watch` | `alerts` and `where` answers split from `posting_view` |
+| `systems/posting/editorial/posting_reply_pages` | shared routing, reply, blob, and paging helpers for `posting_view` and `posting_watch` |
 | `systems/posting/editorial/notices` | which open alerts a message tells, when it goes (at once, daily, quiet hours), its text, and what was told |
 | `systems/posting/editorial/notice_setup` | `posting_rule_set` dispatch for `notices`: shows the next message, sets its times, the staff chat and the switch |
 | `systems/posting/editorial/staff_chat` | the number of the staff chat, and whether posts go out in it |

@@ -5,17 +5,28 @@
 static const char *const ACTIONS[NEED_WORDS_MAX + 1] = {"none", "show", "approve", "edit",
                                                           "show", "show", "edit", "show", "edit", "show", "show"};
 
+static const char NEED_WORDS_GONE_CORE[] =
+    "open the channel and look; only if the post is really gone: "
+    "withdraw it, call edit, approve it and schedule it again";
+static const char NEED_WORDS_GONE_BEGUN_CORE[] =
+    "open the channel and look; only if the post is really gone: "
+    "withdraw it; the event has begun, so it is not sent a second time";
+
 static const char *const STEPS[NEED_WORDS_MAX + 1] = {
     "",
     "put the picture into the event's page in the calendar; the draft follows by itself, then approve it",
     "look at it with show, then approve it, or reject it",
     "look at it with show, then call edit and approve the new revision",
-    "open the channel and look; only if the post is really gone: withdraw it, call edit, approve it and schedule it again",
+    "open the channel and look; only if the post is really gone: "
+    "withdraw it, call edit, approve it and schedule it again"
+    "; if it is there, call resolve with the pub_id of this publication and outcome online",
     "open the channel and look whether it is still online; then withdraw it, call edit, approve it and schedule it again; or only withdraw it",
     "add a picture with edit, then approve it",
     "call show, it names the step that repairs this; then approve it",
     "write its text with edit, then approve it",
-    "open the channel and look; only if the post is really gone: withdraw it; the event has begun, so it is not sent a second time",
+    "open the channel and look; only if the post is really gone: "
+    "withdraw it; the event has begun, so it is not sent a second time"
+    "; if it is there, call resolve with the pub_id of this publication and outcome online",
     "open the channel and look whether it is still online; then withdraw it; the event has begun, so it is not sent a second time"
 };
 
@@ -67,6 +78,10 @@ const char *need_words_do(uint8_t need) {
     return STEPS[need <= NEED_WORDS_MAX ? need : NEED_WORDS_NOTHING];
 }
 
+const char *need_words_gone_core(bool has_begun) {
+    return has_begun ? NEED_WORDS_GONE_BEGUN_CORE : NEED_WORDS_GONE_CORE;
+}
+
 static void put_pictures(posting_view_buf *buf, const need_words_post *post) {
     posting_view_buf_cstr(buf, post->pictures_least == 1u ? "a picture is missing: this channel needs one, the post has none"
                                                           : "a picture is missing: this channel needs at least ");
@@ -97,12 +112,7 @@ const char *need_words_pack(bool event_ahead) {
     return "the event has begun or is over: call manual_posted if it was posted, else manual_skip";
 }
 
-void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts) {
-    posting_view_buf_cstr(buf, "alert kind=drafts_wait channel=");
-    posting_view_buf_u64(buf, drafts->channel);
-    posting_view_buf_cstr(buf, " severity=person count=");
-    posting_view_buf_u64(buf, drafts->count);
-    posting_view_buf_cstr(buf, " reason=");
+static void need_words_put_draft_counts(posting_view_buf *buf, const need_words_drafts *drafts) {
     posting_view_buf_u64(buf, drafts->count);
     posting_view_buf_cstr(buf, " drafts wait for approval");
     if (drafts->no_picture != 0) {
@@ -110,5 +120,21 @@ void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *draft
         posting_view_buf_u64(buf, drafts->no_picture);
         posting_view_buf_cstr(buf, " of them");
     }
-    posting_view_buf_cstr(buf, " action=waiting do=look at waiting and approve them there; the first of them:");
+    if (drafts->refused != 0) {
+        posting_view_buf_cstr(buf, ", approve refuses ");
+        posting_view_buf_u64(buf, drafts->refused);
+        posting_view_buf_cstr(buf, " of them");
+    }
+}
+
+void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts) {
+    posting_view_buf_cstr(buf, "alert kind=drafts_wait channel=");
+    posting_view_buf_u64(buf, drafts->channel);
+    posting_view_buf_cstr(buf, " severity=person count=");
+    posting_view_buf_u64(buf, drafts->count);
+    posting_view_buf_cstr(buf, " reason=");
+    need_words_put_draft_counts(buf, drafts);
+    posting_view_buf_cstr(buf, drafts->can_approve != 0
+                                   ? " action=waiting do=look at waiting and approve them there; the first of them:"
+                                   : " action=waiting do=look at waiting; the first of them:");
 }

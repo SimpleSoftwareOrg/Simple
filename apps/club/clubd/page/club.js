@@ -15,7 +15,7 @@ const FLAT = 500;
 const SIGN_WIDTH = 11;
 const FRAMES = 60;
 const AT_BYTES = 128;
-const ADDRESS = /^(?:\/|\/nights|\/night\/20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])|\/shifts|\/bar|\/bar\/group\/(?:new-)?\d{1,10}|\/bar\/(?:new-)?\d{1,10}|\/knowhow|\/knowhow\/[1-9]\d{0,9}(?:\.[1-9]\d{0,9})?|\/menu)(?:\?after=[a-z][a-z0-9_]{0,23}\.[A-Za-z0-9._-]{1,64})?$/;
+const ADDRESS = /^(?:\/|\/nights|\/night\/20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])|\/shifts|\/bar|\/bar\/group\/(?:new-)?\d{1,10}|\/bar\/(?:new-)?\d{1,10}|\/knowhow|\/knowhow\/[1-9]\d{0,9}(?:\.[1-9]\d{0,9})?|\/posts|\/posts\/[0-9a-f]{32}|\/menu)(?:\?after=[a-z][a-z0-9_]{0,23}\.[A-Za-z0-9._-]{1,64})?$/;
 
 const LOADING = "Loading";
 const SLOW = "Still loading. Keep this page open.";

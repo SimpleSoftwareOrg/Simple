@@ -21,7 +21,8 @@ static bool setup_are(const posting_view_buf *buf, const char *expected) {
 
 static bool setup_says(uint8_t why, uint8_t online, uint8_t state, const char *expected) {
     posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room};
-    approval_words_case item = {.lead = "", .content = &setup_content, .found = &setup_found, .why = why, .online = online, .state = state};
+    approval_words_case item = {.lead = "", .content = &setup_content, .found = &setup_found, .why = why, .online = online, .state = state,
+                                .will = {.kind = state == EDITORIAL_POST_DRAFT ? APPROVAL_WORDS_CHANGES : APPROVAL_WORDS_NOT_ASKED}};
     approval_words_say(&buf, &item);
     return setup_are(&buf, expected);
 }
@@ -69,6 +70,19 @@ static void t_two_changed_settings_are_both_named(ctest_t *test) {
                                 " again, then call schedule."));
     CHECK(test, setup_marks_say(0, "after this post was approved, the channel's setup was changed. To post it after all, approve it"
                                    " again, then call schedule."));
+}
+
+static void t_a_post_that_is_still_approved_is_told_to_withdraw_first(ctest_t *test) {
+    static const char anew[] = "after this post was approved, the time zone was changed. To post it after all, call withdraw, then edit,"
+                               " then approve, then schedule.";
+    setup_open(true);
+    setup_found.marks = POSTING_ROUTE_ZONE_CHANGED;
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_APPROVED_STATE, anew));
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_SCHEDULED_STATE, anew));
+    setup_found.approve_again = 1;
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_STALE_STATE,
+                           "after this post was approved, the time zone was changed. To post it after all, approve it again, then call"
+                           " schedule."));
 }
 
 static void t_a_brand_without_a_place_is_named(ctest_t *test) {
@@ -182,7 +196,8 @@ static void t_only_a_draft_is_marked_as_said_to_be_approved(ctest_t *test) {
     for (uint32_t index = 0; index < 3; index++) {
         posting_parts parts = {0};
         posting_view_buf buf = {.data = setup_room, .cap = sizeof setup_room, .parts = &parts};
-        approval_words_case item = {.found = &setup_found, .why = POSTING_APPROVAL_EVENT_MOVED, .state = states[index]};
+        approval_words_case item = {.found = &setup_found, .why = POSTING_APPROVAL_EVENT_MOVED, .state = states[index],
+                                    .will = {.kind = APPROVAL_WORDS_CHANGES}};
         setup_open(true);
         setup_found.can_edit = 1;
         approval_words_online(&buf, &item);
@@ -322,6 +337,19 @@ static void t_what_approving_does_is_on_the_sheet(ctest_t *test) {
     }
 }
 
+static void t_a_missing_mark_is_not_on_the_sheet(ctest_t *test) {
+    approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
+    uint8_t plain_hash[EDITORIAL_HASH_BYTES];
+    uint8_t missing_hash[EDITORIAL_HASH_BYTES];
+    setup_open(true);
+    setup_found.has_hash = 1;
+    CHECK(test, approval_words_sheet_hash(&post, &setup_found, plain_hash));
+    post.will.is_missing = 1u;
+    CHECK(test, approval_words_sheet_hash(&post, &setup_found, missing_hash));
+    CHECK_EQ_MEM(test, plain_hash, sizeof plain_hash, missing_hash, sizeof missing_hash);
+    CHECK_EQ_U64(test, approval_words_sheet_why(&post, &setup_found, plain_hash), POSTING_REASON_OK);
+}
+
 static void t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only(ctest_t *test) {
     approval_words_post post = {.content = &setup_content, .post_id = setup_content.posts[0].post_id, .channel = SETUP_CHANNEL};
     uint8_t shown[EDITORIAL_HASH_BYTES];
@@ -338,6 +366,8 @@ static void t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only(ctest
 }
 
 CTEST_SUITE("approval_setup",
+            {"a_post_that_is_still_approved_is_told_to_withdraw_first", t_a_post_that_is_still_approved_is_told_to_withdraw_first},
+            {"a_missing_mark_is_not_on_the_sheet", t_a_missing_mark_is_not_on_the_sheet},
             {"what_approving_does_is_on_the_sheet", t_what_approving_does_is_on_the_sheet},
             {"a_number_typed_by_hand_is_another_sheet_for_a_live_post_only", t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only},
             {"the_hash_on_the_sheet_covers_the_words_and_the_place", t_the_hash_on_the_sheet_covers_the_words_and_the_place},

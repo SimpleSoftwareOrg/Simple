@@ -35,6 +35,15 @@ c_library(
 
 c_binary(name = "names-demo", srcs = ["src/names_demo_main.c"], deps = [":demo_places"])
 
+c_binary(
+    name = "names-factory",
+    srcs = ["src/names_factory_main.c"],
+    deps = [
+        ":names",
+        "//apps/factory/app:app",
+    ],
+)
+
 c_embed(name = "made_names", src = "tests/made.names", symbol = "lakenames_made_text", max_bytes = 65536)
 
 c_embed(name = "demo_ask_names", src = "tests/demo_ask.names", symbol = "lakenames_demo_ask", max_bytes = 65536)

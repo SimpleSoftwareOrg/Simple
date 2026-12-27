@@ -269,12 +269,19 @@ static void ends_walk(ctest_t *test, const ends_case *given) {
 }
 
 static void t_ends_send_leaves_book_and_queue_alike(ctest_t *test) {
-    static const ends_case cases[7] = {
-        {ENDS_STAGE_SEND, ENDS_BOT, 1u}, {ENDS_STAGE_SEND, ENDS_BOT, 2u}, {ENDS_STAGE_SEND, ENDS_BOT, 3u},
+    static const ends_case cases[3] = {
+        {ENDS_STAGE_SEND, ENDS_BOT, 1u}, {ENDS_STAGE_SEND, ENDS_BOT, 2u}, {ENDS_STAGE_SEND, ENDS_BOT, 3u}};
+    ends_seen = 0u;
+    for (uint32_t index = 0; index < 3u; index++) ends_walk(test, &cases[index]);
+    CHECK_EQ_U64(test, ends_seen, 0xCEu);
+}
+
+static void t_ends_other_services_leave_both_alike(ctest_t *test) {
+    static const ends_case cases[4] = {
         {ENDS_STAGE_SEND, ENDS_FEED, 1u}, {ENDS_STAGE_SEND, ENDS_BUSINESS, 1u}, {ENDS_STAGE_SEND, ENDS_BUSINESS, 2u},
         {ENDS_STAGE_SEND, ENDS_BUSINESS, 3u}};
     ends_seen = 0u;
-    for (uint32_t index = 0; index < 7u; index++) ends_walk(test, &cases[index]);
+    for (uint32_t index = 0; index < 4u; index++) ends_walk(test, &cases[index]);
     CHECK_EQ_U64(test, ends_seen, 0xEEu);
 }
 
@@ -351,6 +358,7 @@ CTEST_SUITE("posting_ends_system",
             {"a_post_withdrawn_in_the_air_is_deleted", t_ends_a_post_withdrawn_in_the_air_is_deleted},
             {"what_cannot_be_deleted_is_told_to_a_person", t_ends_what_cannot_be_deleted_is_told_to_a_person},
             {"send_leaves_book_and_queue_alike", t_ends_send_leaves_book_and_queue_alike},
+            {"other_services_leave_book_and_queue_alike", t_ends_other_services_leave_both_alike},
             {"check_leaves_book_and_queue_alike", t_ends_check_leaves_book_and_queue_alike},
             {"two_steps_leave_book_and_queue_alike", t_ends_two_steps_leave_book_and_queue_alike},
             {"edit_and_delete_leave_book_and_queue_alike", t_ends_edit_and_delete_leave_book_and_queue_alike})

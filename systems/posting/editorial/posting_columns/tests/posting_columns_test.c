@@ -414,7 +414,7 @@ static void posting_columns_test_check_channel_words(ctest_t *test) {
 static void posting_columns_test_state_and_channel_pairs(ctest_t *test) {
     rows_data data;
     posting_columns_test_init_show(&posting_columns_test_show);
-    for (uint8_t state = 1u; state <= 22u; state++) {
+    for (uint8_t state = 1u; state <= 23u; state++) {
         rows_place place = {0};
         posting_columns_test_show.item.state = state;
         CHECK(test, posting_columns_test_collect(posting_columns_test_fill_show, &posting_columns_test_show,

@@ -44,7 +44,8 @@ static void t_a_lost_place_is_not_called_a_change(ctest_t *test) {
 static void t_a_moved_event_names_both_times(ctest_t *test) {
     static const posting_content_approval found = {.written_start_utc = 1800007200, .event_start_utc = 1800093600};
     memset(&words_content, 0, sizeof words_content);
-    CHECK(test, words_are(7, &found, "Not planned: the event was moved from start_utc 1800007200 to start_utc 1800093600"
+    CHECK(test, words_are(7, &found, "Not planned: the event was moved from Friday, 15 January 2027 at 10:00 UTC"
+                                     " to Saturday, 16 January 2027 at 10:00 UTC"
                                      " after this post was written. To post it after all, call edit, then approve, then"
                                      " schedule."));
     words_content.has_zone = 1;
@@ -275,7 +276,8 @@ static bool words_promise_a_change(pub_follow_next next) {
     static const uint8_t post_id[EDITORIAL_ID_BYTES] = {5};
     static const char STAYS[] = "online: this post was withdrawn and its message is still online.";
     const approval_words_post post = {.content = &words_content, .post_id = post_id, .event_id = words_content.posts[0].event_id, .next = next,
-                                      .revision = 2, .channel = 1, .state = EDITORIAL_POST_DRAFT};
+                                      .revision = 2, .channel = 1, .state = EDITORIAL_POST_DRAFT,
+                                      .will = {.kind = APPROVAL_WORDS_CHANGES}};
     posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
     memset(words_room, 0, sizeof words_room);
     approval_words_show(&buf, &post, (core_str_t){NULL, 0});

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/system/tests/posting_approval_kit.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_sheet_kit.h"
 #include "systems/posting/system/tests/posting_sheet_rows.h"
 #include "systems/posting/system/tests/posting_sheet_states.h"
@@ -42,31 +43,31 @@ static void sheet_states_withdrawn(ctest_t *test, uint16_t state) {
         approval_kit_answer(test, sheet_rows_live_answer());
         approval_kit_run_to_call(test);
     }
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_WITHDRAW, ""), __LINE__);
     if (state == SHEET_ROWS_TAKING) approval_kit_run_to_call(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""), __LINE__);
 }
 
 static void sheet_states_live(ctest_t *test) {
     sheet_states_sent(test);
     approval_kit_answer(test, sheet_rows_live_answer());
     approval_kit_run_to_call(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till late\""), __LINE__);
 }
 
 static void sheet_states_again(ctest_t *test) {
     char more[64];
     (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)STATES_SOON);
-    CHECK(test, approval_kit_approve(test) && approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more));
+    posting_kit_true(test, approval_kit_approve(test) && approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more), __LINE__);
     sheet_kit_chat(test, STATES_BOT);
     for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE);
+    posting_kit_u64(test, approval_kit_post()->state, EDITORIAL_POST_STALE_STATE, __LINE__);
 }
 
 static void sheet_states_changing(ctest_t *test) {
-    CHECK(test, approval_kit_approve(test));
+    posting_kit_true(test, approval_kit_approve(test), __LINE__);
     approval_kit_run_to_call(test);
-    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till morning\""));
+    posting_kit_true(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Come and dance till morning\""), __LINE__);
 }
 
 void sheet_states_open(ctest_t *test, uint16_t state) {
@@ -89,9 +90,54 @@ static bool sheet_states_starts(const char *line, const char *with) {
     return strncmp(line, with, strlen(with)) == 0;
 }
 
+static const char STATES_SETTLE_HEAD[] =
+    "settle first: an earlier change of this post has no answer yet; call resolve with pub_id=";
+static const char STATES_SETTLE_TAIL[] = ", then decide about the new text";
+static const char STATES_LOOK_REJECTED[] =
+    "look first: the channel has rejected the message that is online "
+    "and does not say whether an older version is there; "
+    "open the channel and look, then decide about the new text";
+static const char STATES_LOOK_CLOSED[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "the new text goes out as a new post; "
+    "if you see the message on the channel all the same, delete it there by hand before you approve";
+static const char STATES_LOOK_CLOSED_BEGUN[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "if you see the message on the channel all the same, delete it there by hand";
+
+static bool sheet_states_is_hex_id(const char *text) {
+    for (size_t idx = 0u; idx < 32u; idx++) {
+        const unsigned char symbol = (unsigned char)text[idx];
+        bool is_digit = symbol >= '0' && symbol <= '9';
+        bool is_lower = symbol >= 'a' && symbol <= 'f';
+        if (!is_digit && !is_lower) return false;
+    }
+    return true;
+}
+
+static bool sheet_states_is_end(const char *text) {
+    return text[0] == '\0' || (text[0] == '\n' && text[1] == '\0');
+}
+
+static bool sheet_states_exact(const char *line, const char *sentence) {
+    size_t len = strlen(sentence);
+    return strncmp(line, sentence, len) == 0 && sheet_states_is_end(line + len);
+}
+
+static bool sheet_states_with_id(const char *line, const char *head, const char *tail) {
+    size_t head_len = strlen(head);
+    size_t tail_len = strlen(tail);
+    if (strncmp(line, head, head_len) != 0) return false;
+    if (!sheet_states_is_hex_id(line + head_len)) return false;
+    if (strncmp(line + head_len + 32u, tail, tail_len) != 0) return false;
+    return sheet_states_is_end(line + head_len + 32u + tail_len);
+}
+
 bool sheet_states_tells_of_the_older_message(const char *line) {
-    return sheet_states_starts(line, "settle first: an earlier change of this post has no answer yet; ") ||
-           sheet_states_starts(line, "look first: the channel has rejected the message that is online ");
+    if (sheet_states_with_id(line, STATES_SETTLE_HEAD, STATES_SETTLE_TAIL)) return true;
+    if (sheet_states_exact(line, STATES_LOOK_REJECTED)) return true;
+    if (sheet_states_exact(line, STATES_LOOK_CLOSED)) return true;
+    return sheet_states_exact(line, STATES_LOOK_CLOSED_BEGUN);
 }
 
 static bool sheet_states_only_reports(const char *line) {
@@ -191,7 +237,7 @@ static int64_t sheet_states_left_s(void) {
 static void sheet_states_wait(ctest_t *test) {
     approval_kit_run_to_call(test);
     while (sheet_states_left_s() > 0) {
-        const uint32_t step = sheet_states_left_s() < STATES_WAIT_S ? (uint32_t)sheet_states_left_s() : STATES_WAIT_S;
+        const uint32_t step = sheet_states_left_s() < STATES_WAIT_S ? posting_kit_seconds(sheet_states_left_s()) : STATES_WAIT_S;
         sheet_kit_done(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, step));
         sheet_kit_done(test, e2e_tick_channels(approval_kit_bench(), 1));
     }
@@ -202,10 +248,10 @@ static void sheet_states_goes_as_read(ctest_t *test, uint32_t promise) {
     const uint32_t alone = promise == STATES_BY_ITSELF ? 1u : 0u;
     bool is_planned;
     sheet_states_wait(test);
-    CHECK_EQ_U64(test, sheet_states_calls() - calls, alone);
+    posting_kit_u64(test, sheet_states_calls() - calls, alone, __LINE__);
     is_planned = approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"");
     for (uint32_t round = 0; round < STATES_ROUNDS; round++) approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, sheet_states_calls() - calls, promise == STATES_AFTER_SCHEDULE && is_planned ? 1u : alone);
+    posting_kit_u64(test, sheet_states_calls() - calls, promise == STATES_AFTER_SCHEDULE && is_planned ? 1u : alone, __LINE__);
 }
 
 void sheet_states_show(ctest_t *test) {

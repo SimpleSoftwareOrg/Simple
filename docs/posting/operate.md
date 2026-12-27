@@ -139,6 +139,31 @@ Do steps 1 through 10 in order.
    `posting_rule_set` takes `kind` in `zone`, `cadence`, `quiet_date_add`, `quiet_date_remove`, `term_add`,
    `term_remove`, `slot_set`, `slot_remove`, `week_batch_add`, `week_batch_remove`, `route_story`, `route_form`, `image_form`,
    `test_account`, `notices`.
+   For `term_add` and the channel's `forbid_prices` flag, text is read as a person reads it (`text_rules`): narrow and other
+   Unicode spaces (such as U+00A0, U+2009, U+202F) and unseen signs (such as U+200B, U+200C, U+200D outside emoji, U+2060,
+   U+FEFF, U+00AD) count as either nothing or one space, while runs of spaces, tabs, and a single line break count as one space.
+   With `forbid_prices` on, amounts of up to 9 digits (including trailing `.-`, `,-`, `.–`, `,–`) beside `€`, `$`, `£`, `EUR`,
+   `USD`, `GBP`, `euro`, `euros`, `евро`, `евра`, `dollar`, `dollars`, `долар`, `долара`, `BGN`, `lv`, `lv.`, `лв`, `лв.`,
+   `лев`, or `лева` (including ranges and lists such as `20-30 лв`, `20/30 €`, `20 or 30 euro`, `lv.20`, `лв.20`, `US$ 20`,
+   `€20pp`, `$20k`), lines starting with `Entry:` or `Вход:` that carry a number other than a clock time (`22:00`, `22:00 ч.`,
+   `22.00 h`, `22.00 ч`, `22 h`, `22h`, `22 ч`, `22 ч.`, hours `0..24`), date (`3.12`, `3.12.2027`, `31 December`, `31 Dec`,
+   `December 31`, `31 декември`, `1 януари 2027`), or age (`18+`), and the phrases `free entry`, `free entrance`,
+   `вход свободен`, `свободен вход`, `безплатен вход`, `входът е свободен`, and `входът е безплатен` are refused; `€`, `$`,
+   and `£` match regardless of what follows the number, word currencies (`euro`, `euros`, `евро`, `евра`, `dollar`, `dollars`,
+   `долар`, `долара`, `лев`, `лева`) need a separator before a following number, `$` without a number stays allowed, and
+   numbers above 9 digits are treated as phone numbers or identifiers. When `posting_compose`, `posting_approve`, or
+   `posting_approve_period` refuses text for a term or price, the reply quotes what was found (via `text_rules_quote`) and
+   names `posting_rule_set with kind term_remove` for terms; if there is no room, it falls back to the short sentence.
+   Adding a restricted term (`term_add`) or turning `forbid_prices` on for a channel also holds already-approved and
+   planned posts whose text today's rules refuse: `schedule` refuses to hand them over at send time (and marks them
+   missed once their event begins), and `drafting` ends their approval as stale (reason 4, rule changed) on the next
+   ticks (4 posts per tick) and after a restart. A correction of a live message ends the same way while the online
+   message stays. Posts that are being sent are left alone until their answer arrives, online posts stay online, and
+   deletions and withdrawals are never held. Removing the word does not release a stale post; a person approves again
+   (or edits and approves). `waiting`, `alerts`, `show`, and pages quote the offending text fresh via
+   `text_rules_quote` (and drop the quote if the rule no longer matches), naming `change the event name in the calendar`
+   first when the event title holds the banned word. The reply to `term_add` and turning `forbid_prices` on adds
+   `Held by it:` and `Online with it:` lines when any posts are affected.
    `route_form` sets how the drafts of one route look; the answer says it in words, and `setup_show` names it under the route
    (`as before` without one). `parts` take `title`, `date`, `short`, `full`, `lineup`, `dress`, `prices`; `date_style` is `short` or `long`; parts need `title` or `date`;
    `lang_two`, `text_max_chars` and `variants` are optional (a length is 0 or at least 80, with two languages 167). More pictures or a longer text than the channel takes are refused.
@@ -572,6 +597,10 @@ For such a channel `show` and `where` say whether a look has seen the post: `con
 `note=in review by Google, not yet seen online` or `note=not yet seen online, look there`. Channels that Simple cannot ask, such as
 a Telegram channel, have no `confirmed` in these answers: `state=live` there means that the channel took the message.
 `waiting` and `waiting_all` count such posts in the line `not_seen_online`; it asks nothing of you.
+When a look did not find a post and you said with `resolve` that it is online, `show`, `where` and `waiting` say so with your number and the
+time, until a later look does not find it either. If you withdraw such a post and the channel answers that it does not have it, that does not
+count as gone, because a person saw it: look at the channel, then call `resolve` with outcome `not_online`. Until then no new text goes out.
+While the message is being deleted, `resolve` takes no word about it.
 
 **A post withdrawn while it is being sent:** when the message still goes live, Simple deletes it where the channel can delete.
 Else `alerts` has a `pub_attention` row with the message's address, and a person deletes it. The same holds when the event is
@@ -677,6 +706,13 @@ the line `refused:` of `show` name the step.
 - **A refused correction** has an alert with `action=resolve pub_id=...`. Either correct the text there by hand and call `resolve`
   with outcome `online`: the approved text then counts as the one online, and nothing is sent. Or call `withdraw` to take the
   post down, then `edit`, `approve` and `schedule` it: it goes out as a new post.
+- **A message that Simple did not find on the channel** (`post_gone`) is refused for `edit` and `approve` until a person
+  checks it. If the message is still there, call `resolve` with its `pub_id` and outcome `online`: Simple changes
+  nothing on the channel, keeps the old time of going online, clears the `post_gone` alert, and watches the message
+  again. A waiting new text can then be approved again, or edited and approved when the post is stale. If the message
+  is really gone, call `withdraw`, then `edit`, `approve` and `schedule` to send a new post (after the event starts,
+  only `withdraw`). When the service itself answered three times that it has no such post and Simple closed it,
+  `resolve` stays refused: if you see the message all the same, delete it there by hand before a new post goes out.
 - **A message whose number was typed by hand** (`resolve` with `message` or `url`) is neither changed nor deleted by Simple, on any channel:
   it may be a message of somebody else.
   - New text: approve it. The answer and the alert say `Simple has changed nothing`. Look first
@@ -885,6 +921,8 @@ cancelled, removed, hidden or added since the text was written, or that the week
 hash from before such a change are refused with `content hash does not match`: call `show` again. Without the line the hash is the same as
 before. An event that begins between `show` and `approve` leaves the line by the clock, so one refusal can come although nobody did
 anything. A post that is approved already keeps its yes and goes out; the change stands as a row in `alerts`.
+It also covers the revision of a post that was edited: when somebody edits a text away and back again, a hash from before that is refused, because it was read for
+an older text. Call `show` again.
 An approval that is already given is judged as before; when it is lost because the place or the time zone changed, call `show` before the
 new `approve`. A `content_hash` shown by a build from before this rule is refused once: call `show` again.
 Cut bits (`0..8`: `djs`, `description_en`, `description_bg`, `short_description_en`, `short_description_bg`, `dress_code`,

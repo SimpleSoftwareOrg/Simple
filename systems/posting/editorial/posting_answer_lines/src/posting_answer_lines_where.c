@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/alert_words/alert_words.h"
+#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
@@ -138,7 +139,16 @@ static const char POSTING_ANSWER_LINES_SETTLE_TAIL[] =
 static const char POSTING_ANSWER_LINES_LOOK_GONE_HEAD[] =
     "look first: a later look did not find the message on the channel; ";
 static const char POSTING_ANSWER_LINES_LOOK_GONE_TAIL[] =
-    "; if it is there, correct the text there by hand and call reject for this new text";
+    "; if it is there, call resolve with pub_id=";
+static const char POSTING_ANSWER_LINES_LOOK_GONE_NO_ID[] =
+    "; if it is there, call resolve with the pub_id of this publication and outcome online";
+static const char POSTING_ANSWER_LINES_LOOK_SERVICE_CLOSED[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "the new text goes out as a new post; "
+    "if you see the message on the channel all the same, delete it there by hand before you approve";
+static const char POSTING_ANSWER_LINES_LOOK_SERVICE_CLOSED_BEGUN[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "if you see the message on the channel all the same, delete it there by hand";
 static const char POSTING_ANSWER_LINES_LOOK_REJECTED[] =
     "look first: the channel has rejected the message that is online "
     "and does not say whether an older version is there; "
@@ -153,9 +163,19 @@ static bool posting_answer_lines_has_older(const posting_answer_lines_need_out *
 static void posting_answer_lines_put_look_gone(posting_view_buf *buf,
                                                const posting_answer_lines_need_out *out) {
     bool has_begun = out->post != NULL && out->post->has_begun != 0u;
+    if (out->service_closed != 0u) {
+        posting_view_buf_cstr(buf, has_begun ? POSTING_ANSWER_LINES_LOOK_SERVICE_CLOSED_BEGUN
+                                             : POSTING_ANSWER_LINES_LOOK_SERVICE_CLOSED);
+        return;
+    }
     posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_GONE_HEAD);
-    posting_view_buf_cstr(buf, need_words_do(need_words_after_live(true, has_begun)));
-    posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_GONE_TAIL);
+    posting_view_buf_cstr(buf, need_words_gone_core(has_begun));
+    if (out->gone_pub_id != NULL) {
+        posting_view_buf_id(buf, POSTING_ANSWER_LINES_LOOK_GONE_TAIL, out->gone_pub_id);
+        posting_view_buf_cstr(buf, " and outcome online");
+        return;
+    }
+    posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_LOOK_GONE_NO_ID);
 }
 
 static void posting_answer_lines_put_older_words(posting_view_buf *buf,
@@ -232,12 +252,21 @@ bool posting_answer_lines_put_need_or_older(posting_view_buf *buf,
     return out->why_part == POSTING_PART_DO || out->step_part == POSTING_PART_DO;
 }
 
-lost_words_step posting_answer_lines_deny_draft(lost_words_step step, uint8_t state,
-                                                bool is_refused, uint8_t older_message) {
-    if (state != EDITORIAL_POST_DRAFT || !is_refused) return step;
+lost_words_step posting_answer_lines_guard_draft(lost_words_step step, uint8_t state,
+                                                 uint8_t verdict, uint8_t older_message) {
+    if ((state != EDITORIAL_POST_DRAFT && state != EDITORIAL_POST_STALE_STATE) || verdict == POSTING_ANSWER_LINES_APPROVE_TAKES) return step;
     if (step.action == NULL || strcmp(step.action, "approve") != 0) return step;
+    if (verdict == POSTING_ANSWER_LINES_APPROVE_NOT_ASKED) {
+        return (lost_words_step){.action = "show", .todo = "look at it with show"};
+    }
     if (older_message == NEED_WORDS_MESSAGE_GONE) return (lost_words_step){.action = "show"};
     return (lost_words_step){.action = "show", .todo = POSTING_ANSWER_LINES_DENY_DO};
+}
+
+lost_words_step posting_answer_lines_deny_draft(lost_words_step step, uint8_t state,
+                                                bool is_refused, uint8_t older_message) {
+    uint8_t verdict = is_refused ? POSTING_ANSWER_LINES_APPROVE_REFUSES : POSTING_ANSWER_LINES_APPROVE_TAKES;
+    return posting_answer_lines_guard_draft(step, state, verdict, older_message);
 }
 
 bool posting_answer_lines_is_deny_do(core_str_t todo) {
@@ -258,6 +287,28 @@ void posting_answer_lines_put_seen(posting_view_buf *buf, uint32_t confirmed,
     if (!unseen) return;
     posting_view_buf_cstr(buf, is_business ? " note=in review by Google, not yet seen online"
                                            : " note=not yet seen online, look there");
+}
+
+void posting_answer_lines_put_seen_by(posting_view_buf *buf, const posting_content_state *content, uint32_t person, int64_t said_utc) {
+    posting_view_buf_cstr(buf, "a look did not find it, but person ");
+    posting_view_buf_u64(buf, person);
+    posting_view_buf_cstr(buf, " saw it online, said on ");
+    approval_words_moment(buf, content, said_utc);
+}
+
+void posting_answer_lines_put_seen_post(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel) {
+    posting_view_buf_cstr(buf, "seen_by_person post=");
+    posting_view_buf_hex(buf, post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_cstr(buf, " ch=");
+    posting_view_buf_u64(buf, channel);
+    posting_view_buf_cstr(buf, " action=none: ");
+}
+
+void posting_answer_lines_put_seen_more(posting_view_buf *buf, uint32_t total, uint32_t shown) {
+    if (total <= shown) return;
+    posting_view_buf_cstr(buf, "seen_by_person more=");
+    posting_view_buf_u64(buf, total - shown);
+    posting_view_buf_cstr(buf, " action=none (show says who and when)\n");
 }
 
 void posting_answer_lines_put_unseen(posting_view_buf *buf, uint32_t total, uint32_t reviewed) {

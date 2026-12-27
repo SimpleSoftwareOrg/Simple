@@ -33,14 +33,14 @@ static bool address_own(const ev_view *view, const call_request *event) {
     return event->address.slot == expected_slot;
 }
 
-static bool follow_is_whole(const posting_ask_facts *facts) {
-    return facts->follow != NULL && facts->marks != NULL && facts->alerts != NULL;
-}
-
 static bool facts_are_whole(const posting_ask_facts *facts) {
-    if (facts->access == NULL || facts->posts == NULL || facts->pubs == NULL || !follow_is_whole(facts)) return false;
-    if (facts->content == NULL || facts->schedule == NULL) return false;
-    return facts->drafting != NULL && facts->rules != NULL && facts->week_batch != NULL;
+    const void *const books[] = {facts->access, facts->posts, facts->pubs, facts->follow, facts->marks,
+                                 facts->alerts, facts->content, facts->schedule, facts->drafting,
+                                 facts->rules, facts->week_batch};
+    for (size_t index = 0u; index < sizeof books / sizeof books[0]; index++) {
+        if (books[index] == NULL) return false;
+    }
+    return true;
 }
 
 static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
@@ -59,7 +59,6 @@ static bool load_facts(const ev_view *view, ev_out *out, posting_ask_run *run) {
         .marks = posting_ask_read_marks(view),
         .alerts = posting_ask_read_alerts(view),
     };
-    if (run->facts.alerts == NULL) return false;
     return run->scratch != NULL && bytes >= sizeof *run->scratch && facts_are_whole(&run->facts);
 }
 
@@ -75,7 +74,7 @@ static bool open_reader(posting_ask_work *work, const ev_view *view, posting_ask
 }
 
 static void run_known_tool(const posting_ask_run *run) {
-    if (run->action == POSTING_TOOL_ALERTS) { posting_ask_do_alerts(run); return; }
+    if (run->action == POSTING_TOOL_ALERTS) { posting_ask_do_waiting(run); return; }
     if (run->action == POSTING_TOOL_WAITING_ALL) { posting_ask_do_waiting_all(run); return; }
     if (run->action == POSTING_TOOL_CLEAR) { posting_ask_do_clear(run); return; }
     if (run->action == POSTING_TOOL_RESOLVE) { posting_ask_do_resolve(run); return; }
@@ -125,7 +124,7 @@ void posting_ask_on_call_asked(const ev_view *view, const ev_head *head, const c
 static void build_edit_req(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                            const posts_entry *entry, const char *text) {
     posts_draft_req *req = &run->scratch->draft_req;
-    approval_words_post post = posting_ask_words_post(run, entry);
+    approval_words_post post = posting_ask_words_post_of(&run->facts, entry);
     const edit_fact_sources sources = {.drafting = run->facts.drafting, .content = run->facts.content};
     memset(req, 0, sizeof *req);
     edit_fact_of_edit(&req->fact, event, entry);
@@ -152,8 +151,7 @@ static void answer_edited(const posting_ask_run *run, const editorial_posting_ed
     if (signs->tabs + signs->breaks == 0u) {
         posting_fields_format_hex(event->blob_hash, SHA256_BYTES, run->scratch->answer_tail);
     } else {
-        text_signs_say_changed(&words, signs);
-        text_signs_put_stored(&words, (core_str_t){text, event->text_bytes});
+        approval_words_put_changed_text(&words, signs, (core_str_t){text, event->text_bytes});
         spec.has_blob = 0u;
         if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
     }
@@ -191,11 +189,12 @@ static bool new_picture_refused(const posting_ask_run *run, const uint8_t post_i
 static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     text_signs_found *signs = &run->scratch->signs;
+    posting_view_buf room = {.data = (char *)run->scratch->edit_buf, .cap = sizeof run->scratch->edit_buf};
     *signs = text_signs_look(*text);
-    if (signs->tabs + signs->breaks + signs->refused == 0u) return false;
-    if (text_signs_clean(text, (char *)run->scratch->edit_buf, sizeof run->scratch->edit_buf) &&
-        posting_values_narrow_u16(text->len, &run->scratch->edit_event.text_bytes)) return false;
-    text_signs_say_refused(&words, *text, signs);
+    if (!approval_words_edit_signs_refused(&words, text, signs, &room)) {
+        (void)posting_values_narrow_u16(text->len, &run->scratch->edit_event.text_bytes);
+        return false;
+    }
     posting_ask_refuse_saying(run, run->scratch->edit_event.post_id, POSTING_REASON_UNSEEN_SIGN, &words);
     return true;
 }
@@ -204,8 +203,8 @@ static void store_edit(const posting_ask_run *run, const posts_entry *entry, con
     if (event->has_images != 0 && new_picture_refused(run, event->post_id)) return;
     build_edit_req(run, event, entry, text);
     if (caption_refused(run, event->post_id)) return;
-    if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->rejected)) {
-        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->rejected.reason);
+    if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->gate.rejected)) {
+        posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->gate.rejected.reason);
         return;
     }
     emit_edit_ok(run, event, entry, text);

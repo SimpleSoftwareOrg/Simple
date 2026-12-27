@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
+#include "systems/posting/editorial/posting_watch/posting_watch.h"
 
 #include <string.h>
 
@@ -70,6 +71,7 @@ static const ev_module view_stub_owners = {
 
 static const ev_instance view_bench_instances[] = {
     {.module = &posting_view_module},
+    {.module = &posting_watch_module},
     {.module = &posting_facts_module, .state = &view_bench_view_state, .state_bytes = sizeof view_bench_view_state},
     {.module = &view_stub_posts, .state = &view_bench_posts_state, .state_bytes = sizeof view_bench_posts_state},
     {.module = &view_stub_pubs, .state = &view_bench_pubs_state, .state_bytes = sizeof view_bench_pubs_state},

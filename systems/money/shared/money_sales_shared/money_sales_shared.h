@@ -56,7 +56,7 @@ typedef struct money_sales_shared_night {
     uint32_t voided;
     uint32_t open;
     uint32_t refused;
-    uint32_t reserved2;
+    uint32_t visitors;
     int64_t bar_cents;
     int64_t door_cents;
     int64_t other_reg_cents;

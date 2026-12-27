@@ -62,6 +62,7 @@ c_library(
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
     ],
+    visibility = ["//lib/rt/evrehearse/..."],
 )
 
 _TEST_DEPS = [":evreplay", ":replay_kit"]

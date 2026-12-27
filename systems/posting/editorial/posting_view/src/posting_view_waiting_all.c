@@ -35,27 +35,49 @@ static void put_group(posting_view_buf *buf, const posting_view_ctx *ctx, postin
     posting_groups_put_line(buf, ctx->now_us, group, &line);
 }
 
-static uint32_t drafts_without_text(const posting_view_facts *facts) {
-    uint32_t count = 0;
+typedef struct drafts_tally {
+    posting_group approvable;
+    uint32_t without_part;
+    uint32_t refused;
+} drafts_tally;
+
+static void posting_view_tally_drafts(const posting_view_facts *facts, drafts_tally *tally) {
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
+        const posts_entry *entry = &facts->posts->entries[slot];
+        uint8_t verdict;
         if (facts->order->post_waits[slot] != POSTING_VIEW_GROUP_DRAFTS) continue;
-        if (posting_view_lacks_part(facts, &facts->posts->entries[slot])) count += 1u;
+        if (posting_view_lacks_part(facts, entry)) {
+            tally->without_part += 1u;
+            continue;
+        }
+        verdict = posting_facts_may_approve(facts, entry);
+        if (verdict == POSTING_APPROVE_TAKES) {
+            posting_groups_note(&tally->approvable, posting_view_wait_stamp(entry), entry->post_id);
+        } else if (verdict == POSTING_APPROVE_REFUSES) {
+            tally->refused += 1u;
+        }
     }
-    return count;
 }
 
 static void name_drafts_step(const posting_view_facts *facts, posting_group *group, posting_group_line *line) {
     const posts_entry *first = group->count == 0 ? NULL : posts_find(facts->posts, group->subject);
-    uint32_t without = drafts_without_text(facts);
+    drafts_tally tally = {0};
     if (first == NULL) return;
+    posting_view_tally_drafts(facts, &tally);
+    group->refused = tally.refused;
     if (posting_view_lacks_part(facts, first)) {
         line->action = "edit";
-        group->others = group->count - without;
+        group->others = tally.approvable.count;
         group->others_label = " others_to_approve=";
         return;
     }
-    group->others = without;
+    group->others = tally.without_part;
     group->others_label = " others_to_edit=";
+    line->action = "show";
+    if (tally.approvable.count > 0u) {
+        line->action = "approve";
+        memcpy(group->subject, tally.approvable.subject, EDITORIAL_ID_BYTES);
+    }
 }
 
 static void name_missing(const posting_view_facts *facts, posting_group *group, posting_group_line *line) {
@@ -102,10 +124,10 @@ void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     append_wait_groups(&reply, ctx);
     answer_words_drafts_soon(&reply, drafting_count_soon(ctx->facts.drafting, ctx->facts.content,
                                                          posting_view_utc(ctx->now_us)));
-    posting_view_put_unseen(&reply, &ctx->facts);
+    posting_facts_put_unseen(&reply, &ctx->facts);
     answer_words_drafts_later(&reply, drafting_waiting_count(ctx->facts.drafting));
     if (posting_view_caller_is_owner(ctx)) posting_view_append_messages(&reply, ctx);
     posting_answer_lines_append_needs(&reply, ctx->facts.alerts, ctx->facts.posts, POSTING_VIEW_INLINE_MAX);
     if (reply.overflow) return;
-    posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 0);
+    posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 0);
 }

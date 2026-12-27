@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 

@@ -54,4 +54,12 @@ bool json_utf8_hidden(const unsigned char *p, size_t len);
  * the answer is false. Looks at most two characters back and one ahead. False for bad UTF-8 and when place >= len. */
 bool json_utf8_in_emoji(const unsigned char *text, size_t len, size_t place);
 
+typedef enum json_utf8_blank_kind {
+    JSON_UTF8_NOT_BLANK = 0,
+    JSON_UTF8_BLANK_WIDE = 1,
+    JSON_UTF8_BLANK_NARROW = 2
+} json_utf8_blank_kind;
+
+json_utf8_blank_kind json_utf8_blank(const unsigned char *bytes, size_t len);
+
 #endif

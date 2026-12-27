@@ -55,16 +55,20 @@ static void vc_waits_test_a_new_group_waits_or_is_refused(ctest_t *test) {
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "");
     CHECK(test, vc_local_category(3, 1, "Ciders"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"new-1\",\"open\":\"group:new-1\",\"name\":\"Ciders\","
-                 "\"asked\":[{\"words\":\"New group\"}],\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
+                 "\"end_words\":\"New group\",\"asked\":[{\"words\":\"New group\"}],"
+                 "\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
     CHECK(test, vc_category_failed(3, "Too many groups"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"new-1\",\"open\":\"group:new-1\",\"name\":\"Ciders\","
-                 "\"asked\":[{\"words\":\"New group\"}],\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too many groups\"}]}\n");
+                 "\"end_words\":\"Refused by the till, Too many groups, New group\","
+                 "\"asked\":[{\"words\":\"New group\"}],"
+                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too many groups\"}]}\n");
 }
 
 static void vc_waits_test_a_till_that_did_not_answer_is_told(ctest_t *test) {
     CHECK(test, vc_listed_menu() && vc_local_category(3, 1, "Ciders") && vc_category_held(3, "No answer"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"new-1\",\"open\":\"group:new-1\",\"name\":\"Ciders\","
-                 "\"asked\":[{\"words\":\"New group\"}],\"notes\":[{\"words\":\"Not in the till yet\"},{\"words\":\"No answer\"}]}\n");
+                 "\"end_words\":\"No answer, New group\",\"asked\":[{\"words\":\"New group\"}],"
+                 "\"notes\":[{\"words\":\"Not in the till yet\"},{\"words\":\"No answer\"}]}\n");
 }
 
 static bool vc_waits_ask(uint8_t mask, uint16_t order, const char *name) {
@@ -75,10 +79,13 @@ static bool vc_waits_ask(uint8_t mask, uint16_t order, const char *name) {
 static void vc_waits_test_a_new_name_waits_or_is_refused(ctest_t *test) {
     CHECK(test, vc_listed_menu() && vc_waits_ask(POS_CATEGORY_FIELD_NAME, 0, "Hot things"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"open\":\"group:7\",\"name\":\"Hot things\","
-                 "\"asked\":[{\"words\":\"New name: Hot things\"}],\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
+                 "\"end_words\":\"New name Hot things\",\"asked\":[{\"words\":\"New name: Hot things\"}],"
+                 "\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
     CHECK(test, vc_category_failed(4, "This name is taken"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"open\":\"group:7\",\"name\":\"Hot drinks\","
-                 "\"asked\":[{\"words\":\"New name: Hot things\"}],\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"This name is taken\"}]}\n");
+                 "\"end_words\":\"Refused by the till, This name is taken, New name Hot things\","
+                 "\"asked\":[{\"words\":\"New name: Hot things\"}],"
+                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"This name is taken\"}]}\n");
 }
 
 static void vc_waits_test_a_place_is_told_and_a_missing_reason_is_no_line(ctest_t *test) {
@@ -87,7 +94,8 @@ static void vc_waits_test_a_place_is_told_and_a_missing_reason_is_no_line(ctest_
                  "\"asked\":[{\"words\":\"Place in the till: 12\"}],\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
     CHECK(test, vc_category_failed(4, ""));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"open\":\"group:7\",\"name\":\"Hot drinks\","
-                 "\"asked\":[{\"words\":\"Place in the till: 12\"}],\"notes\":[{\"words\":\"Refused by the till\"}]}\n");
+                 "\"end_words\":\"Refused by the till\",\"asked\":[{\"words\":\"Place in the till: 12\"}],"
+                 "\"notes\":[{\"words\":\"Refused by the till\"}]}\n");
 }
 
 static bool vc_waits_three(void) {
@@ -146,7 +154,53 @@ static void vc_waits_test_a_short_place_is_no_answer(ctest_t *test) {
     CHECK(test, rows_table_sound(&view_categories_waiting_table) && rows_table_told(&view_categories_waiting_table));
 }
 
+static bool vc_waits_utf8_sound(core_str_t text) {
+    size_t place = 0u;
+    const unsigned char *bytes = (const unsigned char *)text.ptr;
+    while (place < text.len) {
+        unsigned char lead = bytes[place];
+        if (lead < 0x80u) {
+            place++;
+            continue;
+        }
+        if (lead < 0xC2u || lead > 0xDFu || place + 2u > text.len) return (lead >= 0xE0u && lead <= 0xEFu && place + 3u <= text.len);
+        if ((bytes[place + 1u] & 0xC0u) != 0x80u) return false;
+        place += 2u;
+    }
+    return true;
+}
+
+static bool vc_waits_end_valid(core_str_t end) {
+    if (end.len > 120u || end.len < 22u) return false;
+    if (memcmp(end.ptr, "Refused by the till", 19u) != 0) return false;
+    return memcmp(end.ptr + end.len - 3u, "\xE2\x80\xA6", 3u) == 0 && vc_waits_utf8_sound(end);
+}
+
+static void vc_waits_test_end_words_cut_and_state_first(ctest_t *test) {
+    const rows_field *col = rows_table_column(&view_categories_waiting_table, VIEW_CATEGORIES_SHAPE_WAITING,
+                                              core_str_from_cstr("end_words"));
+    char name[POS_NAME_BYTES] = {0};
+    char reason[POS_REASON_BYTES] = {0};
+    rows_data data;
+    rows_place place = {0};
+    char digits[ROWS_DIGITS_BYTES];
+    CHECK(test, col != NULL);
+    CHECK(test, col->class == ROWS_CLASS_OPEN);
+    memset(name, 'a', 55u);
+    name[21] = '\xC3';
+    name[22] = '\xA9';
+    memset(reason, 'r', 63u);
+    CHECK(test, vc_listed_menu());
+    CHECK(test, vc_waits_ask(POS_CATEGORY_FIELD_NAME, 0, name));
+    CHECK(test, vc_category_failed(4, reason));
+    (void)vc_waits_says(0, 40);
+    CHECK(test, rows_data_open(&data, vc_waits_place, vc_waits_bytes, &view_categories_waiting_table));
+    CHECK(test, rows_data_next(&data, &place));
+    CHECK(test, vc_waits_end_valid(rows_data_text(&data, place, core_str_from_cstr("end_words"), digits)));
+}
+
 CTEST_SUITE("view_categories_waits",
+            {"end_words_cut_and_state_first", vc_waits_test_end_words_cut_and_state_first},
             {"a_new_group_waits_or_is_refused", vc_waits_test_a_new_group_waits_or_is_refused},
             {"a_till_that_did_not_answer_is_told", vc_waits_test_a_till_that_did_not_answer_is_told},
             {"a_new_name_waits_or_is_refused", vc_waits_test_a_new_name_waits_or_is_refused},

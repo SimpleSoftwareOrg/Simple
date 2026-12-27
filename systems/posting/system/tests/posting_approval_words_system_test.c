@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum {
@@ -112,12 +113,14 @@ static void t_edit_then_approve_sends_at_the_new_time(ctest_t *test) {
 static void t_approval_in_the_old_form_asks_again(ctest_t *test) {
     static const char old_form[] = "this post was approved before an approval covered the event's time and the button's"
                                    " address. To post it after all, call edit, then approve, then schedule.";
+    static const char first[] = "the button's address. To post it after all, call withdraw, then edit, then approve, then schedule.";
     approval_kit_open(test, WORDS_GOOGLE, 0);
     approval_kit_draft(test, WORDS_GOOGLE);
     approval_kit_approve_in_the_old_form();
-    words_not_planned(test, old_form);
+    words_not_planned(test, first);
     words_shown(test, old_form);
     CHECK(test, approval_kit_says("state: stale"));
+    words_not_planned(test, old_form);
     CHECK_EQ_U64(test, approval_kit_calls(), 0);
 }
 
@@ -162,8 +165,8 @@ static void words_edit_is_no_send(ctest_t *test, const char *why) {
     CHECK(test, e2e_area_has_request_text(approval_kit_bench(), "/editMessageCaption"));
     approval_kit_answer(test, WORDS_LIVE);
     approval_kit_event(test, APPROVAL_KIT_START, 1);
-    words_not_planned(test, "Not planned: this approval was given to change the post that is live, not to send a new one. To"
-                            " send it as a new post, call withdraw first, then edit, then approve, then schedule.");
+    words_not_planned(test, "Not planned: this post is online with this text since ");
+    CHECK(test, approval_kit_says(", and a second one is not sent. To correct it call edit; to take it down call withdraw; for another post call compose."));
     approval_kit_run_to_call(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 2);
 }

@@ -193,11 +193,14 @@ static void t_only_an_owner_is_told_that_changes_wait(ctest_t *test) {
 
 static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {
     static const may_person active = {.person = 2, .flags = MAY_IS_ACTIVE};
+    static const may_person owner = {.person = 1, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
     static const may_person former = {.person = 5};
     static const may_person former_owner = {.person = 5, .flags = MAY_IS_OWNER};
     for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
         const pageaddress_row *row = &club_addresses[index];
-        CHECK_EQ_STR(test, clubd_plan_leads(&active, row) ? row->name : "", row->name);
+        const bool is_of_posts = strcmp(row->name, "posts") == 0 || strcmp(row->name, "post") == 0;
+        CHECK_EQ_STR(test, clubd_plan_leads(&owner, row) ? row->name : "", row->name);
+        CHECK_EQ_STR(test, clubd_plan_leads(&active, row) ? row->name : "", is_of_posts ? "" : row->name);
         CHECK(test, !clubd_plan_leads(&former, row) && !clubd_plan_leads(&former_owner, row) && !clubd_plan_leads(NULL, row));
     }
 }

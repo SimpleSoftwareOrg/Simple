@@ -22,9 +22,14 @@ static const char *live_left_says(live_words_case item) {
 }
 
 static void t_live_words_lead_to_the_new_version(ctest_t *test) {
-    live_words_case item = {.reason = POSTING_ALERT_REASON_EVENT, .post_state = EDITORIAL_POST_DRAFT, .can_edit = 1};
+    live_words_case item = {.reason = POSTING_ALERT_REASON_EVENT, .post_state = EDITORIAL_POST_DRAFT, .can_edit = 1,
+                            .approve_verdict = LIVE_WORDS_APPROVE_TAKES};
     CHECK_EQ_STR(test, live_words_action(&item), "show");
     CHECK_EQ_STR(test, live_says(item), "a new version is ready: look at it with show, then approve it");
+    item.approve_verdict = LIVE_WORDS_APPROVE_NOT_ASKED;
+    CHECK_EQ_STR(test, live_says(item), "a new version is ready: look at it with show");
+    item.approve_verdict = LIVE_WORDS_APPROVE_REFUSES;
+    CHECK_EQ_STR(test, live_says(item), "look at it with show; `approve` refuses this post now, and show says why");
     item.post_state = EDITORIAL_POST_STALE_STATE;
     CHECK_EQ_STR(test, live_says(item), "look at it with show, call edit with the new text, then approve");
     item.is_kept = 1;
@@ -38,6 +43,7 @@ static void t_live_words_promise_nothing_after_a_change_that_did_not_arrive(ctes
     CHECK_EQ_STR(test, live_says(item), "look at it with show, call edit with the new text, then approve");
     CHECK_EQ_STR(test, live_left_says(item), "look at it with show, call edit with the new text, then approve");
     item.post_state = EDITORIAL_POST_DRAFT;
+    item.approve_verdict = LIVE_WORDS_APPROVE_TAKES;
     CHECK_EQ_STR(test, live_says(item), "a new version is ready: look at it with show, then approve it");
 }
 
@@ -73,7 +79,8 @@ static void t_live_words_look_first_whether_the_number_is_right(ctest_t *test) {
 
 static void t_live_words_of_an_old_post_that_stayed(ctest_t *test) {
     static const char ways[] = "; it replaces the old text there; or call withdraw to take the old post down";
-    live_words_case item = {.post_state = EDITORIAL_POST_DRAFT, .can_edit = 1, .can_delete = 1};
+    live_words_case item = {.post_state = EDITORIAL_POST_DRAFT, .can_edit = 1, .can_delete = 1,
+                            .approve_verdict = LIVE_WORDS_APPROVE_TAKES};
     CHECK(test, strstr(live_left_says(item), "look at it with show, then approve it") != NULL && strstr(live_room, ways) != NULL);
     item.post_state = EDITORIAL_POST_SCHEDULED_STATE;
     CHECK_EQ_STR(test, live_left_says(item), "nothing, the new version is approved and replaces the old text by itself");
@@ -98,7 +105,8 @@ static void t_live_words_promise_no_change_of_a_withdrawn_post(ctest_t *test) {
     item.is_begun = 1;
     CHECK(test, strstr(live_left_says(item), "the new text can not go out any more, because the event has begun; ") != NULL);
     CHECK_EQ_STR(test, live_words_left_action(&item), "show");
-    item = (live_words_case){.post_state = EDITORIAL_POST_DRAFT, .can_edit = 1, .can_delete = 1, .is_withdrawn = 1};
+    item = (live_words_case){.post_state = EDITORIAL_POST_DRAFT, .can_edit = 1, .can_delete = 1, .is_withdrawn = 1,
+                             .approve_verdict = LIVE_WORDS_APPROVE_TAKES};
     CHECK_EQ_STR(test, live_left_says(item), "a new version is ready: look at it with show, then approve it");
     item = (live_words_case){.post_state = EDITORIAL_POST_APPROVED_STATE, .can_edit = 1, .can_delete = 1};
     CHECK_EQ_STR(test, live_words_left_action(&item), "show");
@@ -151,6 +159,7 @@ static void t_live_words_a_refused_change_is_tried_again_in_place(ctest_t *test)
         CHECK_EQ_STR(test, live_says(item), "look at it with show, call edit with the new text, then approve");
     }
     item.post_state = EDITORIAL_POST_DRAFT;
+    item.approve_verdict = LIVE_WORDS_APPROVE_TAKES;
     CHECK_EQ_STR(test, live_says(item), "a new version is ready: look at it with show, then approve it");
 }
 

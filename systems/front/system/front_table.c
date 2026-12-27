@@ -436,6 +436,8 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "Show which outside-service keys are set and the page to enter them; never write a key in the chat."},
     {.family = "posting", .name = "resolve", .tool = "posting_resolve",
      .summary = "Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online."},
+    {.family = "money", .name = "set_income", .tool = "set_night_income",
+     .summary = "Set bar, door and visitors of one past night that has no point-of-sale receipts."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

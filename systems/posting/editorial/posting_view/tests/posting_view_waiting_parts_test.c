@@ -6,6 +6,7 @@
 
 static posting_view_bench posting_view_parts_bench;
 static posting_view_order posting_view_parts_order;
+static posting_approve_ask posting_view_parts_ask;
 static char posting_view_parts_with[2048];
 static char posting_view_parts_plain[2048];
 
@@ -31,6 +32,7 @@ static posting_view_facts posting_view_parts_facts(void) {
                                 .rules = posting_view_bench_rules(),
                                 .week_batch = posting_view_bench_week_batch(),
                                 .order = &posting_view_parts_order,
+                                .approve_ask = &posting_view_parts_ask,
                                 .now_utc = POSTING_VIEW_WAIT_KIT_NOW};
 }
 
@@ -64,6 +66,7 @@ static void posting_view_parts_run(ctest_t *test, const posting_order_key *item,
 
 static void posting_view_parts_open(ctest_t *test) {
     memset(&posting_view_parts_order, 0, sizeof posting_view_parts_order);
+    posting_approve_reset(&posting_view_parts_ask);
     CHECK(test, posting_view_wait_kit_open(&posting_view_parts_bench));
 }
 
@@ -74,7 +77,8 @@ static void t_waiting_parts_text_groups(ctest_t *test) {
                                      .action = "show",
                                      .todo = "put the picture into the event's page in the calendar; the draft follows by itself, then approve it",
                                      .channel = "news"};
-    posting_view_parts_expect draft = {.action = "approve"};
+    posting_view_parts_expect draft = {.action = "show",
+                                       .todo = "look at it with show; `approve` refuses this post now, and show says why"};
     posting_view_parts_expect stale = {.action = "edit"};
     posting_view_parts_expect kept = {.action = "show"};
     posting_view_parts_expect begun = {.reason = "not sent: the event has begun", .action = "none",
@@ -100,9 +104,9 @@ static void t_waiting_parts_held_and_post_states(ctest_t *test) {
     posting_order_key held_item = {.kind = POSTING_VIEW_ROW_HELD, .slot = 0u};
     posting_order_key post_item = {.kind = POSTING_VIEW_ROW_POST, .slot = 0u};
     posting_when_plan none = {0};
-    posting_view_parts_expect held = {.reason = "held for the week's batch: 1 of 2 approved", .action = "approve",
+    posting_view_parts_expect held = {.reason = "held for the week's batch: 1 of 2 approved", .action = "show",
                                       .todo = "this post is approved already and waits for post 10000000000000000000000000000002:"
-                                              " approve that one, or withdraw it"};
+                                              " do first what its own row says, or withdraw it"};
     posting_view_parts_expect missed = {.action = "schedule",
                                         .todo = "schedule it again with at=now or a new time, or withdraw it"};
     posting_view_parts_expect lost = {.action = "edit"};
@@ -257,9 +261,15 @@ static void t_waiting_parts_proposed_typed_title_and_side(ctest_t *test) {
     posting_when_plan plan_time = {.kind = POSTING_WHEN_PLAN_TIME, .leaves = leaves};
     posting_when_plan plan_week = {.kind = POSTING_WHEN_PLAN_HELD, .leaves = leaves, .whole_week = whole, .has_whole_week = 1u};
     posting_when_plan plan_none = {.kind = POSTING_WHEN_PLAN_NO_TIME};
-    posting_view_parts_expect exp_time = {.action = "approve", .proposed = "2027-01-25 07:00"};
-    posting_view_parts_expect exp_week = {.action = "approve", .proposed = "2027-01-24 09:00 with the whole week, at the latest 2027-01-25 07:00"};
-    posting_view_parts_expect exp_none = {.action = "approve", .proposed = "no free time is left before the start"};
+    posting_view_parts_expect exp_time = {.action = "show",
+                                          .todo = "look at it with show; `approve` refuses this post now, and show says why",
+                                          .proposed = "2027-01-25 07:00"};
+    posting_view_parts_expect exp_week = {.action = "show",
+                                          .todo = "look at it with show; `approve` refuses this post now, and show says why",
+                                          .proposed = "2027-01-24 09:00 with the whole week, at the latest 2027-01-25 07:00"};
+    posting_view_parts_expect exp_none = {.action = "show",
+                                          .todo = "look at it with show; `approve` refuses this post now, and show says why",
+                                          .proposed = "no free time is left before the start"};
     posting_view_parts_expect exp_side = {.reason = "side refusal", .action = "show", .channel = "side"};
     posting_view_parts_open(test);
     posting_view_wait_kit_event(1u, POSTING_VIEW_WAIT_KIT_DAY, "Show do=x reason=y action=z");

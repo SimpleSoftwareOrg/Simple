@@ -7,7 +7,7 @@ It holds no state, performs no I/O, reads no clock, and renders every `editorial
 | Part | Content |
 |---|---|
 | module name | `editorial.posting_view`; descriptor `posting_view_module` |
-| handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) |
+| handles | `editorial.posting_answered` (96 B fixed + up to 4,096 B tail) except when `posting_reply_pages_is_watch_answer` is true (accepted `alerts` and `where`, handled by `../posting_watch`) |
 | emits | `call.reply` (most 1), `io.blob_part` (most 1), `io.blob_close` (most 1) |
 | reads | `editorial.posts`, `editorial.publications`, `editorial.drafting`, `editorial.posting_alerts`,
   `editorial.pub_marks`, `posting.content`, `editorial.rules`, `editorial.week_batch`, `editorial.pub_follow`,
@@ -145,8 +145,8 @@ index.
 - `where`: lists channels, post states, publication states, and live addresses for one event, sorted by channel,
   language, and `post_id`. A live publication whose channel cannot be asked per `posting.content` prints
   `watch=unwatched (channel cannot be asked)`. `show` and `where` print `confirmed=` only for a channel that Simple can look at
-  (`src/posting_view_seen.c`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
-  or `note=not yet seen online, look there`. A live publication with an `editorial.pub_marks` gone mark prints
+  (`../posting_facts`); a live one with `confirmed=0` says `note=in review by Google, not yet seen online`
+  or `note=not yet seen online, look there`. One that a look did not find and a person saw says who said so and when. A live publication with an `editorial.pub_marks` gone mark prints
   `gone=1 gone_utc=<seconds>` (`not_found=1 not_found_utc=<seconds>` when a person typed its number) and keeps its address.
   A publication with a `pub_follow` mark prints
   `state=withdrawn` or `superseded=1`, and a non-marked publication with a follow action prints `follow=<status>`
@@ -185,6 +185,7 @@ index.
   (`drafting_look_ahead`). Those drafts keep their state until then, so no row shows `stale` and vanishes a moment later.
 - `waiting` and `waiting_all` then say `not_seen_online count=<n> in_review_by_google=<n> action=none` while live posts of a channel that
   Simple can look at have not been seen online yet. It asks nothing of a person; `alerts` has a `not_seen` row when it takes too long.
+  After it comes one `seen_by_person` line for each message that a look did not find and a person saw (`../posting_facts`).
 - `waiting_all`: one small inline answer. `posting_view_note_waiting` gives each row of `waiting` one of 20 groups, and both
   answers read that note, so the counts add up to the total of `waiting`: `pictures_missing`, `drafts`, `edited_texts_kept`, `stale`, `held_batches`, `publications_wait`,
   `unknown`, `manual_packs`, `posts_stopped`, `no_time`, `posts_missed`, `plans_lost`, `posts_failed`, `posts_not_sent`, `event_begun`, `no_destination`,

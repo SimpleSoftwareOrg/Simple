@@ -62,6 +62,31 @@ static void the_same_signs_elsewhere_are_wiped(ctest_t *test) {
     check_gone(test, "GET /@ HTTP/1.1\r\nCookie: __Host-door=x; $\r\nX-Copy: @\r\n\r\n@@");
 }
 
+static void the_signs_are_those_of_the_cookie_with_the_whole_name(ctest_t *test) {
+    check_gone(test, "POST /mcp HTTP/1.1\r\nCookie: x&; $\r\n\r\n@");
+    check_gone(test, "POST /mcp HTTP/1.1\r\nCookie: a=x &; $\r\n\r\n@");
+    check_gone(test, "POST /mcp HTTP/1.1\r\nX-Note: a;&\r\nCookie:$\r\n\r\n@");
+    check_gone(test, "POST /mcp HTTP/1.1\r\nX-Cookie: &\r\nCOOKIE: a=b;\t$; c=d\r\n\r\n@");
+}
+
+static void a_value_that_is_too_short_does_not_count(ctest_t *test) {
+    check_gone(test, "POST /mcp HTTP/1.1\r\nCookie: __Host-door=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\nCookie: $\r\n\r\n@");
+    check_gone(test, "POST /mcp HTTP/1.1\r\nCookie: __Host-door=x; $\r\n\r\n@");
+}
+
+static void without_the_whole_name_the_first_long_value_counts(ctest_t *test) {
+    check_gone(test, "POST /mcp HTTP/1.1\r\nCookie: x$\r\n\r\n@");
+    check_gone(test, "POST /mcp HTTP/1.1\r\nX-Note: $\r\nCookie: a=b\r\n\r\n@");
+}
+
+static void a_cookie_with_a_longer_name_opens_nothing_and_stops_nothing(ctest_t *test) {
+    sessioncheck_kit_world *world = sessioncheck_kit_fresh();
+    CHECK(test, sessioncheck_kit_reads(world, "x&; $"));
+    CHECK(test, world->person.person == SESSIONCHECK_KIT_ANNA);
+    CHECK(test, !sessioncheck_kit_reads(world, "x&"));
+    CHECK(test, sessioncheck_kit_nobody(world));
+}
+
 static void the_rest_of_the_request_stays(ctest_t *test) {
     static const char body[] = "{\"text\":\"what is __Host-door=abc; for?\"}";
     store_wiped("GET /help/__Host-door HTTP/1.1\r\nCookie: a=b; $; c=d\r\nAccept: */*\r\n\r\n"
@@ -95,6 +120,10 @@ CTEST_SUITE("sessioncheck_wipe",
     {"every_given_cookie_is_wiped", every_given_cookie_is_wiped},
     {"an_unfinished_head_is_wiped_too", an_unfinished_head_is_wiped_too},
     {"the_same_signs_elsewhere_are_wiped", the_same_signs_elsewhere_are_wiped},
+    {"the_signs_are_those_of_the_cookie_with_the_whole_name", the_signs_are_those_of_the_cookie_with_the_whole_name},
+    {"a_value_that_is_too_short_does_not_count", a_value_that_is_too_short_does_not_count},
+    {"without_the_whole_name_the_first_long_value_counts", without_the_whole_name_the_first_long_value_counts},
+    {"a_cookie_with_a_longer_name_opens_nothing_and_stops_nothing", a_cookie_with_a_longer_name_opens_nothing_and_stops_nothing},
     {"the_rest_of_the_request_stays", the_rest_of_the_request_stays},
     {"the_next_line_stays", the_next_line_stays},
     {"a_request_without_the_cookie_stays", a_request_without_the_cookie_stays})

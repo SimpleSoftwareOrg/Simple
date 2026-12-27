@@ -212,6 +212,24 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               " a cash count, which changes that count's difference.\"}},\"required\":[\"date\"],\"additionalProper"
               "ties\":false}",
      .annotations = 0},
+    {.name = "set_night_income",
+     .title = "Set a past night's income",
+     .description = "Sets the income of one past night that has no point-of-sale (POS) receipts by hand: bar and door, a"
+                   "nd optionally the number of visitors. Give date (YYYY-MM-DD, the local date the night starts) and b"
+                   "ar and door in euro, gross (VAT included), with at most two decimals; give 0 for a part without inc"
+                   "ome. A later call with other figures corrects the night and the answer names the old and the new on"
+                   "es; visitors left out keep the stored number. It is refused for a night that has POS receipts and f"
+                   "or a night that is not over. The night then counts as final and is shown like an imported one: bar "
+                   "and door only, no cash, card or tips. Should POS receipts of that night be taken in later, they rep"
+                   "lace these figures. The change is immediate and lives only in this system; nothing is sent to an ou"
+                   "tside system. It does not change the forecast.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The night as Y"
+              "YYY-MM-DD, the local date it starts.\"},\"bar\":{\"type\":\"number\",\"minimum\":0,\"maximum\":1000"
+              "000,\"description\":\"Bar income in euro, gross.\"},\"door\":{\"type\":\"number\",\"minimum\":0,\"m"
+              "aximum\":1000000,\"description\":\"Door income in euro, gross.\"},\"visitors\":{\"type\":\"integer"
+              "\",\"minimum\":1,\"maximum\":100000,\"description\":\"Visitors of the night; left out, the stored n"
+              "umber stays.\"}},\"required\":[\"date\",\"bar\",\"door\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table money_table = {
