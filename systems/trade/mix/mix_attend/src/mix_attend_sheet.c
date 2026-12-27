@@ -118,11 +118,16 @@ static void put_count(rows *builder, const char *name, int64_t low_milli, int64_
     put_count_words(builder, low_milli, high_milli);
 }
 
+static bool counts_known(const mix_attend_door_sums *sums) {
+    return sums->receipts_with_lines > 0u || sums->entry_lines > 0u;
+}
+
 static void put_counts(rows *builder, const mix_attend_door_sums *sums) {
-    if (sums->receipts_with_lines == 0u) return;
-    put_count(builder, "Free entries", sums->free_low_milli, sums->free_high_milli);
-    put_count(builder, "Visitors", mix_attend_sheet_more(sums->paid_low_milli, sums->free_low_milli),
-              mix_attend_sheet_more(sums->paid_high_milli, sums->free_high_milli));
+    const mix_attend_sums *visitors = &sums->visitors;
+    if (!counts_known(sums)) return;
+    put_count(builder, "Free entries", visitors->comps_milli, visitors->comps_most_milli);
+    put_count(builder, "Visitors", visitors->paid_milli + visitors->comps_milli,
+              visitors->paid_most_milli + visitors->comps_most_milli);
 }
 
 static void put_note(rows *builder, core_str_t text) {
@@ -147,16 +152,15 @@ static void put_bar_note(rows *builder, const mix_attend_door_sums *sums) {
     add_quantity(&buffer, sums->bar_milli);
     core_buf_put_str(&buffer, core_str_from_cstr(", "));
     add_cents(&buffer, sums->bar_cents);
-    core_buf_put_str(&buffer, core_str_from_cstr(" \xe2\x82\xac, counted under Bar."));
+    core_buf_put_str(&buffer, core_str_from_cstr(" \xe2\x82\xac. The money is counted under Bar."));
     put_note(builder, core_buf_str(&buffer));
 }
 
 static void put_notes(rows *builder, const mix_attend_door_scratch *scratch) {
     if (scratch->sums.receipts_with_lines == 0u) {
         put_note(builder, core_str_from_cstr("What was sold is not known for this night."));
-    } else {
-        put_scheme_note(builder, &scratch->pick);
     }
+    if (counts_known(&scratch->sums)) put_scheme_note(builder, &scratch->pick);
     put_bar_note(builder, &scratch->sums);
 }
 

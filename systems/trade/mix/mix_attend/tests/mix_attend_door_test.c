@@ -5,7 +5,7 @@
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_attend/tests/mix_attend_bench.h"
 
-enum { PLACE_BYTES = ROWS_TAIL_MAX, JSON_BYTES = 32768, WORD_BYTES = 256, PRICES = 41 };
+enum { PLACE_BYTES = ROWS_TAIL_MAX, JSON_BYTES = 32768, WORD_BYTES = 256, PRICES = 41, MANY_PRICES = 300 };
 
 static const char entry_word[] = "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4";
 static unsigned char place[PLACE_BYTES];
@@ -106,12 +106,113 @@ static void t_an_open_scheme_gives_a_range_and_no_note(ctest_t *test) {
     CHECK(test, strstr(text, "{\"name\":\"Visitors\",\"count_words\":\"4 to 5\"}],\"notes\":[]}") != NULL);
 }
 
-static void t_bar_tickets_are_said_and_not_counted(ctest_t *test) {
+static const mix_kit_line at_other[] = {{"2001", 3000, 1800, 0}, {"2003", 1000, 0, 0}};
+
+static bool the_tool_gives(const char *sheet) {
+    static char visitors[WORD_BYTES];
+    static char comps[WORD_BYTES];
+    static char expected[WORD_BYTES * 3];
+    const char *text = attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text;
+    const char *from = strstr(text, "night of 2026-01-09: ");
+    const char *to = from == NULL ? NULL : strstr(from, " visitor");
+    const char *first = to == NULL ? NULL : strstr(to, "paid, ");
+    const char *last = first == NULL ? NULL : strstr(first, " comp");
+    core_buf_t buffer;
+    if (last == NULL || !core_buf_init(&buffer, expected, sizeof expected)) return false;
+    from += strlen("night of 2026-01-09: ");
+    first += strlen("paid, ");
+    memcpy(visitors, from, (size_t)(to - from));
+    visitors[to - from] = 0;
+    memcpy(comps, first, (size_t)(last - first));
+    comps[last - first] = 0;
+    core_buf_put_str(&buffer, core_str_from_cstr("\"counts\":[{\"name\":\"Free entries\",\"count_words\":\""));
+    core_buf_put_str(&buffer, core_str_from_cstr(comps));
+    core_buf_put_str(&buffer, core_str_from_cstr("\"},{\"name\":\"Visitors\",\"count_words\":\""));
+    core_buf_put_str(&buffer, core_str_from_cstr(visitors));
+    core_buf_put_str(&buffer, core_str_from_cstr("\"}]"));
+    return strstr(sheet, core_buf_cstr(&buffer)) != NULL;
+}
+
+static const char *door_with_the_tools_scheme(mix_sales_book *book) {
+    static const mix_scheme_row either[2] = {{.who = "pair", .price_cents = 1500, .visitors = 2},
+                                             {.who = "one", .price_cents = 1500, .visitors = 1}};
+    const mix_scheme_book *folded = NULL;
+    if (!attend_reset(book) || !attend_scheme(0, NIGHT, 0, either)) return "not folded";
+    folded = attend_schemes();
+    if (folded == NULL) return "no schemes";
+    schemes = *folded;
+    return door(book, 3100);
+}
+
+static void t_the_counts_are_the_attendance_tools_over_every_till(ctest_t *test) {
     mix_sales_book *book = a_night();
     sell((attend_receipt){.receipt = 5, .reg = MIX_REG_BAR, .lines = at_bar, .count = 1});
+    sell((attend_receipt){.receipt = 6, .reg = MIX_REG_OTHER, .lines = at_other, .count = 2});
+    const char *text = door_with_the_tools_scheme(book);
+    CHECK(test, the_tool_gives(text));
+    CHECK(test, strstr(text, "{\"text\":\"Entry tickets sold at the bar: 4, 40.00 \xe2\x82\xac. The money is counted under "
+                             "Bar.\"}") != NULL);
+    CHECK(test, strstr(text, "{\"name\":\"Not from tickets\",\"amount\":400}],") != NULL);
+}
+
+static void t_tickets_sold_only_at_the_bar_still_count(ctest_t *test) {
+    mix_sales_book *book = attend_menu(entry_word);
+    memset(&entries, 0, sizeof entries);
+    sell((attend_receipt){.receipt = 5, .reg = MIX_REG_BAR, .lines = at_bar, .count = 1});
+    const char *text = door_with_the_tools_scheme(book);
+    CHECK(test, the_tool_gives(text));
+    CHECK(test, strstr(text, "\"tickets\":[],\"gaps\":[{\"name\":\"Not broken down\",\"amount\":3100}],") != NULL);
+    CHECK(test, strstr(text, "What was sold is not known for this night.") != NULL);
+}
+
+static void t_two_events_with_schemes_are_said(ctest_t *test) {
+    static const mix_scheme_row pair[2] = {{.who = "pair", .price_cents = 1500, .visitors = 2},
+                                           {.who = "man", .price_cents = 600, .visitors = 1}};
+    mix_sales_book *book = a_night();
+    const mix_scheme_book *folded = NULL;
+    CHECK(test, attend_reset(book) && attend_event(1, 7, NIGHT, "First") && attend_event(2, 8, NIGHT, "Second"));
+    CHECK(test, attend_scheme(7, 0, 0, pair) && attend_scheme(8, 0, 0, pair));
+    folded = attend_schemes();
+    CHECK(test, folded != NULL);
+    if (folded == NULL) return;
+    schemes = *folded;
     const char *text = door(book, 3100);
-    CHECK(test, strstr(text, "{\"text\":\"Entry tickets sold at the bar: 4, 40.00 \xe2\x82\xac, counted under Bar.\"}") != NULL);
-    CHECK(test, strstr(text, "{\"name\":\"Visitors\",\"count_words\":\"4\"}") != NULL);
+    CHECK(test, strstr(text, "Two events with their own price schemes: each ticket counts as 1 visitor until this night has a "
+                             "scheme.") != NULL);
+    CHECK(test, strstr(text, "No price scheme is set") == NULL && the_tool_gives(text));
+}
+
+static void t_an_unnamed_product_shows_its_inventory_number(ctest_t *test) {
+    static const mix_kit_line unnamed[] = {{"2009", 1000, 500, 0}};
+    mix_sales_book *book = attend_menu(entry_word);
+    memset(&schemes, 0, sizeof schemes);
+    kit_item("2009", 709, ENTRY_GROUP);
+    sell((attend_receipt){.receipt = 9, .lines = unnamed, .count = 1});
+    CHECK(test, strstr(door(book, 500), "{\"name\":\"inventory 2009 5.00 \xe2\x82\xac\",") != NULL);
+}
+
+static void t_past_the_kept_prices_the_rest_is_other_tickets(ctest_t *test) {
+    mix_sales_book *book = attend_menu(entry_word);
+    int64_t total = 0;
+    int64_t listed = 0;
+    char expected[WORD_BYTES];
+    core_buf_t buffer;
+    memset(&schemes, 0, sizeof schemes);
+    for (uint32_t index = 0; index < MANY_PRICES; index++) {
+        mix_kit_line line = {"2001", 1000, (int32_t)(100 + index), 0};
+        total += line.line_cents;
+        if (index >= MIX_ATTEND_SHEET_PRICES - MIX_ATTEND_SHEET_TICKETS && index < MIX_ATTEND_SHEET_PRICES) listed += line.line_cents;
+        sell((attend_receipt){.receipt = 100 + index, .lines = &line, .count = 1});
+    }
+    CHECK(test, core_buf_init(&buffer, expected, sizeof expected));
+    core_buf_put_str(&buffer, core_str_from_cstr("{\"name\":\"Other tickets\",\"count_words\":\""));
+    core_buf_put_u64(&buffer, MANY_PRICES - MIX_ATTEND_SHEET_TICKETS);
+    core_buf_put_str(&buffer, core_str_from_cstr("\",\"amount\":"));
+    core_buf_put_u64(&buffer, (uint64_t)(total - listed));
+    core_buf_put_str(&buffer, core_str_from_cstr("}],\"gaps\":[],"));
+    const char *text = door(book, total);
+    CHECK(test, strstr(text, core_buf_cstr(&buffer)) != NULL);
+    CHECK(test, strstr(text, "\"tickets\":[{\"name\":\"Entry early 3.55 \xe2\x82\xac\",") != NULL);
 }
 
 static void t_discounts_surcharges_refunds_and_lost_lines_are_gaps(ctest_t *test) {
@@ -174,7 +275,11 @@ CTEST_SUITE("mix_attend_door",
             {"the_table_is_sound_and_all_but_the_night_is_money", t_the_table_is_sound_and_all_but_the_night_is_money},
             {"the_door_of_a_night", t_the_door_of_a_night},
             {"an_open_scheme_gives_a_range_and_no_note", t_an_open_scheme_gives_a_range_and_no_note},
-            {"bar_tickets_are_said_and_not_counted", t_bar_tickets_are_said_and_not_counted},
+            {"the_counts_are_the_attendance_tools_over_every_till", t_the_counts_are_the_attendance_tools_over_every_till},
+            {"tickets_sold_only_at_the_bar_still_count", t_tickets_sold_only_at_the_bar_still_count},
+            {"two_events_with_schemes_are_said", t_two_events_with_schemes_are_said},
+            {"an_unnamed_product_shows_its_inventory_number", t_an_unnamed_product_shows_its_inventory_number},
+            {"past_the_kept_prices_the_rest_is_other_tickets", t_past_the_kept_prices_the_rest_is_other_tickets},
             {"discounts_surcharges_refunds_and_lost_lines_are_gaps", t_discounts_surcharges_refunds_and_lost_lines_are_gaps},
             {"a_night_with_no_lines_says_so_and_keeps_the_sum", t_a_night_with_no_lines_says_so_and_keeps_the_sum},
             {"more_than_forty_prices_end_in_other_tickets", t_more_than_forty_prices_end_in_other_tickets},

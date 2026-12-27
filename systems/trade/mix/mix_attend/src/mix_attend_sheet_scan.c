@@ -15,17 +15,10 @@ int64_t mix_attend_sheet_less(int64_t first, int64_t second) {
     return second < 0 ? INT64_MAX : INT64_MIN;
 }
 
-static void add_visitors(const mix_attend_door_read *read, const mix_sales_line *line, int64_t *low, int64_t *high) {
-    mix_scheme_visitors each = mix_attend_visitors(read->book, read->scratch->pick.entry, line);
-    *low = mix_attend_sheet_more(*low, (int64_t)line->quantity_milli * each.low);
-    *high = mix_attend_sheet_more(*high, (int64_t)line->quantity_milli * each.high);
-}
-
 static void take_ticket(const mix_attend_door_read *read, const mix_sales_line *line) {
     mix_attend_door_scratch *scratch = read->scratch;
     mix_attend_door_sums *sums = &scratch->sums;
     mix_attend_price *price = mix_attend_price_of(scratch->prices, &scratch->price_count, MIX_ATTEND_SHEET_PRICES, line);
-    add_visitors(read, line, &sums->paid_low_milli, &sums->paid_high_milli);
     if (price == NULL) {
         sums->rest_lines++;
         sums->rest_cents = mix_attend_sheet_more(sums->rest_cents, line->line_cents);
@@ -40,14 +33,19 @@ static bool an_entry(const mix_attend_door_read *read, const mix_sales_line *lin
     return line->item <= MIX_SALES_ITEMS && read->scratch->entry[line->item] != 0u;
 }
 
+static void take_visitors(const mix_attend_door_read *read, const mix_sales_row *row, const mix_sales_line *line) {
+    mix_attend_door_sums *sums = &read->scratch->sums;
+    if (!an_entry(read, line) || (line->line_cents == 0 && row->reg != MIX_REG_DOOR)) return;
+    sums->entry_lines++;
+    mix_attend_count_entry(&sums->visitors, row->reg, line, mix_attend_visitors(read->book, read->scratch->pick.entry, line));
+}
+
 static void take_door_line(const mix_attend_door_read *read, const mix_sales_line *line) {
     mix_attend_door_sums *sums = &read->scratch->sums;
     if (!an_entry(read, line)) {
         sums->other_lines_cents = mix_attend_sheet_more(sums->other_lines_cents, line->line_cents);
     } else if (line->line_cents != 0) {
         take_ticket(read, line);
-    } else {
-        add_visitors(read, line, &sums->free_low_milli, &sums->free_high_milli);
     }
 }
 
@@ -66,21 +64,24 @@ static void take_amounts(mix_attend_door_sums *sums, const mix_sales_row *row, c
     if (row->line_count > 0u) sums->receipts_with_lines++;
 }
 
+static void take_line(const mix_attend_door_read *read, const mix_sales_row *row, const mix_sales_line *line) {
+    if (!mix_sales_line_counts(line) || (line->flags & MIX_LINE_TIP) != 0u) return;
+    take_visitors(read, row, line);
+    if (row->reg == MIX_REG_DOOR) take_door_line(read, line);
+    else if (row->reg == MIX_REG_BAR) take_bar_line(read, line);
+}
+
 static void take_row(const mix_attend_door_read *read, const mix_sales_row *row) {
     mix_sales_amounts amounts;
     if (!mix_sales_amounts_of(read->book, row, &amounts)) return;
     if (row->reg == MIX_REG_DOOR) take_amounts(&read->scratch->sums, row, &amounts);
     for (uint32_t index = 0; index < row->line_count; index++) {
-        const mix_sales_line *line = mix_sales_line_at(read->book, row->line_first + index);
-        if (!mix_sales_line_counts(line) || (line->flags & MIX_LINE_TIP) != 0u) continue;
-        if (row->reg == MIX_REG_DOOR) take_door_line(read, line);
-        else take_bar_line(read, line);
+        take_line(read, row, mix_sales_line_at(read->book, row->line_first + index));
     }
 }
 
 static bool counted(const mix_sales_row *row, int32_t night) {
     if (row->receipt == 0u || row->night != night) return false;
-    if (row->reg != MIX_REG_DOOR && row->reg != MIX_REG_BAR) return false;
     return (row->flags & MIX_ROW_LINES) != 0u && row->status == MIX_STATUS_NORMAL;
 }
 

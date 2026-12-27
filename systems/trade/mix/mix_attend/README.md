@@ -44,15 +44,17 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 `mix_attend_door_collect` writes `mix_attend_door_table` for a page: one row (`id` is the night) with the lists
 `tickets`, `gaps`, `counts` and `notes`. Every column but `id` is of the money class. The caller gives a scratch of its
 own and the figure Money has for the door (`door_cents`). Entry products and visitors follow the rules below, from the
-same code. Only door-till receipts count in the lists.
+same code. `tickets` and `gaps` are of door-till receipts only.
 
 - `tickets` per product and unit price, most money first, at most 40; the others are one row, `Other tickets`. Past 256
   different product-price pairs, a further pair goes to that row whatever its sum.
 - `gaps`, each only when not 0: `Not from tickets`, `Discounts`, `Receipts above their lines`, `Not broken down`.
   **All `tickets` plus all `gaps` equal `door_cents`** (but for a figure within 2^56 of the ends of int64).
-- `counts`: `Free entries` (the visitors of the tickets at 0) and `Visitors` (paid and free), a range as `120 to 124`
-  where the price scheme leaves it open. Entry tickets sold at the bar are in neither; `notes` gives their number and sum.
-- A night with no door lines known has empty `tickets` and `counts`, a note, and the whole figure in `gaps`.
+- `counts`: `Free entries` and `Visitors`, the same figures `list_sales_attendance` gives for the night, so over every
+  till (free entries are of the door till, as there); a range as `120 to 124` where the price scheme leaves it open.
+  Entry tickets sold at the bar are in `Visitors`; `notes` gives their number and sum, whose money is under Bar.
+- A night with no door lines known has empty `tickets`, a note, and the whole figure in `gaps`; `counts` is empty too
+  unless another till sold an entry product.
 
 ## Files
 

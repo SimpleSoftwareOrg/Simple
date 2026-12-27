@@ -37,6 +37,7 @@ bool mix_attend_parse_products(mix_attend_run *run);
 
 void mix_attend_scan(mix_attend_run *run);
 void mix_attend_mark(mix_attend_run *run);
+void mix_attend_count_entry(mix_attend_sums *sums, uint8_t reg, const mix_sales_line *line, mix_scheme_visitors each);
 uint32_t mix_attend_mark_entries(const mix_sales_book *book, const mix_attend_book *entries, uint8_t marks[MIX_SALES_ITEMS + 1]);
 mix_attend_price *mix_attend_price_of(mix_attend_price *prices, uint32_t *count, uint32_t most, const mix_sales_line *line);
 mix_scheme_visitors mix_attend_visitors(const mix_sales_book *book, const mix_scheme_entry *entry, const mix_sales_line *line);

@@ -81,5 +81,5 @@ c_test(
 c_fuzz(
     name = "mix_attend_door_fuzz",
     srcs = ["tests/mix_attend_door_fuzz.c"],
-    deps = [":mix_attend", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw"],
+    deps = [":mix_attend", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw", "//lib/rt/evcontract:evcontract", "//lib/view/args:args"],
 )

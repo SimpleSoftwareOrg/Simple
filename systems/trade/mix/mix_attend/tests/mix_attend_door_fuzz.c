@@ -6,6 +6,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
+#include "systems/trade/mix/mix_attend/src/mix_attend_part.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -21,6 +22,7 @@ static mix_sales_book book;
 static mix_attend_door_scratch sheet_scratch;
 static mix_attend_book entries;
 static mix_scheme_book schemes;
+static mix_attend_scratch tool_scratch;
 static unsigned char tail[ROWS_TAIL_MAX];
 static char json[JSON_BYTES];
 static _Alignas(16) unsigned char arena_bytes[ARENA_BYTES];
@@ -85,7 +87,8 @@ static void build_row(fuzz_reader *reader, mix_sales_row *row) {
     row->total_cents = next_cents(reader);
     row->line_first = next_byte(reader) % LINES_MOST;
     row->line_count = next_byte(reader) % 8u;
-    row->reg = next_byte(reader) % 4u == 0u ? MIX_REG_BAR : MIX_REG_DOOR;
+    row->reg = next_byte(reader) % 6u;
+    if (row->reg > MIX_REG_OTHER) row->reg = MIX_REG_DOOR;
     row->status = next_byte(reader) % 8u == 0u ? MIX_STATUS_DELETED : MIX_STATUS_NORMAL;
     row->kind = next_byte(reader) % 4u == 0u ? MIX_KIND_REFUND : MIX_KIND_SALE;
     row->flags = next_byte(reader) % 16u | (next_byte(reader) % 8u == 0u ? 0u : MIX_ROW_LINES);
@@ -126,6 +129,16 @@ static void check_sum(uint32_t bytes, int64_t door_cents) {
     if (total_of(night, "tickets") + total_of(night, "gaps") != door_cents) abort();
 }
 
+static void check_visitors(void) {
+    mix_attend_run run = {.book = &book, .entries = &entries, .schemes = &schemes, .scratch = &tool_scratch,
+                          .query = {.first = NIGHT, .last = NIGHT}};
+    const mix_attend_sums *tool = &tool_scratch.totals.all;
+    const mix_attend_sums *sheet = &sheet_scratch.sums.visitors;
+    mix_attend_scan(&run);
+    if (sheet->paid_milli != tool->paid_milli || sheet->paid_most_milli != tool->paid_most_milli) abort();
+    if (sheet->comps_milli != tool->comps_milli || sheet->comps_most_milli != tool->comps_most_milli) abort();
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     fuzz_reader reader = {.data = data, .size = size};
     uint32_t count = next_byte(&reader) % ROWS_MOST;
@@ -140,5 +153,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     for (uint32_t index = 0; index < count; index++) build_row(&reader, &book.rows[index]);
     if (!mix_attend_door_collect(&read, tail, sizeof tail, &bytes)) abort();
     check_sum(bytes, door_cents);
+    check_visitors();
     return 0;
 }
