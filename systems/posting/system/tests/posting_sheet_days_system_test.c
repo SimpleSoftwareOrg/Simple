@@ -3,6 +3,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "lib/mod/io/catalog/io_catalog.h"

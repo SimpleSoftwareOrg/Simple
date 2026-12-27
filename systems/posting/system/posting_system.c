@@ -41,13 +41,13 @@
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
+#include "systems/posting/editorial/posting_watch/posting_watch.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/pub_follow/pub_follow.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/editorial/schedule/schedule.h"
 #include "systems/posting/editorial/week_batch/week_batch.h"
-#include "systems/posting/editorial/week_rule_setup/week_rule_setup.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -171,6 +171,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &posting_alerts_module, .state = &posting_alerts_instance_state,
      .state_bytes = sizeof posting_alerts_instance_state, .binds = posting_alerts_binds, .bind_count = 15},
     {.module = &posting_view_module},
+    {.module = &posting_watch_module},
     {.module = &declare_module, .state = &posting_editorial_declare_state,
      .initial = &posting_editorial_declare_initial, .state_bytes = sizeof posting_editorial_declare_state},
     {.module = &call_7_module, .state = &posting_editorial_call_state, .state_bytes = sizeof posting_editorial_call_state},
@@ -182,7 +183,6 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
      .state_bytes = sizeof posting_pub_follow_state},
     {.module = &week_batch_module, .state = &posting_week_batch_state,
      .state_bytes = sizeof posting_week_batch_state},
-    {.module = &week_rule_setup_module},
     {.module = &form_setup_module},
     {.module = &posting_compose_module},
     {.module = &posting_facts_module, .state = &posting_facts_instance_state,

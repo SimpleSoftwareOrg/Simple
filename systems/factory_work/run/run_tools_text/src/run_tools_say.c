@@ -20,6 +20,22 @@ void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number,
     run_tools_put(text, after);
 }
 
+void run_tools_put_field(core_buf_t *text, core_str_t words) {
+    size_t used = 0;
+    while (used < words.len && words.ptr[used] != 0) used++;
+    hide_put_line(text, (core_str_t){.ptr = words.ptr, .len = used});
+}
+
+void run_tools_put_project(core_buf_t *text, const char *before, const project_book *projects, uint32_t project) {
+    const project_row *known = projects == NULL ? NULL : project_find(projects, project);
+    if (project <= RUN_PROJECT_FIRST) return;
+    run_tools_put_number(text, before, project, "");
+    if (known == NULL) return;
+    run_tools_put(text, " (");
+    run_tools_put_field(text, project_texts_of(known).repository);
+    run_tools_put(text, ")");
+}
+
 void run_tools_put_hash(core_buf_t *text, const uint8_t *hash) {
     static const char digits[] = "0123456789abcdef";
     for (uint32_t index = 0; index < SAY_HASH_BYTES; index++) {

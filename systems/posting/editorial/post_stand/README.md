@@ -21,4 +21,4 @@ What needs the alerts comes from the caller (`post_stand_source`): whether the c
 look did not find the message, whether a part is missing. A missing part counts only while no message is there, so a caller that asks about a
 message leaves it out (`posting_facts_stand_of_a_message`); the question for the part asks for the old message first, and would come back here.
 
-`../../system/tests/posting_stand_system_test.c` plays stories through the whole system and names the row each one must meet.
+`../../system/walks/tests/posting_stand_system_test.c` plays stories through the whole system and names the row each one must meet.

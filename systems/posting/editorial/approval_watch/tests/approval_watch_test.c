@@ -160,7 +160,38 @@ static void t_an_approval_for_an_edit_is_judged_as_an_edit(ctest_t *test) {
     CHECK(test, watch_find(&found));
 }
 
+static bool watch_stub_refused(const void *context, const posting_content_post *post) {
+    const bool *refused = context;
+    return refused != NULL && *refused && post->channel == 1u;
+}
+
+static bool watch_find_with_rules(const bool *refused, approval_watch_finding *found) {
+    approval_watch_sources sources = {.content = &watch_state, .text_refused = watch_stub_refused, .context = refused};
+    approval_watch_walk walk = {.now_utc = WATCH_NOW};
+    return approval_watch_next_with(&sources, &walk, found);
+}
+
+static void t_approval_watch_text_rule_and_being_sent(ctest_t *test) {
+    approval_watch_finding found = {0};
+    const bool refused = true;
+    memset(&watch_state, 0, sizeof watch_state);
+    CHECK(test, watch_post(1) != NULL);
+    CHECK(test, watch_find_with_rules(&refused, &found));
+    CHECK_EQ_U64(test, found.stale_reason, EDITORIAL_STALE_RULE_CHANGED);
+    CHECK_EQ_U64(test, found.live_reason, 0u);
+    watch_state.pubs[0].used = 1u;
+    memcpy(watch_state.pubs[0].post_id, watch_state.posts[1].post_id, EDITORIAL_ID_BYTES);
+    watch_state.pubs[0].revision = watch_state.posts[1].revision;
+    watch_state.pubs[0].mode = EDITORIAL_MODE_API;
+    watch_state.pubs[0].state = EDITORIAL_PUB_IN_FLIGHT_STATE;
+    watch_state.pubs[0].sent.has_left = 1u;
+    CHECK(test, !watch_find_with_rules(&refused, &found));
+    watch_state.pubs[0].state = EDITORIAL_PUB_LIVE_STATE;
+    CHECK(test, !watch_find_with_rules(&refused, &found));
+}
+
 CTEST_SUITE("approval_watch",
+            {"text_rule_and_being_sent", t_approval_watch_text_rule_and_being_sent},
             {"a_holding_approval_is_no_finding", t_a_holding_approval_is_no_finding},
             {"each_cause_has_its_reasons", t_each_cause_has_its_reasons},
             {"a_changed_address_asks_for_a_look_at_a_live_post", t_a_changed_address_asks_for_a_look_at_a_live_post},

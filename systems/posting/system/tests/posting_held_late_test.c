@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { HELD_LATE_BOT = 1, HELD_LATE_CAN_BOTH = 3, HELD_LATE_LIMIT_S = 120, HELD_LATE_TURNS = 5 };

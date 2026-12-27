@@ -6,6 +6,8 @@ static const char start_arguments[] =
     "{\"type\":\"object\",\"properties\":{"
     "\"issue\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":99999999,"
     "\"description\":\"The number of an open issue. It need not be in the list of action 'issues'.\"},"
+    "\"project\":{\"type\":[\"string\",\"integer\"],\"maxLength\":48,\"minimum\":1,\"maximum\":999,"
+    "\"description\":\"The project the issue belongs to: its name or its number. Default 1, the first project of this factory.\"},"
     "\"minutes\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":60,"
     "\"description\":\"The run is ended after this many minutes. Default 60.\"},"
     "\"steps\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":500,"
@@ -41,6 +43,14 @@ static const char again_arguments[] =
     "\"description\":\"What is wrong with the patch, with file and line, and how one can see that it is right. At most 2048 bytes.\"}},"
     "\"required\":[\"run\",\"note\"],\"additionalProperties\":false}";
 
+static const char hold_arguments[] =
+    "{\"type\":\"object\",\"properties\":{"
+    "\"project\":{\"type\":[\"string\",\"integer\"],\"maxLength\":48,\"minimum\":1,\"maximum\":999,"
+    "\"description\":\"The project: its name or its number.\"},"
+    "\"reason\":{\"type\":\"string\",\"maxLength\":200,"
+    "\"description\":\"Why, in a few words. At most 200 bytes. It is kept in the factory's log.\"}},"
+    "\"required\":[\"project\"],\"additionalProperties\":false}";
+
 const declare_tool run_tools_rows[] = {
     [RUN_TOOLS_ISSUES] =
         {.name = "factory_issues",
@@ -59,7 +69,9 @@ const declare_tool run_tools_rows[] = {
          .title = "Start a run",
          .description =
              "Starts a coding agent on one issue in a fresh container with its own clone of the repository. Returns at "
-             "once with the run's number: 'run 1234 started for issue 576'. The work takes from a few minutes up to one "
+             "once with the run's number: 'run 1234 started for issue 576'; for another project than the first "
+             "'run 1234 started for issue 12 of project 2 (owner/repository)'. In a project that is held or closed no run starts."
+             " The work takes from a few minutes up to one "
              "hour: ask with action 'run' about every 30 seconds. The factory works on one run, or two when the factory is set so: "
              "'busy: run 1200 is working' means that no place is free or that this issue is being worked on; wait for that run "
              "or stop it. Nothing is published by a start. Next: action 'run' to see the state, action 'log' to read what "
@@ -191,6 +203,25 @@ const declare_tool run_tools_rows[] = {
              "one start. While the new run works, the old one cannot be published; afterwards each can, by its own 'publish'. "
              "Returns 'run 1300 started for issue 576'. Next: action 'run', which says what it continues, and 'log'.",
          .schema = again_arguments,
+         .annotations = 0},
+    [RUN_TOOLS_HOLD] =
+        {.name = "factory_hold",
+         .title = "Hold a project",
+         .description =
+             "Holds one project: from now on no new run starts there, by whomever, until action 'open'. Runs that work go on "
+             "and can be published. Other projects are not touched. Returns 'project Clock (2) is held: no new run starts there, "
+             "runs at work go on'. Holding it again only replaces the reason. Next: action 'open' to let runs start again.",
+         .schema = hold_arguments,
+         .annotations = 0},
+    [RUN_TOOLS_OPEN] =
+        {.name = "factory_open",
+         .title = "Open a held project",
+         .description =
+             "Takes back action 'hold' for one project. Returns 'project Clock (2) is no longer held by a person: runs can start there'. "
+             "It lifts the hold of any person, not only your own. When the release, "
+             "the loop or a limit of the factory holds it too, that stays and the answer says so; a project that is closed in the "
+             "factory's list of projects stays closed. Next: action 'start'.",
+         .schema = hold_arguments,
          .annotations = 0},
 };
 

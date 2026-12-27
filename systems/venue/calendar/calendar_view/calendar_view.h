@@ -58,7 +58,8 @@ enum {
     CALENDAR_VIEW_KEY_PRICE = 30,
     CALENDAR_VIEW_KEY_PRICE_WORDS = 31,
     CALENDAR_VIEW_KEY_DAY_SHORT = 32,
-    CALENDAR_VIEW_KEY_END_WORDS = 33
+    CALENDAR_VIEW_KEY_END_WORDS = 33,
+    CALENDAR_VIEW_KEY_TITLE_SHORT = 34
 };
 
 enum {
@@ -139,6 +140,7 @@ typedef struct calendar_view_title {
 } calendar_view_title;
 
 calendar_view_title calendar_view_name(const venue_calendar_entry *entry);
+void calendar_view_shorten(calendar_view_title *name);
 
 extern const ev_module calendar_view_module;
 

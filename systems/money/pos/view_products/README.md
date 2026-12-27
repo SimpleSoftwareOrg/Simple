@@ -156,9 +156,10 @@ Left out on purpose for changes and single-product answers: tax group (`tax_grou
 
 `view_products_list_collect`, `_one_collect` and `_changes_collect` fill the rows of a page straight from the state; no event is
 written. `_before` finds the place after the last row a reader has seen. A list and one product share `view_products_page_table`:
-number, link, name, price and two inner lists of notes. The table is not the one of the tools, on purpose:
+number, link, name, price, `end_words` (class `open`: state notes before the price, joined with ", "; `waits` is left out so the class stays `open`) and two inner lists of notes. The table is not the one of the tools, on purpose:
 
-What waits has a table of its own, `view_products_waiting_table`: number, link, name, `asked` (one sentence for each part of the change, a price
+What waits has a table of its own, `view_products_waiting_table`: number, link, name, `end_words` (class `open`, at most 120 bytes:
+state first when not waiting, then wishes without colons joined with ", "; "Not in the till yet" omitted; cut in one forward UTF-8 pass at a blank before byte 117 with `…`), `asked` (one sentence for each part of the change, a price
 with its currency) and `notes` (where it stands at the till, and the reason of a refusal, when there is one). The tools keep
 `view_products_changes_table`.
 

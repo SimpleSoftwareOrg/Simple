@@ -101,8 +101,3 @@ bool posting_rows_put_not_sent(posting_view_buf *buf, const posting_view_facts *
     missed_words_not_sent(buf, &old);
     return true;
 }
-
-const uint8_t *posting_view_event_of(const posting_view_facts *facts, const posting_alert_record *record) {
-    const posts_entry *entry = posts_find(facts->posts, record->post_id);
-    return entry == NULL ? NULL : entry->event_id;
-}

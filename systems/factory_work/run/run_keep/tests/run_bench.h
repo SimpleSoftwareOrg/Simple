@@ -15,6 +15,7 @@ enum {
     RUN_BENCH_WANT_BYTES = RUN_WANTED_BYTES + RUN_BENCH_TAIL_BYTES,
     RUN_BENCH_START_BYTES = PROC_START_WANTED_BYTES + RUN_BENCH_TAIL_BYTES,
     RUN_BENCH_WALL_MS = 1000,
+    RUN_BENCH_TEXT_BYTES = 160,
     RUN_BENCH_DEADLINE_S = 9
 };
 
@@ -23,6 +24,16 @@ extern evtest_kit run_bench_kit;
 bool run_bench_open(void);
 const evtest *run_bench_view(void);
 evtest_rc run_bench_want(uint64_t run_id, uint64_t task_id);
+typedef struct run_bench_ask {
+    uint64_t run_id;
+    uint64_t task_id;
+    const char *program;
+    const char *folder;
+} run_bench_ask;
+
+evtest_rc run_bench_project(uint64_t run_id, uint32_t project);
+evtest_rc run_bench_program(const run_bench_ask *ask);
+bool run_bench_asked(char *into, uint32_t room);
 evtest_rc run_bench_started(uint64_t run_id);
 evtest_rc run_bench_output(uint64_t run_id, uint8_t stream, uint32_t index);
 evtest_rc run_bench_end(uint16_t kind, uint64_t run_id);

@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { REFUSED_BOT = 1, REFUSED_SOON = POSTING_BENCH_START_UTC + 50, REFUSED_MOVE_S = 3600, REFUSED_LATER_S = 86400, REFUSED_ID = 32, REFUSED_BEGUN_S = 12000,

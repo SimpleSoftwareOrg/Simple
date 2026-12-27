@@ -76,9 +76,11 @@ static bool loopwork_press(loopwork *work, loopbook_ticket *ticket, bool publish
     if (work->digest[0] == '\0' || strcmp(work->digest, ticket->digest) != 0) {
         return loopwork_aside(work, ticket, core_str_from_cstr("the patch is not the one that was read"), true);
     }
+    if (!loopwork_late_no(work, ticket)) return false;
+    if (ticket->state == LOOPBOOK_NO) return true;
     loopwork_event(work, LOOPEVENT_PRESSED, ticket)->text[LOOPEVENT_DIGEST] = core_str_from_cstr(work->digest);
-    if (!loopwork_tell(work)) return false;
-    if (published) return true;
+    if (!loopwork_tell(work) || !loopwork_late_no(work, ticket)) return false;
+    if (published || ticket->state == LOOPBOOK_NO) return true;
     work->last_ms[loopwork_place(work, ticket)] = work->world->ops->now_ms(work->world->context);
     return loopwork_factory(work, "publish", &wish);
 }
@@ -138,6 +140,8 @@ bool loopwork_at_pressed(loopwork *work, loopbook_ticket *ticket) {
         return loopwork_tell(work);
     }
     kind = loopwork_ending(work);
-    if (!work->seen || kind == LOOPRULES_WORKS || kind == LOOPRULES_PUBLISHED) return true;
+    if (!work->seen || kind == LOOPRULES_WORKS || kind == LOOPRULES_PUBLISHED) {
+        return loopwork_fail(work, "no pull request yet", loopwork_state(work));
+    }
     return loopwork_press_again(work, ticket);
 }

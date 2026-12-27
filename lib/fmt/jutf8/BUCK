@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "jutf8",
@@ -10,3 +10,7 @@ c_library(
 c_test(name = "jutf8_test", srcs = ["tests/jutf8_test.c"], deps = [":jutf8"])
 
 c_test(name = "jutf8_emoji_test", srcs = ["tests/jutf8_emoji_test.c"], deps = [":jutf8"])
+
+c_test(name = "jutf8_blank_test", srcs = ["tests/jutf8_blank_test.c"], deps = [":jutf8"])
+
+c_fuzz(name = "jutf8_fuzz", srcs = ["tests/jutf8_fuzz.c"], deps = [":jutf8"])

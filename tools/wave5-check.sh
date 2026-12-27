@@ -5,6 +5,9 @@
 # struct and union typedef tagged, ruling CB2), on the git work tree around the current directory. Every check runs, all at the
 # same time (they only read the work tree); what each printed comes in that order, one check after the other. The script exits
 # non-zero when any of them found something or failed.
+# Before them: no tracked file, in any folder, that Buck2 reads by itself beside BUCK, .buckconfig and .buckroot. A line in one would change
+# the build or a rule of the gate where nobody looks. The names are those the gate forbids in a product (gate/docs/product-checks.md, forbidden-file)
+# but for *.bzl and *.bxl, which Buck2 reads only when a BUCK file or a person names them.
 set -u
 
 if [ "$#" -ne 1 ] || [ -z "$1" ]; then
@@ -14,6 +17,14 @@ fi
 base="$1"
 tools="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || exit 2
 root="$(git rev-parse --show-toplevel)" || { echo "wave5-check: not inside a git work tree" >&2; exit 2; }
+
+tracked="$(git -C "$root" ls-files -z | tr '\0' '\n'; exit "${PIPESTATUS[0]}")" || { echo "wave5-check: git cannot list the files" >&2; exit 2; }
+second="$(LC_ALL=C grep -E '(^|/)(BUCK\.[^/]*|BUCK_TREE(\.[^/]*)?|TARGETS(\.[^/]*)?|PACKAGE(\.[^/]*)?|\.buck[^/]*)(/|$)' <<< "$tracked" |
+    LC_ALL=C grep -vE '^\.buckconfig$|^\.buckroot$|^tools/tests/fixtures/[^.]*/BUCK\.fixture$')"
+if [ -n "$second" ]; then
+    printf 'wave5-check: Buck2 reads this file by itself; put its lines into BUCK or .buckconfig: %s\n' "${second//$'\n'/ }" >&2
+    exit 1
+fi
 
 kept="$(mktemp -d "${TMPDIR:-/tmp}/wave5-check.XXXXXX")" || { echo "wave5-check: cannot make a temporary directory" >&2; exit 2; }
 names=()

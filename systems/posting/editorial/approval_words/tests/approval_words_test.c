@@ -276,7 +276,8 @@ static bool words_promise_a_change(pub_follow_next next) {
     static const uint8_t post_id[EDITORIAL_ID_BYTES] = {5};
     static const char STAYS[] = "online: this post was withdrawn and its message is still online.";
     const approval_words_post post = {.content = &words_content, .post_id = post_id, .event_id = words_content.posts[0].event_id, .next = next,
-                                      .revision = 2, .channel = 1, .state = EDITORIAL_POST_DRAFT};
+                                      .revision = 2, .channel = 1, .state = EDITORIAL_POST_DRAFT,
+                                      .will = {.kind = APPROVAL_WORDS_CHANGES}};
     posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
     memset(words_room, 0, sizeof words_room);
     approval_words_show(&buf, &post, (core_str_t){NULL, 0});

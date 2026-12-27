@@ -62,6 +62,10 @@ static evhandback_verdict check_both(const handback_plan *plan, uint64_t least_r
     return evhandback_check(&config, &check_answers, report);
 }
 
+const char *handback_held_words(void) {
+    return new_side.held;
+}
+
 evhandback_verdict handback_check(const handback_plan *plan, const handback_paths *paths, evhandback_report *report) {
     evhandback_verdict verdict = EVHANDBACK_ARG;
     memset(report, 0, sizeof *report);

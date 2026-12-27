@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { BACK_BOT = 1, BACK_CAN_BOTH = 3, BACK_AT = POSTING_BENCH_START_UTC + 900, BACK_PACK_ARGS = 80 };

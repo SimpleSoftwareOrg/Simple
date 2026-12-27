@@ -41,6 +41,8 @@ that the agent reports may repeat it: they are shown by `factory_said` before Pu
 started, with all its arguments, as one letter each, so a test compares the whole order at once. A key in a note is refused, but the question with
 the note is in the event file by then: such a key has to be replaced.
 
+The files that are looked at before a start because a key or a login lies in them are read by `apps/factory/keyfiles`.
+
 ## The projects
 
 `projects.conf` in the data directory names the projects that the factory works on (`apps/factory/projects/README.md` has its lines). It is read
@@ -51,8 +53,13 @@ With the file, project 1 has its repository, label, image and tools from there. 
 `FACTORY_ISSUE_LABEL` may still be given, but one that says something else than the file stops the start by its name. `FACTORY_AGENT_IMAGE` stays the
 switch: without it every project runs the placeholder. Each further project N gets command rows of its own (`apps/factory/app/README.md`), with its image
 and tools, and the mirrors `work/mirror-pN` and `work/gate-mirror-pN`. A project without `gate_repository` has no mirror of a gate. The `tools` of a further
-project must be an existing folder that a container may see, else the start stops with one line that names the project. For project 1 it is the line of `FACTORY_TOOLCHAINS`. Nothing asks for the rows
-of a further project yet: runs name their project later.
+project must be an existing folder that a container may see, else the start stops with one line that names the project. For project 1 it is the line of
+`FACTORY_TOOLCHAINS`. A closed further project needs none. Nothing asks for the rows of a further project yet: runs name their project later.
+
+Each start compares the list with the book of the projects in the log (`projects.book`) and writes one `project.set`, with the next version, for every
+project whose settings are new or changed. A project that is no longer in the file is closed. A start without a change writes none. When the log says that a
+number belongs to another repository, or the book has no room, the start stops with one line and no `project.set` is written. Without the file the one project of
+the settings is written the same way.
 
 ## How many runs at once
 

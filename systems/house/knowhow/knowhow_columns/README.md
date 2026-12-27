@@ -65,8 +65,8 @@ counted); the first piece always goes in. `knowhow_columns_put_detail` makes two
 
 ## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `ways`, `also`, `links`)
 
-For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`
-and `version`. This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
+For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`,
+`version`, and `end_words` (class `open`: in lists, `Must read` when `!to_read` and unread and `Owners only`, joined with `, `; tags are left out; max 85 bytes). This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
 
 - `notes`: `Archived`, `Owners only`, `Required for the bar` (the words of `for_whom`), `Must read`. On the page of the article the last one also says how to confirm the reading, with the title and
   the version: Claude finds the number `mark_knowhow_read` takes with `search_knowhow`, and an old version is refused. The number stands there instead when the page would not

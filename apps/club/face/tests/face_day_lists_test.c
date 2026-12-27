@@ -180,8 +180,8 @@ static void t_a_page_without_tonight_has_tonight_as_its_first_night(ctest_t *tes
         face_day_kit *kit = face_day_kit_begin("coming");
         kit->ask.wide = face_day_kit_widths[index];
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        const char *first = strstr(face_day_kit_lines(), "\"title\":\"Lantern Night\"");
-        const char *next = strstr(face_day_kit_lines(), "\"title\":\"Velvet Hour\"");
+        const char *first = strstr(face_day_kit_lines(), "\"title_short\":\"Lantern Night\"");
+        const char *next = strstr(face_day_kit_lines(), "\"title_short\":\"Velvet Hour\"");
         CHECK(test, first != NULL && next != NULL && first < next);
         CHECK(test, face_day_kit_says("\"day_short\":\"Tonight\"") && face_day_kit_says("\"end_words\":\"22:00\""));
     }
@@ -213,7 +213,7 @@ static void t_of_22_events_five_stand_and_the_next_are_one_press_away(ctest_t *t
     face_day_stage_nights(TEST_COMING - (STAGE_EVENTS - STAGE_TOMORROW));
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"day_short\":"), 5);
-    CHECK(test, face_day_kit_says("\"17 more events.\"") && face_day_kit_says("_next"));
+    CHECK(test, face_day_kit_says("\"Show 17 more\"") && face_day_kit_says("_next"));
     kit->rows = "40";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"day_short\":"), TEST_COMING);

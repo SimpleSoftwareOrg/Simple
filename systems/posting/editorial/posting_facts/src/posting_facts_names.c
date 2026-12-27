@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/post_names/post_names.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
@@ -45,32 +46,21 @@ bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *
 }
 
 void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts,
-                                   const posts_entry *entry, const char *channel_label) {
-    core_str_t channel;
-    posting_part channel_part;
+                               const posts_entry *entry, const char *channel_label) {
+    bool is_test;
     if (entry == NULL) return;
-    channel = post_names_channel(facts->drafting, entry->channel);
-    channel_part = strcmp(channel_label, " channel=") == 0 ? POSTING_PART_CHANNEL : POSTING_PART_OTHER;
-    if (channel.len > 0) {
-        posting_view_buf_part(buf, channel_part, channel_label);
-        posting_view_buf_plain(buf, channel.ptr, channel.len);
-    }
-    if (posting_route_account_of(&facts->content->places, entry->channel) == EDITORIAL_ACCOUNT_TEST) {
-        posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, " bot=", "TEST");
-    }
-    posting_view_buf_part_end(buf);
+    is_test = posting_route_account_of(&facts->content->places, entry->channel) == EDITORIAL_ACCOUNT_TEST;
+    posting_answer_lines_put_tail_parts(buf, channel_label, post_names_channel(facts->drafting, entry->channel),
+                                        is_test);
     (void)posting_names_append_time(buf, facts, names_start_utc(facts, entry), " date=");
     posting_view_buf_part(buf, POSTING_PART_OTHER, " title=");
     posting_view_buf_plain(buf, post_names_title(facts->content, entry).ptr, post_names_title(facts->content, entry).len);
 }
 
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts,
-                                    const posts_entry *entry) {
-    core_str_t channel = post_names_channel(facts->drafting, entry->channel);
+                               const posts_entry *entry) {
     posting_lines_put_text(buf, "title: ", post_names_title(facts->content, entry));
     posting_view_buf_raw(buf, "\n", 1u);
     if (posting_names_append_time(buf, facts, names_start_utc(facts, entry), "date: ")) posting_view_buf_raw(buf, "\n", 1u);
-    if (channel.len == 0) return;
-    posting_lines_put_text(buf, "channel_name: ", channel);
-    posting_view_buf_raw(buf, "\n", 1u);
+    posting_answer_lines_put_show_channel(buf, post_names_channel(facts->drafting, entry->channel));
 }

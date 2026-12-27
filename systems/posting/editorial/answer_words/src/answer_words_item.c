@@ -47,9 +47,24 @@ static void append_batch_moved(char *dst, uint16_t *used, const answer_words_ite
     for (size_t idx = 0u; idx < len; idx++) put_batch_byte(dst, used, packed[idx]);
 }
 
+static void append_batch_quote(char *dst, uint16_t *used, const answer_words_item *item) {
+    if (item->quote.ptr == NULL || item->quote.len == 0u) return;
+    if ((size_t)*used + item->quote.len + 2u > EDITORIAL_POSTING_TAIL_MAX) return;
+    put_batch_byte(dst, used, ' ');
+    for (size_t idx = 0u; idx < item->quote.len; idx++) {
+        unsigned char byte = (unsigned char)item->quote.ptr[idx];
+        char shown = item->quote.ptr[idx];
+        if (byte < 0x20u || byte == 0x7Fu) shown = ' ';
+        put_batch_byte(dst, used, shown);
+    }
+}
+
 static void append_batch_facts(char *dst, uint16_t *used, const answer_words_item *item) {
     if (item->reason == POSTING_REASON_DESK_UNTYPEABLE && item->field != NULL) append_batch_desk_info(dst, used, item);
     if (item->reason == POSTING_REASON_TOO_FEW_PICTURES) append_batch_pictures(dst, used, item);
+    if (item->reason == POSTING_REASON_RESTRICTED_TERM || item->reason == POSTING_REASON_FORBIDDEN_PRICE) {
+        append_batch_quote(dst, used, item);
+    }
     if (item->reason == POSTING_REASON_OK && item->is_moved != 0) {
         put_batch_byte(dst, used, ' ');
         put_batch_u32(dst, used, item->shown_day > 0 ? (uint32_t)item->shown_day : 0u);

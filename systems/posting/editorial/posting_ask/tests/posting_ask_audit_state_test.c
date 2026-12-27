@@ -184,6 +184,29 @@ static void t_posting_ask_audit_approve_cut_field_refused(ctest_t *test) {
     posting_ask_audit_refused(test, &call, POSTING_OUTCOME_REFUSED, POSTING_REASON_CUT_FIELD);
 }
 
+static char posting_ask_audit_state_words[EDITORIAL_POSTING_TAIL_MAX + 1];
+
+static void posting_ask_audit_state_check_quote(ctest_t *test, const char *want) {
+    memset(posting_ask_audit_state_words, 0, sizeof posting_ask_audit_state_words);
+    CHECK(test, posting_ask_bench_words(posting_ask_audit_bench_ref(), posting_ask_audit_state_words,
+                                        sizeof posting_ask_audit_state_words));
+    CHECK_EQ_STR(test, posting_ask_audit_state_words, want);
+}
+
+static void posting_ask_audit_state_refuse_quoted(ctest_t *test, const uint8_t hash[EDITORIAL_HASH_BYTES],
+                                                  uint8_t reason, const char *want) {
+    char args[160];
+    char hash_hex[65];
+    posting_ask_audit_call call = {.tool = POSTING_TOOL_APPROVE, .caller = CALL_CALLER_PERSON, .person = 5u,
+                                   .args = args};
+    const char *post_hex = reason == POSTING_REASON_RESTRICTED_TERM ? "10000000000000000000000000000001"
+                                                                    : "10000000000000000000000000000002";
+    posting_ask_audit_hash_hex(hash, hash_hex);
+    (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\",\"content_hash\":\"%s\"}", post_hex, hash_hex);
+    posting_ask_audit_refused(test, &call, POSTING_OUTCOME_REFUSED, reason);
+    posting_ask_audit_state_check_quote(test, want);
+}
+
 static void t_posting_ask_audit_approve_rules_refused(ctest_t *test) {
     static const uint8_t term[] = {'b', 'a', 'n', 'n', 'e', 'd'};
     char args[160];
@@ -200,12 +223,13 @@ static void t_posting_ask_audit_approve_rules_refused(ctest_t *test) {
     posting_ask_audit_state_seed(test, 2u, "entry 25 EUR", hash_two);
     posting_ask_audit_state_seed(test, 3u, "bad \xFF byte", hash_three);
     posting_ask_audit_snapshot();
-    posting_ask_audit_hash_hex(hash_one, hash_hex);
-    (void)snprintf(args, sizeof args, "{\"post_id\":\"10000000000000000000000000000001\",\"content_hash\":\"%s\"}", hash_hex);
-    posting_ask_audit_refused(test, &call, POSTING_OUTCOME_REFUSED, POSTING_REASON_RESTRICTED_TERM);
-    posting_ask_audit_hash_hex(hash_two, hash_hex);
-    (void)snprintf(args, sizeof args, "{\"post_id\":\"10000000000000000000000000000002\",\"content_hash\":\"%s\"}", hash_hex);
-    posting_ask_audit_refused(test, &call, POSTING_OUTCOME_REFUSED, POSTING_REASON_FORBIDDEN_PRICE);
+    posting_ask_audit_state_refuse_quoted(
+        test, hash_one, POSTING_REASON_RESTRICTED_TERM,
+        "Refused: the text contains \"banned\", a word from the club's list. Change it, or remove the word with "
+        "posting_rule_set with kind term_remove.");
+    posting_ask_audit_state_refuse_quoted(
+        test, hash_two, POSTING_REASON_FORBIDDEN_PRICE,
+        "Refused: the text contains \"25 EUR\", and this channel takes no prices. Change it.");
     posting_ask_audit_hash_hex(hash_three, hash_hex);
     (void)snprintf(args, sizeof args, "{\"post_id\":\"10000000000000000000000000000003\",\"content_hash\":\"%s\"}", hash_hex);
     posting_ask_audit_refused(test, &call, POSTING_OUTCOME_REFUSED, POSTING_REASON_INVALID_UTF8);
@@ -384,6 +408,33 @@ static void t_posting_ask_audit_schedule_channel_refused(ctest_t *test) {
     }
 }
 
+static void t_posting_ask_audit_period_quotes_each_finding(ctest_t *test) {
+    static const uint8_t term[] = {'b', 'a', 'n', 'n', 'e', 'd'};
+    uint8_t hash_one[EDITORIAL_HASH_BYTES];
+    uint8_t hash_two[EDITORIAL_HASH_BYTES];
+    rules_cadence_set cadence = {.channel = 1u, .forbid_prices = 1u};
+    posting_ask_audit_call call = {.tool = POSTING_TOOL_APPROVE_PERIOD, .caller = CALL_CALLER_PERSON, .person = 5u,
+                                   .args = posting_ask_audit_state_json};
+    size_t used;
+    posting_ask_audit_state_open(test);
+    CHECK_EQ_U64(test, rules_apply_term_add(posting_ask_bench_rules(), term, 6u), 0u);
+    CHECK_EQ_U64(test, rules_apply_cadence(posting_ask_bench_rules(), &cadence), 0u);
+    posting_ask_audit_state_seed(test, 1u, "has banned word", hash_one);
+    posting_ask_audit_state_seed(test, 2u, "entry 25 EUR", hash_two);
+    used = (size_t)snprintf(posting_ask_audit_state_json, sizeof posting_ask_audit_state_json,
+                            "{\"from_utc\":%lld,\"to_utc\":%lld,\"items\":[",
+                            (long long)POSTING_ASK_BENCH_START_UTC, (long long)(POSTING_ASK_BENCH_START_UTC + 1000));
+    used = posting_ask_audit_state_add_pair(used, 1u, hash_one, false);
+    used = posting_ask_audit_state_add_pair(used, 2u, hash_two, true);
+    (void)snprintf(posting_ask_audit_state_json + used, sizeof posting_ask_audit_state_json - used, "]}");
+    posting_ask_audit_snapshot();
+    posting_ask_audit_run(test, &call);
+    CHECK_EQ_U64(test, posting_ask_audit_answer()->refused_count, 2u);
+    posting_ask_audit_state_check_quote(
+        test, "10000000000000000000000000000001 0 45 banned\n"
+              "10000000000000000000000000000002 0 46 25 EUR\n");
+}
+
 static void t_posting_ask_audit_schedule_approval_refused(ctest_t *test) {
     posting_ask_audit_call call = {.tool = POSTING_TOOL_SCHEDULE, .caller = CALL_CALLER_PERSON, .person = 5u,
                                    .args = "{\"post_id\":\"10000000000000000000000000000001\",\"due_utc\":1}"};
@@ -409,6 +460,7 @@ CTEST_SUITE("posting_ask_audit_state",
             {"period_out_of_period_before_refused", t_posting_ask_audit_period_out_of_period_before_refused},
             {"period_out_of_period_after_refused", t_posting_ask_audit_period_out_of_period_after_refused},
             {"period_inclusive_bounds", t_posting_ask_audit_period_inclusive_bounds},
+            {"period_quotes_each_finding", t_posting_ask_audit_period_quotes_each_finding},
             {"finding_blind_approval_unlisted", t_posting_ask_audit_finding_blind_approval_unlisted},
             {"reject_state_refused", t_posting_ask_audit_reject_state_refused},
             {"withdraw_state_refused", t_posting_ask_audit_withdraw_state_refused},

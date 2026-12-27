@@ -323,10 +323,23 @@ static void drain_missed_batch(const schedule_state *state, const schedule_batch
 
 typedef enum due_fate { DUE_IS_SENT, DUE_IS_MISSED, DUE_IS_HELD } due_fate;
 
+static bool schedule_text_refused(const schedule_sources *sources, const schedule_entry *entry) {
+    core_str_t text;
+    rules_post_text_req request;
+    rules_text_answer answer;
+    if (sources->rules == NULL || sources->posts == NULL) return false;
+    text = posts_text_of(sources->posts, entry->post_id);
+    if (text.ptr == NULL) return true;
+    request = (rules_post_text_req){.bytes = (const uint8_t *)text.ptr, .length = text.len, .channel = entry->channel};
+    rules_check_post_text(sources->rules, &request, &answer);
+    return answer.allowed != 1u;
+}
+
 static bool is_held_back(const schedule_sources *sources, const schedule_entry *entry, int64_t now_utc) {
     return posting_content_goes_nowhere(sources->content, entry->post_id) ||
            schedule_day_turned_quiet(sources->state, sources->rules, entry, entry->due_utc) ||
-           schedule_day_turned_quiet(sources->state, sources->rules, entry, now_utc);
+           schedule_day_turned_quiet(sources->state, sources->rules, entry, now_utc) ||
+           schedule_text_refused(sources, entry);
 }
 
 static due_fate fate_of(const schedule_sources *sources, const schedule_entry *entry, int64_t now_utc) {

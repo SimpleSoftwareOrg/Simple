@@ -55,7 +55,7 @@ make_version() {
   : > "$work/parts"
   part factory-check <<< "[ -s \"\$2/events.raw\" ] && [ -d \"\$2/blobs\" ] || exit 9; echo $name $replay; exit $replay"
   [ "$name" = nohand ] || part factory-handback <<< "[ \"\$1\" = check ] && [ -x \"\$2\" ] && [ -s \"\$3/events.raw\" ] || exit 9; echo $name $back; exit $back"
-  part factory-call <<< "[ \"\$(cat \"\$WORK/lives\")\" = $name ] && [ ! -e \"\$WORK/silent-$name\" ] || exit 2; echo \"\$3\" >> \"\$WORK/asked\"; . \"\$WORK/sick-$name\" 2> /dev/null || true; cat \"\$WORK/runs\""
+  part factory-call <<< "echo $name >> \"\$WORK/tried\"; [ \"\$(cat \"\$WORK/lives\")\" = $name ] && [ ! -e \"\$WORK/silent-$name\" ] || exit 2; echo \"\$3\" >> \"\$WORK/asked\"; . \"\$WORK/sick-$name\" 2> /dev/null || true; cat \"\$WORK/runs\""
   program "$work/start" < <(
     printf '%s\n' "$(< "$work/parts")"
     echo "case \"\${1:-}\" in look) [ ! -e \"\$WORK/torn-$name\" ] || { echo part is missing >&2; exit 2; }; exit 0 ;; settle) echo $name >> \"\$WORK/settled\"; exit 0 ;; esac"
@@ -138,7 +138,7 @@ begin_with_old() {
   need old
   stop_starter
   rm -rf -- "$home/run" "$home/pipe" "$home/socket" "$home/lock" "$home/release" "$home/app/journal" "$home/app/versions"
-  rm -f "$work/starts" "$work/settled" "$work/said" "$work"/silent-* "$work"/sick-* "$work/odd" "$work/containers" "$work"/die.* "$work/hold" "$work/releaser.pid" "$work"/torn-* "$work/no-docker" "$work/full"
+  rm -f "$work/starts" "$work/settled" "$work/said" "$work"/silent-* "$work"/sick-* "$work/odd" "$work/tried" "$work/containers" "$work"/die.* "$work/hold" "$work/releaser.pid" "$work"/torn-* "$work/no-docker" "$work/full"
   echo "no runs" > "$work/runs"
   head -c 4096 /dev/zero | tr '\0' e > "$dir/events.raw"
   "$work/real-starter" "$home" take "${version[old]}" > /dev/null
@@ -252,21 +252,27 @@ part_asks() {
 }
 
 sick() {
-  begin_long 1500
   echo "$2" > "$work/sick-good"
   order_for good
   is "a version that $1" "$3" "$4"
 }
 
+tried() { [ "$(grep -cx "$1" "$work/tried")" = "$2" ] || fail "$1 was asked $(grep -cx "$1" "$work/tried") times, not $2"; }
+
 part_tells_no_runs() {
+  begin_with_old
   sick "does not tell its runs is left" '[ "$3" != runs ] || exit 2' 1 old
+  tried good 3
 }
 
 part_falls_silent() {
+  begin_long 1500
   sick "falls silent in the middle is left" 'touch "$WORK/silent-good"' 1 old
+  tried good 4
 }
 
 part_misses_some() {
+  begin_long 1500
   sick "misses every second question stays" 'if [ -e "$WORK/odd" ]; then rm "$WORK/odd"; exit 2; else touch "$WORK/odd"; fi' 0 good
 }
 

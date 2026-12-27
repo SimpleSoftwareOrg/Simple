@@ -6,6 +6,8 @@
 
 #include "lib/rt/evtest/evtest.h"
 #include "systems/posting/editorial/drafting/drafting.h"
+#include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
 #include "systems/posting/foreign/posting_foreign.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_alone.h"
@@ -18,6 +20,8 @@ enum { FUZZ_MAX_STORED = 8, FUZZ_MAX_STEPS = 5, FUZZ_STEP_BYTES = 32 };
 
 static _Alignas(8) unsigned char fuzz_area[262144];
 static drafting_state fuzz_state;
+static rules_state fuzz_rules_state;
+static posts_state fuzz_posts_state;
 static posting_content_state fuzz_content_state;
 static drafting_scratch fuzz_scratch;
 static evtest fuzz_bench;
@@ -25,8 +29,17 @@ static draft_form_room fuzz_room;
 static draft_form_draft fuzz_draft;
 static bool fuzz_opened;
 
+static const ev_selector fuzz_rules_sel[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
+static const ev_selector fuzz_posts_sel[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+static const ev_module fuzz_rules_mod = {
+    .name = "editorial.rules", .selectors = fuzz_rules_sel, .selector_count = 1, .state_bytes = sizeof(rules_state)};
+static const ev_module fuzz_posts_mod = {
+    .name = "editorial.posts", .selectors = fuzz_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
+
 static const ev_instance fuzz_instances[] = {
     {.module = &drafting_module, .state = &fuzz_state, .state_bytes = sizeof fuzz_state},
+    {.module = &fuzz_rules_mod, .state = &fuzz_rules_state, .state_bytes = sizeof fuzz_rules_state},
+    {.module = &fuzz_posts_mod, .state = &fuzz_posts_state, .state_bytes = sizeof fuzz_posts_state},
 };
 
 static const ev_instance fuzz_shared[] = {
@@ -34,7 +47,7 @@ static const ev_instance fuzz_shared[] = {
 };
 
 static const ev_subsystem fuzz_subsystem = {
-    .name = "editorial", .catalog = &editorial_catalog, .instances = fuzz_instances, .instance_count = 1,
+    .name = "editorial", .catalog = &editorial_catalog, .instances = fuzz_instances, .instance_count = 3,
 };
 
 static void drafting_audit_fuzz_require(bool holds) {

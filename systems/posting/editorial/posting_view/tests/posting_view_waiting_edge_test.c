@@ -329,8 +329,8 @@ static bool wait_edge_ask_can_approve(const posts_entry *entry) {
     if (after->post.will.kind == APPROVAL_WORDS_NOT_ASKED || after->post.will.kind == APPROVAL_WORDS_CANNOT) {
         return false;
     }
-    if (!approval_words_sheet_hash(&after->post, &wait_edge_judge.approval, hash)) return false;
-    return approval_words_sheet_why(&after->post, &wait_edge_judge.approval, hash) == POSTING_REASON_OK;
+    if (!approval_words_sheet_hash(&after->post, &wait_edge_judge.gate.approval, hash)) return false;
+    return approval_words_sheet_why(&after->post, &wait_edge_judge.gate.approval, hash) == POSTING_REASON_OK;
 }
 
 static void wait_edge_seed_one_approvable(ctest_t *test) {

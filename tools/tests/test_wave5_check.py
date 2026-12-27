@@ -10,7 +10,7 @@ import unittest
 
 import test_evborders
 import test_evlock
-from fixturetree import REPOSITORY, TESTS, TOOLS, tree
+from fixturetree import REPOSITORY, TESTS, TOOLS, git, tree
 
 SCRIPT = os.path.join(TOOLS, "wave5-check.sh")
 KNOWN = os.path.join(TESTS, "repository_findings.txt")
@@ -97,6 +97,45 @@ class Wave5Check(unittest.TestCase):
             self.assertIn("1 of 7 checks failed against base", output)
             self.assertIn(f"untagged {COUNTER_H}:9: struct counter_totals", output)
             self.assertIn("tagtypedefs: 38 files, 1 untagged, 0 refused", output)
+
+    def test_a_tracked_file_that_the_build_reads_by_itself_is_refused(self):
+        for name in (
+            ".buckconfig.local",
+            ".buckconfig.d/more",
+            "lib/.buckconfig",
+            "lib/BUCK.v2",
+            "lib/\u00e9/BUCK.v2",
+            "lib/PACKAGE",
+            "TARGETS",
+            "lib/BUCK_TREE",
+            ".buckconfig.d/BUCK.fixture",
+            "tools/tests/fixtures/.buckconfig.d/BUCK.fixture",
+            ".buckversion",
+        ):
+            with self.subTest(name=name), tree([("write", name, "[rigor]\n")], committed=True) as built:
+                self.assertEqual(run_script(built.root, "base")[0], 0)
+                git(built.root, "add", "-f", name)
+                code, output = run_script(built.root, "base")
+                self.assertEqual(code, 1, output)
+                self.assertIn(f"put its lines into BUCK or .buckconfig: {name}", output)
+
+    def test_a_name_that_is_not_text_is_refused_too(self):
+        for name in (b".buckconfig.d/\xff", b"lib/\xff/BUCK.v2"):
+            with self.subTest(name=name), tree(committed=True) as built:
+                place = os.path.join(os.fsencode(built.root), name)
+                os.makedirs(os.path.dirname(place), exist_ok=True)
+                with open(place, "wb") as file:
+                    file.write(b"[rigor]\n")
+                git(built.root, "add", "-f", os.fsdecode(name))
+                done = subprocess.run(["bash", SCRIPT, "base"], cwd=built.root, capture_output=True, env={**os.environ, "LC_ALL": "C.UTF-8"})
+                self.assertEqual(done.returncode, 1, done.stderr)
+                self.assertIn(b"put its lines into BUCK or .buckconfig: " + name, done.stderr)
+
+    def test_the_two_files_of_the_root_and_test_data_pass(self):
+        names = (".buckconfig", ".buckroot", "tools/tests/fixtures/demo/BUCK.fixture", "tools/desk/packages.txt", ".github/ci/local.buckconfig")
+        with tree([("write", name, "\n") for name in names], committed=True) as built:
+            git(built.root, "add", "-f", *names)
+            self.assertEqual(run_script(built.root, "base")[0], 0)
 
     def test_a_missing_base_revision_is_a_usage_error(self):
         with tree(committed=True) as built:

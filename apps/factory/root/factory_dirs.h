@@ -5,8 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "apps/factory/root/factory_leaks.h"
-#include "apps/factory/root/factory_model.h"
+#include "apps/factory/keyfiles/factory_leaks.h"
+#include "apps/factory/keyfiles/factory_model.h"
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/io/posix_fs/posix_fs.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"

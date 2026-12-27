@@ -1,10 +1,23 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
+#include "lib/fmt/jutf8/jutf8.h"
 #include "systems/money/pos/view_categories/src/view_categories_glue.h"
 
-enum { GROUPS_LINE_BYTES = POS_NAME_BYTES + 32 };
+enum {
+    GROUPS_LINE_BYTES = POS_NAME_BYTES + 32,
+    VIEW_CATEGORIES_END_LIMIT = 120,
+    VIEW_CATEGORIES_END_ROOM = 128
+};
+
+typedef struct view_categories_end {
+    char bytes[VIEW_CATEGORIES_END_ROOM];
+    size_t used;
+    bool over;
+    uint8_t reserved[7];
+} view_categories_end;
 
 static const rows_field groups_columns[] = {
     {.name = "id", .shape = VIEW_CATEGORIES_SHAPE_WAITING, .key = VIEW_CATEGORIES_CATEGORY_KEY_ID,
@@ -17,6 +30,8 @@ static const rows_field groups_columns[] = {
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Asked for"},
     {.name = "words", .shape = VIEW_CATEGORIES_SHAPE_WAITING_NOTE, .key = VIEW_CATEGORIES_PAGE_KEY_WORDS,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Till"},
+    {.name = "end_words", .shape = VIEW_CATEGORIES_SHAPE_WAITING, .key = VIEW_CATEGORIES_PAGE_KEY_END_WORDS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Status"},
 };
 
 static const rows_list groups_lists[] = {
@@ -47,18 +62,79 @@ static size_t groups_waiting(const view_categories_read *read) {
     return kept;
 }
 
-static void groups_line(rows *builder, uint16_t shape, core_str_t words) {
+static bool view_categories_end_blank(unsigned char byte) {
+    return byte <= ' ' || byte == 0x7Fu;
+}
+
+static size_t view_categories_end_step(const unsigned char *bytes, size_t len) {
+    size_t step = json_utf8_seq_len(bytes, len);
+    return step == 0u ? 1u : step;
+}
+
+static size_t view_categories_end_cut(const unsigned char *bytes, size_t len) {
+    size_t position = 0u;
+    size_t word_end = 0u;
+    size_t cut_blank = 0u;
+    while (position < len) {
+        size_t step = view_categories_end_step(bytes + position, len - position);
+        bool blank = step == 1u && view_categories_end_blank(bytes[position]);
+        if (blank) cut_blank = word_end;
+        if (position + step > VIEW_CATEGORIES_END_LIMIT - 3u) break;
+        if (!blank && bytes[position] != ',') word_end = position + step;
+        position += step;
+    }
+    return cut_blank > 0u ? cut_blank : position;
+}
+
+static void view_categories_end_add(view_categories_end *end, core_str_t text) {
+    size_t room;
+    size_t take;
+    if (text.len == 0u || text.ptr == NULL || end->over) return;
+    if (end->used > 0u) {
+        if (end->used + 2u > sizeof end->bytes) {
+            end->over = true;
+            return;
+        }
+        memcpy(end->bytes + end->used, ", ", 2u);
+        end->used += 2u;
+    }
+    room = sizeof end->bytes - end->used;
+    take = text.len <= room ? text.len : room;
+    if (take > 0u) memcpy(end->bytes + end->used, text.ptr, take);
+    end->used += take;
+    if (text.len > take) end->over = true;
+}
+
+static void view_categories_end_emit(rows *builder, uint8_t key, const view_categories_end *end) {
+    char out[VIEW_CATEGORIES_END_ROOM];
+    size_t cut;
+    if (end->used == 0u) return;
+    if (!end->over && end->used <= VIEW_CATEGORIES_END_LIMIT) {
+        view_categories_put_user(builder, key, (core_str_t){end->bytes, end->used});
+        return;
+    }
+    cut = view_categories_end_cut((const unsigned char *)end->bytes, end->used);
+    if (cut > 0u) memcpy(out, end->bytes, cut);
+    memcpy(out + cut, "\xE2\x80\xA6", 3u);
+    view_categories_put_user(builder, key, (core_str_t){out, cut + 3u});
+}
+
+static void groups_line(rows *builder, uint16_t shape, core_str_t words, view_categories_end *end) {
+    if (end != NULL) {
+        view_categories_end_add(end, words);
+        return;
+    }
     rows_begin(builder, shape);
     view_categories_put_user(builder, VIEW_CATEGORIES_PAGE_KEY_WORDS, words);
 }
 
-static void groups_named(rows *builder, core_str_t name) {
+static void groups_named(rows *builder, core_str_t name, view_categories_end *end) {
     char storage[GROUPS_LINE_BYTES];
     core_buf_t line;
     if (!core_buf_init(&line, storage, sizeof storage)) return;
-    core_buf_put_str(&line, core_str_from_cstr("New name: "));
+    core_buf_put_str(&line, core_str_from_cstr(end != NULL ? "New name " : "New name: "));
     core_buf_put_str(&line, name);
-    groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_ASKED, core_buf_str(&line));
+    groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_ASKED, core_buf_str(&line), end);
 }
 
 static void groups_placed(rows *builder, int32_t order) {
@@ -67,30 +143,44 @@ static void groups_placed(rows *builder, int32_t order) {
     if (!core_buf_init(&line, storage, sizeof storage)) return;
     core_buf_put_str(&line, core_str_from_cstr("Place in the till: "));
     core_buf_put_u64(&line, order > 0 ? (uint64_t)order : 0u);
-    groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_ASKED, core_buf_str(&line));
+    groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_ASKED, core_buf_str(&line), NULL);
 }
 
-static void groups_asked(rows *builder, const items_category_info *info, const items_category_wish *wish) {
+static void groups_asked(rows *builder, const items_category_info *info, const items_category_wish *wish, view_categories_end *end) {
     bool added = info->kind == POS_CHANGE_ADD;
-    if (added) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_ASKED, core_str_from_cstr("New group"));
-    if (!added && (info->mask & POS_CATEGORY_FIELD_NAME) != 0) groups_named(builder, wish->name);
-    if ((info->mask & POS_CATEGORY_FIELD_ORDER) != 0) groups_placed(builder, wish->order);
+    if (added) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_ASKED, core_str_from_cstr("New group"), end);
+    if (!added && (info->mask & POS_CATEGORY_FIELD_NAME) != 0) groups_named(builder, wish->name, end);
+    if (end == NULL && (info->mask & POS_CATEGORY_FIELD_ORDER) != 0) groups_placed(builder, wish->order);
 }
 
-static void groups_state(rows *builder, const items_category_info *info) {
-    const char *words = info->state == POS_STATE_FAILED ? "Refused by the till" : "Not in the till yet";
-    groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_NOTE, core_str_from_cstr(words));
-    if (info->reason.len > 0) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_NOTE, info->reason);
+static const char *view_categories_waits_state_end(uint8_t state) {
+    static const char *const words[] = {
+        [POS_STATE_WAITING] = NULL,
+        [POS_STATE_FAILED] = "Refused by the till",
+    };
+    if (state == 0u || state >= sizeof words / sizeof words[0]) return "Not understood";
+    return words[state];
+}
+
+static void groups_state(rows *builder, const items_category_info *info, view_categories_end *end) {
+    const char *words = end != NULL ? view_categories_waits_state_end(info->state)
+                                    : (info->state == POS_STATE_FAILED ? "Refused by the till" : "Not in the till yet");
+    if (words != NULL) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_NOTE, core_str_from_cstr(words), end);
+    if (info->reason.len > 0) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_NOTE, info->reason, end);
 }
 
 static void groups_row(rows *builder, const items_menu *menu, uint32_t group) {
     items_category_info info;
     items_category_wish wish;
+    view_categories_end end = {0};
     if (!items_category_describe(menu, group, &info) || !items_category_wished(menu, group, &wish)) return;
     rows_begin(builder, VIEW_CATEGORIES_SHAPE_WAITING);
     view_categories_data_put_link(builder, &info);
-    groups_asked(builder, &info, &wish);
-    groups_state(builder, &info);
+    groups_state(builder, &info, &end);
+    groups_asked(builder, &info, &wish, &end);
+    view_categories_end_emit(builder, VIEW_CATEGORIES_PAGE_KEY_END_WORDS, &end);
+    groups_asked(builder, &info, &wish, NULL);
+    groups_state(builder, &info, NULL);
 }
 
 static void groups_fill(rows *builder, const void *asked) {

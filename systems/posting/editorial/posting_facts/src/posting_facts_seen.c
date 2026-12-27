@@ -7,11 +7,6 @@
 
 enum { POSTING_FACTS_SEEN_ROWS = 5 };
 
-bool posting_facts_is_watched(const posting_view_facts *facts, uint8_t channel) {
-    posting_content_channel found;
-    return posting_content_channel_of(facts->content, channel, &found) && posting_lines_has_looks(&found) && found.desc.enabled != 0u;
-}
-
 static bool looks_at(const posting_view_facts *facts, uint8_t channel, posting_content_channel *found) {
     return posting_content_channel_of(facts->content, channel, found) && posting_lines_has_looks(found);
 }

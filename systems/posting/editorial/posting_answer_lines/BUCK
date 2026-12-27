@@ -5,12 +5,14 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["posting_answer_lines.h"],
     deps = [
+        "//lib/fmt/jdom:jdom",
         "//systems/posting/editorial/alert_lines:alert_lines",
         "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/sent_words:sent_words",
         "//systems/posting/shared/posting_approval:posting_approval",
@@ -20,6 +22,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/mod/io/catalog:catalog",
+        "//lib/view/args:args",
         "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/change_held:change_held",

@@ -6,10 +6,29 @@
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book_list.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
 
+static bool post_known_rule_check(const post_known_books *books, const posts_entry *entry, lost_words_rule *rule) {
+    if (books == NULL || books->rule_check == NULL || entry == NULL) return false;
+    return books->rule_check(books->rule_context, entry, rule);
+}
+
+bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry) {
+    lost_words_rule rule;
+    return post_known_rule_check(books, entry, &rule) && lost_words_rule_why(buf, &rule);
+}
+
+bool post_known_put_rule_parts(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry) {
+    lost_words_rule rule;
+    return post_known_rule_check(books, entry, &rule) && lost_words_rule_parts(buf, &rule);
+}
+
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost) {
     const posting_plan *held;
     lost_words_plan plan;
     if (books == NULL || books->alerts == NULL || buf == NULL || lost == NULL) return;
+    if (lost->reason == EDITORIAL_STALE_RULE_CHANGED &&
+        post_known_put_rule_why(books, buf, posts_find(books->posts, lost->post_id))) {
+        return;
+    }
     held = posting_plans_lost(&books->alerts->plans, lost->post_id);
     plan = (lost_words_plan){.content = books->content, .post_id = lost->post_id, .stale_reason = lost->reason};
     if (held != NULL) plan.approved_start_utc = held->approved_start_utc;

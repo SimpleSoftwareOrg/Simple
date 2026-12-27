@@ -51,17 +51,71 @@ static bool meets_a_quiet_day(const posting_setup_run *run, const posting_setup_
     return false;
 }
 
-void posting_setup_finish_quiet(posting_setup_run *run, const posting_setup_audit_spec *spec, const posting_setup_quiet *quiet) {
+static void posting_setup_quiet_rows(posting_setup_run *run, const posting_setup_quiet *quiet, post_names_list *list) {
     static const char LEAD[] = "These posts are due already and have not left. A quiet day holds them back. Withdraw a post that should never go out:\n";
     const post_names_tables tables = {.content = run->facts.content, .drafting = run->facts.drafting};
-    post_names_list list = post_names_list_open(run->scratch->show_buf, sizeof run->scratch->show_buf, spec->text);
-    posting_setup_audit_spec told = *spec;
     for (uint32_t slot = 0; slot < POSTING_CONTENT_PUBS_CAP; slot++) {
         const posting_content_pub *pub = &tables.content->pubs[slot];
         const posts_entry *entry = still_leaves(pub) ? post_of(&run->facts, pub) : NULL;
-        if (entry != NULL && meets_a_quiet_day(run, quiet, pub)) post_names_list_add(&list, LEAD, &tables, entry);
+        if (entry != NULL && meets_a_quiet_day(run, quiet, pub)) post_names_list_add(list, LEAD, &tables, entry);
     }
+}
+
+void posting_setup_finish_quiet(posting_setup_run *run, const posting_setup_audit_spec *spec, const posting_setup_quiet *quiet) {
+    post_names_list list = post_names_list_open(run->scratch->show_buf, sizeof run->scratch->show_buf, spec->text);
+    posting_setup_audit_spec told = *spec;
+    posting_setup_quiet_rows(run, quiet, &list);
     told.text = post_names_list_end(&list);
+    posting_setup_finish(run, &told);
+}
+
+static rules_state *posting_setup_next_rules(posting_setup_run *run) {
+    core_arena_t arena;
+    rules_state *next;
+    (void)core_arena_init(&arena, run->scratch->arena, sizeof run->scratch->arena);
+    next = core_arena_alloc(&arena, sizeof *next, _Alignof(rules_state));
+    if (next == NULL || run->facts.rules == NULL) return NULL;
+    memcpy(next, run->facts.rules, sizeof *next);
+    return next;
+}
+
+static rules_cadence_set posting_setup_cadence_copy(const editorial_rule_cadence_set *item) {
+    return (rules_cadence_set){.lead_s = item->lead_s, .min_gap_s = item->min_gap_s, .max_per_day = item->max_per_day,
+                               .channel = item->channel, .pref_hour = item->pref_hour, .pref_minute = item->pref_minute,
+                               .quiet_weekdays = item->quiet_weekdays, .forbid_prices = item->forbid_prices,
+                               .order_rank = item->order_rank};
+}
+
+void posting_setup_finish_cadence(posting_setup_run *run, const posting_setup_audit_spec *spec,
+                                  const editorial_rule_cadence_set *item, bool prices_on) {
+    const posting_setup_quiet quiet = {.channel = item->channel, .weekdays = item->quiet_weekdays};
+    post_names_list list = post_names_list_open(run->scratch->show_buf, sizeof run->scratch->show_buf, spec->text);
+    rules_state *next = prices_on ? posting_setup_next_rules(run) : NULL;
+    rules_cadence_set cadence = posting_setup_cadence_copy(item);
+    posting_view_buf buf;
+    posting_setup_audit_spec told = *spec;
+    posting_setup_quiet_rows(run, &quiet, &list);
+    told.text = post_names_list_end(&list);
+    buf = (posting_view_buf){.data = run->scratch->show_buf, .cap = sizeof run->scratch->show_buf - 1u, .used = strlen(told.text)};
+    if (next != NULL && rules_apply_cadence(next, &cadence) == RULES_OK) {
+        posting_setup_impact_put(&buf, &run->facts, next, item->channel);
+    }
+    buf.data[buf.used] = '\0';
+    told.text = buf.data;
+    posting_setup_finish(run, &told);
+}
+
+void posting_setup_finish_term(posting_setup_run *run, const posting_setup_audit_spec *spec,
+                               const uint8_t *term, uint8_t term_len) {
+    posting_setup_audit_spec told = *spec;
+    rules_state *next = posting_setup_next_rules(run);
+    posting_view_buf buf = {.data = run->scratch->show_buf, .cap = sizeof run->scratch->show_buf - 1u};
+    posting_view_buf_cstr(&buf, spec->text);
+    if (next != NULL && rules_apply_term_add(next, term, term_len) == RULES_OK) {
+        posting_setup_impact_put(&buf, &run->facts, next, 0u);
+    }
+    buf.data[buf.used] = '\0';
+    told.text = buf.data;
     posting_setup_finish(run, &told);
 }
 

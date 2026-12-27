@@ -43,11 +43,14 @@ static bool know_says_any(const char *const *words, size_t count) {
 }
 
 static void t_a_person_sees_the_articles_for_them_and_no_trace_of_others(ctest_t *test) {
-    static const char *const seen[] = {"\"title\":\"Closing the bar\"", "\"open\":\"/knowhow/101\"", "\"title\":\"Changing a barrel\"", "Required for the bar"};
+    static const char *const seen[] = {"\"title\":\"Closing the bar\"", "\"open\":\"/knowhow/101\"", "\"title\":\"Changing a barrel\""};
     static const char *const hidden[] = {"MARKED_OWNERS", "/knowhow/103", "Owners only", "Old door checklist"};
     CHECK(test, know_shows("articles", "", KNOW_STAGE_STAFF));
-    CHECK(test, know_says_all(seen, 4) && !know_says_any(hidden, 4));
+    CHECK(test, know_says_all(seen, 3) && !know_says_any(hidden, 4) && !face_day_kit_says("Required for"));
     CHECK_EQ_U64(test, face_day_kit_count("\"open\":\"/knowhow/"), 3);
+    CHECK_EQ_U64(test, face_day_kit_count("\"Closing the bar\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"Changing a barrel\""), 1);
+    CHECK(test, face_day_kit_says("\"end_words\":"));
     CHECK(test, know_shows("articles", "", KNOW_STAGE_OWNER));
     CHECK(test, know_says_all(hidden, 3) && !know_says_any(&hidden[3], 1));
 }
@@ -98,7 +101,7 @@ static void t_see_also_stands_once_and_only_above_links(ctest_t *test) {
 }
 
 static void t_the_list_of_what_must_be_read_does_not_say_it_again(ctest_t *test) {
-    CHECK(test, know_shows("must_read", "", KNOW_STAGE_STAFF) && face_day_kit_says("Required for"));
+    CHECK(test, know_shows("must_read", "", KNOW_STAGE_STAFF) && !face_day_kit_says("Required for"));
     CHECK(test, !face_day_kit_says("Must read"));
     CHECK(test, know_shows("articles", "", KNOW_STAGE_STAFF) && face_day_kit_says("Must read"));
 }

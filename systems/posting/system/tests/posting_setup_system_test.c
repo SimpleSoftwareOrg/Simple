@@ -323,7 +323,7 @@ static void posting_setup_sys_approve_and_schedule(ctest_t *test, const uint8_t 
 void posting_setup_sys_check_tool_rows(ctest_t *test, const declare_table *editorial, const declare_table *channels, const declare_table *assist);
 
 static void t_posting_setup_sys_tables_and_dispatch_once(ctest_t *test) {
-    const declare_state *ed_init = posting_system.subsystems[0].instances[8].initial;
+    const declare_state *ed_init = posting_system.subsystems[0].instances[9].initial;
     const declare_state *ch_init = posting_system.subsystems[1].instances[11].initial;
     const declare_state *as_init = posting_system.subsystems[2].instances[3].initial;
     CHECK_EQ_I64(test, declare_table_check(&ed_init->table), DECLARE_FINE);

@@ -9,7 +9,13 @@ typedef struct form_setup_kind {
 } form_setup_kind;
 
 static const form_setup_kind FORM_SETUP_KINDS[] = {
-    {"route_form", form_setup_apply_route}, {"image_form", form_setup_apply_image}, {"test_account", form_setup_apply_account}};
+    {"week_batch_add", form_setup_apply_week_add},
+    {"week_batch_remove", form_setup_apply_week_remove},
+    {"route_story", form_setup_apply_story},
+    {"route_form", form_setup_apply_route},
+    {"image_form", form_setup_apply_image},
+    {"test_account", form_setup_apply_account},
+};
 
 static void form_setup_fill_reply(rows *builder, const void *subject) {
     const core_str_t *text = subject;
@@ -52,8 +58,14 @@ void form_setup_accept(const form_setup_run *run) {
     form_setup_finish(run, &spec);
 }
 
+void form_setup_accept_text(const form_setup_run *run, const char *text) {
+    form_setup_spec spec = {.text = core_str_from_cstr(text), .outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED};
+    form_setup_finish(run, &spec);
+}
+
 void form_setup_refuse(const form_setup_run *run, uint8_t reason, const char *text) {
-    bool is_kept = reason == FORM_SETUP_REASON_NOT_OWNER || reason == FORM_SETUP_REASON_BUSY;
+    bool is_kept = reason == FORM_SETUP_REASON_NOT_OWNER || reason == FORM_SETUP_REASON_BUSY ||
+                   reason == FORM_SETUP_REASON_DUPLICATE || reason == FORM_SETUP_REASON_NO_ZONE;
     uint8_t outcome = is_kept ? EDITORIAL_SETUP_OUTCOME_REFUSED : EDITORIAL_SETUP_OUTCOME_INVALID;
     form_setup_spec spec = {.text = core_str_from_cstr(text), .outcome = outcome, .reason = reason, .is_error = 1u};
     form_setup_finish(run, &spec);
@@ -94,8 +106,9 @@ static bool form_setup_load(form_setup_run *run, const ev_view *view) {
     run->owners = form_setup_read_owners(view);
     run->content = form_setup_read_content(view);
     run->drafting = form_setup_read_drafting(view);
+    run->rules = form_setup_read_rules(view);
     if (run->scratch == NULL || room < sizeof *run->scratch) return false;
-    if (run->owners == NULL || run->content == NULL || run->drafting == NULL) return false;
+    if (run->owners == NULL || run->content == NULL || run->drafting == NULL || run->rules == NULL) return false;
     return form_setup_open_reader(run, view);
 }
 
