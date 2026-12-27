@@ -180,12 +180,20 @@ static const char CLOSED_BY_A_PERSON[] = "Not changed: a person posted this by h
                                          " a new post instead, remove it there by hand, call withdraw and do what its answer says, then edit, approve"
                                          " and schedule.";
 
+static const char *unposted_edit_way(uint8_t phase) {
+    if (phase == POSTING_PHASE_OVER) {
+        return "Not changed: this post is approved, and the event is over. Call withdraw to close it.";
+    }
+    if (phase == POSTING_PHASE_BEGUN) {
+        return "Not changed: this post is approved, and the event has begun. Call withdraw to close it.";
+    }
+    return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
+}
+
 static const char *way_to_a_new_text(const approval_words_post *post, const posting_content_approval *found) {
     const editorial_channel_desc *desc = &post->content->channels[post->channel - 1u].desc;
     uint16_t flags = desc->mode == EDITORIAL_MODE_API && found->place_moved == 0 ? desc->flags : 0u;
-    if (!posting_content_stays_online(found)) {
-        return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
-    }
+    if (!posting_content_stays_online(found)) return unposted_edit_way(found->phase);
     if (flags != 0 && is_posted_by_a_person(post)) return CLOSED_BY_A_PERSON;
     if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0 && lacks_number(post)) {
         return "Not changed: this post is live, but the number of its message is not known, so Simple cannot change or delete it. Delete the"

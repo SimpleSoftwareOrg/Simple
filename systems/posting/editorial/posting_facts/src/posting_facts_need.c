@@ -13,10 +13,6 @@ static uint8_t posting_facts_after_live_of(const posting_view_facts *facts, cons
     return posting_answer_lines_after_live_state(after, has_typed, out_gone);
 }
 
-static uint8_t message_of(const posting_view_facts *facts, const posts_entry *entry) {
-    return entry->state == EDITORIAL_POST_SCHEDULED_STATE ? posting_facts_after_live_of(facts, entry, NULL) : NEED_WORDS_MESSAGE_FINE;
-}
-
 static bool is_too_long(const posting_view_facts *facts, const posts_entry *entry) {
     const publications_channel *channel = facts == NULL || facts->pubs == NULL || entry == NULL ? NULL : publications_channel_of(facts->pubs, entry->channel);
     if (facts == NULL || entry == NULL || facts->posts == NULL) return false;
@@ -26,7 +22,9 @@ static bool is_too_long(const posting_view_facts *facts, const posts_entry *entr
 static need_words_post look_at(const posting_view_facts *facts, const posts_entry *entry) {
     const post_known_books books = posting_facts_books(facts);
     const publications_record *own = posting_facts_own_pub(facts, entry);
-    need_words_post post = {.state = entry->state, .pictures = entry->image_count, .message = message_of(facts, entry),
+    uint8_t message = entry->state == EDITORIAL_POST_SCHEDULED_STATE
+                          ? posting_facts_after_live_of(facts, entry, NULL) : NEED_WORDS_MESSAGE_FINE;
+    need_words_post post = {.state = entry->state, .pictures = entry->image_count, .message = message,
                             .has_begun = posting_rows_ahead(facts, entry) ? 0u : 1u};
     if (entry->state == EDITORIAL_POST_DRAFT && (own == NULL || own->state != EDITORIAL_PUB_LIVE_STATE)) {
         post.too_long = is_too_long(facts, entry) ? 1u : 0u;
@@ -59,7 +57,7 @@ static bool needs_shorter_text(const posting_view_facts *facts, const posts_entr
     const publications_record *own = posting_facts_own_pub(facts, entry);
     if (own != NULL && own->state == EDITORIAL_PUB_LIVE_STATE) return false;
     if (posting_facts_goes_nowhere(facts, entry)) return false;
-    if (step->action != NULL && strcmp(step->action, "route_ids_set") == 0) return false;
+    if (step->action != NULL && (strcmp(step->action, "route_ids_set") == 0 || strcmp(step->action, "show") == 0)) return false;
     return is_too_long(facts, entry);
 }
 

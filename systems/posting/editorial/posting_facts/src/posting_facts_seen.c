@@ -11,16 +11,11 @@ static bool looks_at(const posting_view_facts *facts, uint8_t channel, posting_c
     return posting_content_channel_of(facts->content, channel, found) && posting_lines_has_looks(found);
 }
 
-static bool is_past(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const posts_entry *entry = posts_find(facts->posts, post_id);
-    if (entry == NULL) return false;
-    return entry->state == EDITORIAL_POST_WITHDRAWN_STATE || posting_names_phase(facts, entry) == POSTING_PHASE_OVER;
-}
-
 static bool is_live_still(const posting_view_facts *facts, const publications_record *rec) {
+    const posts_entry *entry = rec == NULL ? NULL : posts_find(facts->posts, rec->post_id);
     if (rec == NULL || rec->state != EDITORIAL_PUB_LIVE_STATE) return false;
     if (facts->follow != NULL && pub_follow_mark_for(facts->follow, rec->pub_id, rec->channel) != NULL) return false;
-    return !is_past(facts, rec->post_id);
+    return entry == NULL || (entry->state != EDITORIAL_POST_WITHDRAWN_STATE && posting_names_phase(facts, entry) != POSTING_PHASE_OVER);
 }
 
 static bool is_seen_by_person(const posting_view_facts *facts, const publications_record *rec) {

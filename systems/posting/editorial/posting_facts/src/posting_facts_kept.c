@@ -23,13 +23,10 @@ static bool spares_new(const posting_view_facts *facts, const publications_recor
     return stand.facts.value[POST_STEP_WANTED] == POST_STEP_WANTED_NEWER && stand.facts.value[POST_STEP_EVENT] == POST_STEP_EVENT_AHEAD;
 }
 
-static const char *gone_todo(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
-    return posting_lines_gone_todo(pub_follow_deletion_lost(facts->follow, left->pub_id, left->channel), spares_new(facts, left, entry));
-}
-
 static lost_words_step gone_step(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
     return (lost_words_step){.action = "resolve", .pub_id = left->pub_id, .typed_number = posting_facts_typed_number(facts, left->pub_id),
-                             .todo = gone_todo(facts, left, entry)};
+                             .todo = posting_lines_gone_todo(pub_follow_deletion_lost(facts->follow, left->pub_id, left->channel),
+                                                             spares_new(facts, left, entry))};
 }
 
 lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const posting_alert_record *record) {

@@ -13,11 +13,6 @@ static bool posting_facts_books_ready(const posting_view_facts *facts) {
     return facts->content != NULL && facts->follow != NULL && facts->marks != NULL;
 }
 
-static uint8_t posting_facts_verdict_of(uint8_t mark) {
-    if (mark == POSTING_APPROVE_TAKES || mark == POSTING_APPROVE_REFUSES) return mark;
-    return POSTING_APPROVE_NOT_ASKED;
-}
-
 static uint8_t posting_facts_ask_one(const posting_view_facts *facts, const posts_entry *entry) {
     posting_ask_facts asked = {.posts = facts->posts, .pubs = facts->pubs, .drafting = facts->drafting,
                                .rules = facts->rules, .content = facts->content, .schedule = facts->schedule,
@@ -37,8 +32,8 @@ uint8_t posting_facts_may_approve(const posting_view_facts *facts, const posts_e
     }
     slot = (size_t)(entry - facts->posts->entries);
     if (slot >= POSTS_CAP) return POSTING_APPROVE_NOT_ASKED;
-    verdict = posting_facts_verdict_of(facts->approve_ask->marks[slot]);
-    if (verdict != POSTING_APPROVE_NOT_ASKED) return verdict;
+    verdict = facts->approve_ask->marks[slot];
+    if (verdict == POSTING_APPROVE_TAKES || verdict == POSTING_APPROVE_REFUSES) return verdict;
     verdict = posting_facts_ask_one(facts, entry);
     facts->approve_ask->marks[slot] = verdict;
     return verdict;

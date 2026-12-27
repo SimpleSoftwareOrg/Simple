@@ -42,7 +42,10 @@ static void format_wait_missed(const posting_view_facts *facts, const posts_entr
 }
 
 lost_words_step posting_facts_wait_step(const posting_view_facts *facts, const posts_entry *entry) {
-    lost_words_step step = posting_facts_next(facts, entry);
+    const lost_words_step moved = posting_facts_wait_stand_step(facts, entry);
+    lost_words_step step;
+    if (moved.action != NULL) return moved;
+    step = posting_facts_next(facts, entry);
     if (strcmp(step.action, "edit") == 0 && posting_view_is_kept(facts, entry)) step.action = "show";
     return step;
 }
@@ -69,19 +72,35 @@ lost_words_step posting_facts_list_step(const posting_view_facts *facts, const p
     return posting_facts_group_step(facts, entry, group);
 }
 
-static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const lost_words_step kept = posting_facts_kept_step(facts, entry);
-    if (kept.action == NULL) return false;
-    posting_lines_put_todo(buf, kept.typed_number, kept.todo);
-    posting_view_buf_mark_step(buf, kept.action);
+static bool put_rule_wait(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry,
+                          const lost_words_step *step) {
+    size_t mark;
+    if (entry->state != EDITORIAL_POST_STALE_STATE || entry->reason != EDITORIAL_STALE_RULE_CHANGED) return false;
+    if (strcmp(step->action, "edit") == 0 || strcmp(step->action, "show") == 0) {
+        return post_known_put_rule_parts(books, buf, entry);
+    }
+    mark = buf->used;
+    posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
+    if (!post_known_put_rule_why(books, buf, entry)) {
+        buf->used = mark;
+        return false;
+    }
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", step->todo);
     return true;
 }
 
 static void put_wait_step(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const posting_when_plan *proposed) {
     const post_known_books books = posting_facts_books(facts);
     const lost_words_step step = posting_facts_wait_step(facts, entry);
-    if (!posting_answer_lines_put_wait_step_part(buf, &step, entry) || !post_known_put_rule_parts(&books, buf, entry)) {
-        if (!put_what_it_waits_for(buf, facts, entry)) posting_facts_put_need_wait(buf, facts, entry, false);
+    if (!posting_facts_put_wait_stand(buf, facts, entry) &&
+        (!posting_answer_lines_put_wait_step_part(buf, &step, entry) || !put_rule_wait(&books, buf, entry, &step))) {
+        const lost_words_step kept = posting_facts_kept_step(facts, entry);
+        if (kept.action != NULL) {
+            posting_lines_put_todo(buf, kept.typed_number, kept.todo);
+            posting_view_buf_mark_step(buf, kept.action);
+        } else {
+            posting_facts_put_need_wait(buf, facts, entry, false);
+        }
     }
     posting_answer_lines_put_proposed(buf, proposed);
 }

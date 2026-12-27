@@ -9,11 +9,6 @@ static const publications_record *sent_revision(const posting_view_facts *facts,
     return facts->pubs == NULL ? NULL : posting_facts_own_pub(facts, entry);
 }
 
-static void put_what_differs(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    const posting_book_pub *online = posting_book_online(facts->content->pubs, post_id);
-    posting_answer_lines_put_what_differs(buf, facts->content, online->pub_id);
-}
-
 bool posting_view_is_old_version(const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *change = sent_revision(facts, entry);
     if (change == NULL || change->due_utc != 0 || change->state != EDITORIAL_PUB_FAILED_STATE) return false;
@@ -21,10 +16,12 @@ bool posting_view_is_old_version(const posting_view_facts *facts, const posts_en
 }
 
 bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead) {
+    const posting_book_pub *online;
     if (!posting_view_is_old_version(facts, entry)) return false;
+    online = posting_book_online(facts->content->pubs, entry->post_id);
     posting_view_buf_cstr(buf, lead);
     posting_view_buf_cstr(buf, "the old version, the change did not arrive");
-    put_what_differs(buf, facts, entry->post_id);
+    posting_answer_lines_put_what_differs(buf, facts->content, online->pub_id);
     return true;
 }
 

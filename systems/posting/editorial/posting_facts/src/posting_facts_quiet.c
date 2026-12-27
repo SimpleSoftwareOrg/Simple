@@ -16,6 +16,15 @@ bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, cons
     return rules_quiet_at(facts->rules, rec->channel, today) > schedule_planned_at(facts->schedule, rec->post_id);
 }
 
+static bool quiet_approval_holds(const posting_view_facts *facts, const posts_entry *entry) {
+    posting_content_approval found;
+    lost_words_rule rule;
+    if (facts->content != NULL && posting_content_approval_of(facts->content, entry->post_id, &found)) {
+        if (found.send_why != POSTING_APPROVAL_OK || found.pictures_why != POSTING_APPROVAL_OK) return false;
+    }
+    return !posting_facts_rule_check(facts, entry, &rule);
+}
+
 static bool is_quiet_today(const posting_view_facts *facts, const posts_entry *entry) {
     if (entry->state != EDITORIAL_POST_APPROVED_STATE || facts->rules == NULL || facts->rules->zone_set == 0u) return false;
     return schedule_choice_day_refusal(facts->rules, entry->channel,
@@ -24,6 +33,7 @@ static bool is_quiet_today(const posting_view_facts *facts, const posts_entry *e
 
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry) {
     int64_t due_utc = 0;
+    if (!quiet_approval_holds(facts, entry)) return false;
     if (is_quiet_today(facts, entry)) return true;
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || facts->schedule == NULL) return false;
     return schedule_due_utc(facts->schedule, entry->post_id, &due_utc) && posting_facts_day_turned_quiet(facts, entry->post_id);

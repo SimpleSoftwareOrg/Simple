@@ -9,6 +9,9 @@
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 post_known_books posting_facts_books(const posting_view_facts *facts);
+bool posting_facts_rule_check(const void *context, const posts_entry *entry, lost_words_rule *rule);
+lost_words_step posting_facts_wait_stand_step(const posting_view_facts *facts, const posts_entry *entry);
+bool posting_facts_put_wait_stand(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_messages_on_summary(void *state, const ev_head *head, const mail_waiting_for_posting *event);
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record);
 bool posting_rows_is_event_news(const posting_view_facts *facts, const posting_alert_record *record);

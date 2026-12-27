@@ -6,17 +6,6 @@
 
 static const char ADVICE_SINGLE_ACTS[] = "clfxvbaerwpmRHPkzCDTOSYVdGUqJF";
 
-static const advice_known_row ADVICE_KNOWN_WRONG[] = {
-    {.history = "O", .delay_s = 0u, .tool = POSTING_TOOL_EDIT, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "approve refused",
-     .place = "systems/posting/editorial/approval_words/src/approval_online.c:187"},
-    {.history = "T", .delay_s = 0u, .tool = POSTING_TOOL_EDIT, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "approve refused",
-     .place = "systems/posting/editorial/approval_words/src/approval_online.c:187"}
-};
-
-static const size_t ADVICE_KNOWN_TOTAL = sizeof ADVICE_KNOWN_WRONG / sizeof ADVICE_KNOWN_WRONG[0];
-
 static void advice_followed_log(ctest_t *test, const advice_context *context,
                                 uint8_t kind, const char *detail) {
     (void)test;
@@ -90,7 +79,7 @@ static void t_advice_negated_call_is_not_played(ctest_t *test) {
 static void advice_run_one_slice(ctest_t *test, const char *start, size_t from, size_t end) {
     char history[8];
     advice_stats_reset();
-    advice_set_known_table(ADVICE_KNOWN_WRONG, ADVICE_KNOWN_TOTAL);
+    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_followed_log);
     if (from == 0u) {
         advice_check_history(test, start, 0u, ADVICE_SETUP_PLAIN);
@@ -121,32 +110,10 @@ static void t_advice_singles_twin_tail(ctest_t *test) { advice_run_one_slice(tes
 static void t_advice_singles_google(ctest_t *test) { advice_run_one_start(test, "3"); }
 static void t_advice_singles_facebook(ctest_t *test) { advice_run_one_start(test, "4"); }
 
-static void t_advice_known_wrong_all_reproduce(ctest_t *test) {
-    advice_stats_reset();
-    advice_set_known_table(ADVICE_KNOWN_WRONG, ADVICE_KNOWN_TOTAL);
-    advice_clear_known_hits();
-    advice_set_reporter(advice_followed_log);
-    for (size_t index = 0u; index < ADVICE_KNOWN_TOTAL; index++) {
-        advice_check_history(test, ADVICE_KNOWN_WRONG[index].history,
-                             ADVICE_KNOWN_WRONG[index].delay_s,
-                             ADVICE_KNOWN_WRONG[index].setup);
-    }
-    for (size_t index = 0u; index < ADVICE_KNOWN_TOTAL; index++) {
-        if (advice_known_hit_count(index) == 0u) {
-            (void)fprintf(stderr, "KNOWN_WRONG_FIXED[%zu]: hist='%s' delay=%u tool=%u\n",
-                          index, ADVICE_KNOWN_WRONG[index].history,
-                          (unsigned)ADVICE_KNOWN_WRONG[index].delay_s,
-                          (unsigned)ADVICE_KNOWN_WRONG[index].tool);
-        }
-        CHECK(test, advice_known_hit_count(index) > 0u);
-    }
-    advice_set_reporter(NULL);
-}
-
 static void t_advice_rules_in_name_and_price(ctest_t *test) {
     static const char *const HISTORIES[] = {"", "h", "Z", "l", "hl", "Zl"};
     advice_stats_reset();
-    advice_set_known_table(ADVICE_KNOWN_WRONG, ADVICE_KNOWN_TOTAL);
+    advice_set_known_table(NULL, 0u);
     advice_set_reporter(advice_followed_log);
     for (size_t index = 0u; index < sizeof HISTORIES / sizeof HISTORIES[0]; index++) {
         advice_check_history(test, HISTORIES[index], 0u, ADVICE_SETUP_NAME_TERM);
@@ -216,7 +183,6 @@ CTEST_SUITE("posting_advice_every",
             {"singles_twin_tail", t_advice_singles_twin_tail},
             {"singles_google", t_advice_singles_google},
             {"singles_facebook", t_advice_singles_facebook},
-            {"known_wrong_all_reproduce", t_advice_known_wrong_all_reproduce},
             {"rules_in_name_and_price", t_advice_rules_in_name_and_price},
             {"rule_sentence_names_edit", t_advice_rule_sentence_names_edit},
             {"renamed_post_advice_works", t_advice_renamed_post_advice_works},

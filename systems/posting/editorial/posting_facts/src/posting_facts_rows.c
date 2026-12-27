@@ -15,12 +15,6 @@ bool posting_rows_ahead(const posting_view_facts *facts, const posts_entry *entr
     return phase_of(facts, entry) == POSTING_PHASE_AHEAD;
 }
 
-static bool pub_never_left(const posting_view_facts *facts, const publications_record *rec) {
-    if (rec->state == EDITORIAL_PUB_FAILED_STATE) return true;
-    return rec->state == EDITORIAL_PUB_DUE_STATE &&
-           posting_missed_is_late(rec->due_utc, facts->now_utc, facts->alerts->missed_limit_s);
-}
-
 static bool can_be_corrected(const posting_view_facts *facts, const posts_entry *entry) {
     return phase_of(facts, entry) == POSTING_PHASE_BEGUN && posting_facts_is_online(facts, entry->post_id);
 }
@@ -28,7 +22,12 @@ static bool can_be_corrected(const posting_view_facts *facts, const posts_entry 
 bool posting_rows_closed(const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec) {
     uint8_t phase = phase_of(facts, entry);
     if (phase == POSTING_PHASE_AHEAD || can_be_corrected(facts, entry)) return false;
-    if (rec != NULL) return phase == POSTING_PHASE_OVER && pub_never_left(facts, rec);
+    if (rec != NULL) {
+        if (phase != POSTING_PHASE_OVER) return false;
+        return rec->state == EDITORIAL_PUB_FAILED_STATE ||
+               (rec->state == EDITORIAL_PUB_DUE_STATE &&
+                posting_missed_is_late(rec->due_utc, facts->now_utc, facts->alerts->missed_limit_s));
+    }
     return posting_answer_lines_state_closed(entry->state, posting_alerts_missed_of(facts->alerts, entry->post_id) != NULL, phase);
 }
 

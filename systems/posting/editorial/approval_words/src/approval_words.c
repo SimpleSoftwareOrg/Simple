@@ -159,7 +159,9 @@ uint8_t approval_words_send_why(const posting_content_approval *found) {
 }
 
 uint8_t approval_words_too_late(const posting_content_approval *found) {
-    if (found->edits_live != 0 || found->phase == POSTING_PHASE_AHEAD) return POSTING_APPROVAL_OK;
+    if (found->edits_live != 0) return POSTING_APPROVAL_OK;
+    if (found->event_why == POSTING_APPROVAL_EVENT_OVER) return POSTING_APPROVAL_EVENT_OVER;
+    if (found->phase == POSTING_PHASE_AHEAD) return POSTING_APPROVAL_OK;
     if (found->event_why == POSTING_APPROVAL_EVENT_GONE || found->event_why == POSTING_APPROVAL_EVENT_CANCELLED) return found->event_why;
     return found->phase == POSTING_PHASE_OVER ? POSTING_APPROVAL_EVENT_OVER : APPROVAL_WORDS_BEGUN;
 }
@@ -209,6 +211,7 @@ static const char *what_to_do(uint8_t why) {
     static const char *const ways[APPROVAL_WORDS_WHYS] = {
         [POSTING_APPROVAL_PICTURE_UNUSABLE] = PICTURES, [POSTING_APPROVAL_PICTURES_OVER] = PICTURES,
         [POSTING_APPROVAL_EVENT_CANCELLED] = NOTHING, [POSTING_APPROVAL_EVENT_GONE] = NOTHING,
+        [POSTING_APPROVAL_EVENT_NOT_PUBLIC] = "",
         [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
         [POSTING_APPROVAL_OTHER_BRANDS] = "",
@@ -261,11 +264,17 @@ static const char *draft_advice(const approval_words_case *item) {
     return item->found == NULL ? what_to_do(item->why) : old_post_advice(item);
 }
 
+static bool is_moved_online(const approval_words_case *item) {
+    return (item->why == POSTING_APPROVAL_BUTTON_CHANGED || item->why == POSTING_APPROVAL_SETUP_CHANGED) &&
+           item->found->place_moved != 0 && posting_content_stays_online(item->found);
+}
+
 static const char *advice_of(const approval_words_case *item) {
     const char *advice = draft_advice(item);
     if (!is_still_approved(item) || (advice != AGAIN && advice != APPROVE_AGAIN && advice != APPROVE_ALONE)) return advice;
     if (item->found == NULL) return START_ANEW;
     if (item->found->phase != POSTING_PHASE_AHEAD) return begun_advice(item);
+    if (is_moved_online(item)) return "";
     return posting_content_stays_online(item->found) ? AGAIN : START_ANEW;
 }
 
