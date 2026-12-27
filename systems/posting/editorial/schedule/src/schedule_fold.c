@@ -247,19 +247,22 @@ static bool valid_channel_name(uint8_t name_bytes, uint32_t tail_len) {
     return name_bytes >= 1u && name_bytes <= EDITORIAL_CHANNEL_NAME_MAX && tail_len == name_bytes;
 }
 
-static void keep_back_the_due(schedule_state *state, uint8_t channel, int64_t now_utc) {
+static void keep_back_the_due(schedule_state *state, uint8_t channel, const posting_channel_mode_change *change) {
     const uint32_t count = schedule_safe_post_count(state);
     for (uint32_t slot = 0; slot < count; slot++) {
         schedule_entry *entry = &state->entries[slot];
-        if (entry->channel == channel && schedule_entry_waiting(entry) && entry->due_utc <= now_utc) entry->fired = SCHEDULE_KEPT_BACK;
+        if (entry->channel != channel || !schedule_entry_waiting(entry)) continue;
+        if (posting_channel_mode_keeps_back(change, entry->due_utc)) entry->fired = SCHEDULE_KEPT_BACK;
     }
 }
 
 static void schedule_set_mode(schedule_state *state, const ev_head *head, uint8_t channel, uint8_t said) {
-    const bool was_by_hand = schedule_channel_mode(state, channel) != EDITORIAL_MODE_API;
+    posting_channel_mode_change change = {.was = schedule_channel_mode(state, channel)};
     state->channels[channel - 1u].mode_said = said;
-    if (!was_by_hand || schedule_channel_mode(state, channel) != EDITORIAL_MODE_API || !ev_time_known(head)) return;
-    keep_back_the_due(state, channel, schedule_time_us_to_utc(head->time_us));
+    if (!ev_time_known(head)) return;
+    change.now = schedule_channel_mode(state, channel);
+    change.now_utc = schedule_time_us_to_utc(head->time_us);
+    keep_back_the_due(state, channel, &change);
 }
 
 void schedule_state_on_channel_set(void *raw_state, const ev_head *head, const editorial_channel_set *event,
