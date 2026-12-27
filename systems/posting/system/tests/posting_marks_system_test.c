@@ -19,6 +19,7 @@ typedef struct marks_live_row {
 } marks_live_row;
 
 static const char MARKS_AGAIN[] = " To post it after all, approve it again, then call schedule.";
+static const char MARKS_ANEW[] = " To post it after all, call withdraw, then edit, then approve, then schedule.";
 static const char MARKS_AT_LATER[] = ",\"due_utc\":1800006000";
 static const char MARKS_NEW_TEXT[] = ",\"text\":\"Come and dance with us\"";
 static const char MARKS_NEW_PICTURE[] = ",\"text\":\"Come and dance with us\",\"images\":[\"wide\"]";
@@ -88,7 +89,8 @@ static void marks_one_step(ctest_t *test, const marks_step *step, bool composed)
     CHECK(test, !marks_show(test, "not sent: "));
     step->set(test, 1);
     CHECK_EQ_STR(test, marks_show(test, step->words) ? step->words : approval_kit_reply(), step->words);
-    CHECK(test, approval_kit_says(MARKS_AGAIN));
+    CHECK(test, approval_kit_says(MARKS_ANEW));
+    CHECK(test, !approval_kit_says("approve it again"));
     CHECK(test, !approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, MARKS_AT_LATER));
     step->set(test, 0);
     approval_kit_run_to_call(test);

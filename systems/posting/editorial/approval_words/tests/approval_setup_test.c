@@ -72,6 +72,19 @@ static void t_two_changed_settings_are_both_named(ctest_t *test) {
                                    " again, then call schedule."));
 }
 
+static void t_a_post_that_is_still_approved_is_told_to_withdraw_first(ctest_t *test) {
+    static const char anew[] = "after this post was approved, the time zone was changed. To post it after all, call withdraw, then edit,"
+                               " then approve, then schedule.";
+    setup_open(true);
+    setup_found.marks = POSTING_ROUTE_ZONE_CHANGED;
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_APPROVED_STATE, anew));
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_SCHEDULED_STATE, anew));
+    setup_found.approve_again = 1;
+    CHECK(test, setup_says(POSTING_APPROVAL_SETUP_CHANGED, 0, EDITORIAL_POST_STALE_STATE,
+                           "after this post was approved, the time zone was changed. To post it after all, approve it again, then call"
+                           " schedule."));
+}
+
 static void t_a_brand_without_a_place_is_named(ctest_t *test) {
     setup_open(true);
     setup_found.route.other_brands = 5;
@@ -353,6 +366,7 @@ static void t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only(ctest
 }
 
 CTEST_SUITE("approval_setup",
+            {"a_post_that_is_still_approved_is_told_to_withdraw_first", t_a_post_that_is_still_approved_is_told_to_withdraw_first},
             {"a_missing_mark_is_not_on_the_sheet", t_a_missing_mark_is_not_on_the_sheet},
             {"what_approving_does_is_on_the_sheet", t_what_approving_does_is_on_the_sheet},
             {"a_number_typed_by_hand_is_another_sheet_for_a_live_post_only", t_a_number_typed_by_hand_is_another_sheet_for_a_live_post_only},

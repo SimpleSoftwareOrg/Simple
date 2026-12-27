@@ -324,6 +324,49 @@ static void t_rule_hold_goes_out_after_approved_new_text(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_DUE), 1u);
 }
 
+static bool rule_hold_approve_as_shown(ctest_t *test, uint32_t num) {
+    static const char label[] = "content_hash: ";
+    char args[128];
+    const char *hash;
+    CHECK(test, rule_hold_tool_post(test, num, POSTING_TOOL_SHOW, ""));
+    hash = strstr(approval_kit_reply(), label);
+    if (hash == NULL) return false;
+    (void)snprintf(args, sizeof args, ",\"content_hash\":\"%.64s\"", hash + strlen(label));
+    return rule_hold_tool_post(test, num, POSTING_TOOL_APPROVE, args);
+}
+
+static void rule_hold_follow_the_removal(ctest_t *test, uint32_t num, const char *text) {
+    static const char steps[] = ", then call edit, approve it and schedule it again; or withdraw it";
+    char args[128];
+    CHECK_EQ_U64(test, rule_hold_post_of(num)->state, EDITORIAL_POST_STALE_STATE);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says(steps));
+    if (strcmp(text, RULE_HOLD_TERM_TEXT) == 0) rule_hold_term(test, false, RULE_HOLD_WORD);
+    else rule_hold_prices(test, RULE_HOLD_CHANNEL_ONE, 0u);
+    (void)snprintf(args, sizeof args, ",\"text\":\"%s\"", text);
+    CHECK(test, rule_hold_tool_post(test, num, POSTING_TOOL_EDIT, args));
+    CHECK(test, rule_hold_approve_as_shown(test, num));
+    (void)snprintf(args, sizeof args, ",\"due_utc\":%lld", (long long)rule_hold_due());
+    CHECK(test, rule_hold_tool_post(test, num, POSTING_TOOL_SCHEDULE, args));
+    rule_hold_pass_ticks(rule_hold_due() + 60);
+    CHECK_EQ_U64(test, approval_kit_count(EDITORIAL_PUB_DUE), 1u);
+}
+
+static void t_rule_hold_the_named_way_after_the_removal_sends(ctest_t *test) {
+    rule_hold_open(test);
+    rule_hold_direct_post(test, &(rule_hold_post_spec){.num = 108u, .channel = RULE_HOLD_CHANNEL_ONE,
+                                                         .text = RULE_HOLD_TERM_TEXT, .due_utc = rule_hold_due()});
+    rule_hold_term(test, true, RULE_HOLD_WORD);
+    walk_pass(5u);
+    rule_hold_follow_the_removal(test, 108u, RULE_HOLD_TERM_TEXT);
+    rule_hold_open(test);
+    rule_hold_direct_post(test, &(rule_hold_post_spec){.num = 109u, .channel = RULE_HOLD_CHANNEL_ONE,
+                                                         .text = RULE_HOLD_PRICE_TEXT, .due_utc = rule_hold_due()});
+    rule_hold_prices(test, RULE_HOLD_CHANNEL_ONE, 1u);
+    walk_pass(5u);
+    rule_hold_follow_the_removal(test, 109u, RULE_HOLD_PRICE_TEXT);
+}
+
 static void t_rule_hold_event_name_holds_word(ctest_t *test) {
     rule_hold_open(test);
     approval_kit_name(test, "Night of free drinks");
@@ -368,6 +411,7 @@ CTEST_SUITE("posting_rule_hold_system",
             {"correction_of_live_message", t_rule_hold_correction_of_live_message},
             {"deletion_and_withdrawal_go_through", t_rule_hold_deletion_and_withdrawal_go_through},
             {"goes_out_after_approved_new_text", t_rule_hold_goes_out_after_approved_new_text},
+            {"the_named_way_after_the_removal_sends", t_rule_hold_the_named_way_after_the_removal_sends},
             {"event_name_holds_word", t_rule_hold_event_name_holds_word},
             {"two_hundred_planned_posts", t_rule_hold_two_hundred_planned_posts},
             {"walk_property", t_rule_hold_walk_property})

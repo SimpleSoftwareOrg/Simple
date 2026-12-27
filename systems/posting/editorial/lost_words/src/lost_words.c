@@ -34,17 +34,17 @@ static const char *lost_words_rule_todo(const lost_words_rule *rule) {
     if (rule->reason == POSTING_REASON_RESTRICTED_TERM) {
         if (rule->in_event_name != 0u) {
             return "change the event name in the calendar, then call edit and approve it; or remove the word with"
-                   " posting_rule_set with kind term_remove, then approve it again; or withdraw it";
+                   " posting_rule_set with kind term_remove, then call edit, approve it and schedule it again; or withdraw it";
         }
         return "change the text with edit, then approve it; or remove the word with posting_rule_set with kind"
-               " term_remove, then approve it again; or withdraw it";
+               " term_remove, then call edit, approve it and schedule it again; or withdraw it";
     }
     if (rule->in_event_name != 0u) {
         return "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
-               " posting_rule_set with kind cadence, then approve it again; or withdraw it";
+               " posting_rule_set with kind cadence, then call edit, approve it and schedule it again; or withdraw it";
     }
     return "change the text with edit, then approve it; or turn forbid_prices off with posting_rule_set with kind"
-           " cadence, then approve it again; or withdraw it";
+           " cadence, then call edit, approve it and schedule it again; or withdraw it";
 }
 
 static void lost_words_put_escaped(posting_view_buf *buf, const char *quote, size_t len) {

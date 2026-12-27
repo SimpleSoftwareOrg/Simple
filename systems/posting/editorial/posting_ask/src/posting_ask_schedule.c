@@ -137,7 +137,8 @@ static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entr
 static bool refuse_unplannable(const posting_ask_run *run, const posts_entry *entry) {
     if (refuse_held_back(run, entry)) return true;
     run->scratch->after.post = posting_ask_words_post_of(&run->facts, entry);
-    if (approval_words_may_plan(&run->scratch->after.post, &run->scratch->gate.approval)) return refuse_what_is_online(run, entry);
+    if (refuse_what_is_online(run, entry)) return true;
+    if (approval_words_may_plan(&run->scratch->after.post, &run->scratch->gate.approval)) return false;
     (void)posting_ask_say_approval(run, entry, "Not planned: ");
     return true;
 }
@@ -167,6 +168,8 @@ static void finish_schedule(const posting_ask_run *run, const posting_request_ti
         (void)posting_ask_say_approval(run, entry, "Not planned: ");
     } else if (schedule_choice_may_plan(run->facts.posts, entry, wish->due_utc, &run->scratch->gate.rejected)) {
         schedule_approved(run, entry, wish);
+    } else if (entry->state == EDITORIAL_POST_STALE_STATE && refuse_what_is_online(run, entry)) {
+        return;
     } else if (wish->form == POSTING_WHEN_FORM_UTC) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_REFUSED, run->scratch->gate.rejected.reason);
     } else {

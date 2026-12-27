@@ -254,7 +254,7 @@ bool posting_answer_lines_put_need_or_older(posting_view_buf *buf,
 
 lost_words_step posting_answer_lines_guard_draft(lost_words_step step, uint8_t state,
                                                  uint8_t verdict, uint8_t older_message) {
-    if (state != EDITORIAL_POST_DRAFT || verdict == POSTING_ANSWER_LINES_APPROVE_TAKES) return step;
+    if ((state != EDITORIAL_POST_DRAFT && state != EDITORIAL_POST_STALE_STATE) || verdict == POSTING_ANSWER_LINES_APPROVE_TAKES) return step;
     if (step.action == NULL || strcmp(step.action, "approve") != 0) return step;
     if (verdict == POSTING_ANSWER_LINES_APPROVE_NOT_ASKED) {
         return (lost_words_step){.action = "show", .todo = "look at it with show"};

@@ -48,7 +48,7 @@ static bool truth_post_claims_approve(const char *reply, const char *post_hex) {
         if (strstr(truth_row, action_for) != NULL) return true;
         if (strncmp(truth_row, row_start, strlen(row_start)) == 0 &&
             (strstr(truth_row, " action=approve ") != NULL || strstr(truth_row, "then approve it") != NULL ||
-             strstr(truth_row, "approve this new text") != NULL)) {
+             strstr(truth_row, " approve it again") != NULL || strstr(truth_row, "approve this new text") != NULL)) {
             return true;
         }
         line = strchr(line, '\n');
@@ -93,7 +93,7 @@ static bool truth_try_approve(ctest_t *test, const char *post_hex) {
 }
 
 static bool truth_show_claims_approve(const char *reply) {
-    return strstr(reply, "then approve it") != NULL || strstr(reply, "approve this new text") != NULL;
+    return strstr(reply, "then approve it") != NULL || strstr(reply, " approve it again") != NULL || strstr(reply, "approve this new text") != NULL;
 }
 
 static bool truth_show_claims_refuses(const char *reply) {
@@ -198,6 +198,23 @@ static void t_truth_price_rule(ctest_t *test) {
     truth_check_list(test, stories, sizeof stories / sizeof stories[0], true);
 }
 
+static void truth_check_refusal(ctest_t *test, const char *story, uint16_t tool) {
+    char own[WALK_HEX];
+    if (!walk_play(test, story)) return;
+    walk_name_post(own);
+    if (walk_post_tool(test, tool, tool == POSTING_TOOL_SCHEDULE ? ",\"at\":\"now\"" : "")) return;
+    if (truth_show_claims_approve(approval_kit_reply())) CHECK(test, truth_try_approve(test, own));
+}
+
+static void t_truth_place_changed(ctest_t *test) {
+    static const char *const stories[] = {"hd", "hV", "Zd", "ZV", "hdU"};
+    truth_check_list(test, stories, sizeof stories / sizeof stories[0], true);
+    for (size_t index = 0u; index < sizeof stories / sizeof stories[0]; index++) {
+        truth_check_refusal(test, stories[index], POSTING_TOOL_SCHEDULE);
+        truth_check_refusal(test, stories[index], POSTING_TOOL_WITHDRAW);
+    }
+}
+
 static void t_truth_live_gone_refuses(ctest_t *test) {
     char own[WALK_HEX];
     approval_kit_open(test, 3, 3);
@@ -250,6 +267,7 @@ static void t_truth_week_pairs_second(ctest_t *test) {
 CTEST_SUITE("posting_approve_truth",
             {"banned_words", t_truth_banned_words},
             {"price_rule", t_truth_price_rule},
+            {"place_changed", t_truth_place_changed},
             {"live_gone_refuses", t_truth_live_gone_refuses},
             {"neighbours", t_truth_neighbours},
             {"week_pairs_first", t_truth_week_pairs_first},
