@@ -29,6 +29,7 @@ tools/guard/src	sealed
 .github/ci/local.buckconfig	sealed
 .github/ci/worker-image	sealed
 .github/workflows	sealed
+.github/factory	sealed
 .github/runner-budget.jq	sealed
 .github/runner-budget.sh	sealed
 .github/ci/addresses.sh	sealed

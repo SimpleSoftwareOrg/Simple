@@ -36,7 +36,7 @@ output counts for nothing.
 
 ## `files.tsv`
 
-Path, tab, how to compare, options; `lib/ds/guardfiles` has the words. At most 256 lines, 182 now. A line more asks two readers, a line less or a
+Path, tab, how to compare, options; `lib/ds/guardfiles` has the words. At most 256 lines, 183 now. A line more asks two readers, a line less or a
 changed one the owner.
 
 | What | How |
@@ -47,7 +47,7 @@ changed one the owner.
 | `tools/checks/stage.tsv`, `gone.tsv` | every change asks the owner |
 | `.github/ci/quarantine.txt`, `checks-only.txt`, `tool-tests-not-run.txt` | a test set aside, or a file that starts no test, is looser |
 | scripts and workflows of the CI, its image, and the six files of `tools/wave5-check.sh` | every change asks the owner |
-| what judges an agent's work: the rules of its reader, the texts of its brief, the way out and the box it works in, the scan for keys, the rules for a patch, the loop, and this program itself | every change asks the owner |
+| what judges an agent's work: the rules of its reader, the texts of its brief, the file of its project that names its checks (`.github/factory`), the way out and the box it works in, the scan for keys, the rules for a patch, the loop, and this program itself | every change asks the owner |
 | lock files of catalogs | a line less is looser |
 | `gate` | the judge |
 
