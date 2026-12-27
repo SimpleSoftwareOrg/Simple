@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+#include "systems/posting/editorial/posting_waits/posting_waits.h"
 
 static void order_waiting(const posting_view_facts *facts, int64_t now_utc) {
     for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
@@ -21,7 +22,7 @@ static void order_waiting(const posting_view_facts *facts, int64_t now_utc) {
 
 static int64_t planned_rank(const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *rec = posting_facts_own_pub(facts, entry);
-    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || own_pub_has_group(facts, entry)) return POSTING_ORDER_HIDDEN;
+    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || posting_waits_own_pub(facts, entry)) return POSTING_ORDER_HIDDEN;
     if (rec == NULL || rec->state == EDITORIAL_PUB_DUE_STATE || posting_facts_leaves_again(facts, entry)) return entry->due_utc;
     return POSTING_ORDER_HIDDEN;
 }

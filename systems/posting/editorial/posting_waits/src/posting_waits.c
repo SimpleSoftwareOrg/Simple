@@ -60,7 +60,7 @@ static uint8_t group_of_late(const posting_view_facts *facts, const posts_entry 
     return posting_facts_own_pub(facts, entry) != NULL ? POSTING_VIEW_GROUP_NONE : POSTING_VIEW_GROUP_BEGUN;
 }
 
-static bool own_pub_has_group(const posting_view_facts *facts, const posts_entry *entry) {
+bool posting_waits_own_pub(const posting_view_facts *facts, const posts_entry *entry) {
     const publications_record *rec = posting_facts_own_pub(facts, entry);
     return rec != NULL && facts->order->pub_waits[rec - facts->pubs->records] != POSTING_VIEW_GROUP_NONE;
 }
@@ -86,7 +86,7 @@ static uint8_t group_of_post(const posting_view_facts *facts, const posts_entry 
     if (entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_STALE_STATE) return group_of_text(facts, entry);
     group = group_of_approved(facts, entry);
     if (group != POSTING_VIEW_GROUP_NONE) return group;
-    if (!own_pub_has_group(facts, entry) && posting_facts_not_sent(facts, entry)) return POSTING_VIEW_GROUP_NOT_SENT;
+    if (!posting_waits_own_pub(facts, entry) && posting_facts_not_sent(facts, entry)) return POSTING_VIEW_GROUP_NOT_SENT;
     return POSTING_VIEW_GROUP_NONE;
 }
 
