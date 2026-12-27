@@ -2,11 +2,13 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "lib/ds/landproof/landproof.h"
 #include "lib/ds/landproof/src/landproof_internal.h"
-#include "lib/fmt/sha256/sha256.h"
 
 _Static_assert((int)LANDQUESTION_DIGEST_BYTES == (int)BUILDASK_DIGEST_BYTES, "both forms have the same digests");
+
+enum { GIT_ID_BYTES = 20, NIBBLE = 16 };
 
 static const uint32_t kinds[] = {
     [LANDQUESTION_LATEST] = BUILDASK_PARENTS,
@@ -26,15 +28,29 @@ bool landproof_digest_same(const uint8_t *left, const uint8_t *right) {
     return memcmp(left, right, BUILDASK_DIGEST_BYTES) == 0;
 }
 
+static bool id_of_tree(core_str_t name, buildask_digest *into) {
+    core_str_t kind;
+    core_str_t hex;
+    memset(into, 0, sizeof *into);
+    if (!core_str_split_once(name, core_str_from_cstr(":"), &kind, &hex) || !core_str_eq(kind, core_str_from_cstr("git"))) return false;
+    if (hex.len != GIT_ID_BYTES * 2) return false;
+    for (size_t index = 0; index < hex.len; index++) {
+        int nibble = core_parse_hex_nibble(hex.ptr[index]);
+        if (nibble < 0) return false;
+        uint32_t byte = into->bytes[index / 2] * (uint32_t)NIBBLE + (nibble & INT32_MAX);
+        into->bytes[index / 2] = byte & UINT8_MAX;
+    }
+    return true;
+}
+
 static bool is_tree(const buildask_digest *digest, core_str_t name) {
     buildask_digest wanted;
-    return sha256_of(name.ptr, name.len, wanted.bytes) && landproof_digest_same(digest->bytes, wanted.bytes);
+    return id_of_tree(name, &wanted) && landproof_digest_same(digest->bytes, wanted.bytes);
 }
 
 bool landproof_order(core_buf_t *into, buildask_order *order, const landquestion *question) {
     buildask_question *build = &order->question;
-    if (!sha256_of(question->tree.ptr, question->tree.len, build->tree.bytes)) return false;
-    if (!sha256_of(question->tree_ahead.ptr, question->tree_ahead.len, build->against.bytes)) return false;
+    if (!id_of_tree(question->tree, &build->tree) || !id_of_tree(question->tree_ahead, &build->against)) return false;
     copy(&build->required, &question->targets);
     copy(&build->policy, &question->rules_ahead);
     copy(&build->image, &question->image_ahead);

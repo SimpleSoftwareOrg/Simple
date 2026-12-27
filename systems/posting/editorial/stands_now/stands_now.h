@@ -14,11 +14,18 @@ typedef enum stands_now_outcome {
     STANDS_NOW_NO_ROOM = 2
 } stands_now_outcome;
 
+typedef enum stands_now_place {
+    STANDS_NOW_SHOW = 0,
+    STANDS_NOW_WHERE = 1,
+    STANDS_NOW_APPROVED = 2
+} stands_now_place;
+
 typedef struct stands_now_format {
     const char *prefix;
     const char *end;
     bool for_schedule;
-    uint8_t reserved[7];
+    bool is_change;
+    uint8_t reserved[6];
 } stands_now_format;
 
 typedef struct stands_now_ask {
@@ -26,7 +33,8 @@ typedef struct stands_now_ask {
     const goes_out_plan *plan;
     bool for_schedule;
     bool allow_own_pub;
-    uint8_t reserved[6];
+    bool is_change;
+    uint8_t reserved[5];
 } stands_now_ask;
 
 typedef struct stands_now_answer {
@@ -51,5 +59,7 @@ stands_now_outcome stands_now_write(posting_view_buf *buf, const goes_out_facts 
                                     const goes_out_plan *plan, bool for_schedule);
 stands_now_outcome stands_now_put(posting_view_buf *buf, const goes_out_facts *facts,
                                   const goes_out_plan *plan, bool is_where);
+stands_now_outcome stands_now_put_change(posting_view_buf *buf, const goes_out_facts *facts,
+                                         const goes_out_plan *plan, stands_now_place place);
 
 #endif

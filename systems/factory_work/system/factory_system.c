@@ -7,6 +7,8 @@
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/mod/ui/catalog/ui_catalog.h"
 #include "systems/factory_work/foreign/factory_foreign.h"
+#include "systems/factory_work/projects/catalog/projects_kinds.h"
+#include "systems/factory_work/projects/projects_keep/projects_keep.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_agent/run_agent.h"
 #include "systems/factory_work/run/run_brief/run_brief.h"
@@ -55,6 +57,7 @@ static run_disk_state factory_run_disk;
 static call_state factory_run_calls;
 static declare_state factory_run_declares;
 static run_tools_state factory_run_tools;
+static projects_keep_state factory_projects_book;
 
 static const declare_state factory_declare_initial = {
     .table = {.tools = task_ask_rows, .tool_count = TASK_ASK_TOOLS},
@@ -106,6 +109,10 @@ static const ev_instance factory_run_instances[FACTORY_RUN_INSTANCES] = {
     {.module = &run_tools_module, .state = &factory_run_tools, .state_bytes = sizeof factory_run_tools},
 };
 
+static const ev_instance factory_projects_instances[FACTORY_PROJECTS_INSTANCES] = {
+    {.module = &projects_keep_module, .state = &factory_projects_book, .state_bytes = sizeof factory_projects_book},
+};
+
 static const ev_subsystem factory_subsystems[] = {
     {.name = "task",
      .catalog = &factory_task_catalog,
@@ -119,6 +126,10 @@ static const ev_subsystem factory_subsystems[] = {
      .catalog = &factory_run_catalog,
      .instances = factory_run_instances,
      .instance_count = FACTORY_RUN_INSTANCES},
+    {.name = "projects",
+     .catalog = &factory_projects_catalog,
+     .instances = factory_projects_instances,
+     .instance_count = FACTORY_PROJECTS_INSTANCES},
 };
 
 static const ev_kind_ref factory_inputs[] = {
@@ -137,6 +148,8 @@ static const ev_kind_ref factory_inputs[] = {
     {RUN_IO_BLOB_STORED, &io_blob_stored_entry},
     {RUN_LIMIT, &run_limit_entry},
     {RUN_DISK_WATCH, &run_disk_watch_entry},
+    {PROJECTS_SET, &project_set_entry},
+    {PROJECTS_HELD, &project_held_entry},
 };
 static const ev_kind_ref factory_outlets[] = {
     {TASK_CLOCK_WAKE, &clock_wake_entry},

@@ -125,6 +125,11 @@ bool clubd_plan_shows_tonight(core_str_t address) {
     return core_str_eq(clubd_plan_name(address), core_str_from_cstr("tonight"));
 }
 
+bool clubd_plan_shows_posts(core_str_t address) {
+    core_str_t name = clubd_plan_name(address);
+    return core_str_eq(name, core_str_from_cstr("posts")) || core_str_eq(name, core_str_from_cstr("post"));
+}
+
 static bool plan_sees(const void *person, const screenblock_need *need) {
     const may_person *asker = person;
     if (asker == NULL || (asker->flags & MAY_IS_ACTIVE) == 0) return false;
@@ -336,4 +341,28 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     plan_put_blocks(facts, person, plan);
     plan_put_values(address, plan);
     return PAGEBLOCKS_PAGE;
+}
+
+static bool plan_closed_away(const pageblocks_block *block) {
+    const char *name = block->bound == NULL ? "" : block->bound->part->drawn->name;
+    return plan_named(name, "posts_not_sent") || plan_named(name, "posts_planned");
+}
+
+static void plan_close_posts(pageblocks_plan *plan) {
+    uint32_t kept = 0;
+    for (uint32_t index = 0; index < plan->block_count; index++) {
+        if (plan_closed_away(&plan->blocks[index])) continue;
+        if (kept != index) plan->blocks[kept] = plan->blocks[index];
+        kept++;
+    }
+    plan->block_count = kept;
+}
+
+void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts) {
+    if (!reads_posts) plan_close_posts(plan);
+    for (uint32_t index = 0; index < plan->block_count; index++) {
+        pageblocks_block *block = &plan->blocks[index];
+        const pageblocks_words *posts = block->bound == NULL ? NULL : face_posts_words_of(block->bound->part->drawn->name, reads_posts);
+        if (posts != NULL) block->words = posts;
+    }
 }

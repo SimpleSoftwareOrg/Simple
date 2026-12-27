@@ -43,7 +43,7 @@ static void posting_ask_say_with_promise(const posting_ask_run *run, const posts
     posting_when_answer *answer = &run->scratch->when_answer;
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = answer->due.utc, .channel = entry->channel};
     const posting_when_place place = posting_ask_place_of(&run->facts, entry);
-    answer->promise = posting_ask_promise_of(run, &plan, false);
+    answer->promise = posting_ask_promise_of(run, &plan);
     words->overflow = answer->promise == NULL;
     if (!words->overflow) posting_when_say(words, &place, answer);
     answer->promise = NULL;

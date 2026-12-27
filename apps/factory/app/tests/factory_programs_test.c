@@ -15,37 +15,40 @@ static const container_mount run_mounts[] = {
     {.source = "/srv/factory/work/cache", .target = "/cache", .per_run = true},
     {.source = "/srv/factory/work/briefs", .target = "/work/brief", .per_run = true, .read_only = true}};
 
-static factory_programs_spec small_spec(void) {
+static factory_programs_spec small;
+
+static factory_programs_spec *small_spec(void) {
     container_spec container = {.docker = "/usr/bin/docker", .prefix = "factory",
                                 .image = "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c",
                                 .command = true_word, .mounts = run_mounts, .mount_count = 3, .memory_bytes = 67108864u, .command_count = 1, .cpu_millis = 1000,
                                 .pids = 64};
     container_spec second = container;
     second.place = CONTAINER_SECOND_PLACE;
-    return (factory_programs_spec){
+    small = (factory_programs_spec){
         .container = container,
         .second = second,
         .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/srv/factory/work/mirror",
                   .hooks = "/srv/factory/work/hooks", .gate = "/srv/factory/work/gate-mirror",
                   .blobs = "/srv/factory/blobs"},
         .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install",
-                  .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh", .blobs = "/srv/factory/blobs"},
+                  .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh", .blobs = "/srv/factory/blobs", .repository = "someone/clock"},
         .issues = {.github = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/factory/work/gh",
-                   .label = list_rows_label},
+                   .label = list_rows_label, .repository = "someone/clock"},
         .scan = {.scan = "/usr/bin/factory-scan", .key_file = "/srv/secrets/model.key", .blobs = "/srv/factory/blobs"},
         .said = {.said = "/usr/bin/factory-said", .key_file = "/srv/secrets/model.key", .blobs = "/srv/factory/blobs"},
         .disk = {.disk = "/usr/bin/factory-disk", .work = "/srv/factory/work", .roots = ""},
         .publish = {.git = "/usr/bin/git", .hub = "/usr/bin/gh", .blobs = "/srv/factory/blobs",
-                    .home = "/srv/factory/work/gh", .config = "/srv/settings/gh"},
+                    .home = "/srv/factory/work/gh", .config = "/srv/settings/gh", .repository = "someone/clock"},
         .discard = {.remove = "/usr/bin/rm", .work = "/srv/factory/work"},
-        .pull = {.program = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/settings/gh"}};
+        .pull = {.program = "/usr/bin/gh", .home = "/srv/factory/work/gh", .config = "/srv/settings/gh", .repository = "someone/clock"}};
+    return &small;
 }
 
 static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
+    factory_programs_spec *spec = small_spec();
     const procd_program *run = &programs.rows[FACTORY_PROGRAM_RUN];
     const procd_template *name = &programs.templates[FACTORY_PROGRAM_RUN][2];
-    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK_EQ_STR(test, run->name, "docker");
     CHECK_EQ_STR(test, run->path, "/usr/bin/docker");
     CHECK_EQ_U64(test, run->template_count, 20u);
@@ -63,10 +66,10 @@ static void t_the_docker_row_comes_from_the_spec(ctest_t *test) {
 }
 
 static void t_the_kill_row_takes_the_run_id_from_the_request(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
+    factory_programs_spec *spec = small_spec();
     const procd_program *kill = &programs.rows[FACTORY_PROGRAM_KILL];
     const procd_template *target = &programs.templates[FACTORY_PROGRAM_KILL][2];
-    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK_EQ_STR(test, kill->name, "docker-kill");
     CHECK_EQ_STR(test, kill->path, "/usr/bin/docker");
     CHECK_EQ_U64(test, kill->template_count, 3u);
@@ -78,26 +81,26 @@ static void t_the_kill_row_takes_the_run_id_from_the_request(ctest_t *test) {
 }
 
 static void t_a_bad_spec_gives_no_rows(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
-    spec.container.image = "busybox:latest";
-    CHECK(test, !factory_programs_build(&programs, &spec));
+    factory_programs_spec *spec = small_spec();
+    spec->container.image = "busybox:latest";
+    CHECK(test, !factory_programs_build(&programs, spec));
     spec = small_spec();
-    spec.clone.hooks = "hooks";
-    CHECK(test, !factory_programs_build(&programs, &spec));
+    spec->clone.hooks = "hooks";
+    CHECK(test, !factory_programs_build(&programs, spec));
     spec = small_spec();
-    spec.brief.config = NULL;
-    CHECK(test, !factory_programs_build(&programs, &spec));
+    spec->brief.config = NULL;
+    CHECK(test, !factory_programs_build(&programs, spec));
     spec = small_spec();
-    CHECK(test, !factory_programs_build(NULL, &spec));
+    CHECK(test, !factory_programs_build(NULL, spec));
     CHECK(test, !factory_programs_build(&programs, NULL));
 }
 
 static void t_the_clone_rows_follow_the_container_rows(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
+    factory_programs_spec *spec = small_spec();
     const procd_program *copy = &programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_COPY];
     const procd_program *pick = &programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_SWITCH];
     const procd_program *size = &programs.rows[FACTORY_PROGRAM_CLONE + CLONE_ROWS_SIZE];
-    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK_EQ_STR(test, copy->name, "git-clone");
     CHECK_EQ_STR(test, copy->path, "/usr/bin/git");
     CHECK_EQ_U64(test, copy->template_count, 9u);
@@ -121,10 +124,10 @@ static void t_the_clone_rows_follow_the_container_rows(ctest_t *test) {
 }
 
 static void t_the_brief_rows_follow_the_clone_rows(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
+    factory_programs_spec *spec = small_spec();
     const procd_program *issue = &programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_ISSUE];
     const procd_program *put = &programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_PUT];
-    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK_EQ_STR(test, issue->name, "gh-issue");
     CHECK_EQ_STR(test, issue->path, "/usr/bin/gh");
     CHECK_EQ_STR(test, programs.rows[FACTORY_PROGRAM_BRIEF + BRIEF_ROWS_RULES].path, "/usr/bin/git");
@@ -134,14 +137,14 @@ static void t_the_brief_rows_follow_the_clone_rows(ctest_t *test) {
 }
 
 static void t_the_issue_list_follows_the_brief(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
+    factory_programs_spec *spec = small_spec();
     const procd_program *list = &programs.rows[FACTORY_PROGRAM_ISSUES];
-    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK_EQ_STR(test, list->name, run_issues_program);
     CHECK_EQ_STR(test, list->path, "/usr/bin/gh");
     CHECK(test, list->templates == programs.issues.templates);
-    spec.issues.github = NULL;
-    CHECK(test, !factory_programs_build(&programs, &spec));
+    spec->issues.github = NULL;
+    CHECK(test, !factory_programs_build(&programs, spec));
 }
 
 static const char *const last_names[] = {"docker-harvest", "docker-harvest-again", "docker-harvest-clear",
@@ -159,11 +162,10 @@ static const char *const all_names[] = {
     "factory-said", "factory-disk-watch", "docker-2"};
 
 static void t_the_rows_after_the_agent_are_the_last(ctest_t *test) {
-    static factory_programs_spec spec;
+    factory_programs_spec *spec = small_spec();
     uint32_t count = sizeof last_names / sizeof last_names[0];
     uint32_t total = sizeof all_names / sizeof all_names[0];
-    spec = small_spec();
-    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK_EQ_U64(test, FACTORY_PROGRAMS, 40u);
     CHECK_EQ_U64(test, total, FACTORY_PROGRAMS);
     CHECK_EQ_U64(test, FACTORY_PROGRAM_HARVEST + count, FACTORY_PROGRAM_SECOND);
@@ -202,11 +204,10 @@ static bool row_holds(const procd_program *row, const char *text) {
 }
 
 static void t_the_second_row_is_the_first_under_another_name(ctest_t *test) {
-    static factory_programs_spec spec;
+    factory_programs_spec *spec = small_spec();
     const procd_program *first = &programs.rows[FACTORY_PROGRAM_RUN];
     const procd_program *second = &programs.rows[FACTORY_PROGRAM_SECOND];
-    spec = small_spec();
-    CHECK(test, factory_programs_build(&programs, &spec));
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK_EQ_STR(test, second->name, "docker-2");
     CHECK_EQ_STR(test, second->path, first->path);
     CHECK_EQ_U64(test, second->template_count, first->template_count);
@@ -217,14 +218,14 @@ static void t_the_second_row_is_the_first_under_another_name(ctest_t *test) {
 }
 
 static void t_an_agent_with_a_login_has_its_own_second_row(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
-    spec.container.mounts = login_mounts;
-    spec.container.mount_count = 6;
-    spec.container.offline = true;
-    spec.second = spec.container;
-    spec.second.mounts = second_login_mounts;
-    spec.second.place = CONTAINER_SECOND_PLACE;
-    CHECK(test, factory_programs_build(&programs, &spec));
+    factory_programs_spec *spec = small_spec();
+    spec->container.mounts = login_mounts;
+    spec->container.mount_count = 6;
+    spec->container.offline = true;
+    spec->second = spec->container;
+    spec->second.mounts = second_login_mounts;
+    spec->second.place = CONTAINER_SECOND_PLACE;
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_SECOND], "--volume=/srv/factory/out/2/box"));
     CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_SECOND], "/out/1/box"));
     CHECK(test, row_holds(&programs.rows[FACTORY_PROGRAM_RUN], "--volume=/srv/factory/out/1/box"));
@@ -232,20 +233,20 @@ static void t_an_agent_with_a_login_has_its_own_second_row(ctest_t *test) {
 }
 
 static void t_a_second_place_without_its_own_way_out_gives_no_rows(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
-    spec.container.mounts = login_mounts;
-    spec.container.mount_count = 6;
-    spec.container.offline = true;
-    spec.second = spec.container;
-    spec.second.place = CONTAINER_SECOND_PLACE;
-    CHECK(test, !factory_programs_build(&programs, &spec));
+    factory_programs_spec *spec = small_spec();
+    spec->container.mounts = login_mounts;
+    spec->container.mount_count = 6;
+    spec->container.offline = true;
+    spec->second = spec->container;
+    spec->second.place = CONTAINER_SECOND_PLACE;
+    CHECK(test, !factory_programs_build(&programs, spec));
 }
 
 
 static void t_no_container_row_holds_the_gh_settings(ctest_t *test) {
-    factory_programs_spec spec = small_spec();
-    spec.brief.config = "/srv/settings/gh";
-    CHECK(test, factory_programs_build(&programs, &spec));
+    factory_programs_spec *spec = small_spec();
+    spec->brief.config = "/srv/settings/gh";
+    CHECK(test, factory_programs_build(&programs, spec));
     CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_RUN], "settings"));
     CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_KILL], "settings"));
     CHECK(test, !row_holds(&programs.rows[FACTORY_PROGRAM_HARVEST], "settings"));

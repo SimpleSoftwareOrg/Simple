@@ -56,6 +56,7 @@ void icash_sync_sync_on_rt_started(icash_sync_sync *state, const ev_head *head, 
     (void)event;
     memcpy(book, state->book, sizeof book);
     memset(state, 0, offsetof(icash_sync_sync, absent));
+    state->late = 0;
     memcpy(state->book, book, sizeof book);
     state->book_next = book_next;
     if (!icash_sync_operation_known(operation)) return;

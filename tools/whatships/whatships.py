@@ -95,12 +95,13 @@ def apps_of(tree):
 
 
 def systems_of(tree, app):
+    """The systems of an application by name; one that is only planned has no folder yet and ships nothing."""
     with open(tree / "tools/evscopes.toml", "rb") as file:
         rows = [row for row in tomllib.load(file)["application"] if row["name"] == app]
     if not rows:
         raise Stop("tools/evscopes.toml has no application " + app)
     systems = [{"name": row.split("/")[-1], "root": row} if isinstance(row, str) else row for row in rows[0]["systems"]]
-    return {system["name"]: system["root"] for system in systems}
+    return {system["name"]: system["root"] for system in systems if (tree / system["root"]).is_dir()}
 
 
 def folder_digest(tree, label):

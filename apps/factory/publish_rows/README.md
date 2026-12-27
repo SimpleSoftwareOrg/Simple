@@ -10,13 +10,14 @@ Pure: no I/O, no allocation. The module `run.publish` asks for the rows by name;
 | `git-apply` | `apply --index --whitespace=nowarn <blobs>/<hash>` | the patch hash |
 | `git-commit` | `-c user.name=agent -c user.email=agent@local commit --quiet --no-verify --cleanup=verbatim -F <blobs>/<hash>` | the message hash |
 | `git-push` | `-c credential.helper= -c credential.helper=!<gh> auth git-credential push --quiet <url> HEAD:refs/heads/agent/<name>` | the branch name |
-| `gh-pull-find` | `api --method GET repos/SimpleSoftwareOrg/jui/pulls -f state=all -f head=SimpleSoftwareOrg:agent/<name> --jq ".[0].number // 0"` | the branch name |
-| `gh-pull-make` | `api --method POST repos/SimpleSoftwareOrg/jui/pulls --input <blobs>/<hash> --jq .number` | the request hash |
+| `gh-pull-find` | `api --method GET repos/<repository>/pulls -f state=all -f head=<owner>:agent/<name> --jq ".[0].number // 0"` | the branch name |
+| `gh-pull-make` | `api --method POST repos/<repository>/pulls --input <blobs>/<hash> --jq .number` | the request hash |
 | `git-diff` | `--attr-source=<the empty tree> diff-tree -r -p <fixed options> <base> <commit> --` | the base and the commit |
 | `git-fetch` | `fetch --quiet --no-tags --no-recurse-submodules --no-auto-maintenance <url> refs/heads/agent/<name>` | the branch name |
 | `git-fetched` | `--no-replace-objects rev-parse FETCH_HEAD FETCH_HEAD^@` | |
 
-- `publish_rows_build(spec, rows)`: `spec {git, hub, blobs, home, config, bare}`; every path passes `clone_rows_path_ok`,
+- `publish_rows_build(spec, rows)`: `spec {git, hub, blobs, home, config, bare, repository}`; every path passes `clone_rows_path_ok` and
+  `repository` (`OWNER/NAME`) `clone_rows_repository_ok`; `<url>` is its address on GitHub,
   else false and a cleared struct. `rows` holds the texts its rows point at, so it must stay where it is.
 - `git-diff` prints what a commit changes, in the form of `factory-harvest`, and `run.publish` pushes, or opens a request for
   a branch that is there, only when that equals the scanned patch. A test holds its options and those of the harvest equal.

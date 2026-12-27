@@ -73,7 +73,7 @@ static void promise_set_key_state(uint32_t number, posting_alerts_key_state key_
 }
 
 static void promise_apply_key(goes_out_key key) {
-    promise_content.channels[PROMISE_CHANNEL - 1u].desc.service = key == GOES_OUT_KEY_NOT_NEEDED ? 4u : 1u;
+    promise_content.channels[PROMISE_CHANNEL - 1u].desc.mode = key == GOES_OUT_KEY_NOT_NEEDED ? EDITORIAL_MODE_MANUAL : EDITORIAL_MODE_API;
     if (key == GOES_OUT_KEY_THERE) promise_set_key_state(PROMISE_LIVE_KEY, POSTING_ALERTS_KEY_THERE);
     if (key == GOES_OUT_KEY_MISSING) promise_set_key_state(PROMISE_LIVE_KEY, POSTING_ALERTS_KEY_MISSING);
     if (key == GOES_OUT_KEY_UNKNOWN) promise_set_key_state(PROMISE_LIVE_KEY, POSTING_ALERTS_KEY_UNKNOWN);
@@ -128,7 +128,7 @@ static void t_promise_matches_full_table(ctest_t *test) {
             promise_apply_why_second((goes_out_why)why);
             seen_key = goes_out_key_of(&promise_facts, PROMISE_CHANNEL);
             seen_why = goes_out_as_things_stand(&promise_facts, &promise_plan);
-            if (why == GOES_OUT_NO_KEY && key == GOES_OUT_KEY_NOT_NEEDED) {
+            if (why == GOES_OUT_NO_PLACE && key == GOES_OUT_KEY_NOT_NEEDED) {
                 CHECK_EQ_U64(test, seen_key, GOES_OUT_KEY_NOT_NEEDED);
                 CHECK_EQ_U64(test, goes_out_promise(&promise_facts, &promise_plan), GOES_OUT_SAY_GOES);
                 continue;
@@ -162,6 +162,18 @@ static void t_key_of_distinguishes_live_test_and_not_needed(ctest_t *test) {
     promise_facts.held.alerts = NULL;
     promise_content.channels[PROMISE_CHANNEL - 1u].has_desc = 1u;
     CHECK_EQ_U64(test, goes_out_key_of(&promise_facts, PROMISE_CHANNEL), GOES_OUT_KEY_UNKNOWN);
+}
+
+static void t_no_key_book_holds_the_keys_of_the_other_services(ctest_t *test) {
+    for (uint8_t service = 2u; service <= 6u; service++) {
+        promise_open(test);
+        promise_content.channels[PROMISE_CHANNEL - 1u].desc.service = service;
+        promise_set_key_state(PROMISE_LIVE_KEY, POSTING_ALERTS_KEY_THERE);
+        CHECK_EQ_U64(test, goes_out_key_of(&promise_facts, PROMISE_CHANNEL), GOES_OUT_KEY_UNKNOWN);
+        CHECK(test, goes_out_promise(&promise_facts, &promise_plan) != GOES_OUT_SAY_GOES);
+        promise_channels[PROMISE_CHANNEL - 1u].mode = EDITORIAL_MODE_MANUAL;
+        CHECK_EQ_U64(test, goes_out_key_of(&promise_facts, PROMISE_CHANNEL), GOES_OUT_KEY_NOT_NEEDED);
+    }
 }
 
 static void t_keys_gone_sets_only_missing_live_and_test(ctest_t *test) {
@@ -202,6 +214,7 @@ static void t_missing_key_with_empty_keys_gone_still_says_not(ctest_t *test) {
 CTEST_SUITE("goes_out_promise",
             {"promise_matches_full_table", t_promise_matches_full_table},
             {"key_of_distinguishes_live_test_and_not_needed", t_key_of_distinguishes_live_test_and_not_needed},
+            {"no_key_book_holds_the_keys_of_the_other_services", t_no_key_book_holds_the_keys_of_the_other_services},
             {"keys_gone_sets_only_missing_live_and_test", t_keys_gone_sets_only_missing_live_and_test},
             {"staff_key_changes_nothing_for_a_post", t_staff_key_changes_nothing_for_a_post},
             {"missing_key_with_empty_keys_gone_still_says_not", t_missing_key_with_empty_keys_gone_still_says_not})

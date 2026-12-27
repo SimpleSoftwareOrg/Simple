@@ -10,7 +10,7 @@ static char cells_long[CELLS_LONG];
 static posting_columns_show cells_shown;
 static bool cells_dated;
 static posting_columns_waiting cells_waiting;
-static const posting_sheets_source cells_source;
+static const posting_sheets_source cells_source = {.viewer = &posting_sheets_kit_viewer};
 
 static posting_columns_item cells_item(void) {
     posting_columns_item item = {.title = core_str_from_cstr("Quiz night"), .channel = core_str_from_cstr("Telegram"),
@@ -132,6 +132,32 @@ static void long_numbers_and_mail_addresses_are_not_shown(ctest_t *test) {
     CHECK(test, !cells_hide("on 24.12.2026, chat ending 7890, 12345678 bytes"));
 }
 
+static void numbers_keys_and_addresses_of_other_shapes_are_not_shown(ctest_t *test) {
+    static const char *const hidden[] = {"chat -100 999 888 7776 is gone",
+                                         "chat 1009-9988-87776",
+                                         "call 0888 123 456",
+                                         "chat \uff11\uff12\uff13\uff14\uff15\uff16\uff17\uff18\uff19",
+                                         "start_utc 1800300600",
+                                         "ask first_last_@example.org",
+                                         "ask \u043a\u043b\u0443\u0431@example.org",
+                                         "access_token=EAABsbCS1iHgBAexample",
+                                         "https://example.org/a?access_token=short",
+                                         "abcdefghijklmnopqrstuvwx",
+                                         "on 2027-01-16 08:001 234 567",
+                                         "chat 2027-91-16 08:00",
+                                         "on 2027-01-16 08:00Z12 345",
+                                         "chat 1027-01-16 08:00",
+                                         "chat -2027-01-16 08:00"};
+    for (uint32_t index = 0u; index < sizeof hidden / sizeof hidden[0]; index++) CHECK(test, cells_hide(hidden[index]));
+}
+
+static void our_own_dates_and_addresses_are_let_through(ctest_t *test) {
+    static const char *const shown[] = {"pub_id=0a1234567890123bcdef0123456789ab waits", "see https://example.org/a-longer-address", "message 42 of 12 345 678",
+                                        "abcdefghijklmnopqrstuvw", "it was planned for 2027-01-16 08:00: a rule changed",
+                                        "it was planned for 2027-01-16 08:00Z: a rule changed", "at \"2027-12-31 23:59\""};
+    for (uint32_t index = 0u; index < sizeof shown / sizeof shown[0]; index++) CHECK(test, !cells_hide(shown[index]));
+}
+
 static void only_our_own_numbers_are_let_through(ctest_t *test) {
     CHECK(test, !cells_hide("the post 0a1234567890123bcdef0123456789ab, by @club"));
     CHECK(test, !cells_hide("0a1234567890123bcdef0123456789ab"));
@@ -203,20 +229,12 @@ static void a_note_that_says_the_reason_again_stays_away(ctest_t *test) {
     CHECK(test, cells_said_above("not_sent", "not sent: chat 1234567890 not found", "chat 1234567890 not found"));
     CHECK(test, !cells_said_above("not_sent", "not sent: nobody was there, and more", "nobody was there"));
     CHECK(test, !cells_said_above("not_sent", "not sent: nobody was there", "") && !cells_said_above("not_sent", "not sent", "sent"));
-    CHECK(test, !cells_said_above("look_first", "nobody was there", "nobody was there"));
-}
-
-static void an_older_message_is_told_without_its_number(ctest_t *test) {
-    const posting_columns_note note = {.note_id = core_str_from_cstr("settle_first"),
-                                       .text = core_str_from_cstr("settle first: resolve pub_id=0123456789abcdef0123456789abcdef")};
-    posting_sheets_kit_write(&cells_pair, &note, cells_fill_note, cells_fill_note);
-    CHECK(test, posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "Ask Claude to settle it first."));
-    CHECK(test, !posting_sheets_kit_holds(cells_pair.sheet, cells_pair.sheet_bytes, "0123456789abcdef"));
+    CHECK(test, !cells_said_above("invented", "nobody was there", "nobody was there"));
 }
 
 static void cells_fill_facts(rows *builder, const void *subject) {
     posting_sheets_put_post(builder, subject);
-    posting_sheets_put_facts(builder, subject);
+    posting_sheets_put_facts(builder, subject, &cells_source);
     posting_sheets_put_step(builder, &cells_shown.item, &cells_source);
 }
 
@@ -247,10 +265,10 @@ static void cells_fill_every_fact(void) {
 }
 
 static void a_fact_has_its_label_and_none_stands_alone(ctest_t *test) {
-    static const char *const labels[] = {"Goes out", "What is missing", "Next step, through Claude", "Prices", "Button", "test channel", "Begins", "Ends",
+    static const char *const labels[] = {"Planned for", "What is missing", "Next step, through Claude", "Prices", "Button", "test channel", "Begins", "Ends",
                                          "In detail", "A picture", "by itself", "The state"};
     static const char *const never[] = {"1234567890", "Why it was not sent", "By itself", "a picture", "the state in"};
-    static const char *const closed[] = {"by itself", "Goes out", "Tickets", "Button", "Begins", "Ends"};
+    static const char *const closed[] = {"by itself", "Planned for", "Tickets", "Button", "Begins", "Ends"};
     cells_fill_every_fact();
     cells_facts(test, 0u, 7u, 2u);
     CHECK_EQ_U64(test, cells_said(labels, 12u), 12u);
@@ -294,11 +312,15 @@ static bool cells_goes_out(uint8_t state, const char *words, const char *label) 
 
 static void a_time_is_no_machine_word(ctest_t *test) {
     static const uint8_t past[] = {POSTING_COLUMNS_STATE_NOT_SENT, POSTING_COLUMNS_STATE_TOO_LATE, POSTING_COLUMNS_STATE_HAS_BEGUN,
-                                   POSTING_COLUMNS_STATE_TAKEN_BACK, POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_GONE};
+                                   POSTING_COLUMNS_STATE_TAKEN_BACK, POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_GONE,
+                                   POSTING_COLUMNS_STATE_STILL_ONLINE};
     for (uint8_t state = POSTING_COLUMNS_STATE_NONE; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
-        const char *label = memchr(past, state, sizeof past) != NULL ? "Was to go out" : "Goes out";
+        const bool is_over = memchr(past, state, sizeof past) != NULL;
+        const bool is_settled = is_over || state == POSTING_COLUMNS_STATE_PLANNED || state == POSTING_COLUMNS_STATE_WAITS_OTHERS;
+        const char *label = is_over ? "Was to go out" : "Planned for";
+        if (state == POSTING_COLUMNS_STATE_WAITS_OTHERS) label = "At the latest";
         CHECK(test, cells_goes_out(state, "Friday at 10:00", label));
-        CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), 0u);
+        CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), is_settled ? 1u : 0u);
         CHECK(test, cells_goes_out(state, "due_utc 1800000000, when it is approved", label));
         CHECK_EQ_U64(test, posting_sheets_kit_count(&cells_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_TIME), 1u);
     }
@@ -335,7 +357,7 @@ static void a_fact_without_words_is_left_out(ctest_t *test) {
     cells_shown.item.test = 0u;
     cells_shown.prices = core_str_from_cstr("none");
     cells_shown.ends = 0;
-    cells_facts(test, 0u, 4u, 1u);
+    cells_facts(test, 0u, 3u, 2u);
     CHECK_EQ_U64(test, cells_said(labels, 6u), 1u);
     CHECK_EQ_U64(test, cells_said(labels, 1u), 1u);
     cells_shown.item.has_item_id = 0u;
@@ -358,7 +380,8 @@ static bool cells_asks_in(uint8_t state, const char *leaves, const char *needs, 
 }
 
 static void a_post_without_reason_and_step_sends_to_claude(ctest_t *test) {
-    static const uint8_t settled[] = {POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_SENDING, POSTING_COLUMNS_STATE_TAKEN_BACK};
+    static const uint8_t settled[] = {POSTING_COLUMNS_STATE_POSTED, POSTING_COLUMNS_STATE_SENDING, POSTING_COLUMNS_STATE_TAKEN_BACK,
+                                      POSTING_COLUMNS_STATE_NOT_SURE, POSTING_COLUMNS_STATE_STILL_ONLINE};
     for (uint8_t state = POSTING_COLUMNS_STATE_NONE; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
         CHECK_EQ_U64(test, cells_asks_in(state, "", "", ""), memchr(settled, state, sizeof settled) == NULL ? 1u : 0u);
         CHECK(test, !cells_asks_in(state, "", "a picture", "") && !cells_asks_in(state, "", "", "approve it"));
@@ -454,7 +477,8 @@ CTEST_SUITE("posting_sheets_cells",
             {"one_word_of_the_program_is_not_said", one_word_of_the_program_is_not_said},
             {"a_refusal_in_a_note_names_the_channel", a_refusal_in_a_note_names_the_channel},
             {"a_note_that_says_the_reason_again_stays_away", a_note_that_says_the_reason_again_stays_away},
-            {"an_older_message_is_told_without_its_number", an_older_message_is_told_without_its_number},
+            {"numbers_keys_and_addresses_of_other_shapes_are_not_shown", numbers_keys_and_addresses_of_other_shapes_are_not_shown},
+            {"our_own_dates_and_addresses_are_let_through", our_own_dates_and_addresses_are_let_through},
             {"a_place_says_what_the_post_does_not", a_place_says_what_the_post_does_not},
             {"a_time_is_no_machine_word", a_time_is_no_machine_word},
             {"a_post_without_event_has_its_date", a_post_without_event_has_its_date},

@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
+        "//systems/outside/shared/outside_patience:outside_patience",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -142,7 +143,12 @@ c_library(
         "tests/viva_sync_fuzz_tie.c",
     ],
     headers = ["tests/viva_sync_fuzz.h"],
-    exported_deps = [":bench", "//lib/rt/evcat:evcat", "//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":bench",
+        "//lib/rt/evcat:evcat",
+        "//lib/fmt/eutime:eutime",
+        "//systems/outside/shared/outside_patience:patiencefx",
+    ],
 )
 
 c_fuzz(
@@ -154,5 +160,11 @@ c_fuzz(
 c_test(
     name = "viva_sync_need_test",
     srcs = ["tests/viva_sync_need_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "viva_sync_patience_test",
+    srcs = ["tests/viva_sync_patience_test.c"],
     deps = [":bench"],
 )

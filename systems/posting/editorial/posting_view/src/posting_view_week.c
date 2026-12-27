@@ -2,6 +2,7 @@
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/editorial/week_batch/week_batch_leaves.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
@@ -44,6 +45,20 @@ bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *c
     if (outlook.kind != WEEK_BATCH_OUTLOOK_HELD) return false;
     plan = posting_view_plan_of(ctx->facts.rules, &outlook);
     return posting_answer_lines_say_scheduled(buf, &plan, ctx->answer->period_to_utc == 0);
+}
+
+static posting_view_plan_facts plan_facts(const posting_view_ctx *ctx) {
+    const posting_view_facts *facts = &ctx->facts;
+    return (posting_view_plan_facts){.rules = facts->rules, .posts = facts->posts, .pubs = facts->pubs, .content = facts->content,
+                                     .schedule = facts->schedule, .week_batch = facts->week_batch,
+                                     .room = &ctx->scratch->plan_room, .now_us = ctx->now_us};
+}
+
+void posting_view_put_due(const posting_view_ctx *ctx, const posts_entry *entry, const publications_record *rec, posting_page_wait_row *row) {
+    const posting_view_plan_facts asked = plan_facts(ctx);
+    int64_t due_utc = rec != NULL ? rec->due_utc : 0;
+    if (due_utc <= 0 && entry != NULL) due_utc = entry->state == EDITORIAL_POST_SCHEDULED_STATE ? entry->due_utc : posting_view_latest_for(&asked, entry);
+    if (due_utc > 0) row->due_moment = schedule_choice_moment(ctx->facts.rules, due_utc);
 }
 
 static posting_ask_facts ask_facts(const posting_view_facts *facts) {

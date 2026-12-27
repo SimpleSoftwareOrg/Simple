@@ -146,6 +146,11 @@ static void t_a_run_gets_its_cache_and_the_toolchains_place(ctest_t *test) {
     open_world("", "");
     CHECK_EQ_I64(test, factory_dirs_open(&dirs, "runs/1000", 9u), OPENED_FD);
     CHECK_EQ_U64(test, made_count, 5u);
+    open_world("", "");
+    dirs.other_tools = true;
+    CHECK_EQ_I64(test, factory_dirs_open(&dirs, "runs/1000", 9u), OPENED_FD);
+    CHECK_EQ_STR(test, made[5], "/w/runs/1000/gate/toolchains/prefetched");
+    dirs.other_tools = false;
 }
 
 static void t_a_start_needs_the_key_file_and_the_toolchains(ctest_t *test) {

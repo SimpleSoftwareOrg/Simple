@@ -17,8 +17,10 @@ static const char brief_rows_config[] = "GH_CONFIG_DIR=";
 static const char brief_rows_slash[] = "/";
 static const char brief_rows_none[] = "";
 
-static const char brief_rows_question[] =
-    "query=query($number:Int!){repository(owner:\"SimpleSoftwareOrg\",name:\"jui\"){assignableUsers(first:100){nodes{login}}"
+static const char brief_rows_owner[] = "query=query($number:Int!){repository(owner:\"";
+static const char brief_rows_name[] = "\",name:\"";
+static const char brief_rows_rest[] =
+    "\"){assignableUsers(first:100){nodes{login}}"
     "issueOrPullRequest(number:$number){__typename ...on Issue{title body authorAssociation author{...on User{login}}"
     "labels(first:100){nodes{name}}}...on PullRequest{title authorAssociation author{...on User{login}}}}}}";
 static const char brief_rows_card[] =
@@ -28,7 +30,7 @@ static const char brief_rows_card[] =
 
 static const procd_template brief_rows_issue[BRIEF_ROWS_ISSUE_TEMPLATES] = {
     {.prefix = "api"}, {.prefix = "graphql"}, {.prefix = "-F"}, {.prefix = "number=", .slot = PROCD_SLOT_UINT},
-    {.prefix = "-f"}, {.prefix = brief_rows_question}, {.prefix = "--jq"}, {.prefix = brief_rows_card}};
+    {.prefix = "-f"}, {.prefix = NULL}, {.prefix = "--jq"}, {.prefix = brief_rows_card}};
 static const procd_template brief_rows_head[BRIEF_ROWS_HEAD_TEMPLATES] = {
     {.prefix = "rev-parse"}, {.prefix = "--verify"}, {.prefix = "HEAD"}};
 static const procd_template brief_rows_rules[BRIEF_ROWS_RULES_TEMPLATES] = {
@@ -47,12 +49,32 @@ static bool join(char *into, const char *head, const char *tail, const char *end
     return true;
 }
 
+static size_t put_part(char *into, size_t used, const char *text, size_t len) {
+    if (used + len >= BRIEF_ROWS_QUESTION_BYTES) return BRIEF_ROWS_QUESTION_BYTES;
+    memcpy(into + used, text, len);
+    into[used + len] = '\0';
+    return used + len;
+}
+
+static bool ask_about(const char *repository, brief_rows *rows) {
+    size_t owner = strcspn(repository, "/");
+    const char *name = repository + owner + 1u;
+    size_t used = put_part(rows->question, 0, brief_rows_owner, sizeof brief_rows_owner - 1u);
+    used = put_part(rows->question, used, repository, owner);
+    used = put_part(rows->question, used, brief_rows_name, sizeof brief_rows_name - 1u);
+    used = put_part(rows->question, used, name, strlen(name));
+    used = put_part(rows->question, used, brief_rows_rest, sizeof brief_rows_rest - 1u);
+    memcpy(rows->issue, brief_rows_issue, sizeof rows->issue);
+    rows->issue[BRIEF_ROWS_QUESTION].prefix = rows->question;
+    return used < BRIEF_ROWS_QUESTION_BYTES;
+}
+
 static void gh_row(const brief_rows_spec *spec, brief_rows *rows) {
     for (uint32_t index = 0; index < BRIEF_ROWS_GH_FIXED; index++) rows->environment[index] = brief_rows_gh_environment[index];
     rows->environment[BRIEF_ROWS_GH_FIXED] = rows->home;
     rows->environment[BRIEF_ROWS_GH_FIXED + 1u] = rows->config;
     rows->rows[BRIEF_ROWS_ISSUE] = (procd_program){
-        .name = brief_rows_names[BRIEF_ROWS_ISSUE], .path = spec->github, .templates = brief_rows_issue,
+        .name = brief_rows_names[BRIEF_ROWS_ISSUE], .path = spec->github, .templates = rows->issue,
         .environment = rows->environment, .template_count = BRIEF_ROWS_ISSUE_TEMPLATES, .env_count = BRIEF_ROWS_GH_ENV};
 }
 
@@ -80,6 +102,7 @@ bool brief_rows_spec_ok(const brief_rows_spec *spec) {
     if (spec == NULL) return false;
     if (!clone_rows_path_ok(spec->github) || !clone_rows_path_ok(spec->git)) return false;
     if (!clone_rows_path_ok(spec->install) || !clone_rows_path_ok(spec->blobs)) return false;
+    if (!clone_rows_repository_ok(spec->repository)) return false;
     return clone_rows_path_ok(spec->home) && clone_rows_path_ok(spec->config);
 }
 
@@ -89,6 +112,7 @@ bool brief_rows_build(const brief_rows_spec *spec, brief_rows *rows) {
     if (!join(rows->home, brief_rows_home, spec->home, brief_rows_none)) return false;
     if (!join(rows->config, brief_rows_config, spec->config, brief_rows_none)) return false;
     if (!join(rows->blob_prefix, brief_rows_none, spec->blobs, brief_rows_slash)) return false;
+    if (!ask_about(spec->repository, rows)) return false;
     gh_row(spec, rows);
     git_rows(spec, rows);
     put_row(spec, rows);

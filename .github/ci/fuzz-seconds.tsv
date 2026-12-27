@@ -17,8 +17,12 @@ simple//apps/desk/root:desk_root_args_fuzz	0.4
 simple//apps/desk/root:desk_root_request_fuzz	0.4
 simple//apps/desk/root:desk_root_settings_fuzz	0.5
 simple//apps/desk/root:desk_root_settings_guest_fuzz	0.5
+simple//apps/factory/loop/issue:loopissue_fuzz	1.0
+simple//apps/factory/loop/read:loopread_fuzz	1.0
+simple//apps/factory/projects:projects_fuzz	1.0
 simple//apps/factory/said:said_work_fuzz	0.5
 simple//apps/factory/scan:scan_report_fuzz	69.3
+simple//apps/factory/starter:starter_fuzz	12.0
 simple//apps/fleet/list:fleetlist_line_fuzz	0.3
 simple//lib/draw/ink:ink_fuzz	0.6
 simple//lib/drv/agebox:agebox_fuzz	97.5
@@ -209,6 +213,7 @@ simple//lib/fmt/deskplan:deskplan_fuzz	0.4
 simple//lib/fmt/desksite:desksite_fuzz	3.8
 simple//lib/fmt/diskline:diskline_fuzz	0.4
 simple//lib/fmt/factname:factname_fuzz	0.5
+simple//lib/fmt/findingform:findingform_fuzz	96.0
 simple//lib/fmt/gitrows:gitrows_contents_fuzz	1.4
 simple//lib/fmt/gitrows:gitrows_listing_fuzz	1.0
 simple//lib/fmt/hooksig:hooksig_challenge_fuzz	0.5
@@ -297,6 +302,7 @@ simple//lib/mod/explore/exploreplan:exploreplan_fuzz	70.0
 simple//lib/mod/http:http_fuzz	1.1
 simple//lib/mod/keyring:keyring_fuzz	52.0
 simple//lib/mod/landing/catalog:landing_checks_fuzz	0.4
+simple//lib/mod/landing/intake:intake_fuzz	1.0
 simple//lib/mod/looks:looks_fuzz	513.0
 simple//lib/mod/mcpserve/reply:reply_fuzz	4.0
 simple//lib/mod/mcpserve:mcpserve_fuzz	5.6
@@ -317,11 +323,13 @@ simple//lib/mod/switches:switches_fuzz	22.1
 simple//lib/mod/worktree/catalog:worktree_read_fuzz	0.5
 simple//lib/rt/evcat:evcat_layout_fuzz	0.5
 simple//lib/rt/evcat:evcat_lock_fuzz	1.5
+simple//lib/rt/evdry:evdry_fuzz	1.0
 simple//lib/rt/evfollow:evfollow_fuzz	180.0
 simple//lib/rt/evgraft:evgraft_fuzz	1.0
 simple//lib/rt/evhost:evhost_fuzz	27.6
 simple//lib/rt/evinbox:evinbox_fuzz	2.9
 simple//lib/rt/evlink:evlink_forward_fuzz	53.9
+simple//lib/rt/evlink:evlink_load_fuzz	393.0
 simple//lib/rt/evlink:evlink_model_fuzz	41.5
 simple//lib/rt/evlink:evlink_open_fuzz	0.5
 simple//lib/rt/evplan:evplan_build_fuzz	56.3
@@ -336,6 +344,7 @@ simple//lib/rt/evtest:evtest_fuzz	2.9
 simple//lib/rt/evtest:evtest_kit_fuzz	8.0
 simple//lib/rt/evtest:evtest_need_fuzz	6.5
 simple//lib/rt/evwire:evwire_check_fuzz	4.6
+simple//lib/rt/rawfile:rawfile_copy_fuzz	20.0
 simple//lib/rt/rawfile:rawfile_crc_fuzz	0.4
 simple//lib/rt/rawfile:rawfile_open_fuzz	5.4
 simple//lib/rt/rawfile:rawfile_parse_fuzz	0.6
@@ -746,6 +755,7 @@ simple//tools/lake/usage/read:usage_streams_read_fuzz	7.1
 simple//tools/lake/usage/record:usage_record_fuzz	0.6
 simple//tools/landaudit:landaudit_fuzz	1.0
 simple//tools/landfit:landfit_fuzz	1.0
+simple//tools/landmove:landmove_fuzz	1.0
 simple//tools/landtrial:landtrial_fuzz	164.5
 simple//tools/landwatch:landwatch_fuzz	10.1
 simple//tools/layoutpage:layoutpage_fuzz	52.5

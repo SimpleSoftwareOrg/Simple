@@ -10,6 +10,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static const uint32_t push_raw = 0x80000000u;
 
+static const uint32_t late_mix = 0x9E3779B1u;
+
 enum {
     BOOK_SEEDED = 3,
     OPERATION_RAW = 0x8000,
@@ -96,6 +98,7 @@ static void seed_rest(fuzz_reader *reader) {
     sync_state.configured = mostly(take_byte(reader), 1);
     sync_state.not_configured = mostly(take_byte(reader), 0);
     take(reader, &sync_state.stream[stream], sizeof sync_state.stream[stream]);
+    sync_state.late = sync_state.call * late_mix;
 }
 
 static void widen(fuzz_reader *reader, unsigned char *bytes, uint32_t length) {

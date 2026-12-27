@@ -203,7 +203,7 @@ void posting_page_build_wait(const posting_page_wait_row *input, const posting_v
     posting_columns_item *item = &dest->item;
     *dest = (posting_columns_waiting){0};
     if (input == NULL || text_buf == NULL || room == NULL) return;
-    item->state = posting_columns_state_of_group(input->group);
+    item->state = posting_page_state_of_group(input->group, input->wait_reason);
     posting_page_put_shared_item(input, text_buf, room, item);
     posting_page_put_words(input, text_buf, room, dest);
 }

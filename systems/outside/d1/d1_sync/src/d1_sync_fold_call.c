@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
+#include "systems/outside/shared/outside_patience/outside_patience.h"
 
 static bool first_page(uint8_t stream, const uint8_t arg[D1_ARG_BYTES]) {
     d1_arg_page page;
@@ -69,12 +70,23 @@ void d1_sync_sync_on_started(d1_sync_sync *state, const ev_head *head, const d1_
     d1_sync_start(state, event);
 }
 
+static bool list_goes_on(const d1_sync_turn *turn) {
+    return turn->stream_at < D1_SYNC_STREAMS && turn->sync->stream[turn->stream_at].going != D1_SYNC_GOING_NO;
+}
+
+static void count_late(const d1_sync_turn *turn, uint8_t outcome) {
+    d1_sync_sync *sync = turn->sync;
+    if (list_goes_on(turn)) return;
+    sync->late = outside_patience_after(sync->late, sync->operation, outcome == OUTCALL_OUTCOME_TIMEOUT);
+}
+
 void d1_sync_sync_on_ended(d1_sync_sync *state, const ev_head *head, const d1_ended *event) {
     d1_sync_turn turn = {.sync = state, .stream_at = d1_sync_stream_of(state->operation)};
     (void)head;
     if (!d1_sync_operation_known(state->operation) || event->call != state->call) return;
     if (event->operation != state->operation) return;
     d1_sync_end(&turn, event);
+    count_late(&turn, event->outcome);
     state->operation = D1_SYNC_OPERATION_NONE;
     state->left_s[D1_SYNC_COUNT_CALL] = 0;
 }

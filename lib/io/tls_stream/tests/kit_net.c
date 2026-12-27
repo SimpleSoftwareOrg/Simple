@@ -58,8 +58,51 @@ void kit_clock_advance(uint64_t ms)
 
 void kit_split_next_recv(size_t k)
 {
-    g_kit.first_recv_max = k;
-    g_first_recv_done = false;
+    if (k == 0U) {
+        g_kit.recv_cut_at = 0U;
+    } else if (k > SIZE_MAX - g_kit.delivered_total) {
+        g_kit.recv_cut_at = SIZE_MAX;
+    } else {
+        g_kit.recv_cut_at = g_kit.delivered_total + k;
+    }
+    g_kit.recv_cut_pos = 0U;
+    g_kit.recv_cut_short = false;
+}
+
+static size_t apply_recv_cut(size_t quota)
+{
+    size_t pos = g_kit.delivered_total;
+    if (g_kit.recv_cut_at == 0U || g_kit.recv_cut_pos != 0U || pos >= g_kit.recv_cut_at) {
+        return quota;
+    }
+    if (quota > g_kit.recv_cut_at - pos) {
+        g_kit.recv_cut_pos = g_kit.recv_cut_at;
+        g_kit.recv_cut_short = true;
+        return g_kit.recv_cut_at - pos;
+    }
+    if (quota == g_kit.recv_cut_at - pos) {
+        g_kit.recv_cut_pos = g_kit.recv_cut_at;
+        g_kit.recv_cut_short = false;
+    }
+    return quota;
+}
+
+static size_t apply_send_cut(size_t quota)
+{
+    size_t pos = g_kit.sent_total;
+    if (g_kit.send_cut_at == 0U || g_kit.send_cut_pos != 0U || pos >= g_kit.send_cut_at) {
+        return quota;
+    }
+    if (quota > g_kit.send_cut_at - pos) {
+        g_kit.send_cut_pos = g_kit.send_cut_at;
+        g_kit.send_cut_short = true;
+        return g_kit.send_cut_at - pos;
+    }
+    if (quota == g_kit.send_cut_at - pos) {
+        g_kit.send_cut_pos = g_kit.send_cut_at;
+        g_kit.send_cut_short = false;
+    }
+    return quota;
 }
 
 size_t kit_inbox_len(void)
@@ -129,6 +172,7 @@ static long t_send(tls_stream_tctx_t *ctx, const void *buf, size_t len)
     if (g_kit.send_max != 0U && n > g_kit.send_max) {
         n = g_kit.send_max;
     }
+    n = apply_send_cut(n);
     if (g_kit.sent_first_len < sizeof g_kit.sent_first) {
         size_t room = sizeof g_kit.sent_first - g_kit.sent_first_len;
         size_t k = n < room ? n : room;
@@ -173,6 +217,7 @@ static long t_recv(tls_stream_tctx_t *ctx, void *buf, size_t cap)
     if (g_inbox_len == 0U) {
         return g_kit.eof_when_idle ? 0 : -(long) EAGAIN;
     }
+    n = apply_recv_cut(n);
     memcpy(buf, g_inbox, n);
     memmove(g_inbox, g_inbox + n, g_inbox_len - n);
     g_inbox_len -= n;

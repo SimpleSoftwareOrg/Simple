@@ -17,6 +17,8 @@ typedef struct fuzz_reader {
     size_t offset;
 } fuzz_reader;
 
+static const uint32_t late_mix = 0x9E3779B1u;
+
 static icash_sync_sync sync_state;
 static icash_sync_sync before;
 static _Alignas(8) unsigned char payload[FUZZ_PAYLOAD_BYTES];
@@ -46,6 +48,7 @@ static void seed_call(fuzz_reader *reader) {
     take(reader, &sync_state.operation, sizeof sync_state.operation);
     if ((sync_state.operation & OPERATION_RAW) == 0) sync_state.operation = (uint16_t)(sync_state.operation % OPERATION_NEAR);
     take(reader, &sync_state.call, sizeof sync_state.call);
+    sync_state.late = sync_state.call * late_mix;
     for (uint32_t index = 0; index < BOOK_SEEDED; index++) {
         icash_sync_sent *sent = &sync_state.book[index];
         take(reader, sent, sizeof *sent);

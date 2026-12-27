@@ -1,0 +1,157 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/shared/posting_keys/posting_keys.h"
+#include "systems/posting/system/walks/tests/posting_walk_rules.h"
+
+static const char *const PROMISE_CORRECTIONS[] = {"lea", "lma", "leDa", "leFa", "leSa", "leaC", "leaD",
+                                                  "leaF", "leaS", "leaV", "leea", "leva", "levb"};
+
+typedef bool (*promise_turn)(ctest_t *test);
+
+static void promise_key_is_there(ctest_t *test) {
+    channels_key_changed event = {.at_utc = POSTING_BENCH_START_UTC + 1, .change = 1u, .key = POSTING_KEYS_TELEGRAM_BOT_LIVE,
+                                  .action = CHANNELS_KEY_SET, .is_set = 1u, .person = 1u};
+    event.fingerprint[0] = 0x42u;
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_KEY_CHANGED, &event, sizeof event), EVSTEP_DONE);
+}
+
+static bool promise_turn_key_gone(ctest_t *test) {
+    const channels_key_changed event = {.at_utc = POSTING_BENCH_START_UTC + 2, .change = 2u, .key = POSTING_KEYS_TELEGRAM_BOT_LIVE,
+                                        .action = CHANNELS_KEY_REMOVED, .person = 1u};
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), CHANNELS_KEY_CHANGED, &event, sizeof event), EVSTEP_DONE);
+    return true;
+}
+
+static bool promise_turn_nothing(ctest_t *test) {
+    (void)test;
+    return true;
+}
+
+static bool promise_turn_disabled(ctest_t *test) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_channel_set) + 4u];
+    const editorial_channel_set item = {.channel = walk_now()->channel, .mode = EDITORIAL_MODE_API, .lang_count = 1u, .name_bytes = 4u};
+    memcpy(room, &item, sizeof item);
+    memcpy(room + sizeof item, "chan", 4u);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+    return true;
+}
+
+static bool promise_a_call_leaves(void) {
+    const uint32_t before = approval_kit_calls();
+    for (uint32_t round = 0; round < 32u && approval_kit_calls() == before; round++) walk_pass(5u);
+    return approval_kit_calls() != before;
+}
+
+static void promise_is_kept(ctest_t *test, const char *story) {
+    static char said[WALK_REPLY];
+    bool goes;
+    (void)snprintf(said, sizeof said, "%s", approval_kit_reply());
+    goes = strstr(said, " goes out now on ") != NULL;
+    if (!goes) CHECK(test, strstr(said, "as things stand it will not go out: ") != NULL);
+    if (goes == promise_a_call_leaves()) return;
+    (void)fprintf(stderr, "%s: %s\n", story, said);
+    CHECK(test, false);
+}
+
+static uint32_t promise_check(ctest_t *test, const char *story, promise_turn turn) {
+    CHECK(test, walk_play(test, story));
+    promise_key_is_there(test);
+    CHECK(test, turn(test));
+    if (turn != promise_turn_nothing) walk_pass(5u);
+    if (walk_now()->call.is_open != 0) return 0u;
+    if (!walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"")) {
+        CHECK(test, strstr(approval_kit_reply(), "Not planned: ") != NULL);
+        return 0u;
+    }
+    promise_is_kept(test, story);
+    return 1u;
+}
+
+static void promise_check_all(ctest_t *test, promise_turn turn, uint32_t expected) {
+    uint32_t asked = 0u;
+    for (size_t index = 0; index < sizeof PROMISE_CORRECTIONS / sizeof PROMISE_CORRECTIONS[0]; index++) {
+        asked += promise_check(test, PROMISE_CORRECTIONS[index], turn);
+    }
+    CHECK_EQ_U64(test, asked, expected);
+}
+
+static void promise_says_what_holds_it(ctest_t *test, const char *lead) {
+    static const char HELD[] = "nothing goes out while publishing is switched off; when it is switched on in time, the change goes out by itself at once";
+    CHECK(test, strstr(approval_kit_reply(), lead) != NULL);
+    CHECK(test, strstr(approval_kit_reply(), HELD) != NULL);
+}
+
+static void t_correction_approved_while_off_says_what_holds_it(ctest_t *test) {
+    CHECK(test, walk_play(test, "le"));
+    promise_key_is_there(test);
+    CHECK(test, walk_switch_publishing(test));
+    CHECK(test, walk_act(test, 'a'));
+    promise_says_what_holds_it(test, "; as things stand, ");
+    walk_pass(5u);
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    promise_says_what_holds_it(test, "\nas things stand: ");
+    CHECK(test, walk_switch_publishing(test));
+    CHECK(test, promise_a_call_leaves());
+    CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+    CHECK(test, strstr(approval_kit_reply(), "as things stand") == NULL);
+}
+
+static void t_correction_for_a_person_is_not_planned(ctest_t *test) {
+    static const char *const STORIES[] = {"leaI", "leaV", "nleaI"};
+    static const char *const REASONS[] = {"this channel is worked by hand now", "it is not certain that the message online is where",
+                                          "this channel is worked by hand now"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+        CHECK(test, strstr(approval_kit_reply(), "Not planned: Simple changes nothing online, a person has to change the post there: ") != NULL);
+        CHECK(test, strstr(approval_kit_reply(), REASONS[index]) != NULL);
+        CHECK(test, strstr(approval_kit_reply(), ". Change the message there by hand, then do what `alerts` says.") != NULL);
+        walk_pass(5u);
+        walk_pass(5u);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && strstr(approval_kit_reply(), " by hand") != NULL);
+    }
+}
+
+static void promise_does_not_contradict(ctest_t *test, const char *story, size_t turn) {
+    static const char *const PERSON[] = {"cannot change", "a person changes", "worked by hand"};
+    const char *said = approval_kit_reply();
+    if (strstr(said, "goes out by itself") == NULL) return;
+    for (size_t index = 0; index < sizeof PERSON / sizeof PERSON[0]; index++) {
+        if (strstr(said, PERSON[index]) == NULL) continue;
+        (void)fprintf(stderr, "%s, turn %zu: %s\n", story, turn, said);
+        CHECK(test, false);
+    }
+}
+
+static void t_correction_for_a_person_never_goes_by_itself(ctest_t *test) {
+    static const char *const STORIES[] = {"leI", "leV", "nleI"};
+    static const promise_turn TURNS[] = {promise_turn_nothing, walk_switch_publishing, promise_turn_disabled, promise_turn_key_gone};
+    for (size_t index = 0; index < (sizeof STORIES / sizeof STORIES[0]) * (sizeof TURNS / sizeof TURNS[0]); index++) {
+        const size_t turn = index % (sizeof TURNS / sizeof TURNS[0]);
+        const char *story = STORIES[index / (sizeof TURNS / sizeof TURNS[0])];
+        CHECK(test, walk_play(test, story));
+        promise_key_is_there(test);
+        CHECK(test, TURNS[turn](test));
+        walk_pass(5u);
+        CHECK(test, walk_act(test, 'a'));
+        promise_does_not_contradict(test, story, turn);
+        CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
+        promise_does_not_contradict(test, story, turn);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+        promise_does_not_contradict(test, story, turn);
+    }
+}
+
+static void t_correction_as_things_stand(ctest_t *test) { promise_check_all(test, promise_turn_nothing, 12u); }
+static void t_correction_switched_off(ctest_t *test) { promise_check_all(test, walk_switch_publishing, 12u); }
+static void t_correction_channel_disabled(ctest_t *test) { promise_check_all(test, promise_turn_disabled, 12u); }
+
+CTEST_SUITE("posting_walk_promise",
+            {"a_correction_approved_while_off_says_what_holds_it", t_correction_approved_while_off_says_what_holds_it},
+            {"a_correction_for_a_person_is_not_planned", t_correction_for_a_person_is_not_planned},
+            {"a_correction_for_a_person_never_goes_by_itself", t_correction_for_a_person_never_goes_by_itself},
+            {"a_correction_as_things_stand", t_correction_as_things_stand},
+            {"a_correction_switched_off", t_correction_switched_off},
+            {"a_correction_channel_disabled", t_correction_channel_disabled})

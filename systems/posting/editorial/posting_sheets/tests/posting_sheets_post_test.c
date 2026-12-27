@@ -42,12 +42,22 @@ static void post_says_what_claude_says(ctest_t *test) {
     for (uint32_t which = SHOW_KIT_DRAFT_READY; which < SHOW_KIT_COUNT; which++) {
         if (which == SHOW_KIT_UNKNOWN_ID) continue;
         sheets_show(test, (posting_view_show_kit_case)which);
+        if (which == SHOW_KIT_BEING_SENT) continue;
         CHECK_EQ_U64(test, posting_sheets_kit_same(test, &sheets_pair, &posting_sheets_kit_post_twin), 1u);
         pictures += posting_sheets_kit_same(test, &sheets_pair, &PICTURE_TWIN);
         places += posting_sheets_kit_same(test, &sheets_pair, &PLACE_TWIN);
         notes += posting_sheets_kit_same(test, &sheets_pair, &NOTE_TWIN);
     }
     CHECK(test, pictures >= 5u && places >= 20u && notes >= 5u);
+}
+
+static void a_post_in_the_air_is_being_sent_though_the_channel_was_stopped(ctest_t *test) {
+    core_str_t state;
+    sheets_show(test, SHOW_KIT_BEING_SENT);
+    state = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_POST, 0u, "state");
+    CHECK_EQ_MEM(test, state.ptr, state.len, "being_sent", 10u);
+    CHECK(test, posting_sheets_kit_holds(sheets_pair.claude, sheets_pair.claude_bytes, "stopped"));
+    CHECK(test, !posting_sheets_kit_holds(sheets_pair.sheet, sheets_pair.sheet_bytes, "takes no call"));
 }
 
 static void unread_is_a_sentence(ctest_t *test) {
@@ -168,6 +178,7 @@ static void unknown_post_is_not_there(ctest_t *test) {
 
 CTEST_SUITE("posting_sheets_post",
             {"a_post_without_event_shows_its_date_once", a_post_without_event_shows_its_date_once},
+            {"a_post_in_the_air_is_being_sent_though_the_channel_was_stopped", a_post_in_the_air_is_being_sent_though_the_channel_was_stopped},
             {"tables_are_sound", tables_are_sound},
             {"post_says_what_claude_says", post_says_what_claude_says},
             {"unread_is_a_sentence", unread_is_a_sentence},

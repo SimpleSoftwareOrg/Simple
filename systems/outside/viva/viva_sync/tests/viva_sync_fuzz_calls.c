@@ -4,6 +4,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/outside/viva/viva_sync/tests/viva_sync_fuzz.h"
+#include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
 enum { MICROS = 1000000, UNAUTHORIZED = 401, STREAK_TOP = 8, HALF_MIN = 1800, WINDOW_TOP = 86400, OFFSET = 7200 };
 
@@ -207,6 +208,7 @@ static bool ended_holds(const viva_sync_sync *before, const viva_sync_sync *afte
         return memcmp(before, after, sizeof *before) == 0;
     }
     if (!kept_apart(before, after)) return false;
+    if (after->late != patiencefx_next(before->late, before->operation, ended.outcome)) return false;
     if (ended.note == VIVA_NOTE_NOT_CONFIGURED || ended.note == VIVA_NOTE_ACCOUNT_OFF) {
         return noted_holds(after, ended.note);
     }

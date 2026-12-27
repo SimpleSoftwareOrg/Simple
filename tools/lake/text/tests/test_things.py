@@ -7,18 +7,17 @@ import re
 import shutil
 import sqlite3
 import sys
-import tempfile
 import tomllib
 import unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
+import indexkit
 import textkit
+from indexkit import clean, index, thing_line
 
-index = textkit.load("index")
 search = textkit.load("search")
-clean = index.clean
 HOUR = 3600 * 1000
 MINUTE = 60 * 1000
 OLD_TABLES = """
@@ -32,69 +31,7 @@ INSERT INTO passages(passages, rank) VALUES('secure-delete', 1);
 """
 
 
-def thing_line(thing_id, project="amber", kind="ticket", title="a title", text="some words",
-               author="agent", time_ms=1767323045678, state="open", link=None, replaced_by=None, **more):
-    row = {"id": thing_id, "kind": kind, "project": project, "title": title, "author": author, "text": text, **more}
-    if time_ms is not None:
-        row["time_ms"] = time_ms
-    if state is not None:
-        row["state"] = state
-    if link is not None:
-        row["link"] = link
-    if replaced_by is not None:
-        row["replaced_by"] = replaced_by
-    return json.dumps(row) + "\n"
-
-
-class Home(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.home = pathlib.Path(folder.name)
-        self.place = self.home / "index"
-        self.config = self.home / "text.conf"
-        self.things = self.home / "things"
-        self.things.mkdir()
-        self.configure("things HOME/things")
-        for owner, name in ((index, "INDEX_MOST"), (index, "commit"), (clean, "RULES"), (clean, "BATCH_MOST")):
-            self.addCleanup(setattr, owner, name, getattr(owner, name))
-
-    def stub_clean(self):
-        self.addCleanup(setattr, clean, "clean", clean.clean)
-        self.addCleanup(setattr, clean, "version", clean.version)
-        clean.clean = lambda program, texts: texts
-        clean.version = lambda program: b"1"
-
-    def configure(self, *lines):
-        gitleaks = textkit.GITLEAKS or "/invented/stub"
-        lines = ("# invented", "", "index HOME/index", "gitleaks " + gitleaks, *lines)
-        self.config.write_text("".join(line.replace("HOME", str(self.home)) + "\n" for line in lines), encoding="utf-8")
-
-    def put(self, name, content, root=None):
-        path = (root or self.things) / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if isinstance(content, bytes):
-            path.write_bytes(content)
-        else:
-            path.write_text(content, encoding="utf-8")
-        return path
-
-    def about(self, source, read_ms, folder=None):
-        self.put("about.json", json.dumps({"source": source, "read_ms": read_ms}) + "\n", root=folder)
-
-    def run_index(self):
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = index.main([str(self.config)])
-        self.out, self.err = out.getvalue(), err.getvalue()
-        return code
-
-    def good(self):
-        self.assertEqual(self.run_index(), index.DONE, self.err)
-
-    def db(self):
-        return contextlib.closing(sqlite3.connect(self.place / "text.db"))
-
+class Home(indexkit.Things):
     def ask(self, *arguments, now_ms=None):
         out, err = io.TextIOWrapper(io.BytesIO(), encoding="ascii"), io.StringIO()
         env = mock.patch.dict(os.environ, TEXT_INDEX=str(self.place))
@@ -105,137 +42,9 @@ class Home(unittest.TestCase):
         self.lines = self.bytes.decode("utf-8").splitlines()
         return code
 
-    def stored(self, word):
-        needle = word.encode("utf-8").lower()
-        return any(needle in path.read_bytes().lower() for path in self.place.iterdir() if path.is_file())
-
     def passage_ids(self):
         with self.db() as database:
             return {row[0] for row in database.execute("SELECT passage FROM places")}
-
-    def hits(self, words):
-        with self.db() as database:
-            return database.execute("SELECT count(*) FROM passages WHERE passages MATCH ?", (words,)).fetchone()[0]
-
-
-class Cleaned(Home):
-    def setUp(self):
-        textkit.need_gitleaks()
-        super().setUp()
-
-    def test_no_secret_in_title_link_or_text_is_in_the_database(self):
-        key = textkit.service_key("thing-key")
-        mail = "invented.person@mail.example"
-        bank = "BG11 ABCD 1234 5678 9012 34"
-        secrets = [
-            ("service-key", key, "secretkey"),
-            ("mail", mail, "invented.person"),
-            ("bank", bank, "BG11 ABCD"),
-        ]
-        lines = []
-        for idx, (label, secret, needle) in enumerate(secrets):
-            lines.append(thing_line(
-                "amber-t-%d" % idx, title="titlebefore%d %s" % (idx, secret),
-                text="titlebody%d" % idx, link="https://example.invalid/item/%d" % idx))
-            lines.append(thing_line(
-                "amber-l-%d" % idx, title="linktitle%d" % idx,
-                text="linkbody%d" % idx, link="https://example.invalid/" + secret.replace(" ", "-")))
-            lines.append(thing_line(
-                "amber-p-%d" % idx, title="pathtitle%d" % idx,
-                text="pathbody%d" % idx, link="/invented/my notes/%s/one.md:7" % secret))
-            lines.append(thing_line(
-                "amber-b-%d" % idx, title="bodytitle%d" % idx,
-                text="bodybefore%d\n%s\nbodyafter%d" % (idx, secret, idx),
-                link="https://example.invalid/body/%d" % idx))
-        lines.append(thing_line(
-            "amber-pem", title="pemtitle",
-            text="pembefore\n" + "\n".join([textkit.BEGIN, *textkit.KEY, textkit.END]) + "\npemafter"))
-        lines.append(thing_line(
-            "amber-link-mail", title="mailinktitle", text="mailinkbody",
-            link="https://example.invalid/" + mail))
-        self.put("one.things.jsonl", "".join(lines))
-        self.good()
-        for value in (key, mail, "invented.person", bank, "BG11 ABCD", "BG11ABCD", "BG11-ABCD", *textkit.KEY):
-            self.assertFalse(self.stored(value), value)
-        for idx in range(len(secrets)):
-            self.assertEqual(self.hits("titlebody%d" % idx), 1)
-            self.assertEqual(self.hits("linkbody%d" % idx), 1)
-            self.assertEqual(self.hits("bodybefore%d" % idx), 1)
-            self.assertEqual(self.hits("bodyafter%d" % idx), 1)
-        self.assertEqual(self.hits("pembefore"), 1)
-        self.assertEqual(self.hits("pemafter"), 1)
-        with self.db() as database:
-            row = database.execute("SELECT title, link FROM things WHERE id = 'amber-link-mail'").fetchone()
-            for idx in range(len(secrets)):
-                link_val = database.execute("SELECT link FROM things WHERE id = ?", ("amber-l-%d" % idx,)).fetchone()[0]
-                self.assertTrue(link_val.startswith("[removed: "), (idx, link_val))
-                path_val = database.execute("SELECT link FROM things WHERE id = ?", ("amber-p-%d" % idx,)).fetchone()[0]
-                self.assertTrue(path_val.startswith("[removed: "), (idx, path_val))
-        self.assertEqual(row, ("mailinktitle", "[removed: mail-address]"))
-
-    def test_two_adjacent_fields_with_the_same_rule_do_not_shift(self):
-        self.put("one.things.jsonl", thing_line(
-            "amber-1", title="ask invented.person@mail.example",
-            link="https://example.invalid/other.person@mail.example",
-            text="uniquebodyword stays whole"))
-        self.good()
-        self.assertFalse(self.stored("invented.person"))
-        self.assertFalse(self.stored("other.person"))
-        with self.db() as database:
-            title, link = database.execute("SELECT title, link FROM things WHERE id = 'amber-1'").fetchone()
-        self.assertEqual((title, link), ("[removed: mail-address]", "[removed: mail-address]"))
-        self.assertEqual(self.hits("uniquebodyword"), 1)
-
-    def test_private_key_without_end_does_not_span_between_things(self):
-        first, second = clean.clean(textkit.GITLEAKS, [textkit.BEGIN.encode("ascii"), b"supercalifragilistic"])
-        self.assertEqual((first, second), (b"[removed: private-key]", b"supercalifragilistic"))
-        self.put("one.things.jsonl",
-                 thing_line("t0", title="note " + textkit.BEGIN, text="mention " + textkit.BEGIN) +
-                 thing_line("t1", title="supercalifragilistic", text="supercalifragilistic"))
-        self.good()
-        with self.db() as database:
-            rows = database.execute("SELECT id, title FROM things ORDER BY id").fetchall()
-            passages = database.execute("SELECT text FROM passages ORDER BY rowid").fetchall()
-        self.assertEqual(rows, [("t0", "[removed: private-key]"), ("t1", "supercalifragilistic")])
-        self.assertEqual(passages, [("[removed: private-key]\n[removed: private-key]",), ("supercalifragilistic\nsupercalifragilistic",)])
-
-    def test_literal_wall_char_does_not_hide_private_key_body(self):
-        short_key = textkit.key_lines("wallleak", 2)
-        with_end = "\n".join([textkit.BEGIN, "some note", "\ue000", *short_key, textkit.END])
-        no_end = "\n".join([textkit.BEGIN, "Proc-Type: 4,ENCRYPTED", "\ue000", *short_key])
-        inline_wall = "before " + textkit.BEGIN + " a\ue000b " + textkit.END + " after"
-        plain = "keep\ue000literal"
-        cleaned = [part.decode("utf-8") for part in clean.clean(
-            textkit.GITLEAKS, [item.encode("utf-8") for item in (with_end, no_end, inline_wall, plain)])]
-        for line in short_key:
-            self.assertNotIn(line, cleaned[0])
-            self.assertNotIn(line, cleaned[1])
-        self.assertEqual(cleaned[0], "[removed: private-key]")
-        self.assertEqual(cleaned[1], "[removed: private-key]")
-        self.assertEqual(cleaned[2], "[removed: private-key]")
-        self.assertEqual(cleaned[3], plain)
-        self.put("wall.things.jsonl", thing_line("amber-wall", title="wall title", text="beforewall\n" + with_end + "\nafterwall"))
-        self.good()
-        for line in short_key:
-            self.assertFalse(self.stored(line), line)
-        self.assertEqual(self.hits("beforewall"), 1)
-        self.assertEqual(self.hits("afterwall"), 1)
-
-    def test_about_json_path_is_cleaned_before_storage(self):
-        mail = "invented.person@mail.example"
-        bank = "BG11ABCD12345678901234"
-        key = textkit.service_key("feedpath")
-        self.about("feed-mail", 1000, folder=self.things / mail)
-        self.about("feed-bank", 2000, folder=self.things / bank)
-        self.about("feed-key", 3000, folder=self.things / key)
-        self.good()
-        for value in (mail, "invented.person", bank, key):
-            self.assertFalse(self.stored(value), value)
-        with self.db() as database:
-            rows = database.execute("SELECT name, path FROM feeds ORDER BY name").fetchall()
-        self.assertEqual(len(rows), 3)
-        for name, path in rows:
-            self.assertTrue(path.startswith("[removed: "), (name, path))
 
 
 class Taken(Home):
@@ -382,6 +191,14 @@ class Taken(Home):
             row = database.execute("SELECT title, link FROM things WHERE id = 'amber-curl-b'").fetchone()
         self.assertEqual(row, ("-u alice:otherpassword", "https://example.invalid/2"))
         self.assertEqual(self.hits("second"), 1)
+
+    def test_only_what_the_cleaner_gave_back_is_stored(self):
+        clean.clean = lambda program, texts: [text.replace(b"rawword", b"cleanword") for text in texts]
+        self.put("one.things.jsonl", thing_line("amber-raw", title="rawword", link="https://example.invalid/rawword", text="body rawword"))
+        self.about("rawsource", 1000, folder=self.things / "rawword")
+        self.good()
+        self.assertFalse(self.stored("rawword"))
+        self.assertEqual(self.hits("cleanword"), 1)
 
     def test_places_number_counts_from_one_per_thing(self):
         long_text = "\n".join(["line%d " % number + ("w" * 1500) for number in range(2)])
