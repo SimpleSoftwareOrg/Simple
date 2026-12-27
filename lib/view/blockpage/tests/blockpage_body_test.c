@@ -93,7 +93,7 @@ static const char *body_ask(uint32_t bytes) {
 }
 
 static void body_sentence(ctest_t *test, blockpage_kit *kit, const char *words) {
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _who _answers");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _answers");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), words);
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle _menu");
     CHECK(test, !blockpage_kit_shows(kit, "c_") && !blockpage_kit_shows(kit, "asked"));

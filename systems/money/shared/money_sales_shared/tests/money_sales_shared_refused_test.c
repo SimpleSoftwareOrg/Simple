@@ -46,6 +46,15 @@ static void t_a_refused_totals_step_still_copies_the_fact(ctest_t *test) {
     CHECK_EQ_U64(test, money_sales_shared_night_of(bench_sales(), NIGHT)->totals_dropped, 1);
 }
 
+static void t_a_refused_visitors_step_still_copies_the_fact(ctest_t *test) {
+    money_sales_night_visitors visitors = {.night = NIGHT, .visitors = 60};
+    CHECK(test, sales_shared_bench_open());
+    CHECK_EQ_I64(test, bench_totals(NIGHT, 700, 300), EVTEST_OK);
+    sales_shared_bench_refusing(true);
+    CHECK_EQ_I64(test, sales_shared_bench_step(MONEY_SALES_NIGHT_VISITORS_SET, &visitors, sizeof visitors), EVTEST_REFUSED);
+    CHECK_EQ_U64(test, money_sales_shared_night_of(bench_sales(), NIGHT)->visitors, 60);
+}
+
 static void t_a_refused_mark_and_rejection_step_still_copy_the_fact(ctest_t *test) {
     money_sales_receipt sale = sales_shared_bench_sale(11, NIGHT);
     CHECK(test, sales_shared_bench_open());
@@ -93,6 +102,7 @@ static void t_a_refused_step_leaves_a_state_that_refolds_the_same(ctest_t *test)
 CTEST_SUITE("money_sales_shared_refused",
     {"a_refused_step_still_copies_the_fact", t_a_refused_step_still_copies_the_fact},
     {"a_refused_totals_step_still_copies_the_fact", t_a_refused_totals_step_still_copies_the_fact},
+    {"a_refused_visitors_step_still_copies_the_fact", t_a_refused_visitors_step_still_copies_the_fact},
     {"a_refused_mark_and_rejection_step_still_copy_the_fact",
      t_a_refused_mark_and_rejection_step_still_copy_the_fact},
     {"a_refused_step_changes_only_what_the_fact_carries", t_a_refused_step_changes_only_what_the_fact_carries},

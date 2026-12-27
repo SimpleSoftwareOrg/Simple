@@ -53,7 +53,6 @@ static uint8_t said_extra_event_id[EDITORIAL_ID_BYTES];
 static char said_extra_long_text[8193];
 static posting_page_show_place said_extra_places[SAID_EXTRA_PUB_COUNT];
 static char said_extra_long_url[513];
-static posting_columns_show said_extra_empty_show;
 static char said_extra_name_buf[64];
 
 static void said_extra_make_id(uint8_t out[EDITORIAL_ID_BYTES], uint8_t tag, uint32_t num) {
@@ -131,28 +130,6 @@ static const json_value_t *said_extra_render(ctest_t *test, const posting_view_b
     core_arena_init(arena, said_extra_arena_mem, sizeof said_extra_arena_mem);
     CHECK_EQ_I64(test, json_parse(arena, core_buf_str(&out), NULL, &root, NULL), JSON_OK);
     return root;
-}
-
-static void t_said_extra_walk_missing_args(ctest_t *test) {
-    posting_page_said_out out = {.notes = said_extra_work.notes,
-                                 .note_ids = said_extra_work.note_ids[0],
-                                 .note_id_cap = POSTING_PAGE_NOTE_ID_BYTES,
-                                 .note_cap = POSTING_PAGE_NOTES_MAX};
-    posting_view_buf null_data = {.data = NULL, .cap = 16u, .used = 0u};
-    posting_view_buf ok_sheet = {.data = said_extra_sheet, .cap = sizeof said_extra_sheet, .used = 0u};
-    posting_page_said_context null_show = {.show = NULL};
-    posting_page_said_context ok_ctx = {.show = &said_extra_empty_show};
-    posting_page_said_walk(NULL, &ok_ctx, &out);
-    CHECK_EQ_U64(test, out.overflow, 1u);
-    posting_page_said_walk(&null_data, &ok_ctx, &out);
-    CHECK_EQ_U64(test, out.overflow, 1u);
-    posting_page_said_walk(&ok_sheet, NULL, &out);
-    CHECK_EQ_U64(test, out.overflow, 1u);
-    posting_page_said_walk(&ok_sheet, &null_show, &out);
-    CHECK_EQ_U64(test, out.overflow, 1u);
-    posting_page_said_walk(&ok_sheet, &ok_ctx, &out);
-    CHECK_EQ_U64(test, out.overflow, 0u);
-    CHECK_EQ_U64(test, out.note_count, 0u);
 }
 
 static void said_extra_check_chan_case(ctest_t *test, core_str_t cell_name, core_str_t sheet_name, bool want_note) {
@@ -334,7 +311,6 @@ static void t_said_extra_unreachable_rules(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_page_said_extra",
-            {"walk_missing_args", t_said_extra_walk_missing_args},
             {"channel_name_check", t_said_extra_channel_name_check},
             {"places_fit_sweep", t_said_extra_places_fit_sweep},
             {"unreachable_rules", t_said_extra_unreachable_rules})

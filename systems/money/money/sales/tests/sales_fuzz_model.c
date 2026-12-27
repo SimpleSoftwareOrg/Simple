@@ -208,6 +208,78 @@ void fmodel_mark(const money_sales_shared_sales *part, int64_t up_to_utc, direct
     }
 }
 
+static bool call_bad(const call_request *call) {
+    if (call->ticket.tool > 159 || call->ticket.reserved != 0) return true;
+    if (call->ticket.caller != 1 && call->ticket.caller != 2 && call->ticket.caller != 3) return true;
+    if (call->address.system == 0 || call->address.system > 16) return true;
+    return call->address.slot == 0 || call->address.slot > 5 || call->args_bytes > 65472;
+}
+
+static bool income_amounts_bad(const money_sales_night_income *income) {
+    if (income->bar_cents < 0 || income->bar_cents > 100000000) return true;
+    return income->door_cents < 0 || income->door_cents > 100000000 || income->visitors > 100000;
+}
+
+static bool income_too_early(const fmodel_income_step *step) {
+    if (step->time_us == INT64_MIN) return true;
+    return step->time_us < eutime_night_start_utc(step->income->night + 1, OFFSET_S) * 1000000;
+}
+
+static uint8_t income_refusal(const fmodel_income_step *step, const money_sales_shared_night *record) {
+    const money_sales_night_income *income = step->income;
+    if (income->night < MONEY_NIGHT_MIN || income->night > MONEY_NIGHT_MAX) return 2;
+    if (income_amounts_bad(income)) return 3;
+    if (income_too_early(step)) return 4;
+    if (record != NULL && record->source == 1) return 6;
+    return record == NULL && step->part->n_nights >= NIGHTS ? 7 : 0;
+}
+
+static money_answered_income income_answer(const money_sales_night_income *income, const money_sales_shared_night *record) {
+    money_answered_income answered;
+    memset(&answered, 0, sizeof answered);
+    answered.call = income->call;
+    answered.night = income->night;
+    if (record == NULL || record->source > 2) return answered;
+    answered.before_source = record->source;
+    answered.before_bar_cents = record->bar_cents;
+    answered.before_door_cents = record->door_cents;
+    answered.before_visitors = record->visitors;
+    return answered;
+}
+
+static bool income_facts(const prediction *made, const money_sales_night_income *income,
+                         const money_sales_shared_night *record) {
+    bool held = record != NULL && record->source == 2;
+    money_sales_night_totals totals = {.night = income->night, .bar_cents = income->bar_cents, .door_cents = income->door_cents};
+    money_sales_night_visitors visitors = {.night = income->night, .visitors = income->visitors};
+    bool new_totals = !held || record->bar_cents != income->bar_cents || record->door_cents != income->door_cents;
+    bool new_visitors = income->visitors != 0 && (record == NULL || record->visitors != income->visitors);
+    if (new_totals) push_and_fold(made, MONEY_SALES_NIGHT_TOTALS_SET, &totals, sizeof totals);
+    if (new_visitors) push_and_fold(made, MONEY_SALES_NIGHT_VISITORS_SET, &visitors, sizeof visitors);
+    return new_totals || new_visitors;
+}
+
+void fmodel_income(const fmodel_income_step *step, direct_sink *predicted, money_sales_shared_sales *after) {
+    const money_sales_night_income *income = step->income;
+    const money_sales_shared_night *record = find_night(step->part, income->night);
+    money_sales_rejected rejected = {.night = income->night, .command = 2};
+    money_answered_income answered = income_answer(income, record);
+    prediction made = {.sink = predicted, .after = after};
+    memset(predicted, 0, sizeof *predicted);
+    memcpy(after, step->part, sizeof *after);
+    if (call_bad(&income->call)) return;
+    rejected.reason = income_refusal(step, record);
+    answered.reason = rejected.reason;
+    answered.outcome = MONEY_OUTCOME_REFUSED;
+    if (rejected.reason != 0) {
+        refuse(&made, &rejected);
+    } else {
+        answered.outcome = income_facts(&made, income, record) ? MONEY_OUTCOME_CHANGED : MONEY_OUTCOME_UNCHANGED;
+        publish(step->part, after, income->night, predicted);
+    }
+    push(predicted, MONEY_ANSWERED_INCOME, &answered, sizeof answered);
+}
+
 bool fmodel_same_outputs(const direct_sink *predicted, const direct_sink *actual) {
     if (predicted->commits != actual->commits || actual->reserves != actual->commits) return false;
     for (uint32_t index = 0; index < actual->commits && index < DIRECT_RECORDS; index++) {

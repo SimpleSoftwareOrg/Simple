@@ -23,7 +23,10 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/view_money_bench.c"],
+    srcs = [
+        "tests/view_money_bench.c",
+        "tests/view_money_income_bench.c",
+    ],
     headers = ["tests/view_money_bench.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
@@ -63,6 +66,12 @@ c_test(
     name = "view_money_set_test",
     srcs = ["tests/view_money_set_test.c"],
     deps = [":bench", "//lib/fmt/eutime:eutime"],
+)
+
+c_test(
+    name = "view_money_income_test",
+    srcs = ["tests/view_money_income_test.c"],
+    deps = [":bench"],
 )
 
 c_test(

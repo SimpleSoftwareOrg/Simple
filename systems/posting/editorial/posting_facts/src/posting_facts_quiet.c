@@ -1,6 +1,6 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
-#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/stands_now/stands_now.h"
 
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const schedule_entry *plan = facts->schedule == NULL ? NULL : schedule_find(facts->schedule, post_id);
@@ -32,4 +32,13 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
     posting_answer_lines_put_step(buf, &step, entry->post_id);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_lines_put_row_end(buf);
+}
+
+void posting_facts_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, bool where) {
+    if (buf == NULL || facts == NULL || entry == NULL || facts->pubs == NULL) return;
+    const goes_out_facts goes = {.content = facts->content, .held = {.alerts = facts->alerts,
+        .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
+    const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc,
+        .channel = entry->channel, .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
+    if (posting_facts_own_pub(facts, entry) == NULL && stands_now_put(buf, &goes, &plan, where) == STANDS_NOW_NO_ROOM) buf->overflow = true;
 }

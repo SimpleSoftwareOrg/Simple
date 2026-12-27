@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "systems/posting/editorial/alert_book/alert_book.h"
 #include "systems/posting/editorial/goes_out/src/goes_out_internal.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -11,6 +12,51 @@ enum { GOES_OUT_KEYS = 32 };
 
 uint32_t goes_out_key_bit(uint32_t number) {
     return number == 0u || number > GOES_OUT_KEYS ? 0u : 1u << (number - 1u);
+}
+
+static bool goes_out_is_bot_api(const goes_out_facts *facts, uint8_t channel) {
+    const publications_channel *pub_channel = posting_pub_channel_of(facts->held.channels, channel);
+    const posting_content_channel *content_channel = &facts->content->channels[channel - 1u];
+    if (pub_channel != NULL && pub_channel->mode != EDITORIAL_MODE_API) return false;
+    if (content_channel->has_desc == 0u) return false;
+    return content_channel->desc.mode == EDITORIAL_MODE_API && content_channel->desc.service == GOES_OUT_SERVICE_BOT;
+}
+
+goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel) {
+    bool is_test;
+    uint32_t number;
+    if (facts == NULL || facts->content == NULL) return GOES_OUT_KEY_UNKNOWN;
+    if (channel == 0u || channel > EDITORIAL_CHANNELS_MAX || !goes_out_is_bot_api(facts, channel)) {
+        return GOES_OUT_KEY_NOT_NEEDED;
+    }
+    if (facts->held.alerts == NULL) return GOES_OUT_KEY_UNKNOWN;
+    is_test = posting_route_account_of(&facts->content->places, channel) == POSTING_ROUTE_ACCOUNT_TEST;
+    number = is_test ? POSTING_KEYS_TELEGRAM_BOT_TEST : POSTING_KEYS_TELEGRAM_BOT_LIVE;
+    switch (posting_alerts_key_of(facts->held.alerts, number)) {
+    case POSTING_ALERTS_KEY_THERE: return GOES_OUT_KEY_THERE;
+    case POSTING_ALERTS_KEY_MISSING: return GOES_OUT_KEY_MISSING;
+    default: return GOES_OUT_KEY_UNKNOWN;
+    }
+}
+
+uint32_t goes_out_keys_gone(const posting_alerts_state *alerts) {
+    uint32_t mask = 0u;
+    if (alerts == NULL) return 0u;
+    if (posting_alerts_key_of(alerts, POSTING_KEYS_TELEGRAM_BOT_TEST) == POSTING_ALERTS_KEY_MISSING) {
+        mask |= goes_out_key_bit(POSTING_KEYS_TELEGRAM_BOT_TEST);
+    }
+    if (posting_alerts_key_of(alerts, POSTING_KEYS_TELEGRAM_BOT_LIVE) == POSTING_ALERTS_KEY_MISSING) {
+        mask |= goes_out_key_bit(POSTING_KEYS_TELEGRAM_BOT_LIVE);
+    }
+    return mask;
+}
+
+goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan) {
+    const goes_out_why why = goes_out_as_things_stand(facts, plan);
+    const goes_out_key key = goes_out_key_of(facts, plan->channel);
+    if (why != GOES_OUT_BY_ITSELF && why != GOES_OUT_LATER) return GOES_OUT_SAY_NOT;
+    if (key == GOES_OUT_KEY_MISSING) return GOES_OUT_SAY_NOT;
+    return key == GOES_OUT_KEY_UNKNOWN ? GOES_OUT_SAY_PLANNED : GOES_OUT_SAY_GOES;
 }
 
 static int64_t moment_of(const goes_out_facts *facts, const goes_out_plan *plan) {

@@ -108,3 +108,12 @@ uint32_t posting_alerts_dropped(const posting_alerts_state *state) {
 uint32_t posting_alerts_unapplied(const posting_alerts_state *state) {
     return state == NULL ? 0u : state->unapplied;
 }
+
+posting_alerts_key_state posting_alerts_key_of(const posting_alerts_state *state, uint32_t number) {
+    uint8_t value;
+    if (state == NULL || number == 0u || number > POSTING_ALERTS_KEYS) return POSTING_ALERTS_KEY_UNKNOWN;
+    value = state->keys[number - 1u].state;
+    if (value == POSTING_ALERTS_KEY_THERE) return POSTING_ALERTS_KEY_THERE;
+    if (value == POSTING_ALERTS_KEY_MISSING) return POSTING_ALERTS_KEY_MISSING;
+    return POSTING_ALERTS_KEY_UNKNOWN;
+}
