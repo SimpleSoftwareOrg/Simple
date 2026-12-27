@@ -197,8 +197,20 @@ static void walk_judge_the_send(walk_call *call, const rawfile_record *record) {
     walk_state.call = *call;
 }
 
-static void walk_judge_length(const walk_call *call) {
+static bool walk_sent_fits(const rawfile_record *record, uint32_t text_max) {
+    const char *found = walk_find(record, "Ok ");
+    size_t digits = 0;
+    if (found == NULL) found = walk_find(record, "Ok+");
+    if (found == NULL) found = walk_find(record, "Ok%20");
+    if (found == NULL) return false;
+    while (found + digits < (const char *)record->payload + record->head.len &&
+           (unsigned char)found[digits] >= '0' && (unsigned char)found[digits] <= '9') digits++;
+    return digits > 0u && 3u + digits <= text_max;
+}
+
+static void walk_judge_length(const walk_call *call, const rawfile_record *record) {
     if (walk_state.text_max == 0 || (call->method != WALK_SEND && call->method != WALK_EDIT)) return;
+    if (walk_sent_fits(record, walk_state.text_max)) return;
     walk_note(WALK_RULE_SHOWN, "a text longer than the channel limit leaves", "");
 }
 
@@ -215,7 +227,7 @@ static void walk_read_request(const rawfile_record *record) {
     walk_read_call(&call, (const char *)record->payload, record->head.len);
     if (call.method == WALK_NO_CALL) return;
     walk_judge_mode(call.method);
-    walk_judge_length(&call);
+    walk_judge_length(&call, record);
     if (call.method == WALK_LOOK) {
         walk_looks(&call);
         return;

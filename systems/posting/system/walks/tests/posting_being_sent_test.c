@@ -116,7 +116,7 @@ static void t_after_a_success_waiting_names_the_new_text(ctest_t *test) {
         sent_open(test, &SENT_CASES[index]);
         CHECK(test, walk_act(test, 'e'));
         CHECK(test, walk_act(test, 'l'));
-        CHECK(test, sent_waiting_says(test, " action=approve "));
+        CHECK(test, sent_waiting_says(test, SENT_CASES[index].change == sent_place_changes ? " action=reject " : " action=approve "));
         CHECK(test, walk_act(test, 'a'));
     }
 }

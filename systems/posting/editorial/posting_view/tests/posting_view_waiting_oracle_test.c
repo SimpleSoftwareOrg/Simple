@@ -88,7 +88,7 @@ static uint32_t posting_view_oracle_gather_pool(const posting_view_facts *facts,
     uint32_t count = 0u;
     for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
-        posting_order_key cand = {.rank = order->post_rank[slot], .stamp = posting_view_wait_stamp(entry),
+        posting_order_key cand = {.rank = order->post_rank[slot], .stamp = post_known_wait_stamp(entry),
                                   .slot = slot, .kind = POSTING_VIEW_ROW_POST, .active = 1u};
         if (cand.rank == POSTING_ORDER_HIDDEN) continue;
         memcpy(cand.item_id, entry->post_id, EDITORIAL_ID_BYTES);

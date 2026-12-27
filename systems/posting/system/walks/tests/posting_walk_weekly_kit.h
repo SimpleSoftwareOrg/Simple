@@ -38,7 +38,6 @@ typedef struct posting_walk_weekly_range {
 } posting_walk_weekly_range;
 
 void posting_walk_weekly_check_verdict(ctest_t *test, const char *story, const walk_verdict *verdict);
-void posting_walk_weekly_check_known_table(ctest_t *test);
 void posting_walk_weekly_run_extra_known(ctest_t *test);
 void posting_walk_weekly_run_base(ctest_t *test, const char *start, bool expected_played);
 void posting_walk_weekly_run_slice(ctest_t *test, const posting_walk_weekly_slice *slice);

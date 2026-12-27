@@ -81,7 +81,7 @@ void posting_page_put_lang(const posting_page_wait_row *input, posting_page_room
 
 static core_str_t posting_page_refuse_step(core_str_t full) {
     static const char *const leads[] = {
-        "To post it after all, ", "Nothing goes out for it", "Change the pictures with edit,",
+        "To post it after all, ", "Publish it there first.", "Nothing goes out for it", "Change the pictures with edit,",
         "Give the event a .jpg", "An owner sets ", "Give another picture with compose,",
         "Take the old post down first:", "If `alerts` says ", "Call edit with text set",
         "Call withdraw to close", "Call reject to close", "The post that is online stays",

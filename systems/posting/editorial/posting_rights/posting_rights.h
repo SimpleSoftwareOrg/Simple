@@ -2,6 +2,7 @@
 #define SYSTEMS_POSTING_EDITORIAL_POSTING_RIGHTS_POSTING_RIGHTS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/mod/call/catalog/call_catalog.h"
@@ -12,8 +13,17 @@ enum {
     POSTING_ASK_APPROVERS_CAP = 64,
     POSTING_ASK_EDITORS_CAP = 128,
     POSTING_ASK_AUDIT_CAP = 64,
-    POSTING_ASK_ACCESS_BYTES = 3616
+    POSTING_ASK_ACCESS_BYTES = 3616,
+    POSTING_RIGHTS_NEED_APPROVER = 1,
+    POSTING_RIGHTS_NEED_OWNER = 2
 };
+
+typedef struct posting_rights_ask {
+    const struct posting_ask_access *access;
+    const call_ticket *ticket;
+    uint8_t is_owner;
+    uint8_t reserved[7];
+} posting_rights_ask;
 
 typedef struct posting_ask_approver {
     uint32_t person;
@@ -65,5 +75,8 @@ bool posting_ask_ticket_valid(const call_request *event);
 bool posting_ask_tool_known(uint16_t tool);
 bool posting_ask_answered_elsewhere(uint16_t tool);
 uint8_t posting_ask_authorize(const posting_ask_access *access, const call_ticket *ticket, uint8_t action);
+uint8_t posting_rights_missing_action(const posting_rights_ask *ask, const char *action);
+uint8_t posting_rights_missing_span(const posting_rights_ask *ask, const char *action, size_t len);
+core_str_t posting_rights_note(uint8_t missing);
 
 #endif

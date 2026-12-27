@@ -11,15 +11,18 @@ typedef enum posting_watch_held_kind {
     POSTING_WATCH_HELD_WAIT = 1,
     POSTING_WATCH_HELD_LATE = 2,
     POSTING_WATCH_HELD_EDIT = 3,
-    POSTING_WATCH_HELD_REFUSED = 4
+    POSTING_WATCH_HELD_REFUSED = 4,
+    POSTING_WATCH_HELD_BY_HAND = 5,
+    POSTING_WATCH_HELD_QUIET = 6
 } posting_watch_held_kind;
 
 static uint32_t posting_watch_rank_posts(const posting_view_facts *facts) {
+    const post_known_books books = posting_facts_books(facts);
     uint32_t shown = 0;
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
         const bool is_shown = posting_watch_alerts_nowhere(facts, entry) || posting_facts_alerts_held_back(facts, entry);
-        facts->order->post_rank[slot] = is_shown ? posting_names_rank(facts, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
+        facts->order->post_rank[slot] = is_shown ? post_known_rank(&books, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
         shown += is_shown ? 1u : 0u;
     }
     return shown;
@@ -41,6 +44,7 @@ uint8_t posting_watch_send_gate(const posting_view_facts *facts, uint8_t channel
 }
 
 static bool posting_watch_edit_waits(const posting_view_facts *facts, const publications_record *rec) {
+    const post_known_books books = posting_facts_books(facts);
     const pub_follow_action *action;
     const posts_entry *entry;
     if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return false;
@@ -48,11 +52,12 @@ static bool posting_watch_edit_waits(const posting_view_facts *facts, const publ
     if (action == NULL || action->operation != EDITORIAL_FOLLOW_OP_EDIT || !pub_follow_waits_to_leave(action)) return false;
     entry = posts_find(facts->posts, rec->post_id);
     if (entry == NULL || !posting_facts_is_online(facts, rec->post_id)) return false;
-    return posting_names_phase(facts, entry) != POSTING_PHASE_OVER;
+    return post_known_phase(&books, entry, facts->now_utc) != POSTING_PHASE_OVER;
 }
 
-static posting_watch_held_kind posting_watch_held_if_open(const posting_view_facts *facts, const posts_entry *entry,
+static posting_watch_held_kind posting_watch_held_if_open(const posting_view_facts *facts, const publications_record *rec,
                                                          posting_watch_held_kind kind) {
+    const posts_entry *entry = posts_find(facts->posts, rec->post_id);
     const goes_out_facts goes = {.content = facts->content, .rules = facts->rules, .refuses = rules_refuse_text,
                                  .held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
     goes_out_plan plan;
@@ -62,31 +67,53 @@ static posting_watch_held_kind posting_watch_held_if_open(const posting_view_fac
     plan = (goes_out_plan){.post_id = entry->post_id, .due_utc = entry->due_utc, .channel = entry->channel,
                            .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
     why = goes_out_when_open(&goes, &plan);
-    if (why == GOES_OUT_OLD_ONLINE) return POSTING_WATCH_HELD_NONE;
+    if (why == GOES_OUT_OLD_ONLINE && !posting_facts_breaks_a_rule(facts, rec)) return POSTING_WATCH_HELD_NONE;
     return why == GOES_OUT_BY_ITSELF ? kind : POSTING_WATCH_HELD_REFUSED;
 }
 
 static posting_watch_held_kind posting_watch_held_post_kind(const posting_view_facts *facts, const publications_record *rec) {
-    const uint8_t group = posting_view_held_group(facts, rec);
+    const post_known_books books = posting_facts_books(facts);
+    const uint8_t group = post_known_held_group(&books, rec, facts->now_utc);
     const posts_entry *entry = posts_find(facts->posts, rec->post_id);
     if (group != POSTING_VIEW_GROUP_STOPPED && group != POSTING_VIEW_GROUP_DISABLED) return POSTING_WATCH_HELD_NONE;
     if (posting_rows_closed(facts, entry, rec)) return POSTING_WATCH_HELD_NONE;
-    if (posting_facts_has_begun(facts, rec) || posting_missed_is_late(rec->due_utc, facts->now_utc, facts->alerts->missed_limit_s)) {
+    if (post_known_pub_has_begun(&books, rec, facts->now_utc) || posting_missed_is_late(rec->due_utc, facts->now_utc, facts->alerts->missed_limit_s)) {
         return POSTING_WATCH_HELD_LATE;
     }
     if (rec->due_utc > facts->now_utc) return POSTING_WATCH_HELD_NONE;
-    return posting_watch_held_if_open(facts, entry, POSTING_WATCH_HELD_WAIT);
+    return posting_watch_held_if_open(facts, rec, posting_facts_goes_out_on_a_quiet_day(facts, rec) ? POSTING_WATCH_HELD_QUIET
+                                                                                                      : POSTING_WATCH_HELD_WAIT);
+}
+
+static bool posting_watch_still_wants_the_text(const posts_entry *entry) {
+    return entry != NULL && (entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE);
+}
+
+static bool posting_watch_waits_for_a_person(const posting_view_facts *facts, const publications_record *rec) {
+    const change_held_facts held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
+    if (rec->due_utc != 0 || !posting_watch_edit_waits(facts, rec)) return false;
+    if (!posting_watch_still_wants_the_text(posts_find(facts->posts, rec->post_id))) return false;
+    if (!posting_facts_corrects_by_hand(facts, rec)) return false;
+    if (change_held_by_channel(&held, rec->channel) != CHANGE_HELD_NOT) return true;
+    return (posting_watch_send_gate(facts, rec->channel) & POSTING_WATCH_GATE_NO_KEY) != 0u;
+}
+
+static bool posting_watch_is_settled(const posting_view_facts *facts, const publications_record *rec) {
+    const posts_entry *entry = posts_find(facts->posts, rec->post_id);
+    if (rec->state == EDITORIAL_PUB_LIVE_STATE || rec->mode != EDITORIAL_MODE_API) return true;
+    return entry != NULL && entry->revision > rec->revision;
 }
 
 static posting_watch_held_kind posting_watch_held_kind_of(const posting_view_facts *facts, const publications_record *rec) {
     uint8_t gate;
     if (rec->channel == 0u || rec->channel > EDITORIAL_CHANNELS_MAX) return POSTING_WATCH_HELD_NONE;
-    if (rec->state == EDITORIAL_PUB_LIVE_STATE || rec->mode != EDITORIAL_MODE_API) return POSTING_WATCH_HELD_NONE;
+    if (posting_watch_is_settled(facts, rec)) return POSTING_WATCH_HELD_NONE;
+    if (posting_watch_waits_for_a_person(facts, rec)) return POSTING_WATCH_HELD_BY_HAND;
     if (posting_alerts_stop_of(facts->alerts, rec->channel) != NULL) return POSTING_WATCH_HELD_NONE;
     if (rec->due_utc != 0) return posting_watch_held_post_kind(facts, rec);
     gate = posting_watch_send_gate(facts, rec->channel);
     if (gate == 0u || !posting_watch_edit_waits(facts, rec)) return POSTING_WATCH_HELD_NONE;
-    return posting_watch_held_if_open(facts, posts_find(facts->posts, rec->post_id), POSTING_WATCH_HELD_EDIT);
+    return posting_watch_held_if_open(facts, rec, POSTING_WATCH_HELD_EDIT);
 }
 
 bool posting_watch_is_held_item(const posting_view_facts *facts, const publications_record *rec) {
@@ -102,21 +129,16 @@ static bool posting_watch_leads_channel(const posting_view_facts *facts, const p
 
 static void posting_watch_note_held(const posting_view_facts *facts, const publications_record *rec,
                                     posting_watch_held_kind kind, missed_words_held *held) {
+    const post_known_books books = posting_facts_books(facts);
     held->count += 1u;
-    if (kind == POSTING_WATCH_HELD_WAIT) {
-        held->waiting += 1u;
-        return;
-    }
-    if (kind == POSTING_WATCH_HELD_EDIT) {
-        held->edits += 1u;
-        return;
-    }
-    if (kind == POSTING_WATCH_HELD_REFUSED) {
-        held->refused += 1u;
-        return;
-    }
+    held->waiting += kind == POSTING_WATCH_HELD_WAIT ? 1u : 0u;
+    held->edits += kind == POSTING_WATCH_HELD_EDIT ? 1u : 0u;
+    held->refused += kind == POSTING_WATCH_HELD_REFUSED ? 1u : 0u;
+    held->by_hand += kind == POSTING_WATCH_HELD_BY_HAND ? 1u : 0u;
+    held->quiet += kind == POSTING_WATCH_HELD_QUIET ? 1u : 0u;
+    if (kind != POSTING_WATCH_HELD_LATE) return;
     held->late += 1u;
-    held->ahead += posting_facts_has_begun(facts, rec) ? 0u : 1u;
+    held->ahead += post_known_pub_has_begun(&books, rec, facts->now_utc) ? 0u : 1u;
 }
 
 static void posting_watch_put_held_too_late(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *first) {
@@ -135,12 +157,13 @@ static void posting_watch_put_held_too_late(posting_view_buf *buf, const posting
 }
 
 static uint32_t posting_watch_rank_pubs(const posting_view_facts *facts) {
+    const post_known_books books = posting_facts_books(facts);
     uint32_t shown = 0;
     uint32_t told = 0;
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
         const bool is_shown = posting_watch_is_leaving(facts, rec) || posting_watch_leads_channel(facts, rec, &told);
-        facts->order->pub_rank[slot] = is_shown ? posting_names_rank(facts, posts_find(facts->posts, rec->post_id), facts->now_utc)
+        facts->order->pub_rank[slot] = is_shown ? post_known_rank(&books, posts_find(facts->posts, rec->post_id), facts->now_utc)
                                                 : POSTING_ORDER_HIDDEN;
         shown += is_shown ? 1u : 0u;
     }
