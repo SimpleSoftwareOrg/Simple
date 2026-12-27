@@ -4,7 +4,7 @@
   "says": "Buttons to the club's other pages.",
   "family": "day",
   "need": ["basic"],
-  "pages": ["tonight", "menu"],
+  "pages": ["menu"],
   "needs_place": "",
   "self_titled": false,
   "quiet": false,

@@ -37,8 +37,8 @@ static void blocks_check(ctest_t *test, const blocks_case *one) {
 
 static const blocks_case BLOCKS_CASES[] = {
     {"/look?at=/&wide=412&line=38", "page02",
-     {"\"title\":\"Masks and Mirrors\"", "Velvet Saturday", BLOCKS_AT_BAR, "https://staff.example.org", "Practice run"},
-     {"keys.example.org", BLOCKS_AT_DOOR, "zz-note-of-bar"}},
+     {"\"title\":\"Masks and Mirrors\"", "Velvet Saturday", BLOCKS_AT_BAR, "Practice run"},
+     {"openUrl", BLOCKS_AT_DOOR, "zz-note-of-bar"}},
     {"/look?at=/nights&wide=412&line=38", "page02", {"Velvet Saturday", "Red Thread", "Tonight"}, {"keys.example.org", BLOCKS_AT_DOOR}},
     {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"Saturday 16 January", "Velvet Saturday"}, {"Paper Lanterns", BLOCKS_AT_DOOR, "Door Example"}},
     {"/look?at=/shifts&wide=412&line=38", "page02", {"My shifts", BLOCKS_AT_BAR, "https://sheet.example.org"}, {BLOCKS_AT_DOOR, "keys.example.org"}},
@@ -47,7 +47,7 @@ static const blocks_case BLOCKS_CASES[] = {
     {"/look?at=/shifts&wide=412&line=38", "page03", {BLOCKS_AT_DOOR}, {BLOCKS_AT_BAR, "Bar Example"}},
     {"/look?at=/shifts&wide=412&line=38", "page04", {"My shifts"}, {BLOCKS_AT_BAR, BLOCKS_AT_DOOR, "Bar Example", "Door Example"}},
     {"/look?at=/menu&wide=412&line=38", "page01", {"https://keys.example.org", "https://staff.example.org", "https://www.example.org"}, {NULL}},
-    {"/look?at=/&wide=412&line=38", "page01", {"Masks and Mirrors", "https://keys.example.org"}, {BLOCKS_AT_BAR, BLOCKS_AT_DOOR, "zz-note-of-bar"}},
+    {"/look?at=/&wide=412&line=38", "page01", {"Masks and Mirrors"}, {BLOCKS_AT_BAR, BLOCKS_AT_DOOR, "zz-note-of-bar", "openUrl"}},
 };
 
 static void t_each_person_sees_what_is_open_to_them(ctest_t *test) {

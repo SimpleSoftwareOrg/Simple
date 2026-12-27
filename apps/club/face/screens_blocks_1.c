@@ -22,7 +22,7 @@ static const screenblock_setting screens_blocks_coming_settings[] = {
 };
 static const char *const screens_blocks_coming_pages[] = {"tonight", "nights"};
 
-static const char *const screens_blocks_links_pages[] = {"tonight", "menu"};
+static const char *const screens_blocks_links_pages[] = {"menu"};
 
 static const char *const screens_blocks_categories_pages[] = {"bar"};
 
@@ -88,7 +88,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .number = 5, .since = 5, .reads = 0, .self_titled = false, .quiet = false,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 15, .kept = 2112, .drawn = 15}, .needs_place = "",
-     .pages = screens_blocks_links_pages, .page_count = 2, .settings = NULL, .setting_count = 0},
+     .pages = screens_blocks_links_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "categories", .title = "The menu",
      .says = "The groups of the menu, and how much of each is on sale.",
      .number = 21, .since = 6, .reads = 1, .self_titled = false, .quiet = false,
@@ -160,7 +160,7 @@ static const screenblock_row screens_blocks_rows[] = {
 static const screenblock_page screens_blocks_pages[] = {
     {.name = "tonight", .title = "Tonight", .since = 1, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .sheet = "order tonight my_shifts coming links\nset coming later 1"},
+     .sheet = "order tonight my_shifts coming\nset coming later 1"},
     {.name = "night", .title = "One night", .since = 2, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order night_plan"},
