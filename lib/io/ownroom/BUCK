@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "ownroom",
+    srcs = ["src/ownroom.c"],
+    headers = ["ownroom.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "real_test", srcs = ["tests/real_test.c"], deps = [":ownroom"])

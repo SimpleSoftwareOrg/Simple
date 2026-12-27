@@ -1,31 +1,11 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 #include "lib/io/posix_fs/posix_fs.h"
 #include "tools/landfit/src/landfit_internal.h"
 
-enum { LANDFIT_RM_DEPTH = 128 };
-
 static char git_temp_path[GITRUN_PATH_BYTES + 1];
-static char git_guard_dir_a[GITRUN_PATH_BYTES + 1];
-static char git_guard_dir_b[GITRUN_PATH_BYTES + 1];
 static char git_file_path[LANDFIT_PATH_TEXT + 1];
-static char git_rm_buf[LANDFIT_RM_DEPTH + 1][GITRUN_PATH_BYTES + 1];
-static char git_entry_buf[POSIX_FS_NAME_BUF];
-
-static const char *temp_base_dir(void) {
-    const char *env_tmp = getenv("TMPDIR");
-    return (env_tmp != NULL && env_tmp[0] == '/') ? env_tmp : "/tmp";
-}
-
-static bool put_temp_name(const landfit_git_state *state, char out[GITRUN_PATH_BYTES + 1], const char *tail) {
-    int length = snprintf(out, GITRUN_PATH_BYTES + 1u, "%s/landfit-%ld-%u%s", temp_base_dir(), (long)getpid(),
-                          state->temp_seq, tail);
-    return length > 0 && length <= GITRUN_PATH_BYTES;
-}
 
 static bool join_path(char *out, size_t cap, const char *base, core_str_t rel) {
     size_t base_len = strlen(base);
@@ -166,7 +146,7 @@ landfit_git_status landfit_op_replace_made(void *context, const gitrun_id *tree,
                                            gitrun_id *out_tree) {
     landfit_git_state *state = context;
     state->temp_seq += 1u;
-    if (!put_temp_name(state, git_temp_path, ".index")) {
+    if (!landfit_temp_name(state, git_temp_path, ".index")) {
         batch->failed_reason = core_str_from_cstr("temporary folder name too long");
         return LANDFIT_GIT_ERROR;
     }
@@ -182,68 +162,4 @@ landfit_git_status landfit_op_replace_made(void *context, const gitrun_id *tree,
     }
     (void)remove(git_temp_path);
     return status;
-}
-
-static void remove_tree(const char *path, uint32_t depth);
-
-static void remove_one_entry(const char *path, const char *entry, uint32_t depth) {
-    if (strcmp(entry, ".") == 0 || strcmp(entry, "..") == 0) return;
-    char *child = git_rm_buf[depth];
-    if (snprintf(child, sizeof git_rm_buf[depth], "%s/%s", path, entry) >= (int)sizeof git_rm_buf[depth]) return;
-    posix_fs_lstat_info info;
-    if (posix_fs_lstat(child, &info) == POSIX_FS_LSTAT_NOT_REGULAR) remove_tree(child, depth + 1u);
-    else (void)unlink(child);
-}
-
-static void remove_tree(const char *path, uint32_t depth) {
-    if (depth > LANDFIT_RM_DEPTH) return;
-    int64_t opened = posix_fs_sys_libc.open_dir(NULL, path);
-    int32_t descriptor = -1;
-    if (opened < 0 || !pproc_int32_of(opened, &descriptor)) {
-        (void)unlink(path);
-        return;
-    }
-    void *iterator = NULL;
-    if (posix_fs_sys_libc.dir_begin(NULL, descriptor, &iterator) >= 0) {
-        while (posix_fs_sys_libc.dir_next(NULL, iterator, git_entry_buf) > 0) {
-            remove_one_entry(path, git_entry_buf, depth);
-        }
-        posix_fs_sys_libc.dir_end(NULL, iterator);
-    }
-    (void)posix_fs_sys_libc.close(NULL, descriptor);
-    (void)rmdir(path);
-}
-
-static uint32_t invoke_guard_program(landfit_git_state *state, const gitrun_id *before, const gitrun_id *after) {
-    if (gitrun_lay(&state->handle, before, git_guard_dir_a) != GITRUN_OK) return LANDORDER_PROTECTED_NOT_KNOWN;
-    if (gitrun_lay(&state->handle, after, git_guard_dir_b) != GITRUN_OK) return LANDORDER_PROTECTED_NOT_KNOWN;
-    landfit_git_reset(state);
-    landfit_git_word(state, false, state->guard_program, "");
-    landfit_git_word(state, false, git_guard_dir_a, "");
-    landfit_git_word(state, false, git_guard_dir_b, "");
-    landfit_git_word(state, true, "PATH=/usr/bin:/bin", "");
-    landfit_git_word(state, true, "LC_ALL=C", "");
-    landfit_git_word(state, true, "HOME=/nonexistent", "");
-    if (!landfit_git_exec(state, state->guard_buf, sizeof state->guard_buf) || state->code != 0) {
-        return LANDORDER_PROTECTED_NOT_KNOWN;
-    }
-    return landfit_parse_guard((core_str_t){state->guard_buf, state->output_used});
-}
-
-uint32_t landfit_op_run_guard(void *context, const gitrun_id *before, const gitrun_id *after) {
-    landfit_git_state *state = context;
-    if (state->guard_program == NULL || state->guard_program[0] != '/') return LANDORDER_PROTECTED_NOT_KNOWN;
-    state->temp_seq += 1u;
-    if (!put_temp_name(state, git_guard_dir_a, "-a") || !put_temp_name(state, git_guard_dir_b, "-b")) {
-        return LANDORDER_PROTECTED_NOT_KNOWN;
-    }
-    if (mkdir(git_guard_dir_a, 0700) != 0) return LANDORDER_PROTECTED_NOT_KNOWN;
-    if (mkdir(git_guard_dir_b, 0700) != 0) {
-        (void)rmdir(git_guard_dir_a);
-        return LANDORDER_PROTECTED_NOT_KNOWN;
-    }
-    uint32_t answer = invoke_guard_program(state, before, after);
-    remove_tree(git_guard_dir_a, 0u);
-    remove_tree(git_guard_dir_b, 0u);
-    return answer;
 }
