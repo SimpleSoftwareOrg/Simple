@@ -16,7 +16,7 @@ enum {
 static const char QUIET_ROW[] = " state=scheduled reason=its day became a quiet day after its time was set, so it does not go out on that day";
 static const char QUIET_FAILED[] = " severity=person reason=not sent: its day was made a quiet day while it waited to leave ";
 static const char QUIET_STEP[] = " action=withdraw post_id=";
-static const char QUIET_DO[] = " do=withdraw it, or schedule it for a day that is not quiet";
+static const char QUIET_DO[] = " do=withdraw it; every day left before the event is a quiet day";
 
 static int64_t quiet_due(void) {
     return POSTING_BENCH_START_UTC + WALK_LATER_S;
@@ -195,7 +195,7 @@ static void t_an_approved_post_may_go_another_day(ctest_t *test) {
     CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"") && approval_kit_says(" is a quiet day for "));
     quiet_is(test, QUIET_BY_WEEKDAY, true);
     CHECK(test, quiet_waiting_says(test, " state=approved reason=every day until its event starts is a quiet day action=withdraw "));
-    CHECK(test, approval_kit_says(" do=withdraw it; every day left before the event is quiet, so it cannot be planned"));
+    CHECK(test, approval_kit_says(" do=withdraw it; every day left before the event is a quiet day"));
 }
 
 static void quiet_online_asks_for_nothing(ctest_t *test, const char *story, int way) {

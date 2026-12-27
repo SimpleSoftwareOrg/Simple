@@ -41,9 +41,9 @@ static const char *lost_words_rule_term_todo(bool in_name, bool is_online, bool 
     if (all_quiet) {
         return in_name ? "change the event name in the calendar, then call edit and approve it; or remove the word with"
                          " posting_rule_set with kind term_remove, then call edit and approve it;"
-                         " every day left before the event is quiet, so it cannot be planned; or withdraw it"
+                         " every day left before the event is a quiet day; or withdraw it"
                        : "change the text with edit, then approve it; or remove the word with posting_rule_set with kind"
-                         " term_remove, then call edit and approve it; every day left before the event is quiet, so it cannot be planned; or withdraw it";
+                         " term_remove, then call edit and approve it; every day left before the event is a quiet day; or withdraw it";
     }
     return in_name ? "change the event name in the calendar, then call edit and approve it; or remove the word with"
                      " posting_rule_set with kind term_remove, then call edit, approve it and schedule it again; or withdraw it"
@@ -62,9 +62,9 @@ static const char *lost_words_rule_price_todo(bool in_name, bool is_online, bool
     if (all_quiet) {
         return in_name ? "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
                          " posting_rule_set with kind cadence, then call edit and approve it;"
-                         " every day left before the event is quiet, so it cannot be planned; or withdraw it"
+                         " every day left before the event is a quiet day; or withdraw it"
                        : "change the text with edit, then approve it; or turn forbid_prices off with posting_rule_set with kind"
-                         " cadence, then call edit and approve it; every day left before the event is quiet, so it cannot be planned; or withdraw it";
+                         " cadence, then call edit and approve it; every day left before the event is a quiet day; or withdraw it";
     }
     return in_name ? "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
                      " posting_rule_set with kind cadence, then call edit, approve it and schedule it again; or withdraw it"

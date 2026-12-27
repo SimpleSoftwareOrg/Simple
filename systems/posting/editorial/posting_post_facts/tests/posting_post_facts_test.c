@@ -105,6 +105,11 @@ static void t_unsent_text_only_when_newer_revision(ctest_t *test) {
     CHECK(test, posting_facts_unsent_text(&post_facts_view, &post_facts_posts.entries[0]) == NULL);
 }
 
+static bool quiet_step_says(const char *words) {
+    const lost_words_step step = posting_facts_quiet_step(&post_facts_view, &post_facts_posts.entries[0]);
+    return strcmp(step.action, "withdraw") == 0 && strcmp(step.todo, words) == 0;
+}
+
 static void t_all_days_quiet_respects_bound_and_weekdays(ctest_t *test) {
     editorial_rule_cadence_set cadence = {.channel = POST_FACTS_TEST_CHANNEL, .max_per_day = 2u, .quiet_weekdays = 0x7Fu};
     ev_head head = {.len = sizeof cadence, .kind = EDITORIAL_RULE_CADENCE_SET, .seq = 2u};
@@ -116,10 +121,12 @@ static void t_all_days_quiet_respects_bound_and_weekdays(ctest_t *test) {
     CHECK(test, posting_facts_all_days_quiet(&post_facts_view, &post_facts_posts.entries[0]));
     post_facts_posts.entries[0].event_start_utc = POST_FACTS_TEST_NOW_UTC + 80 * 86400;
     CHECK(test, posting_facts_all_days_quiet(&post_facts_view, &post_facts_posts.entries[0]));
+    CHECK(test, quiet_step_says("withdraw it; every day left before the event is a quiet day"));
     cadence.quiet_weekdays = 0x3Fu;
     head.seq = 3u;
     CHECK(test, rules_fold(&post_facts_rules, &head, &cadence));
     CHECK(test, !posting_facts_all_days_quiet(&post_facts_view, &post_facts_posts.entries[0]));
+    CHECK(test, quiet_step_says("withdraw it, or schedule it for a day that is not quiet"));
 }
 
 static void t_quiet_day_waits_only_when_approval_holds(ctest_t *test) {
@@ -132,6 +139,8 @@ static void t_quiet_day_waits_only_when_approval_holds(ctest_t *test) {
     ev_head term_head = {.len = (uint32_t)(sizeof term + sizeof word - 1u), .kind = EDITORIAL_RULE_TERM_ADDED, .seq = 3u};
     post_facts_reset();
     post_facts_seed_live(test);
+    memset(&post_facts_pubs, 0, sizeof post_facts_pubs);
+    memset(&post_facts_content, 0, sizeof post_facts_content);
     post_facts_posts.entries[0].state = EDITORIAL_POST_APPROVED_STATE;
     post_facts_posts.entries[0].text_bytes = (uint32_t)(sizeof text - 1u);
     memcpy(post_facts_posts.texts[0], text, sizeof text - 1u);

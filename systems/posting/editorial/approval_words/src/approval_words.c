@@ -13,8 +13,8 @@ _Static_assert(sizeof(posting_zone_setting) == sizeof(editorial_rule_zone_set), 
 
 static const char AGAIN[] = " To post it after all, call edit, then approve, then schedule.";
 
-static const char AGAIN_QUIET[] = " To post it after all, call edit, then approve; every day left before the event is quiet,"
-                                  " so it cannot be planned.";
+static const char AGAIN_QUIET[] = " To post it after all, call edit, then approve; every day left before the event is a"
+                                  " quiet day.";
 
 static const char NOTHING[] = " Nothing goes out for it. If a post is still live, call withdraw to take it down.";
 
@@ -34,13 +34,13 @@ static const char COMPOSED_PICTURE[] = " Give another picture with compose, usin
 
 static const char APPROVE_AGAIN[] = " To post it after all, approve it again, then call schedule.";
 
-static const char APPROVE_AGAIN_QUIET[] = " To post it after all, approve it again; every day left before the event is quiet,"
-                                          " so it cannot be planned.";
+static const char APPROVE_AGAIN_QUIET[] = " To post it after all, approve it again; every day left before the event is a"
+                                          " quiet day.";
 
 static const char START_ANEW[] = " To post it after all, call withdraw, then edit, then approve, then schedule.";
 
 static const char START_ANEW_QUIET[] = " To post it after all, call withdraw, then edit, then approve; every day left before"
-                                       " the event is quiet, so it cannot be planned.";
+                                       " the event is a quiet day.";
 
 static const char CHANGE_IT[] = " Look at it with show, then approve it again for that message.";
 

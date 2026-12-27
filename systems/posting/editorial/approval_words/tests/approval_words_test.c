@@ -381,13 +381,13 @@ static bool words_quiet_says(uint8_t state, uint8_t why, uint8_t all_quiet, cons
 
 static void t_all_days_quiet_omits_schedule(ctest_t *test) {
     CHECK(test, words_quiet_says(EDITORIAL_POST_DRAFT, POSTING_APPROVAL_CONTENT_CHANGED, 1u,
-                                 "call edit, then approve; every day left before the event is quiet, so it cannot be planned."));
+                                 "call edit, then approve; every day left before the event is a quiet day."));
     CHECK(test, strstr(words_room, "schedule") == NULL);
     CHECK(test, words_quiet_says(EDITORIAL_POST_DRAFT, POSTING_APPROVAL_SETUP_CHANGED, 1u,
-                                 "approve it again; every day left before the event is quiet, so it cannot be planned."));
+                                 "approve it again; every day left before the event is a quiet day."));
     CHECK(test, strstr(words_room, "schedule") == NULL);
     CHECK(test, words_quiet_says(EDITORIAL_POST_APPROVED_STATE, POSTING_APPROVAL_CONTENT_CHANGED, 1u,
-                                 "call withdraw, then edit, then approve; every day left before the event is quiet, so it cannot be planned."));
+                                 "call withdraw, then edit, then approve; every day left before the event is a quiet day."));
     CHECK(test, strstr(words_room, "schedule") == NULL);
     CHECK(test, words_quiet_says(EDITORIAL_POST_DRAFT, POSTING_APPROVAL_CONTENT_CHANGED, 0u, "then schedule."));
 }
