@@ -228,6 +228,7 @@ static void t_facts_act_kept_held_quiet_hand(ctest_t *test) {
     facts_act_alert = (posting_alert_record){.active = 1u, .channel = 1u,
                                              .kind = POSTING_ALERT_PUB_ATTENTION};
     facts_act_check_name(test, posting_answer_lines_quiet_step().action);
+    facts_act_check_name(test, posting_answer_lines_quiet_all_step().action);
     facts_act_check_name(test, posting_facts_missing_beside(&facts, &facts_act_posts.entries[0]).step.action);
     facts_act_posts.entries[0].revision = 2u;
     facts_act_content.posts[0].revision = 2u;

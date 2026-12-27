@@ -107,7 +107,7 @@ void posting_answer_lines_put_answer_step(posting_view_buf *buf, uint8_t state,
 void posting_answer_lines_put_lost_pub(posting_view_buf *buf, bool is_edit, bool waits_person, bool with_parts);
 void posting_answer_lines_put_refused_change_reason(posting_view_buf *buf);
 void posting_answer_lines_put_seen_not_found(posting_view_buf *buf, bool with_step, bool with_parts);
-void posting_answer_lines_put_seen_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+void posting_answer_lines_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                                  const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel);
 void posting_answer_lines_put_settle_show(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                           const uint8_t pub_id[EDITORIAL_ID_BYTES]);
@@ -234,6 +234,8 @@ const char *posting_answer_lines_too_long_why(void);
 lost_words_step posting_answer_lines_too_long_step(uint8_t state);
 bool posting_answer_lines_text_too_long(const posting_content_state *content, const posts_entry *entry,
                                         core_str_t text, uint8_t pub_mode);
+void posting_answer_lines_fill_too_long(const posting_content_state *content, const posts_entry *entry, core_str_t text,
+                                        answer_words_item *item);
 void posting_answer_lines_refuse_too_long(posting_view_buf *buf, const posting_content_state *content,
                                           const posts_entry *entry, core_str_t text);
 void posting_answer_lines_put_too_long_row(posting_view_buf *buf, const posts_entry *entry);
@@ -271,8 +273,15 @@ bool posting_answer_lines_put_edit_tail(posting_view_buf *buf, const text_signs_
 void posting_answer_lines_put_wait_missing(posting_view_buf *buf, const lost_words_step *step,
                                            const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t count);
 void posting_answer_lines_put_lost_do(posting_view_buf *buf, const lost_words_step *step);
+typedef struct posting_answer_lines_edit {
+    const editorial_post_drafted *fact;
+    const char *text;
+    bool is_new_picture;
+    uint8_t reserved[7];
+} posting_answer_lines_edit;
+
 uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posting_content_state *content,
-                                              const editorial_post_drafted *fact, core_str_t text);
+                                              const posting_answer_lines_edit *edit);
 void posting_answer_lines_append_stamp(posting_view_buf *buf, int64_t stamp_us);
 void posting_answer_lines_fill_need_pictures(const posting_content_state *content, const posts_entry *entry,
                                              need_words_post *post);

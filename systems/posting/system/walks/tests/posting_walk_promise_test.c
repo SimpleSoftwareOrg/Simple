@@ -104,9 +104,11 @@ static void t_correction_too_long_says_what_to_do(ctest_t *test) {
     promise_key_is_there(test);
     CHECK(test, walk_shorter_text_limit(test));
     walk_pass(5u);
-    CHECK(test, walk_act(test, 'a'));
-    CHECK(test, strstr(approval_kit_reply(), "; as things stand, nothing changes online: the new text is longer than this channel"
-                                             " takes now; call `edit` with a shorter text, then `approve`") != NULL);
+    CHECK(test, !walk_act(test, 'a'));
+    CHECK(test, strstr(approval_kit_reply(), "Refused: its text is longer than the channel takes (") != NULL);
+    CHECK(test, strstr(approval_kit_reply(), "). Call edit with a shorter text.") != NULL);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, strstr(approval_kit_reply(), "action=edit reason=its text is longer than the channel takes") != NULL);
 }
 
 static void t_correction_for_a_person_is_not_planned(ctest_t *test) {

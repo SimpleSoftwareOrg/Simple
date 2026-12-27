@@ -39,6 +39,13 @@ static void append_batch_pictures(char *dst, uint16_t *used, const answer_words_
     put_batch_u32(dst, used, item->least);
 }
 
+static void append_batch_too_long(char *dst, uint16_t *used, const answer_words_item *item) {
+    put_batch_byte(dst, used, ' ');
+    put_batch_u32(dst, used, item->count);
+    put_batch_byte(dst, used, ' ');
+    put_batch_u32(dst, used, item->most);
+}
+
 static void append_batch_moved(char *dst, uint16_t *used, const answer_words_item *item) {
     char packed[POSTING_LINES_MOVED_BYTES];
     const size_t len = posting_lines_pack_moved(&item->moved, packed);
@@ -59,9 +66,14 @@ static void append_batch_quote(char *dst, uint16_t *used, const answer_words_ite
     }
 }
 
-static void append_batch_facts(char *dst, uint16_t *used, const answer_words_item *item) {
+static void append_batch_numbers(char *dst, uint16_t *used, const answer_words_item *item) {
     if (item->reason == POSTING_REASON_DESK_UNTYPEABLE && item->field != NULL) append_batch_desk_info(dst, used, item);
     if (item->reason == POSTING_REASON_TOO_FEW_PICTURES) append_batch_pictures(dst, used, item);
+    if (item->reason == POSTING_REASON_TOO_LONG && item->count > item->most) append_batch_too_long(dst, used, item);
+}
+
+static void append_batch_facts(char *dst, uint16_t *used, const answer_words_item *item) {
+    append_batch_numbers(dst, used, item);
     if (item->reason == POSTING_REASON_RESTRICTED_TERM || item->reason == POSTING_REASON_FORBIDDEN_PRICE) {
         append_batch_quote(dst, used, item);
     }

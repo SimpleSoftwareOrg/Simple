@@ -181,13 +181,11 @@ static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
 
 static void store_edit(const posting_ask_run *run, const posts_entry *entry, const editorial_posting_edit_blob *event, const char *text) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    const posting_answer_lines_edit edit = {.fact = &run->scratch->draft_req.fact, .text = text, .is_new_picture = event->has_images != 0u};
     uint8_t head_why;
     build_edit_req(run, event, entry, text);
-    if (event->has_images == 0u) run->scratch->draft_req.fact.image_count = 0u;
-    head_why = posting_answer_lines_refuse_edit_head(&words, run->facts.content, &run->scratch->draft_req.fact,
-                                                     core_str_from_cstr(run->scratch->draft_req.text));
+    head_why = posting_answer_lines_refuse_edit_head(&words, run->facts.content, &edit);
     if (head_why != POSTING_REASON_OK) { posting_ask_refuse_saying(run, event->post_id, head_why, &words); return; }
-    run->scratch->draft_req.fact.image_count = event->has_images != 0u ? event->image_count : entry->image_count;
     if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->gate.rejected)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->gate.rejected.reason);
         return;

@@ -143,6 +143,7 @@ bool posting_facts_all_days_quiet(const posting_view_facts *facts, const posts_e
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry);
+lost_words_step posting_facts_quiet_step(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place);
 
