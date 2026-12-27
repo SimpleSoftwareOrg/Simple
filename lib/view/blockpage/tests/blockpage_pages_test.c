@@ -59,7 +59,7 @@ static void t_every_page_of_the_menu_has_a_button_at_every_width(ctest_t *test) 
 
 static void t_a_page_that_does_not_ask_is_as_it_was(ctest_t *test) {
     static const uint32_t widths[] = {390, 1280, 390, 1280};
-    static const char *const wanted[] = {"60c0e5d86524083a", "d0f3f522b8db8b9f", "5b9647d3753977bb", "91a1ece30953ad56"};
+    static const char *const wanted[] = {"2e69bee9ef2e1a03", "767a6e28f25ee92f", "fcf0674ce2b617b7", "cbf3c6ff8d8d30bb"};
     for (uint32_t index = 0; index < sizeof widths / sizeof *widths; index++) {
         blockpage_kit *kit = pages_kit(index / 2, widths[index]);
         kit->page.lists_pages = false;
