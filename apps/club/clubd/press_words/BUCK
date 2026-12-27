@@ -42,6 +42,7 @@ c_test(
         "//systems/posting/editorial/correct_words:correct_words",
         "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/posts_checks:posts_checks",

@@ -112,6 +112,7 @@ static const refusal_row ROWS[POSTING_REFUSALS] = {
     [POSTING_REFUSAL_REFUSED_THE_TEXT_HAS] = {"Refused: the text has a sign", NULL, APPROVE, WHOLE},
     [POSTING_REFUSAL_REFUSED_THE_TEXT_IS] = {"Refused: the text is missing", NULL, BOTH, WHOLE},
     [POSTING_REFUSAL_TEXT_EXCEEDS] = {"text exceeds", NULL, BOTH, WHOLE},
+    [POSTING_REFUSAL_REFUSED_ITS_TEXT_IS_LONGER] = {"Refused: its text is longer than the channel takes", NULL, APPROVE, WHOLE},
     [POSTING_REFUSAL_REFUSED_DESK] = {"Refused: desk", NULL, APPROVE, WHOLE},
     [POSTING_REFUSAL_REFUSED_THE_POST_CANNOT] = {"Refused: the post cannot go out at this time", NULL, BOTH, WHOLE},
     [POSTING_REFUSAL_REQUEST_VIOLATES_AN_EDITORIAL] = {"request violates an editorial rule", NULL, BOTH, WHOLE},

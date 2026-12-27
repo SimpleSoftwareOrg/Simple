@@ -10,9 +10,10 @@ row, an empty or missing text and a text cut before the end of a row's beginning
 - Approve and schedule share the rows. A text that begins "Not approved: " or "Not planned: " is matched after that
   beginning; a row gives a sentence per action, or none where the tool of that action does not give the refusal.
 - Posting keeps one list of how approve and schedule refuse (`systems/posting/shared/posting_refusals`). It is a helper
-  of posting, so an application's running code may not use it: the rows here stand on their own, and
-  `press_words_refusals_test` holds them against the list. An entry of the list without a mark in that test is red, and
-  so is one that gets only the plain sentence; a mark for an entry that is gone does not compile.
+  of posting, and border rule BU1a lets no application's running code use it, so there are two: the rows here and the
+  list, which `press_words_refusals_test` holds together. A row left here for an entry that was removed is not caught.
+  An entry of the list without a mark in that test is red, and so is one that gets only the plain sentence; a mark for
+  an entry that is gone does not compile.
 - Good ends: "Marked as read.", "Approved. What happens next stands beside the post.", "Planned. What happens next
   stands beside the post." A title is not part of the sentence; who shows it puts the title beside it, with the person's
   rights of that moment.

@@ -8,6 +8,7 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/correct_words/correct_words.h"
 #include "systems/posting/editorial/held_words/held_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
@@ -253,6 +254,11 @@ static void t_posting_the_four_sentences_of_the_second_reader(ctest_t *test) {
                (words_pair){A_OLD_UNSURE, P_ANY});
 }
 
+static void t_posting_a_text_too_long_for_the_channel(ctest_t *test) {
+    posting_answer_lines_refuse_too_long(said_start(), NULL, NULL, (core_str_t){NULL, 0});
+    check_side(test, 0, "Not approved: the text is too long for this channel. Shorten it.");
+}
+
 static void t_posting_every_reason_of_the_tool(ctest_t *test) {
     for (uint8_t reason = POSTING_REASON_CALLER_CLASS; reason < POSTING_REASON_END; reason++) {
         check_text(test, posting_view_reason_text(reason), reasons[reason]);
@@ -431,6 +437,7 @@ static void t_schedule_every_post_that_is_held_back(ctest_t *test) {
 }
 
 CTEST_SUITE("press_words_posting",
+            {"a_text_too_long_for_the_channel", t_posting_a_text_too_long_for_the_channel},
             {"the_four_sentences_of_the_second_reader", t_posting_the_four_sentences_of_the_second_reader},
             {"every_reason_of_the_tool_has_its_sentence", t_posting_every_reason_of_the_tool},
             {"a_closed_or_stale_post_has_its_sentence", t_posting_a_closed_or_stale_post},

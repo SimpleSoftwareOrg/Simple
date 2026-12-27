@@ -81,6 +81,7 @@ static const char APPROVE_NO_TEXT[] = "Not approved: the post has no text.";
 static const char PLAN_NO_TEXT[] = "Not planned: the post has no text.";
 static const char APPROVE_TOO_LONG[] = "Not approved: the text is too long.";
 static const char PLAN_TOO_LONG[] = "Not planned: the text is too long.";
+static const char APPROVE_CHANNEL_LONG[] = "Not approved: the text is too long for this channel. Shorten it.";
 static const char APPROVE_BY_DESK[] = "Not approved: this post cannot be typed in by hand as it is.";
 static const char APPROVE_NOT_NOW[] = "Not approved: it cannot go out at this time.";
 static const char PLAN_NOT_NOW[] = "Not planned: it cannot go out at this time.";
@@ -266,6 +267,7 @@ static const press_words_row text_rows[] = {
     {"Refused: the text is missing", NULL, {APPROVE_NO_TEXT, PLAN_NO_TEXT}},
     {"text exceeds", NULL, {APPROVE_TOO_LONG, PLAN_TOO_LONG}},
     {"Refused: desk", NULL, {APPROVE_BY_DESK, NULL}},
+    {"Refused: its text is longer than the channel takes", NULL, {APPROVE_CHANNEL_LONG, NULL}},
     {"Refused: the post cannot go out at this time", NULL, {APPROVE_NOT_NOW, PLAN_NOT_NOW}},
     {"request violates an editorial rule", NULL, {APPROVE_NOT_NOW, PLAN_NOT_NOW}},
     {"Refused: the post has fewer pictures", NULL, {APPROVE_PICTURES, PLAN_PICTURES}},
