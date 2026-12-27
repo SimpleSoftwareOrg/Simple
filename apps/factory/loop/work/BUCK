@@ -1,0 +1,85 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "work",
+    srcs = [
+        "src/loopwork_begin.c",
+        "src/loopwork_clean.c",
+        "src/loopwork_factory.c",
+        "src/loopwork_github.c",
+        "src/loopwork_neighbour.c",
+        "src/loopwork_open.c",
+        "src/loopwork_press.c",
+        "src/loopwork_pull.c",
+        "src/loopwork_reading.c",
+        "src/loopwork_round.c",
+        "src/loopwork_say.c",
+        "src/loopwork_start.c",
+        "src/loopwork_status.c",
+    ],
+    headers = [
+        "loopwork.h",
+        "src/loopwork_parts.h",
+    ],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/book:book",
+        "//apps/factory/loop/change:change",
+        "//apps/factory/loop/clean:clean",
+        "//apps/factory/loop/issue:issue",
+        "//apps/factory/loop/read:read",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "loopstage",
+    srcs = [
+        "tests/loopstage.c",
+        "tests/loopstage_factory.c",
+        "tests/loopstage_github.c",
+    ],
+    headers = ["tests/loopstage.h"],
+    deps = [
+        "//apps/factory/loop/read:read",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/change:change",
+        "//lib/sim/simfs:simfs",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "loopwork_test",
+    srcs = ["tests/loopwork_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_hold_test",
+    srcs = ["tests/loopwork_hold_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_person_test",
+    srcs = ["tests/loopwork_person_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
