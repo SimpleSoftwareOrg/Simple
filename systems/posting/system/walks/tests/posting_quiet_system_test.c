@@ -190,8 +190,9 @@ static void t_an_approved_post_may_go_another_day(ctest_t *test) {
     approval_kit_event(test, APPROVAL_KIT_START + QUIET_WEEK_S, WALK_PUBLISHED);
     CHECK(test, walk_act(test, 'e') && walk_act(test, 'a'));
     quiet_is(test, QUIET_BY_DATE, true);
-    CHECK(test, quiet_waiting_never_asks_to_withdraw(test));
-    CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(" state=approved") && approval_kit_says(" action=schedule "));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("action=withdraw"));
+    CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(" state=approved"));
+    CHECK(test, approval_kit_says(" action=schedule do=schedule it for another day, today is a quiet day "));
     CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"") && approval_kit_says(" is a quiet day for "));
     quiet_is(test, QUIET_BY_WEEKDAY, true);
     CHECK(test, quiet_waiting_says(test, " state=approved reason=every day until its event starts is a quiet day action=withdraw "));
