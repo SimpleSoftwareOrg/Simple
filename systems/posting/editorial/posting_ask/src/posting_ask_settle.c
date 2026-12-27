@@ -3,7 +3,6 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
-#include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 typedef struct settle_tally {
     resolve_words_deletion told;

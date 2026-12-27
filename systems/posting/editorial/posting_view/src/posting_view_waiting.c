@@ -342,7 +342,7 @@ static void append_waiting_head(posting_view_buf *buf, const posting_view_ctx *c
     posting_answer_lines_put_waiting_head(buf, total);
     answer_words_drafts_soon(buf, drafting_count_soon(ctx->facts.drafting, ctx->facts.content,
                                                       posting_view_utc(ctx->now_us)));
-    posting_view_put_unseen(buf, &ctx->facts);
+    posting_facts_put_unseen(buf, &ctx->facts);
 }
 
 void posting_view_render_waiting(const posting_view_ctx *ctx) {

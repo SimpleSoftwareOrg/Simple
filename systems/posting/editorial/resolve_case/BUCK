@@ -13,6 +13,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/editorial/resolve_number:resolve_number",
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",

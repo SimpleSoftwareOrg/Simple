@@ -5,8 +5,10 @@ A helper: it emits no events, has no clock and no writable data. `../pub_follow`
 the log into it.
 
 - `pub_follow_book.h`: the state and the questions that need nothing else. `pub_follow.h` includes it, so a reader needs no second include.
-- `pub_follow_book_list.h`: the questions that also need the publications, as a plain list of records: the one that brought the number of a message,
-  whether a person typed it, whether a newer text of the post is out. `../pub_follow` asks them with the book of `publications`.
+- `pub_follow_book_list.h`: the questions that also need the publications, as a plain list of records or a `publications_book`:
+  the one that brought the number of a message, whether a person typed it (`pub_follow_typed_number_of`), whether a newer text of the post
+  is out (`pub_follow_newer_is_out`), and whether a lost answer is still open (`pub_follow_lost_is_moot`, `pub_follow_is_unclear`).
+  `pub_follow.h` includes it so callers keep the same names and signatures.
 - `pub_follow_book_write.h`: a new action, a mark, the count of dropped ones, the folds of the three `pub_follow_*` events.
   Only the folds of `pub_follow` use it.
 

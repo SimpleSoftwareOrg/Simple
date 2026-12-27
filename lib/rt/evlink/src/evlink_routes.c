@@ -26,7 +26,7 @@ void evlink_routes_forget(evlink *links) {
     }
 }
 
-static bool same_route(const evlink_route *left, const evlink_route *right) {
+bool evlink_same_route(const evlink_route *left, const evlink_route *right) {
     return left->from == right->from && left->from_kind == right->from_kind && left->into == right->into &&
            left->into_kind == right->into_kind;
 }
@@ -34,7 +34,7 @@ static bool same_route(const evlink_route *left, const evlink_route *right) {
 bool evlink_build_has(const evlink *links, const evlink_route *stored) {
     uint16_t index;
     for (index = 0; index < links->build_routes && index < EV_MAX_ROUTES; index++) {
-        if (same_route(&links->routes[index], stored)) return true;
+        if (evlink_same_route(&links->routes[index], stored)) return true;
     }
     return false;
 }
@@ -43,7 +43,7 @@ bool evlink_route_match(evlink *links, const evlink_route *stored) {
     uint16_t index;
     for (index = 0; index < links->build_routes && index < EV_MAX_ROUTES; index++) {
         evlink_route *route = &links->routes[index];
-        if (route->known || !same_route(route, stored)) continue;
+        if (route->known || !evlink_same_route(route, stored)) continue;
         route->since = stored->since;
         route->known = true;
         return true;

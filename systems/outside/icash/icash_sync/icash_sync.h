@@ -13,7 +13,7 @@ typedef struct icash_sync_state {
     icash_sync_sync sync;
 } icash_sync_state;
 
-_Static_assert(sizeof(icash_sync_state) == 21408, "the module state is the selector");
+_Static_assert(sizeof(icash_sync_state) == 21416, "the module state is the selector");
 
 extern const ev_module icash_sync_module;
 

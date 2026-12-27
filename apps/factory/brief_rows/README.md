@@ -1,8 +1,9 @@
 # apps/factory/brief_rows
 
 The process driver's four rows for the brief steps of `run.brief` (#300). `brief_rows_build` takes the paths
-(`brief_rows_spec {github, git, install, home, config, blobs}`, each absolute, at most 256 bytes, no `.` or `..`) and fills
-`brief_rows`: the texts, the gh environment, the put templates and the rows. The app copies the rows into
+(`brief_rows_spec {github, git, install, home, config, blobs, repository}`, each absolute, at most 256 bytes, no `.` or `..`,
+and the repository `OWNER/NAME`) and fills
+`brief_rows`: the texts, the question, the gh environment, the put templates and the rows. The app copies the rows into
 `factory_programs` after the clone rows.
 
 | Row | Program | Arguments (the request's in angle brackets) | Environment |

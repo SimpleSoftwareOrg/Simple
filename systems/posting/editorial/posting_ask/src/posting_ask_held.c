@@ -1,7 +1,5 @@
-#include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
-#include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 change_held_facts posting_ask_held_facts(const posting_ask_run *run) {
     return (change_held_facts){.alerts = run->facts.alerts, .follow = run->facts.follow, .channels = run->facts.pubs->channels,

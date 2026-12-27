@@ -173,6 +173,8 @@ typedef struct icash_sync_sync {
     icash_absent absent;
     icash_backfill backfill;
     icash_sync_doubts doubts;
+    uint32_t late;
+    uint32_t late_reserved;
 } icash_sync_sync;
 
 typedef struct icash_sync_clock {
@@ -204,7 +206,8 @@ _Static_assert(ICASH_BACKFILL_PAGE_ROWS == ICASH_SYNC_PAGE_ROWS, "a backfill pag
 _Static_assert(sizeof(icash_sync_doubt) == 24, "an unsure add is 24 bytes");
 _Static_assert(sizeof(icash_sync_doubts) == 48, "icash_sync_doubts has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, doubts) == 21360, "the unsure adds follow the backfill");
-_Static_assert(sizeof(icash_sync_sync) == 21408, "the sync selector is 21,408 bytes");
+_Static_assert(offsetof(icash_sync_sync, late) == 21408, "the count of late reads follows the unsure adds");
+_Static_assert(sizeof(icash_sync_sync) == 21416, "the sync selector is 21,416 bytes");
 _Static_assert(ICASH_SYNC_COUNTS <= 16, "each count has a bit of fresh");
 _Static_assert(ICASH_SYNC_QUEUE_CAP <= UINT16_MAX && ICASH_SYNC_FETCHED_CAP <= UINT16_MAX, "a place in a ring fits 16 bits");
 _Static_assert((ICASH_ARG_SORT_OFF | ICASH_ARG_UNSORTED | ICASH_ARG_GO_ON) <= UINT8_MAX, "the page flags fit 8 bits");
