@@ -52,15 +52,20 @@ until its function returns: it points into the scratch. The room for a post is t
   `posting_lists_test` in `systems/posting/system` holds this over stories of real events.
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
-Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` counts the places that ten rows of 300 posts look at
-(`looked_at`: every row looks once at each place for a post and for a publication) and allows not one more. At 1,000 posts the
-search needs an index.
+Cost: a page of `posting_view_visit_waiting` (and `posting_view_collect_list`) uses `posting_order_page_init` and
+`posting_order_page_offer` in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
+or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,144 places), and a page with a known
+`after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
+and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to
+`POSTING_ORDER_PAGE_MAX` (41) keys per pass. `posting_view_sheets_cost_test` checks both exact `looked_at` counts.
 Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
 (`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
-The left-post index (`posting_view_left_init` in `src/posting_view_left.c`) uses the 16,384 bytes of `scratch->list_buf` after the dedup table
-(`left_states[2048]`, a 4,096-slot open-addressed map, `best_pub[2048]`, `best_out[2048]`), making one pass over `POSTING_CONTENT_POSTS_CAP` (2,048) and one over
-`POSTING_CONTENT_PUBS_CAP` (4,096); `view_left_map_find` probes at most `VIEW_LEFT_MAP_SLOTS` (4,096) slots. `posting_view_left_consider` resumes from
-`cursor->stamp`, and `posting_view_left_offset` counts preceding left rows in one pass over `POSTING_CONTENT_POSTS_CAP`. Covered by `posting_view_top_test`.
+What the page of the waiting list knows of every post (`posting_view_left_init` in `src/posting_view_left.c`) stands in the 18,432 bytes of `scratch->list_buf` after that
+table: one pass over `POSTING_CONTENT_POSTS_CAP` (2,048), one over `POSTING_CONTENT_PUBS_CAP` (4,096) and one more over the posts; a look-up probes at most 4,096 slots.
+It gives two things. `posting_view_left_word` is the word that `posting_sheets` will write on a row: a sending or a deletion in doubt, or one under way, comes from the book and
+not from the group, so a draft can read "Not sure"; the rows that read "Not sure" or need help stand on top by this word. `posting_view_left_key` gives the posts that were
+taken back and are still online: they are rows of the list like all others, looked at in the same pass (2,048 more places in `looked_at` when there is one).
+`posting_view_left_match_test` holds the word against `posting_sheets_note_state` over every state of one message and of two; `posting_view_top_test` holds the order.
 
 ## Small answers and blob references
 

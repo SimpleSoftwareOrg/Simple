@@ -97,17 +97,6 @@ static void put_row(rows *builder, uint16_t shape, const posting_columns_waiting
     else posting_sheets_put_waiting(builder, row);
 }
 
-static bool note_channel(core_str_t name, char room[POSTING_COLUMNS_CHANNEL_BYTES], size_t *len) {
-    if (name.len == 0u) return false;
-    if (*len == 0u) {
-        size_t copy = name.len <= POSTING_COLUMNS_CHANNEL_BYTES ? name.len : POSTING_COLUMNS_CHANNEL_BYTES;
-        memcpy(room, name.ptr, copy);
-        *len = copy;
-        return false;
-    }
-    return name.len != *len || memcmp(name.ptr, room, *len) != 0;
-}
-
 static void gather_list_row(const posting_page_wait_source *source, uint32_t index, posting_sheets_source *said, posting_columns_waiting *row) {
     if (source->chosen[index].kind == POSTING_PAGE_ROW_LEFT) {
         posting_sheets_gather_left(source, source->chosen[index].slot, said, row);
@@ -116,22 +105,26 @@ static void gather_list_row(const posting_page_wait_source *source, uint32_t ind
     posting_sheets_gather(source, index, said, row);
 }
 
-static bool posting_sheets_list_many_channels(const posting_page_wait_source *source, uint16_t shape, const posting_sheets_viewer *viewer) {
-    char first[POSTING_COLUMNS_CHANNEL_BYTES];
-    size_t first_len = 0u;
-    (void)shape;
+static uint8_t channel_of_row(const posting_page_wait_source *source, uint32_t index, const posting_sheets_viewer *viewer) {
+    const posting_order_key *item = &source->chosen[index];
+    if (item->kind != POSTING_PAGE_ROW_LEFT) return source->channel_of == NULL ? 0u : source->channel_of(source->ctx, item);
+    if (viewer == NULL || viewer->goes.content == NULL || item->slot >= POSTING_CONTENT_POSTS_CAP) return 0u;
+    return viewer->goes.content->posts[item->slot].channel;
+}
+
+static bool posting_sheets_list_many_channels(const posting_page_wait_source *source, const posting_sheets_viewer *viewer) {
+    uint8_t first = 0u;
     for (uint32_t index = 0u; index < source->chosen_count; index++) {
-        posting_sheets_source said = {.viewer = viewer};
-        posting_columns_waiting row;
-        gather_list_row(source, index, &said, &row);
-        if (note_channel(row.item.channel, first, &first_len)) return true;
+        const uint8_t channel = channel_of_row(source, index, viewer);
+        if (first != 0u && channel != 0u && channel != first) return true;
+        if (first == 0u) first = channel;
     }
     return false;
 }
 
 static void put_list(rows *builder, const posting_page_wait_source *source, uint16_t shape, const posting_sheets_viewer *viewer) {
     const uint64_t shown = (uint64_t)source->offset + source->chosen_count;
-    const bool many_channels = posting_sheets_list_many_channels(source, shape, viewer);
+    const bool many_channels = posting_sheets_list_many_channels(source, viewer);
     const uint64_t rest = source->total > shown ? source->total - shown : 0u;
     for (uint32_t index = 0u; index < source->chosen_count; index++) {
         posting_sheets_source said = {.viewer = viewer};

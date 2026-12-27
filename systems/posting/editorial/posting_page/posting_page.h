@@ -96,12 +96,14 @@ typedef struct posting_page_room {
 
 typedef void (*posting_page_gather_fn)(const void *ctx, const posting_order_key *item,
                                        posting_page_wait_row *row, posting_view_buf *text_buf);
+typedef uint8_t (*posting_page_channel_fn)(const void *ctx, const posting_order_key *item);
 
 typedef struct posting_page_wait_source {
     const void *ctx;
     const posting_order_key *chosen;
     posting_page_room *room;
     posting_page_gather_fn gather;
+    posting_page_channel_fn channel_of;
     uint32_t chosen_count;
     uint32_t reserved;
     size_t offset;

@@ -24,13 +24,12 @@ static posting_book_out left_out_enum(uint8_t out) {
     return out == POSTING_BOOK_OUT_MAYBE ? POSTING_BOOK_OUT_MAYBE : POSTING_BOOK_OUT_NONE;
 }
 
-uint8_t posting_sheets_left_state_of_pub(const posting_content_state *content, const posting_content_pub *pub,
-                                         uint8_t out, const posting_sheets_viewer *viewer) {
+uint8_t posting_sheets_state_of_pub(const posting_content_state *content, const posting_content_pub *pub,
+                                    uint8_t out, const posting_sheets_viewer *viewer) {
     const bool unwanted = out == POSTING_BOOK_OUT_ONLINE && pub->deletion >= POSTING_BOOK_DELETION_REFUSED &&
                           pub->deletion != POSTING_BOOK_DELETION_KEPT;
     const posting_book_answer found = {.pub = pub, .out = left_out_enum(out), .is_unwanted = unwanted ? 1u : 0u};
-    const uint8_t state = posting_sheets_state_message(&found, content, viewer);
-    return state == POSTING_COLUMNS_STATE_STILL_ONLINE || state == POSTING_COLUMNS_STATE_NOT_SURE ? state : POSTING_COLUMNS_STATE_NONE;
+    return posting_sheets_state_message(&found, content, viewer);
 }
 
 bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer) {

@@ -161,6 +161,55 @@ static void not_sure_and_needs_help_stand_before_all(ctest_t *test) {
     CHECK(test, core_str_eq(top_state_at(test, &page, 2u), core_str_from_cstr("still_online")));
 }
 
+static void top_seed_book(uint32_t number, const posting_content_pub *message) {
+    posting_content_state *content = posting_view_bench_content();
+    const uint32_t slot = number - 1u;
+    content->posts[slot] = (posting_content_post){.used = 1u, .channel = 1u, .state = EDITORIAL_POST_DRAFT, .revision = 2u};
+    posting_view_bench_id(content->posts[slot].post_id, 0x10u, number);
+    content->pubs[slot] = *message;
+    posting_view_bench_id(content->pubs[slot].post_id, 0x10u, number);
+    posting_view_bench_id(content->pubs[slot].pub_id, 0x30u, number);
+}
+
+static void a_draft_that_reads_not_sure_stands_on_top(ctest_t *test) {
+    static const posting_content_pub lost = {.used = 1u, .channel = 1u, .state = EDITORIAL_PUB_LIVE_STATE, .revision = 1u,
+                                             .deletion = POSTING_BOOK_DELETION_LOST};
+    posting_view_facts facts;
+    posting_sheets_viewer viewer;
+    posting_sheets_page page;
+    CHECK(test, posting_view_wait_kit_open(&top_bench));
+    posting_view_wait_kit_channel(1u, "news", 1u, 0u);
+    for (uint32_t num = 1u; num <= 7u; num++) posting_view_wait_kit_post(num, 1u, EDITORIAL_POST_DRAFT, (int64_t)num * POSTING_VIEW_WAIT_KIT_DAY);
+    top_seed_left(20u);
+    top_seed_book(7u, &lost);
+    facts = top_facts();
+    viewer = top_viewer(&facts);
+    page = (posting_sheets_page){.viewer = &viewer};
+    CHECK(test, top_page_run(&facts, (core_str_t){0}, TOP_PAGE, &page));
+    CHECK(test, core_str_eq(top_state_at(test, &page, 0u), core_str_from_cstr("not_sure")));
+    CHECK(test, core_str_eq(top_state_at(test, &page, 1u), core_str_from_cstr("still_online")));
+    CHECK(test, core_str_eq(top_state_at(test, &page, 2u), core_str_from_cstr("needs_a_yes")));
+}
+
+static void a_row_that_reads_sending_is_not_lifted(ctest_t *test) {
+    static const posting_content_pub sends = {.used = 1u, .channel = 1u, .state = EDITORIAL_PUB_DUE_STATE, .revision = 1u,
+                                              .due_utc = 1000, .sent = {.is_under_way = 1u}};
+    posting_view_facts facts;
+    posting_sheets_viewer viewer;
+    posting_sheets_page page;
+    CHECK(test, posting_view_wait_kit_open(&top_bench));
+    posting_view_wait_kit_channel(1u, "news", 1u, 0u);
+    posting_view_wait_kit_post(1u, 1u, EDITORIAL_POST_DRAFT, POSTING_VIEW_WAIT_KIT_DAY);
+    top_seed_pub_row(2u, EDITORIAL_PUB_UNKNOWN_STATE, 0u, 30 * POSTING_VIEW_WAIT_KIT_DAY);
+    top_seed_book(2u, &sends);
+    facts = top_facts();
+    viewer = top_viewer(&facts);
+    page = (posting_sheets_page){.viewer = &viewer};
+    CHECK(test, top_page_run(&facts, (core_str_t){0}, TOP_PAGE, &page));
+    CHECK(test, core_str_eq(top_state_at(test, &page, 0u), core_str_from_cstr("needs_a_yes")));
+    CHECK(test, core_str_eq(top_state_at(test, &page, 1u), core_str_from_cstr("sending")));
+}
+
 static void two_looks_leave_the_same_bytes(ctest_t *test) {
     posting_view_facts facts;
     posting_sheets_viewer viewer;
@@ -252,6 +301,8 @@ static void unwanted_online_warns_until_gone(ctest_t *test) {
 CTEST_SUITE("posting_view_top",
             {"left_counts_all_reachable_no_doubles", left_counts_all_reachable_no_doubles},
             {"not_sure_and_needs_help_stand_before_all", not_sure_and_needs_help_stand_before_all},
+            {"a_draft_that_reads_not_sure_stands_on_top", a_draft_that_reads_not_sure_stands_on_top},
+            {"a_row_that_reads_sending_is_not_lifted", a_row_that_reads_sending_is_not_lifted},
             {"two_looks_leave_the_same_bytes", two_looks_leave_the_same_bytes},
             {"claude_waiting_order_is_unchanged", claude_waiting_order_is_unchanged},
             {"hostile_max_left_and_same_post_pubs", hostile_max_left_and_same_post_pubs},

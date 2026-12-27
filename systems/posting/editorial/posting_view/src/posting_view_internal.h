@@ -31,20 +31,15 @@ _Static_assert(offsetof(posting_view_scratch, list_buf) == 0, "list_buf sits at 
 
 typedef struct posting_view_left_index {
     const posting_sheets_viewer *viewer;
+    const unsigned char *work;
     uint32_t count;
-    uint32_t waiting_count;
-    uint32_t urgent_waiting;
     uint32_t reserved;
 } posting_view_left_index;
 
 void posting_view_left_init(const posting_sheets_viewer *viewer, unsigned char *work, posting_view_left_index *left);
+uint8_t posting_view_left_word(const posting_view_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t state);
 bool posting_view_left_skip(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-void posting_view_left_consider(const posting_view_left_index *left, const posting_order_key *cursor,
-                                unsigned char *work, posting_order_key *best);
-bool posting_view_left_offset(const posting_view_left_index *left, const uint8_t *after,
-                              unsigned char *work, posting_order_key *cursor);
-size_t posting_view_left_before(const posting_view_left_index *left, const unsigned char *work,
-                                const posting_order_key *cursor);
+bool posting_view_left_key(const posting_view_left_index *left, uint32_t slot, posting_order_key *key);
 
 typedef struct posting_view_ctx {
     const editorial_posting_answered *answer;
@@ -59,11 +54,8 @@ typedef struct posting_view_ctx {
     int64_t now_us;
     uint8_t for_page;
     uint8_t dedup_on;
-    posting_view_left_index *left;
+    uint8_t reserved[6];
 } posting_view_ctx;
-
-void posting_view_left_pick_page(posting_view_ctx *ctx, const posting_view_waiting_ask *ask,
-                                 const posting_page_cursor *scan, posting_page_wait_source *source);
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out);
@@ -105,9 +97,6 @@ void posting_view_put_due(const posting_view_ctx *ctx, const posts_entry *entry,
 bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_note_refused(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row);
-size_t posting_view_count_listed(const posting_view_facts *facts);
-uint32_t posting_view_count_urgent(const posting_view_facts *facts);
-void posting_view_dedup_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask);
 void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply);
 typedef struct posting_view_show_cbs {
     posting_page_place_fn get_place;

@@ -13,9 +13,14 @@ static bool is_lost(const posting_content_pub *pub) {
     return pub->state == EDITORIAL_PUB_WAITS_PERSON_STATE && pub->wait_reason == EDITORIAL_WAIT_UNKNOWN;
 }
 
-static uint8_t state_of_call(const posting_content_state *content, const posting_content_pub *pub) {
-    if (is_lost(pub) && (pub->due_utc != 0 || posting_book_online(content->pubs, pub->post_id) != NULL)) return POSTING_COLUMNS_STATE_NOT_SURE;
+uint8_t posting_sheets_state_of_call(const posting_content_pub *pub, bool is_online) {
+    if (is_lost(pub) && (pub->due_utc != 0 || is_online)) return POSTING_COLUMNS_STATE_NOT_SURE;
     return is_under_way(pub) ? POSTING_COLUMNS_STATE_SENDING : POSTING_COLUMNS_STATE_NONE;
+}
+
+static uint8_t state_of_call(const posting_content_state *content, const posting_content_pub *pub) {
+    const bool asks = pub->due_utc == 0 && is_lost(pub);
+    return posting_sheets_state_of_call(pub, asks && posting_book_online(content->pubs, pub->post_id) != NULL);
 }
 
 static uint8_t state_of_calls(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -51,14 +56,11 @@ uint8_t posting_sheets_state_message(const posting_book_answer *found, const pos
 }
 
 static posting_book_answer found_of_post(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_book_answer found = {0};
-    for (uint32_t slot = 0u; slot < POSTING_CONTENT_PUBS_CAP && found.pub == NULL; slot++) {
-        const posting_content_pub *pub = &content->pubs[slot];
-        const posting_book_question asked = {.post_id = post_id, .channel = pub->channel};
-        if (pub->used == 0u || memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        found = posting_book_out_of(content->pubs, &asked);
-    }
-    return found;
+    const uint32_t post_slot = posting_book_find_post(content->posts, post_id);
+    posting_book_question asked = {.post_id = post_id};
+    if (post_slot >= POSTING_CONTENT_POSTS_CAP) return (posting_book_answer){0};
+    asked.channel = content->posts[post_slot].channel;
+    return posting_book_out_of(content->pubs, &asked);
 }
 
 uint8_t posting_sheets_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer) {

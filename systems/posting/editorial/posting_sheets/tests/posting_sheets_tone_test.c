@@ -136,13 +136,20 @@ static void tell_claude_stands_on_the_post_page(ctest_t *test) {
     CHECK(test, posting_sheets_kit_holds(tone_pair.sheet, tone_pair.sheet_bytes, "Without an event"));
 }
 
+static uint32_t tone_gathers;
+
 static void gather_channels(const void *raw, const posting_order_key *item, posting_page_wait_row *row, posting_view_buf *words) {
     const bool two = raw != NULL;
     const char *chan = two && item->slot == 1u ? "Second" : "Main";
     (void)words;
+    tone_gathers += 1u;
     *row = (posting_page_wait_row){.has_post_id = 1u, .channel = 1u, .title = core_str_from_cstr("Quiz night"),
                                    .channel_name = core_str_from_cstr(chan)};
     row->post_id[0] = (uint8_t)(item->slot + 1u);
+}
+
+static uint8_t tone_channel_of(const void *raw, const posting_order_key *item) {
+    return raw != NULL && item->slot == 1u ? 2u : 1u;
 }
 
 static void channels_show_only_when_more_than_one(ctest_t *test) {
@@ -154,12 +161,36 @@ static void channels_show_only_when_more_than_one(ctest_t *test) {
     posting_page_room room = {.row_text = text, .row_text_cap = sizeof text, .channel = channel, .channel_cap = sizeof channel,
                               .beginning = beginning, .beginning_cap = sizeof beginning, .moment = moment, .moment_cap = sizeof moment,
                               .lang = lang, .picture = &picture, .parts = &parts};
-    const posting_page_wait_source one = {.chosen = chosen, .room = &room, .gather = gather_channels, .chosen_count = 2u, .total = 2u};
-    const posting_page_wait_source two = {.ctx = &one, .chosen = chosen, .room = &room, .gather = gather_channels, .chosen_count = 2u, .total = 2u};
+    const posting_page_wait_source one = {.chosen = chosen, .room = &room, .gather = gather_channels, .channel_of = tone_channel_of,
+                                          .chosen_count = 2u, .total = 2u};
+    const posting_page_wait_source two = {.ctx = &one, .chosen = chosen, .room = &room, .gather = gather_channels, .channel_of = tone_channel_of,
+                                          .chosen_count = 2u, .total = 2u};
     posting_sheets_kit_write(&tone_pair, &one, fill_gathered, fill_gathered_claude);
     CHECK_EQ_U64(test, posting_sheets_kit_count(&tone_pair, &posting_sheets_waiting_table, POSTING_SHEETS_SHAPE_CHANNEL), 0u);
     posting_sheets_kit_write(&tone_pair, &two, fill_gathered, fill_gathered_claude);
     CHECK_EQ_U64(test, posting_sheets_kit_count(&tone_pair, &posting_sheets_waiting_table, POSTING_SHEETS_SHAPE_CHANNEL), 2u);
+}
+
+static void fill_nothing(rows *builder, const void *subject) {
+    (void)builder;
+    (void)subject;
+}
+
+static void every_row_is_built_once(ctest_t *test) {
+    static char text[POSTING_PAGE_ROW_TEXT_BYTES], channel[POSTING_COLUMNS_CHANNEL_BYTES], beginning[POSTING_COLUMNS_BEGINNING_BYTES];
+    static char moment[POSTING_PAGE_MOMENT_BYTES], lang[POSTING_PAGE_LANG_BYTES];
+    static posting_route_address picture;
+    static posting_parts parts;
+    static const posting_order_key chosen[2] = {{.kind = POSTING_VIEW_ROW_POST, .slot = 0u}, {.kind = POSTING_VIEW_ROW_POST, .slot = 1u}};
+    posting_page_room room = {.row_text = text, .row_text_cap = sizeof text, .channel = channel, .channel_cap = sizeof channel,
+                              .beginning = beginning, .beginning_cap = sizeof beginning, .moment = moment, .moment_cap = sizeof moment,
+                              .lang = lang, .picture = &picture, .parts = &parts};
+    const posting_page_wait_source source = {.ctx = &room, .chosen = chosen, .room = &room, .gather = gather_channels,
+                                             .channel_of = tone_channel_of, .chosen_count = 2u, .total = 2u};
+    tone_gathers = 0u;
+    posting_sheets_kit_write(&tone_pair, &source, fill_gathered, fill_nothing);
+    CHECK_EQ_U64(test, posting_sheets_kit_count(&tone_pair, &posting_sheets_waiting_table, POSTING_SHEETS_SHAPE_WAITING), 2u);
+    CHECK_EQ_U64(test, tone_gathers, 2u);
 }
 
 static void short_title_stops_at_sixty_letters(ctest_t *test) {
@@ -189,4 +220,5 @@ CTEST_SUITE("posting_sheets_tone",
             {"a_doubt_and_moved_sentences_stand_on_list_and_page", a_doubt_and_moved_sentences_stand_on_list_and_page},
             {"tell_claude_stands_on_the_post_page", tell_claude_stands_on_the_post_page},
             {"channels_show_only_when_more_than_one", channels_show_only_when_more_than_one},
+            {"every_row_is_built_once", every_row_is_built_once},
             {"short_title_stops_at_sixty_letters", short_title_stops_at_sixty_letters})
