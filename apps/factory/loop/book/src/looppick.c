@@ -5,7 +5,7 @@
 
 #include "apps/factory/loop/read/looptext.h"
 
-enum { LOOPPICK_MINUTE = 60, LOOPPICK_DAY = 86400, LOOPPICK_RERUN_REST = 600 };
+enum { LOOPPICK_MINUTE = 60, LOOPPICK_DAY = 86400, LOOPPICK_RERUN_REST = 600, LOOPPICK_HOUR = 3600 };
 
 typedef struct looppick_room {
     const char *before;
@@ -160,6 +160,30 @@ void looppick_next(const looppick_view *view, loopbook *book, looppick_list *lis
             if (book->word[index].first && !loopconf_in_order(view->order, book->word[index].issue)) looppick_add(view, book, turn, list);
         }
     }
+}
+
+static bool looppick_may_go(const looppick_view *view, loopbook *book, looppick_old *old) {
+    const loopbook_ticket *ticket = loopbook_find(book, old->run->issue);
+    const bool is_short = view->disk_gb < view->conf->old_run_disk_gb;
+    bool newer;
+    if (ticket == NULL || old->run->over == 0 || old->run->later > view->now) return false;
+    if (!is_short && view->now - old->run->over < view->conf->old_run_hours * LOOPPICK_HOUR) return false;
+    newer = ticket->run > old->run->run;
+    old->needs_a_closed_issue = !newer && ticket->state == LOOPBOOK_ASIDE;
+    return newer || ticket->state == LOOPBOOK_ASIDE || ticket->state == LOOPBOOK_DONE;
+}
+
+static bool looppick_is_older(const loopbook_run *run, const loopbook_run *best) {
+    return run->over < best->over || (run->over == best->over && run->run < best->run);
+}
+
+bool looppick_old_run(const looppick_view *view, loopbook *book, looppick_old *old) {
+    old->run = NULL;
+    for (uint32_t index = 0; index < book->olds; index++) {
+        looppick_old one = {.run = &book->old[index]};
+        if (looppick_may_go(view, book, &one) && (old->run == NULL || looppick_is_older(one.run, old->run))) *old = one;
+    }
+    return old->run != NULL;
 }
 
 static uint32_t looppick_readers(const looppick_verdicts *verdicts) {
