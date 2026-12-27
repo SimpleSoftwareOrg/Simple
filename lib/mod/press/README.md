@@ -14,12 +14,20 @@ Pure event-sourced module that turns `press.asked` into `call.request_<n>` and s
 
 Outcomes 1 to 3 are final. Outcome 4 means still waiting, never done, and counts as answered for capacity and restart rules (it does not stay open and stays 4 across restarts). In version 1 nothing ends a 4 and `press` knows no way for it. At most one final answer may follow a 4, never two; its way is still open (it would be a new entry in the `press` catalog, never a change to these two).
 
+## Rules for an application that uses it
+
+- A `press.asked` without a `press.answered` can stay in the file for good, after a time on an older program. Read it so: no `call.request` with its `conn` means the action was never called; with one, the outcome is not known.
+- `press.asked` and `press.answered` stand at the end of the catalog of their system, and are never routed into another system.
+- Outcome 2 (refused) is only for tools whose error answer means that nothing was changed; only such a tool gets a press. The list of actions with a press is closed, and each has a test that every error answer leaves the state as it was.
+
 ## Limits and book rules
 
 - Open cap: parameter of the instance, 1 to 64 (`EV_MAX_MOST`). When full, a new press gets no call and no event, and `press_has_room` returns false (`press_full_message` returns `"Too many presses are still open. Wait a moment and try again."`).
+- `press_person_waits` tells whether a person has a press that is still at work. Who takes presses asks it before a new one: a cut line ends nothing here.
 - Book cap: parameter of the instance, from open cap to 256. An open press never leaves the book; it ends by `call.reply`, timeout (`clock.tick`, default 60 seconds), or `rt.started` (outcome 3). An answered press, including a 4, leaves oldest first by insertion order when a new press needs the slot.
-- `press_lookup` returns the status only for the matching person; for any other person (or person 0) it returns unknown.
-- The end of a wait is a second of the record (`clockwake_end` on `press.asked`); the first `clock.tick` at or after it answers 3, however rare the ticks are. While a press is open the module asks for its tick with `clock.wake` (`press_clock_probe`). Ticks without a time end nothing and are asked for again after 60 seconds; a clock set back before the press, or a press recorded without a time, ends the wait at the next tick with a time.
+- `press_lookup` returns the status only for the matching person; for any other person (or person 0) it returns unknown. The row keeps family, action and a mark (the first 16 bytes of a SHA-256) of the arguments and of `shown`: the same number with another action, another thing or another shown version is refused, never "done".
+- `book_cap` and `open_cap` of an instance are never lowered: a replay of an older log would pass over presses that were taken.
+- The end of a wait is a second of the record (`clockwake_end` on `press.asked`); the first `clock.tick` at or after it answers 3, however rare the ticks are. While a press is open the module asks for its tick with `clock.wake` (`press_clock_probe`). Ticks without a time end nothing and are asked for again after 60 seconds; a clock set back before the press (one second across the second of the press is enough), or a press recorded without a time, ends the wait at the next tick with a time.
 - Family and action numbers in a table are written by hand, never counted, never reused, and never moved. A retired number stays reserved as retired.
 
 ## Loop bounds

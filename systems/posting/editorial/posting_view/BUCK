@@ -157,6 +157,28 @@ c_test(
 )
 
 c_test(
+    name = "posting_view_top_test",
+    srcs = ["tests/posting_view_top_test.c"],
+    deps = [
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+    ],
+)
+
+c_test(
+    name = "posting_view_left_match_test",
+    srcs = ["tests/posting_view_left_match_test.c"],
+    deps = [
+        ":posting_view",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_sheets:posting_sheets",
+        "//systems/posting/shared/posting_book:posting_book",
+    ],
+)
+
+c_test(
     name = "posting_view_state_test",
     srcs = ["tests/posting_view_state_test.c"],
     deps = [":bench"],

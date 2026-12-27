@@ -18,6 +18,7 @@ simple//apps/desk/root:desk_root_args_fuzz	0.5
 simple//apps/desk/root:desk_root_request_fuzz	0.5
 simple//apps/desk/root:desk_root_settings_fuzz	0.6
 simple//apps/desk/root:desk_root_settings_guest_fuzz	0.5
+simple//apps/factory/check/hands:hands_fuzz	33.0
 simple//apps/factory/loop/issue:loopissue_fuzz	0.7
 simple//apps/factory/loop/read:loopread_fuzz	0.7
 simple//apps/factory/projects:projects_fuzz	0.4
@@ -306,6 +307,7 @@ simple//lib/mod/keyring:keyring_fuzz	64.4
 simple//lib/mod/landing/catalog:landing_checks_fuzz	0.4
 simple//lib/mod/landing/hands:hands_fuzz	264.0
 simple//lib/mod/landing/intake:intake_fuzz	90.9
+simple//lib/mod/landing/order:order_fuzz	601.0
 simple//lib/mod/looks:looks_fuzz	640.5
 simple//lib/mod/mcpserve/reply:reply_fuzz	4.7
 simple//lib/mod/mcpserve:mcpserve_fuzz	6.6

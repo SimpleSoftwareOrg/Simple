@@ -43,6 +43,8 @@ typedef struct posting_sheets_viewer {
     goes_out_facts goes;
     uint32_t person;
     int32_t base_offset_s;
+    bool only_looks;
+    uint8_t reserved[7];
 } posting_sheets_viewer;
 
 typedef struct posting_sheets_page {
@@ -77,5 +79,8 @@ void posting_sheets_collect_planned(const posting_page_wait_source *source, cons
 void posting_sheets_collect_not_sent(const posting_page_wait_source *source, const void *user);
 void posting_sheets_collect_post(const posting_page_show_source *source, const void *user);
 bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
+uint8_t posting_sheets_state_of_call(const posting_content_pub *pub, bool is_online);
+uint8_t posting_sheets_state_of_pub(const posting_content_state *content, const posting_content_pub *pub,
+                                    uint8_t out, const posting_sheets_viewer *viewer);
 
 #endif

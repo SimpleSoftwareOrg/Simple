@@ -65,7 +65,7 @@ def classify_used(used_count, used_people, screen_opens, limit):
         return "none"
     if used_people >= limit:
         return "counted"
-    if screen_opens > 0 and used_count * 100 <= screen_opens:
+    if screen_opens is not None and screen_opens > 0 and used_count * 100 <= screen_opens:
         return "rare"
     return "few people"
 
@@ -75,7 +75,7 @@ def classify_visible(vis_count, vis_people, screen_opens, limit):
         return "never_visible"
     if vis_people >= limit:
         return "counted"
-    if screen_opens > 0 and vis_count * 100 <= screen_opens:
+    if screen_opens is not None and screen_opens > 0 and vis_count * 100 <= screen_opens:
         return "rare"
     return "few people"
 
@@ -102,11 +102,26 @@ def _merge_troubles(stats):
     return {name: (count, people) for name, (count, people) in merged.items()}
 
 
+def _suppressed_opens(opens, open_people, limit):
+    if opens == 0:
+        return 0
+    return opens if len(open_people) >= limit else None
+
+
 def _merge_screen_stats(stats):
     opens = sum(stat["opens"] for stat in stats)
+    open_people = set().union(*(stat["open_people"] for stat in stats)) if stats else set()
     sessions = set().union(*(stat["sessions"] for stat in stats)) if stats else set()
     people = set().union(*(stat["people"] for stat in stats)) if stats else set()
-    return {"opens": opens, "sessions": sessions, "people": people, "troubles": _merge_troubles(stats)}
+    masked = any(stat.get("masked", False) for stat in stats)
+    return {
+        "opens": opens,
+        "open_people": open_people,
+        "sessions": sessions,
+        "people": people,
+        "masked": masked,
+        "troubles": _merge_troubles(stats),
+    }
 
 
 def _empty_screen_row(day, version, screen, role, status):
@@ -136,7 +151,7 @@ def _nobody_screen_row(day, version, screen):
 
 def _make_screen_row(day, version, screen, role, stat, limit, has_staff):
     row = _empty_screen_row(day, version, screen, role, "ok")
-    row["opens"] = stat["opens"]
+    row["opens"] = _suppressed_opens(stat["opens"], stat["open_people"], limit)
     row["sessions"] = len(stat["sessions"])
     row["people_at_most"] = None if has_staff else len(stat["people"])
     row.update(_suppressed_trouble(stat["troubles"], limit))
@@ -145,6 +160,8 @@ def _make_screen_row(day, version, screen, role, stat, limit, has_staff):
 
 def _screen_has_small(stat, limit):
     if len(stat["people"]) < limit:
+        return True
+    if 0 < len(stat["open_people"]) < limit:
         return True
     return any(0 < len(people) < limit for count, people in stat["troubles"].values() if count > 0)
 
@@ -180,14 +197,18 @@ def build_screen_rows(day, version, screen, role_data, app_limit, guest_roles, s
     if len(all_stat["people"]) < all_limit:
         return [_empty_screen_row(day, version, screen, "all", "too_few")], True
     has_small = any(_screen_has_small(role_data[role], limit_for_roles([role], app_limit, guest_roles)) for role in roles)
-    has_overlap_leak = _sets_have_small_diff([role_data[role]["people"] for role in roles], all_limit)
-    any_staff = any(role in staff_roles for role in roles)
+    has_overlap_leak = (
+        _sets_have_small_diff([role_data[role]["people"] for role in roles], all_limit)
+        or _sets_have_small_diff([role_data[role]["open_people"] for role in roles], all_limit)
+    )
+    any_staff = any(role in staff_roles or role_data[role].get("masked", False) for role in roles)
     if len(roles) > 1 and (has_small or has_overlap_leak):
         return [_make_screen_row(day, version, screen, "all", all_stat, all_limit, any_staff)], True
     rows = []
     for role in roles:
         role_limit = limit_for_roles([role], app_limit, guest_roles)
-        rows.append(_make_screen_row(day, version, screen, str(role), role_data[role], role_limit, role in staff_roles))
+        role_masked = role in staff_roles or role_data[role].get("masked", False)
+        rows.append(_make_screen_row(day, version, screen, str(role), role_data[role], role_limit, role_masked))
     rows.append(_make_screen_row(day, version, screen, "all", all_stat, all_limit, any_staff))
     return rows, False
 
@@ -199,6 +220,7 @@ def _merge_elem_stats(stats):
     used_people = set().union(*(stat["used_people"] for stat in stats)) if stats else set()
     sessions = set().union(*(stat["sessions"] for stat in stats)) if stats else set()
     people = set().union(*(stat["people"] for stat in stats)) if stats else set()
+    masked = any(stat.get("masked", False) for stat in stats)
     return {
         "vis_count": vis_count,
         "vis_people": vis_people,
@@ -206,6 +228,7 @@ def _merge_elem_stats(stats):
         "used_people": used_people,
         "sessions": sessions,
         "people": people,
+        "masked": masked,
         "troubles": _merge_troubles(stats),
     }
 
@@ -291,9 +314,10 @@ def build_element_rows(day, version, screen, element, in_parts, screen_rows, scr
         return [_nobody_elem_row(day, version, screen, element, in_parts)]
     roles = sorted(screen_role_data)
     all_limit = limit_for_roles(roles, app_limit, guest_roles)
-    all_opens = sum(screen_role_data[role]["opens"] for role in roles)
-    any_staff = any(role in staff_roles for role in roles)
+    screen_by_role = {row["role"]: row for row in screen_rows}
+    all_opens = screen_by_role["all"]["opens"]
     all_stat = _merge_elem_stats([elem_by_role[role] for role in elem_by_role])
+    any_staff = any(role in staff_roles or screen_role_data[role].get("masked", False) for role in roles)
     if screen_rolled:
         return [_make_elem_row(day, version, screen, element, "all", in_parts, all_stat, all_opens, all_limit, any_staff)]
     if len(roles) > 1 and any(_elem_has_small(elem_by_role[role], limit_for_roles([role], app_limit, guest_roles)) for role in elem_by_role):
@@ -308,7 +332,9 @@ def build_element_rows(day, version, screen, element, in_parts, screen_rows, scr
     for role in roles:
         role_limit = limit_for_roles([role], app_limit, guest_roles)
         stat = elem_by_role.get(role) or _merge_elem_stats([])
-        rows.append(_make_elem_row(day, version, screen, element, str(role), in_parts, stat, screen_role_data[role]["opens"], role_limit, role in staff_roles))
+        role_masked = role in staff_roles or stat.get("masked", False)
+        role_opens = screen_by_role[str(role)]["opens"]
+        rows.append(_make_elem_row(day, version, screen, element, str(role), in_parts, stat, role_opens, role_limit, role_masked))
     rows.append(_make_elem_row(day, version, screen, element, "all", in_parts, all_stat, all_opens, all_limit, any_staff))
     return rows
 

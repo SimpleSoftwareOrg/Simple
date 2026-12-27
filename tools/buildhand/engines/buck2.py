@@ -1,12 +1,10 @@
-"""buck2.py MODE [OPTION...] -- NAME... : builds the names with Buck2 inside the box and tells what each of them came to.
+"""buck2.py MODE [OPTION...] -- NAME... : builds the names with Buck2 inside the box, and starts no program of the tree.
 
-A name is a package, //lib/a: , or one target. Test results are read from every results.jsonl, fuzz runs from their verdict file. Each of these
-files must still have the digest that Buck2 wrote into its log when the program had ended.
+A name is a package, //lib/a: , or one target. For each target that would run a program, Buck2 builds all that this run needs, and a line `hand test`
+tells how to start it. buildhand does that, in a box of its own. Each action that Buck2 ran must be one of a list of kinds that start no such program.
 """
 
 import argparse
-import concurrent.futures
-import glob
 import hashlib
 import json
 import os
@@ -15,17 +13,17 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 
 import hand
 
-REPEATS, REPEAT_SECONDS, REPEATS_AT_ONCE = 2, 400, 3
 ERROR = re.compile(r"(error: |undefined reference|undefined symbol|multiple definition|exceeds limit|does not exist|Error )")
 FAILED = re.compile(r"Action failed: (\S+) ")
 STAMP = re.compile(r"^\[[^]]*\] *")
 CAUSE = re.compile(r"\d+: (.+)")
 CELL = re.compile(r"^[a-z0-9_]*//")
-SHORT = 8
+OWNER = re.compile(r"\(target: `(\S+) ")
+AT_ONCE = 500
+HARMLESS = {"Write", "SymlinkedDir", "Copy", "DownloadFile"}
 HOME_SETTINGS = (".buckconfig.local", ".buckconfig.d")
 
 
@@ -76,37 +74,48 @@ class Buck2:
         reader.join()
         return ran.wait(), out, "".join(said)
 
-    def fuzz_targets(self, names):
-        code, out, said = self.call("uquery", *self.flags, f"kind({self.given.fuzz}, set({' '.join(names)}))")
+    def asked(self, question):
+        """Exit code, the targets, and what Buck2 said."""
+        code, out, said = self.call("uquery", *self.flags, question)
         return code, sorted(plain(line) for line in out.split() if "//" in line), said
 
-    def build(self, names, report):
+    def build(self, targets, report):
+        """The rows of the report. `targets` go through a file, because they can be thousands."""
+        with open(f"{report}.targets", "w", encoding="utf-8") as file:
+            file.write("".join(f"{target}\n" for target in targets))
         code, _, said = self.call("build", *self.flags, "--console", "simple", "--keep-going", "--skip-incompatible-targets", "--build-report", report, "--event-log", f"{report}.json-lines",
-                                  "-j", str(self.given.jobs), *names)
+                                  "-j", str(self.given.jobs), f"@{report}.targets")
         try:
             with open(report, encoding="utf-8") as file:
                 return code, {plain(target): row for target, row in json.load(file)["results"].items()}, said
         except (OSError, ValueError, KeyError):
             return code or 1, None, said
 
-    def wrote(self, report):
-        """{target: the short digests of all that its actions wrote}, from this build and, for what is stored, from those before it in this box."""
-        kept, found = f"{self.given.out}/hand-{self.given.mode}.json", {}
-        if os.path.isfile(kept):
-            with open(kept, encoding="utf-8") as file:
-                found = json.load(file)
-        new = {}
+    def beside(self, report):
+        """What is wrong with the actions that the last build ran, by its own log; nothing when each is of a kind on the list."""
+        seen = 0
         with open(f"{report}.json-lines", encoding="utf-8", errors="replace") as file:
             for line in file:
-                if '"tiny_digest"' in line and '"ActionExecution"' in line:
-                    action = json.loads(line)["Event"]["data"].get("SpanEnd", {}).get("data", {}).get("ActionExecution", {})
-                    owner = (action.get("key", {}).get("owner") or {}).get("TargetLabel", {}).get("label")
-                    if owner:
-                        new.setdefault(plain(f"{owner['package']}:{owner['name']}"), []).extend(row["tiny_digest"] for row in action["outputs"])
-        found |= new
-        with open(kept, "w", encoding="utf-8") as file:
-            json.dump(found, file)
-        return found
+                if '"ActionExecution"' in line:
+                    action = json.loads(line).get("Event", {}).get("data", {}).get("SpanEnd", {}).get("data", {}).get("ActionExecution")
+                    seen += bool(action)
+                    if action and action["kind"] not in HARMLESS and action["name"]["category"] not in self.given.only:
+                        return f"Buck2 ran an action {action['name']['category']}, and nobody knows that it starts no program of the tree"
+        return "" if seen or self.worked() == set() else "the log of Buck2 names no action"
+
+    def starts(self, kind, targets):
+        """{target: (text of its script, program, symbolizer)}, as Buck2 itself would start them."""
+        code, out, _ = self.call("aquery", *self.flags, "--json", "--output-attribute", "^(category|cmd|identifier|contents)$", f"deps(set({' '.join(targets)}), 1)", quiet=True)
+        if code:
+            return {}
+        texts, found = {}, {}
+        for name, row in json.loads(out).items():
+            owner = OWNER.match(name)
+            if owner and row.get("identifier") == "run.sh":
+                texts[plain(owner[1])] = row["contents"]
+            elif owner and row.get("category") == kind:
+                found[plain(owner[1])] = row["cmd"].strip("[]").split(", ")
+        return {target: (texts[target], words[2], words[-1]) for target, words in found.items() if target in texts and words[0] == "/bin/sh" and words[1].endswith("/run.sh")}
 
     def worked(self):
         """The targets for which the last build ran a program here."""
@@ -117,137 +126,59 @@ class Buck2:
         return {plain(row["identity"].split(" ")[0]) for row in rows if row["reproducer"]["executor"] == "Local"}
 
 
-def outputs(row, name):
-    return [path for paths in row.get("outputs", {}).values() for path in paths if os.path.basename(path) == name]
-
-
 def skipped(row):
     """A target that is not for this platform."""
     return row.get("success") == "SUCCESS" and not row.get("configured") and not row.get("outputs")
 
 
-def compared(rows, wrote):
-    """The targets whose results are not those that Buck2 saw, those about which it says nothing, and the bytes that were compared: only these are judged."""
-    other, silent, seen = [], [], {}
-    for target, row in rows.items():
-        files = outputs(row, "results.jsonl") if target.endswith("_results") else [f"{os.path.dirname(path)}/{name}" for path in outputs(row, "report.txt") for name in ("report.txt", "verdict")]
-        files = [path for path in files if row.get("success") == "SUCCESS" and os.path.isfile(path)]
-        if files and target not in wrote:
-            silent.append(target)
-        for path in files:
-            seen[path] = bytes_of(path)
-            if hashlib.sha256(seen[path]).hexdigest()[:SHORT] not in wrote.get(target, []) and target in wrote:
-                other.append(target)
-    return other, silent, seen
+def causes(lines):
+    """{target: the first error under its action that failed}. Targets that only wait for such a one are not named."""
+    reds, target, told = {}, None, set()
+    for line in lines:
+        found = FAILED.search(line)
+        if found:
+            target = plain(found.group(1))
+            reds.setdefault(target, line[found.start():].strip())
+        elif target and target not in told and ERROR.search(line):
+            reds[target] = first_error(line, "")
+            told.add(target)
+    return reds
 
 
-def timed(row):
-    return row.get("status") != "pass" and str(row.get("reason", "")).startswith("timeout after")
+def programs(tool, kind, targets):
+    """In portions, because one word of a command line has a limit."""
+    return next(filter(None, (portion(tool, kind, targets[at:at + AT_ONCE]) for at in range(0, len(targets), AT_ONCE))), "")
 
 
-def bytes_of(path):
-    with open(path, "rb") as file:
-        return file.read()
+def portion(tool, kind, targets):
+    """One line for each target that runs a program: its name comes from buildhand's list, and the number stands for all that the run depends on."""
+    starts, folder = tool.starts(kind, targets), f"{tool.given.out}/hand"
+    os.makedirs(folder, exist_ok=True)
+    for target in targets:
+        if target not in starts or not os.path.isfile(starts[target][1]):
+            return f"Buck2 does not tell how {target} starts"
+        text, program, symbolizer = starts[target]
+        with open(program, "rb") as file:
+            stamp = hashlib.sha256("\0".join([kind, hashlib.sha256(file.read()).hexdigest(), text, program, symbolizer]).encode()).hexdigest()
+        with open(f"{folder}/{stamp}.sh", "w", encoding="utf-8") as file:
+            file.write(text)
+        name = next(name for name in tool.given.names if holds(name, target))
+        hand.tell("test", name, target, stamp, kind, f"{folder}/{stamp}.sh", program, symbolizer)
+    return ""
 
 
-def read_results(data):
-    """The tests of a results.jsonl; ValueError unless exactly one summary agrees with them."""
-    rows = [json.loads(line) for line in data.decode("utf-8", "replace").split("\n") if line.strip()]
-    tests = [row for row in rows if "summary" not in row]
-    sums = [(row["summary"].get("total"), row["summary"].get("passed")) for row in rows if "summary" in row]
-    if not tests or sums != [(len(tests), sum(row.get("status") == "pass" for row in tests))]:
-        raise ValueError(f"not whole: {len(tests)} tests, summary {sums}")
-    return tests
-
-
-def repeat(path, rows, room):
-    """Runs a test program again that failed only by its time limit, because the machine is shared. Only a whole run counts."""
-    folder = os.path.dirname(path)
-    name = os.path.basename(folder)[2:-len("_results__")]
-    program, tools = f"{os.path.dirname(folder)}/__{name}__/{name}", sorted(glob.glob("buck-out/v2/art/toolchains/*/__llvm__/tree/bin/llvm-symbolizer"))
-    for _ in range(REPEATS):
-        if not any(map(timed, rows)) or not tools or not os.path.isfile(f"{folder}/run.sh"):
-            break
-        out = tempfile.mkdtemp(dir=room)
-        try:
-            words = ["/bin/sh", f"{folder}/run.sh", program, f"{out}/results.jsonl", f"{out}/san_report.txt", tools[0]]
-            subprocess.run(words, timeout=REPEAT_SECONDS, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-            again = {row["id"]: row for row in read_results(bytes_of(f"{out}/results.jsonl"))}
-        except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-            break
-        if set(again) != {row["id"] for row in rows}:
-            break
-        rows = [again[row["id"]] if timed(row) or (again[row["id"]]["status"] != "pass" and not timed(again[row["id"]])) else row for row in rows]
-    return rows
-
-
-class Results:
-    """What the report of a build says: the reds with their words, and the number of tests."""
-
-    def __init__(self, rows, said, seen):
-        self.rows, self.seen, self.reds, self.tests = rows, seen, {}, 0
-        self.causes(said.splitlines())
-        for target, row in rows.items():
-            if row.get("success") == "SUCCESS":
-                self.verdicts(target, row)
-        tests = {target: outputs(row, "results.jsonl") for target, row in rows.items() if target.endswith("_results") and row.get("success") == "SUCCESS" and not skipped(row)}
-        self.reds.update({target: "no results.jsonl" for target, paths in tests.items() if not paths})
-        self.read([(target, path) for target, paths in tests.items() for path in paths])
-
-    def causes(self, lines):
-        """The first error under each action that failed. Targets that only wait for such a one are not named."""
-        target, told = None, set()
-        for line in lines:
-            found = FAILED.search(line)
-            if found:
-                target = plain(found.group(1))
-                self.reds.setdefault(target, line[found.start():].strip())
-            elif target and target not in told and ERROR.search(line):
-                self.reds[target] = first_error(line, "")
-                told.add(target)
-
-    def verdicts(self, target, row):
-        for path in outputs(row, "report.txt"):
-            said = self.seen.get(f"{os.path.dirname(path)}/verdict", b"no verdict").decode("utf-8", "replace").strip()
-            self.tests += 1
-            if said != "pass":
-                self.reds[target] = said or "an empty verdict"
-                print(self.seen.get(path, b"").decode("utf-8", "replace")[:6000])
-
-    def read(self, files):
-        whole, late = [], []
-        for target, path in files:
-            try:
-                rows = read_results(self.seen.get(path, b""))
-            except (ValueError, AttributeError) as error:
-                self.reds[target] = f"unreadable results: {error}"
-                continue
-            only_time = any(map(timed, rows)) and all(timed(row) or row.get("status") == "pass" for row in rows)
-            (late if only_time else whole).append((target, path, rows))
-        with tempfile.TemporaryDirectory() as room, concurrent.futures.ThreadPoolExecutor(REPEATS_AT_ONCE) as pool:
-            for (target, path, _), rows in zip(late, pool.map(lambda entry: repeat(entry[1], entry[2], room), late)):
-                hand.tell("gap", f"{target} ran out of time and was run again")
-                whole.append((target, path, rows))
-        for target, _, rows in whole:
-            self.tests += len(rows)
-            for row in rows:
-                if row.get("status") != "pass":
-                    self.reds[f"{target} {row.get('id')}"] = f"{row.get('status')} {row.get('reason', '')}"
-
-
-def judge(names, results, worked, warm, why):
+def judge(names, rows, reds, worked, warm, why):
     """One line for each name that all its targets came to an end for, and one gap for the names that have nothing to build here."""
-    idle = [name for name in names if (rows := [row for target, row in results.rows.items() if holds(name, target)]) and all(map(skipped, rows))]
+    idle = [name for name in names if (own := [row for target, row in rows.items() if holds(name, target)]) and all(map(skipped, own))]
     if idle:
         hand.tell("gap", f"nothing for this platform in {len(idle)} names, first {idle[0]}")
     for name in names:
-        rows = {target: row for target, row in results.rows.items() if holds(name, target)}
-        if rows and all(row.get("success") == "SUCCESS" for row in rows.values()):
-            own = worked is None or any(target in rows for target in worked)
-            hand.tell("ran" if own or not warm else "stored", name)
-        elif not any(holds(name, red.split(" ")[0]) for red in results.reds) and not rows:
-            results.reds[name] = why
-    for name, text in results.reds.items():
+        own = {target: row for target, row in rows.items() if holds(name, target)}
+        if own and all(row.get("success") == "SUCCESS" for row in own.values()):
+            hand.tell("ran" if not warm or worked is None or any(target in own for target in worked) else "stored", name)
+        elif not any(holds(name, red) for red in reds) and not own:
+            reds[name] = why
+    for name, text in reds.items():
         hand.tell("red", name, text)
 
 
@@ -260,42 +191,58 @@ def unknown(again, name, watch, said, code):
     return watch.end(False, said, f"the build ended with {code} and named no reason")
 
 
+def wanted(tool, kind, names):
+    """What runs a program, and all else. A name that Buck2 cannot load spoils the question for all of them."""
+    whole = f"set({' '.join(names)})"
+    code, runs, said = tool.asked(f"kind('^{kind}$', {whole})")
+    if not code and tool.given.mode != "fuzz":
+        code, others, said = tool.asked(f"{whole} - kind('^{kind}$', {whole})")
+        return code, runs, others, said
+    return code, runs, [], said
+
+
 def build(given, watch):
-    tool = Buck2(given)
-    names, room = given.names, tempfile.mkdtemp()
+    tool, names, room = Buck2(given), given.names, tempfile.mkdtemp()
+    kind = given.fuzz if given.mode == "fuzz" else given.tests
+    code, runs, others, said = wanted(tool, kind, names)
+    if code:
+        return unknown(lambda: wanted(tool, kind, names)[3], names[0], watch, said, code)
     if given.mode == "fuzz":
-        code, wanted, said = tool.fuzz_targets(names)
-        if code:
-            return unknown(lambda: tool.fuzz_targets(names)[2], names[0], watch, said, code)
         for name in names:
-            if not any(holds(name, target) for target in wanted):
+            if not any(holds(name, target) for target in runs):
                 hand.tell("ran", name)
-        names = [name for name in names if any(holds(name, target) for target in wanted)]
-        if not wanted:
+        names = [name for name in names if any(holds(name, target) for target in runs)]
+        if not runs:
             return watch.end(True)
-    asked = wanted if given.mode == "fuzz" else names
+    asked = [f"{target}[needed]" for target in runs] + others
     code, rows, said = tool.build(asked, f"{room}/report.json")
 
     def again():
         return tool.build(asked, f"{room}/again.json")[2]
 
     if rows is None:
-        return unknown(again, asked[0], watch, said, code)
+        return unknown(again, names[0], watch, said, code)
     try:
-        other, silent, seen = compared(rows, tool.wrote(f"{room}/report.json"))
+        beside = tool.beside(f"{room}/report.json")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         return watch.end(False, unknown=f"the log of Buck2 cannot be read: {type(error).__name__} {error}")
-    if other:
-        return watch.end(False, unknown=f"the result of {other[0]} is not the one that its program wrote")
-    if silent:
-        hand.tell("gap", f"{len(silent)} results could not be compared with the log of Buck2, first {silent[0]}")
-    results = Results(rows, said, seen)
-    judge(names, results, tool.worked(), given.warm, first_error(said, "it has no such target"))
-    if code and not results.reds:
-        return unknown(again, asked[0], watch, said, code)
-    if not results.tests and given.mode != "fuzz":
+    if beside:
+        return watch.end(False, unknown=beside)
+    reds = causes(said.splitlines())
+    ready = [target for target in runs if (row := rows.get(target, {})).get("success") == "SUCCESS" and not skipped(row)]
+    reds |= {target: "nothing says that its program may run" for target in ready if not rows[target].get("outputs", {}).get("needed")}
+    lost = programs(tool, kind, [target for target in ready if target not in reds])
+    if lost:
+        return watch.end(False, unknown=lost)
+    unsaid = [target for target in [*runs, *others] if target not in rows]
+    if unsaid and not code:
+        return watch.end(False, unknown=f"Buck2 says nothing about {unsaid[0]}")
+    judge(names, rows, reds, tool.worked(), given.warm, first_error(said, "it has no such target"))
+    if code and not reds:
+        return unknown(again, names[0], watch, said, code)
+    if not ready and given.mode != "fuzz":
         hand.tell("gap", f"{given.mode}: no test ran")
-    return watch.end(not code and not results.reds, said)
+    return watch.end(not code and not reds, said)
 
 
 def main():
@@ -305,7 +252,9 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--platform", required=True)
     parser.add_argument("--set", action="append", default=[])
+    parser.add_argument("--tests", default="ctest_results")
     parser.add_argument("--fuzz", default="fuzz_run")
+    parser.add_argument("--only", type=lambda words: words.split(","), required=True)
     parser.add_argument("--jobs", type=int, default=16)
     parser.add_argument("--out", default="buck-out")
     parser.add_argument("--warm", action="store_true")

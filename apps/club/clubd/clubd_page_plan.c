@@ -46,15 +46,62 @@ typedef struct plan_room {
 
 const pageblocks_rules clubd_plan_rules = {.addresses = club_addresses, .documents = &club_documents, .needs = &front_needs,
                                            .classes = club_class_needs, .class_words = club_class_words,
-                                           .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .address_count = CLUB_ADDRESSES};
+                                           .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .address_count = CLUB_ADDRESSES,
+                                           .viewer_classes = 1U << ROWS_CLASS_OPEN | 1U << ROWS_CLASS_MONEY};
+
+static const may_person plan_viewer = {.flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
+static const char *const plan_viewer_pages[] = {"tonight", "nights", "night", "shifts", "bar", "group",
+                                                "product", "knowhow", "article", "posts", "post", "menu"};
+const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES] = {"/nights", "/shifts", "/bar", "/knowhow", "/posts"};
 
 static plan_bound plan_blocks[FACE_BLOCKS_ALL];
 static plan_bound plan_narrow[FACE_BLOCKS_ALL];
 static screenblock_drawn plan_narrow_drawn[FACE_BLOCKS_ALL];
+static screenblock_drawn plan_pressed_drawn[FACE_BLOCKS_ALL];
 static plan_room plan_now;
+static uint64_t plan_off_pages;
 
 static bool plan_named(const char *name, const char *wanted) {
     return strcmp(name, wanted) == 0;
+}
+
+static uint64_t plan_off_seed(uint64_t off_bits) {
+    uint64_t closed = 0;
+    for (uint32_t bit = 0; bit < CLUBD_PLAN_OFF_NAMES; bit++) {
+        if ((off_bits & (UINT64_C(1) << bit)) == 0) continue;
+        for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
+            if (plan_named(club_addresses[index].pattern, clubd_plan_off_names[bit])) closed |= UINT64_C(1) << index;
+        }
+    }
+    return closed;
+}
+
+static bool plan_parent_closed(const pageaddress_row *row, uint64_t closed) {
+    if (row->parent == NULL) return false;
+    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
+        if (plan_named(club_addresses[index].name, row->parent)) return (closed & (UINT64_C(1) << index)) != 0;
+    }
+    return false;
+}
+
+void clubd_plan_off_set(uint64_t off_bits) {
+    uint64_t closed = plan_off_seed(off_bits);
+    uint64_t before = 0;
+    for (uint32_t pass = 0; pass < CLUB_ADDRESSES && closed != before; pass++) {
+        before = closed;
+        for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
+            if (plan_parent_closed(&club_addresses[index], before)) closed |= UINT64_C(1) << index;
+        }
+    }
+    plan_off_pages = closed;
+}
+
+bool clubd_plan_page_off(const char *page) {
+    if (page == NULL || plan_off_pages == 0) return false;
+    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
+        if (plan_named(club_addresses[index].name, page)) return (plan_off_pages & (UINT64_C(1) << index)) != 0;
+    }
+    return false;
 }
 
 static const pageblocks_words *plan_know_words_of(const char *block) {
@@ -81,8 +128,15 @@ static const screenblock_row *plan_row_of(const char *block) {
     return NULL;
 }
 
-static bool plan_bind_one(uint32_t index, core_arena_t *arena) {
+static const screenblock_drawn *plan_drawn_of(uint32_t index, bool knowhow_pressed) {
     const screenblock_drawn *drawn = face_block_at(index);
+    if (!knowhow_pressed || drawn->pressed == NULL) return drawn;
+    plan_pressed_drawn[index] = *drawn;
+    plan_pressed_drawn[index].document = drawn->pressed;
+    return &plan_pressed_drawn[index];
+}
+
+static bool plan_bind_one(uint32_t index, const screenblock_drawn *drawn, core_arena_t *arena) {
     const screenblock_row *row = plan_row_of(drawn->name);
     if (row == NULL) return false;
     plan_blocks[index].part = (pageblocks_part){.drawn = drawn, .words = plan_words_of(drawn->name), .settings = row->settings,
@@ -100,11 +154,11 @@ static bool plan_bind_narrow(uint32_t index, core_arena_t *arena) {
     return pageblocks_bind(&plan_narrow[index].bound, &plan_narrow[index].part, &club_documents, arena);
 }
 
-bool clubd_plan_bind(unsigned char *bytes, size_t capacity) {
+bool clubd_plan_bind(unsigned char *bytes, size_t capacity, bool knowhow_pressed) {
     bool whole = true;
     for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
         core_arena_t arena;
-        whole = core_arena_init(&arena, bytes, capacity) && plan_bind_one(index, &arena) && whole;
+        whole = core_arena_init(&arena, bytes, capacity) && plan_bind_one(index, plan_drawn_of(index, knowhow_pressed), &arena) && whole;
         whole = core_arena_init(&arena, bytes, capacity) && plan_bind_narrow(index, &arena) && whole;
     }
     return whole;
@@ -135,7 +189,9 @@ static const screenblock_page *plan_page_of(const char *page) {
 
 core_str_t clubd_plan_name(core_str_t address) {
     pageaddress found;
-    if (!pageaddress_read(club_addresses, CLUB_ADDRESSES, address, &found)) return core_str_from_cstr("other");
+    if (!pageaddress_read(club_addresses, CLUB_ADDRESSES, address, &found) || clubd_plan_page_off(found.row->name)) {
+        return core_str_from_cstr("other");
+    }
     return core_str_from_cstr(found.row->name);
 }
 
@@ -154,9 +210,21 @@ static bool plan_sees(const void *person, const screenblock_need *need) {
     return need->kind == SCREENBLOCK_BASIC || need->kind == SCREENBLOCK_OWN || (need->kind == SCREENBLOCK_OWNER && (asker->flags & MAY_IS_OWNER) != 0);
 }
 
-bool clubd_plan_leads(const may_person *person, const pageaddress_row *page) {
+const may_person *clubd_plan_asker(const may_asking *asking) {
+    return asking->caller == MAY_CALLER_VIEWER ? &plan_viewer : asking->person;
+}
+
+static bool plan_opens(const may_asking *asking, const char *page) {
+    if (asking->caller != MAY_CALLER_VIEWER) return true;
+    for (size_t index = 0; index < sizeof plan_viewer_pages / sizeof plan_viewer_pages[0]; index++) {
+        if (plan_named(plan_viewer_pages[index], page)) return true;
+    }
+    return false;
+}
+
+bool clubd_plan_leads(const may_asking *asking, const pageaddress_row *page) {
     const screenblock_page *found = plan_page_of(page->name);
-    return found != NULL && plan_sees(person, &found->need);
+    return found != NULL && !clubd_plan_page_off(page->name) && plan_opens(asking, page->name) && plan_sees(clubd_plan_asker(asking), &found->need);
 }
 
 static bool plan_everybody(const void *person, const screenblock_need *need) {
@@ -197,7 +265,10 @@ uint32_t clubd_plan_homes(const char *page) {
 
 uint32_t clubd_plan_homes_at(core_str_t address) {
     pageaddress found;
-    return clubd_plan_homes(pageaddress_read(club_addresses, CLUB_ADDRESSES, address, &found) ? found.row->name : "");
+    if (!pageaddress_read(club_addresses, CLUB_ADDRESSES, address, &found) || clubd_plan_page_off(found.row->name)) {
+        return clubd_plan_homes("");
+    }
+    return clubd_plan_homes(found.row->name);
 }
 
 static bool plan_is_night(const pageaddress_row *row) {
@@ -233,24 +304,28 @@ static core_str_t plan_owners(const clubd_plan_facts *facts) {
     return core_buf_overflow(&names) ? (core_str_t){0} : core_buf_str(&names);
 }
 
-static void plan_menu(const may_person *person, blockpage_page *page) {
+static void plan_menu(const may_asking *asking, blockpage_page *page) {
     page->entries = plan_now.entries;
     for (uint32_t index = 0; index < CLUB_AREAS; index++) {
         const pageaddress_row *row = plan_address_of(club_areas[index].page);
-        if (row == NULL || !clubd_plan_leads(person, row)) continue;
+        if (row == NULL || !clubd_plan_leads(asking, row)) continue;
         plan_now.entries[page->entry_count] = (blockpage_entry){.address = core_str_from_cstr(row->pattern), .title = core_str_from_cstr(row->title),
                                                                 .icon = core_str_from_cstr(club_areas[index].icon)};
         page->entry_count++;
     }
 }
 
+static bool plan_link_opens(const clubd_plan_facts *facts, const may_person *person, const root_page_link *link) {
+    if (facts->viewer) return core_str_eq(link->name, core_str_from_cstr("site")) && clubd_page_link_met(link, false);
+    return clubd_page_link_met(link, (person->flags & MAY_IS_OWNER) != 0);
+}
+
 static bool plan_links(const clubd_plan_facts *facts, const may_person *person, blockpage_page *page) {
-    bool owner = (person->flags & MAY_IS_OWNER) != 0;
     bool outside = false;
     page->links = plan_now.links;
     for (size_t index = 0; index < facts->link_count && index < ROOT_PAGE_LINKS; index++) {
         const root_page_link *link = &facts->links[index];
-        if (!clubd_page_link_met(link, owner)) continue;
+        if (!plan_link_opens(facts, person, link)) continue;
         plan_now.links[page->link_count] = (blockpage_link){.name = link->name, .address = link->address};
         page->link_count++;
         outside = outside || !core_str_eq(link->name, core_str_from_cstr("shift_sheet"));
@@ -270,7 +345,7 @@ static void plan_head(const clubd_plan_facts *facts, const pageaddress *address,
 }
 
 static void plan_note(const clubd_plan_facts *facts, blockpage_page *page) {
-    if (facts->note.len == 0) return;
+    if (facts->viewer || facts->note.len == 0) return;
     plan_now.note = (blockpage_note){.name = core_str_from_cstr("practice"), .words = facts->note};
     page->notes = &plan_now.note;
     page->note_count = 1;
@@ -294,11 +369,18 @@ static uint32_t plan_days(const pageblocks_block *block) {
     return days;
 }
 
-static void plan_block_words(pageblocks_block *block, const char *name, uint32_t place, bool works_tonight) {
+static bool plan_viewer_words(pageblocks_block *block, const char *name) {
+    if (plan_named(name, "my_shifts")) block->words = face_words_viewer_shifts;
+    if (plan_named(name, "must_read")) block->words = face_words_viewer_must_read;
+    return !plan_named(name, "coming");
+}
+
+static void plan_block_words(pageblocks_block *block, const char *name, uint32_t place, const clubd_plan_facts *facts) {
     core_buf_t calm;
+    if (facts->viewer && plan_viewer_words(block, name)) return;
     if (plan_named(name, "coming") && plan_value_is(block, "later", "1")) block->words = face_words_coming_later;
     if (!plan_named(name, "my_shifts") || !core_buf_init(&calm, plan_now.calm_text[place], PLAN_CALM_BYTES)) return;
-    if (!face_day_no_shift(plan_days(block), works_tonight, &calm)) return;
+    if (!face_day_no_shift(plan_days(block), facts->works_tonight, &calm)) return;
     plan_now.calm[place] = face_words_my_shifts[0];
     plan_now.calm[place].calm = core_buf_cstr(&calm);
     block->words = &plan_now.calm[place];
@@ -317,7 +399,16 @@ static const char *plan_alone(const char *page) {
     return plan_named(page, "shifts") ? "my_shifts" : "";
 }
 
-static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, bool works_tonight) {
+static const char *const plan_counted[] = {"posts_waiting", "posts_not_sent", "must_read"};
+
+static bool clubd_plan_has_count(const char *name) {
+    for (size_t index = 0; index < sizeof plan_counted / sizeof plan_counted[0]; index++) {
+        if (plan_named(name, plan_counted[index])) return true;
+    }
+    return false;
+}
+
+static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
     memset(block, 0, sizeof *block);
@@ -325,12 +416,13 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(laid->row->title);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
+    block->counts = clubd_plan_has_count(laid->row->name);
     if (laid->row->quiet) block->quiet = plan_named(laid->row->name, "posts_not_sent") ? BLOCKPAGE_QUIET_UNNAMED : BLOCKPAGE_QUIET_NAMED;
     for (uint32_t index = 0; index < laid->value_count && index < PAGEBLOCKS_SETTINGS; index++) {
         block->values[index] = (pageblocks_value){.name = core_str_from_cstr(laid->values[index].setting->key), .value = laid->values[index].text};
         block->value_count++;
     }
-    plan_block_words(block, laid->row->name, place, works_tonight);
+    plan_block_words(block, laid->row->name, place, facts);
     plan->block_count++;
 }
 
@@ -338,7 +430,7 @@ static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *per
     bool outside = plan_links(facts, person, &plan->page);
     for (uint32_t index = 0; index < plan_now.laid.count; index++) {
         const screenmerge_block *laid = &plan_now.laid.blocks[index];
-        if (outside || !plan_named(laid->row->name, "links")) plan_put_block(plan, laid, facts->works_tonight);
+        if (outside || !plan_named(laid->row->name, "links")) plan_put_block(plan, laid, facts);
     }
 }
 
@@ -350,16 +442,26 @@ static void plan_put_values(const pageaddress *address, pageblocks_plan *plan) {
     plan->value_count = 2;
 }
 
-pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    const may_person *person = ask->asking->person;
-    int32_t day = 0;
-    if (person == NULL) return PAGEBLOCKS_NO_PAGE;
+static core_str_t plan_person(const clubd_plan_facts *facts, const may_person *person) {
+    if (facts->viewer) return core_str_from_cstr("Viewer, look only");
+    return venue_people_name(clubd_page_people(facts->memory), person->person);
+}
+
+static void plan_begin(const clubd_plan_facts *facts, const may_person *person, const pageblocks_ask *ask, blockpage_page *page) {
     memset(&plan_now, 0, sizeof plan_now);
     plan_now.narrow = ask->wide < BLOCKPAGE_NARROW_BELOW;
-    plan->page.person = venue_people_name(clubd_page_people(facts->memory), person->person);
-    plan_note(facts, &plan->page);
-    plan_menu(person, &plan->page);
-    if (address == NULL || !plan_night(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
+    page->person = plan_person(facts, person);
+    plan_note(facts, page);
+    plan_menu(ask->asking, page);
+}
+
+pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    const may_person *person = clubd_plan_asker(ask->asking);
+    int32_t day = 0;
+    if (person == NULL) return PAGEBLOCKS_NO_PAGE;
+    plan_begin(facts, person, ask, &plan->page);
+    if (address == NULL || clubd_plan_page_off(address->row->name) || !plan_opens(ask->asking, address->row->name)) return PAGEBLOCKS_NO_PAGE;
+    if (!plan_night(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
     if (!plan_lay((screenmerge_asker){.person = person, .sees = plan_sees}, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
     plan->page.title = plan_title(facts, address, ask, day);
@@ -390,5 +492,6 @@ void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts) {
         pageblocks_block *block = &plan->blocks[index];
         const pageblocks_words *posts = block->bound == NULL ? NULL : face_posts_words_of(block->bound->part->drawn->name, reads_posts);
         if (posts != NULL) block->words = posts;
+        if (!reads_posts) block->counts = false;
     }
 }

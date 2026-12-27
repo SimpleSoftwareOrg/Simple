@@ -12,7 +12,7 @@ static const ev_entry *const entries[INTAKE_BIND_COUNT] = {
     &landing_brought_entry, &landing_offered_entry, &landing_agreed_entry, &landing_not_agreed_entry, &landing_wished_entry,
     &landing_answered_entry, &landing_joined_entry, &landing_held_entry, &landing_left_entry, &landing_fit_wanted_entry,
     &landing_fitted_entry, &landing_opened_entry, &landing_said_entry, &landing_landed_entry,
-    &landing_moved_outside_entry, &clock_tick_entry, &clock_wake_entry,
+    &landing_moved_outside_entry, &landing_door_entry, &clock_tick_entry, &clock_wake_entry,
 };
 
 static const ev_catalog *const libraries[] = {&landing_library, &clock_library};
@@ -32,9 +32,10 @@ static ev_kind_ref inputs[INTAKE_BIND_COUNT - 1];
 static ev_instance instance;
 static ev_subsystem subsystem;
 static uint32_t now_s;
+static bool clock_unknown;
 
 static int64_t now_us(void) {
-    return (int64_t)now_s * KIT_MICROS;
+    return clock_unknown ? INT64_MIN : (int64_t)now_s * KIT_MICROS;
 }
 
 static evtest_need need_now(const evtest *bench, void *context, bool time_known) {
@@ -68,6 +69,7 @@ bool intake_kit_open_empty(void) {
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = KIT_STEP, .inputs = inputs,
                                .input_count = INTAKE_BIND_COUNT - 1, .need = &need};
     now_s = KIT_START_S;
+    clock_unknown = false;
     intake_kit_use(1);
     return evtest_kit_open(&kit, &config, &extra, &report) == EVTEST_OK;
 }
@@ -111,6 +113,10 @@ evtest_rc intake_kit_tick(uint32_t seconds) {
     now_s += seconds;
     clock_tick event = {.at_s = now_s};
     return intake_kit_step(INTAKE_BIND_CLOCK_TICK, &event, sizeof event);
+}
+
+void intake_kit_clock_known(bool known) {
+    clock_unknown = !known;
 }
 
 bool intake_kit_quiet(void) {

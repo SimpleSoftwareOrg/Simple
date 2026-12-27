@@ -1,31 +1,10 @@
-"""scripts.py MODE [--not-here FILE] [--first PREFIX] -- NAME... : runs the Python tests tests/test_*.py of folders inside the box."""
+"""scripts.py MODE [--not-here FILE] [--first PREFIX] -- NAME... : names the Python tests tests/test_*.py of folders. It runs none of them."""
 
 import argparse
 import glob
 import os
-import re
-import subprocess
 
 import hand
-
-SECONDS = 600
-
-
-def run(file):
-    """`ran`, or `red` or `gap` with a reason. A file whose tests were all skipped proves nothing: a gap. `ran` names what was skipped beside others."""
-    try:
-        ran = subprocess.run(["python3", "-B", file, "-v"], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", timeout=SECONDS, check=False)
-    except subprocess.TimeoutExpired:
-        return "red", f"not done after {SECONDS} s"
-    said = ran.stdout + ran.stderr
-    print("\n".join(f"| {line}" for line in said.splitlines()[-200:]), flush=True)
-    failed = re.findall(r"^(?:FAIL|ERROR): (.+)$", said, re.MULTILINE)
-    if ran.returncode or failed:
-        return "red", failed[0] if failed else f"ended with {ran.returncode}: {(said.strip().splitlines() or [''])[-1]}"
-    skipped = re.findall(r"\.{3} (skipped .+)$", said, re.MULTILINE)
-    if re.search(r"^Ran [1-9]", said, re.MULTILINE) and re.search(r"(^|\.{3} )ok$", said, re.MULTILINE):
-        return "ran", f"{len(skipped)} tests did not run, first {skipped[0]}" if skipped else ""
-    return ("gap", skipped[0]) if skipped else ("red", "no test ran")
 
 
 def main():
@@ -47,20 +26,13 @@ def main():
             hand.tell("red", name, "it has no such test")
             continue
         if given.mode != "release":
-            hand.tell("ran", name)
-            continue
-        words = []
+            files = []
         for file in files:
-            word, why = ("gap", missing[file].strip()) if file in missing else run(file)
-            words.append(word)
-            if word == "red":
-                right = False
-                hand.tell("red", f"{name} {file.rsplit('/', 1)[1]}", why)
-            elif word == "gap":
-                hand.tell("gap", f"{file} cannot run here: {why}")
-            elif why:
-                hand.tell("gap", f"{file}: {why}")
-        if set(words) != {"gap"}:
+            if file in missing:
+                hand.tell("gap", f"{file} cannot run here: {missing[file].strip()}")
+            else:
+                hand.tell("test", name, file, "", "file", file)
+        if not (files and all(file in missing for file in files)):
             hand.tell("ran", name)
     watch.end(right)
 

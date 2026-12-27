@@ -117,6 +117,15 @@ static bool pageserve_take(void *self, const evhost_delivery *delivery) {
     return true;
 }
 
+static void pageserve_note_outside(pageserve *driver, uint32_t outside_ms) {
+    driver->outside_ms = outside_ms;
+    for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
+        uint32_t *waited = &driver->slots[index].outside_ms;
+        if (driver->slots[index].phase == PAGESERVE_FREE) continue;
+        *waited = outside_ms > UINT32_MAX - *waited ? UINT32_MAX : *waited + outside_ms;
+    }
+}
+
 static void pageserve_charge(pageserve *driver, uint32_t away_ms) {
     uint32_t lost = away_ms > PAGESERVE_LISTEN_MS ? away_ms - PAGESERVE_LISTEN_MS : 0;
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
@@ -132,6 +141,8 @@ static void pageserve_turn(void *self, const drv_turn *turn) {
     if (driver->starts == 0) return;
     driver->low_space = turn->low_space;
     pageserve_charge(driver, turn->away_ms);
+    pageserve_note_outside(driver, turn->outside_ms);
+    pageserve_tally_slow_minute(driver);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) pageserve_service(driver, index);
     pageserve_accept(driver);
     pageserve_look_work(driver);

@@ -29,6 +29,7 @@ const OVER = "Your sign-in is over.";
 const AWAY = "Connecting again.";
 const OFFLINE = "No connection.";
 const MANY = "One moment. Too many at once.";
+const NO_BUTTON = "This button does not work now. Look at the page.";
 
 const ORDER = ["cannot", "over", "lost", "refused", "away", "left", "wait"];
 const TROUBLE = { signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 };
@@ -55,6 +56,7 @@ let tries = 0;
 let retry = 0;
 let hidden = 0;
 let tags = 0;
+let busy = 0;
 
 const byId = (name) => document.getElementById(name);
 const coarse = () => matchMedia("(pointer:coarse)").matches;
@@ -153,11 +155,12 @@ function address() {
   return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${coarse() ? 1 : 0}${emoji ? "&emoji=1" : ""}${report ? `&trouble=${report}` : ""}`;
 }
 
-async function request(target, stop, full) {
-  const wait = setTimeout(() => stop.abort(), READ_MS);
+async function request(target, stop, full, body) {
+  const wait = setTimeout(() => stop.abort(), body ? LONG_MS : READ_MS);
   try {
     const answer = await fetch(target, {
-      credentials: "same-origin", redirect: "manual", cache: full ? "default" : "no-store", headers: { "X-Requested-With": "XMLHttpRequest" }, signal: stop.signal,
+      method: body ? "POST" : "GET", body, credentials: "same-origin", redirect: "manual", cache: full ? "default" : "no-store",
+      headers: body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }, signal: stop.signal,
     });
     if (answer.type === "opaqueredirect") return { status: 401, text: "" };
     if (!full) return { status: answer.status, text: await answer.text() };
@@ -378,12 +381,48 @@ function judged(error) {
   return NOTED.find(([form]) => form.test(error.message))?.[1] ?? "other";
 }
 
+const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
+
+async function press(sent, tag) {
+  if (busy || notes.cannot) return;
+  const here = top();
+  const bar = setTimeout(() => byId("stage").classList.add("busy"), LINE_MS);
+  busy = 1;
+  const { status, text } = await request("/press", new AbortController(), 0, JSON.stringify(sent));
+  clearTimeout(bar);
+  busy = 0;
+  if (!asking) byId("stage").classList.remove("busy");
+  if (top() !== here) return;
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+  }
+  const done = status === 200 && data?.outcome === "done";
+  if (done) await look(goal);
+  else if ([401, 429].includes(status)) refused(status);
+  else if ([403, 404].includes(status)) say("refused", NO_BUTTON, "Load again", reload);
+  else if (data?.words) say("refused", String(data.words).slice(0, 200), "Load again", reload);
+  else say("refused", "Not known whether it was done. Look at the page.", "Try again", () => press(sent));
+  if (asking || notes.cannot || top()?.at !== here.at) return;
+  const out = done ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
+  if (tag) out.push(`{"version":"1.0","juiAnswered":{"press":"${tag}"}}`);
+  if (out.length) feed(out);
+}
+
 function acted({ action, error }) {
   if (action?.name === "_again") look();
   if (action?.name === "_next" || action?.name === "_first") listed(action);
   if (action?.name === "_signin") reload();
   if (action?.name.startsWith("_go")) go(action.name.slice(4) || action.context.to);
   if (action?.name.startsWith("_back")) goBack(action.name.slice(6));
+  if (action?.name === "_press") {
+    const { tap, thing, seen } = action.context;
+    const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;
+    const hit = /^([0-9a-f]{16})-([1-9]\d{0,9})$/.exec(typeof raw === "string" ? raw : "");
+    const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);
+    press({ tap, thing, seen, number: num || hex() }, num && raw);
+  }
   if (!error || error.code === "INVALID_ACTION") return;
   const kind = judged(error);
   trouble(kind);

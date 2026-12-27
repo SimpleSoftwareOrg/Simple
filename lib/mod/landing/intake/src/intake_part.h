@@ -11,13 +11,6 @@ enum {
     INTAKE_FIT_WANTED_BYTES = sizeof(landing_fit_wanted)
 };
 
-typedef enum {
-    INTAKE_MISSES_NOTHING = 0,
-    INTAKE_MISSES_A_READER,
-    INTAKE_MISSES_ANOTHER_READER,
-    INTAKE_MISSES_AN_OWNER
-} intake_misses;
-
 typedef struct intake_named {
     const uint8_t *commit;
     uint32_t change;
@@ -53,21 +46,17 @@ const intake_change *intake_next(const intake_book *book, uint32_t change);
 intake_latest *intake_project_row(intake_book *book, uint32_t project);
 bool intake_has_room_for(const intake_book *book, uint32_t project);
 uint32_t intake_project_of_order(const intake_book *book, uint64_t order);
-bool intake_is_open(const intake_book *book, const intake_change *row);
-uint32_t intake_landing_of(const intake_book *book, const intake_change *row);
 void intake_remember(intake_book *book, const intake_change *row, intake_end end, uint64_t stamp);
 ev_bytes intake_tail(const ev_view *view);
 bool intake_sound(const ev_entry *entry, const void *event, uint32_t bytes, ev_bytes tail);
 bool intake_same_who(const intake_who *one, const intake_who *other);
 
-intake_misses intake_missing(const intake_change *row);
-bool intake_trial_counts(const intake_book *book, const intake_change *row);
-bool intake_fits(const intake_change *row);
-bool intake_may_join(const intake_book *book, const intake_change *row);
-uint8_t intake_wanted_hold(const intake_change *row);
+bool intake_is_among(const intake_book *book, const intake_change *row, uint32_t first);
+uint8_t intake_wanted_hold(const intake_book *book, const intake_change *row);
 bool intake_wants_trial(const intake_book *book, const intake_change *row, int64_t time_us);
 bool intake_owes(const intake_book *book, const intake_change *row);
 uint32_t intake_wait_s(uint32_t failures);
+bool intake_asks_itself(const intake_book *book, const intake_change *row);
 
 intake_place intake_judge_brought(const intake_book *book, const landing_brought *event);
 intake_verdict intake_judge_agreed(const intake_book *book, const ev_head *head, const landing_agreed *event);
@@ -92,6 +81,7 @@ void intake_book_on_opened(intake_book *book, const ev_head *head, const landing
 void intake_book_on_said(intake_book *book, const ev_head *head, const landing_said *event);
 void intake_book_on_landed(intake_book *book, const ev_head *head, const landing_landed *event);
 void intake_book_on_moved_outside(intake_book *book, const ev_head *head, const landing_moved_outside *event);
+void intake_book_on_door(intake_book *book, const ev_head *head, const landing_door *event);
 void intake_book_on_clock_tick(intake_book *book, const ev_head *head, const clock_tick *event);
 void intake_book_on_clock_wake(intake_book *book, const ev_head *head, const clock_wake *event);
 void intake_book_on_started(intake_book *book, const ev_head *head, const ev_started *event);
@@ -119,10 +109,12 @@ void intake_on_offered(const ev_view *view, const ev_head *head, const landing_o
 void intake_on_agreed(const ev_view *view, const ev_head *head, const landing_agreed *event, ev_out *out);
 void intake_on_not_agreed(const ev_view *view, const ev_head *head, const landing_not_agreed *event, ev_out *out);
 void intake_on_wished(const ev_view *view, const ev_head *head, const landing_wished *event, ev_out *out);
+void intake_on_left(const ev_view *view, const ev_head *head, const landing_left *event, ev_out *out);
 void intake_on_fitted(const ev_view *view, const ev_head *head, const landing_fitted *event, ev_out *out);
 void intake_on_said(const ev_view *view, const ev_head *head, const landing_said *event, ev_out *out);
 void intake_on_landed(const ev_view *view, const ev_head *head, const landing_landed *event, ev_out *out);
 void intake_on_moved_outside(const ev_view *view, const ev_head *head, const landing_moved_outside *event, ev_out *out);
+void intake_on_door(const ev_view *view, const ev_head *head, const landing_door *event, ev_out *out);
 void intake_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void intake_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 

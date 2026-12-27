@@ -32,7 +32,10 @@ static const char *const test_three[TEST_BLOCKS] = {
     test_tonight, test_night,
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},"
     "{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
-    "{\"nights\":{\"none\":[],\"rows\":[{\"begins\":[{},{},{}]},{\"begins\":[{},{},{}]},{\"begins\":[{},{},{}]}]}}", "{}",
+    "{\"nights\":{\"none\":[],\"rows\":["
+    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
+    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
+    "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]}]}}", "{}",
     "{\"groups\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
     "{\"group\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},"
     "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
@@ -147,7 +150,7 @@ static bool test_is(const json_value_t *part, const char *key, const char *word)
 
 static bool test_part_quiet(const json_value_t *part) {
     if (test_is(part, "component", "Divider")) return false;
-    if (test_is(part, "component", "Button")) return test_is(part, "variant", "borderless");
+    if (test_is(part, "component", "Button")) return test_is(part, "variant", test_is(part, "id", "mine_button") ? "primary" : "borderless");
     if (test_is(part, "name", "arrowForward")) return test_is(part, "juiTone", "quiet");
     if (test_is(part, "name", "warning")) return test_is(part, "juiTone", "warning") || test_is(part, "juiTone", "error");
     return !test_is(part, "variant", "caption") || test_is(part, "id", "foot");
@@ -206,7 +209,7 @@ static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("coming", 0), "to day_short title_short end_words text ");
+    CHECK_EQ_STR(test, test_shown("coming", 0), "to day_short title_short end_words ");
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {

@@ -24,7 +24,38 @@ static uint8_t around_need_of(core_str_t name);
 static root_memory around_memory;
 static root_world around_world;
 static root_club_page around_page;
-static root_club_page around_other = {.viewers = true, .need_of = around_need_of};
+static bool around_read_off(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
+    if (bad_cap < 8) return false;
+    if (core_str_eq(line, core_str_from_cstr("/bar,/posts"))) {
+        *bits = 6u;
+        return true;
+    }
+    if (core_str_eq(line, core_str_from_cstr(" "))) {
+        *bits = 0u;
+        return true;
+    }
+    memcpy(bad, "/psots", 7);
+    return false;
+}
+
+static bool around_read_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
+    if (bad_cap < 8) return false;
+    if (core_str_eq(line, core_str_from_cstr("knowhow,notifications"))) {
+        *bits = 5u;
+        return true;
+    }
+    if (core_str_eq(line, core_str_from_cstr(" "))) {
+        *bits = 0u;
+        return true;
+    }
+    memcpy(bad, "typo", 5);
+    return false;
+}
+
+static root_club_page around_other = {.viewers = true,
+                                      .need_of = around_need_of,
+                                      .read_off = around_read_off,
+                                      .read_press = around_read_press};
 static simfs_t around_disk;
 static _Alignas(16) unsigned char around_room[AROUND_ROOM];
 static char around_text[AROUND_TEXT];
@@ -173,7 +204,28 @@ static void t_a_link_keeps_its_need_and_an_unknown_one_opens_no_page(ctest_t *te
     CHECK(test, !around_memory.pages.planned);
 }
 
+static void t_switches_parse_good_lines_and_leave_bad_lines_empty(ctest_t *test) {
+    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/bar,/posts\nPAGE_PRESS=knowhow,notifications\n", &around_other), "");
+    CHECK_EQ_U64(test, around_memory.pages.off, 6u);
+    CHECK_EQ_U64(test, around_memory.pages.press, 5u);
+    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/bar,/psots\n", &around_other), "demo: PAGE_OFF is not understood: /psots");
+    CHECK_EQ_U64(test, around_memory.pages.off, 0u);
+    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_PRESS=knowhow,typo\n", &around_other), "demo: PAGE_PRESS is not understood: typo");
+    CHECK_EQ_U64(test, around_memory.pages.press, 0u);
+}
+
+static void t_switches_are_empty_when_missing_or_without_tables(ctest_t *test) {
+    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF= \nPAGE_PRESS= \n", &around_other), "");
+    CHECK_EQ_U64(test, around_memory.pages.off, 0u);
+    CHECK_EQ_U64(test, around_memory.pages.press, 0u);
+    CHECK_EQ_STR(test, around_blocks("PAGE_PRESS=till;price\n", &around_other), "");
+    CHECK_EQ_U64(test, around_memory.pages.press, 0u);
+    CHECK(test, !around_ready("PAGE_BLOCKS=on\nPAGE_OFF=\n"));
+}
+
 CTEST_SUITE("rootpages_around",
+            {"switches_parse_good_lines_and_leave_bad_lines_empty", t_switches_parse_good_lines_and_leave_bad_lines_empty},
+            {"switches_are_empty_when_missing_or_without_tables", t_switches_are_empty_when_missing_or_without_tables},
             {"one_setting_turns_the_pages_of_several_blocks_on", t_one_setting_turns_the_pages_of_several_blocks_on},
             {"an_unclear_setting_leaves_the_first_page", t_an_unclear_setting_leaves_the_first_page},
             {"a_link_keeps_its_need_and_an_unknown_one_opens_no_page", t_a_link_keeps_its_need_and_an_unknown_one_opens_no_page},

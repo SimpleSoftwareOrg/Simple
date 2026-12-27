@@ -24,7 +24,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 22, FRONT_NEED_VIEWER = 1 };
+enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 22, FRONT_NEED_VIEWER = 15 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -169,7 +169,11 @@ const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"posting.planned_posts", "limit"},
 };
 
-static const char *const front_need_viewer[FRONT_NEED_VIEWER] = {"calendar.upcoming"};
+static const char *const front_need_viewer[FRONT_NEED_VIEWER] = {
+    "calendar.upcoming",  "calendar.night",        "shifts.mine",           "pos.list_categories", "pos.list_products",
+    "pos.product",        "pos.check_changes",     "pos.waiting_groups",    "recipes.get",         "knowhow.list",
+    "knowhow.get",        "posting.not_sent_posts", "posting.waiting_posts", "posting.planned_posts", "posting.one_post",
+};
 
 const may_needs front_needs = {.parts = front_need_parts,
                                .part_counts = front_need_counts,

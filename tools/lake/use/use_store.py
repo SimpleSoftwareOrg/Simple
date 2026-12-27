@@ -5,15 +5,17 @@ import os
 import re
 
 import lake_files
+import use_batch
+import use_days
 import use_rules
 from lake_files import PROGRAM, Stop, literal
 
 MEMORY = "2GB"
-USE_DIR = "use"
-MEASURE_DIR = "measure"
-DAY_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+USE_DIR = use_days.USE_DIR
+MEASURE_DIR = use_days.MEASURE_DIR
+DAY_RE = use_days.DAY_RE
 RAW_FILE_RE = re.compile(r"(day\.parquet|part-[1-9][0-9]{0,2}-[0-9]{8}T[0-9]{6}-[1-9][0-9]{0,9}-[12]-[0-9]{1,20}-[0-9]{1,20}\.parquet)")
-TABLES = ("screens", "elements", "breakdowns", "paths")
+TABLES = use_days.TABLES
 
 SCHEMAS = {
     "screens": (
@@ -113,20 +115,12 @@ def available_raw_days(lake):
     return sorted(days)
 
 
-def existing_use_days(lake, table):
-    folder = os.path.join(lake, USE_DIR, table)
-    if not os.path.isdir(folder):
-        return []
-    days = []
-    with os.scandir(folder) as entries:
-        for entry in sorted(entries, key=lambda item: item.name):
-            if entry.is_file(follow_symlinks=False) and entry.name.endswith(".parquet") and DAY_RE.fullmatch(entry.name[:-8]):
-                days.append(entry.name[:-8])
-    return days
+def existing_use_days(lake, program, table):
+    return use_days.existing_use_days(lake, program, table)
 
 
-def output_rel(table, day_str):
-    return "%s/%s/%s.parquet" % (USE_DIR, table, day_str)
+def output_rel(program, table, day_str):
+    return use_days.output_rel(program, table, day_str)
 
 
 def _person_key(hub, start, visit, mark):
@@ -136,11 +130,11 @@ def _person_key(hub, start, visit, mark):
 
 
 def _new_screen_stat():
-    return {"opens": 0, "sessions": set(), "people": set(), "troubles": {}, "bare": {"troubles": {}}}
+    return {"opens": 0, "open_people": set(), "sessions": set(), "people": set(), "masked": False, "troubles": {}, "bare": {"troubles": {}}}
 
 
 def _new_elem_stat():
-    return {"vis_count": 0, "vis_people": set(), "used_count": 0, "used_people": set(), "sessions": set(), "people": set(), "troubles": {}}
+    return {"vis_count": 0, "vis_people": set(), "used_count": 0, "used_people": set(), "sessions": set(), "people": set(), "masked": False, "troubles": {}}
 
 
 def _bump_trouble(stat, kind_name, person):
@@ -149,13 +143,23 @@ def _bump_trouble(stat, kind_name, person):
     stat["troubles"][kind_name] = (count + 1, people)
 
 
-def _read_visits(connection, files):
+def _count_program_rows(connection, files, program):
+    if not files:
+        return 0
+    query = "SELECT count(*) FROM read_parquet([%s]) WHERE program = %s" % (
+        ", ".join(literal(path) for path in files),
+        literal(program),
+    )
+    return int(connection.execute(query).fetchone()[0])
+
+
+def _read_visits(connection, files, program):
     if not files:
         return {}
     query = (
         "SELECT hub, start, visit, version, phase, role, browser, mark, length_s, width_tens, height_tens, brand, number "
-        "FROM read_parquet([%s]) ORDER BY hub, start, visit, phase, number"
-        % ", ".join(literal(path) for path in files)
+        "FROM read_parquet([%s]) WHERE program = %s ORDER BY hub, start, visit, phase, number"
+        % (", ".join(literal(path) for path in files), literal(program))
     )
     visits = {}
     for hub, start, visit, version, phase, role, browser, mark, length_s, width_tens, height_tens, brand, _ in connection.execute(query).fetchall():
@@ -171,6 +175,7 @@ def _read_visits(connection, files):
                 "width_tens": int(width_tens),
                 "height_tens": int(height_tens),
                 "brand": brand or "",
+                "has_begin": phase == 1,
             }
             visits[key] = entry
         elif phase == 1:
@@ -181,24 +186,27 @@ def _read_visits(connection, files):
             entry["height_tens"] = int(height_tens)
             entry["brand"] = brand or ""
             entry["version"] = version or entry["version"]
+            entry["has_begin"] = True
         elif phase == 2:
             entry["length_s"] = int(length_s)
     return visits
 
 
-def _read_events(connection, seen_files, trouble_files):
+def _read_events(connection, seen_files, trouble_files, program):
     events = []
     if seen_files:
         query = (
             "SELECT hub, start, visit, version, place, what, screen, element, number "
-            "FROM read_parquet([%s])" % ", ".join(literal(path) for path in seen_files)
+            "FROM read_parquet([%s]) WHERE program = %s"
+            % (", ".join(literal(path) for path in seen_files), literal(program))
         )
         for hub, start, visit, version, place, what, screen, element, number in connection.execute(query).fetchall():
             events.append((hub, start, visit, version or "", int(place), 0, int(what), screen or "", element or "", int(number)))
     if trouble_files:
         query = (
             "SELECT hub, start, visit, version, place, what, screen, element, number "
-            "FROM read_parquet([%s])" % ", ".join(literal(path) for path in trouble_files)
+            "FROM read_parquet([%s]) WHERE program = %s"
+            % (", ".join(literal(path) for path in trouble_files), literal(program))
         )
         for hub, start, visit, version, place, what, screen, element, number in connection.execute(query).fetchall():
             events.append((hub, start, visit, version or "", int(place), 1, int(what), screen or "", element or "", int(number)))
@@ -217,7 +225,12 @@ def _add_breakdown(store, version, dimension, bucket, session_key, person, has_g
         entry[3] = entry[3] or has_staff
 
 
-def _aggregate_day(day_str, visits, events, config):
+def _is_missing_start(info):
+    return info is None or (not info["has_begin"] and info["role"] == 0 and info["mark"] == 0)
+
+
+def _aggregate_day(day_str, visits, prev_visits, events, config):
+    use_days.merge_prev_visits(visits, prev_visits)
     screen_data = collections.defaultdict(lambda: collections.defaultdict(_new_screen_stat))
     elem_data = collections.defaultdict(lambda: collections.defaultdict(_new_elem_stat))
     breakdowns = collections.defaultdict(dict)
@@ -231,7 +244,7 @@ def _aggregate_day(day_str, visits, events, config):
         person = _person_key(hub, start, visit, info["mark"])
         role = info["role"]
         has_guest = role == 0 or role in config.guests
-        has_staff = role in config.staff
+        has_staff = role in config.staff or (_is_missing_start(info) and bool(config.staff))
         browser = use_rules.BROWSER_NAMES.get(info["browser"], "other")
         window = "%dx%d" % (info["width_tens"] * 10, info["height_tens"] * 10)
         brand = info["brand"] or "unknown"
@@ -242,22 +255,36 @@ def _aggregate_day(day_str, visits, events, config):
         _add_breakdown(breakdowns, version, "brand", brand, session_key, person, has_guest, has_staff)
 
     for hub, start, visit, version, _, source_rank, what, screen, element, _ in events:
-        versions.add(version)
-        info = visits.get((hub, start, visit))
-        role = info["role"] if info is not None else 0
-        mark = info["mark"] if info is not None else 0
         session_key = (hub, start, visit)
+        info = visits.get(session_key)
+        if info is None:
+            info = prev_visits.get(session_key)
+        missing_start = _is_missing_start(info)
+        if info is None:
+            role = 0
+            mark = 0
+        else:
+            role = info["role"]
+            mark = info["mark"]
+            version = version or info["version"]
+        versions.add(version)
+        mask_missing = missing_start and bool(config.staff)
         person = _person_key(hub, start, visit, mark)
         s_stat = screen_data[(version, screen)][role]
         s_stat["sessions"].add(session_key)
         s_stat["people"].add(person)
+        if mask_missing:
+            s_stat["masked"] = True
         if source_rank == 0:
             if what == 1 and element == "":
                 s_stat["opens"] += 1
-            if element != "":
+                s_stat["open_people"].add(person)
+            if element != "" and what in use_rules.SEEN_STEP_KIND:
                 e_stat = elem_data[(version, screen, element)][role]
                 e_stat["sessions"].add(session_key)
                 e_stat["people"].add(person)
+                if mask_missing:
+                    e_stat["masked"] = True
                 if what == 1:
                     e_stat["vis_count"] += 1
                     e_stat["vis_people"].add(person)
@@ -273,11 +300,13 @@ def _aggregate_day(day_str, visits, events, config):
                     e_stat = elem_data[(version, screen, element)][role]
                     e_stat["sessions"].add(session_key)
                     e_stat["people"].add(person)
+                    if mask_missing:
+                        e_stat["masked"] = True
                     _bump_trouble(e_stat, kind_name, person)
                 else:
                     _bump_trouble(s_stat["bare"], kind_name, person)
             step_kind = use_rules.TROUBLE_STEP_KIND.get(what, "unknown")
-        path_steps[(version, session_key, role, person)].append((screen, element, step_kind))
+        path_steps[(version, session_key, role, person, mask_missing)].append((screen, element, step_kind))
 
     screens_out = []
     elements_out = []
@@ -330,9 +359,9 @@ def _aggregate_day(day_str, visits, events, config):
         breakdowns_out.extend(use_rules.build_breakdown_rows(day_str, version, dimension, frozen, config.limit))
 
     raw_paths_by_ver = collections.defaultdict(dict)
-    for (version, session_key, role, person), steps in sorted(path_steps.items()):
+    for (version, session_key, role, person, mask_missing), steps in sorted(path_steps.items()):
         has_guest = role == 0 or role in config.guests
-        has_staff = role in config.staff
+        has_staff = role in config.staff or mask_missing
         limit = min(len(steps), use_rules.MAX_PATH_STEPS)
         for length in range(1, limit + 1):
             prefix = tuple(steps[:length])
@@ -356,7 +385,7 @@ def _proof(connection, query):
     return connection.execute("SELECT count(*), sum(hash(row_of)::HUGEINT) FROM (%s) AS row_of" % query).fetchone()
 
 
-def _write_table(connection, batch, table, day_str, rows):
+def _write_table(connection, batch, program, table, day_str, rows):
     schema = SCHEMAS[table]
     temp_name = "use_out_%s" % table
     ddl = ", ".join("%s %s" % (name, col_type) for name, col_type in schema)
@@ -368,7 +397,7 @@ def _write_table(connection, batch, table, day_str, rows):
         tuples = [tuple(row[col] for col in cols) for row in rows]
         connection.executemany("INSERT INTO %s VALUES (%s)" % (temp_name, placeholders), tuples)
     query = "SELECT * FROM %s ORDER BY %s" % (temp_name, ORDER_BY[table])
-    rel = output_rel(table, day_str)
+    rel = output_rel(program, table, day_str)
     path = batch.new(rel)
     lake_files.write_parquet(connection, query, path)
     if _proof(connection, query) != _proof(connection, "SELECT * FROM read_parquet(%s)" % literal(path)):
@@ -376,23 +405,45 @@ def _write_table(connection, batch, table, day_str, rows):
     connection.execute("DROP TABLE %s" % temp_name)
 
 
-def build_day(lake, connection, batch, day_str, config):
-    visits = _read_visits(connection, raw_files_for(lake, "visit", day_str))
-    events = _read_events(connection, raw_files_for(lake, "seen", day_str), raw_files_for(lake, "trouble", day_str))
-    tables = _aggregate_day(day_str, visits, events, config)
+def build_day(lake, connection, day_str, config):
+    program = config.program
+    visit_files = raw_files_for(lake, "visit", day_str)
+    seen_files = raw_files_for(lake, "seen", day_str)
+    trouble_files = raw_files_for(lake, "trouble", day_str)
+    prev_visit_files = raw_files_for(lake, "visit", use_days.prev_day_str(day_str))
+    counts = {
+        "visit": _count_program_rows(connection, visit_files, program),
+        "seen": _count_program_rows(connection, seen_files, program),
+        "trouble": _count_program_rows(connection, trouble_files, program),
+        "prev_visit": _count_program_rows(connection, prev_visit_files, program),
+    }
+    new_manifest = use_days.make_manifest(counts)
+    has_rows = any(new_manifest[key]["has"] for key in ("visit", "seen", "trouble"))
+    if use_days.has_stored_day(lake, program, day_str):
+        reason = use_days.day_keep_reason(use_days.read_manifest(lake, program, day_str), new_manifest)
+        if reason:
+            return False, reason, has_rows
+    visits = _read_visits(connection, visit_files, program)
+    prev_visits = _read_visits(connection, prev_visit_files, program)
+    events = _read_events(connection, seen_files, trouble_files, program)
+    tables = _aggregate_day(day_str, visits, prev_visits, events, config)
+    batch = use_batch.Batch(lake)
     for table in TABLES:
-        _write_table(connection, batch, table, day_str, tables[table])
-    return {table: len(tables[table]) for table in TABLES}
+        _write_table(connection, batch, program, table, day_str, tables[table])
+    m_path = batch.new(use_days.manifest_rel(program, day_str))
+    use_batch.write_text(m_path, use_days.format_manifest(new_manifest))
+    batch.finish()
+    return True, "", has_rows
 
 
-def _filtered_files(lake, table, start_day, end_day):
+def _filtered_files(lake, program, table, start_day, end_day):
     paths = []
-    for day_str in existing_use_days(lake, table):
+    for day_str in existing_use_days(lake, program, table):
         if start_day and day_str < start_day:
             continue
         if end_day and day_str > end_day:
             continue
-        paths.append(os.path.join(lake, output_rel(table, day_str)))
+        paths.append(os.path.join(lake, output_rel(program, table, day_str)))
     return paths
 
 
@@ -432,8 +483,8 @@ def _hidden_days(source, keys):
     )
 
 
-def report_screens(connection, lake, start_day, end_day):
-    files = _filtered_files(lake, "screens", start_day, end_day)
+def report_screens(connection, lake, program, start_day, end_day):
+    files = _filtered_files(lake, program, "screens", start_day, end_day)
     head = ["version", "screen", "role", "opens", "sessions", "max_day_people_at_most", "days_used", "days_not_known", "people_summary",
             "tap_on_nothing", "tap_beside", "tap_without_reaction", "tap_answered_late", "tap_repeated", "tap_opened_and_closed",
             "forms_left", "forms_begun", "forms_finished"]
@@ -446,7 +497,8 @@ def report_screens(connection, lake, start_day, end_day):
     query = (
         "WITH scr AS (SELECT * FROM %s), %s"
         "SELECT version, screen, role, "
-        "sum(opens) AS opens, sum(sessions) AS sessions, "
+        "CASE WHEN bool_or(status = 'ok' AND opens IS NULL) THEN NULL ELSE sum(opens) END AS opens, "
+        "sum(sessions) AS sessions, "
         "max(people_at_most) AS max_day_people_at_most, "
         "count(*) FILTER (WHERE status = 'ok') AS days_used, "
         "count(*) FILTER (WHERE status <> 'too_few') AS days_known, "
@@ -490,15 +542,15 @@ def _staff_join(screen_files):
     return cte, join, "COALESCE(scr.scr_staff, %s)" % own
 
 
-def report_elements(connection, lake, start_day, end_day, current_version, config):
-    files = _filtered_files(lake, "elements", start_day, end_day)
+def report_elements(connection, lake, program, start_day, end_day, current_version, config):
+    files = _filtered_files(lake, program, "elements", start_day, end_day)
     head = ["version", "screen", "element", "role", "visible_status", "used_status", "visible_count", "used_count",
             "max_day_people_at_most", "days_used", "days_without_number", "days_not_known", "people_summary"]
     if not files:
         return head, []
     current_parts = config.parts.get(current_version) if current_version is not None else None
     staff_names = {str(role) for role in config.staff}
-    cte, join_sql, staff_expr = _staff_join(_filtered_files(lake, "screens", start_day, end_day))
+    cte, join_sql, staff_expr = _staff_join(_filtered_files(lake, program, "screens", start_day, end_day))
     query = (
         "WITH ele AS (SELECT * FROM %s), %s%s"
         "SELECT e.version, e.screen, e.element, e.role, "
@@ -540,8 +592,8 @@ def report_elements(connection, lake, start_day, end_day, current_version, confi
     return head, out
 
 
-def report_breakdowns(connection, lake, start_day, end_day):
-    files = _filtered_files(lake, "breakdowns", start_day, end_day)
+def report_breakdowns(connection, lake, program, start_day, end_day):
+    files = _filtered_files(lake, program, "breakdowns", start_day, end_day)
     head = ["version", "dimension", "bucket", "sessions", "max_day_people_at_most", "days_used", "days_not_known", "people_summary"]
     if not files:
         return head, []
@@ -564,15 +616,18 @@ def report_breakdowns(connection, lake, start_day, end_day):
     return head, out
 
 
-def report_paths(connection, lake, start_day, end_day):
-    files = _filtered_files(lake, "paths", start_day, end_day)
+def report_paths(connection, lake, program, start_day, end_day):
+    files = _filtered_files(lake, program, "paths", start_day, end_day)
     head = ["version", "length", "path", "sessions", "max_day_people_at_most", "days_used", "days_not_known", "people_summary"]
     if not files:
         return head, []
     version_days = "SELECT version, day FROM pat"
-    screen_files = _filtered_files(lake, "screens", start_day, end_day)
+    screen_files = _filtered_files(lake, program, "screens", start_day, end_day)
     if screen_files:
         version_days += " UNION SELECT version, day FROM %s WHERE status <> 'nobody'" % _read_list(screen_files)
+    breakdown_files = _filtered_files(lake, program, "breakdowns", start_day, end_day)
+    if breakdown_files:
+        version_days += " UNION SELECT version, day FROM %s" % _read_list(breakdown_files)
     query = (
         "WITH pat AS (SELECT * FROM %s), "
         "total AS (SELECT version, count(DISTINCT day) AS all_days FROM (%s) GROUP BY version) "

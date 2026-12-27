@@ -42,7 +42,7 @@ NUMBER_MOST, ROWS_MOST = 65535, 100
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
 BLOCK_KEYS = {"name": str, "title": str, "says": str, "family": str, "need": list, "pages": list, "needs_place": str,
               "self_titled": bool, "quiet": bool, "settings": list, "sources": list}
-BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "narrow": list, "icon": str}
+BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "narrow": list, "pressed": list, "icon": str}
 PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int, "sheet": list}
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
@@ -141,8 +141,9 @@ def check_source(source, joined, where):
 
 
 def check_drawing(block, where):
-    if "narrow" in block:
-        narrow_parts(block)
+    for key in ("narrow", "pressed"):
+        if key in block:
+            other_parts(block, key)
     if "weight" in block or "document" in block:
         if len(block.get("weight", [])) != 3:
             raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")
@@ -422,12 +423,13 @@ def paths_of(value):
     return own | set().union(*map(paths_of, value.values()))
 
 
-def narrow_parts(block):
-    """The document of a narrow window: the parts of `narrow` in place of those with the same id, without what then stands nowhere."""
-    where = f"{BLOCKS}/{block['name']}.json: 'narrow'"
+def other_parts(block, key):
+    """The document of a narrow window, or of a page whose buttons are on: the parts of `key` in place of those with the same id, without what then
+    stands nowhere."""
+    where = f"{BLOCKS}/{block['name']}.json: '{key}'"
     if "document" not in block:
         raise InputError(f"{where} needs a 'document'")
-    parts = {part["id"]: part for part in block["document"] + block["narrow"]}
+    parts = {part["id"]: part for part in block["document"] + block[key]}
     standing, open_names = [], ["root"]
     while open_names:
         name = open_names.pop(0)
@@ -435,7 +437,7 @@ def narrow_parts(block):
             raise InputError(f"{where}: the part \"{name}\" is missing, or stands twice")
         standing.append(name)
         open_names += parts_named(parts[name])
-    unused = [part["id"] for part in block["narrow"] if part["id"] not in standing]
+    unused = [part["id"] for part in block[key] if part["id"] not in standing]
     if unused:
         raise InputError(f"{where}: {', '.join(unused)} stands nowhere")
     kept = [part for name, part in parts.items() if name in standing]
@@ -507,8 +509,7 @@ def source_lines(block, name):
 
 def drawn_row(block, lock, name):
     parts = [f".name = {literal(block['name'])}", f".document = {name}_document"]
-    if "narrow" in block:
-        parts.append(f".narrow = {name}_narrow")
+    parts += [f".{key} = {name}_{key}" for key in ("narrow", "pressed") if key in block]
     parts.append(f".sources = {name}_sources" if block["sources"] else ".sources = NULL")
     if "join" in block:
         parts += [f".join = {block['join']['fill']}", f".joined = &{block['join']['table']}"]
@@ -524,9 +525,10 @@ def drawn_parts(blocks, lock):
         name = f"face_block_{block['name']}"
         text = [f"static const char {name}_document[] ="] + literal_lines(document_of(block, block["document"]))
         text[-1] += ";"
-        if "narrow" in block:
-            text += [f"static const char {name}_narrow[] ="] + literal_lines(document_of(block, narrow_parts(block)))
-            text[-1] += ";"
+        for key in ("narrow", "pressed"):
+            if key in block:
+                text += [f"static const char {name}_{key}[] ="] + literal_lines(document_of(block, other_parts(block, key)))
+                text[-1] += ";"
         text += source_lines(block, name) + [""]
         if used + len(text) + 2 > FILE_LINES:
             parts.append([])

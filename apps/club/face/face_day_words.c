@@ -4,6 +4,10 @@ const pageblocks_words face_words_my_shifts[1] = {
     {.name = "Your shifts", .area = "the shifts", .calm = "No shift in the next days.", .one = "shift", .many = "shifts"},
 };
 
+const pageblocks_words face_words_viewer_shifts[1] = {
+    {.name = "Your shifts", .area = "the shifts", .calm = "This login is no person, so it has no shifts.", .one = "shift", .many = "shifts"},
+};
+
 const pageblocks_words face_words_night[1] = {{.name = "The events of this night", .area = "the calendar", .calm = "No event on this night."}};
 
 const pageblocks_words face_words_coming[1] = {

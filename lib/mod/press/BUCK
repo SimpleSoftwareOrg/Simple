@@ -4,7 +4,7 @@ c_library(
     name = "press",
     srcs = glob(["src/*.c"]),
     headers = ["press.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",

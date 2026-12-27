@@ -60,8 +60,9 @@ not written. So whoever writes `asked.key` has to use `hands_build_order` or the
 One program at a time for each project, moves before fits. 48 orders on the way over all projects, 16 of them fits. One move more is answered
 "not done" at once. Up to 48 fits more are answered "not known", from the next tick on; a fit beyond those gets no answer, so who
 wants a fit needs an end of its own for the wait. **A tick ends at most two orders** and wakes again after a second for the rest, because
-each end leads to long records in other modules and all of them stand in one step. Only a third program that begins to hang at the same
-time is told at the next look, up to 600 s later. Moves of a project without settings come last, so they take no end from anybody. While the
+each end leads to long records in other modules and all of them stand in one step. Of the programs that begin to hang at the same
+time two are told at once and two more at each next look, up to 600 s later each time. Moves of a project without settings come last, so they
+take no end from a project that has settings; among themselves they can keep the others waiting while the wall clock cannot be read. While the
 wall clock cannot be read such a move is told "not known" at every tick. A start ends nothing by itself: the runs it cut off are ended by the
 ticks after it. 256 changes with four yeses each and four more that wait for their answer. 64 questions: when
 all are taken, the project with the most loses its oldest one. 32 projects.

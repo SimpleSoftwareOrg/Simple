@@ -150,6 +150,8 @@ void posting_sheets_put_state_row(rows *builder, uint8_t state);
 void posting_sheets_put_channel_line(rows *builder, core_str_t channel, bool show);
 void posting_sheets_note_place(posting_columns_place *place, const posting_content_state *content);
 uint8_t posting_sheets_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer);
+uint8_t posting_sheets_state_message(const posting_book_answer *found, const posting_content_state *content, const posting_sheets_viewer *viewer);
+bool posting_sheets_unwanted_online(const posting_columns_item *item, const posting_sheets_source *source);
 typedef enum posting_sheets_doubt {
     POSTING_SHEETS_DOUBT_POST = 0,
     POSTING_SHEETS_DOUBT_CHANGE = 1,
@@ -160,10 +162,7 @@ typedef enum posting_sheets_doubt {
 const char *posting_sheets_says_left(const posting_columns_item *item, const posting_sheets_source *source);
 posting_sheets_doubt posting_sheets_doubt_of(const posting_columns_item *item, const posting_sheets_source *source);
 bool posting_sheets_old_is_online(const posting_columns_item *item, const posting_content_state *content);
-uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer, bool show_channel);
-bool posting_sheets_note_channel(core_str_t name, char room[POSTING_COLUMNS_CHANNEL_BYTES], size_t *len);
-bool posting_sheets_left_channel(const posting_sheets_viewer *viewer, char room[POSTING_COLUMNS_CHANNEL_BYTES], size_t *len);
-bool posting_sheets_is_left(const posting_columns_item *item, const posting_sheets_viewer *viewer);
+void posting_sheets_gather_left(const posting_page_wait_source *source, uint32_t slot, posting_sheets_source *said, posting_columns_waiting *row);
 bool posting_sheets_is_change(const posting_columns_item *item, const posting_sheets_source *source);
 goes_out_say posting_sheets_promise(const posting_columns_item *item, const posting_sheets_source *source);
 goes_out_why posting_sheets_way_out(const posting_columns_item *item, const posting_sheets_source *source);

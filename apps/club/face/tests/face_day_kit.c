@@ -104,7 +104,7 @@ static pageblocks_state kit_read(void *context, const pageblocks_ask *ask, const
     face_day_from from = {.context = context, .state = kit_state, .scratch = &kit_scratch};
     face_day_ask day = {.look = source->look, .arguments = source->arguments, .after = source->after, .now_utc = ask->now_utc,
                         .person = ask->asking->person->person, .rows = source->rows, .tonight_drawn = kit->tonight_drawn,
-                        .owner = (ask->asking->person->flags & MAY_IS_OWNER) != 0};
+                        .owner = (ask->asking->person->flags & MAY_IS_OWNER) != 0, .may_press = kit->may_press};
     face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
     bool whole = face_collect_day(&from, &day, &read);
     answer->bytes = read.bytes;

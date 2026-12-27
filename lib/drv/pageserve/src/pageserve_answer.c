@@ -53,11 +53,11 @@ typedef struct pageserve_press_no {
 
 static const pageserve_press_no PAGESERVE_PRESS_NOS[] = {
     {PAGESERVE_PRESS_FULL, PAGESERVE_UNAVAILABLE, "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 1\r\n",
-     "{\"outcome\":\"busy\",\"words\":\"One moment, then press again. Nothing was changed.\"}"},
+     "{\"outcome\":\"busy\",\"words\":\"One moment. Look at the page, and press again if it is still open.\"}"},
     {PAGESERVE_PRESS_STILL, PAGESERVE_CONFLICT, "HTTP/1.1 409 Conflict\r\nRetry-After: 1\r\n",
      "{\"outcome\":\"busy\",\"words\":\"One moment, the first is still running.\"}"},
     {PAGESERVE_PRESS_NO_SPACE, PAGESERVE_UNAVAILABLE, "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 60\r\n",
-     "{\"outcome\":\"not_done\",\"words\":\"Not done, nothing was changed.\"}"},
+     "{\"outcome\":\"busy\",\"words\":\"No press can be taken just now. Look at the page in a minute.\"}"},
     {PAGESERVE_METHOD, PAGESERVE_METHOD, "HTTP/1.1 405 Method Not Allowed\r\nAllow: POST\r\n", "{}"}};
 
 static const char PAGESERVE_SIGNED_IN_PAGE[] =
