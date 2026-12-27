@@ -129,7 +129,7 @@ static void t_the_name_of_a_week_is_a_heading_and_no_part_of_a_button(ctest_t *t
     for (uint32_t width = 0; width < MENU_WIDTHS; width++) {
         CHECK(test, menu_get("/nights", width, "page02"));
         CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__night_line\",\"action\":"), 1);
-        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__later\",\"coming__night_open\"]"), 1);
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__later\",\"b4__night_open\"]"), 1);
         for (uint32_t week = 0; week < sizeof weeks / sizeof weeks[0]; week++) {
             (void)snprintf(part, sizeof part, "__%s_words\"", weeks[week]);
             CHECK_EQ_U64(test, menu_count_in(page_kit_reply, words[week]), 1);
