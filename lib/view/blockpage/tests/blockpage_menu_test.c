@@ -168,6 +168,8 @@ static void t_a_page_without_ways_has_one_line_at_its_head(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/as_of"), "As of 23:40");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/again"), "As of 23:40. Read again");
     CHECK(test, blockpage_kit_shows(kit, "\"event\":{\"name\":\"_again\""));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_again__t", "variant"), menu_str("caption")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_again__t", "juiTone"), menu_str("quiet")));
 }
 
 static void t_a_page_below_leads_back_and_from_day_to_day(ctest_t *test) {

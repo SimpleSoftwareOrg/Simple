@@ -26,11 +26,11 @@ static const rows_table limits_trouble_tbl = {
     .columns = limits_trouble_cols, .shape = 3, .column_count = 2
 };
 static const rows_field limits_over_cols[2] = {
-    {.name = "id", .shape = 4, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
-    {.name = "time_words", .shape = 4, .key = 11, .kind = ROWS_COLUMN_WORDS},
+    {.name = "id", .shape = 14, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "time_words", .shape = 14, .key = 11, .kind = ROWS_COLUMN_WORDS},
 };
 static const rows_table limits_over_tbl = {
-    .columns = limits_over_cols, .shape = 4, .column_count = 2
+    .columns = limits_over_cols, .shape = 14, .column_count = 2
 };
 
 static bool limits_collect(rows_fill_fn fill, const void *subject, night_kit_buf *out) {
@@ -223,7 +223,7 @@ static void t_over_only_for_exact_one(ctest_t *test) {
     CHECK(test, limits_collect(limits_fill_empty, NULL, &limits_shifts));
     CHECK(test, limits_join(NULL));
     json = night_kit_to_json(&limits_out);
-    CHECK(test, night_kit_json_has(json, "\"before\":[{\"id\":\"ov-one\",\"before_mine\":[]}]"));
+    CHECK(test, night_kit_json_has(json, "\"before\":[{\"id\":\"ov-one\",\"head\":[],\"djs\":[],\"before_mine\":[]}]"));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-zero\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-two\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-padded\""));

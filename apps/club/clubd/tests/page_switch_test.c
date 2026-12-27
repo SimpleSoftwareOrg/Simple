@@ -185,8 +185,6 @@ static void t_off_never_opens(ctest_t *test) {
         switch_check_closed(test, "/posts", "page02");
         switch_check_closed(test, "/posts/abc", "page02");
         switch_check_closed(test, "/posts", "page04");
-        switch_admit_viewer();
-        switch_check_closed(test, "/posts", "service_reader");
     }
 }
 

@@ -143,13 +143,14 @@ static void vc_read_test_a_name_that_waits_has_a_note(ctest_t *test) {
                                 .mask = POS_CATEGORY_FIELD_NAME, .name = "Long drinks"};
     CHECK(test, vc_listed_menu());
     CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS), "{\"id\":\"5\",\"open\":\"group:5\","
-                 "\"name\":\"Cocktails\",\"on_sale\":2,\"notes\":[]}");
+                 "\"name\":\"Cocktails\",\"on_sale\":2,\"end_words\":\"2 on sale\",\"notes\":[]}");
     CHECK(test, vc_category_update(&renamed));
     CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS), "{\"id\":\"5\",\"open\":\"group:5\","
-                 "\"name\":\"Long drinks\",\"on_sale\":2,\"notes\":[{\"words\":\"Change not in the till yet\"}]}");
+                 "\"name\":\"Long drinks\",\"on_sale\":2,\"end_words\":\"Change not in the till yet\","
+                 "\"notes\":[{\"words\":\"Change not in the till yet\"}]}");
     CHECK(test, vc_category_failed(4, "Name is taken"));
     CHECK_EQ_STR(test, vc_read_page_says(VC_COCKTAILS), "{\"id\":\"5\",\"open\":\"group:5\","
-                 "\"name\":\"Cocktails\",\"on_sale\":2,\"notes\":[]}");
+                 "\"name\":\"Cocktails\",\"on_sale\":2,\"end_words\":\"2 on sale\",\"notes\":[]}");
 }
 
 static void vc_read_test_an_order_that_waits_has_no_note(ctest_t *test) {
@@ -170,10 +171,12 @@ static void vc_read_test_a_category_the_till_lacks_says_so(ctest_t *test) {
     }
     CHECK(test, local != 0u);
     CHECK_EQ_STR(test, vc_read_page_says(local), "{\"id\":\"new-2\",\"open\":\"group:new-2\","
-                 "\"name\":\"Patio\",\"on_sale\":0,\"notes\":[{\"words\":\"Not in the till yet\"}]}");
+                 "\"name\":\"Patio\",\"on_sale\":0,\"end_words\":\"Not in the till yet\","
+                 "\"notes\":[{\"words\":\"Not in the till yet\"}]}");
     CHECK(test, vc_category_failed(1, "Name is taken"));
     CHECK_EQ_STR(test, vc_read_page_says(local), "{\"id\":\"new-2\",\"open\":\"group:new-2\","
-                 "\"name\":\"Patio\",\"on_sale\":0,\"notes\":[{\"words\":\"Not in the till yet\"}]}");
+                 "\"name\":\"Patio\",\"on_sale\":0,\"end_words\":\"Not in the till yet\","
+                 "\"notes\":[{\"words\":\"Not in the till yet\"}]}");
 }
 
 static void vc_read_test_group_filter(ctest_t *test) {
@@ -322,7 +325,27 @@ static void vc_read_test_groups_with_nothing_on_sale_stand_last(ctest_t *test) {
     CHECK_EQ_U64(test, before, 2);
 }
 
+static bool vc_read_end_class_ok(void) {
+    const rows_field *col = rows_table_column(&view_categories_page_table, VIEW_CATEGORIES_SHAPE_PAGE,
+                                              core_str_from_cstr("end_words"));
+    if (col == NULL || col->class != ROWS_CLASS_OPEN) return false;
+    for (uint32_t place = 0; place < view_categories_page_table.column_count; place++) {
+        if (view_categories_page_table.columns[place].class > col->class) return false;
+    }
+    return true;
+}
+
+static void vc_read_test_end_words_class_and_states(ctest_t *test) {
+    CHECK(test, vc_read_end_class_ok());
+    for (uint32_t sync = ITEMS_SYNC_ON_POS; sync <= ITEMS_SYNC_NONE; sync++) {
+        CHECK(test, sync >= 1u);
+    }
+    CHECK(test, vc_listed_menu());
+    CHECK(test, strstr(vc_read_page_says(VC_COCKTAILS), "\"end_words\":\"2 on sale\"") != NULL);
+}
+
 CTEST_SUITE("view_categories_read",
+            {"end_words_class_and_states", vc_read_test_end_words_class_and_states},
             {"groups_with_nothing_on_sale_stand_last", vc_read_test_groups_with_nothing_on_sale_stand_last},
             {"link_thing", vc_read_test_link_thing},
             {"matches_handler", vc_read_test_matches_handler},

@@ -37,8 +37,8 @@ static void blocks_check(ctest_t *test, const blocks_case *one) {
 
 static const blocks_case BLOCKS_CASES[] = {
     {"/look?at=/&wide=412&line=38", "page02",
-     {"Friday 15 January", "Masks and Mirrors", "Velvet Saturday", BLOCKS_AT_BAR, "https://staff.example.org", "Practice run"},
-     {"keys.example.org", BLOCKS_AT_DOOR, "zz-note-of-bar"}},
+     {"\"title\":\"Masks and Mirrors\"", "Velvet Saturday", BLOCKS_AT_BAR, "Practice run"},
+     {"www.example.org", BLOCKS_AT_DOOR, "zz-note-of-bar"}},
     {"/look?at=/nights&wide=412&line=38", "page02", {"Velvet Saturday", "Red Thread", "Tonight"}, {"keys.example.org", BLOCKS_AT_DOOR}},
     {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"Saturday 16 January", "Velvet Saturday"}, {"Paper Lanterns", BLOCKS_AT_DOOR, "Door Example"}},
     {"/look?at=/shifts&wide=412&line=38", "page02", {"My shifts", BLOCKS_AT_BAR, "https://sheet.example.org"}, {BLOCKS_AT_DOOR, "keys.example.org"}},
@@ -47,7 +47,7 @@ static const blocks_case BLOCKS_CASES[] = {
     {"/look?at=/shifts&wide=412&line=38", "page03", {BLOCKS_AT_DOOR}, {BLOCKS_AT_BAR, "Bar Example"}},
     {"/look?at=/shifts&wide=412&line=38", "page04", {"My shifts"}, {BLOCKS_AT_BAR, BLOCKS_AT_DOOR, "Bar Example", "Door Example"}},
     {"/look?at=/menu&wide=412&line=38", "page01", {"https://keys.example.org", "https://staff.example.org", "https://www.example.org"}, {NULL}},
-    {"/look?at=/&wide=412&line=38", "page01", {"Masks and Mirrors", "https://keys.example.org"}, {BLOCKS_AT_BAR, BLOCKS_AT_DOOR, "zz-note-of-bar"}},
+    {"/look?at=/&wide=412&line=38", "page01", {"Masks and Mirrors"}, {BLOCKS_AT_BAR, BLOCKS_AT_DOOR, "zz-note-of-bar", "www.example.org"}},
 };
 
 static void t_each_person_sees_what_is_open_to_them(ctest_t *test) {
@@ -82,15 +82,19 @@ static void t_without_an_address_there_is_no_block_of_links(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[0], "page01"), 200);
     CHECK(test, page_kit_says("Masks and Mirrors") && !page_kit_says("openUrl") && !page_kit_says("Other pages"));
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
-    CHECK(test, page_kit_says("\"_page__2\"") && !page_kit_says("No other pages are set") && !page_kit_says("openUrl"));
+    CHECK(test, page_kit_says("\"_page__1\"") && !page_kit_says("\"_page__2\"") && !page_kit_says("No other pages are set") && !page_kit_says("openUrl"));
+}
+
+static bool blocks_menu_ends_with(const char *last, const char *next) {
+    return page_kit_says(last) && !page_kit_says(next) && !page_kit_says("No other pages are set");
 }
 
 static void t_links_that_are_closed_leave_no_block(ctest_t *test) {
     CHECK(test, page_kit_start("PAGE_BLOCKS=on\nPAGE_LINKS=keys=https://keys.example.org\n") && page_kit_club());
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page02"), 200);
-    CHECK(test, page_kit_says("\"_page__2\"") && !page_kit_says("No other pages are set") && !page_kit_says("keys.example.org"));
+    CHECK(test, blocks_menu_ends_with("\"_page__0\"", "\"_page__1\"") && !page_kit_says("keys.example.org"));
     CHECK_EQ_U64(test, page_kit_get(BLOCKS_PAGES[4], "page01"), 200);
-    CHECK(test, page_kit_says("https://keys.example.org") && page_kit_says("\"_page__2\"") && !page_kit_says("No other pages are set"));
+    CHECK(test, page_kit_says("https://keys.example.org") && blocks_menu_ends_with("\"_page__1\"", "\"_page__2\""));
 }
 
 static void t_the_viewer_sees_open_columns_and_prices_only(ctest_t *test) {
@@ -127,7 +131,33 @@ static void t_a_list_goes_on_behind_its_last_row(ctest_t *test) {
     CHECK(test, page_kit_says("Velvet Saturday") && page_kit_says("Red Thread"));
 }
 
+static uint32_t blocks_count_text(const char *haystack, const char *needle) {
+    uint32_t count = 0;
+    size_t len = strlen(needle);
+    for (const char *place = strstr(haystack, needle); len > 0 && place != NULL; place = strstr(place + len, needle)) count++;
+    return count;
+}
+
+static void blocks_check_no_empty(ctest_t *test, const char *target) {
+    CHECK_EQ_U64(test, page_kit_get(target, "page02"), 200);
+    CHECK(test, !page_kit_says("\"component\":\"Text\",\"text\":\"\""));
+    CHECK(test, !page_kit_says("\"title\":\"\"") && !page_kit_says("\"time_words\":\"\""));
+    CHECK(test, !page_kit_says("\"words\":\"\""));
+}
+
+static void t_tonight_leads_once_and_no_page_has_empty_text(ctest_t *test) {
+    static const char *const extra[] = {"/look?at=/bar&wide=412&line=38", "/look?at=/knowhow&wide=412&line=38"};
+    CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
+    blocks_check_no_empty(test, BLOCKS_PAGES[0]);
+    CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\"") && page_kit_says("\"# Masks and Mirrors\""));
+    CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
+    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "Masks and Mirrors"), 2);
+    for (size_t index = 1; index < BLOCKS_PAGE_COUNT; index++) blocks_check_no_empty(test, BLOCKS_PAGES[index]);
+    for (size_t index = 0; index < sizeof extra / sizeof extra[0]; index++) blocks_check_no_empty(test, extra[index]);
+}
+
 CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
+            {"tonight_leads_once_and_no_page_has_empty_text", t_tonight_leads_once_and_no_page_has_empty_text},
             {"an_unknown_and_a_former_person_see_one_sentence", t_an_unknown_and_a_former_person_see_one_sentence},
             {"without_an_address_there_is_no_block_of_links", t_without_an_address_there_is_no_block_of_links},
             {"links_that_are_closed_leave_no_block", t_links_that_are_closed_leave_no_block},

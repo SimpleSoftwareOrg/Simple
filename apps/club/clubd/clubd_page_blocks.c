@@ -16,9 +16,14 @@
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/pageswitch/pageswitch.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { BLOCKS_MICROS = 1000, BLOCKS_KEPT_BYTES = PAGESERVE_AT_BYTES + PAGESERVE_HOLDS_BYTES + EDGETOKEN_EMAIL_BYTES };
+enum {
+    BLOCKS_MICROS = 1000,
+    BLOCKS_KEPT_BYTES = PAGESERVE_AT_BYTES + PAGESERVE_HOLDS_BYTES + EDGETOKEN_EMAIL_BYTES,
+    BLOCKS_PUBLIC_LAST = 3
+};
 
 typedef enum { SEAT_FREE = 0, SEAT_BLOCKS, SEAT_WAITS, SEAT_FIRST } blocks_turn;
 
@@ -48,6 +53,8 @@ typedef struct blocks_desk {
 
 static const char BLOCKS_AREA[] = "/?area=";
 static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications"};
+_Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
+
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -117,6 +124,42 @@ static face_day_ask blocks_asker(const pageblocks_ask *ask) {
     return (face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .viewer = ask->asking->caller == MAY_CALLER_VIEWER};
 }
 
+static bool blocks_lead_match(const venue_calendar_entry *entry, int32_t today, int64_t now_utc, bool want_running) {
+    int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    if (entry->core.end_utc <= now_utc) return false;
+    if (want_running) return entry->core.status == VENUE_CALENDAR_STATUS_PUBLISHED && night < today && entry->core.start_utc <= now_utc;
+    return night == today && entry->core.status >= VENUE_CALENDAR_STATUS_PUBLISHED && entry->core.status <= BLOCKS_PUBLIC_LAST;
+}
+
+static const venue_calendar_entry *blocks_lead_pick(const venue_calendar_entry *const *events, size_t count, int32_t today, int64_t now_utc) {
+    for (size_t index = 0; index < count; index++) {
+        if (blocks_lead_match(events[index], today, now_utc, true)) return events[index];
+    }
+    for (size_t index = 0; index < count; index++) {
+        if (blocks_lead_match(events[index], today, now_utc, false)) return events[index];
+    }
+    for (size_t index = 0; index < count; index++) {
+        int32_t night = words_shown_day(events[index]->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+        if (night == today && events[index]->core.end_utc > now_utc) return events[index];
+    }
+    return NULL;
+}
+
+static core_str_t blocks_tonight_title(blocks_desk *desk, const pageblocks_ask *ask) {
+    const venue_calendar_calendar *calendar = blocks_state(desk, "venue.calendar", sizeof(venue_calendar_calendar));
+    venue_calendar_span everything = {.from_utc = INT64_MIN, .to_utc = INT64_MAX};
+    int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    const venue_calendar_entry *lead = NULL;
+    calendar_view_title raw;
+    if (calendar == NULL || !clubd_plan_shows_tonight(ask->address)) return (core_str_t){0};
+    size_t count = venue_calendar_events_between(calendar, &everything, desk->scratch.calendar.events, CALENDAR_VIEW_EVENTS_CAP);
+    lead = blocks_lead_pick(desk->scratch.calendar.events, count, today, ask->now_utc);
+    if (lead == NULL) return (core_str_t){0};
+    raw = calendar_view_name(lead);
+    memcpy(desk->title, raw.bytes, raw.len);
+    return (core_str_t){.ptr = desk->title, .len = raw.len};
+}
+
 static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
     const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
     const face_day_ask asker = blocks_asker(ask);
@@ -137,6 +180,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     blocks_desk *desk = context;
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
+    desk->facts.lead_title = blocks_tonight_title(desk, ask);
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
     if (found != PAGEBLOCKS_PAGE || !clubd_plan_shows_posts(ask->address)) return found;
     clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
