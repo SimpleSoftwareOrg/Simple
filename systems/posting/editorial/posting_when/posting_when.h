@@ -45,6 +45,12 @@ enum {
     POSTING_WHEN_PLAN_RHYTHM = 4
 };
 
+enum {
+    POSTING_WHEN_PROMISE_GOES = 0,
+    POSTING_WHEN_PROMISE_PLANNED = 1,
+    POSTING_WHEN_PROMISE_NOT = 2
+};
+
 typedef struct posting_when_moment {
     int64_t utc;
     uint16_t year;
@@ -55,6 +61,14 @@ typedef struct posting_when_moment {
     uint8_t weekday;
     uint8_t is_local;
 } posting_when_moment;
+
+typedef struct posting_when_promise {
+    posting_when_moment leaves;
+    core_str_t words;
+    uint8_t kind;
+    uint8_t is_later;
+    uint8_t reserved[6];
+} posting_when_promise;
 
 typedef struct posting_when_answer {
     posting_when_moment due;
@@ -69,6 +83,7 @@ typedef struct posting_when_answer {
     uint8_t now_works;
     uint8_t form;
     uint8_t reserved[6];
+    const posting_when_promise *promise;
 } posting_when_answer;
 
 typedef struct posting_when_plan {
@@ -86,8 +101,7 @@ typedef struct posting_when_place {
     core_str_t channel_name;
     uint8_t channel;
     uint8_t mode;
-    uint8_t goes_nowhere;
-    uint8_t reserved[5];
+    uint8_t reserved[6];
 } posting_when_place;
 
 bool posting_when_read(core_str_t text, posting_when_moment *out);

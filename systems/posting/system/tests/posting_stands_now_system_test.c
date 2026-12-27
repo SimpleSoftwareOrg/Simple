@@ -383,12 +383,12 @@ static void t_schedule_names_off_and_stopped(ctest_t *test) {
     stands_sys_open_for_schedule(test);
     CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), STANDS_SYS_BOT, 0u), EVSTEP_DONE);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more));
-    CHECK(test, approval_kit_says(" As things stand, nothing goes out while publishing is switched off; "
+    CHECK(test, approval_kit_says(", but as things stand it will not go out: nothing goes out while publishing is switched off; "
                                   "when it is switched on in time, it goes out by itself at that time."));
     stands_sys_open_for_schedule(test);
     stands_sys_halt(test);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SCHEDULE, more));
-    CHECK(test, approval_kit_says(" As things stand, nothing goes out while this channel is stopped, "
+    CHECK(test, approval_kit_says(", but as things stand it will not go out: nothing goes out while this channel is stopped, "
                                   "`alerts` says why; when it runs again in time, it goes out by itself at that time."));
 }
 
@@ -410,10 +410,9 @@ static void t_schedule_adds_nothing_for_hand_no_place_and_healthy(ctest_t *test)
     CHECK(test, !approval_kit_says("As things stand"));
 }
 
-static void t_healthy_post_and_keys_gone_stay_clean(ctest_t *test) {
+static void t_healthy_post_and_unknown_key_stay_clean(ctest_t *test) {
     stands_sys_plan_post(test, 7200, STANDS_SYS_DUE_S);
     stands_sys_check_none(test);
-    CHECK_EQ_U64(test, stands_now_keys_gone(), 0u);
 }
 
 static uint32_t stands_sys_rand(uint64_t *seed) {
@@ -496,5 +495,5 @@ CTEST_SUITE("posting_stands_now_system",
             {"two_reasons_keep_goes_out_order", t_two_reasons_keep_goes_out_order},
             {"schedule_names_off_and_stopped", t_schedule_names_off_and_stopped},
             {"schedule_adds_nothing_for_hand_no_place_and_healthy", t_schedule_adds_nothing_for_hand_no_place_and_healthy},
-            {"healthy_post_and_keys_gone_stay_clean", t_healthy_post_and_keys_gone_stay_clean},
+            {"healthy_post_and_unknown_key_stay_clean", t_healthy_post_and_unknown_key_stay_clean},
             {"generated_truth_sample", t_generated_truth_sample})

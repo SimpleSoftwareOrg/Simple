@@ -111,6 +111,7 @@ static void format_wait_post(const posting_view_facts *facts, const posts_entry 
     posting_view_buf_i64(buf, posting_view_wait_stamp(entry) / 1000000);
     if (posting_rows_too_late(facts, entry)) posting_lines_put_too_late(buf);
     else put_wait_step(buf, facts, entry, proposed);
+    if (entry->state == EDITORIAL_POST_SCHEDULED_STATE) posting_facts_stands(buf, facts, entry, true);
     posting_facts_put_wait_tail(buf, facts, entry);
 }
 

@@ -6,6 +6,7 @@
 
 #include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
+#include "systems/posting/editorial/posting_when/posting_when.h"
 
 typedef enum stands_now_outcome {
     STANDS_NOW_NONE = 0,
@@ -17,18 +18,38 @@ typedef struct stands_now_format {
     const char *prefix;
     const char *end;
     bool for_schedule;
-    bool use_keys_gone;
-    uint8_t reserved[6];
+    uint8_t reserved[7];
 } stands_now_format;
 
-uint32_t stands_now_keys_gone(void);
+typedef struct stands_now_ask {
+    const goes_out_facts *facts;
+    const goes_out_plan *plan;
+    bool for_schedule;
+    bool allow_own_pub;
+    uint8_t reserved[6];
+} stands_now_ask;
+
+typedef struct stands_now_answer {
+    goes_out_say promise;
+    goes_out_why why;
+    int64_t moment_utc;
+    posting_when_moment moment;
+    core_str_t words;
+    bool overflow;
+    uint8_t reserved[7];
+} stands_now_answer;
+
+const char *stands_now_key_unknown_words(void);
+posting_when_promise stands_now_to_promise(const stands_now_answer *answer);
+stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_ask *ask,
+                                        stands_now_answer *out);
+bool stands_now_promise_of(posting_view_buf *buf, const stands_now_ask *ask,
+                           posting_when_promise *out);
 stands_now_outcome stands_now_write_with(posting_view_buf *buf, const goes_out_facts *facts,
                                          const goes_out_plan *plan, const stands_now_format *format);
 stands_now_outcome stands_now_write(posting_view_buf *buf, const goes_out_facts *facts,
                                     const goes_out_plan *plan, bool for_schedule);
 stands_now_outcome stands_now_put(posting_view_buf *buf, const goes_out_facts *facts,
                                   const goes_out_plan *plan, bool is_where);
-stands_now_outcome stands_now_put_schedule(posting_view_buf *buf, const goes_out_facts *facts,
-                                           const goes_out_plan *plan);
 
 #endif

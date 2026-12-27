@@ -30,6 +30,7 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
     posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=",
                                "its day became a quiet day after its time was set, so it does not go out on that day");
     posting_answer_lines_put_step(buf, &step, entry->post_id);
+    posting_facts_stands(buf, facts, entry, true);
     posting_names_append_tail(buf, facts, entry, " channel=");
     posting_lines_put_row_end(buf);
 }

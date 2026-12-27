@@ -6,11 +6,13 @@ It asks `goes_out_as_things_stand` once and reuses the shared wait wording from 
 
 | Function | Purpose |
 |---|---|
-| `stands_now_keys_gone` | The single place supplying `keys_gone`; returns `0` until editorial can read key state. |
-| `stands_now_write_with` | Single path validating the request, deciding once, and writing `prefix`, sentence, and `end`; returns `STANDS_NOW_NONE`, `STANDS_NOW_WRITTEN`, or `STANDS_NOW_NO_ROOM`. |
-| `stands_now_write` | Wrapper around `stands_now_write_with` with no prefix or end and caller-supplied `keys_gone`. |
-| `stands_now_put` | Wrapper around `stands_now_write_with` for `show` (`as things stand: <sentence>\n`) or `where` (` as_things_stand=<sentence>`), using `stands_now_keys_gone()`. |
-| `stands_now_put_schedule` | Wrapper around `stands_now_write_with` for `schedule` (` As things stand, <sentence>` or `As things stand, <sentence>`), skipping `GOES_OUT_BY_HAND`, `GOES_OUT_NO_PLACE`, and `GOES_OUT_QUIET_DAY`, and replacing the moment with `it goes out by itself at that time.` |
+| `stands_now_key_unknown_words` | Returns the shared phrase `it is not known whether the key is there`. |
+| `stands_now_answer_of` | Single path validating the request, deciding once via `goes_out_as_things_stand` and `goes_out_promise` (merging `goes_out_keys_gone(facts->held.alerts)`), and filling `stands_now_answer` (`promise`, `why`, `moment_utc`, `moment`, `words`, `overflow`). |
+| `stands_now_promise_of` | Convenience wrapper returning `posting_when_promise` from `stands_now_answer_of`. |
+| `stands_now_to_promise` | Copies a `stands_now_answer` into a `posting_when_promise`. |
+| `stands_now_write_with` | Wrapper around `stands_now_answer_of` writing `prefix`, sentence, and `end` when there is one; returns `STANDS_NOW_NONE`, `STANDS_NOW_WRITTEN`, or `STANDS_NOW_NO_ROOM`. |
+| `stands_now_write` | Wrapper around `stands_now_write_with` with no prefix or end. |
+| `stands_now_put` | Wrapper around `stands_now_write_with` for `show` (`as things stand: <sentence>\n`), `where`, and `waiting` (` as_things_stand=<sentence>`). |
 
 On `STANDS_NOW_NO_ROOM`, `buf->used` is rolled back to its entry value and `buf->overflow` remains `true`. An `overflow` already set on
 entry returns `STANDS_NOW_NO_ROOM` without clearing it.

@@ -3,44 +3,22 @@
 #include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
-#include "systems/posting/editorial/stands_now/stands_now.h"
 
 static posting_view_buf words_of(const posting_ask_run *run) {
     return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-}
-
-static bool posting_ask_schedule_stands(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc,
-                                        posting_view_buf *note) {
-    const goes_out_facts goes = {.content = run->facts.content, .held = posting_ask_held_facts(run)};
-    const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = due_utc, .channel = entry->channel};
-    return stands_now_put_schedule(note, &goes, &plan) != STANDS_NOW_NO_ROOM && !note->overflow;
 }
 
 static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc,
                              const posting_view_buf *words) {
     editorial_schedule_wanted wanted = {.due_utc = due_utc, .revision = entry->revision,
                                         .channel = entry->channel, .actor = POSTS_ACTOR_PERSON};
-    posting_view_buf note = *words;
     posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_from_utc = due_utc,
                                     .revision = entry->revision, .count = entry->channel,
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
-                                    .tail = note.data};
+                                    .tail = words->data};
     memcpy(wanted.post_id, entry->post_id, EDITORIAL_ID_BYTES);
-    if (!posting_ask_schedule_stands(run, entry, due_utc, &note) || !posting_values_narrow_u16(note.used, &spec.tail_bytes)) spec.tail_bytes = 0u;
+    if (words->overflow || !posting_values_narrow_u16(words->used, &spec.tail_bytes)) spec.tail_bytes = 0u;
     if (!posting_ask_emit_schedule_wanted(run->out, &wanted)) return;
-    posting_ask_emit_reply(run, &spec);
-}
-
-static bool waits_for_week(const posting_ask_run *run, const posts_entry *entry, int64_t *out_latest_utc) {
-    const week_batch_query query = {.posts = run->facts.posts, .rules = run->facts.rules, .batch = run->facts.week_batch,
-                                    .content = run->facts.content, .post_id = entry->post_id};
-    return week_batch_waits(&query, run->now_us, out_latest_utc);
-}
-
-static void answer_waiting(const posting_ask_run *run, const posts_entry *entry, int64_t latest_utc) {
-    posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_to_utc = latest_utc,
-                                    .revision = entry->revision, .count = entry->channel,
-                                    .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
     posting_ask_emit_reply(run, &spec);
 }
 
@@ -60,10 +38,32 @@ static bool utc_is_after_start(const posting_ask_run *run, const posts_entry *en
     return true;
 }
 
+static void posting_ask_say_with_promise(const posting_ask_run *run, const posts_entry *entry,
+                                         posting_view_buf *words) {
+    posting_when_answer *answer = &run->scratch->when_answer;
+    const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = answer->due.utc, .channel = entry->channel};
+    const posting_when_place place = posting_ask_place_of(&run->facts, entry);
+    answer->promise = posting_ask_promise_of(run, &plan, false);
+    words->overflow = answer->promise == NULL;
+    if (!words->overflow) posting_when_say(words, &place, answer);
+    answer->promise = NULL;
+}
+
+static bool waits_for_week(const posting_ask_run *run, const posts_entry *entry, int64_t *out_latest_utc) {
+    const week_batch_query query = {.posts = run->facts.posts, .rules = run->facts.rules, .batch = run->facts.week_batch,
+                                    .content = run->facts.content, .post_id = entry->post_id};
+    return week_batch_waits(&query, run->now_us, out_latest_utc);
+}
+
+static void answer_waiting(const posting_ask_run *run, const posts_entry *entry, int64_t latest_utc) {
+    const posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_to_utc = latest_utc, .revision = entry->revision,
+                                          .count = entry->channel, .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED};
+    posting_ask_emit_reply(run, &spec);
+}
+
 static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc) {
     posting_view_buf words = words_of(run);
     posting_when_answer *answer = &run->scratch->when_answer;
-    posting_when_place place = posting_ask_place_of(&run->facts, entry);
     bool is_open = schedule_choice_is_open(run->facts.schedule, entry, due_utc);
     if (is_open && utc_is_after_start(run, entry, due_utc)) return;
     *answer = (posting_when_answer){.due = schedule_choice_moment(run->facts.rules, due_utc),
@@ -73,7 +73,7 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
             posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_TIME_REFUSED, &words);
             return;
         }
-        if (answer->due.is_local != 0) posting_when_say(&words, &place, answer);
+        posting_ask_say_with_promise(run, entry, &words);
     }
     emit_schedule_ok(run, entry, due_utc, &words);
 }
@@ -82,14 +82,15 @@ static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry
     posting_view_buf words = words_of(run);
     schedule_choice_facts facts = posting_ask_choice_facts(run);
     schedule_choice_wish ask = {.entry = entry, .now_us = run->now_us, .local = wish->local, .form = wish->form};
-    posting_when_place place = posting_ask_place_of(&run->facts, entry);
     posting_when_answer *answer = &run->scratch->when_answer;
     schedule_choice_make(&facts, &ask, answer);
-    posting_when_say(&words, &place, answer);
     if (answer->outcome != POSTING_WHEN_OK) {
+        const posting_when_place place = posting_ask_place_of(&run->facts, entry);
+        posting_when_say(&words, &place, answer);
         posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_TIME_REFUSED, &words);
         return;
     }
+    posting_ask_say_with_promise(run, entry, &words);
     emit_schedule_ok(run, entry, answer->due.utc, &words);
 }
 
@@ -135,9 +136,7 @@ static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entr
 }
 
 static bool refuse_unplannable(const posting_ask_run *run, const posts_entry *entry) {
-    if (refuse_held_back(run, entry)) return true;
-    run->scratch->after.post = posting_ask_words_post_of(&run->facts, entry);
-    if (refuse_what_is_online(run, entry)) return true;
+    if (refuse_held_back(run, entry) || refuse_what_is_online(run, entry)) return true;
     if (approval_words_may_plan(&run->scratch->after.post, &run->scratch->gate.approval)) return false;
     (void)posting_ask_say_approval(run, entry, "Not planned: ");
     return true;
@@ -177,19 +176,15 @@ static void finish_schedule(const posting_ask_run *run, const posting_request_ti
     }
 }
 
-static void refuse_words(const posting_ask_run *run, uint8_t reason, const char *text) {
-    posting_view_buf words = words_of(run);
-    posting_view_buf_cstr(&words, text);
-    posting_ask_refuse_saying(run, NULL, reason, &words);
-}
-
 void posting_ask_do_schedule(const posting_ask_run *run) {
     posting_request_time wish;
     posting_request_time_read read = posting_request_read_time(run->reader, &wish);
     if (read == POSTING_REQUEST_TIME_OK) {
         finish_schedule(run, &wish);
     } else if (read == POSTING_REQUEST_TIME_BOTH) {
-        refuse_words(run, POSTING_REASON_BAD_ARGS, "Refused: give at or due_utc, not both.");
+        posting_view_buf words = words_of(run);
+        posting_view_buf_cstr(&words, "Refused: give at or due_utc, not both.");
+        posting_ask_refuse_saying(run, NULL, POSTING_REASON_BAD_ARGS, &words);
     } else {
         posting_ask_refuse(run, NULL, POSTING_OUTCOME_INVALID, POSTING_REASON_BAD_ARGS);
     }

@@ -22,6 +22,7 @@
 #include "systems/posting/editorial/posting_request/posting_request.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/correct_words/correct_words.h"
+#include "systems/posting/editorial/stands_now/stands_now.h"
 
 typedef struct posting_ask_run {
     const call_request *call;
@@ -94,6 +95,7 @@ bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event)
 const pub_marks_state *posting_ask_read_marks(const ev_view *view);
 const posting_alerts_state *posting_ask_read_alerts(const ev_view *view);
 change_held_facts posting_ask_held_facts(const posting_ask_run *run);
+const posting_when_promise *posting_ask_promise_of(const posting_ask_run *run, const goes_out_plan *plan, bool allow_own_pub);
 bool posting_ask_tell_held(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words);
 void posting_ask_finish_edit(const posting_ask_run *run, const editorial_posting_edit_blob *event,
                              const char *text);

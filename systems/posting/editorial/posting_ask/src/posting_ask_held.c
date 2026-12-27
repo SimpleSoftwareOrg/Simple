@@ -6,6 +6,14 @@ change_held_facts posting_ask_held_facts(const posting_ask_run *run) {
                                .now_utc = run->now_us < 0 ? 0 : run->now_us / 1000000};
 }
 
+const posting_when_promise *posting_ask_promise_of(const posting_ask_run *run, const goes_out_plan *plan, bool allow_own_pub) {
+    const goes_out_facts goes = {.content = run->facts.content, .held = posting_ask_held_facts(run),
+                                 .keys_gone = goes_out_keys_gone(run->facts.alerts)};
+    const stands_now_ask ask = {.facts = &goes, .plan = plan, .for_schedule = true, .allow_own_pub = allow_own_pub};
+    posting_view_buf room = {.data = run->scratch->note_buf, .cap = sizeof run->scratch->note_buf};
+    return stands_now_promise_of(&room, &ask, &run->scratch->when_promise) ? &run->scratch->when_promise : NULL;
+}
+
 bool posting_ask_tell_held(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
     const change_held_facts held = posting_ask_held_facts(run);
     const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};

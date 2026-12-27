@@ -73,11 +73,6 @@ resolve_words_no posting_ask_read_number(const posting_ask_run *run, posting_ask
     return item->owner == NULL ? why : RESOLVE_WORDS_NO_TAKEN;
 }
 
-static resolve_words_no choose_number(const posting_ask_run *run, posting_ask_unclear *item) {
-    resolve_words_no why = posting_ask_read_number(run, item, false);
-    return resolve_case_check_number(item->record, &item->words, &item->number, why);
-}
-
 bool posting_ask_emit_online(const posting_ask_run *run, const posting_ask_unclear *item, int64_t live_utc, bool bare) {
     core_str_t number = bare ? (core_str_t){NULL, 0} : message_number_text(&item->number);
     core_str_t url = bare ? (core_str_t){NULL, 0} : item->request.url;
@@ -94,7 +89,8 @@ bool posting_ask_emit_online(const posting_ask_run *run, const posting_ask_uncle
 }
 
 static void settle_online(const posting_ask_run *run, posting_ask_unclear *item) {
-    resolve_words_no why = choose_number(run, item);
+    resolve_words_no read = posting_ask_read_number(run, item, false);
+    resolve_words_no why = resolve_case_check_number(item->record, &item->words, &item->number, read);
     if (why != RESOLVE_WORDS_NO_CLEAR) {
         posting_ask_why_no(run, item, why, POSTING_REASON_BAD_ARGS);
         return;
@@ -216,13 +212,18 @@ static bool may_go_again(const posting_ask_run *run, posting_ask_unclear *item) 
 }
 
 static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) {
+    const goes_out_plan plan = {.post_id = item->entry->post_id, .due_utc = item->record->due_utc,
+                                .channel = item->record->channel};
     resolve_words_no why = resolve_case_no_second_send(&item->words, item->record->mode);
     if (why != RESOLVE_WORDS_NO_CLEAR) {
         posting_ask_why_no(run, item, why, POSTING_REASON_BAD_TRANSITION);
         return;
     }
     if (!may_go_again(run, item) || !emit_again(run, item->record)) return;
+    item->words.promise = posting_ask_promise_of(run, &plan, true);
+    if (item->words.promise == NULL) item->buf.overflow = true;
     resolve_words_again(&item->buf, &item->words);
+    item->words.promise = NULL;
     posting_ask_answer_settled(run, item);
 }
 
