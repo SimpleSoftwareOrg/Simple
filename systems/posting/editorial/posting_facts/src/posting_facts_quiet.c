@@ -27,8 +27,7 @@ lost_words_step posting_facts_quiet_step(void) {
 
 void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const lost_words_step step = posting_facts_quiet_step();
-    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=",
-                               "its day became a quiet day after its time was set, so it does not go out on that day");
+    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", "its day became a quiet day after its time was set, so it does not go out on that day");
     posting_answer_lines_put_step(buf, &step, entry->post_id);
     posting_facts_stands(buf, facts, entry, STANDS_NOW_WHERE);
     posting_names_append_tail(buf, facts, entry, " channel=");

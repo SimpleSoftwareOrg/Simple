@@ -114,9 +114,22 @@ static void t_missed_words_have_no_step_after_the_start(ctest_t *test) {
     CHECK_EQ_STR(test, missed_words_unclear(true), "nothing yet: Simple is still looking whether the post is online");
 }
 
+static void t_missed_words_a_held_text_without_its_yes_is_no_promise(ctest_t *test) {
+    missed_words_held alone = {.count = 1u, .refused = 1u, .channel = 2u, .no_key = true};
+    missed_words_held beside = {.count = 3u, .edits = 1u, .refused = 2u, .channel = 2u};
+    missed_words_expect_held(test, &alone,
+                             "alert kind=posts_held channel=2 severity=info count=1 reason=1 approved text does not go out, also when the channel"
+                             " runs again: it needs another text or a new yes action=waiting do=look at waiting and do what its row says\n");
+    missed_words_expect_held(test, &beside,
+                             "alert kind=posts_held channel=2 severity=info count=3 reason=1 approved correction waits, because the channel is"
+                             " switched off; 2 approved texts do not go out, also when the channel runs again: they need another text or a new yes"
+                             " action=switch_set channel=2 do=switch publishing on with switch_set; then look at waiting and do what its rows say\n");
+}
+
 CTEST_SUITE("missed_words",
             {"name_each_cause", t_missed_words_name_each_cause},
             {"count_the_old_posts", t_missed_words_count_the_old_posts},
+            {"a_held_text_without_its_yes_is_no_promise", t_missed_words_a_held_text_without_its_yes_is_no_promise},
             {"count_the_held_posts", t_missed_words_count_the_held_posts},
             {"count_waiting_and_edits", t_missed_words_count_waiting_and_edits},
             {"count_mixed_and_no_key", t_missed_words_count_mixed_and_no_key},

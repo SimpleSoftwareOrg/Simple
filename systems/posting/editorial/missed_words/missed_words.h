@@ -28,6 +28,7 @@ typedef struct missed_words_held {
     uint32_t waiting;
     uint32_t late;
     uint32_t edits;
+    uint32_t refused;
     uint8_t channel;
     bool is_disabled;
     bool no_key;

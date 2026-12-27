@@ -26,7 +26,7 @@ static const planned_step PLANNED_STEPS[POSTING_WATCH_PLANNED_REASONS] = {
     [GOES_OUT_TOO_LONG] = {"withdraw it, shorten the text with edit, then approve and schedule it", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
     [GOES_OUT_NO_KEY] = {"put the key for this channel in place on the server", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_AT_THE_DESK] = {"post it at the desk", POSTING_ALERT_STEP_SHOW, 0u, {0}},
-    [GOES_OUT_NOT_ALLOWED] = {"change the text with edit, then approve and schedule it", POSTING_ALERT_STEP_EDIT, 0u, {0}},
+    [GOES_OUT_NOT_ALLOWED] = {"withdraw it, change the text with edit, then approve and schedule it", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
     [POSTING_WATCH_PLANNED_KEY_UNKNOWN] = {"check whether the key for this channel is set on the server", POSTING_ALERT_STEP_SHOW, 0u, {0}},
 };
 
@@ -76,6 +76,11 @@ static bool planned_is_suppressed(const posting_view_facts *facts, const posts_e
     return false;
 }
 
+static bool planned_is_said_elsewhere(goes_out_why why) {
+    return why == GOES_OUT_QUIET_DAY || why == GOES_OUT_BY_HAND || why == GOES_OUT_NO_PLACE || why == GOES_OUT_OLD_ONLINE ||
+           why == GOES_OUT_HANDED_OVER;
+}
+
 static bool planned_reason_of(const posting_view_facts *facts, const posts_entry *entry,
                               const stands_now_answer *answer, uint8_t *out_reason) {
     if (answer->promise == GOES_OUT_SAY_GOES || answer->promise == GOES_OUT_SAY_UNCHECKED) return false;
@@ -83,8 +88,7 @@ static bool planned_reason_of(const posting_view_facts *facts, const posts_entry
         *out_reason = POSTING_WATCH_PLANNED_KEY_UNKNOWN;
         return true;
     }
-    if (answer->why == GOES_OUT_QUIET_DAY || answer->why == GOES_OUT_BY_HAND) return false;
-    if (answer->why == GOES_OUT_NO_PLACE || answer->why == GOES_OUT_OLD_ONLINE) return false;
+    if (planned_is_said_elsewhere(answer->why)) return false;
     if (answer->why == GOES_OUT_NO_YES && posting_alerts_lost_of(facts->alerts, entry->post_id) != NULL) return false;
     *out_reason = planned_byte(answer->why);
     return true;
@@ -144,7 +148,7 @@ bool posting_watch_planned_is_unknown(uint32_t group) {
 
 posting_alert_step posting_watch_planned_step(uint32_t group) {
     const uint32_t reason = group % POSTING_WATCH_PLANNED_REASONS;
-    return (posting_alert_step)PLANNED_STEPS[reason].step;
+    return PLANNED_STEPS[reason].step;
 }
 
 static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *ctx,
@@ -156,12 +160,12 @@ static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *c
     }
     planned_fill_answer(&ctx->facts, entry, ctx->work.planned->words, &answer);
     if (answer.words.len > 0u) posting_view_buf_raw(buf, answer.words.ptr, answer.words.len);
-    else posting_view_buf_cstr(buf, goes_out_words((goes_out_why)reason));
+    else posting_view_buf_cstr(buf, goes_out_words(reason));
 }
 
 static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, uint8_t reason) {
     const planned_step *step = &PLANNED_STEPS[reason];
-    posting_alert_step kind = (posting_alert_step)step->step;
+    posting_alert_step kind = step->step;
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
     if (step->by_channel != 0u) {

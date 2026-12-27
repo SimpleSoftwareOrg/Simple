@@ -33,8 +33,8 @@ static const goes_out_say PROMISE_TABLE[GOES_OUT_WHYS][PROMISE_KEYS] = {
     [GOES_OUT_BY_HAND] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
     [GOES_OUT_AT_THE_DESK] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
     [GOES_OUT_LATER] = {GOES_OUT_SAY_PLANNED, GOES_OUT_SAY_GOES, GOES_OUT_SAY_NOT, GOES_OUT_SAY_GOES},
-    [GOES_OUT_HANDED_OVER] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
-    [GOES_OUT_NOT_ALLOWED] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT}
+    [GOES_OUT_NOT_ALLOWED] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
+    [GOES_OUT_HANDED_OVER] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT}
 };
 
 static posting_content_state promise_content;
@@ -131,6 +131,24 @@ static void promise_apply_why_second(goes_out_why why) {
     if (why == GOES_OUT_LATER) {
         posting_stops_pause(&promise_alerts.stops, PROMISE_CHANNEL, (int64_t)PROMISE_NOW * 1000000, PROMISE_PAUSE_S);
         promise_plan.due_utc = PROMISE_NOW + PROMISE_SOON_S;
+    }
+}
+
+static goes_out_why promise_once_open(uint32_t why) {
+    if (why == GOES_OUT_DISABLED || why == GOES_OUT_OFF || why == GOES_OUT_STOPPED || why == GOES_OUT_PAUSED) return GOES_OUT_BY_ITSELF;
+    return why == GOES_OUT_NO_KEY || why == GOES_OUT_LATER ? GOES_OUT_BY_ITSELF : why;
+}
+
+static void t_what_a_channel_holds_back_is_asked_again_as_if_it_ran(ctest_t *test) {
+    for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
+        if (why == GOES_OUT_BY_HAND || why == GOES_OUT_AT_THE_DESK) continue;
+        promise_open(test);
+        promise_apply_why_first((goes_out_why)why);
+        promise_apply_why_second((goes_out_why)why);
+        CHECK_EQ_U64(test, goes_out_when_open(&promise_facts, &promise_plan), promise_once_open(why));
+        posting_alerts_note_switch(&promise_alerts, PROMISE_CHANNEL, false);
+        promise_facts.keys_gone = goes_out_key_bit(PROMISE_LIVE_KEY);
+        CHECK_EQ_U64(test, goes_out_when_open(&promise_facts, &promise_plan), promise_once_open(why));
     }
 }
 
@@ -240,6 +258,7 @@ static void t_missing_key_with_empty_keys_gone_still_says_not(ctest_t *test) {
 }
 
 CTEST_SUITE("goes_out_promise",
+            {"what_a_channel_holds_back_is_asked_again_as_if_it_ran", t_what_a_channel_holds_back_is_asked_again_as_if_it_ran},
             {"promise_matches_full_table", t_promise_matches_full_table},
             {"a_text_the_rules_refuse_is_not_for_a_person_either", t_a_text_the_rules_refuse_is_not_for_a_person_either},
             {"key_of_distinguishes_live_test_and_not_needed", t_key_of_distinguishes_live_test_and_not_needed},

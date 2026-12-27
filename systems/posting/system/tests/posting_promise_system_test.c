@@ -188,7 +188,7 @@ static const char *prom_sys_frag_of(goes_out_why why) {
         [GOES_OUT_TOO_LONG] = "longer than this channel takes", [GOES_OUT_NO_KEY] = "key of this channel is missing",
         [GOES_OUT_BY_HAND] = "not posted through its API", [GOES_OUT_AT_THE_DESK] = "not posted through its API",
         [GOES_OUT_LATER] = "later than planned", [GOES_OUT_NOT_ALLOWED] = "do not allow a word or a price",
-        [GOES_OUT_HANDED_OVER] = "set to be worked by hand before it left"};
+        [GOES_OUT_HANDED_OVER] = "worked by hand before it left"};
     return FRAGS[why];
 }
 

@@ -85,12 +85,30 @@ static void missed_words_put_held_posts(posting_view_buf *buf, uint32_t waiting,
     if (late != 0u) missed_words_put_late(buf, late);
 }
 
+static void missed_words_put_held_refused(posting_view_buf *buf, uint32_t refused) {
+    put_count(buf, "", refused);
+    posting_view_buf_cstr(buf, refused == 1u ? " approved text does not go out, also when the channel runs again: it needs another text or a new yes"
+                                             : " approved texts do not go out, also when the channel runs again: they need another text or a new yes");
+}
+
+static bool missed_words_has_only_refused(const missed_words_held *held) {
+    return held->refused != 0u && held->refused == held->count;
+}
+
 static void missed_words_put_held_reason(posting_view_buf *buf, const missed_words_held *held) {
-    uint32_t late = held->waiting == 0u && held->edits == 0u && held->late == 0u ? held->count : held->late;
+    const bool is_plain = held->waiting == 0u && held->edits == 0u && held->late == 0u && held->refused == 0u;
+    const uint32_t late = is_plain ? held->count : held->late;
     posting_view_buf_cstr(buf, " reason=");
+    if (missed_words_has_only_refused(held)) {
+        missed_words_put_held_refused(buf, held->refused);
+        return;
+    }
     missed_words_put_held_posts(buf, held->waiting, late);
     if (held->edits != 0u) missed_words_put_edits(buf, held->edits, held->waiting != 0u || late != 0u);
     missed_words_put_held_cause(buf, held);
+    if (held->refused == 0u) return;
+    posting_view_buf_cstr(buf, "; ");
+    missed_words_put_held_refused(buf, held->refused);
 }
 
 static void missed_words_put_held_ahead(posting_view_buf *buf, uint32_t ahead) {
@@ -100,6 +118,10 @@ static void missed_words_put_held_ahead(posting_view_buf *buf, uint32_t ahead) {
 }
 
 static void missed_words_put_held_step(posting_view_buf *buf, const missed_words_held *held) {
+    if (missed_words_has_only_refused(held)) {
+        posting_view_buf_cstr(buf, " action=waiting do=look at waiting and do what its row says");
+        return;
+    }
     if (held->no_key) {
         put_count(buf, " action=show channel=", held->channel);
         posting_view_buf_cstr(buf, " do=put the key for this channel in place on the server");
@@ -121,6 +143,9 @@ void missed_words_too_late(posting_view_buf *buf, const missed_words_held *held)
     put_count(buf, " severity=info count=", held->count);
     missed_words_put_held_reason(buf, held);
     missed_words_put_held_step(buf, held);
+    if (held->refused != 0u && !missed_words_has_only_refused(held)) {
+        posting_view_buf_cstr(buf, "; then look at waiting and do what its rows say");
+    }
     posting_view_buf_cstr(buf, "\n");
 }
 

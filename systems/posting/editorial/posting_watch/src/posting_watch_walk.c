@@ -115,7 +115,7 @@ static void posting_watch_fill_alert_single(const posting_watch_ctx *ctx, const 
     dst->has_post = has_post ? 1u : 0u;
     dst->post_id = has_post ? record->post_id : NULL;
     dst->entry = has_post ? posts_find(ctx->facts.posts, record->post_id) : NULL;
-    dst->step = (uint8_t)posting_alerts_step_of(record->kind, record->reason, has_post);
+    dst->step = posting_alerts_step_of(record->kind, record->reason, has_post);
     dst->force_missed = record->kind == POSTING_ALERT_POST_MISSED ? 1u : 0u;
     if (record->kind == POSTING_ALERT_DRAFT_WAIT && dst->entry != NULL) dst->due_utc = posting_watch_draft_utc(ctx, dst->entry);
     else dst->due_utc = record->due_utc > 0 ? record->due_utc : 0;
@@ -217,7 +217,7 @@ static void posting_watch_fill_planned_row(const posting_watch_ctx *ctx, uint32_
     dst->alert_kind = POSTING_ALERT_POST_MISSED;
     dst->severity = POSTING_ALERT_SEVERITY_PERSON;
     dst->channel = entry->channel;
-    dst->step = (uint8_t)posting_watch_planned_step(group);
+    dst->step = posting_watch_planned_step(group);
     memcpy(dst->item_id, entry->post_id, EDITORIAL_ID_BYTES);
 }
 

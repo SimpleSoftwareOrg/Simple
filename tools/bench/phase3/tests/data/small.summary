@@ -578,7 +578,7 @@ row 07.1 tool 0018 posting_rule_set 2 7470e682bb535da8
 row 07.1 tool 0019 posting_alerts 2 bc12b5a21925ca39
 row 07.1 tool 0020 posting_waiting_all 2 9d574c023b72ff17
 row 07.1 tool 0021 posting_clear 2 937edc7d6d195eb8
-row 07.1 tool 0022 posting_compose 2 0b0afcc2554bd39f
+row 07.1 tool 0022 posting_compose 2 208658b3f5b6027e
 row 07.1 tool 0023 posting_resolve 2 0068f8e163def99d
 row 07.2 tool 0000 posting_chan_setup_show 2 f950413bc0258c1e
 row 07.2 tool 0001 posting_switch_set 2 abe72af8e73a96b2

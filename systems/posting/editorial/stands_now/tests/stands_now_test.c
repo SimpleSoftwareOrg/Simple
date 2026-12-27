@@ -155,6 +155,12 @@ static void stands_forbid_the_text(void) {
     stands_facts.refuses = rules_refuse_text;
 }
 
+static void stands_hand_it_over(void) {
+    stands_content.pubs[0] = (posting_content_pub){.pub_id = {4}, .post_id = {9}, .revision = 1u,
+                                                   .channel = STANDS_CHANNEL, .used = 1u, .is_handed = 1u,
+                                                   .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_DUE};
+}
+
 static void stands_make_more(goes_out_why why) {
     if (why == GOES_OUT_PAUSED || why == GOES_OUT_LATER) {
         posting_stops_pause(&stands_alerts.stops, STANDS_CHANNEL, (int64_t)STANDS_NOW * 1000000, STANDS_PAUSE_S);
@@ -172,15 +178,12 @@ static void stands_make_more(goes_out_why why) {
         stands_channels[STANDS_CHANNEL - 1u].mode = EDITORIAL_MODE_MANUAL;
     } else if (why == GOES_OUT_AT_THE_DESK) {
         stands_channels[STANDS_CHANNEL - 1u].mode = EDITORIAL_MODE_DESK;
-    } else if (why == GOES_OUT_HANDED_OVER) {
-        stands_content.pubs[0] = (posting_content_pub){.pub_id = {4}, .post_id = {9}, .revision = 1u,
-                                                       .channel = STANDS_CHANNEL, .used = 1u, .is_handed = 1u,
-                                                       .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_DUE};
     }
 }
 
 static void stands_make_reason(ctest_t *test, goes_out_why why) {
     stands_open(test);
+    if (why == GOES_OUT_HANDED_OVER) stands_hand_it_over();
     if (why == GOES_OUT_DISABLED) {
         stands_channels[STANDS_CHANNEL - 1u].enabled = 0u;
     } else if (why == GOES_OUT_OFF) {
