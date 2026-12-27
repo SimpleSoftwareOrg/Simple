@@ -102,6 +102,13 @@ static void t_the_rest_of_the_list_asks_as_it_should(ctest_t *test) {
     CHECK_EQ_I64(test, changed(test, ".github/ci/timings.tsv", "one\n", "two\n"), GUARD_NOBODY);
 }
 
+static void t_a_second_package_that_may_open_files_asks_the_owner(ctest_t *test) {
+    static const char one[] = "[rigor]\n  dl_packages = lib/io/one\n";
+    static const char two[] = "[rigor]\n  dl_packages = lib/io/one lib/io/two\n";
+    CHECK_EQ_I64(test, changed(test, ".buckconfig", one, two), GUARD_OWNER);
+    CHECK_EQ_I64(test, changed(test, ".buckconfig", "[rigor]\n", one), GUARD_OWNER);
+}
+
 static int32_t judged(ctest_t *test, const char *path) {
     static char paths[256];
     CHECK(test, guard_kit_both(path, "one\n", "two\n"));
@@ -142,6 +149,7 @@ CTEST_SUITE("guard_real",
             {"a_check_goes_only_with_the_owner", t_a_check_goes_only_with_the_owner},
             {"a_folder_that_went_away_asks_two_readers", t_a_folder_that_went_away_asks_two_readers},
             {"the_rest_of_the_list_asks_as_it_should", t_the_rest_of_the_list_asks_as_it_should},
+            {"a_second_package_that_may_open_files_asks_the_owner", t_a_second_package_that_may_open_files_asks_the_owner},
             {"who_judges_an_agent_changes_only_with_the_owner", t_who_judges_an_agent_changes_only_with_the_owner},
             {"a_judge_that_leaves_the_list_in_the_same_change_asks_the_owner", t_a_judge_that_leaves_the_list_in_the_same_change_asks_the_owner},
             {"a_longer_lock_file_asks_the_owner_because_of_its_last_line",

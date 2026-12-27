@@ -3,7 +3,7 @@
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/src/loopwork_parts.h"
 
-enum { LOOPWORK_TICKET_SAID = 150, LOOPWORK_ALL_SAID = 600 };
+enum { LOOPWORK_TICKET_SAID = 150, LOOPWORK_ALL_SAID = 600, LOOPWORK_HANGS_MS = 1200000 };
 
 typedef bool (*loopwork_step)(loopwork *work, loopbook_ticket *ticket);
 
@@ -75,12 +75,16 @@ static const loopwork_step loopwork_steps[LOOPBOOK_STATES] = {
     [LOOPBOOK_PRESSED] = loopwork_at_pressed, [LOOPBOOK_PULL] = loopwork_at_pull,   [LOOPBOOK_QUEUED] = loopwork_at_pull,
 };
 
+static bool loopwork_is_order(loopevent_what what) {
+    return what == LOOPEVENT_WORD || what == LOOPEVENT_RETRY || what == LOOPEVENT_GO;
+}
+
 static bool loopwork_take_orders(loopwork *work, core_str_t text) {
     core_str_t line;
     bool good = true;
     while (looptext_line(&text, &line)) {
         if (core_str_trim(line).len == 0) continue;
-        if (!loopevent_read_order(loopwork_arena(work, LOOPWORK_EVENT), line, &work->event) || work->event.what == LOOPEVENT_WHATS) {
+        if (!loopevent_read_order(loopwork_arena(work, LOOPWORK_EVENT), line, &work->event) || !loopwork_is_order(work->event.what)) {
             good = loopwork_fail(work, "an order cannot be read", line);
         } else if (!loopwork_tell(work)) {
             return false;
@@ -183,20 +187,55 @@ static void loopwork_say_looks(loopwork *work, int64_t issue) {
     (void)loopwork_alive(work, "on", core_buf_str(&work->words));
 }
 
-static void loopwork_add_clean(loopwork *work, core_buf_t *troubles) {
-    looptext_put(troubles, "; clean-up: ");
+static void loopwork_add_clean(loopwork *work, core_buf_t *troubles, const char *words) {
+    looptext_put(troubles, words);
     core_buf_put_str(troubles, looptext_cut(core_str_from_cstr(work->trouble), LOOPWORK_TICKET_SAID));
+}
+
+static bool loopwork_ask_hang(loopwork *work, const loopbook_ticket *ticket) {
+    loopwork_begin_ask(work, "HANG", ticket);
+    looptext_put(&work->asks, ": ");
+    core_buf_put_str(&work->asks, looptext_cut(core_str_from_cstr(work->trouble), LOOPWORK_TICKET_SAID));
+    return loopwork_ask(work);
+}
+
+static void loopwork_mark_stuck(loopwork *work, uint32_t index, bool goes_on) {
+    if (goes_on) {
+        work->stuck_ms[index] = 0;
+        work->said_stuck[index] = false;
+    } else if (work->stuck_ms[index] == 0) {
+        work->stuck_ms[index] = work->world->ops->now_ms(work->world->context);
+    }
+}
+
+static bool loopwork_is_stuck(const loopwork *work, uint32_t index) {
+    const int64_t now = work->world->ops->now_ms(work->world->context);
+    return work->stuck_ms[index] != 0 && now - work->stuck_ms[index] >= LOOPWORK_HANGS_MS;
+}
+
+static void loopwork_watch(loopwork *work, uint32_t index, bool goes_on) {
+    const bool looked = goes_on ? !work->rested : !work->quiet;
+    if (looked) loopwork_mark_stuck(work, index, goes_on);
+    if (!loopwork_is_stuck(work, index) || (!looked && !work->said_stuck[index])) return;
+    if (work->hangs == 0) work->hangs = work->book.ticket[index].issue;
+    if (!work->said_stuck[index]) work->said_stuck[index] = loopwork_ask_hang(work, &work->book.ticket[index]);
 }
 
 static void loopwork_walk(loopwork *work, core_buf_t *troubles) {
     const uint32_t count = work->book.tickets;
+    work->hangs = 0;
     for (uint32_t index = 0; index < count; index++) {
         loopbook_ticket *ticket = &work->book.ticket[index];
         const loopwork_step step = loopwork_steps[ticket->state];
+        bool goes_on;
         work->held = false;
+        work->rested = false;
+        work->quiet = false;
         if (step == NULL) continue;
         loopwork_say_looks(work, ticket->issue);
-        if (!step(work, ticket) && !work->held) loopwork_add_trouble(work, troubles, ticket->issue);
+        goes_on = step(work, ticket) || work->held;
+        if (!goes_on) loopwork_add_trouble(work, troubles, ticket->issue);
+        loopwork_watch(work, index, goes_on);
     }
 }
 
@@ -210,9 +249,18 @@ static void loopwork_name_state(loopwork *work, core_buf_t *into) {
         looptext_put(into, "late: run ");
         core_buf_put_u64(into, (uint64_t)late);
         looptext_put(into, " waits for its reading");
+    } else if (work->hangs > 0) {
+        looptext_put(into, "hangs: ");
+        loopwork_put_issue(into, work->hangs);
     } else {
         looptext_put(into, "on");
     }
+}
+
+static void loopwork_put_unknown(const loopwork *work, core_buf_t *into) {
+    if (work->unknown_neighbour == 0) return;
+    looptext_put(into, "; the files are not known of ");
+    loopwork_put_issue(into, work->unknown_neighbour);
 }
 
 static void loopwork_finish(loopwork *work, core_str_t troubles) {
@@ -221,9 +269,11 @@ static void loopwork_finish(loopwork *work, core_str_t troubles) {
     core_str_t all;
     char name[LOOPBOOK_ID_BYTES];
     work->held = false;
+    work->unknown_neighbour = 0;
     if (!loopwork_start(work)) looptext_fit(work->why, sizeof work->why, core_str_from_cstr(work->held ? "on hold" : work->trouble));
     (void)core_buf_init(&into, work->patch, sizeof work->patch);
     looptext_put(&into, work->why);
+    loopwork_put_unknown(work, &into);
     core_buf_put_str(&into, troubles);
     all = core_buf_str(&into);
     if (looptext_begins(all, "; ")) all = looptext_rest(all, strlen("; "));
@@ -239,7 +289,9 @@ void loopwork_round(loopwork *work) {
         return;
     }
     (void)core_buf_init(&troubles, work->troubles, sizeof work->troubles);
-    if (!loopwork_clean(work)) loopwork_add_clean(work, &troubles);
+    if (!loopwork_clean(work)) loopwork_add_clean(work, &troubles, "; clean-up: ");
+    work->held = false;
+    if (!loopwork_drop_run(work) && !work->held) loopwork_add_clean(work, &troubles, "; old runs: ");
     loopwork_walk(work, &troubles);
     loopwork_finish(work, core_buf_str(&troubles));
 }

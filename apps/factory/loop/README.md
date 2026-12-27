@@ -28,10 +28,16 @@ This page is the contract, and `factory-loop` is the program that does it.
 - **A reader's yes counts for one digest.** Before the press the patch is looked at again; another one is never published.
 - **Who answered stands in the journal** (`by`). Where two readers are asked, two different names have to say yes. The name is what the caller says; the loop
   cannot prove it.
+- **A no stands.** Each answer has a file of its own, by word, digest and reader; nothing is written over. A no for the digest that was asked for wins,
+  whoever says yes before or after it. The answers are read once more directly before the press, so a no that comes after the yes still stops it.
+  From then on `verdict` ends with 4 and says that it is too late; the no then only stops a press that has to be repeated.
+- **No ticket stops the others.** One that cannot be read is passed over, and one that does not go on for 20 minutes is said once in `asks.log` (`HANG`)
+  and in the state (`hangs: #N`) as long as it lasts. The time begins again only after a look that found no trouble; a quiet time is no trouble.
 - **A press on Publish by a person opens the pull request and nothing more.** The ticket goes on waiting for its reader, `status` says so, and only a yes
   for this run and patch brings the pull request into the merge queue. After a no it stays out, and the loop
   looks at it before the next try: merged or closed, there is none. A person who wants no reader merges it on GitHub or says
-  `verdict RUN DIGEST yes --person NAME`, which the journal keeps as theirs. Merged or closed on GitHub, the ticket is done or set aside.
+  `verdict RUN DIGEST yes --person NAME`, which the journal keeps as theirs. Merged or closed on GitHub, the ticket is done or set aside; one that was set
+  aside before stays aside.
 - **A change of a protected file is never published by the loop.** `tools/guard` says which files these are, by the list from before the change.
 - **It starts nothing** while a stop is set, below the limits for disk and memory, over its number of runs in 24 hours, when four finished patches wait, or
   when an issue has the mark of somebody else.
@@ -55,6 +61,15 @@ What is in use is asked for again in the next round. A folder that cannot be cle
 settings `runs` (the folder of the runs), `docker` (the container program) and `factory_dir` belong to this; without `runs` or `docker` nothing is
 cleared away, and `alive.json` says so.
 
+A finished run also keeps its own clone and its cache, much more than the build output. The factory throws them away by itself only after a merge. For the
+others the loop asks it to (`discard`), at most one run in a round, and writes one line `discarded` with the bytes. It deletes nothing itself; events,
+patch, branch and pull request stay, and the run can still be tried again. It asks only when all of this holds:
+
+- The loop started the run itself, and the run ended `old_run_hours` ago (3 by itself). With less than `old_run_disk_gb` free (75 by itself) the hours do
+  not count, and the oldest goes first.
+- The ticket has a later run, or it is done. The last run of a ticket that was set aside stays until its issue is closed.
+- The factory says that the run is not at work, has no open pull request and may be discarded. A run that waits for its reading or for its landing stays.
+
 ## The command
 
 One folder, HOME, holds all of it. One program at a time works in it (`HOME/lock`); the other words may be said at any time.
@@ -66,19 +81,20 @@ One folder, HOME, holds all of it. One program at a time works in it (`HOME/lock
 | `factory-loop HOME status` | what it does now, and each ticket with its state |
 | `factory-loop HOME stop [WORDS]` | nothing new is started, published or queued; `stop --runs` ends its runs at work too |
 | `factory-loop HOME go` | takes the stop away, also one the loop gave itself |
-| `factory-loop HOME verdict RUN DIGEST yes\|no --reader\|--person NAME [--closes] [--second] [NOTEFILE]` | the answer of a reader, or of a person; a yes without a name is refused, a no needs a note of 1 to 2,000 bytes; `--second` is the other one of two readers, and never the same name twice |
+| `factory-loop HOME verdict RUN DIGEST yes\|no --reader\|--person NAME [--closes] [NOTEFILE]` | the answer of a reader, or of a person; a yes without a name is refused, a no needs a note of 1 to 2,000 bytes |
 | `factory-loop HOME retry ISSUE` | a ticket that was set aside is new again |
 | `factory-loop HOME first\|later\|free ISSUE` | before all others, also when it is not on the list; not now; or no word any more |
 
-It ends with 0 when all went well, 1 when something was refused or cannot be read, 2 for a command it does not know, 3 when another one holds the lock.
+It ends with 0 when all went well, 1 when something was refused or cannot be read, 2 for a command it does not know, 3 when another one holds the lock,
+4 for a no that comes too late: publishing has begun, or the run does not wait for an answer any more.
 
 | File in HOME | What it holds |
 |---|---|
 | `conf.json`, `tickets.json` | the settings and the list of tickets in their order; both are read again in each round |
 | `journal.jsonl` | one event a line, only ever added to; all that the loop knows about a ticket comes from here |
 | `alive.json`, `asks.log` | what it does now (`on`, `hold`, stopped, or `late` when a patch waits longer than `reading_minutes`, 20 by itself), and a line for each thing a person or a reader has to do |
-| `readings/RUN/` | `patch`, `issue.md` (the issue, and later comments of its own account that are marked as a decision) and `request.json` for the reader, `verdict.json` and `verdict-second.json` from them |
-| `STOP`, `orders` | the stop, and what a person said since the last round |
+| `readings/RUN/` | `patch`, `issue.md` (the issue, and later comments of its own account that are marked as a decision) and `request.json` for the reader, `yes.DIGEST.NAME.json` and `no.DIGEST.NAME.json` from them (12 characters of the digest; `verdict.json` and `verdict-second.json` of before still count) |
+| `STOP`, `orders` | the stop, and what a person said since the last round: `word`, `retry` or `go`; every other event in `orders` is refused |
 
 `open_at_once` is the number of finished pieces that may wait at the same time, from the reading to main; `unread_at_once` is the number of them that may
 wait for their reading, `open_at_once` by itself. A ticket that names a file waits while a run whose ticket names the same file is at work, while a patch

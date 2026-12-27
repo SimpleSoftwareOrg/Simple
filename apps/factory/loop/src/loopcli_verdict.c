@@ -15,7 +15,6 @@ typedef struct loopcli_verdict_words {
     core_str_t reader;
     const char *file;
     bool closes;
-    bool second;
     bool person;
     bool named;
 } loopcli_verdict_words;
@@ -44,8 +43,7 @@ static bool loopcli_read_words(const loopcli_words *more, loopcli_verdict_words 
         const char *word = more->word[index];
         if (loopcli_take_name(more, &index, said)) continue;
         if (strcmp(word, "--closes") == 0) said->closes = true;
-        else if (strcmp(word, "--second") == 0) said->second = true;
-        else if (said->file == NULL) said->file = word;
+        else if (strcmp(word, "--second") != 0 && said->file == NULL) said->file = word;
     }
     text = said->run;
     return looptext_take_number(&text, &run) && text.len == 0;
@@ -91,17 +89,29 @@ static void loopcli_put_verdict(json_writer_t *writer, const loopcli_verdict_wor
     json_w_end_object(writer);
 }
 
+static void loopcli_name_file(const loopcli_verdict_words *said, core_buf_t *into) {
+    core_buf_put_str(into, said->word);
+    core_buf_put_char(into, '.');
+    core_buf_put_str(into, looptext_cut_bytes(said->digest, LOOPPICK_NAMED));
+    core_buf_put_char(into, '.');
+    core_buf_put_str(into, said->named ? said->reader : core_str_from_cstr("_"));
+    looptext_put(into, ".json");
+}
+
 static bool loopcli_write_verdict(const loopcli *cli, const ports_kfs_t *files, const loopcli_verdict_words *said, core_str_t note) {
     json_writer_t writer;
     core_buf_t into;
+    core_buf_t name;
     core_str_t text;
-    const core_str_t name = core_str_from_cstr(said->second ? "verdict-second.json" : "verdict.json");
+    char name_text[PORTS_KFS_NAME_MAX + 1u];
+    (void)core_buf_init(&name, name_text, sizeof name_text);
     (void)core_buf_init(&into, cli->work->patch, sizeof cli->work->patch);
     (void)json_w_init(&writer, &into);
     loopcli_put_verdict(&writer, said, note);
     text = core_buf_str(&into);
-    if (!json_w_done(&writer)) return false;
-    return files->ops->replace(files->ctx, name, text.ptr, text.len, LOOPCLI_VERDICT_MODE) == PORTS_KFS_OK;
+    loopcli_name_file(said, &name);
+    if (!json_w_done(&writer) || core_buf_overflow(&name)) return false;
+    return files->ops->replace(files->ctx, core_buf_str(&name), text.ptr, text.len, LOOPCLI_VERDICT_MODE) == PORTS_KFS_OK;
 }
 
 static bool loopcli_say(const char **trouble, const char *words) {
@@ -109,23 +119,10 @@ static bool loopcli_say(const char **trouble, const char *words) {
     return false;
 }
 
-static bool loopcli_gave_the_other(const loopcli *cli, const ports_kfs_t *files, const loopcli_verdict_words *said) {
-    loopwork *work = cli->work;
-    const core_str_t name = core_str_from_cstr(said->second ? "verdict.json" : "verdict-second.json");
-    const json_value_t *root = NULL;
-    core_str_t reader;
-    size_t length = 0;
-    if (files->ops->read_all(files->ctx, name, work->line, sizeof work->line, &length) != PORTS_KFS_OK) return false;
-    if (json_parse(&work->arena[LOOPWORK_SMALL], (core_str_t){work->line, length}, NULL, &root, NULL) != JSON_OK) return false;
-    return json_get_str(json_obj_get(root, core_str_from_cstr("reader")), &reader) && core_str_eq(reader, said->reader);
-}
-
-static bool loopcli_check_reader(const loopcli *cli, const ports_kfs_t *files, const loopcli_verdict_words *said, const char **trouble) {
+static bool loopcli_check_reader(const loopcli_verdict_words *said, const char **trouble) {
     if (!said->named && looptext_is(said->word, "no")) return true;
-    if (!looptext_is_name(said->reader)) {
-        return loopcli_say(trouble, "a yes needs --reader NAME or --person NAME: 1 to 40 small letters, digits, points or lines");
-    }
-    return !loopcli_gave_the_other(cli, files, said) || loopcli_say(trouble, "the same reader has given the other answer");
+    return looptext_is_name(said->reader)
+           || loopcli_say(trouble, "a yes needs --reader NAME or --person NAME: 1 to 40 small letters, digits, points or lines");
 }
 
 static bool loopcli_read_note(const loopcli *cli, const loopcli_verdict_words *said, core_buf_t *note, const char **trouble) {
@@ -147,6 +144,6 @@ bool loopcli_say_verdict(const loopcli *cli, const loopcli_words *more, const ch
     if (!loopwork_open(cli->work, cli->world) || !loopcli_open_reading(cli, said.run, &files)) return loopcli_say(trouble, "no such reading");
     if (!loopcli_is_asked(cli, &files, said.digest)) return loopcli_say(trouble, "not the digest that was asked for");
     if (!looptext_is(said.word, "yes") && !looptext_is(said.word, "no")) return loopcli_say(trouble, "say yes or no");
-    if (!loopcli_check_reader(cli, &files, &said, trouble) || !loopcli_read_note(cli, &said, &note, trouble)) return false;
+    if (!loopcli_check_reader(&said, trouble) || !loopcli_read_note(cli, &said, &note, trouble)) return false;
     return loopcli_write_verdict(cli, &files, &said, core_buf_str(&note)) || loopcli_say(trouble, "the verdict cannot be written");
 }

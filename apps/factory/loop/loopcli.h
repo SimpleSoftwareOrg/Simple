@@ -6,7 +6,7 @@
 
 #include "apps/factory/loop/work/loopwork.h"
 
-typedef enum loopcli_end { LOOPCLI_DONE = 0, LOOPCLI_WRONG, LOOPCLI_USAGE, LOOPCLI_LOCKED } loopcli_end;
+typedef enum loopcli_end { LOOPCLI_DONE = 0, LOOPCLI_WRONG, LOOPCLI_USAGE, LOOPCLI_LOCKED, LOOPCLI_LATE } loopcli_end;
 
 typedef struct loopcli {
     loopwork *work;
