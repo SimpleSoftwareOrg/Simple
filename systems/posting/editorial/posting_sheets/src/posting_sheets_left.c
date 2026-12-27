@@ -13,7 +13,7 @@ static core_str_t name_of(const posting_content_state *content, const posting_co
 static uint8_t state_left(const posting_content_state *content, const posting_content_post *post, const posting_sheets_viewer *viewer) {
     uint8_t state;
     if (post->used == 0u || (post->state != EDITORIAL_POST_WITHDRAWN_STATE && post->state != EDITORIAL_POST_REJECTED_STATE)) return POSTING_COLUMNS_STATE_NONE;
-    state = posting_sheets_state_left(content, post->post_id, viewer);
+    state = shown_state_left(content, post->post_id, viewer == NULL ? NULL : &viewer->goes);
     if (state != POSTING_COLUMNS_STATE_STILL_ONLINE && state != POSTING_COLUMNS_STATE_NOT_SURE) return POSTING_COLUMNS_STATE_NONE;
     return state;
 }
@@ -29,7 +29,7 @@ uint8_t posting_sheets_state_of_pub(const posting_content_state *content, const 
     const bool unwanted = out == POSTING_BOOK_OUT_ONLINE && pub->deletion >= POSTING_BOOK_DELETION_REFUSED &&
                           pub->deletion != POSTING_BOOK_DELETION_KEPT;
     const posting_book_answer found = {.pub = pub, .out = left_out_enum(out), .is_unwanted = unwanted ? 1u : 0u};
-    return posting_sheets_state_message(&found, content, viewer);
+    return shown_state_of_message(&found, content, viewer == NULL ? NULL : &viewer->goes);
 }
 
 bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer) {

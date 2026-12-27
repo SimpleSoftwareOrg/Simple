@@ -36,9 +36,10 @@ static bool is_over(const posting_columns_item *item, const posting_sheets_sourc
 }
 
 static const char *leaves_label(const posting_columns_item *item, const posting_sheets_source *source) {
+    const shown_state_facts facts = posting_sheets_facts_of(source);
     if (is_over(item, source)) return "Was to go out";
-    if (item->state == POSTING_COLUMNS_STATE_WAITS_OTHERS && posting_sheets_way_out(item, source) == GOES_OUT_BY_ITSELF) return "At the latest";
-    if (item->state != POSTING_COLUMNS_STATE_PLANNED || posting_sheets_way_out(item, source) != GOES_OUT_BY_ITSELF) return "Planned for";
+    if (item->state == POSTING_COLUMNS_STATE_WAITS_OTHERS && shown_state_way_out(item, &facts) == GOES_OUT_BY_ITSELF) return "At the latest";
+    if (item->state != POSTING_COLUMNS_STATE_PLANNED || shown_state_way_out(item, &facts) != GOES_OUT_BY_ITSELF) return "Planned for";
     return posting_sheets_promise(item, source) == GOES_OUT_SAY_GOES ? "Goes out" : "Planned for";
 }
 
@@ -53,7 +54,8 @@ static bool is_only_a_time(const posting_columns_item *item, const posting_sheet
 
 static void put_leaves(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
     const char *label = leaves_label(item, source);
-    if (item->state == POSTING_COLUMNS_STATE_PLANNED && posting_sheets_is_change(item, source)) return;
+    const shown_state_facts facts = posting_sheets_facts_of(source);
+    if (item->state == POSTING_COLUMNS_STATE_PLANNED && shown_state_is_change(item, &facts)) return;
     if (is_only_a_time(item, source)) put_time(builder, "leaves", label, item->leaves);
     else put_fact(builder, "leaves", label, item->leaves_words);
 }

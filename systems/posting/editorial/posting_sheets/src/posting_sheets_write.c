@@ -285,7 +285,7 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     if (posting_sheets_note_state(&work->show.item, &said)) work->show.state_says = (core_str_t){0};
     if (posting_sheets_says(work->show.state_says, work->show.item.state).len == 0u)
         work->show.state_says = core_str_from_cstr(posting_sheets_says_left(&work->show.item, &said));
-    for (uint32_t index = 0u; index < plan.places_fit; index++) posting_sheets_note_place(&work->places[index], said.content);
+    for (uint32_t index = 0u; index < plan.places_fit; index++) shown_state_note_place(&work->places[index], said.content);
     posting_sheets_put_post(builder, &work->show);
     put_post_words(builder, work, &said, &plan);
     put_places(builder, source, plan.places_fit);
