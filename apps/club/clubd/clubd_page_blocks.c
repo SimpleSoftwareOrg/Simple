@@ -14,6 +14,7 @@
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/clubd/press/clubd_press.h"
 #include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/pageswitch/pageswitch.h"
@@ -170,13 +171,18 @@ static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
     return face_reads_posts(&from, &asker);
 }
 
-static void blocks_name_post(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+static bool blocks_is_article(const pageaddress *address) {
+    return core_str_eq(core_str_from_cstr(address->row->name), core_str_from_cstr("article"));
+}
+
+static void blocks_name_thing(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
     face_day_ask asker = blocks_asker(ask);
     core_str_t title;
-    if (address->path_count != 1) return;
+    bool is_article = blocks_is_article(address);
+    if (address->path_count != 1 || (!is_article && !clubd_plan_shows_posts(ask->address))) return;
     asker.after = address->path[0];
-    title = face_posts_title(&from, &asker, desk->title);
+    title = is_article ? face_knowhow_title(&from, &asker) : face_posts_title(&from, &asker, desk->title);
     if (title.len != 0) plan->page.title = title;
 }
 
@@ -186,9 +192,9 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.lead_title = blocks_tonight_title(desk, ask);
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
-    if (found != PAGEBLOCKS_PAGE || !clubd_plan_shows_posts(ask->address)) return found;
-    clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
-    blocks_name_post(desk, address, ask, plan);
+    if (found != PAGEBLOCKS_PAGE) return found;
+    if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
+    blocks_name_thing(desk, address, ask, plan);
     return found;
 }
 

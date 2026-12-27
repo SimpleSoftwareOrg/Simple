@@ -206,6 +206,15 @@ bool knowhow_keep_sees(const knowhow_keep_read *read) {
     return knowhow_keep_opens(read, &caller) && knowhow_keep_seen_by(read, &caller) != NULL;
 }
 
+core_str_t knowhow_keep_title(const knowhow_keep_read *read) {
+    house_caller caller;
+    knowhow_keep_parts parts = {0};
+    const knowhow_keep_article *article = knowhow_keep_opens(read, &caller) ? knowhow_keep_seen_by(read, &caller) : NULL;
+    if (article == NULL) return (core_str_t){0};
+    const bool has_text = knowhow_keep_text_of(read->text, article->article, knowhow_keep_latest(article), &parts);
+    return has_text && parts.parts[KNOWHOW_PART_TITLE].len > 0u ? parts.parts[KNOWHOW_PART_TITLE] : core_str_from_cstr("(text not available)");
+}
+
 static bool knowhow_keep_number(core_str_t text, uint32_t *value) {
     uint32_t result = 0;
     if (text.ptr == NULL || text.len == 0u || text.ptr[0] == '0') return false;
