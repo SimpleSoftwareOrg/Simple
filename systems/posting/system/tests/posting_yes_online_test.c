@@ -4,7 +4,7 @@
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { YES_CHANNEL = 1, YES_SOON = POSTING_BENCH_START_UTC + 50, YES_CAN_BOTH = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE,
-       YES_PUBLIC = 1, YES_OVER = 2, YES_HIDDEN = 4, YES_HOUR_S = 3600 };
+       YES_PUBLIC = 1, YES_OVER = 2, YES_CANCELLED = 3, YES_HIDDEN = 4, YES_HOUR_S = 3600 };
 
 typedef struct yes_case {
     const char *online;
@@ -21,6 +21,11 @@ static const char YES_LEFT[] = "\nonline: this post is live and stays online as 
                                " text online is wrong. To correct it, approve this new text, then ";
 static const char YES_WITHDRAWN[] = "\nonline: this post was withdrawn and its message is still online. To end it, delete it there by hand, then call resolve"
                                     " as `alerts` says.";
+static const char YES_ENDED[] = "\nonline: the event was cancelled, and the message of this post is still online. To end it, delete it there by hand, then call"
+                                " resolve as `alerts` says.";
+static const char YES_GONE[] = "\nonline: the event was removed, and the message of this post is still online. To end it, delete it there by hand, then call"
+                               " resolve as `alerts` says.";
+static const char YES_WANTED[] = " Or approve this new text: then the post is wanted again and the text changes the live message.\n";
 static const char YES_AT_ONCE[] = "\nafter approve: the change goes out by itself at once\n";
 static const char YES_NOTHING[] = "\nafter approve: Simple changes nothing online, a person has to change the post there: ";
 
@@ -143,7 +148,7 @@ static void t_a_withdrawn_post_is_wanted_again(ctest_t *test) {
     yes_withdrawn(test);
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
     yes_says(test, YES_WITHDRAWN);
-    yes_says(test, " Or approve this new text: then the post is wanted again and the text changes the live message.\n");
+    yes_says(test, YES_WANTED);
     yes_says(test, YES_AT_ONCE);
     CHECK_EQ_U64(test, yes_calls_after(test), 1);
 }
@@ -157,6 +162,59 @@ static void t_a_withdrawn_post_by_hand_is_not_promised(ctest_t *test) {
     CHECK_EQ_U64(test, yes_calls_after(test), 0);
 }
 
+static void yes_ended(ctest_t *test, uint16_t flags, bool is_removed) {
+    yes_live(test, flags);
+    if (is_removed) approval_kit_remove_event(test);
+    else approval_kit_event(test, APPROVAL_KIT_START, YES_CANCELLED);
+    yes_edit(test);
+}
+
+static void yes_judge_ended(ctest_t *test, const char *online, const char *after, uint32_t calls) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && !approval_kit_says("does not go out"));
+    yes_says(test, online);
+    yes_says(test, after);
+    CHECK(test, (after != YES_NOTHING) == approval_kit_says(YES_WANTED));
+    CHECK_EQ_U64(test, yes_calls_after(test), calls);
+}
+
+static void t_an_ended_event_still_takes_a_correction(ctest_t *test) {
+    yes_ended(test, EDITORIAL_CHAN_CAN_EDIT, false);
+    yes_judge_ended(test, YES_ENDED, YES_AT_ONCE, 1u);
+    yes_ended(test, EDITORIAL_CHAN_CAN_EDIT, true);
+    yes_judge_ended(test, YES_GONE, YES_AT_ONCE, 1u);
+}
+
+static void t_an_ended_event_waits_for_the_switch(ctest_t *test) {
+    yes_ended(test, EDITORIAL_CHAN_CAN_EDIT, false);
+    yes_switch(test, 0);
+    yes_judge_ended(test, YES_ENDED, "\nafter approve: nothing goes out while publishing is switched off;", 0u);
+}
+
+static void t_an_ended_event_by_hand_says_no_refusal(ctest_t *test) {
+    yes_ended(test, EDITORIAL_CHAN_CAN_EDIT, false);
+    approval_kit_mode(test, EDITORIAL_MODE_MANUAL);
+    yes_judge_ended(test, YES_ENDED, YES_NOTHING, 0u);
+}
+
+static void yes_judge_refused(ctest_t *test) {
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && !approval_kit_says("goes out as a new post"));
+    yes_says(test, "\nonline: the post was withdrawn and its message is being taken down.\n");
+    CHECK(test, !approval_kit_approve(test));
+}
+
+static void t_a_refused_text_is_no_new_post(ctest_t *test) {
+    yes_live(test, YES_CAN_BOTH);
+    yes_switch(test, 0);
+    approval_kit_remove_event(test);
+    yes_edit(test);
+    yes_judge_refused(test);
+    yes_live(test, YES_CAN_BOTH);
+    yes_switch(test, 0);
+    approval_kit_event(test, APPROVAL_KIT_START, YES_CANCELLED);
+    yes_edit(test);
+    yes_judge_refused(test);
+}
+
 CTEST_SUITE("posting_yes_online",
             {"a_new_post_has_no_row", t_a_new_post_has_no_row},
             {"a_correction_changes_the_message", t_a_correction_changes_the_message},
@@ -168,4 +226,8 @@ CTEST_SUITE("posting_yes_online",
             {"a_channel_by_hand_leaves_the_message", t_a_channel_by_hand_leaves_the_message},
             {"a_pending_deletion_is_not_a_change", t_a_pending_deletion_is_not_a_change},
             {"a_withdrawn_post_is_wanted_again", t_a_withdrawn_post_is_wanted_again},
-            {"a_withdrawn_post_by_hand_is_not_promised", t_a_withdrawn_post_by_hand_is_not_promised})
+            {"a_withdrawn_post_by_hand_is_not_promised", t_a_withdrawn_post_by_hand_is_not_promised},
+            {"an_ended_event_still_takes_a_correction", t_an_ended_event_still_takes_a_correction},
+            {"an_ended_event_waits_for_the_switch", t_an_ended_event_waits_for_the_switch},
+            {"an_ended_event_by_hand_says_no_refusal", t_an_ended_event_by_hand_says_no_refusal},
+            {"a_refused_text_is_no_new_post", t_a_refused_text_is_no_new_post})
