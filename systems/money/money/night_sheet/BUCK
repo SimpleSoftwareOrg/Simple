@@ -1,0 +1,52 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "night_sheet",
+    srcs = glob(["src/*.c"]),
+    headers = ["night_sheet.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/face:face",
+        "//lib/view/words:words",
+    ],
+    exported_deps = [
+        "//lib/view/rows:rows",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/night_sheet_kit.c"],
+    headers = ["tests/night_sheet_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+        "//systems/money/foreign:foreign",
+    ],
+    exported_deps = [":night_sheet"],
+)
+
+c_test(
+    name = "night_sheet_income_test",
+    srcs = ["tests/night_sheet_income_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "night_sheet_shifts_test",
+    srcs = ["tests/night_sheet_shifts_test.c"],
+    deps = [":kit", "//lib/fmt/eutime:eutime", "//systems/money/books/monthcheck:monthcheck"],
+)
+
+c_fuzz(
+    name = "night_sheet_fuzz",
+    srcs = ["tests/night_sheet_fuzz.c"],
+    deps = [":kit"],
+)
