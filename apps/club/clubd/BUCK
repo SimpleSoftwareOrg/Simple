@@ -54,7 +54,6 @@ c_library(
         "clubd_page_need.c",
         "clubd_page_plan.c",
         "clubd_page_reads.c",
-        "clubd_press.c",
     ],
     headers = [
         "clubd_page.h",
@@ -62,7 +61,6 @@ c_library(
         "clubd_page_need.h",
         "clubd_page_plan.h",
         "clubd_page_reads.h",
-        "clubd_press.h",
     ],
     deps = [
         ":club_script",
@@ -81,14 +79,12 @@ c_library(
         "//apps/club/face:screens_blocks",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
-        "//lib/mod/press:press",
         "//lib/view/may:may",
         "//lib/view/pageblocks:pageblocks",
         "//lib/view/pagelook:pagelook",
         "//lib/view/pageswitch:pageswitch",
         "//lib/view/screenmerge:screenmerge",
         "//lib/view/words:words",
-        "//systems/front/mcp/catalog:catalog",
         "//systems/front/system:needs",
         "//systems/front/system:system",
         "//systems/venue/calendar/calendar_view:calendar_view",
@@ -97,7 +93,7 @@ c_library(
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
-    exported_deps = ["//lib/drv/rootsetup:rootsetup"],
+    exported_deps = ["//apps/club/clubd/press:press", "//lib/drv/rootsetup:rootsetup"],
 )
 
 c_library(

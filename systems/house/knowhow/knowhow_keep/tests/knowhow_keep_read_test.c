@@ -225,20 +225,35 @@ static void knowhow_read_test_change_and_archive(ctest_t *test) {
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "39"));
 }
 
-static void knowhow_read_test_a_look_sees_all_and_is_asked_nothing(ctest_t *test) {
+static bool knowhow_read_test_page_holds(uint32_t bytes, const char *words) {
+    return knowhow_world_contains(page_buf_one, bytes, words);
+}
+
+static void knowhow_read_test_a_look_sees_all(ctest_t *test) {
     knowhow_keep_read read = knowhow_world_read(&page_world_full, 0, 202, 10);
     uint32_t bytes = 0;
     knowhow_read_test_seed_mixed(&page_world_full, true);
     read.looks = true;
-    CHECK(test, knowhow_read_test_sees(read, 101) && knowhow_read_test_sees(read, 201) && !knowhow_read_test_sees(read, 999));
+    CHECK(test, knowhow_read_test_sees(read, 101));
+    CHECK(test, knowhow_read_test_sees(read, 201));
+    CHECK(test, !knowhow_read_test_sees(read, 999));
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
-    CHECK(test, knowhow_world_contains(page_buf_one, bytes, "ZQ-SECRET-TWO") && !knowhow_world_contains(page_buf_one, bytes, "Must read"));
+    CHECK(test, knowhow_read_test_page_holds(bytes, "ZQ-SECRET-TWO"));
+    CHECK(test, !knowhow_read_test_page_holds(bytes, "Must read"));
+}
+
+static void knowhow_read_test_a_look_is_asked_nothing(ctest_t *test) {
+    knowhow_keep_read read = knowhow_world_read(&page_world_full, 0, 202, 10);
+    uint32_t bytes = 0;
+    knowhow_read_test_seed_mixed(&page_world_full, true);
+    read.looks = true;
     CHECK(test, knowhow_keep_article_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && bytes > 0u);
-    CHECK(test, !knowhow_world_contains(page_buf_one, bytes, "I have read"));
+    CHECK(test, !knowhow_read_test_page_holds(bytes, "I have read"));
     read.to_read = true;
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && bytes == 0u);
     read.person = KNOWHOW_WORLD_OWNER;
-    CHECK(test, !knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && !knowhow_read_test_sees(read, 101));
+    CHECK(test, !knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
+    CHECK(test, !knowhow_read_test_sees(read, 101));
 }
 
 static bool knowhow_read_test_end_is(uint32_t person, bool to_read, const char *want) {
@@ -274,7 +289,8 @@ static void knowhow_read_test_end_words(ctest_t *test) {
 }
 
 CTEST_SUITE("knowhow_keep_read",
-            {"a_look_sees_all_and_is_asked_nothing", knowhow_read_test_a_look_sees_all_and_is_asked_nothing},
+            {"a_look_sees_all", knowhow_read_test_a_look_sees_all},
+            {"a_look_is_asked_nothing", knowhow_read_test_a_look_is_asked_nothing},
             {"end_words", knowhow_read_test_end_words},
             {"who_sees_what", knowhow_read_test_who_sees_what},
             {"staff_blind_to_owners_only", knowhow_read_test_staff_blind_to_owners_only},

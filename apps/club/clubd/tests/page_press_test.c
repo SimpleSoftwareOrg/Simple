@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
-#include "apps/club/clubd/clubd_press.h"
+#include "apps/club/clubd/press/clubd_press.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 #include "lib/rt/rawfile/rawfile.h"

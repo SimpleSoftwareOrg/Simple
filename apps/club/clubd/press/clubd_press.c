@@ -1,9 +1,8 @@
-#include "apps/club/clubd/clubd_press.h"
+#include "apps/club/clubd/press/clubd_press.h"
 
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
-#include "apps/club/clubd/clubd_page_blocks.h"
 #include "lib/base/core/parse.h"
 #include "lib/mod/press/press.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
@@ -23,6 +22,7 @@ typedef struct press_seat {
 
 typedef struct press_desk {
     evhost *host;
+    clubd_press_switch is_on;
     press_seat seats[PAGESERVE_PRESS_PLACES];
 } press_desk;
 
@@ -51,9 +51,10 @@ static const press_say seat_says[] = {
 
 static press_desk seat_desk;
 
-void clubd_press_told(evhost *host) {
+void clubd_press_told(evhost *host, clubd_press_switch is_on) {
     memset(&seat_desk, 0, sizeof seat_desk);
     seat_desk.host = host;
+    seat_desk.is_on = is_on;
 }
 
 static const press_book *seat_book(void) {
@@ -82,6 +83,10 @@ static bool seat_whole_number(core_str_t text, uint32_t *number) {
     return true;
 }
 
+static bool seat_takes(const press_rule *rule) {
+    return rule != NULL && rule->family == FRONT_PRESS_KNOWHOW && seat_desk.is_on != NULL && seat_desk.is_on(CLUBD_PRESS_KNOWHOW);
+}
+
 static bool seat_put_reading(press_seat *seat, const pageserve_press *press) {
     uint32_t article = 0;
     uint32_t version = 0;
@@ -106,7 +111,7 @@ static const char *seat_fill(press_seat *seat, const pageserve_press *press) {
     const press_rule *rule = seat_rule(press->tap);
     uint64_t conn = seat_conn(press);
     if (press->form != PRESSBODY_TAP) return SEAT_NO_QUESTION;
-    if (rule == NULL || rule->family != FRONT_PRESS_KNOWHOW || !clubd_page_press_on(CLUBD_PRESS_KNOWHOW)) return SEAT_NO_BUTTON;
+    if (!seat_takes(rule)) return SEAT_NO_BUTTON;
     if (!seat_put_reading(seat, press)) return SEAT_OLD_PAGE;
     if (press->handle.ticket > UINT32_MAX || !press_conn_valid(conn, press->starts)) return SEAT_NO_BUTTON;
     memcpy(seat->asked.number, press->number, sizeof seat->asked.number);
@@ -121,7 +126,8 @@ static const char *seat_fill(press_seat *seat, const pageserve_press *press) {
 }
 
 static press_status seat_status(const press_seat *seat, const press_book *book) {
-    const press_wanted wanted = {.number = seat->asked.number, .shown = seat->asked.shown, .args = (const unsigned char *)seat->args, .args_bytes = seat->args_bytes,
+    const press_wanted wanted = {.number = seat->asked.number, .shown = seat->asked.shown,
+                                 .args = (const unsigned char *)seat->args, .args_bytes = seat->args_bytes,
                                  .person = seat->asked.person, .family = seat->asked.family, .action = seat->asked.action};
     return press_lookup(book, &wanted);
 }

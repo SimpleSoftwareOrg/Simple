@@ -12,7 +12,7 @@
 #include "apps/club/clubd/clubd_page_need.h"
 #include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/clubd_page_reads.h"
-#include "apps/club/clubd/clubd_press.h"
+#include "apps/club/clubd/press/clubd_press.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
@@ -71,7 +71,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     clubd_page_told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->press_bits = facts->press;
-    clubd_press_told(facts->host);
+    clubd_press_told(facts->host, clubd_page_press_on);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
     desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena);
