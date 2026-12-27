@@ -10,5 +10,7 @@ It never decides about a right: the tool that runs does.
 - One place for each place of the page server. The same number again is not posted again. A person whose last press still runs is asked to wait.
 - A dropped press loses its place only. Its action runs on, and its end stands in the log.
 
+The words of an end per action stand in `../press_words`; this package does not use them yet.
+
 Each look goes over the table of actions (4) and the book of presses once. The state is `PAGESERVE_PRESS_PLACES` places of fixed size.
 The tests are in `apps/club/clubd/tests/page_press_test.c`, because they need the whole program.

@@ -41,6 +41,7 @@ bool press_emit_answered(ev_out *out, const press_answered *event);
 unsigned char *press_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);
 
 bool press_book_configured(const press_book *book);
+press_status press_status_of_outcome(uint8_t outcome);
 bool press_number_nonzero(const uint8_t number[PRESS_NUMBER_BYTES]);
 bool press_asked_sound(const press_asked *event, const unsigned char *tail, uint32_t tail_bytes);
 bool press_answered_sound(const press_answered *event);
@@ -63,6 +64,7 @@ void press_on_started(const ev_view *view, const ev_head *head, const ev_started
 
 void press_book_on_asked(press_book *state, const ev_head *head, const press_asked *event, ev_bytes tail);
 void press_book_on_answered(press_book *state, const ev_head *head, const press_answered *event);
+void press_book_on_reply(press_book *state, const ev_head *head, const call_reply *event, ev_bytes tail);
 void press_book_on_tick(press_book *state, const ev_head *head, const clock_tick *event);
 void press_book_on_started(press_book *state, const ev_head *head, const ev_started *event);
 void press_book_on_wake(press_book *state, const ev_head *head, const clock_wake *event);

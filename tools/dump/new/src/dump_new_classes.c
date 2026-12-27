@@ -22,7 +22,7 @@ const dump_new_row dump_new_rows[] = {
     {"mcpserve.calls", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"mcpserve.kept", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"press.settings", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
-    {"press.book", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"press.book", DUMP_NEW_DERIVED, "press.counts", NULL, NULL, NULL},
     {"feedback.book", DUMP_NEW_COMPARED, "feedback.counts", NULL, NULL, NULL},
     {"venue.money", DUMP_NEW_DERIVED, "money.venue_counts", NULL, NULL, NULL},
     {"staff.contracts", DUMP_NEW_COMPARED, "contracts.counts", NULL, NULL, NULL},
@@ -196,6 +196,7 @@ const char *const dump_new_no_old_keys[] = {
     "outside_money.category", "outside_money.change", "outside_money.receipt",
     "outside_money.sales_night", "outside_money.card_night", "outside_money.wallet",
     "outside_money.counts", "d1_seen.counts", "calendar_content.entry", "calendar_content.counts",
+    "press.row", "press.counts",
 };
 
 const size_t dump_new_no_old_key_count = sizeof dump_new_no_old_keys / sizeof dump_new_no_old_keys[0];
