@@ -42,7 +42,7 @@ static const char *reason_of(const run_view *screen, const run_ledger_book *ledg
 }
 
 static const run_ledger_row *held_in_the_way(const run_screen_sight *sight) {
-    const run_ledger_row *same = run_ledger_working_on(sight->ledger, sight->screen->refused_issue);
+    const run_ledger_row *same = run_ledger_working_on(sight->ledger, RUN_PROJECT_FIRST, sight->screen->refused_issue);
     const run_ledger_row *newest = run_screen_row(sight);
     if (same == NULL && !run_screen_full(sight)) return NULL;
     for (uint32_t index = 0; index < sight->ledger->used; index++) {
@@ -55,7 +55,7 @@ static const run_ledger_row *held_in_the_way(const run_screen_sight *sight) {
 static void say_issue_busy(core_buf_t *into, const run_screen_sight *sight) {
     const run_ledger_row *held = held_in_the_way(sight);
     if (held != NULL) run_words_count(into, "run ", held->run_id, "'s container is stuck");
-    else if (run_ledger_working_on(sight->ledger, sight->screen->refused_issue) != NULL) {
+    else if (run_ledger_working_on(sight->ledger, RUN_PROJECT_FIRST, sight->screen->refused_issue) != NULL) {
         run_words_count(into, "issue #", sight->screen->refused_issue, " is being worked on already");
     } else if (run_ledger_working(sight->ledger) >= RUN_RUNS_MAX) run_words_put(into, "two runs are going");
     else if (!run_tools_say_only_one(into, "", sight->ledger, sight->screen->refused_run)) {
