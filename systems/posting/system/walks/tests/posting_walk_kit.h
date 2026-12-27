@@ -162,6 +162,7 @@ typedef struct walk_world {
     walk_call call;
     int64_t start_utc;
     int64_t planned_utc;
+    int64_t pause_until_utc;
     uint64_t look_seq;
     uint32_t message_count;
     uint32_t finding_count;
@@ -173,6 +174,7 @@ typedef struct walk_world {
     uint32_t deletions;
     uint32_t looked_at;
     uint32_t waited_for;
+    uint32_t text_max;
     uint32_t draft_text;
     uint32_t approved_text;
     uint32_t shown_version;
@@ -205,6 +207,10 @@ typedef struct walk_world {
     uint8_t approved_place;
     uint8_t place_before;
     uint8_t has_yes_before;
+    uint8_t is_off;
+    uint8_t is_quiet_day;
+    uint8_t is_strict;
+    uint8_t reserved[3];
     walk_twin twin;
     uint8_t kind;
     char neighbour[WALK_HEX];
@@ -304,6 +310,18 @@ uint32_t walk_shown_text(const char *shown);
 void walk_judge_words(const char *where, const char *words);
 bool walk_is_of_another_post(const char *row);
 bool walk_answers_falsely(ctest_t *test);
+bool walk_switch_publishing(ctest_t *test);
+bool walk_shorter_text_limit(ctest_t *test);
+bool walk_quiet_day_added(ctest_t *test);
+bool walk_service_pause(ctest_t *test);
+bool walk_unban_draft_word(ctest_t *test);
+bool walk_rule_word_is_set(const char *word);
+bool walk_rule_forbid_prices_is_set(void);
+void walk_channel_desc_set(ctest_t *test, uint16_t flags, uint8_t mode);
+bool walk_settings_have_arrived(char letter);
+bool walk_is_paused_now(void);
+void walk_judge_settings_waiting(const char *reply);
+void walk_judge_the_week(ctest_t *test);
 bool walk_act(ctest_t *test, char letter);
 bool walk_play(ctest_t *test, const char *story);
 

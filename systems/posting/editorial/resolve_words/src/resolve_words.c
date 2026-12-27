@@ -453,19 +453,6 @@ void resolve_words_online(posting_view_buf *buf, const resolve_words_case *item)
     else put_unknown_number(buf, item);
 }
 
-void resolve_words_again(posting_view_buf *buf, const resolve_words_case *item) {
-    posting_view_buf_cstr(buf, "This post goes out once more on ");
-    posting_when_put_channel(buf, &item->place);
-    if (item->due.utc > item->now_utc) {
-        posting_view_buf_cstr(buf, ": ");
-        posting_when_put_time(buf, &item->due);
-        posting_view_buf_cstr(buf, ".");
-    } else {
-        posting_view_buf_cstr(buf, ", at once if the channel is on.");
-    }
-    posting_view_buf_cstr(buf, " If the first message appears after all, delete one of them by hand. Call show to see how it went.");
-}
-
 void resolve_words_left(posting_view_buf *buf, const resolve_words_case *item) {
     if (item->is_edit != 0) {
         posting_view_buf_cstr(buf, item->is_withdrawn != 0 ? "Closed: the change is not online, and this post was withdrawn. Nothing is sent."

@@ -18,6 +18,7 @@ typedef struct walk_lists {
 
 static walk_verdict verdict;
 static walk_lists lists;
+static bool walk_strict_mode;
 
 static void walk_keep_anyway(uint32_t rule, const char *words, const char *more) {
     walk_finding *finding;
@@ -91,7 +92,8 @@ static void walk_add_step(const char *name, const char *row, uint8_t is_alert, u
 }
 
 static bool walk_is_an_act(const char *name) {
-    static const char *const ACTS[] = {"approve", "edit", "schedule", "resolve", "withdraw", "reject", "route_ids_set", "manual_posted", "manual_skip"};
+    static const char *const ACTS[] = {"approve", "edit", "schedule", "resolve", "withdraw", "reject", "route_ids_set",
+                                       "switch_set", "manual_posted", "manual_skip"};
     for (size_t index = 0; index < sizeof ACTS / sizeof ACTS[0]; index++) {
         if (strncmp(name, ACTS[index], strlen(ACTS[index])) == 0) return true;
     }
@@ -162,6 +164,7 @@ static void walk_read_list(ctest_t *test, uint16_t tool, uint8_t is_alert) {
     const char *line;
     posting_kit_true(test, approval_kit_tool(test, tool, "{}"), __LINE__);
     walk_read_nothing_to_do(is_alert != 0 ? "alerts: " : "waiting: ");
+    if (is_alert == 0 && walk_strict_mode) walk_judge_settings_waiting(approval_kit_reply());
     if (walk_says(approval_kit_reply(), "looking") || walk_says(approval_kit_reply(), "asked once more")) lists.looks += 1u;
     for (line = approval_kit_reply(); *line != '\0'; line += strcspn(line, "\n") + (strchr(line, '\n') != NULL ? 1u : 0u)) {
         walk_read_row(line, strcspn(line, "\n"), is_alert);
@@ -384,6 +387,7 @@ static void walk_judge_withdrawn(ctest_t *test) {
 }
 
 static bool walk_refuses_with_a_way_out(void) {
+    if (walk_strict_mode) return false;
     return walk_is_to_go() && approval_kit_says("by hand") && approval_kit_says("call resolve with pub_id=") && approval_kit_says("not_online");
 }
 
@@ -444,17 +448,6 @@ static void walk_judge_no_place(ctest_t *test) {
     walk_keep(WALK_RULE_LOST_POST, "an approved post has no destination, and a list does not say so", "");
 }
 
-static void walk_judge_the_week(ctest_t *test) {
-    const walk_world *world = walk_now();
-    const walk_message *message = &world->messages[0];
-    if (!walk_is_in_a_week() || world->message_count != 1u || message->is_online == 0 || message->may_go != 0) return;
-    if ((world->flags & EDITORIAL_CHAN_CAN_EDIT) == 0) return;
-    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"), __LINE__);
-    if (!approval_kit_says("state=held")) return;
-    walk_keep(WALK_RULE_LOST_POST, "the post is live, and the week still holds back ",
-              world->neighbour_state == WALK_NEIGHBOUR_APPROVED ? "its other post" : "the correction");
-}
-
 static void walk_judge_the_end(ctest_t *test) {
     walk_settle(test);
     walk_keep_played();
@@ -474,13 +467,15 @@ const walk_verdict *walk_judge_from_here(ctest_t *test) {
     return &verdict;
 }
 
-const walk_verdict *walk_judge(ctest_t *test, const char *story) {
+static const walk_verdict *walk_judge_with_mode(ctest_t *test, const char *story, bool is_strict) {
+    walk_strict_mode = is_strict;
     memset(&verdict, 0, sizeof verdict);
     if (!walk_play(test, story)) return &verdict;
     verdict.is_played = 1;
-    walk_keep_played();
     walk_judge_the_week(test);
+    walk_keep_played();
     walk_read_lists(test);
+    if (is_strict) walk_keep_played();
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
     walk_read_nothing_to_do("show: ");
     walk_try_steps(test, story);
@@ -488,4 +483,14 @@ const walk_verdict *walk_judge(ctest_t *test, const char *story) {
     walk_try_withdraw(test, story, true);
     if (walk_play(test, story)) walk_judge_the_end(test);
     return &verdict;
+}
+
+const walk_verdict *walk_judge(ctest_t *test, const char *story) {
+    return walk_judge_with_mode(test, story, false);
+}
+
+const walk_verdict *walk_judge_strict(ctest_t *test, const char *story) {
+    const walk_verdict *result = walk_judge_with_mode(test, story, true);
+    walk_strict_mode = false;
+    return result;
 }

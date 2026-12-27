@@ -13,9 +13,25 @@ static const char STANDS_PAUSE_LATER[] =
 static const char STANDS_PAUSE_LATE[] =
     "nothing goes out for it: this channel asked for a pause until ";
 static const char STANDS_PAUSE_TAIL[] = ", and that is too late for this post";
+static const char STANDS_KEY_UNKNOWN[] = "it is not known whether the key is there";
 
-uint32_t stands_now_keys_gone(void) {
-    return 0u;
+const char *stands_now_key_unknown_words(void) {
+    return STANDS_KEY_UNKNOWN;
+}
+
+static uint8_t stands_now_kind_of(goes_out_say say) {
+    if (say == GOES_OUT_SAY_NOT) return POSTING_WHEN_PROMISE_NOT;
+    return say == GOES_OUT_SAY_GOES ? POSTING_WHEN_PROMISE_GOES : POSTING_WHEN_PROMISE_PLANNED;
+}
+
+posting_when_promise stands_now_to_promise(const stands_now_answer *answer) {
+    posting_when_promise promise = {.kind = POSTING_WHEN_PROMISE_PLANNED};
+    if (answer == NULL || answer->promise == GOES_OUT_SAY_UNCHECKED) return promise;
+    promise.leaves = answer->moment;
+    promise.words = answer->words;
+    promise.kind = stands_now_kind_of(answer->promise);
+    promise.is_later = answer->why == GOES_OUT_LATER ? 1u : 0u;
+    return promise;
 }
 
 static bool stands_now_own_pub_exists(const posting_content_state *content, const posting_content_post *post) {
@@ -76,18 +92,13 @@ static void stands_now_put_body(posting_view_buf *buf, const goes_out_facts *fac
     }
 }
 
-static bool stands_now_skipped_for_schedule(goes_out_why why) {
-    return why == GOES_OUT_BY_HAND || why == GOES_OUT_NO_PLACE || why == GOES_OUT_QUIET_DAY;
-}
-
 static bool stands_now_is_pause(goes_out_why why) {
     return why == GOES_OUT_LATER || why == GOES_OUT_PAUSED;
 }
 
 static bool stands_now_can_say(const goes_out_facts *facts, const goes_out_plan *plan,
                                goes_out_why why, bool for_schedule) {
-    if (why == GOES_OUT_BY_ITSELF || why == GOES_OUT_NO_YES) return false;
-    if (for_schedule && stands_now_skipped_for_schedule(why)) return false;
+    if (why == GOES_OUT_NO_YES) return false;
     if (stands_now_waits_bit(why) != APPROVAL_WORDS_WAITS_NOT) {
         return for_schedule || plan->due_utc != 0 || plan->is_quiet != 0u;
     }
@@ -95,46 +106,70 @@ static bool stands_now_can_say(const goes_out_facts *facts, const goes_out_plan 
     return true;
 }
 
-typedef struct stands_now_choice {
-    goes_out_why why;
-    bool for_schedule;
-    uint8_t reserved[3];
-    int64_t end_utc;
-} stands_now_choice;
+static void stands_now_put_planned(posting_view_buf *buf, const stands_now_ask *ask,
+                                   const stands_now_answer *answer) {
+    if (answer->why == GOES_OUT_LATER) {
+        stands_now_put_pause(buf, ask->facts->content, answer->moment_utc, true);
+        if (ask->for_schedule) posting_view_buf_cstr(buf, "; ");
+    }
+    if (ask->for_schedule) posting_view_buf_cstr(buf, STANDS_KEY_UNKNOWN);
+}
 
-static void stands_now_put_middle(posting_view_buf *buf, const goes_out_facts *facts,
-                                  const goes_out_plan *plan, const stands_now_choice *choice) {
-    const uint8_t bit = stands_now_waits_bit(choice->why);
-    if (bit != APPROVAL_WORDS_WAITS_NOT && choice->for_schedule) {
+static void stands_now_put_held_change(posting_view_buf *buf, const goes_out_facts *facts,
+                                       const stands_now_ask *ask, const stands_now_answer *answer) {
+    const uint8_t bit = stands_now_waits_bit(answer->why);
+    if (bit != APPROVAL_WORDS_WAITS_NOT) {
+        approval_words_put_change_waits(buf, bit);
+    } else if (answer->why == GOES_OUT_TOO_LONG) {
+        stands_now_put_body(buf, facts, ask->plan, answer->why);
+    }
+}
+
+static void stands_now_put_not(posting_view_buf *buf, const goes_out_facts *facts,
+                               const stands_now_ask *ask, const stands_now_answer *answer) {
+    const uint8_t bit = stands_now_waits_bit(answer->why);
+    if (!stands_now_can_say(facts, ask->plan, answer->why, ask->for_schedule)) return;
+    if (bit != APPROVAL_WORDS_WAITS_NOT && ask->for_schedule) {
         approval_words_put_waits_for(buf, bit, NULL);
         return;
     }
-    if (stands_now_is_pause(choice->why)) {
-        stands_now_put_pause(buf, facts->content, choice->end_utc, choice->why == GOES_OUT_LATER);
+    if (answer->why == GOES_OUT_PAUSED) {
+        int64_t end_utc = goes_out_pause_end(facts, ask->plan);
+        if (end_utc != 0) stands_now_put_pause(buf, facts->content, end_utc, false);
         return;
     }
-    stands_now_put_body(buf, facts, plan, choice->why);
+    stands_now_put_body(buf, facts, ask->plan, answer->why);
 }
 
-static bool stands_now_emit_all(posting_view_buf *buf, const goes_out_facts *facts,
-                                const goes_out_plan *plan, const stands_now_format *format) {
-    stands_now_choice choice = {.why = goes_out_as_things_stand(facts, plan),
-                                .for_schedule = format->for_schedule};
-    if (!stands_now_can_say(facts, plan, choice.why, format->for_schedule)) return false;
-    if (stands_now_is_pause(choice.why)) {
-        choice.end_utc = goes_out_pause_end(facts, plan);
-        if (choice.end_utc == 0) return false;
+static void stands_now_put_answer(posting_view_buf *buf, const goes_out_facts *facts,
+                                  const stands_now_ask *ask, const stands_now_answer *answer) {
+    if (ask->is_change && answer->promise == GOES_OUT_SAY_NOT) {
+        stands_now_put_held_change(buf, facts, ask, answer);
+    } else if (answer->promise == GOES_OUT_SAY_NOT) {
+        stands_now_put_not(buf, facts, ask, answer);
+    } else if (answer->promise == GOES_OUT_SAY_PLANNED) {
+        stands_now_put_planned(buf, ask, answer);
+    } else if (answer->why == GOES_OUT_LATER && facts->held.alerts != NULL && answer->moment_utc != 0) {
+        stands_now_put_pause(buf, facts->content, answer->moment_utc, true);
     }
-    if (format->prefix != NULL) posting_view_buf_cstr(buf, format->prefix);
-    if (!buf->overflow) stands_now_put_middle(buf, facts, plan, &choice);
-    if (!buf->overflow && format->end != NULL) posting_view_buf_cstr(buf, format->end);
-    return true;
 }
 
-static bool stands_now_valid_ask(const goes_out_facts *facts, const goes_out_plan *plan,
-                                 const stands_now_format *format) {
-    return facts != NULL && plan != NULL && format != NULL &&
-           facts->content != NULL && plan->post_id != NULL;
+static int64_t stands_now_moment_utc(const goes_out_facts *facts, const goes_out_plan *plan,
+                                     goes_out_say promise, goes_out_why why) {
+    if (promise == GOES_OUT_SAY_NOT) return 0;
+    if (why == GOES_OUT_LATER) {
+        return facts->held.alerts != NULL ? goes_out_pause_end(facts, plan) : 0;
+    }
+    return plan->due_utc;
+}
+
+static bool stands_now_valid_ask(const goes_out_facts *facts, const goes_out_plan *plan) {
+    return facts != NULL && plan != NULL && facts->content != NULL && plan->post_id != NULL;
+}
+
+static bool stands_now_edits_live(const stands_now_ask *ask) {
+    posting_content_approval found;
+    return posting_content_approval_of(ask->facts->content, ask->plan->post_id, &found) && found.edits_live != 0u;
 }
 
 static const posting_content_post *stands_now_target_post(const posting_content_state *content,
@@ -147,30 +182,109 @@ static const posting_content_post *stands_now_target_post(const posting_content_
     return post;
 }
 
-static bool stands_now_may_write(const goes_out_facts *facts, const goes_out_plan *plan,
-                                 const stands_now_format *format) {
+static bool stands_now_may_write(const stands_now_ask *ask) {
     const posting_content_post *post;
-    if (!stands_now_valid_ask(facts, plan, format)) return false;
-    post = stands_now_target_post(facts->content, plan->post_id, format->for_schedule);
-    return post != NULL && !stands_now_own_pub_exists(facts->content, post);
+    if (ask == NULL || !stands_now_valid_ask(ask->facts, ask->plan)) return false;
+    if (ask->is_change) return stands_now_edits_live(ask);
+    post = stands_now_target_post(ask->facts->content, ask->plan->post_id, ask->for_schedule);
+    if (post == NULL) return false;
+    return ask->allow_own_pub || !stands_now_own_pub_exists(ask->facts->content, post);
+}
+
+static void stands_now_decide(const goes_out_facts *facts, const goes_out_plan *plan,
+                              stands_now_answer *out) {
+    out->why = goes_out_as_things_stand(facts, plan);
+    out->promise = goes_out_promise(facts, plan);
+    out->moment_utc = stands_now_moment_utc(facts, plan, out->promise, out->why);
+    if (out->moment_utc > 0) out->moment = stands_now_moment_of(facts->content, out->moment_utc);
+}
+
+static stands_now_outcome stands_now_finish(posting_view_buf *buf, stands_now_answer *out, size_t mark) {
+    if (buf->overflow) {
+        buf->used = mark;
+        out->overflow = true;
+        return STANDS_NOW_NO_ROOM;
+    }
+    if (buf->used == mark) return STANDS_NOW_NONE;
+    out->words = (core_str_t){buf->data + mark, buf->used - mark};
+    return STANDS_NOW_WRITTEN;
+}
+
+stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_ask *ask,
+                                        stands_now_answer *out) {
+    goes_out_facts local;
+    size_t mark;
+    if (out == NULL) return STANDS_NOW_NONE;
+    *out = (stands_now_answer){.promise = GOES_OUT_SAY_UNCHECKED};
+    if (buf == NULL || buf->overflow) {
+        out->overflow = buf != NULL;
+        return buf != NULL ? STANDS_NOW_NO_ROOM : STANDS_NOW_NONE;
+    }
+    if (!stands_now_may_write(ask)) return STANDS_NOW_NONE;
+    local = *ask->facts;
+    local.keys_gone |= goes_out_keys_gone(local.held.alerts);
+    stands_now_decide(&local, ask->plan, out);
+    mark = buf->used;
+    stands_now_put_answer(buf, &local, ask, out);
+    return stands_now_finish(buf, out, mark);
+}
+
+bool stands_now_promise_of(posting_view_buf *buf, const stands_now_ask *ask,
+                           posting_when_promise *out) {
+    stands_now_answer answer;
+    if (out == NULL) return false;
+    *out = (posting_when_promise){0};
+    if (stands_now_answer_of(buf, ask, &answer) == STANDS_NOW_NO_ROOM) return false;
+    *out = stands_now_to_promise(&answer);
+    return true;
+}
+
+static bool stands_now_fits_wrap(size_t mark, size_t total, size_t cap) {
+    return mark <= cap && total <= cap - mark;
+}
+
+static bool stands_now_wrap_total(size_t prefix_len, size_t body_len, size_t end_len, size_t *out) {
+    if (prefix_len > SIZE_MAX - body_len) return false;
+    if (prefix_len + body_len > SIZE_MAX - end_len) return false;
+    *out = prefix_len + body_len + end_len;
+    return true;
+}
+
+static stands_now_outcome stands_now_wrap_format(posting_view_buf *buf, const stands_now_format *format,
+                                                 const stands_now_answer *answer, size_t mark) {
+    const size_t prefix_len = format->prefix != NULL ? strlen(format->prefix) : 0u;
+    const size_t end_len = format->end != NULL ? strlen(format->end) : 0u;
+    const size_t body_len = answer->words.len;
+    size_t total = 0u;
+    if (!stands_now_wrap_total(prefix_len, body_len, end_len, &total) ||
+        !stands_now_fits_wrap(mark, total, buf->cap)) {
+        buf->used = mark;
+        buf->overflow = true;
+        return STANDS_NOW_NO_ROOM;
+    }
+    if (prefix_len > 0u) {
+        memmove(buf->data + mark + prefix_len, answer->words.ptr, body_len);
+        memcpy(buf->data + mark, format->prefix, prefix_len);
+    }
+    if (end_len > 0u) memcpy(buf->data + mark + prefix_len + body_len, format->end, end_len);
+    buf->used = mark + total;
+    return buf->used > mark ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE;
 }
 
 stands_now_outcome stands_now_write_with(posting_view_buf *buf, const goes_out_facts *facts,
                                          const goes_out_plan *plan, const stands_now_format *format) {
-    goes_out_facts local;
+    stands_now_ask ask;
+    stands_now_answer answer;
+    stands_now_outcome result;
     size_t mark;
-    if (buf == NULL) return STANDS_NOW_NONE;
+    if (buf == NULL || format == NULL) return STANDS_NOW_NONE;
     if (buf->overflow) return STANDS_NOW_NO_ROOM;
-    if (!stands_now_may_write(facts, plan, format)) return STANDS_NOW_NONE;
-    local = *facts;
-    if (format->use_keys_gone) local.keys_gone = stands_now_keys_gone();
+    ask = (stands_now_ask){.facts = facts, .plan = plan, .for_schedule = format->for_schedule,
+                           .is_change = format->is_change};
     mark = buf->used;
-    if (!stands_now_emit_all(buf, &local, plan, format)) return STANDS_NOW_NONE;
-    if (buf->overflow) {
-        buf->used = mark;
-        return STANDS_NOW_NO_ROOM;
-    }
-    return buf->used > mark ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE;
+    result = stands_now_answer_of(buf, &ask, &answer);
+    if (result != STANDS_NOW_WRITTEN) return result;
+    return stands_now_wrap_format(buf, format, &answer, mark);
 }
 
 stands_now_outcome stands_now_write(posting_view_buf *buf, const goes_out_facts *facts,
@@ -182,17 +296,14 @@ stands_now_outcome stands_now_write(posting_view_buf *buf, const goes_out_facts 
 stands_now_outcome stands_now_put(posting_view_buf *buf, const goes_out_facts *facts,
                                   const goes_out_plan *plan, bool is_where) {
     const stands_now_format format = {.prefix = is_where ? " as_things_stand=" : "as things stand: ",
-                                      .end = is_where ? "" : "\n",
-                                      .use_keys_gone = true};
+                                      .end = is_where ? "" : "\n"};
     return stands_now_write_with(buf, facts, plan, &format);
 }
 
-stands_now_outcome stands_now_put_schedule(posting_view_buf *buf, const goes_out_facts *facts,
-                                           const goes_out_plan *plan) {
-    const bool has_text = buf != NULL && buf->used > 0u;
-    const stands_now_format format = {.prefix = has_text ? " As things stand, " : "As things stand, ",
-                                      .end = "",
-                                      .for_schedule = true,
-                                      .use_keys_gone = true};
+stands_now_outcome stands_now_put_change(posting_view_buf *buf, const goes_out_facts *facts,
+                                         const goes_out_plan *plan, stands_now_place place) {
+    const stands_now_format format = {.prefix = place == STANDS_NOW_WHERE ? " as_things_stand="
+                                                : place == STANDS_NOW_SHOW ? "as things stand: " : "; as things stand, ",
+                                      .end = place == STANDS_NOW_SHOW ? "\n" : "", .is_change = true};
     return stands_now_write_with(buf, facts, plan, &format);
 }
