@@ -65,7 +65,8 @@ static void op_out(const uint8_t *code) {
 
 static void op_fitted(const uint8_t *code) {
     static const uint8_t results[] = {LANDING_FITTED_FITS, LANDING_FITTED_FITS, LANDING_FITTED_FITS, LANDING_FITTED_NOT_LATEST,
-                                      LANDING_FITTED_MAKE_AGAIN, LANDING_FITTED_NOT_KNOWN, LANDING_FITTED_NOT_HERE};
+                                      LANDING_FITTED_MAKE_AGAIN, LANDING_FITTED_NOT_KNOWN, LANDING_FITTED_NOT_HERE,
+                                      LANDING_FITTED_NOT_KNOWN, LANDING_FITTED_LATEST_NOT_HERE};
     intake_kit_fit trial = intake_kit_trial(change_of(code[1]));
     if (trial.on_landing == 0) return;
     trial.result = results[code[2] % sizeof results];
@@ -94,7 +95,7 @@ static void op_said(const uint8_t *code) {
 }
 
 static void op_moves(const uint8_t *code) {
-    if (intake_kit_latest()->open == 0 && !intake_kit_moves(intake_kit_latest()->landing + 1u + code[1])) abort();
+    if (!intake_kit_moves(intake_kit_latest()->landing + code[1] % 4u)) abort();
 }
 
 static void op_time(const uint8_t *code) {
@@ -111,6 +112,7 @@ static void check_places(void) {
     const intake_book *book = intake_kit_book();
     for (uint32_t index = 0; index < INTAKE_CHANGES; index++) {
         const intake_change *row = &book->changes[index];
+        if (row->seat != 0 && row->held_why == LANDING_HELD_NO_ANSWER) abort();
         if (row->seat == 0) continue;
         if (row->yes.reader_count == 0 || row->seat > book->newest_seat || row->offer.change == 0) abort();
     }

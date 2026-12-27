@@ -27,6 +27,7 @@ evtest_rc intake_kit_fold(uint16_t bind, const void *payload, uint32_t bytes);
 evtest_rc intake_kit_step(uint16_t bind, const void *payload, uint32_t bytes);
 evtest_rc intake_kit_start(void);
 evtest_rc intake_kit_tick(uint32_t seconds);
+void intake_kit_clock_known(bool known);
 bool intake_kit_quiet(void);
 bool intake_kit_folds_again(void);
 uint32_t intake_kit_count(uint16_t bind);
@@ -57,5 +58,6 @@ bool intake_kit_said(uint8_t result, uint8_t refusal, uint32_t change);
 bool intake_kit_lands(void);
 bool intake_kit_moves(uint32_t landing);
 bool intake_kit_moves_to(uint32_t landing, uint32_t mark);
+bool intake_kit_door(uint8_t reason, uint8_t state);
 
 #endif

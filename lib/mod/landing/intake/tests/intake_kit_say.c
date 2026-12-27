@@ -111,7 +111,8 @@ intake_kit_fit intake_kit_trial(uint32_t change) {
 }
 
 static landing_fitted fitted_of(const intake_kit_fit *trial) {
-    bool knows = trial->result != LANDING_FITTED_NOT_KNOWN && trial->result != LANDING_FITTED_NOT_HERE;
+    bool knows = trial->result != LANDING_FITTED_NOT_KNOWN && trial->result != LANDING_FITTED_NOT_HERE &&
+                 trial->result != LANDING_FITTED_LATEST_NOT_HERE;
     landing_fitted event = {.wanted = trial->wanted, .change = trial->change, .version = trial->version,
                             .on_landing = trial->on_landing, .step = 1, .steps = 1, .result = trial->result,
                             .id_bytes = SAY_ID_BYTES, .tree_kind = LANDING_TREE_GIT};
@@ -231,6 +232,11 @@ bool intake_kit_moves_to(uint32_t landing, uint32_t mark) {
     intake_kit_id(event.commit, mark);
     intake_kit_id(event.tree, 10000 + mark);
     return intake_kit_step(INTAKE_BIND_MOVED_OUTSIDE, &event, sizeof event) == EVTEST_OK;
+}
+
+bool intake_kit_door(uint8_t reason, uint8_t state) {
+    landing_door event = {.project = project, .reason = reason, .state = state, .way = state == LANDING_DOOR_BEGINS ? LANDING_WAY_SHUT : LANDING_WAY_OPEN};
+    return intake_kit_step(INTAKE_BIND_DOOR, &event, sizeof event) == EVTEST_OK;
 }
 
 bool intake_kit_moves(uint32_t landing) {

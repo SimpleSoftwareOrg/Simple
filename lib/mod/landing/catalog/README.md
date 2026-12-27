@@ -48,8 +48,8 @@ branch with the same bytes.
 
 ## One writer for each record
 
-None of these modules exists yet. `head` is the server of the landing order, `hands` runs the programs; `intake`, `order`, `blame`,
-`good` and `copy` decide. Where two write one kind, a field says which one.
+`intake`, `hands` and `order` exist; `head`, `blame`, `good` and `copy` do not yet. `head` is the server of the landing order, `hands` runs
+the programs; `intake`, `order`, `blame`, `good` and `copy` decide. Where two write one kind, a field says which one.
 
 | Record | Writer |
 |---|---|
@@ -59,7 +59,7 @@ None of these modules exists yet. `head` is the server of the landing order, `ha
 | `not_agreed`, `wished`, `answer_came` | `head` |
 | `joined`, `held` | `intake`; `order` a second `joined` that only sets `alone` |
 | `put_first`, `landed`, `owed`, `door` | `order` |
-| `left` | by `why`: 2, 3 and 6 `blame`, 5 `order`, all others `intake` |
+| `left` | by `why`: 5 and 13 to 16 `order`; 2 `order` for a change that was tried alone, else `blame`; 3 and 6 `blame`; all others `intake` |
 | `fit_wanted` | `intake` for one change, `order` for a stack and for commits, `good` with `what` 3 |
 | `run_over`, `fitted`, `said` | `hands` |
 | `asked` | by `why`: 1, 2 and 5 `order`, 3 and 6 `blame`, 4 `good` |
@@ -102,18 +102,27 @@ Time, number and cause stand in the head of the record and are not repeated. 0 m
   it counts.
 - **`agreed.kind`**: 1 read, 2 these folders may break, 3 a protected file may change, 4 taken back by rule, 5 read after the landing.
   `role`: 1 a reader, 2 an owner, 3 the rule. `person` is for reading; the proof for an owner is `settled`.
-- **`answered.result`**: 1 taken, 2 is so already, 3 refused, 4 taken and waits until the open landing is over. `why` 7 means: push again then. 13 means: this form
-  has no such thing yet, whatever else is true.
+- **`answered.result`**: 1 taken, 2 is so already, 3 refused, 4 taken and waits until the open landing is over. `why` 7 means: push again then. 13 means: this form has
+  no such thing yet, whatever else is true.
+- **`held.why`**: 1 it does not fit on the one before it, 2 a red before it, 3 a second reader, 4 an owner, 5 three trials in a row brought no
+  answer for the first of the line or for a change without a seat, while trials of others did: a seat is lost, the others go on, and it
+  joins again behind them as soon as a trial answers. 0 it waits no more.
 - **`left.why`**: 1 withdrawn, 2 red, 3 red together with another one, 4 does not fit, 5 too slow, 6 unsteady since this change, 7 a new version,
   8 a reader said no, 9 refused by the program that moves the branch, 10 the piece of work was stopped, 11 the rule for taking back does not hold
-  any more, 12 its commit is not here. Only 2 to 6 cost a try.
+  any more, 12 its commit is not here. 13 to 16 are not red either: this line cannot land it, so it goes the hosted way and waits for a
+  person. 13 it changes a protected file, or nobody knows whether it does; 14 it cannot be proven here: a test that cannot run, a check that
+  is missing, nothing required; 15 no usable answer three times; 16 the move did not come about: refused, or tried five times. Only 2 to 6
+  cost a try.
 - **`run_over`** with `how` 6 is no end: the program runs far longer than it may, and a person has to look. It comes once for a try; the end follows.
 - **`fitted`**: one record for each step. `result` 6 means that the commit of the change is not here, 7 that the newest landed commit is not; the
   second is never the fault of the change. `built_on`, `layout` and `protected` 0 are "not known": then no machine takes the landing back.
-- **`asked`**: `form` 1 is it green, 2 which checks are required. `use` 1 for *latest*, 2 for *good*, 3 one check. `ahead` is the tree it shall
-  follow, by whose rules it is judged. `about` is the build whose red or silence is searched, `place` which tree of that build: 1 the tree
+- **`asked`**: `form` 1 is it green, 2 which checks are required, 3 is the hosted run of this commit green. `use` 1 for *latest*,
+  2 for *good*, 3 one check. `ahead` is the tree it shall follow, by whose rules it is judged. `about` is the build whose red or silence is searched, `place` which tree of that build: 1 the tree
   ahead, n + 1 the stack up to step n. `landing` 0 stands only for the tree ahead of *good* when *good* has no landing yet. In
-  `not_machines` bit N stands for machine N, 1 to 31. `question` is the digest of the text behind the record (`lib/fmt/landquestion`).
+  `not_machines` bit N stands for machine N, 1 to 31. `question` is the digest of the text behind the record
+  (`lib/fmt/landquestion`); for `form` 3 it is the id of the commit that would land, and there is no text.
+- **`answer_came`**: `answer` is what the program printed: an answer of `lib/fmt/buildask`, for `form` 2 the two lists of `tree` and of `ahead`,
+  one on each line. `what` 3 means that nothing readable came; without an output `answer` is empty then.
 - **A repeat after a silence** (`why` 5) is a fresh question: `fresh` 1, the silent machine in `not_machines`, and so another `key`. With the
   same key it would join the build that is silent. `about` leads to the question before it. So the key alone does not show a repeat, `why`
   5 and `about` do. `fresh` 0 is allowed, too.
@@ -129,7 +138,8 @@ Time, number and cause stand in the head of the record and are not repeated. 0 m
   and 2 are a success; 8 leaves the landing open.
 - **`good.state`** 2 is a doubt: wait, the place does not change. It stands in `good`, because other programs get no `withdrawn`.
 - **`door.way`** is the door after this record: 1 open, 2 only repairs, 3 shut. `reason`: 1 another writer, 2 an old number, 3 no second copy, 4 a
-  landed tree was not the proven one, 5 an answer was withdrawn, 6 stopped by a person, 7 *good* is too far behind, 8 just started.
+  landed tree was not the proven one, 5 an answer was withdrawn, 6 stopped by a person, 7 *good* is too far behind, 8 just started, 9 the settings
+  of this project have a gap, 10 the newest landed commit is not in our copy, 11 the trials of this project bring no answer. 10 and 11 also end without a person.
 - **`copy_wanted.place`** is a word from the settings, never an address.
 - **`task_wanted.reasons`** are bits, why a machine may not take a landing back: 1 too few reds with it, 2 too few greens without it, 4 the check was
   unsteady before, 8 it does not fit, 16 later work is built on it, 32 a permanent layout changes, 64 it is itself a taking back, 128 two were taken
@@ -149,17 +159,18 @@ folders agreed to were named. That is for the folds.
 
 ## What is written on what
 
-`evplan` refuses an application in which a kind can lead back to itself through handlers. This table is a promise of the modules that come;
-the number is the most in one call. *Latest* and *good* are moved only at a tick, which keeps the largest step below 12 MB.
+`evplan` refuses an application in which a kind can lead back to itself through handlers. This table holds for the modules that are here
+and is a promise of those that come; `order` gets more rows with stacks, clearings and repairs. The number is the most in one call.
+*Latest* and *good* are moved only at a tick, which keeps the largest step below 12 MB.
 
 | On | Handler | Writes |
 |---|---|---|
 | `clock.tick` | `intake` | `joined` 4, `left` 4, `held` 4, `fit_wanted` 4, `clock.wake` 1 |
-| `clock.tick` | `order` | `opened` 1, `told` 1, `asked` 1, `fit_wanted` 1, `door` 1, `clock.wake` 1 |
+| `clock.tick` | `order` | the acts of two projects, one each: `opened`, `told`, `asked`, `fit_wanted`, `dropped`, `left`, `door`; `clock.wake` 1 |
 | `clock.tick` | `blame` | `asked` 4, `clock.wake` 1 |
 | `clock.tick` | `good` | `opened` 1, `asked` 1, `fit_wanted` 1, `clock.wake` 1 |
 | `clock.tick` | `copy` | `copy_wanted` 4, `clock.wake` 1 |
-| `rt.started` | `order` | `door` 1 |
+| `rt.started` | `order` | `clock.wake` 1 |
 | `rt.started` | `copy` | `copy_wanted` 4 |
 | `io.blob_stored` | `hands` | `proc.start_wanted` 1 |
 | `proc.exited`, `proc.killed`, `proc.timed_out`, `proc.unknown`, `proc.start_refused` | `hands` | `run_over` 1 |
@@ -168,31 +179,28 @@ the number is the most in one call. *Latest* and *good* are moved only at a tick
 | `offered` | `good` | `agreed` 1 |
 | `answered`, `left` | `good` | `task_wanted` 1 |
 | `agreed` | `intake` | `answered` 1, `joined` 1, `held` 1 |
-| `not_agreed` | `intake` | `answered` 1, `left` 1 |
-| `wished` | `intake` | `answered` 1, `left` 1 |
-| `wished` | `order` | `answered` 1, `put_first` 1, `door` 1 |
+| `not_agreed` | `intake` | `answered` 1, `left` 1, `clock.wake` 1 |
+| `wished` | `intake` | `answered` 1, `left` 1, `clock.wake` 1 |
+| `wished` | `order` | `answered` 1, `door` 32, `clock.wake` 1 |
 | `run_over` | `hands` | `fitted` 16, `said` 1 |
 | `fitted` | `intake` | `joined` 1, `held` 1, `left` 1 |
-| `fitted` | `order` | `asked` 1, `clock.wake` 1 |
 | `fitted` | `good` | `brought` 1, `task_wanted` 1 |
 | `said` | `intake` | `left` 16, `joined` 4, `held` 4 |
-| `said` | `order` | `landed` 1, `moved_outside` 1, `joined` 1, `door` 1, `task_wanted` 1 |
+| `said` | `order` | `landed` 1, `door` 1, `clock.wake` 1 |
 | `said` | `good` | `good` 1, `withdrawn` 1, `moved_outside` 1, `task_wanted` 1 |
 | `said` | `copy` | `copied` 1 |
 | `said` | `hands` | `proc.start_wanted` 1 |
-| `joined`, `put_first`, `door`, `cleared` | `order` | `fit_wanted` 1 |
-| `left` | `intake` | `held` 4 |
-| `left` | `order` | `dropped` 16, `fit_wanted` 1, `asked` 1 |
+| `offered`, `joined`, `held`, `left`, `fit_wanted`, `landed`, `moved_outside` | `order` | `clock.wake` 1 |
+| `fitted` | `order` | `clock.wake` 1 |
+| `left`, `door` | `intake` | `clock.wake` 1 |
 | `landed` | `intake` | `joined` 4, `left` 4, `held` 4, `fit_wanted` 4 |
-| `landed` | `order` | `put_first` 1, `owed` 16, `door` 1, `dropped` 16, `fit_wanted` 1, `asked` 1 |
 | `landed` | `good` | `asked` 1, `task_wanted` 2, `withdrawn` 1 |
 | `landed`, `moved_outside`, `good` | `copy` | `copy_wanted` 4 |
-| `moved_outside` | `order` | `dropped` 16, `fit_wanted` 1 |
 | `moved_outside` | `good` | `asked` 1, `good` 1 |
-| `answer_came` | the one whose question it is | `check_named` 16, `told` 1, `listed` 1 |
+| `answer_came` | `order` | `check_named` 16, `told` 1, `listed` 1, `asked` 1, `left` 1, `clock.wake` 1 |
+| `answer_came` | another one whose question it is | `check_named` 16, `told` 1, `listed` 1 |
 | `answer_came` | `good` | `withdrawn` 1 |
 | `listed` | the one whose question it is | `asked` 1 |
-| `told` | `order` | `asked` 1, `fit_wanted` 1, `cleared` 16, `left` 1 |
 | `told` | `blame` | `asked` 16, `dropped` 16, `cleared` 16, `left` 1, `marked` 16, `task_wanted` 16, `machine_doubted` 1 |
 | `told` | `good` | `good` 1, `withdrawn` 1, `asked` 1, `clock.wake` 1 |
 | `marked` | `good` | `fit_wanted` 1, `asked` 1, `clock.wake` 1, `task_wanted` 1 |
@@ -205,7 +213,6 @@ the number is the most in one call. *Latest* and *good* are moved only at a tick
 | `copied` | `copy` | `task_wanted` 1 |
 | `fit_wanted`, `copy_wanted` | `hands` | `io.blob_part` 1, `io.blob_close` 1 |
 | `opened` | `hands` | `io.blob_part` 5, `io.blob_close` 1 |
-| `asked` | `order` | `clock.wake` 1 |
 
 While a landing is open there is no `joined`, `left`, `held` and `put_first`.
 

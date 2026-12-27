@@ -52,7 +52,7 @@ static void join(intake_step *step, const intake_change *row) {
 
 static void hold(intake_step *step, const intake_change *row) {
     landing_held event = {.seat = row->seat, .change = row->offer.change, .version = row->offer.version,
-                          .project = row->offer.project, .why = intake_wanted_hold(row)};
+                          .project = row->offer.project, .why = intake_wanted_hold(step->after, row)};
     step->held--;
     (void)intake_emit_held(step->out, &event);
     intake_book_on_held(step->after, step->head, &event);
@@ -93,7 +93,7 @@ void intake_settle(intake_step *step, uint32_t change) {
     }
     bool joins = row->seat == 0 ? intake_may_join(step->after, row) : row->seat_class != row->yes.class;
     if (joins && step->joined != 0) join(step, row);
-    if (step->held != 0 && row->held_why != intake_wanted_hold(row)) hold(step, row);
+    if (step->held != 0 && row->held_why != intake_wanted_hold(step->after, row)) hold(step, row);
 }
 
 void intake_settle_all(intake_step *step, uint32_t project) {
@@ -118,18 +118,20 @@ void intake_want_trial(const intake_step *step, uint32_t change) {
     intake_book_on_fit_wanted(step->after, step->head, &event, rows);
 }
 
-static uint32_t rank_of(const intake_change *row) {
-    if (row->trial.result == 0) return 2;
-    return row->seat == 0 ? 1 : 3;
+static uint32_t rank_of(const intake_book *book, const intake_change *row) {
+    return intake_is_among(book, row, 1) ? 0 : 1;
 }
 
 static uint32_t first_to_try(const intake_step *step) {
     const intake_change *best = NULL;
+    uint32_t least = 0;
     for (uint32_t index = 0; index < INTAKE_CHANGES; index++) {
         const intake_change *row = &step->after->changes[index];
         if (!intake_wants_trial(step->after, row, step->head->time_us)) continue;
-        bool same = best != NULL && rank_of(row) == rank_of(best);
-        if (best == NULL || rank_of(row) < rank_of(best) || (same && row->offer.change < best->offer.change)) best = row;
+        uint32_t rank = rank_of(step->after, row);
+        if (best != NULL && (rank > least || (rank == least && row->offer.change >= best->offer.change))) continue;
+        best = row;
+        least = rank;
     }
     return best == NULL ? 0 : best->offer.change;
 }
