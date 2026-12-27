@@ -166,7 +166,7 @@ static void set_mode(chan_sync_book *book, uint8_t channel, uint8_t said) {
     chan_sync_channel *chan = &book->channels[channel - 1];
     chan->mode_said = said;
     chan->mode = posting_channel_mode_of(said);
-    if (chan->mode == EDITORIAL_MODE_API) return;
+    if (!posting_channel_mode_hands_over(chan->mode)) return;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
         if (item->channel == channel && item->phase != CHAN_PHASE_FREE) item->is_for_a_hand = 1;

@@ -176,7 +176,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"required\":[\"site_id\",\"stop_reason\"],\"additionalProperties\":false}"},
     {.name = "posting_compose", .title = "Compose a draft post from text", .annotations = 0,
      .description = "Creates a draft post from the given text and, with image_url, one finished picture; one key makes one post. "
-                    "With only post_id and image_url it replaces that post's picture.",
+                    "With only post_id and image_url it replaces that post's picture. "
+                    "With week, channel and lang (and optional brand, links, with_picture) it proposes a weekly round-up text without storing anything.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"key\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":64,\"pattern\":\"^[a-z0-9-]{1,64}$\"},"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
@@ -185,7 +186,10 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"start_utc\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":7258031999},"
                "\"text\":{\"type\":\"string\",\"maxLength\":8192},"
                "\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
-               "\"image_url\":{\"type\":\"string\",\"maxLength\":256}},"
+               "\"image_url\":{\"type\":\"string\",\"maxLength\":256},"
+               "\"week\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"pattern\":\"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\"},"
+               "\"links\":{\"type\":\"boolean\"},"
+               "\"with_picture\":{\"type\":\"boolean\"}},"
                "\"additionalProperties\":false}"},
     {.name = "posting_resolve", .title = "Settle a post whose answer was lost", .annotations = 0,
      .description = "Settles a publication whose channel answer was lost. With only pub_id it changes nothing and says how to check."

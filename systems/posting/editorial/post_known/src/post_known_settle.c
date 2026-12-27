@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "systems/posting/editorial/alert_words/alert_words.h"
 #include "systems/posting/editorial/draft_event/draft_event.h"
 #include "systems/posting/editorial/failed_words/failed_words.h"
 #include "systems/posting/editorial/missed_words/missed_words.h"
@@ -43,12 +44,34 @@ bool post_known_settle_shows(const post_known_books *books, const uint8_t pub_id
     return pub != NULL && pub_follow_is_unclear(books->follow, pub) && post_known_is_looked_for(pub);
 }
 
+static const publications_record *lost_answer_pub_of(const post_known_books *books,
+                                                       const posting_alert_record *record) {
+    const publications_record *pub;
+    bool is_wait;
+    if (books == NULL || books->pubs == NULL || record == NULL) return NULL;
+    is_wait = record->kind == POSTING_ALERT_PUB_WAIT && record->reason == EDITORIAL_WAIT_UNKNOWN;
+    if (record->kind != POSTING_ALERT_UNKNOWN_GAVE_UP && !is_wait) return NULL;
+    pub = publications_by_id(books->pubs, record->subject);
+    return pub != NULL && post_known_is_undecided(pub) ? pub : NULL;
+}
+
+static bool is_seen_not_found(const post_known_books *books, const posting_alert_record *record) {
+    if (record == NULL || record->kind != POSTING_ALERT_PUB_ATTENTION) return false;
+    if (record->reason != EDITORIAL_FOLLOW_ALERT_PERSON) return false;
+    return pub_follow_deletion_refused(books->follow, record->subject, record->channel) &&
+           pub_follow_seen_by_person(books->follow, record->subject, record->channel);
+}
+
 bool post_known_put_answer_reason(const post_known_books *books, posting_view_buf *buf,
                                   const posting_alert_record *record) {
-    const publications_record *pub = post_known_undecided_of(books, record);
-    if (pub == NULL || buf == NULL) return false;
-    posting_view_buf_cstr(buf, "the channel's answer was lost; ");
-    posting_view_buf_cstr(buf, pub->due_utc == 0 ? "the new text may be online" : "the post may be online");
+    const publications_record *pub = lost_answer_pub_of(books, record);
+    if (buf == NULL || books == NULL) return false;
+    if (pub != NULL) {
+        posting_view_buf_cstr(buf, posting_alerts_lost_answer_words(pub->due_utc == 0));
+        return true;
+    }
+    if (!is_seen_not_found(books, record)) return false;
+    posting_view_buf_cstr(buf, posting_alerts_seen_not_found_words());
     return true;
 }
 

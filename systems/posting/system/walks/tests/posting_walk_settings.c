@@ -171,7 +171,7 @@ bool walk_settings_have_arrived(char letter) {
 
 static bool walk_has_waiting_step(const char *reply) {
     return strstr(reply, "action=approve") != NULL || strstr(reply, "action=edit") != NULL ||
-           strstr(reply, "action=route_ids_set") != NULL;
+           strstr(reply, "action=route_ids_set") != NULL || strstr(reply, "`approve` refuses this post now") != NULL;
 }
 
 static bool walk_needs_state_row(const walk_world *world) {

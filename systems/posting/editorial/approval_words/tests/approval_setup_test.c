@@ -161,7 +161,7 @@ static void t_the_place_line_says_when_the_place_was_changed(ctest_t *test) {
     setup_found.route = (posting_route_applied){.has_place = 1, .has_own = 1};
     setup_found.subject.brand = 2;
     setup_found.marks = POSTING_ROUTE_PLACE_CHANGED;
-    approval_words_place_line(&buf, &setup_content, &setup_found);
+    approval_words_place_line(&buf, &setup_content, &setup_found, false);
     CHECK(test, setup_are(&buf, "place: goes to the place set for brand 2, as a feed post (the destination was changed on Friday, 15"
                                 " January 2027 at 12:00)\n"));
 }

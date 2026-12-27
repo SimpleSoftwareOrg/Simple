@@ -55,6 +55,19 @@ c_library(
     exported_deps = ["//lib/rt/evreplay:evreplay"],
 )
 
+c_library(
+    name = "app_kit",
+    srcs = ["tests/postshadow_app_kit.c"],
+    headers = ["tests/postshadow_app_kit.h"],
+    deps = [":house"],
+    exported_deps = [
+        ":postshadow_lib",
+        "//lib/base/ports:ports",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["//apps/club/app/..."],
+)
+
 c_binary(
     name = "postshadow",
     srcs = ["src/postshadow_main.c"],

@@ -187,7 +187,8 @@ static const char *prom_sys_frag_of(goes_out_why why) {
         [GOES_OUT_QUIET_DAY] = "quiet day", [GOES_OUT_PAUSED] = "too late for this post",
         [GOES_OUT_TOO_LONG] = "longer than this channel takes", [GOES_OUT_NO_KEY] = "key of this channel is missing",
         [GOES_OUT_BY_HAND] = "not posted through its API", [GOES_OUT_AT_THE_DESK] = "not posted through its API",
-        [GOES_OUT_LATER] = "later than planned"};
+        [GOES_OUT_LATER] = "later than planned", [GOES_OUT_NOT_ALLOWED] = "do not allow a word or a price",
+        [GOES_OUT_HANDED_OVER] = "worked by hand before it left"};
     return FRAGS[why];
 }
 
@@ -198,7 +199,7 @@ static goes_out_say prom_sys_current_promise(bool is_quiet, goes_out_why *why_ou
         .content = posting_bench_content(bench),
         .held = {.alerts = alerts, .channels = posting_bench_pubs(bench)->channels,
                  .now_utc = POSTING_BENCH_START_UTC + (int64_t)bench->tick_at_s},
-        .keys_gone = goes_out_keys_gone(alerts)};
+        .keys_gone = goes_out_keys_gone(alerts), .rules = posting_bench_rules(bench), .refuses = rules_refuse_text};
     const posts_entry *entry = posts_find(posting_bench_posts(bench), prom_sys_post_id);
     const goes_out_plan plan = {.post_id = prom_sys_post_id, .due_utc = entry->due_utc,
                                 .channel = entry->channel, .is_quiet = is_quiet ? 1u : 0u};
