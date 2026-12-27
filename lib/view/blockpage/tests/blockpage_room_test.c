@@ -148,7 +148,7 @@ static void t_the_fullest_frame_of_all_still_says_so(ctest_t *test) {
     room_fill(kit, 200, 160);
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _answers");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "The rest of this page is too long to be shown here now.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This is too long to be shown here now.");
     CHECK(test, blockpage_kit_part(kit, "_go__15") != NULL && blockpage_kit_part(kit, "_later") != NULL);
 }
 
@@ -194,9 +194,9 @@ static uint32_t room_settings_folds(size_t more) {
 }
 
 static void t_a_page_keeps_24576_bytes_of_settings_and_not_4_more(ctest_t *test) {
-    CHECK_EQ_U64(test, room_settings_folds(540), 0);
+    CHECK_EQ_U64(test, room_settings_folds(356), 0);
     CHECK(test, blockpage_kit_build()->room.kept <= 24576 && blockpage_kit_build()->room.kept + 4 > 24576);
-    CHECK_EQ_U64(test, room_settings_folds(541), 1);
+    CHECK_EQ_U64(test, room_settings_folds(357), 1);
     CHECK(test, blockpage_kit_build()->room.kept < 24576);
 }
 
