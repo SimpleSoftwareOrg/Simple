@@ -13,18 +13,18 @@
 enum { LINE_ROOM = 512, HARVEST_ROOM = 2048 };
 
 static const char push_line[] = "-c credential.helper= -c credential.helper=!/usr/bin/gh auth git-credential push --quiet "
-                                "https://github.com/SimpleSoftwareOrg/jui.git HEAD:refs/heads/agent/{} ";
+                                "https://github.com/someone/clock.git HEAD:refs/heads/agent/{} ";
 static const char *const want_lines[PUBLISH_ROWS_COUNT] = {
-    "ls-remote --heads https://github.com/SimpleSoftwareOrg/jui.git refs/heads/agent/{} ",
+    "ls-remote --heads https://github.com/someone/clock.git refs/heads/agent/{} ",
     "apply --index --whitespace=nowarn /srv/factory/blobs/{} ",
     "-c user.name=agent -c user.email=agent@local commit --quiet --no-verify --cleanup=verbatim -F /srv/factory/blobs/{} ",
     push_line,
-    "api --method GET repos/SimpleSoftwareOrg/jui/pulls -f state=all -f head=SimpleSoftwareOrg:agent/{} --jq .[0].number // 0 ",
-    "api --method POST repos/SimpleSoftwareOrg/jui/pulls --input /srv/factory/blobs/{} --jq .number ",
+    "api --method GET repos/someone/clock/pulls -f state=all -f head=someone:agent/{} --jq .[0].number // 0 ",
+    "api --method POST repos/someone/clock/pulls --input /srv/factory/blobs/{} --jq .number ",
     "--no-replace-objects --attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904 diff-tree -r -p --no-ext-diff --no-textconv --binary "
     "--no-renames --no-color --full-index --unified=3 --inter-hunk-context=0 --diff-algorithm=myers --indent-heuristic "
     "--src-prefix=a/ --dst-prefix=b/ --ignore-submodules=none {} {} -- ",
-    "fetch --quiet --no-tags --no-recurse-submodules --no-auto-maintenance https://github.com/SimpleSoftwareOrg/jui.git "
+    "fetch --quiet --no-tags --no-recurse-submodules --no-auto-maintenance https://github.com/someone/clock.git "
     "refs/heads/agent/{} ",
     "--no-replace-objects rev-parse FETCH_HEAD FETCH_HEAD^@ "};
 static const char *const diff_env[PUBLISH_ROWS_DIFF_ENV] = {
@@ -41,7 +41,7 @@ static publish_rows rows;
 
 static publish_rows_spec spec_of(void) {
     publish_rows_spec spec = {.git = "/usr/bin/git", .hub = "/usr/bin/gh", .blobs = "/srv/factory/blobs",
-                              .home = "/srv/factory/work/gh", .config = "/srv/hub-setting"};
+                              .home = "/srv/factory/work/gh", .config = "/srv/hub-setting", .repository = "someone/clock"};
     return spec;
 }
 
@@ -149,9 +149,9 @@ static void t_the_harvest_prints_with_the_same_options(ctest_t *test) {
 }
 
 static void t_bad_paths_are_refused(ctest_t *test) {
-    for (uint32_t field = 0; field < 6u; field++) {
+    for (uint32_t field = 0; field < 7u; field++) {
         publish_rows_spec spec = spec_of();
-        const char **paths[] = {&spec.git, &spec.hub, &spec.blobs, &spec.home, &spec.config, &spec.bare};
+        const char **paths[] = {&spec.git, &spec.hub, &spec.blobs, &spec.home, &spec.config, &spec.bare, &spec.repository};
         *paths[field] = "srv/../factory;x";
         CHECK(test, !publish_rows_build(&spec, &rows));
         CHECK(test, rows.rows[0].name == NULL);
@@ -169,7 +169,20 @@ static void t_a_bare_repository_takes_the_address(ctest_t *test) {
     CHECK(test, strstr(line, "github.com") == NULL);
 }
 
+static void t_the_longest_repository_fits(ctest_t *test) {
+    static char repository[CLONE_ROWS_REPOSITORY_MAX + 2];
+    publish_rows_spec spec = spec_of();
+    memset(repository, 'a', sizeof repository - 1u);
+    repository[1] = '/';
+    spec.repository = repository;
+    CHECK(test, !publish_rows_build(&spec, &rows));
+    repository[CLONE_ROWS_REPOSITORY_MAX] = '\0';
+    CHECK(test, publish_rows_build(&spec, &rows));
+    CHECK_EQ_STR(test, rows.branch, "head=a:agent/");
+}
+
 CTEST_SUITE("publish_rows",
+            {"the_longest_repository_fits", t_the_longest_repository_fits},
             {"every_row_is_pinned", t_every_row_is_pinned},
             {"only_three_rows_know_the_setting", t_only_three_rows_know_the_setting},
             {"the_names_are_those_of_the_module", t_the_names_are_those_of_the_module},
