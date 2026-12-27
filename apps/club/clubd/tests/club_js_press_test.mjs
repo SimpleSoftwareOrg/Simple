@@ -1,0 +1,419 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+const scriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/club.js");
+const scriptSource = fs.readFileSync(scriptPath, "utf8");
+
+function makeElement(tagName) {
+  const classes = new Set();
+  return {
+    tagName,
+    className: "",
+    textContent: "",
+    hidden: false,
+    inert: false,
+    ariaHidden: null,
+    listeners: new Map(),
+    style: { setProperty() {} },
+    classList: {
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+      contains(name) { return classes.has(name); },
+    },
+    addEventListener(name, handler) { this.listeners.set(name, handler); },
+    querySelector() { return null; },
+    getBoundingClientRect() { return { x: 0, y: 0, width: 400, height: 800 }; },
+    contains() { return false; },
+    dispatchEvent() {},
+  };
+}
+
+function makeLookBody(pagePath, surface, stamp, mark) {
+  const head = JSON.stringify({
+    at: pagePath,
+    title: "Article",
+    how: "new",
+    surface,
+    stamp,
+    weight: [30, 4864, 35, 0],
+    drop: [],
+  });
+  const line = JSON.stringify({
+    version: "1.0",
+    createSurface: {
+      surfaceId: surface,
+      catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+      components: [],
+      dataModel: { _: { as_of: `As of ${mark}` }, answers: [] },
+    },
+  });
+  return `${head}\n${line}\n`;
+}
+
+function makeHarness(source = scriptSource) {
+  const elements = new Map([
+    ["stage", makeElement("main")],
+    ["screen", makeElement("canvas")],
+    ["notice", makeElement("section")],
+    ["notice-text", makeElement("p")],
+    ["notice-link", makeElement("button")],
+  ]);
+  const blobs = new Map();
+  let blobCount = 0;
+  let randomSeed = 1;
+  const events = [];
+  const presses = [];
+  const looks = [];
+  let onMessage = null;
+  let fetchHandler = async (target) => {
+    if (String(target).startsWith("/look?")) {
+      looks.push(String(target));
+      return {
+        type: "basic",
+        ok: true,
+        status: 200,
+        redirected: false,
+        headers: { get: () => "application/jsonl" },
+        text: async () => makeLookBody("/posts", "p1", "1111111111111111", `12:0${looks.length}`),
+      };
+    }
+    throw new Error(`unexpected fetch: ${target}`);
+  };
+  const timers = [];
+  const doc = {
+    title: "Club",
+    hidden: false,
+    documentElement: { style: { setProperty() {} } },
+    getElementById(name) { return elements.get(name); },
+    querySelector() { return { content: "/ui/000000000000/" }; },
+    addEventListener() {},
+    elementFromPoint() { return null; },
+  };
+  const context = {
+    document: doc,
+    location: { pathname: "/posts", search: "", origin: "https://club.example.org", reload() { events.push("reload"); }, assign() {} },
+    history: { state: null, replaceState() {}, pushState() {}, back() {} },
+    navigator: { onLine: true },
+    innerWidth: 412,
+    innerHeight: 800,
+    performance: { now: () => 0 },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    getComputedStyle: () => ({ fontSize: "16px" }),
+    addEventListener() {},
+    setTimeout(callback, delay) {
+      const id = timers.length + 1;
+      timers.push({ id, callback, delay });
+      return id;
+    },
+    clearTimeout() {},
+    requestAnimationFrame() {},
+    AbortController,
+    URL: {
+      createObjectURL(blob) {
+        const url = `blob:${++blobCount}`;
+        blobs.set(url, blob.text);
+        return url;
+      },
+      revokeObjectURL() {},
+    },
+    Blob: class FakeBlob {
+      constructor(parts) { this.text = parts.join(""); }
+    },
+    crypto: {
+      getRandomValues(bytes) {
+        for (let index = 0; index < bytes.length; index++) {
+          randomSeed = (randomSeed * 1103515245 + 12345) >>> 0;
+          bytes[index] = (randomSeed >>> 16) & 0xff;
+        }
+        return bytes;
+      },
+    },
+    fetch: async (target, init) => {
+      if (target === "/press") presses.push(JSON.parse(init.body));
+      return fetchHandler(target, init);
+    },
+    startJui: async (canvas, options) => {
+      onMessage = options.onMessage;
+      return {
+        protocol: {
+          postMessage(message) {
+            if (message.type !== "stream") return;
+            const lines = blobs.get(message.url).split("\n").filter(Boolean);
+            for (const line of lines) events.push({ kind: "line", line });
+            queueMicrotask(() => onMessage(null, { type: "streamed", tag: message.tag, failures: 0 }));
+          },
+        },
+      };
+    },
+  };
+  const patched = source.replace(
+    'const { startJui } = await import(`${base}js/main.js`);',
+    "const { startJui } = globalThis;",
+  );
+  const ctx = vm.createContext(context);
+  vm.runInContext(patched, ctx);
+
+  async function flush(turns = 12) {
+    for (let index = 0; index < turns; index++) await new Promise((resolve) => setImmediate(resolve));
+  }
+
+  function sendAction(action) {
+    onMessage(null, { type: "action", json: `${JSON.stringify({ action })}\n` });
+  }
+
+  return {
+    elements,
+    events,
+    presses,
+    looks,
+    flush,
+    sendAction,
+    setFetch(handler) { fetchHandler = handler; },
+    clickNotice() { elements.get("notice-link").listeners.get("click")(); },
+    parsedLines() {
+      return events.filter((entry) => entry.kind === "line").map((entry) => JSON.parse(entry.line));
+    },
+  };
+}
+
+function makePressAction(numberValue, mode = "with") {
+  const action = { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } };
+  if (mode === "with") action.metadata = { extensions: { org_simplesoftware_jui_press: numberValue } };
+  if (mode === "no_extensions") action.metadata = {};
+  if (mode === "null_metadata") action.metadata = null;
+  if (mode === "null_extensions") action.metadata = { extensions: null };
+  return action;
+}
+
+function okResponse(status, body) {
+  return {
+    type: "basic",
+    ok: status >= 200 && status < 300,
+    status,
+    redirected: false,
+    headers: { get: () => "application/json" },
+    text: async () => body,
+  };
+}
+
+function lookResponse(pagePath, surface, stamp, mark) {
+  return {
+    type: "basic",
+    ok: true,
+    status: 200,
+    redirected: false,
+    headers: { get: () => "application/jsonl" },
+    text: async () => makeLookBody(pagePath, surface, stamp, mark),
+  };
+}
+
+function deferred() {
+  let resolve;
+  const promise = new Promise((res) => { resolve = res; });
+  return { promise, resolve };
+}
+
+async function testValidNumbers(source) {
+  const cases = [
+    ["0123456789abcdef-7", "0123456789abcdef0000000000000007"],
+    ["0000000000000000-1", "00000000000000000000000000000001"],
+    ["ffffffffffffffff-4294967295", "ffffffffffffffff00000000ffffffff"],
+  ];
+  for (const [raw, expected] of cases) {
+    const harness = makeHarness(source);
+    await harness.flush();
+    harness.events.length = 0;
+    harness.setFetch(async (target) => {
+      if (target === "/press") return okResponse(200, '{"outcome":"done","words":"Done."}');
+      return lookResponse("/posts", "p2", "2222222222222222", "12:02");
+    });
+    harness.sendAction(makePressAction(raw));
+    await harness.flush();
+    assert.equal(harness.presses.length, 1);
+    assert.equal(harness.presses[0].number, expected);
+    const lines = harness.parsedLines();
+    const answered = lines.filter((line) => line.juiAnswered);
+    assert.equal(answered.length, 1);
+    assert.deepEqual(answered[0], { version: "1.0", juiAnswered: { press: raw } });
+    assert.equal(lines.at(-1).juiAnswered.press, raw);
+    assert.ok(lines.findIndex((line) => line.createSurface) < lines.findIndex((line) => line.juiAnswered));
+  }
+}
+
+async function testInvalidNumbersFallBackToHex(source) {
+  const cases = [
+    ["0123456789abcde-7", "with"],
+    ["0123456789abcdef0-7", "with"],
+    ["0123456789ABCDEf-7", "with"],
+    ["0123456789abcdef-0", "with"],
+    ["0123456789abcdef-07", "with"],
+    ["0123456789abcdef-4294967296", "with"],
+    ["0123456789abcdef-7\n", "with"],
+    [" 0123456789abcdef-7", "with"],
+    [12345, "with"],
+    [null, "with"],
+    [true, "with"],
+    [{}, "with"],
+    [["0123456789abcdef-7"], "with"],
+    [undefined, "none"],
+    [undefined, "no_extensions"],
+    [undefined, "null_metadata"],
+    [undefined, "null_extensions"],
+  ];
+  for (const [value, mode] of cases) {
+    const harness = makeHarness(source);
+    await harness.flush();
+    harness.events.length = 0;
+    harness.setFetch(async (target) => {
+      if (target === "/press") return okResponse(200, '{"outcome":"done","words":"Done."}');
+      return lookResponse("/posts", "p2", "2222222222222222", "12:02");
+    });
+    harness.sendAction(makePressAction(value, mode));
+    await harness.flush();
+    assert.equal(harness.presses.length, 1);
+    assert.match(harness.presses[0].number, /^[0-9a-f]{32}$/);
+    const answered = harness.parsedLines().filter((line) => line.juiAnswered);
+    assert.equal(answered.length, 0);
+  }
+  const symbolHarness = makeHarness(source);
+  await symbolHarness.flush();
+  symbolHarness.events.length = 0;
+  symbolHarness.setFetch(async (target) => {
+    if (target === "/press") return okResponse(200, '{"outcome":"done","words":"Done."}');
+    return lookResponse("/posts", "p2", "2222222222222222", "12:02");
+  });
+  symbolHarness.sendAction(makePressAction(Symbol("press")));
+  await symbolHarness.flush();
+  assert.equal(symbolHarness.presses.length, 1);
+  assert.match(symbolHarness.presses[0].number, /^[0-9a-f]{32}$/);
+  assert.equal(symbolHarness.parsedLines().filter((line) => line.juiAnswered).length, 0);
+}
+
+async function testTwoPressesAndTryAgain(source) {
+  const harness = makeHarness(source);
+  await harness.flush();
+  harness.setFetch(async (target) => {
+    if (target === "/press") return okResponse(200, '{"outcome":"done","words":"Done."}');
+    return lookResponse("/posts", "p2", "2222222222222222", "12:02");
+  });
+  harness.sendAction(makePressAction("0123456789abcdef-1"));
+  await harness.flush();
+  harness.sendAction(makePressAction("0123456789abcdef-2"));
+  await harness.flush();
+  assert.equal(harness.presses.length, 2);
+  assert.notEqual(harness.presses[0].number, harness.presses[1].number);
+
+  const retry = makeHarness(source);
+  await retry.flush();
+  retry.events.length = 0;
+  retry.setFetch(async () => okResponse(500, ""));
+  retry.sendAction(makePressAction("0123456789abcdef-9"));
+  await retry.flush();
+  assert.equal(retry.presses.length, 1);
+  assert.equal(retry.elements.get("notice-text").textContent, "Not known whether it was done. Look at the page.");
+  assert.equal(retry.elements.get("notice-link").textContent, "Try again");
+  assert.equal(retry.parsedLines().filter((line) => line.juiAnswered).length, 1);
+  retry.clickNotice();
+  await retry.flush();
+  assert.equal(retry.presses.length, 2);
+  assert.equal(retry.presses[1].number, retry.presses[0].number);
+  assert.equal(retry.parsedLines().filter((line) => line.juiAnswered).length, 1);
+}
+
+async function testRefusalsFreeSurface(source) {
+  const cases = [
+    [401, "", "Your sign-in is over.", "Sign in again"],
+    [403, "", "This button does not work now. Look at the page.", "Load again"],
+    [404, "", "This button does not work now. Look at the page.", "Load again"],
+    [429, "", "One moment. Too many at once.", "Try now"],
+    [0, "", "Not known whether it was done. Look at the page.", "Try again"],
+    [200, '{"outcome":"refused","words":"Already changed."}', "Already changed.", "Load again"],
+  ];
+  for (const [status, body, words, label] of cases) {
+    const harness = makeHarness(source);
+    await harness.flush();
+    harness.events.length = 0;
+    harness.setFetch(async () => okResponse(status, body));
+    harness.sendAction(makePressAction("0123456789abcdef-3"));
+    await harness.flush();
+    assert.equal(harness.elements.get("notice-text").textContent, words);
+    assert.equal(harness.elements.get("notice-link").textContent, label);
+    const lines = harness.parsedLines();
+    assert.deepEqual(lines, [
+      { version: "1.0", updateDataModel: { surfaceId: "p1", path: "/answers", value: [] } },
+      { version: "1.0", juiAnswered: { press: "0123456789abcdef-3" } },
+    ]);
+  }
+}
+
+async function testNavigationSuppressesAnswer(source) {
+  for (const outcome of ["done", "refused"]) {
+    const harness = makeHarness(source);
+    await harness.flush();
+    harness.events.length = 0;
+    const gate = deferred();
+    harness.setFetch(async (target) => {
+      if (target === "/press") return gate.promise;
+      return lookResponse("/nights", "p2", "2222222222222222", "12:03");
+    });
+    harness.sendAction(makePressAction("0123456789abcdef-4"));
+    await harness.flush(2);
+    harness.sendAction({ name: "_go./nights", context: {} });
+    await harness.flush();
+    gate.resolve(outcome === "done" ? okResponse(200, '{"outcome":"done"}') : okResponse(403, ""));
+    await harness.flush();
+    assert.equal(harness.parsedLines().filter((line) => line.juiAnswered).length, 0);
+    assert.equal(harness.parsedLines().filter((line) => line.updateDataModel).length, 0);
+  }
+
+  const duringLook = makeHarness(source);
+  await duringLook.flush();
+  duringLook.events.length = 0;
+  const lookGate = deferred();
+  let lookCalls = 0;
+  duringLook.setFetch(async (target) => {
+    if (target === "/press") return okResponse(200, '{"outcome":"done"}');
+    lookCalls++;
+    if (lookCalls === 1) return lookGate.promise;
+    return lookResponse("/nights", "p2", "2222222222222222", "12:04");
+  });
+  duringLook.sendAction(makePressAction("0123456789abcdef-5"));
+  await duringLook.flush(4);
+  duringLook.sendAction({ name: "_go./nights", context: {} });
+  await duringLook.flush();
+  lookGate.resolve(lookResponse("/posts", "p3", "3333333333333333", "12:05"));
+  await duringLook.flush();
+  assert.equal(duringLook.parsedLines().filter((line) => line.juiAnswered).length, 0);
+}
+
+async function testBusyBlocksSecondPress(source) {
+  const harness = makeHarness(source);
+  await harness.flush();
+  const gate = deferred();
+  harness.setFetch(async (target) => {
+    if (target === "/press") return gate.promise;
+    return lookResponse("/posts", "p2", "2222222222222222", "12:06");
+  });
+  harness.sendAction(makePressAction("0123456789abcdef-6"));
+  harness.sendAction(makePressAction("0123456789abcdef-7"));
+  await harness.flush(4);
+  assert.equal(harness.presses.length, 1);
+  gate.resolve(okResponse(200, '{"outcome":"done"}'));
+  await harness.flush();
+}
+
+export async function runAll(source = scriptSource) {
+  await testValidNumbers(source);
+  await testInvalidNumbersFallBackToHex(source);
+  await testTwoPressesAndTryAgain(source);
+  await testRefusalsFreeSurface(source);
+  await testNavigationSuppressesAnswer(source);
+  await testBusyBlocksSecondPress(source);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await runAll();
+  console.log("club_js_press_test: all 6 checks passed");
+}

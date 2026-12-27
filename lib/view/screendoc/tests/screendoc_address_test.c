@@ -262,9 +262,53 @@ static void t_no_action_may_take_the_name_of_a_move(ctest_t *test) {
     }
 }
 
+static const char *screendoc_busy_button(const char *extra, const char *event) {
+    static const rows_field columns[] = {
+        {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
+        {.name = "title", .shape = 1, .key = 2, .kind = ROWS_COLUMN_WORDS},
+        {.name = "tap", .shape = 1, .key = 3, .kind = ROWS_COLUMN_IDENTITY},
+        {.name = "thing", .shape = 1, .key = 4, .kind = ROWS_COLUMN_IDENTITY},
+        {.name = "seen", .shape = 1, .key = 5, .kind = ROWS_COLUMN_IDENTITY},
+        {.name = "waits", .shape = 1, .key = 6, .kind = ROWS_COLUMN_SWITCH},
+        {.name = "open", .shape = 1, .key = 7, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = 1, .label = "Open"},
+    };
+    static const rows_table table = {.columns = columns, .shape = 1, .column_count = 7};
+    static const screendoc_read read = {.name = "desk.plan", .table = &table, .says = "title"};
+    static const screendoc_rules rules = {.reads = &read, .read_count = 1, .moves = true};
+    const char *head = "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/plan/rows\",\"componentId\":\"line\"}},"
+                       "{\"id\":\"word\",\"component\":\"Text\",\"text\":\"Read\"},"
+                       "{\"id\":\"line\",\"component\":\"Button\",";
+    const char *tail = screendoc_kit_joined("\"child\":\"word\",\"action\":{\"event\":{", event, "}}}");
+    const char *parts = screendoc_kit_joined(head, extra, tail);
+    return screendoc_kit_judged(&rules, screendoc_kit_small("\"plan\":{\"read\":\"desk.plan\"}", parts), "today");
+}
+
+static void t_a_press_button_needs_jui_busy_on_press(ctest_t *test) {
+    static const char press[] = "\"name\":\"_press\",\"context\":{\"tap\":{\"@path\":\"tap\"},"
+                                "\"thing\":{\"@path\":\"thing\"},\"seen\":{\"@path\":\"seen\"}}";
+    static const char need[] = "part line: needs \"juiBusyOnPress\":true, written so in the screen, because its event is \"_press\".\n";
+    static const char only[] = "part line: takes \"juiBusyOnPress\" only on a Button whose event is \"_press\".\n";
+    static const char *const bad[] = {"", "\"juiBusyOnPress\":false,", "\"juiBusyOnPress\":{\"@path\":\"waits\"},",
+                                      "\"juiBusyOnPress\":\"true\",", "\"juiBusyOnPress\":1,", "\"juiBusyOnPress\":null,"};
+    CHECK_EQ_STR(test, screendoc_busy_button("\"juiBusyOnPress\":true,", press), "");
+    for (size_t index = 0; index < sizeof bad / sizeof *bad; index++) {
+        CHECK_EQ_STR(test, screendoc_busy_button(bad[index], press), need);
+    }
+    CHECK_EQ_STR(test, screendoc_busy_button("\"juiBusyOnPress\":true,", "\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}"), only);
+    CHECK_EQ_STR(test, screendoc_busy_button("", "\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}"), "");
+}
+
+static void t_jui_busy_on_press_is_refused_off_a_button(ctest_t *test) {
+    const char *text_part = "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Read\",\"juiBusyOnPress\":true}";
+    const char *said = screendoc_kit_judged(&screendoc_kit_address_rules, screendoc_kit_small("\"plan\":{\"read\":\"desk.plan\"}", text_part), "today");
+    CHECK(test, screendoc_kit_holds(said, "part root, juiBusyOnPress: is not known here."));
+}
+
 CTEST_SUITE("screendoc_address", {"a_night_is_a_real_day_as_text", t_a_night_is_a_real_day_as_text},
             {"a_month_is_a_real_month_as_text", t_a_month_is_a_real_month_as_text},
             {"a_range_is_one_of_three_words", t_a_range_is_one_of_three_words},
+            {"a_press_button_needs_jui_busy_on_press", t_a_press_button_needs_jui_busy_on_press},
+            {"jui_busy_on_press_is_refused_off_a_button", t_jui_busy_on_press_is_refused_off_a_button},
             {"a_choice_is_one_of_the_words_of_its_row", t_a_choice_is_one_of_the_words_of_its_row},
             {"a_pick_is_an_id_within_its_length", t_a_pick_is_an_id_within_its_length},
             {"words_are_seen_and_within_their_length", t_words_are_seen_and_within_their_length},

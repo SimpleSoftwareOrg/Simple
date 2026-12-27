@@ -383,7 +383,7 @@ function judged(error) {
 
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
 
-async function press(sent) {
+async function press(sent, tag) {
   if (busy || notes.cannot) return;
   const here = top();
   const bar = setTimeout(() => byId("stage").classList.add("busy"), LINE_MS);
@@ -393,17 +393,21 @@ async function press(sent) {
   busy = 0;
   if (!asking) byId("stage").classList.remove("busy");
   if (top() !== here) return;
-  if ([401, 429].includes(status)) return refused(status);
-  if ([403, 404].includes(status)) return say("refused", NO_BUTTON, "Load again", reload);
   let data;
   try {
     data = JSON.parse(text);
   } catch {
   }
-  if (data?.outcome === "done") return look(goal);
-  const words = String(data?.words ?? "").slice(0, 200);
-  if (words) return say("refused", words, "Load again", reload);
-  say("refused", "Not known whether it was done. Look at the page.", "Try again", () => press(sent));
+  const done = status === 200 && data?.outcome === "done";
+  if (done) await look(goal);
+  else if ([401, 429].includes(status)) refused(status);
+  else if ([403, 404].includes(status)) say("refused", NO_BUTTON, "Load again", reload);
+  else if (data?.words) say("refused", String(data.words).slice(0, 200), "Load again", reload);
+  else say("refused", "Not known whether it was done. Look at the page.", "Try again", () => press(sent));
+  if (asking || notes.cannot || top()?.at !== here.at) return;
+  const out = done ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
+  if (tag) out.push(`{"version":"1.0","juiAnswered":{"press":"${tag}"}}`);
+  if (out.length) feed(out);
 }
 
 function acted({ action, error }) {
@@ -414,7 +418,10 @@ function acted({ action, error }) {
   if (action?.name.startsWith("_back")) goBack(action.name.slice(6));
   if (action?.name === "_press") {
     const { tap, thing, seen } = action.context;
-    press({ tap, thing, seen, number: hex() });
+    const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;
+    const hit = /^([0-9a-f]{16})-([1-9]\d{0,9})$/.exec(typeof raw === "string" ? raw : "");
+    const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);
+    press({ tap, thing, seen, number: num || hex() }, num && raw);
   }
   if (!error || error.code === "INVALID_ACTION") return;
   const kind = judged(error);
