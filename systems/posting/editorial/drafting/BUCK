@@ -11,6 +11,8 @@ c_library(
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_watch:approval_watch",
         "//systems/posting/editorial/draft_text:draft_text",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
@@ -37,6 +39,8 @@ c_library(
     exported_deps = [
         ":drafting",
         "//lib/rt/evtest:evtest",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:alone",
         "//systems/posting/shared/posting_content:posting_content",
@@ -234,7 +238,8 @@ c_fuzz(
     name = "drafting_fuzz",
     srcs = ["tests/drafting_fuzz.c", "tests/drafting_audit_fuzz_cases.c",
             "tests/drafting_audit_fuzz_capacity.c", "tests/drafting_audit_fuzz_step.c"],
-    deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/foreign:foreign",
+    deps = [":drafting", "//lib/rt/evtest:evtest", "//systems/posting/editorial/editorial_rules:rules",
+            "//systems/posting/editorial/posts_book:posts_book", "//systems/posting/foreign:foreign",
             "//systems/posting/shared/posting_content:alone", "//systems/posting/shared/posting_content:posting_content"],
 )
 

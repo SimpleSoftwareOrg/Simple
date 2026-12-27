@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum {
@@ -22,11 +23,13 @@ static const char older_sys_look_rejected[] =
     "look first: the channel has rejected the message that is online "
     "and does not say whether an older version is there; "
     "open the channel and look, then decide about the new text";
-static const char older_sys_look_gone[] =
+static const char older_sys_look_gone_head[] =
     "look first: a later look did not find the message on the channel; "
     "open the channel and look; only if the post is really gone: withdraw it, "
     "call edit, approve it and schedule it again; "
-    "if it is there, correct the text there by hand and call reject for this new text";
+    "if it is there, call resolve with pub_id=";
+static const char older_sys_look_gone_tail[] = " and outcome online";
+static char older_sys_look_gone[320];
 
 static char older_sys_line[256];
 static char older_sys_row[512];
@@ -118,6 +121,17 @@ static void t_older_sys_rejected_after_shows_and_approves(ctest_t *test) {
     older_sys_check_note_and_approve(test, older_sys_look_rejected);
 }
 
+static void older_sys_build_gone(ctest_t *test, uint32_t revision, uint8_t channel) {
+    uint8_t pub_id[EDITORIAL_ID_BYTES] = {0};
+    char hex[33];
+    CHECK(test, publications_key(approval_kit_post()->post_id, revision, channel, pub_id));
+    for (uint32_t idx = 0u; idx < EDITORIAL_ID_BYTES; idx++) {
+        (void)snprintf(hex + 2u * idx, 3u, "%02x", (unsigned)pub_id[idx]);
+    }
+    (void)snprintf(older_sys_look_gone, sizeof older_sys_look_gone, "%s%s%s",
+                   older_sys_look_gone_head, hex, older_sys_look_gone_tail);
+}
+
 static void older_sys_check_gone_row(ctest_t *test) {
     char post_hex[33];
     const char *line;
@@ -144,6 +158,7 @@ static void t_older_sys_gone_shows_refuses_then_rejects(ctest_t *test) {
     older_sys_google_watch_answer(test, 404, "{}");
     older_sys_google_watch_answer(test, 404, "{}");
     older_sys_google_watch_answer(test, 404, "{}");
+    older_sys_build_gone(test, 1u, OLDER_SYS_GOOGLE);
     older_sys_check_note(test, older_sys_look_gone);
     older_sys_check_gone_row(test);
     CHECK(test, !approval_kit_approve(test));

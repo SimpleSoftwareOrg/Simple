@@ -2,31 +2,16 @@
 
 #include "systems/posting/editorial/channel_lines/channel_lines.h"
 #include "systems/posting/editorial/form_setup/form_setup_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
 static const char *const SHOW_KEYS[1] = {"section"};
-static const char *const SECTION_NAMES[6] = {"all", "channels", "routes", "rules", "limits", "access"};
-
-static const args_field FIELD_SECTION = {
-    .name = "section", .wrong = "Refused: section must be all, channels, routes, rules, limits, or access.\n",
-    .bad = "Refused: section must be all, channels, routes, rules, limits, or access.\n"};
-
-static bool posting_setup_parse_section(args_reader *reader, uint8_t *out) {
-    core_str_t sec = {0};
-    args_rc got = args_string(reader, &FIELD_SECTION, &sec);
-    if (got == ARGS_ABSENT) { *out = EDITORIAL_SETUP_SECTION_ALL; return true; }
-    if (got != ARGS_GIVEN) return false;
-    for (uint8_t idx = 0u; idx <= EDITORIAL_SETUP_SECTION_MAX; idx++) {
-        if (core_str_eq(sec, core_str_from_cstr(SECTION_NAMES[idx]))) { *out = idx; return true; }
-    }
-    return false;
-}
 
 void posting_setup_do_show(posting_setup_run *run) {
     args_keys keys = {.names = SHOW_KEYS, .count = 1u};
     editorial_setup_show_wanted req = {0};
     (void)args_known(run->reader, &keys);
-    if (!posting_setup_parse_section(run->reader, &req.section) || args_failing(run->reader)) {
+    if (!posting_answer_lines_setup_parse_section(run->reader, &req.section) || args_failing(run->reader)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: section must be all, channels, routes, rules, limits, or access.\n");
         return;

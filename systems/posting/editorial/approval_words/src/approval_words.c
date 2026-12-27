@@ -31,6 +31,8 @@ static const char COMPOSED_PICTURE[] = " Give another picture with compose, usin
 
 static const char APPROVE_AGAIN[] = " To post it after all, approve it again, then call schedule.";
 
+static const char START_ANEW[] = " To post it after all, call withdraw, then edit, then approve, then schedule.";
+
 static const char CHANGE_IT[] = " Look at it with show, then approve it again for that message.";
 
 static const char APPROVE_ALONE[] = " To post it after all, approve it again; `schedule` is not needed.";
@@ -66,6 +68,8 @@ static const char LEAVE_IT[] = " The post that is online stays as it is; withdra
 static const char WAIT_FOR_ANSWER[] = " Wait a minute, then call waiting: it names the next step.";
 
 static const char TELL_OPERATOR[] = " Tell the operator; it does not go out later by itself.";
+
+static const char WAS_HIDDEN[] = "the event was hidden in the calendar after the approval, and it is published again.";
 
 static const char *const PLAIN_WORDS[APPROVAL_WORDS_WHYS] = {
     [POSTING_APPROVAL_NOT_APPROVED] = "nobody has approved this post.",
@@ -207,7 +211,7 @@ static const char *what_to_do(uint8_t why) {
         [POSTING_APPROVAL_EVENT_CANCELLED] = NOTHING, [POSTING_APPROVAL_EVENT_GONE] = NOTHING,
         [POSTING_APPROVAL_EVENT_OVER] = NOTHING, [POSTING_APPROVAL_EVENT_BEGUN] = NOTHING, [POSTING_APPROVAL_EVENT_NO_ROOM] = NOT_NOW,
         [POSTING_APPROVAL_EVENT_UNKNOWN] = NOT_NOW, [POSTING_APPROVAL_NO_ROUTE] = "",
-        [POSTING_APPROVAL_OTHER_BRANDS] = "", [POSTING_APPROVAL_SETUP_CHANGED] = APPROVE_AGAIN,
+        [POSTING_APPROVAL_OTHER_BRANDS] = "",
         [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [POSTING_APPROVAL_NO_TEXT] = WRITE_TEXT, [POSTING_APPROVAL_OLD_ONLINE] = OLD_DOWN_FIRST,
         [POSTING_APPROVAL_OLD_CAME] = CHANGE_IT, [APPROVAL_WORDS_BEING_SENT] = WAIT_FOR_ANSWER,
         [APPROVAL_WORDS_NOT_HELD] = BY_HAND, [APPROVAL_WORDS_NO_ROOM] = TELL_OPERATOR
@@ -237,16 +241,35 @@ static const char *old_post_advice(const approval_words_case *item) {
     return what_to_do(item->why);
 }
 
-static const char *advice_of(const approval_words_case *item) {
+static bool is_still_approved(const approval_words_case *item) {
+    return item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE;
+}
+
+static const char *setup_advice(const approval_words_case *item) {
+    const bool is_ended = item->state == EDITORIAL_POST_WITHDRAWN_STATE || item->state == EDITORIAL_POST_REJECTED_STATE;
+    if (is_ended || item->will.kind == APPROVAL_WORDS_CANNOT) return AGAIN;
+    return item->will.kind > APPROVAL_WORDS_NEEDS_SCHEDULE ? APPROVE_ALONE : APPROVE_AGAIN;
+}
+
+static const char *draft_advice(const approval_words_case *item) {
     if (item->why == APPROVAL_WORDS_PICTURE_FORM) return form_advice(item);
     if (item->why == APPROVAL_WORDS_BEGUN) return begun_advice(item);
     if (item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->composed != 0) return COMPOSED_PICTURE;
-    if (item->why == POSTING_APPROVAL_SETUP_CHANGED && item->will.kind > APPROVAL_WORDS_NEEDS_SCHEDULE) return APPROVE_ALONE;
+    if (item->why == POSTING_APPROVAL_SETUP_CHANGED) return setup_advice(item);
     return item->found == NULL ? what_to_do(item->why) : old_post_advice(item);
+}
+
+static const char *advice_of(const approval_words_case *item) {
+    const char *advice = draft_advice(item);
+    if (!is_still_approved(item) || (advice != AGAIN && advice != APPROVE_AGAIN && advice != APPROVE_ALONE)) return advice;
+    if (item->found == NULL) return START_ANEW;
+    if (item->found->phase != POSTING_PHASE_AHEAD) return begun_advice(item);
+    return posting_content_stays_online(item->found) ? AGAIN : START_ANEW;
 }
 
 static const char *plain_words_of(const approval_words_case *item) {
     if (is_leaving(item)) return OLD_LEAVING;
+    if (item->why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && item->found != NULL && item->found->event_why == POSTING_APPROVAL_OK) return WAS_HIDDEN;
     return item->why == POSTING_APPROVAL_PICTURE_UNUSABLE && item->too_long != 0 ? TOO_LONG : PLAIN_WORDS[item->why];
 }
 

@@ -3,8 +3,8 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "systems/posting/system/tests/posting_kit_type.h"
 
-#include "ctest/ctest.h"
 
 typedef struct sheet_states_given {
     bool is_taken;

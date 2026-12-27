@@ -22,11 +22,6 @@ bool pub_follow_number_is_typed(const publications_book *book, const publication
     return pub_follow_list_is_typed(&list, record);
 }
 
-core_str_t pub_follow_typed_number_of(const publications_book *book, const publications_record *record) {
-    if (!pub_follow_number_is_typed(book, record)) return (core_str_t){NULL, 0};
-    return message_number_shown(publications_remote_id(book, source_of(book, record)));
-}
-
 static bool is_blocked(const pub_follow_state *follow, const publications_record *record) {
     const pub_follow_action *action = pub_follow_action_for(follow, record->pub_id, record->channel);
     const pub_follow_mark *mark = pub_follow_mark_for(follow, record->pub_id, record->channel);

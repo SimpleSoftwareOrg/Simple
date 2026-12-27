@@ -1,10 +1,51 @@
 load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
-    name = "posting_setup",
-    srcs = glob(["src/*.c"]),
-    headers = ["posting_setup.h"] + glob(["src/*.h"]),
+    name = "switch",
+    srcs = [
+        "src/posting_setup_going.c",
+        "src/posting_setup_impact.c",
+        "src/posting_setup_staying.c",
+        "src/posting_setup_switch.c",
+    ],
+    headers = ["src/posting_setup_switch.h"],
     deps = [
+        "//systems/posting/editorial/post_names:post_names",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
+        "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/shared/posting_book:posting_book",
+        "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+    exported_deps = [
+        "//systems/posting/editorial/channel_side:channel_side",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posting_ask:posting_ask",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/editorial/week_batch:week_batch",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+)
+
+c_library(
+    name = "posting_setup",
+    srcs = [
+        "src/posting_setup_chan.c",
+        "src/posting_setup_glue.c",
+        "src/posting_setup_limits.c",
+        "src/posting_setup_on.c",
+        "src/posting_setup_owners.c",
+        "src/posting_setup_posts.c",
+        "src/posting_setup_rules.c",
+        "src/posting_setup_show.c",
+        "src/posting_setup_util.c",
+    ],
+    headers = ["posting_setup.h", "src/posting_setup_internal.h"],
+    deps = [
+        ":switch",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/sha256:sha256",
@@ -16,6 +57,7 @@ c_library(
         "//systems/posting/editorial/channel_side:channel_side",
         "//systems/posting/editorial/form_setup:words",
         "//systems/posting/editorial/post_names:post_names",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/editorial/posting_values:posting_values",
@@ -80,6 +122,7 @@ c_test(
     srcs = ["tests/posting_setup_back_test.c"],
     deps = [
         ":posting_setup",
+        ":switch",
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",

@@ -1,3 +1,4 @@
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_place_kit.h"
 
 #include <stdio.h>
@@ -19,28 +20,28 @@ editorial_route_set place_kit_rule(uint8_t brand, uint8_t flags) {
 }
 
 void place_kit_route(ctest_t *test, const editorial_route_set *rule) {
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_SET, rule, sizeof *rule), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_SET, rule, sizeof *rule), EVSTEP_DONE, __LINE__);
 }
 
 void place_kit_ids(ctest_t *test, uint16_t route_id, const char *value) {
     editorial_route_ids_set ids = {.route_id = route_id, .channel = 1};
     size_t len = strlen(value);
-    CHECK(test, len <= EDITORIAL_ROUTE_ID_BYTES_MAX);
+    posting_kit_true(test, len <= EDITORIAL_ROUTE_ID_BYTES_MAX, __LINE__);
     if (len > 0) ids.id_count = 1;
     if (len > 0) ids.kinds[0] = EDITORIAL_ROUTE_ID_CHAT;
     memcpy(&ids.len_0, &len, sizeof ids.len_0);
     memcpy(place_kit_room, &ids, sizeof ids);
     memcpy(place_kit_room + sizeof ids, value, len);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, place_kit_room,
-                                          (uint32_t)(sizeof ids + len)), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, place_kit_room,
+                                          posting_kit_u32(sizeof ids + len)), EVSTEP_DONE, __LINE__);
 }
 
 void place_kit_event(ctest_t *test, uint8_t brand, uint8_t extra_brands, uint8_t kind) {
     calendar_event_set event = {.start_utc = APPROVAL_KIT_START, .end_utc = APPROVAL_KIT_START + 7200, .brand = brand,
                                 .extra_brands = extra_brands, .status = 1, .kind = kind};
     posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT);
-    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
-                 EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
+                 EVSTEP_DONE, __LINE__);
 }
 
 void place_kit_drafting_on(ctest_t *test, uint8_t enabled) {
@@ -48,8 +49,8 @@ void place_kit_drafting_on(ctest_t *test, uint8_t enabled) {
                                      .name_bytes = PLACE_KIT_NAME};
     memcpy(place_kit_room, &channel, sizeof channel);
     memcpy(place_kit_room + sizeof channel, "chan", PLACE_KIT_NAME);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, place_kit_room,
-                                          sizeof channel + PLACE_KIT_NAME), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, place_kit_room,
+                                          sizeof channel + PLACE_KIT_NAME), EVSTEP_DONE, __LINE__);
 }
 
 static void place_kit_post_hex(char out[2u * EDITORIAL_ID_BYTES + 1u]) {
@@ -68,7 +69,7 @@ bool place_kit_drafted_tool(ctest_t *test, uint16_t tool, const char *more) {
     int written;
     place_kit_post_hex(post_hex);
     written = snprintf(args, sizeof args, "{\"post_id\":\"%s\"%s}", post_hex, more);
-    CHECK(test, written > 0 && (size_t)written < sizeof args);
+    posting_kit_true(test, written > 0 && (size_t)written < sizeof args, __LINE__);
     return approval_kit_tool(test, tool, args);
 }
 
@@ -76,7 +77,7 @@ bool place_kit_drafted_approve(ctest_t *test) {
     static const char label[] = "content_hash: ";
     char more[96];
     const char *found;
-    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_SHOW, ""));
+    posting_kit_true(test, place_kit_drafted_tool(test, POSTING_TOOL_SHOW, ""), __LINE__);
     found = strstr(approval_kit_reply(), label);
     if (found == NULL) return false;
     (void)snprintf(more, sizeof more, ",\"content_hash\":\"%.64s\"", found + strlen(label));

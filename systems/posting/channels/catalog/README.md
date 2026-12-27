@@ -82,7 +82,7 @@ Entry 26 (`channels.address`) carries a post address from a codec parse to `edit
 A codec emits it before `outcall.result` only when the answer holds an address that starts with `https://`, has no
 credential in the authority, has no query parameter whose name looks like a token or secret, has printable ASCII bytes
 and fits 512 B. An invalid or oversized address is dropped, so the publication stays live with an empty address.
-`channels_address_valid` implements that rule. `channels_address_cache` keeps the last 32 pending addresses by
+`channels_address_valid` implements that rule. `editorial.publications` keeps the last 32 pending addresses by
 `(pub_id, channel)`, replacing an older entry for the same publication and evicting the oldest slot past capacity.
 Entry 27 (`channels.carousel_item_ready`) records one finished carousel item container: fixed 24 B
 (`pub_id[16]`, `channel` u8 1..16, `slot` u8 1..4, `container_id_bytes` u16 at 18 range 1..31, `total` u8 2..4,

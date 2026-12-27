@@ -21,7 +21,40 @@ static size_t bench_log_len;
 static uint64_t bench_seq;
 
 static const ev_selector bench_pubs_selectors[] = {{.name = "editorial.publications", .bytes = sizeof(publications_book)}};
-static const ev_selector bench_posts_selectors[] = {{.name = "editorial.posts", .bytes = sizeof(posts_state)}};
+static uint32_t bench_posts_slot(const posts_state *posts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
+        if (posts->entries[slot].state != 0u && memcmp(posts->entries[slot].post_id, post_id, EDITORIAL_ID_BYTES) == 0) return slot;
+    }
+    return posts->count;
+}
+
+static void bench_posts_on_approved(void *state, const ev_head *head, const unsigned char *payload) {
+    posts_state *posts = state;
+    editorial_post_approved event;
+    uint32_t slot;
+    (void)head;
+    if (posts == NULL || payload == NULL) return;
+    memcpy(&event, payload, sizeof event);
+    slot = bench_posts_slot(posts, event.post_id);
+    if (slot >= POSTS_CAP) return;
+    posts->entries[slot].revision = event.revision;
+    posts->entries[slot].state = EDITORIAL_POST_APPROVED_STATE;
+    if (slot < posts->count) return;
+    memcpy(posts->entries[slot].post_id, event.post_id, EDITORIAL_ID_BYTES);
+    posts->entries[slot].text_bytes = 2u;
+    memcpy(posts->texts[slot], "ok", 2u);
+    posts->count += 1u;
+}
+
+static const ev_fold bench_posts_folds[] = {
+    {.kind = EDITORIAL_POST_APPROVED, .least = sizeof(editorial_post_approved),
+     .entry = &editorial_post_approved_entry, .fold = bench_posts_on_approved},
+};
+
+static const ev_selector bench_posts_selectors[] = {
+    {.name = "editorial.posts", .bytes = sizeof(posts_state),
+     .folds = bench_posts_folds, .fold_count = sizeof bench_posts_folds / sizeof bench_posts_folds[0]},
+};
 static const ev_selector bench_rules_selectors[] = {{.name = "editorial.rules", .bytes = sizeof(rules_state)}};
 static const ev_module bench_rules_module = {
     .name = "editorial.rules", .selectors = bench_rules_selectors, .selector_count = 1, .state_bytes = sizeof(rules_state)};

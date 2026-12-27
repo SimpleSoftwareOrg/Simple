@@ -1,7 +1,10 @@
+#include <string.h>
+
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/shared/posting_halt/posting_halt.h"
 
 void posting_answer_lines_put_step(posting_view_buf *buf, const lost_words_step *step,
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -88,4 +91,34 @@ void posting_answer_lines_put_right_event(posting_view_buf *buf, const posting_c
 bool posting_answer_lines_changes_a_live_post(const posting_content_state *content, const posts_entry *entry) {
     posting_content_approval found;
     return posting_content_approval_of(content, entry->post_id, &found) && found.edits_live != 0;
+}
+
+void posting_answer_lines_put_halted_bot(posting_view_buf *buf, const posting_content_state *content,
+                                         const posting_alert_record *record) {
+    const bool is_test = posting_route_account_of(&content->places, record->channel) == EDITORIAL_ACCOUNT_TEST;
+    posting_view_buf_cstr(buf, posting_halt_bot(record->reason, is_test));
+}
+
+void posting_answer_lines_put_stand_step(posting_view_buf *buf, const post_stand *stand,
+                                         const stand_words_step *words, core_str_t number) {
+    const char *why = stand_words_why(&stand->facts);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    if (why != NULL) posting_view_buf_cstr(buf, why);
+    if (why != NULL) posting_view_buf_cstr(buf, "; ");
+    if (number.len > 0u && stand_words_by_hand(words)) posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_STEP);
+    posting_view_buf_cstr(buf, words->todo);
+    if (number.len > 0u && words->row == POST_STEP_ROW_CHANGE_REFUSED) {
+        posting_view_buf_cstr(buf, "; if this post has another number, give resolve that number as message");
+    }
+    posting_view_buf_mark_step(buf, words->action);
+}
+
+void posting_answer_lines_put_step_of(posting_view_buf *buf, const post_stand *stand, const char *action,
+                                      const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", action);
+    if (strcmp(action, "resolve") == 0 && stand->record != NULL) {
+        posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", stand->record->pub_id);
+    } else {
+        posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", post_id);
+    }
 }

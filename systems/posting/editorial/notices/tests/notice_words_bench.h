@@ -10,6 +10,7 @@ typedef struct notice_words_bench {
     posting_view_bench tool;
     notice_words_room room;
     notice_words_list list;
+    posting_approve_ask approve_ask;
     char text[NOTICE_BENCH_TEXT];
 } notice_words_bench;
 

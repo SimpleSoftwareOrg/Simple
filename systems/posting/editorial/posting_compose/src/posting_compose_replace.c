@@ -32,6 +32,13 @@ static const char SHARED_NEXT[] =
 static const posting_compose_told TOLD_DRAFT = {
     .words = "The picture is replaced; the post is still a draft.\n",
     .next = "next: open this address once and look at the picture before you approve; show gives the new content hash\n"};
+static const posting_compose_told TOLD_DRAFT_REFUSED = {
+    .words = "The picture is replaced; the post is still a draft.\n",
+    .next = "next: open this address once and look at the picture; look at it with show; "
+            "`approve` refuses this post now, and show says why\n"};
+static const posting_compose_told TOLD_DRAFT_UNKNOWN = {
+    .words = "The picture is replaced; the post is still a draft.\n",
+    .next = "next: open this address once and look at the picture; look at it with show\n"};
 static const posting_compose_told TOLD_STALE = {
     .words = "The picture is replaced; the post is stale, so nothing will be sent.\n",
     .next = "next: open this address once and look at the picture; then use edit with the text and approve it\n"};
@@ -91,9 +98,14 @@ static bool address_is_new(const posting_compose_run *run, const posts_entry *en
     return refuse_post(run, post_id, POSTING_REASON_BAD_TRANSITION, SAME_WORDS);
 }
 
-static const posting_compose_told *told_for(uint8_t state) {
-    if (state == EDITORIAL_POST_DRAFT) return &TOLD_DRAFT;
-    return state == EDITORIAL_POST_STALE_STATE ? &TOLD_STALE : &TOLD_APPROVED;
+static const posting_compose_told *told_for(const posting_compose_run *run, const posts_entry *entry) {
+    if (entry->state == EDITORIAL_POST_DRAFT) {
+        uint8_t verdict = posting_compose_approve_verdict(run, entry);
+        if (verdict == POSTING_APPROVE_TAKES) return &TOLD_DRAFT;
+        if (verdict == POSTING_APPROVE_REFUSES) return &TOLD_DRAFT_REFUSED;
+        return &TOLD_DRAFT_UNKNOWN;
+    }
+    return entry->state == EDITORIAL_POST_STALE_STATE ? &TOLD_STALE : &TOLD_APPROVED;
 }
 
 static bool is_closed(const posts_entry *entry) {
@@ -122,7 +134,7 @@ static bool sharers_allow(const posting_compose_run *run, const posts_entry *tar
 }
 
 static void store_picture(const posting_compose_run *run, const posting_compose_input *input, const posts_entry *entry) {
-    const posting_compose_told *told = told_for(entry->state);
+    const posting_compose_told *told = told_for(run, entry);
     posting_compose_answer answer = {.words = core_str_from_cstr(told->words), .next = core_str_from_cstr(told->next),
                                      .picture = input->image, .post_id = input->post_id,
                                      .audit_outcome = POSTING_AUDIT_ALLOWED, .reason = POSTING_REASON_OK};

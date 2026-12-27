@@ -37,6 +37,9 @@ LOOP_TEST_DEPS = 'deps = [":loop", "//lib/fmt/jw:jw"]'
 CALLER_TEST_DEPS = 'deps = [":caller", "//lib/fmt/jw:jw"]'
 ACCESS_TEST_DEPS = 'deps = [":access", "//lib/fmt/jw:jw"]'
 STRAY_BUCK = 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "stray", srcs = ["stray.c"], deps = [])\n'
+TALES = "systems/demo_tally/system/tales/BUCK"
+TALES_TEST = ('load("@gate//rules:c.bzl", "c_library", "c_test")\n\nc_library(name = "kit", srcs = ["tests/kit.c"], deps = [])\n\n'
+              'c_test(name = "tales_test", srcs = ["tests/tales_test.c"], deps = [":kit", "%s"])\n')
 ROLL_EMIT_ROW = "{.kind = ROLL_SLOT_PRESENT, .most = 1"
 ROLL_RESERVE = "ev_reserve(out, ROLL_SLOT_PRESENT,"
 EXTRA_FUNCTION = "\nint counter_extra(void) {\n    return 1;\n}\n"
@@ -191,6 +194,14 @@ CASES = [
     ("library-reaches-outside", [test_dep(EVSTEP_BUCK, SIM_DEPS, "//lib/io/posix_fs:posix_fs")]),
     ("library-reaches-outside", [test_dep(CALLER_BUCK, CALLER_TEST_DEPS, "//lib/io/posix_fs:posix_fs")]),
     ("library-reaches-outside", [test_dep(CALLER_BUCK, CALLER_TEST_DEPS, "//lib/rt/evhost:evhost")]),
+    ("target-without-scope", [("write", "systems/demo_tally/system/tales/deeper/BUCK", STRAY_BUCK)]),
+    ("system-tests-only", [("write", TALES, STRAY_BUCK)]),
+    ("crosses-system", [("write", TALES, TALES_TEST % "//systems/demo_kiosk/desk/desk:desk")]),
+    ("testkit-in-product", [counter_dep("//systems/demo_tally/system/tales:kit"),
+                            ("write", TALES, TALES_TEST % "//systems/demo_tally/system:system")]),
+    ("testkit-in-product", [edit(APP_BUCK, '"//systems/demo_kiosk/foreign:foreign"',
+                                 '"//systems/demo_kiosk/foreign:foreign", "//systems/demo_tally/system/tales:kit"'),
+                            ("write", TALES, TALES_TEST % "//systems/demo_tally/system:system")]),
     ("target-without-scope", [("write", "lib/rt/BUCK", STRAY_BUCK)]),
     ("target-without-scope", [("write", "lib/drv/BUCK", STRAY_BUCK)]),
     ("module-too-large", sized(EVSTEP, 2001, "evstep")),
@@ -210,6 +221,7 @@ CASES = [
 PASSING = [
     [counter_dep("//systems/demo_tally/other/catalog:catalog")],
     [counter_dep("//systems/demo_kiosk/foreign:foreign")],
+    [("write", TALES, TALES_TEST % "//systems/demo_tally/system:system")],
     [counter_dep("//lib/view/rows:rows")],
     [counter_test_dep("//systems/demo_tally/counts/other:other")],
     [counter_test_dep("//lib/sim/simfs:simfs")],

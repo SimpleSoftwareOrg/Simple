@@ -66,9 +66,16 @@ static const char *need_drafts(const need_words_drafts *drafts) {
 static void t_need_many_drafts_are_one_line(ctest_t *test) {
     need_words_drafts drafts = {.count = 23u, .channel = 3u};
     CHECK_EQ_STR(test, need_drafts(&drafts), "alert kind=drafts_wait channel=3 severity=person count=23 reason=23 drafts wait for"
-                                             " approval action=waiting do=look at waiting and approve them there; the first of them:");
+                                             " approval action=waiting do=look at waiting; the first of them:");
+    drafts.can_approve = 21u;
     drafts.no_picture = 2u;
-    CHECK(test, strstr(need_drafts(&drafts), " drafts wait for approval, a picture is missing for 2 of them action=") != NULL);
+    CHECK(test, strstr(need_drafts(&drafts), " drafts wait for approval, a picture is missing for 2 of them action=waiting"
+                                             " do=look at waiting and approve them there; the first of them:") != NULL);
+    drafts.can_approve = 20u;
+    drafts.refused = 1u;
+    CHECK(test, strstr(need_drafts(&drafts), ", approve refuses 1 of them action=waiting do=look at waiting and approve them there;") != NULL);
+    drafts.can_approve = 0u;
+    CHECK(test, strstr(need_drafts(&drafts), ", approve refuses 1 of them action=waiting do=look at waiting; the first of them:") != NULL);
 }
 
 static void t_need_two_of_three_pictures_are_counted(ctest_t *test) {
@@ -117,6 +124,20 @@ static void t_need_after_the_start_nothing_is_sent_again(ctest_t *test) {
     }
 }
 
+static void t_need_gone_step_begins_with_the_shared_core(ctest_t *test) {
+    const char *rest = "; if it is there, call resolve with the pub_id of this publication and outcome online";
+    const char *core = need_words_gone_core(false);
+    const char *step = need_words_do(NEED_WORDS_GONE);
+    size_t core_len = strlen(core);
+    CHECK(test, strncmp(step, core, core_len) == 0);
+    CHECK_EQ_STR(test, step + core_len, rest);
+    core = need_words_gone_core(true);
+    step = need_words_do(NEED_WORDS_GONE_BEGUN);
+    core_len = strlen(core);
+    CHECK(test, strncmp(step, core, core_len) == 0);
+    CHECK_EQ_STR(test, step + core_len, rest);
+}
+
 static void t_need_a_finished_post_needs_nothing(ctest_t *test) {
     need_words_post post = {.state = EDITORIAL_POST_WITHDRAWN_STATE, .message = NEED_WORDS_MESSAGE_GONE};
     CHECK_EQ_U64(test, need_words_of(&post), NEED_WORDS_NOTHING);
@@ -137,6 +158,7 @@ CTEST_SUITE("need_words",
             {"two_of_three_pictures_are_counted", t_need_two_of_three_pictures_are_counted},
             {"a_stale_post_needs_a_new_look", t_need_a_stale_post_needs_a_new_look},
             {"a_gone_post_is_looked_for_before_it_is_withdrawn", t_need_a_gone_post_is_looked_for_before_it_is_withdrawn},
+            {"gone_step_begins_with_the_shared_core", t_need_gone_step_begins_with_the_shared_core},
             {"a_rejected_post_names_the_way_back", t_need_a_rejected_post_names_the_way_back},
             {"after_the_start_nothing_is_sent_again", t_need_after_the_start_nothing_is_sent_again},
             {"a_finished_post_needs_nothing", t_need_a_finished_post_needs_nothing})

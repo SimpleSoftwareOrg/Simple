@@ -120,6 +120,8 @@ def system_place(parts):
         return Place("helper", system, parts[2])
     if len(parts) == 3 and parts[2] in ("foreign", "system"):
         return Place(parts[2], system, None)
+    if len(parts) == 4 and parts[2] == "system":
+        return Place("system-tests", system, None)
     if len(parts) == 4 and parts[2] == "shared" and "/".join(parts) in SHARED_HELPERS:
         return Place("shared-helper", system, "shared")
     if len(parts) == 4 and parts[2] == "shared":
@@ -459,7 +461,7 @@ def system_rule(target, place, dep, scopes):
                                             f"catalog of its own subsystem")
     if place.kind in ("module", "shared", "helper", "shared-helper") and is_test(target):
         return test_rule(place, other, shown)
-    if place.kind in ("module", "shared", "catalog", "foreign", "system", "helper", "shared-helper") and \
+    if place.kind in ("module", "shared", "catalog", "foreign", "system", "system-tests", "helper", "shared-helper") and \
             other.system != place.system:
         if other.kind not in ("catalog", "foreign"):
             return "crosses-system", f"'{dep}' is a {other.kind} of system '{shown}'"
@@ -1067,7 +1069,16 @@ def package_findings(context, package, targets):
         findings += declaration_findings(context.root, package, sources)
     if place.kind == "helper":
         findings += catalog_use_findings(context, package)
+    if place.kind == "system-tests":
+        findings += product_in_tests_findings(package, targets)
     return findings
+
+
+def product_in_tests_findings(package, targets):
+    """systems/<S>/system/<P> holds the tests of the composed system that are too many for one package, and nothing else."""
+    return [Finding("system-tests-only", f"{package}/BUCK:{target.line}",
+                    f"{target.name} is no test and no test kit; a package below system/ holds only those")
+            for target in targets if not is_test(target)]
 
 
 def application_modules(application, found):

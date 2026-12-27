@@ -6,6 +6,12 @@
 
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
+enum {
+    LIVE_WORDS_APPROVE_NOT_ASKED = 0,
+    LIVE_WORDS_APPROVE_TAKES = 1,
+    LIVE_WORDS_APPROVE_REFUSES = 2
+};
+
 typedef struct live_words_case {
     core_str_t number;
     uint8_t reason;
@@ -19,7 +25,8 @@ typedef struct live_words_case {
     uint8_t is_ended;
     uint8_t is_withdrawn;
     uint8_t is_apart;
-    uint8_t reserved[5];
+    uint8_t approve_verdict;
+    uint8_t reserved[4];
 } live_words_case;
 
 bool live_words_covers(uint8_t alert_kind, uint8_t reason);

@@ -20,6 +20,14 @@ bool pub_marks_put_gone(posting_view_buf *buf, const pub_marks_books *books, con
     return true;
 }
 
+bool pub_marks_put_seen(posting_view_buf *buf, const pub_marks_state *marks, const posting_content_state *content,
+                        const publications_record *rec) {
+    const pub_marks_record *seen = rec == NULL ? NULL : pub_marks_seen(marks, rec->pub_id, rec->channel);
+    if (seen == NULL) return false;
+    posting_answer_lines_put_seen_by(buf, content, seen->seen_by, seen->seen_utc);
+    return true;
+}
+
 void pub_marks_put_left(posting_view_buf *buf, const pub_marks_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     uint32_t total = publications_count(books->pubs);
     const char *words = "";

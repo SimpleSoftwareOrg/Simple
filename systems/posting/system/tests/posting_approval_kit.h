@@ -1,8 +1,8 @@
 #ifndef SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_APPROVAL_KIT_H
 #define SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_APPROVAL_KIT_H
 
-#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
+#include "systems/posting/system/tests/posting_kit_type.h"
 
 enum {
     APPROVAL_KIT_EVENT = 41,

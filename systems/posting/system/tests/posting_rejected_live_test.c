@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { REJECTED_SERVICES = 3, REJECTED_CLOCKS = 3, REJECTED_CHANGES = 2, REJECTED_ROUNDS = 5, REJECTED_HIDDEN = 4, REJECTED_CANCELLED = 3,

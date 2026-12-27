@@ -46,15 +46,10 @@ evlink_rc evlink_apply(evlink *links, const rawfile_record *record) {
     return EVLINK_OK;
 }
 
-evlink_rc evlink_begin(evlink *links) {
+static evlink_rc begin_place(evlink *links) {
     uint64_t end;
     evlink_rc result;
-    if (links == NULL || links->args.replay) return EVLINK_ARG;
-    evlink_dropped_reset(links);
-    if (links->import_state == EVLINK_IMPORT_BEGUN) return EVLINK_IMPORT;
-    if (links->unsafe > 0) return EVLINK_UNSAFE;
-    result = evlink_routes_dropped(links);
-    if (result != EVLINK_OK) return result;
+    links->begun = true;
     end = rawfile_synced_end(links->args.file);
     evlink_routes_place(links, end);
     evlink_targets_place(links, end);
@@ -62,6 +57,17 @@ evlink_rc evlink_begin(evlink *links) {
     result = evlink_history_start(links);
     if (result == EVLINK_OK) links->starts++;
     return result;
+}
+
+evlink_rc evlink_begin(evlink *links) {
+    evlink_rc result;
+    if (links == NULL || links->args.replay) return EVLINK_ARG;
+    evlink_dropped_reset(links);
+    if (links->import_state == EVLINK_IMPORT_BEGUN) return EVLINK_IMPORT;
+    if (links->unsafe > 0) return EVLINK_UNSAFE;
+    result = evlink_routes_dropped(links);
+    if (result != EVLINK_OK) return result;
+    return begin_place(links);
 }
 
 uint64_t evlink_starts(const evlink *links) {

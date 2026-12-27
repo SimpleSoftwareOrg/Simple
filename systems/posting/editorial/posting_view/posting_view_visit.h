@@ -6,7 +6,6 @@
 
 #include "systems/posting/editorial/posting_page/posting_page.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
-#include "systems/posting/editorial/posting_waits/posting_waits.h"
 
 typedef void (*posting_view_waiting_fn)(const posting_page_wait_source *source, const void *user);
 typedef void (*posting_view_show_fn)(const posting_page_show_source *source, const void *user);
@@ -35,6 +34,7 @@ typedef struct posting_view_show_ask {
     const void *user;
 } posting_view_show_ask;
 
+void posting_view_note_waiting(const posting_view_facts *facts);
 void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch,
                                 const posting_view_waiting_ask *ask);
 bool posting_view_visit_show(const posting_view_facts *facts, void *room, const posting_view_show_ask *ask);

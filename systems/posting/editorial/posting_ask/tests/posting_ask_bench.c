@@ -409,7 +409,7 @@ bool posting_ask_bench_shown(const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t 
     const posting_ask_outlook *after;
     if (entry == NULL) return false;
     after = posting_ask_after_approve(&facts, &ask_bench_judge_room, entry, (int64_t)POSTING_ASK_BENCH_START_UTC * 1000000);
-    return approval_words_sheet_hash(&after->post, &ask_bench_judge_room.approval, out_hash);
+    return approval_words_sheet_hash(&after->post, &ask_bench_judge_room.gate.approval, out_hash);
 }
 
 static bool ask_bench_seed_content(const editorial_post_drafted *fact, const char *text, uint8_t *out_hash) {

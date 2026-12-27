@@ -1,3 +1,4 @@
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { HIDDEN_SERVICES = 3, HIDDEN_STATUS = 4, HIDDEN_CANCELLED = 3, HIDDEN_ROUNDS = 5,
