@@ -20,13 +20,13 @@ enum {
     RUN_MS = 15000,
     LATE_MS = 1000,
     OPEN_AT = 10,
-    START_AT = 300,
+    START_AT = 500,
     NAMED_MS = 1000,
     LINE_BYTES = 256,
     STOP_AT = 12000,
     PUBLISH_AT = 14000,
     END_AT = 14500,
-    SHORT_END = 300,
+    SHORT_END = 600,
     FIRST_MS = 100,
     SECOND_MS = 3100,
     THIRD_MS = 6100,
@@ -55,8 +55,8 @@ static char publish_line[LINE_BYTES];
 static char run_part[LINE_BYTES];
 
 static const char *const live_parts[] = {
-    look_golden_open, "\"phase\":\"\"", look_golden_first, look_golden_second, look_golden_third, look_golden_fourth,
-    look_golden_fifth, "\"path\":\"/active\",\"value\":true",
+    look_golden_open, "\"phase\":\"\"", "\"child\":\"first_tabs\"", look_golden_second, look_golden_third, look_golden_fourth,
+    "\"id\":\"first_tabs\"", "\"path\":\"/active\",\"value\":true",
     "\"path\":\"/can/stop\",\"value\":true", run_part, "\"value\":\"Issue #576", "\"path\":\"/phase\",\"value\":\"Running\"",
     "\"lines\":[\"one\"]}}\n", "\"lines\":[\"two\"]}}\n", "\"lines\":[\"three\"]}}\n",
     "\"path\":\"/stopping\",\"value\":true", "\"path\":\"/phase\",\"value\":\"Stopping\"", "stopped on request",

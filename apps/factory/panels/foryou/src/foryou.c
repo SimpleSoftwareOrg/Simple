@@ -20,8 +20,9 @@ static core_str_t foryou_kind(uint8_t kind) {
         [PANEL_ENTRY_PUBLISHED] = "published",
         [PANEL_ENTRY_LANDED] = "landed",
         [PANEL_ENTRY_DISK] = "disk",
+        [PANEL_ENTRY_UNFINISHED] = "unfinished run",
     };
-    if (kind > PANEL_ENTRY_NOT_SAID && kind <= PANEL_ENTRY_DISK) return core_str_from_cstr(words[kind]);
+    if (kind > PANEL_ENTRY_NOT_SAID && kind <= PANEL_ENTRY_UNFINISHED) return core_str_from_cstr(words[kind]);
     return core_str_from_cstr("something");
 }
 
@@ -38,12 +39,18 @@ static void foryou_counts(core_buf_t *line, const panel_entry *entry) {
     }
 }
 
+static void foryou_extra(core_buf_t *note, core_str_t extra) {
+    if (extra.len == 0 || core_buf_len(note) + 2 + extra.len > FORYOU_SECOND_MOST) return;
+    foryou_put(note, ", ");
+    core_buf_put_str(note, extra);
+}
+
 static void foryou_fill(const void *facts, uint32_t index, parts_row *row, core_buf_t *note) {
     const foryou_facts *data = facts;
     const panel_entry *entry = &data->rows[index];
-    core_str_t extra = panel_words_str(&entry->note);
     row->key = entry->key;
     row->title = panel_words_str(&entry->title);
+    row->says = panel_says_str(&entry->says);
     row->state = entry->state;
     core_buf_put_str(note, foryou_project(&entry->project));
     foryou_put(note, ", ");
@@ -53,10 +60,15 @@ static void foryou_fill(const void *facts, uint32_t index, parts_row *row, core_
         panel_put_age(note, panel_age_s(&data->head, entry->since_s));
     }
     foryou_counts(note, entry);
-    if (extra.len > 0 && core_buf_len(note) + 2 + extra.len <= FORYOU_SECOND_MOST) {
-        foryou_put(note, ", ");
-        core_buf_put_str(note, extra);
+    foryou_extra(note, panel_words_str(&entry->note));
+}
+
+static bool foryou_says(const foryou_facts *data) {
+    if (data->head.plain) return true;
+    for (uint32_t index = 0; index < data->count; index++) {
+        if (data->rows[index].says.bytes > 0) return true;
     }
+    return false;
 }
 
 uint32_t foryou_draw(panels_pen *pen, const void *facts) {
@@ -71,8 +83,9 @@ uint32_t foryou_draw(panels_pen *pen, const void *facts) {
     panels_part(pen, "", "Column");
     panels_children(pen, data->count > 0 ? "head rows more" : "head");
     parts = 1 + parts_head(pen, panel, &data->head);
-    if (data->count > 0) {
-        list = (parts_rows){.facts = data, .fill = foryou_fill, .open = "open", .count = data->count, .total = data->head.total};
+    if (data->count > 0 || data->head.plain) {
+        list = (parts_rows){.facts = data, .fill = foryou_fill, .open = "open", .count = data->count, .total = data->head.total,
+                             .says = foryou_says(data), .plain = data->head.plain};
         parts += parts_list(pen, &list);
     }
     return parts;
