@@ -1,0 +1,121 @@
+#include <string.h>
+
+#include "apps/factory/loop/read/looptext.h"
+#include "apps/factory/loop/work/src/loopwork_parts.h"
+
+enum { LOOPWORK_LATER_SECONDS = 600, LOOPWORK_WAITS = 3 };
+
+typedef enum loopwork_turn { LOOPWORK_NEXT = 0, LOOPWORK_BEGIN, LOOPWORK_BROKEN } loopwork_turn;
+
+typedef struct loopwork_waits {
+    core_buf_t text;
+    uint32_t count;
+} loopwork_waits;
+
+static void loopwork_add_wait(loopwork_waits *waits, int64_t issue, const char *why) {
+    if (waits->count < LOOPWORK_WAITS) {
+        looptext_put(&waits->text, waits->count == 0 ? "no ticket can start; " : "; ");
+        loopwork_put_issue(&waits->text, issue);
+        looptext_put(&waits->text, ": ");
+        looptext_put(&waits->text, why);
+    }
+    waits->count++;
+}
+
+static bool loopwork_is_open(loopwork *work, const loopissue_need *need, bool *open) {
+    core_str_t state;
+    loopwork_github(work, "issue view");
+    loopcommand_add_number(&work->command, "", (int64_t)need->number);
+    loopcommand_add_words(&work->command, "-R");
+    loopcommand_add(&work->command, need->repo);
+    loopcommand_add_words(&work->command, "--json state");
+    if (!loopwork_call(work)) return false;
+    if (!loopgithub_read_state(loopwork_arena(work, LOOPWORK_SMALL), work->answer.out, &state)) {
+        return loopwork_fail(work, "the answer of GitHub cannot be read", core_str_from_cstr("state"));
+    }
+    *open = looptext_is(state, "OPEN");
+    return true;
+}
+
+static void loopwork_say_need(loopwork *work, const loopissue_need *need) {
+    loopwork_begin_words(work, "it comes after ");
+    if (!core_str_eq(need->repo, work->conf.text[LOOPCONF_REPO])) core_buf_put_str(&work->words, need->repo);
+    loopwork_put_issue(&work->words, (int64_t)need->number);
+}
+
+static bool loopwork_waits_for(loopwork *work, loopissue_fit *fit) {
+    loopissue_read_needs(work->issue.body, work->conf.text[LOOPCONF_REPO], &work->needs);
+    for (uint32_t index = 0; index < work->needs.count; index++) {
+        bool open = false;
+        if (!loopwork_is_open(work, &work->needs.need[index], &open)) return false;
+        if (!open) continue;
+        loopwork_say_need(work, &work->needs.need[index]);
+        *fit = LOOPISSUE_LATER;
+        return true;
+    }
+    if (!work->needs.cut) return true;
+    loopwork_begin_words(work, "it names too many tickets that come first");
+    *fit = LOOPISSUE_LATER;
+    return true;
+}
+
+static bool loopwork_fits(loopwork *work, int64_t issue, loopissue_fit *fit) {
+    const loopbook_ticket *ticket = loopbook_find(&work->book, issue);
+    const bool ours = ticket != NULL && (ticket->ours || ticket->labels);
+    if (!loopwork_read_pulls(work) || !loopwork_read_issue(work, issue)) return false;
+    loopwork_begin_words(work, "");
+    *fit = loopissue_judge(&work->issue, &work->conf, ours, &work->words);
+    if (*fit != LOOPISSUE_FITS) return true;
+    if (!loopissue_waits_for_pull(&work->issue, &work->pulls, &work->words)) return loopwork_waits_for(work, fit);
+    *fit = LOOPISSUE_LATER;
+    return true;
+}
+
+static bool loopwork_aside_issue(loopwork *work, int64_t issue) {
+    loopevent *event = loopwork_event(work, LOOPEVENT_ASIDE, NULL);
+    event->number[LOOPEVENT_ISSUE] = issue;
+    event->text[LOOPEVENT_WHY] = core_buf_str(&work->words);
+    return loopwork_tell(work);
+}
+
+static loopwork_turn loopwork_try(loopwork *work, int64_t issue, loopwork_waits *waits) {
+    const loopwork_wait *wait = loopwork_waiting(work, issue);
+    loopissue_fit fit = LOOPISSUE_FITS;
+    if (wait->issue == issue && wait->until > loopwork_now(work)) {
+        loopwork_add_wait(waits, issue, wait->why);
+        return LOOPWORK_NEXT;
+    }
+    work->unreadable = false;
+    if (!loopwork_fits(work, issue, &fit)) {
+        if (!work->unreadable) return LOOPWORK_BROKEN;
+        fit = LOOPISSUE_LATER;
+        loopwork_begin_words(work, work->trouble);
+    }
+    if (fit == LOOPISSUE_FITS) return LOOPWORK_BEGIN;
+    if (fit == LOOPISSUE_NEVER) return loopwork_aside_issue(work, issue) ? LOOPWORK_NEXT : LOOPWORK_BROKEN;
+    loopwork_set_wait(work, issue, LOOPWORK_LATER_SECONDS, core_buf_str(&work->words));
+    loopwork_add_wait(waits, issue, core_buf_cstr(&work->words));
+    return LOOPWORK_NEXT;
+}
+
+static bool loopwork_say_waits(loopwork *work, loopwork_waits *waits) {
+    if (waits->count == 0) looptext_put(&waits->text, "the list is empty");
+    looptext_fit(work->why, sizeof work->why, core_buf_str(&waits->text));
+    return true;
+}
+
+bool loopwork_start(loopwork *work) {
+    loopwork_waits waits = {.count = 0};
+    core_buf_t why;
+    (void)core_buf_init(&why, work->why, sizeof work->why);
+    if (!looppick_may_start(&work->state, &work->book, &why)) return true;
+    (void)core_buf_init(&waits.text, work->patch, sizeof work->patch);
+    work->pulls_known = false;
+    looppick_next(&work->state, &work->book, &work->next);
+    for (uint32_t index = 0; index < work->next.count; index++) {
+        const loopwork_turn turn = loopwork_try(work, work->next.issue[index], &waits);
+        if (turn == LOOPWORK_BROKEN) return false;
+        if (turn == LOOPWORK_BEGIN) return loopwork_begin(work, work->next.issue[index]);
+    }
+    return loopwork_say_waits(work, &waits);
+}
