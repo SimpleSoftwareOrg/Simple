@@ -10,6 +10,10 @@ static const int64_t POSTING_ORDER_UNDATED = 1LL << 41;
 static const int64_t POSTING_ORDER_ENDED = 1LL << 42;
 static const int64_t POSTING_ORDER_HIDDEN = 1LL << 43;
 
+enum {
+    POSTING_ORDER_PAGE_MAX = 41
+};
+
 typedef struct posting_order_key {
     int64_t rank;
     int64_t stamp;
@@ -25,8 +29,18 @@ typedef struct posting_order_event {
     int64_t end_utc;
 } posting_order_event;
 
+typedef struct posting_order_page {
+    posting_order_key cursor;
+    posting_order_key *items;
+    uint32_t cap;
+    uint32_t count;
+} posting_order_page;
+
 int64_t posting_order_rank(posting_order_event event, int64_t now_utc);
 bool posting_order_before(const posting_order_key *left, const posting_order_key *right);
 void posting_order_consider(const posting_order_key *cand, const posting_order_key *cursor, posting_order_key *best);
+bool posting_order_page_init(posting_order_page *page, posting_order_key *items, uint32_t cap,
+                             const posting_order_key *cursor);
+void posting_order_page_offer(posting_order_page *page, const posting_order_key *cand);
 
 #endif

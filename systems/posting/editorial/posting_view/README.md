@@ -42,6 +42,7 @@ until its function returns: it points into the scratch. The room for a post is t
 
 - `posting_view_collect_list`: up to `rows` rows of the waiting list, of the posts that go out by themselves, or of those that were not sent, behind the row `item`. If that number is unknown, broken or the last one, the list
   begins anew and `gone` says so. `before` is the number of rows above.
+- On the waiting list of the club (`POSTING_VIEW_LIST_WAITING`), `NOT_SURE` and `NEEDS_HELP` rows stand before all others, then taken-back posts still online (`POSTING_PAGE_ROW_LEFT`), then the remaining waiting rows, each group in its existing order. Claude's `waiting` tool uses `order_waiting` and stays unchanged.
 - `posting_view_collect_post`: one post. An unknown or broken number gives no bytes and is no error.
 - A post is planned when its state is scheduled, it is in no waiting group, and its publication is not on its way yet. Next first.
 - A post was not sent when its current text is approved or scheduled, the publication of that text failed, neither is in a waiting group, and the event is
@@ -51,11 +52,20 @@ until its function returns: it points into the scratch. The room for a post is t
   `posting_lists_test` in `systems/posting/system` holds this over stories of real events.
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
-Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` counts the places that ten rows of 300 posts look at
-(`looked_at`: every row looks once at each place for a post and for a publication) and allows not one more. At 1,000 posts the
-search needs an index.
+Cost: a page of `posting_view_visit_waiting` (and `posting_view_collect_list`) uses `posting_order_page_init` and
+`posting_order_page_offer` in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
+or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,144 places), and a page with a known
+`after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
+and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to
+`POSTING_ORDER_PAGE_MAX` (41) keys per pass. `posting_view_sheets_cost_test` checks both exact `looked_at` counts.
 Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
 (`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
+What the page of the waiting list knows of every post (`posting_view_left_init` in `src/posting_view_left.c`) stands in the 18,432 bytes of `scratch->list_buf` after that
+table: one pass over `POSTING_CONTENT_POSTS_CAP` (2,048), one over `POSTING_CONTENT_PUBS_CAP` (4,096) and one more over the posts; a look-up probes at most 4,096 slots.
+It gives two things. `posting_view_left_word` is the word that `posting_sheets` will write on a row: a sending or a deletion in doubt, or one under way, comes from the book and
+not from the group, so a draft can read "Not sure"; the rows that read "Not sure" or need help stand on top by this word. `posting_view_left_key` gives the posts that were
+taken back and are still online: they are rows of the list like all others, looked at in the same pass (2,048 more places in `looked_at` when there is one).
+`posting_view_left_match_test` holds the word against `posting_sheets_note_state` over every state of one message and of two; `posting_view_top_test` holds the order.
 
 ## Small answers and blob references
 
