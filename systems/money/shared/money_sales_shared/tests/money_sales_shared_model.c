@@ -14,6 +14,7 @@ typedef struct model_night {
     uint32_t refused;
     int64_t bar_total;
     int64_t door_total;
+    uint32_t visitors;
 } model_night;
 
 typedef struct model_row {
@@ -131,6 +132,7 @@ static void accept_receipt(const money_sales_receipt *fact, model_night *night) 
         night->dropped = 1;
         night->bar_total = 0;
         night->door_total = 0;
+        night->visitors = 0;
     }
     night->source = MONEY_SOURCE_RECEIPTS;
     if (slot == RING) slot = claim_slot();
@@ -175,6 +177,16 @@ void model_totals_dropped(const money_sales_night_totals *fact) {
     model.night[found].dropped = 1;
     model.night[found].bar_total = 0;
     model.night[found].door_total = 0;
+    model.night[found].visitors = 0;
+}
+
+void model_visitors(const money_sales_night_visitors *fact) {
+    int found = find_night(fact->night);
+    if (found < 0 || model.night[found].source != MONEY_SOURCE_TOTALS || fact->visitors == 0 || fact->visitors > 100000) {
+        count_rejected();
+        return;
+    }
+    model.night[found].visitors = fact->visitors;
 }
 
 void model_mark(const money_sales_mark *fact) {
@@ -305,6 +317,7 @@ static void build_night(money_sales_shared_night *record, const model_night *met
     if (meta->source == MONEY_SOURCE_TOTALS) {
         record->bar_cents = meta->bar_total;
         record->door_cents = meta->door_total;
+        record->visitors = meta->visitors;
     }
     for (uint32_t index = 0; index < ROWS; index++) {
         if (model.row[index].used && model.row[index].receipt.night == meta->night) contribute(record, &model.row[index].receipt);

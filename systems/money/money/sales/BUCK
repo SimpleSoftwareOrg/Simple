@@ -93,6 +93,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "sales_income_test",
+    srcs = ["tests/sales_income_test.c"],
+    deps = [":bench"],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/sales_fuzz_model.c"],
