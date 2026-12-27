@@ -78,7 +78,7 @@ static const ev_fold kit_folds[] = {
 };
 
 static const ev_selector kit_selectors[] = {
-    {"panel.log", 0, sizeof(kit_panel_state), kit_folds, 1},
+    {.name = "panel.log", .offset = 0, .bytes = sizeof(kit_panel_state), .folds = kit_folds, .fold_count = 1},
 };
 
 static const ev_module kit_module = {

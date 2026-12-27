@@ -55,7 +55,7 @@ kit_ask kit_ask_of(uint64_t key, int32_t amount, uint16_t mode) {
     ask.key = key;
     ask.amount = amount;
     ask.mode = mode;
-    ask.note_bytes = (uint16_t)(key % 5u);
+    ask.note_bytes = (key % 5u) & UINT16_MAX;
     memset(ask.note, 'n', ask.note_bytes);
     return ask;
 }

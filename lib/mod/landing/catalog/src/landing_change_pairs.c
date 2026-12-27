@@ -166,7 +166,7 @@ static bool built_on_fits(const landing_fitted *event) {
 
 static bool fitted_facts_fit(const landing_fitted *event) {
     if (!built_on_fits(event)) return false;
-    if (event->result != LANDING_FITTED_NOT_KNOWN && event->result != LANDING_FITTED_NOT_HERE) return true;
+    if (event->result < LANDING_FITTED_NOT_KNOWN) return true;
     return event->built_on == 0 && event->layout == 0 && event->protected == 0 && event->folders_bytes == 0;
 }
 

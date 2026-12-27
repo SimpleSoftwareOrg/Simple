@@ -3,6 +3,8 @@
 #include "ctest/ctest.h"
 #include "lib/drv/boxkeep/tests/keepkit.h"
 
+enum { FIRST_DEATHS = 16, SECOND_DEATHS = 16 };
+
 typedef struct life {
     uint64_t steps;
     uint32_t starts;
@@ -14,11 +16,12 @@ typedef struct scene {
     const char *program;
     uint64_t wall_ms;
     uint32_t cause;
+    bool clears;
 } scene;
 
-static const scene scenes[] = {{"/sim/talk", KEEPKIT_WALL_MS, ATTEMPTFILE_CAUSE_EXIT},
-                               {"/sim/deaf", 1000, ATTEMPTFILE_CAUSE_WALL},
-                               {"/sim/deaf", KEEPKIT_WALL_MS, ATTEMPTFILE_CAUSE_STOPPED}};
+static const scene scenes[] = {{"/sim/talk", KEEPKIT_WALL_MS, ATTEMPTFILE_CAUSE_EXIT, true},
+                               {"/sim/deaf", 1000, ATTEMPTFILE_CAUSE_WALL, false},
+                               {"/sim/deaf", KEEPKIT_WALL_MS, ATTEMPTFILE_CAUSE_STOPPED, true}};
 
 static void die(bool machine, bool started_is_lost) {
     keepkit *kit = keepkit_now();
@@ -32,7 +35,11 @@ static void die(bool machine, bool started_is_lost) {
 }
 
 static void run(const scene *now, int32_t who) {
-    if (keepkit_start(who) != BOXKEEP_RUNS) {
+    boxkeep_rc result = keepkit_start(who);
+    if (result == BOXKEEP_HAS_STARTED) {
+        result = keepkit_settle(who);
+    }
+    if (result != BOXKEEP_RUNS) {
         return;
     }
     if (now->cause == ATTEMPTFILE_CAUSE_STOPPED) {
@@ -47,6 +54,9 @@ static life live_twice(const scene *now, uint64_t step, bool machine, bool start
     attemptfile_end second = {0};
     uint64_t before;
     bool ended;
+    if (now->clears) {
+        keepkit_clear("/sim/clear");
+    }
     keepkit_wall(now->wall_ms);
     before = simfs_steps(&kit->disk);
     (void)keepkit_fault(SIMFS_FAULT_DIE, step);
@@ -94,6 +104,35 @@ static void t_a_written_end_stays_as_it_is(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("boxkeep_death", {"a_death_at_every_file_step_starts_at_most_once", t_a_death_at_every_file_step_starts_at_most_once},
+static void settle_and_die(ctest_t *test, const scene *now, uint64_t first, uint64_t second) {
+    keepkit *kit = keepkit_begin_world(now->program, 0);
+    attemptfile_end end = {0};
+    keepkit_clear("/sim/clear");
+    keepkit_wall(now->wall_ms);
+    (void)keepkit_fault(SIMFS_FAULT_DIE, first);
+    run(now, 0);
+    die(true, false);
+    (void)keepkit_fault(SIMFS_FAULT_DIE, second);
+    run(now, 1);
+    die(false, false);
+    run(now, 0);
+    CHECK(test, keepkit_end(&end) && keepkit_digest_fits(&end));
+    CHECK(test, keepkit_starts() <= 1u);
+    CHECK_EQ_I64(test, kit->holder, -1);
+    CHECK_EQ_I64(test, keepkit_settle(1), BOXKEEP_HAS_END);
+}
+
+static void t_two_deaths_and_a_settle_leave_one_end(ctest_t *test) {
+    for (uint64_t first = 1; first <= FIRST_DEATHS; first++) {
+        for (uint64_t second = 1; second <= SECOND_DEATHS; second++) {
+            for (size_t place = 0; place < sizeof scenes / sizeof scenes[0]; place++) {
+                settle_and_die(test, &scenes[place], first, second);
+            }
+        }
+    }
+}
+
+CTEST_SUITE("boxkeep_death", {"two_deaths_and_a_settle_leave_one_end", t_two_deaths_and_a_settle_leave_one_end},
+            {"a_death_at_every_file_step_starts_at_most_once", t_a_death_at_every_file_step_starts_at_most_once},
             {"the_check_sees_a_second_start", t_the_check_sees_a_second_start},
             {"a_written_end_stays_as_it_is", t_a_written_end_stays_as_it_is})

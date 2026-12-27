@@ -523,6 +523,7 @@ typedef struct {
     uint32_t bytes;
     const ev_fold *folds;
     uint16_t fold_count;
+    uint16_t mark;
 } ev_selector;
 
 typedef struct {
@@ -627,7 +628,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 | `ev_handler` | a handler row: the instance handles `kind` (absolute or a slot), whose entry is `entry` and whose least length is `least` (`entry->fixed_bytes`); `handle` is the row's typed thunk; `emits` is everything the call may emit |
 | `ev_fold` | a fold row of a selector: `kind`, `entry`, `least` as above; `fold` is the typed thunk |
 | `ev_read` | a selector the module reads, by name, and the size it expects. Position `k` in the list is index `k` of the view |
-| `ev_selector` | a selector of the module: its part `[offset, offset + bytes)` of the module's state struct, and its fold rows. No fold rows: a constant selector |
+| `ev_selector` | a selector of the module: its part `[offset, offset + bytes)` of the module's state struct, and its fold rows. No fold rows: a constant selector. `mark` is a number the module raises when the same bytes mean something else, or when its folds compute something else from the same records; a running system then does not take the state of the version before (`evhost_swap`). Write the fields with their names, so that a new one breaks nobody: the test kits of seven drivers build a system by hand (`tests/kit_app.c` in `lib/drv/{consolelock,framecheck,guestmon,linelink,nodelink,pageread,proc}`) |
 | `ev_module.slots` | the entries the module names by slot; slot `i` is kind `EV_SCOPE_SLOT × 4096 + i` in the module's rows |
 | `ev_module.state_bytes` | `sizeof` the module's state struct (0 when it has no selectors) |
 | `ev_module.scratch_bytes` | the scratch the module needs per call, 0 for none |

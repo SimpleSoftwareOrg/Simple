@@ -11,6 +11,7 @@ typedef struct loopwork_wish {
     core_str_t note;
 } loopwork_wish;
 
+int64_t loopwork_since_end(loopwork *work, const loopbook_ticket *ticket);
 bool loopwork_fail(loopwork *work, const char *step, core_str_t said);
 bool loopwork_held(loopwork *work);
 bool loopwork_free(loopwork *work);
@@ -62,5 +63,7 @@ bool loopwork_start(loopwork *work);
 bool loopwork_clean(loopwork *work);
 bool loopwork_drop_run(loopwork *work);
 void loopwork_beat(loopwork *work, core_str_t why);
+bool loopwork_check(loopwork *work, loopbook_ticket *ticket);
+bool loopwork_drop_check(loopwork *work, int64_t run);
 
 #endif

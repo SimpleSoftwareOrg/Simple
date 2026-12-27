@@ -54,6 +54,9 @@ typedef struct loopstage_counts {
     uint32_t clears;
     uint32_t discards;
     uint32_t looks;
+    uint32_t checks;
+    uint32_t bases;
+    uint32_t drops;
 } loopstage_counts;
 
 typedef struct loopstage {
@@ -88,6 +91,15 @@ typedef struct loopstage {
     bool deploy_breaks;
     bool keeps_runs;
     bool discard_fails;
+    bool base_has_no_check;
+    bool check_refused;
+    const char *check_box;
+    const char *check_said;
+    const char *base_box;
+    const char *base_said;
+    bool drop_refused;
+    int32_t look_code;
+    int32_t entry_code;
     uint32_t no_at_open;
     const char *late_digest;
     int64_t disk_gb;
@@ -96,6 +108,10 @@ typedef struct loopstage {
     const char *lost_issue;
     int32_t factory_code;
     ports_kfs_t opened;
+    char check_command[LOOPSTAGE_TEXT];
+    char base_command[LOOPSTAGE_TEXT];
+    char look_command[LOOPSTAGE_TEXT];
+    char laid_check[LOOPSTAGE_NOTE];
     char out[LOOPSTAGE_TEXT];
 } loopstage;
 

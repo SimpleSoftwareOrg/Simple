@@ -46,7 +46,8 @@ typedef enum {
     EVHOST_LOW_SPACE,
     EVHOST_DAMAGED,
     EVHOST_UNSAVED,
-    EVHOST_UNREAD
+    EVHOST_UNREAD,
+    EVHOST_STATES
 } evhost_rc;
 
 typedef struct evhost_delivery {
@@ -163,6 +164,18 @@ typedef struct evhost_ran {
     uint32_t outlets;
 } evhost_ran;
 
+typedef struct evhost_swap_args {
+    const ev_application *application;
+    const evhost_code *codes;
+    evplan_tables tables;
+} evhost_swap_args;
+
+typedef struct evhost_swapped {
+    evwire_report wiring;
+    evplan_misfit misfit;
+    uint16_t system;
+} evhost_swapped;
+
 typedef struct evhost_waits {
     int64_t stamp_us;
     unsigned char bytes[EVHOST_WAIT_BYTES];
@@ -175,6 +188,7 @@ typedef struct evhost_waits {
 typedef struct evhost {
     evhost_config config;
     evplan plan;
+    evplan fresh;
     rawfile file;
     evlink links;
     evinbox inboxes[EV_MAX_SYSTEMS];
@@ -209,6 +223,7 @@ const unsigned char *evhost_blob(const evhost *host, const unsigned char *hash, 
 evhost_rc evhost_open(evhost *host, const evhost_config *config, evhost_report *report);
 evhost_rc evhost_push(evhost *host, const evhost_input *input);
 evhost_rc evhost_run(evhost *host, evhost_ran *ran);
+evhost_rc evhost_swap(evhost *host, const evhost_swap_args *args, evhost_swapped *report);
 void evhost_close(evhost *host);
 bool evhost_is_open(const evhost *host);
 bool evhost_has_input(const evhost *host);
