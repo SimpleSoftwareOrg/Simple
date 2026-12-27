@@ -115,7 +115,7 @@ bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts
 void shown_state_put_reason(posting_columns_item *item, const shown_state_facts *facts) {
     held_words_row row;
     if (item->needs.len > 0u || item->has_post_id == 0u || facts->content == NULL) return;
-    if (item->state != POSTING_COLUMNS_STATE_WAITS) return;
+    if (item->state != POSTING_COLUMNS_STATE_WAITS && item->state != POSTING_COLUMNS_STATE_NOT_SENT) return;
     row = held_words_of_post(facts->content, item->post_id);
     if (row != HELD_WORDS_NOTHING) item->needs = core_str_from_cstr(held_words_step_of(row).reason);
 }

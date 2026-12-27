@@ -73,4 +73,18 @@ static void t_a_freed_post_says_why_it_waits(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("posting_states_page", {"a_freed_post_says_why_it_waits", t_a_freed_post_says_why_it_waits})
+static void t_a_post_too_long_says_why_it_was_not_sent(ctest_t *test) {
+    static const states_story story = {"nss", "d", "<", false};
+    CHECK(test, states_play(test, &story));
+    CHECK_EQ_STR(test, states_page.state, "not_sent");
+    CHECK(test, strstr(states_page.needs, "its text is longer than the channel takes") != NULL);
+}
+
+static void t_a_change_that_did_not_arrive_says_why(ctest_t *test) {
+    static const states_story story = {"lss", "d", "ea<", false};
+    states_check_reason(test, &story, "The change did not arrive; the post is online with its old text");
+}
+
+CTEST_SUITE("posting_states_page", {"a_freed_post_says_why_it_waits", t_a_freed_post_says_why_it_waits},
+            {"a_post_too_long_says_why_it_was_not_sent", t_a_post_too_long_says_why_it_was_not_sent},
+            {"a_change_that_did_not_arrive_says_why", t_a_change_that_did_not_arrive_says_why})

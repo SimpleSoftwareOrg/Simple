@@ -281,9 +281,18 @@ static void put_notes(rows *builder, const posting_page_show_work *work, const p
     }
 }
 
-static void put_reason_of_post(posting_columns_item *item, posting_sheets_source *said) {
+static core_str_t reason_in_notes(const posting_page_show_work *work, uint32_t notes) {
+    for (uint32_t index = 0u; index < notes; index++) {
+        if (is_note(&work->notes[index], "not_sent")) return reason_of(&work->notes[index]);
+    }
+    return (core_str_t){0};
+}
+
+static void put_reason_of_post(posting_page_show_work *work, const posting_page_fill_plan *plan, posting_sheets_source *said) {
+    posting_columns_item *item = &work->show.item;
     const shown_state_facts facts = posting_sheets_facts_of(said);
     const size_t before = item->needs.len;
+    if (before == 0u && item->state == POSTING_COLUMNS_STATE_NOT_SENT) item->needs = reason_in_notes(work, plan->notes_fit);
     shown_state_put_reason(item, &facts);
     said->is_reason_added = item->needs.len != before ? 1u : 0u;
 }
@@ -298,7 +307,7 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     if (posting_sheets_note_state(&work->show.item, &said)) work->show.state_says = (core_str_t){0};
     if (posting_sheets_says(work->show.state_says, work->show.item.state).len == 0u)
         work->show.state_says = core_str_from_cstr(posting_sheets_says_left(&work->show.item, &said));
-    put_reason_of_post(&work->show.item, &said);
+    put_reason_of_post(work, &plan, &said);
     for (uint32_t index = 0u; index < plan.places_fit; index++) shown_state_note_place(&work->places[index], said.content);
     posting_sheets_put_post(builder, &work->show);
     put_post_words(builder, work, &said, &plan);
