@@ -124,19 +124,34 @@ static approval_words_case case_of(const approval_words_post *post, posting_cont
     return item;
 }
 
-bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
-                           posting_content_approval *found) {
-    approval_words_case item = case_of(post, found);
-    item.lead = lead;
-    if (is_left_to_a_person(post, found) && (item.why == POSTING_APPROVAL_OK || waits_for_its_event(found))) {
-        posting_view_buf_cstr(buf, lead);
+static bool refuse_case(posting_view_buf *buf, const approval_words_post *post, approval_words_case *item,
+                        const posting_content_approval *found) {
+    if (is_left_to_a_person(post, found) && (item->why == POSTING_APPROVAL_OK || waits_for_its_event(found))) {
+        posting_view_buf_cstr(buf, item->lead);
         approval_words_put_left(buf, post->next.hold);
         posting_view_buf_cstr(buf, ". Change the message there by hand, then do what `alerts` says. If it says nothing, the channel is held: "
                                    "`alerts` names the step when it runs again; to end it now, call withdraw.");
         return true;
     }
-    approval_words_say(buf, &item);
-    return item.why != POSTING_APPROVAL_OK;
+    approval_words_say(buf, item);
+    return item->why != POSTING_APPROVAL_OK;
+}
+
+bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
+                           posting_content_approval *found) {
+    approval_words_case item = case_of(post, found);
+    item.lead = lead;
+    return refuse_case(buf, post, &item, found);
+}
+
+bool approval_words_refuse_quiet(posting_view_buf *buf, const approval_words_post *post, const char *lead,
+                                 posting_content_approval *found) {
+    approval_words_post sending = *post;
+    sending.for_send = post->state == EDITORIAL_POST_APPROVED_STATE || post->state == EDITORIAL_POST_SCHEDULED_STATE ? 1u : 0u;
+    approval_words_case item = case_of(&sending, found);
+    item.lead = lead;
+    item.all_quiet = 1u;
+    return refuse_case(buf, &sending, &item, found);
 }
 
 bool approval_words_event_hidden(const approval_words_post *post) {

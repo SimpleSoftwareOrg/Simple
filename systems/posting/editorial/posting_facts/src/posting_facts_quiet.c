@@ -3,7 +3,6 @@
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
-#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const schedule_entry *plan = facts->schedule == NULL ? NULL : schedule_find(facts->schedule, post_id);
@@ -33,31 +32,9 @@ bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const post
     return schedule_due_utc(facts->schedule, entry->post_id, &due_utc) && posting_facts_day_turned_quiet(facts, entry->post_id);
 }
 
-static bool quiet_all_weekdays(const rules_state *rules, uint8_t channel) {
-    const rules_cadence_set *rhythm = rules_channel_of(rules, channel);
-    return rhythm != NULL && (rhythm->quiet_weekdays & 0x7Fu) == 0x7Fu;
-}
-
-static bool quiet_span_is_all_quiet(const rules_state *rules, uint8_t channel, int32_t first_day, int32_t last_day) {
-    const int64_t span = (int64_t)last_day - (int64_t)first_day;
-    if (span < 0) return false;
-    if (span >= (int64_t)(RULES_QUIET_DATES_MAX + 7)) return quiet_all_weekdays(rules, channel);
-    for (int32_t day = first_day; day <= last_day; day++) {
-        if (schedule_choice_day_refusal(rules, channel, day) != POSTING_WHEN_QUIET_DAY) return false;
-    }
-    return true;
-}
-
 bool posting_facts_all_days_quiet(const posting_view_facts *facts, const posts_entry *entry) {
-    const post_known_books books = posting_facts_books(facts);
-    int64_t start_utc;
-    if (facts == NULL || entry == NULL || facts->rules == NULL || facts->rules->zone_set == 0u) return false;
-    if (posting_phase_never_starts(entry->event_id)) return quiet_all_weekdays(facts->rules, entry->channel);
-    start_utc = post_known_event_start(&books, entry);
-    if (start_utc <= facts->now_utc) return false;
-    return quiet_span_is_all_quiet(facts->rules, entry->channel,
-                                   rules_local_day(&facts->rules->zone, facts->now_utc),
-                                   rules_local_day(&facts->rules->zone, start_utc));
+    if (facts == NULL || entry == NULL) return false;
+    return schedule_choice_all_days_quiet(facts->rules, facts->content, entry, facts->now_utc);
 }
 
 lost_words_step posting_facts_quiet_step(const posting_view_facts *facts, const posts_entry *entry) {

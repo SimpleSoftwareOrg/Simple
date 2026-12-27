@@ -8,14 +8,10 @@ static posting_view_buf words_of(const posting_ask_run *run) {
     return (posting_view_buf){.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
 }
 
-static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc,
-                             const posting_view_buf *words) {
-    editorial_schedule_wanted wanted = {.due_utc = due_utc, .revision = entry->revision,
-                                        .channel = entry->channel, .actor = POSTS_ACTOR_PERSON};
-    posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_from_utc = due_utc,
-                                    .revision = entry->revision, .count = entry->channel,
-                                    .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
-                                    .tail = words->data};
+static void emit_schedule_ok(const posting_ask_run *run, const posts_entry *entry, int64_t due_utc, const posting_view_buf *words) {
+    editorial_schedule_wanted wanted = {.due_utc = due_utc, .revision = entry->revision, .channel = entry->channel, .actor = POSTS_ACTOR_PERSON};
+    posting_ask_answer_spec spec = {.post_id = entry->post_id, .period_from_utc = due_utc, .revision = entry->revision, .count = entry->channel,
+                                    .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED, .tail = words->data};
     memcpy(wanted.post_id, entry->post_id, EDITORIAL_ID_BYTES);
     if (words->overflow || !posting_values_narrow_u16(words->used, &spec.tail_bytes)) spec.tail_bytes = 0u;
     if (!posting_ask_emit_schedule_wanted(run->out, &wanted)) return;
@@ -38,8 +34,7 @@ static bool utc_is_after_start(const posting_ask_run *run, const posts_entry *en
     return true;
 }
 
-static void posting_ask_say_with_promise(const posting_ask_run *run, const posts_entry *entry,
-                                         posting_view_buf *words) {
+static void posting_ask_say_with_promise(const posting_ask_run *run, const posts_entry *entry, posting_view_buf *words) {
     posting_when_answer *answer = &run->scratch->when_answer;
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = answer->due.utc, .channel = entry->channel};
     const posting_when_place place = posting_ask_place_of(&run->facts, entry);
@@ -66,8 +61,7 @@ static void schedule_utc(const posting_ask_run *run, const posts_entry *entry, i
     posting_when_answer *answer = &run->scratch->when_answer;
     bool is_open = schedule_choice_is_open(run->facts.schedule, entry, due_utc);
     if (is_open && utc_is_after_start(run, entry, due_utc)) return;
-    *answer = (posting_when_answer){.due = schedule_choice_moment(run->facts.rules, due_utc),
-                                    .now_utc = run->now_us / 1000000, .form = POSTING_WHEN_FORM_UTC};
+    *answer = (posting_when_answer){.due = schedule_choice_moment(run->facts.rules, due_utc), .now_utc = run->now_us / 1000000, .form = POSTING_WHEN_FORM_UTC};
     if (is_open && run->now_us >= 0) {
         if (posting_when_too_late(&words, answer, schedule_missed_limit(run->facts.schedule))) {
             posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_TIME_REFUSED, &words);
@@ -94,16 +88,23 @@ static void schedule_chosen(const posting_ask_run *run, const posts_entry *entry
     emit_schedule_ok(run, entry, answer->due.utc, &words);
 }
 
+static bool say_plan_approval(const posting_ask_run *run, const posts_entry *entry) {
+    posting_view_buf words = words_of(run);
+    if (!schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000) ||
+        posting_ask_correction_lost_of(&run->facts, &run->scratch->gate.approval, entry)) return posting_ask_say_approval(run, entry, "Not planned: ");
+    if (!approval_words_refuse_quiet(&words, &posting_ask_judge(run, entry)->post, "Not planned: ", &run->scratch->gate.approval)) return false;
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_APPROVAL_REFUSED, &words);
+    return true;
+}
+
 static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
     posting_view_buf words = words_of(run);
     const uint8_t reason = run->scratch->gate.rejected.reason;
-    bool closed = entry->state == EDITORIAL_POST_DRAFT || entry->state == EDITORIAL_POST_WITHDRAWN_STATE;
     run->scratch->after.post = posting_ask_words_post_of(&run->facts, entry);
-    if (entry->state == EDITORIAL_POST_WITHDRAWN_STATE &&
-        (approval_words_event_hidden(&run->scratch->after.post) ||
-         approval_words_is_closed_event(&run->scratch->after.post))) closed = false;
-    if (!closed && posting_ask_say_approval(run, entry, "Not planned: ")) return;
-    posting_when_say_state(&words, entry->state, entry->reason);
+    const bool closed = entry->state == EDITORIAL_POST_DRAFT || approval_words_stays_withdrawn(&run->scratch->after.post);
+    if (!closed && say_plan_approval(run, entry)) return;
+    approval_words_say_state(&words, entry->state, entry->reason,
+                             schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000));
     posting_ask_refuse_saying(run, entry->post_id, reason, &words);
 }
 
@@ -140,7 +141,7 @@ static bool refuse_held_back(const posting_ask_run *run, const posts_entry *entr
 static bool refuse_unplannable(const posting_ask_run *run, const posts_entry *entry) {
     if (refuse_held_back(run, entry) || refuse_what_is_online(run, entry)) return true;
     if (approval_words_may_plan(&run->scratch->after.post, &run->scratch->gate.approval)) return false;
-    (void)posting_ask_say_approval(run, entry, "Not planned: ");
+    (void)say_plan_approval(run, entry);
     return true;
 }
 
@@ -166,7 +167,7 @@ static void finish_schedule(const posting_ask_run *run, const posting_request_ti
     if (entry == NULL) {
         posting_ask_refuse(run, wish->post_id, POSTING_OUTCOME_NOT_FOUND, POSTING_REASON_POST_NOT_FOUND);
     } else if (approval_words_is_being_sent(run->facts.content, entry->post_id, entry->state, entry->revision)) {
-        (void)posting_ask_say_approval(run, entry, "Not planned: ");
+        (void)say_plan_approval(run, entry);
     } else if (schedule_choice_may_plan(run->facts.posts, entry, wish->due_utc, &run->scratch->gate.rejected)) {
         schedule_approved(run, entry, wish);
     } else if (entry->state == EDITORIAL_POST_STALE_STATE && refuse_what_is_online(run, entry)) {

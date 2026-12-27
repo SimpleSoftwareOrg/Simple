@@ -139,6 +139,10 @@ bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *pos
 bool approval_words_event_hidden(const approval_words_post *post);
 bool approval_words_is_closed_event(const approval_words_post *post);
 int64_t approval_words_start(const approval_words_post *post);
+void approval_words_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason, bool all_quiet);
+bool approval_words_stays_withdrawn(const approval_words_post *post);
+bool approval_words_refuse_quiet(posting_view_buf *buf, const approval_words_post *post, const char *lead,
+                                 posting_content_approval *found);
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text);
 void approval_words_show_quiet(posting_view_buf *buf, const approval_words_post *post, core_str_t text, bool all_quiet);
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
