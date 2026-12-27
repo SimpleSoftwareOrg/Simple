@@ -268,8 +268,6 @@ void posting_answer_lines_put_wait_missing(posting_view_buf *buf, const lost_wor
 void posting_answer_lines_put_lost_do(posting_view_buf *buf, const lost_words_step *step);
 uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posting_content_state *content,
                                               const editorial_post_drafted *fact, core_str_t text);
-void posting_answer_lines_put_not_sent_head(posting_view_buf *buf, const posting_alert_record *record,
-                                            bool is_lost);
 void posting_answer_lines_append_stamp(posting_view_buf *buf, int64_t stamp_us);
 void posting_answer_lines_fill_need_pictures(const posting_content_state *content, const posts_entry *entry,
                                              need_words_post *post);
@@ -280,8 +278,7 @@ void posting_answer_lines_halted_deletion_row(posting_view_buf *buf, const posti
                                               const posting_alert_record *record);
 bool posting_answer_lines_put_wait_step_part(posting_view_buf *buf, const lost_words_step *step,
                                              const posts_entry *entry);
-bool posting_answer_lines_put_begun_step(posting_view_buf *buf, const posting_alert_record *record,
-                                         bool is_ahead, lost_words_step *step);
+bool posting_answer_lines_begun_step(const posting_alert_record *record, bool is_ahead, lost_words_step *step);
 typedef struct posting_answer_lines_labels {
     const char *why;
     const char *step;

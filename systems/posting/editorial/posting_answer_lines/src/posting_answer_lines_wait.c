@@ -56,10 +56,8 @@ bool posting_answer_lines_put_wait_step_part(posting_view_buf *buf, const lost_w
     return entry->state == EDITORIAL_POST_STALE_STATE && entry->reason == EDITORIAL_STALE_RULE_CHANGED;
 }
 
-bool posting_answer_lines_put_begun_step(posting_view_buf *buf, const posting_alert_record *record,
-                                         bool is_ahead, lost_words_step *step) {
+bool posting_answer_lines_begun_step(const posting_alert_record *record, bool is_ahead, lost_words_step *step) {
     const bool is_gone = record->kind == POSTING_ALERT_POST_GONE;
-    (void)buf;
     if ((!is_gone && record->kind != POSTING_ALERT_REJECTED_AFTER) || is_ahead) return false;
     *step = (lost_words_step){.action = "show", .todo = need_words_do(need_words_after_live(is_gone, true))};
     return true;

@@ -342,7 +342,7 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
 
 static bool put_begun_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
     lost_words_step step;
-    if (!posting_answer_lines_put_begun_step(buf, record, posting_rows_ahead(facts, posts_find(facts->posts, record->post_id)), &step)) return false;
+    if (!posting_answer_lines_begun_step(record, posting_rows_ahead(facts, posts_find(facts->posts, record->post_id)), &step)) return false;
     lost_put_step(buf, facts, record, &step);
     return true;
 }

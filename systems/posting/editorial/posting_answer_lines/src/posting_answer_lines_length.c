@@ -10,44 +10,6 @@
 #include "systems/posting/editorial/posting_length/posting_length.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
-enum {
-    LINES_SERVICE_BOT = 1,
-    LINES_SERVICE_BROADCAST = 2,
-    LINES_SERVICE_BUSINESS = 3,
-    LINES_SERVICE_SOCIAL_FEED = 4,
-    LINES_SERVICE_PHOTO_NET = 5,
-    LINES_LIMIT_BOT = 4096,
-    LINES_LIMIT_BOT_PICTURE = 1024,
-    LINES_LIMIT_BROADCAST = 7000,
-    LINES_LIMIT_BROADCAST_PICTURE = 768,
-    LINES_LIMIT_BUSINESS = 1500,
-    LINES_LIMIT_SOCIAL_FEED = 63206,
-    LINES_LIMIT_PHOTO_NET = 2200
-};
-
-static uint32_t posting_answer_lines_said_or(uint32_t said, uint32_t otherwise) {
-    return said > 0u ? said : otherwise;
-}
-
-static uint32_t posting_answer_lines_least_of(uint32_t said, uint32_t most) {
-    return said > 0u && said < most ? said : most;
-}
-
-static uint32_t posting_answer_lines_limit_of(const editorial_channel_desc *desc, bool has_picture) {
-    const uint32_t said = has_picture ? desc->caption_max_chars : desc->text_max_chars;
-    switch (desc->service) {
-    case LINES_SERVICE_BOT: return posting_answer_lines_least_of(said, has_picture ? LINES_LIMIT_BOT_PICTURE : LINES_LIMIT_BOT);
-    case LINES_SERVICE_BROADCAST:
-        return posting_answer_lines_said_or(said, has_picture ? LINES_LIMIT_BROADCAST_PICTURE : LINES_LIMIT_BROADCAST);
-    case LINES_SERVICE_BUSINESS: return LINES_LIMIT_BUSINESS;
-    case LINES_SERVICE_SOCIAL_FEED: return posting_answer_lines_said_or(said, LINES_LIMIT_SOCIAL_FEED);
-    case LINES_SERVICE_PHOTO_NET:
-        return posting_answer_lines_said_or(desc->caption_max_chars,
-                                            posting_answer_lines_said_or(desc->text_max_chars, LINES_LIMIT_PHOTO_NET));
-    default: return UINT32_MAX;
-    }
-}
-
 const char *posting_answer_lines_too_long_why(void) {
     return goes_out_words(GOES_OUT_TOO_LONG);
 }
@@ -78,7 +40,7 @@ bool posting_answer_lines_text_too_long(const posting_content_state *content, co
 static void posting_answer_lines_put_counts(posting_view_buf *buf, const editorial_channel_desc *desc,
                                             core_str_t text, bool has_picture) {
     uint64_t units = 0u;
-    uint32_t limit = posting_answer_lines_limit_of(desc, has_picture);
+    uint32_t limit = goes_out_text_limit(desc, has_picture);
     if (!posting_length_units(desc->service, text, &units) || units <= limit) return;
     posting_view_buf_cstr(buf, " (");
     posting_view_buf_u64(buf, units);
@@ -207,12 +169,6 @@ uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posti
     }
     if (posting_length_caption_over(content, fact, text.ptr, buf)) return POSTING_REASON_TOO_LONG;
     return POSTING_REASON_OK;
-}
-
-void posting_answer_lines_put_not_sent_head(posting_view_buf *buf, const posting_alert_record *record,
-                                            bool is_lost) {
-    posting_view_buf_part(buf, POSTING_PART_OTHER, is_lost ? "plan lost" : "not sent");
-    (void)record;
 }
 
 void posting_answer_lines_append_stamp(posting_view_buf *buf, int64_t stamp_us) {
