@@ -188,7 +188,7 @@ static bool promise_lists(ctest_t *test, const char *words) {
     return approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && strstr(approval_kit_reply(), words) != NULL;
 }
 
-static void promise_person_comes_to_an_end(ctest_t *test, const char *story, promise_turn turn, bool runs_again) {
+static void promise_person_is_held(ctest_t *test, const char *story, promise_turn turn) {
     CHECK(test, walk_play(test, story));
     promise_key_is_there(test);
     CHECK(test, turn(test));
@@ -197,6 +197,10 @@ static void promise_person_comes_to_an_end(ctest_t *test, const char *story, pro
     CHECK(test, strstr(approval_kit_reply(), "If it says nothing, the channel is held") != NULL);
     CHECK(test, promise_lists(test, "alerts: 0 "));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && strstr(approval_kit_reply(), "goes out by itself") == NULL);
+}
+
+static void promise_person_comes_to_an_end(ctest_t *test, const char *story, promise_turn turn, bool runs_again) {
+    promise_person_is_held(test, story, turn);
     CHECK(test, runs_again ? walk_switch_publishing(test) : walk_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
     walk_pass(5u);
     walk_pass(5u);
