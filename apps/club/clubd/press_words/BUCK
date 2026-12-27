@@ -32,15 +32,17 @@ c_test(
 )
 
 c_test(
-    name = "press_words_approve_test",
-    srcs = ["tests/press_words_approve_test.c"],
+    name = "press_words_posting_test",
+    srcs = ["tests/press_words_posting_test.c"],
     deps = [
         ":press_words",
         "//systems/front/system:system",
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/correct_words:correct_words",
+        "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/posts_checks:posts_checks",
         "//systems/posting/editorial/resolve_words:resolve_words",
