@@ -1,4 +1,6 @@
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
@@ -9,12 +11,14 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
-enum { PRESS_TEXT_BYTES = 8192, PRESS_LOG_BYTES = 33554432, PRESS_KINDS = 5, PRESS_REST_MS = 2000, PRESS_BAD = 9999 };
+enum { PRESS_TEXT_BYTES = 8192, PRESS_LOG_BYTES = 33554432, PRESS_ARTICLE_BYTES = 12, PRESS_BODY_BYTES = 192, PRESS_KINDS = 5, PRESS_REST_MS = 2000, PRESS_BAD = 9999 };
 
 static char press_text[PRESS_TEXT_BYTES];
 static unsigned char press_log[PRESS_LOG_BYTES];
 static const char PRESS_ON[] = "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\n";
-static const char PRESS_READ[] = "{\"tap\":\"knowhow.read\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}";
+static uint32_t press_article;
+static char press_article_words[PRESS_ARTICLE_BYTES];
+static char press_read[PRESS_BODY_BYTES];
 static const uint16_t press_never[PRESS_KINDS] = {MCP_CALLER_ASK, MCP_CALLER_KNOWN, MCP_CALLER_REFUSED, MCP_MCPSERVE_PENDING, MCP_MCPSERVE_RESUMED};
 
 static uint32_t press_send(const char *body, const char *token_name) {
@@ -39,9 +43,29 @@ static uint16_t press_play(const char *body, const char *token_name) {
     return client != 0 && page_kit_wait() ? page_kit_status(client) : 0;
 }
 
+static bool press_find_article(void) {
+    const char *at = strstr(keys_kit_reply, "Created article ");
+    unsigned long number = at == NULL ? 0 : strtoul(at + strlen("Created article "), NULL, 10);
+    int written;
+    if (number == 0 || number > UINT32_MAX) return false;
+    press_article = (uint32_t)number;
+    written = snprintf(press_article_words, sizeof press_article_words, "%lu", number);
+    if (written <= 0 || (size_t)written >= sizeof press_article_words) return false;
+    written = snprintf(press_read, sizeof press_read,
+                       "{\"tap\":\"knowhow.read\",\"thing\":\"%s\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", press_article_words);
+    return written > 0 && (size_t)written < sizeof press_read;
+}
+
+static bool press_change_article(void) {
+    char arguments[PRESS_BODY_BYTES];
+    int written = snprintf(arguments, sizeof arguments, "\"action\":\"update\",\"article\":%s,\"body\":\"Count the till twice.\"", press_article_words);
+    return written > 0 && (size_t)written < sizeof arguments && keys_kit_call("caller01", "knowhow", arguments);
+}
+
 static bool press_start(const char *lines) {
     return page_kit_start(lines) && page_kit_club() &&
-           keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Count the till.\"");
+           keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Count the till.\"") &&
+           press_find_article();
 }
 
 static bool press_is_first(const rawfile_record *record) {
@@ -71,13 +95,13 @@ static uint32_t press_never_written(void) {
 static bool press_has_read(uint32_t version, uint32_t person) {
     uint32_t bytes = 0;
     const knowhow_receipts *receipts = hostsim_state(&clubd_kit_sim, CLUB_HOUSE, "knowhow.receipts", &bytes);
-    return bytes == sizeof *receipts && knowhow_keep_has_read(receipts, 1, version, person);
+    return bytes == sizeof *receipts && knowhow_keep_has_read(receipts, press_article, version, person);
 }
 
 static void t_a_press_is_the_tool_and_is_done(ctest_t *test) {
     CHECK(test, press_start(PRESS_ON));
     CHECK(test, !press_has_read(1, 2));
-    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
     CHECK(test, press_has_read(1, 2));
     CHECK(test, !press_has_read(1, 1));
@@ -87,8 +111,8 @@ static void t_a_press_is_the_tool_and_is_done(ctest_t *test) {
 
 static void t_the_same_number_again_does_nothing_new(ctest_t *test) {
     CHECK(test, press_start(PRESS_ON));
-    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
-    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ANSWERED), 1);
@@ -96,8 +120,8 @@ static void t_the_same_number_again_does_nothing_new(ctest_t *test) {
 
 static void t_a_changed_article_takes_no_yes(ctest_t *test) {
     CHECK(test, press_start(PRESS_ON));
-    CHECK(test, keys_kit_call("caller01", "knowhow", "\"action\":\"update\",\"article\":1,\"body\":\"Count the till twice.\""));
-    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK(test, press_change_article());
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"refused\",\"words\":\"Not done. It may have changed meanwhile: load the page again.\"}");
     CHECK(test, !press_has_read(1, 2));
     CHECK(test, !press_has_read(2, 2));
@@ -108,7 +132,7 @@ static void t_a_press_never_asks_who_is_calling(ctest_t *test) {
     CHECK(test, press_start(PRESS_ON));
     before = press_never_written();
     CHECK(test, before < PRESS_BAD);
-    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
     CHECK_EQ_U64(test, press_never_written(), before);
 }
@@ -119,7 +143,7 @@ static void t_nobody_signed_in_writes_nothing(ctest_t *test) {
     CHECK(test, press_start(PRESS_ON));
     CHECK(test, page_kit_stop(&before));
     CHECK(test, press_start(PRESS_ON));
-    CHECK_EQ_U64(test, press_play(PRESS_READ, NULL), 401);
+    CHECK_EQ_U64(test, press_play(press_read, NULL), 401);
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
     CHECK(test, page_kit_stop(&after));
     CHECK_EQ_U64(test, after.next_seq[CLUB_FRONT], before.next_seq[CLUB_FRONT]);
@@ -147,10 +171,10 @@ static void t_what_has_no_button_is_refused_before_it_is_written(ctest_t *test) 
 
 static void t_without_the_switch_there_is_no_press(ctest_t *test) {
     CHECK(test, press_start("PAGE_BLOCKS=on\n"));
-    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 404);
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 404);
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
     CHECK(test, press_start("PAGE_BLOCKS=on\nPAGE_PRESS=posting\n"));
-    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
     CHECK(test, !press_has_read(1, 2));
 }
@@ -158,7 +182,7 @@ static void t_without_the_switch_there_is_no_press(ctest_t *test) {
 static pageserve_press press_direct(uint64_t ticket, uint8_t first) {
     pageserve_press press = {.handle = {.ticket = ticket, .person = 2, .place = 0},
                              .tap = core_str_from_cstr("knowhow.read"),
-                             .thing = core_str_from_cstr("1"),
+                             .thing = core_str_from_cstr(press_article_words),
                              .seen = core_str_from_cstr("1"),
                              .starts = 1,
                              .person = {.number = 2, .standing = PAGESERVE_KNOWN},
@@ -175,9 +199,11 @@ static pageserve_step press_direct_step(const pageserve_press *press) {
 }
 
 static void t_a_cut_press_runs_on_beside_the_next_in_its_place(ctest_t *test) {
-    pageserve_press cut = press_direct(900001, 1);
-    pageserve_press next = press_direct(900002, 2);
+    pageserve_press cut;
+    pageserve_press next;
     CHECK(test, press_start(PRESS_ON));
+    cut = press_direct(900001, 1);
+    next = press_direct(900002, 2);
     CHECK(test, clubd_press_begin(NULL, &cut));
     clubd_press_drop(NULL, &cut.handle);
     CHECK(test, clubd_press_begin(NULL, &next));
