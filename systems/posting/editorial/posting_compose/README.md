@@ -82,5 +82,16 @@ the caption limit, counted as the channel counts (`posting_length`; on Telegram 
 - `posting_compose_args_test.c`: each argument missing, wrong and out of range; key of 64 and 65 bytes; text of 8,192 and 8,193.
 - `posting_compose_fuzz.c`: any argument bytes give one audit and one reply, at most one draft and picture, and never a second draft.
 - `systems/posting/system/tests/posting_compose_system_test.c`: from `compose` to one send request.
+- `systems/posting/system/tests/posting_week_compose_test.c`: proposing a weekly round-up text without storing anything.
+
+## Proposing a week (`week`)
+
+Calling `compose` with `week` (`YYYY-MM-DD`), `channel`, `lang` (`en` or `bg`), and optional `brand`, `links`
+(default `true`) and `with_picture` (default `false`) proposes a weekly round-up text via `week_text_build` without
+emitting any draft or picture event. It reuses `posting_content_button_of` for event links, `posting_zone_local_date`
+and `posting_when_put_day` for local dates, `posting_phase_of` for ended events, `posting_view_buf_plain` for skipped
+event titles, and `rules_check_post_text` / `answer_words_text_refusal` for club rules. Loops scan at most
+`DRAFTING_EVENTS_CAP` (64) events, insertion-sort at most 64 skipped rows (at most 2,016 comparisons), and print at
+most `POSTING_COMPOSE_LISTED` (16) skipped lines.
 
 No state, no clock, no I/O, no allocation. The JSON arena and the text are in the module's scratch.

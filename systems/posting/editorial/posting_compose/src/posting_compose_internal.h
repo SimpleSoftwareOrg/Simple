@@ -21,16 +21,42 @@
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/publications/publications.h"
 #include "systems/posting/editorial/text_signs/text_signs.h"
+#include "systems/posting/editorial/week_text/week_text.h"
+#include "systems/posting/shared/posting_approval/posting_button.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
 enum {
     POSTING_COMPOSE_ARENA_BYTES = 98304,
     POSTING_COMPOSE_WORDS_BYTES = 512,
+    POSTING_COMPOSE_WEEK_HEAD_BYTES = 4096,
     POSTING_COMPOSE_HEX_BYTES = 32,
     POSTING_COMPOSE_NAME_BYTES = 6,
     POSTING_COMPOSE_LISTED = 16,
-    POSTING_COMPOSE_WATCHED_DAYS = 7
+    POSTING_COMPOSE_WATCHED_DAYS = 7,
+    POSTING_COMPOSE_WEEK_AHEAD_MAX = 366
 };
+
+typedef struct posting_compose_week_skip {
+    post_local_date start;
+    int64_t sort_utc;
+    const char *reason;
+    uint8_t slot;
+    uint8_t has_title;
+    uint8_t reserved[6];
+} posting_compose_week_skip;
+
+typedef struct posting_compose_week_room {
+    week_text_event events[WEEK_TEXT_EVENTS_MAX];
+    char links[WEEK_TEXT_EVENTS_MAX][POSTING_BUTTON_ADDRESS_MAX];
+    posting_compose_week_skip skips[DRAFTING_EVENTS_CAP];
+    char head[POSTING_COMPOSE_WEEK_HEAD_BYTES];
+    week_text_ask ask;
+    week_text_out out;
+    uint32_t event_count;
+    uint32_t skip_count;
+    uint8_t has_any_link;
+    uint8_t reserved[7];
+} posting_compose_week_room;
 
 typedef struct posting_compose_line {
     const uint8_t *post_id;
@@ -61,6 +87,7 @@ typedef struct posting_compose_scratch {
     posting_compose_shared shared;
     text_signs_found signs;
     posting_approve_ask approve_ask;
+    posting_compose_week_room week;
     char text[EDITORIAL_TEXT_MAX];
 } posting_compose_scratch;
 
@@ -90,8 +117,13 @@ typedef struct posting_compose_input {
     char lang[EDITORIAL_LANG_BYTES];
     uint8_t reserved[4];
     uint8_t post_id[EDITORIAL_ID_BYTES];
+    int32_t week_day;
     bool replacing;
     bool pictured;
+    bool proposing;
+    bool links;
+    bool with_picture;
+    uint8_t reserved_week[3];
 } posting_compose_input;
 
 typedef struct posting_compose_answer {
@@ -99,6 +131,7 @@ typedef struct posting_compose_answer {
     core_str_t picture;
     core_str_t next;
     core_str_t stored;
+    core_str_t week_text;
     const posting_compose_shared *shared;
     const uint8_t *post_id;
     uint64_t units;
@@ -141,6 +174,9 @@ bool posting_compose_key_keeps_picture(const posting_compose_run *run, const uin
                                        core_str_t address);
 uint32_t posting_compose_list_sharers(const posting_compose_run *run, const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posting_compose_replace(const posting_compose_run *run, const posting_compose_input *input);
+bool posting_compose_channel_takes_drafts(const posting_compose_run *run, uint8_t channel);
+void posting_compose_put_rule_refusal(posting_view_buf *words, core_str_t text, const rules_text_answer *answer);
+void posting_compose_week_propose(const posting_compose_run *run, const posting_compose_input *input);
 bool posting_compose_parse(const posting_compose_run *run, core_str_t tail, posting_compose_input *input);
 void posting_compose_answer_call(const posting_compose_run *run, const posting_compose_answer *answer);
 void posting_compose_refuse(const posting_compose_run *run, uint8_t audit_outcome, uint8_t reason, const char *words);
