@@ -2,13 +2,14 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_press.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
-enum { PRESS_TEXT_BYTES = 8192, PRESS_LOG_BYTES = 33554432, PRESS_KINDS = 5, PRESS_BAD = 9999 };
+enum { PRESS_TEXT_BYTES = 8192, PRESS_LOG_BYTES = 33554432, PRESS_KINDS = 5, PRESS_REST_MS = 2000, PRESS_BAD = 9999 };
 
 static char press_text[PRESS_TEXT_BYTES];
 static unsigned char press_log[PRESS_LOG_BYTES];
@@ -154,7 +155,43 @@ static void t_without_the_switch_there_is_no_press(ctest_t *test) {
     CHECK(test, !press_has_read(1, 2));
 }
 
-CTEST_SUITE("clubd_page_press", {"a_press_is_the_tool_and_is_done", t_a_press_is_the_tool_and_is_done},
+static pageserve_press press_direct(uint64_t ticket, uint8_t first) {
+    pageserve_press press = {.handle = {.ticket = ticket, .person = 2, .place = 0},
+                             .tap = core_str_from_cstr("knowhow.read"),
+                             .thing = core_str_from_cstr("1"),
+                             .seen = core_str_from_cstr("1"),
+                             .starts = 1,
+                             .person = {.number = 2, .standing = PAGESERVE_KNOWN},
+                             .form = PRESSBODY_TAP};
+    press.number[0] = first;
+    return press;
+}
+
+static pageserve_step press_direct_step(const pageserve_press *press) {
+    static char room[PRESS_TEXT_BYTES];
+    core_buf_t text;
+    pageserve_press_answer answer = {.text = &text};
+    return core_buf_init(&text, room, sizeof room) ? clubd_press_step(NULL, &press->handle, &answer) : PAGESERVE_FAILED;
+}
+
+static void t_a_cut_press_runs_on_beside_the_next_in_its_place(ctest_t *test) {
+    pageserve_press cut = press_direct(900001, 1);
+    pageserve_press next = press_direct(900002, 2);
+    CHECK(test, press_start(PRESS_ON));
+    CHECK(test, clubd_press_begin(NULL, &cut));
+    clubd_press_drop(NULL, &cut.handle);
+    CHECK(test, clubd_press_begin(NULL, &next));
+    clubd_press_drop(NULL, &cut.handle);
+    CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, PRESS_REST_MS), HOSTSIM_RUNNING);
+    CHECK_EQ_I64(test, press_direct_step(&cut), PAGESERVE_FAILED);
+    CHECK_EQ_I64(test, press_direct_step(&next), PAGESERVE_DONE);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 2);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ANSWERED), 2);
+    CHECK(test, press_has_read(1, 2));
+}
+
+CTEST_SUITE("clubd_page_press", {"a_cut_press_runs_on_beside_the_next_in_its_place", t_a_cut_press_runs_on_beside_the_next_in_its_place},
+            {"a_press_is_the_tool_and_is_done", t_a_press_is_the_tool_and_is_done},
             {"the_same_number_again_does_nothing_new", t_the_same_number_again_does_nothing_new},
             {"a_changed_article_takes_no_yes", t_a_changed_article_takes_no_yes},
             {"a_press_never_asks_who_is_calling", t_a_press_never_asks_who_is_calling},
