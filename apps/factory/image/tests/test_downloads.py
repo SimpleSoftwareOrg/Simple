@@ -104,6 +104,7 @@ class Downloads(unittest.TestCase):
         self.assertEqual(self.fetch("right"), (0, [f"{RIGHT}/tree"]))
         self.assertEqual(self.fetch("wrong"), (0, [f"{RIGHT}/tree"]))
         (self.store / RIGHT / "tree").write_text("changed")
+        self.assertEqual(self.fetch("wrong"), (1, [f"{RIGHT}/tree"]))
         self.assertEqual(self.fetch("right"), (0, [f"{RIGHT}/tree"]))
         self.assertEqual((self.store / RIGHT / "tree").read_text(), "right")
 

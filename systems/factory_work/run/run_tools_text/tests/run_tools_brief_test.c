@@ -15,7 +15,7 @@ static void t_a_brief_that_failed_before_says_the_same(ctest_t *test) {
         "a step failed",
         "a step was ended",
         "unexpected output",
-        "the issue cannot be used",
+        "the issue cannot be used: it cannot be read, is too long, or has more comments than a run reads",
         "the issue has no Done-when list",
         "the rules cannot be read",
         "the brief cannot be stored",

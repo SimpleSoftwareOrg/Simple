@@ -8,6 +8,8 @@
 
 enum { BIG_BODY = 60000, WHOLE_RULES = 16384 };
 
+static const char left_out[] = "> [left out: a comment of one of these people was changed by somebody else, or its list of changes did not come whole, "
+                               "so it does not count. Say in open_questions that it may hold a decision.]\n";
 static const char base[] = "0123456789abcdef0123456789abcdef01234567";
 static const char list[] = "Red.\n\n## Done when\n\n- [ ] It is red.\n\n# Notes\n\n";
 static brief_card card;
@@ -85,9 +87,43 @@ static void t_only_the_issue_is_cut_when_all_is_long(ctest_t *test) {
     CHECK(test, strstr(text, " more bytes of the issue text]\n\n## Decisions made") != NULL);
 }
 
+static void t_what_was_cut_and_what_was_left_out_are_both_said(ctest_t *test) {
+    card_with("Decision: blue", 1u);
+    card.decisions_changed = 1u;
+    CHECK(test, rendered(0u));
+    CHECK(test, strstr(text, "[cut: there are more comments with decisions") != NULL && strstr(text, left_out) != NULL);
+}
+
+static void t_a_changed_comment_is_said(ctest_t *test) {
+    card_with("Decision: blue", 0u);
+    card.decisions_changed = 1u;
+    CHECK(test, rendered(0u));
+    CHECK(test, strstr(text, left_out) != NULL && strstr(text, left_out) == strstr(text, "> Decision: blue\n") + strlen("> Decision: blue\n"));
+    CHECK(test, strstr(text, "[cut: there are more comments") == NULL);
+    card_with("", 0u);
+    card.decisions_changed = 1u;
+    CHECK(test, rendered(0u));
+    CHECK(test, strstr(text, "## Decisions made") != NULL && strstr(text, "> [left out: a comment") != NULL);
+}
+
+static void t_with_comments_missing_there_is_no_brief(ctest_t *test) {
+    brief_input input = {.card = &card, .rules = rules, .base = base, .issue = 7u};
+    size_t len = 0;
+    card_with("Decision: blue", 0u);
+    card.comments_missing = 1u;
+    CHECK_EQ_I64(test, brief_render(&input, text, BRIEF_TEXT_MAX, &len), BRIEF_BAD_ISSUE);
+    card.sort = BRIEF_SORT_PULL;
+    CHECK_EQ_I64(test, brief_render(&input, text, BRIEF_TEXT_MAX, &len), BRIEF_PULL);
+    card.author = BRIEF_AUTHOR_OUTSIDE;
+    CHECK_EQ_I64(test, brief_render(&input, text, BRIEF_TEXT_MAX, &len), BRIEF_OUTSIDER);
+}
+
 CTEST_SUITE("brief_decisions",
             {"decisions_stand_behind_the_issue_and_win", t_decisions_stand_behind_the_issue_and_win},
             {"no_decision_changes_nothing", t_no_decision_changes_nothing},
             {"missing_decisions_are_said", t_missing_decisions_are_said},
+            {"what_was_cut_and_what_was_left_out_are_both_said", t_what_was_cut_and_what_was_left_out_are_both_said},
+            {"a_comment_that_somebody_else_changed_is_said", t_a_changed_comment_is_said},
+            {"with_comments_missing_there_is_no_brief", t_with_comments_missing_there_is_no_brief},
             {"a_decision_cannot_leave_its_quote", t_a_decision_cannot_leave_its_quote},
             {"only_the_issue_is_cut_when_all_is_long", t_only_the_issue_is_cut_when_all_is_long})

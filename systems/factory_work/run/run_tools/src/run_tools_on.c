@@ -85,9 +85,17 @@ static void send_start(tools_turn *turn) {
     else if (has_place(turn)) emit_start(turn->out, &start);
 }
 
+static void ask_for_issues(const tools_turn *turn, uint32_t project) {
+    const run_issues_book *book = run_lists_of(run_tools_read_lists(turn->view), project);
+    run_list_asked asked = {.project = project};
+    if (book != NULL && (book->asking != 0u || !run_tools_issues_stale(book, turn->head->time_us))) return;
+    (void)run_tools_emit_list_asked(turn->out, &asked);
+}
+
 static void refresh_issues(tools_turn *turn) {
     const run_issues_book *book = run_tools_read_issues(turn->view);
     if (book == NULL || book->asking != 0u || !run_tools_issues_stale(book, turn->head->time_us)) return;
+    turn->order.source = RUN_SOURCE_TOOL;
     turn->order.verb = RUN_VERB_ISSUES;
     (void)run_tools_emit_asked(turn->out, &turn->order);
 }
@@ -171,12 +179,33 @@ static void send_again(tools_turn *turn) {
     emit_again(turn, &asked, note.ptr);
 }
 
+static const run_issues_book *issues_of(const tools_turn *turn, uint32_t project) {
+    if (project == RUN_PROJECT_FIRST) return run_tools_read_issues(turn->view);
+    return run_lists_of(run_tools_read_lists(turn->view), project);
+}
+
+static void answer_issues(tools_turn *turn) {
+    const project_book *projects = run_tools_read_projects(turn->view);
+    uint32_t project = RUN_PROJECT_FIRST;
+    if (!run_tools_read_listed(&turn->reader, projects, &project)) {
+        refuse(turn, core_buf_cstr(&turn->text));
+        return;
+    }
+    run_tools_put_project(&turn->text, "project ", projects, project);
+    if (project != RUN_PROJECT_FIRST) run_tools_put(&turn->text, ": ");
+    run_tools_say_issues(&turn->text, issues_of(turn, project), turn->head->time_us);
+    run_tools_reply(turn->out, turn->call->ticket.conn, core_buf_str(&turn->text), 0);
+    if (project == RUN_PROJECT_FIRST) refresh_issues(turn);
+    else ask_for_issues(turn, project);
+}
+
 static bool reads_its_own(uint16_t tool) {
-    return tool == RUN_TOOLS_START || tool == RUN_TOOLS_AGAIN || tool == RUN_TOOLS_PATCH || tool == RUN_TOOLS_SAID;
+    return tool == RUN_TOOLS_ISSUES || tool == RUN_TOOLS_START || tool == RUN_TOOLS_AGAIN || tool == RUN_TOOLS_PATCH || tool == RUN_TOOLS_SAID;
 }
 
 static void answer_own(tools_turn *turn) {
-    if (turn->call->ticket.tool == RUN_TOOLS_START) send_start(turn);
+    if (turn->call->ticket.tool == RUN_TOOLS_ISSUES) answer_issues(turn);
+    else if (turn->call->ticket.tool == RUN_TOOLS_START) send_start(turn);
     else if (turn->call->ticket.tool == RUN_TOOLS_AGAIN) send_again(turn);
     else answer_part(turn);
 }
@@ -184,6 +213,7 @@ static void answer_own(tools_turn *turn) {
 static uint8_t say_run(tools_turn *turn) {
     run_tools_row_view shown = {.row = row_of(turn, turn->order.run_id), .patch = run_tools_read_patch(turn->view),
                                 .book = run_tools_read_ledger(turn->view), .projects = run_tools_read_projects(turn->view),
+                                .screen = run_tools_read_screen(turn->view),
                                 .now_us = turn->head->time_us};
     run_tools_say_run(&turn->text, &shown);
     return shown.row == NULL ? 1 : 0;
@@ -223,15 +253,12 @@ static void say_runs(tools_turn *turn) {
 
 static void answer_reading(tools_turn *turn) {
     uint16_t tool = turn->call->ticket.tool;
-    int64_t now_us = turn->head->time_us;
     uint8_t is_error = 0;
-    if (tool == RUN_TOOLS_ISSUES) run_tools_say_issues(&turn->text, run_tools_read_issues(turn->view), now_us);
     if (tool == RUN_TOOLS_RUNS) say_runs(turn);
     if (tool == RUN_TOOLS_LOG) is_error = say_log(turn);
     if (tool == RUN_TOOLS_RUN) is_error = say_run(turn);
     if (tool == RUN_TOOLS_DISK) say_disk(turn);
     run_tools_reply(turn->out, turn->call->ticket.conn, core_buf_str(&turn->text), is_error);
-    if (tool == RUN_TOOLS_ISSUES) refresh_issues(turn);
 }
 
 static bool is_ours(const call_request *call) {

@@ -111,6 +111,7 @@ static void format_wait_post(const posting_view_facts *facts, const posts_entry 
     posting_view_buf_i64(buf, posting_view_wait_stamp(entry) / 1000000);
     if (posting_rows_too_late(facts, entry)) posting_lines_put_too_late(buf);
     else put_wait_step(buf, facts, entry, proposed);
+    if (entry->state == EDITORIAL_POST_SCHEDULED_STATE) posting_facts_stands(buf, facts, entry, STANDS_NOW_WHERE);
     posting_facts_put_wait_tail(buf, facts, entry);
 }
 
@@ -135,6 +136,7 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
                                      .why = posting_facts_held_send(facts, rec),
                                      .channel = rec->channel,
                                      .is_change = rec->due_utc == 0,
+                                     .is_for_a_person = posting_facts_next_change(facts, rec->post_id, rec->channel).is_for_a_person != 0,
                                      .has_begun = posting_facts_has_begun(facts, rec),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
     stopped_words_put_step(buf, &item);

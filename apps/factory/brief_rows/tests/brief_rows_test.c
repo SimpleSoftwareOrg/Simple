@@ -20,12 +20,12 @@ static brief_rows_spec good_spec(void) {
 
 static void t_the_rows_name_the_brief_steps(ctest_t *test) {
     brief_rows_spec spec = good_spec();
-    CHECK_EQ_U64(test, BRIEF_ROWS_COUNT, BRIEF_PROGRAMS);
+    CHECK_EQ_U64(test, BRIEF_ROWS_GUARD, BRIEF_PROGRAMS);
     CHECK_EQ_U64(test, BRIEF_ROWS_ISSUE, BRIEF_PROGRAM_ISSUE);
     CHECK_EQ_U64(test, BRIEF_ROWS_HEAD, BRIEF_PROGRAM_HEAD);
     CHECK_EQ_U64(test, BRIEF_ROWS_RULES, BRIEF_PROGRAM_RULES);
     CHECK_EQ_U64(test, BRIEF_ROWS_PUT, BRIEF_PROGRAM_PUT);
-    for (uint32_t index = 0; index < BRIEF_ROWS_COUNT; index++) {
+    for (uint32_t index = 0; index < BRIEF_PROGRAMS; index++) {
         CHECK_EQ_STR(test, brief_rows_names[index], brief_programs[index]);
     }
     CHECK_EQ_STR(test, brief_scan_program, scan_rows_text_program);
@@ -58,6 +58,20 @@ static void t_the_gh_and_git_rows(ctest_t *test) {
     CHECK_EQ_STR(test, rules->templates[4].suffix, ":.github/factory/brief.md");
     CHECK_EQ_U64(test, rules->templates[4].slot, PROCD_SLOT_IDENT);
     CHECK_EQ_U64(test, rules->env_count, CLONE_ROWS_ENV_COUNT);
+}
+
+static void t_the_guard_row_shows_one_file_of_a_commit(ctest_t *test) {
+    brief_rows_spec spec = good_spec();
+    const procd_program *guard = &rows.rows[BRIEF_ROWS_GUARD];
+    CHECK(test, brief_rows_build(&spec, &rows));
+    CHECK_EQ_STR(test, guard->name, "git-guard");
+    CHECK_EQ_STR(test, guard->path, "/usr/bin/git");
+    CHECK_EQ_U64(test, guard->template_count, 3u);
+    CHECK_EQ_STR(test, guard->templates[0].prefix, "show");
+    CHECK_EQ_STR(test, guard->templates[1].prefix, "--no-textconv");
+    CHECK_EQ_STR(test, guard->templates[2].suffix, ":tools/guard/files.tsv");
+    CHECK_EQ_U64(test, guard->templates[2].slot, PROCD_SLOT_IDENT);
+    CHECK(test, guard->environment == clone_rows_environment);
 }
 
 static void t_the_put_row_reads_the_blob_store(ctest_t *test) {
@@ -128,17 +142,16 @@ static void t_the_question_names_the_people_of_the_repository(ctest_t *test) {
         "{body createdAt author{...on User{login}}userContentEdits(last:20){totalCount nodes{editor{...on User{login}}}}}}}...o"
         "n PullRequest{title authorAssociation author{...on User{login}}}}}}";
     const char *card =
-        ".data.repository|[\"ann\",\"bob-2\"]as$people|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|def named:type"
-        "==\"string\"and(ascii_downcase|IN($people[]));def kept(f):((.userContentEdits.totalCount//0)<=20)and([.userContentEdits."
-        "nodes[]?|.editor.login|f]|all);def marked:(.body|sub(\"^\\\\s+\";\"\")|split(\"\\n\")[0]//\"\")|(test(\"^[^\\\\p{L}]*[<>|]\")|not)"
-        "and test(\"\\\\("
-        "(decision|correction|conditions)\\\\)|^[^\\\\p{L}\\\\p{N}]*(decision|correction|conditions)([^\\\\p{L}\\\\p{N}]|$)\";\"i\");def ins"
-        "ide:if($people|length)>0 then(.author.login|named)and kept(named)else(.author.login|type==\"string\"and IN($inside[]))en"
-        "d;([.comments.nodes[]?|select((.author.login|named)and marked and(.author.login as$who|kept(.==$who)))|\"Comment of \\(."
-        "author.login) on \\(.createdAt[:10]):\\n\\n\\(.body)\"]|reverse|join(\"\\n\\n\"))as$said|{title,body,author_association:(if ins"
-        "ide then\"COLLABORATOR\"elif($people|length)>0 then\"NONE\"else .authorAssociation end),pull_request:(.__typename!=\"Issue\""
-        "),labels:[.labels.nodes[]?|{name}],decisions:$said[:8192],decisions_more:(($said|length)>8192 or($people|length)>0 and"
-        "(.comments.totalCount//0)>100)}";
+        ".data.repository|[\"ann\",\"bob-2\"]as$people|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|def named:type==\"string\"an"
+        "d(ascii_downcase|IN($people[]));def kept(f):[.userContentEdits.nodes[]?|.editor.login|f]as$by|(.userContentEdits.totalCount//0)==($by|le"
+        "ngth)and($by|all);def own:.author.login as$who|kept(.==$who);def marked:(.body|sub(\"^\\\\s+\";\"\")|split(\"\\n\")[0]//\"\")|(test(\"^["
+        "^\\\\p{L}]*[<>|]\")|not)and test(\"\\\\((decision|correction|conditions)\\\\)|^[^\\\\p{L}\\\\p{N}]*(decision|correction|conditions)([^"
+        "\\\\p{L}\\\\p{N}]|$)\";\"i\");def inside:if($people|length)>0 then(.author.login|named)and kept(named)else(.author.login|type==\"string"
+        "\"and IN($inside[]))end;[.comments.nodes[]?|select(.author.login|named)]as$theirs|([$theirs[]|select(marked and own)|\"Comment of \\(.au"
+        "thor.login) on \\(.createdAt[:10]):\\n\\n\\(.body)\"]|reverse|join(\"\\n\\n\"))as$said|{title,body,author_association:(if inside then\"C"
+        "OLLABORATOR\"elif($people|length)>0 then\"NONE\"else .authorAssociation end),pull_request:(.__typename!=\"Issue\"),labels:[.labels.nodes"
+        "[]?|{name}],decisions:$said[:8192],decisions_more:(($said|length)>8192),decisions_changed:($theirs|any(own|not)),comments_missing:(($peo"
+        "ple|length)>0 and .comments.totalCount!=(.comments.nodes|length))}";
     spec.people = "ann,Bob-2";
     CHECK(test, brief_rows_build(&spec, &rows));
     CHECK_EQ_STR(test, issue->templates[5].prefix, question);
@@ -187,7 +200,7 @@ static void t_the_longest_list_of_people_fits(ctest_t *test) {
     for (size_t place = BRIEF_ROWS_LOGIN_BYTES; place < sizeof people - 1u; place += BRIEF_ROWS_LOGIN_BYTES + 1) people[place] = ',';
     spec.people = people;
     CHECK(test, brief_rows_build(&spec, &rows));
-    CHECK(test, strstr(rows.card, "(.comments.totalCount//0)>100)}") != NULL);
+    CHECK(test, strstr(rows.card, ".comments.totalCount!=(.comments.nodes|length))}") != NULL);
 }
 
 CTEST_SUITE("brief_rows",
@@ -198,5 +211,6 @@ CTEST_SUITE("brief_rows",
             {"the_gh_and_git_rows", t_the_gh_and_git_rows},
             {"the_issue_row_asks_one_question", t_the_issue_row_asks_one_question},
             {"the_question_names_the_people", t_the_question_names_the_people_of_the_repository},
+            {"the_guard_row_shows_one_file_of_a_commit", t_the_guard_row_shows_one_file_of_a_commit},
             {"the_put_row_reads_the_blob_store", t_the_put_row_reads_the_blob_store},
             {"bad_paths_give_no_rows", t_bad_paths_give_no_rows})

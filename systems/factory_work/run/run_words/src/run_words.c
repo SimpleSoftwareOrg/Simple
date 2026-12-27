@@ -19,7 +19,7 @@ enum {
 static const char words_unknown[] = "an unknown reason";
 
 static const words_reason words_own[] = {
-    {.words = "the issue cannot be read or is too long", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_ISSUE},
+    {.words = "the issue cannot be read, is too long, or has more comments than a run reads", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_ISSUE},
     {.words = "the issue has no \"Done when\" list", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_NO_DONE},
     {.words = "the rules cannot be read: AGENTS.md or .github/factory/brief.md is missing at the run's commit, "
               "brief.md is empty there, or both are too long together",

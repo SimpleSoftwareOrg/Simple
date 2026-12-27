@@ -7,7 +7,7 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "lib/base/core/parse.h"
 
-const char *const brief_rows_names[BRIEF_ROWS_COUNT] = {"gh-issue", "git-head", "git-rules", "install-brief"};
+const char *const brief_rows_names[BRIEF_ROWS_COUNT] = {"gh-issue", "git-head", "git-rules", "install-brief", "git-guard"};
 const char *const brief_rows_gh_environment[BRIEF_ROWS_GH_FIXED] = {
     "LC_ALL=C", "PATH=/usr/bin:/bin", "GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1", "NO_COLOR=1"};
 const char *const brief_rows_install_environment[BRIEF_ROWS_INSTALL_ENV] = {"LC_ALL=C", "PATH=/usr/bin:/bin"};
@@ -28,16 +28,17 @@ static const char brief_rows_rest[] =
     "}}}";
 static const char brief_rows_card_head[] = ".data.repository|[";
 static const char brief_rows_card_tail[] =
-    "]as$people|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|def named:type==\"string\"and(ascii_downcase|IN"
-    "($people[]));def kept(f):((.userContentEdits.totalCount//0)<=20)and([.userContentEdits.nodes[]?|.editor.login|f]|all);"
-    "def marked:(.body|sub(\"^\\\\s+\";\"\")|split(\"\\n\")[0]//\"\")|(test(\"^[^\\\\p{L}]*[<>|]\")|not)"
-    "and test(\"\\\\((decision|correction|conditions"
-    ")\\\\)|^[^\\\\p{L}\\\\p{N}]*(decision|correction|conditions)([^\\\\p{L}\\\\p{N}]|$)\";\"i\");def inside:if($people|length)>0 then(."
-    "author.login|named)and kept(named)else(.author.login|type==\"string\"and IN($inside[]))end;([.comments.nodes[]?|select(("
-    ".author.login|named)and marked and(.author.login as$who|kept(.==$who)))|\"Comment of \\(.author.login) on \\(.createdAt[:"
-    "10]):\\n\\n\\(.body)\"]|reverse|join(\"\\n\\n\"))as$said|{title,body,author_association:(if inside then\"COLLABORATOR\"elif($peo"
-    "ple|length)>0 then\"NONE\"else .authorAssociation end),pull_request:(.__typename!=\"Issue\"),labels:[.labels.nodes[]?|{nam"
-    "e}],decisions:$said[:8192],decisions_more:(($said|length)>8192 or($people|length)>0 and(.comments.totalCount//0)>100)}";
+    "]as$people|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|def named:type==\"string\"and(ascii_downcas"
+    "e|IN($people[]));def kept(f):[.userContentEdits.nodes[]?|.editor.login|f]as$by|(.userContentEdits.totalCount//0)==($"
+    "by|length)and($by|all);def own:.author.login as$who|kept(.==$who);def marked:(.body|sub(\"^\\\\s+\";\"\")|split(\""
+    "\\n\")[0]//\"\")|(test(\"^[^\\\\p{L}]*[<>|]\")|not)and test(\"\\\\((decision|correction|conditions)\\\\)|^[^\\\\p{L}"
+    "\\\\p{N}]*(decision|correction|conditions)([^\\\\p{L}\\\\p{N}]|$)\";\"i\");def inside:if($people|length)>0 then(.aut"
+    "hor.login|named)and kept(named)else(.author.login|type==\"string\"and IN($inside[]))end;[.comments.nodes[]?|select(."
+    "author.login|named)]as$theirs|([$theirs[]|select(marked and own)|\"Comment of \\(.author.login) on \\(.createdAt[:10"
+    "]):\\n\\n\\(.body)\"]|reverse|join(\"\\n\\n\"))as$said|{title,body,author_association:(if inside then\"COLLABORATOR"
+    "\"elif($people|length)>0 then\"NONE\"else .authorAssociation end),pull_request:(.__typename!=\"Issue\"),labels:[.lab"
+    "els.nodes[]?|{name}],decisions:$said[:8192],decisions_more:(($said|length)>8192),decisions_changed:($theirs|any(own|"
+    "not)),comments_missing:(($people|length)>0 and .comments.totalCount!=(.comments.nodes|length))}";
 static const char brief_rows_quote[] = "\"";
 static const char brief_rows_comma[] = ",";
 
@@ -50,6 +51,8 @@ static const procd_template brief_rows_rules[BRIEF_ROWS_RULES_TEMPLATES] = {
     {.prefix = "show"}, {.prefix = "--no-textconv"}, {.suffix = ":AGENTS.md", .slot = PROCD_SLOT_IDENT},
     {.prefix = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"},
     {.suffix = ":.github/factory/brief.md", .slot = PROCD_SLOT_IDENT}};
+static const procd_template brief_rows_guard[BRIEF_ROWS_GUARD_TEMPLATES] = {
+    {.prefix = "show"}, {.prefix = "--no-textconv"}, {.suffix = ":tools/guard/files.tsv", .slot = PROCD_SLOT_IDENT}};
 static const procd_template brief_rows_put[BRIEF_ROWS_PUT_TEMPLATES] = {
     {.prefix = "-m"}, {.prefix = "0444"}, {.slot = PROCD_SLOT_IDENT}, {.prefix = brief_rows_file}};
 
@@ -131,6 +134,10 @@ static void git_rows(const brief_rows_spec *spec, brief_rows *rows) {
     rows->rows[BRIEF_ROWS_RULES] = (procd_program){
         .name = brief_rows_names[BRIEF_ROWS_RULES], .path = spec->git, .templates = brief_rows_rules,
         .environment = clone_rows_environment, .template_count = BRIEF_ROWS_RULES_TEMPLATES,
+        .env_count = CLONE_ROWS_ENV_COUNT};
+    rows->rows[BRIEF_ROWS_GUARD] = (procd_program){
+        .name = brief_rows_names[BRIEF_ROWS_GUARD], .path = spec->git, .templates = brief_rows_guard,
+        .environment = clone_rows_environment, .template_count = BRIEF_ROWS_GUARD_TEMPLATES,
         .env_count = CLONE_ROWS_ENV_COUNT};
 }
 

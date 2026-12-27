@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "apps/factory/loop/read/looptext.h"
-#include "apps/factory/loop/work/src/loopwork_parts.h"
+#include "apps/factory/loop/work/desk/loopdesk.h"
 #include "lib/fmt/jw/jw.h"
 
 enum { LOOPWORK_SECOND = 1000, LOOPWORK_SAID = 200, LOOPWORK_BEAT_MS = 10000, LOOPWORK_NUMBER_BYTES = 32 };
@@ -56,6 +56,11 @@ bool loopwork_free(loopwork *work) {
     return loopwork_read_hold(work) || work->book.halt[0] != '\0' ? loopwork_held(work) : true;
 }
 
+bool loopwork_free_to_queue(loopwork *work) {
+    const bool holds = loopwork_read_hold(work) && !looptext_begins(core_str_from_cstr(work->hold), looprules_only_starts);
+    return holds || work->book.halt[0] != '\0' ? loopwork_held(work) : true;
+}
+
 loopevent *loopwork_event(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
     work->event = (loopevent){.what = what};
     if (ticket != NULL) work->event.number[LOOPEVENT_ISSUE] = ticket->issue;
@@ -92,7 +97,7 @@ static bool loopwork_keep(loopwork *work) {
 bool loopwork_tell(loopwork *work) {
     const loopevent_what what = work->event.what;
     if (!loopwork_keep(work)) return false;
-    if (what != LOOPEVENT_ENDED && what != LOOPEVENT_ASIDE && what != LOOPEVENT_NO) return true;
+    if (what != LOOPEVENT_ENDED && what != LOOPEVENT_ASIDE && what != LOOPEVENT_NO && what != LOOPEVENT_RED) return true;
     if (!loopbook_too_many_bad(&work->book) || work->book.halt[0] != '\0') return true;
     loopwork_event(work, LOOPEVENT_HALT, NULL)->text[LOOPEVENT_WHY] = core_str_from_cstr("four of the last six pieces failed");
     return loopwork_keep(work);
@@ -115,13 +120,16 @@ void loopwork_begin_words(loopwork *work, const char *words) {
     looptext_put(&work->words, words);
 }
 
+void loopwork_begin_plain(loopwork *work, const char *word) {
+    (void)core_buf_init(&work->asks, work->asks_text, sizeof work->asks_text);
+    (void)work->world->ops->local(work->world->context, "%d %b %H:%M ", &work->asks);
+    looptext_put(&work->asks, word);
+}
+
 void loopwork_begin_ask(loopwork *work, const char *word, const loopbook_ticket *ticket) {
-    core_buf_t *asks = &work->asks;
-    (void)core_buf_init(asks, work->asks_text, sizeof work->asks_text);
-    (void)work->world->ops->local(work->world->context, "%d %b %H:%M ", asks);
-    looptext_put(asks, word);
-    looptext_put(asks, " #");
-    core_buf_put_u64(asks, (uint64_t)ticket->issue);
+    loopwork_begin_plain(work, word);
+    looptext_put(&work->asks, " #");
+    core_buf_put_u64(&work->asks, (uint64_t)ticket->issue);
 }
 
 bool loopwork_ask(loopwork *work) {

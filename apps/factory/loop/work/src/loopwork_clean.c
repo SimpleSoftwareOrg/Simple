@@ -51,10 +51,6 @@ static loopclean_end loopwork_clear(loopwork *work, int64_t run) {
 static bool loopwork_clean_run(loopwork *work, int64_t run) {
     if (!loopwork_look_at(work, run)) return false;
     if (!loopwork_may_clean(work, run)) return true;
-    if (!loopwork_drop_check(work, run)) {
-        work->unclean = true;
-        return true;
-    }
     switch (loopwork_clear(work, run)) {
         case LOOPCLEAN_DONE: return loopwork_say_tidied(work, run);
         case LOOPCLEAN_LATER: loopwork_say_in_use(work, run); return true;
@@ -66,7 +62,7 @@ static bool loopwork_clean_run(loopwork *work, int64_t run) {
 
 bool loopwork_clean(loopwork *work) {
     uint32_t index = 0;
-    work->unclean = false;
+    work->unclean = !loopwork_drop_checks(work);
     while (index < work->book.trees) {
         const int64_t run = work->book.tree[index];
         if (!loopwork_clean_run(work, run)) return false;

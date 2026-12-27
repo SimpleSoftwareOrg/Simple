@@ -41,6 +41,7 @@ typedef struct loopstage_run {
     bool merged;
     bool closed;
     bool queued;
+    bool moved;
     bool tree;
     int64_t project;
 } loopstage_run;
@@ -57,6 +58,11 @@ typedef struct loopstage_counts {
     uint32_t checks;
     uint32_t bases;
     uint32_t drops;
+    uint32_t agains;
+    uint32_t leaves;
+    uint32_t logs;
+    uint32_t tells;
+    uint32_t reruns;
 } loopstage_counts;
 
 typedef struct loopstage {
@@ -82,6 +88,16 @@ typedef struct loopstage {
     bool marked;
     bool issue_closed;
     bool red;
+    bool conflicts;
+    bool base_red;
+    uint32_t reds;
+    uint32_t others;
+    bool close_refused;
+    bool queue_waits;
+    const char *log;
+    const char *again_refused;
+    bool stop_refused;
+    const char *left;
     bool mounted;
     bool refuses;
     bool loses_publish;
@@ -93,11 +109,20 @@ typedef struct loopstage {
     bool discard_fails;
     bool base_has_no_check;
     bool check_refused;
+    bool patch_is_lost;
+    bool memory_is_short;
+    const char *strange_box;
+    char boxes[LOOPSTAGE_NOTE];
     const char *check_box;
     const char *check_said;
     const char *base_box;
     const char *base_said;
     bool drop_refused;
+    bool list_refused;
+    bool tree_is_shut;
+    bool tree_stays;
+    uint32_t lists;
+    char did[LOOPSTAGE_TEXT];
     int32_t look_code;
     int32_t entry_code;
     uint32_t no_at_open;
@@ -106,12 +131,13 @@ typedef struct loopstage {
     int64_t discarded;
     const char *breaks_only;
     const char *lost_issue;
+    bool silent;
+    const char *refused;
     int32_t factory_code;
     ports_kfs_t opened;
     char check_command[LOOPSTAGE_TEXT];
     char base_command[LOOPSTAGE_TEXT];
     char look_command[LOOPSTAGE_TEXT];
-    char laid_check[LOOPSTAGE_NOTE];
     char out[LOOPSTAGE_TEXT];
 } loopstage;
 
@@ -132,6 +158,7 @@ bool loopstage_step(loopstage *stage);
 bool loopstage_is_dead(loopstage *stage);
 void loopstage_die_in_write(loopstage *stage, uint64_t write);
 bool loopstage_revive(loopstage *stage);
+bool loopstage_did(const loopstage *stage, const char *steps);
 loopstage_run *loopstage_find(loopstage *stage, int64_t run);
 void loopstage_keep_patch(loopstage *stage, const char *patch, char digest[65]);
 void loopstage_patch_of(int64_t run, core_buf_t *into);

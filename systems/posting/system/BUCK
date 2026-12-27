@@ -280,6 +280,7 @@ c_test(
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_keys:posting_keys",
     ],
 )
 
@@ -613,6 +614,18 @@ c_test(
         "//lib/view/rows:rows",
         "//systems/posting/editorial/stands_now:stands_now",
         "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_promise_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_promise_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/stands_now:stands_now",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
         "//systems/posting/shared/posting_pictures:kit",
     ],
 )

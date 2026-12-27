@@ -4,8 +4,7 @@ posting_when_place posting_ask_place_of(const posting_ask_facts *facts, const po
     return (posting_when_place){.title = drafting_event_title(facts->drafting, entry->event_id),
                                 .channel_name = drafting_channel_name(facts->drafting, entry->channel),
                                 .channel = entry->channel,
-                                .mode = schedule_channel_mode(facts->schedule, entry->channel),
-                                .goes_nowhere = posting_content_goes_nowhere(facts->content, entry->post_id) ? 1u : 0u};
+                                .mode = schedule_channel_mode(facts->schedule, entry->channel)};
 }
 
 void posting_ask_refuse_pictures(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

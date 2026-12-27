@@ -248,7 +248,7 @@ static char walk_letter_of(const char *name) {
     static const struct {
         const char *name;
         char letter;
-    } STEPS[] = {{"reject", 'r'}, {"edit", 'e'}, {"route_ids_set", 'U'}, {"schedule", 'p'}};
+    } STEPS[] = {{"reject", 'r'}, {"edit", 'e'}, {"route_ids_set", 'U'}, {"switch_set", 's'}, {"schedule", 'p'}};
     for (size_t index = 0; index < sizeof STEPS / sizeof STEPS[0]; index++) {
         if (strcmp(name, STEPS[index].name) == 0) return STEPS[index].letter;
     }

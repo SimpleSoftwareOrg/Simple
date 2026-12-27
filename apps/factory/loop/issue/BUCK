@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/loopconf.c",
         "src/loopgithub.c",
+        "src/loopgithub_log.c",
         "src/loopgithub_pull.c",
         "src/loopissue_fit.c",
         "src/loopissue_needs.c",

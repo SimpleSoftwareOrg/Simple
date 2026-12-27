@@ -39,5 +39,6 @@ bool loopclean_below(core_str_t place, core_str_t folder);
 bool loopclean_sees(core_str_t place, core_str_t top, core_str_t folder);
 bool loopclean_mounted(loopclean *clean, const loopclean_asked *asked);
 loopclean_end loopclean_run(loopclean *clean, const loopclean_asked *asked);
+uint64_t loopclean_measure(loopclean *clean, core_str_t runs, int64_t run);
 
 #endif
