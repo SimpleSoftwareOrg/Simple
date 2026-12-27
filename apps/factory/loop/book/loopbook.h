@@ -14,6 +14,7 @@ enum {
     LOOPBOOK_SEEN = 4096,
     LOOPBOOK_WORDS = 1024,
     LOOPBOOK_TREES = 1024,
+    LOOPBOOK_OLD = 4096,
     LOOPBOOK_RESULTS = 6,
     LOOPBOOK_TOO_MANY_BAD = 4,
     LOOPBOOK_ID_BYTES = 72,
@@ -74,12 +75,21 @@ typedef struct loopbook_word {
     bool first;
 } loopbook_word;
 
+typedef struct loopbook_run {
+    int64_t run;
+    int64_t issue;
+    int64_t over;
+    int64_t later;
+    uint64_t bytes;
+} loopbook_run;
+
 typedef struct loopbook {
     loopbook_ticket ticket[LOOPBOOK_TICKETS];
     int64_t start[LOOPBOOK_STARTS];
     int64_t seen[LOOPBOOK_SEEN];
     loopbook_word word[LOOPBOOK_WORDS];
     int64_t tree[LOOPBOOK_TREES];
+    loopbook_run old[LOOPBOOK_OLD];
     int64_t rest;
     int64_t seen_before;
     uint64_t starts;
@@ -87,6 +97,7 @@ typedef struct loopbook {
     uint32_t tickets;
     uint32_t words;
     uint32_t trees;
+    uint32_t olds;
     uint32_t results;
     bool bad[LOOPBOOK_RESULTS];
     char halt[LOOPBOOK_WHY_BYTES];

@@ -10,7 +10,7 @@
 #include "apps/factory/loop/read/loopread.h"
 #include "lib/base/core/buf.h"
 
-enum { LOOPPICK_READERS = 2 };
+enum { LOOPPICK_VERDICTS = 8, LOOPPICK_NAMED = 12 };
 
 typedef struct looppick_view {
     const loopconf *conf;
@@ -21,6 +21,11 @@ typedef struct looppick_view {
     int64_t disk_gb;
     int64_t memory_gb;
 } looppick_view;
+
+typedef struct looppick_old {
+    loopbook_run *run;
+    bool needs_a_closed_issue;
+} looppick_old;
 
 typedef struct looppick_list {
     int64_t issue[LOOPCONF_ORDER + LOOPBOOK_WORDS + 1];
@@ -37,7 +42,7 @@ typedef struct looppick_verdict {
 } looppick_verdict;
 
 typedef struct looppick_verdicts {
-    looppick_verdict verdict[LOOPPICK_READERS];
+    looppick_verdict verdict[LOOPPICK_VERDICTS];
     uint32_t count;
 } looppick_verdicts;
 
@@ -57,6 +62,7 @@ typedef enum looppick_step {
 bool looppick_may_start(const looppick_view *view, const loopbook *book, core_buf_t *why);
 bool looppick_may_land(const loopconf *conf, core_str_t local, core_str_t deploy, core_buf_t *why);
 void looppick_next(const looppick_view *view, loopbook *book, looppick_list *list);
+bool looppick_old_run(const looppick_view *view, loopbook *book, looppick_old *old);
 looppick_answer looppick_verdict_step(const loopbook_ticket *ticket, const looppick_verdicts *verdicts);
 looppick_step looppick_pull_step(const loopbook_ticket *ticket, const loopgithub_pull *pull, int64_t reruns, int64_t now);
 

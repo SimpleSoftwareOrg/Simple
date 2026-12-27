@@ -14,9 +14,7 @@ static bool loopwork_keep_neighbour(loopwork *work, const loopbook_ticket *ticke
 }
 
 static bool loopwork_add_run(loopwork *work, const loopbook_ticket *ticket) {
-    if (loopwork_read_issue(work, ticket->issue)) return loopwork_keep_neighbour(work, ticket, false, work->issue.body);
-    work->unreadable = false;
-    return false;
+    return loopwork_read_issue(work, ticket->issue) && loopwork_keep_neighbour(work, ticket, false, work->issue.body);
 }
 
 static bool loopwork_add_patch(loopwork *work, const loopbook_ticket *ticket) {
@@ -37,12 +35,11 @@ static bool loopwork_add_neighbour(loopwork *work, const loopbook_ticket *ticket
     }
 }
 
-bool loopwork_read_neighbours(loopwork *work) {
-    if (work->neighbours_known) return true;
+void loopwork_read_neighbours(loopwork *work) {
+    if (work->neighbours_known) return;
     work->neighbours = 0;
     for (uint32_t index = 0; index < work->book.tickets; index++) {
-        if (!loopwork_add_neighbour(work, &work->book.ticket[index])) return false;
+        if (!loopwork_add_neighbour(work, &work->book.ticket[index])) work->unknown_neighbour = work->book.ticket[index].issue;
     }
     work->neighbours_known = true;
-    return true;
 }
