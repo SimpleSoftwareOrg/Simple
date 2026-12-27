@@ -195,12 +195,17 @@ static bool stays_by_itself(const approval_words_post *post, uint8_t why) {
 
 static bool may_be_approved(const approval_words_post *post, const approval_words_case *item) {
     if (item->why == POSTING_APPROVAL_OLD_CAME) return item->found->approve_again != 0;
-    return post->state == EDITORIAL_POST_DRAFT && item->why == POSTING_APPROVAL_OK;
+    return post->state == EDITORIAL_POST_DRAFT;
 }
 
 static bool brings_it_back(const approval_words_post *post, const approval_words_case *item) {
     if (post->will.kind != APPROVAL_WORDS_CHANGES || !may_be_approved(post, item)) return false;
     return item->found->edits_live != 0 && post->next.typed.len == 0u && post->next.is_moved == 0;
+}
+
+static bool is_refused_by_approve(const approval_words_post *post, const approval_words_case *item) {
+    if (item->why == POSTING_APPROVAL_OK) return false;
+    return post->will.kind == APPROVAL_WORDS_CANNOT || post->will.kind == APPROVAL_WORDS_NOT_ASKED;
 }
 
 static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post, const approval_words_case *item) {
@@ -212,7 +217,7 @@ static bool say_withdrawn(posting_view_buf *buf, const approval_words_post *post
     posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");
     if (brings_it_back(post, item)) {
         posting_view_buf_cstr(buf, " Or approve this new text: then the post is wanted again and the text changes the live message.");
-    } else if (item->why != POSTING_APPROVAL_OK) {
+    } else if (is_refused_by_approve(post, item)) {
         posting_view_buf_cstr(buf, " A new text does not go out: ");
         approval_words_put_why(buf, item);
     }
