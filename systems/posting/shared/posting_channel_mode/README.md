@@ -16,3 +16,8 @@ channel off the API while the other side says API, so that an answer and a row c
 no service leaves the last one, so that the answer of a call that is still out is noted. One that says API names the service itself, also
 when that is none. The mode is the descriptor's own, not the one that counts: the result then does not depend on when the setting spoke.
 The module that sends and the module that looks both ask here.
+
+What happens to a message that waits at such a change is decided here too, so that the page says what the next tick does:
+- `posting_channel_mode_hands_over(mode)`: what waits in the queue goes to a person. `chan_sync` marks its items by it, `posting_book` its messages.
+- `posting_channel_mode_keeps_back(change, due_utc)`: the channel is back at its API and the time of a planned post came before that. `schedule`
+  keeps the post back and reports it as missed, `posting_book` marks it.

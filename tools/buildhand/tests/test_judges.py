@@ -2,9 +2,13 @@
 """buildhand with an invented project: the checks, the rules of the build, and the tests that are gone."""
 
 import json
+import pathlib
+import sys
 import unittest
 
-from kit import CHECK, GAP, GREEN, Kit, RECIPE, ZEROS
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from kit import CHECK, GAP, GREEN, Kit, RECIPE, ZEROS  # noqa: E402
 
 
 class JudgesTest(Kit):

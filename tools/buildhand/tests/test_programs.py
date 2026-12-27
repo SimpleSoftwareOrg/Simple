@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """buildhand with an invented project: the programs of the tree, each in a box of its own."""
 
+import pathlib
+import sys
 import unittest
 
-from kit import CHECK, GAP, GREEN, Kit, RECIPE, ZEROS
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from kit import CHECK, GAP, GREEN, Kit, RECIPE, ZEROS  # noqa: E402
 
 
 class ProgramsTest(Kit):

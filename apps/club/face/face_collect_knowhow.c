@@ -9,6 +9,7 @@ static knowhow_keep_read know_read(const face_day_from *from, const face_day_ask
                                .receipts = from->state(from->context, "knowhow.receipts", sizeof(knowhow_receipts)),
                                .scratch = &from->scratch->knowhow,
                                .person = ask->person,
+                               .looks = ask->viewer,
                                .rows = (ask->rows < ROWS_PAGE_ROWS ? ask->rows : ROWS_PAGE_ROWS) & UINT8_MAX};
 }
 

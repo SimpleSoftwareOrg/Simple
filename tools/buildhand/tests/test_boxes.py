@@ -4,6 +4,7 @@
 import fcntl
 import json
 import os
+import pathlib
 import shutil
 import signal
 import subprocess
@@ -11,7 +12,9 @@ import sys
 import time
 import unittest
 
-from kit import CHECK, GREEN, Kit, RECIPE, TOOL
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from kit import CHECK, GREEN, Kit, RECIPE, TOOL  # noqa: E402
 
 
 class BoxesTest(Kit):

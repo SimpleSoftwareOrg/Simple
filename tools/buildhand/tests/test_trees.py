@@ -3,13 +3,16 @@
 
 import fnmatch
 import os
+import pathlib
 import re
 import shutil
 import subprocess
 import sys
 import unittest
 
-from kit import CHECK, GREEN, Kit, RECIPE, TOOL, ZEROS, text_digest
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from kit import CHECK, GREEN, Kit, RECIPE, TOOL, ZEROS, text_digest  # noqa: E402
 
 
 class TreesTest(Kit):

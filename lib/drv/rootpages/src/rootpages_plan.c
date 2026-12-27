@@ -28,10 +28,10 @@ static root_pages_lines root_pages_read(const root_memory *memory) {
                               .blocks = root_pages_line(memory, "PAGE_BLOCKS")};
 }
 
-static bool root_pages_any(const root_pages_lines *lines) {
+static bool root_pages_any(const root_memory *memory, const root_pages_lines *lines) {
     if (lines->port.ptr != NULL || lines->origin.ptr != NULL || lines->audience.ptr != NULL) return true;
-    if (lines->links.ptr != NULL || lines->note.ptr != NULL) return true;
-    return lines->viewer.ptr != NULL || lines->blocks.ptr != NULL;
+    if (lines->links.ptr != NULL || lines->note.ptr != NULL || lines->viewer.ptr != NULL || lines->blocks.ptr != NULL) return true;
+    return root_pages_line(memory, "PAGE_OFF").ptr != NULL || root_pages_line(memory, "PAGE_PRESS").ptr != NULL;
 }
 
 static void root_pages_beside(const root_memory *memory, root_pages_around *around) {
@@ -132,11 +132,28 @@ static root_pages_verdict root_pages_judged(const root_memory *memory, const roo
     return verdict;
 }
 
+static uint64_t root_pages_switch_take(const root_crew *crew, const char *label, core_str_t line, root_page_switch_fn reader) {
+    uint64_t bits = 0;
+    char bad[ROOT_PAGE_SWITCH_BAD_BYTES + 1];
+    if (reader == NULL || line.ptr == NULL || line.len == 0) return 0;
+    memset(bad, 0, sizeof bad);
+    if (reader(line, &bits, bad, sizeof bad)) return bits;
+    bad[sizeof bad - 1u] = '\0';
+    (void)root_fail_on(crew, label, core_str_from_cstr(bad));
+    return 0;
+}
+
+static void root_pages_switches_take(const root_crew *crew, const root_club_page *page) {
+    root_pages *pages = &crew->memory->pages;
+    pages->off = root_pages_switch_take(crew, "PAGE_OFF is not understood: ", root_pages_line(crew->memory, "PAGE_OFF"), page->read_off);
+    pages->press = root_pages_switch_take(crew, "PAGE_PRESS is not understood: ", root_pages_line(crew->memory, "PAGE_PRESS"), page->read_press);
+}
+
 void root_pages_take(const root_crew *crew, const root_club_page *page) {
     root_memory *memory = crew->memory;
     root_pages_lines lines = root_pages_read(memory);
     root_pages_verdict verdict;
-    if (page == NULL || !root_pages_any(&lines)) return;
+    if (page == NULL || !root_pages_any(memory, &lines)) return;
     verdict = root_pages_judged(memory, &lines, page);
     if (verdict.problem != NULL) {
         root_pages_say_off(crew, verdict.problem);
@@ -148,6 +165,7 @@ void root_pages_take(const root_crew *crew, const root_club_page *page) {
     root_pages_links_take(crew, lines.links);
     root_pages_note_take(crew, lines.note);
     root_pages_viewer_take(crew, lines.viewer);
+    root_pages_switches_take(crew, memory->pages.page);
     memory->pages.planned = true;
 }
 

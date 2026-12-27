@@ -15,7 +15,9 @@ import types
 import unittest
 import unittest.mock
 
-from kit import CHECK, GAP, GREEN, HERE, Kit, RECIPE, TOOL, ZEROS, text_digest
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from kit import CHECK, GAP, GREEN, HERE, Kit, RECIPE, TOOL, ZEROS, text_digest  # noqa: E402
 
 
 def program():

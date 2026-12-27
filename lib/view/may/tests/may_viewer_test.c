@@ -4,7 +4,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/may/tests/may_kit.h"
 
-enum { VIEWER_ROWS = 6, VIEWER_NAMED = 5 };
+enum { VIEWER_ROWS = 6, VIEWER_NAMED = 5, VIEWER_CHANGE = 1 };
 
 static const may_need viewer_rows[VIEWER_ROWS] = {
     {.action = "garden.look", .kind = MAY_BASIC},
@@ -45,11 +45,11 @@ static void t_the_viewer_sees_only_what_is_named(ctest_t *test) {
     CHECK(test, !viewer_may(&needs, &asking, "garden.look"));
 }
 
-static void t_a_name_opens_nothing_but_a_basic_look(ctest_t *test) {
+static void t_a_name_opens_a_look_of_any_kind_and_never_a_change(ctest_t *test) {
     may_needs needs = viewer_needs(VIEWER_NAMED);
     may_asking asking = viewer_asks(MAY_DOOR_PAGE);
-    CHECK(test, viewer_may(&needs, &asking, "garden.look"));
-    for (size_t index = 1; index < VIEWER_NAMED; index++) CHECK(test, !viewer_may(&needs, &asking, viewer_named[index]));
+    for (size_t index = 0; index < VIEWER_NAMED; index++) CHECK_EQ_U64(test, viewer_may(&needs, &asking, viewer_named[index]), index != VIEWER_CHANGE);
+    CHECK(test, !viewer_may(&needs, &asking, "garden.other"));
 }
 
 static void t_the_viewer_is_nobody_at_the_other_door_and_no_person(ctest_t *test) {
@@ -81,7 +81,7 @@ static void viewer_fault(ctest_t *test, const char *const *named, size_t count, 
     CHECK_EQ_STR(test, problem, want);
 }
 
-static void t_a_list_for_the_viewer_holds_each_basic_look_once(ctest_t *test) {
+static void t_a_list_for_the_viewer_holds_each_look_once_and_no_change(ctest_t *test) {
     static const char *const good[2] = {"garden.look", "garden.other"};
     static const char *const twice[2] = {"garden.look", "garden.look"};
     static const char *const unknown[1] = {"garden.new"};
@@ -90,11 +90,13 @@ static void t_a_list_for_the_viewer_holds_each_basic_look_once(ctest_t *test) {
     viewer_fault(test, NULL, 1, "there is no list for the viewer");
     viewer_fault(test, twice, 2, "the viewer has an action twice");
     viewer_fault(test, unknown, 1, "the viewer has an action without a need");
-    for (size_t index = 1; index < VIEWER_NAMED; index++) viewer_fault(test, &viewer_named[index], 1, "the viewer has more than a basic look");
+    for (size_t index = 0; index < VIEWER_NAMED; index++) {
+        viewer_fault(test, &viewer_named[index], 1, index == VIEWER_CHANGE ? "the viewer has more than a look" : "");
+    }
 }
 
 CTEST_SUITE("may_viewer", {"the_viewer_sees_only_what_is_named", t_the_viewer_sees_only_what_is_named},
-            {"a_name_opens_nothing_but_a_basic_look", t_a_name_opens_nothing_but_a_basic_look},
+            {"a_name_opens_a_look_of_any_kind_and_never_a_change", t_a_name_opens_a_look_of_any_kind_and_never_a_change},
             {"the_viewer_is_nobody_at_the_other_door_and_no_person", t_the_viewer_is_nobody_at_the_other_door_and_no_person},
             {"the_viewer_holds_no_area_and_gives_no_kept_argument", t_the_viewer_holds_no_area_and_gives_no_kept_argument},
-            {"a_list_for_the_viewer_holds_each_basic_look_once", t_a_list_for_the_viewer_holds_each_basic_look_once})
+            {"a_list_for_the_viewer_holds_each_look_once_and_no_change", t_a_list_for_the_viewer_holds_each_look_once_and_no_change})

@@ -42,6 +42,7 @@ static stands_now_outcome put_stands(posting_view_buf *buf, const posting_view_f
         .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc,
         .channel = entry->channel, .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
+    if (goes_out_is_handed_over(&goes, &plan)) return stands_now_put(buf, &goes, &plan, place == STANDS_NOW_WHERE);
     if (own != NULL && own->state != EDITORIAL_PUB_DUE_STATE) return STANDS_NOW_NONE;
     if (left == POSTING_OUT_OWN_WENT || left == POSTING_OUT_OWN_UNSENT) return STANDS_NOW_NONE;
     if (posting_facts_next_change(facts, entry->post_id, entry->channel).is_for_a_person != 0) return STANDS_NOW_NONE;

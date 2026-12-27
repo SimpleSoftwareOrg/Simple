@@ -6,6 +6,9 @@
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 #include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
+#include "systems/posting/shared/posting_zone/posting_zone.h"
+
+enum { FOLD_MICROS_PER_S = 1000000 };
 
 _Static_assert(POSTING_BOOK_ID_BYTES == EDITORIAL_ID_BYTES, "a row holds a whole id");
 _Static_assert(POSTING_BOOK_HASH_BYTES == EDITORIAL_HASH_BYTES, "a row holds a whole hash");
@@ -131,9 +134,7 @@ void posting_content_book_on_sched(void *raw, const ev_head *head, const editori
     if (!pc_all_zero(event->reserved, sizeof event->reserved)) { pc_bump_unapplied(state); return; }
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (slot == PC_NO_SLOT) return;
-    state->posts[slot].state = EDITORIAL_POST_SCHEDULED_STATE;
-    state->posts[slot].missed = 0;
-    state->posts[slot].held = 0;
+    posting_book_plan(&state->posts[slot], event->due_utc);
 }
 
 void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial_post_rejected *event,
@@ -327,10 +328,17 @@ void posting_content_book_on_pwait(void *raw, const ev_head *head, const editori
     state->pubs[slot].is_final = 0;
 }
 
-static void count_mode(posting_content_channel *slot, uint8_t said) {
+static void count_mode(posting_content_state *state, const ev_head *head, uint8_t channel, uint8_t said) {
+    posting_content_channel *slot = &state->channels[channel - 1u];
+    posting_channel_mode_change change = {.was = slot->mode};
     slot->mode_said = said;
     slot->mode = posting_channel_mode_of(said);
     if (slot->has_desc != 0) slot->desc.mode = slot->mode;
+    if (posting_channel_mode_hands_over(slot->mode)) posting_book_note_handed(state->pubs, channel);
+    if (!ev_time_known(head)) return;
+    change.now = slot->mode;
+    change.now_utc = posting_zone_floor_div(head->time_us, FOLD_MICROS_PER_S);
+    posting_book_keep_back(state->posts, channel, &change);
 }
 
 void posting_content_book_on_cset(void *raw, const ev_head *head, const editorial_channel_set *event,
@@ -345,7 +353,7 @@ void posting_content_book_on_cset(void *raw, const ev_head *head, const editoria
     }
     slot = &state->channels[event->channel - 1u];
     slot->has_set = 1;
-    count_mode(slot, posting_channel_mode_by_setting(slot->mode_said, event->mode));
+    count_mode(state, head, event->channel, posting_channel_mode_by_setting(slot->mode_said, event->mode));
     slot->enabled = event->enabled;
     posting_last_look_enabled(&state->last_look, event->channel, event->enabled != 0);
 }
@@ -363,7 +371,7 @@ void posting_content_book_on_cdesc(void *raw, const ev_head *head, const editori
     slot = &state->channels[event->channel - 1u];
     slot->desc = *event;
     slot->has_desc = 1;
-    count_mode(slot, posting_channel_mode_by_descriptor(slot->mode_said, event->mode));
+    count_mode(state, head, event->channel, posting_channel_mode_by_descriptor(slot->mode_said, event->mode));
     if (slot->has_set == 0) slot->enabled = event->enabled;
     posting_last_look_enabled(&state->last_look, event->channel, event->enabled != 0);
     pc_keep_hashes_of_channel(state, event->channel);
