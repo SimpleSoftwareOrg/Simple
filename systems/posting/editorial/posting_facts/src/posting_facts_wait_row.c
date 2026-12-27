@@ -136,7 +136,7 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
                                      .why = post_known_held_send(&books, rec, facts->now_utc),
                                      .channel = rec->channel,
                                      .is_change = rec->due_utc == 0,
-                                     .is_for_a_person = posting_facts_next_change(facts, rec->post_id, rec->channel).is_for_a_person != 0,
+                                     .is_for_a_person = posting_facts_corrects_by_hand(facts, rec),
                                      .has_begun = post_known_pub_has_begun(&books, rec, facts->now_utc),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
     stopped_words_put_step(buf, &item);

@@ -11,7 +11,8 @@ typedef enum posting_watch_held_kind {
     POSTING_WATCH_HELD_WAIT = 1,
     POSTING_WATCH_HELD_LATE = 2,
     POSTING_WATCH_HELD_EDIT = 3,
-    POSTING_WATCH_HELD_REFUSED = 4
+    POSTING_WATCH_HELD_REFUSED = 4,
+    POSTING_WATCH_HELD_BY_HAND = 5
 } posting_watch_held_kind;
 
 static uint32_t posting_watch_rank_posts(const posting_view_facts *facts) {
@@ -81,18 +82,26 @@ static posting_watch_held_kind posting_watch_held_post_kind(const posting_view_f
     return posting_watch_held_if_open(facts, entry, POSTING_WATCH_HELD_WAIT);
 }
 
+static bool posting_watch_waits_for_a_person(const posting_view_facts *facts, const publications_record *rec) {
+    const change_held_facts held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
+    if (rec->due_utc != 0 || !posting_watch_edit_waits(facts, rec)) return false;
+    if (!posting_facts_corrects_by_hand(facts, rec)) return false;
+    if (change_held_by_channel(&held, rec->channel) != CHANGE_HELD_NOT) return true;
+    return (posting_watch_send_gate(facts, rec->channel) & POSTING_WATCH_GATE_NO_KEY) != 0u;
+}
+
 static bool posting_watch_has_newer_version(const posting_view_facts *facts, const publications_record *rec) {
     const posts_entry *entry = posts_find(facts->posts, rec->post_id);
-    return entry != NULL && entry->revision != rec->revision;
+    return entry != NULL && entry->revision > rec->revision;
 }
 
 static posting_watch_held_kind posting_watch_held_kind_of(const posting_view_facts *facts, const publications_record *rec) {
     uint8_t gate;
     if (rec->channel == 0u || rec->channel > EDITORIAL_CHANNELS_MAX) return POSTING_WATCH_HELD_NONE;
     if (rec->state == EDITORIAL_PUB_LIVE_STATE || rec->mode != EDITORIAL_MODE_API) return POSTING_WATCH_HELD_NONE;
-    if (posting_alerts_stop_of(facts->alerts, rec->channel) != NULL || posting_watch_has_newer_version(facts, rec)) {
-        return POSTING_WATCH_HELD_NONE;
-    }
+    if (posting_watch_has_newer_version(facts, rec)) return POSTING_WATCH_HELD_NONE;
+    if (posting_watch_waits_for_a_person(facts, rec)) return POSTING_WATCH_HELD_BY_HAND;
+    if (posting_alerts_stop_of(facts->alerts, rec->channel) != NULL) return POSTING_WATCH_HELD_NONE;
     if (rec->due_utc != 0) return posting_watch_held_post_kind(facts, rec);
     gate = posting_watch_send_gate(facts, rec->channel);
     if (gate == 0u || !posting_watch_edit_waits(facts, rec)) return POSTING_WATCH_HELD_NONE;
@@ -124,6 +133,10 @@ static void posting_watch_note_held(const posting_view_facts *facts, const publi
     }
     if (kind == POSTING_WATCH_HELD_REFUSED) {
         held->refused += 1u;
+        return;
+    }
+    if (kind == POSTING_WATCH_HELD_BY_HAND) {
+        held->by_hand += 1u;
         return;
     }
     held->late += 1u;

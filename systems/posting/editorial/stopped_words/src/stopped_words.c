@@ -76,7 +76,20 @@ static void put_channel_step(posting_view_buf *buf, const stopped_words_case *it
     if (!item->is_for_a_person) put_unless_late(buf, item);
 }
 
+static void put_by_hand(posting_view_buf *buf, const stopped_words_case *item) {
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "reject");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
+    posting_view_buf_hex(buf, item->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "this approved correction has to be made by hand in the channel: make it there, then call reject");
+}
+
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item) {
+    if (item->is_change && item->is_for_a_person) {
+        put_by_hand(buf, item);
+        return;
+    }
     if (put_too_late(buf, item)) return;
     if (item->why == CHANGE_HELD_QUEUED) put_queued(buf, item);
     else if (item->why == CHANGE_HELD_PAUSED) put_after_pause(buf, item);

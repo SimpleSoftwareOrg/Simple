@@ -64,6 +64,29 @@ static void t_a_post_is_held_once_by_its_newest_version(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
 }
 
+static void held_correction_by_hand(ctest_t *test, const char *story) {
+    CHECK(test, walk_play(test, story));
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "reason=1 approved correction has to be made by hand in the channel action=waiting"));
+    CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "action=switch_set"));
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, "this approved correction has to be made by hand in the channel"));
+    CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "action=switch_set"));
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 's'));
+    walk_run();
+    walk_pass(1000u);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+}
+
+static void t_a_correction_for_a_person_is_named_while_switched_off(ctest_t *test) {
+    held_correction_by_hand(test, "leaCs");
+}
+
+static void t_a_correction_after_a_moved_destination_is_named_too(ctest_t *test) {
+    held_correction_by_hand(test, "leaVs");
+}
+
 CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_missing_key_is_named_before_a_pause},
             {"the_switch_is_named_before_a_pause", t_the_switch_is_named_before_a_pause},
-            {"a_post_is_held_once_by_its_newest_version", t_a_post_is_held_once_by_its_newest_version})
+            {"a_post_is_held_once_by_its_newest_version", t_a_post_is_held_once_by_its_newest_version},
+            {"a_correction_for_a_person_is_named_while_switched_off", t_a_correction_for_a_person_is_named_while_switched_off},
+            {"a_correction_after_a_moved_destination_is_named_too", t_a_correction_after_a_moved_destination_is_named_too})
