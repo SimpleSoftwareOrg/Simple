@@ -578,6 +578,7 @@ c_test(
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
+        "//tools/postshadow:app_kit",
     ],
 )
 
