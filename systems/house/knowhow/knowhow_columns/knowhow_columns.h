@@ -219,10 +219,11 @@ typedef struct knowhow_columns_page {
     char *plain;
     size_t plain_room;
     uint32_t line;
+    uint32_t begun;
     uint8_t archived;
     uint8_t may_press;
     uint8_t has_read;
-    uint8_t reserved;
+    uint8_t reserved[5];
 } knowhow_columns_page;
 
 int32_t knowhow_columns_today(int64_t time_us);

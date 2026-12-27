@@ -404,6 +404,24 @@ async function testBusyBlocksSecondPress(source) {
   await harness.flush();
 }
 
+async function testReadOnGoesToEveryAddressOfAnArticle(source) {
+  const good = ["/knowhow/105", "/knowhow/105.41", "/knowhow/105.41.2", "/knowhow/4294967295.4294967295.4294967295"];
+  const bad = ["/knowhow/105.0.2", "/knowhow/105.41.02", "/knowhow/105.41.", "/knowhow/105.41.2.3"];
+  for (const to of [...good, ...bad]) {
+    const harness = makeHarness(source);
+    await harness.flush();
+    const asked = [];
+    harness.setFetch(async (target) => {
+      asked.push(String(target));
+      return lookResponse(to, "p2", "2222222222222222", "12:07");
+    });
+    harness.sendAction({ name: "_go", context: { to } });
+    await harness.flush();
+    if (good.includes(to)) assert.ok(asked.length === 1 && asked[0].startsWith(`/look?at=${to}&`), `${to}: ${asked}`);
+    else assert.deepEqual(asked, [], to);
+  }
+}
+
 export async function runAll(source = scriptSource) {
   await testValidNumbers(source);
   await testInvalidNumbersFallBackToHex(source);
@@ -411,9 +429,10 @@ export async function runAll(source = scriptSource) {
   await testRefusalsFreeSurface(source);
   await testNavigationSuppressesAnswer(source);
   await testBusyBlocksSecondPress(source);
+  await testReadOnGoesToEveryAddressOfAnArticle(source);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_press_test: all 6 checks passed");
+  console.log("club_js_press_test: all 7 checks passed");
 }
