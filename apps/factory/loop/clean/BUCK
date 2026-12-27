@@ -4,6 +4,7 @@ c_library(
     name = "clean",
     srcs = [
         "src/loopclean.c",
+        "src/loopclean_measure.c",
         "src/loopclean_mounted.c",
     ],
     headers = ["loopclean.h"],

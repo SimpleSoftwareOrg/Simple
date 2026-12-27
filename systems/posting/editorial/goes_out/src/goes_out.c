@@ -130,10 +130,14 @@ static goes_out_why why_by_message(const goes_out_facts *facts, const goes_out_p
     return channel->desc.service == GOES_OUT_SERVICE_BOT && lacks_its_key(facts, plan) ? GOES_OUT_NO_KEY : GOES_OUT_BY_ITSELF;
 }
 
+static bool may_still_leave(const posting_out_text *text) {
+    return text->own == POSTING_OUT_OWN_NONE || text->own == POSTING_OUT_OWN_OPEN;
+}
+
 static goes_out_why why_by_change(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t edit_why, goes_out_why held) {
     const goes_out_why why = why_by_message(facts, plan);
     const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
-    if (!may_change_it(facts, plan, &text)) return GOES_OUT_OLD_ONLINE;
+    if (!may_still_leave(&text) || !may_change_it(facts, plan, &text)) return GOES_OUT_OLD_ONLINE;
     if (why != GOES_OUT_BY_ITSELF) return why;
     if (edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
     return held == GOES_OUT_PAUSED ? GOES_OUT_LATER : held;

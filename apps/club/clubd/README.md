@@ -91,7 +91,7 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
 - **Rights** are asked at the start and again when something changed. Somebody who is removed during a look gets no page (503).
 - **Links**: `PAGE_LINKS` is `name[:need]=https://...`; `clubd_page_need.c` knows the needs `everyone` and `owner`. Without a need `keys` is for owners and every other
   link for everyone. An unknown need opens no page server. A link that this person may not follow is not on the page, and the block `links` is left out when nothing is left for it.
-- **Frame**: `page/club_wide.css` is `club.css` with 1,440 px and the page in the middle (`page_test`). The column of at most 840 px stands beside the menu, 24 px from the top.
+- **Frame**: `page/club_wide.css` is `club.css` with 1,440 px and the page in the middle (`page_test`). JUI keeps the 16 px beside the page itself (`page: true`), so the frame has none; only at 600 px and more it leaves 16 px above, because a `Row` as the root gets none from JUI. The column of at most 840 px stands beside the menu, 24 px from the top.
 - **Without a socket**: `club_page_compose` (`clubd_page_compose.c`) gives the same bytes as `/look` for an address, an e-mail and a moment, and tells parts, bytes and reads. It uses the places of the server: while any look runs it gives false and touches nothing.
   It uses the desk of the server, so it must not run while the server looks.
 

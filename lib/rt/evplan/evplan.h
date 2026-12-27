@@ -100,8 +100,17 @@ typedef struct evplan_args {
     evplan_tables tables;
 } evplan_args;
 
+typedef struct evplan_misfit {
+    uint16_t instance;
+    uint16_t selector;
+} evplan_misfit;
+
 bool evplan_need(const ev_application *application, evplan_counts *counts);
 evplan_rc evplan_build(evplan *plan, const evplan_args *args, evwire_report *report);
+evplan_rc evplan_build_beside(evplan *plan, const evplan_args *args, evwire_report *report);
+bool evplan_tables_meet(const evplan_tables *left, const evplan_tables *right);
+bool evplan_can_carry(const evplan *from, const evplan *into, uint16_t system, evplan_misfit *misfit);
+void evplan_carry(const evplan *from, const evplan *into, uint16_t system);
 const char *evplan_result_name(evplan_rc result);
 uint16_t evplan_system_count(const evplan *plan);
 const evplan_kind *evplan_kind_of(const evplan *plan, uint16_t system, uint16_t kind);

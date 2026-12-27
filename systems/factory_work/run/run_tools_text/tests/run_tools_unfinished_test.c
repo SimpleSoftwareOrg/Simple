@@ -30,7 +30,7 @@ static void t_an_unfinished_run_is_not_only_ready(ctest_t *test) {
     run_tools_say_run(&text, &view);
     CHECK(test, holds("\nstate: ready\nnot finished: the agent ran out of time\ntime: "));
     fresh();
-    run_tools_say_runs(&text, &book, NOW_US);
+    run_tools_say_runs(&text, &(run_tools_row_view){.book = &book, .now_us = NOW_US});
     CHECK(test, holds("run 1200: issue 7, ready, not finished: the agent ran out of time, "));
 }
 
@@ -38,12 +38,12 @@ static void t_a_publish_of_a_cut_off_run_is_refused_in_words(ctest_t *test) {
     run_answered answer = {.run_id = RUN, .verb = RUN_VERB_PUBLISH, .answer = RUN_ANSWER_WRONG_STATE};
     const run_ledger_row *row = ended_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_KILLED);
     fresh();
-    run_tools_say_answer(&text, &answer, &book);
+    run_tools_say_answer(&text, &answer, &(run_tools_row_view){.book = &book});
     CHECK(test, holds("run 1200 is ready, but its agent was cut off, so its work may be half done: retry or discard it"));
     book.rows[0].patch_bytes = 1;
     book.rows[0].patch[0] = 1;
     fresh();
-    run_tools_say_answer(&text, &answer, &book);
+    run_tools_say_answer(&text, &answer, &(run_tools_row_view){.book = &book});
     CHECK(test, holds("so its work may be half done: try again with a note (factory_again), retry or discard it"));
     CHECK_EQ_STR(test, run_tools_unfinished_word(row), "not finished: the agent crashed");
     CHECK_EQ_STR(test, run_tools_unfinished_word(ended_as(RUN_AGENT_SUCCESS, RUN_AGENT_CAUSE_NONE)), "");
@@ -54,12 +54,12 @@ static void t_an_agent_that_never_started_is_said_to_have_not(ctest_t *test) {
     const run_ledger_row *row = ended_as(RUN_AGENT_CRASHED, RUN_AGENT_CAUSE_REFUSED);
     CHECK_EQ_STR(test, run_tools_unfinished_word(row), "not finished: the agent did not start");
     fresh();
-    run_tools_say_answer(&text, &answer, &book);
+    run_tools_say_answer(&text, &answer, &(run_tools_row_view){.book = &book});
     CHECK(test, holds("run 1200 is ready, but its agent did not start: retry or discard it"));
     book.rows[0].patch_bytes = 1;
     book.rows[0].patch[0] = 1;
     fresh();
-    run_tools_say_answer(&text, &answer, &book);
+    run_tools_say_answer(&text, &answer, &(run_tools_row_view){.book = &book});
     CHECK(test, holds("but its agent did not start: try again with a note (factory_again), retry or discard it"));
     fresh();
     run_tools_say_said(&text, row);

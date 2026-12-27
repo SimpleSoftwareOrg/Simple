@@ -7,6 +7,7 @@
 
 #include "apps/factory/loop/book/loopbook.h"
 #include "apps/factory/loop/book/looppick.h"
+#include "apps/factory/loop/box/loopbox.h"
 #include "apps/factory/loop/change/loopchange.h"
 #include "apps/factory/loop/clean/loopclean.h"
 #include "apps/factory/loop/change/loopworld.h"
@@ -45,6 +46,12 @@ typedef struct loopwork_wait {
     char why[LOOPWORK_WHY_BYTES];
 } loopwork_wait;
 
+typedef struct loopwork_clock {
+    int64_t run;
+    int64_t from_ms;
+    int64_t last_ms;
+} loopwork_clock;
+
 typedef struct loopwork {
     const loopworld *world;
     loopconf conf;
@@ -77,11 +84,14 @@ typedef struct loopwork {
     int64_t looked_ms[LOOPBOOK_TICKETS];
     int64_t stuck_ms[LOOPBOOK_TICKETS];
     bool said_stuck[LOOPBOOK_TICKETS];
+    loopwork_clock ended[LOOPBOOK_TICKETS];
     int64_t hangs;
     int64_t ask_closed_from;
     bool rested;
     bool quiet;
     int64_t unknown_neighbour;
+    uint32_t unchecked;
+    int64_t said_stays;
     loopwork_wait wait[LOOPWORK_LATER];
     core_arena_t arena[LOOPWORK_STORES];
     core_arena_t large;
@@ -97,6 +107,7 @@ typedef struct loopwork {
     char runs_text[LOOPWORK_RUNS_BYTES];
     char line[LOOPWORK_LIST_BYTES];
     char patch[LOOPWORK_PATCH_BYTES];
+    loopbox box;
     loopchange change;
     loopclean clean;
     loopbook book;

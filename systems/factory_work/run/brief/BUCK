@@ -6,6 +6,7 @@ c_library(
         "src/brief_card.c",
         "src/brief_done.c",
         "src/brief_render.c",
+        "src/brief_rules.c",
         "src/brief_steps.c",
         "src/brief_text.c",
     ],
@@ -33,6 +34,18 @@ c_test(
         ":brief",
         ":issue_42",
     ],
+)
+
+c_test(
+    name = "brief_decisions_test",
+    srcs = ["tests/brief_decisions_test.c"],
+    deps = [":brief"],
+)
+
+c_test(
+    name = "brief_rules_test",
+    srcs = ["tests/brief_rules_test.c"],
+    deps = [":brief"],
 )
 
 c_embed(name = "agents", src = "tests/data/agents.txt", symbol = "brief_agents", max_bytes = 4096, visibility = ["PUBLIC"])

@@ -10,7 +10,7 @@
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/task/catalog/task_catalog.h"
 
-enum { PLAN_CONN = 1, PLAN_INPUTS = 8, PLAN_AGAIN = 2, PLAN_PROJECT = 999, PLAN_PROJECT_BYTES = 29, PLAN_START_BYTES = 158, PLAN_ADD_BYTES = 149 };
+enum { PLAN_CONN = 1, PLAN_INPUTS = 10, PLAN_AGAIN = 2, PLAN_PROJECT = 999, PLAN_PROJECT_BYTES = 29, PLAN_START_BYTES = 158, PLAN_ADD_BYTES = 149 };
 
 typedef struct plan_start {
     ui_action action;
@@ -44,10 +44,20 @@ static const plan_project plan_projects = {
             .release = PROJECT_RELEASE_NONE, .forge = PROJECT_FORGE_GITHUB},
     .line = "WayBacksomeone/returnmaintest"};
 
-static const evhost_skip_kind plan_skips[] = {{.system = FACTORY_TASK, .kind = PROJECTS_SET}};
+static const project_held plan_holds = {.project = PLAN_PROJECT, .act = PROJECT_HOLDS, .holder = PROJECT_BY_LIMIT, .runs = PROJECT_RUNS_GO_ON};
+static const project_held plan_lifts = {.project = PLAN_PROJECT, .act = PROJECT_LIFTS, .holder = PROJECT_BY_LIMIT, .runs = PROJECT_RUNS_GO_ON};
+
+static const evhost_skip_kind plan_skips[] = {
+    {.system = FACTORY_TASK, .kind = PROJECTS_SET},
+    {.system = FACTORY_TASK, .kind = PROJECTS_HELD},
+    {.system = FACTORY_TASK, .kind = RUN_PATCH_GUARDED},
+    {.system = FACTORY_TASK, .kind = RUN_GUARD_CHECK},
+};
 
 static const evhost_input plan_inputs[PLAN_INPUTS] = {
     {.system = FACTORY_TASK, .kind = PROJECTS_SET, .len = offsetof(plan_project, line) + PLAN_PROJECT_BYTES, .payload = &plan_projects},
+    {.system = FACTORY_TASK, .kind = PROJECTS_HELD, .len = sizeof plan_holds, .payload = &plan_holds},
+    {.system = FACTORY_TASK, .kind = PROJECTS_HELD, .len = sizeof plan_lifts, .payload = &plan_lifts},
     {.system = FACTORY_TASK, .kind = RUN_LIMIT, .len = sizeof plan_limit, .payload = &plan_limit},
     {.system = FACTORY_TASK, .kind = SCREEN_UI_OPENED, .len = sizeof plan_opened, .payload = &plan_opened},
     {.system = FACTORY_TASK, .kind = SCREEN_UI_ACTION, .len = offsetof(plan_start, line) + PLAN_START_BYTES, .payload = &plan_starts},

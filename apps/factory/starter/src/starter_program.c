@@ -5,7 +5,9 @@
 #include <poll.h>
 #include <signal.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <unistd.h>
 
 #include "lib/base/core/parse.h"
@@ -13,9 +15,23 @@
 extern int32_t mkfifo(const char *path, uint32_t mode);
 extern ssize_t tee(int32_t from, int32_t into, size_t most, uint32_t flags);
 
-enum { PIPE_MODE = 0600, SETTLE_TURNS = 20, SETTLE_MS = 25, COPY_NOW = 2, NOT_ASKED = 0, ASKED = 1, KILLED = 2 };
+enum {
+    PIPE_MODE = 0600,
+    SETTLE_TURNS = 20,
+    SETTLE_MS = 25,
+    PROCESS_PATH = 64,
+    NAME_ROOM = 16,
+    DIGIT_BITS = 4,
+    ENDS_IN_MS = 2000,
+    COPY_NOW = 2,
+    NOT_ASKED = 0,
+    ASKED = 1,
+    KILLED = 2
+};
 
+static const uint64_t NAME_SPREAD = 0x9E3779B97F4A7C15u;
 static const char tag[] = "STARTER_RUN=";
+static const char digits[] = "0123456789abcdef";
 
 static void shut(int64_t *descriptor) {
     if (*descriptor >= 0) (void)pproc_sys_libc.close(NULL, *descriptor);
@@ -87,13 +103,34 @@ static bool open_pipe(starter_program *program) {
     return program->pipe >= 0 && open_ends(&program->copy_read, &program->copy_write, O_NONBLOCK | O_CLOEXEC);
 }
 
-bool starter_program_begin(starter_program *program, const pproc_start_t *start) {
+static void put_name(char name[NAME_ROOM], const starter_mark *mark) {
+    uint64_t left = mark->key ^ (mark->run * NAME_SPREAD);
+    for (uint32_t index = 0; index + 1u < NAME_ROOM; index++) {
+        name[index] = digits[left % (sizeof digits - 1u)];
+        left >>= DIGIT_BITS;
+    }
+    name[NAME_ROOM - 1] = '\0';
+}
+
+static pproc_rc_t start_named(starter_program *program, const pproc_start_t *start, const starter_mark *mark) {
     pproc_rc_t said = PPROC_ERR;
+    char own[NAME_ROOM] = {0};
+    char name[NAME_ROOM];
+    put_name(name, mark);
+    (void)prctl(PR_GET_NAME, own);
+    (void)prctl(PR_SET_NAME, name);
+    if (pproc_init(&program->child, &program->sys, program)) said = pproc_start(&program->child, start);
+    (void)prctl(PR_SET_NAME, own);
+    return said;
+}
+
+bool starter_program_begin(starter_program *program, const pproc_start_t *start, const starter_mark *mark) {
+    pproc_rc_t said;
     starter_program_forget(program);
     if (unlink(program->pipe_path) != 0 && errno != ENOENT) return false;
     if (mkfifo(program->pipe_path, PIPE_MODE) != 0 || !open_pipe(program)) return false;
     if (!open_ends(&program->gate_read, &program->gate_write, O_CLOEXEC)) return false;
-    if (pproc_init(&program->child, &program->sys, program)) said = pproc_start(&program->child, start);
+    said = start_named(program, start, mark);
     shut(&program->gate_read);
     if (said != PPROC_OK) shut(&program->gate_write);
     program->process = said == PPROC_OK ? pproc_pid(&program->child) : -1;
@@ -151,8 +188,30 @@ static bool watch_ended(const starter_program *program) {
     return pproc_int32_of(program->watch, &watched.fd) && poll(&watched, 1, 0) == 1;
 }
 
+static bool has_not_begun(const starter_mark *mark) {
+    char path[PROCESS_PATH];
+    char name[NAME_ROOM];
+    char its[NAME_ROOM] = {0};
+    FILE *file;
+    put_name(name, mark);
+    (void)snprintf(path, sizeof path, "/proc/%lld/comm", (long long)mark->process);
+    file = fopen(path, "rbe");
+    if (file == NULL) return false;
+    (void)fgets(its, sizeof its, file);
+    (void)fclose(file);
+    return strcmp(its, name) == 0;
+}
+
+static bool end_unbegun(const starter_program *program, const starter_mark *mark) {
+    struct pollfd watched = {.fd = -1, .events = POLLIN};
+    (void)pproc_sys_libc.kill(NULL, mark->process, SIGKILL);
+    return pproc_int32_of(program->watch, &watched.fd) && poll(&watched, 1, ENDS_IN_MS) == 1;
+}
+
 static starter_finding settle(starter_program *program, const starter_mark *mark) {
-    starter_finding found = scan(program, mark);
+    starter_finding found;
+    if (mark->fresh && program->watch >= 0 && has_not_begun(mark) && !end_unbegun(program, mark)) return STARTER_UNSURE;
+    found = scan(program, mark);
     for (uint32_t turn = 0; mark->fresh && found == STARTER_GONE && turn < SETTLE_TURNS; turn++) {
         if (program->watch < 0 || watch_ended(program)) break;
         (void)poll(NULL, 0, SETTLE_MS);

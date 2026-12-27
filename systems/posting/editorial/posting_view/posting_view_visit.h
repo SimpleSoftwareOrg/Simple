@@ -9,6 +9,7 @@
 
 typedef void (*posting_view_waiting_fn)(const posting_page_wait_source *source, const void *user);
 typedef void (*posting_view_show_fn)(const posting_page_show_source *source, const void *user);
+typedef bool (*posting_view_skip_fn)(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 enum {
     POSTING_VIEW_LIST_WAITING = 0,
@@ -20,6 +21,8 @@ typedef struct posting_view_waiting_ask {
     const uint8_t *after;
     posting_view_waiting_fn visit;
     const void *user;
+    posting_view_skip_fn skip_post;
+    const void *skip_ctx;
     uint32_t rows;
     uint8_t list;
     uint8_t reserved[3];

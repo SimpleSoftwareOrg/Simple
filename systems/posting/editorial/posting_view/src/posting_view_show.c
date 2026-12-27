@@ -158,11 +158,6 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
                                   const posting_page_show_input *input, const posting_view_show_cbs *cbs) {
     posting_view_scratch *scratch = ctx->scratch;
     posting_page_show_room room = {
-        .wait = {.row_text = scratch->wait_text, .row_text_cap = sizeof scratch->wait_text,
-                 .channel = scratch->wait_channel, .channel_cap = sizeof scratch->wait_channel,
-                 .beginning = scratch->wait_beginning, .beginning_cap = sizeof scratch->wait_beginning,
-                 .moment = scratch->wait_moment, .moment_cap = sizeof scratch->wait_moment,
-                 .lang = scratch->wait_lang, .picture = &scratch->wait_picture, .parts = &scratch->wait_parts},
         .place_ctx = ctx, .get_place = cbs->get_place, .get_ticket = cbs->get_ticket,
         .prices = ctx->show_prices, .prices_cap = POSTING_PAGE_PRICES_MAX,
         .ticket = scratch->show_ticket, .ticket_cap = sizeof scratch->show_ticket,
@@ -170,6 +165,7 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
         .place_chan = scratch->show_place_chan[0], .place_chan_cap = sizeof scratch->show_place_chan[0],
         .work = ctx->show_work};
     posting_page_show_source src = {.input = input, .sheet = sheet, .room = &room};
+    posting_view_wait_room(scratch, &room.wait);
     cbs->visit(&src, cbs->user);
 }
 

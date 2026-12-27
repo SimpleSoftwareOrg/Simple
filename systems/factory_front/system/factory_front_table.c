@@ -10,6 +10,7 @@ const declare_server factory_front_server = {
                     "end it, patch with a run number to read what it changed, part by part, publish with a run number to open "
                     "a public pull request, retry to run again, action again with a run number and a note to have its patch "
                     "repaired, discard to delete its files and disk to see what uses the disk. "
+                    "Name the project with start when it is not the first; hold and open stop and allow new runs of a project. "
                     "Actions status and add list and add tasks.",
     .has_directory = 1,
 };
@@ -28,7 +29,7 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .tool = "factory_status"},
     {.family = "factory",
      .name = "add",
-     .summary = "Adds a task for a JUI issue (issue number and title).",
+     .summary = "Adds a task for an issue (issue number and title).",
      .tool = "factory_add"},
     {.family = "factory",
      .name = "issues",
@@ -36,7 +37,7 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .tool = "factory_issues"},
     {.family = "factory",
      .name = "start",
-     .summary = "Starts an agent run on a JUI issue (issue number, optional minutes and steps). It takes minutes, up to an hour.",
+     .summary = "Starts an agent run on an issue (issue number, optional project, minutes and steps). It takes minutes, up to an hour.",
      .tool = "factory_start"},
     {.family = "factory",
      .name = "stop",
@@ -82,6 +83,14 @@ const declare_action factory_front_actions[FACTORY_FRONT_ACTIONS] = {
      .name = "again",
      .summary = "Repairs a ready run's patch: a new run gets the patch and your note (run number, note).",
      .tool = "factory_again"},
+    {.family = "factory",
+     .name = "hold",
+     .summary = "Holds a project: no new run starts there until it is opened (project, optional note).",
+     .tool = "factory_hold"},
+    {.family = "factory",
+     .name = "open",
+     .summary = "Opens a project that was held (project, optional note).",
+     .tool = "factory_open"},
 };
 
 const declare_endpoint factory_front_endpoints[FACTORY_FRONT_ENDPOINTS] = {

@@ -64,7 +64,7 @@ static bool never_of_the_post(const char *action) {
 static void t_a_rewritten_answer_never_stands_there(ctest_t *test) {
     for (size_t index = 0; index < sizeof never_answers / sizeof *never_answers; index++) {
         CHECK(test, never_answered(never_answers[index].sent));
-        CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(never_answers[index].stops ? "Stopped" : "Refused by the channel."));
+        CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(never_answers[index].stops ? "Stopped" : "Not sent"));
         CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
         CHECK(test, never_answers[index].stops ? page_kit_says("Waiting, the channel is stopped: ") : never_refused_page("Not sent"));
         CHECK(test, never_seen(never_answers[index].seen));

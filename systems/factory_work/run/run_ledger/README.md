@@ -9,7 +9,7 @@ no reads, no emits, no scratch and no clock. Its one selector is `run.ledger` (o
 | module name | `run.ledger`; descriptor `run_ledger_module` |
 | handles | none |
 | emits | none |
-| folds | `io.blob_close`, `run.limit`, `run.answered`, `run.follows`, `run.limits.set`, `run.place.set`, `run.limits.reached`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.report.read`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.said.ready`, `run.discard.wanted`, `run.discarded` |
+| folds | `io.blob_close`, `run.limit`, `run.answered`, `run.follows`, `run.limits.set`, `run.place.set`, `run.project.set`, `run.limits.reached`, `run.brief.wanted`, `run.brief.titled`, `run.clone.based`, `proc.started`, `run.brief.failed`, `run.clone.failed`, `run.refused`, `run.agent.usage`, `run.agent.ended`, `run.patch.ready`, `run.report.read`, `run.patch.failed`, `run.publish.wanted`, `run.published`, `run.publish.failed`, `run.pull.seen`, `run.pull.merge`, `run.said.ready`, `run.discard.wanted`, `run.discarded` |
 | state | `run_ledger_book`, 31,768 bytes: `used`, `evicted`, `limit` (runs at once, from `run.limit`), 64 rows of 496 bytes |
 | scratch | none |
 
@@ -39,6 +39,7 @@ folded. Every fold in a phase the row is not in changes nothing.
 | `run.follows` | 1 | `parent`, `tries` |
 | `run.limits.set` | 1 | `step_limit`; 0 in a run started before there was one |
 | `run.place.set` | 1 | `place`; 0, as in every row without one, is place 1 |
+| `run.project.set` | 1 | `project`; 0, as in every row without one, is project 1 |
 | `run.limits.reached`, steps | 1, 2 | `halt` 1, when it was 0 |
 | `run.answered` (40), taken, stop | 1, 2 | `halt` 2, when it was 0: the first one to stop a run is named |
 | `run.brief.wanted` | 1 | `wall_limit_ms` |

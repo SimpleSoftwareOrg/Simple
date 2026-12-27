@@ -86,8 +86,10 @@ static bool put_words(starter *self) {
 
 static bool fork_program(starter *self) {
     pproc_start_t start = {.program = self->program_path, .argv = self->words, .environment = self->environment};
+    const starter_mark mark = {.key = self->note.key, .run = self->note.run};
     const int64_t folder = pproc_sys_libc.open(NULL, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC, 0);
-    const bool good = folder >= 0 && pproc_int32_of(folder, &start.cwd_fd) && starter_program_begin(&self->program, &start);
+    const bool good =
+        folder >= 0 && pproc_int32_of(folder, &start.cwd_fd) && starter_program_begin(&self->program, &start, &mark);
     if (folder >= 0) (void)pproc_sys_libc.close(NULL, folder);
     return good;
 }

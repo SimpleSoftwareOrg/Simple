@@ -8,15 +8,20 @@
 #include "apps/factory/root/tests/procs_twin.h"
 #include "apps/factory/root/tests/ui_tap.h"
 #include "ctest/ctest.h"
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/hostsim/hostsim_unix.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
+#include "systems/factory_work/run/run_ledger/run_ledger.h"
 
 enum {
     IDLE_MS = 2700000,
     RUN_MS = 15000,
     OPEN_AT = 10,
     START_AT = 300,
+    NAMED_MS = 1000,
+    LINE_BYTES = 256,
     STOP_AT = 12000,
     END_AT = 14500,
     STOPPED_MS = 25000,
@@ -32,9 +37,10 @@ enum {
 static const char START[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"start\",\"surfaceId\":\"run\","
                             "\"sourceComponentId\":\"run_start\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
                             "\"context\":{\"issue\":\"576\"}}}\n";
-static const char STOP[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"stop\",\"surfaceId\":\"run\","
+static const char STOP_HEAD[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"stop\",\"surfaceId\":\"run\","
                            "\"sourceComponentId\":\"run_stop\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-                           "\"context\":{\"run\":\"62\"}}}\n";
+                           "\"context\":{\"run\":\"";
+static char stop_line[LINE_BYTES];
 static const char ISSUE[] = "{\"author_association\":\"MEMBER\",\"pull_request\":false,"
                             "\"body\":\"Say it.\\n\\n## Done when\\n\\n- it is said\\n\",\"labels\":[{\"name\":\"docs\"}],"
                             "\"title\":\"Say it\"}\n";
@@ -107,6 +113,20 @@ static uint32_t kills_in(const run_table *table) {
     return kills;
 }
 
+static bool press_stop(uint32_t client, uint64_t at_ms) {
+    uint32_t bytes = 0;
+    const run_ledger_book *book = hostsim_state(&sim_host, FACTORY_TASK, "run.ledger", &bytes);
+    const run_ledger_row *row = book != NULL && bytes == sizeof *book ? run_ledger_newest(book) : NULL;
+    core_buf_t text;
+    if (row == NULL) return false;
+    memset(stop_line, 0, sizeof stop_line);
+    (void)core_buf_init(&text, stop_line, sizeof stop_line - 1u);
+    core_buf_put_str(&text, core_str_from_cstr(STOP_HEAD));
+    core_buf_put_u64(&text, row->run_id);
+    core_buf_put_str(&text, core_str_from_cstr("\"}}}\n"));
+    return hostsim_unix_client_more(&twin, client, at_ms, (hostsim_unix_span){stop_line, strlen(stop_line) & UINT32_MAX});
+}
+
 static uint32_t ended_by_kill(void) {
     return run_keep_count(the_table(), RUN_STATE_KILLED);
 }
@@ -135,8 +155,9 @@ static void t_a_stop_long_after_the_last_tick_ends_as_killed(ctest_t *test) {
     now = hostsim_now(&sim_host);
     client = press_start();
     ui_tap_open(&tap, client);
-    CHECK(test, hostsim_unix_client_more(&twin, client, now + STOP_AT, (hostsim_unix_span){STOP, sizeof STOP - 1u}));
-    CHECK(test, ui_tap_run(&world, &tap, 1, STOPPED_MS));
+    CHECK(test, ui_tap_run(&world, &tap, 1, NAMED_MS));
+    CHECK(test, press_stop(client, now + STOP_AT));
+    CHECK(test, ui_tap_run(&world, &tap, 1, STOPPED_MS - NAMED_MS));
     CHECK_EQ_U64(test, ended_by_kill(), 1u);
     CHECK_EQ_U64(test, run_keep_count(the_table(), RUN_STATE_UNKNOWN), 0u);
     CHECK_EQ_U64(test, the_table()->strays, 0u);

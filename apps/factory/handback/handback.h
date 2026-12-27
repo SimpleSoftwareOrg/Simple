@@ -15,7 +15,7 @@ enum { HANDBACK_CAN = 0, HANDBACK_CANNOT = 1, HANDBACK_USAGE = 2 };
 
 enum { HANDBACK_LEDGER = 1, HANDBACK_TASKS = 2, HANDBACK_PRESSES = 3, HANDBACK_QUESTIONS = 3 };
 
-enum { HANDBACK_PAYLOAD_BYTES = 131072, HANDBACK_LEAST_RECORDS = 1000, HANDBACK_PATH_BYTES = 1024 };
+enum { HANDBACK_PAYLOAD_BYTES = 131072, HANDBACK_LEAST_RECORDS = 1000, HANDBACK_PATH_BYTES = 1024, HANDBACK_HELD_BYTES = 8192 };
 
 typedef struct handback_plan {
     const evhost_config *host;
@@ -35,6 +35,7 @@ typedef struct handback_side {
     evhost_report report;
     posix_clock_t clock;
     rawfile_guard guard;
+    char held[HANDBACK_HELD_BYTES];
     bool locked;
     bool restarted;
 } handback_side;
@@ -69,8 +70,9 @@ void handback_peer_end(handback_peer *peer);
 evhandback_program handback_peer_program(handback_peer *peer);
 
 evhandback_verdict handback_check(const handback_plan *plan, const handback_paths *paths, evhandback_report *report);
+const char *handback_held_words(void);
 const char *handback_kind_name(const ev_application *application, uint16_t system, uint16_t kind);
-bool handback_say(FILE *out, const handback_plan *plan, const evhandback_report *report);
+bool handback_say(FILE *out, const handback_plan *plan, const evhandback_report *report, const char *held);
 int32_t handback_main(const handback_plan *plan, int32_t count, char *const *words);
 
 #endif

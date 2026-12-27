@@ -30,8 +30,13 @@ static bool is_past(uint8_t state) {
            state == POSTING_COLUMNS_STATE_STILL_ONLINE;
 }
 
+static bool is_over(const posting_columns_item *item, const posting_sheets_source *source) {
+    if (item->state != POSTING_COLUMNS_STATE_NOT_SURE || source->viewer == NULL) return is_past(item->state);
+    return item->leaves > 0 && item->leaves <= source->viewer->goes.held.now_utc;
+}
+
 static const char *leaves_label(const posting_columns_item *item, const posting_sheets_source *source) {
-    if (is_past(item->state)) return "Was to go out";
+    if (is_over(item, source)) return "Was to go out";
     if (item->state == POSTING_COLUMNS_STATE_WAITS_OTHERS && posting_sheets_way_out(item, source) == GOES_OUT_BY_ITSELF) return "At the latest";
     if (item->state != POSTING_COLUMNS_STATE_PLANNED || posting_sheets_way_out(item, source) != GOES_OUT_BY_ITSELF) return "Planned for";
     return posting_sheets_promise(item, source) == GOES_OUT_SAY_GOES ? "Goes out" : "Planned for";
@@ -41,15 +46,15 @@ static bool is_to_go(uint8_t state) {
     return state == POSTING_COLUMNS_STATE_PLANNED || state == POSTING_COLUMNS_STATE_WAITS_OTHERS;
 }
 
-static bool is_only_a_time(const posting_columns_item *item) {
-    if (item->leaves > 0 && (is_to_go(item->state) || is_past(item->state))) return true;
+static bool is_only_a_time(const posting_columns_item *item, const posting_sheets_source *source) {
+    if (item->leaves > 0 && (is_to_go(item->state) || is_over(item, source))) return true;
     return core_str_find(item->leaves_words, core_str_from_cstr("due_utc")) != CORE_NPOS;
 }
 
 static void put_leaves(rows *builder, const posting_columns_item *item, const posting_sheets_source *source) {
     const char *label = leaves_label(item, source);
     if (item->state == POSTING_COLUMNS_STATE_PLANNED && posting_sheets_is_change(item, source)) return;
-    if (is_only_a_time(item)) put_time(builder, "leaves", label, item->leaves);
+    if (is_only_a_time(item, source)) put_time(builder, "leaves", label, item->leaves);
     else put_fact(builder, "leaves", label, item->leaves_words);
 }
 

@@ -25,6 +25,7 @@ typedef struct screenblock_joining {
 typedef struct screenblock_drawn {
     const char *name;
     const char *document;
+    const char *narrow;
     const face_source *sources;
     rows_fill_fn join;
     const rows_table *joined;

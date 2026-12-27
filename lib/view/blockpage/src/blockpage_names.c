@@ -1,49 +1,12 @@
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
-enum { NAMES_DIGITS = 5 };
-
 static const char *const names_children[] = {"child", "trigger", "content"};
-static const char names_signs[] = "/_.-?=&%:+,";
-
-static bool names_digit(char sign) {
-    unsigned char letter = (unsigned char)sign;
-    return letter >= '0' && letter <= '9';
-}
-
-static bool names_copy(core_str_t end) {
-    return end.len == 2 && end.ptr[0] == 'x' && names_digit(end.ptr[1]) && end.ptr[1] != '0' && end.ptr[1] != '1';
-}
 
 void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first) {
     core_buf_put_str(out, key);
     if (first) return;
     core_buf_put_char(out, '_');
     core_buf_put_str(out, source);
-}
-
-bool blockpage_key_sound(core_str_t key) {
-    size_t place = 1;
-    if (key.len < 2 || key.len > BLOCKPAGE_KEY || key.ptr[0] != 'b' || key.ptr[1] == '0') return false;
-    while (place < key.len && names_digit(key.ptr[place])) place++;
-    if (place == 1 || place > NAMES_DIGITS + 1) return false;
-    return place == key.len || names_copy((core_str_t){.ptr = key.ptr + place, .len = key.len - place});
-}
-
-static bool names_address_sign(char given) {
-    unsigned char letter = (unsigned char)given;
-    for (const char *sign = names_signs; *sign != '\0'; sign++) {
-        if (given == *sign) return true;
-    }
-    return names_digit(given) || (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z');
-}
-
-bool blockpage_address_sound(core_str_t address) {
-    if (address.len == 0 || address.len > BLOCKPAGE_ADDRESS_BYTES || address.ptr[0] != '/') return false;
-    if (address.len > 1 && address.ptr[1] == '/') return false;
-    for (size_t place = 0; place < address.len; place++) {
-        if (!names_address_sign(address.ptr[place])) return false;
-    }
-    return true;
 }
 
 void blockpage_go(core_buf_t *out, const char *name, core_str_t address) {

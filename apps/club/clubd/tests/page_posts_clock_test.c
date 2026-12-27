@@ -132,7 +132,7 @@ static bool clock_moves(void) {
     const char *place;
     const char *next;
     if (!posts_kit_look("/posts", "page01")) return false;
-    place = strstr(page_kit_reply, "\"heading\":\"Paper Lanterns\"");
+    place = strstr(page_kit_reply, "\"title_short\":\"Paper Lanterns\"");
     if (place == NULL) return false;
     for (next = strstr(page_kit_reply, "\"open\":\"/posts/"); next != NULL && next < place; next = strstr(next + 1, "\"open\":\"/posts/")) {
         if (!clock_take_number(next, "\"open\":\"/posts/")) return false;

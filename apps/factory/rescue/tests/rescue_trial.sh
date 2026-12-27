@@ -11,8 +11,8 @@ home="$work/home"
 declare -A version=()
 
 fail() {
-  cat "$work/said" "$home/rescue.log" >&2 || true
   echo "rescue_trial: $*" >&2
+  cat "$work/said" "$home/rescue.log" >&2 || true
   exit 1
 }
 
@@ -78,6 +78,16 @@ runs() {
   [ "$(tail -n 1 "$work/starts")" = "$1" ] && grep -qE '^run [0-9]+ ready ' "$home/run" || fail "$1 does not run"
   "$home/starter" "$home" status | grep -qx "frozen yes" || fail "releases may come in after a rescue"
   echo "rescue_trial: $2 ok"
+}
+
+comes_back() {
+  local left=100
+  until [ "$(tail -n 1 "$work/starts")" = "$1" ] && grep -qE '^run [0-9]+ ready ' "$home/run"; do
+    [ "$left" != 0 ] || fail "$1 does not come back"
+    left=$((left - 1))
+    sleep 0.05
+  done
+  runs "$@"
 }
 
 app() { sed -n 's/^run [0-9]* [a-z]* \([0-9]*\) .*/\1/p' "$home/run"; }
@@ -231,7 +241,7 @@ part_bad() {
   touch "$work/fails-two"
   ask 2 start "${version[two]}"
   grep -q "the starter went back to ${version[one]}" "$work/said" || fail "a bad version is called good"
-  runs one "a version that ends at once is no success"
+  comes_back one "a version that ends at once is no success"
   rm "$work/fails-two"
   ask 0 open
   "$home/starter" "$home" status | grep -qx "frozen no" || fail "open does not open"

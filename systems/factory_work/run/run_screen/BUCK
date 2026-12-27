@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/run_screen_fold.c",
         "src/run_screen_glue.c",
+        "src/run_screen_guard.c",
         "src/run_screen_log.c",
         "src/run_screen_on.c",
         "src/run_screen_show.c",
@@ -142,6 +143,15 @@ c_test(
     name = "run_append_test",
     srcs = ["tests/run_append_test.c"],
     deps = [":look"],
+)
+
+c_test(
+    name = "run_guard_look_test",
+    srcs = ["tests/run_guard_look_test.c"],
+    deps = [
+        ":bench",
+        ":look_kit",
+    ],
 )
 
 c_test(

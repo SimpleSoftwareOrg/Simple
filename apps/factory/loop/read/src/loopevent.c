@@ -46,7 +46,7 @@ static const char *const loopevent_numbers[LOOPEVENT_NUMBERS] = {
 };
 
 static const char *const loopevent_flags[LOOPEVENT_FLAGS] = {
-    [LOOPEVENT_BAD] = "bad", [LOOPEVENT_CLOSES] = "closes", [LOOPEVENT_ON] = "on", [LOOPEVENT_FOUND] = "found"};
+    [LOOPEVENT_BAD] = "bad", [LOOPEVENT_CLOSES] = "closes", [LOOPEVENT_ON] = "on", [LOOPEVENT_FOUND] = "found", [LOOPEVENT_AGENT] = "agent"};
 
 static const uint32_t loopevent_needs[LOOPEVENT_WHATS] = {
     [LOOPEVENT_ASKED] = 1u << LOOPEVENT_ISSUE,
