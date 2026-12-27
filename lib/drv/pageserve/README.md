@@ -80,6 +80,13 @@ opened by name. `asks.person` is never called for it; the callbacks get the stan
 ## Lines for the operator
 
 - `page <name>: a step took <n> ms`: a step over 20 ms, at most once a minute.
+- `slow answer: page <name> <n> ms, outside calls <m> ms, own work <k> ms`: a look that was answered after more than 100 ms. `n` counts from the
+  moment the connection was taken until the last step, together with the outside calls that kept the server away just before it was taken, because the
+  client may have waited behind them (so `n` and `m` are at most what the client waited there). `m` is the time in which the driver for outside calls held the
+  loop (`outside_ms` of `drv_turn`), `k` the sum of the steps. The page is named like below; a look of the look-only login is `viewer`.
+  A line with `m` and `k` near 0 is a client that connected and asked late, or took its answer slowly; the server was not slow.
+- `slow answers: <n> more in a minute, left out here`: at most 20 of the lines above are written in the 60 seconds that begin with the first one; this
+  line follows when they are over, if there were more.
 - At the first signed-in request after a full hour, if there were looks:
   `looks 21:00: tonight 14, night 6, menu 2, trouble 1:3 6:1` and
   `slow 21:00: page tonight 7000 us, read calendar.night 1400 us, failed 1, limited 0`.
@@ -103,9 +110,11 @@ Order of checks: head, sign-in and origin/host, look-only login (403 for every `
 
 | Refused because | Status | Answer |
 |---|---|---|
-| little disk space (`turn.low_space`), asked at the head and once more right before `begin` | 503, `Retry-After: 60` | `{"outcome":"not_done","words":"Not done, nothing was changed."}` |
+| little disk space (`turn.low_space`), asked at the head and once more right before `begin` | 503, `Retry-After: 60` | `{"outcome":"busy","words":"No press can be taken just now. Look at the page in a minute."}` |
 | this person has a press at work already, counted from the end of its head | 409, `Retry-After: 1` | `{"outcome":"busy","words":"One moment, the first is still running."}` |
-| both places are taken by two others | 503, `Retry-After: 1` | `{"outcome":"busy","words":"One moment, then press again. Nothing was changed."}` |
+| both places are taken by two others | 503, `Retry-After: 1` | `{"outcome":"busy","words":"One moment. Look at the page, and press again if it is still open."}` |
+
+None of the three says that nothing was changed: the server does not know whether the same number was done before, only the taker does.
 
 `PAGESERVE_PRESS_PLACES` (2) is for two people who may press. It grows with the people let in: with one press a person, a place is needed for each who presses at the same moment.
 

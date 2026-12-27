@@ -31,7 +31,7 @@ typedef struct drvloop_config {
     const drv *drivers;
     const drv_binding *bindings;
     uint8_t driver_count;
-    uint8_t reserved;
+    uint8_t outside;
     uint16_t binding_count;
     drvloop_wait_port wait;
 } drvloop_config;
@@ -48,6 +48,8 @@ typedef struct drvloop {
     uint64_t last_seq[EV_MAX_SYSTEMS];
     uint64_t turn_ended_ms[DRVLOOP_DRIVERS];
     uint64_t slow_said_ms[DRVLOOP_DRIVERS];
+    uint64_t outside_ms;
+    uint64_t outside_told_ms[DRVLOOP_DRIVERS];
     evhost_rc host_rc;
     bool stopped;
     bool low_space;

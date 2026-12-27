@@ -21,5 +21,8 @@
     {"id": "article_line", "component": "Row", "children": ["article_title"]},
     {"id": "article_title", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "title"}},
     {"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you tell Claude that you have read it."}
+  ],
+  "pressed": [
+    {"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you have said that you have read it."}
   ]
 }

@@ -45,6 +45,13 @@ void intake_book_on_said(intake_book *book, const ev_head *head, const landing_s
     close_landing(book, project);
 }
 
+static void begin_anew(intake_latest *latest, const ev_head *head, uint32_t landing) {
+    latest->landing = landing;
+    latest->began = head->seq;
+    latest->rounds = 0;
+    latest->ask_s = 0;
+}
+
 void intake_book_on_landed(intake_book *book, const ev_head *head, const landing_landed *event) {
     if (event->opened == 0 || intake_project_of_order(book, event->opened) != event->project) return;
     for (uint32_t index = 0; index < INTAKE_CHANGES; index++) {
@@ -55,7 +62,8 @@ void intake_book_on_landed(intake_book *book, const ev_head *head, const landing
     }
     close_landing(book, event->project);
     intake_latest *latest = intake_project_row(book, event->project);
-    latest->landing = event->landing;
+    if (event->landing <= latest->landing) return;
+    begin_anew(latest, head, event->landing);
     latest->id_bytes = event->id_bytes;
     memcpy(latest->commit, event->commit, sizeof latest->commit);
     memcpy(latest->tree, event->tree, sizeof latest->tree);
@@ -73,12 +81,24 @@ static void try_again(intake_book *book, const landing_moved_outside *event) {
 }
 
 void intake_book_on_moved_outside(intake_book *book, const ev_head *head, const landing_moved_outside *event) {
-    (void)head;
     intake_latest *latest = event->line == LANDING_LINE_LATEST ? intake_project_row(book, event->project) : NULL;
     if (latest == NULL || event->landing == 0) return;
     try_again(book, event);
-    latest->landing = event->landing;
+    begin_anew(latest, head, event->landing);
     latest->id_bytes = event->id_bytes;
     memcpy(latest->commit, event->commit, sizeof latest->commit);
     memcpy(latest->tree, event->tree, sizeof latest->tree);
+}
+
+static uint8_t asks_by(uint8_t reason) {
+    if (reason == LANDING_REASON_TRIALS_SILENT) return INTAKE_ASKS_IN_A_SILENCE;
+    return reason == LANDING_REASON_LATEST_NOT_HERE ? INTAKE_ASKS_FOR_LATEST : 0;
+}
+
+void intake_book_on_door(intake_book *book, const ev_head *head, const landing_door *event) {
+    (void)head;
+    intake_latest *latest = intake_project_row(book, event->project);
+    uint8_t why = asks_by(event->reason);
+    if (latest == NULL || why == 0) return;
+    latest->asks_all = event->state == LANDING_DOOR_BEGINS ? latest->asks_all | why : latest->asks_all & ~why & UINT8_MAX;
 }

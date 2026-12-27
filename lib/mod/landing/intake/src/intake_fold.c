@@ -66,7 +66,9 @@ void intake_book_on_joined(intake_book *book, const ev_head *head, const landing
 void intake_book_on_held(intake_book *book, const ev_head *head, const landing_held *event) {
     (void)head;
     intake_change *row = intake_row(book, event->change, event->version);
-    if (row != NULL) row->held_why = event->why;
+    if (row == NULL) return;
+    row->held_why = event->why;
+    if (event->why == LANDING_HELD_NO_ANSWER) row->seat = 0;
 }
 
 void intake_book_on_left(intake_book *book, const ev_head *head, const landing_left *event) {
@@ -76,12 +78,25 @@ void intake_book_on_left(intake_book *book, const ev_head *head, const landing_l
     memset(row, 0, sizeof *row);
 }
 
+static void count_failure(intake_trial *trial) {
+    if (trial->failures < UINT8_MAX) trial->failures++;
+}
+
+static void next_round(intake_latest *latest, const ev_head *head, uint32_t change) {
+    if (latest == NULL) return;
+    if (latest->rounds < UINT8_MAX) latest->rounds++;
+    latest->asked_last = change;
+    latest->ask_s = clockwake_end(head->time_us, intake_wait_s(latest->rounds));
+}
+
 void intake_book_on_fit_wanted(intake_book *book, const ev_head *head, const landing_fit_wanted *event, ev_bytes tail) {
     landing_fit_row one;
     if (event->what != LANDING_FIT_TREES || event->changes != 1 || tail.len < sizeof one) return;
     memcpy(&one, tail.bytes, sizeof one);
     intake_change *row = intake_row(book, one.change, one.version);
     if (row == NULL) return;
+    if (!intake_asks_itself(book, row)) next_round(intake_project_row(book, row->offer.project), head, one.change);
+    if (row->trial.wanted != 0 && row->trial.wanted_on == event->on_landing) count_failure(&row->trial);
     row->trial.wanted = head->seq;
     row->trial.wanted_on = event->on_landing;
     row->trial.again_s = clockwake_end(head->time_us, INTAKE_TRIAL_MOST_S);
@@ -92,9 +107,36 @@ static bool says_something(uint8_t result) {
            result == LANDING_FITTED_NOT_HERE;
 }
 
+static void take_as_witness(intake_book *book, const intake_change *answered) {
+    for (uint32_t index = 0; index < INTAKE_CHANGES; index++) {
+        intake_change *other = &book->changes[index];
+        if (other == answered || other->offer.project != answered->offer.project) continue;
+        if (other->trial.failures == 0 || other->trial.others_answer != 0) continue;
+        other->trial.others_answer = intake_trial_counts(book, other) ? 0 : 1;
+        other->trial.failures = 0;
+        if (other->trial.wanted == 0) other->trial.again_s = 0;
+    }
+}
+
+static void end_the_silence(intake_book *book, intake_change *row) {
+    row->trial.failures = 0;
+    row->trial.others_answer = 0;
+    take_as_witness(book, row);
+}
+
+static bool still_fits(const intake_book *book, const intake_change *row, const landing_fitted *event) {
+    static const uint8_t none[LANDING_DIGEST_BYTES];
+    const intake_latest *latest = intake_latest_of(book, row->offer.project);
+    if (event->result != LANDING_FITTED_FITS || event->steps != 1 || memcmp(event->commit, none, sizeof none) != 0) return false;
+    return event->wanted > latest->began;
+}
+
 void intake_book_on_fitted(intake_book *book, const ev_head *head, const landing_fitted *event) {
     intake_change *row = intake_row(book, event->change, event->version);
-    if (row == NULL || row->trial.wanted == 0 || row->trial.wanted != event->wanted) return;
+    if (row == NULL) return;
+    if (says_something(event->result)) end_the_silence(book, row);
+    bool is_newest = row->trial.wanted != 0 && row->trial.wanted == event->wanted;
+    if (!is_newest && !still_fits(book, row, event)) return;
     row->trial.wanted = 0;
     row->trial.again_s = 0;
     if (event->on_landing != intake_landing_of(book, row)) return;
@@ -103,7 +145,7 @@ void intake_book_on_fitted(intake_book *book, const ev_head *head, const landing
                                     .protected = event->protected};
         return;
     }
-    if (row->trial.failures < UINT8_MAX) row->trial.failures++;
+    count_failure(&row->trial);
     row->trial.again_s = clockwake_end(head->time_us, intake_wait_s(row->trial.failures));
 }
 

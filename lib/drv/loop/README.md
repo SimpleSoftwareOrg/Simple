@@ -33,6 +33,8 @@ enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvlo
    - `away_ms`: monotonic milliseconds from the end of this driver's previous turn (`turn_ended_ms[i]`) to the
      start of this one, 0 at its first turn and when the clock reads earlier than that end, at most `UINT32_MAX`;
    - `starts`: `evhost_starts`;
+   - `outside_ms`: milliseconds since this driver's previous turn began in which the driver named by `config.outside` (its slot + 1, 0 for none) had its
+     turn, without the wait it was given: how long outside calls held up this driver. At its first turn all of them since the start;
    - `accept`: false while any driver's `busy` is true, asked right before this turn (J8);
    - `low_space`: the loop's `low_space` as the previous turn left it (step 4).
 3. **A bounded run.** `evhost_run` with an `evhost_ran`, again while it answers `EVHOST_OK` and the steps of this

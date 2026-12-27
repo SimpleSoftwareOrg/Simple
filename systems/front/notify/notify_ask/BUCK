@@ -67,6 +67,18 @@ c_test(
     deps = [":bench", "//lib/rt/evplan:evplan"],
 )
 
+c_test(
+    name = "notifications_mark_done_errors_change_nothing_test",
+    srcs = ["tests/notifications_mark_done_errors_change_nothing_test.c"],
+    deps = [
+        ":bench",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/view/rows:rows",
+        "//systems/front/notify/notify_view:notify_view",
+        "//systems/front/shared/front_people:front_people",
+    ],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/notify_ask_model.c", "tests/notify_ask_model_picks.c"],

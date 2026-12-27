@@ -58,6 +58,8 @@ state front signin.limiter 213f5e128f519974
 state front signin.pace 62c55c92657421b2
 state front outcall.calls 06204e8413c4e221
 state front outcall.blobs 4b78063b9c224da3
+state front press.settings 40242e48f97330cb
+state front press.book 843ad58c874a3de9
 state front notify.list 3e88bcc88036ac67
 state trade mix.book ea8721cd5215cfa4
 state trade mix.tally 1919c892cf10178d

@@ -77,6 +77,24 @@ static void knowhow_read_test_who_sees_what(ctest_t *test) {
     knowhow_read_test_check_denied(test, 129);
 }
 
+static bool knowhow_read_test_named(uint32_t person, uint32_t article, const char *name) {
+    knowhow_keep_read read = knowhow_world_read(&page_world_full, person, article, 10);
+    return core_str_eq(knowhow_keep_title(&read), core_str_from_cstr(name));
+}
+
+static void knowhow_read_test_title(ctest_t *test) {
+    static const uint32_t strangers[] = {KNOWHOW_WORLD_UNKNOWN, KNOWHOW_WORLD_INACTIVE, 0, 129};
+    knowhow_read_test_seed_mixed(&page_world_full, true);
+    CHECK(test, knowhow_read_test_named(KNOWHOW_WORLD_OWNER, 101, "Open bar") && knowhow_read_test_named(KNOWHOW_WORLD_OWNER, 201, "ZQ-SECRET-ONE"));
+    CHECK(test, knowhow_read_test_named(KNOWHOW_WORLD_STAFF, 101, "Open bar") && knowhow_read_test_named(KNOWHOW_WORLD_STAFF, 201, ""));
+    CHECK(test, knowhow_read_test_named(KNOWHOW_WORLD_OWNER, 999, ""));
+    for (size_t index = 0; index < sizeof strangers / sizeof strangers[0]; index++) {
+        CHECK(test, knowhow_read_test_named(strangers[index], 101, "") && knowhow_read_test_named(strangers[index], 201, ""));
+    }
+    (void)knowhow_world_add_article(&page_world_full, 301, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
+    CHECK(test, knowhow_read_test_named(KNOWHOW_WORLD_STAFF, 301, "(text not available)"));
+}
+
 static void knowhow_read_test_compare_lists(ctest_t *test) {
     for (uint8_t limit = 1; limit <= 40u; limit++) {
         for (uint32_t skip = 0; skip <= 4u; skip++) {
@@ -225,6 +243,37 @@ static void knowhow_read_test_change_and_archive(ctest_t *test) {
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "39"));
 }
 
+static bool knowhow_read_test_page_holds(uint32_t bytes, const char *words) {
+    return knowhow_world_contains(page_buf_one, bytes, words);
+}
+
+static void knowhow_read_test_a_look_sees_all(ctest_t *test) {
+    knowhow_keep_read read = knowhow_world_read(&page_world_full, 0, 202, 10);
+    uint32_t bytes = 0;
+    knowhow_read_test_seed_mixed(&page_world_full, true);
+    read.looks = true;
+    CHECK(test, knowhow_read_test_sees(read, 101));
+    CHECK(test, knowhow_read_test_sees(read, 201));
+    CHECK(test, !knowhow_read_test_sees(read, 999));
+    CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
+    CHECK(test, knowhow_read_test_page_holds(bytes, "ZQ-SECRET-TWO"));
+    CHECK(test, !knowhow_read_test_page_holds(bytes, "Must read"));
+}
+
+static void knowhow_read_test_a_look_is_asked_nothing(ctest_t *test) {
+    knowhow_keep_read read = knowhow_world_read(&page_world_full, 0, 202, 10);
+    uint32_t bytes = 0;
+    knowhow_read_test_seed_mixed(&page_world_full, true);
+    read.looks = true;
+    CHECK(test, knowhow_keep_article_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && bytes > 0u);
+    CHECK(test, !knowhow_read_test_page_holds(bytes, "I have read"));
+    read.to_read = true;
+    CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && bytes == 0u);
+    read.person = KNOWHOW_WORLD_OWNER;
+    CHECK(test, !knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
+    CHECK(test, !knowhow_read_test_sees(read, 101));
+}
+
 static bool knowhow_read_test_end_is(uint32_t person, bool to_read, const char *want) {
     knowhow_keep_read read = knowhow_world_read(&page_world_full, person, 0, 10);
     rows_data data;
@@ -258,8 +307,11 @@ static void knowhow_read_test_end_words(ctest_t *test) {
 }
 
 CTEST_SUITE("knowhow_keep_read",
+            {"a_look_sees_all", knowhow_read_test_a_look_sees_all},
+            {"a_look_is_asked_nothing", knowhow_read_test_a_look_is_asked_nothing},
             {"end_words", knowhow_read_test_end_words},
             {"who_sees_what", knowhow_read_test_who_sees_what},
+            {"title", knowhow_read_test_title},
             {"staff_blind_to_owners_only", knowhow_read_test_staff_blind_to_owners_only},
             {"no_staff_names_for_owner", knowhow_read_test_no_staff_names_for_owner},
             {"walk_41_in_7s", knowhow_read_test_walk_41_in_7s},

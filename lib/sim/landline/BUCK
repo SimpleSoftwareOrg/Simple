@@ -1,0 +1,42 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "app",
+    srcs = ["tests/landline_app.c"],
+    headers = ["landline_app.h"],
+    exported_deps = [
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/landing/hands:hands",
+        "//lib/mod/landing/intake:intake",
+        "//lib/mod/landing/order:order",
+        "//lib/mod/proc/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "world",
+    srcs = ["tests/landline_notes.c", "tests/landline_world.c"],
+    headers = ["landline_notes.h", "landline_world.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//lib/mod/landing/catalog:checks",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [":app", "//lib/rt/evhost:evhost"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "sim",
+    srcs = ["tests/landline_sim.c"],
+    headers = ["landline_sim.h"],
+    deps = ["//lib/fmt/landorder:landorder", "//lib/fmt/sha256:sha256"],
+    exported_deps = [":world", "//lib/sim/landworld:landworld"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "landline_test", srcs = ["tests/landline_test.c"], deps = [":sim"])
+c_test(name = "landline_promise_test", srcs = ["tests/landline_promise_test.c"], deps = [":sim", "//lib/sim/simrng:simrng"])
