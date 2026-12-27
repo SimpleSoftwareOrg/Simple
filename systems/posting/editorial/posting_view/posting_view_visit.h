@@ -5,8 +5,8 @@
 #include <stdint.h>
 
 #include "systems/posting/editorial/posting_page/posting_page.h"
-#include "systems/posting/editorial/posting_waits/posting_waits.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
+#include "systems/posting/editorial/posting_waits/posting_waits.h"
 
 typedef void (*posting_view_waiting_fn)(const posting_page_wait_source *source, const void *user);
 typedef void (*posting_view_show_fn)(const posting_page_show_source *source, const void *user);
