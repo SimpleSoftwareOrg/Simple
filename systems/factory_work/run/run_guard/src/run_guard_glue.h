@@ -1,0 +1,23 @@
+#ifndef SYSTEMS_FACTORY_WORK_RUN_RUN_GUARD_SRC_RUN_GUARD_GLUE_H
+#define SYSTEMS_FACTORY_WORK_RUN_RUN_GUARD_SRC_RUN_GUARD_GLUE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/mod/proc/catalog/proc_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
+#include "lib/rt/evdecl/evdecl.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/run/run_book/run_book.h"
+#include "systems/factory_work/run/run_guard/run_guard.h"
+
+void run_guard_table_on_ready(run_guard_table *table, const ev_head *head, const run_patch_ready *event, ev_bytes rows);
+void run_guard_on_ready(const ev_view *view, const ev_head *head, const run_patch_ready *event, ev_out *out);
+void run_guard_on_stored(const ev_view *view, const ev_head *head, const proc_output_stored *event, ev_out *out);
+
+const run_guard_table *run_guard_read_table(const ev_view *view);
+const run_ledger_book *run_guard_read_ledger(const ev_view *view);
+unsigned char *run_guard_emit_wanted(ev_out *out, const run_wanted *event, uint32_t tail_bytes);
+unsigned char *run_guard_emit_guarded(ev_out *out, const run_patch_guarded *event, uint32_t tail_bytes);
+
+#endif

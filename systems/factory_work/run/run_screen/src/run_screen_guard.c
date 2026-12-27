@@ -1,0 +1,35 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/factory_work/run/run_screen/src/run_screen_glue.h"
+
+static run_screen_guard *place_for(run_view *screen, uint64_t run_id) {
+    run_screen_guard *oldest = &screen->guards[0];
+    for (uint32_t index = 0; index < RUN_SCREEN_GUARDS; index++) {
+        if (screen->guards[index].run_id == run_id) return &screen->guards[index];
+        if (screen->guards[index].run_id < oldest->run_id) oldest = &screen->guards[index];
+    }
+    return oldest;
+}
+
+static uint32_t whole_rows(ev_bytes rows) {
+    uint32_t keep = rows.len < RUN_SCREEN_GUARD_MAX ? rows.len : RUN_SCREEN_GUARD_MAX;
+    while (keep > 0u && rows.bytes[keep - 1u] != '\n') keep--;
+    return keep;
+}
+
+void run_screen_view_on_guarded(run_view *screen, const ev_head *head, const run_patch_guarded *event, ev_bytes tail) {
+    run_screen_guard *guard;
+    (void)head;
+    if (tail.len != event->rows_bytes || event->run_id == 0u) return;
+    guard = place_for(screen, event->run_id);
+    memset(guard, 0, sizeof *guard);
+    guard->run_id = event->run_id;
+    guard->files = event->files & UINT16_MAX;
+    guard->owner_files = event->owner_files & UINT16_MAX;
+    guard->unread_files = event->unread_files & UINT16_MAX;
+    guard->bytes = whole_rows(tail) & UINT16_MAX;
+    if (guard->bytes > 0u) memcpy(guard->text, tail.bytes, guard->bytes);
+}

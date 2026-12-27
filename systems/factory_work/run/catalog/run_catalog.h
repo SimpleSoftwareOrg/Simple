@@ -88,7 +88,8 @@ enum {
     RUN_PLACE_SET = RUN_SCOPE * EV_SCOPE_KINDS + 76,
     RUN_PROJECT_ASKED = RUN_SCOPE * EV_SCOPE_KINDS + 77,
     RUN_PROJECT_SET = RUN_SCOPE * EV_SCOPE_KINDS + 78,
-    RUN_READ_OVER = RUN_SCOPE * EV_SCOPE_KINDS + 79
+    RUN_READ_OVER = RUN_SCOPE * EV_SCOPE_KINDS + 79,
+    RUN_PATCH_GUARDED = RUN_SCOPE * EV_SCOPE_KINDS + 80
 };
 
 enum { RUN_WANTED_BYTES = 64, RUN_REFUSED_BYTES = 24, RUN_LOST_BYTES = 40 };
@@ -355,6 +356,7 @@ extern const ev_entry run_limits_reached_entry;
 extern const ev_entry run_place_set_entry;
 extern const ev_entry run_project_asked_entry;
 extern const ev_entry run_project_set_entry;
+extern const ev_entry run_patch_guarded_entry;
 extern const ev_entry run_read_over_entry;
 extern const ev_entry run_asked_entry;
 extern const ev_entry run_answered_entry;

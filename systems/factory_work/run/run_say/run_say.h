@@ -42,6 +42,7 @@ void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_result(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_pull(core_buf_t *into, const run_screen_sight *sight);
+void run_screen_put_path(core_buf_t *into, core_str_t path);
 void run_screen_say_file(core_buf_t *into, core_str_t row);
 void run_screen_say_title(core_buf_t *into, core_str_t title);
 void run_screen_say_earlier(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row);

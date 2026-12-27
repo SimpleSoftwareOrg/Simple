@@ -23,6 +23,7 @@ typedef struct run_screen_spoken {
     bool answer;
     bool chain;
     bool held;
+    bool guard;
 } run_screen_spoken;
 
 static void add(run_screen_children *list, const char *name, bool wanted) {
@@ -54,6 +55,8 @@ static run_screen_spoken spoken_of(const uiscreens_draw *draw, const run_screen_
     spoken.chain = is_said(&words);
     run_screen_say_held(&words, sight);
     spoken.held = is_said(&words);
+    run_screen_say_guard(&words, sight);
+    spoken.guard = is_said(&words);
     return spoken;
 }
 
@@ -101,6 +104,7 @@ static void line_children(run_screen_children *list, const run_screen_sight *sig
     add(list, "patch_facts", true);
     add(list, "patch_chain", spoken->chain);
     add(list, "patch_note", run_screen_patch_noted(sight));
+    add(list, "patch_guard", spoken->guard);
     add(list, "patch_words", run_screen_shown_patch(sight)->what == RUN_SHOW_PATCH);
     add(list, "run_answer", spoken->answer && refused_here(sight));
     add(list, "patch_buttons", true);

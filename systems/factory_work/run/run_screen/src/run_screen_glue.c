@@ -73,6 +73,14 @@ static void run_screen_view_thunk_patch_ready(void *state, const ev_head *head, 
     run_screen_view_on_patch_ready(state, head, &event, tail);
 }
 
+static void run_screen_view_thunk_guarded(void *state, const ev_head *head, const unsigned char *payload) {
+    run_patch_guarded event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    run_screen_view_on_guarded(state, head, &event, tail);
+}
+
 static void run_screen_view_thunk_window(void *state, const ev_head *head, const unsigned char *payload) {
     run_output_window event;
     memcpy(&event, payload, sizeof event);
@@ -194,6 +202,8 @@ static const ev_fold run_screen_view_folds[] = {
      .fold = run_screen_view_thunk_again_asked},
     {.kind = RUN_PATCH_READY, .least = sizeof(run_patch_ready), .entry = &run_patch_ready_entry,
      .fold = run_screen_view_thunk_patch_ready},
+    {.kind = RUN_PATCH_GUARDED, .least = sizeof(run_patch_guarded), .entry = &run_patch_guarded_entry,
+     .fold = run_screen_view_thunk_guarded},
     {.kind = RUN_OUTPUT_WINDOW, .least = sizeof(run_output_window), .entry = &run_output_window_entry,
      .fold = run_screen_view_thunk_window},
     {.kind = RUN_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = run_screen_view_thunk_tick},

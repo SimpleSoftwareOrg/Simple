@@ -63,7 +63,8 @@ static void t_the_page_names_the_run_the_hash_and_the_part(ctest_t *test) {
                     "\"back\":\"0\",\"next\":\"2\",\"words\":\"The agent's output was not read: an older version made the run, "
                     "or too many were open.\",\"what\":\"2\","
                     "\"name\":\"Pull request title: Work on issue 576\","
-                    "\"chain\":\"\",\"held\":\"\",\"publish\":false,\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true,\"stop\":false}"));
+                    "\"chain\":\"\",\"held\":\"\",\"guard\":\"\",\"publish\":false,"
+                    "\"earlier\":true,\"later\":true,\"said\":false,\"patch\":true,\"stop\":false}"));
 }
 
 static void t_the_card_names_the_same_hash(ctest_t *test) {
@@ -337,7 +338,7 @@ static void t_the_words_of_the_agent_have_their_own_page(ctest_t *test) {
     CHECK(test, has("\"title\":\"What the agent says, run 1000, #576: Ready\","
                     "\"facts\":\"Words of the agent, not checked by the factory. Part 1 of 2.\""));
     CHECK(test, has("\"note\":\"Places that look like a key or a path of this machine: 3. "));
-    CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"chain\":\"\",\"held\":\"\",\"publish\":false,"
+    CHECK(test, has("\"what\":\"3\",\"name\":\"\",\"chain\":\"\",\"held\":\"\",\"guard\":\"\",\"publish\":false,"
                     "\"earlier\":false,\"later\":true,\"said\":true,\"patch\":true,\"stop\":false}"));
     CHECK(test, has("\"maxLines\":0,\"followTail\":false,\"diff\":false"));
 }

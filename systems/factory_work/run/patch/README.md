@@ -71,6 +71,16 @@ any segment `.git`, `.buckconfig.d` or one of `patch_agent_names`; a first segme
 of a clone hides the same names (`apps/factory/clone_rows`); a test there goes red when a name is added to only one of
 the two lists. The clone hides a name as it is spelled here, the patch check refuses every spelling.
 
+## Protected files
+
+A repository can name the files that judge its changes in `tools/guard/files.tsv`: path, tab, how to compare. `patch_guard(ask, sum)` takes
+the rows of a checked patch and the bytes of that list and gives one row `<who> <path>\n` for each changed file that a line covers,
+those of the owner first. A line covers its path and all that lies below it, with or without a slash at its end. `readers`: two readers must agree, and the owner when the change makes the file looser
+(`lines_open`, `lines_shut`, `numbers_max`, `numbers_min`, `toml_lists`). `owner`: the owner must agree (`sealed`, `judge` and every way this code does not know). When several
+lines cover a file, the worst counts. A line without a tab cannot be read, so every file asks the owner. The list itself always asks two readers. This only marks: `tools/guard` compares the content and
+decides. A row that does not fit in `PATCH_GUARD_ROWS_BYTES` is left out, `files` and `owner_files` count
+it. `unread_files` is `file_count` of the question less the rows it got.
+
 ## Rows
 
 For each accepted file, in patch order, one row `<S> <added> <removed> <path>\n` is placed in `sum.rows`,
@@ -86,6 +96,7 @@ remaining `PATCH_ROWS_BYTES` is left out whole and all later rows are omitted. `
 - `src/patch_path.c`: `patch_path_ok` and `patch_path_denied`.
 - `src/patch_parse.c`: line reading, diff headers, metadata, hunks and bodies.
 - `src/patch_rows.c`: verdict shape checks, row formatting and the row buffer.
+- `src/patch_guard.c`: `patch_guard`.
 - `src/patch_check.c`: the top-level verdict order, limits and `patch_check`.
 - `tests/patch_check_test.c`, `tests/patch_path_test.c`: the numbered tests of the design.
 - `tests/patch_shape_test.c`: shapes that `git diff` never prints, each with its verdict, and good shapes with their
