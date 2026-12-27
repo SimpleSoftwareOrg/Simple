@@ -85,15 +85,23 @@ static void put_tips(rows *builder, const income_night *night) {
     }
 }
 
+static void put_paid_so_far(view_money_sheet_line *line, const money_sales_shared_night *stored) {
+    if (stored->open_cents == 0) {
+        view_money_sheet_line_words(line, stored->open == 1 ? "nothing is paid on it yet" : "nothing is paid on them yet");
+        return;
+    }
+    view_money_sheet_line_money(line, stored->open_cents);
+    view_money_sheet_line_words(line, stored->open == 1 ? " paid on it so far" : " paid on them so far");
+}
+
 static void put_open_receipts(rows *builder, const money_sales_shared_night *stored) {
     view_money_sheet_line line;
     if (stored == NULL || stored->open == 0) return;
     view_money_sheet_line_open(&line);
     core_buf_put_u64(&line.out, stored->open);
     view_money_sheet_line_words(&line, stored->open == 1 ? " receipt is still open, " : " receipts are still open, ");
-    view_money_sheet_line_money(&line, stored->open_cents);
-    view_money_sheet_line_words(&line, stored->open == 1 ? " paid on it so far. It is not in the income."
-                                                         : " paid on them so far. They are not in the income.");
+    put_paid_so_far(&line, stored);
+    view_money_sheet_line_words(&line, stored->open == 1 ? ". It is not in the income." : ". They are not in the income.");
     view_money_sheet_line_put(builder, VIEW_MONEY_SHEET_ROW_NOTE, &line);
 }
 

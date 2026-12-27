@@ -125,7 +125,8 @@ static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
      "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
      "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
-     "b2.night.rows.events.head.time_words b2.night.rows.ways.id"}, {"/shifts",
+     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b41._title "
+     "b41.money.rows.notes.text"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
@@ -164,6 +165,26 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
     for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_see(test, &all_day[index]);
     CHECK_EQ_U64(test, all_get("/menu", "service_reader"), 200);
     CHECK(test, page_kit_says("https://www.example.org"));
+}
+
+static const all_page all_earned = {"/night/2027-01-13",
+     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.calm.text b41._title "
+     "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
+
+static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *test) {
+    static const char *const pay[] = {"123.45", "12345", "234.56", "23456"};
+    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Bar\",\"pay_cents\":12345"));
+    CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"add\",\"event_id\":\"e1000000-0000-0000-0000-000000000001\","
+                                                    "\"position\":\"Door\",\"person\":3,\"pay_cents\":23456"));
+    CHECK(test, keys_kit_call("caller01", "money", "\"action\":\"set_income\",\"date\":\"2027-01-13\",\"bar\":700,\"door\":280"));
+    all_admit();
+    all_see(test, &all_earned);
+    CHECK(test, page_kit_says("980.00") && page_kit_says("700.00") && page_kit_says("280.00"));
+    for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) {
+        CHECK_EQ_U64(test, all_get(all_day[index].address, "service_reader"), 200);
+        for (size_t place = 0; place < sizeof pay / sizeof pay[0]; place++) CHECK(test, !page_kit_says(pay[place]));
+    }
 }
 
 static bool all_article(uint32_t place, const char *arguments, const char *after) {
@@ -278,7 +299,7 @@ static const all_page all_drawn[] = {
      "coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id; "},
+     "text id text text id id id; night_money: amount text name amount text name amount text; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",
@@ -355,6 +376,7 @@ CTEST_SUITE("clubd_page_viewer_all", {"the_blocks_can_draw_exactly_these_columns
             {"a_new_page_or_class_is_closed_until_it_is_written_here", t_a_new_page_or_class_is_closed_until_it_is_written_here},
              {"its_looks_leave_no_event_and_no_state", t_its_looks_leave_no_event_and_no_state},
             {"the_money_of_a_night_names_what_the_login_may_not_read", t_the_money_of_a_night_names_what_the_login_may_not_read},
+            {"the_income_is_told_and_the_pay_is_nowhere_in_the_answers", t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers},
             {"what_no_page_shows_yet_stays_closed", t_what_no_page_shows_yet_stays_closed},
             {"the_days_with_exactly_these_columns", t_the_days_with_exactly_these_columns},
             {"the_bar_and_the_know_how_with_exactly_these_columns", t_the_bar_and_the_know_how_with_exactly_these_columns},

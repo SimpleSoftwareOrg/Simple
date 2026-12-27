@@ -41,6 +41,16 @@ static void t_a_running_night_says_so_and_counts_what_is_open(ctest_t *test) {
                                "\"1 receipt is still open, 41.00\xC2\xA0\xE2\x82\xAC paid on it so far. It is not in the income.\""));
 }
 
+static void t_an_open_receipt_without_a_payment_shows_no_nought(ctest_t *test) {
+    sheet_kit_reset();
+    money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
+    record->open = 1;
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"1 receipt is still open, nothing is paid on it yet. It is not in the income.\""));
+    record->open = 2;
+    CHECK(test, sheet_kit_says(income(SHEET_KIT_NIGHT), "\"2 receipts are still open, nothing is paid on them yet. They are not in the income.\""));
+    CHECK(test, !sheet_kit_says(income(SHEET_KIT_NIGHT), "open, 0.00"));
+}
+
 static void t_a_night_that_is_over_with_an_open_receipt_never_says_all_are_in(ctest_t *test) {
     sheet_kit_reset();
     money_sales_shared_night *record = sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
@@ -141,6 +151,7 @@ static void t_every_column_is_money_and_none_tells_a_cost_or_a_pay(ctest_t *test
 CTEST_SUITE("view_money_sheet",
             {"a_final_night_says_what_came_in_and_from_where", t_a_final_night_says_what_came_in_and_from_where},
             {"a_running_night_says_so_and_counts_what_is_open", t_a_running_night_says_so_and_counts_what_is_open},
+            {"an_open_receipt_without_a_payment_shows_no_nought", t_an_open_receipt_without_a_payment_shows_no_nought},
             {"a_night_that_is_over_with_an_open_receipt_never_says_all_are_in", t_a_night_that_is_over_with_an_open_receipt_never_says_all_are_in},
             {"corrections_that_came_too_late_are_named", t_corrections_that_came_too_late_are_named},
             {"tips_of_the_terminal_are_known_so_far_or_not_known", t_tips_of_the_terminal_are_known_so_far_or_not_known},
