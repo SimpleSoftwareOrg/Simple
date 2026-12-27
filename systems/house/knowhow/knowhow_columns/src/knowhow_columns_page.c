@@ -5,7 +5,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/house/knowhow/knowhow_columns/src/knowhow_columns_internal.h"
 
-enum { KNOWHOW_COLUMNS_CONFIRM_ROOM = 128, KNOWHOW_COLUMNS_ASK_ROOM = 288, KNOWHOW_COLUMNS_NUM_ROOM = 32 };
+enum { KNOWHOW_COLUMNS_CONFIRM_ROOM = 128, KNOWHOW_COLUMNS_ASK_ROOM = 288, KNOWHOW_COLUMNS_IDENTITY_ROOM = 24, KNOWHOW_COLUMNS_NUM_ROOM = 16 };
 
 enum {
     KNOWHOW_COLUMNS_DELETE = 0x7F,
@@ -24,6 +24,13 @@ typedef struct knowhow_columns_lines {
     uint32_t bytes;
     uint32_t next;
 } knowhow_columns_lines;
+
+typedef struct knowhow_columns_reading {
+    uint32_t first;
+    uint32_t next;
+    uint32_t seen;
+    bool is_same;
+} knowhow_columns_reading;
 
 static void knowhow_columns_page_line(knowhow_columns_lines *lines, core_str_t line) {
     uint32_t index = lines->index;
@@ -161,10 +168,16 @@ static void knowhow_columns_page_notes(rows *builder, const knowhow_columns_arti
     knowhow_columns_page_whom(builder, article);
 }
 
-static void knowhow_columns_page_way(rows *builder, uint32_t article, uint32_t line, const char *words) {
+static void knowhow_columns_page_way(rows *builder, uint32_t article, const knowhow_columns_reading *reading) {
+    if (reading->next != 0u) {
+        rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_WAY);
+        knowhow_columns_put_at(builder, article, reading->next, reading->seen);
+        rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr("Read on"));
+    }
+    if (reading->first == 0u) return;
     rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_WAY);
-    knowhow_columns_put_at(builder, article, line);
-    rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr(words));
+    knowhow_columns_put_at(builder, article, 0, 0);
+    rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr("From the beginning"));
 }
 
 static void knowhow_columns_end_add(core_buf_t *buffer, core_str_t text) {
@@ -209,7 +222,7 @@ static void knowhow_columns_page_number(rows *builder, uint8_t key, uint32_t val
 }
 
 static void knowhow_columns_page_mine(rows *builder, const knowhow_columns_article *article, bool has_read) {
-    char identity[KNOWHOW_COLUMNS_NUM_ROOM];
+    char identity[KNOWHOW_COLUMNS_IDENTITY_ROOM];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, identity, sizeof identity)) return;
     core_buf_put_u64(&buffer, article->article);
@@ -232,30 +245,45 @@ static void knowhow_columns_page_press(rows *builder, const knowhow_columns_page
     knowhow_columns_page_mine(builder, page->article, has_read);
 }
 
-static void knowhow_columns_page_tail(rows *builder, const knowhow_columns_page *page, const knowhow_columns_lines *lines, uint32_t next) {
-    bool whole = page->may_press != 0u && page->article->has_text != 0u && lines->first == 0u && next == 0u;
-    if (whole) knowhow_columns_page_press(builder, page);
-    if (next != 0u) knowhow_columns_page_way(builder, page->article->article, next, "Read on");
-    if (lines->first != 0u) knowhow_columns_page_way(builder, page->article->article, 0, "From the beginning");
+static bool knowhow_columns_page_presses(const knowhow_columns_page *page) {
+    return page->may_press != 0u && page->article->has_text != 0u;
 }
 
-static bool knowhow_columns_page_button(const knowhow_columns_page *page, uint32_t first, uint32_t next) {
-    return page->may_press != 0u && page->article->has_text != 0u && first == 0u && next == 0u && page->has_read == 0u;
+static knowhow_columns_reading knowhow_columns_page_reading(const knowhow_columns_page *page) {
+    knowhow_columns_reading reading = {0};
+    reading.first = knowhow_columns_page_first(page, &reading.next);
+    reading.seen = reading.first == 0u ? page->article->version : page->begun;
+    reading.is_same = reading.seen == page->article->version || page->has_read != 0u;
+    return reading;
+}
+
+static void knowhow_columns_page_top(rows *builder, const knowhow_columns_page *page, const knowhow_columns_reading *reading) {
+    if (page->archived != 0u) knowhow_columns_page_note(builder, "Archived");
+    knowhow_columns_page_notes(builder, page->article);
+    if (!reading->is_same && reading->seen != 0u) {
+        knowhow_columns_page_note(builder, "This article has changed since you began to read it. Read it again from the beginning.");
+    }
+    if (page->archived != 0u || knowhow_columns_page_presses(page) || !knowhow_columns_page_unread(page->article)) return;
+    knowhow_columns_page_confirm(builder, page->article);
+}
+
+static void knowhow_columns_page_tail(rows *builder, const knowhow_columns_page *page, const knowhow_columns_reading *reading) {
+    static const char again[] = "To mark it as read, start again from the beginning.";
+    if (reading->next == 0u && knowhow_columns_page_presses(page)) {
+        if (reading->is_same) knowhow_columns_page_press(builder, page);
+        if (!reading->is_same) knowhow_columns_page_line_row(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED, again);
+    }
+    knowhow_columns_page_way(builder, page->article->article, reading);
 }
 
 void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page) {
-    knowhow_columns_lines lines = {.builder = builder};
-    uint32_t next = 0;
     if (builder == NULL || page == NULL || page->article == NULL) return;
-    lines.first = knowhow_columns_page_first(page, &next);
+    knowhow_columns_reading reading = knowhow_columns_page_reading(page);
+    knowhow_columns_lines lines = {.builder = builder, .first = reading.first};
     knowhow_columns_page_cells(builder, page->article);
-    if (page->archived != 0u) knowhow_columns_page_note(builder, "Archived");
-    knowhow_columns_page_notes(builder, page->article);
-    if (page->archived == 0u && !knowhow_columns_page_button(page, lines.first, next) && knowhow_columns_page_unread(page->article)) {
-        knowhow_columns_page_confirm(builder, page->article);
-    }
+    knowhow_columns_page_top(builder, page, &reading);
     knowhow_columns_page_walk(page, &lines);
-    knowhow_columns_page_tail(builder, page, &lines, next);
+    knowhow_columns_page_tail(builder, page, &reading);
 }
 
 void knowhow_columns_put_page_also(rows *builder) {
