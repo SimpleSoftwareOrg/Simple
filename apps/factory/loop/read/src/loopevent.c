@@ -28,13 +28,14 @@ static const char *const loopevent_whats[LOOPEVENT_WHATS] = {
     [LOOPEVENT_REST] = "rest",
     [LOOPEVENT_TIDIED] = "tidied",
     [LOOPEVENT_REFUSED] = "refused",
+    [LOOPEVENT_PUBLISHED] = "published",
 };
 
 static const char *const loopevent_texts[LOOPEVENT_TEXTS] = {
     [LOOPEVENT_WORD_TEXT] = "word", [LOOPEVENT_KIND] = "kind",   [LOOPEVENT_THEN] = "then",     [LOOPEVENT_STATE] = "state",
     [LOOPEVENT_CAUSE] = "cause",    [LOOPEVENT_WHY] = "why",     [LOOPEVENT_DIGEST] = "digest", [LOOPEVENT_TREE] = "tree",
     [LOOPEVENT_BASE] = "base",      [LOOPEVENT_HEAD] = "head",   [LOOPEVENT_NOTE] = "note",     [LOOPEVENT_NAMES] = "names",
-    [LOOPEVENT_WORDS] = "words",
+    [LOOPEVENT_WORDS] = "words",    [LOOPEVENT_BY] = "by",
 };
 
 static const char *const loopevent_numbers[LOOPEVENT_NUMBERS] = {
@@ -66,6 +67,7 @@ static const uint32_t loopevent_needs[LOOPEVENT_WHATS] = {
     [LOOPEVENT_WORD] = 1u << LOOPEVENT_FOR,
     [LOOPEVENT_TIDIED] = 1u << LOOPEVENT_RUN,
     [LOOPEVENT_REFUSED] = 1u << LOOPEVENT_ISSUE,
+    [LOOPEVENT_PUBLISHED] = 1u << LOOPEVENT_ISSUE | 1u << LOOPEVENT_PULL_NUMBER,
 };
 
 const char *loopevent_name(loopevent_what what) {

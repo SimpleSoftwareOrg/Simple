@@ -14,7 +14,7 @@ static uint32_t loopwork_readers(const loopwork *work) {
     return work->change.who == LOOPCHANGE_READERS ? 2u : 0u;
 }
 
-static bool loopwork_open_reading(loopwork *work, int64_t run, ports_kfs_t *files) {
+bool loopwork_open_reading(loopwork *work, int64_t run, ports_kfs_t *files) {
     const loopworld *world = work->world;
     ports_kfs_t folder;
     loopwork_begin_words(work, "");
@@ -158,15 +158,31 @@ static bool loopwork_read_verdict(loopwork *work, const ports_kfs_t *files, cons
     (void)json_get_str(json_obj_get(root, core_str_from_cstr("digest")), &verdict->digest);
     (void)json_get_str(json_obj_get(root, core_str_from_cstr("verdict")), &verdict->word);
     (void)json_get_str(json_obj_get(root, core_str_from_cstr("note")), &verdict->note);
+    (void)json_get_str(json_obj_get(root, core_str_from_cstr("reader")), &verdict->reader);
     (void)json_get_bool(json_obj_get(root, core_str_from_cstr("closes")), &verdict->closes);
+    (void)json_get_bool(json_obj_get(root, core_str_from_cstr("person")), &verdict->person);
     work->verdicts.count++;
     return true;
+}
+
+static loopevent *loopwork_answer(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
+    loopevent *event = loopwork_event(work, what, ticket);
+    loopwork_begin_words(work, "");
+    for (uint32_t index = 0; index < work->verdicts.count; index++) {
+        const looppick_verdict *verdict = &work->verdicts.verdict[index];
+        if (index > 0) looptext_put(&work->words, ", ");
+        looptext_put(&work->words, verdict->person ? "person " : "reader ");
+        core_buf_put_str(&work->words, verdict->reader.len > 0 ? verdict->reader : core_str_from_cstr("without a name"));
+    }
+    event->text[LOOPEVENT_BY] = core_buf_str(&work->words);
+    event->text[LOOPEVENT_DIGEST] = core_str_from_cstr(ticket->digest);
+    return event;
 }
 
 static bool loopwork_say_yes(loopwork *work, const loopbook_ticket *ticket) {
     bool closes = true;
     for (uint32_t index = 0; index < work->verdicts.count; index++) closes = closes && work->verdicts.verdict[index].closes;
-    loopwork_event(work, LOOPEVENT_YES, ticket)->flag[LOOPEVENT_CLOSES] = loopevent_flag_of(closes);
+    loopwork_answer(work, LOOPEVENT_YES, ticket)->flag[LOOPEVENT_CLOSES] = loopevent_flag_of(closes);
     return loopwork_tell(work);
 }
 
@@ -179,17 +195,17 @@ static bool loopwork_say_no(loopwork *work, const loopbook_ticket *ticket) {
         if (core_buf_len(&into) > 0) core_buf_put_char(&into, '\n');
         core_buf_put_str(&into, note);
     }
-    loopwork_event(work, LOOPEVENT_NO, ticket)->text[LOOPEVENT_NOTE] = looptext_cut_bytes(core_buf_str(&into), LOOPWORK_NOTE_BYTES);
+    loopwork_answer(work, LOOPEVENT_NO, ticket)->text[LOOPEVENT_NOTE] = looptext_cut_bytes(core_buf_str(&into), LOOPWORK_NOTE_BYTES);
     return loopwork_tell(work);
 }
 
-static bool loopwork_without_verdict(loopwork *work, const loopbook_ticket *ticket) {
+static bool loopwork_without_verdict(loopwork *work, loopbook_ticket *ticket) {
     looprules_kind kind;
     if (!loopwork_look_at(work, ticket->run)) return false;
     if (!work->seen) return true;
     kind = loopwork_ending(work);
-    if (kind == LOOPRULES_PUBLISHED) return loopwork_tell_plain(work, LOOPEVENT_PRESSED, ticket);
-    if (kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISH) return true;
+    if (kind == LOOPRULES_PUBLISHED) return loopwork_at_published(work, ticket);
+    if (kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISH || kind == LOOPRULES_WORKS) return true;
     return loopwork_aside(work, ticket, core_str_from_cstr("a person said no"), false);
 }
 
@@ -203,6 +219,6 @@ bool loopwork_at_reading(loopwork *work, loopbook_ticket *ticket) {
     switch (looppick_verdict_step(ticket, &work->verdicts)) {
         case LOOPPICK_YES: return loopwork_say_yes(work, ticket);
         case LOOPPICK_NO: return loopwork_say_no(work, ticket);
-        default: return true;
+        default: return loopwork_without_verdict(work, ticket);
     }
 }

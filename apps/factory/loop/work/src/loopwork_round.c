@@ -61,8 +61,8 @@ static bool loopwork_at_works(loopwork *work, loopbook_ticket *ticket) {
     kind = loopwork_ending(work);
     if (kind == LOOPRULES_PERSON && ticket->stopping) kind = LOOPRULES_LOST;
     if (kind == LOOPRULES_WORKS) return true;
-    if (kind == LOOPRULES_PUBLISHED || kind == LOOPRULES_PUBLISH) return loopwork_tell_plain(work, LOOPEVENT_PRESSED, ticket);
-    return kind == LOOPRULES_GOOD ? loopwork_ask_reading(work, ticket) : loopwork_say_ended(work, ticket, kind);
+    if (kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISHED || kind == LOOPRULES_PUBLISH) return loopwork_ask_reading(work, ticket);
+    return loopwork_say_ended(work, ticket, kind);
 }
 
 static bool loopwork_at_aside(loopwork *work, loopbook_ticket *ticket) {

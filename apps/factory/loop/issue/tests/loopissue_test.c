@@ -252,6 +252,42 @@ static void only_decisions_of_the_own_account_reach_the_reader(ctest_t *test) {
     CHECK_EQ_STR(test, core_buf_cstr(&into), "# A\n\nB\n\n---\nA later comment of the same account:\n\nDecision: blue\n");
 }
 
+static const char *loopissue_test_beside(const char *body, bool has_patch, const char *text) {
+    const loopissue_neighbour one[] = {{.issue = 7, .has_patch = has_patch, .text = core_str_from_cstr(text)},
+                                       {.issue = 9, .has_patch = has_patch, .text = core_str_from_cstr(text)}};
+    const loopissue_neighbours neighbours = {one, sizeof one / sizeof one[0]};
+    core_buf_t why;
+    loopissue_test_issue = (loopissue){.number = 7, .body = core_str_from_cstr(body)};
+    (void)core_buf_init(&why, loopissue_test_why, sizeof loopissue_test_why);
+    return loopissue_waits_for_neighbour(&loopissue_test_issue, &neighbours, &why) ? loopissue_test_why : "free";
+}
+
+static void a_neighbour_with_the_same_file_waits(ctest_t *test) {
+    static const char patch[] = "diff --git a/lib/old.c b/lib/new.c\n@@ -1 +1 @@\n+diff --git a/lib/z.c b/lib/z.c\n";
+    CHECK_EQ_STR(test, loopissue_test_beside("see `lib/z.c` and `lib/a.c`", false, "`lib/a.c`, `lib/z.c`"), "the run of #9 has to do with lib/a.c");
+    CHECK_EQ_STR(test, loopissue_test_beside("see `lib/z.c`", false, "lib/z.c and `lib/zz.c`"), "free");
+    CHECK_EQ_STR(test, loopissue_test_beside("see `docs/a.md` and `lib/README.md`", false, "`docs/a.md` `lib/README.md`"), "free");
+    CHECK_EQ_STR(test, loopissue_test_beside("see `lib/old.c`", true, patch), "the patch of #9 has to do with lib/old.c");
+    CHECK_EQ_STR(test, loopissue_test_beside("see `lib/new.c`", true, patch), "the patch of #9 has to do with lib/new.c");
+    CHECK_EQ_STR(test, loopissue_test_beside("see `lib/z.c`", true, patch), "free");
+    CHECK_EQ_STR(test, loopissue_test_beside("see `b/new.c`", true, patch), "free");
+}
+
+static void a_missing_limit_for_the_reading_is_the_other_one(ctest_t *test) {
+    enum { OPEN = 4, UNREAD = 2 };
+    static char text[LOOPISSUE_TEST_TEXT];
+    core_arena_t arena;
+    core_buf_t into;
+    loopissue_test_arena(&arena);
+    CHECK(test, loopconf_read(&arena, core_str_from_cstr(loopissue_test_settings), &loopissue_test_conf));
+    CHECK_EQ_I64(test, loopissue_test_conf.unread_at_once, OPEN);
+    (void)core_buf_init(&into, text, sizeof text);
+    looptext_put(&into, "{\"unread_at_once\":2,");
+    looptext_put(&into, loopissue_test_settings + 1);
+    CHECK(test, loopconf_read(&arena, core_buf_str(&into), &loopissue_test_conf));
+    CHECK_EQ_I64(test, loopissue_test_conf.unread_at_once, UNREAD);
+}
+
 CTEST_SUITE("loopissue", {"the_order_in_a_sentence_is_read", the_order_in_a_sentence_is_read},
             {"another_repository_is_named", another_repository_is_named}, {"a_judge_is_named_as_a_path", a_judge_is_named_as_a_path},
             {"an_issue_fits_or_says_why", an_issue_fits_or_says_why}, {"an_open_pull_request_waits", an_open_pull_request_waits},
@@ -260,4 +296,6 @@ CTEST_SUITE("loopissue", {"the_order_in_a_sentence_is_read", the_order_in_a_sent
             {"a_done_when_list_has_an_item", a_done_when_list_has_an_item},
             {"a_decision_is_marked_in_the_first_line", a_decision_is_marked_in_the_first_line},
             {"other_comments_are_no_decision", other_comments_are_no_decision},
-            {"only_decisions_of_the_own_account_reach_the_reader", only_decisions_of_the_own_account_reach_the_reader})
+            {"only_decisions_of_the_own_account_reach_the_reader", only_decisions_of_the_own_account_reach_the_reader},
+            {"a_neighbour_with_the_same_file_waits", a_neighbour_with_the_same_file_waits},
+            {"a_missing_limit_for_the_reading_is_the_other_one", a_missing_limit_for_the_reading_is_the_other_one})

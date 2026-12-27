@@ -19,7 +19,14 @@ enum {
     LOOPSTAGE_ISSUE = 7
 };
 
-typedef enum loopstage_state { LOOPSTAGE_RUNNING = 0, LOOPSTAGE_READY, LOOPSTAGE_PUBLISHED, LOOPSTAGE_ENDED, LOOPSTAGE_GONE } loopstage_state;
+typedef enum loopstage_state {
+    LOOPSTAGE_RUNNING = 0,
+    LOOPSTAGE_READY,
+    LOOPSTAGE_PUBLISHING,
+    LOOPSTAGE_PUBLISHED,
+    LOOPSTAGE_ENDED,
+    LOOPSTAGE_GONE
+} loopstage_state;
 
 typedef struct loopstage_files {
     simfs_t files;
@@ -56,6 +63,7 @@ typedef struct loopstage {
     uint32_t runs;
     uint32_t steps;
     uint32_t dies_at;
+    uint32_t places;
     int64_t now;
     int32_t guard_code;
     const char *end_state;
@@ -73,6 +81,9 @@ typedef struct loopstage {
     bool loses_publish;
     bool base_has_no_list;
     bool too_long;
+    bool never_ends;
+    bool deploy_breaks;
+    const char *breaks_only;
     int32_t factory_code;
     ports_kfs_t opened;
     char out[LOOPSTAGE_TEXT];
@@ -80,6 +91,7 @@ typedef struct loopstage {
 
 void loopstage_init(loopstage *stage);
 void loopstage_add_settings(loopstage *stage, const char *settings);
+void loopstage_take_two(loopstage *stage);
 void loopstage_put(loopstage *stage, const char *name, const char *text);
 void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char *word);
 bool loopstage_step(loopstage *stage);

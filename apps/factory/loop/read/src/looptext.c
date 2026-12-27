@@ -5,7 +5,7 @@
 #include "lib/base/core/parse.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
-enum { LOOPTEXT_DIGITS = 18 };
+enum { LOOPTEXT_DIGITS = 18, LOOPTEXT_NAME = 40 };
 
 core_str_t looptext_rest(core_str_t text, size_t from) {
     if (from >= text.len) return (core_str_t){NULL, 0};
@@ -134,4 +134,17 @@ core_str_t looptext_cut_bytes(core_str_t text, size_t bytes) {
 
 void looptext_fit(char *into, size_t capacity, core_str_t text) {
     (void)looptext_copy(into, capacity, looptext_cut_bytes(text, capacity - 1u));
+}
+
+static bool looptext_in_name(char letter) {
+    return looptext_between(letter, 'a', 'z') || looptext_between(letter, '0', '9');
+}
+
+bool looptext_is_name(core_str_t text) {
+    if (text.len == 0 || text.len > LOOPTEXT_NAME || !looptext_in_name(text.ptr[0])) return false;
+    for (size_t index = 1; index < text.len; index++) {
+        const char letter = text.ptr[index];
+        if (!looptext_in_name(letter) && letter != '.' && letter != '-') return false;
+    }
+    return true;
 }

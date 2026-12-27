@@ -59,14 +59,20 @@ static bool loopwork_waits_for(loopwork *work, loopissue_fit *fit) {
     return true;
 }
 
+static bool loopwork_is_beside(loopwork *work) {
+    const loopissue_neighbours neighbours = {work->neighbour, work->neighbours};
+    return loopissue_waits_for_pull(&work->issue, &work->pulls, &work->words)
+           || loopissue_waits_for_neighbour(&work->issue, &neighbours, &work->words);
+}
+
 static bool loopwork_fits(loopwork *work, int64_t issue, loopissue_fit *fit) {
     const loopbook_ticket *ticket = loopbook_find(&work->book, issue);
     const bool ours = ticket != NULL && (ticket->ours || ticket->labels);
-    if (!loopwork_read_pulls(work) || !loopwork_read_issue(work, issue)) return false;
+    if (!loopwork_read_pulls(work) || !loopwork_read_neighbours(work) || !loopwork_read_issue(work, issue)) return false;
     loopwork_begin_words(work, "");
     *fit = loopissue_judge(&work->issue, &work->conf, ours, &work->words);
     if (*fit != LOOPISSUE_FITS) return true;
-    if (!loopissue_waits_for_pull(&work->issue, &work->pulls, &work->words)) return loopwork_waits_for(work, fit);
+    if (!loopwork_is_beside(work)) return loopwork_waits_for(work, fit);
     *fit = LOOPISSUE_LATER;
     return true;
 }
@@ -111,6 +117,7 @@ bool loopwork_start(loopwork *work) {
     if (!looppick_may_start(&work->state, &work->book, &why)) return true;
     (void)core_buf_init(&waits.text, work->patch, sizeof work->patch);
     work->pulls_known = false;
+    work->neighbours_known = false;
     looppick_next(&work->state, &work->book, &work->next);
     for (uint32_t index = 0; index < work->next.count; index++) {
         const loopwork_turn turn = loopwork_try(work, work->next.issue[index], &waits);

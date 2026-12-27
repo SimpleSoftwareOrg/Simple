@@ -8,8 +8,8 @@
 enum { LOOPSTAGE_ARENA = 65536, LOOPSTAGE_HASH = 8, LOOPSTAGE_ACTION = 3, LOOPSTAGE_PULLS = 1000, LOOPSTAGE_HEX = 16, LOOPSTAGE_TEN = 10 };
 
 static const char *const loopstage_states[] = {
-    [LOOPSTAGE_RUNNING] = "running", [LOOPSTAGE_READY] = "ready", [LOOPSTAGE_PUBLISHED] = "published",
-    [LOOPSTAGE_ENDED] = "agent failed", [LOOPSTAGE_GONE] = "discarded"};
+    [LOOPSTAGE_RUNNING] = "running", [LOOPSTAGE_READY] = "ready", [LOOPSTAGE_PUBLISHING] = "publishing",
+    [LOOPSTAGE_PUBLISHED] = "published", [LOOPSTAGE_ENDED] = "agent failed", [LOOPSTAGE_GONE] = "discarded"};
 
 static int64_t loopstage_wish(const loopcommand *command, const char *name) {
     static _Alignas(64) unsigned char memory[LOOPSTAGE_ARENA];
@@ -30,7 +30,7 @@ loopstage_run *loopstage_find(loopstage *stage, int64_t run) {
 }
 
 void loopstage_patch_of(int64_t run, core_buf_t *into) {
-    looptext_put(into, "patch of run ");
+    looptext_put(into, "diff --git a/tools/old.py b/tools/x.py\npatch of run ");
     core_buf_put_u64(into, (uint64_t)run);
 }
 
@@ -50,7 +50,7 @@ void loopstage_keep_patch(loopstage *stage, const char *patch, char digest[65]) 
 static void loopstage_say_list(loopstage *stage, core_buf_t *into) {
     for (uint32_t index = stage->runs; index > 0; index--) {
         loopstage_run *run = &stage->run[index - 1u];
-        if (run->state == LOOPSTAGE_RUNNING) run->state = stage->end_state != NULL ? LOOPSTAGE_ENDED : LOOPSTAGE_READY;
+        if (run->state == LOOPSTAGE_RUNNING && !stage->never_ends) run->state = stage->end_state != NULL ? LOOPSTAGE_ENDED : LOOPSTAGE_READY;
         looptext_put(into, "run ");
         core_buf_put_u64(into, (uint64_t)run->run);
         looptext_put(into, ": issue ");
@@ -89,15 +89,17 @@ static void loopstage_say_run(loopstage *stage, const loopstage_run *run, core_b
     looptext_put(into, run->state == LOOPSTAGE_GONE ? "\npossible now: retry" : "\npossible now: discard, retry");
 }
 
+static uint32_t loopstage_at_work(const loopstage *stage) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < stage->runs; index++) count += stage->run[index].state == LOOPSTAGE_RUNNING ? 1u : 0u;
+    return count;
+}
+
 static int32_t loopstage_begin(loopstage *stage, int64_t issue, core_buf_t *into) {
     if (stage->refuses) looptext_put(into, "refused: no place");
     if (stage->refuses) return 1;
-    for (uint32_t index = 0; index < stage->runs; index++) {
-        if (stage->run[index].state != LOOPSTAGE_RUNNING) continue;
-        looptext_put(into, "busy");
-        return 1;
-    }
-    if (stage->runs == LOOPSTAGE_RUNS) return 1;
+    if (loopstage_at_work(stage) >= stage->places) looptext_put(into, "busy");
+    if (loopstage_at_work(stage) >= stage->places || stage->runs == LOOPSTAGE_RUNS) return 1;
     stage->run[stage->runs] = (loopstage_run){.run = LOOPSTAGE_FIRST_RUN + LOOPSTAGE_TEN * stage->runs, .issue = issue, .tree = true};
     looptext_put(into, "run ");
     core_buf_put_u64(into, (uint64_t)stage->run[stage->runs].run);
@@ -138,6 +140,7 @@ static void loopstage_act(loopstage *stage, const loopcommand *command, loopworl
 
 bool loopstage_factory(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     loopstage_act(stage, command, answer);
+    if (stage->breaks_only != NULL && strcmp(command->word[LOOPSTAGE_ACTION], stage->breaks_only) != 0) return true;
     if (stage->factory_code != 0) answer->code = stage->factory_code;
     return true;
 }

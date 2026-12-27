@@ -57,6 +57,8 @@ typedef struct loopwork {
     loopissue issue;
     loopissue_pulls pulls;
     loopissue_needs needs;
+    loopissue_neighbour neighbour[LOOPBOOK_TICKETS];
+    uint32_t neighbours;
     loopgithub_pull pull;
     loopevent event;
     loopcommand command;
@@ -66,6 +68,7 @@ typedef struct loopwork {
     bool held;
     bool seen;
     bool pulls_known;
+    bool neighbours_known;
     bool unreadable;
     bool unclean;
     int64_t beaten_ms;

@@ -20,7 +20,7 @@ static const char loopcli_text[] =
     "factory-loop HOME status          what it does now, each ticket and its state\n"
     "factory-loop HOME stop [WORDS]    nothing new is started, published or queued; `stop --runs` ends its runs at work too\n"
     "factory-loop HOME go              takes the stop away, also one the loop gave itself\n"
-    "factory-loop HOME verdict RUN DIGEST yes|no [--closes] [--second] [NOTEFILE]\n"
+    "factory-loop HOME verdict RUN DIGEST yes|no --reader|--person NAME [--closes] [--second] [NOTEFILE]\n"
     "factory-loop HOME retry ISSUE     a ticket that was set aside is new again\n"
     "factory-loop HOME first|later|free ISSUE   before all others, not now, or no word any more\n";
 

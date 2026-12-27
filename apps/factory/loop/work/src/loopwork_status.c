@@ -76,6 +76,7 @@ static bool loopwork_say_ticket(loopwork *work, const loopbook_ticket *ticket) {
     core_buf_put_u64(into, (uint64_t)ticket->run);
     looptext_put(into, " try ");
     core_buf_put_u64(into, ticket->tries);
+    if (ticket->state == LOOPBOOK_READING) looptext_put(into, " waits for a reader");
     if (ticket->pull > 0) {
         looptext_put(into, " pull=");
         core_buf_put_u64(into, (uint64_t)ticket->pull);

@@ -183,7 +183,7 @@ static bool loopstage_run_command(void *context, const loopcommand *command, loo
     const core_str_t name = core_str_from_cstr(command->word[0]);
     if (!loopstage_step(stage)) return false;
     if (looptext_is(name, "factory-call")) (void)loopstage_factory(stage, command, answer);
-    if (looptext_is(name, "gh")) (void)loopstage_github(stage, command, answer);
+    if (looptext_is(name, "gh") && !loopstage_github(stage, command, answer)) return false;
     if (looptext_is(name, "git")) loopstage_git(stage, command, answer);
     if (looptext_is(name, "docker")) loopstage_docker(stage, command, answer);
     if (looptext_is(name, "guard")) {
@@ -213,7 +213,7 @@ void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char
     looptext_put(&into, digest);
     looptext_put(&into, "\", \"verdict\": \"");
     looptext_put(&into, word);
-    looptext_put(&into, "\", \"closes\": true, \"note\": \"");
+    looptext_put(&into, "\", \"closes\": true, \"reader\": \"anna\", \"note\": \"");
     looptext_put(&into, stage->note);
     looptext_put(&into, "\"}");
     (void)files.ops->replace(files.ctx, core_str_from_cstr("verdict.json"), text, core_buf_len(&into), 0600);
@@ -225,6 +225,7 @@ void loopstage_init(loopstage *stage) {
     loopstage_empty(&stage->blobs);
     for (size_t index = 0; index < LOOPSTAGE_RUNS; index++) loopstage_empty(&stage->readings[index]);
     stage->now = 1777636800000;
+    stage->places = 1;
     stage->note = "do it";
     stage->local = "2026-05-01T12:00";
     stage->deploy = "success";
@@ -246,4 +247,21 @@ void loopstage_add_settings(loopstage *stage, const char *settings) {
     looptext_put(&into, ",");
     looptext_put(&into, loopstage_conf + 1);
     loopstage_put(stage, "conf.json", core_buf_cstr(&into));
+}
+
+void loopstage_take_two(loopstage *stage) {
+    static const char places[] = "\"runs_at_once\":";
+    static char text[LOOPSTAGE_NOTE];
+    core_str_t head;
+    core_str_t tail;
+    core_buf_t into;
+    (void)core_buf_init(&into, text, sizeof text);
+    (void)core_str_split_once(core_str_from_cstr(loopstage_conf), core_str_from_cstr(places), &head, &tail);
+    core_buf_put_str(&into, head);
+    looptext_put(&into, places);
+    looptext_put(&into, "2");
+    core_buf_put_str(&into, looptext_rest(tail, 1));
+    loopstage_put(stage, "conf.json", core_buf_cstr(&into));
+    loopstage_put(stage, "tickets.json", "[{\"issue\": 7, \"why\": \"test\"}, {\"issue\": 8, \"why\": \"test\"}]");
+    stage->places = 2;
 }

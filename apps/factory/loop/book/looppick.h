@@ -31,7 +31,9 @@ typedef struct looppick_verdict {
     core_str_t digest;
     core_str_t word;
     core_str_t note;
+    core_str_t reader;
     bool closes;
+    bool person;
 } looppick_verdict;
 
 typedef struct looppick_verdicts {

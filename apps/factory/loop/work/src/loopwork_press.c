@@ -50,18 +50,27 @@ static bool loopwork_again(loopwork *work, const loopbook_ticket *ticket) {
     return loopwork_aside(work, ticket, core_buf_str(&work->words), true);
 }
 
-bool loopwork_at_no(loopwork *work, loopbook_ticket *ticket) {
-    if (!loopwork_free(work)) return false;
-    if (ticket->nos >= (uint64_t)work->conf.number[LOOPCONF_TRIES]) return loopwork_no_tries(work, ticket);
+static uint64_t loopwork_newer(const loopwork *work, const loopbook_ticket *ticket) {
     for (uint32_t index = 0; index < work->rows.count; index++) {
         const loopread_row *row = &work->rows.row[index];
-        if (row->issue == (uint64_t)ticket->issue && row->run > (uint64_t)ticket->run) return loopwork_say_started(work, ticket, row->run, true);
+        if (row->issue == (uint64_t)ticket->issue && row->run > (uint64_t)ticket->run) return row->run;
     }
-    loopwork_begin_words(work, "");
-    return looppick_may_start(&work->state, &work->book, &work->words) ? loopwork_again(work, ticket) : true;
+    return 0;
 }
 
-static bool loopwork_press(loopwork *work, loopbook_ticket *ticket) {
+bool loopwork_at_no(loopwork *work, loopbook_ticket *ticket) {
+    const bool last = ticket->nos >= (uint64_t)work->conf.number[LOOPCONF_TRIES];
+    const uint64_t newer = last ? 0 : loopwork_newer(work, ticket);
+    if (!loopwork_free(work)) return false;
+    if (newer > 0) return loopwork_say_started(work, ticket, newer, true);
+    loopwork_begin_words(work, "");
+    if (!last && !looppick_may_start(&work->state, &work->book, &work->words)) return true;
+    if (!loopwork_end_by_person(work, ticket)) return false;
+    if (ticket->state != LOOPBOOK_NO) return true;
+    return last ? loopwork_no_tries(work, ticket) : loopwork_again(work, ticket);
+}
+
+static bool loopwork_press(loopwork *work, loopbook_ticket *ticket, bool published) {
     const loopwork_wish wish = {.run = ticket->run};
     if (!loopwork_find_patch(work)) return false;
     if (work->digest[0] == '\0' || strcmp(work->digest, ticket->digest) != 0) {
@@ -69,6 +78,7 @@ static bool loopwork_press(loopwork *work, loopbook_ticket *ticket) {
     }
     loopwork_event(work, LOOPEVENT_PRESSED, ticket)->text[LOOPEVENT_DIGEST] = core_str_from_cstr(work->digest);
     if (!loopwork_tell(work)) return false;
+    if (published) return true;
     work->last_ms[loopwork_place(work, ticket)] = work->world->ops->now_ms(work->world->context);
     return loopwork_factory(work, "publish", &wish);
 }
@@ -77,8 +87,10 @@ bool loopwork_at_yes(loopwork *work, loopbook_ticket *ticket) {
     looprules_kind kind;
     if (!loopwork_free(work) || !loopwork_may_land(work) || !loopwork_look_at(work, ticket->run)) return false;
     kind = loopwork_ending(work);
-    if (kind == LOOPRULES_PUBLISHED) return loopwork_tell_plain(work, LOOPEVENT_PRESSED, ticket);
-    if (kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISH) return loopwork_press(work, ticket);
+    if (kind == LOOPRULES_WORKS) return true;
+    if (kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISH || kind == LOOPRULES_PUBLISHED) {
+        return loopwork_press(work, ticket, kind == LOOPRULES_PUBLISHED);
+    }
     loopwork_begin_words(work, "a person said no: ");
     core_buf_put_str(&work->words, loopwork_state(work));
     return loopwork_aside(work, ticket, core_buf_str(&work->words), false);

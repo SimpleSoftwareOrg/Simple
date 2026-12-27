@@ -33,6 +33,7 @@ typedef enum loopevent_what {
     LOOPEVENT_REST,
     LOOPEVENT_TIDIED,
     LOOPEVENT_REFUSED,
+    LOOPEVENT_PUBLISHED,
     LOOPEVENT_WHATS
 } loopevent_what;
 
@@ -50,6 +51,7 @@ typedef enum loopevent_text {
     LOOPEVENT_NOTE,
     LOOPEVENT_NAMES,
     LOOPEVENT_WORDS,
+    LOOPEVENT_BY,
     LOOPEVENT_TEXTS
 } loopevent_text;
 

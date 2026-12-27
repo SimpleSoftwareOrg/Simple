@@ -48,6 +48,17 @@ typedef struct loopissue_pulls {
     uint32_t files;
 } loopissue_pulls;
 
+typedef struct loopissue_neighbour {
+    int64_t issue;
+    bool has_patch;
+    core_str_t text;
+} loopissue_neighbour;
+
+typedef struct loopissue_neighbours {
+    const loopissue_neighbour *one;
+    uint32_t count;
+} loopissue_neighbours;
+
 typedef enum loopissue_fit { LOOPISSUE_FITS = 0, LOOPISSUE_LATER, LOOPISSUE_NEVER } loopissue_fit;
 
 bool loopissue_has_done_list(core_str_t body);
@@ -57,5 +68,6 @@ void loopissue_put_text(const loopissue *issue, const loopconf *conf, core_buf_t
 void loopissue_read_needs(core_str_t body, core_str_t repo, loopissue_needs *needs);
 loopissue_fit loopissue_judge(const loopissue *issue, const loopconf *conf, bool ours, core_buf_t *why);
 bool loopissue_waits_for_pull(const loopissue *issue, const loopissue_pulls *pulls, core_buf_t *why);
+bool loopissue_waits_for_neighbour(const loopissue *issue, const loopissue_neighbours *neighbours, core_buf_t *why);
 
 #endif

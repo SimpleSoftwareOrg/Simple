@@ -83,15 +83,21 @@ static bool loopissue_ends_with(core_str_t text, const char *word) {
     return text.len >= length && looptext_is(looptext_rest(text, text.len - length), word);
 }
 
+bool loopissue_next_file(core_str_t *text, core_str_t *file) {
+    while (loopissue_next_path(text, file)) {
+        if (!looptext_begins(*file, "docs/") && !loopissue_ends_with(*file, "README.md")) return true;
+    }
+    return false;
+}
+
 static bool loopissue_changes(const loopissue_pull *pull, core_str_t path) {
-    if (looptext_begins(path, "docs/") || loopissue_ends_with(path, "README.md")) return false;
     for (uint32_t index = 0; index < pull->files; index++) {
         if (core_str_eq(pull->file[index], path)) return true;
     }
     return false;
 }
 
-static bool loopissue_smaller(core_str_t left, core_str_t right) {
+bool loopissue_smaller(core_str_t left, core_str_t right) {
     const size_t both = left.len < right.len ? left.len : right.len;
     const int order = both == 0 ? 0 : memcmp(left.ptr, right.ptr, both);
     return order < 0 || (order == 0 && left.len < right.len);
@@ -100,7 +106,7 @@ static bool loopissue_smaller(core_str_t left, core_str_t right) {
 static core_str_t loopissue_shared_path(core_str_t body, const loopissue_pull *pull) {
     core_str_t best = {NULL, 0};
     core_str_t path;
-    while (!pull->draft && loopissue_next_path(&body, &path)) {
+    while (!pull->draft && loopissue_next_file(&body, &path)) {
         if (loopissue_changes(pull, path) && (best.len == 0 || loopissue_smaller(path, best))) best = path;
     }
     return best;

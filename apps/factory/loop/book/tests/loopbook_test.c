@@ -56,6 +56,7 @@ static looppick_view loopbook_test_view(void) {
     loopbook_test_conf.number[LOOPCONF_RUNS_AT_ONCE] = 1;
     loopbook_test_conf.number[LOOPCONF_STARTS_A_DAY] = 2;
     loopbook_test_conf.number[LOOPCONF_OPEN_AT_ONCE] = 1;
+    loopbook_test_conf.unread_at_once = 1;
     loopbook_test_rows.count = 0;
     loopbook_test_order.count = 3;
     for (int64_t index = 0; index < 3; index++) loopbook_test_order.ticket[index].issue = 7 + index;
@@ -67,6 +68,22 @@ static const char *loopbook_test_start(const looppick_view *view) {
     (void)core_buf_init(&why, loopbook_test_why, sizeof loopbook_test_why);
     (void)looppick_may_start(view, &loopbook_test_book, &why);
     return loopbook_test_why;
+}
+
+static void patches_that_wait_for_a_reading_have_their_own_limit(ctest_t *test) {
+    enum { UNREAD = 2, OPEN = 3 };
+    const looppick_view view = loopbook_test_view();
+    loopbook_test_conf.number[LOOPCONF_STARTS_A_DAY] = OPEN + 1;
+    loopbook_test_conf.number[LOOPCONF_OPEN_AT_ONCE] = OPEN;
+    loopbook_test_conf.unread_at_once = UNREAD;
+    loopbook_test_plain(LOOPEVENT_ASKED_READING, 7);
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "");
+    loopbook_test_plain(LOOPEVENT_ASKED_READING, 8);
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "2 patches wait for their reading");
+    loopbook_test_plain(LOOPEVENT_YES, 7);
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "");
+    loopbook_test_plain(LOOPEVENT_QUEUED, 9);
+    CHECK_EQ_STR(test, loopbook_test_start(&view), "3 finished pieces wait to be read or to land");
 }
 
 static void failures_count_together(ctest_t *test) {
@@ -152,11 +169,15 @@ static void begun_goes_before_a_word_before_the_list(ctest_t *test) {
     CHECK_EQ_U64(test, loopbook_test_list.count, 3);
 }
 
+static const char *loopbook_test_reader = "ben";
+
 static looppick_answer loopbook_test_answer(uint32_t count, const char *digest, const char *word) {
     const loopbook_ticket *ticket = loopbook_find(&loopbook_test_book, 7);
     loopbook_test_verdicts.count = count;
     loopbook_test_verdicts.verdict[0] = (looppick_verdict){.digest = core_str_from_cstr("aa"), .word = core_str_from_cstr("yes")};
+    loopbook_test_verdicts.verdict[0].reader = core_str_from_cstr("anna");
     loopbook_test_verdicts.verdict[1] = (looppick_verdict){.digest = core_str_from_cstr(digest), .word = core_str_from_cstr(word)};
+    loopbook_test_verdicts.verdict[1].reader = core_str_from_cstr(loopbook_test_reader);
     return looppick_verdict_step(ticket, &loopbook_test_verdicts);
 }
 
@@ -172,6 +193,23 @@ static void a_yes_counts_for_one_digest_and_all_readers(ctest_t *test) {
     CHECK_EQ_I64(test, loopbook_test_answer(2, "ab", "yes"), LOOPPICK_OTHER);
     CHECK_EQ_I64(test, loopbook_test_answer(2, "aa", "no"), LOOPPICK_NO);
     CHECK_EQ_I64(test, loopbook_test_answer(0, "", ""), LOOPPICK_WAIT);
+}
+
+static void two_readers_have_two_names(ctest_t *test) {
+    static const char *const wrong[] = {"anna", "", "-", "Ben", "a name", "a23456789012345678901234567890123456789012"};
+    loopevent *event;
+    (void)loopbook_test_view();
+    event = loopbook_test_say(LOOPEVENT_ASKED_READING, 7);
+    event->text[LOOPEVENT_DIGEST] = core_str_from_cstr("aa");
+    event->number[LOOPEVENT_READERS] = 2;
+    loopbook_test_fold();
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) {
+        loopbook_test_reader = wrong[index];
+        CHECK_EQ_I64(test, loopbook_test_answer(2, "aa", "yes"), LOOPPICK_WAIT);
+        CHECK_EQ_I64(test, loopbook_test_answer(2, "aa", "no"), LOOPPICK_NO);
+    }
+    loopbook_test_reader = "ben";
+    CHECK_EQ_I64(test, loopbook_test_answer(2, "aa", "yes"), LOOPPICK_YES);
 }
 
 static looppick_step loopbook_test_step(const char *tree, bool red) {
@@ -283,10 +321,12 @@ static void a_run_not_yet_on_the_list_takes_its_place(ctest_t *test) {
 CTEST_SUITE("loopbook", {"failures_count_together", failures_count_together}, {"four_of_six_are_too_many", four_of_six_are_too_many},
             {"a_retry_forgets_all_but_the_mark", a_retry_forgets_all_but_the_mark}, {"a_start_has_its_limits", a_start_has_its_limits},
             {"begun_goes_before_a_word_before_the_list", begun_goes_before_a_word_before_the_list},
+            {"two_readers_have_two_names", two_readers_have_two_names},
             {"a_yes_counts_for_one_digest_and_all_readers", a_yes_counts_for_one_digest_and_all_readers},
             {"a_changed_branch_is_left_alone", a_changed_branch_is_left_alone},
             {"a_quiet_time_or_a_red_deploy_holds_the_landing", a_quiet_time_or_a_red_deploy_holds_the_landing},
             {"a_word_first_needs_no_place_on_the_list", a_word_first_needs_no_place_on_the_list},
             {"only_trees_of_own_runs_are_kept_until_tidied", only_trees_of_own_runs_are_kept_until_tidied},
             {"a_refused_start_goes_back_to_the_state_before", a_refused_start_goes_back_to_the_state_before},
-            {"a_run_not_yet_on_the_list_takes_its_place", a_run_not_yet_on_the_list_takes_its_place})
+            {"a_run_not_yet_on_the_list_takes_its_place", a_run_not_yet_on_the_list_takes_its_place},
+            {"patches_that_wait_for_a_reading_have_their_own_limit", patches_that_wait_for_a_reading_have_their_own_limit})

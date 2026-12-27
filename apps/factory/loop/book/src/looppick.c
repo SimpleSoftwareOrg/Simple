@@ -53,9 +53,16 @@ static int64_t looppick_waiting(const loopbook *book) {
     return count;
 }
 
+static int64_t looppick_unread(const loopbook *book) {
+    int64_t count = 0;
+    for (uint32_t index = 0; index < book->tickets; index++) count += book->ticket[index].state == LOOPBOOK_READING ? 1 : 0;
+    return count;
+}
+
 static bool looppick_has_room(const looppick_view *view, const loopbook *book, core_buf_t *why) {
     const int64_t *limit = view->conf->number;
     const int64_t starts = loopbook_starts_after(book, view->now - LOOPPICK_DAY);
+    const int64_t unread = looppick_unread(book);
     const int64_t waiting = looppick_waiting(book);
     const int64_t at_work = looppick_at_work(view->rows) + looppick_fresh(view->rows, book);
     const looppick_room rooms[] = {
@@ -63,6 +70,7 @@ static bool looppick_has_room(const looppick_view *view, const loopbook *book, c
         {"only ", view->memory_gb, " GB of memory free", view->memory_gb >= limit[LOOPCONF_MEMORY_FLOOR]},
         {"all places are taken: ", limit[LOOPCONF_RUNS_AT_ONCE], "", at_work < limit[LOOPCONF_RUNS_AT_ONCE]},
         {"the budget of ", limit[LOOPCONF_STARTS_A_DAY], " runs in 24 hours is used", starts < limit[LOOPCONF_STARTS_A_DAY]},
+        {"", unread, " patches wait for their reading", unread < view->conf->unread_at_once},
         {"", waiting, " finished pieces wait to be read or to land", waiting < limit[LOOPCONF_OPEN_AT_ONCE]},
     };
     for (size_t index = 0; index < sizeof rooms / sizeof rooms[0]; index++) {
@@ -154,6 +162,17 @@ void looppick_next(const looppick_view *view, loopbook *book, looppick_list *lis
     }
 }
 
+static uint32_t looppick_readers(const looppick_verdicts *verdicts) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < verdicts->count; index++) {
+        const core_str_t reader = verdicts->verdict[index].reader;
+        bool counts = looptext_is_name(reader);
+        for (uint32_t before = 0; before < index; before++) counts = counts && !core_str_eq(reader, verdicts->verdict[before].reader);
+        count += counts ? 1u : 0u;
+    }
+    return count;
+}
+
 looppick_answer looppick_verdict_step(const loopbook_ticket *ticket, const looppick_verdicts *verdicts) {
     for (uint32_t index = 0; index < verdicts->count; index++) {
         if (ticket->digest[0] == '\0' || !looptext_is(verdicts->verdict[index].digest, ticket->digest)) return LOOPPICK_OTHER;
@@ -161,7 +180,7 @@ looppick_answer looppick_verdict_step(const loopbook_ticket *ticket, const loopp
     for (uint32_t index = 0; index < verdicts->count; index++) {
         if (!looptext_is(verdicts->verdict[index].word, "yes")) return LOOPPICK_NO;
     }
-    return verdicts->count > 0 && verdicts->count >= ticket->readers ? LOOPPICK_YES : LOOPPICK_WAIT;
+    return verdicts->count > 0 && looppick_readers(verdicts) >= ticket->readers ? LOOPPICK_YES : LOOPPICK_WAIT;
 }
 
 static bool looppick_moved(const loopbook_ticket *ticket, const loopgithub_pull *pull) {

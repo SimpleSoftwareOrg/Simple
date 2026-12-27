@@ -106,6 +106,11 @@ static bool loopwork_queue(loopwork *work, const loopbook_ticket *ticket) {
         if (!loopwork_aside(work, ticket, core_str_from_cstr("it fell out of the merge queue three times"), true)) return false;
         return loopwork_ask_pull(work, "HAND", " fell out of the merge queue three times", ticket);
     }
+    if (!ticket->read) {
+        loopwork_begin_words(work, "pull request #");
+        core_buf_put_u64(&work->words, (uint64_t)ticket->pull);
+        return loopwork_fail(work, "waits for a reader", core_buf_str(&work->words));
+    }
     if (!loopwork_may_land(work)) return false;
     loopwork_github(work, "api graphql -f");
     loopcommand_add(&work->command, core_str_from_cstr(loopgithub_queue_query));
@@ -129,11 +134,39 @@ static bool loopwork_pull_step(loopwork *work, loopbook_ticket *ticket) {
     }
 }
 
-bool loopwork_at_pull(loopwork *work, loopbook_ticket *ticket) {
+static bool loopwork_looks_again(loopwork *work, const loopbook_ticket *ticket) {
     int64_t *looked = &work->looked_ms[ticket - work->book.ticket];
     const int64_t now = work->world->ops->now_ms(work->world->context);
-    if (now - *looked < work->conf.number[LOOPCONF_PULL_PAUSE] * LOOPWORK_THOUSANDTHS) return true;
+    if (now - *looked < work->conf.number[LOOPCONF_PULL_PAUSE] * LOOPWORK_THOUSANDTHS) return false;
     *looked = now;
+    return true;
+}
+
+static bool loopwork_keep_pull(loopwork *work, const loopbook_ticket *ticket) {
+    if (ticket->pull > 0 || work->view.pull == 0) return true;
+    loopwork_event(work, LOOPEVENT_PUBLISHED, ticket)->number[LOOPEVENT_PULL_NUMBER] = (int64_t)work->view.pull;
+    return loopwork_tell(work);
+}
+
+static bool loopwork_end_as_pull(loopwork *work, loopbook_ticket *ticket) {
+    if (!loopwork_read_pull(work, ticket->pull)) return false;
+    if (looptext_is(work->pull.state, "MERGED")) return loopwork_done(work, ticket);
+    return looptext_is(work->pull.state, "CLOSED") ? loopwork_leave(work, ticket, true) : true;
+}
+
+bool loopwork_at_published(loopwork *work, loopbook_ticket *ticket) {
+    if (!loopwork_keep_pull(work, ticket)) return false;
+    return ticket->pull == 0 || !loopwork_looks_again(work, ticket) || loopwork_end_as_pull(work, ticket);
+}
+
+bool loopwork_end_by_person(loopwork *work, loopbook_ticket *ticket) {
+    if (!loopwork_look_at(work, ticket->run)) return false;
+    if (loopwork_ending(work) == LOOPRULES_PUBLISHED && !loopwork_keep_pull(work, ticket)) return false;
+    return ticket->pull == 0 || loopwork_end_as_pull(work, ticket);
+}
+
+bool loopwork_at_pull(loopwork *work, loopbook_ticket *ticket) {
+    if (!loopwork_looks_again(work, ticket)) return true;
     if (!loopwork_read_pull(work, ticket->pull)) return false;
     if (ticket->head[0] == '\0') {
         loopevent *event = loopwork_event(work, LOOPEVENT_PULL, ticket);
