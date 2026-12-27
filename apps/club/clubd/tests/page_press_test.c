@@ -1,0 +1,159 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "apps/club/app/club_app.h"
+#include "apps/club/clubd/tests/page_kit.h"
+#include "ctest/ctest.h"
+#include "lib/rt/rawfile/rawfile.h"
+#include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+
+enum { PRESS_TEXT_BYTES = 8192, PRESS_LOG_BYTES = 33554432, PRESS_KINDS = 5, PRESS_BAD = 9999 };
+
+static char press_text[PRESS_TEXT_BYTES];
+static unsigned char press_log[PRESS_LOG_BYTES];
+static const char PRESS_ON[] = "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\n";
+static const char PRESS_READ[] = "{\"tap\":\"knowhow.read\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}";
+static const uint16_t press_never[PRESS_KINDS] = {MCP_CALLER_ASK, MCP_CALLER_KNOWN, MCP_CALLER_REFUSED, MCP_MCPSERVE_PENDING, MCP_MCPSERVE_RESUMED};
+
+static uint32_t press_send(const char *body, const char *token_name) {
+    core_buf_t text;
+    uint32_t client;
+    if (!core_buf_init(&text, press_text, sizeof press_text)) return 0;
+    core_buf_put_str(&text, core_str_from_cstr("POST /press HTTP/1.1\r\nSec-Fetch-Site: same-origin\r\nOrigin: https://club.example.org\r\n"
+                                               "Host: club.example.org\r\nContent-Type: application/json\r\nContent-Length: "));
+    core_buf_put_u64(&text, strlen(body));
+    if (token_name != NULL) core_buf_put_str(&text, core_str_from_cstr("\r\nCf-Access-Jwt-Assertion: "));
+    if (token_name != NULL) core_buf_put_str(&text, hostsim_token(token_name));
+    core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
+    core_buf_put_str(&text, core_str_from_cstr(body));
+    if (core_buf_overflow(&text)) return 0;
+    clubd_kit_sim.client_count = 0;
+    client = hostsim_client_at(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), press_text, core_buf_len(&text) & UINT32_MAX);
+    return hostsim_client_pages(&clubd_kit_sim, client) ? client : 0;
+}
+
+static uint16_t press_play(const char *body, const char *token_name) {
+    uint32_t client = press_send(body, token_name);
+    return client != 0 && page_kit_wait() ? page_kit_status(client) : 0;
+}
+
+static bool press_start(const char *lines) {
+    return page_kit_start(lines) && page_kit_club() &&
+           keys_kit_call("page01", "create_knowhow_article", "\"title\":\"Closing the bar\",\"body\":\"Count the till.\"");
+}
+
+static uint32_t press_in_log(uint16_t kind) {
+    static rawfile_record record;
+    ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
+    size_t size = 0;
+    uint64_t place = RAWFILE_HEADER_BYTES;
+    uint32_t found = 0;
+    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), 0, press_log, sizeof press_log, &size) != PORTS_KFS_OK) return PRESS_BAD;
+    while (place < size && rawfile_parse(press_log + place, (uint32_t)(size - place), place, &record)) {
+        found += record.type == RAWFILE_EVENT && record.system == CLUB_FRONT && record.head.kind == kind ? 1u : 0u;
+        place += record.size;
+    }
+    return place == size ? found : PRESS_BAD;
+}
+
+static uint32_t press_never_written(void) {
+    uint32_t found = 0;
+    for (uint32_t index = 0; index < PRESS_KINDS; index++) found += press_in_log(press_never[index]);
+    return found;
+}
+
+static bool press_has_read(uint32_t version, uint32_t person) {
+    uint32_t bytes = 0;
+    const knowhow_receipts *receipts = hostsim_state(&clubd_kit_sim, CLUB_HOUSE, "knowhow.receipts", &bytes);
+    return bytes == sizeof *receipts && knowhow_keep_has_read(receipts, 1, version, person);
+}
+
+static void t_a_press_is_the_tool_and_is_done(ctest_t *test) {
+    CHECK(test, press_start(PRESS_ON));
+    CHECK(test, !press_has_read(1, 2));
+    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
+    CHECK(test, press_has_read(1, 2));
+    CHECK(test, !press_has_read(1, 1));
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ANSWERED), 1);
+}
+
+static void t_the_same_number_again_does_nothing_new(ctest_t *test) {
+    CHECK(test, press_start(PRESS_ON));
+    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ANSWERED), 1);
+}
+
+static void t_a_changed_article_takes_no_yes(ctest_t *test) {
+    CHECK(test, press_start(PRESS_ON));
+    CHECK(test, keys_kit_call("page01", "update_knowhow_article", "\"article\":1,\"body\":\"Count the till twice.\""));
+    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"refused\",\"words\":\"Not done. It may have changed meanwhile: load the page again.\"}");
+    CHECK(test, !press_has_read(1, 2));
+    CHECK(test, !press_has_read(2, 2));
+}
+
+static void t_a_press_never_asks_who_is_calling(ctest_t *test) {
+    uint32_t before;
+    CHECK(test, press_start(PRESS_ON));
+    before = press_never_written();
+    CHECK(test, before < PRESS_BAD);
+    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
+    CHECK_EQ_U64(test, press_never_written(), before);
+}
+
+static void t_nobody_signed_in_writes_nothing(ctest_t *test) {
+    page_kit_record before;
+    page_kit_record after;
+    CHECK(test, press_start(PRESS_ON));
+    CHECK(test, page_kit_stop(&before));
+    CHECK(test, press_start(PRESS_ON));
+    CHECK_EQ_U64(test, press_play(PRESS_READ, NULL), 403);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
+    CHECK(test, page_kit_stop(&after));
+    CHECK_EQ_U64(test, after.next_seq[CLUB_FRONT], before.next_seq[CLUB_FRONT]);
+    CHECK_EQ_U64(test, after.next_seq[CLUB_HOUSE], before.next_seq[CLUB_HOUSE]);
+}
+
+static void press_refused(ctest_t *test, const char *body, const char *answer) {
+    CHECK_EQ_U64(test, press_play(body, "page02"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, answer);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
+}
+
+static void t_what_has_no_button_is_refused_before_it_is_written(ctest_t *test) {
+    static const char no_button[] = "{\"outcome\":\"not_done\",\"words\":\"This button does not work here. Nothing was changed.\"}";
+    static const char old_page[] = "{\"outcome\":\"not_done\",\"words\":\"This page is old. Load it again. Nothing was changed.\"}";
+    CHECK(test, press_start(PRESS_ON));
+    press_refused(test, "{\"tap\":\"posting.approve\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
+    press_refused(test, "{\"tap\":\"notifications.mark_done\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
+    press_refused(test, "{\"tap\":\"cash.void\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
+    press_refused(test, "{\"tap\":\"knowhow.read\",\"thing\":\"one\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", old_page);
+    press_refused(test, "{\"tap\":\"knowhow.read\",\"thing\":\"1\",\"seen\":\"0\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", old_page);
+    press_refused(test, "{\"yes\":\"000102030405060708090a0b0c0d0e0f\"}",
+                  "{\"outcome\":\"not_done\",\"words\":\"This question is no longer open. Look again. Nothing was changed.\"}");
+}
+
+static void t_without_the_switch_there_is_no_press(ctest_t *test) {
+    CHECK(test, press_start("PAGE_BLOCKS=on\n"));
+    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 404);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
+    CHECK(test, press_start("PAGE_BLOCKS=on\nPAGE_PRESS=posting\n"));
+    CHECK_EQ_U64(test, press_play(PRESS_READ, "page02"), 200);
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
+    CHECK(test, !press_has_read(1, 2));
+}
+
+CTEST_SUITE("clubd_page_press", {"a_press_is_the_tool_and_is_done", t_a_press_is_the_tool_and_is_done},
+            {"the_same_number_again_does_nothing_new", t_the_same_number_again_does_nothing_new},
+            {"a_changed_article_takes_no_yes", t_a_changed_article_takes_no_yes},
+            {"a_press_never_asks_who_is_calling", t_a_press_never_asks_who_is_calling},
+            {"nobody_signed_in_writes_nothing", t_nobody_signed_in_writes_nothing},
+            {"what_has_no_button_is_refused_before_it_is_written", t_what_has_no_button_is_refused_before_it_is_written},
+            {"without_the_switch_there_is_no_press", t_without_the_switch_there_is_no_press})

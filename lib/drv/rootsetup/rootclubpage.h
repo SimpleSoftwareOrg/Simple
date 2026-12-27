@@ -25,6 +25,7 @@ typedef bool (*root_page_switch_fn)(core_str_t line, uint64_t *bits, char *bad, 
 
 typedef struct root_page_facts {
     const struct root_memory *memory;
+    evhost *host;
     const root_page_link *links;
     size_t link_count;
     core_str_t note;
@@ -40,6 +41,7 @@ typedef struct root_club_page {
     const struct root_club_page *switched;
     root_page_switch_fn read_off;
     root_page_switch_fn read_press;
+    pageserve_presses presses;
     pageserve_text shell;
     const pageserve_file *files;
     size_t file_count;

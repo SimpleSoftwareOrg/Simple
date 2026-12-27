@@ -12,6 +12,7 @@
 #include "apps/club/clubd/clubd_page_need.h"
 #include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/clubd_press.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
@@ -70,6 +71,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     clubd_page_told(blocks_first()->context, facts);
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->press_bits = facts->press;
+    clubd_press_told(facts->host);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
     desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena);
@@ -392,6 +394,7 @@ const root_club_page clubd_blocks_page = {
     .need_of = clubd_page_need_of,
     .read_off = blocks_read_off,
     .read_press = blocks_read_press,
+    .presses = {.context = NULL, .begin = clubd_press_begin, .step = clubd_press_step, .drop = clubd_press_drop},
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
     .files = blocks_files,
     .file_count = sizeof blocks_files / sizeof blocks_files[0],

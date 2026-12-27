@@ -38,6 +38,7 @@ static pageserve_config root_pages_config(const root_crew *crew, const signin_st
                                          .context = memory,
                                          .keys = signin_keys},
                               .asks = page->asks,
+                              .presses = memory->pages.press != 0 ? page->presses : (pageserve_presses){0},
                               .sink = {.context = &memory->crew, .say = root_pages_say},
                               .shell = page->shell,
                               .files = page->files,
@@ -49,7 +50,7 @@ static pageserve_config root_pages_config(const root_crew *crew, const signin_st
 void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context)) {
     root_memory *memory = crew->memory;
     root_pages *pages = &memory->pages;
-    root_page_facts facts = {.memory = memory, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
+    root_page_facts facts = {.memory = memory, .host = &memory->host, .links = pages->links, .link_count = pages->link_count, .note = pages->note,
                              .off = pages->off, .press = pages->press};
     pageserve_config config;
     if (!pages->planned) return;
