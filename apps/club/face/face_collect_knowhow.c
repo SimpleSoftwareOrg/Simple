@@ -35,7 +35,7 @@ static bool know_article(const face_day_from *from, const face_day_ask *ask, fac
     knowhow_keep_read read = know_read(from, ask);
     core_str_t text = {0};
     if (!json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("article")), &text)) return false;
-    (void)knowhow_keep_from_text(text, &read.article, &read.line);
+    (void)knowhow_keep_from_text(text, &read);
     return knowhow_keep_article_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
@@ -49,6 +49,6 @@ bool face_collect_knowhow(const face_day_from *from, const face_day_ask *ask, fa
 
 core_str_t face_knowhow_title(const face_day_from *from, const face_day_ask *ask) {
     knowhow_keep_read read = know_read(from, ask);
-    if (!knowhow_keep_from_text(ask->after, &read.article, &read.line)) return (core_str_t){0};
+    if (!knowhow_keep_from_text(ask->after, &read)) return (core_str_t){0};
     return knowhow_keep_title(&read);
 }

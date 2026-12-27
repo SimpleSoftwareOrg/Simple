@@ -7,7 +7,7 @@
 #include "systems/house/knowhow/knowhow_keep/src/knowhow_keep_glue.h"
 #include "systems/house/shared/house_access/house_access.h"
 
-enum { KNOWHOW_KEEP_ID_ROOM = 16, KNOWHOW_KEEP_TEN = 10, KNOWHOW_KEEP_ZERO = '0' };
+enum { KNOWHOW_KEEP_ID_ROOM = 16, KNOWHOW_KEEP_TEN = 10, KNOWHOW_KEEP_ZERO = '0', KNOWHOW_KEEP_ADDRESS_NUMBERS = 3 };
 
 typedef struct knowhow_keep_shown {
     const knowhow_keep_read *read;
@@ -178,7 +178,7 @@ static void knowhow_keep_fill_article(rows *builder, const void *subject) {
     knowhow_keep_describe(shown->read, shown->article, &row, &parts);
     knowhow_columns_page page = {.article = &row, .steps = parts.parts[KNOWHOW_PART_STEPS], .body = parts.parts[KNOWHOW_PART_BODY],
                                  .plain = shown->read->scratch->plain, .plain_room = sizeof shown->read->scratch->plain,
-                                 .line = shown->read->line, .archived = shown->article->marks.archived};
+                                 .line = shown->read->line, .begun = shown->read->begun, .archived = shown->article->marks.archived};
     page.may_press = knowhow_keep_flag(knowhow_keep_may_press(shown->read, shown->article, &row));
     page.has_read = knowhow_keep_flag(knowhow_keep_has_read(shown->read->receipts, shown->article->article,
                                                             shown->article->latest, shown->read->person));
@@ -229,21 +229,22 @@ static bool knowhow_keep_number(core_str_t text, uint32_t *value) {
     return true;
 }
 
-bool knowhow_keep_from_text(core_str_t text, uint32_t *article, uint32_t *line) {
-    core_str_t head = text;
-    core_str_t tail = {0};
-    uint32_t number = 0;
-    uint32_t from = 0;
-    if (article == NULL || line == NULL) return false;
-    *article = 0;
-    *line = 0;
-    if (core_str_split_once(text, core_str_from_cstr("."), &head, &tail)) {
-        if (!knowhow_keep_number(tail, &from)) return false;
-    } else {
-        head = text;
+bool knowhow_keep_from_text(core_str_t text, knowhow_keep_read *read) {
+    uint32_t numbers[KNOWHOW_KEEP_ADDRESS_NUMBERS] = {0};
+    bool more = true;
+    if (read == NULL) return false;
+    read->article = 0;
+    read->line = 0;
+    read->begun = 0;
+    for (uint32_t count = 0; more; count++) {
+        core_str_t head = {0};
+        core_str_t tail = {0};
+        more = core_str_split_once(text, core_str_from_cstr("."), &head, &tail);
+        if (count == KNOWHOW_KEEP_ADDRESS_NUMBERS || !knowhow_keep_number(more ? head : text, &numbers[count])) return false;
+        text = tail;
     }
-    if (!knowhow_keep_number(head, &number)) return false;
-    *article = number;
-    *line = from;
+    read->article = numbers[0];
+    read->line = numbers[1];
+    read->begun = numbers[2];
     return true;
 }

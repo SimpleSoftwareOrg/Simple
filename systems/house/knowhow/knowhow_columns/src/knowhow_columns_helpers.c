@@ -14,7 +14,7 @@ enum {
     KNOWHOW_COLUMNS_CLOCK_BYTES = 6,
     KNOWHOW_COLUMNS_DAY_ROOM = 16,
     KNOWHOW_COLUMNS_DIGITS_ROOM = 16,
-    KNOWHOW_COLUMNS_LINK_ROOM = 32,
+    KNOWHOW_COLUMNS_LINK_ROOM = 48,
     KNOWHOW_COLUMNS_PERSON_ROOM = 24
 };
 
@@ -65,7 +65,7 @@ void knowhow_columns_put_id_value(rows *builder, uint32_t number) {
     rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_buf_str(&buffer));
 }
 
-void knowhow_columns_put_at(rows *builder, uint32_t article, uint32_t line) {
+void knowhow_columns_put_at(rows *builder, uint32_t article, uint32_t line, uint32_t begun) {
     static const char thing[] = "article:";
     char link[KNOWHOW_COLUMNS_LINK_ROOM];
     core_buf_t buffer;
@@ -77,13 +77,17 @@ void knowhow_columns_put_at(rows *builder, uint32_t article, uint32_t line) {
         core_buf_put_str(&buffer, core_str_from_cstr("."));
         core_buf_put_u64(&buffer, line);
     }
+    if (line > 0u && begun > 0u) {
+        core_buf_put_str(&buffer, core_str_from_cstr("."));
+        core_buf_put_u64(&buffer, begun);
+    }
     written = core_buf_str(&buffer);
     rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, (core_str_t){written.ptr + sizeof thing - 1u, written.len - sizeof thing + 1u});
     rows_text(builder, KNOWHOW_COLUMNS_KEY_OPEN, written);
 }
 
 void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, core_str_t title) {
-    knowhow_columns_put_at(builder, article, 0);
+    knowhow_columns_put_at(builder, article, 0, 0);
     if (!has_text || title.len == 0u) {
         rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr("(text not available)"));
         return;
