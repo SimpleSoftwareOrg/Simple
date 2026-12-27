@@ -1,3 +1,4 @@
+#include "systems/posting/shared/posting_refusals/tests/posting_refusals_guard.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 #include <stdio.h>
@@ -306,7 +307,7 @@ bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args) {
     memcpy(approval_kit_room + sizeof request, args, args_len);
     posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALL_REQUEST_7, approval_kit_room,
                                             posting_kit_u32(sizeof request + args_len)), EVSTEP_DONE, __LINE__);
-    return approval_kit_read_reply();
+    return posting_refusals_guard_reply(tool, approval_kit_reply_text, approval_kit_read_reply());
 }
 
 const posts_entry *approval_kit_post(void) {

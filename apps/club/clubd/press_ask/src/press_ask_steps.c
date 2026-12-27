@@ -50,8 +50,11 @@ static const char *const PRESS_ASK_SAID[] = {
     "online: this post was to be taken down and is wanted again ",
 };
 
-static const char *const PRESS_ASK_STEPS[] = {"`",          "call",         "withdraw", "reject", "refuse",  "look at",
-                                              "look first", "approve this", "compose",  "edit",   "resolve", "settle"};
+static const char *const PRESS_ASK_STEPS[] = {
+    "`",       "call",   "withdraw", "reject", "refuse", "look at", "look first", "approve this", "compose",
+    "edit",    "resolve", "settle",  "check",  "Check",  "Change",  "Publish",    "Take",         "Give",
+    "Tell",    "delete it",
+};
 
 static const press_ask_closed PRESS_ASK_CLOSED[] = {
     {.row = "online: ", .words = "It is already online. Look at the post."},

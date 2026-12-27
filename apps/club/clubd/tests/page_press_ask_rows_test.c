@@ -67,6 +67,8 @@ static const kinds_case kinds_closed[] = {
     {"after approve: nothing goes out while this channel is stopped, `alerts` says how to go on", kinds_settle, NULL},
     {"place: is not decided yet, settle the post that is online first", kinds_settle, NULL},
     {"plan lost, it was planned for 2027-01-17 10:30: something. Look first at it, then reject it.", kinds_settle, NULL},
+    {"plan lost, it was planned for 2027-01-17 10:30: the button has no usable address. Check the event's page name.", kinds_settle, NULL},
+    {"plan lost, it was planned for 2027-01-17 10:30: the event is not published in the calendar. Publish it there first.", kinds_settle, NULL},
     {"picture: the format of a picture could not be judged, because its address has no known ending. Open it and look before you approve.",
      "Look at the picture with Claude first.", NULL},
     {"something new: 1", kinds_settle, NULL},

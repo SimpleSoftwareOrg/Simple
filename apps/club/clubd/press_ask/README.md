@@ -68,7 +68,8 @@ What stays closed on purpose, although posting would take the approval:
 | Row | Why |
 |---|---|
 | `refused:` | a channel refused this post; a person has to look at that first |
-| `online:` about a post that stays as it is, or that was withdrawn and is still there | the yes changes nothing there |
+| `online:` about a post that stays as it is | the yes changes nothing there |
+| `online:` about a post that was withdrawn and is still there | posting would take a new text, but that takes the withdrawal back; a person settles it with Claude |
 | `picture: the format of a picture could not be judged` | somebody has to open the picture first |
 
 `tests/page_press_ask_rows_test.c` holds one row of every kind that posting's walks wrote on a sheet with a yes that acts. "It still has to be
