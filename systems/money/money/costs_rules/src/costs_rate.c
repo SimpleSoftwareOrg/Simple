@@ -22,10 +22,10 @@ bool costs_no_id(const uint8_t identity[MONEY_COSTS_ID_BYTES]) {
 }
 
 uint8_t costs_weekday(int32_t day) {
+    static const uint8_t weekdays[COSTS_WEEK_DAYS] = {0, 1, 2, 3, 4, 5, 6};
     int64_t shifted = ((int64_t)day + COSTS_FIRST_WEEKDAY_SHIFT) % COSTS_WEEK_DAYS;
     if (shifted < 0) shifted += COSTS_WEEK_DAYS;
-    if (shifted < 0 || shifted >= COSTS_WEEK_DAYS) return 0;
-    return (uint8_t)shifted;
+    return weekdays[shifted];
 }
 
 bool costs_month_start(int32_t day) {

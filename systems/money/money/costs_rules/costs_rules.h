@@ -104,7 +104,7 @@ typedef struct costs_place {
 
 typedef struct costs_source {
     int64_t cents;
-    uint32_t number;
+    uint64_t number;
     uint32_t fact;
     uint8_t from;
     uint8_t why;

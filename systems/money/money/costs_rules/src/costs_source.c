@@ -111,8 +111,7 @@ static costs_source unknown(uint8_t why) {
 }
 
 static costs_source priced(uint8_t from, uint64_t number, int64_t amount) {
-    uint32_t held = MONEY_COSTS_NUMBER_MAX;
-    if (number <= MONEY_COSTS_NUMBER_MAX) held = (uint32_t)number;
+    uint64_t held = number > MONEY_COSTS_NUMBER_MAX ? MONEY_COSTS_NUMBER_MAX : number;
     return (costs_source){.from = from, .number = held, .cents = (int64_t)held * amount / MONEY_COSTS_QUARTERS, .counted = true};
 }
 

@@ -15,14 +15,10 @@ void kit_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number) {
     memset(identity, number, MONEY_COSTS_ID_BYTES);
 }
 
-static ev_bytes kit_text(const char *text) {
-    size_t length = strlen(text);
-    if (length > MONEY_COSTS_REASON_MAX) length = 0;
-    return (ev_bytes){.bytes = (const unsigned char *)text, .len = (uint32_t)length};
-}
+static const ev_bytes kit_no_text = {.len = 0};
 
 uint32_t kit_line(costs_book *book, uint8_t how) {
-    ev_bytes name = kit_text("Lamp keeper");
+    static const ev_bytes name = {.bytes = (const unsigned char *)"Lamp keeper", .len = KIT_NAME_BYTES};
     money_costs_line_added said = {.fact = book->last_fact + 1, .line = book->n_lines + 1, .how = how,
                                    .result = MONEY_COSTS_IS_COST, .name_bytes = KIT_NAME_BYTES};
     costs_book_on_line_added(book, &kit_head, &said, name);
@@ -35,7 +31,7 @@ uint32_t kit_rate_said(costs_book *book, kit_rate said) {
                                  .state = said.state != 0 ? said.state : MONEY_COSTS_RATE_IS_SET};
     if (said.series != 0) kit_id(fact.series, said.series);
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) fact.amounts[day] = said.cents;
-    costs_book_on_rate_set(book, &kit_head, &fact, kit_text(""));
+    costs_book_on_rate_set(book, &kit_head, &fact, kit_no_text);
     return fact.fact;
 }
 
@@ -59,7 +55,7 @@ uint32_t kit_entry_said(costs_book *book, kit_entry said) {
                                   .amount_cents = said.cents, .part = said.part,
                                   .state = said.state != 0 ? said.state : MONEY_COSTS_ENTRY_REAL};
     if (said.event != 0) kit_id(fact.event, said.event);
-    costs_book_on_entry_set(book, &kit_head, &fact, kit_text(""));
+    costs_book_on_entry_set(book, &kit_head, &fact, kit_no_text);
     return fact.fact;
 }
 
@@ -73,7 +69,7 @@ uint32_t kit_bill(costs_book *book, uint32_t line, const money_costs_bill_row *r
 
 void kit_withdraw(costs_book *book, uint32_t line, uint32_t bill) {
     money_costs_bill_withdrawn said = {.fact = book->last_fact + 1, .line = line, .bill = bill};
-    costs_book_on_bill_withdrawn(book, &kit_head, &said, kit_text(""));
+    costs_book_on_bill_withdrawn(book, &kit_head, &said, kit_no_text);
 }
 
 money_costs_bill_row kit_row(int32_t day, uint8_t event, uint8_t part, int64_t cents) {
