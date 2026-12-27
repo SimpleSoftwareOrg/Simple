@@ -281,6 +281,18 @@ async function anOlderServerEndsTheAsking() {
   assert.equal(page.words(), UNSURE);
 }
 
+async function aPageWithoutAMarkKeepsItsNote() {
+  const server = makeServer();
+  const page = await open(server, makeStorage());
+  server.me = undefined;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  server.press = async () => okResponse(200, '{"outcome":"refused","words":"Not marked."}');
+  await page.press();
+  assert.equal(server.presses[0].who, undefined);
+  assert.equal(page.words(), "Not marked.");
+}
+
 const surfaces = (page) => page.parsedLines().filter((line) => line.createSurface).length;
 
 async function theMarkBelongsToThePageThatIsDrawn() {
@@ -483,6 +495,7 @@ export async function runAll() {
   await anOpenPressIsNotUnknownByAge();
   await theFirstWordsGoWhenTheEndIsKnown();
   await anOlderServerEndsTheAsking();
+  await aPageWithoutAMarkKeepsItsNote();
   await theMarkBelongsToThePageThatIsDrawn();
   await whatWasNotDoneStaysUntilPressed();
   await nothingIsCalledUnknownBeforeItIsAsked();
@@ -500,5 +513,5 @@ export async function runAll() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_was_test: all 26 checks passed");
+  console.log("club_js_was_test: all 27 checks passed");
 }

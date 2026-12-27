@@ -546,7 +546,7 @@ async function press(sent, tag) {
     say("refused", BUSY, "OK", calm);
     return release(here, tag);
   }
-  const note = { t: Date.now(), m: here.me ?? "", p: here.at };
+  const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at };
   if (!keep(sent.number, note) && sent.tap !== "knowhow.read") {
     forget(sent.number);
     say("refused", NO_NOTE, "Load again", reload);

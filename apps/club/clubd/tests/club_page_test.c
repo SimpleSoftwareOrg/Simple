@@ -60,7 +60,7 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
 
 static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
                                          "localStorage.removeItem(`was.${number}`);", "if (!key.startsWith(\"was.\")) continue;",
-                                         "const note = { t: Date.now(), m: me ?? \"\", p: here.at };"};
+                                         "const note = { t: Date.now(), m: here.me ?? me ?? \"\", p: here.at };"};
 
 static void t_the_script_keeps_only_the_notes_of_presses(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_keeps / sizeof club_keeps[0]; index++) {
@@ -285,7 +285,7 @@ static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
     core_str_t script = club_js();
     core_str_t look = club_body(script, "async function look(next)");
     core_str_t pictured = club_body(script, "function pictured()");
-    size_t taken = club_next(look, "  try {\n    await take(answer.text);\n    probeEmoji();\n", 0);
+    size_t taken = club_next(look, "  try {\n    await take(answer.text, sent, began);\n    probeEmoji();\n", 0);
     CHECK(test, look.len > 0 && pictured.len > 0);
     CHECK_EQ_U64(test, club_count(script, "const EMOJI_AGAIN_MS = 60000;"), 1);
     CHECK_EQ_U64(test, club_count(script, "let emojiTries = 0;"), 1);
@@ -321,7 +321,7 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     size_t ask = club_next(look, "  const answer = await request(sent, stop);\n", 0);
     size_t drop = club_next(look, "  if (answer.status === 400 && (claimed || sent.includes(\"&was=\"))) {\n    if (claimed) emoji = false;\n"
                                   "    older ||= sent.includes(\"&was=\");\n    return look(goal);\n  }\n", 0);
-    size_t refuse = club_next(look, "  if (answer.status !== 200) return refused(answer.status);\n", 0);
+    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
