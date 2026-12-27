@@ -8,10 +8,7 @@
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 #include "lib/sim/hostsim/hostsim.h"
 
-enum {
-    PRESS_TEST_RAW = 4096,
-    PRESS_TEST_DAY_MS = 86400000
-};
+enum { PRESS_TEST_RAW = 4096, PRESS_TEST_DAY_MS = 86400000 };
 
 typedef struct press_taker {
     uint32_t begins;
@@ -56,21 +53,23 @@ static bool press_test_begin(void *context, const pageserve_press *press) {
     return !state->refuses;
 }
 
-static pageserve_step press_test_step(void *context, core_buf_t *answer) {
+static pageserve_step press_test_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer) {
     press_taker *state = context;
+    answer->handle = *handle;
     state->steps++;
     if (state->order_len + 1u < sizeof state->order) {
         state->order[state->order_len] = 'P';
         state->order_len++;
     }
-    for (size_t index = 0; index < state->step_bytes; index++) core_buf_put_char(answer, 'z');
+    for (size_t index = 0; index < state->step_bytes; index++) core_buf_put_char(answer->text, 'z');
     if (state->steps < state->steps_needed) return PAGESERVE_MORE;
-    if (state->step_bytes == 0 && state->ends == PAGESERVE_DONE) core_buf_put_str(answer, core_str_from_cstr(PRESS_ANSWER));
+    if (state->step_bytes == 0 && state->ends == PAGESERVE_DONE) core_buf_put_str(answer->text, core_str_from_cstr(PRESS_ANSWER));
     return state->ends;
 }
 
-static void press_test_drop(void *context) {
+static void press_test_drop(void *context, const pageserve_press_handle *handle) {
     press_taker *state = context;
+    (void)handle;
     state->drops++;
 }
 
@@ -360,23 +359,23 @@ static void pageserve_two_presses_and_six_looks(ctest_t *test) {
     CHECK(test, press_test_start());
     len = press_test_valid_req("page01", PRESS_OK_BODY);
     first = pageserve_kit_connect(raw_request, len - 5u);
-    second = pageserve_kit_connect(raw_request, len - 5u);
+    second = pageserve_kit_connect(raw_request, press_test_valid_req("page02", PRESS_OK_BODY) - 5u);
     pageserve_kit_turns(2);
-    third = pageserve_kit_connect(raw_request, len);
+    third = pageserve_kit_connect(raw_request, press_test_valid_req("page03", PRESS_OK_BODY));
     pageserve_kit_turns(2);
     CHECK_EQ_U64(test, pageserve_kit_status(third), 503);
-    CHECK(test, pageserve_kit_says(third, "\r\nRetry-After: 1\r\n"));
+    CHECK(test, pageserve_kit_says(third, "\r\nRetry-After: 1\r\n") && pageserve_kit_says(third, "Nothing was changed."));
     third->gone = true;
     pageserve_kit_turns(1);
     pageserve_kit_net_forget();
     for (uint32_t index = 0; index < 6; index++) looks[index] = pageserve_kit_look("/");
     pageserve_kit_turns(12);
     for (uint32_t index = 0; index < 6; index++) CHECK_EQ_U64(test, pageserve_kit_status(looks[index]), 200);
-    pageserve_kit_wait(10000);
+    pageserve_kit_wait(5000);
     pageserve_kit_turns(2);
     CHECK(test, first->closed && second->closed);
     CHECK_EQ_U64(test, taker.begins, 0);
-    CHECK_EQ_U64(test, press_test_send_raw(len, 3), 200);
+    CHECK_EQ_U64(test, press_test_send_raw(press_test_valid_req("page01", PRESS_OK_BODY), 3), 200);
     CHECK_EQ_U64(test, taker.begins, 1);
 }
 

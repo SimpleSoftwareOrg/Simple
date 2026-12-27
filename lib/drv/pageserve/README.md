@@ -98,12 +98,28 @@ A file under the present mark may be kept by the browser. Under another mark the
 
 ## Presses
 
-When all callbacks of `config.presses` (`begin`, `step`, `drop`) are given, `/press` accepts `POST` only (anything after `/press`, including a query, is 400; another method gets 405 with `Allow: POST`; wrong `Content-Type` gets 415; length over 1,024 gets 413). When off, `/press` stays 404.
-Order of checks: head, sign-in and origin/host, look-only login (403 for every `POST` and for `/press`), person (not known, left or paused: 403 at once), rate, `webhead_write_check`, place (at most 2 connections hold a press at once, third gets 503 with `Retry-After: 1`), body (10 seconds from end of head, extra bytes after `Content-Length` get 400).
+When all callbacks of `config.presses` (`begin`, `step`, `drop`) are given, `/press` accepts `POST` only (anything after `/press`, including a query, is 400; another method gets 405 with `Allow: POST`, a typed address too; wrong `Content-Type` gets 415; length over 1,024 gets 413). When off, `/press` stays 404.
+Order of checks: head, sign-in and origin/host, look-only login (403 for every `POST` and for `/press`), person (not known, left or paused: 403 at once), rate, method, `webhead_write_check`, disk space, place, body (5 seconds in all from the end of the head, however slowly it comes; extra bytes after `Content-Length` get 400).
+
+| Refused because | Status | Answer |
+|---|---|---|
+| little disk space (`turn.low_space`), asked at the head and once more right before `begin` | 503, `Retry-After: 60` | `{"outcome":"not_done","words":"Not done, nothing was changed."}` |
+| this person has a press at work already, counted from the end of its head | 409, `Retry-After: 1` | `{"outcome":"busy","words":"One moment, the first is still running."}` |
+| both places are taken by two others | 503, `Retry-After: 1` | `{"outcome":"busy","words":"One moment, then press again. Nothing was changed."}` |
+
+`PAGESERVE_PRESS_PLACES` (2) is for two people who may press. It grows with the people let in: with one press a person, a place is needed for each who presses at the same moment.
+
+**Rules for whoever takes the presses:**
+- A second `begin` comes while the first press is still open. `begin`, `step` and `drop` all name the press by its `pageserve_press_handle` (ticket, person, place). Keep a state for each `place` and never ask which press was the last one.
+- `step` writes into `answer->text` and puts the handle **from its own record of that press** into `answer->handle`. The server compares it with the press of this connection and person before it writes one sign. When they differ, nothing of the answer is sent, the person reads "unknown" and the journal says that it happened.
+- `ticket` grows by one with each look and press and is new after a start; with `starts` it names one press.
+- `drop` means only that nobody listens any more. The press itself goes on and must not be undone.
+- The person is looked up at the head. Up to 10 seconds pass until `begin` and the answer, so the module that writes asks for the right again.
+
 No refusal reads the body into the program or echoes any part of it.
 Presses and looks take turns so a press never waits behind more than one look.
 `FAILED`, empty output, overflow, a refused `begin`, or no answer after `PAGESERVE_WORK_MS` answers 200 `application/json` with `{"outcome":"unknown"}`.
-`drop` is called once when the line is cut during `PAGESERVE_WORKING`.
+`drop` is called once when the line is cut during `PAGESERVE_WORKING`, when the time is over, and at a restart.
 No name, number, body or address of a press is written to the journal; `presses` in the night line counts presses handed to the taker.
 
 ## Limits

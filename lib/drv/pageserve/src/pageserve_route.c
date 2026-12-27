@@ -71,3 +71,13 @@ pageserve_place pageserve_place_of(const pageserve *driver, webhead_bytes target
     }
     return place;
 }
+
+static bool pageserve_is_page(const char *address, size_t len) {
+    const webhead_bytes whole = {.bytes = (const unsigned char *)address, .len = len};
+    return pageserve_path_route(pageserve_path_part(whole)) == PAGESERVE_ROUTE_SHELL;
+}
+
+bool pageserve_query_read(webhead_bytes query, pageserve_target *target) {
+    if (!pageserve_target_read(query, target) || !pageserve_is_page(target->address, target->address_len)) return false;
+    return target->from_len == 0 || pageserve_is_page(target->from, target->from_len);
+}

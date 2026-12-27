@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/drv/pageserve/src/pageserve_internal.h"
 
@@ -43,8 +44,22 @@ static const char PAGESERVE_LINES[] = "application/jsonl";
 static const char PAGESERVE_HTML[] = "text/html; charset=utf-8";
 static const char PAGESERVE_NOTHING[] = "{}";
 static const char PAGESERVE_UNKNOWN[] = "{\"outcome\":\"unknown\"}";
-static const char PAGESERVE_ALLOW_POST[] = "HTTP/1.1 405 Method Not Allowed\r\nAllow: POST\r\n";
-static const char PAGESERVE_RETRY_ONE[] = "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 1\r\n";
+typedef struct pageserve_press_no {
+    uint16_t reason;
+    uint16_t status;
+    const char *line;
+    const char *body;
+} pageserve_press_no;
+
+static const pageserve_press_no PAGESERVE_PRESS_NOS[] = {
+    {PAGESERVE_PRESS_FULL, PAGESERVE_UNAVAILABLE, "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 1\r\n",
+     "{\"outcome\":\"busy\",\"words\":\"One moment, then press again. Nothing was changed.\"}"},
+    {PAGESERVE_PRESS_STILL, PAGESERVE_CONFLICT, "HTTP/1.1 409 Conflict\r\nRetry-After: 1\r\n",
+     "{\"outcome\":\"busy\",\"words\":\"One moment, the first is still running.\"}"},
+    {PAGESERVE_PRESS_NO_SPACE, PAGESERVE_UNAVAILABLE, "HTTP/1.1 503 Service Unavailable\r\nRetry-After: 60\r\n",
+     "{\"outcome\":\"not_done\",\"words\":\"Not done, nothing was changed.\"}"},
+    {PAGESERVE_METHOD, PAGESERVE_METHOD, "HTTP/1.1 405 Method Not Allowed\r\nAllow: POST\r\n", "{}"}};
+
 static const char PAGESERVE_SIGNED_IN_PAGE[] =
     "<!doctype html>\n<html lang=\"en\">\n<meta charset=\"utf-8\">\n"
     "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -108,14 +123,24 @@ void pageserve_refuse(pageserve *driver, uint32_t index, uint16_t status) {
     pageserve_begin_send(driver, index, &reply);
 }
 
-void pageserve_refuse_press(pageserve *driver, uint32_t index, uint16_t status) {
-    pageserve_reply reply = {.status = status == PAGESERVE_PRESS_FULL ? PAGESERVE_UNAVAILABLE : status,
-                             .kept = false,
-                             .status_line = status == PAGESERVE_PRESS_FULL ? PAGESERVE_RETRY_ONE
-                                                                           : (status == PAGESERVE_METHOD ? PAGESERVE_ALLOW_POST : NULL),
-                             .type = PAGESERVE_JSON,
-                             .bytes = PAGESERVE_NOTHING,
-                             .len = sizeof PAGESERVE_NOTHING - 1u};
+static const pageserve_press_no *pageserve_press_no_of(uint16_t reason) {
+    for (size_t index = 0; index < sizeof PAGESERVE_PRESS_NOS / sizeof PAGESERVE_PRESS_NOS[0]; index++) {
+        if (PAGESERVE_PRESS_NOS[index].reason == reason) return &PAGESERVE_PRESS_NOS[index];
+    }
+    return NULL;
+}
+
+void pageserve_refuse_press(pageserve *driver, uint32_t index, uint16_t reason) {
+    const pageserve_press_no *said = pageserve_press_no_of(reason);
+    pageserve_reply reply = {.status = reason, .kept = false, .type = PAGESERVE_JSON};
+    if (said == NULL) {
+        pageserve_refuse(driver, index, reason);
+        return;
+    }
+    reply.status = said->status;
+    reply.status_line = said->line;
+    reply.bytes = said->body;
+    reply.len = strlen(said->body);
     pageserve_begin_send(driver, index, &reply);
 }
 

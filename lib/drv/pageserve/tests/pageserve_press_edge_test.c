@@ -59,19 +59,21 @@ static bool press_edge_begin(void *context, const pageserve_press *press) {
     return !state->refuses;
 }
 
-static pageserve_step press_edge_step(void *context, core_buf_t *answer) {
+static pageserve_step press_edge_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer) {
     press_edge_state *state = context;
+    answer->handle = *handle;
     state->steps++;
-    for (size_t index = 0; index < state->step_bytes; index++) core_buf_put_char(answer, 'a');
+    for (size_t index = 0; index < state->step_bytes; index++) core_buf_put_char(answer->text, 'a');
     if (state->steps < state->steps_needed) return state->ends == PAGESERVE_WAITS ? PAGESERVE_WAITS : PAGESERVE_MORE;
     if (state->step_bytes == 0 && state->ends == PAGESERVE_DONE && !state->empty_done) {
-        core_buf_put_str(answer, core_str_from_cstr(PRESS_EDGE_ANSWER));
+        core_buf_put_str(answer->text, core_str_from_cstr(PRESS_EDGE_ANSWER));
     }
     return state->ends;
 }
 
-static void press_edge_drop(void *context) {
+static void press_edge_drop(void *context, const pageserve_press_handle *handle) {
     press_edge_state *state = context;
+    (void)handle;
     state->drops++;
 }
 
@@ -121,6 +123,18 @@ static void press_edge_finish(pageserve_kit_client *client) {
     client->gone = true;
     pageserve_kit_turns(1);
     pageserve_kit_net_forget();
+}
+
+typedef struct press_edge_pair {
+    pageserve_kit_client *first;
+    pageserve_kit_client *second;
+} press_edge_pair;
+
+static press_edge_pair press_edge_both(const char *body, size_t missing) {
+    press_edge_pair pair;
+    pair.first = pageserve_kit_connect(press_edge_raw, press_edge_request("page01", body) - missing);
+    pair.second = pageserve_kit_connect(press_edge_raw, press_edge_request("page02", body) - missing);
+    return pair;
 }
 
 static uint32_t press_edge_send_and_read(size_t len, uint32_t turns) {
@@ -215,61 +229,49 @@ static void press_edge_wrong_fields_count_in_rate(ctest_t *test) {
 }
 
 static void press_edge_full_places_count_in_rate(ctest_t *test) {
-    pageserve_kit_client *first;
-    pageserve_kit_client *second;
+    press_edge_pair pair;
     size_t len;
     CHECK(test, press_edge_start());
-    len = press_edge_request("page01", PRESS_EDGE_OK_BODY);
-    first = pageserve_kit_connect(press_edge_raw, len - 5u);
-    second = pageserve_kit_connect(press_edge_raw, len - 5u);
+    pair = press_edge_both(PRESS_EDGE_OK_BODY, 5u);
     pageserve_kit_turns(2);
-    for (uint32_t round = 0; round < 88; round++) {
+    len = press_edge_request("page03", PRESS_EDGE_OK_BODY);
+    for (uint32_t round = 0; round < 90; round++) {
         CHECK_EQ_U64(test, press_edge_send_and_read(len, 2), 503);
     }
     CHECK_EQ_U64(test, press_edge_send_and_read(len, 2), 429);
-    first->gone = true;
-    second->gone = true;
+    pair.first->gone = true;
+    pair.second->gone = true;
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, press_edge_taker.begins, 0);
 }
 
 static void press_edge_two_more_succeed(ctest_t *test) {
-    pageserve_kit_client *first;
-    pageserve_kit_client *second;
-    size_t len;
+    press_edge_pair pair;
     press_edge_reset();
-    len = press_edge_request("page01", PRESS_EDGE_OK_BODY);
-    first = pageserve_kit_connect(press_edge_raw, len);
-    second = pageserve_kit_connect(press_edge_raw, len);
+    pair = press_edge_both(PRESS_EDGE_OK_BODY, 0);
     pageserve_kit_turns(4);
-    CHECK_EQ_U64(test, pageserve_kit_status(first), 200);
-    CHECK_EQ_U64(test, pageserve_kit_status(second), 200);
-    CHECK(test, pageserve_kit_body_is(first, PRESS_EDGE_ANSWER));
-    CHECK(test, pageserve_kit_body_is(second, PRESS_EDGE_ANSWER));
+    CHECK_EQ_U64(test, pageserve_kit_status(pair.first), 200);
+    CHECK_EQ_U64(test, pageserve_kit_status(pair.second), 200);
+    CHECK(test, pageserve_kit_body_is(pair.first, PRESS_EDGE_ANSWER));
+    CHECK(test, pageserve_kit_body_is(pair.second, PRESS_EDGE_ANSWER));
 }
 
 static void press_edge_places_freed_after_body_and_bad_body(ctest_t *test) {
-    pageserve_kit_client *first;
-    pageserve_kit_client *second;
-    size_t len;
+    press_edge_pair pair;
     CHECK(test, press_edge_start());
-    len = press_edge_request("page01", PRESS_EDGE_BAD_BODY);
-    first = pageserve_kit_connect(press_edge_raw, len);
-    second = pageserve_kit_connect(press_edge_raw, len);
+    pair = press_edge_both(PRESS_EDGE_BAD_BODY, 0);
     pageserve_kit_turns(2);
-    CHECK_EQ_U64(test, pageserve_kit_status(first), 400);
-    CHECK_EQ_U64(test, pageserve_kit_status(second), 400);
+    CHECK_EQ_U64(test, pageserve_kit_status(pair.first), 400);
+    CHECK_EQ_U64(test, pageserve_kit_status(pair.second), 400);
     press_edge_two_more_succeed(test);
-    first->gone = true;
-    second->gone = true;
+    pair.first->gone = true;
+    pair.second->gone = true;
     pageserve_kit_turns(1);
     press_edge_reset();
-    len = press_edge_request("page01", PRESS_EDGE_OK_BODY);
-    first = pageserve_kit_connect(press_edge_raw, len - 5u);
-    second = pageserve_kit_connect(press_edge_raw, len - 5u);
+    pair = press_edge_both(PRESS_EDGE_OK_BODY, 5u);
     pageserve_kit_turns(2);
-    first->gone = true;
-    second->gone = true;
+    pair.first->gone = true;
+    pair.second->gone = true;
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, press_edge_taker.begins, 0);
     CHECK_EQ_U64(test, press_edge_taker.drops, 0);
@@ -277,18 +279,14 @@ static void press_edge_places_freed_after_body_and_bad_body(ctest_t *test) {
 }
 
 static void press_edge_places_freed_after_work_cut(ctest_t *test) {
-    pageserve_kit_client *first;
-    pageserve_kit_client *second;
-    size_t len;
+    press_edge_pair pair;
     CHECK(test, press_edge_start());
-    len = press_edge_request("page01", PRESS_EDGE_OK_BODY);
     press_edge_taker.steps_needed = 5;
     press_edge_taker.ends = PAGESERVE_WAITS;
-    first = pageserve_kit_connect(press_edge_raw, len);
-    second = pageserve_kit_connect(press_edge_raw, len);
+    pair = press_edge_both(PRESS_EDGE_OK_BODY, 0);
     pageserve_kit_turns(2);
-    first->gone = true;
-    second->gone = true;
+    pair.first->gone = true;
+    pair.second->gone = true;
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, press_edge_taker.begins, 2);
     CHECK_EQ_U64(test, press_edge_taker.drops, 2);
@@ -296,60 +294,48 @@ static void press_edge_places_freed_after_work_cut(ctest_t *test) {
 }
 
 static void press_edge_places_freed_after_late(ctest_t *test) {
-    pageserve_kit_client *first;
-    pageserve_kit_client *second;
-    size_t len;
+    press_edge_pair pair;
     CHECK(test, press_edge_start());
-    len = press_edge_request("page01", PRESS_EDGE_OK_BODY);
     press_edge_taker.steps_needed = 5;
     press_edge_taker.ends = PAGESERVE_WAITS;
-    first = pageserve_kit_connect(press_edge_raw, len);
-    second = pageserve_kit_connect(press_edge_raw, len);
+    pair = press_edge_both(PRESS_EDGE_OK_BODY, 0);
     pageserve_kit_turns(2);
     pageserve_kit_wait(5000);
     pageserve_kit_turns(2);
-    CHECK_EQ_U64(test, pageserve_kit_status(first), 200);
-    CHECK_EQ_U64(test, pageserve_kit_status(second), 200);
-    CHECK(test, pageserve_kit_body_is(first, PRESS_EDGE_UNKNOWN));
-    CHECK(test, pageserve_kit_body_is(second, PRESS_EDGE_UNKNOWN));
+    CHECK_EQ_U64(test, pageserve_kit_status(pair.first), 200);
+    CHECK_EQ_U64(test, pageserve_kit_status(pair.second), 200);
+    CHECK(test, pageserve_kit_body_is(pair.first, PRESS_EDGE_UNKNOWN));
+    CHECK(test, pageserve_kit_body_is(pair.second, PRESS_EDGE_UNKNOWN));
     CHECK_EQ_U64(test, press_edge_taker.drops, 2);
     press_edge_two_more_succeed(test);
 }
 
 static void press_edge_places_freed_after_restart(ctest_t *test) {
-    pageserve_kit_client *first;
-    pageserve_kit_client *second;
-    size_t len;
+    press_edge_pair pair;
     CHECK(test, press_edge_start());
-    len = press_edge_request("page01", PRESS_EDGE_OK_BODY);
     press_edge_taker.steps_needed = 5;
     press_edge_taker.ends = PAGESERVE_WAITS;
-    first = pageserve_kit_connect(press_edge_raw, len);
-    second = pageserve_kit_connect(press_edge_raw, len);
+    pair = press_edge_both(PRESS_EDGE_OK_BODY, 0);
     pageserve_kit_turns(2);
     CHECK(test, pageserve_kit_restart());
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, press_edge_taker.begins, 2);
     CHECK_EQ_U64(test, press_edge_taker.drops, 2);
-    CHECK(test, first->closed && second->closed);
+    CHECK(test, pair.first->closed && pair.second->closed);
     press_edge_two_more_succeed(test);
 }
 
 static void press_edge_places_freed_after_waiting_cut(ctest_t *test) {
-    pageserve_kit_client *first;
-    pageserve_kit_client *second;
-    size_t len;
+    press_edge_pair pair;
     CHECK(test, press_edge_start());
-    len = press_edge_request("page01", PRESS_EDGE_OK_BODY);
     press_edge_taker.steps_needed = 5;
-    first = pageserve_kit_connect(press_edge_raw, len);
-    second = pageserve_kit_connect(press_edge_raw, len);
+    pair = press_edge_both(PRESS_EDGE_OK_BODY, 0);
     pageserve_kit_turns(1);
-    second->gone = true;
+    pair.second->gone = true;
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, press_edge_taker.begins, 1);
     CHECK_EQ_U64(test, press_edge_taker.drops, 0);
-    first->gone = true;
+    pair.first->gone = true;
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, press_edge_taker.drops, 1);
     press_edge_two_more_succeed(test);
@@ -407,7 +393,7 @@ static void press_edge_passes_every_field_and_no_store(ctest_t *test) {
     CHECK_EQ_U64(test, press_edge_taker.last.person.standing, PAGESERVE_KNOWN);
     CHECK_EQ_I64(test, press_edge_taker.last.now_utc, PAGESERVE_KIT_NOW);
     CHECK_EQ_U64(test, press_edge_taker.last.starts, 1);
-    CHECK_EQ_U64(test, press_edge_taker.last.counter, 1);
+    CHECK_EQ_U64(test, press_edge_taker.last.handle.ticket, 1);
     CHECK(test, press_edge_taker.last.email.len > 0);
     press_edge_finish(client);
 }

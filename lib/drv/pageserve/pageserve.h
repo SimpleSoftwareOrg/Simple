@@ -9,6 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
+#include "lib/drv/pageserve/target/pageserve_target.h"
 #include "lib/drv/webhead/webhead.h"
 #include "lib/io/posix_listen/posix_listen.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
@@ -26,6 +27,7 @@ enum {
     PAGESERVE_STALL_MS = 10000,
     PAGESERVE_ANSWER_MS = 30000,
     PAGESERVE_WORK_MS = 5000,
+    PAGESERVE_BODY_MS = 5000,
     PAGESERVE_DRAIN_MS = 2000,
     PAGESERVE_LISTEN_MS = 50,
     PAGESERVE_POLL_MS = 10,
@@ -38,8 +40,6 @@ enum {
     PAGESERVE_LEAD_BYTES = 1536,
     PAGESERVE_TEXT_BYTES = 65536,
     PAGESERVE_SHELL_BYTES = 4096,
-    PAGESERVE_AT_BYTES = 128,
-    PAGESERVE_HOLDS_BYTES = 128,
     PAGESERVE_NAME_BYTES = 24,
     PAGESERVE_LINE_BYTES = 1536,
     PAGESERVE_MARK_SIGNS = 12
@@ -62,7 +62,6 @@ enum {
 
 enum {
     PAGESERVE_FILES = 8,
-    PAGESERVE_TROUBLES = 8,
     PAGESERVE_NAMES = 32,
     PAGESERVE_NIGHT_PEOPLE = 128
 };
@@ -120,14 +119,25 @@ typedef struct pageserve_asks {
     uint32_t places;
 } pageserve_asks;
 
+typedef struct pageserve_press_handle {
+    uint64_t ticket;
+    uint32_t person;
+    uint32_t place;
+} pageserve_press_handle;
+
+typedef struct pageserve_press_answer {
+    pageserve_press_handle handle;
+    core_buf_t *text;
+} pageserve_press_answer;
+
 typedef struct pageserve_press {
+    pageserve_press_handle handle;
     core_str_t tap;
     core_str_t thing;
     core_str_t seen;
     core_str_t email;
     int64_t now_utc;
     uint64_t starts;
-    uint64_t counter;
     pageserve_person person;
     pressbody_form form;
     uint8_t number[PRESSBODY_NUMBER_BYTES];
@@ -137,8 +147,8 @@ typedef struct pageserve_press {
 typedef struct pageserve_presses {
     void *context;
     bool (*begin)(void *context, const pageserve_press *press);
-    pageserve_step (*step)(void *context, core_buf_t *answer);
-    void (*drop)(void *context);
+    pageserve_step (*step)(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer);
+    void (*drop)(void *context, const pageserve_press_handle *handle);
 } pageserve_presses;
 
 typedef struct pageserve_file {
@@ -205,21 +215,6 @@ typedef enum pageserve_phase {
     PAGESERVE_SENDING,
     PAGESERVE_DRAINING
 } pageserve_phase;
-
-typedef struct pageserve_target {
-    size_t address_len;
-    size_t from_len;
-    size_t holds_len;
-    uint16_t wide;
-    uint8_t line;
-    bool ground;
-    bool emoji;
-    uint8_t trouble_count;
-    uint8_t troubles[PAGESERVE_TROUBLES];
-    char address[PAGESERVE_AT_BYTES];
-    char from[PAGESERVE_AT_BYTES];
-    char holds[PAGESERVE_HOLDS_BYTES];
-} pageserve_target;
 
 typedef struct pageserve_slot {
     uint64_t deadline_ms;
@@ -298,6 +293,8 @@ typedef struct pageserve_work {
 typedef struct pageserve_press_room {
     size_t body_len;
     size_t body_got;
+    pageserve_press_handle handle;
+    uint32_t connection;
     pressbody parsed;
     bool used;
     uint8_t reserved[3];
@@ -316,6 +313,7 @@ typedef struct pageserve {
     size_t shell_len;
     bool listening;
     bool press_turn;
+    bool low_space;
     char mark[PAGESERVE_MARK_SIGNS];
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;

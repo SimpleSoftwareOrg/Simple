@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/drv/pageserve/src/pageserve_internal.h"
+#include "lib/drv/pageserve/target/pageserve_target.h"
 
 enum {
     TARGET_WIDE_LEAST = 200,
@@ -75,7 +75,6 @@ static bool pageserve_value_signs(webhead_bytes value) {
 
 static bool pageserve_address_read(webhead_bytes value, char *room, size_t *len) {
     if (value.len > PAGESERVE_AT_BYTES || !pageserve_value_signs(value)) return false;
-    if (pageserve_path_route(pageserve_path_part(value)) != PAGESERVE_ROUTE_SHELL) return false;
     memcpy(room, value.bytes, value.len);
     *len = value.len;
     return true;

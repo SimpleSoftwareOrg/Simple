@@ -130,6 +130,7 @@ static void pageserve_turn(void *self, const drv_turn *turn) {
     if (driver == NULL || turn == NULL || !driver->listening) return;
     if (turn->starts != driver->starts) pageserve_restart(driver, turn->starts);
     if (driver->starts == 0) return;
+    driver->low_space = turn->low_space;
     pageserve_charge(driver, turn->away_ms);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) pageserve_service(driver, index);
     pageserve_accept(driver);
