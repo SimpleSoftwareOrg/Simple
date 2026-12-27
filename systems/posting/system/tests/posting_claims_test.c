@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_sheets/tests/claims_words.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/tests/posting_claims_page.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
@@ -175,11 +176,15 @@ static uint32_t claims_class(const char *state) {
     while (index < sizeof apart / sizeof apart[0] && strcmp(apart[index], state) != 0) index += 1u;
     return index;
 }
+static bool claims_names_a_doubt(void) {
+    return claims_said.is_not_sure || claims_words_in(CLAIMS_WORDS_DOUBT, claims_said.held);
+}
 
 static void claims_compare_state(ctest_t *test, const char *story) {
     const bool is_lost = claims_is_lost();
     if (claims_said.is_by_hand && is_lost) claims_fault(test, story, "by hand, but an answer is lost");
     if (claims_said.is_by_hand && walk_online() > 0u) claims_fault(test, story, "by hand, but it is online");
+    if (is_lost && !claims_names_a_doubt()) claims_fault(test, story, "an answer is lost, and the page does not say so");
     if (claims_said.is_not_sure && !is_lost) claims_fault(test, story, "not known, but every answer came");
     if (claims_said.is_not_sure != claims_said.is_doubted) claims_fault(test, story, "the warning is not the state's");
 }
