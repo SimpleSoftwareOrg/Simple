@@ -64,6 +64,25 @@ python3 tools/postshadow/weekly_line.py telegram Europe/Berlin 2027-01-15T11:00 
 A clock time that the change of the clocks skips or shows twice is refused. Its test, by hand:
 `python3 -B tools/postshadow/tests/test_weekly_line.py -v`. `postshadow_weekly_test` reads the same line in C.
 
+### The lines of a channel's history
+
+`telegram_export.py` makes the lines from the history of one channel, exported by Telegram Desktop as JSON (`result.json`):
+
+```
+python3 tools/postshadow/telegram_export.py table Europe/Berlin 2027-01-11 2027-01-17 en result.json > table.tsv
+python3 tools/postshadow/telegram_export.py lines Europe/Berlin 2027-01-11 2027-01-17 telegram result.json table.tsv > export.tsv
+```
+
+The export knows no event, no language and no picture name, so a person completes the table between the two calls: message,
+language, event (`-` without one), a name for each picture (`?` until then). The language `skip` leaves a message out, and
+the program says so. The days are those of the time zone named; the moment comes from `date_unixtime`, never from `date`,
+which is the clock of the computer that exported.
+
+Bold and other marks are said on stderr and not compared. Nothing is written when a message has no row or a row no message,
+when a name is missing, when an address is hidden behind words (Simple sends plain text and would lose it), or when a
+message holds something that this program does not know. All reasons are named at once.
+Its test, by hand: `python3 -B tools/postshadow/tests/test_telegram_export.py -v`.
+
 ## Log reading and comparison
 
 The tool replays the raw event file read-only via `evreplay_run` in `fold_only` mode, with the whole club application
