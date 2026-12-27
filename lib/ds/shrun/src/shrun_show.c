@@ -8,7 +8,8 @@ static uint8_t byte_at(const shrun_said *said, size_t place) {
 }
 
 static size_t find_end(const shrun_said *said) {
-    for (size_t place = SHRUN_SIDE; place > 0; place--) {
+    size_t limit = SHRUN_SIDE - SHRUN_NEAR;
+    for (size_t place = SHRUN_SIDE; place >= limit; place--) {
         if (byte_at(said, place - 1u) == '\n') return place;
     }
     for (size_t step = 0; step < 4u; step++) {
@@ -20,7 +21,8 @@ static size_t find_end(const shrun_said *said) {
 
 static size_t find_begin(const shrun_said *said, size_t total) {
     size_t start = total - SHRUN_SIDE;
-    for (size_t place = start; place < total; place++) {
+    size_t limit = start + SHRUN_NEAR;
+    for (size_t place = start; place < limit; place++) {
         if (byte_at(said, place) == '\n') return place + 1u;
     }
     for (size_t step = 0; step < 4u; step++) {

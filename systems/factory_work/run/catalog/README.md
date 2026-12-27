@@ -88,6 +88,24 @@ library catalog. The module `run.keep` (`systems/factory_work/run/run_keep`) han
 | 79 | `run.read_over` | 224 bytes | none | nobody yet | nobody yet: what the reader of a change said |
 | 80 | `run.patch.guarded` | 32 bytes | at most 2,048 bytes: one row for each protected file | `run.guard` | `run.screen` shows it beside Publish |
 | 81 | `run.guard.check` | 48 bytes | none | `run.guard` (internal) | `run.guard` |
+| 82 | `run.list.asked` | 16 bytes | none | a tool that asks | `run.issues` reads the list |
+| 83 | `run.project.issues` | 40 bytes | at most 8,192 bytes: the rows of the list | `run.issues` | `run.issues` keeps it as `run.lists` |
+| 84 | `run.list.check` | 48 bytes | none | `run.issues` (internal) | `run.issues` opens the list |
+
+### The open issues of a project after the first (82 to 84)
+
+`run.list.asked` asks for a fresh list of a `project`. The answer, `run.project.issues`, has a `state`: 1 the list was read (`count` rows in the
+tail, as `run/listing` writes them), 2 the reading failed (`reason`, one of `RUN_WHY_*`; the rows that were known stay). `step_id` is the step that
+read the list, made from the seq of the question. Question and answer are two events, because one that the same module handles and sends again
+could go round for ever, and the wiring refuses that. The list of project 1 keeps its own events. The spare fields are 0.
+
+A question gets at most one answer, written when the program has ended: *read* only after exit code 0, with no output (no open issue) or with
+output that came whole and has a row that can be read. Everything else is *failed*. A question without an answer (a version from before these events ran in between) is
+over with the end of its step: nothing is known, ask again. `reason` goes from 0 to 9 (`RUN_WHY_STORE`), and `count` from 0 to 2,048: the
+shortest row, one digit, a tab, one character and a line break, has 4 bytes, and the tail at most 8,192. Today's list stops at 40 rows, so 40 means 40 or more.
+
+`run.list.check` (84) names the stored output of a list, `hash` and `length` (at most 1,048,576, one stored piece), once its program ended with 0 and
+wrote it in one piece. Its handler may open the output; that is why it is an event.
 
 ### The protected files of a patch (80)
 

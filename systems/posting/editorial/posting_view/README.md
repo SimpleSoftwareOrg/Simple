@@ -52,8 +52,9 @@ until its function returns: it points into the scratch. The room for a post is t
   `posting_lists_test` in `systems/posting/system` holds this over stories of real events.
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
-Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` holds ten rows of 300 posts. At 1,000 posts the search needs an
-index.
+Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` counts the places that ten rows of 300 posts look at
+(`looked_at`: every row looks once at each place for a post and for a publication) and allows not one more. At 1,000 posts the
+search needs an index.
 Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
 (`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
 The left-post index (`posting_view_left_init` in `src/posting_view_left.c`) uses the 16,384 bytes of `scratch->list_buf` after the dedup table

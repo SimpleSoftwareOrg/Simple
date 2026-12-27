@@ -77,7 +77,15 @@ static const char *name_of(const char *path) {
     return last == NULL ? path : last + 1;
 }
 
+static bool names_the_list(char *const words[]) {
+    for (uint32_t index = 1; words[index] != NULL; index++) {
+        if (strstr(words[index], ":tools/guard/files.tsv") != NULL) return true;
+    }
+    return false;
+}
+
 static char letter_of(const char *path, char *const words[]) {
+    if (names_the_list(words)) return 'G';
     for (uint32_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
         if (strcmp(rows[index].program, name_of(path)) == 0 && has_word(words, rows[index].word)) return rows[index].letter;
     }

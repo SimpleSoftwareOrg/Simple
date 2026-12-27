@@ -74,6 +74,16 @@ static void t_opened_and_closed_are_counted(ctest_t *test) {
     CHECK(test, counted(0, 1, 1));
 }
 
+static void t_a_window_with_a_person_counts_as_opened(ctest_t *test) {
+    CHECK(test, press_bench_open());
+    CHECK_EQ_I64(test, press_bench_viewer(CONN, 3), EVTEST_OK);
+    CHECK(test, counted(0, 1, 0));
+    CHECK_EQ_I64(test, press_bench_line(CONN, client_line()), EVTEST_OK);
+    CHECK_EQ_I64(test, press_bench_closed(CONN), EVTEST_OK);
+    CHECK_EQ_I64(test, press_bench_refold(), EVTEST_OK);
+    CHECK(test, counted(1, 1, 1));
+}
+
 static void t_refold_keeps_the_count(ctest_t *test) {
     CHECK(test, press_bench_open());
     CHECK_EQ_I64(test, press_bench_line(CONN, client_line()), EVTEST_OK);
@@ -88,4 +98,5 @@ CTEST_SUITE("screen_press",
             {"other_lines_are_not_presses", t_other_lines_are_not_presses},
             {"jui_line_with_metadata_is_a_press", t_jui_line_with_metadata_is_a_press},
             {"opened_and_closed_are_counted", t_opened_and_closed_are_counted},
+            {"a_window_with_a_person_counts_as_opened", t_a_window_with_a_person_counts_as_opened},
             {"refold_keeps_the_count", t_refold_keeps_the_count})

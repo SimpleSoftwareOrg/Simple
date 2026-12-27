@@ -16,7 +16,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_str_t email;
     (void)landfit_parse_commit(input, &info);
     (void)landfit_parse_author_line(input, &name, &email);
-    (void)landfit_parse_guard(input);
+    for (int32_t code = -1; code < 13; code++) (void)landfit_parse_guard(input, code, 1u);
     (void)landfit_path_is_layout(input);
     (void)landfit_relative_safe(input);
     uint32_t found = 0u;

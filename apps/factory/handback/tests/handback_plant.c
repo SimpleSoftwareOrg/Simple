@@ -36,10 +36,10 @@ static ev_application plant_application;
 static evhost_config plant_host;
 static evhost_input plant_inputs[PLANT_INPUTS];
 
-const evhost_skip_kind handback_plant_skip = {.system = FACTORY_TASK, .kind = SCREEN_PRESSED + 1};
+const evhost_skip_kind handback_plant_skip = {.system = FACTORY_TASK, .kind = SCREEN_UI_VIEWER + 1};
 
 uint16_t handback_plant_kind(void) {
-    return SCREEN_PRESSED + 1;
+    return SCREEN_UI_VIEWER + 1;
 }
 
 static void fold_plant(void *state, const ev_head *head, const unsigned char *payload) {
@@ -63,7 +63,7 @@ static void make_module(void) {
     plant_selector = plant_module.selectors[0];
     memcpy(plant_folds, plant_selector.folds, plant_selector.fold_count * sizeof plant_folds[0]);
     plant_folds[plant_selector.fold_count] =
-        (ev_fold){.kind = SCREEN_PRESSED + 1, .least = sizeof(plant_event), .entry = &plant_entry, .fold = fold_plant};
+        (ev_fold){.kind = SCREEN_UI_VIEWER + 1, .least = sizeof(plant_event), .entry = &plant_entry, .fold = fold_plant};
     plant_selector.fold_count++;
     plant_selector.folds = plant_folds;
     plant_module.selectors = &plant_selector;
@@ -78,7 +78,7 @@ static void make_system(void) {
     plant_subsystems[PLANT_SCREEN].instances = plant_instances;
     plant_subsystems[PLANT_SCREEN].catalog = &plant_catalog;
     memcpy(plant_refs, plant_system.inputs, plant_system.input_count * sizeof plant_refs[0]);
-    plant_refs[plant_system.input_count] = (ev_kind_ref){SCREEN_PRESSED + 1, &plant_entry};
+    plant_refs[plant_system.input_count] = (ev_kind_ref){SCREEN_UI_VIEWER + 1, &plant_entry};
     plant_system.input_count++;
     plant_system.inputs = plant_refs;
     plant_system.subsystems = plant_subsystems;
@@ -100,8 +100,23 @@ void handback_plant_make(handback_plan *plan, uint64_t presses) {
     make_host();
     *plan = handback_today;
     plant_payload.presses = presses;
-    plant_inputs[0] = (evhost_input){.system = FACTORY_TASK, .kind = SCREEN_PRESSED + 1, .len = sizeof plant_payload,
+    plant_inputs[0] = (evhost_input){.system = FACTORY_TASK, .kind = SCREEN_UI_VIEWER + 1, .len = sizeof plant_payload,
                                      .payload = &plant_payload};
+    memcpy(plant_inputs + 1, plan->inputs, plan->input_count * sizeof plant_inputs[0]);
+    plan->inputs = plant_inputs;
+    plan->input_count++;
+    plan->host = &plant_host;
+}
+
+static void plant_one(handback_plan *plan, const ev_entry *entry, evhost_input input) {
+    plant_system = factory_system;
+    memcpy(plant_refs, plant_system.inputs, plant_system.input_count * sizeof plant_refs[0]);
+    plant_refs[plant_system.input_count] = (ev_kind_ref){input.kind, entry};
+    plant_system.input_count++;
+    plant_system.inputs = plant_refs;
+    make_host();
+    *plan = handback_today;
+    plant_inputs[0] = input;
     memcpy(plant_inputs + 1, plan->inputs, plan->input_count * sizeof plant_inputs[0]);
     plan->inputs = plant_inputs;
     plan->input_count++;
@@ -110,18 +125,14 @@ void handback_plant_make(handback_plan *plan, uint64_t presses) {
 
 void handback_plant_guarded(handback_plan *plan) {
     static const run_patch_guarded guarded = {.run_id = 1};
-    plant_system = factory_system;
-    memcpy(plant_refs, plant_system.inputs, plant_system.input_count * sizeof plant_refs[0]);
-    plant_refs[plant_system.input_count] = (ev_kind_ref){RUN_PATCH_GUARDED, &run_patch_guarded_entry};
-    plant_system.input_count++;
-    plant_system.inputs = plant_refs;
-    make_host();
-    *plan = handback_today;
-    plant_inputs[0] = (evhost_input){.system = FACTORY_TASK, .kind = RUN_PATCH_GUARDED, .len = sizeof guarded, .payload = &guarded};
-    memcpy(plant_inputs + 1, plan->inputs, plan->input_count * sizeof plant_inputs[0]);
-    plan->inputs = plant_inputs;
-    plan->input_count++;
-    plan->host = &plant_host;
+    plant_one(plan, &run_patch_guarded_entry,
+              (evhost_input){.system = FACTORY_TASK, .kind = RUN_PATCH_GUARDED, .len = sizeof guarded, .payload = &guarded});
+}
+
+void handback_plant_list(handback_plan *plan) {
+    static const run_project_issues failed = {.step_id = 1, .project = 2, .state = RUN_LIST_FAILED, .reason = 1};
+    plant_one(plan, &run_project_issues_entry,
+              (evhost_input){.system = FACTORY_TASK, .kind = RUN_PROJECT_ISSUES, .len = sizeof failed, .payload = &failed});
 }
 
 static evhost_input stop_input(const evhost_input *open, bool held) {
