@@ -11,7 +11,7 @@
   "icon": "help",
   "settings": [],
   "sources": [{"name": "article", "read": "knowhow.get", "arguments": {"article": {"param": "thing"}}, "rows": 1, "also": ["id", "links/id", "ways/id", "mine/id"]}],
-  "weight": [30, 4672, 35],
+  "weight": [30, 4864, 35],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "article"]},
     {"id": "lost", "component": "Column", "children": {"path": "/article/none", "componentId": "lost_words"}},
@@ -25,7 +25,7 @@
     {"id": "line", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}},
     {"id": "asked", "component": "Column", "children": {"path": "asked", "componentId": "asked_all"}},
     {"id": "asked_all", "component": "Column", "children": ["asked_air", "asked_words"]},
-    {"id": "asked_air", "component": "Text", "variant": "caption", "text": "\u00a0", "@accessibility": {"hidden": true}},
+    {"id": "asked_air", "component": "Text", "text": "\u00a0", "@accessibility": {"hidden": true}},
     {"id": "asked_words", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
     {"id": "mine", "component": "Column", "children": {"path": "mine", "componentId": "mine_button"}},
     {"id": "mine_button", "component": "Button", "variant": "primary", "child": "mine_words", "@checks": [{"condition": {"@path": "waits"}, "message": "You have read this version."}], "action": {"event": {"name": "_press", "context": {"tap": {"@path": "tap"}, "thing": {"@path": "thing"}, "seen": {"@path": "seen"}}}}},
