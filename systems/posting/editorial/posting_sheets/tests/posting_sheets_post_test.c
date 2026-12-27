@@ -193,9 +193,9 @@ static uint32_t sheets_notes_with(const char *words, bool of_the_look) {
     uint32_t count = 0u;
     const uint32_t notes = posting_sheets_kit_count(&sheets_pair, &posting_sheets_post_table, POSTING_SHEETS_SHAPE_NOTE);
     for (uint32_t row = 0u; row < notes; row++) {
-        const core_str_t id = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_NOTE, row, "id");
+        const core_str_t note_id = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_NOTE, row, "id");
         const core_str_t text = posting_sheets_kit_cell(&sheets_pair, POSTING_SHEETS_SHAPE_NOTE, row, "text");
-        if (core_str_starts_with(id, core_str_from_cstr("text_look_")) != of_the_look) continue;
+        if (core_str_starts_with(note_id, core_str_from_cstr("text_look_")) != of_the_look) continue;
         if (core_str_find(text, core_str_from_cstr(words)) != CORE_NPOS) count += 1u;
     }
     return count;

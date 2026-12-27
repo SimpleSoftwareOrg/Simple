@@ -112,20 +112,22 @@ static uint8_t text_look_match_lc(text_look_ctx *ctx, size_t pos, size_t *out_en
     return TEXT_LOOK_NONE;
 }
 
+static bool text_look_take_hit(text_look_ctx *ctx, size_t pos, size_t *hit_end) {
+    const uint8_t kind = text_look_match_lc(ctx, pos, hit_end);
+    if (kind == TEXT_LOOK_NONE) return false;
+    text_look_emit(ctx, kind, pos, *hit_end);
+    text_look_set_last_at(ctx, *hit_end);
+    return true;
+}
+
 static size_t text_look_step(text_look_ctx *ctx, size_t pos, size_t width, uint32_t point) {
     size_t hit_end = 0u;
-    uint8_t kind = TEXT_LOOK_NONE;
     if (point == '\n' || point == '\r') {
         ctx->has_left = 0u;
         ctx->last_is_digit = 0u;
         return pos + width;
     }
-    kind = text_look_match_lc(ctx, pos, &hit_end);
-    if (kind != TEXT_LOOK_NONE) {
-        text_look_emit(ctx, kind, pos, hit_end);
-        text_look_set_last_at(ctx, hit_end);
-        return hit_end;
-    }
+    if (text_look_take_hit(ctx, pos, &hit_end)) return hit_end;
     if (text_look_match_dash(ctx, pos, &hit_end)) {
         text_look_keep_dash(ctx, pos, hit_end);
         text_look_set_last(ctx, point);

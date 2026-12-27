@@ -87,26 +87,36 @@ static bool text_look_is_left_out_unseen(uint32_t point) {
     return point != '\t' && point != '\n' && point != '\r';
 }
 
+typedef struct text_look_span {
+    size_t start;
+    size_t end;
+} text_look_span;
+
+static text_look_span text_look_quote_span(core_str_t text, const text_look_hit *hit) {
+    const uint8_t *bytes = (const uint8_t *)text.ptr;
+    const size_t end = hit->offset + hit->length;
+    if (hit->kind != TEXT_LOOK_DASH) return (text_look_span){hit->offset, end};
+    return (text_look_span){text_look_dash_left(bytes, text.len, hit->offset), text_look_dash_right(bytes, text.len, end)};
+}
+
 static bool text_look_quote(core_str_t text, const text_look_hit *hit, posting_view_buf *buf) {
     const uint8_t *bytes = (const uint8_t *)text.ptr;
-    size_t start = hit->kind == TEXT_LOOK_DASH ? text_look_dash_left(bytes, text.len, hit->offset) : hit->offset;
-    size_t end = hit->offset + hit->length;
+    text_look_span span = text_look_quote_span(text, hit);
     size_t quoted = 0u;
     bool unseen = false;
-    if (hit->kind == TEXT_LOOK_DASH) end = text_look_dash_right(bytes, text.len, end);
-    while (start < end && quoted < TEXT_LOOK_QUOTED_MAX) {
+    while (span.start < span.end && quoted < TEXT_LOOK_QUOTED_MAX) {
         uint32_t point = 0u;
-        size_t width = text_look_decode(bytes, text.len, start, &point);
-        if (width == 0u || start + width > end) break;
-        if (!text_look_is_unseen(bytes, text.len, start, width)) {
-            text_look_put_quoted(bytes + start, width, buf);
+        size_t width = text_look_decode(bytes, text.len, span.start, &point);
+        if (width == 0u || span.start + width > span.end) break;
+        if (!text_look_is_unseen(bytes, text.len, span.start, width)) {
+            text_look_put_quoted(bytes + span.start, width, buf);
             quoted += 1u;
         } else if (text_look_is_left_out_unseen(point)) {
             unseen = true;
         }
-        start += width;
+        span.start += width;
     }
-    if (text_look_shows_more(bytes, text.len, start, end)) posting_view_buf_cstr(buf, "...");
+    if (text_look_shows_more(bytes, text.len, span.start, span.end)) posting_view_buf_cstr(buf, "...");
     return unseen;
 }
 

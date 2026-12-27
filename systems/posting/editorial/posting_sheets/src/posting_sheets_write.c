@@ -250,6 +250,14 @@ static void put_notes(rows *builder, const posting_page_show_work *work, const p
     }
 }
 
+static void put_about_text(rows *builder, const posting_columns_show *post, const posting_content_state *content,
+                           text_look_out *look_room) {
+    const uint32_t unread = unread_of(post);
+    posting_sheets_put_unread(builder, unread);
+    posting_sheets_put_signs(builder, post->text);
+    if ((unread & POSTING_COLUMNS_UNREAD_TEXT) == 0u) posting_sheets_put_look(builder, post, content, look_room);
+}
+
 void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer,
                               text_look_out *look_room) {
     posting_page_show_work *work = source->room->work;
@@ -266,9 +274,5 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     put_post_words(builder, work, &said, &plan);
     put_places(builder, source, plan.places_fit);
     put_notes(builder, work, &plan, &said);
-    posting_sheets_put_unread(builder, unread_of(&work->show));
-    posting_sheets_put_signs(builder, work->show.text);
-    if ((unread_of(&work->show) & POSTING_COLUMNS_UNREAD_TEXT) == 0u) {
-        posting_sheets_put_look(builder, &work->show, said.content, look_room);
-    }
+    put_about_text(builder, &work->show, said.content, look_room);
 }

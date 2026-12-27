@@ -119,6 +119,11 @@ static bool text_look_is_opener(const text_look_ctx *ctx, size_t cur) {
     return text_look_byte_is(ctx, cur, '+') || text_look_byte_is(ctx, cur, '(');
 }
 
+static bool text_look_space_before_time(text_look_ctx *ctx, size_t before, size_t cur, uint8_t sep) {
+    return sep == ' ' && !text_look_digit_at(ctx, before) && text_look_digit_at(ctx, cur + 1u) &&
+           text_look_next_is_time_or_price(ctx, cur);
+}
+
 static bool text_look_next_number(text_look_ctx *ctx, size_t cur) {
     uint32_t digits = 0u;
     uint8_t sep = 0u;
@@ -131,8 +136,7 @@ static bool text_look_next_number(text_look_ctx *ctx, size_t cur) {
         else if (!text_look_byte_is(ctx, cur, ')')) width = text_look_sep_run(ctx, cur, false, &sep);
         if (width == 0u) return false;
         cur += width;
-        if (sep == ' ' && !text_look_digit_at(ctx, cur - width) && text_look_digit_at(ctx, cur + 1u) &&
-            text_look_next_is_time_or_price(ctx, cur)) return false;
+        if (text_look_space_before_time(ctx, cur - width, cur, sep)) return false;
     }
     return true;
 }
