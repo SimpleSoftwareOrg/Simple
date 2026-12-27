@@ -8,7 +8,7 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { MENU_SUM_BYTES = 8, MENU_WIDTHS = 2, MENU_TARGET_BYTES = 128, MENU_TOKENS = 3 };
+enum { MENU_SUM_BYTES = 8, MENU_WIDTHS = 2, MENU_TARGET_BYTES = 128, MENU_TOKENS = 3, MENU_PART_BYTES = 32 };
 
 static const char MENU_LINKS[] = "PAGE_BLOCKS=on\nPAGE_NOTE=Practice run\nPAGE_LINKS=keys:owner=https://keys.example.org;"
                                  "staff:everyone=https://staff.example.org;shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
@@ -121,6 +121,23 @@ static uint32_t menu_count_in(const char *text, const char *needle) {
     return found;
 }
 
+static void t_the_name_of_a_week_is_a_heading_and_no_part_of_a_button(ctest_t *test) {
+    static const char *const weeks[] = {"this", "next", "later"};
+    static const char *const words[] = {"\"#### This week\"", "\"#### Next week\"", "\"#### Later\""};
+    char part[MENU_PART_BYTES];
+    CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
+    for (uint32_t width = 0; width < MENU_WIDTHS; width++) {
+        CHECK(test, menu_get("/nights", width, "page02"));
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__night_line\",\"action\":"), 1);
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__later\",\"coming__night_open\"]"), 1);
+        for (uint32_t week = 0; week < sizeof weeks / sizeof weeks[0]; week++) {
+            (void)snprintf(part, sizeof part, "__%s_words\"", weeks[week]);
+            CHECK_EQ_U64(test, menu_count_in(page_kit_reply, words[week]), 1);
+            CHECK_EQ_U64(test, menu_count_in(page_kit_reply, part), 2);
+        }
+    }
+}
+
 static void t_nights_groups_by_week_and_cuts_long_name(ctest_t *test) {
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     CHECK(test, menu_get("/nights", 0, "page02"));
@@ -133,6 +150,7 @@ static void t_nights_groups_by_week_and_cuts_long_name(ctest_t *test) {
 
 CTEST_SUITE("clubd_page_menu", {"the_pages_of_staff_are_as_they_were", t_the_pages_of_staff_are_as_they_were},
             {"the_pages_of_an_owner_have_one_more_entry_when_wide", t_the_pages_of_an_owner_have_one_more_entry_when_wide},
+            {"the_name_of_a_week_is_a_heading_and_no_part_of_a_button", t_the_name_of_a_week_is_a_heading_and_no_part_of_a_button},
             {"nights_groups_by_week_and_cuts_long_name", t_nights_groups_by_week_and_cuts_long_name},
             {"who_is_not_known_gets_the_same_menu_as_before", t_who_is_not_known_gets_the_same_menu_as_before},
             {"the_menu_lists_the_pages_at_every_width", t_the_menu_lists_the_pages_at_every_width},

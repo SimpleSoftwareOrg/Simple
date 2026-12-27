@@ -5,7 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 16, UPCOMING_LISTS = 1, UPCOMING_LINK_BYTES = 24 };
+enum { UPCOMING_TEXT_BYTES = 40, UPCOMING_COLUMNS = 18, UPCOMING_LISTS = 3, UPCOMING_LINK_BYTES = 24 };
 enum { UPCOMING_DAY_SECONDS = 86400, UPCOMING_MINUTE_SECONDS = 60 };
 enum { UPCOMING_DRAFT = 0, UPCOMING_PUBLISHED = 1, UPCOMING_COMPLETED = 2, UPCOMING_CANCELLED = 3, UPCOMING_HIDDEN = 4 };
 enum {
@@ -65,12 +65,18 @@ static const rows_field calendar_view_upcoming_columns[UPCOMING_COLUMNS] = {
      .label = "Event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "end_words", .shape = CALENDAR_VIEW_SHAPE_UPCOMING, .key = CALENDAR_VIEW_KEY_END_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Starts or status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_BEGINS, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Week", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Week", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "text", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_LATER, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .label = "Week", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };
 
 static const rows_list calendar_view_upcoming_lists[UPCOMING_LISTS] = {
-    {.name = "begins", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_BEGINS, .parent = CALENDAR_VIEW_SHAPE_UPCOMING},
+    {.name = "begins_this", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK, .parent = CALENDAR_VIEW_SHAPE_UPCOMING},
+    {.name = "begins_next", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK, .parent = CALENDAR_VIEW_SHAPE_UPCOMING},
+    {.name = "begins_later", .shape = CALENDAR_VIEW_SHAPE_UPCOMING_LATER, .parent = CALENDAR_VIEW_SHAPE_UPCOMING},
 };
 
 const rows_table calendar_view_upcoming_table = {.columns = calendar_view_upcoming_columns,
@@ -200,8 +206,13 @@ static void calendar_view_put_upcoming_facts(rows *builder, const venue_calendar
     calendar_view_data_link(builder, CALENDAR_VIEW_KEY_TO, night);
 }
 
+static uint8_t calendar_view_group_shape(uint8_t group) {
+    if (group == UPCOMING_GROUP_THIS_WEEK) return CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK;
+    return group == UPCOMING_GROUP_NEXT_WEEK ? CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK : CALENDAR_VIEW_SHAPE_UPCOMING_LATER;
+}
+
 static void calendar_view_put_begins(rows *builder, uint8_t group) {
-    rows_begin(builder, CALENDAR_VIEW_SHAPE_UPCOMING_BEGINS);
+    rows_begin(builder, calendar_view_group_shape(group));
     rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_str_from_cstr(calendar_view_group_words(group)));
 }
 
