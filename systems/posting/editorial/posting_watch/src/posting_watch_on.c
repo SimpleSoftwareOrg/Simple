@@ -17,6 +17,17 @@ static void posting_watch_read_facts(const ev_view *view, posting_view_facts *fa
     };
 }
 
+static void posting_watch_bind_work(posting_watch_ctx *ctx) {
+    ctx->facts.order = ctx->scratch == NULL ? NULL : &ctx->scratch->order;
+    ctx->facts.approve_ask = ctx->scratch == NULL ? NULL : &ctx->scratch->approve_ask;
+    if (ctx->scratch == NULL) return;
+    ctx->work = (posting_watch_work){
+        .plan_room = &ctx->scratch->plan_room,
+        .planned = &ctx->scratch->planned,
+        .counts = &ctx->scratch->counts,
+    };
+}
+
 static bool posting_watch_load_facts(const ev_view *view, ev_out *out, posting_watch_ctx *ctx) {
     uint32_t scratch_bytes = 0;
     uint32_t tail_bytes = 0;
@@ -26,8 +37,7 @@ static bool posting_watch_load_facts(const ev_view *view, ev_out *out, posting_w
     ctx->tail = (ev_bytes){.bytes = tail, .len = tail_bytes};
     posting_watch_read_facts(view, &ctx->facts);
     ctx->facts.now_utc = posting_view_utc(ctx->now_us);
-    ctx->facts.order = ctx->scratch == NULL ? NULL : &ctx->scratch->order;
-    ctx->facts.approve_ask = ctx->scratch == NULL ? NULL : &ctx->scratch->approve_ask;
+    posting_watch_bind_work(ctx);
     if (raw == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     posting_approve_reset(&ctx->scratch->approve_ask);
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;

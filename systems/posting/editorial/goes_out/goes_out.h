@@ -24,7 +24,8 @@ typedef enum goes_out_why {
     GOES_OUT_BY_HAND = 11,
     GOES_OUT_AT_THE_DESK = 12,
     GOES_OUT_LATER = 13,
-    GOES_OUT_HANDED_OVER = 14
+    GOES_OUT_HANDED_OVER = 14,
+    GOES_OUT_NOT_ALLOWED = 15
 } goes_out_why;
 
 typedef enum goes_out_key {
@@ -41,10 +42,12 @@ typedef enum goes_out_say {
     GOES_OUT_SAY_UNCHECKED = 3
 } goes_out_say;
 
-enum { GOES_OUT_WHYS = 15 };
+enum { GOES_OUT_WHYS = 16 };
 
 typedef struct goes_out_facts {
     const posting_content_state *content;
+    const void *rules;
+    bool (*refuses)(const void *rules, core_str_t text, uint8_t channel);
     change_held_facts held;
     uint32_t keys_gone;
     uint8_t reserved[4];
@@ -65,6 +68,7 @@ goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel);
 uint32_t goes_out_keys_gone(const posting_alerts_state *alerts);
 goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan);
 int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *plan);
+uint32_t goes_out_text_limit(const editorial_channel_desc *desc, bool has_picture);
 bool goes_out_text_fits(const editorial_channel_desc *desc, core_str_t text, bool has_picture);
 uint32_t goes_out_key_bit(uint32_t number);
 const char *goes_out_words(goes_out_why why);

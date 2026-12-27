@@ -22,6 +22,7 @@ c_test(
     deps = [
         ":stands_now",
         "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/shared/posting_content:kit",
     ],
 )

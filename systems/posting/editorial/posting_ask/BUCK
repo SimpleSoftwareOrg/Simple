@@ -15,6 +15,7 @@ c_library(
         "//systems/posting/editorial/correct_words:correct_words",
         "//systems/posting/editorial/edit_fact:edit_fact",
         "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/held_words:held_words",

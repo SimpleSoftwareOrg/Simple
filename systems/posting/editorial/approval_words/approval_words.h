@@ -51,7 +51,7 @@ typedef struct approval_words_will {
     uint8_t time;
     uint8_t takes_back;
     uint8_t is_missing;
-    uint8_t reserved;
+    uint8_t is_channel_too_long;
     pub_follow_hold hold;
     int32_t last_day;
     int32_t day;
@@ -140,7 +140,7 @@ void approval_words_moved_button(posting_view_buf *buf, const posting_content_st
                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 void approval_words_goes_to(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found);
-void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found);
+void approval_words_place_line(posting_view_buf *buf, const posting_content_state *content, const posting_content_approval *found, bool was_sent);
 void approval_words_put_nowhere(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_put_nowhere_note(posting_view_buf *buf, const approval_words_post *post);
 void approval_words_nowhere_step(posting_view_buf *buf, const approval_words_post *post);

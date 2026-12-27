@@ -5,11 +5,15 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["posting_watch.h"] + glob(["src/*.h"]),
     deps = [
+        "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
+        "//systems/posting/editorial/stands_now:stands_now",
+        "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_missed:posting_missed",
     ],
     exported_deps = [
@@ -17,6 +21,8 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_facts:posting_facts",
+        "//systems/posting/editorial/posting_rights:posting_rights",
+        "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/publications:publications",
     ],
     visibility = ["PUBLIC"],
@@ -70,4 +76,33 @@ c_test(
     name = "posting_watch_replay_test",
     srcs = ["tests/posting_watch_replay_test.c"],
     deps = ["//systems/posting/editorial/posting_view:bench"],
+)
+
+c_test(
+    name = "posting_watch_planned_test",
+    srcs = ["tests/posting_watch_planned_test.c"],
+    deps = [
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/goes_out:goes_out",
+        "//systems/posting/editorial/posting_view:bench",
+        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/shared/posting_halt:posting_halt",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+
+c_test(
+    name = "posting_watch_needs_you_test",
+    srcs = ["tests/posting_watch_needs_you_test.c"],
+    deps = [
+        ":posting_watch",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/missed_words:missed_words",
+        "//systems/posting/editorial/posting_view:bench",
+        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/shared/posting_halt:posting_halt",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
 )

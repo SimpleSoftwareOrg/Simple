@@ -23,6 +23,8 @@ typedef struct answer_words_item {
     uint8_t is_moved;
     uint8_t reserved;
     int32_t shown_day;
+    uint32_t most;
+    uint8_t padding[4];
 } answer_words_item;
 
 typedef struct answer_words_refusal {
@@ -50,6 +52,7 @@ uint32_t answer_words_approved(ev_bytes tail, uint8_t *post_ids);
 void answer_words_period_head(posting_view_buf *buf, const editorial_posting_answered *answer);
 void answer_words_period_line(posting_view_buf *buf, const unsigned char *line, size_t len);
 void answer_words_reason(posting_view_buf *buf, uint8_t reason);
+void answer_words_too_long(posting_view_buf *buf, uint32_t count, uint32_t most);
 void answer_words_desk(posting_view_buf *buf, uint32_t count, core_str_t field);
 void answer_words_changed_text(posting_view_buf *buf, const editorial_posting_answered *answer, ev_bytes tail);
 enum {

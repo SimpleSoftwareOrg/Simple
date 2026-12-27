@@ -253,7 +253,7 @@ static void say_state(posting_view_buf *buf, const approval_words_post *post, po
 
 static void put_place(posting_view_buf *buf, const approval_words_post *post, const posting_content_approval *found) {
     if (found->edits_live == 0 || found->without_number != 0) {
-        approval_words_place_line(buf, post->content, found);
+        approval_words_place_line(buf, post->content, found, posting_content_unclear_pub(post->content, post->post_id, 0u) != NULL);
         return;
     }
     posting_view_buf_part(buf, POSTING_PART_PLACE, "place: ");

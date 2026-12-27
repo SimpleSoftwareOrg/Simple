@@ -2,15 +2,18 @@
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/edit_fact/edit_fact.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
 static uint8_t check_rules_for_post(const posting_ask_facts *facts, posting_ask_refuse_room *room,
                                     const posts_entry *entry) {
     core_str_t text = posts_text_of(facts->posts, entry->post_id);
+    const publications_channel *channel = publications_channel_of(facts->pubs, entry->channel);
     rules_post_text_req req = {.bytes = (const uint8_t *)text.ptr, .length = text.len, .channel = entry->channel};
     rules_check_post_text(facts->rules, &req, &room->text_answer);
-    if (room->text_answer.allowed == 1u) return POSTING_REASON_OK;
-    return rules_posting_reason(room->text_answer.reason);
+    if (room->text_answer.allowed != 1u) return rules_posting_reason(room->text_answer.reason);
+    return posting_answer_lines_text_too_long(facts->content, entry, text, channel == NULL ? 0u : channel->mode)
+               ? POSTING_REASON_TOO_LONG : POSTING_REASON_OK;
 }
 
 static uint8_t check_approve_via_posts(const posting_ask_facts *facts, posting_ask_refuse_room *room,
@@ -123,7 +126,7 @@ answer_words_refusal posting_ask_refused_text(const posting_ask_run *run, const 
 static bool posting_ask_refuse_text(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     const answer_words_refusal refusal = posting_ask_refused_text(run, post_id, reason);
-    answer_words_text_refusal(&words, &refusal);
+    posting_answer_lines_put_text_refusal(&words, run->facts.content, posts_find(run->facts.posts, post_id), &refusal);
     posting_ask_refuse_saying(run, post_id, reason, &words);
     return true;
 }
@@ -156,7 +159,7 @@ static bool refuse_in_words(const posting_ask_run *run, const posting_request_pa
         posting_ask_emit_reply(run, &desk);
         return true;
     }
-    if (reason == POSTING_REASON_RESTRICTED_TERM || reason == POSTING_REASON_FORBIDDEN_PRICE) return posting_ask_refuse_text(run, pair->post_id, reason);
+    if (posting_answer_lines_is_text_reason(reason)) return posting_ask_refuse_text(run, pair->post_id, reason);
     if (reason == POSTING_REASON_TOO_FEW_PICTURES) posting_ask_refuse_pictures(run, pair->post_id);
     else return posting_ask_refuse_sheet(run, pair, reason);
     return true;

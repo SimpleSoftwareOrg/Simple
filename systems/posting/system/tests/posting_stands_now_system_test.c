@@ -253,7 +253,7 @@ static void t_quiet_day_holds_then_sends(ctest_t *test) {
 static void t_text_too_long_shows_and_hash_unchanged(ctest_t *test) {
     static const char sentence[] =
         "nothing goes out: the text is longer than this channel takes now; "
-        "call `edit`, then `approve` and `schedule`";
+        "call `withdraw`, then `edit` with a shorter text, then `approve` and `schedule`";
     const uint32_t calls_before = approval_kit_calls();
     stands_sys_plan_post(test, 7200, STANDS_SYS_DUE_S);
     stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 3u);

@@ -12,8 +12,7 @@
 
 _Static_assert((uint32_t)POSTING_PLANS_CAP >= (uint32_t)POSTS_CAP, "every post has room for its plan");
 
-static bool posting_facts_name_has_term(const posting_view_facts *facts, const posts_entry *entry,
-                                        const rules_text_answer *found) {
+static bool posting_facts_name_has_term(const posting_view_facts *facts, const posts_entry *entry, const rules_text_answer *found) {
     const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
     uint8_t name_bytes[sizeof event->name];
     if (event == NULL || event->has_name == 0u || event->name_len > sizeof name_bytes) return false;
@@ -352,6 +351,7 @@ static bool put_begun_step(posting_view_buf *buf, const posting_view_facts *fact
 }
 
 static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     lost_words_step step = {0};
     if (!posting_answer_lines_about_text(record, entry)) return step;
     step = posting_facts_first(facts, entry);
@@ -360,6 +360,7 @@ static lost_words_step text_step(const posting_view_facts *facts, const posting_
     if (step.action != NULL || record->kind == POSTING_ALERT_POST_MISSED) return step;
     if (record->kind == POSTING_ALERT_POST_FAILED) return failed_words_next(facts->content, entry->post_id, entry->state);
     step = posting_facts_text_next(facts, entry);
+    post_known_rule_step(&books, entry, &step);
     return posting_answer_lines_is_waiting_draft(record, entry) && strcmp(step.action, "approve") == 0
                ? (lost_words_step){0} : step;
 }

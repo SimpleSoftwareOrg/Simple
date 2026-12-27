@@ -83,7 +83,47 @@ static void t_resolve_missing_closed_and_say(ctest_t *test) {
     CHECK(test, !resolve_words_missing_say(&buf, &item, false, false));
 }
 
+typedef struct resolve_missing_stay_case {
+    resolve_words_stay why;
+    uint8_t is_beside;
+    uint8_t reserved[3];
+    const char *expected;
+} resolve_missing_stay_case;
+
+static const resolve_missing_stay_case RESOLVE_MISSING_STAY_CASES[4] = {
+    {RESOLVE_WORDS_STAY_LEFT, 0u, {0},
+     "Simple has not deleted this message. Look at the channel: if the message is still there, delete it there by hand,"
+     " then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message"
+     " counts as online."},
+    {RESOLVE_WORDS_STAY_LOST, 0u, {0},
+     "The channel's answer to the deletion of this message was lost. Look at the channel: if the message is still there,"
+     " delete it there by hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome"
+     " \"not_online\". Until then the message counts as online."},
+    {RESOLVE_WORDS_STAY_REFUSED, 0u, {0},
+     "The channel refused to delete this message. Look at the channel: if the message is still there, delete it there by"
+     " hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the"
+     " message counts as online."},
+    {RESOLVE_WORDS_STAY_NOT_FOUND, 1u, {0},
+     "the channel does not find this message, but a person saw it: look there; if the message is still there, delete it"
+     " there by hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until"
+     " then the message counts as online. Do not call withdraw, it takes down the new text."}};
+
+static void t_resolve_words_stay_table_keeps_other_reasons_and_replaces_not_found(ctest_t *test) {
+    for (size_t index = 0u; index < 4u; index++) {
+        posting_view_buf buf = {.data = resolve_missing_room, .cap = sizeof resolve_missing_room - 1u};
+        const resolve_missing_stay_case *item = &RESOLVE_MISSING_STAY_CASES[index];
+        memset(resolve_missing_room, 0, sizeof resolve_missing_room);
+        resolve_words_stays(&buf, &(resolve_words_old){
+                                      .pub_id = RESOLVE_MISSING_PUB,
+                                      .why = item->why,
+                                      .is_beside = item->is_beside});
+        resolve_missing_room[buf.used] = '\0';
+        CHECK_EQ_STR(test, resolve_missing_room, item->expected);
+    }
+}
+
 CTEST_SUITE("resolve_words_missing",
+            {"stay_table_keeps_other_reasons_and_replaces_not_found", t_resolve_words_stay_table_keeps_other_reasons_and_replaces_not_found},
             {"online_variants", t_resolve_missing_online_variants},
             {"look_and_refuse", t_resolve_missing_look_and_refuse},
             {"closed_and_say", t_resolve_missing_closed_and_say})

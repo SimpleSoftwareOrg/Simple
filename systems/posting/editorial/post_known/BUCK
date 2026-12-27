@@ -6,6 +6,7 @@ c_library(
     headers = ["post_known.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/draft_event:draft_event",
         "//systems/posting/editorial/failed_words:failed_words",

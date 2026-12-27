@@ -27,6 +27,7 @@ c_library(
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posts:posts",
+        "//systems/posting/editorial/resolve_case:resolve_case",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/pub_marks:pub_marks",
         "//systems/posting/editorial/pub_follow:pub_follow",

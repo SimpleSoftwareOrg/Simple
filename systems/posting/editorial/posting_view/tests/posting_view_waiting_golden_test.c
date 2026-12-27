@@ -113,7 +113,10 @@ static void t_waiting_golden_pub_groups(ctest_t *test) {
     posting_view_gold_expect(test,
         "waiting: 1\n"
         "pub 30000000000000000000000000000002 post=10000000000000000000000000000002 rev=1 ch=1"
-        " state=unknown action=resolve date=2027-01-16 08:00 title=(event not known)\n");
+        " state=unknown action=resolve"
+        " reason=the channel's answer was lost; the old text is online, the new one may be"
+        " do=nothing yet: wait a minute, then call alerts again; it then names resolve to settle this"
+        " date=2027-01-16 08:00 title=(event not known)\n");
     CHECK(test, posting_view_wait_kit_open(&posting_view_gold_bench));
     posting_view_wait_kit_post(3u, 1u, EDITORIAL_POST_SCHEDULED_STATE, POSTING_VIEW_WAIT_KIT_DAY);
     posting_view_wait_kit_pub(3u, 1u, EDITORIAL_PUB_WAITS_PERSON_STATE, EDITORIAL_WAIT_MANUAL);

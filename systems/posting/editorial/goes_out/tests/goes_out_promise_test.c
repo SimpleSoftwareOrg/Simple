@@ -33,7 +33,8 @@ static const goes_out_say PROMISE_TABLE[GOES_OUT_WHYS][PROMISE_KEYS] = {
     [GOES_OUT_BY_HAND] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
     [GOES_OUT_AT_THE_DESK] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
     [GOES_OUT_LATER] = {GOES_OUT_SAY_PLANNED, GOES_OUT_SAY_GOES, GOES_OUT_SAY_NOT, GOES_OUT_SAY_GOES},
-    [GOES_OUT_HANDED_OVER] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT}
+    [GOES_OUT_HANDED_OVER] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
+    [GOES_OUT_NOT_ALLOWED] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT}
 };
 
 static posting_content_state promise_content;
@@ -101,7 +102,17 @@ static void promise_apply_why_first(goes_out_why why) {
     if (why == GOES_OUT_QUIET_DAY) promise_plan.is_quiet = 1u;
 }
 
+static bool promise_refuses(const void *rules, core_str_t text, uint8_t channel) {
+    return rules == &promise_content && channel == PROMISE_CHANNEL && text.len == 4u && memcmp(text.ptr, "Text", 4u) == 0;
+}
+
+static void promise_forbid_the_text(void) {
+    promise_facts.rules = &promise_content;
+    promise_facts.refuses = promise_refuses;
+}
+
 static void promise_apply_why_second(goes_out_why why) {
+    if (why == GOES_OUT_NOT_ALLOWED) promise_forbid_the_text();
     if (why == GOES_OUT_PAUSED) {
         posting_stops_pause(&promise_alerts.stops, PROMISE_CHANNEL, (int64_t)PROMISE_NOW * 1000000, PROMISE_PAUSE_S);
         promise_plan.due_utc = PROMISE_NOW + PROMISE_SOON_S;
@@ -147,6 +158,17 @@ static void t_promise_matches_full_table(ctest_t *test) {
             CHECK_EQ_U64(test, seen_why, why);
             CHECK_EQ_U64(test, goes_out_promise(&promise_facts, &promise_plan), PROMISE_TABLE[why][key]);
         }
+    }
+}
+
+static void t_a_text_the_rules_refuse_is_not_for_a_person_either(ctest_t *test) {
+    static const uint8_t MODES[] = {EDITORIAL_MODE_MANUAL, EDITORIAL_MODE_DESK};
+    for (size_t index = 0; index < sizeof MODES; index++) {
+        promise_open(test);
+        promise_channels[PROMISE_CHANNEL - 1u].mode = MODES[index];
+        promise_forbid_the_text();
+        CHECK_EQ_U64(test, goes_out_as_things_stand(&promise_facts, &promise_plan), GOES_OUT_NOT_ALLOWED);
+        CHECK_EQ_U64(test, goes_out_promise(&promise_facts, &promise_plan), GOES_OUT_SAY_NOT);
     }
 }
 
@@ -219,6 +241,7 @@ static void t_missing_key_with_empty_keys_gone_still_says_not(ctest_t *test) {
 
 CTEST_SUITE("goes_out_promise",
             {"promise_matches_full_table", t_promise_matches_full_table},
+            {"a_text_the_rules_refuse_is_not_for_a_person_either", t_a_text_the_rules_refuse_is_not_for_a_person_either},
             {"key_of_distinguishes_live_test_and_not_needed", t_key_of_distinguishes_live_test_and_not_needed},
             {"no_key_book_holds_the_keys_of_the_other_services", t_no_key_book_holds_the_keys_of_the_other_services},
             {"keys_gone_sets_only_missing_live_and_test", t_keys_gone_sets_only_missing_live_and_test},

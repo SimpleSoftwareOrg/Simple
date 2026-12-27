@@ -65,7 +65,8 @@ static bool seen_there_resolve(ctest_t *test, const char *outcome) {
         args[used++] = digits[seen_there_pub[index] >> 4];
         args[used++] = digits[seen_there_pub[index] & 15u];
     }
-    (void)snprintf(args + used, sizeof args - used, "\",\"outcome\":\"%s\"}", outcome);
+    if (outcome[0] == '\0') (void)snprintf(args + used, sizeof args - used, "\"}");
+    else (void)snprintf(args + used, sizeof args - used, "\",\"outcome\":\"%s\"}", outcome);
     return approval_kit_tool(test, POSTING_TOOL_RESOLVE, args);
 }
 
@@ -170,6 +171,50 @@ static void t_seen_there_not_found_is_not_gone(ctest_t *test) {
     }
 }
 
+static const char SEEN_THERE_NOT_FOUND[] =
+    "the channel does not find this message, but a person saw it: look there";
+static char seen_there_alerts_before[4096];
+static char seen_there_show_before[4096];
+static char seen_there_waiting_before[4096];
+static char seen_there_all_before[4096];
+static char seen_there_resolve_before[4096];
+
+static void seen_there_keep(char dest[4096]) {
+    (void)snprintf(dest, 4096, "%s", approval_kit_reply());
+}
+
+static void seen_there_check_one(ctest_t *test, uint16_t tool, char dest[4096], bool save) {
+    CHECK(test, approval_kit_tool(test, tool, "{}") && approval_kit_says(SEEN_THERE_NOT_FOUND));
+    if (save) seen_there_keep(dest);
+    else CHECK_EQ_STR(test, approval_kit_reply(), dest);
+}
+
+static void seen_there_check_texts(ctest_t *test, bool save) {
+    seen_there_check_one(test, POSTING_TOOL_ALERTS, seen_there_alerts_before, save);
+    CHECK(test, !approval_kit_says("old post remains live"));
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, "") && approval_kit_says(SEEN_THERE_NOT_FOUND));
+    if (save) seen_there_keep(seen_there_show_before);
+    else CHECK_EQ_STR(test, approval_kit_reply(), seen_there_show_before);
+    seen_there_check_one(test, POSTING_TOOL_WAITING, seen_there_waiting_before, save);
+    seen_there_check_one(test, POSTING_TOOL_WAITING_ALL, seen_there_all_before, save);
+    CHECK(test, seen_there_resolve(test, "") && approval_kit_says(SEEN_THERE_NOT_FOUND) &&
+                    !approval_kit_says("refused to delete"));
+    if (save) seen_there_keep(seen_there_resolve_before);
+    else CHECK_EQ_STR(test, approval_kit_reply(), seen_there_resolve_before);
+}
+
+static void t_seen_there_all_views_say_not_found_and_survive_restart(ctest_t *test) {
+    seen_there_word_then_not_found(test);
+    seen_there_answer(test, 404u, "{}");
+    seen_there_check_texts(test, true);
+    approval_kit_restart(test);
+    seen_there_check_texts(test, false);
+    CHECK(test, !seen_there_resolve(test, "online"));
+    CHECK(test, approval_kit_says(SEEN_THERE_NOT_FOUND) && !approval_kit_says("refused to delete"));
+    CHECK(test, seen_there_resolve(test, "not_online"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 0 "));
+}
+
 static void t_seen_there_a_deletion_that_is_done_needs_no_word(ctest_t *test) {
     seen_there_word_then_not_found(test);
     seen_there_answer(test, 200u, "{}");
@@ -180,5 +225,6 @@ static void t_seen_there_a_deletion_that_is_done_needs_no_word(ctest_t *test) {
 
 CTEST_SUITE("posting_seen_there", {"no_word_while_the_deletion_waits", t_seen_there_no_word_while_the_deletion_waits},
             {"not_found_is_not_gone", t_seen_there_not_found_is_not_gone},
+            {"all_views_say_not_found_and_survive_restart", t_seen_there_all_views_say_not_found_and_survive_restart},
             {"an_old_yes_for_the_week_sends_nothing", t_seen_there_an_old_yes_for_the_week_sends_nothing},
             {"a_deletion_that_is_done_needs_no_word", t_seen_there_a_deletion_that_is_done_needs_no_word})
