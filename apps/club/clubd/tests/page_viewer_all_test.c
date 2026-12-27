@@ -268,7 +268,7 @@ static const all_page all_drawn[] = {
     {"/bar/group/10",
      "products: name words: id open name end_words; "},
     {"/bar/101",
-     "product: name price words: id words id open amount name; "},
+     "product: name price words: id words id open amount name id amount name; "},
     {"/knowhow",
      "must_read: id open title; articles: id open title end_words; "},
     {"/knowhow/1",
