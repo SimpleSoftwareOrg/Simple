@@ -112,7 +112,7 @@ void kit_terminal(int32_t night, int64_t tip_cents) {
     bank_state.night[bank_state.n_nights++] = (money_bank_night){.night = night, .tip_cents = tip_cents};
 }
 
-night_sheet_read kit_read(int32_t night) {
+night_sheet_read kit_asked(int32_t night) {
     return (night_sheet_read){.sales = &sales_state, .bank = &bank_state, .venue = &venue_state.venue,
                               .now_utc = eutime_night_start_utc(night + 1, MONEY_VENUE_UTC_OFFSET_S), .night = night};
 }

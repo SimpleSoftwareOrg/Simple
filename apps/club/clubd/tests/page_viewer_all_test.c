@@ -14,6 +14,7 @@
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/pageblocks/pageblocks.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/money/money/night_sheet/night_sheet.h"
 
 enum { ALL_ARENA_BYTES = 4194304, ALL_LINES_BYTES = 1024, ALL_PATHS = 256, ALL_PATH_BYTES = 64, ALL_DEEP = 12, ALL_TARGET_BYTES = 128, ALL_LOOKS = 9 };
 
@@ -232,6 +233,27 @@ static void t_its_looks_leave_no_event_and_no_state(ctest_t *test) {
     CHECK_EQ_MEM(test, with.states, sizeof with.states, without.states, sizeof without.states);
 }
 
+static const char *all_columns_of(const rows_table *table) {
+    core_buf_t text;
+    if (!core_buf_init(&text, all_joined, sizeof all_joined)) return "no room";
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *column = &table->columns[index];
+        core_buf_put_str(&text, core_str_from_cstr(index > 0 ? " " : ""));
+        core_buf_put_str(&text, core_str_from_cstr(column->name));
+        core_buf_put_str(&text, core_str_from_cstr(column->class == ROWS_CLASS_PAY ? ":pay" : column->class == ROWS_CLASS_MONEY ? ":money" : ":open"));
+    }
+    return core_buf_cstr(&text);
+}
+
+static void t_the_money_of_a_night_names_what_the_login_may_not_read(ctest_t *test) {
+    CHECK_EQ_STR(test, all_columns_of(&night_sheet_income_table),
+                 "id:money day_words:money amount:money text:money name:money amount:money text:money "
+                 "name:money amount:money text:money");
+    CHECK_EQ_STR(test, all_columns_of(&night_sheet_shifts_table),
+                 "id:open day_words:pay position:pay person:pay time_words:pay pay_words:pay name:pay "
+                 "amount:pay name:pay amount:pay text:pay text:pay");
+}
+
 static void t_what_no_page_shows_yet_stays_closed(ctest_t *test) {
     static const char *const closed[] = {"/guests", "/cases", "/cases/12", "/inbox", "/money", "/night/2027-13-45"};
     CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
@@ -335,6 +357,7 @@ static void t_a_new_page_or_class_is_closed_until_it_is_written_here(ctest_t *te
 CTEST_SUITE("clubd_page_viewer_all", {"the_blocks_can_draw_exactly_these_columns", t_the_blocks_can_draw_exactly_these_columns},
             {"a_new_page_or_class_is_closed_until_it_is_written_here", t_a_new_page_or_class_is_closed_until_it_is_written_here},
              {"its_looks_leave_no_event_and_no_state", t_its_looks_leave_no_event_and_no_state},
+            {"the_money_of_a_night_names_what_the_login_may_not_read", t_the_money_of_a_night_names_what_the_login_may_not_read},
             {"what_no_page_shows_yet_stays_closed", t_what_no_page_shows_yet_stays_closed},
             {"the_days_with_exactly_these_columns", t_the_days_with_exactly_these_columns},
             {"the_bar_and_the_know_how_with_exactly_these_columns", t_the_bar_and_the_know_how_with_exactly_these_columns},

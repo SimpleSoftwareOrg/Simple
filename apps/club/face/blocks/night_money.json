@@ -1,0 +1,39 @@
+{
+  "name": "night_money",
+  "title": "Money",
+  "says": "What came in on one night, how it was paid, and the tips.",
+  "family": "money",
+  "need": ["owner"],
+  "pages": ["night"],
+  "needs_place": "night",
+  "self_titled": false,
+  "quiet": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [{"name": "money", "read": "money.night", "arguments": {"night": {"param": "night"}}, "rows": 1}],
+  "weight": [20, 2496, 30],
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/money/rows", "componentId": "night"}},
+    {"id": "night", "component": "Column", "children": ["total", "parts", "paid", "tips", "notes"]},
+    {"id": "total", "component": "Column", "children": {"path": "total", "componentId": "sum"}},
+    {"id": "sum", "component": "Row", "align": "center", "children": ["sum_words", "sum_amount"]},
+    {"id": "sum_words", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 1, "text": {"@path": "text"}},
+    {"id": "sum_amount", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "amount"}},
+    {"id": "parts", "component": "Column", "juiRows": true, "children": {"path": "parts", "componentId": "part"}},
+    {"id": "part", "component": "Row", "align": "center", "children": ["part_name", "part_amount"]},
+    {"id": "part_name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
+    {"id": "part_amount", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
+    {"id": "paid", "component": "Column", "children": {"path": "paid", "componentId": "paid_words"}},
+    {"id": "paid_words", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+    {"id": "tips", "component": "Column", "juiRows": true, "children": {"path": "tips", "componentId": "tip"}},
+    {"id": "tip", "component": "Row", "align": "center", "children": ["tip_name", "tip_amount"]},
+    {"id": "tip_name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
+    {"id": "tip_amount", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
+    {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
+    {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}}
+  ],
+  "narrow": [
+    {"id": "sum", "component": "Column", "children": ["sum_amount", "sum_words"]},
+    {"id": "sum_words", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}}
+  ]
+}

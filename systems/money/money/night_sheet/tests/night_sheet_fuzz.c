@@ -64,7 +64,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     record->open_cents = head.money.bar;
     kit_terminal(KIT_NIGHT, head.terminal_tip);
     kit_sales()->taken_up_to_utc = head.taken_up_to_utc;
-    night_sheet_read read = kit_read(KIT_NIGHT + head.night_shift % 2);
+    night_sheet_read read = kit_asked(KIT_NIGHT + head.night_shift % 2);
     read.now_utc = head.now_utc;
     uint32_t capacity = head.capacity % FUZZ_PLACE_STEP == 0 ? sizeof place : head.capacity % sizeof place;
     bool whole = night_sheet_income_collect(&read, place, capacity, &bytes);

@@ -11,7 +11,7 @@
 static const kit_money evening = {.bar = 290500, .door = 140550, .cash = 142250, .card = 310000, .tip = 21200};
 
 static const char *shifts(void) {
-    night_sheet_read read = kit_read(KIT_NIGHT);
+    night_sheet_read read = kit_asked(KIT_NIGHT);
     return kit_shifts(&read);
 }
 
@@ -138,15 +138,15 @@ static void t_a_missing_state_and_no_room_refuse(ctest_t *test) {
     unsigned char place[16];
     uint32_t bytes = 7;
     CHECK(test, club());
-    night_sheet_read read = kit_read(KIT_NIGHT);
+    night_sheet_read read = kit_asked(KIT_NIGHT);
     CHECK(test, !night_sheet_shifts_collect(&read, place, sizeof place, &bytes));
     CHECK_EQ_U64(test, bytes, 0);
     read.venue = NULL;
     CHECK_EQ_STR(test, kit_shifts(&read), "refused");
-    read = kit_read(KIT_NIGHT);
+    read = kit_asked(KIT_NIGHT);
     read.sales = NULL;
     CHECK_EQ_STR(test, kit_shifts(&read), "refused");
-    read = kit_read(NIGHT_SHEET_NIGHT_MAX + 1);
+    read = kit_asked(NIGHT_SHEET_NIGHT_MAX + 1);
     CHECK_EQ_STR(test, kit_shifts(&read), "refused");
 }
 

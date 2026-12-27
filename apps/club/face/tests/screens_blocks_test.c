@@ -21,26 +21,29 @@ typedef struct sbt_block {
     uint8_t need;
     bool self_titled;
     bool quiet;
-    uint8_t reserved[3];
+    uint8_t reserved;
+    uint16_t since;
 } sbt_block;
 
 static const sbt_block sbt_blocks[] = {
-    {.name = "tonight", .number = 1, .need = SCREENBLOCK_BASIC, .self_titled = true},
-    {.name = "night_plan", .number = 2, .need = SCREENBLOCK_BASIC},
-    {.name = "my_shifts", .number = 3, .need = SCREENBLOCK_BASIC},
-    {.name = "coming", .number = 4, .need = SCREENBLOCK_BASIC},
-    {.name = "links", .number = 5, .need = SCREENBLOCK_BASIC},
-    {.name = "categories", .number = 21, .need = SCREENBLOCK_BASIC},
-    {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .self_titled = true},
-    {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .self_titled = true},
-    {.name = "till_changes", .number = 24, .need = SCREENBLOCK_OWNER, .quiet = true},
-    {.name = "articles", .number = 25, .need = SCREENBLOCK_OWN},
-    {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .quiet = true},
-    {.name = "article", .number = 27, .need = SCREENBLOCK_OWN, .self_titled = true},
-    {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER},
-    {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER},
-    {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .self_titled = true},
-    {.name = "posts_not_sent", .number = 84, .need = SCREENBLOCK_OWNER, .quiet = true},
+    {.name = "tonight", .number = 1, .need = SCREENBLOCK_BASIC, .since = 1, .self_titled = true},
+    {.name = "night_plan", .number = 2, .need = SCREENBLOCK_BASIC, .since = 2},
+    {.name = "my_shifts", .number = 3, .need = SCREENBLOCK_BASIC, .since = 3},
+    {.name = "coming", .number = 4, .need = SCREENBLOCK_BASIC, .since = 4},
+    {.name = "links", .number = 5, .need = SCREENBLOCK_BASIC, .since = 5},
+    {.name = "categories", .number = 21, .need = SCREENBLOCK_BASIC, .since = 6},
+    {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .since = 7, .self_titled = true},
+    {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .since = 8, .self_titled = true},
+    {.name = "till_changes", .number = 24, .need = SCREENBLOCK_OWNER, .since = 9, .quiet = true},
+    {.name = "articles", .number = 25, .need = SCREENBLOCK_OWN, .since = 10},
+    {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .since = 11, .quiet = true},
+    {.name = "article", .number = 27, .need = SCREENBLOCK_OWN, .since = 12, .self_titled = true},
+    {.name = "night_money", .number = 41, .need = SCREENBLOCK_OWNER, .since = 17},
+    {.name = "night_shifts_pay", .number = 42, .need = SCREENBLOCK_OWNER, .since = 18},
+    {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
+    {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14},
+    {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},
+    {.name = "posts_not_sent", .number = 84, .need = SCREENBLOCK_OWNER, .since = 16, .quiet = true},
 };
 enum { SBT_BLOCKS = sizeof sbt_blocks / sizeof sbt_blocks[0] };
 
@@ -157,7 +160,7 @@ static void t_who_sees_a_block_and_how_it_stands_is_the_approved_table(ctest_t *
         const screenblock_row *row = &screens_blocks.rows[index];
         CHECK_EQ_STR(test, row->name, sbt_blocks[index].name);
         CHECK_EQ_U64(test, row->number, sbt_blocks[index].number);
-        CHECK_EQ_U64(test, row->since, index + 1);
+        CHECK_EQ_U64(test, row->since, sbt_blocks[index].since);
         CHECK_EQ_U64(test, row->need.kind, sbt_blocks[index].need);
         CHECK(test, row->self_titled == sbt_blocks[index].self_titled && row->quiet == sbt_blocks[index].quiet);
     }

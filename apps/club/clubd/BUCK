@@ -270,6 +270,7 @@ c_test(
         "//lib/fmt/jdom:jdom",
         "//lib/view/may:may",
         "//lib/view/pageaddress:pageaddress",
+        "//systems/money/money/night_sheet:night_sheet",
         "//lib/view/pageblocks:pageblocks",
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",

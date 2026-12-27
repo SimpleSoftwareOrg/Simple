@@ -8,7 +8,7 @@
 static const kit_money evening = {.bar = 290500, .door = 140550, .cash = 142250, .card = 310000, .tip = 21200};
 
 static const char *income(int32_t night) {
-    night_sheet_read read = kit_read(night);
+    night_sheet_read read = kit_asked(night);
     return kit_income(&read);
 }
 
@@ -54,7 +54,7 @@ static void t_a_night_of_totals_knows_bar_and_door_only(ctest_t *test) {
 
 static void t_nothing_known_is_not_nought(ctest_t *test) {
     kit_reset();
-    night_sheet_read read = kit_read(KIT_NIGHT);
+    night_sheet_read read = kit_asked(KIT_NIGHT);
     CHECK(test, kit_says(kit_income(&read), "\"total\":[],\"parts\":[],\"paid\":[],\"tips\":[],"
                                             "\"notes\":[{\"text\":\"No income is known for this night.\"}]"));
     read.now_utc = 0;
@@ -82,12 +82,12 @@ static void t_a_missing_state_a_wrong_night_and_no_room_refuse(ctest_t *test) {
     unsigned char place[16];
     uint32_t bytes = 7;
     kit_reset();
-    night_sheet_read read = kit_read(KIT_NIGHT);
+    night_sheet_read read = kit_asked(KIT_NIGHT);
     CHECK(test, !night_sheet_income_collect(&read, place, sizeof place, &bytes));
     CHECK_EQ_U64(test, bytes, 0);
     read.sales = NULL;
     CHECK_EQ_STR(test, kit_income(&read), "refused");
-    read = kit_read(KIT_NIGHT);
+    read = kit_asked(KIT_NIGHT);
     read.bank = NULL;
     CHECK_EQ_STR(test, kit_income(&read), "refused");
     CHECK_EQ_STR(test, income(NIGHT_SHEET_NIGHT_MIN - 1), "refused");

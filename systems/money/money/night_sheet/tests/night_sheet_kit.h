@@ -47,7 +47,7 @@ void kit_drop(uint32_t event, uint8_t position, uint8_t slot);
 money_sales_shared_night *kit_night(int32_t night, uint8_t source, const kit_money *money);
 void kit_taken_up_to(int32_t night);
 void kit_terminal(int32_t night, int64_t tip_cents);
-night_sheet_read kit_read(int32_t night);
+night_sheet_read kit_asked(int32_t night);
 const char *kit_income(const night_sheet_read *read);
 const char *kit_shifts(const night_sheet_read *read);
 bool kit_says(const char *json, const char *words);
