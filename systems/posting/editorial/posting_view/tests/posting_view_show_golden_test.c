@@ -326,7 +326,7 @@ static void t_show_gold_change_no_edit(ctest_t *test) {
         "starts: Monday, 25 January 2027 at 08:00\n"
         "ends: Monday, 25 January 2027 at 10:00\n"
         "online: this post is live and stays online as it is, also after the approval. Nothing has to be done unless the text online is "
-        "wrong. To correct it, change it by hand in the channel, or call withdraw, then edit, approve and schedule to send a new one.\n"
+        "wrong. To correct it, change it by hand in the channel, or withdraw this post, then edit, approve and schedule it to send a new one.\n"
         "title: Live Edit\n"
         "date: 2027-01-25 08:00\n"
         "channel_name: news\n"

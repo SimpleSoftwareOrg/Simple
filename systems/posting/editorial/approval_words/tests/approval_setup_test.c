@@ -184,9 +184,9 @@ static void t_a_live_post_asks_for_nothing(ctest_t *test) {
     setup_found.can_edit = 0;
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_OVER, 1, EDITORIAL_POST_STALE_STATE,
                            "the event is over. Nothing has to be done unless the text online is wrong. To correct it, change it by"
-                           " hand in the channel, or call withdraw, then edit, approve and schedule to send a new one."));
+                           " hand in the channel, or withdraw this post, then edit, approve and schedule it to send a new one."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_CANCELLED, 1, EDITORIAL_POST_STALE_STATE,
-                           "the event was cancelled. If it should not stay online, call withdraw to take it down."));
+                           "the event was cancelled. If it should not stay online, withdraw this post, which takes it down."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_CANCELLED, 1, EDITORIAL_POST_WITHDRAWN_STATE,
                            "the event was cancelled. If it should not stay online, delete it there by hand, then call resolve as `alerts` says."));
 }
