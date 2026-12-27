@@ -44,23 +44,27 @@ static bool listed(const mix_attend_book *entries, uint32_t pos_id) {
     return false;
 }
 
-static bool is_entry(const mix_attend_run *run, const mix_sales_item *item) {
-    if (item->pos_id != 0u && listed(run->entries, item->pos_id)) return true;
+static bool is_entry(const mix_sales_book *book, const mix_attend_book *entries, const mix_sales_item *item) {
+    if (item->pos_id != 0u && listed(entries, item->pos_id)) return true;
     for (uint32_t place = 0; place < MIX_SALES_GROUPS; place++) {
-        if (in_entry_category(run->book, item->groups[place])) return true;
+        if (in_entry_category(book, item->groups[place])) return true;
     }
     return false;
 }
 
-void mix_attend_mark(mix_attend_run *run) {
-    mix_attend_totals *totals = &run->scratch->totals;
-    totals->entry_count = 0;
-    memset(totals->entry, 0, sizeof totals->entry);
-    for (uint32_t item = 1; item <= run->book->item_count && item <= MIX_SALES_ITEMS; item++) {
-        if (!is_entry(run, &run->book->items[item - 1u])) continue;
-        totals->entry[item] = 1;
-        totals->entry_count++;
+uint32_t mix_attend_mark_entries(const mix_sales_book *book, const mix_attend_book *entries, uint8_t marks[MIX_SALES_ITEMS + 1]) {
+    uint32_t found = 0;
+    memset(marks, 0, MIX_SALES_ITEMS + 1u);
+    for (uint32_t item = 1; item <= book->item_count && item <= MIX_SALES_ITEMS; item++) {
+        if (!is_entry(book, entries, &book->items[item - 1u])) continue;
+        marks[item] = 1;
+        found++;
     }
+    return found;
+}
+
+void mix_attend_mark(mix_attend_run *run) {
+    run->scratch->totals.entry_count = mix_attend_mark_entries(run->book, run->entries, run->scratch->totals.entry);
 }
 
 void mix_attend_put_category(rows *builder) {
