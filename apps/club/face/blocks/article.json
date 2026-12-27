@@ -27,7 +27,7 @@
     {"id": "asked", "component": "Column", "children": {"path": "asked", "componentId": "asked_words"}},
     {"id": "asked_words", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
     {"id": "mine", "component": "Column", "children": {"path": "mine", "componentId": "mine_button"}},
-    {"id": "mine_button", "component": "Button", "variant": "borderless", "child": "mine_words", "action": {"event": {"name": "_press", "context": {"tap": {"@path": "tap"}, "thing": {"@path": "thing"}, "seen": {"@path": "seen"}}}}},
+    {"id": "mine_button", "component": "Button", "variant": "primary", "child": "mine_words", "action": {"event": {"name": "_press", "context": {"tap": {"@path": "tap"}, "thing": {"@path": "thing"}, "seen": {"@path": "seen"}}}}},
     {"id": "mine_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}},
     {"id": "read_line", "component": "Column", "children": {"path": "read", "componentId": "read_words"}},
     {"id": "read_words", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
