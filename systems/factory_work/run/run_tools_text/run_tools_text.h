@@ -50,6 +50,7 @@ const char *run_tools_reason_word(uint8_t stage, uint8_t reason);
 
 void run_tools_put(core_buf_t *text, const char *words);
 void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number, const char *after);
+void run_tools_put_project(core_buf_t *text, const char *before, const run_ledger_row *row);
 void run_tools_put_hash(core_buf_t *text, const uint8_t *hash);
 void run_tools_put_signed(core_buf_t *text, int32_t number);
 

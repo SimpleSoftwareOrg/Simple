@@ -20,6 +20,11 @@ void run_tools_put_number(core_buf_t *text, const char *before, uint64_t number,
     run_tools_put(text, after);
 }
 
+void run_tools_put_project(core_buf_t *text, const char *before, const run_ledger_row *row) {
+    if (row == NULL || run_ledger_project(row) == RUN_PROJECT_FIRST) return;
+    run_tools_put_number(text, before, run_ledger_project(row), "");
+}
+
 void run_tools_put_hash(core_buf_t *text, const uint8_t *hash) {
     static const char digits[] = "0123456789abcdef";
     for (uint32_t index = 0; index < SAY_HASH_BYTES; index++) {
