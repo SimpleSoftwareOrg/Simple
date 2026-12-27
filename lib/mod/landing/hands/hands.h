@@ -14,8 +14,9 @@
 #include "lib/mod/landing/catalog/landing_catalog.h"
 #include "lib/mod/proc/catalog/proc_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/view/landing/landing_projects.h"
 
-enum { HANDS_CHANGES = 256, HANDS_QUESTIONS = 64, HANDS_ORDERS = 48, HANDS_FITS = 16, HANDS_PROJECTS = 32, HANDS_YESES = 4, HANDS_STACK = 16 };
+enum { HANDS_CHANGES = 256, HANDS_QUESTIONS = 64, HANDS_ORDERS = 48, HANDS_FITS = 16, HANDS_YESES = 4, HANDS_STACK = 16 };
 
 enum { HANDS_WAITING_YESES = 4, HANDS_LATE = 48 };
 
@@ -23,7 +24,7 @@ enum { HANDS_FIT_MOST_MS = 600000, HANDS_MOVE_MOST_MS = 300000, HANDS_WRITE_MOST
 
 enum { HANDS_WAIT_LEAST_S = 10, HANDS_WAIT_MOST_S = 600, HANDS_STARTS_MOST = 4, HANDS_ENDS_MOST = 2 };
 
-enum { HANDS_REPOSITORY_BYTES = 256, HANDS_BUILD_NAME_BYTES = 64, HANDS_BUILD_TEXT_BYTES = 8192, HANDS_NAME_BYTES = 65 };
+enum { HANDS_BUILD_TEXT_BYTES = 8192, HANDS_NAME_BYTES = 65 };
 
 enum {
     HANDS_BIND_OFFERED = 0,
@@ -54,18 +55,6 @@ enum {
 typedef enum { HANDS_FREE = 0, HANDS_IS_NEW, HANDS_IS_WRITTEN, HANDS_WAITS, HANDS_RUNS, HANDS_HAS_ENDED } hands_state_word;
 
 typedef enum { HANDS_FIT = 1, HANDS_MOVE } hands_form;
-
-typedef struct hands_project {
-    uint32_t project;
-    uint32_t reserved;
-    uint64_t memory_limit_bytes;
-    char repository[HANDS_REPOSITORY_BYTES];
-    char build_name[HANDS_BUILD_NAME_BYTES];
-} hands_project;
-
-typedef struct hands_projects {
-    hands_project rows[HANDS_PROJECTS];
-} hands_projects;
 
 typedef struct hands_yes {
     landing_key run;
@@ -189,7 +178,6 @@ uint64_t hands_run_id(const hands_order *row);
 clockwake_need hands_need(const hands_desk *desk, int64_t time_us);
 bool hands_build_order(const hands_build *from, hands_scratch *scratch, core_str_t *text);
 
-_Static_assert(sizeof(hands_project) == 336, "a project has no hidden bytes");
 _Static_assert(sizeof(hands_yes) == 48, "a yes has no hidden bytes");
 _Static_assert(sizeof(hands_change) == 432, "a change has no hidden bytes");
 _Static_assert(sizeof(hands_question) == 1112, "a question has no hidden bytes");

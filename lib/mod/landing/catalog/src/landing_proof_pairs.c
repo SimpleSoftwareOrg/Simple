@@ -13,7 +13,9 @@ static bool check_named_fits(ev_bytes payload) {
 
 static bool asked_form_fits(const landing_asked *event) {
     bool green = event->form == LANDING_FORM_GREEN;
-    if (green != landing_digest_set(event->question) || green != (event->question_bytes != 0)) return false;
+    bool lists = event->form == LANDING_FORM_LIST;
+    if (lists == landing_digest_set(event->question) || green != (event->question_bytes != 0)) return false;
+    if (event->form == LANDING_FORM_HOSTED && event->use != LANDING_USE_LATEST) return false;
     return (event->use == LANDING_USE_CHECK) == (event->check != 0) && (event->not_machines & 1u) == 0;
 }
 
@@ -39,7 +41,10 @@ static bool asked_fits(ev_bytes payload) {
 static bool answer_came_fits(ev_bytes payload) {
     landing_answer_came event;
     memcpy(&event, payload.bytes, sizeof event);
+    bool named = landing_digest_set(event.answer);
     if (event.what == LANDING_CAME_ANSWER && event.answer_bytes == 0) return false;
+    if (!named && (event.what == LANDING_CAME_WITHDRAWN || event.answer_bytes != 0)) return false;
+    if (named && event.what == LANDING_CAME_NOT_READABLE && event.answer_bytes == 0) return false;
     return landing_stored(event.log, event.log_bytes) && landing_stored(event.ahead_log, event.ahead_log_bytes);
 }
 
