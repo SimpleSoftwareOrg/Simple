@@ -106,9 +106,15 @@ static void posting_watch_put_stopped_planned(posting_view_buf *buf, const posti
     posting_view_buf_u64(buf, held);
 }
 
+static uint8_t posting_watch_channel_of(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = record->channel != 0u ? NULL : posts_find(facts->posts, record->post_id);
+    return entry == NULL ? record->channel : entry->channel;
+}
+
 static void posting_watch_format_alert(posting_view_buf *buf, const posting_watch_ctx *ctx,
                                        const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(&ctx->facts);
+    buf->shut = posting_watch_send_gate(&ctx->facts, posting_watch_channel_of(&ctx->facts, record));
     if (posting_rows_put_not_sent(buf, &ctx->facts, record) || posting_watch_put_drafts_line(buf, ctx, record)) return;
     posting_watch_format_identity(buf, ctx, record);
     posting_alerts_put_week(buf, record);
@@ -128,6 +134,7 @@ static bool posting_watch_append_alert(posting_view_buf *buf, const posting_watc
     size_t mark = buf->used;
     if (slot < POSTING_ALERTS_CAP) posting_watch_format_alert(buf, ctx, &ctx->facts.alerts->records[slot]);
     else posting_watch_more_put(buf, ctx, slot);
+    buf->shut = 0u;
     if (!buf->overflow) return true;
     buf->used = mark;
     return false;

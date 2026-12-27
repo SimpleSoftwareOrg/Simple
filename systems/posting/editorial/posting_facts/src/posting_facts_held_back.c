@@ -35,7 +35,7 @@ static held_words_row row_of(const posting_view_facts *facts, const posts_entry 
 lost_words_step posting_facts_held_step(const posting_view_facts *facts, const posts_entry *entry) {
     const held_words_row row = row_of(facts, entry);
     const held_words_step held = held_words_step_of(row);
-    return (lost_words_step){.action = held.action, .todo = held.todo, .names_a_day = posting_answer_lines_held_names_a_day(row)};
+    return (lost_words_step){.action = held.action, .todo = held.todo, .sends = held.sends, .names_a_day = posting_answer_lines_held_names_a_day(row)};
 }
 
 void posting_facts_put_held_reason(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
@@ -108,6 +108,7 @@ static void put_held_do(posting_view_buf *buf, const posting_view_facts *facts, 
     if (put_route_step(buf, facts, entry)) return;
     if (posting_facts_all_days_quiet(facts, entry)) {
         step.todo = posting_answer_lines_all_quiet_todo(&step);
+        if (step.names_a_day != 0u) step.sends = 0u;
     }
     posting_answer_lines_put_step(buf, &step, entry->post_id);
 }

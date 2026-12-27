@@ -24,6 +24,7 @@ void post_known_put_live_action(const post_known_books *books, posting_view_buf 
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", live_words_action(item));
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_put_shut(buf, live_words_sends(item));
     live_words_do(buf, item);
     posting_view_buf_mark_step(buf, live_words_mark(item));
     if (item->is_typed != 0 && item->can_edit != 0 && item->reason == POSTING_ALERT_REASON_EVENT) {

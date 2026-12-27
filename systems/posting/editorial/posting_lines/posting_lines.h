@@ -89,12 +89,26 @@ typedef struct posting_lines_yes_out {
 
 _Static_assert(sizeof(posting_parts) == 128, "posting_parts is 128 bytes");
 
+enum {
+    POSTING_SHUT_DISABLED = 1,
+    POSTING_SHUT_OFF = 2,
+    POSTING_SHUT_NO_KEY = 4
+};
+
+enum {
+    POSTING_SENDS = POSTING_SHUT_DISABLED | POSTING_SHUT_OFF | POSTING_SHUT_NO_KEY,
+    POSTING_SENDS_NAMES_DISABLED = POSTING_SHUT_OFF | POSTING_SHUT_NO_KEY,
+    POSTING_SENDS_NAMES_OFF = POSTING_SHUT_DISABLED | POSTING_SHUT_NO_KEY,
+    POSTING_SENDS_NAMES_KEY = POSTING_SHUT_DISABLED | POSTING_SHUT_OFF
+};
+
 typedef struct posting_view_buf {
     char *data;
     size_t cap;
     size_t used;
     bool overflow;
-    uint8_t pad[7];
+    uint8_t shut;
+    uint8_t pad[6];
     posting_parts *parts;
 } posting_view_buf;
 
@@ -126,6 +140,7 @@ typedef struct posting_lines_pictures {
     uint8_t reserved[7];
 } posting_lines_pictures;
 
+void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends);
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);
@@ -178,7 +193,7 @@ void posting_lines_put_text(posting_view_buf *buf, const char *label, core_str_t
 void posting_lines_put_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state);
 void posting_lines_put_wait_ids(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                 const uint8_t post_id[EDITORIAL_ID_BYTES]);
-void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo);
+void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo, uint8_t sends);
 void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                bool is_approve);
 void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool asks_nothing);

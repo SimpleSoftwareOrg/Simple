@@ -41,7 +41,9 @@ void missed_words_not_sent(posting_view_buf *buf, const missed_words_old *old) {
         posting_view_buf_cstr(buf, " action=none do=nothing, the events have begun or are over\n");
         return;
     }
-    put_count(buf, " action=waiting do=look at waiting, ", old->ahead);
+    posting_view_buf_cstr(buf, " action=waiting do=");
+    posting_view_buf_put_shut(buf, POSTING_SENDS);
+    put_count(buf, "look at waiting, ", old->ahead);
     posting_view_buf_cstr(buf, " can still be scheduled again\n");
 }
 
@@ -137,6 +139,12 @@ static void put_step_channel(posting_view_buf *buf, const char *action, uint8_t 
     put_count(buf, " channel=", channel);
 }
 
+static void put_step_do(posting_view_buf *buf, uint8_t sends, const char *words) {
+    posting_view_buf_cstr(buf, " do=");
+    posting_view_buf_put_shut(buf, sends);
+    posting_view_buf_cstr(buf, words);
+}
+
 static void missed_words_put_person_step(posting_view_buf *buf, const missed_words_held *held) {
     if (held->refused != 0u) {
         posting_view_buf_cstr(buf, " action=waiting do=look at waiting and do what its row says");
@@ -153,13 +161,13 @@ static void missed_words_put_held_step(posting_view_buf *buf, const missed_words
     }
     if (held->no_key) {
         put_step_channel(buf, "show", held->channel);
-        posting_view_buf_cstr(buf, " do=put the key for this channel in place on the server");
+        put_step_do(buf, POSTING_SENDS_NAMES_KEY, "put the key for this channel in place on the server");
         return;
     }
     if (held->waiting != 0u || held->edits != 0u) {
         put_step_channel(buf, held->is_disabled ? "channel_set" : "switch_set", held->channel);
-        posting_view_buf_cstr(buf, held->is_disabled ? " do=switch the channel on in its settings"
-                                                     : " do=switch publishing on with switch_set");
+        put_step_do(buf, held->is_disabled ? POSTING_SENDS_NAMES_DISABLED : POSTING_SENDS_NAMES_OFF,
+                    held->is_disabled ? "switch the channel on in its settings" : "switch publishing on with switch_set");
         if (held->late != 0u) posting_view_buf_cstr(buf, "; look at waiting and withdraw what is no longer wanted");
     } else {
         posting_view_buf_cstr(buf, " action=waiting do=look at waiting and withdraw what is no longer wanted");

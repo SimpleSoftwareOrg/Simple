@@ -6,12 +6,15 @@
 #include <stdint.h>
 
 #include "systems/posting/editorial/post_step/post_step.h"
+#include "systems/posting/editorial/posting_lines/posting_lines.h"
 
 typedef struct stand_words_step {
     uint8_t row;
     uint8_t when[POST_STEP_FACTS];
     const char *action;
     const char *todo;
+    uint8_t sends;
+    uint8_t reserved[7];
 } stand_words_step;
 
 const stand_words_step *stand_words_rows(size_t *count);

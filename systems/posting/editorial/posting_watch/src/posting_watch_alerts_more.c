@@ -36,9 +36,9 @@ uint8_t posting_watch_send_gate(const posting_view_facts *facts, uint8_t channel
     };
     if (channel == 0u || channel > EDITORIAL_CHANNELS_MAX) return 0u;
     pub_chan = posting_pub_channel_of(facts->pubs->channels, channel);
-    if (pub_chan != NULL && pub_chan->enabled == 0u) gate |= POSTING_WATCH_GATE_DISABLED;
-    if (facts->alerts != NULL && posting_alerts_switched_off(facts->alerts, channel)) gate |= POSTING_WATCH_GATE_OFF;
-    if (facts->content != NULL && goes_out_key_of(&goes, channel) == GOES_OUT_KEY_MISSING) gate |= POSTING_WATCH_GATE_NO_KEY;
+    if (pub_chan != NULL && pub_chan->enabled == 0u) gate |= POSTING_SHUT_DISABLED;
+    if (facts->alerts != NULL && posting_alerts_switched_off(facts->alerts, channel)) gate |= POSTING_SHUT_OFF;
+    if (facts->content != NULL && goes_out_key_of(&goes, channel) == GOES_OUT_KEY_MISSING) gate |= POSTING_SHUT_NO_KEY;
     return gate;
 }
 
@@ -87,7 +87,7 @@ static bool posting_watch_waits_for_a_person(const posting_view_facts *facts, co
     if (rec->due_utc != 0 || !posting_watch_edit_waits(facts, rec)) return false;
     if (!posting_facts_corrects_by_hand(facts, rec)) return false;
     if (change_held_by_channel(&held, rec->channel) != CHANGE_HELD_NOT) return true;
-    return (posting_watch_send_gate(facts, rec->channel) & POSTING_WATCH_GATE_NO_KEY) != 0u;
+    return (posting_watch_send_gate(facts, rec->channel) & POSTING_SHUT_NO_KEY) != 0u;
 }
 
 static bool posting_watch_has_newer_version(const posting_view_facts *facts, const publications_record *rec) {
@@ -147,8 +147,8 @@ static void posting_watch_put_held_too_late(posting_view_buf *buf, const posting
     const uint8_t gate = posting_watch_send_gate(facts, first->channel);
     missed_words_held held = {
         .channel = first->channel,
-        .is_disabled = (gate & POSTING_WATCH_GATE_DISABLED) != 0u,
-        .no_key = (gate & POSTING_WATCH_GATE_NO_KEY) != 0u
+        .is_disabled = (gate & POSTING_SHUT_DISABLED) != 0u,
+        .no_key = (gate & POSTING_SHUT_NO_KEY) != 0u
     };
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
@@ -179,6 +179,7 @@ uint32_t posting_watch_more_alerts(const posting_watch_ctx *ctx) {
 }
 
 static void posting_watch_put_pub(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    buf->shut = posting_watch_send_gate(facts, rec->channel);
     if (posting_watch_is_leaving(facts, rec)) posting_watch_put_leaving_alert(buf, facts, rec);
     else posting_watch_put_held_too_late(buf, facts, rec);
 }
@@ -195,6 +196,7 @@ void posting_watch_more_put(posting_view_buf *buf, const posting_watch_ctx *ctx,
         return;
     }
     entry = &facts->posts->entries[slot - POSTING_WATCH_SLOT_POST];
+    buf->shut = posting_watch_send_gate(facts, entry->channel);
     if (posting_watch_alerts_nowhere(facts, entry)) posting_watch_put_nowhere_alert(buf, facts, entry);
     else posting_watch_put_held_back_alert(buf, facts, entry);
 }

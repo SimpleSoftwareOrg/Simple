@@ -9,7 +9,7 @@
 void posting_answer_lines_put_step(posting_view_buf *buf, const lost_words_step *step,
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     lost_words_put_action(buf, step, post_id);
-    if (step->todo != NULL) posting_lines_put_todo(buf, lost_words_number(step), step->todo);
+    if (step->todo != NULL) posting_lines_put_todo(buf, lost_words_number(step), step->todo, step->sends);
     posting_view_buf_mark_step(buf, step->action);
 }
 
@@ -103,6 +103,7 @@ void posting_answer_lines_put_stand_step(posting_view_buf *buf, const post_stand
                                          const stand_words_step *words, core_str_t number) {
     const char *why = stand_words_why(&stand->facts);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_put_shut(buf, words->sends);
     if (why != NULL) posting_view_buf_cstr(buf, why);
     if (why != NULL) posting_view_buf_cstr(buf, "; ");
     if (number.len > 0u && stand_words_by_hand(words)) posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_STEP);

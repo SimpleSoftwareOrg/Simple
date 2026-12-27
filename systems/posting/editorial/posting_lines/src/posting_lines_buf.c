@@ -194,6 +194,20 @@ core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part pa
     return (core_str_t){.ptr = buf->data + span.start, .len = (size_t)(span.end - span.start)};
 }
 
+void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends) {
+    static const char *const words[] = {"switch the channel on in its settings with channel_set", "switch publishing on with switch_set",
+                                        "put the key for this channel in place on the server"};
+    const char *join = "first ";
+    if (buf == NULL || (buf->shut & sends) == 0u) return;
+    for (uint32_t index = 0u; index < sizeof words / sizeof words[0]; index++) {
+        if (((buf->shut & sends) >> index & 1u) == 0u) continue;
+        posting_view_buf_cstr(buf, join);
+        posting_view_buf_cstr(buf, words[index]);
+        join = " and ";
+    }
+    posting_view_buf_cstr(buf, "; ");
+}
+
 void posting_view_buf_part_cstr(posting_view_buf *buf, posting_part part, const char *label, const char *text) {
     posting_view_buf_part(buf, part, label);
     posting_view_buf_cstr(buf, text);

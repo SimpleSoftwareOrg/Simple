@@ -45,7 +45,7 @@ void approval_words_put_nowhere_note(posting_view_buf *buf, const approval_words
     put_call(buf, post->channel, route_id);
 }
 
-static void put_set(posting_view_buf *buf, uint8_t channel, uint16_t route_id) {
+static void put_set(posting_view_buf *buf, uint8_t channel, uint16_t route_id, uint8_t sends) {
     put_missing(buf, channel, route_id);
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, "route_ids_set");
@@ -54,38 +54,47 @@ static void put_set(posting_view_buf *buf, uint8_t channel, uint16_t route_id) {
     posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
     posting_view_buf_u64(buf, channel);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_put_shut(buf, sends);
     posting_view_buf_cstr(buf, "set it with route_ids_set, route_id ");
     posting_view_buf_u64(buf, route_id);
     posting_view_buf_cstr(buf, " and channel ");
     posting_view_buf_u64(buf, channel);
 }
 
-static void put_step(posting_view_buf *buf, const approval_words_post *post, const char *then) {
+typedef struct nowhere_then {
+    const char *words;
+    uint8_t sends;
+    uint8_t reserved[7];
+} nowhere_then;
+
+static void put_step(posting_view_buf *buf, const approval_words_post *post, nowhere_then then) {
     uint16_t route_id = 0;
     if (!posting_content_has_no_place(post->content, post->post_id, &route_id)) return;
     posting_view_buf_cstr(buf, "this post goes nowhere: ");
-    put_set(buf, post->channel, route_id);
-    posting_view_buf_cstr(buf, then);
+    put_set(buf, post->channel, route_id, then.sends);
+    posting_view_buf_cstr(buf, then.words);
 }
 
 void approval_words_nowhere_change(posting_view_buf *buf, uint8_t channel, uint16_t route_id) {
     posting_view_buf_cstr(buf, "; ");
-    put_set(buf, channel, route_id);
+    put_set(buf, channel, route_id, POSTING_SENDS);
     posting_view_buf_cstr(buf, ", to the one it had when the post went out");
 }
 
 void approval_words_nowhere_step(posting_view_buf *buf, const approval_words_post *post) {
-    put_step(buf, post, ", then the post goes out at its time");
+    put_step(buf, post, (nowhere_then){.words = ", then the post goes out at its time", .sends = POSTING_SENDS});
 }
 
 void approval_words_nowhere_held(posting_view_buf *buf, const approval_words_post *post) {
-    put_step(buf, post, "; the post also waits for the other posts of its week");
+    put_step(buf, post, (nowhere_then){.words = "; the post also waits for the other posts of its week", .sends = POSTING_SENDS});
 }
 
 void approval_words_nowhere_again(posting_view_buf *buf, const approval_words_post *post) {
-    put_step(buf, post, ", then look at it with show for the next step; or withdraw it");
+    put_step(buf, post, (nowhere_then){.words = ", then look at it with show for the next step; or withdraw it"});
 }
 
 void approval_words_nowhere_too_late(posting_view_buf *buf, const approval_words_post *post) {
-    put_step(buf, post, "; this post is on its way already and fails all the same: then withdraw it, call edit, approve it and schedule it again");
+    put_step(buf, post, (nowhere_then){.words = "; this post is on its way already and fails all the same: then withdraw it, call edit,"
+                                                " approve it and schedule it again",
+                                       .sends = POSTING_SENDS});
 }

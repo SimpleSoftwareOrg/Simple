@@ -165,7 +165,8 @@ static void t_a_post_planned_before_has_to_be_approved_again(ctest_t *test) {
                                        "To post it after all, approve it again, then call schedule."}};
     const sheet_step told = {.args = "", .slot = EDITORIAL_SCOPE, .tool = POSTING_TOOL_ALERTS,
                              .says = {"alerts: 1 dropped=0\nalert kind=approval_lost ",
-                                      " do=look at it with show, then approve it and schedule it again; or withdraw it"}};
+                                      " do=first switch publishing on with switch_set; "
+                                      "look at it with show, then approve it and schedule it again; or withdraw it"}};
     static const sheet_step *const FIRST[] = {&SHEET_WITHDRAW_TRIAL, &SHEET_OFF, &SHEET_BOT_REFUSED, &SHEET_PLACE};
     const sheet_step waits = {.args = "", .slot = EDITORIAL_SCOPE, .tool = POSTING_TOOL_WAITING,
                               .says = {"waiting: 1\npost ", " state=stale ", " action=approve "}};
