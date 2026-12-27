@@ -46,7 +46,7 @@ static void others_shared(factory_project_spec *spec, const factory_programs_spe
 }
 
 static void others_box(factory_others_room *room, factory_project_spec *spec, const factory_agent *agent, const projects_row *row) {
-    room->tools = agent->real ? row->tools : "";
+    room->tools = agent->real && row->state != PROJECT_CLOSED ? row->tools : "";
     factory_agent_box_of(agent, row->image, row->tools, &room->box);
     spec->container = factory_agent_box_spec(agent, &room->box);
     spec->second = factory_agent_box_second(agent, &room->box);
