@@ -14,7 +14,8 @@ enum {
     TALLY_MICROS = 1000,
     TALLY_SLOW_STEP_MS = 20,
     TALLY_SLOW_PAUSE_MS = 60000,
-    TALLY_SLOW_ANSWER_MS = 100
+    TALLY_SLOW_ANSWER_MS = 100,
+    TALLY_SLOW_LINES = 20
 };
 
 static const char TALLY_OTHER[] = "other";
@@ -255,11 +256,36 @@ static void pagetally_slowest(pageserve *driver, const pageserve_name *name, uin
     hour->slow_read_us = read.micros;
 }
 
+void pageserve_tally_slow_minute(pageserve *driver) {
+    core_buf_t line;
+    if (driver->slow_lines == 0 || pageserve_now(driver) < pageserve_later(driver->slow_minute_ms, TALLY_SLOW_PAUSE_MS)) return;
+    if (driver->slow_left_out > 0) {
+        pagetally_open(driver, &line);
+        pagetally_text(&line, "slow answers: ");
+        core_buf_put_u64(&line, driver->slow_left_out);
+        pagetally_text(&line, " more in a minute, left out here");
+        pagetally_say(driver, &line);
+    }
+    driver->slow_lines = 0;
+    driver->slow_left_out = 0;
+}
+
+static bool pagetally_slow_room(pageserve *driver) {
+    pageserve_tally_slow_minute(driver);
+    if (driver->slow_lines == TALLY_SLOW_LINES) {
+        driver->slow_left_out++;
+        return false;
+    }
+    if (driver->slow_lines == 0) driver->slow_minute_ms = pageserve_now(driver);
+    driver->slow_lines++;
+    return true;
+}
+
 static void pagetally_answer_slow(pageserve *driver, uint32_t index, const pageserve_name *name) {
     const pageserve_slot *slot = &driver->slots[index];
     const uint64_t whole = pageserve_now(driver) - slot->began_ms;
     core_buf_t line;
-    if (whole <= TALLY_SLOW_ANSWER_MS) return;
+    if (whole <= TALLY_SLOW_ANSWER_MS || !pagetally_slow_room(driver)) return;
     pagetally_open(driver, &line);
     pagetally_text(&line, "slow answer: page ");
     core_buf_put_str(&line, pagetally_name_text(name));

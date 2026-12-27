@@ -142,6 +142,7 @@ static void pageserve_turn(void *self, const drv_turn *turn) {
     driver->low_space = turn->low_space;
     pageserve_charge(driver, turn->away_ms);
     pageserve_note_outside(driver, turn->outside_ms);
+    pageserve_tally_slow_minute(driver);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) pageserve_service(driver, index);
     pageserve_accept(driver);
     pageserve_look_work(driver);

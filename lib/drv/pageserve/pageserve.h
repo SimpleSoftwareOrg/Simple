@@ -309,6 +309,9 @@ typedef struct pageserve {
     uint64_t ended_ms;
     uint64_t looks;
     uint64_t slow_told_ms;
+    uint64_t slow_minute_ms;
+    uint32_t slow_lines;
+    uint32_t slow_left_out;
     uint32_t outside_ms;
     pageserve_hour hour;
     pageserve_night night;
