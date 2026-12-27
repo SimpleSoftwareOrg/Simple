@@ -37,8 +37,12 @@ static bool has_no_limit(const editorial_channel_desc *desc) {
     return (desc->flags & EDITORIAL_CHAN_TEXT_UNLIMITED) != 0;
 }
 
+uint32_t goes_out_text_limit(const editorial_channel_desc *desc, bool has_picture) {
+    return has_no_limit(desc) ? UINT32_MAX : limit_of(desc, has_picture);
+}
+
 bool goes_out_text_fits(const editorial_channel_desc *desc, core_str_t text, bool has_picture) {
     uint64_t units = 0u;
     if (!posting_length_units(desc->service, text, &units)) return false;
-    return has_no_limit(desc) || units <= limit_of(desc, has_picture);
+    return units <= goes_out_text_limit(desc, has_picture);
 }

@@ -143,15 +143,21 @@ static void club_life_room_a_live_post_is_corrected_on_google(ctest_t *test) {
     room_corrected(test, CLUB_LIFE_TWINS_GOOGLE);
 }
 
-static void club_life_room_a_look_still_finds_a_post_gone(ctest_t *test) {
+static void room_looked_at(ctest_t *test, bool is_gone, uint64_t alerts) {
     CHECK(test, room_live(CLUB_LIFE_TWINS_GOOGLE) && room_write_others() && club_life_twins_restart());
+    club_life_google.made[0].gone = is_gone;
     CHECK(test, club_life_twins_quiet(CLUB_LIFE_DAY_S) && club_life_pass(CLUB_LIFE_HOUR_S));
-    CHECK(test, club_life_twins_show(CLUB_LIFE_THIS_WEEK, "confirmed=1"));
-    CHECK_EQ_U64(test, club_life_twins_rows("alerts", "kind=post_gone"), 0);
+    CHECK_EQ_U64(test, club_life_twins_rows("alerts", "kind=post_gone"), alerts);
     CHECK_EQ_U64(test, club_life_google.posts, 1);
-    club_life_google.made[0].gone = true;
-    CHECK(test, club_life_twins_quiet(CLUB_LIFE_DAY_S) && club_life_pass(CLUB_LIFE_HOUR_S));
-    CHECK_EQ_U64(test, club_life_twins_rows("alerts", "kind=post_gone"), 1);
+}
+
+static void club_life_room_a_look_confirms_a_post_that_is_there(ctest_t *test) {
+    room_looked_at(test, false, 0u);
+    CHECK(test, club_life_twins_show(CLUB_LIFE_THIS_WEEK, "confirmed=1"));
+}
+
+static void club_life_room_a_look_still_finds_a_post_gone(ctest_t *test) {
+    room_looked_at(test, true, 1u);
 }
 
 static void club_life_room_without_its_row_nothing_is_sent_on_telegram(ctest_t *test) {
@@ -179,6 +185,7 @@ CTEST_SUITE("club_life_room",
             {"unsent_posts_go_out_on_google", club_life_room_unsent_posts_go_out_on_google},
             {"a_live_post_is_corrected_on_telegram", club_life_room_a_live_post_is_corrected_on_telegram},
             {"a_live_post_is_corrected_on_google", club_life_room_a_live_post_is_corrected_on_google},
+            {"a_look_confirms_a_post_that_is_there", club_life_room_a_look_confirms_a_post_that_is_there},
             {"a_look_still_finds_a_post_gone", club_life_room_a_look_still_finds_a_post_gone},
             {"without_its_row_nothing_is_sent_on_telegram", club_life_room_without_its_row_nothing_is_sent_on_telegram},
             {"without_its_row_nothing_is_sent_on_google", club_life_room_without_its_row_nothing_is_sent_on_google})

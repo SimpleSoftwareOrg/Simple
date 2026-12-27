@@ -134,7 +134,10 @@ static void t_waiting_parts_pub_groups(ctest_t *test) {
     posting_order_key item = {.kind = POSTING_VIEW_ROW_PUB, .slot = 0u};
     posting_when_plan none = {0};
     posting_view_parts_expect challenge = {.action = "complete_challenge"};
-    posting_view_parts_expect unknown = {.action = "resolve"};
+    posting_view_parts_expect unknown = {
+        .reason = "the channel's answer was lost; the old text is online, the new one may be",
+        .action = "resolve",
+        .todo = "nothing yet: wait a minute, then call alerts again; it then names resolve to settle this"};
     posting_view_parts_expect pack = {.action = "manual_posted",
                                       .todo = "post it by hand, manual_pack shows it; then call manual_posted,"
                                               " or manual_skip if it will not be posted"};

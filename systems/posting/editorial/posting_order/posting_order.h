@@ -36,6 +36,14 @@ typedef struct posting_order_page {
     uint32_t count;
 } posting_order_page;
 
+typedef struct posting_order_pages {
+    posting_order_key keys[POSTING_ORDER_PAGE_MAX];
+    posting_order_key first_keys[POSTING_ORDER_PAGE_MAX];
+    posting_order_key match;
+    posting_order_page page;
+    posting_order_page first;
+} posting_order_pages;
+
 int64_t posting_order_rank(posting_order_event event, int64_t now_utc);
 bool posting_order_before(const posting_order_key *left, const posting_order_key *right);
 void posting_order_consider(const posting_order_key *cand, const posting_order_key *cursor, posting_order_key *best);

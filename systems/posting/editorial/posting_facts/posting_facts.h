@@ -56,11 +56,7 @@ typedef struct posting_view_order {
     uint8_t post_waits[POSTS_CAP];
     uint8_t pub_waits[PUBLICATIONS_CAP];
     uint8_t draft_member[POSTING_ALERTS_CAP];
-    posting_order_key page_keys[POSTING_ORDER_PAGE_MAX];
-    posting_order_key first_keys[POSTING_ORDER_PAGE_MAX];
-    posting_order_key match_key;
-    posting_order_page page_state;
-    posting_order_page first_state;
+    posting_order_pages pages;
 } posting_view_order;
 
 typedef struct posting_view_facts {

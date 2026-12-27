@@ -11,10 +11,13 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 | `goes_out_text_fits` | Whether the request builder of the service takes this text. A test in `systems/posting/system` compares it with each builder at the limit and one over. |
 | `goes_out_key_of` | Whether the key needed for a channel is unknown, there, missing, or not needed (the channel is not posted to through an API). A service other than Telegram is always unknown: no key book holds its keys. A test-account channel asks the test key, any other the live key. |
 | `goes_out_keys_gone` | Builds `keys_gone` from `posting_alerts_state`; only `missing` sets a bit, and the staff bot key is never included. |
+| `goes_out_when_open` | The same answer as if the channel ran: without its switch, its settings, a stop, a pause and its key. Whoever says that something goes out once the channel runs again asks this first. |
 | `goes_out_promise` | What a reader may be told for a planned post, combining `goes_out_as_things_stand` and `goes_out_key_of`. |
 | `goes_out_key_bit` | The bit of `keys_gone` for a key number of `posting_keys`. |
 | `goes_out_words` | The answer in words. |
 
+`GOES_OUT_NOT_ALLOWED`: a word or a price was forbidden after the yes. The post loses its yes at the next tick; until then only this says it.
+`refuses` asks it, with `rules` (`rules_refuse_text` and the state of `editorial.rules`); it may be `NULL`, then this is not asked.
 `GOES_OUT_HANDED_OVER`: the sending waited when its channel was set to be worked by hand. The next tick takes it out of the queue and tells a person,
 also when the channel is back at its API before that, so nothing promises that it goes out.
 `GOES_OUT_BY_HAND` and `GOES_OUT_AT_THE_DESK` are no faults: Simple does not send such a post, somebody has to.
@@ -42,6 +45,7 @@ but the key is unknown ("Planned for", never "Goes out"); `GOES_OUT_SAY_NOT` mea
 | `GOES_OUT_NO_KEY` | `NOT` | `NOT` | `NOT` | `NOT` |
 | `GOES_OUT_BY_HAND` | `NOT` | `NOT` | `NOT` | `NOT` |
 | `GOES_OUT_AT_THE_DESK` | `NOT` | `NOT` | `NOT` | `NOT` |
+| `GOES_OUT_NOT_ALLOWED` | `NOT` | `NOT` | `NOT` | `NOT` |
 
 Not asked, because it needs the call itself: an address or a picture that the service refuses, too many hashtags, a key that is there but wrong
 and was not tried yet.

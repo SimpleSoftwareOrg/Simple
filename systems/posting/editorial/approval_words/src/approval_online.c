@@ -8,22 +8,34 @@ static bool is_approved_text(const approval_words_case *item) {
     return item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE;
 }
 
+static bool is_changed_by_the_yes(const approval_words_case *item) {
+    return item->state == EDITORIAL_POST_DRAFT && item->will.kind == APPROVAL_WORDS_CHANGES && item->will.is_missing == 0;
+}
+
+static bool is_left_as_it_is(const approval_words_case *item) {
+    return item->state == EDITORIAL_POST_DRAFT && item->will.kind == APPROVAL_WORDS_DOES_NOTHING;
+}
+
+static void put_step_to_the_yes(posting_view_buf *buf, const approval_words_case *item) {
+    const bool draft_ok = item->state == EDITORIAL_POST_DRAFT && item->will.kind != APPROVAL_WORDS_CANNOT &&
+                          item->will.kind != APPROVAL_WORDS_NOT_ASKED;
+    posting_view_buf_cstr(buf, draft_ok ? "approve this new text"
+                                        : item->state == EDITORIAL_POST_DRAFT ? "look at why approve refuses this new text above"
+                                                                              : "call edit, then approve");
+    if (draft_ok) posting_view_buf_mark_said_approve(buf);
+}
+
 static void approval_online_put_step(posting_view_buf *buf, const approval_words_case *item,
                                      bool is_typed, bool has_step) {
-    if (has_step) {
-        const bool draft_ok = item->state == EDITORIAL_POST_DRAFT && item->will.kind != APPROVAL_WORDS_CANNOT &&
-                              item->will.kind != APPROVAL_WORDS_NOT_ASKED;
-        posting_view_buf_cstr(buf, draft_ok ? "approve this new text"
-                                            : item->state == EDITORIAL_POST_DRAFT ? "look at why approve refuses this new text above"
-                                                                                  : "call edit, then approve");
-        if (draft_ok) posting_view_buf_mark_said_approve(buf);
-    }
+    if (has_step) put_step_to_the_yes(buf, item);
     if (is_typed) {
         if (has_step) posting_view_buf_cstr(buf, ", then ");
         posting_view_put_look_first(buf, item->typed_number, POSTING_LINES_LOOK_STEP);
         posting_view_buf_cstr(buf, "change it there by hand");
     } else if (!has_step) {
         posting_view_buf_cstr(buf, "change it by hand in the channel");
+    } else if (is_left_as_it_is(item)) {
+        posting_view_buf_cstr(buf, ", then change it there by hand");
     }
 }
 
@@ -37,7 +49,7 @@ static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     posting_view_buf_cstr(buf, " To correct it, ");
     approval_online_put_step(buf, item, is_typed, has_step);
     if (item->found->can_edit == 0 && item->found->phase == POSTING_PHASE_AHEAD) {
-        posting_view_buf_cstr(buf, ", or call withdraw, then edit, approve and schedule to send a new one");
+        posting_view_buf_cstr(buf, ", or withdraw this post, then edit, approve and schedule it to send a new one");
     }
     posting_view_buf_cstr(buf, ".");
 }
@@ -45,7 +57,7 @@ static void put_way(posting_view_buf *buf, const approval_words_case *item) {
 static void put_way_down(posting_view_buf *buf, const approval_words_case *item) {
     posting_view_buf_cstr(buf, " If it should not stay online, ");
     if (item->state != EDITORIAL_POST_WITHDRAWN_STATE) {
-        posting_view_buf_cstr(buf, "call withdraw to take it down.");
+        posting_view_buf_cstr(buf, "withdraw this post, which takes it down.");
         return;
     }
     if (item->typed_number.len > 0) posting_view_put_look_first(buf, item->typed_number, POSTING_LINES_LOOK_STEP);
@@ -53,14 +65,39 @@ static void put_way_down(posting_view_buf *buf, const approval_words_case *item)
 }
 
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item) {
+    const bool is_moved = item->why == POSTING_APPROVAL_EVENT_MOVED;
     if (item->why == POSTING_APPROVAL_EVENT_CANCELLED || item->why == POSTING_APPROVAL_EVENT_GONE) {
         put_way_down(buf, item);
         return;
     }
-    posting_view_buf_cstr(buf, item->why == POSTING_APPROVAL_EVENT_MOVED
-                                   ? " If the text online names the old time, it is wrong now."
-                                   : " Nothing has to be done unless the text online is wrong.");
+    if (is_moved) posting_view_buf_cstr(buf, " If the text online names the old time, it is wrong now.");
+    if (item->said_change != 0) return;
+    if (!is_moved) posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
     put_way(buf, item);
+}
+
+static void put_after_the_yes(posting_view_buf *buf, const approval_words_case *item) {
+    if (item->said_change != 0) {
+        posting_view_buf_cstr(buf, "this post is live. After the approval the message online changes to the text below; until the change has gone"
+                                   " out, it stays as it is. If the text online is right, refuse this one.");
+        posting_view_buf_mark_said_approve(buf);
+        return;
+    }
+    posting_view_buf_cstr(buf, "this post is live and stays online as it is");
+    posting_view_buf_cstr(buf, is_left_as_it_is(item) ? ", also after the approval." : ".");
+}
+
+void approval_words_after_the_yes(posting_view_buf *buf, approval_words_case *item) {
+    item->said_change = is_changed_by_the_yes(item) ? 1u : 0u;
+    posting_view_buf_part(buf, POSTING_PART_ONLINE, "online: ");
+    put_after_the_yes(buf, item);
+    if (item->lead == NULL) {
+        approval_words_online(buf, item);
+    } else {
+        posting_view_buf_cstr(buf, " Changed since then: ");
+        approval_words_say(buf, item);
+    }
+    posting_lines_put_row_end(buf);
 }
 
 static const char *new_picture_way(const posting_content_approval *found) {

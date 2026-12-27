@@ -1,11 +1,15 @@
 #include <string.h>
 
 #include "systems/posting/editorial/answer_words/answer_words.h"
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
-static void posting_ask_fill_text_quote(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES],
-                                        answer_words_item *item) {
-    const answer_words_refusal refusal = posting_ask_refused_text(run, post_id, item->reason);
+static void posting_ask_fill_text(const posting_ask_run *run, const posts_entry *entry, answer_words_item *item) {
+    const answer_words_refusal refusal = posting_ask_refused_text(run, entry->post_id, item->reason);
+    if (item->reason == POSTING_REASON_TOO_LONG) {
+        posting_answer_lines_fill_too_long(run->facts.content, entry, refusal.text, item);
+        return;
+    }
     item->quote = (core_str_t){run->scratch->note_buf,
                                answer_words_quote(&refusal, run->scratch->note_buf, sizeof run->scratch->note_buf)};
 }
@@ -28,7 +32,7 @@ static void append_refused(const posting_ask_run *run, posting_ask_batch_counts 
     if (reason == POSTING_REASON_PLACE_CHANGED && entry != NULL) {
         item.moved = approval_words_sheet_moved(&posting_ask_judge(run, entry)->post, &run->scratch->gate.approval, pair->content_hash);
     }
-    if (entry != NULL) posting_ask_fill_text_quote(run, pair->post_id, &item);
+    if (entry != NULL) posting_ask_fill_text(run, entry, &item);
     answer_words_put_item(run->scratch->answer_tail, &counts->tail_used, &item);
 }
 

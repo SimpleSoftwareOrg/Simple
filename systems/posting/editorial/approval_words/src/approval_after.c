@@ -1,4 +1,5 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 
 typedef struct waits_words {
@@ -57,6 +58,7 @@ static void put_refusal(posting_view_buf *buf, const approval_words_will *will) 
     while (refused[same] != '\0' && why[same] == refused[same]) same++;
     posting_view_buf_cstr(buf, "nothing, `approve` refuses this post now: ");
     if (will->is_lost != 0) posting_view_buf_cstr(buf, "a later look did not find the message on the channel.");
+    else if (will->is_channel_too_long != 0) posting_view_buf_cstr(buf, goes_out_words(GOES_OUT_TOO_LONG));
     else posting_view_buf_cstr(buf, refused[same] == '\0' ? why + same : why);
 }
 

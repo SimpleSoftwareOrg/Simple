@@ -245,6 +245,15 @@ c_test(
 )
 
 c_test(
+    name = "posting_week_compose_test",
+    srcs = ["tests/posting_week_compose_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+)
+
+c_test(
     name = "posting_caption_system_test",
     srcs = ["tests/posting_caption_system_test.c"],
     deps = [":args_kit", ":e2e_helpers"] + _TEST_DEPS + [
@@ -930,6 +939,17 @@ c_test(
 )
 
 c_test(
+    name = "posting_yes_online_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_yes_online_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
     name = "posting_marks_system_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_marks_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
@@ -1494,6 +1514,25 @@ c_test(
 )
 
 c_test(
+    name = "posting_alerts_truth_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_alerts_truth_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_too_long_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_too_long_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+
+c_test(
     name = "posting_missing_more_system_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_missing_more_system_test.c"],
     deps = [":e2e_helpers"] + _TEST_DEPS + [
@@ -1584,6 +1623,31 @@ c_test(
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/rawfile:rawfile",
         "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_change_sheet_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_change_sheet_test.c"],
+    deps = [":two_weeks_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_needs_you_system_test",
+    srcs = ["tests/posting_needs_you_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/posting_watch:posting_watch",
+        "//systems/posting/shared/posting_keys:posting_keys",
         "//systems/venue/people/catalog:catalog",
     ],
 )
