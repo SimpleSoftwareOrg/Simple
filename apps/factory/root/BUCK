@@ -28,7 +28,9 @@ c_library(
         "factory_procs.h",
         "factory_program.h",
         "factory_projects.h",
+        "factory_projects_settings.h",
         "factory_root.h",
+        "factory_run_settings.h",
         "factory_settings.h",
         "factory_stream.h",
     ],
@@ -37,8 +39,12 @@ c_library(
         "//apps/factory/leaks:leaks_rules",
         "//apps/factory/leaks:leaks_said",
         "//apps/factory/leaks:leaks_scan",
+        "//apps/factory/list_rows:list_rows",
+        "//apps/factory/projects:setting",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
+        "//lib/mod/project/catalog:book",
+        "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_ledger:run_ledger",
@@ -474,6 +480,22 @@ c_test(
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
+    ],
+)
+
+c_test(
+    name = "factory_book_test",
+    srcs = ["tests/factory_book_test.c"],
+    deps = [
+        ":procs_twin",
+        ":root",
+        "//apps/factory/app:app",
+        "//apps/factory/projects:projects",
+        "//lib/base/core:core",
+        "//lib/mod/project/catalog:book",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//systems/factory_work/projects/catalog:catalog",
     ],
 )
 

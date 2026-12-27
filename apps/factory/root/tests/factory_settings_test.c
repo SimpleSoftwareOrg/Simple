@@ -110,7 +110,7 @@ static void t_agy_works_on_two_runs_as_opencode_does(ctest_t *test) {
 }
 
 static void t_the_row_posts_run_limit_to_the_factory(ctest_t *test) {
-    CHECK_EQ_U64(test, FACTORY_SETTINGS, 2u);
+    CHECK_EQ_U64(test, FACTORY_SETTINGS, 7u);
     CHECK_EQ_STR(test, factory_settings[0].selector, "run.ledger");
     CHECK_EQ_U64(test, factory_settings[0].system, FACTORY_TASK);
     CHECK_EQ_U64(test, factory_settings[0].kind, RUN_LIMIT);
