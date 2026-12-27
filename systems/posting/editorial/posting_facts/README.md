@@ -43,6 +43,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 
 Each scan is bounded by the cap of its fixed table: `POSTING_ALERTS_CAP` for alerts, `PUBLICATIONS_CAP` (`publications_count`) for
 publications.
+Moved to `../post_known`: the questions the books alone answer (rows, held and stopped messages, failed sends, the message, alert rows).
 
 A function belongs here when `posting_view_facts` is all it needs and `../post_known` cannot answer it from the books alone. One that needs the question, the reply or the scratch
 belongs in `posting_view`; plain-value waiting-row formatting helpers live in `../posting_lines/src/posting_lines_wait.c` and

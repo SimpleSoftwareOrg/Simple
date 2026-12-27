@@ -55,3 +55,15 @@ c_test(
         "//systems/posting/editorial/stand_words:stand_words",
     ],
 )
+
+c_test(
+    name = "post_known_groups_test",
+    srcs = ["tests/post_known_groups_test.c"],
+    deps = [
+        ":post_known",
+        "//systems/posting/editorial/posting_groups:posting_groups",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/shared/posting_phase:posting_phase",
+    ],
+)

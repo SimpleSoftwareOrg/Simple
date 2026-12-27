@@ -16,5 +16,7 @@ one `post_known_books` struct and passes a pointer to it.
 | `src/post_known_settle.c` | undecided/looked-for settlement, stop/wanted checks, failed-why words, sent/source/title/shown row checks |
 | `src/post_known_unsent.c` | refused and failed sends and changes: too long, the step, the row and `show` |
 
+Moved here from `posting_facts`, needing only the books: the files `alert_row`, `leaving`, `message`, `rows` and `unsent`.
+
 Every loop scans at most `PUBLICATIONS_CAP` (4,096) via `publications_count` and stops on the first match.
 Every function handles NULL pointers and unknown identifiers safely.
