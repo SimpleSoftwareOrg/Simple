@@ -20,6 +20,11 @@ static void press_close_row(press_book *book, press_row *row, uint8_t outcome) {
     if (book->open_count > 0u) book->open_count--;
 }
 
+static press_wanted press_wanted_of(const press_asked *event, ev_bytes tail) {
+    return (press_wanted){.number = event->number, .shown = event->shown, .args = tail.bytes, .args_bytes = tail.len,
+                          .person = event->person, .family = event->family, .action = event->action};
+}
+
 static void press_write_row(press_book *book, press_row *row, const press_asked *event, int64_t time_us) {
     if (row->born == 0u) book->used_count++;
     memset(row, 0, sizeof *row);
@@ -28,11 +33,14 @@ static void press_write_row(press_book *book, press_row *row, const press_asked 
     book->next_order++;
     row->born = book->next_order;
     row->person = event->person;
+    row->family = event->family;
+    row->action = event->action;
     row->end_s = clockwake_end(time_us, book->timeout_s);
     book->open_count++;
 }
 
 void press_book_on_asked(press_book *state, const ev_head *head, const press_asked *event, ev_bytes tail) {
+    const press_wanted wanted = press_wanted_of(event, tail);
     uint32_t slot;
     if (!press_book_configured(state) || !press_asked_sound(event, tail.bytes, tail.len)) return;
     if (state->open_count >= state->open_cap || state->next_order == UINT64_MAX) return;
@@ -40,6 +48,7 @@ void press_book_on_asked(press_book *state, const ev_head *head, const press_ask
     slot = press_pick_slot(state);
     if (slot >= state->book_cap) return;
     press_write_row(state, &state->rows[slot], event, head->time_us);
+    press_mark_of(state->rows[slot].mark, &wanted);
 }
 
 void press_book_on_answered(press_book *state, const ev_head *head, const press_answered *event) {

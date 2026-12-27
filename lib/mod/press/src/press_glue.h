@@ -46,6 +46,7 @@ bool press_number_nonzero(const uint8_t number[PRESS_NUMBER_BYTES]);
 bool press_asked_sound(const press_asked *event, const unsigned char *tail, uint32_t tail_bytes);
 bool press_answered_sound(const press_answered *event);
 uint32_t press_find_number(const press_book *book, const uint8_t number[PRESS_NUMBER_BYTES]);
+void press_mark_of(uint8_t mark[PRESS_MARK_BYTES], const press_wanted *wanted);
 bool press_taken(const press_book *book, const press_asked *event);
 uint32_t press_find_conn(const press_book *book, uint64_t conn);
 const press_rule *press_find_rule(const press_settings *settings, uint16_t family, uint16_t action);

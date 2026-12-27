@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/press/src/press_glue.h"
 
 static bool press_caps_valid(uint32_t book_cap, uint32_t open_cap, uint32_t timeout_s) {
@@ -107,6 +108,17 @@ uint32_t press_find_conn(const press_book *book, uint64_t conn) {
     return PRESS_BOOK_MAX;
 }
 
+void press_mark_of(uint8_t mark[PRESS_MARK_BYTES], const press_wanted *wanted) {
+    static const unsigned char nothing[1] = {0};
+    uint8_t parts[SHA256_BYTES + PRESS_SHOWN_BYTES];
+    uint8_t whole[SHA256_BYTES] = {0};
+    bool hashed = sha256_of(wanted->args_bytes > 0u ? wanted->args : nothing, wanted->args_bytes, parts);
+    memcpy(parts + SHA256_BYTES, wanted->shown, PRESS_SHOWN_BYTES);
+    hashed = hashed && sha256_of(parts, sizeof parts, whole);
+    memset(mark, 0, PRESS_MARK_BYTES);
+    if (hashed) memcpy(mark, whole, PRESS_MARK_BYTES);
+}
+
 bool press_taken(const press_book *book, const press_asked *event) {
     return press_find_number(book, event->number) < book->book_cap || press_find_conn(book, event->conn) < book->book_cap;
 }
@@ -135,16 +147,27 @@ static press_status press_status_of_outcome(uint8_t outcome) {
     }
 }
 
-press_status press_lookup(const press_book *book, const uint8_t number[PRESS_NUMBER_BYTES], uint32_t person) {
+static bool press_wanted_whole(const press_wanted *wanted) {
+    if (wanted == NULL || wanted->number == NULL || wanted->shown == NULL || wanted->person == 0u) return false;
+    return (wanted->args != NULL || wanted->args_bytes == 0u) && press_number_nonzero(wanted->number);
+}
+
+static bool press_same_thing(const press_row *row, const press_wanted *wanted) {
+    uint8_t mark[PRESS_MARK_BYTES];
+    if (row->family != wanted->family || row->action != wanted->action) return false;
+    press_mark_of(mark, wanted);
+    return memcmp(row->mark, mark, sizeof mark) == 0;
+}
+
+press_status press_lookup(const press_book *book, const press_wanted *wanted) {
     uint32_t index;
     const press_row *row;
-    if (book == NULL || number == NULL || person == 0u || !press_book_configured(book)) return PRESS_STATUS_UNKNOWN;
-    if (!press_number_nonzero(number)) return PRESS_STATUS_UNKNOWN;
-    index = press_find_number(book, number);
+    if (book == NULL || !press_book_configured(book) || !press_wanted_whole(wanted)) return PRESS_STATUS_UNKNOWN;
+    index = press_find_number(book, wanted->number);
     if (index >= book->book_cap) return PRESS_STATUS_UNKNOWN;
     row = &book->rows[index];
-    if (row->person != person) return PRESS_STATUS_UNKNOWN;
-    return press_status_of_outcome(row->outcome);
+    if (row->person != wanted->person) return PRESS_STATUS_UNKNOWN;
+    return press_same_thing(row, wanted) ? press_status_of_outcome(row->outcome) : PRESS_STATUS_REFUSED;
 }
 
 const char *press_full_message(void) {
