@@ -98,5 +98,14 @@ is a_line_that_stands_twice_is_red 1 "$listed has no reason or stands twice$"
 fresh && echo '# nothing' > "$list" && look
 is a_test_that_cannot_start_and_is_not_listed_is_red 1 "$listed failed \(exit 1\)$" 'a program is missing'
 
+fresh && mkdir gate && python_test tools/tests/test_checker.py 'self.assertTrue(True)' && sed -i '1a # reads: gate' "$reads"
+printf '[submodule "gate"]\n\tpath = gate\n\turl = gate\n\tignore = all\n' > .gitmodules
+git update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111,gate && git add -A && git commit -qm "a setting for the submodule"
+base="$(git rev-parse HEAD)"
+git update-index --cacheinfo 160000,2222222222222222222222222222222222222222,gate && look
+is a_moved_submodule_starts_the_checkers_whatever_a_setting_says 0 '^tool tests: tools/tests/test_checker.py: Ran 1 test in ' "$reads: Ran 1 test in " "!$good: "
+fresh && git config --file .gitmodules submodule.gate.url other && look
+is a_change_of_gitmodules_starts_the_checkers 0 '^tool tests: tools/tests/test_checker.py: Ran 1 test in ' "!$good: "
+
 echo "tool-tests-test: $n looks, $([ "$bad" = 0 ] && echo all right || echo "something is wrong")"
 exit "$bad"
