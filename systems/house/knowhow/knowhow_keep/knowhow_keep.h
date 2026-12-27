@@ -145,7 +145,8 @@ typedef struct knowhow_keep_read {
     uint32_t before;
     uint8_t rows;
     bool to_read;
-    uint8_t reserved[6];
+    bool looks;
+    uint8_t reserved[5];
 } knowhow_keep_read;
 
 _Static_assert(sizeof(knowhow_keep_version) == KNOWHOW_KEEP_VERSION_BYTES, "a kept version is 80 bytes");

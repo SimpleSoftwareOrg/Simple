@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/drv/pageserve/pageserve.h"
 
-enum { ROOT_PAGE_LINKS = 4, ROOT_PAGE_LINK_BYTES = 200, ROOT_PAGE_NOTE_BYTES = 80 };
+enum { ROOT_PAGE_LINKS = 4, ROOT_PAGE_LINK_BYTES = 200, ROOT_PAGE_NOTE_BYTES = 80, ROOT_PAGE_SWITCH_BAD_BYTES = 32 };
 
 struct root_memory;
 
@@ -21,11 +21,15 @@ typedef struct root_page_link {
     uint8_t reserved[7];
 } root_page_link;
 
+typedef bool (*root_page_switch_fn)(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap);
+
 typedef struct root_page_facts {
     const struct root_memory *memory;
     const root_page_link *links;
     size_t link_count;
     core_str_t note;
+    uint64_t off;
+    uint64_t press;
 } root_page_facts;
 
 typedef struct root_club_page {
@@ -34,6 +38,8 @@ typedef struct root_club_page {
     bool (*owned)(void *context);
     uint8_t (*need_of)(core_str_t name);
     const struct root_club_page *switched;
+    root_page_switch_fn read_off;
+    root_page_switch_fn read_press;
     pageserve_text shell;
     const pageserve_file *files;
     size_t file_count;
