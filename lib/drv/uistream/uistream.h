@@ -21,6 +21,7 @@ enum {
     UISTREAM_LIVE_MS = 250,
     UISTREAM_UNITS = 2048,
     UISTREAM_SEND_BYTES = 2 * UI_QUEUE_BYTES,
+    UISTREAM_VIEWER_LAST = (1 << UI_WAY_SHIFT) - 1,
     UISTREAM_NEWLINE = '\n'
 };
 
@@ -70,11 +71,23 @@ typedef struct uistream_watch {
     bool (*moved)(void *context);
 } uistream_watch;
 
+typedef struct uistream_who {
+    uint32_t person;
+    uint32_t session;
+    uint32_t how;
+} uistream_who;
+
+typedef struct uistream_viewer {
+    void *context;
+    uistream_who (*person)(void *context, uint32_t slot);
+} uistream_viewer;
+
 typedef struct uistream_kinds {
     uint16_t system;
     uint16_t opened;
     uint16_t action;
     uint16_t closed;
+    uint16_t viewer;
 } uistream_kinds;
 
 typedef struct uistream_config {
@@ -88,10 +101,12 @@ typedef struct uistream_config {
     const char *selector;
     uistream_screens screens;
     uistream_watch watch;
+    uistream_viewer viewer;
 } uistream_config;
 
 typedef struct uistream_slot {
     uint64_t conn;
+    uistream_who who;
     uint64_t sent;
     uint64_t drain_ms;
     uint64_t stale_ms;
@@ -123,6 +138,7 @@ typedef struct uistream {
     uint64_t now_ms;
     uint64_t drawn_ms;
     uint32_t counter;
+    uint32_t viewers;
     uint16_t selector;
     bool drawn;
     bool live;
