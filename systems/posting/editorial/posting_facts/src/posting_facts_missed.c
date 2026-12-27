@@ -1,5 +1,5 @@
 #include "systems/posting/editorial/missed_words/missed_words.h"
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
 const posting_alert_record *posting_view_missed(const posting_view_facts *facts, const posts_entry *entry) {

@@ -1,6 +1,6 @@
 #include "systems/posting/editorial/missed_words/missed_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 

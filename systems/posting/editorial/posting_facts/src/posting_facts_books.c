@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/lost_words/lost_words.h"
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 static bool posting_facts_name_has_term(const posting_view_facts *facts, const posts_entry *entry,
                                         const rules_text_answer *found) {

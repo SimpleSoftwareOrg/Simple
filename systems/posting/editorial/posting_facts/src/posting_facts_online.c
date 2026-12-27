@@ -1,4 +1,4 @@
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 bool posting_facts_is_gone(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const post_known_books books = posting_facts_books(facts);

@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 enum {
@@ -153,7 +153,7 @@ static void t_quiet_day_waits_only_when_approval_holds(ctest_t *test) {
     CHECK(test, !posting_facts_waits_for_its_day(&post_facts_view, &post_facts_posts.entries[0]));
 }
 
-CTEST_SUITE("posting_post_facts",
+CTEST_SUITE("posting_facts_base",
             {"quiet_day_waits_only_when_approval_holds", t_quiet_day_waits_only_when_approval_holds},
             {"approve_reset_clears_count_and_marks", t_approve_reset_clears_count_and_marks},
             {"all_present_requires_every_table", t_all_present_requires_every_table},

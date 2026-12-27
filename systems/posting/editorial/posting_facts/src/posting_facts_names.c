@@ -2,7 +2,7 @@
 
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 static int64_t names_start_utc(const posting_view_facts *facts, const posts_entry *entry) {
     const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);

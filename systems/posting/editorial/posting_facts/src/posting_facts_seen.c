@@ -1,6 +1,6 @@
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
 #include "systems/posting/editorial/pub_marks/pub_marks.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"

@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 
 void posting_approve_reset(posting_approve_ask *ask) {
     if (ask == NULL) return;

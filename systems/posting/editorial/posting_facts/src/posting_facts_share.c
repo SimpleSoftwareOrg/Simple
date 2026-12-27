@@ -1,4 +1,4 @@
-#include "systems/posting/editorial/posting_post_facts/posting_post_facts.h"
+#include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/week_batch/week_batch_leaves.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 
