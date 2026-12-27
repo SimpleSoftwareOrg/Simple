@@ -42,6 +42,10 @@ static const char CALL_END[] = "}}}";
 static const char ASK_SECOND[] = "\"start\",\"issue\":12,\"project\":2";
 static const char ASK_FIRST[] = "\"start\",\"issue\":12";
 static const char ASK_ONE[] = "\"start\",\"issue\":12,\"project\":1";
+static const char ASK_NAMED[] = "\"start\",\"issue\":12,\"project\":\"Kettle\"";
+static const char ASK_NOBODY[] = "\"start\",\"issue\":12,\"project\":\"Spoon\"";
+static const char HOLD[] = "\"hold\",\"project\":\"Kettle\",\"reason\":\"descale it first\"";
+static const char OPEN[] = "\"open\",\"project\":\"Kettle\"";
 static const char RETRY[] = "\"retry\",\"run\":";
 static const char PUBLISH[] = "\"publish\",\"run\":";
 
@@ -105,7 +109,7 @@ static hostsim_unix twin;
 static simproc procs_world;
 static pproc_sys_t seeing;
 static seen_words seen;
-static char call_room[CALL_BYTES];
+static char call_rooms[2][CALL_BYTES];
 static _Alignas(16) unsigned char blob_room[BLOB_ROOM_BYTES];
 
 static void parent_died(void *context) {
@@ -198,18 +202,24 @@ static bool restarted(void) {
     return hostsim_start(&sim_host) == HOSTSIM_RUNNING && ran(RUN_MS);
 }
 
-static bool answered(const char *arguments, const char *text) {
+static uint32_t posted(const char *arguments, uint32_t place) {
     hostsim_request request = {.token = hostsim_token("caller01")};
-    uint32_t client;
     core_buf_t call;
-    (void)core_buf_init(&call, call_room, sizeof call_room);
+    (void)core_buf_init(&call, call_rooms[place], sizeof call_rooms[0]);
     core_buf_put_str(&call, core_str_from_cstr(CALL_HEAD));
     core_buf_put_str(&call, core_str_from_cstr(arguments));
     core_buf_put_str(&call, core_str_from_cstr(CALL_END));
     request.body = core_buf_str(&call);
-    client = hostsim_post(&sim_host, hostsim_now(&sim_host), &request);
-    if (client == 0 || hostsim_settle(&sim_host) != HOSTSIM_RUNNING) return false;
-    return core_str_find(hostsim_body_of(&sim_host, client), core_str_from_cstr(text)) != CORE_NPOS;
+    return hostsim_post(&sim_host, hostsim_now(&sim_host), &request);
+}
+
+static bool heard(uint32_t client, const char *text) {
+    return client != 0 && core_str_find(hostsim_body_of(&sim_host, client), core_str_from_cstr(text)) != CORE_NPOS;
+}
+
+static bool answered(const char *arguments, const char *text) {
+    uint32_t client = posted(arguments, 0);
+    return hostsim_settle(&sim_host) == HOSTSIM_RUNNING && heard(client, text);
 }
 
 static bool begun(const char *arguments, const char *text, uint32_t span_ms) {
@@ -234,9 +244,9 @@ static bool ordered(const char *verb, uint32_t span_ms) {
 
 static void t_a_run_of_project_two_touches_only_project_two(ctest_t *test) {
     CHECK(test, start_factory());
-    CHECK(test, begun(ASK_SECOND, "started for issue 12 of project 2", RUN_MS));
+    CHECK(test, begun(ASK_SECOND, "started for issue 12 of project 2 (someone/kettle)", RUN_MS));
     CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_READY);
-    CHECK(test, answered("\"runs\"", "issue 12 of project 2, ready"));
+    CHECK(test, answered("\"runs\"", "issue 12 of project 2 (someone/kettle), ready"));
     CHECK(test, restarted());
     CHECK(test, ordered(PUBLISH, RUN_MS));
     CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_PUBLISHED);
@@ -260,7 +270,7 @@ static void t_a_run_without_a_project_touches_only_project_one(ctest_t *test) {
 static void t_a_restart_in_the_middle_of_a_step_stays_with_project_two(ctest_t *test) {
     uint64_t first;
     CHECK(test, start_factory());
-    CHECK(test, begun(ASK_SECOND, "started for issue 12 of project 2", AT_WORK_MS));
+    CHECK(test, begun(ASK_SECOND, "started for issue 12 of project 2 (someone/kettle)", AT_WORK_MS));
     first = newest()->run_id;
     CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_RUNNING);
     CHECK(test, restarted());
@@ -286,7 +296,78 @@ static void t_a_run_that_names_project_one_touches_only_project_one(ctest_t *tes
     CHECK(test, seen.first > 0u);
 }
 
+static void t_a_held_project_starts_nothing_until_it_is_opened(ctest_t *test) {
+    CHECK(test, start_factory());
+    CHECK(test, answered(HOLD, "project Kettle (2) is held"));
+    CHECK(test, begun(ASK_NAMED, "held or closed", AT_WORK_MS));
+    CHECK(test, restarted());
+    CHECK(test, begun(ASK_SECOND, "held or closed", AT_WORK_MS));
+    CHECK_EQ_U64(test, newest()->run_id, 0);
+    CHECK_EQ_U64(test, seen.second, 0);
+    CHECK(test, answered(OPEN, "project Kettle (2) is no longer held"));
+    CHECK(test, begun(ASK_NAMED, "started for issue 12 of project 2 (someone/kettle)", RUN_MS));
+    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_READY);
+    CHECK_EQ_U64(test, seen.first, 0);
+}
+
+static void t_the_other_project_goes_on_while_one_is_held(ctest_t *test) {
+    CHECK(test, start_factory());
+    CHECK(test, answered(HOLD, "project Kettle (2) is held"));
+    CHECK(test, begun(ASK_FIRST, "started for issue 12", RUN_MS));
+    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_READY);
+    CHECK(test, answered(ASK_NOBODY, "there is no such project; the projects are: Clock (1), Kettle (2)"));
+}
+
+static void t_a_hold_lets_the_run_at_work_end_and_be_published(ctest_t *test) {
+    CHECK(test, start_factory());
+    CHECK(test, begun(ASK_SECOND, "started for issue 12 of project 2 (someone/kettle)", AT_WORK_MS));
+    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_RUNNING);
+    CHECK(test, answered(HOLD, "project Kettle (2) is held") && ran(RUN_MS));
+    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_READY);
+    CHECK(test, ordered(PUBLISH, RUN_MS));
+    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_PUBLISHED);
+}
+
+static void t_a_start_right_behind_a_hold_is_refused(ctest_t *test) {
+    uint32_t clients[2];
+    CHECK(test, start_factory());
+    clients[0] = posted(HOLD, 0);
+    clients[1] = posted(ASK_SECOND, 1);
+    CHECK(test, hostsim_settle(&sim_host) == HOSTSIM_RUNNING && ran(RUN_MS));
+    CHECK(test, heard(clients[0], "project Kettle (2) is held") && heard(clients[1], "held or closed"));
+    CHECK_EQ_U64(test, newest()->run_id, 0);
+}
+
+static void t_a_start_right_before_a_hold_works_to_its_end(ctest_t *test) {
+    uint32_t clients[2];
+    CHECK(test, start_factory());
+    clients[0] = posted(ASK_SECOND, 0);
+    clients[1] = posted(HOLD, 1);
+    CHECK(test, hostsim_settle(&sim_host) == HOSTSIM_RUNNING && ran(RUN_MS));
+    CHECK(test, heard(clients[0], "started for issue 12") && heard(clients[1], "project Kettle (2) is held"));
+    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_READY);
+}
+
+static void t_a_retry_in_a_held_project_is_refused_after_a_restart(ctest_t *test) {
+    uint64_t first;
+    CHECK(test, start_factory());
+    CHECK(test, begun(ASK_SECOND, "started for issue 12 of project 2 (someone/kettle)", AT_WORK_MS));
+    CHECK(test, answered(HOLD, "project Kettle (2) is held") && restarted());
+    first = newest()->run_id;
+    CHECK(test, first != 0u && begun("\"retry\"", "held or closed", RUN_MS));
+    CHECK_EQ_U64(test, newest()->run_id, first);
+    CHECK(test, answered(OPEN, "no longer held by a person") && begun("\"retry\"", "started for issue 12", RUN_MS));
+    CHECK(test, newest()->run_id > first);
+    CHECK_EQ_U64(test, newest()->project, 2);
+}
+
 CTEST_SUITE("factory_project_two",
+            {"a_hold_lets_the_run_at_work_end_and_be_published", t_a_hold_lets_the_run_at_work_end_and_be_published},
+            {"a_start_right_behind_a_hold_is_refused", t_a_start_right_behind_a_hold_is_refused},
+            {"a_start_right_before_a_hold_works_to_its_end", t_a_start_right_before_a_hold_works_to_its_end},
+            {"a_retry_in_a_held_project_is_refused_after_a_restart", t_a_retry_in_a_held_project_is_refused_after_a_restart},
+            {"a_held_project_starts_nothing_until_it_is_opened", t_a_held_project_starts_nothing_until_it_is_opened},
+            {"the_other_project_goes_on_while_one_is_held", t_the_other_project_goes_on_while_one_is_held},
             {"a_run_of_project_two_touches_only_project_two", t_a_run_of_project_two_touches_only_project_two},
             {"a_run_without_a_project_touches_only_project_one", t_a_run_without_a_project_touches_only_project_one},
             {"a_run_that_names_project_one_touches_only_project_one", t_a_run_that_names_project_one_touches_only_project_one},

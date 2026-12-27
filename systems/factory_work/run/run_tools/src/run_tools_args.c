@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/view/projectarg/projectarg.h"
 #include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/run_tools/src/run_tools_glue.h"
 
@@ -32,9 +33,6 @@ static const args_field minutes_field = {.name = "minutes", .missing = NULL,
 static const args_field steps_field = {.name = "steps", .missing = NULL,
                                        .wrong = "steps must be an integer from 1 to 500", .bad = NULL,
                                        .low = 1, .high = RUN_STEPS_MAX};
-static const args_field project_field = {.name = "project", .missing = NULL,
-                                         .wrong = "project must be the number of a project, from 1 to 999; leave it out for project 1",
-                                         .bad = NULL, .low = RUN_PROJECT_FIRST, .high = RUN_TOOLS_PROJECT_MAX};
 static const args_field run_field = {.name = "run", .missing = NULL,
                                      .wrong = "run must be a run number, a positive integer; leave it out for the newest run",
                                      .bad = NULL, .low = 1, .high = INT64_MAX};
@@ -55,18 +53,16 @@ bool run_tools_is_order(uint16_t tool) {
     return tool < RUN_TOOLS_COUNT && tool_verbs[tool] != 0u;
 }
 
-bool run_tools_read_start(args_reader *reader, run_project_asked *start) {
-    uint64_t project = RUN_PROJECT_FIRST;
+bool run_tools_read_start(args_reader *reader, const project_book *projects, run_project_asked *start) {
     uint64_t issue = 0;
     uint64_t minutes = 0;
     uint64_t steps = 0;
     (void)args_known(reader, &start_keys);
     (void)args_u64(reader, &issue_field, &issue);
-    (void)args_u64(reader, &project_field, &project);
+    (void)projectarg_read(reader, projects, &start->project);
     (void)args_u64(reader, &minutes_field, &minutes);
     (void)args_u64(reader, &steps_field, &steps);
     start->issue = issue & UINT32_MAX;
-    start->project = project & UINT32_MAX;
     start->role = RUN_ROLE_BUILDING;
     start->wall_limit_ms = (minutes * RUN_MINUTE_MS) & UINT32_MAX;
     start->steps = steps & UINT16_MAX;

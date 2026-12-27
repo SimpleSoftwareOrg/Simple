@@ -226,6 +226,7 @@ static void fill_files(void) {
 
 static void fill_row(run_ledger_row *row) {
     row->issue = PULL_MOST;
+    row->project = look_kit_projects.count;
     row->tokens[0] = UINT64_MAX;
     row->title_bytes = sizeof row->title;
     memset(row->title, 'W', sizeof row->title);

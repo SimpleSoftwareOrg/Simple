@@ -2,8 +2,8 @@
 
 A module of the `run` subsystem of the `factory` system (#302). It is the only one that decides whether something may be
 done with a run. A press on the screen and a tool call both become the same `run.asked`, or `run.start.asked` for a start; they differ
-only in `source` and `call_seq`. It holds no state: it reads `run.ledger`, `run.issues` and, for a publish from the
-screen, `run.screen`.
+only in `source` and `call_seq`. It holds no state: it reads `run.ledger`, `run.issues`, `factory.projects` (may
+a run start in this project) and, for a press on the screen, `run.screen`.
 
 Each of them gets exactly one `run.answered` with the same `call_seq`, `verb` and `source`. When the answer is
 *taken*, one event of work follows it (for a start its limits first), so the ledger has the row before the work reports.
@@ -43,7 +43,9 @@ run at once counts all projects together. A retry and a follow-up stay in the pr
 
 `run.project.set` follows `run.answered` in the same step; a run of project 1 that was asked in the old way has none.
 A role other than building and a program that is named are answered with "refused" (6).
-`run.order` does not know which projects exist or are held: whoever asks looks first.
+A project that is held or closed in the book of projects (`factory.projects`), or that the book does not name (project 1 excepted), starts nothing: start, retry and a follow-up are answered with
+"refused" (6) and the id of the old run, or 0. Stop, publish and discard stay possible, and other projects go on. While the book is
+still empty, as in a log of before the projects, nothing is held back.
 
 ## The place
 

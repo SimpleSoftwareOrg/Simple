@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/mod/project/catalog/project_book.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/factory_work/run/run_order/run_order.h"
 #include "systems/factory_work/run/run_screen/run_screen.h"
@@ -11,6 +12,7 @@
 const run_ledger_book *run_order_read_ledger(const ev_view *view);
 const run_issues_book *run_order_read_issues(const ev_view *view);
 const run_view *run_order_read_screen(const ev_view *view);
+const project_book *run_order_read_projects(const ev_view *view);
 bool run_order_emit_answered(ev_out *out, const run_answered *event);
 unsigned char *run_order_emit_follows(ev_out *out, const run_follows *event, uint32_t tail_bytes);
 bool run_order_emit_limits(ev_out *out, const run_limits_set *event);

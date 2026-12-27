@@ -1,6 +1,7 @@
 #include "ctest/ctest.h"
 #include "lib/mod/call/call.h"
 #include "lib/mod/declare/declare.h"
+#include "systems/factory_work/projects/projects_hold/projects_hold.h"
 #include "systems/factory_work/projects/projects_keep/projects_keep.h"
 #include "systems/factory_work/run/run_agent/run_agent.h"
 #include "systems/factory_work/run/run_brief/run_brief.h"
@@ -21,6 +22,7 @@
 #include "systems/factory_work/run/run_tools/run_tools.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/screen/screen_run/screen_run.h"
+#include "systems/factory_work/shared/factory_projects/factory_projects.h"
 #include "systems/factory_work/system/factory_system.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 #include "systems/factory_work/task/task_keep/task_keep.h"
@@ -61,8 +63,11 @@ static void t_the_run_subsystem_has_its_modules_in_order(ctest_t *test) {
 static void t_the_projects_subsystem_keeps_the_book(ctest_t *test) {
     const ev_subsystem *subsystem = &factory_system.subsystems[3];
     CHECK_EQ_STR(test, subsystem->name, "projects");
-    CHECK_EQ_U64(test, subsystem->instance_count, 1);
+    CHECK_EQ_U64(test, subsystem->instance_count, 2);
     CHECK(test, subsystem->instances[0].module == &projects_keep_module);
+    CHECK(test, subsystem->instances[1].module == &projects_hold_module);
+    CHECK_EQ_U64(test, factory_system.shared_count, 1);
+    CHECK(test, factory_system.shared[0].module == &factory_projects_module);
 }
 
 CTEST_SUITE("factory_instances",

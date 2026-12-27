@@ -43,6 +43,7 @@ void run_tools_bench_said_blobs(core_str_t words, const char *report);
 bool run_tools_bench_shown(run_show_read *event);
 bool run_tools_bench_words(run_said_read *event);
 bool run_tools_bench_rows(const run_ledger_book *book);
+bool run_tools_bench_project(uint32_t project, const char *name, const char *repository);
 bool run_tools_bench_issues(const run_issues_book *book);
 bool run_tools_bench_screen(const run_view *screen);
 bool run_tools_bench_disk(const run_disk_state *disk);

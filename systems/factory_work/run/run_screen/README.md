@@ -165,7 +165,7 @@ refuses it too), a run that went on from it at any remove is published, publishi
 The answer to such a press has the verb retry. `again` in the selector tells the two apart: the ask of the window sets it, the next answer to
 a retry settles it, an answer to another press leaves it, and a start of the program forgets an ask without an answer. Only this answer stands beside the
 field too, as "Trying again from run N was refused: ..." (`again_run`, because a busy answer names the run in the way); an answer to another press
-stands with the lines. On a patch page a refusal stands only when it is about that run: a refused note, Publish or Discard of run A is not shown on the
+stands with the lines. A plain Retry keeps its run in `again_run` too, so a refusal can tell issue 12 of one project from issue 12 of another. On a patch page a refusal stands only when it is about that run: a refused note, Publish or Discard of run A is not shown on the
 page of run B. A refused Start, which is about no run, stands on any page. The field needs a window with `NavHost` and with
 typed texts counted once: JUI 46d8aa0b or newer.
 
