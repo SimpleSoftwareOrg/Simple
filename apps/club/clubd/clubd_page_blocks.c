@@ -12,6 +12,7 @@
 #include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
@@ -36,6 +37,7 @@ typedef struct blocks_desk {
     uint32_t reads;
     bool bound;
     face_day_scratch scratch;
+    char title[POSTING_SHEETS_TITLE_BYTES];
     blocks_seat seats[PAGESERVE_CONNECTIONS];
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGEBLOCKS_ARENA_BYTES];
 } blocks_desk;
@@ -101,10 +103,31 @@ static bool blocks_works_tonight(blocks_desk *desk, const pageblocks_ask *ask) {
     return face_day_works_tonight(&from, &(face_day_ask){.now_utc = ask->now_utc, .person = person->person});
 }
 
+static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
+    const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+    const may_person *person = ask->asking->person;
+    if (person == NULL) return false;
+    return face_reads_posts(&from, &(face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0});
+}
+
+static void blocks_name_post(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+    const may_person *person = ask->asking->person;
+    core_str_t title;
+    if (address->path_count != 1 || person == NULL) return;
+    title = face_posts_title(&from, &(face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .after = address->path[0]},
+                             desk->title);
+    if (title.len != 0) plan->page.title = title;
+}
+
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     blocks_desk *desk = context;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
-    return clubd_plan_page(&desk->facts, address, ask, plan);
+    pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
+    if (found != PAGEBLOCKS_PAGE || !clubd_plan_shows_posts(ask->address)) return found;
+    clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
+    blocks_name_post(desk, address, ask, plan);
+    return found;
 }
 
 static bool blocks_leads(void *context, const pageblocks_ask *ask, const pageaddress_row *page) {

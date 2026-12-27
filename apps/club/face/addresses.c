@@ -10,5 +10,7 @@ const pageaddress_row club_addresses[CLUB_ADDRESSES] = {
     {.name = "product", .pattern = "/bar/{till}", .parent = "bar", .title = "Menu and prices", .thing = "product", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "knowhow", .pattern = "/knowhow", .title = "Know-how", .thing = "", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "article", .pattern = "/knowhow/{line}", .parent = "knowhow", .title = "Know-how", .thing = "article", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "posts", .pattern = "/posts", .title = "Posts", .thing = "", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "post", .pattern = "/posts/{form}", .parent = "posts", .title = "Post", .thing = "post", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "menu", .pattern = "/menu", .title = "All pages", .thing = "", .takes = 1 << PAGEADDRESS_AFTER},
 };

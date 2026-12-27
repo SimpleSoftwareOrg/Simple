@@ -98,6 +98,7 @@ void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ct
 void posting_view_say_waiting(posting_view_buf *buf, const posting_view_ctx *ctx);
 const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after);
+void posting_view_put_due(const posting_view_ctx *ctx, const posts_entry *entry, const publications_record *rec, posting_page_wait_row *row);
 posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entry *entry);

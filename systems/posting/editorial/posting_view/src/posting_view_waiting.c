@@ -4,7 +4,6 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
-#include "systems/posting/editorial/schedule/schedule_choice.h"
 
 static bool settled_by_post(const posting_view_facts *facts, const publications_record *rec) {
     const posts_entry *entry = posts_find(facts->posts, rec->post_id);
@@ -240,12 +239,7 @@ void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry
     row->can_approve = posting_view_can_approve_post(ctx, entry) ? 1u : 0u;
 }
 
-static void fill_wait_due(const posting_view_facts *facts, const posting_order_key *item,
-                          const posts_entry *entry, posting_page_wait_row *row) {
-    const publications_record *rec = item->kind == POSTING_VIEW_ROW_PUB ? &facts->pubs->records[item->slot] : NULL;
-    int64_t due_utc = rec != NULL ? rec->due_utc : 0;
-    if (rec == NULL && entry != NULL && entry->state == EDITORIAL_POST_SCHEDULED_STATE) due_utc = entry->due_utc;
-    if (due_utc > 0) row->due_moment = schedule_choice_moment(facts->rules, due_utc);
+static void fill_wait_number(const posting_order_key *item, const publications_record *rec, posting_page_wait_row *row) {
     if (rec != NULL || item->kind == POSTING_VIEW_ROW_HELD) row->has_pub_id = 1u;
     if (row->has_pub_id != 0u) memcpy(row->pub_id, item->item_id, EDITORIAL_ID_BYTES);
 }
@@ -269,9 +263,11 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
                                    .base_offset_s = facts->rules->zone_set != 0 ? facts->rules->zone.std_offset_s : 0};
     memcpy(row->item_id, item->item_id, EDITORIAL_ID_BYTES);
     if (item->kind == POSTING_VIEW_ROW_POST) row->plan = posting_view_proposal_of(ctx, entry);
+    if (rec != NULL) row->wait_reason = rec->reason;
     if (entry != NULL) posting_view_fill_wait_entry(ctx, entry, row);
     else if (rec != NULL) row->channel = rec->channel;
-    fill_wait_due(facts, item, entry, row);
+    posting_view_put_due(ctx, entry, rec, row);
+    fill_wait_number(item, rec, row);
     note_row_refused(ctx, item);
     posting_view_fill_wait_row(facts, item, &row->plan, text_buf);
     row->step_is_general = posting_answer_lines_is_deny_do(posting_view_buf_part_of(text_buf, POSTING_PART_DO)) ? 1u : 0u;

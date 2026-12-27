@@ -111,18 +111,21 @@ bool approval_words_has_zone(const posting_content_state *content) {
 }
 
 void approval_words_moment(posting_view_buf *buf, const posting_content_state *content, int64_t utc) {
+    static const posting_zone_setting world = {0};
     posting_zone_setting zone;
     post_local_date local;
-    posting_when_moment moment = {.utc = utc};
-    if (zone_of(content, &zone) && posting_zone_local_date(&zone, utc, &local)) {
-        moment = (posting_when_moment){.utc = utc, .year = local.year, .month = local.month, .day = local.day,
-                                       .hour = local.hour, .minute = local.minute, .weekday = local.weekday,
-                                       .is_local = 1u};
-        posting_when_put_time(buf, &moment);
+    const bool has_zone = zone_of(content, &zone);
+    posting_when_moment moment;
+    if (!posting_zone_local_date(has_zone ? &zone : &world, utc, &local)) {
+        posting_view_buf_cstr(buf, "start_utc ");
+        posting_view_buf_i64(buf, utc);
         return;
     }
-    posting_view_buf_cstr(buf, "start_utc ");
-    posting_view_buf_i64(buf, utc);
+    moment = (posting_when_moment){.utc = utc, .year = local.year, .month = local.month, .day = local.day,
+                                   .hour = local.hour, .minute = local.minute, .weekday = local.weekday,
+                                   .is_local = 1u};
+    posting_when_put_time(buf, &moment);
+    if (!has_zone) posting_view_buf_cstr(buf, " UTC");
 }
 
 void approval_words_button(posting_view_buf *buf, const posting_content_button *button) {
