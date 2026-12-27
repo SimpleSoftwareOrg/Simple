@@ -11,6 +11,8 @@ typedef struct export_slice_set {
 
 void postshadow_export_reset(postshadow_export *exported) {
     if (exported == NULL) return;
+    memset(exported->dup_slots, 0, sizeof exported->dup_slots);
+    exported->dup_probes = 0;
     exported->min_published_utc = 0;
     exported->max_published_utc = 0;
     exported->count = 0;
@@ -54,7 +56,7 @@ static uint8_t hex_nibble(unsigned char byte) {
     return EXPORT_HEX_INVALID;
 }
 
-static bool parse_event_id(core_str_t field, uint8_t out_id[EDITORIAL_ID_BYTES]) {
+static bool postshadow_decode_hex_id(core_str_t field, uint8_t out_id[EDITORIAL_ID_BYTES]) {
     if (field.ptr == NULL || field.len != EDITORIAL_ID_BYTES * 2) return false;
     for (size_t index = 0; index < EDITORIAL_ID_BYTES; index++) {
         uint8_t high = hex_nibble((unsigned char)field.ptr[index * 2]);
@@ -62,7 +64,25 @@ static bool parse_event_id(core_str_t field, uint8_t out_id[EDITORIAL_ID_BYTES])
         if (high == EXPORT_HEX_INVALID || low == EXPORT_HEX_INVALID) return false;
         out_id[index] = (uint8_t)((high << 4) | low);
     }
-    return !postshadow_is_zero_bytes(out_id, EDITORIAL_ID_BYTES);
+    return true;
+}
+
+static bool parse_event_id(core_str_t field, postshadow_export_record *rec, const char **reason) {
+    if (field.ptr != NULL && field.len == 1u && field.ptr[0] == '-') {
+        memset(rec->event_id, 0, EDITORIAL_ID_BYTES);
+        rec->is_weekly = 1u;
+        return true;
+    }
+    if (!postshadow_decode_hex_id(field, rec->event_id)) {
+        *reason = "invalid event id";
+        return false;
+    }
+    if (postshadow_is_zero_bytes(rec->event_id, EDITORIAL_ID_BYTES)) {
+        *reason = "zero event id is refused; use - for a record without an event";
+        return false;
+    }
+    rec->is_weekly = 0;
+    return true;
 }
 
 static bool parse_lang(core_str_t field, char out_lang[EDITORIAL_LANG_BYTES]) {
@@ -177,14 +197,40 @@ static bool split_tsv_fields(core_str_t line, export_slice_set *out) {
     return field_idx == EXPORT_FIELDS;
 }
 
-static bool has_duplicate(const postshadow_export *exported, const postshadow_export_record *rec) {
-    for (uint32_t index = 0; index < exported->count; index++) {
-        const postshadow_export_record *prev = &exported->records[index];
-        if (prev->channel != rec->channel) continue;
-        if (prev->lang[0] != rec->lang[0] || prev->lang[1] != rec->lang[1]) continue;
-        if (memcmp(prev->event_id, rec->event_id, EDITORIAL_ID_BYTES) == 0) return true;
+static uint64_t postshadow_export_key_hash(const postshadow_export_record *rec) {
+    uint64_t seed = ((uint64_t)rec->is_weekly << 24) | ((uint64_t)rec->channel << 16) |
+                    ((uint64_t)(unsigned char)rec->lang[0] << 8) | (uint64_t)(unsigned char)rec->lang[1];
+    uint64_t hash = postshadow_mix_hash(seed);
+    if (rec->is_weekly != 0) {
+        uint64_t time_bits = 0;
+        memcpy(&time_bits, &rec->published_utc, sizeof time_bits);
+        return postshadow_mix_hash(hash ^ time_bits);
     }
-    return false;
+    return postshadow_mix_hash(postshadow_hash_bytes(hash, rec->event_id, EDITORIAL_ID_BYTES));
+}
+
+static bool postshadow_export_same_key(const postshadow_export_record *left, const postshadow_export_record *right) {
+    if (left->is_weekly != right->is_weekly || left->channel != right->channel) return false;
+    if (left->lang[0] != right->lang[0] || left->lang[1] != right->lang[1]) return false;
+    if (left->is_weekly != 0) return left->published_utc == right->published_utc;
+    return memcmp(left->event_id, right->event_id, EDITORIAL_ID_BYTES) == 0;
+}
+
+static bool postshadow_export_dup_probe(postshadow_export *exported, const postshadow_export_record *rec,
+                                        uint32_t *out_slot) {
+    uint64_t mask = (uint64_t)(POSTSHADOW_DUP_SLOTS - 1u);
+    uint64_t slot = postshadow_export_key_hash(rec) & mask;
+    for (uint32_t step = 0; step < POSTSHADOW_DUP_SLOTS; step++) {
+        uint32_t stored = exported->dup_slots[slot];
+        exported->dup_probes += 1u;
+        if (stored == 0) {
+            *out_slot = (uint32_t)(slot & 0xffffffffu);
+            return false;
+        }
+        if (postshadow_export_same_key(&exported->records[stored - 1u], rec)) return true;
+        slot = (slot + 1u) & mask;
+    }
+    return true;
 }
 
 static bool report_bad(postshadow_export *exported, postshadow_sink error_sink, uint64_t line_num, const char *msg) {
@@ -198,10 +244,7 @@ static bool parse_record_meta(const export_slice_set *parts, postshadow_export_r
         *reason = "unknown channel name";
         return false;
     }
-    if (!parse_event_id(parts->fields[1], rec->event_id)) {
-        *reason = "invalid event id";
-        return false;
-    }
+    if (!parse_event_id(parts->fields[1], rec, reason)) return false;
     if (!postshadow_parse_utc(parts->fields[2], &rec->published_utc)) {
         *reason = "invalid published UTC timestamp";
         return false;
@@ -246,13 +289,17 @@ static bool decode_record_parts(postshadow_export *exported, const export_slice_
                                 postshadow_sink error_sink) {
     postshadow_export_record *rec = &exported->records[exported->count];
     const char *reason = "invalid record";
+    uint32_t dup_slot = 0;
     memset(rec, 0, sizeof *rec);
     rec->line_number = line_num;
     if (!parse_record_fields(parts, rec, &reason)) return report_bad(exported, error_sink, line_num, reason);
     if (!parse_text_field(parts->fields[4], exported->texts[exported->count], &rec->text_bytes)) {
         return report_bad(exported, error_sink, line_num, "invalid escaped UTF-8 text");
     }
-    if (has_duplicate(exported, rec)) return report_bad(exported, error_sink, line_num, "duplicate record");
+    if (postshadow_export_dup_probe(exported, rec, &dup_slot)) {
+        return report_bad(exported, error_sink, line_num, "duplicate record");
+    }
+    exported->dup_slots[dup_slot] = exported->count + 1u;
     return true;
 }
 
