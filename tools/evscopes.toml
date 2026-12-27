@@ -92,6 +92,7 @@ checked = [
     "tools/e2e",
     "tools/eventcopy",
     "tools/farcopy",
+    "tools/findticket",
     "tools/graphask",
     "tools/guard",
     "tools/hwmeter",
