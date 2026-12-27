@@ -333,7 +333,7 @@ bool walk_own_row_says(const char *words);
 void walk_hear_by_hand(bool is_alert);
 const char *walk_wrong_by_hand(void);
 bool walk_may_be_made_by_hand(const char *row);
-bool walk_plan_is_on_a_quiet_day(void);
+bool walk_names_its_quiet_day(const char *row);
 void walk_judge_settings_waiting(const char *waiting_reply, const char *alerts_reply);
 void walk_judge_the_week(ctest_t *test);
 bool walk_act(ctest_t *test, char letter);

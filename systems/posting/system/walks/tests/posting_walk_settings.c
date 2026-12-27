@@ -358,8 +358,8 @@ bool walk_may_be_made_by_hand(const char *row) {
     return strstr(row, "made by hand in the channel action=waiting") != NULL && walk_wrong_by_hand() == NULL;
 }
 
-bool walk_plan_is_on_a_quiet_day(void) {
-    return walk_quiet_date_is_set(walk_plan_local_day());
+bool walk_names_its_quiet_day(const char *row) {
+    return strstr(row, "schedule it for a day that is not quiet") != NULL && walk_quiet_date_is_set(walk_plan_local_day());
 }
 
 bool walk_approval_has_ended(ctest_t *test) {
