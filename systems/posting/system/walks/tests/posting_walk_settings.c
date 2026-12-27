@@ -10,6 +10,13 @@ static const char WALK_TERM_DANCE[] = "dance";
 static const char WALK_TERM_NUMBER[] = "number";
 static const char WALK_PAUSE_BODY[] = "{\"ok\":false,\"error_code\":429,\"parameters\":{\"retry_after\":500}}";
 
+typedef struct walk_by_hand {
+    bool is_asked;
+    bool has_row;
+} walk_by_hand;
+
+static walk_by_hand by_hand;
+
 static int64_t walk_plan_day_utc(void) {
     const walk_world *world = walk_now();
     if (world->planned_utc != 0) return world->planned_utc;
@@ -57,6 +64,10 @@ bool walk_is_paused_now(void) {
     return chan->last_fail_utc + (int64_t)chan->wait_s > walk_clock();
 }
 
+bool walk_is_held_now(void) {
+    return walk_now()->is_off != 0 || walk_is_paused_now();
+}
+
 void walk_channel_desc_set(ctest_t *test, uint16_t flags, uint8_t mode) {
     static const char plain[] = "chan";
     static _Alignas(8) unsigned char room[sizeof(editorial_channel_desc) + sizeof plain - 1u];
@@ -89,6 +100,12 @@ bool walk_shorter_text_limit(ctest_t *test) {
     world->text_max = WALK_SHORT_TEXT;
     walk_channel_desc_set(test, world->flags, mode);
     return true;
+}
+
+bool walk_schedule_another_day(ctest_t *test) {
+    char more[48];
+    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)walk_clock() + WALK_DAY_S);
+    return walk_post_tool(test, POSTING_TOOL_SCHEDULE, more);
 }
 
 bool walk_quiet_day_added(ctest_t *test) {
@@ -308,7 +325,7 @@ bool walk_names_the_place(ctest_t *test, uint16_t tool) {
     return approval_kit_says("action=route_ids_set");
 }
 
-static bool walk_own_row_says(const char *words) {
+bool walk_own_row_says(const char *words) {
     static char row[1024];
     char own[WALK_HEX];
     walk_name_post(own);
@@ -318,6 +335,31 @@ static bool walk_own_row_says(const char *words) {
         if (strstr(row, own) != NULL && strstr(row, words) != NULL) return true;
     }
     return false;
+}
+
+static bool walk_text_is_forbidden(void) {
+    const uint32_t text = walk_now()->approved_text;
+    return walk_rule_word_is_set(text == 0u ? WALK_TERM_DANCE : WALK_TERM_NUMBER);
+}
+
+void walk_hear_by_hand(bool is_alert) {
+    if (is_alert) by_hand = (walk_by_hand){.is_asked = approval_kit_says("made by hand in the channel")};
+    else by_hand.has_row = walk_own_row_says("this approved correction has to be made by hand in the channel");
+}
+
+const char *walk_wrong_by_hand(void) {
+    if (!by_hand.is_asked) return NULL;
+    if (!by_hand.has_row) return "an alert asks for a correction by hand, and waiting has no such row";
+    if (walk_is_wanted() && !walk_text_is_forbidden()) return NULL;
+    return "a text that must not go online any more is to be put there by hand";
+}
+
+bool walk_may_be_made_by_hand(const char *row) {
+    return strstr(row, "made by hand in the channel action=waiting") != NULL && walk_wrong_by_hand() == NULL;
+}
+
+bool walk_names_its_quiet_day(const char *row) {
+    return strstr(row, "schedule it for a day that is not quiet") != NULL && walk_quiet_date_is_set(walk_plan_local_day());
 }
 
 bool walk_approval_has_ended(ctest_t *test) {

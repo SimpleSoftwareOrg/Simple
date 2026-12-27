@@ -125,7 +125,7 @@ static void walk_read_own_row(const char *row, uint8_t is_alert) {
     const char *action = strstr(row, " action=");
     if (walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
     if (walk_is_a_row(row)) lists.own += 1u;
-    if (is_alert != 0 && walk_says(row, "then Simple deletes it by itself")) lists.simple_deletes += 1u;
+    if (is_alert != 0 && walk_is_held_now() && walk_says(row, "then Simple deletes it by itself")) lists.simple_deletes += 1u;
     if (action != NULL) walk_read_action(row, action + 8, is_alert);
 }
 
@@ -167,6 +167,7 @@ static void walk_read_list(ctest_t *test, uint16_t tool, uint8_t is_alert) {
     const char *line;
     posting_kit_true(test, approval_kit_tool(test, tool, "{}"), __LINE__);
     walk_read_nothing_to_do(is_alert != 0 ? "alerts: " : "waiting: ");
+    walk_hear_by_hand(is_alert != 0);
     if (is_alert != 0 && walk_strict_mode) {
         (void)snprintf(walk_alerts_reply, sizeof walk_alerts_reply, "%s", approval_kit_reply());
     }
@@ -181,6 +182,7 @@ static void walk_read_lists(ctest_t *test) {
     memset(&lists, 0, sizeof lists);
     walk_read_list(test, POSTING_TOOL_ALERTS, 1);
     walk_read_list(test, POSTING_TOOL_WAITING, 0);
+    if (walk_wrong_by_hand() != NULL) walk_keep(WALK_RULE_SHOWN, walk_wrong_by_hand(), "");
 }
 
 static bool walk_names_an_act(const walk_step *step) {
@@ -280,7 +282,7 @@ static void walk_judge_rows_left(const char *first) {
         const walk_step *step = &lists.steps[index];
         if (step->is_alert == 0 || walk_notice_lasts(step->row) || walk_says(step->row, "the event has begun, nothing to do") ||
             walk_says(step->row, "alert kind=planned_key_unknown ") ||
-            walk_says(step->row, "publish the event in the calendar first") || walk_says(step->row, "made by hand in the channel action=waiting")) continue;
+            walk_says(step->row, "publish the event in the calendar first") || walk_may_be_made_by_hand(step->row)) continue;
         walk_keep(WALK_RULE_NO_END, words, step->row);
     }
 }

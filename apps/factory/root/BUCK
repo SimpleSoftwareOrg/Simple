@@ -27,6 +27,7 @@ c_library(
     ],
     deps = [
         "//apps/factory/app:app",
+        "//apps/factory/first:first",
         "//apps/factory/list_rows:list_rows",
         "//apps/factory/projects:setting",
         "//lib/drv/secrets:secrets",
@@ -110,6 +111,7 @@ c_test(
         ":root",
         ":ui_tap",
         "//apps/factory/app:app",
+        "//apps/factory/first:golden",
         "//lib/base/core:core",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
@@ -170,6 +172,7 @@ c_library(
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/hostsim:hostsim_unix",
     ],
+    visibility = ["//apps/factory/two_projects/..."],
 )
 
 c_test(

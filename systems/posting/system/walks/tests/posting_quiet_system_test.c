@@ -150,8 +150,8 @@ static void quiet_channel_is(ctest_t *test, uint8_t enabled) {
 }
 
 static void quiet_due_is_held(ctest_t *test, int way) {
-    static const char WARNING[] = " quiet_day=today became a quiet day, so this post does not go out unless that is taken back: "
-                                  "withdraw it, or let it go another day";
+    static const char WARNING[] = " do=today became a quiet day, so it does not go out unless that is taken back: withdraw it; "
+                                  "every day left before the event is a quiet day";
     quiet_planned(test);
     quiet_channel_is(test, 0);
     quiet_pass_to(quiet_due() + 60);
@@ -184,14 +184,19 @@ static bool quiet_waiting_never_asks_to_withdraw(ctest_t *test) {
     return !approval_kit_says("action=withdraw") && !approval_kit_says("quiet day");
 }
 
+static void quiet_names_another_day(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("action=withdraw"));
+    CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(" state=approved"));
+    CHECK(test, approval_kit_says(" action=schedule do=schedule it for another day, today is a quiet day "));
+}
+
 static void t_an_approved_post_may_go_another_day(ctest_t *test) {
     quiet_planned(test);
     CHECK(test, walk_act(test, 'w'));
     approval_kit_event(test, APPROVAL_KIT_START + QUIET_WEEK_S, WALK_PUBLISHED);
     CHECK(test, walk_act(test, 'e') && walk_act(test, 'a'));
     quiet_is(test, QUIET_BY_DATE, true);
-    CHECK(test, quiet_waiting_never_asks_to_withdraw(test));
-    CHECK(test, approval_kit_says("waiting: 1\n") && approval_kit_says(" state=approved") && approval_kit_says(" action=schedule "));
+    quiet_names_another_day(test);
     CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\"") && approval_kit_says(" is a quiet day for "));
     quiet_is(test, QUIET_BY_WEEKDAY, true);
     CHECK(test, quiet_waiting_says(test, " state=approved reason=every day until its event starts is a quiet day action=withdraw "));

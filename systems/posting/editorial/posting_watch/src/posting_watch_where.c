@@ -78,13 +78,12 @@ static void posting_watch_where_pub(const posting_watch_ctx *ctx, posting_view_b
                                     const publications_channel_view *item) {
     const post_known_books books = posting_facts_books(&ctx->facts);
     static const posting_view_labels labels = {" needs=", " do=", "", false};
-    const char *no_step;
+    const char *no_step = posting_view_no_step(&ctx->facts, entry);
     size_t mark = buf->used;
     if (buf->overflow) return;
     posting_watch_where_prefix(buf, &ctx->facts, entry);
     if (item != NULL) posting_watch_where_published(ctx, buf, entry, item);
     else if (!posting_watch_where_held(ctx, buf, entry)) posting_view_buf_cstr(buf, " pub=none state=none");
-    no_step = posting_view_no_step(&ctx->facts, entry);
     posting_view_put_no_step(buf, " do=", no_step, "");
     if (no_step == NULL) posting_view_put_need(buf, &ctx->facts, entry, &labels);
     if (post_known_missed_of(&books, entry) == NULL) posting_facts_stands(buf, &ctx->facts, entry, STANDS_NOW_WHERE);

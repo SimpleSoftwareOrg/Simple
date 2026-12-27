@@ -6,7 +6,7 @@ The few functions that all panels of the factory draw with, on the pen of `lib/v
 | Function | Parts drawn | What it gives |
 |---|---|---|
 | `parts_head` | 3 | `head`: the sentence of the panel, and below it the project and the age |
-| `parts_list` | 2, and 6 for each row | `rows` and `more`: at most 12 rows with title, second line, the word of the state and one press; `more` counts the rest |
+| `parts_list` | 2, and 6 for each row, 7 with `says` | `rows` and `more`: at most 12 rows with title, a sentence (`says`), second line, the word of the state and one press; `more` counts the rest |
 | `parts_pair` | 3 | a name and its value |
 | `parts_figure` | 3 | a pair with a number and its unit, or "not known" |
 | `parts_button` | 2 | a button with one press |
@@ -23,6 +23,13 @@ and draws nothing for unsound facts, and every text from outside goes through `p
 facts are filled. A row without a title is no fault of the panel: it is drawn as "No title".
 
 More names are taken inside: every name that begins with `head_`, `row`, `ask_`, and `NAME_n`, `NAME_v`, `NAME_t` of a pair or a button NAME.
+
+## The plain form
+
+For a page that is read on a phone and stays open for days. The set of its components never changes, also without rows, because a surface that
+loses a component is thrown away and drawn anew, with the open tab, the place and what somebody has typed. `head.plain` leaves the count and the age to the page: the head is empty, or one sentence when there is nothing or
+nothing is known. A list with `plain` has bold titles, no word of the state, the full width and a hairline between its rows (`juiRows`), its words in a `Row` with a weight so that they begin at the left edge in every window, also where a button centres its child: 5 parts for
+each row, 6 with `says`.
 
 ## States
 

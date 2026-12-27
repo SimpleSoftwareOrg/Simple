@@ -39,6 +39,7 @@ This page is the contract, and `factory-loop` is the program that does it.
   of the base proves nothing. Is the base not green, the box or main is at fault, and a person looks. Everything else, also more than
   `check_minutes` (20), is neither green nor red: a person looks at it. The coder and the person get 2,000 bytes of what the box said:
   the last line, and for each red check a share with its name, its `FAIL` lines and as much of its end as fits; what one leaves over goes to the next.
+  Lines of a red answer that begin with `note: ` below their check are left out; a project says what failed in other lines.
 - **One check works at a time**, in the order of the tickets. None begins while `STOP` or a halt stands, below `memory_floor_gb`, or with less than
   10 GB above `disk_floor_gb`. One that works is ended when a round finds the disk below that floor: no answer, the ticket is set aside, a person is told.
   The disk is looked at once a round, so a patch can still take what it writes in that time.

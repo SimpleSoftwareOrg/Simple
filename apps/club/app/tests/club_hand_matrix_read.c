@@ -148,32 +148,49 @@ static void read_row_sublines(const read_row_ref *ref, uint16_t shape, read_out 
     }
 }
 
+static const rows_table *const read_tables[READ_LISTS] = {
+    &posting_sheets_waiting_table, &posting_sheets_planned_table, &posting_sheets_not_sent_table
+};
+
+static void read_row_found(const read_row_ref *ref, uint32_t list, hand_matrix_snap *snap) {
+    static const char *const names[READ_LISTS] = {"waiting", "planned", "not_sent"};
+    snap->row_count += 1u;
+    read_copy_cstr(snap->row_list, sizeof snap->row_list, names[list]);
+    if (list == POSTING_VIEW_LIST_WAITING) {
+        read_copy(snap->row_state, sizeof snap->row_state,
+                  rows_data_text(ref->data, ref->row, core_str_from_cstr("state"), read_digits));
+    } else {
+        read_copy_cstr(snap->row_state, sizeof snap->row_state, names[list]);
+    }
+    read_row_sublines(ref, POSTING_SHEETS_SHAPE_MORE, (read_out){snap->row_more, sizeof snap->row_more});
+    read_row_sublines(ref, POSTING_SHEETS_SHAPE_WARNING, (read_out){snap->row_warning, sizeof snap->row_warning});
+}
+
 static void read_row_from_list(const posting_view_sheet_ask *ask, const posting_sheets_page *sheet,
                                const char *post_hex, hand_matrix_snap *snap) {
-    static const rows_table *const tables[READ_LISTS] = {
-        &posting_sheets_waiting_table, &posting_sheets_planned_table, &posting_sheets_not_sent_table
-    };
-    static const char *const names[READ_LISTS] = {"waiting", "planned", "not_sent"};
     char open[READ_OPEN_BYTES];
     rows_place place = {0};
     rows_data data;
     (void)snprintf(open, sizeof open, "post:%s", post_hex);
-    if (!rows_data_open(&data, sheet->place, sheet->bytes, tables[ask->list])) return;
+    if (!rows_data_open(&data, sheet->place, sheet->bytes, read_tables[ask->list])) return;
     while (rows_data_next(&data, &place)) {
         core_str_t cell = rows_data_text(&data, place, core_str_from_cstr("open"), read_digits);
-        if (!core_str_eq(cell, core_str_from_cstr(open))) continue;
-        snap->row_count += 1u;
-        read_copy_cstr(snap->row_list, sizeof snap->row_list, names[ask->list]);
-        if (ask->list == POSTING_VIEW_LIST_WAITING) {
-            read_copy(snap->row_state, sizeof snap->row_state,
-                      rows_data_text(&data, place, core_str_from_cstr("state"), read_digits));
-        } else {
-            read_copy_cstr(snap->row_state, sizeof snap->row_state, names[ask->list]);
-        }
-        read_row_ref ref = {.data = &data, .table = tables[ask->list], .row = place};
-        read_row_sublines(&ref, POSTING_SHEETS_SHAPE_MORE, (read_out){snap->row_more, sizeof snap->row_more});
-        read_row_sublines(&ref, POSTING_SHEETS_SHAPE_WARNING, (read_out){snap->row_warning, sizeof snap->row_warning});
+        read_row_ref ref = {.data = &data, .table = read_tables[ask->list], .row = place};
+        if (core_str_eq(cell, core_str_from_cstr(open))) read_row_found(&ref, ask->list, snap);
     }
+}
+
+static void read_page_cells(const posting_sheets_page *sheet, hand_matrix_snap *snap) {
+    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_POST, (const char *const[2]){NULL, "state"},
+                    (read_out){snap->page_state, sizeof snap->page_state});
+    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_TIME, (const char *const[2]){"leaves", "label"},
+                    (read_out){snap->page_label, sizeof snap->page_label});
+    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"held", "words"},
+                    (read_out){snap->page_held, sizeof snap->page_held});
+    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"says", "words"},
+                    (read_out){snap->page_says, sizeof snap->page_says});
+    read_sheet_cell(sheet, POSTING_SHEETS_SHAPE_WARNING, (const char *const[2]){NULL, "text"},
+                    (read_out){snap->page_warning, sizeof snap->page_warning});
 }
 
 static void read_page(const hand_matrix_world *world, hand_matrix_snap *snap) {
@@ -182,18 +199,7 @@ static void read_page(const hand_matrix_world *world, hand_matrix_snap *snap) {
     read_load_facts();
     read_load_viewer();
     ask.item = core_str_from_cstr(world->post_hex);
-    if (posting_view_collect_post(&ask, &sheet)) {
-        read_sheet_cell(&sheet, POSTING_SHEETS_SHAPE_POST, (const char *const[2]){NULL, "state"},
-                        (read_out){snap->page_state, sizeof snap->page_state});
-        read_sheet_cell(&sheet, POSTING_SHEETS_SHAPE_TIME, (const char *const[2]){"leaves", "label"},
-                        (read_out){snap->page_label, sizeof snap->page_label});
-        read_sheet_cell(&sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"held", "words"},
-                        (read_out){snap->page_held, sizeof snap->page_held});
-        read_sheet_cell(&sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"says", "words"},
-                        (read_out){snap->page_says, sizeof snap->page_says});
-        read_sheet_cell(&sheet, POSTING_SHEETS_SHAPE_WARNING, (const char *const[2]){NULL, "text"},
-                        (read_out){snap->page_warning, sizeof snap->page_warning});
-    }
+    if (posting_view_collect_post(&ask, &sheet)) read_page_cells(&sheet, snap);
     ask.item = (core_str_t){0};
     for (ask.list = 0u; ask.list < READ_LISTS; ask.list++) {
         if (posting_view_collect_list(&ask, &sheet)) read_row_from_list(&ask, &sheet, world->post_hex, snap);
@@ -271,7 +277,7 @@ static void read_classify_page(hand_matrix_snap *snap) {
     snap->page_promise = read_page_promises(snap) ? 1u : 0u;
 }
 
-static void read_classify_show_where(hand_matrix_snap *snap) {
+static void read_classify_text(const char *text, uint8_t *promise, uint8_t *denial) {
     static const char *const denies[] = {
         "nothing goes out", "not sent:", "plan lost", "is not sent", "worked by hand",
         "at the desk", "switched off", "is disabled", "is stopped", "paused until",
@@ -282,16 +288,8 @@ static void read_classify_show_where(hand_matrix_snap *snap) {
     static const char *const promises[] = {
         "it goes out later", "goes out by itself", "Goes out by itself", "asked for a pause"
     };
-    if (read_has_any(snap->show_text, promises, 4u) && strstr(snap->show_text, "nothing goes out") == NULL) {
-        snap->show_promise = 1u;
-    } else if (read_has_any(snap->show_text, denies, 23u)) {
-        snap->show_denies = 1u;
-    }
-    if (read_has_any(snap->where_text, promises, 4u) && strstr(snap->where_text, "nothing goes out") == NULL) {
-        snap->where_promise = 1u;
-    } else if (read_has_any(snap->where_text, denies, 23u)) {
-        snap->where_denies = 1u;
-    }
+    if (read_has_any(text, promises, 4u) && strstr(text, "nothing goes out") == NULL) *promise = 1u;
+    else if (read_has_any(text, denies, 23u)) *denial = 1u;
 }
 
 bool hand_matrix_read_snap(const hand_matrix_world *world, hand_matrix_snap *snap) {
@@ -303,7 +301,8 @@ bool hand_matrix_read_snap(const hand_matrix_world *world, hand_matrix_snap *sna
     snap->deletes = club_life_telegram.deletes - world->base_deletes;
     snap->online_count = club_life_telegram_online("Cobalt Night");
     read_classify_page(snap);
-    read_classify_show_where(snap);
+    read_classify_text(snap->show_text, &snap->show_promise, &snap->show_denies);
+    read_classify_text(snap->where_text, &snap->where_promise, &snap->where_denies);
     return snap->page_state[0] != '\0' && snap->show_text[0] != '\0' && snap->where_text[0] != '\0';
 }
 

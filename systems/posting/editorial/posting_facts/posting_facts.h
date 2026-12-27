@@ -138,6 +138,7 @@ bool posting_facts_all_days_quiet(const posting_view_facts *facts, const posts_e
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_facts_is_too_long(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_long_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec);
+bool posting_facts_breaks_a_rule(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_corrects_by_hand(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry);

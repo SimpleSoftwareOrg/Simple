@@ -132,6 +132,15 @@ static void format_wait_post(const posting_view_facts *facts, const posts_entry 
     posting_facts_put_wait_tail(buf, facts, entry);
 }
 
+static void put_against_a_rule(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    const post_known_books books = posting_facts_books(facts);
+    const lost_words_step step = {.action = "show", .todo = "leave the channel as it is: this text does not go out any more, "
+                                                            "and in a moment this row says what to change"};
+    posting_view_buf_part(buf, POSTING_PART_REASON, " reason=");
+    (void)post_known_put_rule_why(&books, buf, posts_find(facts->posts, rec->post_id));
+    posting_answer_lines_put_step(buf, &step, rec->post_id);
+}
+
 static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
     const post_known_books books = posting_facts_books(facts);
     const uint32_t limit_s = post_known_limit_of(&books);
@@ -140,12 +149,13 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
                                      .why = post_known_held_send(&books, rec, facts->now_utc),
                                      .channel = rec->channel,
                                      .is_change = rec->due_utc == 0,
+                                     .is_quiet = posting_facts_goes_out_on_a_quiet_day(facts, rec),
+                                     .is_always_quiet = posting_facts_all_days_quiet(facts, posts_find(facts->posts, rec->post_id)),
                                      .is_for_a_person = posting_facts_corrects_by_hand(facts, rec),
                                      .has_begun = post_known_pub_has_begun(&books, rec, facts->now_utc),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
     stopped_words_put_step(buf, &item);
     posting_view_buf_mark_step(buf, "none");
-    if (!item.has_begun && !item.is_late && posting_facts_goes_out_on_a_quiet_day(facts, rec)) posting_lines_put_quiet_note(buf);
 }
 
 static void format_wait_stopped(const posting_view_facts *facts, const publications_record *rec,
@@ -157,7 +167,8 @@ static void format_wait_stopped(const posting_view_facts *facts, const publicati
     if (post_known_held_deletion(&books, rec, facts->now_utc) != CHANGE_HELD_NOT) {
         posting_facts_put_leaving_wait(buf, facts, rec);
     } else if (post_known_append_stopped(&books, buf, rec->pub_id, facts->now_utc)) {
-        put_run_again(buf, facts, rec);
+        if (posting_facts_breaks_a_rule(facts, rec)) put_against_a_rule(buf, facts, rec);
+        else put_run_again(buf, facts, rec);
     }
     posting_facts_put_wait_tail(buf, facts, posts_find(facts->posts, rec->post_id));
 }

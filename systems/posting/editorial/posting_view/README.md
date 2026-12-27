@@ -109,7 +109,7 @@ looked at in the same pass (2,048 more places in `looked_at` when there is one).
   a deletion whose call has started and not left has no row.
   A planned post whose day became quiet after it got its time has a row with `reason=its day became a quiet day after its time was set`
   and `action=withdraw post_id=<hex>`; it does not go out on that day, but it may be scheduled for a day that is not quiet.
-  A post that was due already does not go out either. While it waits for another reason, its row ends with `quiet_day=today became a quiet day, ...`;
+  A post that was due already does not go out either. While it waits for another reason, its row says `do=today became a quiet day, ...` with `action=withdraw`, and `alerts` counts it as a post that does not go out;
   when its turn comes it ends as `failed`, with a `post_failed` alert.
   The message of a withdrawn post that Simple cannot delete now, because the channel is disabled, off, stopped or wants a pause, has its row too:
   `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A

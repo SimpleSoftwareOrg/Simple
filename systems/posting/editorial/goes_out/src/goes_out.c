@@ -60,6 +60,11 @@ change_held_why goes_out_key_over_pause(const goes_out_facts *facts, uint8_t cha
     return CHANGE_HELD_NO_KEY;
 }
 
+bool goes_out_only_lacks_key(const goes_out_facts *facts, uint8_t channel) {
+    const change_held_why why = facts->content == NULL ? CHANGE_HELD_OFF : change_held_by_channel(&facts->held, channel);
+    return (why == CHANGE_HELD_NOT || why == CHANGE_HELD_PAUSED) && goes_out_key_of(facts, channel) == GOES_OUT_KEY_MISSING;
+}
+
 goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan) {
     const goes_out_why why = goes_out_as_things_stand(facts, plan);
     const goes_out_key key = goes_out_key_of(facts, plan->channel);

@@ -185,7 +185,6 @@ void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[
 const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
 const char *posting_lines_too_late_todo(void);
 void posting_lines_put_too_late(posting_view_buf *buf);
-void posting_lines_put_quiet_note(posting_view_buf *buf);
 void posting_lines_put_row_end(posting_view_buf *buf);
 
 uint64_t posting_lines_stream_from_hash(const uint8_t hash[IO_HASH_BYTES]);

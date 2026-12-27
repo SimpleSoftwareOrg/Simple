@@ -197,48 +197,43 @@ static bool matrix_trigger_pause(hand_matrix_world *world) {
     return well;
 }
 
+static bool matrix_set_mode(hand_matrix_world *world, uint8_t mode) {
+    world->mode_now = mode;
+    return matrix_sync_channel(world);
+}
+
+static bool matrix_set_enabled(hand_matrix_world *world, uint8_t enabled) {
+    world->chan_enabled = enabled;
+    return matrix_sync_channel(world);
+}
+
+static bool matrix_set_key(hand_matrix_world *world, bool has_key) {
+    if (has_key) world->has_flags |= (uint32_t)CLUB_LIFE_HAS_KEY;
+    else world->has_flags &= ~(uint32_t)CLUB_LIFE_HAS_KEY;
+    return club_life_restart(world->has_flags);
+}
+
 bool hand_matrix_take_way(hand_matrix_way way, hand_matrix_world *world) {
     switch (way) {
-    case HAND_WAY_MANUAL:
-        world->mode_now = 2;
-        return matrix_sync_channel(world);
-    case HAND_WAY_DESK:
-        world->mode_now = 3;
-        return matrix_sync_channel(world);
-    case HAND_WAY_DISABLED:
-        world->chan_enabled = 0;
-        return matrix_sync_channel(world);
-    case HAND_WAY_SWITCH_OFF:
-        return club_life_switch(false);
-    case HAND_WAY_PAUSE_429:
-        return matrix_trigger_pause(world);
-    case HAND_WAY_KEY_GONE:
-        world->has_flags &= ~(uint32_t)CLUB_LIFE_HAS_KEY;
-        return club_life_restart(world->has_flags);
-    default:
-        return false;
+    case HAND_WAY_MANUAL: return matrix_set_mode(world, 2u);
+    case HAND_WAY_DESK: return matrix_set_mode(world, 3u);
+    case HAND_WAY_DISABLED: return matrix_set_enabled(world, 0u);
+    case HAND_WAY_SWITCH_OFF: return club_life_switch(false);
+    case HAND_WAY_PAUSE_429: return matrix_trigger_pause(world);
+    case HAND_WAY_KEY_GONE: return matrix_set_key(world, false);
+    default: return false;
     }
 }
 
 bool hand_matrix_give_way(hand_matrix_way way, hand_matrix_world *world) {
     switch (way) {
     case HAND_WAY_MANUAL:
-    case HAND_WAY_DESK:
-        world->mode_now = 1;
-        return matrix_sync_channel(world);
-    case HAND_WAY_DISABLED:
-        world->chan_enabled = 1;
-        return matrix_sync_channel(world);
-    case HAND_WAY_SWITCH_OFF:
-        return club_life_switch(true);
-    case HAND_WAY_PAUSE_429:
-        club_life_telegram.side = CLUB_LIFE_SIDE_WELL;
-        return true;
-    case HAND_WAY_KEY_GONE:
-        world->has_flags |= CLUB_LIFE_HAS_KEY;
-        return club_life_restart(world->has_flags);
-    default:
-        return false;
+    case HAND_WAY_DESK: return matrix_set_mode(world, 1u);
+    case HAND_WAY_DISABLED: return matrix_set_enabled(world, 1u);
+    case HAND_WAY_SWITCH_OFF: return club_life_switch(true);
+    case HAND_WAY_PAUSE_429: club_life_telegram.side = CLUB_LIFE_SIDE_WELL; return true;
+    case HAND_WAY_KEY_GONE: return matrix_set_key(world, true);
+    default: return false;
     }
 }
 

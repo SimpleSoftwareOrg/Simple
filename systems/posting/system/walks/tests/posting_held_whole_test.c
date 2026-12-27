@@ -88,6 +88,16 @@ static void t_a_correction_after_a_moved_destination_is_named_too(ctest_t *test)
     held_correction_by_hand(test, "leaVs");
 }
 
+static void t_no_text_that_must_stay_away_is_put_there_by_hand(ctest_t *test) {
+    static const char *const STORIES[] = {"leaCsw", "leaCsq", "leaCsk", "leaCsz", "leaVsw", "leaVsq", "leJaCsF"};
+    for (size_t index = 0; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "made by hand"));
+        CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "made by hand"));
+        CHECK(test, walk_is_clean(test, STORIES[index]));
+    }
+}
+
 static void held_enabled(ctest_t *test, uint8_t enabled) {
     static _Alignas(8) unsigned char room[sizeof(editorial_channel_set) + 4u];
     const editorial_channel_set item = {.channel = walk_now()->channel, .mode = EDITORIAL_MODE_API, .enabled = enabled, .lang_count = 1u,
@@ -150,6 +160,21 @@ static void t_a_deletion_without_a_key_is_named(ctest_t *test) {
     held_deletion_leaves(test, calls);
 }
 
+static void t_a_deletion_without_a_key_behind_a_disabled_channel(ctest_t *test) {
+    CHECK(test, walk_play(test, "l"));
+    held_key(test, 1u, true);
+    held_key(test, 2u, false);
+    held_enabled(test, 0u);
+    CHECK(test, walk_act(test, 'z'));
+    held_deletion_row(test, POSTING_TOOL_ALERTS, "action=channel_set channel=1 do=enable the channel again");
+    held_deletion_row(test, POSTING_TOOL_WAITING, "action=channel_set channel=1 do=enable the channel again");
+    held_enabled(test, 1u);
+    held_deletion_row(test, POSTING_TOOL_ALERTS, "do=put the key for this channel in place on the server");
+    const uint32_t calls = approval_kit_calls();
+    held_key(test, 3u, true);
+    held_deletion_leaves(test, calls);
+}
+
 static void t_a_lost_deletion_is_not_said_to_wait(ctest_t *test) {
     CHECK(test, walk_play(test, "lwxs"));
     CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "alert kind=unknown_gave_up "));
@@ -189,6 +214,45 @@ static void t_a_quiet_plan_on_a_disabled_channel(ctest_t *test) {
     walk_run();
     walk_pass(1000u);
     CHECK_EQ_U64(test, approval_kit_calls(), calls);
+}
+
+static void held_due_on_a_new_quiet_day(ctest_t *test, bool is_switched) {
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "does not go out, also when the channel runs again: today became a quiet day action=waiting"));
+    CHECK(test, !held_says(test, POSTING_TOOL_ALERTS, "by itself"));
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, "do=today became a quiet day, so it does not go out unless that is taken back: withdraw it"));
+    CHECK(test, !held_says(test, POSTING_TOOL_WAITING, "by itself"));
+    const uint32_t calls = approval_kit_calls();
+    if (is_switched) CHECK(test, walk_act(test, 's'));
+    else held_enabled(test, 1u);
+    walk_run();
+    walk_pass(1000u);
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "not sent: its day was made a quiet day while it waited to leave"));
+}
+
+static void t_a_due_post_behind_the_switch_on_a_new_quiet_day(ctest_t *test) {
+    CHECK(test, walk_play(test, "ns~"));
+    held_due_on_a_new_quiet_day(test, true);
+}
+
+static void t_the_way_to_another_day_can_be_walked_while_held(ctest_t *test) {
+    CHECK(test, walk_play(test, "ns~"));
+    CHECK(test, held_says(test, POSTING_TOOL_WAITING, "withdraw it; to post it on another day, then call edit, approve and schedule"));
+    const uint32_t calls = approval_kit_calls();
+    CHECK(test, walk_act(test, 'w') && walk_act(test, 'e') && walk_act(test, 'a') && walk_act(test, '+'));
+    CHECK(test, walk_act(test, 's'));
+    walk_run();
+    CHECK_EQ_U64(test, approval_kit_calls(), calls);
+    walk_pass((uint32_t)WALK_DAY_S + 60u);
+    walk_run();
+    CHECK_EQ_U64(test, approval_kit_calls(), calls + 1u);
+}
+
+static void t_a_due_post_on_a_disabled_channel_on_a_new_quiet_day(ctest_t *test) {
+    CHECK(test, walk_play(test, "ns"));
+    held_enabled(test, 0u);
+    CHECK(test, walk_act(test, 's') && walk_act(test, '~'));
+    held_due_on_a_new_quiet_day(test, false);
 }
 
 static void held_small_caption(ctest_t *test) {
@@ -272,13 +336,18 @@ CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_
             {"a_post_is_held_once_by_its_newest_version", t_a_post_is_held_once_by_its_newest_version},
             {"a_correction_for_a_person_is_named_while_switched_off", t_a_correction_for_a_person_is_named_while_switched_off},
             {"a_correction_after_a_moved_destination_is_named_too", t_a_correction_after_a_moved_destination_is_named_too},
+            {"no_text_that_must_stay_away_is_put_there_by_hand", t_no_text_that_must_stay_away_is_put_there_by_hand},
             {"a_deletion_behind_the_switch_goes_by_itself", t_a_deletion_behind_the_switch_goes_by_itself},
             {"a_refused_deletion_is_asked_again_by_itself", t_a_refused_deletion_is_asked_again_by_itself},
             {"a_deletion_behind_a_disabled_channel", t_a_deletion_behind_a_disabled_channel},
             {"a_deletion_without_a_key_is_named", t_a_deletion_without_a_key_is_named},
+            {"a_deletion_without_a_key_behind_a_disabled_channel", t_a_deletion_without_a_key_behind_a_disabled_channel},
             {"a_lost_deletion_is_not_said_to_wait", t_a_lost_deletion_is_not_said_to_wait},
             {"a_quiet_plan_is_not_promised_behind_the_switch", t_a_quiet_plan_is_not_promised_behind_the_switch},
             {"a_quiet_plan_on_a_disabled_channel", t_a_quiet_plan_on_a_disabled_channel},
+            {"a_due_post_behind_the_switch_on_a_new_quiet_day", t_a_due_post_behind_the_switch_on_a_new_quiet_day},
+            {"the_way_to_another_day_can_be_walked_while_held", t_the_way_to_another_day_can_be_walked_while_held},
+            {"a_due_post_on_a_disabled_channel_on_a_new_quiet_day", t_a_due_post_on_a_disabled_channel_on_a_new_quiet_day},
             {"a_long_text_behind_the_switch_asks_for_an_edit", t_a_long_text_behind_the_switch_asks_for_an_edit},
             {"a_picture_after_the_yes_is_named_until_its_time", t_a_picture_after_the_yes_is_named_until_its_time},
             {"a_long_text_on_a_running_channel_asks_the_same", t_a_long_text_on_a_running_channel_asks_the_same},

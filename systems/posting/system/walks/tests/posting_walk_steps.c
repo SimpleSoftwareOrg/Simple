@@ -248,23 +248,24 @@ bool walk_switch_back(ctest_t *test) {
     return true;
 }
 
-static char walk_letter_of(const char *name) {
+static char walk_letter_of(const walk_step *step) {
     static const struct {
         const char *name;
         char letter;
     } STEPS[] = {{"reject", 'r'}, {"edit", 'e'}, {"route_ids_set", 'U'}, {"switch_set", 's'}, {"schedule", 'p'}};
     for (size_t index = 0; index < sizeof STEPS / sizeof STEPS[0]; index++) {
-        if (strcmp(name, STEPS[index].name) == 0) return STEPS[index].letter;
+        if (strcmp(step->name, STEPS[index].name) != 0) continue;
+        if (STEPS[index].letter == 'p' && walk_says(step->row, "schedule it for another day")) return '+';
+        return STEPS[index].letter;
     }
     return '\0';
 }
 
 bool walk_take(ctest_t *test, const walk_step *step) {
-    const char letter = walk_letter_of(step->name);
+    const char letter = walk_letter_of(step);
     const size_t used = strlen(walk_now()->trail);
     (void)snprintf(walk_now()->trail + used, sizeof walk_now()->trail - used, "%s%s", used > 0 ? " " : "", step->name);
     if (strcmp(step->name, "edit") == 0 && walk_edit_neighbour(test, step->row)) return true;
-    if (letter == 'p' && walk_says(step->row, "schedule it for another day")) return walk_act(test, '+');
     if (letter != '\0') return walk_act(test, letter);
     if (strcmp(step->name, "approve") == 0) return walk_approve_as_told(test, step);
     if (strcmp(step->name, "resolve") == 0) return walk_resolve(test, step);
