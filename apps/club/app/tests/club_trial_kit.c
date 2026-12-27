@@ -183,24 +183,25 @@ static https_outcome trial_serve(void *context, const https_exchange *call, http
     return trial_serve_d1(call, reply);
 }
 
+static bool trial_add(size_t *used, core_str_t part) {
+    if (part.len > sizeof trial_text_buf - *used) return false;
+    memcpy(trial_text_buf + *used, part.ptr, part.len);
+    *used += part.len;
+    return true;
+}
+
 static bool trial_write_creds(void) {
     ports_kfs_t files = simfs_port(&club_sim_host.secret_fs);
-    core_str_t issuer = hostsim_setting("issuer");
-    core_str_t audience = hostsim_setting("audience");
-    core_str_t reader = hostsim_setting("reader_client_id");
-    int wrote;
-    if (issuer.len > 256u || audience.len > 256u || reader.len > 256u) {
-        return false;
+    const core_str_t parts[] = {core_str_from_cstr("ACCESS_ISSUER="), hostsim_setting("issuer"),
+                                core_str_from_cstr("\nACCESS_AUDIENCE="), hostsim_setting("audience"),
+                                core_str_from_cstr("\nACCESS_READER_CLIENT_ID="), hostsim_setting("reader_client_id"),
+                                core_str_from_cstr("\nACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n"),
+                                core_str_from_cstr(trial_creds_extra)};
+    size_t used = 0u;
+    for (size_t index = 0u; index < sizeof parts / sizeof parts[0]; index++) {
+        if (!trial_add(&used, parts[index])) return false;
     }
-    wrote = snprintf(trial_text_buf, sizeof trial_text_buf,
-                     "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\n"
-                     "ACCESS_MODE=enforce\nCLUB_OWNERS=caller01@example.org\n%s",
-                     (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
-                     (int)reader.len, reader.ptr, trial_creds_extra);
-    if (wrote <= 0 || (size_t)wrote >= sizeof trial_text_buf) {
-        return false;
-    }
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), trial_text_buf, (size_t)wrote, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), trial_text_buf, used, 0600) == PORTS_KFS_OK;
 }
 
 static bool trial_save_reply(uint32_t client) {

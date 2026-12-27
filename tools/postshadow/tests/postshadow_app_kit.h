@@ -30,7 +30,7 @@ typedef struct postshadow_app_reply {
     const postshadow_report *report;
     const char *stdout_text;
     const char *stderr_text;
-    int exit_code;
+    int32_t exit_code;
     uint8_t reserved[4];
 } postshadow_app_reply;
 
