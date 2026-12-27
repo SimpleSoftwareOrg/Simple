@@ -110,6 +110,31 @@ static void t_an_approved_post_nothing_plans_is_not_waited_for(ctest_t *test) {
     CHECK(test, strstr(row, "has to be read before") == NULL);
 }
 
+static void unread_stop(ctest_t *test) {
+    unread_open(test);
+    unread_compose(test, 0u);
+    unread_approve(test, 0u);
+    CHECK(test, unread_tool(test, POSTING_TOOL_SCHEDULE, 0u, ",\"at\":\"now\""));
+    approval_kit_run_to_call(test);
+    approval_kit_answer(test, "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}");
+}
+
+static void t_a_stopped_channel_asks_to_read_before_it_is_switched_on(ctest_t *test) {
+    unread_stop(test);
+    CHECK(test, strstr(unread_alert(test, "kind=channel_halted"), ", then switch the channel on again") != NULL);
+    CHECK(test, strstr(unread_alert(test, "kind=channel_halted"), "first read post") == NULL);
+    unread_compose(test, 1u);
+    unread_approve(test, 1u);
+    CHECK(test, unread_tool(test, POSTING_TOOL_SCHEDULE, 1u, ",\"at\":\"2027-01-16 10:00\""));
+    approval_kit_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
+    const char *row = unread_alert(test, "kind=channel_halted");
+    const char *read = strstr(row, ", then first read post ");
+    CHECK(test, strstr(row, " (and 1 more) with show") != NULL);
+    const char *again = strstr(row, "; then switch the channel on again");
+    CHECK(test, read != NULL && again != NULL && read < again);
+}
+
 CTEST_SUITE("posting_week_unread_system",
             {"an_approved_post_that_waits_for_its_week_is_unread", t_an_approved_post_that_waits_for_its_week_is_unread},
-            {"an_approved_post_nothing_plans_is_not_waited_for", t_an_approved_post_nothing_plans_is_not_waited_for})
+            {"an_approved_post_nothing_plans_is_not_waited_for", t_an_approved_post_nothing_plans_is_not_waited_for},
+            {"a_stopped_channel_asks_to_read_before_it_is_switched_on", t_a_stopped_channel_asks_to_read_before_it_is_switched_on})

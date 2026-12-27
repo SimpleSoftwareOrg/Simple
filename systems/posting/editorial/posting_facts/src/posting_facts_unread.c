@@ -46,17 +46,24 @@ static bool can_be_asked(const posting_view_facts *facts) {
     return facts->alerts != NULL && facts->content != NULL && facts->posts != NULL && facts->pubs != NULL;
 }
 
-void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *facts, uint8_t channel) {
+static const posts_entry *first_unread(const posting_view_facts *facts, uint8_t channel, uint32_t *out_found) {
     const posts_entry *first = NULL;
-    uint32_t found = 0u;
-    posting_view_buf_drop_unread(buf);
-    if (buf->shut == 0u || !can_be_asked(facts)) return;
     for (uint32_t slot = 0; slot < facts->posts->count && slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
         if (!is_unread(facts, entry, channel)) continue;
-        found += 1u;
+        *out_found += 1u;
         if (first == NULL || entry->due_utc < first->due_utc) first = entry;
     }
+    return first;
+}
+
+void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *facts, uint8_t channel) {
+    uint32_t found = 0u;
+    posting_view_buf_drop_unread(buf);
+    const bool is_stopped = facts->alerts != NULL && posting_alerts_stop_of(facts->alerts, channel) != NULL;
+    if ((buf->shut == 0u && !is_stopped) || !can_be_asked(facts)) return;
+    const posts_entry *first = first_unread(facts, channel, &found);
     if (first == NULL) return;
     posting_view_buf_keep_unread(buf, first->post_id, (uint8_t)((found - 1u) & UINT8_MAX));
+    if (is_stopped) buf->shut = (uint8_t)(buf->shut | POSTING_SHUT_STOPPED);
 }

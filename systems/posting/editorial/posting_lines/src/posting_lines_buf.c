@@ -196,7 +196,7 @@ core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part pa
 
 static void put_words_of(posting_view_buf *buf, uint8_t closed) {
     static const char *const words[] = {"switch the channel on in its settings with channel_set", "switch publishing on with switch_set",
-                                        "put the key for this channel in place on the server"};
+                                        "put the key for this channel in place on the server", "switch the channel on again"};
     const char *join = "";
     for (uint32_t index = 0u; index < sizeof words / sizeof words[0]; index++) {
         if ((closed >> index & 1u) == 0u) continue;
@@ -256,16 +256,20 @@ void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends) {
     posting_view_buf_cstr(buf, ", until then nothing goes out there");
 }
 
+static void put_read_words(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, "first read ");
+    put_unread_post(buf);
+    posting_view_buf_cstr(buf, " with show: an event of its week changed after the yes; "
+                               "if its text is now wrong, call withdraw, then edit, approve and schedule; then ");
+}
+
 bool posting_view_buf_put_read_step(posting_view_buf *buf) {
     if (buf == NULL || buf->has_unread == 0u) return false;
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "show");
     posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
     posting_view_buf_hex(buf, posting_view_buf_unread(buf), EDITORIAL_ID_BYTES);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_cstr(buf, "first read ");
-    put_unread_post(buf);
-    posting_view_buf_cstr(buf, " with show: an event of its week changed after the yes; "
-                               "if its text is now wrong, call withdraw, then edit, approve and schedule; then ");
+    put_read_words(buf);
     put_words_of(buf, buf->shut);
     return true;
 }
@@ -330,4 +334,15 @@ void posting_view_buf_mark_step(posting_view_buf *buf, const char *action) {
         return;
     }
     posting_lines_mark_without_do(buf, action);
+}
+
+void posting_view_buf_put_again(posting_view_buf *buf) {
+    if (buf == NULL) return;
+    posting_view_buf_cstr(buf, ", then ");
+    if (buf->has_unread != 0u) {
+        put_read_words(buf);
+        posting_view_buf_drop_unread(buf);
+        buf->shut = (uint8_t)(buf->shut & ~(uint32_t)POSTING_SHUT_STOPPED);
+    }
+    posting_view_buf_cstr(buf, "switch the channel on again");
 }

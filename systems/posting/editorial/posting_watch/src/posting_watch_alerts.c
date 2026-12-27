@@ -107,7 +107,8 @@ static void posting_watch_put_stopped_planned(posting_view_buf *buf, const posti
 }
 
 static void posting_watch_shut_for(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    const posts_entry *entry = posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
+    const bool is_of_channel = record->kind == POSTING_ALERT_CHANNEL_HALTED || record->kind == POSTING_ALERT_REFRESH_FAILED;
+    const posts_entry *entry = !is_of_channel && posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
     const uint8_t channel = record->channel != 0u || entry == NULL ? record->channel : entry->channel;
     posting_watch_shut_row(buf, facts, entry, channel);
 }
