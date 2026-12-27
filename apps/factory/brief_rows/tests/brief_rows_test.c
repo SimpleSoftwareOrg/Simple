@@ -52,6 +52,11 @@ static void t_the_gh_and_git_rows(ctest_t *test) {
     CHECK(test, rules->templates[2].prefix == NULL);
     CHECK_EQ_STR(test, rules->templates[2].suffix, ":AGENTS.md");
     CHECK_EQ_U64(test, rules->templates[2].slot, PROCD_SLOT_IDENT);
+    CHECK_EQ_U64(test, rules->template_count, 5);
+    CHECK_EQ_STR(test, rules->templates[3].prefix, brief_rules_tree);
+    CHECK_EQ_U64(test, rules->templates[3].slot, PROCD_SLOT_NONE);
+    CHECK_EQ_STR(test, rules->templates[4].suffix, ":.github/factory/brief.md");
+    CHECK_EQ_U64(test, rules->templates[4].slot, PROCD_SLOT_IDENT);
     CHECK_EQ_U64(test, rules->env_count, CLONE_ROWS_ENV_COUNT);
 }
 

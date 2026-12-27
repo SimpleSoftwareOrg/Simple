@@ -15,6 +15,13 @@ static core_buf_t *fresh(void) {
     return &into;
 }
 
+static void t_missing_rules_name_the_two_files(ctest_t *test) {
+    run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_RULES);
+    CHECK_EQ_STR(test, core_buf_cstr(&into),
+                 "the rules cannot be read: AGENTS.md or .github/factory/brief.md is missing at the run's commit, "
+                 "brief.md is empty there, or both are too long together");
+}
+
 static void t_a_stage_has_its_own_reasons(ctest_t *test) {
     run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "it was stopped");
@@ -91,7 +98,8 @@ static void t_a_span_has_minutes_and_hours(ctest_t *test) {
     CHECK(test, span_is(3600, "1 h 0 min") && span_is(3725, "1 h 2 min") && span_is(90000, "25 h 0 min"));
 }
 
-CTEST_SUITE("reason_words", {"a_stage_has_its_own_reasons", t_a_stage_has_its_own_reasons}, {"a_verdict_has_words", t_a_verdict_has_words},
+CTEST_SUITE("reason_words", {"missing_rules_name_the_two_files", t_missing_rules_name_the_two_files},
+            {"a_stage_has_its_own_reasons", t_a_stage_has_its_own_reasons}, {"a_verdict_has_words", t_a_verdict_has_words},
             {"the_agent_is_named_with_its_cause", t_the_agent_is_named_with_its_cause}, {"a_count_has_words_around_it", t_a_count_has_words_around_it},
             {"a_large_amount_is_rounded", t_a_large_amount_is_rounded},
             {"a_million_has_one_decimal", t_a_million_has_one_decimal}, {"a_span_has_minutes_and_hours", t_a_span_has_minutes_and_hours})
