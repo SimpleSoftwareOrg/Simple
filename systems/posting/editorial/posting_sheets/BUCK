@@ -8,6 +8,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
         "//lib/view/words:words",
+        "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/failed_words:failed_words",
         "//systems/posting/editorial/post_names:post_names",
@@ -25,6 +26,7 @@ c_library(
         "//systems/posting/editorial/posting_page:posting_page",
         "//systems/posting/editorial/posting_rights:posting_rights",
         "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/editorial/text_look:text_look",
     ],
     visibility = ["PUBLIC"],
 )

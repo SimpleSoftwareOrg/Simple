@@ -24,6 +24,9 @@ The rows that the posts pages of the club show: the list of what waits, and one 
 - Behind that stands a second net for every cell with words (`posting_sheets_told`): nine digits, also with blanks or signs between them, an "@" after
   another sign, or a word of 24 signs. Our own numbers of 32 hexadecimal signs, our dates ("2027-01-16 08:00") and plain web addresses pass. The text of
   a post itself is never touched.
+- One exception to that net: on the page of a post that waits for a yes, the notes `text_look_NN` name the links, contacts and long dashes of the
+  text as `show` does (`approval_words_look_line`). Only `posting_sheets_put_look` writes them, from the text of the revision on the page and nothing
+  else, and not when the text is not shown whole. They have nothing to press. Every other note stays behind the net.
 - The address of a picture; its name is there.
 - A state in one word of the program, as "draft" or "failed": the state stands above it in words (`posting_sheets_says`).
 - A note that says again what stands above it: that a post has no event, its date, and a refusal that the state already tells.

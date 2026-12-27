@@ -21,6 +21,7 @@ bool posting_view_collect_post(const posting_view_sheet_ask *ask, posting_sheets
     uint8_t post_id[EDITORIAL_ID_BYTES];
     const posting_view_show_ask visit = {.post_id = post_id, .visit = posting_sheets_collect_post, .user = &page};
     posting_sheets_begin_page(page);
+    page->look_room = &ask->scratch->look_room;
     if (page->place == NULL) return false;
     if (!posting_values_parse_hex_id(ask->item, post_id)) return true;
     if (!posting_view_visit_show(ask->facts, ask->scratch, &visit)) return true;

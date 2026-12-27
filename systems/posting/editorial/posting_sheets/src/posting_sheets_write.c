@@ -250,7 +250,8 @@ static void put_notes(rows *builder, const posting_page_show_work *work, const p
     }
 }
 
-void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer) {
+void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer,
+                              text_look_out *look_room) {
     posting_page_show_work *work = source->room->work;
     posting_sheets_source said = posting_sheets_source_of(&source->input->base, viewer);
     posting_page_fill_plan plan;
@@ -267,4 +268,7 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     put_notes(builder, work, &plan, &said);
     posting_sheets_put_unread(builder, unread_of(&work->show));
     posting_sheets_put_signs(builder, work->show.text);
+    if ((unread_of(&work->show) & POSTING_COLUMNS_UNREAD_TEXT) == 0u) {
+        posting_sheets_put_look(builder, &work->show, said.content, look_room);
+    }
 }
