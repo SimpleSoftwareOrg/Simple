@@ -171,10 +171,12 @@ typedef struct landfit_git_state {
 
 bool landfit_git_init(landfit_git_state *state, const landfit_options *options, const char *repository);
 const landfit_git_ops *landfit_git_table(void);
+void landfit_temp_end(void);
 
 bool landfit_parse_commit(core_str_t raw, landfit_commit_info *info);
 bool landfit_parse_author_line(core_str_t line, core_str_t *name, core_str_t *email);
-uint32_t landfit_parse_guard(core_str_t output);
+uint32_t landfit_parse_guard(core_str_t output, int32_t code, size_t changed);
+bool landfit_guard_paths(char *paths, size_t length);
 bool landfit_path_is_layout(core_str_t path);
 bool landfit_diff_has_layout(core_str_t diff_paths);
 core_str_t landfit_nearest_buck(core_str_t path, const landfit_folder_set *buck_dirs);

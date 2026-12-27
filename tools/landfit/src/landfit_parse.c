@@ -104,42 +104,6 @@ bool landfit_parse_commit(core_str_t raw, landfit_commit_info *info) {
     return false;
 }
 
-static uint32_t guard_word(core_str_t word) {
-    if (core_str_eq(word, core_str_from_cstr("nobody"))) {
-        return LANDORDER_PROTECTED_NOBODY;
-    }
-    if (core_str_eq(word, core_str_from_cstr("readers"))) {
-        return LANDORDER_PROTECTED_TWO_READERS;
-    }
-    if (core_str_eq(word, core_str_from_cstr("owner"))) {
-        return LANDORDER_PROTECTED_OWNER;
-    }
-    if (core_str_eq(word, core_str_from_cstr("judge"))) {
-        return LANDORDER_PROTECTED_JUDGE_ALONE;
-    }
-    return LANDORDER_PROTECTED_NOT_KNOWN;
-}
-
-uint32_t landfit_parse_guard(core_str_t output) {
-    core_str_t rest = output;
-    core_str_t line = {NULL, 0u};
-    uint32_t found = LANDORDER_PROTECTED_NOT_KNOWN;
-    uint32_t seen = 0u;
-    while (take_line(&rest, &line)) {
-        if (!core_str_starts_with(line, core_str_from_cstr("protected "))) {
-            continue;
-        }
-        core_str_t word = core_str_trim((core_str_t){line.ptr + 10u, line.len - 10u});
-        uint32_t parsed = guard_word(word);
-        if (parsed == LANDORDER_PROTECTED_NOT_KNOWN) {
-            return LANDORDER_PROTECTED_NOT_KNOWN;
-        }
-        found = parsed;
-        seen += 1u;
-    }
-    return seen == 1u ? found : LANDORDER_PROTECTED_NOT_KNOWN;
-}
-
 static bool has_tests_segment(core_str_t path) {
     size_t start = 0u;
     for (size_t index = 0u; index < path.len; index++) {
