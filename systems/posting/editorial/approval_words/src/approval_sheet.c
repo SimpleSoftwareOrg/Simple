@@ -132,14 +132,16 @@ posting_lines_moved approval_words_sheet_moved(const approval_words_post *post, 
                                                const uint8_t asked[EDITORIAL_HASH_BYTES]) {
     const posting_route_ids *now = posting_route_ids_for(&post->content->places, &found->subject);
     const posting_route_ids *const held[2] = {now, posting_route_ids_before(&post->content->places, &found->subject)};
+    const uint8_t bots = posting_content_by_hand(post->content, found->subject.channel) ? 0u : 1u;
+    const uint8_t bot_now = found->route.is_test != 0 ? bots : 0u;
     uint8_t shown[EDITORIAL_HASH_BYTES];
-    posting_lines_moved moved = {.now = posting_lines_place_of(now, sheet_kind(now, NULL), found->route.is_test)};
+    posting_lines_moved moved = {.now = posting_lines_place_of(now, sheet_kind(now, NULL), bot_now)};
     for (uint32_t index = 0; index < 4u; index++) {
         const sheet_place_then then = {.ids = held[index / 2u], .found = found, .is_test = (index & 1u) != 0 ? 1u : 0u};
         const uint8_t kind = sheet_kind(now, then.ids);
         if (then.ids == NULL || !sheet_was_for(post, &then, asked)) continue;
-        moved.now = posting_lines_place_of(now, kind, found->route.is_test);
-        moved.shown = posting_lines_place_of(then.ids, kind, then.is_test);
+        moved.now = posting_lines_place_of(now, kind, bot_now);
+        moved.shown = posting_lines_place_of(then.ids, kind, then.is_test != 0 ? bots : 0u);
         moved.has_new_words = !approval_words_sheet_hash(post, found, shown) || !same_words(shown, asked);
         break;
     }

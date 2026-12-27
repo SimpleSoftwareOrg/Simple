@@ -79,7 +79,7 @@ void approval_words_online(posting_view_buf *buf, const approval_words_case *ite
 static void put_after_the_yes(posting_view_buf *buf, const approval_words_case *item) {
     if (item->said_change != 0) {
         posting_view_buf_cstr(buf, "this post is live. After the approval the message online changes to the text below; until the change has gone"
-                                   " out, it stays as it is. If the text online is right, refuse this one.");
+                                   " out, it stays as it is. If the text online is right, do not approve this one.");
         posting_view_buf_mark_said_approve(buf);
         return;
     }

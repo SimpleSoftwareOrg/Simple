@@ -16,7 +16,7 @@ typedef struct yes_case {
 
 static const char YES_ONLINE[] = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}";
 static const char YES_CHANGES[] = "\nonline: this post is live. After the approval the message online changes to the text below; until the change has gone out,"
-                                  " it stays as it is. If the text online is right, refuse this one.";
+                                  " it stays as it is. If the text online is right, do not approve this one.";
 static const char YES_LEFT[] = "\nonline: this post is live and stays online as it is, also after the approval. Nothing has to be done unless the"
                                " text online is wrong. To correct it, approve this new text, then ";
 static const char YES_WITHDRAWN[] = "\nonline: this post was withdrawn and its message is still online. To end it, delete it there by hand, then call resolve"
@@ -81,13 +81,13 @@ static void t_a_new_post_has_no_row(ctest_t *test) {
 
 static void t_a_correction_changes_the_message(ctest_t *test) {
     yes_correct(test);
-    yes_judge(test, &(yes_case){YES_CHANGES, "refuse this one.\n", YES_AT_ONCE, 1u, 0u});
+    yes_judge(test, &(yes_case){YES_CHANGES, "do not approve this one.\n", YES_AT_ONCE, 1u, 0u});
 }
 
 static void t_a_correction_waits_for_the_switch(ctest_t *test) {
     yes_correct(test);
     yes_switch(test, 0);
-    yes_judge(test, &(yes_case){YES_CHANGES, "refuse this one.\n",
+    yes_judge(test, &(yes_case){YES_CHANGES, "do not approve this one.\n",
                                 "\nafter approve: nothing goes out while publishing is switched off; when it is switched on in time, the change"
                                 " goes out by itself", 0u, 0u});
     yes_switch(test, 1);
@@ -98,15 +98,15 @@ static void t_a_correction_waits_for_the_switch(ctest_t *test) {
 static void t_a_correction_after_the_event_moved(ctest_t *test) {
     yes_correct(test);
     approval_kit_event(test, APPROVAL_KIT_START + YES_HOUR_S, YES_PUBLIC);
-    yes_judge(test, &(yes_case){YES_CHANGES, " refuse this one. Changed since then: the event was moved from Friday, 15 January 2027 at 12:00 to Friday, 15"
-                                             " January 2027 at 13:00 after this post was written. If the text online names the old time, it is wrong now.\n",
+    yes_judge(test, &(yes_case){YES_CHANGES, " do not approve this one. Changed since then: the event was moved from Friday, 15 January 2027 at 12:00 to"
+                                             " Friday, 15 January 2027 at 13:00 after this post was written. If the text online names the old time, it is wrong now.\n",
                                 YES_AT_ONCE, 1u, 0u});
 }
 
 static void t_a_correction_after_the_event_ended(ctest_t *test) {
     yes_correct(test);
     approval_kit_event(test, APPROVAL_KIT_START, YES_OVER);
-    yes_judge(test, &(yes_case){YES_CHANGES, " refuse this one. Changed since then: the event is over.\n", YES_AT_ONCE, 1u, 0u});
+    yes_judge(test, &(yes_case){YES_CHANGES, " do not approve this one. Changed since then: the event is over.\n", YES_AT_ONCE, 1u, 0u});
 }
 
 static void t_a_correction_while_the_event_is_hidden(ctest_t *test) {
