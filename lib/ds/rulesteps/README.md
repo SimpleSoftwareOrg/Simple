@@ -18,7 +18,7 @@ Link, look at the loaded libraries and run are one step. Its exit code: 3 link, 
 
 The caller lays ready: `toolchain/llvm`, `toolchain/sysroot`, `out/given/mbedtls`, and bash, awk, od, grep, mktemp and python3 in the box.
 
-Flags stand in `src/rulesteps_flags.c`, in the order of the line. They come from gate 6de1d28d: `rules/c.bzl` (`_SEALED`, `_COMPILE_BY_MODE`, `_LINK_BY_MODE`), `toolchains/tools.bzl`, `rules/third_party.bzl`. **No test notices by itself that the pin has moved**: the tests compare with a copy of the flags of `rules/c.bzl`, `tests/rulesteps_gate.c`. When the pin moves:
+Flags stand in `src/rulesteps_flags.c`, in the order of the line. They come from gate 548db7de: `rules/c.bzl` (`_SEALED`, `_COMPILE_BY_MODE`, `_LINK_BY_MODE`), `toolchains/tools.bzl`, `rules/third_party.bzl`. **No test notices by itself that the pin has moved**: the tests compare with a copy of the flags of `rules/c.bzl`, `tests/rulesteps_gate.c`. When the pin moves:
 
 1. `python3 -I -B lib/ds/rulesteps/tests/rulesteps_gate.py gate --check` prints the lines of the copy that differ and ends with 1 when there are any.
 2. The same call without `--check` writes the copy anew and prints the number of flags. Put this number into `tests/rulesteps_gate.h` by hand.
