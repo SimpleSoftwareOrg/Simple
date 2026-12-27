@@ -3,13 +3,14 @@
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/src/loopwork_parts.h"
 
-enum { LOOPWORK_LATER_SECONDS = 600, LOOPWORK_WAITS = 3 };
+enum { LOOPWORK_LATER_SECONDS = 600, LOOPWORK_SOON_SECONDS = 60, LOOPWORK_WAITS = 3, LOOPWORK_FAILURES = 2 };
 
 typedef enum loopwork_turn { LOOPWORK_NEXT = 0, LOOPWORK_BEGIN, LOOPWORK_BROKEN } loopwork_turn;
 
 typedef struct loopwork_waits {
     core_buf_t text;
     uint32_t count;
+    uint32_t failures;
 } loopwork_waits;
 
 static void loopwork_add_wait(loopwork_waits *waits, int64_t issue, const char *why) {
@@ -68,7 +69,8 @@ static bool loopwork_is_beside(loopwork *work) {
 static bool loopwork_fits(loopwork *work, int64_t issue, loopissue_fit *fit) {
     const loopbook_ticket *ticket = loopbook_find(&work->book, issue);
     const bool ours = ticket != NULL && (ticket->ours || ticket->labels);
-    if (!loopwork_read_pulls(work) || !loopwork_read_neighbours(work) || !loopwork_read_issue(work, issue)) return false;
+    loopwork_read_neighbours(work);
+    if (!loopwork_read_issue(work, issue)) return false;
     loopwork_begin_words(work, "");
     *fit = loopissue_judge(&work->issue, &work->conf, ours, &work->words);
     if (*fit != LOOPISSUE_FITS) return true;
@@ -84,6 +86,19 @@ static bool loopwork_aside_issue(loopwork *work, int64_t issue) {
     return loopwork_tell(work);
 }
 
+static loopwork_turn loopwork_try_later(loopwork *work, int64_t issue, int64_t seconds, loopwork_waits *waits) {
+    loopwork_set_wait(work, issue, seconds, core_buf_str(&work->words));
+    loopwork_add_wait(waits, issue, core_buf_cstr(&work->words));
+    return LOOPWORK_NEXT;
+}
+
+static loopwork_turn loopwork_try_failed(loopwork *work, int64_t issue, loopwork_waits *waits) {
+    waits->failures += work->unreadable ? 0u : 1u;
+    if (waits->failures > LOOPWORK_FAILURES) return LOOPWORK_BROKEN;
+    loopwork_begin_words(work, work->trouble);
+    return loopwork_try_later(work, issue, work->unreadable ? LOOPWORK_LATER_SECONDS : LOOPWORK_SOON_SECONDS, waits);
+}
+
 static loopwork_turn loopwork_try(loopwork *work, int64_t issue, loopwork_waits *waits) {
     const loopwork_wait *wait = loopwork_waiting(work, issue);
     loopissue_fit fit = LOOPISSUE_FITS;
@@ -91,17 +106,12 @@ static loopwork_turn loopwork_try(loopwork *work, int64_t issue, loopwork_waits 
         loopwork_add_wait(waits, issue, wait->why);
         return LOOPWORK_NEXT;
     }
+    if (!loopwork_read_pulls(work)) return LOOPWORK_BROKEN;
     work->unreadable = false;
-    if (!loopwork_fits(work, issue, &fit)) {
-        if (!work->unreadable) return LOOPWORK_BROKEN;
-        fit = LOOPISSUE_LATER;
-        loopwork_begin_words(work, work->trouble);
-    }
+    if (!loopwork_fits(work, issue, &fit)) return loopwork_try_failed(work, issue, waits);
     if (fit == LOOPISSUE_FITS) return LOOPWORK_BEGIN;
     if (fit == LOOPISSUE_NEVER) return loopwork_aside_issue(work, issue) ? LOOPWORK_NEXT : LOOPWORK_BROKEN;
-    loopwork_set_wait(work, issue, LOOPWORK_LATER_SECONDS, core_buf_str(&work->words));
-    loopwork_add_wait(waits, issue, core_buf_cstr(&work->words));
-    return LOOPWORK_NEXT;
+    return loopwork_try_later(work, issue, LOOPWORK_LATER_SECONDS, waits);
 }
 
 static bool loopwork_say_waits(loopwork *work, loopwork_waits *waits) {
@@ -111,7 +121,7 @@ static bool loopwork_say_waits(loopwork *work, loopwork_waits *waits) {
 }
 
 bool loopwork_start(loopwork *work) {
-    loopwork_waits waits = {.count = 0};
+    loopwork_waits waits = {.count = 0, .failures = 0};
     core_buf_t why;
     (void)core_buf_init(&why, work->why, sizeof work->why);
     if (!looppick_may_start(&work->state, &work->book, &why)) return true;

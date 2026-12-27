@@ -15,6 +15,7 @@ enum {
     LOOPSTAGE_TEXT = 65536,
     LOOPSTAGE_NOTE = 8192,
     LOOPSTAGE_LIST = 64,
+    LOOPSTAGE_NAMED = 12,
     LOOPSTAGE_FIRST_RUN = 20,
     LOOPSTAGE_ISSUE = 7
 };
@@ -51,6 +52,8 @@ typedef struct loopstage_counts {
     uint32_t marks;
     uint32_t closes;
     uint32_t clears;
+    uint32_t discards;
+    uint32_t looks;
 } loopstage_counts;
 
 typedef struct loopstage {
@@ -83,7 +86,14 @@ typedef struct loopstage {
     bool too_long;
     bool never_ends;
     bool deploy_breaks;
+    bool keeps_runs;
+    bool discard_fails;
+    uint32_t no_at_open;
+    const char *late_digest;
+    int64_t disk_gb;
+    int64_t discarded;
     const char *breaks_only;
+    const char *lost_issue;
     int32_t factory_code;
     ports_kfs_t opened;
     char out[LOOPSTAGE_TEXT];
@@ -94,6 +104,14 @@ void loopstage_add_settings(loopstage *stage, const char *settings);
 void loopstage_take_two(loopstage *stage);
 void loopstage_put(loopstage *stage, const char *name, const char *text);
 void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char *word);
+typedef struct loopstage_verdict {
+    const char *digest;
+    const char *word;
+    const char *reader;
+} loopstage_verdict;
+
+void loopstage_answer(loopstage *stage, const char *file, const loopstage_verdict *said);
+void loopstage_answer_for(loopstage *stage, int64_t run, const char *file, const loopstage_verdict *said);
 bool loopstage_step(loopstage *stage);
 bool loopstage_is_dead(loopstage *stage);
 void loopstage_die_in_write(loopstage *stage, uint64_t write);

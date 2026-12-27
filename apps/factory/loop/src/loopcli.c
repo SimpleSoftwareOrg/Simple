@@ -20,7 +20,7 @@ static const char loopcli_text[] =
     "factory-loop HOME status          what it does now, each ticket and its state\n"
     "factory-loop HOME stop [WORDS]    nothing new is started, published or queued; `stop --runs` ends its runs at work too\n"
     "factory-loop HOME go              takes the stop away, also one the loop gave itself\n"
-    "factory-loop HOME verdict RUN DIGEST yes|no --reader|--person NAME [--closes] [--second] [NOTEFILE]\n"
+    "factory-loop HOME verdict RUN DIGEST yes|no --reader|--person NAME [--closes] [NOTEFILE]\n"
     "factory-loop HOME retry ISSUE     a ticket that was set aside is new again\n"
     "factory-loop HOME first|later|free ISSUE   before all others, not now, or no word any more\n";
 
@@ -94,10 +94,31 @@ static loopcli_end loopcli_word(const loopcli *cli, const char *what, const loop
     return loopcli_order(cli, "{\"what\":\"word\",\"for\":", more->word[0], ",\"word\":\"free\"}\n");
 }
 
+static bool loopcli_has_begun(loopbook_state state) {
+    return state == LOOPBOOK_PRESSED || state == LOOPBOOK_PULL || state == LOOPBOOK_QUEUED || state == LOOPBOOK_DONE;
+}
+
+static loopcli_end loopcli_tell_no(const loopcli *cli, const char *number) {
+    const char *words = "too late, this run does not wait for an answer any more";
+    core_str_t text = core_str_from_cstr(number);
+    uint64_t run = 0;
+    (void)looptext_take_number(&text, &run);
+    if (!loopwork_read_journal(cli->work, false)) return loopcli_trouble(cli, "the no is written, but the journal cannot be read");
+    for (uint32_t index = 0; index < cli->work->book.tickets; index++) {
+        const loopbook_ticket *ticket = &cli->work->book.ticket[index];
+        if (ticket->run != (int64_t)run) continue;
+        if (ticket->state == LOOPBOOK_READING || ticket->state == LOOPBOOK_YES) return LOOPCLI_DONE;
+        if (loopcli_has_begun(ticket->state)) words = "too late, publishing has begun";
+    }
+    (void)loopcli_trouble(cli, words);
+    return LOOPCLI_LATE;
+}
+
 static loopcli_end loopcli_verdict(const loopcli *cli, const char *what, const loopcli_words *more) {
     const char *trouble = NULL;
     (void)what;
     if (!loopcli_say_verdict(cli, more, &trouble)) return trouble == NULL ? LOOPCLI_USAGE : loopcli_trouble(cli, trouble);
+    if (strcmp(more->word[2], "no") == 0) return loopcli_tell_no(cli, more->word[0]);
     return LOOPCLI_DONE;
 }
 

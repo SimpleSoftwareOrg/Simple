@@ -64,9 +64,9 @@ static bool loopstage_local(void *context, const char *form, core_buf_t *into) {
 }
 
 static bool loopstage_room(void *context, core_str_t disk, loopworld_room *room) {
-    (void)context;
+    const loopstage *stage = context;
     (void)disk;
-    *room = (loopworld_room){1, 1};
+    *room = (loopworld_room){stage->disk_gb, 1};
     return true;
 }
 
@@ -100,6 +100,8 @@ static bool loopstage_open(void *context, core_str_t path, ports_kfs_t *files) {
     if (looptext_is(path, "/blobs")) *files = simfs_port(&stage->blobs.files);
     else if (looptext_take(&number, "/home/readings/") && looptext_take_number(&number, &run)) {
         *files = simfs_port(&stage->readings[(run - LOOPSTAGE_FIRST_RUN) / 10u % LOOPSTAGE_RUNS].files);
+        if (stage->no_at_open == 1) loopstage_say(stage, (int64_t)run, stage->late_digest, "no");
+        if (stage->no_at_open > 0) stage->no_at_open--;
     }
     return true;
 }
@@ -186,6 +188,7 @@ static bool loopstage_run_command(void *context, const loopcommand *command, loo
     if (looptext_is(name, "gh") && !loopstage_github(stage, command, answer)) return false;
     if (looptext_is(name, "git")) loopstage_git(stage, command, answer);
     if (looptext_is(name, "docker")) loopstage_docker(stage, command, answer);
+    if (looptext_is(name, "du")) answer->out = core_str_from_cstr("400\t/runs/20\n23\t/runs/../cache/20\n");
     if (looptext_is(name, "guard")) {
         answer->code = stage->guard_code;
         answer->out = core_str_from_cstr("answer\nnotes.txt\ta line\n");
@@ -204,19 +207,49 @@ static void loopstage_empty(loopstage_files *files) {
     (void)simfs_init(&files->files, files->storage, sizeof files->storage, LOOPSTAGE_FILES, LOOPSTAGE_FILE_BYTES);
 }
 
-void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char *word) {
+static void loopstage_put_answer(const loopstage *stage, core_buf_t *into, const loopstage_verdict *said) {
+    looptext_put(into, "{\"digest\": \"");
+    looptext_put(into, said->digest);
+    looptext_put(into, "\", \"verdict\": \"");
+    looptext_put(into, said->word);
+    looptext_put(into, "\", \"closes\": true, \"reader\": \"");
+    looptext_put(into, said->reader);
+    looptext_put(into, "\", \"note\": \"");
+    looptext_put(into, stage->note);
+    looptext_put(into, "\"}");
+}
+
+static void loopstage_lay_answer(loopstage *stage, int64_t run, const char *file, core_str_t text) {
     const ports_kfs_t files = simfs_port(&stage->readings[(run - LOOPSTAGE_FIRST_RUN) / 10 % LOOPSTAGE_RUNS].files);
+    (void)files.ops->replace(files.ctx, core_str_from_cstr(file), text.ptr, text.len, 0600);
+}
+
+void loopstage_answer(loopstage *stage, const char *file, const loopstage_verdict *said) {
+    loopstage_answer_for(stage, LOOPSTAGE_FIRST_RUN, file, said);
+}
+
+void loopstage_answer_for(loopstage *stage, int64_t run, const char *file, const loopstage_verdict *said) {
     static char text[LOOPSTAGE_NOTE];
     core_buf_t into;
     (void)core_buf_init(&into, text, sizeof text);
-    looptext_put(&into, "{\"digest\": \"");
-    looptext_put(&into, digest);
-    looptext_put(&into, "\", \"verdict\": \"");
-    looptext_put(&into, word);
-    looptext_put(&into, "\", \"closes\": true, \"reader\": \"anna\", \"note\": \"");
-    looptext_put(&into, stage->note);
-    looptext_put(&into, "\"}");
-    (void)files.ops->replace(files.ctx, core_str_from_cstr("verdict.json"), text, core_buf_len(&into), 0600);
+    loopstage_put_answer(stage, &into, said);
+    loopstage_lay_answer(stage, run, file, core_buf_str(&into));
+}
+
+void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char *word) {
+    static char text[LOOPSTAGE_NOTE];
+    const loopstage_verdict said = {.digest = digest, .word = word, .reader = "anna"};
+    char name[PORTS_KFS_NAME_MAX + 1u];
+    core_buf_t into;
+    core_buf_t file;
+    (void)core_buf_init(&into, text, sizeof text);
+    loopstage_put_answer(stage, &into, &said);
+    (void)core_buf_init(&file, name, sizeof name);
+    looptext_put(&file, word);
+    core_buf_put_char(&file, '.');
+    core_buf_put_str(&file, looptext_cut_bytes(core_str_from_cstr(digest), LOOPSTAGE_NAMED));
+    looptext_put(&file, ".anna.json");
+    loopstage_lay_answer(stage, run, core_buf_cstr(&file), core_buf_str(&into));
 }
 
 void loopstage_init(loopstage *stage) {
@@ -226,6 +259,7 @@ void loopstage_init(loopstage *stage) {
     for (size_t index = 0; index < LOOPSTAGE_RUNS; index++) loopstage_empty(&stage->readings[index]);
     stage->now = 1777636800000;
     stage->places = 1;
+    stage->disk_gb = 100;
     stage->note = "do it";
     stage->local = "2026-05-01T12:00";
     stage->deploy = "success";
@@ -238,6 +272,18 @@ void loopstage_init(loopstage *stage) {
     loopstage_put(stage, "tickets.json", "[{\"issue\": 7, \"why\": \"test\"}]");
 }
 
+static void loopstage_put_settings(core_buf_t *into, bool own_pause) {
+    const core_str_t all = core_str_from_cstr(loopstage_conf + 1);
+    core_str_t head;
+    core_str_t tail;
+    if (!own_pause || !core_str_split_once(all, core_str_from_cstr("\"pull_pause\":0,"), &head, &tail)) {
+        core_buf_put_str(into, all);
+        return;
+    }
+    core_buf_put_str(into, head);
+    core_buf_put_str(into, tail);
+}
+
 void loopstage_add_settings(loopstage *stage, const char *settings) {
     static char text[LOOPSTAGE_NOTE];
     core_buf_t into;
@@ -245,7 +291,7 @@ void loopstage_add_settings(loopstage *stage, const char *settings) {
     looptext_put(&into, "{");
     looptext_put(&into, settings);
     looptext_put(&into, ",");
-    looptext_put(&into, loopstage_conf + 1);
+    loopstage_put_settings(&into, strstr(settings, "pull_pause") != NULL);
     loopstage_put(stage, "conf.json", core_buf_cstr(&into));
 }
 
