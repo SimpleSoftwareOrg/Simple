@@ -68,6 +68,7 @@ export function makeHarness(source = scriptSource, given = {}) {
   const presses = [];
   const looks = [];
   let onMessage = null;
+  let held = null;
   let fetchHandler = async (target) => {
     if (String(target).startsWith("/look?")) {
       looks.push(String(target));
@@ -145,7 +146,9 @@ export function makeHarness(source = scriptSource, given = {}) {
             if (message.type !== "stream") return;
             const lines = blobs.get(message.url).split("\n").filter(Boolean);
             for (const line of lines) events.push({ kind: "line", line });
-            queueMicrotask(() => onMessage(null, { type: "streamed", tag: message.tag, failures: 0 }));
+            const fed = () => onMessage(null, { type: "streamed", tag: message.tag, failures: 0 });
+            if (held) held.push(fed);
+            else queueMicrotask(fed);
           },
         },
       };
@@ -175,6 +178,11 @@ export function makeHarness(source = scriptSource, given = {}) {
     sendAction,
     setFetch(handler) { fetchHandler = handler; },
     timers,
+    holdFeed(on) {
+      const waiting = held ?? [];
+      held = on ? [] : null;
+      for (const fed of waiting) fed();
+    },
     hide(hidden) {
       doc.hidden = hidden;
       listeners.get("visibilitychange")?.();

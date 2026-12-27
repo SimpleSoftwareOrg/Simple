@@ -113,7 +113,7 @@ async function reloadedBeforeTheAnswer() {
   const page = await open(server, storage);
   assert.ok(server.looks.at(-1).includes(`&was=${NUMBER}`));
   assert.equal(page.words(), "Closing: Not marked as read.");
-  assert.equal(page.label(), "OK");
+  assert.equal(page.label(), "Open");
   assert.equal(storage.data.size, 1);
   page.clickNotice();
   assert.equal(storage.data.size, 0);
@@ -281,6 +281,120 @@ async function anOlderServerEndsTheAsking() {
   assert.equal(page.words(), UNSURE);
 }
 
+const surfaces = (page) => page.parsedLines().filter((line) => line.createSurface).length;
+
+async function theMarkBelongsToThePageThatIsDrawn() {
+  const server = makeServer();
+  const page = await open(server, makeStorage());
+  server.press = async () => okResponse(0, "");
+  await page.press();
+  server.me = OTHER;
+  server.lookStatus = 500;
+  await page.later(5000);
+  await page.press("0123456789abcdef-2");
+  assert.deepEqual(server.presses.map((sent) => sent.who), [ME, ME]);
+  server.lookStatus = 200;
+  const before = surfaces(page);
+  page.hide(true);
+  page.hide(false);
+  await page.flush();
+  assert.equal(surfaces(page), before + 1);
+  await page.press("0123456789abcdef-3");
+  assert.equal(server.presses.at(-1).who, OTHER);
+}
+
+async function whatWasNotDoneStaysUntilPressed() {
+  for (const [status, body, words] of [[200, '{"outcome":"not_done","words":"This page is old."}', "This page is old."], [403, "", "This button does not work now. Look at the page."]]) {
+    const server = makeServer();
+    const storage = makeStorage();
+    const page = await open(server, storage);
+    const gate = deferred();
+    server.press = () => gate.promise;
+    server.ends.set(NUMBER, { outcome: "unknown", words: "x" });
+    await page.press();
+    page.hide(true);
+    gate.resolve(okResponse(status, body));
+    await page.flush();
+    page.clock.now += 130000;
+    page.hide(false);
+    await page.flush();
+    page.sendAction({ name: "_go./nights", context: {} });
+    await page.flush();
+    assert.equal(page.words(), words);
+    assert.equal(page.label(), "Load again");
+    page.clickNotice();
+    assert.equal(storage.data.size, 0);
+  }
+}
+
+async function nothingIsCalledUnknownBeforeItIsAsked() {
+  for (const away of [20000, 300000]) {
+    const server = makeServer();
+    const storage = makeStorage();
+    const page = await open(server, storage);
+    server.press = () => deferred().promise;
+    await page.press();
+    page.clock.now += 300000 - away;
+    page.hide(true);
+    page.clock.now += away;
+    server.ends.set(NUMBER, { outcome: "refused", words: "Not marked." });
+    page.hide(false);
+    assert.equal(page.words(), "");
+    await page.flush();
+    assert.equal(page.words(), "Not marked.");
+  }
+}
+
+async function aNinthNoteIsNotCalledUnknown() {
+  const server = makeServer();
+  const storage = makeStorage();
+  for (let index = 1; index <= 9; index++) note(storage, numbered(index), { t: 990000 + index });
+  server.lookStatus = 500;
+  const page = await open(server, storage, { now: 2000000 });
+  assert.equal(page.elements.get("notice-text").textContent.startsWith("Connecting again"), true);
+  server.lookStatus = 200;
+  page.clickNotice();
+  await page.flush();
+  assert.equal(page.words(), `${UNSURE} (1 of 8)`);
+}
+
+async function anOldPageEndsNoNote() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  const gate = deferred();
+  server.press = () => gate.promise;
+  await page.press();
+  page.holdFeed(true);
+  server.ends.set(NUMBER, { outcome: "open", words: "x" });
+  page.sendAction({ name: "_again" });
+  await page.flush();
+  server.lookStatus = 500;
+  gate.resolve(okResponse(200, '{"outcome":"done","words":"Done."}'));
+  await page.flush();
+  page.holdFeed(false);
+  await page.flush();
+  assert.equal(JSON.parse(storage.getItem(`was.${NUMBER}`)).o, "done");
+}
+
+async function aClockSetBackCountsFromNow() {
+  const storage = makeStorage();
+  note(storage, NUMBER, { t: 90000000 });
+  await open(makeServer(), storage, { now: 90000000 - 86400000 });
+  assert.equal(JSON.parse(storage.getItem(`was.${NUMBER}`)).t, 90000000 - 86400000);
+}
+
+async function aSecondPressIsToldToWait() {
+  const server = makeServer();
+  const page = await open(server, makeStorage());
+  server.press = () => deferred().promise;
+  await page.press();
+  await page.press("0123456789abcdef-2");
+  assert.equal(server.presses.length, 1);
+  assert.equal(page.words(), "One moment. Your last press is still at work.");
+  assert.deepEqual(page.parsedLines().filter((line) => line.juiAnswered).map((line) => line.juiAnswered.press), ["0123456789abcdef-2"]);
+}
+
 async function thePhoneLayInThePocket() {
   const server = makeServer();
   const storage = makeStorage();
@@ -369,6 +483,13 @@ export async function runAll() {
   await anOpenPressIsNotUnknownByAge();
   await theFirstWordsGoWhenTheEndIsKnown();
   await anOlderServerEndsTheAsking();
+  await theMarkBelongsToThePageThatIsDrawn();
+  await whatWasNotDoneStaysUntilPressed();
+  await nothingIsCalledUnknownBeforeItIsAsked();
+  await aNinthNoteIsNotCalledUnknown();
+  await anOldPageEndsNoNote();
+  await aClockSetBackCountsFromNow();
+  await aSecondPressIsToldToWait();
   await thePhoneLayInThePocket();
   await anOlderServerIsAskedWithoutIt();
   await theNinthNoteWaits();
@@ -379,5 +500,5 @@ export async function runAll() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_was_test: all 19 checks passed");
+  console.log("club_js_was_test: all 26 checks passed");
 }

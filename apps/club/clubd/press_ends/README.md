@@ -17,7 +17,10 @@ trust the mark. Who somebody is comes from the login alone.
 ## The page's side (`apps/club/clubd/page/club.js`)
 
 Before a press is sent the page writes a note into `localStorage` under `was.NUMBER`: time, mark, address where it was pressed, never a
-title. A press other than "I have read this" is not sent when the note cannot be written. Looks carry `was` for the notes still open; a
+title. The mark is that of the page the person pressed on, not of the last answer. A press other than "I have read this" is not sent when the
+note cannot be written, and a second press while the first is under way is not sent and says so. Looks carry `was` for the notes still open; a
 timer asks after 5, 15, 30, 60 and 125 s, and when the tab comes back. A timed look never draws the page. A done note whose page has been
-drawn leaves silently; the others stand one after another until pressed. Notes older than 30 days are removed.
+drawn after it was known leaves silently; the others, "not done" included, stand one after another until pressed. "Not known whether it was
+done" comes only after a look sent more than two minutes after the press had no answer for it. When a timed look brings the mark of somebody
+else, the page is drawn anew. Notes older than 30 days are removed.
 The tests are `tests/club_js_press_test.mjs` and `tests/club_js_was_test.mjs`, run with node.
