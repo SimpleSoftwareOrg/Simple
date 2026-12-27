@@ -27,7 +27,7 @@ uint8_t d1_sync_stream_of(uint16_t operation);
 uint16_t d1_sync_operation_of(uint8_t stream);
 uint32_t d1_sync_period_s(uint8_t stream);
 int64_t d1_sync_retry_s(uint8_t rounds);
-uint32_t d1_sync_budget_of(uint16_t operation);
+uint32_t d1_sync_budget_of(const d1_sync_sync *sync, uint16_t operation);
 
 bool d1_sync_pick_push(const d1_sync_sync *sync, const outside_venue_venue *venue, const d1_sync_clock *clock,
                        d1_started *chosen);

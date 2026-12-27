@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/outside/icash/icash_sync/tests/icash_sync_fuzz.h"
+#include "systems/outside/shared/outside_patience/tests/patiencefx.h"
 
 enum { MICROS = 1000000, HTTP_TOP = 599, RETRY_TOP = 3600 };
 
@@ -23,13 +24,18 @@ static bool may_start(const icash_sync_sync *sync, uint32_t step, int64_t time_u
     return sync->not_configured == 0 || icash_sync_fuzz_left_after(sync, ICASH_SYNC_COUNT_CONFIG, step) == 0;
 }
 
-static bool want_holds(const icash_started *started, const outcall_want *want) {
-    bool lists = (started->operation >= ICASH_OP_ITEMS && started->operation <= ICASH_OP_OPEN) ||
-                 started->operation == ICASH_OP_GROUPS || started->operation == ICASH_OP_BACKFILL;
-    uint32_t budget = lists ? (uint32_t)ICASH_SYNC_BUDGET_LIST_MS : (uint32_t)ICASH_SYNC_BUDGET_MS;
+static uint32_t budget_model(const icash_sync_sync *sync, uint16_t operation) {
+    bool lists = (operation >= ICASH_OP_ITEMS && operation <= ICASH_OP_OPEN) ||
+                 operation == ICASH_OP_GROUPS || operation == ICASH_OP_BACKFILL;
+    bool reads = lists || operation == ICASH_OP_RECEIPT || operation == ICASH_OP_LINES;
+    uint32_t longest = lists ? (uint32_t)ICASH_SYNC_BUDGET_LIST_MS : (uint32_t)ICASH_SYNC_BUDGET_MS;
+    return reads ? patiencefx_limit(sync->late, operation, longest) : longest;
+}
+
+static bool want_holds(const icash_sync_sync *sync, const icash_started *started, const outcall_want *want) {
     return want->call == started->call && want->operation == started->operation &&
            want->service == ICASH_SYNC_SERVICE && want->attempts_max == ICASH_SYNC_ATTEMPTS &&
-           want->budget_ms == budget && memcmp(want->arg, started->arg, sizeof want->arg) == 0;
+           want->budget_ms == budget_model(sync, started->operation) && memcmp(want->arg, started->arg, sizeof want->arg) == 0;
 }
 
 static bool backfill_start_holds(const icash_sync_sync *sync, const icash_started *started, uint32_t step,
@@ -44,7 +50,7 @@ static bool started_holds(const icash_sync_sync *sync, uint32_t step, int64_t ti
     if (!icash_sync_fuzz_output(ICASH_STARTED, &started, sizeof started)) return false;
     if (!icash_sync_fuzz_output(ICASH_OUTCALL_WANT, &want, sizeof want) || !icash_sync_fuzz_known(started.operation)) return false;
     if (!backfill_start_holds(sync, &started, step, time_us)) return false;
-    return started.call == (sync->call == UINT32_MAX ? 1u : sync->call + 1u) && want_holds(&started, &want);
+    return started.call == (sync->call == UINT32_MAX ? 1u : sync->call + 1u) && want_holds(sync, &started, &want);
 }
 
 static bool tick_outputs_hold(const icash_sync_sync *sync, const fuzz_record *record) {

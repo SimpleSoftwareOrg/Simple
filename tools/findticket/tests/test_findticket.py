@@ -62,7 +62,7 @@ class FindticketTest(unittest.TestCase):
         return subprocess.run([sys.executable, "-I", "-B", str(TOOL), words[0], str(settings), *words[1:]], capture_output=True, text=True, timeout=60, check=False)
 
     def causes(self):
-        return {path.name: json.loads((path / "cause.json").read_text(encoding="utf-8")) for path in (self.state / "causes").iterdir()}
+        return {path.name: json.loads((path / "cause.json").read_text(encoding="utf-8")) for path in (self.state / "causes").glob("[!.]*")}
 
     def prepared(self):
         """The one cause after one find."""
@@ -151,6 +151,20 @@ class FindticketTest(unittest.TestCase):
         self.find("one", thing="H2")
         (self.finds / "one" / "FIND").write_text("gallery lost_focus on HN\nseed 7\nexplore\n", encoding="utf-8")
         self.assertIn("1 prepared", self.run_tool("prepare").stdout)
+
+    def test_the_ticket_names_the_other_checks_and_what_they_say_today(self):
+        self.find("one")
+        shell = """sh -c 'echo first; echo "$(grep -c lost_focus {file}) of 1 agree"; echo; echo aside >&2; exit 1'"""
+        ran = self.run_tool("prepare", more=f"also 'tools/relations {{name}}.jsonl' {shell}\nalso 'tools/other' true {{file}}\n")
+        self.assertEqual((ran.returncode, ran.stderr), (1, ""))
+        body = (self.state / "causes" / next(iter(self.causes())) / "body.md").read_text(encoding="utf-8")
+        self.assertIn("- `tools/relations lost_focus_button.jsonl` passes; today: 1 of 1 agree;\n- `tools/other` passes; it passes today;\n- the rule", body)
+
+    def test_a_check_without_an_answer_makes_no_ticket_and_the_find_stays(self):
+        self.find("one")
+        ran = self.run_tool("prepare", more="also 'tools/relations' sh -c 'echo broken >&2; exit 2'\n")
+        self.assertIn("also tools/relations ended with 2: broken", ran.stderr)
+        self.assertEqual((ran.returncode, self.causes(), len(list(self.finds.iterdir()))), (2, {}, 1))
 
     def test_same_may_lead_on_from_one_cause_to_the_next(self):
         self.broken("lost_focus", "faint", "jumps")
@@ -243,6 +257,10 @@ class FindticketTest(unittest.TestCase):
         self.assertEqual((self.run_tool("yes", "../beside").returncode, self.opened()), (2, ""))
         self.assertEqual(self.run_tool("list", more="never xyz\n").returncode, 1)
         self.assertEqual(self.run_tool("list", more="never '('\n").returncode, 2)
+
+    def test_a_setting_that_may_be_missing_is_still_read_strictly(self):
+        for more in ("also 'words only'\n", "alse true\n"):
+            self.assertEqual(self.run_tool("list", more=more).returncode, 2)
 
     def test_only_one_works_at_a_time(self):
         self.prepared()
