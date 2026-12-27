@@ -55,7 +55,7 @@ make_version() {
   : > "$work/parts"
   part factory-check <<< "[ -s \"\$2/events.raw\" ] && [ -d \"\$2/blobs\" ] || exit 9; echo $name $replay; exit $replay"
   [ "$name" = nohand ] || part factory-handback <<< "[ \"\$1\" = check ] && [ -x \"\$2\" ] && [ -s \"\$3/events.raw\" ] || exit 9; echo $name $back; exit $back"
-  part factory-call <<< "[ \"\$(cat \"\$WORK/lives\")\" = $name ] && [ ! -e \"\$WORK/silent-$name\" ] || exit 2; cat \"\$WORK/runs\""
+  part factory-call <<< "[ \"\$(cat \"\$WORK/lives\")\" = $name ] && [ ! -e \"\$WORK/silent-$name\" ] || exit 2; echo \"\$3\" >> \"\$WORK/asked\"; . \"\$WORK/sick-$name\" 2> /dev/null || true; cat \"\$WORK/runs\""
   program "$work/start" < <(
     printf '%s\n' "$(< "$work/parts")"
     echo "case \"\${1:-}\" in look) [ ! -e \"\$WORK/torn-$name\" ] || { echo part is missing >&2; exit 2; }; exit 0 ;; settle) echo $name >> \"\$WORK/settled\"; exit 0 ;; esac"
@@ -91,7 +91,7 @@ die_at() {
 
 set_up() {
   mkdir -p "$home/app" "$home/parts" "$dir/blobs"
-  export WORK="$work" RELEASER_PAUSE_S=0.1 RELEASER_WATCH_S=20
+  export WORK="$work" RELEASER_PAUSE_S=0.1 RELEASER_ASK_S=0 RELEASER_WATCH_S=20
   cp "$1" "$work/real-starter"
   export -f docker cp sync mv die_at
   program "$home/starter" <<< 'case "$2" in take | back) die_at before ;; esac; if [ "$2" = back ] && [ -e "$WORK/fail-back" ]; then rm "$WORK/fail-back"; exit 1; fi; if [ "$2" = take ] && [ -e "$WORK/lose-take" ]; then "$WORK/real-starter" "$@" > /dev/null; exit 1; fi; "$WORK/real-starter" "$@"; code=$?; case "$2" in take | back) die_at after ;; esac; exit $code'
@@ -138,7 +138,7 @@ begin_with_old() {
   need old
   stop_starter
   rm -rf -- "$home/run" "$home/pipe" "$home/socket" "$home/lock" "$home/release" "$home/app/journal" "$home/app/versions"
-  rm -f "$work/starts" "$work/settled" "$work/said" "$work"/silent-* "$work/containers" "$work"/die.* "$work/hold" "$work/releaser.pid" "$work"/torn-* "$work/no-docker" "$work/full"
+  rm -f "$work/starts" "$work/settled" "$work/said" "$work"/silent-* "$work"/sick-* "$work/odd" "$work/containers" "$work"/die.* "$work/hold" "$work/releaser.pid" "$work"/torn-* "$work/no-docker" "$work/full"
   echo "no runs" > "$work/runs"
   head -c 4096 /dev/zero | tr '\0' e > "$dir/events.raw"
   "$work/real-starter" "$home" take "${version[old]}" > /dev/null
@@ -189,11 +189,15 @@ leaves_old() {
   [ ! -e "$work/settled" ] || fail "a bad version was settled"
 }
 
-part_late() {
+begin_long() {
   begin_with_old
   stop_starter
-  begin_starter 4000
+  begin_starter "$1"
   await grep -q "^run [0-9]* ready " "$home/run"
+}
+
+part_late() {
+  begin_long 4000
   order_for late
   [ "$(cat "$work/code")" = 1 ] || fail "version late: the code is $(cat "$work/code"), not 1"
   [ "$(cat "$work/lives")" = old ] && [ ! -e "$work/hold" ] || fail "version late: $(cat "$work/lives") runs, not old, or the hold is still there"
@@ -236,6 +240,34 @@ part_broken_off() {
   [ "$(cat "$work/code")" != 1 ] && [ "$(cat "$work/code")" != 0 ] || fail "a release that was broken off says that it ended"
   release go-on
   is "a release that was broken off goes on" 1 old
+}
+
+part_asks() {
+  begin_long 3000
+  rm -f "$work/asked"
+  RELEASER_ASK_S=1 order_for good
+  is "a version that answers seldom asked stays" 0 good
+  [ "$(grep -cx runs "$work/asked")" = 4 ] || fail "the runs are asked $(grep -cx runs "$work/asked") times, not twice of each version"
+  [[ "$(grep -cx status "$work/asked")" =~ ^[1-3]$ ]] || fail "the new version is asked $(grep -cx status "$work/asked") times in its trial of three seconds"
+}
+
+sick() {
+  begin_long 1500
+  echo "$2" > "$work/sick-good"
+  order_for good
+  is "a version that $1" "$3" "$4"
+}
+
+part_tells_no_runs() {
+  sick "does not tell its runs is left" '[ "$3" != runs ] || exit 2' 1 old
+}
+
+part_falls_silent() {
+  sick "falls silent in the middle is left" 'touch "$WORK/silent-good"' 1 old
+}
+
+part_misses_some() {
+  sick "misses every second question stays" 'if [ -e "$WORK/odd" ]; then rm "$WORK/odd"; exit 2; else touch "$WORK/odd"; fi' 0 good
 }
 
 part_failed_back() {
@@ -420,7 +452,7 @@ else
   part_good
   for name in ends mute silent; do part_bad "$name"; done
   for name in eater biter; do part_changes "$name"; done
-  for part in late lost_take lost_row broken_off failed_back person settle hold refuses_versions refuses_torn refuses_runs refuses_publish refuses_copy refuses_folder refuses_way past_unproven old_on_trial; do "part_$part"; done
+  for part in late lost_take lost_row broken_off asks tells_no_runs falls_silent misses_some failed_back person settle hold refuses_versions refuses_torn refuses_runs refuses_publish refuses_copy refuses_folder refuses_way past_unproven old_on_trial; do "part_$part"; done
   for name in good ends; do
     for at in {1..18}; do part_killed "$name" "$at"; done
   done
