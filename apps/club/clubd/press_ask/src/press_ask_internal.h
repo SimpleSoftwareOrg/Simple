@@ -58,6 +58,7 @@ extern const char press_ask_too_long[];
 bool press_ask_load_facts(evhost *host, int64_t now_utc, posting_view_facts *facts);
 bool press_ask_visible(evhost *host, uint32_t person);
 const char *press_ask_read_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
+const char *press_ask_judge_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
 bool press_ask_next_row(core_str_t rows, size_t *place, core_str_t *row);
 bool press_ask_find_row(core_str_t rows, const char *start, core_str_t *value);
 void press_ask_rows_first(press_ask_out *out, core_str_t rows);

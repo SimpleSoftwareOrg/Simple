@@ -62,9 +62,12 @@ static const char *press_ask_text_words(const pageserve_press *press, press_ask_
     return press_ask_is_seen(press, sheet) ? NULL : PRESS_ASK_OLDER;
 }
 
-const char *press_ask_read_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet) {
-    const char *words;
-    if (!press_ask_take_sheet(facts, press, sheet)) return PRESS_ASK_NOT_HERE;
-    words = press_ask_post_words(facts, sheet);
+const char *press_ask_judge_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet) {
+    const char *words = press_ask_post_words(facts, sheet);
     return words != NULL ? words : press_ask_text_words(press, sheet);
+}
+
+const char *press_ask_read_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet) {
+    if (!press_ask_take_sheet(facts, press, sheet)) return PRESS_ASK_NOT_HERE;
+    return press_ask_judge_sheet(facts, press, sheet);
 }

@@ -1,0 +1,119 @@
+#include <string.h>
+
+#include "apps/club/clubd/press_ask/src/press_ask_internal.h"
+#include "apps/club/clubd/tests/page_press_ask_sheet_kit.h"
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_fields/posting_fields.h"
+
+enum { JUDGE_TEXT_LIMIT = 8192, JUDGE_LONG_ROW = 20000, JUDGE_ROWS = 4, JUDGE_BITS = 12 };
+
+static const char judge_not_whole[] = "This post could not be read whole here. Look at it with Claude.";
+static const char judge_too_long[] = "This post is longer than the page shows whole.";
+static const char judge_hash[] = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+static posting_view_facts judge_facts;
+static press_ask_sheet judge_sheet;
+static press_ask_ready judge_ready;
+static posts_entry judge_stranger;
+static char judge_text[JUDGE_TEXT_LIMIT + 1];
+static char judge_rows[JUDGE_ROWS * (JUDGE_LONG_ROW + 1)];
+static char judge_wide_row[PRESS_ASK_LINE_BYTES + 1];
+
+static bool judge_start(void) {
+    char post[POSTS_KIT_DIGITS + 1];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    if (!sheet_kit_start() || !sheet_kit_compose("judge", "Two words.", post)) return false;
+    if (!press_ask_load_facts(&clubd_kit_sim.memory.host, (int64_t)(hostsim_wall_ms(&clubd_kit_sim) / 1000), &judge_facts)) return false;
+    if (!posting_fields_parse_hex(core_str_from_cstr(post), post_id, sizeof post_id)) return false;
+    memset(&judge_sheet, 0, sizeof judge_sheet);
+    judge_sheet.entry = posts_find(judge_facts.posts, post_id);
+    judge_sheet.show.item.can_approve = 1u;
+    judge_sheet.show.hash = core_str_from_cstr(judge_hash);
+    judge_sheet.text = core_str_from_cstr("Two words.");
+    judge_sheet.rows = core_str_from_cstr("state: draft\ntext:\nTwo words.");
+    return judge_sheet.entry != NULL;
+}
+
+static const char *judge_words(void) {
+    const pageserve_press press = {.seen = core_str_from_cstr(judge_hash)};
+    const char *words = press_ask_judge_sheet(&judge_facts, &press, &judge_sheet);
+    return words == NULL ? "" : words;
+}
+
+static void t_an_unread_part_refuses(ctest_t *test) {
+    CHECK(test, judge_start());
+    CHECK_EQ_STR(test, judge_words(), "");
+    for (uint32_t bit = 0; bit < JUDGE_BITS; bit++) {
+        uint32_t unread = 1u << bit;
+        if (unread == POSTING_COLUMNS_UNREAD_PRICES || unread == POSTING_COLUMNS_UNREAD_DAY) continue;
+        judge_sheet.show.unread = unread;
+        CHECK_EQ_STR(test, judge_words(), judge_not_whole);
+    }
+}
+
+static void t_unread_prices_alone_do_not_refuse(ctest_t *test) {
+    CHECK(test, judge_start());
+    judge_sheet.show.unread = POSTING_COLUMNS_UNREAD_PRICES;
+    CHECK_EQ_STR(test, judge_words(), "");
+}
+
+static void t_an_unread_day_alone_does_not_refuse(ctest_t *test) {
+    CHECK(test, judge_start());
+    judge_sheet.show.unread = POSTING_COLUMNS_UNREAD_DAY;
+    CHECK_EQ_STR(test, judge_words(), "");
+}
+
+static void t_a_sheet_that_overflowed_refuses(ctest_t *test) {
+    CHECK(test, judge_start());
+    judge_sheet.overflow = true;
+    CHECK_EQ_STR(test, judge_words(), judge_not_whole);
+}
+
+static void t_a_post_without_approval_facts_refuses(ctest_t *test) {
+    CHECK(test, judge_start());
+    judge_stranger = *judge_sheet.entry;
+    memset(judge_stranger.post_id, 0xEE, sizeof judge_stranger.post_id);
+    judge_sheet.entry = &judge_stranger;
+    CHECK_EQ_STR(test, judge_words(), judge_not_whole);
+}
+
+static void t_a_text_over_the_limit_refuses(ctest_t *test) {
+    CHECK(test, judge_start());
+    memset(judge_text, 'a', sizeof judge_text);
+    judge_sheet.text = (core_str_t){.ptr = judge_text, .len = JUDGE_TEXT_LIMIT};
+    CHECK_EQ_STR(test, judge_words(), "");
+    judge_sheet.text.len = JUDGE_TEXT_LIMIT + 1u;
+    CHECK_EQ_STR(test, judge_words(), judge_too_long);
+}
+
+static bool judge_written(core_str_t rows) {
+    const press_ask_card card = {.number = core_str_from_cstr("01"), .facts = &judge_facts, .sheet = &judge_sheet};
+    judge_sheet.rows = rows;
+    judge_ready.len = 0;
+    return press_ask_write_ask(&judge_ready, &card);
+}
+
+static void t_an_answer_that_does_not_fit_is_not_written(ctest_t *test) {
+    CHECK(test, judge_start());
+    memset(judge_rows, 'r', sizeof judge_rows);
+    for (size_t row = 1; row <= JUDGE_ROWS; row++) judge_rows[row * (JUDGE_LONG_ROW + 1u) - 1u] = '\n';
+    CHECK(test, judge_written((core_str_t){.ptr = judge_rows, .len = JUDGE_LONG_ROW}));
+    CHECK(test, !judge_written((core_str_t){.ptr = judge_rows, .len = sizeof judge_rows}));
+    CHECK_EQ_U64(test, judge_ready.len, 0);
+}
+
+static void t_a_row_wider_than_a_line_is_not_written(ctest_t *test) {
+    CHECK(test, judge_start());
+    memset(judge_wide_row, 'w', sizeof judge_wide_row);
+    CHECK(test, !judge_written((core_str_t){.ptr = judge_wide_row, .len = sizeof judge_wide_row}));
+    CHECK_EQ_U64(test, judge_ready.len, 0);
+}
+
+CTEST_SUITE("clubd_page_press_ask_sheet_judge", {"an_unread_part_refuses", t_an_unread_part_refuses},
+            {"unread_prices_alone_do_not_refuse", t_unread_prices_alone_do_not_refuse},
+            {"an_unread_day_alone_does_not_refuse", t_an_unread_day_alone_does_not_refuse},
+            {"a_sheet_that_overflowed_refuses", t_a_sheet_that_overflowed_refuses},
+            {"a_post_without_approval_facts_refuses", t_a_post_without_approval_facts_refuses},
+            {"a_text_over_the_limit_refuses", t_a_text_over_the_limit_refuses},
+            {"an_answer_that_does_not_fit_is_not_written", t_an_answer_that_does_not_fit_is_not_written},
+            {"a_row_wider_than_a_line_is_not_written", t_a_row_wider_than_a_line_is_not_written})

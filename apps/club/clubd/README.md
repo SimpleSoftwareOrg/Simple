@@ -253,6 +253,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `page_press_ask_sheet_change_test` | each value the hash covers changes a line; time alone changes none; the test bot is named |
 | `page_press_ask_sheet_place_test` | the `Destination` line: first yes, one, all, another, some; withdrawn and live posts count, drafts do not |
 | `page_press_ask_sheet_check_test` | the words of each refusal, the day moving between tap and yes, signs that need escapes, 8,192 quote signs, an unknown row |
+| `page_press_ask_sheet_judge_test` | the checks no tap reaches, on sheets made by hand: unread parts, an overflowed sheet, no approval facts, a text over the limit, an answer or a row that does not fit |
 | `page_viewer_test` | the viewer over the whole simulated server: the nights with exactly the named columns and no name, shift, note or closed link; each area; every other page closed; the same bytes for a person beside it; no event, no state and no person from its looks |
 | `page_viewer_all_test` | the viewer on the pages of several blocks, with links and a note set: exactly the named columns on each page and in each block, of the links only `site`, no note, every other page closed, no name, no event and no state from its looks |
 | `outside_test` | `page/outside.txt` has its eight lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |

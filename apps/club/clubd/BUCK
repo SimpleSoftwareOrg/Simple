@@ -480,6 +480,20 @@ c_test(
 )
 
 c_test(
+    name = "page_press_ask_sheet_judge_test",
+    srcs = ["tests/page_press_ask_sheet_judge_test.c"],
+    deps = [
+        ":page_press_ask_sheet_kit",
+        "//apps/club/clubd/press_ask:press_ask",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/editorial/posting_view:posting_view",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
+)
+
+c_test(
     name = "page_press_off_test",
     srcs = ["tests/page_press_off_test.c"],
     deps = [
