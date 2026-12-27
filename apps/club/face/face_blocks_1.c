@@ -183,9 +183,9 @@ static const char face_block_coming_narrow[] =
     "words\"}},{\"id\":\"night_under\",\"component\":\"Row\",\"children\":[\"night_day\",\"night_dot\",\"night_end\"]},{\"id"
     "\":\"night_dot\",\"component\":\"Text\",\"juiTone\":\"quiet\",\"@accessibility\":{\"hidden\":true},\"text\":\"\302\267\""
     "}]}";
-static const char *const face_block_coming_nights_also[] = {"id"};
+static const char *const face_block_coming_nights_also[] = {"id", "text"};
 static const face_source face_block_coming_sources[] = {
-    {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_coming_nights_also, .also_count = 1},
+    {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_coming_nights_also, .also_count = 2},
 };
 
 static const char face_block_links_document[] =
