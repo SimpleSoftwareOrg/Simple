@@ -21,7 +21,9 @@ static const char words_unknown[] = "an unknown reason";
 static const words_reason words_own[] = {
     {.words = "the issue cannot be read or is too long", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_ISSUE},
     {.words = "the issue has no \"Done when\" list", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_NO_DONE},
-    {.words = "the repository's AGENTS.md is too long", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_RULES},
+    {.words = "the rules cannot be read: AGENTS.md or .github/factory/brief.md is missing at the run's commit, "
+              "brief.md is empty there, or both are too long together",
+     .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_RULES},
     {.words = "the brief could not be stored", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_STORE},
     {.words = "it was stopped", .stage = RUN_STAGE_BRIEF, .reason = RUN_BRIEF_WHY_STOPPED},
     {.words = "the issue was written by someone outside the repository", .stage = RUN_STAGE_BRIEF,
