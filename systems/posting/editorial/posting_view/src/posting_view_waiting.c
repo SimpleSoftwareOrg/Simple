@@ -212,9 +212,9 @@ static bool append_whole_wait_row(const posting_view_ctx *ctx, const posting_ord
 }
 
 static uint32_t posting_view_waiting_fill_page(const posting_view_facts *facts, const posting_order_key *cursor, uint32_t wanted) {
-    posting_order_page *page = &facts->order->page_state;
+    posting_order_page *page = &facts->order->pages.page;
     posting_view_waiting_pass pass;
-    if (!posting_order_page_init(page, facts->order->page_keys, wanted, cursor)) return 0u;
+    if (!posting_order_page_init(page, facts->order->pages.keys, wanted, cursor)) return 0u;
     pass = (posting_view_waiting_pass){.page = page};
     posting_view_waiting_scan_all(facts, &pass);
     return page->count;
@@ -232,7 +232,7 @@ static bool posting_view_waiting_skip_offset(const posting_view_facts *facts, si
         uint32_t batch = posting_view_waiting_batch(offset - skipped);
         uint32_t count = posting_view_waiting_fill_page(facts, cursor, batch);
         if (count == 0u) return false;
-        *cursor = facts->order->page_keys[count - 1u];
+        *cursor = facts->order->pages.keys[count - 1u];
         skipped += count;
         if (count < batch) return skipped >= offset;
     }
@@ -241,7 +241,7 @@ static bool posting_view_waiting_skip_offset(const posting_view_facts *facts, si
 
 static bool posting_view_waiting_append_batch(const posting_view_ctx *ctx, uint32_t count, posting_view_buf *buf, size_t *emitted) {
     for (uint32_t slot = 0u; slot < count; slot++) {
-        if (!append_whole_wait_row(ctx, &ctx->facts.order->page_keys[slot], buf)) return false;
+        if (!append_whole_wait_row(ctx, &ctx->facts.order->pages.keys[slot], buf)) return false;
         *emitted += 1u;
     }
     return count > 0u;
@@ -257,7 +257,7 @@ static size_t collect_waiting_rows(const void *raw_ctx, size_t offset, size_t ca
         uint32_t count = posting_view_waiting_fill_page(&ctx->facts, &cursor, batch);
         if (!posting_view_waiting_append_batch(ctx, count, buf, &emitted)) break;
         if (count < batch) break;
-        cursor = ctx->facts.order->page_keys[count - 1u];
+        cursor = ctx->facts.order->pages.keys[count - 1u];
     }
     return emitted;
 }
@@ -389,9 +389,9 @@ static void posting_view_waiting_copy_keys(posting_order_key *dest, const postin
 
 static uint32_t posting_view_waiting_finish_after(const posting_view_facts *facts, const posting_order_key *match,
                                                   const posting_order_page *first_page, posting_view_waiting_out *target) {
-    posting_order_page *next_page = &facts->order->page_state;
+    posting_order_page *next_page = &facts->order->pages.page;
     posting_view_waiting_pass pass;
-    if (!posting_order_page_init(next_page, facts->order->page_keys, first_page->cap, match)) return 0u;
+    if (!posting_order_page_init(next_page, facts->order->pages.keys, first_page->cap, match)) return 0u;
     pass = (posting_view_waiting_pass){.page = next_page, .before_of = match};
     posting_view_waiting_scan_all(facts, &pass);
     if (pass.before + 1u >= target->total) {
@@ -405,11 +405,11 @@ static uint32_t posting_view_waiting_finish_after(const posting_view_facts *fact
 
 static uint32_t posting_view_waiting_select_after(const posting_view_facts *facts, const uint8_t *after,
                                                   posting_view_waiting_out *target) {
-    posting_order_page *first_page = &facts->order->first_state;
-    posting_order_key *match = &facts->order->match_key;
+    posting_order_page *first_page = &facts->order->pages.first;
+    posting_order_key *match = &facts->order->pages.match;
     posting_view_waiting_pass pass;
     *match = (posting_order_key){0};
-    if (!posting_order_page_init(first_page, facts->order->first_keys, target->most, NULL)) return 0u;
+    if (!posting_order_page_init(first_page, facts->order->pages.first_keys, target->most, NULL)) return 0u;
     pass = (posting_view_waiting_pass){.after = after, .match = match, .page = first_page};
     posting_view_waiting_scan_all(facts, &pass);
     if (match->active != 0u) return posting_view_waiting_finish_after(facts, match, first_page, target);
@@ -424,7 +424,7 @@ static uint32_t posting_view_waiting_select(const posting_view_facts *facts, con
     uint32_t count;
     if (ask->after != NULL) return posting_view_waiting_select_after(facts, ask->after, &target);
     count = posting_view_waiting_fill_page(facts, NULL, most);
-    if (count > 0u) memcpy(chosen, facts->order->page_keys, (size_t)count * sizeof(posting_order_key));
+    if (count > 0u) memcpy(chosen, facts->order->pages.keys, (size_t)count * sizeof(posting_order_key));
     return count;
 }
 
@@ -433,7 +433,7 @@ static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
     posting_order_key cursor = {0};
     if (posting_view_waiting_skip_offset(&ctx->facts, source.offset, &cursor)) {
         uint32_t count = posting_view_waiting_fill_page(&ctx->facts, &cursor, ROWS_PAGE_ROWS);
-        if (count > 0u) memcpy(ctx->scratch->wait_chosen, ctx->facts.order->page_keys, (size_t)count * sizeof(posting_order_key));
+        if (count > 0u) memcpy(ctx->scratch->wait_chosen, ctx->facts.order->pages.keys, (size_t)count * sizeof(posting_order_key));
         source.chosen_count = count;
     }
     visit_waiting_page(ctx, &source, send_waiting_page, ctx);
