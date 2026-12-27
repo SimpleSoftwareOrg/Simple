@@ -119,7 +119,12 @@ static void t_parts_keep_borderless_button_and_next_action(ctest_t *test) {
     CHECK(test, strstr(text, "\"id\":\"_next\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"_next__t\"") != NULL);
     CHECK(test, strstr(text, "\"action\":{\"event\":{\"name\":\"_next\",\"context\":"
                              "{\"list\":{\"@path\":\"list\"},\"after\":{\"@path\":\"after\"}}}}") != NULL);
-    CHECK(test, strstr(text, "\"id\":\"_next__t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}") != NULL);
+    const char *words = "{\"id\":\"_next__t\",\"component\":\"Text\",\"juiTone\":\"accent\",\"juiVerbatim\":true,"
+                        "\"text\":{\"@path\":\"words\"}}";
+    const char *found = strstr(text, words);
+    CHECK(test, found != NULL && strstr(found + 1, words) == NULL);
+    CHECK(test, strstr(text, "{\"id\":\"_more__t\",\"component\":\"Text\",\"variant\":\"caption\",\"juiVerbatim\":true,"
+                             "\"text\":{\"@path\":\"words\"}}") != NULL);
 }
 
 CTEST_SUITE("blockpage_rest",
