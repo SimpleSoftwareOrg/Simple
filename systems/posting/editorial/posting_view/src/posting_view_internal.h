@@ -61,6 +61,7 @@ const week_batch_state *posting_view_read_week_batch(const ev_view *view);
 const schedule_state *posting_view_read_schedule(const ev_view *view);
 const posting_facts_state *posting_view_read_messages(const ev_view *view);
 const posting_setup_state *posting_view_read_owners(const ev_view *view);
+const posting_ask_access *posting_view_read_access(const ev_view *view);
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
@@ -97,5 +98,11 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
 void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
 bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead);
+uint8_t posting_view_rights_action(const posting_view_ctx *ctx, const char *action);
+uint8_t posting_view_rights_buf(const posting_view_ctx *ctx, const posting_view_buf *buf);
+uint8_t posting_view_rights_wait_item(const posting_view_ctx *ctx, const posting_order_key *item, const posting_view_buf *row_buf);
+uint8_t posting_view_rights_show(const posting_view_ctx *ctx, const posts_entry *entry, const posting_view_buf *sheet);
+uint8_t posting_view_rights_refused_schedule(const posting_view_ctx *ctx);
+void posting_view_append_rights(const posting_view_ctx *ctx, posting_view_buf *buf, uint8_t missing);
 
 #endif

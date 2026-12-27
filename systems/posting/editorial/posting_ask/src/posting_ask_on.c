@@ -183,9 +183,11 @@ static void store_edit(const posting_ask_run *run, const posts_entry *entry, con
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     uint8_t head_why;
     build_edit_req(run, event, entry, text);
+    if (event->has_images == 0u) run->scratch->draft_req.fact.image_count = 0u;
     head_why = posting_answer_lines_refuse_edit_head(&words, run->facts.content, &run->scratch->draft_req.fact,
                                                      core_str_from_cstr(run->scratch->draft_req.text));
     if (head_why != POSTING_REASON_OK) { posting_ask_refuse_saying(run, event->post_id, head_why, &words); return; }
+    run->scratch->draft_req.fact.image_count = event->has_images != 0u ? event->image_count : entry->image_count;
     if (!posts_edit(run->facts.posts, &run->scratch->draft_req, &run->scratch->draft_fact, &run->scratch->gate.rejected)) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, run->scratch->gate.rejected.reason);
         return;

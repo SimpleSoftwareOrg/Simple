@@ -59,6 +59,7 @@ typedef struct posting_view_order {
 } posting_view_order;
 
 typedef struct posting_view_facts {
+    const posting_ask_access *access;
     const posts_state *posts;
     const publications_book *pubs;
     const drafting_state *drafting;

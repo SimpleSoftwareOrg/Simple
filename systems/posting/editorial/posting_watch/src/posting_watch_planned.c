@@ -162,8 +162,8 @@ static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *c
 static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, uint8_t reason) {
     const planned_step *step = &PLANNED_STEPS[reason];
     posting_alert_step kind = (posting_alert_step)step->step;
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=",
+                               kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
     if (step->by_channel != 0u) {
         posting_view_buf_cstr(buf, " channel=");
         posting_view_buf_u64(buf, entry->channel);

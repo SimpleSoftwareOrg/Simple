@@ -204,7 +204,7 @@ static bool walk_sent_fits(const rawfile_record *record, uint32_t text_max) {
     if (found == NULL) found = walk_find(record, "Ok%20");
     if (found == NULL) return false;
     while (found + digits < (const char *)record->payload + record->head.len &&
-           found[digits] >= '0' && found[digits] <= '9') digits++;
+           (unsigned char)found[digits] >= '0' && (unsigned char)found[digits] <= '9') digits++;
     return digits > 0u && 3u + digits <= text_max;
 }
 

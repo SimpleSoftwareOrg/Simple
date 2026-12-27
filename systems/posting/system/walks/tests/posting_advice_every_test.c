@@ -7,33 +7,12 @@
 static const char ADVICE_SINGLE_ACTS[] = "clfxvbaerwpmRHPkzCDTOSYVdGUqJF";
 
 static const advice_known_row ADVICE_KNOWN_WRONG[] = {
-    {.history = "", .delay_s = 5u, .tool = POSTING_TOOL_EDIT, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "schedule", .needle = "not certain yet",
-     .place = "systems/posting/editorial/approval_words/src/approval_online.c:187"},
-    {.history = "c", .delay_s = 0u, .tool = POSTING_TOOL_EDIT, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "schedule", .needle = "not certain yet",
-     .place = "systems/posting/editorial/approval_words/src/approval_online.c:187"},
-    {.history = "H", .delay_s = 0u, .tool = POSTING_TOOL_REJECT, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "not published",
-     .place = "systems/posting/editorial/posts_checks/src/posts_checks.c:245"},
-    {.history = "H", .delay_s = 0u, .tool = POSTING_TOOL_SCHEDULE, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "not published",
-     .place = "systems/posting/editorial/approval_words/src/approval_words.c:14"},
-    {.history = "V", .delay_s = 0u, .tool = POSTING_TOOL_SCHEDULE, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "approved already",
-     .place = "systems/posting/editorial/approval_words/src/approval_words.c:32"},
-    {.history = "d", .delay_s = 0u, .tool = POSTING_TOOL_SCHEDULE, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "approved already",
-     .place = "systems/posting/editorial/approval_words/src/approval_words.c:32"},
     {.history = "O", .delay_s = 0u, .tool = POSTING_TOOL_EDIT, .kind = ADVICE_FIND_REFUSED,
      .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "approve refused",
      .place = "systems/posting/editorial/approval_words/src/approval_online.c:187"},
     {.history = "T", .delay_s = 0u, .tool = POSTING_TOOL_EDIT, .kind = ADVICE_FIND_REFUSED,
      .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "approve refused",
-     .place = "systems/posting/editorial/approval_words/src/approval_online.c:187"},
-    {.history = "ZVqq", .delay_s = 5u, .tool = POSTING_TOOL_ALERTS, .kind = ADVICE_FIND_REFUSED,
-     .setup = ADVICE_SETUP_PLAIN, .step_name = "approve", .needle = "club's list",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:152"}
+     .place = "systems/posting/editorial/approval_words/src/approval_online.c:187"}
 };
 
 static const size_t ADVICE_KNOWN_TOTAL = sizeof ADVICE_KNOWN_WRONG / sizeof ADVICE_KNOWN_WRONG[0];

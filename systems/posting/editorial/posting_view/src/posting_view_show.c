@@ -110,6 +110,21 @@ static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *byt
     else (void)sha256_of(bytes, text_len, ctx->scratch->blob_hash);
 }
 
+static void append_show_tail(const posting_view_ctx *ctx, const posts_entry *entry,
+                             posting_view_buf *reply, core_str_t text) {
+    uint32_t text_len = 0;
+    if (!posting_view_narrow_u32(text.len, &text_len)) return;
+    posting_names_append_show(reply, &ctx->facts, entry);
+    posting_lines_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
+    posting_lines_put_row_end(reply);
+    append_show_pictures(ctx, entry, reply);
+    answer_words_cuts(reply, shown_cuts(&ctx->facts, entry));
+    append_show_pubs(ctx, reply, entry);
+    posting_answer_lines_put_written(reply, ctx->facts.content, entry);
+    posting_view_append_kept(reply, ctx, entry, text);
+    answer_words_text(reply, text, text_len);
+}
+
 void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
     uint32_t text_len = 0;
@@ -118,16 +133,11 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len);
     append_show_head(reply, ctx, entry);
     append_show_approval(ctx, entry, reply);
-    posting_names_append_show(reply, &ctx->facts, entry);
-    posting_lines_put_blob_ref(reply, "text_blob", ctx->scratch->blob_hash, text_len);
-    posting_lines_put_row_end(reply);
-    append_show_pictures(ctx, entry, reply);
-    answer_words_cuts(reply, shown_cuts(&ctx->facts, entry));
-    append_show_pubs(ctx, reply, entry);
-    posting_answer_lines_put_written(reply, ctx->facts.content, entry);
-    posting_view_append_kept(reply, ctx, entry, (core_str_t){text.ptr, text_len});
-    answer_words_text(reply, text, text_len);
-    if (ctx->out != NULL) posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply->data, reply->used}, 0);
+    append_show_tail(ctx, entry, reply, (core_str_t){text.ptr, text_len});
+    if (ctx->out != NULL) {
+        posting_view_append_rights(ctx, reply, posting_view_rights_show(ctx, entry, reply));
+        posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply->data, reply->used}, 0);
+    }
 }
 
 bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scratch *scratch,

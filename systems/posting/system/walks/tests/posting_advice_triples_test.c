@@ -30,7 +30,7 @@ static void advice_triples_run(ctest_t *test, const char *start, size_t first_id
 }
 
 static void t_advice_triples_hand_one(ctest_t *test) { advice_triples_run(test, "h", 0u, 0u); }
-static void t_advice_triples_hand_two(ctest_t *test) { advice_triples_run(test, "h", 3u, 3u); }
+static void t_advice_triples_hand_two(ctest_t *test) { advice_triples_run(test, "h", 3u, 0u); }
 static void t_advice_triples_hand_three(ctest_t *test) { advice_triples_run(test, "h", 6u, 7u); }
 static void t_advice_triples_hand_four(ctest_t *test) { advice_triples_run(test, "h", 9u, 10u); }
 static void t_advice_triples_later_one(ctest_t *test) { advice_triples_run(test, "Z", 0u, 0u); }

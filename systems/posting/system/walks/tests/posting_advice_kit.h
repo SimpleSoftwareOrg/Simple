@@ -35,7 +35,8 @@ typedef enum advice_step_kind {
     ADVICE_STEP_WHERE = 16,
     ADVICE_STEP_WAITING_ALL = 17,
     ADVICE_STEP_MANUAL_POSTED = 18,
-    ADVICE_STEP_MANUAL_SKIP = 19
+    ADVICE_STEP_MANUAL_SKIP = 19,
+    ADVICE_STEP_PUBLISH = 20
 } advice_step_kind;
 
 typedef enum advice_finding_kind {
@@ -127,7 +128,19 @@ bool advice_split_ways(const char *sentence, advice_way *ways, size_t *out_count
 bool advice_parse_way(const char *way_text, const char *row_text, advice_way *out_way);
 bool advice_replay(ctest_t *test, const advice_context *context);
 bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step);
+void advice_emit_finding(ctest_t *test, const advice_context *context, uint8_t kind, const char *detail);
+void advice_bump_ways(void);
+void advice_bump_calls(void);
+void advice_bump_unplayable(void);
+void advice_bump_histories(void);
 void advice_check_reply(ctest_t *test, advice_context *context, const char *reply);
 void advice_check_history(ctest_t *test, const char *history, uint32_t delay_s, uint8_t setup);
+void advice_check_core_history(ctest_t *test, const char *history, uint32_t delay_s);
+void advice_check_pair_slice(ctest_t *test, const char *start, const char *firsts, const char *seconds);
+void advice_check_stories(ctest_t *test, const char *const *stories, size_t count);
+void advice_check_followed_history(ctest_t *test, const char *history, uint32_t delay_s);
+void advice_check_followed_slice(ctest_t *test, const char *start, const char *firsts, const char *seconds);
+void advice_check_followed_stories(ctest_t *test, const char *const *stories, size_t count);
+void advice_run_followed_way(ctest_t *test, advice_context *context, const advice_way *way);
 
 #endif

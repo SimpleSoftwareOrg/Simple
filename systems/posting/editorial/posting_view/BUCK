@@ -23,6 +23,7 @@ c_library(
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_when:posting_when",

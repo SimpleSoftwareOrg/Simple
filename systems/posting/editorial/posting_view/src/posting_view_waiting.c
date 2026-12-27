@@ -175,6 +175,23 @@ static void scan_waiting_pubs(const posting_view_facts *facts, const posting_ord
     }
 }
 
+static uint8_t posting_view_wait_scan_row(const posting_view_ctx *ctx, const posting_order_key *item,
+                                          posting_view_buf *buf) {
+    posting_when_plan plan = {0};
+    posting_view_buf row = {.data = buf->data + buf->used, .cap = buf->cap - buf->used, .parts = &ctx->scratch->wait_parts};
+    ctx->scratch->wait_parts = (posting_parts){0};
+    if (item->kind == POSTING_VIEW_ROW_POST) {
+        plan = posting_facts_proposal_of(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, &ctx->facts.posts->entries[item->slot]);
+    }
+    posting_view_fill_wait_row(&ctx->facts, item, &plan, &row);
+    if (row.overflow) {
+        buf->overflow = true;
+        return 0u;
+    }
+    buf->used += row.used;
+    return posting_view_rights_wait_item(ctx, item, &row);
+}
+
 static bool append_whole_wait_row(const posting_view_ctx *ctx, const posting_order_key *item, posting_view_buf *buf) {
     size_t mark = buf->used;
     posting_when_plan plan = {0};
@@ -345,12 +362,81 @@ static void append_waiting_head(posting_view_buf *buf, const void *raw_ctx, size
     posting_facts_put_unseen(buf, &ctx->facts);
 }
 
-void posting_view_render_waiting(const posting_view_ctx *ctx) {
+static uint8_t scan_waiting_rights(const posting_view_ctx *ctx, size_t offset, size_t cap) {
+    posting_order_key cursor = {0};
+    size_t emitted = 0u;
+    uint8_t missing = 0u;
+    posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_VIEW_LIST_CAP};
+    for (size_t step = 0u; emitted < cap && next_waiting(&ctx->facts, &cursor); step++) {
+        if (step < offset) continue;
+        missing |= posting_view_wait_scan_row(ctx, &cursor, &list);
+        if (list.overflow) break;
+        emitted += 1u;
+    }
+    return missing;
+}
+
+static void put_waiting_blob_head(const posting_view_ctx *ctx, const posting_reply_pages_spec *pages,
+                                  posting_view_buf *reply, uint32_t list_len) {
+    append_waiting_head(reply, ctx, pages->total);
+    posting_lines_put_blob_ref(reply, "list_blob", ctx->scratch->blob_hash, list_len);
+}
+
+static void render_waiting_blob_with_rights(const posting_view_ctx *ctx, const posting_reply_pages_spec *pages,
+                                            size_t limit, uint8_t missing) {
+    posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_VIEW_LIST_CAP};
+    posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    uint32_t list_len = 0u;
+    size_t listed = collect_waiting_rows(ctx, pages->offset, POSTING_REPLY_PAGES_BLOB_ROWS_MAX, &list);
+    size_t shown;
+    if (!posting_view_narrow_u32(list.used, &list_len)) return;
+    (void)posting_reply_pages_emit_blob(ctx->reply_io, ctx->scratch->list_buf, list_len, ctx->scratch->blob_hash);
+    put_waiting_blob_head(ctx, pages, &reply, list_len);
+    if (pages->offset + listed < pages->total) posting_view_buf_cstr(&reply, " truncated=1");
+    posting_view_buf_raw(&reply, "\n", 1u);
+    reply.cap = POSTING_VIEW_REPLY_MAX - POSTING_REPLY_PAGES_MORE_ROOM - posting_rights_note(missing).len;
+    shown = collect_waiting_rows(ctx, pages->offset, limit, &reply);
+    reply.cap = POSTING_VIEW_REPLY_MAX;
+    reply.overflow = false;
+    posting_view_put_more(&reply, pages->total - pages->offset - shown, pages->offset + shown);
+    posting_view_append_rights(ctx, &reply, missing);
+    posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 0u);
+}
+
+static void render_waiting_with_rights(const posting_view_ctx *ctx, const posting_reply_pages_spec *pages, uint8_t missing) {
+    posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    size_t limit = pages->limit == 0u || pages->limit > POSTING_REPLY_PAGES_INLINE_MAX ? POSTING_REPLY_PAGES_INLINE_MAX : pages->limit;
+    size_t reserve = posting_rights_note(missing).len;
+    size_t shown;
+    append_waiting_head(&reply, ctx, pages->total);
+    if (pages->offset > 0u && pages->offset >= pages->total) posting_view_put_past_end(&reply, pages->offset, pages->total);
+    reply.cap = POSTING_VIEW_REPLY_MAX - reserve;
+    shown = collect_waiting_rows(ctx, pages->offset, limit, &reply);
+    reply.cap = POSTING_VIEW_REPLY_MAX;
+    reply.overflow = false;
+    if (pages->offset < pages->total && pages->offset + shown < pages->total) {
+        render_waiting_blob_with_rights(ctx, pages, limit, missing);
+        return;
+    }
+    posting_view_append_rights(ctx, &reply, missing);
+    posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 0u);
+}
+
+static void send_waiting_list(const posting_view_ctx *ctx, const posting_reply_pages_spec *pages) {
     posting_reply_buffers buffers = {
         .list_buf = ctx->scratch->list_buf, .list_cap = POSTING_VIEW_LIST_CAP,
         .reply_buf = ctx->scratch->reply_buf, .reply_cap = POSTING_VIEW_REPLY_MAX,
         .blob_hash = ctx->scratch->blob_hash,
     };
+    uint8_t missing = scan_waiting_rights(ctx, pages->offset, POSTING_REPLY_PAGES_BLOB_ROWS_MAX);
+    if (missing != 0u) {
+        render_waiting_with_rights(ctx, pages, missing);
+        return;
+    }
+    posting_reply_pages_render(ctx->reply_io, &buffers, pages);
+}
+
+void posting_view_render_waiting(const posting_view_ctx *ctx) {
     posting_reply_pages_spec pages = {
         .ctx = ctx, .head = append_waiting_head, .rows = collect_waiting_rows,
         .offset = ctx->answer->revision, .limit = ctx->answer->count,
@@ -362,5 +448,5 @@ void posting_view_render_waiting(const posting_view_ctx *ctx) {
         render_waiting_page(ctx, pages.total);
         return;
     }
-    posting_reply_pages_render(ctx->reply_io, &buffers, &pages);
+    send_waiting_list(ctx, &pages);
 }
