@@ -88,6 +88,8 @@ typedef struct brief_input {
     const brief_card *card;
     const char *rules;
     size_t rules_len;
+    const char *checks;
+    size_t checks_len;
     const char *base;
     uint32_t issue;
     uint32_t wall_limit_ms;
@@ -101,12 +103,20 @@ typedef struct brief_done {
     size_t end;
 } brief_done;
 
+typedef struct brief_rules {
+    const char *agents;
+    size_t agents_len;
+    const char *checks;
+    size_t checks_len;
+} brief_rules;
+
 extern const char *const brief_programs[BRIEF_PROGRAMS];
 extern const char brief_scan_program[];
 extern const char brief_gh_dir[];
 extern const char brief_mirror_dir[];
 extern const char brief_dir[];
 extern const char brief_file[];
+extern const char brief_rules_tree[];
 
 bool brief_run_id_ok(uint64_t run_id);
 uint64_t brief_step_id(uint64_t run_id, uint8_t step);
@@ -119,6 +129,7 @@ void brief_hex(const uint8_t *hash, char *hex);
 bool brief_card_read(brief_reader *reader, const unsigned char *bytes, size_t len, brief_card *card);
 bool brief_note_ok(const char *note, size_t len);
 bool brief_done_find(const char *body, size_t len, brief_done *done);
+bool brief_rules_read(const char *bytes, size_t len, brief_rules *rules);
 uint8_t brief_render(const brief_input *input, char *text, size_t cap, size_t *len);
 
 #endif

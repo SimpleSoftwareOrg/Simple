@@ -34,7 +34,9 @@ static const procd_template brief_rows_issue[BRIEF_ROWS_ISSUE_TEMPLATES] = {
 static const procd_template brief_rows_head[BRIEF_ROWS_HEAD_TEMPLATES] = {
     {.prefix = "rev-parse"}, {.prefix = "--verify"}, {.prefix = "HEAD"}};
 static const procd_template brief_rows_rules[BRIEF_ROWS_RULES_TEMPLATES] = {
-    {.prefix = "cat-file"}, {.prefix = "blob"}, {.suffix = ":AGENTS.md", .slot = PROCD_SLOT_IDENT}};
+    {.prefix = "show"}, {.prefix = "--no-textconv"}, {.suffix = ":AGENTS.md", .slot = PROCD_SLOT_IDENT},
+    {.prefix = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"},
+    {.suffix = ":.github/factory/brief.md", .slot = PROCD_SLOT_IDENT}};
 static const procd_template brief_rows_put[BRIEF_ROWS_PUT_TEMPLATES] = {
     {.prefix = "-m"}, {.prefix = "0444"}, {.slot = PROCD_SLOT_IDENT}, {.prefix = brief_rows_file}};
 
