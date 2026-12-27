@@ -4,11 +4,13 @@ echo "$*" >> "$PLAN/calls"
 echo "$GIT_DIR" > "$PLAN/gitdir"
 case "$1" in
   uquery)
-    cat "$PLAN/fuzz"
+    case "$*" in *" - kind"*) cat "$PLAN/others" ;; *) cat "$PLAN/runs" ;; esac
     [ ! -f "$PLAN/asked" ] || { cat "$PLAN/asked" >&2; [ ! -f "$PLAN/next" ] || mv "$PLAN/next" "$PLAN/asked"; exit 1; } ;;
+  aquery) cat "$PLAN/starts" ;;
   log) cat "$PLAN/worked" ;;
   build)
     cat "$PLAN/said" >&2
+    for word; do case "$word" in @*) cp "${word#@}" "$PLAN/asked-for" ;; esac; done
     [ ! -f "$PLAN/died" ] || cp "$PLAN/died" "$PLAN/cgroup/memory.events"
     while [ "$1" != --build-report ]; do shift; done
     [ ! -f "$PLAN/report" ] || cp "$PLAN/report" "$2"
