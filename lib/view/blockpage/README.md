@@ -48,7 +48,10 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
-  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. A line stands between two blocks that are
+  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
+  the heading is `Row` (`_b12__head`) of the title `Text` (`_b12__title`, `weight` 1) and a quiet `Text` (`_b12__count`, `juiTone` `quiet`,
+  `juiVerbatim` true) bound to `/b12/_count`, holding the count of `sources[0]` rows and of those `before` them on earlier pages (with `+` when `cut`), or `""` when empty or unread.
+  The count is data only, so changing rows and count refreshes in place with the same stamp. A line stands between two blocks that are
   both shown. Behind a block that always stands it is a part of the page; while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays
   when one of them gets something to show.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.
@@ -66,7 +69,7 @@ limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes
 
 The first 8 bytes of the SHA-256 over all parts, as 16 letters. **The parts depend on the page, its arrangement, the rights and the width, never on
 the number of rows, a state or a note.** So a page with the same stamp is refreshed by its data alone, and nobody loses his place or what he typed.
-The head of a list, `b12__list__head`, is always there, so "Show the next ones" does not change it either. What does: a block that became a line, a
+The head of a list, `b12__list__head`, is always there, so "Show the next ones" / "Show 3 more" does not change it either. What does: a block that became a line, a
 foot that comes or goes, a notice that a block may not be read any more, another menu or way.
 
 | `build->how` | When | What goes out |
@@ -124,7 +127,7 @@ rounded down to 40, at least 200.
 One entry is always lit: the page itself; else the page its way back leads to, such as *Nights* for a single night; else *More* or *All pages*.
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
 - **Head and menu**: "As of 23:40" uses `"variant": "caption"` and `"juiTone": "quiet"`, keeping `"As of 23:40. Read again"` for screen readers.
-- **More rows**: When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button: `"Show <N> more"` for 1 to 40 left, or `"Show the next 40"` when more than 40 (or an unknown count) remain. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask Claude for the whole list."` or `"There are more <many>. Ask Claude for the whole list."`).
+- **More rows** (`lib/view/blockpage/rest/`): When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button with data-bound words: `"Show <N> more"` when `1 <= N <= rows`, `"Show the next <rows> of <N>"` when `N > rows` (where `rows` is the source's configured `rows`, defaulting to `40`), or `"Show the next ones"` when the remaining count is unknown. `note` is empty, so no sentence stands beside it and a screen reader hears only the button words. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask Claude for the whole list."` or `"There are more <many>. Ask Claude for the whole list."`). With nothing left, `more` is empty.
 - **All pages**: With `page.lists_pages`, only entries not already shown in the bar or side menu are listed above the blocks; on a wide window (`>= BLOCKPAGE_NARROW_BELOW`), the side menu holds all entries so none are repeated, and `"Signed in as"` stays shown. When nothing is left to list and there are no blocks, `page.empty` is shown.
 
 ## What a page can send
@@ -150,6 +153,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | Test | What it holds |
 |---|---|
 | `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states, denied blocks, cleaned words |
+| `blockpage_count_test` | heading count row, `1`/`10`/`10+`/empty/unread, denied/self-titled/folded, two renders, refresh in place, room weight |
 | `blockpage_lists_test` | more rows, a later start, pictures, notes |
 | `blockpage_link_test` | links out of the club: the address of the page, a name without one, unsafe addresses, 200 bytes |
 | `blockpage_send_test` | the three ways to send a page, 512 parts and 513, the page below |

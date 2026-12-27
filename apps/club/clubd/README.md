@@ -78,7 +78,8 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is said as "PAGE_BLOCKS is left out" and counts as off.
 
 - **Pages**: `/`, `/nights`, `/night/{night}`, `/shifts`, `/menu`, from the table `apps/club/face/addresses.c`. `clubd_page_plan.c` lays the standard sheet of the
-  page (`apps/club/face/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`.
+  page (`apps/club/face/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`. The table `plan_counted`
+  enables heading counts only for `posts_waiting`, `posts_not_sent` and `must_read`; `clubd_plan_posts` clears `counts` when the owner has no posting role.
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
 - **Desk** (`clubd_page_blocks.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
@@ -121,7 +122,7 @@ today has none and behaves as before.
 - **Back** (`_back.<address>`, the key of the phone, the browser's own button): a page that lies below is there at once, where the reader left it, and is
   then read again. If none lies below, it is asked for. `_back` goes back in the browser's list only when the entry before is ours and is that page;
   else it leads to the page above. The server keeps one page below, so from a third level back the page comes from the server, at its first line.
-- **More rows** (`_next` with `list` and `after`, `_first`): the address bar says `?after=<list>.<id>`, without a new entry. So the place in the list
+- **More rows** (`_next` with `list` and `after`, `_first`): on block pages, one borderless button says `"Show <N> more"` (up to the block's `rows`), `"Show the next <rows> of <N>"`, or `"Show the next ones"` when the remaining count is unknown, with no extra sentence beside it. The address bar says `?after=<list>.<id>`, without a new entry. So the place in the list
   stands after a reload and after Back.
 - **A move that fails** leaves the page and its address, and says why; it is made when the line is back. Refused with 400: "This page could not be shown."
 
@@ -249,6 +250,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `page_blocks_desk_test` | the callbacks alone: eight looks step by step in turn equal the same looks alone; the second reader of the first page waits; a dropped look makes room; a removed person loses only their own look; without an owner nobody gets a page |
 | `page_flow_test` | whole walks over the simulated server: through the pages and back; an unknown person, a former one and a wrong sign-in; somebody who leaves between two looks; keys and page both on; a restart in the middle; 8 phones beside 100 calls, none mixed up; 200 looks leave every state and next number equal and no address or e-mail in the log |
 | `page_posts_truth_test` | what the posts pages say, compared with what then happens on the simulated channel, story by story: the key only in the file, a lost or refused answer, a pause, a post taken back, and the server that stops between the sending and the answer |
+| `page_posts_count_test` | heading counts only on `posts_waiting`, `posts_not_sent` and `must_read`, empty/cut `5+`, no trace without posting role, two people in turn, refresh in place |
 | `page_viewer_test` | the viewer over the whole simulated server: the nights with exactly the named columns and no name, shift, note or closed link; each area; every other page closed; the same bytes for a person beside it; no event, no state and no person from its looks |
 | `page_viewer_all_test` | the viewer on the pages of several blocks, with links and a note set: exactly the named columns on each page and in each block, of the links only `site`, no note, every other page closed, no name, no event and no state from its looks |
 | `outside_test` | `page/outside.txt` has its eight lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |
