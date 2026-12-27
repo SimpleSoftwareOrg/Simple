@@ -14,10 +14,9 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/editorial/posting_reply_pages/posting_reply_pages.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
-
-enum { POSTING_VIEW_MORE_ROOM = 64 };
 
 typedef struct posting_view_show_scratch {
     posting_page_show_work work;
@@ -37,25 +36,19 @@ typedef struct posting_view_ctx {
     posting_page_show_work *show_work;
     posting_page_show_input *show_input;
     char *show_prices;
+    const posting_reply_io *reply_io;
     ev_out *out;
     int64_t now_us;
     uint8_t for_page;
+    uint8_t dedup_on;
 } posting_view_ctx;
-
-typedef struct posting_view_pages {
-    void (*head)(posting_view_buf *buf, const posting_view_ctx *ctx, size_t total);
-    size_t (*rows)(const posting_view_ctx *ctx, size_t offset, size_t cap, posting_view_buf *buf);
-    size_t total;
-} posting_view_pages;
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
                                       const editorial_posting_answered *event, ev_out *out);
+void posting_view_send_reply(const posting_reply_io *reply_io, const rows_reply *reply);
 void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
                                     const io_blob_stored *event, ev_out *out);
 
-bool posting_view_is_old_version(const posting_view_facts *facts, const posts_entry *entry);
-bool posting_view_put_old_version(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *lead);
-void posting_view_put_post_state(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 
 const posts_state *posting_view_read_posts(const ev_view *view);
 const publications_book *posting_view_read_pubs(const ev_view *view);
@@ -74,36 +67,19 @@ unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
 bool posting_view_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 
-void posting_view_send_reply(const posting_view_ctx *ctx, const rows_reply *reply);
-void posting_view_send_text(const posting_view_ctx *ctx, core_str_t text, uint8_t is_error);
-bool posting_view_emit_blob(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t len,
-                            uint8_t out_hash[IO_HASH_BYTES]);
-
 void posting_view_render_waiting(const posting_view_ctx *ctx);
 void posting_view_render_show(const posting_view_ctx *ctx);
-void posting_view_render_where(const posting_view_ctx *ctx);
 void posting_view_append_kept(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, core_str_t text);
 void posting_view_render_period(const posting_view_ctx *ctx);
 void posting_view_render_simple(const posting_view_ctx *ctx);
-void posting_view_render_pages(const posting_view_ctx *ctx, const posting_view_pages *pages);
-uint32_t posting_view_more_alerts(const posting_view_facts *facts);
-void posting_view_more_next(const posting_view_facts *facts, const posting_order_key *cursor, posting_order_key *best);
-void posting_view_more_put(posting_view_buf *buf, const posting_view_facts *facts, uint32_t slot);
-void posting_view_render_alerts(const posting_view_ctx *ctx);
 void posting_view_render_waiting_all(const posting_view_ctx *ctx);
 bool posting_view_caller_is_owner(const posting_view_ctx *ctx);
 void posting_view_append_messages(posting_view_buf *buf, const posting_view_ctx *ctx);
-bool posting_view_is_watched(const posting_view_facts *facts, uint8_t channel);
-void posting_view_put_unseen(posting_view_buf *buf, const posting_view_facts *facts);
-void posting_view_put_seen(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
-void posting_view_put_follow(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item);
 void posting_view_say_approved(posting_view_buf *buf, const posting_view_ctx *ctx, uint32_t own, uint32_t approved);
 void posting_view_say_waiting(posting_view_buf *buf, const posting_view_ctx *ctx);
 const posting_ask_outlook *posting_view_after_approve(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_say_proposed(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, const posting_ask_outlook *after);
 void posting_view_put_due(const posting_view_ctx *ctx, const posts_entry *entry, const publications_record *rec, posting_page_wait_row *row);
-posting_when_plan posting_view_proposal_of(const posting_view_ctx *ctx, const posts_entry *entry);
-bool posting_view_is_near(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_can_approve_post(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_note_refused(const posting_view_ctx *ctx, const posts_entry *entry);
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row);
@@ -121,6 +97,7 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
                                   const posting_page_show_input *input, const posting_view_show_cbs *cbs);
 void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
+void posting_view_wait_room(posting_view_scratch *scratch, posting_page_room *room);
 bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead);
 
 #endif

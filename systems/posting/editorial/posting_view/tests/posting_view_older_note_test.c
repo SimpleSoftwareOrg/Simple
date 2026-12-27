@@ -23,7 +23,11 @@ static const char view_older_look_gone[] =
     "look first: a later look did not find the message on the channel; "
     "open the channel and look; only if the post is really gone: withdraw it, "
     "call edit, approve it and schedule it again; "
-    "if it is there, correct the text there by hand and call reject for this new text";
+    "if it is there, call resolve with pub_id=30000000000000000000000000000009 and outcome online";
+static const char view_older_look_closed[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "the new text goes out as a new post; "
+    "if you see the message on the channel all the same, delete it there by hand before you approve";
 static const char view_older_missing_event[] =
     "The event of this post cannot be read here; look at the post before you decide.";
 
@@ -183,6 +187,40 @@ static void t_view_older_rejected_alone(ctest_t *test) {
     view_older_check_show_page(test, "look_first", view_older_look_rejected);
 }
 
+static void view_older_seed_service_closed(ctest_t *test) {
+    channels_gone gone = {.channel = 1u, .absent_count = 3u,
+                          .gone_utc = POSTING_VIEW_SHOW_KIT_NOW};
+    editorial_pub_follow_closed closed = {.channel = 1u, .reason = EDITORIAL_FOLLOW_CLOSED_WITHDRAWN};
+    ev_head head = {.kind = CHANNELS_GONE, .len = sizeof gone};
+    posting_view_bench_id(gone.pub_id, 0x30u, 9u);
+    CHECK(test, pub_marks_fold(posting_view_bench_marks(), &head, &gone));
+    memcpy(closed.pub_id, gone.pub_id, EDITORIAL_ID_BYTES);
+    memcpy(closed.post_id, posting_view_bench_posts()->entries[0].post_id, EDITORIAL_ID_BYTES);
+    head = (ev_head){.kind = EDITORIAL_PUB_FOLLOW_CLOSED, .len = sizeof closed};
+    CHECK(test, pub_follow_fold(posting_view_bench_follow(), &head, &closed));
+}
+
+static void t_view_older_service_closed_ahead_and_begun(ctest_t *test) {
+    view_older_seed_base(test);
+    view_older_seed_after_alert(POSTING_ALERT_POST_GONE, 1u, false);
+    view_older_seed_service_closed(test);
+    view_older_render_text(test, POSTING_TOOL_SHOW);
+    CHECK(test, strstr(view_older_bench.rendered, view_older_look_closed) != NULL);
+    view_older_render_text(test, POSTING_TOOL_WAITING);
+    CHECK(test, strstr(view_older_bench.rendered, view_older_look_closed) != NULL);
+    CHECK(test, strstr(view_older_bench.rendered, " action=approve") != NULL);
+    view_older_check_wait_page(test, view_older_look_closed);
+    view_older_check_show_page(test, "look_first", view_older_look_closed);
+    posting_view_bench_posts()->entries[0].event_start_utc = POSTING_VIEW_SHOW_KIT_NOW - 60;
+    posting_view_bench_content()->events[0].start_utc = POSTING_VIEW_SHOW_KIT_NOW - 60;
+    posting_view_bench_content()->events[0].end_utc = POSTING_VIEW_SHOW_KIT_NOW + 3600;
+    view_older_render_text(test, POSTING_TOOL_SHOW);
+    CHECK(test, strstr(view_older_bench.rendered, "do: the event has begun, nothing to do\n") != NULL);
+    CHECK(test, strstr(view_older_bench.rendered, "goes out as a new post") == NULL);
+    view_older_render_text(test, POSTING_TOOL_WAITING);
+    CHECK(test, strstr(view_older_bench.rendered, "goes out as a new post") == NULL);
+}
+
 static void t_view_older_gone_alone(ctest_t *test) {
     view_older_seed_base(test);
     view_older_seed_after_alert(POSTING_ALERT_POST_GONE, 1u, false);
@@ -338,6 +376,7 @@ CTEST_SUITE("posting_view_older_note",
             {"settle_alone", t_view_older_settle_alone},
             {"rejected_alone", t_view_older_rejected_alone},
             {"gone_alone", t_view_older_gone_alone},
+            {"service_closed_ahead_and_begun", t_view_older_service_closed_ahead_and_begun},
             {"both_in_order", t_view_older_both_in_order},
             {"with_existing_reason_and_do", t_view_older_with_existing_reason_and_do},
             {"negative_cases", t_view_older_negative_cases},

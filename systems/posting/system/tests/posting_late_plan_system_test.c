@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_composed_kit.h"
 
 enum { LATE_PLAN_BOT = 1, LATE_PLAN_FLAGS = 3, LATE_PLAN_DAY_S = 86400, LATE_PLAN_AFTER_S = 7300 };

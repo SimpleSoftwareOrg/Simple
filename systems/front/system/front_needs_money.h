@@ -11,12 +11,14 @@ static const may_need front_needs_money[] = {
      .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_SEE}}},
     {.action = "money.set_forecast", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
      .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE}}},
+    {.action = "money.set_income", .kind = MAY_OWNER, .writes = 1},
 };
 
 static const front_why front_whys_money[] = {
     {.action = "money.get", .why = "Shows the takings of a night."},
     {.action = "money.list", .why = "Shows the takings of many nights."},
     {.action = "money.set_forecast", .why = "Changes the figure a night is compared with."},
+    {.action = "money.set_income", .why = "Changes what a past night has earned."},
 };
 
 #endif

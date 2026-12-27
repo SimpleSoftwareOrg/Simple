@@ -68,7 +68,19 @@ static void check_open(const sessioncheck_kit_world *world, core_str_t line) {
     require(times(line, "; __Host-door=") + times(line, ";__Host-door=") <= 1);
 }
 
-static void check_run(core_str_t line, bool alone) {
+static size_t whole_pairs(core_str_t line) {
+    core_str_t tail = line;
+    core_str_t pair;
+    size_t count = 0;
+    bool more = true;
+    while (more) {
+        more = core_str_split_once(tail, core_str_from_cstr(";"), &pair, &tail);
+        count += core_str_starts_with(core_str_trim(pair), core_str_from_cstr(good_pair)) ? 1u : 0u;
+    }
+    return count;
+}
+
+static bool check_run(core_str_t line, bool alone) {
     sessioncheck_kit_world *world = sessioncheck_kit_fresh();
     bool opened;
     world->request.cookie = (sessioncheck_field){.value = line, .count = 1};
@@ -79,30 +91,37 @@ static void check_run(core_str_t line, bool alone) {
     if (opened) {
         check_open(world, line);
     }
+    return opened && world->person.person == SESSIONCHECK_KIT_ANNA;
 }
 
-static void check_wipe(core_str_t line) {
+static core_str_t whole_head(void) { return (core_str_t){head_room.text, head_room.len}; }
+
+static void check_wipe(core_str_t line, bool opened) {
     unsigned char *bytes = (unsigned char *)head_room.text;
     core_str_t head;
     size_t pairs;
+    bool cut;
     head_room.len = 0;
     put_text(&head_room, head_start);
     put(&head_room, line.ptr, line.len);
     put_text(&head_room, head_end);
-    core_str_split_once((core_str_t){head_room.text, head_room.len}, core_str_from_cstr(head_end), &head, NULL);
-    pairs = times(head, good_pair);
+    cut = head_room.len == sizeof head_room.text;
+    core_str_split_once(whole_head(), core_str_from_cstr(head_end), &head, NULL);
+    pairs = whole_pairs((core_str_t){head.ptr + sizeof head_start - 1u, head.len - (sizeof head_start - 1u)});
     sessioncheck_wipe(bytes, head_room.len);
     require(times(head, good_pair) == 0);
-    require(pairs != 1 || times(head, name) > 1 || times((core_str_t){head_room.text, head_room.len}, sessioncheck_kit_signs_anna) == 0);
+    require(!opened || cut || times(line, "\n") != 0 || times(whole_head(), sessioncheck_kit_signs_anna) == 0);
+    require(pairs != 1 || times(head, name) > 1 || times(whole_head(), sessioncheck_kit_signs_anna) == 0);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     core_str_t line;
+    bool opened;
     if (size < 1) {
         return 0;
     }
     line = line_of(data, size);
-    check_run(line, size == 1 && (data[0] % PLACES == GOOD_BEFORE || data[0] % PLACES == GOOD_AFTER));
-    check_wipe(line);
+    opened = check_run(line, size == 1 && (data[0] % PLACES == GOOD_BEFORE || data[0] % PLACES == GOOD_AFTER));
+    check_wipe(line, opened);
     return 0;
 }

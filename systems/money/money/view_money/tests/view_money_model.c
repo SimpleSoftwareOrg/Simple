@@ -320,13 +320,88 @@ static bool range_in(const money_answered_money *answered) {
 static bool broken(const vm_input *input) {
     const money_answered_money *answered = input->answered;
     uint16_t tool = answered->call.ticket.tool;
-    if (answered->text_bytes != input->tail_bytes || tool >= 3) return true;
+    if (answered->text_bytes != input->tail_bytes || (tool >= 3 && tool != 11)) return true;
     if (answered->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) return false;
     if (answered->outcome == MONEY_OUTCOME_READ) {
         if (tool == 0) return !night_in(answered->night);
         return tool != 1 || !range_in(answered);
     }
     return tool != 2 || answered->outcome < MONEY_OUTCOME_CHANGED || answered->outcome > MONEY_OUTCOME_REFUSED;
+}
+
+static void put_figures(vm_result *result, const char *before, const int64_t cents[2], uint32_t visitors) {
+    view_money_vm_put(result, before);
+    vm_put_cents(result, cents[0]);
+    view_money_vm_put(result, ", door ");
+    vm_put_cents(result, cents[1]);
+    if (visitors == 0) return;
+    view_money_vm_put(result, ", visitors ");
+    vm_put_u64(result, visitors);
+}
+
+static void put_income_refusal(vm_result *result, const money_answered_income *answered) {
+    if (answered->reason == 4 || answered->reason == 6) {
+        view_money_vm_put(result, "Refused: the night of ");
+        vm_put_date(result, answered->night);
+    }
+    if (answered->reason == 4) {
+        view_money_vm_put(result, " is not over; it ends ");
+        vm_put_time(result, eutime_night_start_utc(answered->night + 1, VM_OFFSET_S));
+        view_money_vm_put(result, "; nothing changed.\n");
+    } else if (answered->reason == 6) {
+        view_money_vm_put(result, " has POS receipts, and receipts always count; nothing changed.\n");
+    } else if (answered->reason == 7) {
+        view_money_vm_put(result, "Refused: the income table is full (1024 nights); nothing changed.\n");
+    } else {
+        view_money_vm_put(result, "Refused: the income is not valid (reason ");
+        vm_put_u64(result, answered->reason);
+        view_money_vm_put(result, "); nothing changed.\n");
+    }
+}
+
+static void put_income_now(vm_result *result, const vm_income_input *input) {
+    const money_sales_shared_night *now = find_night(input->sales, input->answered->night);
+    view_money_vm_put(result, "Income of night ");
+    vm_put_date(result, input->answered->night);
+    view_money_vm_put(result, " (");
+    vm_put_weekday(result, input->answered->night, true);
+    if (now == NULL || now->source != 2) {
+        view_money_vm_put(result, "): none set by hand.\n");
+        return;
+    }
+    view_money_vm_put(result, "): ");
+    vm_put_cents(result, vm_add(now->bar_cents, now->door_cents));
+    put_figures(result, " EUR = bar ", (const int64_t[2]){now->bar_cents, now->door_cents}, now->visitors);
+    view_money_vm_put(result, ", gross (VAT included).\n");
+}
+
+static void put_income_outcome(vm_result *result, const money_answered_income *answered) {
+    const int64_t before[2] = {answered->before_bar_cents, answered->before_door_cents};
+    if (answered->outcome == 3) {
+        view_money_vm_put(result, "Unchanged.\n");
+    } else if (answered->before_source != 2) {
+        view_money_vm_put(result, "Set.\n");
+    } else {
+        put_figures(result, "Set; before it was bar ", before, answered->before_visitors);
+        view_money_vm_put(result, ".\n");
+    }
+}
+
+void vm_income_answer(vm_result *result, const vm_income_input *input) {
+    const money_answered_income *answered = input->answered;
+    result->used = 0;
+    result->is_error = true;
+    if (answered->call.ticket.tool != 11 || !night_in(answered->night) || answered->outcome < 2 || answered->outcome > 4) {
+        view_money_vm_put(result, "the money data is not available.\n");
+        return;
+    }
+    if (answered->outcome == 4) {
+        put_income_refusal(result, answered);
+        return;
+    }
+    result->is_error = false;
+    put_income_outcome(result, answered);
+    put_income_now(result, input);
 }
 
 void view_money_vm_compute(vm_result *result, const vm_input *input) {

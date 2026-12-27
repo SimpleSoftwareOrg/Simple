@@ -13,12 +13,6 @@ typedef struct rules_span {
     size_t length;
 } rules_span;
 
-typedef struct rules_match_pos {
-    uint32_t offset;
-    uint32_t length;
-    uint32_t slot;
-} rules_match_pos;
-
 void rules_note_weekdays(rules_state *state, uint8_t channel, uint8_t before, uint64_t log_pos);
 void rules_note_date(rules_state *state, uint64_t log_pos);
 bool rules_all_zero(const uint8_t *bytes, size_t count);
@@ -33,18 +27,8 @@ int32_t rules_to_i32(int64_t value);
 uint8_t rules_size_to_u8(size_t value);
 uint32_t rules_size_to_u32(size_t value);
 
-size_t rules_utf8_next(const uint8_t *bytes, size_t length, size_t offset, uint32_t *codepoint);
-bool rules_utf8_validate(const uint8_t *bytes, size_t length, size_t *bad_offset);
-uint32_t rules_fold_cp(uint32_t codepoint);
-bool rules_is_word_cp(uint32_t codepoint);
-bool rules_is_space_cp(uint32_t codepoint);
-bool rules_prev_is_word(const uint8_t *bytes, size_t offset);
-bool rules_terms_equal(rules_span left, rules_span right);
-
 void rules_answer_clear(rules_text_answer *answer);
 void rules_answer_refuse(rules_text_answer *answer, uint8_t reason, uint32_t offset, uint32_t length);
-void rules_scan_terms(const rules_state *state, rules_span text, rules_text_answer *answer);
-void rules_scan_prices(rules_span text, rules_text_answer *answer);
 
 void editorial_rules_rules_on_zone_set(void *raw_state, const ev_head *head, const editorial_rule_zone_set *event);
 void editorial_rules_rules_on_cadence_set(void *raw_state, const ev_head *head,

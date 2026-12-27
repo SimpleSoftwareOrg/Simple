@@ -232,9 +232,10 @@ static void t_non_commands_wrong_versions_and_null_emit_nothing(ctest_t *test) {
     evtest_event fact = {.kind = MONEY_SALES_RECEIPT_SET, .len = sizeof sale, .payload = &sale, .stored = true};
     CHECK(test, sales_bench_open());
     CHECK_EQ_I64(test, evtest_kit_step(sales_bench_kit(), &fact), EVTEST_NOT_HANDLED);
-    CHECK_EQ_U64(test, sales_module.handler_count, 2);
+    CHECK_EQ_U64(test, sales_module.handler_count, 3);
     CHECK_EQ_U64(test, sales_module.handlers[0].kind, MONEY_SALES_PUT_RECEIPT);
     CHECK_EQ_U64(test, sales_module.handlers[1].kind, MONEY_SALES_PUT_TAKEN_UP_TO);
+    CHECK_EQ_U64(test, sales_module.handlers[2].kind, MONEY_SALES_PUT_NIGHT_INCOME);
     direct_put(NULL, &sale, &sink);
     CHECK_EQ_U64(test, sink.reserves, 0);
     CHECK(test, accepted(&sale));

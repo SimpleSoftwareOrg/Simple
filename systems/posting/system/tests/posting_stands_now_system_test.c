@@ -1,9 +1,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
-
 enum {
     STANDS_SYS_BOT = 1,
     STANDS_SYS_OTHER_EVENT = 42,
@@ -12,8 +12,7 @@ enum {
     STANDS_SYS_PAUSE_S = 3600,
     STANDS_SYS_LONG_LIMIT_S = 21600,
     STANDS_SYS_SHORT_LIMIT_S = 600,
-    STANDS_SYS_CAN = 3,
-    STANDS_SYS_CAN_DEL = 1
+    STANDS_SYS_CAN = 3, STANDS_SYS_CAN_DEL = 1
 };
 
 static const char STANDS_SYS_DUE_TEXT[] = "Friday, 15 January 2027 at 11:00";
@@ -449,13 +448,10 @@ static void stands_sys_gen_apply(ctest_t *test, uint32_t bits) {
 static void stands_sys_gen_verify(ctest_t *test, uint32_t bits) {
     const uint32_t pause_mode = (bits >> 8) & 3u;
     const uint32_t calls_before = approval_kit_calls();
-    bool says_none;
-    bool says_later;
-    bool says_stop;
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
-    says_none = !approval_kit_says("as things stand:");
-    says_later = approval_kit_says("it goes out later than planned:");
-    says_stop = approval_kit_says("nothing goes out") || approval_kit_says("somebody has to put it up there");
+    const bool says_none = !approval_kit_says("as things stand:");
+    const bool says_later = approval_kit_says("it goes out later than planned:");
+    const bool says_stop = approval_kit_says("nothing goes out") || approval_kit_says("somebody has to put it up there");
     if (pause_mode == 1u) {
         stands_sys_pass(test, 360u);
         stands_sys_answer_other_if_open(test, calls_before);
@@ -472,14 +468,17 @@ static void stands_sys_gen_verify(ctest_t *test, uint32_t bits) {
     else if (says_none) CHECK(test, approval_kit_calls() > calls_before);
 }
 
-static void t_generated_truth_sample(ctest_t *test) {
+static void stands_sys_gen_steps(ctest_t *test, uint32_t from, uint32_t end) {
     uint64_t seed = 0x51A4D501ULL;
-    for (uint32_t step = 0u; step < 50u; step++) {
+    for (uint32_t step = 0u; step < end; step++) {
         const uint32_t bits = stands_sys_rand(&seed);
+        if (step < from) continue;
         stands_sys_gen_apply(test, bits);
         stands_sys_gen_verify(test, bits);
     }
 }
+static void t_generated_truth_sample(ctest_t *test) { stands_sys_gen_steps(test, 0u, 25u); }
+static void t_generated_truth_rest(ctest_t *test) { stands_sys_gen_steps(test, 25u, 50u); }
 
 CTEST_SUITE("posting_stands_now_system",
             {"switched_off_holds_then_sends", t_switched_off_holds_then_sends},
@@ -497,4 +496,5 @@ CTEST_SUITE("posting_stands_now_system",
             {"schedule_names_off_and_stopped", t_schedule_names_off_and_stopped},
             {"schedule_adds_nothing_for_hand_no_place_and_healthy", t_schedule_adds_nothing_for_hand_no_place_and_healthy},
             {"healthy_post_and_keys_gone_stay_clean", t_healthy_post_and_keys_gone_stay_clean},
-            {"generated_truth_sample", t_generated_truth_sample})
+            {"generated_truth_sample", t_generated_truth_sample},
+            {"generated_truth_rest", t_generated_truth_rest})

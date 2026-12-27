@@ -1,26 +1,13 @@
 #include <string.h>
 
+#include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_setup/src/posting_setup_internal.h"
 
 static const char *const LIMITS_KEYS[2] = {"missed_limit_s", "planning_window_days"};
 static const char *const EDITOR_KEYS[2] = {"person", "role"};
 static const char *const APPROVER_KEYS[2] = {"person", "enabled"};
 
-static const args_field FIELD_MISSED = {"missed_limit_s", NULL,
-    "Refused: missed_limit_s must be 60..604800 seconds.\n", "Refused: missed_limit_s must be 60..604800 seconds.\n",
-    EDITORIAL_MISSED_LIMIT_MIN_S, EDITORIAL_MISSED_LIMIT_MAX_S};
-static const args_field FIELD_WINDOW = {"planning_window_days", NULL,
-    "Refused: planning_window_days must be 1..365 days.\n", "Refused: planning_window_days must be 1..365 days.\n",
-    EDITORIAL_PLANNING_WINDOW_MIN_DAYS, EDITORIAL_PLANNING_WINDOW_MAX_DAYS};
-static const args_field FIELD_PERSON = {"person", "Refused: person is required (1..4294967295).\n",
-    "Refused: person must be 1..4294967295.\n", "Refused: person must be 1..4294967295.\n", 1, UINT32_MAX};
-static const args_field FIELD_ROLE = {"role", "Refused: role is required (0..2).\n",
-    "Refused: role must be 0, 1, or 2.\n", "Refused: role must be 0, 1, or 2.\n", 0, POSTING_ROLE_EDITOR};
-static const args_field FIELD_ENABLED = {"enabled", "Refused: enabled boolean is required.\n",
-    "Refused: enabled must be true or false.\n", "Refused: enabled must be true or false.\n", 0, 0};
-typedef struct posting_setup_limits_req { uint32_t missed; uint16_t window; bool has_missed, has_window; } posting_setup_limits_req;
-
-static void posting_setup_emit_limits(posting_setup_run *run, const posting_setup_limits_req *req) {
+static void posting_setup_emit_limits(posting_setup_run *run, const posting_answer_lines_limits *req) {
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .reason = POSTING_SETUP_REASON_OK,
                                      .text = "Updated editorial limits.\n"};
     if (req->has_missed) {
@@ -38,18 +25,13 @@ static void posting_setup_emit_limits(posting_setup_run *run, const posting_setu
 
 void posting_setup_do_limits(posting_setup_run *run) {
     args_keys keys = {.names = LIMITS_KEYS, .count = 2u};
-    uint64_t raw_missed = 0u, raw_window = 0u;
-    posting_setup_limits_req req = {0};
+    posting_answer_lines_limits req = {0};
     (void)args_known(run->reader, &keys);
-    req.has_missed = args_u64(run->reader, &FIELD_MISSED, &raw_missed) == ARGS_GIVEN;
-    req.has_window = args_u64(run->reader, &FIELD_WINDOW, &raw_window) == ARGS_GIVEN;
-    if (args_failing(run->reader) || (!req.has_missed && !req.has_window)) {
+    if (!posting_answer_lines_read_limits(run->reader, &req)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_OUT_OF_RANGE,
                                   "Refused: provide missed_limit_s (60..604800) or planning_window_days (1..365).\n");
         return;
     }
-    (void)posting_values_narrow_u32(raw_missed, &req.missed);
-    (void)posting_values_narrow_u16(raw_window, &req.window);
     posting_setup_emit_limits(run, &req);
 }
 
@@ -66,19 +48,18 @@ static void posting_setup_emit_editor(posting_setup_run *run, const editorial_po
         return;
     }
     if (!posting_setup_emit_editor_set(run->out, event)) return;
-    if (event->role < posting_ask_role_of(run->facts.access, event->person)) posting_setup_finish_approver(run, &spec, event->person);
-    else posting_setup_finish(run, &spec);
+    if (event->role < posting_ask_role_of(run->facts.access, event->person)) {
+        posting_setup_finish_approver(run, &spec, event->person);
+    } else {
+        posting_setup_finish(run, &spec);
+    }
 }
 
 void posting_setup_do_editors(posting_setup_run *run) {
     args_keys keys = {.names = EDITOR_KEYS, .count = 2u};
-    uint64_t raw_person = 0u, raw_role = 0u;
     editorial_posting_editor_set event = {0};
     (void)args_known(run->reader, &keys);
-    (void)args_u64(run->reader, &FIELD_PERSON, &raw_person);
-    (void)args_u64(run->reader, &FIELD_ROLE, &raw_role);
-    if (args_failing(run->reader) || !posting_values_narrow_u32(raw_person, &event.person) ||
-        !posting_values_narrow_u8(raw_role, &event.role)) {
+    if (!posting_answer_lines_read_editor(run->reader, &event)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: invalid editor role arguments.\n");
         return;
@@ -95,23 +76,21 @@ static void posting_setup_emit_approver(posting_setup_run *run, const editorial_
         return;
     }
     if (!posting_setup_emit_approver_set(run->out, event)) return;
-    if (event->enabled == 0u && posting_ask_is_approver(run->facts.access, event->person)) posting_setup_finish_approver(run, &spec, event->person);
-    else posting_setup_finish(run, &spec);
+    if (event->enabled == 0u && posting_ask_is_approver(run->facts.access, event->person)) {
+        posting_setup_finish_approver(run, &spec, event->person);
+    } else {
+        posting_setup_finish(run, &spec);
+    }
 }
 
 void posting_setup_do_approvers(posting_setup_run *run) {
     args_keys keys = {.names = APPROVER_KEYS, .count = 2u};
-    uint64_t raw_person = 0u;
-    bool enabled = false;
     editorial_posting_approver_set event = {0};
     (void)args_known(run->reader, &keys);
-    (void)args_u64(run->reader, &FIELD_PERSON, &raw_person);
-    (void)args_bool(run->reader, &FIELD_ENABLED, &enabled);
-    if (args_failing(run->reader) || !posting_values_narrow_u32(raw_person, &event.person)) {
+    if (!posting_answer_lines_read_approver(run->reader, &event)) {
         posting_setup_finish_fail(run, EDITORIAL_SETUP_OUTCOME_INVALID, POSTING_SETUP_REASON_BAD_ARGS,
                                   "Refused: invalid approver arguments.\n");
         return;
     }
-    event.enabled = enabled ? 1u : 0u;
     posting_setup_emit_approver(run, &event);
 }

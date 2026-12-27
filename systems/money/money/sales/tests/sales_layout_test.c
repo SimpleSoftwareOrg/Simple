@@ -58,6 +58,7 @@ static void t_night_record_layout_is_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(money_sales_shared_night, voided), 16);
     CHECK_EQ_U64(test, offsetof(money_sales_shared_night, open), 20);
     CHECK_EQ_U64(test, offsetof(money_sales_shared_night, refused), 24);
+    CHECK_EQ_U64(test, offsetof(money_sales_shared_night, visitors), 28);
     CHECK_EQ_U64(test, offsetof(money_sales_shared_night, bar_cents), 32);
     CHECK_EQ_U64(test, offsetof(money_sales_shared_night, door_cents), 40);
     CHECK_EQ_U64(test, offsetof(money_sales_shared_night, other_reg_cents), 48);
@@ -153,6 +154,8 @@ static void t_type_ids_are_the_contract_ids(ctest_t *test) {
     CHECK_EQ_U64(test, MONEY_SALES_TAKEN_UP_TO, 4101);
     CHECK_EQ_U64(test, MONEY_SALES_REJECTED, 4102);
     CHECK_EQ_U64(test, MONEY_SALES_NIGHT_FIGURES, 4103);
+    CHECK_EQ_U64(test, MONEY_SALES_PUT_NIGHT_INCOME, 4124);
+    CHECK_EQ_U64(test, MONEY_SALES_NIGHT_VISITORS_SET, 4125);
 }
 
 static void t_rows_carry_their_payload_size_and_name(ctest_t *test) {
@@ -170,11 +173,12 @@ static void t_rows_carry_their_payload_size_and_name(ctest_t *test) {
     CHECK_EQ_STR(test, entry_of(MONEY_SALES_NIGHT_FIGURES)->name, "money.sales_night_figures");
 }
 
-static void t_module_declares_two_handlers_one_read_and_no_fold(ctest_t *test) {
+static void t_module_declares_three_handlers_one_read_and_no_fold(ctest_t *test) {
     CHECK_EQ_STR(test, sales_module.name, "money.sales");
-    CHECK_EQ_U64(test, sales_module.handler_count, 2);
+    CHECK_EQ_U64(test, sales_module.handler_count, 3);
     CHECK_EQ_U64(test, sales_module.handlers[0].least, sizeof(money_sales_receipt));
     CHECK_EQ_U64(test, sales_module.handlers[1].least, sizeof(money_sales_mark));
+    CHECK_EQ_U64(test, sales_module.handlers[2].least, sizeof(money_sales_night_income));
     CHECK_EQ_U64(test, sales_module.selector_count, 0);
     CHECK_EQ_U64(test, sales_module.read_count, 1);
     CHECK_EQ_STR(test, sales_module.reads[0].selector, "money.sales_shared");
@@ -203,5 +207,6 @@ CTEST_SUITE("sales_layout",
              t_commands_are_ephemeral_facts_durable_in_the_money_range},
             {"type_ids_are_the_contract_ids", t_type_ids_are_the_contract_ids},
             {"rows_carry_their_payload_size_and_name", t_rows_carry_their_payload_size_and_name},
-            {"module_declares_two_handlers_one_read_and_no_fold", t_module_declares_two_handlers_one_read_and_no_fold},
+            {"module_declares_three_handlers_one_read_and_no_fold",
+             t_module_declares_three_handlers_one_read_and_no_fold},
             {"module_wiring_validates_in_its_subsystem", t_module_wiring_validates_in_its_subsystem})

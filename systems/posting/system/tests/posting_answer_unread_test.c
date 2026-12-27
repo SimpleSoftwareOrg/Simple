@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "lib/drv/https/https.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "systems/posting/channels/catalog/channels_catalog.h"

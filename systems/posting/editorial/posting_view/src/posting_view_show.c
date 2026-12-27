@@ -27,9 +27,9 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
     if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
         posting_view_buf_cstr(buf, pub_marks_pub_word(&books, item));
     }
-    posting_view_put_seen(buf, facts, item);
+    posting_facts_put_seen(buf, facts, item);
     append_pub_step(buf, facts, item);
-    posting_view_put_follow(buf, facts, item);
+    posting_facts_put_follow(buf, facts, item);
     posting_lines_put_address(buf, item->url);
     posting_view_buf_raw(buf, "\n", 1u);
 }
@@ -97,7 +97,7 @@ static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry 
 }
 
 static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *bytes, uint32_t text_len) {
-    if (ctx->out != NULL) (void)posting_view_emit_blob(ctx, bytes, text_len, ctx->scratch->blob_hash);
+    if (ctx->out != NULL) (void)posting_reply_pages_emit_blob(ctx->reply_io, bytes, text_len, ctx->scratch->blob_hash);
     else (void)sha256_of(bytes, text_len, ctx->scratch->blob_hash);
 }
 
@@ -107,7 +107,6 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     size_t bounded = text.len <= EDITORIAL_TEXT_MAX ? text.len : EDITORIAL_TEXT_MAX;
     if (!posting_view_narrow_u32(bounded, &text_len)) return;
     emit_show_hash(ctx, (const unsigned char *)(text.ptr != NULL ? text.ptr : ""), text_len);
-    posting_view_note_refused(ctx, entry);
     append_show_head(reply, ctx, entry);
     append_show_approval(ctx, entry, reply);
     posting_names_append_show(reply, &ctx->facts, entry);
@@ -119,7 +118,7 @@ void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_ent
     posting_answer_lines_put_written(reply, ctx->facts.content, entry);
     posting_view_append_kept(reply, ctx, entry, (core_str_t){text.ptr, text_len});
     answer_words_text(reply, text, text_len);
-    if (ctx->out != NULL) posting_view_send_text(ctx, (core_str_t){reply->data, reply->used}, 0);
+    if (ctx->out != NULL) posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply->data, reply->used}, 0);
 }
 
 bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scratch *scratch,
@@ -127,6 +126,8 @@ bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scrat
     const posts_entry *entry = posts_find(facts->posts, post_id);
     posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000};
     if (entry == NULL) return false;
+    ctx.facts.approve_ask = &scratch->approve_ask;
+    posting_approve_reset(&scratch->approve_ask);
     posting_view_render_show_found(&ctx, entry, reply);
     return true;
 }
@@ -148,11 +149,6 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
                                   const posting_page_show_input *input, const posting_view_show_cbs *cbs) {
     posting_view_scratch *scratch = ctx->scratch;
     posting_page_show_room room = {
-        .wait = {.row_text = scratch->wait_text, .row_text_cap = sizeof scratch->wait_text,
-                 .channel = scratch->wait_channel, .channel_cap = sizeof scratch->wait_channel,
-                 .beginning = scratch->wait_beginning, .beginning_cap = sizeof scratch->wait_beginning,
-                 .moment = scratch->wait_moment, .moment_cap = sizeof scratch->wait_moment,
-                 .lang = scratch->wait_lang, .picture = &scratch->wait_picture, .parts = &scratch->wait_parts},
         .place_ctx = ctx, .get_place = cbs->get_place, .get_ticket = cbs->get_ticket,
         .prices = ctx->show_prices, .prices_cap = POSTING_PAGE_PRICES_MAX,
         .ticket = scratch->show_ticket, .ticket_cap = sizeof scratch->show_ticket,
@@ -160,6 +156,7 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
         .place_chan = scratch->show_place_chan[0], .place_chan_cap = sizeof scratch->show_place_chan[0],
         .work = ctx->show_work};
     posting_page_show_source src = {.input = input, .sheet = sheet, .room = &room};
+    posting_view_wait_room(scratch, &room.wait);
     cbs->visit(&src, cbs->user);
 }
 
@@ -169,7 +166,7 @@ void posting_view_render_show(const posting_view_ctx *ctx) {
     if (entry == NULL) {
         posting_view_buf_cstr(&reply, posting_view_reason_text(POSTING_REASON_POST_NOT_FOUND));
         posting_view_buf_raw(&reply, "\n", 1u);
-        posting_view_send_text(ctx, (core_str_t){reply.data, reply.used}, 1u);
+        posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 1u);
         return;
     }
     if (rows_looked(ctx->answer->call.ticket.conn)) {

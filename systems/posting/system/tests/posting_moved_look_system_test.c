@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { LOOK_GOOGLE = 3, LOOK_FEED = 4, LOOK_PHOTO = 5, LOOK_SERVICES = 3, LOOK_SOON = POSTING_BENCH_START_UTC + 50, LOOK_WAIT_S = 900,

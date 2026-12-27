@@ -156,7 +156,7 @@ static void t_words_of_the_service_never_stand_there(ctest_t *test) {
     CHECK(test, posts_kit_open(0u));
     keys_kit_sent.wrong = way_plain_refusal;
     CHECK(test, posts_kit_plan(POSTS_KIT_WAITING, WAY_SOON_S) && posts_kit_run(12u, WAY_MINUTE_MS));
-    CHECK(test, posts_kit_look("/posts", "page01") && way_refused_page("Not sent"));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Not sent") && !page_kit_says("words of the service"));
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && way_refused_page("Not sent"));
 }
 

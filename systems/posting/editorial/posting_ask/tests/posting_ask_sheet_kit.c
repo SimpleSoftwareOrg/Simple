@@ -22,7 +22,7 @@ bool posting_ask_sheet_kit_hash(const posting_ask_sheet_kit *kit, const uint8_t 
     memset(out, 0, EDITORIAL_HASH_BYTES);
     if (entry == NULL) return false;
     after = posting_ask_after_approve(&facts, &room, entry, kit->now_us);
-    return approval_words_sheet_hash(&after->post, &room.approval, out);
+    return approval_words_sheet_hash(&after->post, &room.gate.approval, out);
 }
 
 bool posting_ask_sheet_kit_hex(const posting_ask_sheet_kit *kit, const uint8_t post_id[EDITORIAL_ID_BYTES],

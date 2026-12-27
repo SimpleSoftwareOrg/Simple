@@ -93,6 +93,7 @@ static void put_income(vm_result *result, const money_sales_shared_night *record
     }
     if (record->source == MONEY_SOURCE_TOTALS) {
         put_sum(result, record->bar_cents, record->door_cents, NULL);
+        if (record->visitors != 0) put_number(result, ", visitors ", record->visitors);
         return;
     }
     put_sum(result, record->bar_cents, record->door_cents, &record->other_reg_cents);

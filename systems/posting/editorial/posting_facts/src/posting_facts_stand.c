@@ -79,27 +79,8 @@ bool posting_facts_put_stand_reason(posting_view_buf *buf, const posting_view_fa
     return true;
 }
 
-static void put_stand_step(posting_view_buf *buf, const post_stand *stand, const stand_words_step *words, core_str_t number) {
-    const char *why = stand_words_why(&stand->facts);
-    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    if (why != NULL) posting_view_buf_cstr(buf, why);
-    if (why != NULL) posting_view_buf_cstr(buf, "; ");
-    if (number.len > 0u && stand_words_by_hand(words)) posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_STEP);
-    posting_view_buf_cstr(buf, words->todo);
-    if (number.len > 0u && words->row == POST_STEP_ROW_CHANGE_REFUSED) {
-        posting_view_buf_cstr(buf, "; if this post has another number, give resolve that number as message");
-    }
-    posting_view_buf_mark_step(buf, words->action);
-}
-
 static core_str_t number_of(const posting_view_facts *facts, const post_stand *stand) {
     return stand->message == NULL ? (core_str_t){NULL, 0} : posting_facts_typed_number(facts, stand->message->pub_id);
-}
-
-static void put_step_of(posting_view_buf *buf, const post_stand *stand, const char *action, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", action);
-    if (strcmp(action, "resolve") == 0 && stand->record != NULL) posting_view_buf_part_id(buf, POSTING_PART_PUB, " pub_id=", stand->record->pub_id);
-    else posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", post_id);
 }
 
 bool posting_facts_put_week_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
@@ -110,8 +91,8 @@ bool posting_facts_put_week_action(posting_view_buf *buf, const posting_view_fac
     stand = posting_facts_stand(facts, entry);
     words = stand.message == NULL ? NULL : stand_words_of_week(&stand.facts);
     if (words == NULL) return false;
-    put_step_of(buf, &stand, words->action, entry->post_id);
-    put_stand_step(buf, &stand, words, number_of(facts, &stand));
+    posting_answer_lines_put_step_of(buf, &stand, words->action, entry->post_id);
+    posting_answer_lines_put_stand_step(buf, &stand, words, number_of(facts, &stand));
     return true;
 }
 
@@ -120,12 +101,8 @@ static const stand_words_step *words_of(const posting_view_facts *facts, const p
     return words == NULL || says_enough(facts, record, stand, words->row) ? NULL : words;
 }
 
-static bool may_keep_the_old(const posting_view_facts *facts, const posts_entry *entry, const stand_words_step *words) {
-    if (words->row != POST_STEP_ROW_CHANGE_REFUSED || !posting_content_by_hand(facts->content, entry->channel)) return false;
-    return posting_out_may_drop_text(facts->content, entry->post_id);
-}
-
 bool posting_facts_put_stand_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const stand_words_step *words;
     post_stand stand;
@@ -133,9 +110,9 @@ bool posting_facts_put_stand_action(posting_view_buf *buf, const posting_view_fa
     stand = posting_facts_stand(facts, entry);
     words = words_of(facts, record, &stand);
     if (words == NULL) return false;
-    put_step_of(buf, &stand, words->action, entry->post_id);
-    put_stand_step(buf, &stand, words, number_of(facts, &stand));
-    if (may_keep_the_old(facts, entry, words)) posting_view_buf_cstr(buf, "; or call reject if the old text is right");
+    posting_answer_lines_put_step_of(buf, &stand, words->action, entry->post_id);
+    posting_answer_lines_put_stand_step(buf, &stand, words, number_of(facts, &stand));
+    if (post_known_may_keep_the_old(&books, entry, words)) posting_view_buf_cstr(buf, "; or call reject if the old text is right");
     if (words->row != POST_STEP_ROW_CHANGE_REFUSED || posting_facts_typed_number(facts, record->subject).len == 0u) return true;
     posting_answer_lines_put_right_event(buf, facts->content, record);
     return true;
