@@ -16,7 +16,7 @@ static const char golden_columns[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Spring social\",\"day_words\":\"Tomorrow, 2"
     "2:00\",\"start\":\"22:00\",\"end_words\":\"Sold out\",\"day_short\":\"Sat 5\",\"title_short\":\"Spring social\",\"id\":\"e1000000-0000-0000-0000-"
     "000000000001\",\"night\":20792,\"end\":240,\"kind\":\"Social\",\"series\":\"\",\"state\":\"sold_out\","
-    "\"state_words\":\"Sold out\",\"to\":\"night:2026-12-05\",\"begins_this\":[{\"this_week\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]},"
+    "\"state_words\":\"Sold out\",\"to\":\"night:2026-12-05\",\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Odd \\\"night\\\"\",\"day_words\":\"Sun 6 De"
     "c, 23:00\",\"start\":\"23:00\",\"end_words\":\"23:00\",\"day_short\":\"Sun 6\",\"title_short\":\"Odd \\\"night\\\"\",\"id\":\"e1000000-0000-0000-0000-"
     "000000000002\",\"night\":20793,\"end\":300,\"kind\":\"Party\",\"series\":\"\",\"state\":\"open\","
