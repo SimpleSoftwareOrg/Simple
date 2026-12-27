@@ -1,5 +1,6 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const schedule_entry *plan = facts->schedule == NULL ? NULL : schedule_find(facts->schedule, post_id);
@@ -36,11 +37,13 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
 
 static stands_now_outcome put_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place) {
     const publications_record *own = posting_facts_own_pub(facts, entry);
+    const posting_out_own left = posting_out_text_of(facts->content, entry->post_id).own;
     const goes_out_facts goes = {.content = facts->content, .held = {.alerts = facts->alerts,
         .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc,
         .channel = entry->channel, .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
     if (own != NULL && own->state != EDITORIAL_PUB_DUE_STATE) return STANDS_NOW_NONE;
+    if (left == POSTING_OUT_OWN_WENT || left == POSTING_OUT_OWN_UNSENT) return STANDS_NOW_NONE;
     if (posting_facts_next_change(facts, entry->post_id, entry->channel).is_for_a_person != 0) return STANDS_NOW_NONE;
     if (own != NULL || place == STANDS_NOW_APPROVED) return stands_now_put_change(buf, &goes, &plan, place);
     return stands_now_put(buf, &goes, &plan, place == STANDS_NOW_WHERE);
