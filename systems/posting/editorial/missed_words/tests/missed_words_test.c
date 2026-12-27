@@ -126,7 +126,21 @@ static void t_missed_words_a_held_text_without_its_yes_is_no_promise(ctest_t *te
                              " action=switch_set channel=2 do=switch publishing on with switch_set; then look at waiting and do what its rows say\n");
 }
 
+static void t_missed_words_a_new_quiet_day_is_no_promise(ctest_t *test) {
+    missed_words_held alone = {.count = 1u, .quiet = 1u, .channel = 2u, .is_disabled = true};
+    missed_words_held beside = {.count = 4u, .waiting = 1u, .quiet = 2u, .by_hand = 1u, .channel = 2u};
+    missed_words_expect_held(test, &alone,
+                             "alert kind=posts_held channel=2 severity=info count=1 reason=1 approved post does not go out, also when the channel"
+                             " runs again: today became a quiet day action=waiting do=look at waiting and do what its row says\n");
+    missed_words_expect_held(test, &beside,
+                             "alert kind=posts_held channel=2 severity=info count=4 reason=1 approved post waits since its planned time and can still"
+                             " go out by itself, because the channel is switched off; 2 approved posts do not go out, also when the channel runs"
+                             " again: today became a quiet day; 1 approved correction has to be made by hand in the channel"
+                             " action=switch_set channel=2 do=switch publishing on with switch_set; then look at waiting and do what its rows say\n");
+}
+
 CTEST_SUITE("missed_words",
+            {"a_new_quiet_day_is_no_promise", t_missed_words_a_new_quiet_day_is_no_promise},
             {"name_each_cause", t_missed_words_name_each_cause},
             {"count_the_old_posts", t_missed_words_count_the_old_posts},
             {"a_held_text_without_its_yes_is_no_promise", t_missed_words_a_held_text_without_its_yes_is_no_promise},

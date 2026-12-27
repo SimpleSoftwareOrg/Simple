@@ -40,7 +40,7 @@ echo $name >> "\$WORK/starts"
 trap "exit 0" TERM
 [ ! -e "\$WORK/fails-$name" ] || exit 4
 [ $name = mute ] || echo ready >&3
-while :; do sleep 1 & wait \$!; done
+while kill -0 \$PPID 2> /dev/null; do sleep 1 & wait \$!; done
 SCRIPT
   digest="$(sha256sum "$work/start" | cut -d ' ' -f 1)"
   install -m 700 "$work/start" "$home/app/$digest"
@@ -80,13 +80,17 @@ runs() {
   echo "rescue_trial: $2 ok"
 }
 
-comes_back() {
+await_back() {
   local left=100
   until [ "$(tail -n 1 "$work/starts")" = "$1" ] && grep -qE '^run [0-9]+ ready ' "$home/run"; do
     [ "$left" != 0 ] || fail "$1 does not come back"
     left=$((left - 1))
     sleep 0.05
   done
+}
+
+comes_back() {
+  await_back "$1"
   runs "$@"
 }
 
@@ -247,12 +251,181 @@ part_bad() {
   "$home/starter" "$home" status | grep -qx "frozen no" || fail "open does not open"
 }
 
+part_version() {
+  local name="$1" digest
+  printf '%s\n' '#!/usr/bin/env bash' "echo \"$name while \$(tail -n 1 \"\$WORK/starts\") runs\" >> \"\$WORK/asked\"" \
+    '[ "$1" = check ] && [ -x "$2" ] && [ -s "$3/events.raw" ] && [ -d "$4" ] || exit 9' 'echo "old program: $2"' '. "$WORK/answer"' > "$work/part"
+  digest="$(sha256sum "$work/part" | cut -d ' ' -f 1)"
+  install -D -m 700 "$work/part" "$home/parts/$digest"
+  { cat "$home/app/${version[$name]}"; echo "#: part $digest factory-handback"; } > "$work/start"
+  digest="$(sha256sum "$work/start" | cut -d ' ' -f 1)"
+  install -m 700 "$work/start" "$home/app/$digest"
+  version["$name"]="$digest"
+}
+
+with_two() {
+  part_version one
+  part_version two
+  "$home/starter" "$home" take "${version[one]}" > /dev/null
+  "$home/starter" "$home" take "${version[two]}" > /dev/null
+  mkdir -p "$work/dir" "$home/release"
+  echo events > "$work/dir/events.raw"
+  echo "dir $work/dir" > "$home/release/order"
+  "$home/starter" "$home" freeze > /dev/null
+  : >> "$work/starts"
+  setsid -f "$home/begin" > /dev/null 2>&1
+  await_back two
+  : > "$work/asked"
+}
+
+goes_back() {
+  local began=$SECONDS
+  ask 0 start before
+  grep -q "$1" "$work/said" || fail "it does not say: $1"
+  [ $((SECONDS - began)) -lt 9 ] || fail "the question lasts $((SECONDS - began)) s"
+  [ -z "$(find "$home" -maxdepth 1 -name 'rescue-ask.*')" ] || fail "the copy is still there"
+  runs one "$2"
+}
+
+held='echo "way back: different; project 2 Second is held by a person: open it and lift every hold first, then check again"; exit 1'
+
+part_forgets() {
+  echo "$held" > "$work/answer"
+  with_two
+  goes_back "DOES NOT KNOW this and may start runs there: project 2 Second is held by a person$" "a way back names what it forgets"
+  [ "$(cat "$work/asked")" = "two while one runs" ] || fail "asked: $(cat "$work/asked")"
+  [ "$(grep -n "runs and is ready" "$work/said" | cut -d: -f1)" -lt "$(grep -n "DOES NOT KNOW" "$work/said" | cut -d: -f1)" ] || fail "the question comes before the way back"
+}
+
+part_forgets_nothing() {
+  echo 'echo "way back: can go back"; exit 0' > "$work/answer"
+  with_two
+  goes_back "knows everything that version ${version[two]} holds to" "a way back that forgets nothing says so"
+}
+
+part_forgets_itself() {
+  echo 'echo "way back: can go back"; exit 0' > "$work/answer"
+  with_two
+  ask 0 start "${version[two]}"
+  [ ! -s "$work/asked" ] || fail "a version is asked about itself"
+  runs two "a version is not asked about itself"
+}
+
+part_forgets_ask() {
+  local starts
+  echo "$held" > "$work/answer"
+  with_two
+  starts="$(cat "$work/starts")"
+  ask 1 ask before
+  grep -q "DOES NOT KNOW.*project 2 Second is held by a person$" "$work/said" || fail "the word ask does not name it"
+  echo 'echo "way back: can go back"; exit 0' > "$work/answer"
+  ask 0 ask "${version[one]}"
+  echo 'echo "way back: io error"; exit 1' > "$work/answer"
+  ask 2 ask before
+  grep -q "is not known: way back: io error" "$work/said" || fail "the word ask does not say that it does not know"
+  ask 2 ask "${version[two]}"
+  [ "$(cat "$work/starts")" = "$starts" ] && "$home/starter" "$home" status | grep -qx "started ${version[two]}" || fail "the word ask changed something"
+  "$home/starter" "$home" status | grep -qx "frozen yes" && [ -z "$(find "$home" -maxdepth 1 -name 'rescue-ask.*')" ] || fail "the word ask left something"
+}
+
+part_forgets_unknown() {
+  echo 'echo "way back: can go back"; exit 3' > "$work/answer"
+  with_two
+  ask 2 ask before
+  grep -q "forgets is not known: " "$work/said" || fail "a yes with a bad end is taken for a yes"
+  echo 'echo "way back: io error"; exit 1' > "$work/answer"
+  goes_back "forgets is not known: way back: io error" "a check that cannot read is not a no"
+}
+
+part_forgets_nobody() {
+  echo 'exit 0' > "$work/answer"
+  with_two
+  chmod 000 "$work/dir/events.raw"
+  ask 2 ask before
+  grep -q "is not known: no answer, or no room for a copy of the events" "$work/said" || fail "it is not said that the events cannot be copied"
+  rm "$home/release/order"
+  ask 2 ask before
+  grep -q "is not known: nobody could be asked" "$work/said" || fail "it is not said that nobody could be asked"
+  runs two "nobody to ask is said"
+}
+
+part_forgets_hangs() {
+  echo 'trap "" TERM; for i in {1..60}; do sleep 0.1; done; : > "$WORK/check.end"' > "$work/answer"
+  with_two
+  export -f timeout
+  RESCUE_ASK_S=0.2 ask 2 ask before
+  grep -q "is not known: no answer in 0.2 s" "$work/said" || fail "it is not said that no answer came"
+  [ ! -e "$work/check.end" ] || fail "the check was not ended"
+  [ -z "$(find "$home" -maxdepth 1 -name 'rescue-ask.*')" ] || fail "the copy is still there"
+  runs two "a check that ignores its end is ended hard"
+}
+
+timeout() { # a tenth of the time before the hard end
+  [ "$1" != -k ] || set -- -k "$(($2 / 10)).$(($2 % 10))" "${@:3}"
+  command timeout "$@"
+}
+
+ends_while_asking() {
+  echo 'echo "$$" > "$WORK/check.pid"; sleep 20' > "$work/answer"
+  with_two
+  "$rescue" "$home" "$1" before > "$work/said" 2>&1 &
+  soon "nobody is asked" test -s "$work/check.pid"
+  kill -TERM "$!"
+  ! wait "$!" 2> /dev/null || fail "a rescue that was ended says that all is well"
+  soon "the check goes on after the rescue" ends "$(cat "$work/check.pid")"
+  [ -z "$(find "$home" -maxdepth 1 -name 'rescue-ask.*')" ] || fail "the copy is still there"
+  runs "$2" "a rescue that is ended while it asks ($1) leaves nothing"
+}
+
+ends() { ! kill -0 "$1" 2> /dev/null; }
+
+soon() { # WHAT IS WRONG IF NOT, COMMAND... : asks for at most 5 s
+  local left=100
+  until "${@:2}"; do
+    [ "$left" -gt 0 ] || fail "$1"
+    left=$((left - 1))
+    sleep 0.05
+  done
+}
+
+part_forgets_ended() { ends_while_asking start one; }
+
+part_forgets_ask_ended() { ends_while_asking ask two; }
+
+part_forgets_otherwise() {
+  echo 'echo "way back: different"; echo "different: the tasks"; exit 1' > "$work/answer"
+  with_two
+  ask 1 ask before
+  grep -q "version ${version[one]} tells the runs, the tasks or the presses otherwise than version ${version[two]}$" "$work/said" || fail "another answer without a hold has no sentence"
+  ! grep -q "may start runs there" "$work/said" || fail "it speaks of a project though none is held"
+  runs two "another answer without a hold has its own sentence"
+}
+
+part_forgets_child() {
+  echo 'sleep 12 & echo "way back: can go back"; exit 0' > "$work/answer"
+  with_two
+  goes_back "knows everything" "a child of the check that lives on does not hold up a rescue"
+}
+
+part_forgets_dead() {
+  echo "$held" > "$work/answer"
+  with_two
+  stop_all
+  goes_back "DOES NOT KNOW.*project 2 Second is held by a person$" "also when the starter was dead the version that ran last is asked"
+  stop_all
+  rm "$home/run"
+  "$home/starter" "$home" thaw > /dev/null
+  "$home/starter" "$home" take "${version[two]}" > /dev/null
+  "$home/starter" "$home" status | grep -qx "started none" || fail "the starter remembers a start"
+  ask 1 ask "${version[one]}"
+}
+
 part_table() {
   with_pinned
   stop_all
   printf garbage > "$home/app/versions"
   ask 2 start "${version[two]}"
-  [ "$(tail -n 1 "$work/starts")" = one ] && grep -qE '^run [0-9]+ ready ' "$home/run" || fail "with a damaged table nothing runs"
+  await_back one
   echo "rescue_trial: a damaged table still brings up what ran last ok"
 }
 
@@ -290,7 +463,7 @@ part_link() {
 }
 
 parts=("${@:2}")
-[ "${#parts[@]}" != 0 ] || parts=(plain refused mute killed nothing_starts hung service_lies held given_up cannot_start bad table hung_starter nothing_is_ended link)
+[ "${#parts[@]}" != 0 ] || parts=(plain refused mute killed nothing_starts hung service_lies held given_up cannot_start bad forgets forgets_nothing forgets_itself forgets_ask forgets_unknown forgets_nobody forgets_hangs forgets_ended forgets_ask_ended forgets_otherwise forgets_child forgets_dead table hung_starter nothing_is_ended link)
 for name in "${parts[@]}"; do
   stop_all
   rm -rf -- "${work:?}"/*

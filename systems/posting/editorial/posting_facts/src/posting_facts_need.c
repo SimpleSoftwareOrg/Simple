@@ -70,12 +70,10 @@ static bool today_is_quiet(const posting_view_facts *facts, const posts_entry *e
 }
 
 static void put_another_day(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const lost_words_step *step) {
-    static const lost_words_step again = {.action = "schedule", .names_a_day = 1u};
-    static const char another[] = "schedule it for another day, today is a quiet day; or withdraw it";
+    static const char another[] = "schedule it for another day, today is a quiet day";
     if (step->action == NULL || strcmp(step->action, "schedule") != 0 || !today_is_quiet(facts, entry)) return;
     if (posting_view_buf_part_of(buf, POSTING_PART_DO).len > 0u) return;
-    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=",
-                               posting_facts_all_days_quiet(facts, entry) ? posting_answer_lines_all_quiet_todo(&again) : another);
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", another);
 }
 
 void posting_facts_put_need_wait(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,

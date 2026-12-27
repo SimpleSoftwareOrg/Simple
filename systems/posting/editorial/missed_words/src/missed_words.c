@@ -99,22 +99,36 @@ static void missed_words_put_held_by_hand(posting_view_buf *buf, uint32_t by_han
                                              : " approved corrections have to be made by hand in the channel");
 }
 
+static void missed_words_put_held_quiet(posting_view_buf *buf, uint32_t quiet) {
+    put_count(buf, "", quiet);
+    posting_view_buf_cstr(buf, quiet == 1u ? " approved post does not go out" : " approved posts do not go out");
+    posting_view_buf_cstr(buf, ", also when the channel runs again: today became a quiet day");
+}
+
+static uint32_t missed_words_for_a_person(const missed_words_held *held) {
+    return held->refused + held->by_hand + held->quiet;
+}
+
 static bool missed_words_waits_for_a_person(const missed_words_held *held) {
-    return held->refused + held->by_hand != 0u && held->refused + held->by_hand == held->count;
+    return missed_words_for_a_person(held) != 0u && missed_words_for_a_person(held) == held->count;
 }
 
 static void missed_words_put_for_a_person(posting_view_buf *buf, const missed_words_held *held, bool is_after) {
-    if (held->refused != 0u) {
+    const struct {
+        void (*put)(posting_view_buf *buf, uint32_t count);
+        uint32_t count;
+    } parts[] = {{missed_words_put_held_refused, held->refused}, {missed_words_put_held_quiet, held->quiet},
+                 {missed_words_put_held_by_hand, held->by_hand}};
+    for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) {
+        if (parts[index].count == 0u) continue;
         posting_view_buf_cstr(buf, is_after ? "; " : "");
-        missed_words_put_held_refused(buf, held->refused);
+        parts[index].put(buf, parts[index].count);
+        is_after = true;
     }
-    if (held->by_hand == 0u) return;
-    posting_view_buf_cstr(buf, is_after || held->refused != 0u ? "; " : "");
-    missed_words_put_held_by_hand(buf, held->by_hand);
 }
 
 static void missed_words_put_held_reason(posting_view_buf *buf, const missed_words_held *held) {
-    const bool is_plain = held->waiting == 0u && held->edits == 0u && held->late == 0u && held->refused + held->by_hand == 0u;
+    const bool is_plain = held->waiting == 0u && held->edits == 0u && held->late == 0u && missed_words_for_a_person(held) == 0u;
     const uint32_t late = is_plain ? held->count : held->late;
     posting_view_buf_cstr(buf, " reason=");
     if (missed_words_waits_for_a_person(held)) {
@@ -146,8 +160,9 @@ static void put_step_do(posting_view_buf *buf, uint8_t sends, const char *words)
 }
 
 static void missed_words_put_person_step(posting_view_buf *buf, const missed_words_held *held) {
-    if (held->refused != 0u) {
-        posting_view_buf_cstr(buf, " action=waiting do=look at waiting and do what its row says");
+    if (held->by_hand != held->count) {
+        posting_view_buf_cstr(buf, held->count == 1u ? " action=waiting do=look at waiting and do what its row says"
+                                                     : " action=waiting do=look at waiting and do what its rows say");
         return;
     }
     posting_view_buf_cstr(buf, held->by_hand == 1u ? " action=waiting do=make it in the channel by hand, as its row in waiting says"
@@ -180,7 +195,7 @@ void missed_words_too_late(posting_view_buf *buf, const missed_words_held *held)
     put_count(buf, " severity=info count=", held->count);
     missed_words_put_held_reason(buf, held);
     missed_words_put_held_step(buf, held);
-    if (held->refused + held->by_hand != 0u && !missed_words_waits_for_a_person(held)) {
+    if (missed_words_for_a_person(held) != 0u && !missed_words_waits_for_a_person(held)) {
         posting_view_buf_cstr(buf, "; then look at waiting and do what its rows say");
     }
     posting_view_buf_cstr(buf, "\n");

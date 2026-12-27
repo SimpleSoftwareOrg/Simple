@@ -105,6 +105,7 @@ void posting_watch_put_leaving_alert(posting_view_buf *buf, const posting_view_f
 const uint8_t *posting_watch_event_of(const posting_view_facts *facts, const posting_alert_record *record);
 
 uint8_t posting_watch_send_gate(const posting_view_facts *facts, uint8_t channel);
+uint8_t posting_watch_opens_first(const posting_view_facts *facts, const posts_entry *entry, uint8_t channel);
 bool posting_watch_is_held_item(const posting_view_facts *facts, const publications_record *rec);
 uint32_t posting_watch_more_alerts(const posting_watch_ctx *ctx);
 void posting_watch_more_put(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t slot);

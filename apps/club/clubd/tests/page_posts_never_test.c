@@ -1,5 +1,4 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "apps/club/clubd/tests/posts_kit.h"
@@ -212,12 +211,12 @@ static bool never_open_plain(const char *desc) {
 }
 
 static bool never_parse_next(char list_out[32], char after_out[POSTS_KIT_DIGITS + 1], uint32_t *rest_out) {
-    const char *show = strstr(page_kit_reply, "\"Show ");
     const char *list_at = strstr(page_kit_reply, "\"list\":\"");
     const char *after_at = list_at == NULL ? NULL : strstr(list_at, "\"after\":\"");
     size_t list_len;
-    if (show == NULL || list_at == NULL || after_at == NULL) return false;
-    *rest_out = (uint32_t)strtoul(show + 6, NULL, 10);
+    if (list_at == NULL || after_at == NULL) return false;
+    *rest_out = posts_kit_rest();
+    if (*rest_out == 0u) return false;
     list_len = strcspn(list_at + 8, "\"");
     if (list_len >= 32u || strspn(after_at + 9, "0123456789abcdef") < POSTS_KIT_DIGITS) return false;
     memcpy(list_out, list_at + 8, list_len);

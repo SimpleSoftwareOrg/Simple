@@ -106,15 +106,16 @@ static void posting_watch_put_stopped_planned(posting_view_buf *buf, const posti
     posting_view_buf_u64(buf, held);
 }
 
-static uint8_t posting_watch_channel_of(const posting_view_facts *facts, const posting_alert_record *record) {
-    const posts_entry *entry = record->channel != 0u ? NULL : posts_find(facts->posts, record->post_id);
-    return entry == NULL ? record->channel : entry->channel;
+static uint8_t posting_watch_shut_for(const posting_view_facts *facts, const posting_alert_record *record) {
+    const posts_entry *entry = posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
+    if (record->channel != 0u || entry == NULL) return posting_watch_opens_first(facts, entry, record->channel);
+    return posting_watch_opens_first(facts, entry, entry->channel);
 }
 
 static void posting_watch_format_alert(posting_view_buf *buf, const posting_watch_ctx *ctx,
                                        const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(&ctx->facts);
-    buf->shut = posting_watch_send_gate(&ctx->facts, posting_watch_channel_of(&ctx->facts, record));
+    buf->shut = posting_watch_shut_for(&ctx->facts, record);
     if (posting_rows_put_not_sent(buf, &ctx->facts, record) || posting_watch_put_drafts_line(buf, ctx, record)) return;
     posting_watch_format_identity(buf, ctx, record);
     posting_alerts_put_week(buf, record);

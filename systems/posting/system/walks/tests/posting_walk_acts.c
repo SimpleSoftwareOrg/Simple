@@ -184,12 +184,6 @@ static bool walk_schedule_anew(ctest_t *test) {
     return walk_post_tool(test, POSTING_TOOL_SCHEDULE, more);
 }
 
-static bool walk_schedule_another_day(ctest_t *test) {
-    char more[48];
-    (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)walk_clock() + WALK_DAY_S);
-    return walk_post_tool(test, POSTING_TOOL_SCHEDULE, more);
-}
-
 static bool walk_event_is(ctest_t *test, uint8_t status) {
     walk_now()->status = status;
     if (status == WALK_CANCELLED) walk_all_may_go();
@@ -375,10 +369,10 @@ static const walk_letter WALK_LETTERS[] = {
     {'N', walk_neighbour_approved}, {'X', walk_neighbour_withdrawn},
     {'B', walk_week_goes_out}, {'M', walk_somebody_posts_the_same},
     {'t', walk_twin_approved}, {'j', walk_twin_corrected}, {'i', walk_twin_withdrawn}, {'g', walk_twin_loses_an_answer}, {'o', walk_twin_is_switched},
-    {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'+', walk_schedule_another_day}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
+    {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
     {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set},
     {'q', walk_ban_draft_word}, {'J', walk_edit_price}, {'F', walk_forbid_prices},
-    {'s', walk_switch_publishing}, {'<', walk_shorter_text_limit}, {'~', walk_quiet_day_added},
+    {'s', walk_switch_publishing}, {'<', walk_shorter_text_limit}, {'~', walk_quiet_day_added}, {'+', walk_schedule_another_day},
     {'^', walk_service_pause}, {'-', walk_unban_draft_word}};
 
 static bool walk_do(ctest_t *test, const walk_letter *step) {

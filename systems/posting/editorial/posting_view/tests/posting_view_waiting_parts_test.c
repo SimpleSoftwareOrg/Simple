@@ -251,9 +251,11 @@ static void t_waiting_parts_quiet_day(ctest_t *test) {
     quiet_parts = (posting_parts){0};
     quiet_buf = (posting_view_buf){.data = posting_view_parts_with, .cap = sizeof posting_view_parts_with - 1u, .parts = &quiet_parts};
     posting_view_wait_kit_fill_quiet(&quiet_buf, true);
-    posting_view_parts_check_one(test, &quiet_buf, POSTING_PART_ACTION, "switch_set");
-    posting_view_parts_check_one(test, &quiet_buf, POSTING_PART_CHANNEL, "1");
-    CHECK_EQ_U64(test, quiet_parts.twice, (uint64_t)(1u << POSTING_PART_CHANNEL));
+    posting_view_parts_check_one(test, &quiet_buf, POSTING_PART_ACTION, "withdraw");
+    posting_view_parts_check_one(test, &quiet_buf, POSTING_PART_DO,
+                                 "today became a quiet day, so it does not go out unless that is taken back: withdraw it;"
+                                 " to post it on another day, then call edit, approve and schedule");
+    CHECK_EQ_U64(test, quiet_parts.twice, 0u);
 }
 
 static void t_waiting_parts_proposed_typed_title_and_side(ctest_t *test) {

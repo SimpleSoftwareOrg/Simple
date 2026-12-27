@@ -71,6 +71,19 @@ core_str_t panel_words_str(const panel_words *words) {
     return (core_str_t){.ptr = words->text, .len = bytes};
 }
 
+void panel_says_set(panel_says *says, core_str_t text) {
+    core_buf_t line;
+    memset(says, 0, sizeof *says);
+    if (!core_buf_init(&line, says->text, sizeof says->text)) return;
+    words_clean(&line, text, PANEL_SAYS_MOST);
+    says->bytes = core_buf_len(&line) & UINT8_MAX;
+}
+
+core_str_t panel_says_str(const panel_says *says) {
+    size_t bytes = says->bytes < PANEL_SAYS_MOST ? says->bytes : PANEL_SAYS_MOST;
+    return (core_str_t){.ptr = says->text, .len = bytes};
+}
+
 bool panel_project_set(panel_project *project, uint32_t number, core_str_t name) {
     core_buf_t line;
     memset(project, 0, sizeof *project);

@@ -61,7 +61,7 @@ These cells and lists hold sentences for people. Claude has none of them, and no
 | --- | --- |
 | `heading` | The name of the event. Without an event, or when the event has no name here, the first line of the text, cut at a word (90 bytes) |
 | `title_short` | On list rows: `heading` shortened to at most 60 letters at a whole word boundary with `…`, matching `calendar_view_shorten` |
-| `state_bad`, `state_asks`, `state_calm` | Exactly one filled per state: `error` (`not_sure`, `not_sent`, `stopped`, `too_late`, `needs_help`, `still_online`), `warning` (`needs_a_yes`, `by_hand`, `no_address`, `needs_a_new_yes`, `no_text`), or `quiet` (the rest). Carries `posting_columns_state_word` as `id` and `posting_columns_state_short` as `text` |
+| `state_bad`, `state_asks`, `state_calm` | Exactly one filled per state: `error` (`not_sure`, `not_sent`, `stopped`, `too_late`, `needs_help`, `still_online`), `warning` (`needs_a_yes`, `by_hand`, `no_address`, `needs_a_new_yes`, `no_text`, `too_long`), or `quiet` (the rest). Carries `posting_columns_state_word` as `id` and `posting_columns_state_short` as `text` |
 | `channels` | On list rows, filled only when the list shows more than one distinct channel name (bounded by `chosen_count` and at most five `left` rows) |
 | `about` | Below it: the first words of the text when they are not the name; or "Without an event"; or what is wrong with the event |
 | `where` | The service and the channel: "Telegram, Tg main". A service without a name here is left out |

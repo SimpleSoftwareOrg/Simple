@@ -95,12 +95,6 @@ void posting_lines_put_too_late(posting_view_buf *buf) {
     posting_view_buf_mark_step(buf, "none");
 }
 
-void posting_lines_put_quiet_note(posting_view_buf *buf) {
-    posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, " quiet_day=",
-                               "today became a quiet day, so this post does not go out unless that is taken back: "
-                               "withdraw it, or let it go another day");
-}
-
 void posting_lines_put_row_end(posting_view_buf *buf) {
     posting_view_buf_part_end(buf);
     posting_view_buf_raw(buf, "\n", 1u);

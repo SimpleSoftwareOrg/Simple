@@ -105,6 +105,28 @@ static void t_a_thirty_third_post_is_never_silent_and_a_passed_week_makes_room(c
     CHECK(test, approval_kit_says("watched: a change to an event of "));
 }
 
+static void weekly_publish(ctest_t *test);
+
+static bool weekly_row_opens_first(ctest_t *test) {
+    const char *row = strstr(weekly_alerts(test), "kind=week_changed");
+    const char *step = row == NULL ? NULL : strstr(row, " do=");
+    CHECK(test, step != NULL);
+    return step != NULL && strncmp(step, " do=first switch publishing on", strlen(" do=first switch publishing on")) == 0;
+}
+
+static void t_a_planned_text_is_not_let_out_before_it_is_read(ctest_t *test) {
+    weekly_compose(test, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE, 0u);
+    weekly_approve(test);
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
+    CHECK(test, weekly_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, !weekly_row_opens_first(test));
+    weekly_publish(test);
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
+    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    CHECK(test, weekly_row_opens_first(test));
+}
+
 static void t_a_move_and_back_closes_the_row(ctest_t *test) {
     weekly_compose(test, 0u, 0u);
     weekly_approve(test);
@@ -336,6 +358,7 @@ static void t_the_row_names_edit_only_where_the_post_can_be_changed(ctest_t *tes
 }
 
 CTEST_SUITE("posting_week_watch_system",
+            {"a_planned_text_is_not_let_out_before_it_is_read", t_a_planned_text_is_not_let_out_before_it_is_read},
             {"the_row_names_edit_only_where_the_post_can_be_changed", t_the_row_names_edit_only_where_the_post_can_be_changed},
             {"a_week_that_changed_after_the_look_is_shown_again", t_a_week_that_changed_after_the_look_is_shown_again},
             {"without_the_line_the_sheet_is_the_one_from_before", t_without_the_line_the_sheet_is_the_one_from_before},
