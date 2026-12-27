@@ -27,8 +27,7 @@ lost_words_step posting_facts_quiet_step(void) {
 
 void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const lost_words_step step = posting_facts_quiet_step();
-    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=",
-                               "its day became a quiet day after its time was set, so it does not go out on that day");
+    posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", "its day became a quiet day after its time was set, so it does not go out on that day");
     posting_answer_lines_put_step(buf, &step, entry->post_id);
     posting_facts_stands(buf, facts, entry, STANDS_NOW_WHERE);
     posting_names_append_tail(buf, facts, entry, " channel=");
@@ -42,6 +41,7 @@ static stands_now_outcome put_stands(posting_view_buf *buf, const posting_view_f
         .channels = facts->pubs->channels, .now_utc = facts->now_utc}, .rules = facts->rules, .refuses = rules_refuse_text};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc,
         .channel = entry->channel, .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
+    if (goes_out_is_handed_over(&goes, &plan)) return stands_now_put(buf, &goes, &plan, place == STANDS_NOW_WHERE);
     if ((own != NULL && own->state != EDITORIAL_PUB_DUE_STATE) || left == POSTING_OUT_OWN_WENT || left == POSTING_OUT_OWN_UNSENT) return STANDS_NOW_NONE;
     if (posting_facts_next_change(facts, entry->post_id, entry->channel).is_for_a_person != 0) return STANDS_NOW_NONE;
     if (own != NULL || place == STANDS_NOW_APPROVED) return stands_now_put_change(buf, &goes, &plan, place);

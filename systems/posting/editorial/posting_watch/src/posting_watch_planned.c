@@ -76,6 +76,11 @@ static bool planned_is_suppressed(const posting_view_facts *facts, const posts_e
     return false;
 }
 
+static bool planned_is_said_elsewhere(goes_out_why why) {
+    return why == GOES_OUT_QUIET_DAY || why == GOES_OUT_BY_HAND || why == GOES_OUT_NO_PLACE || why == GOES_OUT_OLD_ONLINE ||
+           why == GOES_OUT_HANDED_OVER;
+}
+
 static bool planned_reason_of(const posting_view_facts *facts, const posts_entry *entry,
                               const stands_now_answer *answer, uint8_t *out_reason) {
     if (answer->promise == GOES_OUT_SAY_GOES || answer->promise == GOES_OUT_SAY_UNCHECKED) return false;
@@ -83,8 +88,7 @@ static bool planned_reason_of(const posting_view_facts *facts, const posts_entry
         *out_reason = POSTING_WATCH_PLANNED_KEY_UNKNOWN;
         return true;
     }
-    if (answer->why == GOES_OUT_QUIET_DAY || answer->why == GOES_OUT_BY_HAND) return false;
-    if (answer->why == GOES_OUT_NO_PLACE || answer->why == GOES_OUT_OLD_ONLINE) return false;
+    if (planned_is_said_elsewhere(answer->why)) return false;
     if (answer->why == GOES_OUT_NO_YES && posting_alerts_lost_of(facts->alerts, entry->post_id) != NULL) return false;
     *out_reason = planned_byte(answer->why);
     return true;

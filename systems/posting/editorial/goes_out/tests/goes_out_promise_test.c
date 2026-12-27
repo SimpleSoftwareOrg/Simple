@@ -33,7 +33,8 @@ static const goes_out_say PROMISE_TABLE[GOES_OUT_WHYS][PROMISE_KEYS] = {
     [GOES_OUT_BY_HAND] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
     [GOES_OUT_AT_THE_DESK] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
     [GOES_OUT_LATER] = {GOES_OUT_SAY_PLANNED, GOES_OUT_SAY_GOES, GOES_OUT_SAY_NOT, GOES_OUT_SAY_GOES},
-    [GOES_OUT_NOT_ALLOWED] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT}
+    [GOES_OUT_NOT_ALLOWED] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT},
+    [GOES_OUT_HANDED_OVER] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT, GOES_OUT_SAY_NOT}
 };
 
 static posting_content_state promise_content;
@@ -122,6 +123,11 @@ static void promise_apply_why_second(goes_out_why why) {
     if (why == GOES_OUT_NO_KEY) promise_facts.keys_gone = goes_out_key_bit(PROMISE_LIVE_KEY);
     if (why == GOES_OUT_BY_HAND) promise_channels[PROMISE_CHANNEL - 1u].mode = EDITORIAL_MODE_MANUAL;
     if (why == GOES_OUT_AT_THE_DESK) promise_channels[PROMISE_CHANNEL - 1u].mode = EDITORIAL_MODE_DESK;
+    if (why == GOES_OUT_HANDED_OVER) {
+        promise_content.pubs[0] = (posting_content_pub){.pub_id = {4}, .post_id = {9}, .revision = 1u,
+                                                        .channel = PROMISE_CHANNEL, .used = 1u, .is_handed = 1u,
+                                                        .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_DUE};
+    }
     if (why == GOES_OUT_LATER) {
         posting_stops_pause(&promise_alerts.stops, PROMISE_CHANNEL, (int64_t)PROMISE_NOW * 1000000, PROMISE_PAUSE_S);
         promise_plan.due_utc = PROMISE_NOW + PROMISE_SOON_S;
