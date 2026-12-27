@@ -17,9 +17,7 @@ static bool seq_matches(const evdry *dry, uint64_t seq) {
 static evdry_rc check_frame(const evdry *dry, const rawfile_record *record) {
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return EVDRY_RECORD_TYPE;
     if (record->system != (uint32_t)dry->system_index + 1u) return EVDRY_SYSTEM;
-    if (!origin_valid(dry, record)) return EVDRY_ARG;
-    if (!seq_matches(dry, record->head.seq)) return EVDRY_SEQUENCE;
-    return EVDRY_OK;
+    return origin_valid(dry, record) ? EVDRY_OK : EVDRY_ARG;
 }
 
 static evdry_rc check_payload(const evdry *dry, const rawfile_record *record) {
@@ -32,20 +30,39 @@ static evdry_rc check_payload(const evdry *dry, const rawfile_record *record) {
     return EVDRY_OK;
 }
 
-static evdry_rc check_record(const evdry *dry, const rawfile_record *record) {
-    evdry_rc frame = check_frame(dry, record);
+static evdry_rc check_numbered(const evdry *dry, const rawfile_record *record) {
+    evdry_rc frame;
+    if (dry == NULL || !dry->open || record == NULL) return EVDRY_ARG;
+    frame = check_frame(dry, record);
     if (frame != EVDRY_OK) return frame;
-    return check_payload(dry, record);
+    return seq_matches(dry, record->head.seq) ? EVDRY_OK : EVDRY_SEQUENCE;
+}
+
+static void fold_record(const evdry *dry, const rawfile_record *record) {
+    ev_head head = evstep_head_of(record);
+    evstep_fold(&dry->true_plan, dry->system_index, &head, record->payload);
 }
 
 evdry_rc evdry_take(evdry *dry, const rawfile_record *record) {
-    evdry_rc checked;
-    ev_head head;
-    if (dry == NULL || !dry->open || record == NULL) return EVDRY_ARG;
-    checked = check_record(dry, record);
+    evdry_rc checked = check_numbered(dry, record);
+    if (checked == EVDRY_OK) checked = check_payload(dry, record);
     if (checked != EVDRY_OK) return checked;
-    head = evstep_head_of(record);
-    evstep_fold(&dry->true_plan, dry->system_index, &head, record->payload);
+    fold_record(dry, record);
     dry->next_seq += 1u;
     return EVDRY_OK;
+}
+
+evdry_rc evdry_skip(evdry *dry, const rawfile_record *record) {
+    evdry_rc checked = check_numbered(dry, record);
+    if (checked == EVDRY_OK) dry->next_seq += 1u;
+    return checked;
+}
+
+evdry_rc evdry_add(evdry *dry, const rawfile_record *record) {
+    evdry_rc checked;
+    if (dry == NULL || !dry->open || record == NULL) return EVDRY_ARG;
+    checked = check_frame(dry, record);
+    if (checked == EVDRY_OK) checked = check_payload(dry, record);
+    if (checked == EVDRY_OK) fold_record(dry, record);
+    return checked;
 }

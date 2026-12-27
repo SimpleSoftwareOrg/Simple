@@ -5,7 +5,7 @@ pair of `begin`/`forget` callbacks). It grafts the system with `evgraft`, synthe
 foreign catalog and routes, builds strict `evplan` plans over the true and trial views, and runs single steps with
 `evstep_run`.
 
-Who writes the true view: only `evdry_take` folds records into the true view (and `evdry_open` and `evdry_clear`
+Who writes the true view: only `evdry_take` and `evdry_add` fold records into the true view (and `evdry_open` and `evdry_clear`
 reset it to the system's initial bytes and zeroes).
 
 Who writes the trial view: only inside `evdry_try` does `evstep_run` write to the trial view returned by `twin.begin`,
@@ -31,6 +31,10 @@ An open `evdry` must stay where it is in memory: its plans point into it.
   known kind, and `evcat_layout == EVCAT_VALID`) before folding. Folds immediately into the true view with
   `evstep_head_of` and `evstep_fold` without waiting for a group close, and advances `next_seq` by 1. On any refusal,
   nothing in the true view or `dry` changes.
+- `evdry_skip(dry, record)`: the number of the record counts, its content does not: checks what `evdry_take` checks but the
+  payload, folds nothing and advances `next_seq` by 1.
+- `evdry_add(dry, record)`: folds a record that is not in the file, such as one that a try made: checks what `evdry_take`
+  checks but `head.seq`, folds it and leaves `next_seq` as it is. Its `head.seq` may be one that the file uses as well.
 - `evdry_try(dry, input, area, result)`: refuses if closed, spoiled, wrong `input->system`, or NULL arguments; calls
   `twin.begin`; checks `trial_base` alignment and rebases `trial_plan` onto `trial_base` when the address changed;
   runs `evstep_run` against `trial_plan` (writing the trial view, `scratch`, optional `pages`, `area`, and `result`);
@@ -89,7 +93,7 @@ The other way is for one system that was built apart.
 | `EVDRY_REFUSED` | `evdry_try` ran `evstep_run`, which refused the step and wrote a refusal record into `area`; `twin.forget` succeeded. |
 | `EVDRY_ARG` | NULL required pointer, closed handle, unaligned buffer, `system_index > 1` (when `application == NULL`) or invalid `application`/`system_index` checked by `evdry_place_holds` (`systems == NULL`, `system_count > EV_MAX_SYSTEMS`, `system_index >= system_count`, or `systems[system_index] != system`), invalid `origin.system`, or `evstep_run` returned `EVSTEP_ARG`. (Other malformed `application` declarations rejected by `evplan_need` return `EVDRY_LIMIT`.) |
 | `EVDRY_SYSTEM` | `record->system != dry->system + 1` or `input->system != dry->system`. |
-| `EVDRY_RECORD_TYPE` | `evdry_take` received a record other than `RAWFILE_EVENT` or `RAWFILE_RECEIVED`. |
+| `EVDRY_RECORD_TYPE` | `evdry_take`, `evdry_skip` or `evdry_add` received a record other than `RAWFILE_EVENT` or `RAWFILE_RECEIVED`. |
 | `EVDRY_SEQUENCE` | `record->head.seq != dry->next_seq` or `dry->next_seq == UINT64_MAX`. |
 | `EVDRY_UNKNOWN_KIND` | `evdry_take` received a kind absent from the system's catalogs. |
 | `EVDRY_NOT_INPUT` | `evdry_try` received a kind that is not a valid input (`EVSTEP_NOT_INPUT`). |
@@ -144,6 +148,8 @@ The other way is for one system that was built apart.
   origin, unknown kind, bad layout), `after_clear_it_equals_a_fresh_one` (whole `true_base`, `evdry` struct,
   `trial_tables.instances`, and `trial_base`), and `take_uses_evstep_head_of` (`head->reserved == 0` and
   `head->cause == origin.seq` across fold sites).
+- `tests/evdry_add_test.c`: a skipped record moves the number and no state, an added one the state and no number, and what
+  each of the two refuses.
 - `tests/evdry_replay_test.c`: `the_stored_code_tries_what_is_stored` (0 differences over a recorded demo sequence),
   `an_early_difference_does_not_spread` (wrong second table wrong once -> exactly 1 difference), and
   `a_state_with_another_layout_is_folded_from_the_file` (larger reordered v2 state folded from v1 records).
