@@ -76,3 +76,9 @@ c_test(
     srcs = ["tests/run_order_follow_test.c"],
     deps = [":bench"],
 )
+
+c_test(
+    name = "run_order_project_test",
+    srcs = ["tests/run_order_project_test.c"],
+    deps = [":bench"],
+)
