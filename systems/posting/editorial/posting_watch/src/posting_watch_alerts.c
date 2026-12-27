@@ -199,8 +199,10 @@ static uint8_t posting_watch_rights_for_slot(const posting_watch_ctx *ctx, uint3
 
 static uint8_t posting_watch_scan_one_alert(const posting_watch_ctx *ctx, uint32_t slot,
                                             posting_view_buf *list) {
-    posting_parts parts = {0};
-    posting_view_buf row = {.data = list->data + list->used, .cap = list->cap - list->used, .parts = &parts};
+    posting_parts *parts = &ctx->scratch->parts;
+    posting_view_buf row;
+    *parts = (posting_parts){0};
+    row = (posting_view_buf){.data = list->data + list->used, .cap = list->cap - list->used, .parts = parts};
     if (slot < POSTING_ALERTS_CAP) posting_watch_format_alert(&row, ctx, &ctx->facts.alerts->records[slot]);
     else posting_watch_more_put(&row, ctx, slot);
     if (row.overflow) {
