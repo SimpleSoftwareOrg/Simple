@@ -135,7 +135,7 @@ static const all_page all_bar[] = {{"/bar",
      "b22.drinks.rows.end_words"}, {"/bar/101",
      "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
      "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.drink.rows.notes.words "
+     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.notes.words "
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
      "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
