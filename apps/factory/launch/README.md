@@ -7,7 +7,8 @@ checks, clones and supervises processes, and needs no build.
 
 In Simple: `gate/tools/buck2 build simple//apps/factory/root:factory --show-output`, and the same for
 `simple//apps/factory/scan:factory-scan`, `simple//apps/factory/said:factory-said` and `simple//apps/factory/disk:factory-disk`; put these into the folder that `apps/factory/leaks/README.md` describes, under the names it gives them (`factory-disk` is needed only for `FACTORY_DISK_ROOTS`). In JUI: build the Linux app as its README says.
-Build the agent image with `apps/factory/image/build.sh` (it prints the Id for `FACTORY_AGENT_IMAGE`).
+Build the agent image: `apps/factory/image/fetch-claude FOLDER` brings the pinned Claude Code into a folder, and `apps/factory/image/build.sh FOLDER` prints
+the Id for `FACTORY_AGENT_IMAGE`.
 
 ## Settings
 
@@ -153,11 +154,13 @@ a fetch that hangs costs the others up to `--fetch-timeout` seconds per mirror i
 ## Test
 
 ```
-apps/factory/launch/tests/launch_test.sh
+apps/factory/launch/tests/launch_test.sh [PART]
 ```
 
-Stand-ins for docker, git, gh, curl and both programs: no network, no container, no window. The mirror cases use the real `git`
-on repositories they make. It needs `python3` for the stand-in's socket.
+Stand-ins for docker, git, gh, curl and both programs: no network, no container, no window. The part `mirrors` uses the real `git`
+on repositories it makes. It needs `python3` for the stand-in's socket. A name runs one part, no name all of them.
 
-The `checks` job of `.github/workflows/ci.yml` runs it on the hosted runner; the gate has no rule for a script's test, and `BUCK`
-only gives each script a target, so that a change here selects this package and not the whole tree. Run the test before a change.
+Three test programs run all parts but `mirrors` in each build, each part as a test of its own: `launch_program_test` (the window, calls, stops
+and scans), `launch_login_test` (keys, logins and the way out) and `launch_settings_test` (places, missing programs, room and numbers).
+`tools_folder_program_test` runs those of `tools-folder`. The `checks` job of `.github/workflows/ci.yml` runs the whole script on the hosted
+runner. A new part needs its line in `parts` of the script and a test in the program of its kind.

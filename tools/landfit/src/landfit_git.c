@@ -229,8 +229,8 @@ static landfit_git_status op_join(void *context, const gitrun_join_order *order,
     return result == GITRUN_CONFLICT ? LANDFIT_GIT_CONFLICT : LANDFIT_GIT_ERROR;
 }
 
-static landfit_git_status op_diff_paths(void *context, const gitrun_id *from, const gitrun_id *into,
-                                        core_str_t *paths) {
+landfit_git_status landfit_op_diff_paths(void *context, const gitrun_id *from, const gitrun_id *into,
+                                         core_str_t *paths) {
     landfit_git_state *state = context;
     landfit_git_begin(state);
     landfit_git_word(state, false, "diff-tree", "");
@@ -238,6 +238,8 @@ static landfit_git_status op_diff_paths(void *context, const gitrun_id *from, co
     landfit_git_word(state, false, "-z", "");
     landfit_git_word(state, false, "--name-only", "");
     landfit_git_word(state, false, "--no-commit-id", "");
+    landfit_git_word(state, false, "--no-renames", "");
+    landfit_git_word(state, false, "--ignore-submodules=none", "");
     landfit_git_word(state, false, from->hex, "");
     landfit_git_word(state, false, into->hex, "");
     if (!landfit_git_exec(state, state->diff_buf, sizeof state->diff_buf) || state->code != 0) return LANDFIT_GIT_ERROR;
@@ -279,7 +281,7 @@ static const landfit_git_ops landfit_real_ops = {
     .read_commit = op_read_commit,
     .merge_base = op_merge_base,
     .join = op_join,
-    .diff_paths = op_diff_paths,
+    .diff_paths = landfit_op_diff_paths,
     .list_tree = op_list_tree,
     .read_blob = op_read_blob,
     .make_commit = op_make_commit,

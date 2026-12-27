@@ -1,0 +1,76 @@
+#include "apps/factory/launch/tests/scriptbox.h"
+
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_NAME = 64, SCRIPTBOX_OWNER = 0700, SCRIPTBOX_WORDS = 6, SCRIPTBOX_NO_SHELL = 127 };
+
+static char scriptbox_top[SCRIPTBOX_PATH];
+static char scriptbox_path[SCRIPTBOX_PATH];
+static char scriptbox_setting[SCRIPTBOX_PATH];
+static char scriptbox_part[SCRIPTBOX_NAME];
+
+static bool scriptbox_name(const char *name) {
+    int size = snprintf(scriptbox_path, sizeof scriptbox_path, "%s/%s", scriptbox_top, name);
+    return size > 0 && size < SCRIPTBOX_PATH;
+}
+
+static bool scriptbox_lay_file(const scriptbox_file *from) {
+    FILE *file = scriptbox_name(from->name) ? fopen(scriptbox_path, "we") : NULL;
+    if (file == NULL) return false;
+    bool whole = fwrite(from->bytes, 1, from->len, file) == from->len;
+    return fclose(file) == 0 && whole && chmod(scriptbox_path, SCRIPTBOX_OWNER) == 0;
+}
+
+static bool scriptbox_begin(void) {
+    const char *base = getenv("TMPDIR");
+    int size = snprintf(scriptbox_top, sizeof scriptbox_top, "%s/scriptbox_%ld", base != NULL && base[0] == '/' ? base : "/tmp", (long)getpid());
+    if (size <= 0 || size >= SCRIPTBOX_PATH || mkdir(scriptbox_top, SCRIPTBOX_OWNER) != 0) return false;
+    size = snprintf(scriptbox_setting, sizeof scriptbox_setting, "TMPDIR=%s", scriptbox_top);
+    return size > 0 && size < SCRIPTBOX_PATH;
+}
+
+static bool scriptbox_lay(const scriptbox *box) {
+    if (!scriptbox_begin()) return false;
+    for (size_t index = 0; index < box->folder_count; index++) {
+        if (!scriptbox_name(box->folders[index]) || mkdir(scriptbox_path, SCRIPTBOX_OWNER) != 0) return false;
+    }
+    for (size_t index = 0; index < box->file_count; index++) {
+        if (!scriptbox_lay_file(&box->files[index])) return false;
+    }
+    return scriptbox_name(box->script);
+}
+
+static scriptbox_end scriptbox_start(const char *part) {
+    char with[] = "env";
+    char shell[] = "bash";
+    char *words[SCRIPTBOX_WORDS] = {with, scriptbox_setting, shell, scriptbox_path, scriptbox_part, NULL};
+    int status = -1;
+    pid_t process;
+    if (strlen(part) >= sizeof scriptbox_part) return SCRIPTBOX_NOT_RUN;
+    memcpy(scriptbox_part, part, strlen(part) + 1u);
+    process = fork();
+    if (process == 0) {
+        (void)execvp(with, words);
+        _exit(SCRIPTBOX_NO_SHELL);
+    }
+    if (process < 0 || waitpid(process, &status, 0) != process || !WIFEXITED(status)) return SCRIPTBOX_NOT_RUN;
+    return WEXITSTATUS(status) == 0 ? SCRIPTBOX_PASSED : SCRIPTBOX_SAID_NO;
+}
+
+static bool scriptbox_drop(const scriptbox *box) {
+    bool gone = true;
+    for (size_t index = 0; index < box->file_count; index++) gone = scriptbox_name(box->files[index].name) && unlink(scriptbox_path) == 0 && gone;
+    for (size_t index = box->folder_count; index > 0; index--) gone = scriptbox_name(box->folders[index - 1u]) && rmdir(scriptbox_path) == 0 && gone;
+    return rmdir(scriptbox_top) == 0 && gone;
+}
+
+scriptbox_end scriptbox_run(const scriptbox *box, const char *part) {
+    const scriptbox_end end = scriptbox_lay(box) ? scriptbox_start(part) : SCRIPTBOX_NOT_RUN;
+    return scriptbox_drop(box) ? end : SCRIPTBOX_NOT_RUN;
+}

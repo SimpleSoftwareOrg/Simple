@@ -67,6 +67,15 @@ static void t_a_button_that_nobody_handles_is_found(ctest_t *test) {
     CHECK_EQ_U64(test, judgetoy_row(APPJUDGE_NO_END)->broken, 1);
 }
 
+static void t_a_named_person_who_comes_is_no_answer(ctest_t *test) {
+    CHECK(test, judgetoy_open(&(judgetoy_plan){.names_person = true}, NULL, 0));
+    CHECK(test, appjudge_begin(&judgetoy_judge, &judgetoy_sim));
+    (void)judgetoy_guest_comes();
+    CHECK_EQ_I64(test, appjudge_end(&judgetoy_judge, &judgetoy_sim), HOSTSIM_RUNNING);
+    CHECK(test, judgetoy_judge.records > 0);
+    CHECK_EQ_U64(test, judgetoy_judge.others, 0);
+}
+
 static void t_the_same_run_gives_the_same_verdicts(ctest_t *test) {
     static appjudge_row before[APPJUDGE_RULES];
     const judgetoy_plan plan = {.chains = 40, .wake_s = 10, .odd_state = true, .deaf = true};
@@ -89,4 +98,5 @@ CTEST_SUITE("appjudge_rules",
              t_a_screen_from_memory_is_another_after_a_stop_and_after_a_crash},
             {"a_call_without_a_result_has_no_end", t_a_call_without_a_result_has_no_end},
             {"a_button_that_nobody_handles_is_found", t_a_button_that_nobody_handles_is_found},
+            {"a_named_person_who_comes_is_no_answer", t_a_named_person_who_comes_is_no_answer},
             {"the_same_run_gives_the_same_verdicts", t_the_same_run_gives_the_same_verdicts})

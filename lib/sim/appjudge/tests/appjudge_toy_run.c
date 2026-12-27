@@ -108,13 +108,20 @@ static uint32_t stream_idle(const void *self) {
     return someone_acts ? UISTREAM_POLL_MS : TOY_QUIET_POLL_MS;
 }
 
+static uistream_who named(void *context, uint32_t slot) {
+    (void)context;
+    (void)slot;
+    return (uistream_who){.person = 1, .how = UI_HOW_SETTINGS};
+}
+
 static bool row_start(const root_crew *crew) {
     uistream_config config = {
         .host = &crew->memory->host, .mono = crew->world->mono, .sys = hostsim_unix_table(),
         .sys_ctx = &judgetoy_unix, .path = SOCKET_PATH, .mode = TOY_MODE, .selector = "toy.view",
         .screens = {.ops = &screen_ops},
         .kinds = {.system = 0, .opened = JUDGETOY_UI_OPENED, .action = JUDGETOY_UI_ACTION,
-                  .closed = JUDGETOY_UI_CLOSED}};
+                  .closed = JUDGETOY_UI_CLOSED, .viewer = JUDGETOY_UI_VIEWER}};
+    if (judgetoy_given.names_person) config.viewer.person = named;
     return uistream_init(&stream, &config);
 }
 

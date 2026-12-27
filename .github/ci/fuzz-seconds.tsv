@@ -260,6 +260,7 @@ simple//lib/fmt/pixcheck:pixcheck_fuzz	0.5
 simple//lib/fmt/playbook:playbook_fuzz	0.5
 simple//lib/fmt/pngrows:pngrows_fuzz	0.4
 simple//lib/fmt/post:post_fuzz	0.7
+simple//lib/fmt/pressbody:pressbody_fuzz	1.0
 simple//lib/fmt/pushoffer:pushoffer_fuzz	0.6
 simple//lib/fmt/qmp:qmp_parse_fuzz	0.6
 simple//lib/fmt/reldecl:reldecl_fuzz	1.4

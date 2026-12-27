@@ -1,8 +1,9 @@
 # factory agent image
 
 What a factory run's container holds: a layer on a local base image that has OpenCode, agy, Buck2 behind `b2`, `git`, `jq` and the
-tools JUI's checks call. The layer adds two commands, the log formatter, Claude Code and the settings of the three programs. The Dockerfile names the OpenCode version of the base (`FACTORY_OPENCODE_VERSION`), and the image test
-compares it with what the program says of itself. It also names the version and the SHA-256 of Claude Code, as the vendor publishes them; the
+tools JUI's checks call. The layer adds two commands, the log formatter, Claude Code and the settings of the three programs. The Dockerfile
+names the versions of OpenCode and agy in the base (`FACTORY_OPENCODE_VERSION`, `FACTORY_AGY_VERSION`), and the image test compares them with
+what the programs say of themselves. It also names the version and the SHA-256 of Claude Code, as the vendor publishes them; the
 build refuses a program with another sum. The base of JUI is built outside this
 repository, that of Simple by `simple/build-base.sh`, which downloads; neither can be rebuilt bit by bit (issue #296). `build.sh` itself downloads
 nothing and has no network.
@@ -10,8 +11,11 @@ nothing and has no network.
 ```
 apps/factory/image/fetch-claude FOLDER        # downloads the pinned Claude Code into FOLDER, or finds it there; checks its sum
 apps/factory/image/build.sh FOLDER [TAG [BASE]]   # default factory-run:1 on the image factory-agent:3; prints the image Id
-apps/factory/image/tests/image_test.sh TAG    # no network, no model; ends with "image_test: ok"
+apps/factory/image/tests/image_test.sh TAG SIGNS   # no network, no model; ends with "image_test: ok"
 ```
+
+`SIGNS` is the built program `//apps/factory/image:image-signs`. It says what `lib/fmt/agentrow` makes of an agent's output; the image test gives it
+what the image's Claude Code prints without a login. The factory does not read with `agentrow` yet, so this shows only that it could.
 
 The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh` prints).
 
