@@ -128,8 +128,8 @@ static const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action,
     if (length > WALK_PACK_ARGS) return NULL;
     memcpy(room, &request, sizeof request);
     memcpy(room + sizeof request, args, length);
-    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALL_REQUEST_7, room, posting_kit_u32(sizeof request) + length),
-                 EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALL_REQUEST_7, room, posting_kit_u32(sizeof request) + length),
+                 EVSTEP_DONE, __LINE__);
     record = posting_bench_first_kind(approval_kit_bench(), ASSIST_CALL_REPLY);
     if (record == NULL || record->head.len < sizeof reply) return NULL;
     memcpy(&reply, record->payload, sizeof reply);
@@ -190,12 +190,12 @@ static void walk_make_an_owner(ctest_t *test) {
     const people_owners_seeded owners = {.count = 1, .email_1_bytes = sizeof words - 6u};
     memcpy(room, &person, sizeof person);
     memcpy(room + sizeof person, words, sizeof words - 1u);
-    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_PEOPLE_ADDED, room,
-                                            posting_kit_u32(sizeof person + sizeof words - 1u)), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_PEOPLE_ADDED, room,
+                                            posting_kit_u32(sizeof person + sizeof words - 1u)), EVSTEP_DONE, __LINE__);
     memcpy(room, &owners, sizeof owners);
     memcpy(room + sizeof owners, words + 5, sizeof words - 6u);
-    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, room,
-                                            posting_kit_u32(sizeof owners + sizeof words - 6u)), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, room,
+                                            posting_kit_u32(sizeof owners + sizeof words - 6u)), EVSTEP_DONE, __LINE__);
 }
 
 static bool walk_line_has(const char *line, const char *words) {
@@ -238,7 +238,7 @@ bool walk_switch_back(ctest_t *test) {
     walk_read_title(post.title, sizeof post.title);
     walk_make_an_owner(test);
     (void)snprintf(args, sizeof args, "{\"channel\":%u,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"chan\"}", (unsigned)world->channel);
-    CHECK(test, approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 1u, args));
+    posting_kit_true(test, approval_kit_tool(test, EDITORIAL_SETUP_TOOL_FIRST + 1u, args), __LINE__);
     world->is_ahead = post.utc > walk_clock();
     world->is_named = post.title[0] != '\0' && walk_answer_names(approval_kit_reply(), &post);
     return true;

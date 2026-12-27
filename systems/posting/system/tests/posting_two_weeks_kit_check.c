@@ -52,8 +52,8 @@ static bool two_weeks_bytes_has(core_str_t hay, const char *needle) {
 static void two_weeks_copy_body(const char *src, uint32_t len) {
     uint32_t out = 0u;
     for (uint32_t idx = 0u; idx < len && out + 1u < sizeof two_weeks_body_buf; idx++) {
-        const bool is_end = src[idx] == '\0';
-        two_weeks_body_buf[out] = is_end ? ' ' : src[idx];
+        two_weeks_body_buf[out] = src[idx];
+        if (src[idx] == '\0') two_weeks_body_buf[out] = ' ';
         out += 1u;
     }
     two_weeks_body_buf[out] = '\0';
@@ -100,10 +100,11 @@ static void two_weeks_answer_go(ctest_t *test, const two_weeks_reply_spec *spec)
     uint32_t body_len = spec->body != NULL ? posting_kit_u32(strlen(spec->body)) : 0u;
     outcall_answered ans = {.go_seq = spec->go_seq, .status = spec->status, .outcome = spec->outcome,
                             .exchanged = spec->status != 0u ? 1u : 0u, .body_bytes = body_len};
-    CHECK(test, sizeof ans + body_len <= wire_cap);
+    posting_kit_true(test, sizeof ans + body_len <= wire_cap, __LINE__);
     memcpy(wire, &ans, sizeof ans);
     if (body_len > 0u) memcpy(wire + sizeof ans, spec->body, body_len);
-    CHECK_EQ_I64(test, posting_bench_step(two_weeks_state()->bench, CHANNELS_OUTCALL_ANSWERED, wire, posting_kit_u32(sizeof ans) + body_len), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(two_weeks_state()->bench, CHANNELS_OUTCALL_ANSWERED, wire, posting_kit_u32(sizeof ans) + body_len),
+                    EVSTEP_DONE, __LINE__);
 }
 
 static void two_weeks_reply_ok_msg(ctest_t *test, uint64_t go_seq, const char *chat, const char *kind) {
@@ -121,7 +122,7 @@ static void two_weeks_check_staff_once(ctest_t *test, const two_weeks_staff_rec 
     if (ctx->check_alerts_once == 0u || rec->is_first != 0u || cursor == NULL) return;
     end = strchr(cursor, '\n');
     two_weeks_copy_text(two_weeks_line_buf, sizeof two_weeks_line_buf, (core_str_t){cursor, end != NULL ? (size_t)(end - cursor) : strlen(cursor)});
-    for (uint32_t idx = 0u; idx < ctx->told_count; idx++) CHECK(test, strcmp(ctx->told_lines[idx], two_weeks_line_buf) != 0);
+    for (uint32_t idx = 0u; idx < ctx->told_count; idx++) posting_kit_true(test, strcmp(ctx->told_lines[idx], two_weeks_line_buf) != 0, __LINE__);
     if (ctx->told_count < TWO_WEEKS_TELLINGS_MAX) {
         two_weeks_copy_text(ctx->told_lines[ctx->told_count], TWO_WEEKS_TEXT_MAX, core_str_from_cstr(two_weeks_line_buf));
         ctx->told_count++;
@@ -141,7 +142,7 @@ static bool two_weeks_approved_matches(const two_weeks_approved_rec *app, const 
 
 static void two_weeks_mark_sent(ctest_t *test, two_weeks_approved_rec *app, const two_weeks_call_rec *rec, bool delivered) {
     if (rec->is_send == 0u) return;
-    if (app->used != 0u && two_weeks_state()->allow_resend == 0u) CHECK(test, app->used == 0u);
+    if (app->used != 0u && two_weeks_state()->allow_resend == 0u) posting_kit_true(test, app->used == 0u, __LINE__);
     if (delivered) app->used = 1u;
 }
 
@@ -157,7 +158,7 @@ static void two_weeks_check_approved(ctest_t *test, const two_weeks_call_rec *re
         found = true;
         break;
     }
-    CHECK(test, found);
+    posting_kit_true(test, found, __LINE__);
 }
 
 static void two_weeks_respond_channel(ctest_t *test, two_weeks_call_rec *rec) {
@@ -221,7 +222,7 @@ static void two_weeks_note_call(ctest_t *test, const two_weeks_call_rec *meta) {
     two_weeks_world *ctx = two_weeks_state();
     two_weeks_call_rec *crec;
     const char *field;
-    CHECK(test, ctx->call_count < TWO_WEEKS_CALLS_MAX);
+    posting_kit_true(test, ctx->call_count < TWO_WEEKS_CALLS_MAX, __LINE__);
     if (ctx->call_count >= TWO_WEEKS_CALLS_MAX) return;
     crec = &ctx->calls[ctx->call_count];
     ctx->call_count++;
@@ -236,7 +237,7 @@ static void two_weeks_note_call(ctest_t *test, const two_weeks_call_rec *meta) {
 void two_weeks_handle_outcall(ctest_t *test, const void *raw_rec) {
     const rawfile_record *raw = raw_rec;
     if (!two_weeks_read_request(raw, &two_weeks_meta)) {
-        CHECK(test, false);
+        posting_kit_true(test, false, __LINE__);
         return;
     }
     if (strcmp(two_weeks_meta.key_name, TWO_WEEKS_STAFF_KEY) == 0) {
@@ -258,7 +259,7 @@ void two_weeks_accept_declare(ctest_t *test, const void *raw_rec) {
     verdict.verdict = ENDPOINTS_ACCEPTED;
     verdict.row = row.row;
     memcpy(verdict.hash, row.hash, ENDPOINTS_HASH_BYTES);
-    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_state()->bench, POSTING_FOREIGN_ENDPOINTS_VERDICT, &verdict, sizeof verdict), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(two_weeks_state()->bench, POSTING_FOREIGN_ENDPOINTS_VERDICT, &verdict, sizeof verdict), EVSTEP_DONE, __LINE__);
 }
 
 static bool two_weeks_is_urgent(uint16_t kind) {
@@ -284,13 +285,13 @@ void two_weeks_check_invariants(ctest_t *test) {
 
 void two_weeks_expect_calls(ctest_t *test, const two_weeks_expected_call *list, uint32_t count) {
     const two_weeks_world *ctx = two_weeks_state();
-    CHECK_EQ_U64(test, ctx->call_count, count);
+    posting_kit_u64(test, ctx->call_count, count, __LINE__);
     for (uint32_t idx = 0u; idx < count && idx < ctx->call_count; idx++) {
-        CHECK_EQ_I64(test, ctx->calls[idx].utc / 60, list[idx].utc / 60);
-        CHECK_EQ_STR(test, ctx->calls[idx].method, list[idx].method);
-        CHECK_EQ_STR(test, ctx->calls[idx].chat, list[idx].chat);
-        CHECK_EQ_STR(test, ctx->calls[idx].key_name, list[idx].key_name);
-        CHECK_EQ_STR(test, ctx->calls[idx].text, list[idx].text);
+        posting_kit_i64(test, ctx->calls[idx].utc / 60, list[idx].utc / 60, __LINE__);
+        posting_kit_text(test, ctx->calls[idx].method, list[idx].method, __LINE__);
+        posting_kit_text(test, ctx->calls[idx].chat, list[idx].chat, __LINE__);
+        posting_kit_text(test, ctx->calls[idx].key_name, list[idx].key_name, __LINE__);
+        posting_kit_text(test, ctx->calls[idx].text, list[idx].text, __LINE__);
     }
 }
 
@@ -301,7 +302,7 @@ static void two_weeks_hash_module(ctest_t *test, const ev_module *mod, two_weeks
         uint16_t idx = evplan_selector_named(&bench->plan, 0u, mod->selectors[sel].name);
         const void *ptr = evplan_state(&bench->plan, 0u, idx, &bytes);
         out[*count].bytes = bytes;
-        CHECK(test, sha256_of(ptr, bytes, out[*count].digest));
+        posting_kit_true(test, sha256_of(ptr, bytes, out[*count].digest), __LINE__);
         *count += 1u;
     }
 }
@@ -323,7 +324,7 @@ static void two_weeks_refold(ctest_t *test) {
     evplan_clear_states(&bench->plan, 0u);
     while (offset < bench->area.used) {
         ev_head head;
-        CHECK(test, rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &raw));
+        posting_kit_true(test, rawfile_parse(bench->area.bytes + offset, bench->area.used - offset, offset, &raw), __LINE__);
         head = evstep_head_of(&raw);
         evstep_fold(&bench->plan, 0u, &head, raw.payload);
         offset += raw.size;
@@ -341,14 +342,14 @@ void two_weeks_check_replay(ctest_t *test, const char *show_post) {
     two_weeks_hash_states(test, ctx->state_hashes, &before_count);
     two_weeks_refold(test);
     two_weeks_hash_states(test, two_weeks_after_hashes, &after_count);
-    CHECK_EQ_U64(test, after_count, before_count);
+    posting_kit_u64(test, after_count, before_count, __LINE__);
     for (uint32_t idx = 0u; idx < before_count && idx < after_count; idx++) {
-        CHECK_EQ_MEM(test, ctx->state_hashes[idx].digest, SHA256_BYTES, two_weeks_after_hashes[idx].digest, SHA256_BYTES);
+        posting_kit_true(test, memcmp(ctx->state_hashes[idx].digest, two_weeks_after_hashes[idx].digest, SHA256_BYTES) == 0, __LINE__);
     }
     two_weeks_morning(test, show_post);
-    CHECK_EQ_STR(test, ctx->waiting_reply, two_weeks_saved_wait);
-    CHECK_EQ_STR(test, ctx->alerts_reply, two_weeks_saved_alert);
-    if (show_post != NULL && show_post[0] != '\0') CHECK_EQ_STR(test, ctx->show_reply, two_weeks_saved_show);
+    posting_kit_text(test, ctx->waiting_reply, two_weeks_saved_wait, __LINE__);
+    posting_kit_text(test, ctx->alerts_reply, two_weeks_saved_alert, __LINE__);
+    if (show_post != NULL && show_post[0] != '\0') posting_kit_text(test, ctx->show_reply, two_weeks_saved_show, __LINE__);
 }
 
 bool two_weeks_find_pub_in_alerts(char out_pub[TWO_WEEKS_HEX_MAX]) {

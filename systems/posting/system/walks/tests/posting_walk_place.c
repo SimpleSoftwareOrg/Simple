@@ -28,7 +28,8 @@ static void place_ids(ctest_t *test, uint16_t route_id, const char *chat) {
     }
     memcpy(room, &ids, sizeof ids);
     memcpy(room + sizeof ids, chat, length);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, room, posting_kit_u32(sizeof ids + length)), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, room, posting_kit_u32(sizeof ids + length)),
+                    EVSTEP_DONE, __LINE__);
 }
 
 bool walk_is_approved_for_here(void) {
@@ -59,7 +60,7 @@ bool walk_place_goes_away(ctest_t *test) {
 bool walk_place_on_a_wrong_route(ctest_t *test) {
     const editorial_route_set route = {.route_id = PLACE_ROUTE, .channel = walk_now()->channel, .brand = 1, .enabled = 1, .lang = {'e', 'n'}};
     if (walk_now()->place != WALK_PLACE_NONE) return false;
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_SET, &route, sizeof route), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_SET, &route, sizeof route), EVSTEP_DONE, __LINE__);
     place_ids(test, PLACE_ROUTE, PLACE_USUAL);
     return true;
 }

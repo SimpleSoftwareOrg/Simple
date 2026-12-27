@@ -8,15 +8,15 @@ enum { WEEK_LEAD_S = 1800, WEEK_HOUR = 11, WEEK_POSTS_A_DAY = 4, WEEK_NEIGHBOUR 
 
 static bool week_step(ctest_t *test, uint16_t kind, const void *fact, uint32_t bytes) {
     const evstep_rc result = posting_bench_step(approval_kit_bench(), kind, fact, bytes);
-    CHECK_EQ_I64(test, result, EVSTEP_DONE);
+    posting_kit_i64(test, result, EVSTEP_DONE, __LINE__);
     return result == EVSTEP_DONE;
 }
 
 void walk_week_rules(ctest_t *test, uint8_t channel) {
     const editorial_rule_cadence_set rhythm = {.lead_s = WEEK_LEAD_S, .max_per_day = WEEK_POSTS_A_DAY, .channel = channel, .pref_hour = WEEK_HOUR};
     const editorial_rule_week_batch rule = {.channel = channel, .enabled = 1};
-    CHECK(test, week_step(test, EDITORIAL_RULE_CADENCE_SET, &rhythm, sizeof rhythm));
-    CHECK(test, week_step(test, EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule));
+    posting_kit_true(test, week_step(test, EDITORIAL_RULE_CADENCE_SET, &rhythm, sizeof rhythm), __LINE__);
+    posting_kit_true(test, week_step(test, EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule), __LINE__);
 }
 
 void walk_open_the_week(ctest_t *test) {
@@ -36,7 +36,7 @@ bool walk_neighbour_approved(ctest_t *test) {
     const posting_bench_call call = week_call();
     walk_world *world = walk_now();
     if (!walk_is_in_a_week() || world->neighbour_state != WALK_NEIGHBOUR_WAITS) return false;
-    CHECK_EQ_I64(test, posting_bench_approve(approval_kit_bench(), &call), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_approve(approval_kit_bench(), &call), EVSTEP_DONE, __LINE__);
     world->neighbour_state = WALK_NEIGHBOUR_APPROVED;
     return true;
 }

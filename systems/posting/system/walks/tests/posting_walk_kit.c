@@ -397,7 +397,7 @@ bool walk_answer_call(ctest_t *test, walk_answer answer) {
     spec.status = walk_body(body, &walk_state.call, answer == WALK_REFUSED);
     if (is_lost) walk_lose_the_call(answer == WALK_LOST_BUT_DONE ? 1 : 0);
     else walk_take_the_answer(answer);
-    CHECK_EQ_I64(test, walk_answer_to(go_seq, is_lost ? &lost : &spec), EVSTEP_DONE);
+    posting_kit_i64(test, walk_answer_to(go_seq, is_lost ? &lost : &spec), EVSTEP_DONE, __LINE__);
     walk_read_log();
     e2e_drain_editorial(approval_kit_bench(), 3);
     walk_read_log();

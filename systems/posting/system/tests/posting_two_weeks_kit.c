@@ -91,7 +91,8 @@ static void two_weeks_seed_person(ctest_t *test, uint32_t person, const char *em
     people_added added = {.person = person, .email_bytes = posting_kit_u16(elen)};
     memcpy(two_weeks_wire, &added, sizeof added);
     memcpy(two_weeks_wire + sizeof added, email, elen);
-    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_ADDED, two_weeks_wire, posting_kit_u32(sizeof added + elen)), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_ADDED, two_weeks_wire,
+                         posting_kit_u32(sizeof added + elen)), EVSTEP_DONE, __LINE__);
 }
 
 static void two_weeks_seed_owner(ctest_t *test) {
@@ -101,8 +102,8 @@ static void two_weeks_seed_owner(ctest_t *test) {
     two_weeks_seed_person(test, TWO_WEEKS_APPROVER, TWO_WEEKS_APPROVER_EMAIL);
     memcpy(two_weeks_wire, &seed, sizeof seed);
     memcpy(two_weeks_wire + sizeof seed, TWO_WEEKS_OWNER_EMAIL, elen);
-    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, two_weeks_wire, posting_kit_u32(sizeof seed + elen)),
-                 EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, two_weeks_wire, posting_kit_u32(sizeof seed + elen)),
+                 EVSTEP_DONE, __LINE__);
 }
 
 static bool two_weeks_read_reply(uint16_t reply_kind, char *out, uint32_t cap) {
@@ -123,10 +124,11 @@ static bool two_weeks_send_call(ctest_t *test, const two_weeks_call_spec *spec) 
     uint16_t reply_kind = spec->slot == CHANNELS_SCOPE ? CHANNELS_CALL_REPLY : EDITORIAL_CALL_REPLY;
     call_request req = {.ticket = {.conn = 7000u, .person = spec->person, .tool = spec->tool, .caller = 1u},
                         .starts = two_weeks_ctx.starts, .address = {.system = 1u, .slot = spec->slot}, .args_bytes = posting_kit_u32(alen)};
-    CHECK(test, alen <= sizeof two_weeks_wire - sizeof req);
+    posting_kit_true(test, alen <= sizeof two_weeks_wire - sizeof req, __LINE__);
     memcpy(two_weeks_wire, &req, sizeof req);
     memcpy(two_weeks_wire + sizeof req, spec->args, alen);
-    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_CALL_REQUEST_7, two_weeks_wire, posting_kit_u32(sizeof req + alen)), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_CALL_REQUEST_7, two_weeks_wire,
+                         posting_kit_u32(sizeof req + alen)), EVSTEP_DONE, __LINE__);
     return two_weeks_read_reply(reply_kind, two_weeks_ctx.reply, sizeof two_weeks_ctx.reply);
 }
 
@@ -148,7 +150,7 @@ void two_weeks_set_key(ctest_t *test, uint8_t key_num, uint8_t action) {
         evt.is_set = 1u;
         evt.fingerprint[0] = posting_kit_u8(0x30u + key_num);
     }
-    CHECK_EQ_I64(test, posting_bench_step(two_weeks_ctx.bench, CHANNELS_KEY_CHANGED, &evt, sizeof evt), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(two_weeks_ctx.bench, CHANNELS_KEY_CHANGED, &evt, sizeof evt), EVSTEP_DONE, __LINE__);
     if (key_num == TWO_WEEKS_KEY_TEST) two_weeks_ctx.has_test_key = evt.is_set;
     if (key_num == TWO_WEEKS_KEY_LIVE) two_weeks_ctx.has_live_key = evt.is_set;
     if (key_num == TWO_WEEKS_KEY_STAFF) two_weeks_ctx.has_staff_key = evt.is_set;
@@ -161,7 +163,7 @@ bool two_weeks_switch(ctest_t *test, bool enabled) {
 
 bool two_weeks_set_dest(ctest_t *test, const char *chat) {
     int len = snprintf(two_weeks_args_buf, sizeof two_weeks_args_buf, "{\"route_id\":0,\"channel\":1,\"destinations\":[{\"kind\":1,\"value\":\"%s\"}]}", chat);
-    CHECK(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf);
+    posting_kit_true(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf, __LINE__);
     return two_weeks_call(test, EDITORIAL_SCOPE, 13u, two_weeks_args_buf);
 }
 
@@ -174,7 +176,8 @@ bool two_weeks_set_test_bot(ctest_t *test, bool enabled) {
 static void two_weeks_run_setup_table(ctest_t *test) {
     size_t count = sizeof TWO_WEEKS_SETUP_STEPS / sizeof TWO_WEEKS_SETUP_STEPS[0];
     for (size_t idx = 0u; idx < count; idx++) {
-        CHECK(test, two_weeks_call(test, TWO_WEEKS_SETUP_STEPS[idx].slot, TWO_WEEKS_SETUP_STEPS[idx].tool, TWO_WEEKS_SETUP_STEPS[idx].args));
+        posting_kit_true(test, two_weeks_call(test, TWO_WEEKS_SETUP_STEPS[idx].slot, TWO_WEEKS_SETUP_STEPS[idx].tool,
+                        TWO_WEEKS_SETUP_STEPS[idx].args), __LINE__);
     }
 }
 
@@ -185,15 +188,15 @@ void two_weeks_open_sunday(ctest_t *test, bool with_notices) {
     two_weeks_ctx.starts = 1u;
     two_weeks_ctx.next_msg_id = 101u;
     two_weeks_ctx.now_utc = TWO_WEEKS_SUN_SETUP_UTC + 10 * TWO_WEEKS_HOUR_S;
-    CHECK(test, e2e_open(two_weeks_ctx.bench));
+    posting_kit_true(test, e2e_open(two_weeks_ctx.bench), __LINE__);
     simclock_wall_set(&two_weeks_ctx.bench->clock, two_weeks_ctx.now_utc, 0u);
-    CHECK_EQ_I64(test, posting_bench_step(two_weeks_ctx.bench, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(two_weeks_ctx.bench, EV_KIND_STARTED, &started, sizeof started), EVSTEP_DONE, __LINE__);
     two_weeks_seed_owner(test);
     two_weeks_set_key(test, TWO_WEEKS_KEY_TEST, CHANNELS_KEY_SET);
     two_weeks_set_key(test, TWO_WEEKS_KEY_STAFF, CHANNELS_KEY_SET);
     two_weeks_run_setup_table(test);
     if (!with_notices) return;
-    CHECK(test, two_weeks_call(test, EDITORIAL_SCOPE, TWO_WEEKS_TOOL_RULE, TWO_WEEKS_NOTICES_ARGS));
+    posting_kit_true(test, two_weeks_call(test, EDITORIAL_SCOPE, TWO_WEEKS_TOOL_RULE, TWO_WEEKS_NOTICES_ARGS), __LINE__);
     two_weeks_drain_now(test);
 }
 
@@ -208,7 +211,7 @@ bool two_weeks_extract_field(const char *haystack, const char *label, char *out,
 
 static bool two_weeks_post_kv(ctest_t *test, uint16_t tool, const char *post_hex, const char *tail) {
     int len = snprintf(two_weeks_args_buf, sizeof two_weeks_args_buf, "{\"post_id\":\"%s\"%s}", post_hex, tail);
-    CHECK(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf);
+    posting_kit_true(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf, __LINE__);
     return two_weeks_call_as(test, TWO_WEEKS_APPROVER, tool, two_weeks_args_buf);
 }
 
@@ -216,7 +219,7 @@ bool two_weeks_compose(ctest_t *test, const two_weeks_draft_spec *spec) {
     int len = snprintf(two_weeks_args_buf, sizeof two_weeks_args_buf,
                        "{\"key\":\"%s\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,\"text\":\"%s\",\"image_url\":\"%s\"}",
                        spec->key, (long long)spec->start_utc, spec->text, spec->pic);
-    CHECK(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf);
+    posting_kit_true(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf, __LINE__);
     if (!two_weeks_call_as(test, TWO_WEEKS_APPROVER, TWO_WEEKS_TOOL_COMPOSE, two_weeks_args_buf)) return false;
     return two_weeks_extract_field(two_weeks_ctx.reply, "post: ", two_weeks_ctx.last_post, 32u);
 }
@@ -280,7 +283,7 @@ bool two_weeks_resolve(ctest_t *test, const char *pub_hex, const char *outcome, 
     int len = msg_id != NULL
         ? snprintf(two_weeks_args_buf, sizeof two_weeks_args_buf, "{\"pub_id\":\"%s\",\"outcome\":\"%s\",\"message\":\"%s\"}", pub_hex, outcome, msg_id)
         : snprintf(two_weeks_args_buf, sizeof two_weeks_args_buf, "{\"pub_id\":\"%s\",\"outcome\":\"%s\"}", pub_hex, outcome);
-    CHECK(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf);
+    posting_kit_true(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf, __LINE__);
     return two_weeks_call_as(test, TWO_WEEKS_APPROVER, POSTING_TOOL_RESOLVE, two_weeks_args_buf);
 }
 
@@ -291,8 +294,8 @@ static void two_weeks_step_both(ctest_t *test, uint32_t advance_s) {
     two_weeks_ctx.now_utc += (int64_t)advance_s;
     tick.at_s = two_weeks_ctx.bench->tick_at_s;
     tick.missed = advance_s > 0u ? advance_s - 1u : 0u;
-    CHECK_EQ_I64(test, posting_bench_step(two_weeks_ctx.bench, EDITORIAL_CLOCK_TICK, &tick, sizeof tick), EVSTEP_DONE);
-    CHECK_EQ_I64(test, posting_bench_step(two_weeks_ctx.bench, CHANNELS_CLOCK_TICK, &tick, sizeof tick), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(two_weeks_ctx.bench, EDITORIAL_CLOCK_TICK, &tick, sizeof tick), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, posting_bench_step(two_weeks_ctx.bench, CHANNELS_CLOCK_TICK, &tick, sizeof tick), EVSTEP_DONE, __LINE__);
     two_weeks_ctx.tick_count += 1u;
     two_weeks_check_invariants(test);
 }
@@ -313,7 +316,7 @@ void two_weeks_advance_to(ctest_t *test, int64_t target_utc) {
 
 void two_weeks_stall_to(ctest_t *test, int64_t target_utc) {
     int64_t delta = target_utc - two_weeks_ctx.now_utc;
-    CHECK(test, delta > 0);
+    posting_kit_true(test, delta > 0, __LINE__);
     simclock_advance(&two_weeks_ctx.bench->clock, (uint64_t)delta * 1000u);
     two_weeks_ctx.now_utc = target_utc;
     two_weeks_restart(test);
@@ -324,7 +327,7 @@ void two_weeks_restart(ctest_t *test) {
     uint32_t offset = 0u;
     rawfile_record raw;
     ev_started item;
-    CHECK(test, posting_bench_restart(two_weeks_ctx.bench));
+    posting_kit_true(test, posting_bench_restart(two_weeks_ctx.bench), __LINE__);
     while (offset < area->used && rawfile_parse(area->bytes + offset, area->used - offset, offset, &raw)) {
         if (raw.head.kind == EV_KIND_STARTED && raw.head.len == sizeof item) {
             memcpy(&item, raw.payload, sizeof item);
@@ -336,10 +339,10 @@ void two_weeks_restart(ctest_t *test) {
 }
 
 void two_weeks_morning(ctest_t *test, const char *show_post) {
-    CHECK(test, two_weeks_call_as(test, TWO_WEEKS_APPROVER, POSTING_TOOL_WAITING, "{}"));
+    posting_kit_true(test, two_weeks_call_as(test, TWO_WEEKS_APPROVER, POSTING_TOOL_WAITING, "{}"), __LINE__);
     two_weeks_copy_text(two_weeks_ctx.waiting_reply, sizeof two_weeks_ctx.waiting_reply, core_str_from_cstr(two_weeks_ctx.reply));
-    CHECK(test, two_weeks_call_as(test, TWO_WEEKS_APPROVER, POSTING_TOOL_WAITING_ALL, "{}"));
-    CHECK(test, two_weeks_call_as(test, TWO_WEEKS_APPROVER, POSTING_TOOL_ALERTS, "{}"));
+    posting_kit_true(test, two_weeks_call_as(test, TWO_WEEKS_APPROVER, POSTING_TOOL_WAITING_ALL, "{}"), __LINE__);
+    posting_kit_true(test, two_weeks_call_as(test, TWO_WEEKS_APPROVER, POSTING_TOOL_ALERTS, "{}"), __LINE__);
     two_weeks_copy_text(two_weeks_ctx.alerts_reply, sizeof two_weeks_ctx.alerts_reply, core_str_from_cstr(two_weeks_ctx.reply));
-    if (show_post != NULL && show_post[0] != '\0') CHECK(test, two_weeks_show(test, show_post));
+    if (show_post != NULL && show_post[0] != '\0') posting_kit_true(test, two_weeks_show(test, show_post), __LINE__);
 }

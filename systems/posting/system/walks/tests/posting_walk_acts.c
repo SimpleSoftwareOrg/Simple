@@ -144,7 +144,7 @@ static bool walk_reject(ctest_t *test) {
 static bool walk_withdraw(ctest_t *test) {
     const uint32_t before = walk_now()->read_to;
     if (!walk_post_tool(test, POSTING_TOOL_WITHDRAW, "")) return false;
-    CHECK(test, walk_now()->read_to == before);
+    posting_kit_true(test, walk_now()->read_to == before, __LINE__);
     walk_take_back();
     return true;
 }
@@ -221,7 +221,7 @@ static void walk_channel_goes_by(ctest_t *test, uint8_t mode) {
     const editorial_channel_set item = {.channel = walk_now()->channel, .mode = mode, .enabled = 1, .lang_count = 1, .name_bytes = sizeof name - 1u};
     memcpy(room, &item, sizeof item);
     memcpy(room + sizeof item, name, sizeof name - 1u);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE, __LINE__);
 }
 
 static bool walk_channel_is(ctest_t *test, uint16_t flags) {
@@ -229,7 +229,7 @@ static bool walk_channel_is(ctest_t *test, uint16_t flags) {
     const uint8_t channel = walk_now()->channel;
     const e2e_chan_spec chan = {.channel = channel, .mode = mode, .service = channel, .flags = flags, .image_max = 4,
                                 .outcome_class = channel == WALK_GOOGLE || channel == WALK_FACEBOOK ? 1 : 2};
-    CHECK_EQ_I64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_set_channel(approval_kit_bench(), &chan), EVSTEP_DONE, __LINE__);
     if (walk_now()->is_left_alone != 0) walk_channel_goes_by(test, mode);
     return true;
 }
@@ -383,7 +383,8 @@ void walk_draft_without_event(ctest_t *test, uint8_t channel, uint32_t number, c
     posting_approval_mark_no_event(draft.event_id);
     memcpy(room, &draft, sizeof draft);
     memcpy(room + sizeof draft, text, length);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_DRAFT_WANTED, room, posting_kit_u32(sizeof draft + length)), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_DRAFT_WANTED, room, posting_kit_u32(sizeof draft + length)),
+                    EVSTEP_DONE, __LINE__);
 }
 
 static void walk_simple_drafts(ctest_t *test) {
@@ -394,23 +395,23 @@ static void walk_simple_drafts(ctest_t *test) {
     calendar_event_content_set content = {.description_en_bytes = sizeof text - 1u};
     memcpy(room, &channel, sizeof channel);
     memcpy(room + sizeof channel, "chan", 4);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof channel + 4u), EVSTEP_DONE);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_SET, &route, sizeof route), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof channel + 4u), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_SET, &route, sizeof route), EVSTEP_DONE, __LINE__);
     posting_bench_id(content.event_id, 0x20u, APPROVAL_KIT_EVENT);
     memcpy(room, &content, sizeof content);
     memcpy(room + sizeof content, text, sizeof text - 1u);
-    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, room,
-                                            posting_kit_u32(sizeof content + sizeof text - 1u)), EVSTEP_DONE);
+    posting_kit_i64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, room,
+                                            posting_kit_u32(sizeof content + sizeof text - 1u)), EVSTEP_DONE, __LINE__);
     approval_kit_event(test, walk_now()->start_utc, WALK_PUBLISHED);
 }
 
 static void walk_plan(ctest_t *test) {
     char more[48];
     (void)snprintf(more, sizeof more, ",\"due_utc\":%lld", (long long)POSTING_BENCH_START_UTC + (walk_now()->kind == WALK_FOR_LATER ? WALK_LATER_S : 60));
-    CHECK(test, walk_approve(test));
-    if (!walk_is_in_a_week()) CHECK(test, walk_post_tool(test, POSTING_TOOL_SCHEDULE, more));
+    posting_kit_true(test, walk_approve(test), __LINE__);
+    if (!walk_is_in_a_week()) posting_kit_true(test, walk_post_tool(test, POSTING_TOOL_SCHEDULE, more), __LINE__);
     walk_now()->has_shown = 0;
-    CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 100), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 100), EVSTEP_DONE, __LINE__);
 }
 
 static void walk_open_world(ctest_t *test, uint8_t channel, uint8_t kind) {
@@ -433,7 +434,7 @@ static void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twi
     if (walk_has_no_event()) walk_draft_without_event(test, channel, APPROVAL_KIT_EVENT, "Come and dance");
     if (kind == 0 || kind == WALK_FOR_LATER || kind == WALK_IN_A_WEEK) walk_simple_drafts(test);
     if (kind != WALK_BY_HAND) walk_plan(test);
-    CHECK(test, walk_has_arrived(0));
+    posting_kit_true(test, walk_has_arrived(0), __LINE__);
     walk_read_log();
 }
 

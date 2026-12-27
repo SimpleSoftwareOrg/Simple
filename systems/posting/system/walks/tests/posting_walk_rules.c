@@ -160,7 +160,7 @@ static void walk_read_nothing_to_do(const char *where) {
 
 static void walk_read_list(ctest_t *test, uint16_t tool, uint8_t is_alert) {
     const char *line;
-    CHECK(test, approval_kit_tool(test, tool, "{}"));
+    posting_kit_true(test, approval_kit_tool(test, tool, "{}"), __LINE__);
     walk_read_nothing_to_do(is_alert != 0 ? "alerts: " : "waiting: ");
     if (walk_says(approval_kit_reply(), "looking") || walk_says(approval_kit_reply(), "asked once more")) lists.looks += 1u;
     for (line = approval_kit_reply(); *line != '\0'; line += strcspn(line, "\n") + (strchr(line, '\n') != NULL ? 1u : 0u)) {
@@ -310,6 +310,12 @@ static void walk_judge_a_lasting_notice(ctest_t *test) {
     if (lists.own > 0) walk_keep(WALK_RULE_NO_END, "a notice stays after the event is over: ", lists.count > 0 ? lists.steps[0].row : "");
 }
 
+static void walk_follow_refused(const char *first, const walk_step *step) {
+    static char words[WALK_WORDS];
+    (void)snprintf(words, sizeof words, "after %s, %s is refused: %.80s; its row: ", first, step->name, approval_kit_reply());
+    walk_keep(WALK_RULE_NAMED_STEP, words, step->row);
+}
+
 static void walk_follow_ended(ctest_t *test, const char *first) {
     static char words[WALK_WORDS];
     walk_judge_rows_left(first);
@@ -320,7 +326,6 @@ static void walk_follow_ended(ctest_t *test, const char *first) {
 
 static void walk_follow(ctest_t *test, const char *first) {
     static walk_step step;
-    static char words[WALK_WORDS];
     for (uint32_t round = 0; round < WALK_ROUNDS; round++) {
         const walk_step *next;
         walk_settle(test);
@@ -333,8 +338,7 @@ static void walk_follow(ctest_t *test, const char *first) {
         }
         step = *next;
         if (walk_take(test, &step)) continue;
-        (void)snprintf(words, sizeof words, "after %s, %s is refused: %.80s; its row: ", first, step.name, approval_kit_reply());
-        walk_keep(WALK_RULE_NAMED_STEP, words, step.row);
+        walk_follow_refused(first, &step);
         return;
     }
     walk_keep(WALK_RULE_NO_END, "the alerts never end; the last row: ", step.row);
@@ -409,7 +413,7 @@ bool walk_take_first(ctest_t *test) {
 }
 
 static bool walk_names_the_place(ctest_t *test, uint16_t tool) {
-    CHECK(test, approval_kit_tool(test, tool, "{}"));
+    posting_kit_true(test, approval_kit_tool(test, tool, "{}"), __LINE__);
     return approval_kit_says("action=route_ids_set");
 }
 
@@ -426,9 +430,9 @@ static bool walk_own_row_says(const char *words) {
 }
 
 static bool walk_approval_has_ended(ctest_t *test) {
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"), __LINE__);
     if (!walk_own_row_says("the place this post goes to was changed")) return false;
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"), __LINE__);
     return walk_own_row_says("action=approve");
 }
 
@@ -445,7 +449,7 @@ static void walk_judge_the_week(ctest_t *test) {
     const walk_message *message = &world->messages[0];
     if (!walk_is_in_a_week() || world->message_count != 1u || message->is_online == 0 || message->may_go != 0) return;
     if ((world->flags & EDITORIAL_CHAN_CAN_EDIT) == 0) return;
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"), __LINE__);
     if (!approval_kit_says("state=held")) return;
     walk_keep(WALK_RULE_LOST_POST, "the post is live, and the week still holds back ",
               world->neighbour_state == WALK_NEIGHBOUR_APPROVED ? "its other post" : "the correction");

@@ -39,10 +39,10 @@ void walk_open_the_twin(ctest_t *test) {
     posting_bench *bench = approval_kit_bench();
     walk_twin *twin = &walk_now()->twin;
     uint8_t post_id[EDITORIAL_ID_BYTES];
-    CHECK_EQ_I64(test, e2e_set_channel(bench, &chan), EVSTEP_DONE);
-    CHECK_EQ_I64(test, e2e_set_route_id(bench, WALK_TWIN_CHANNEL, EDITORIAL_ROUTE_ID_CHAT, TWIN_CHAT), EVSTEP_DONE);
-    CHECK_EQ_I64(test, posting_bench_step(bench, EDITORIAL_CHANNEL_ACCOUNT, &account, sizeof account), EVSTEP_DONE);
-    CHECK_EQ_I64(test, e2e_set_switch(bench, WALK_TWIN_CHANNEL, 1), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_set_channel(bench, &chan), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, e2e_set_route_id(bench, WALK_TWIN_CHANNEL, EDITORIAL_ROUTE_ID_CHAT, TWIN_CHAT), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, posting_bench_step(bench, EDITORIAL_CHANNEL_ACCOUNT, &account, sizeof account), EVSTEP_DONE, __LINE__);
+    posting_kit_i64(test, e2e_set_switch(bench, WALK_TWIN_CHANNEL, 1), EVSTEP_DONE, __LINE__);
     if (walk_is_in_a_week()) walk_week_rules(test, WALK_TWIN_CHANNEL);
     walk_draft_without_event(test, WALK_TWIN_CHANNEL, TWIN_POST, "Twin text 1");
     posting_bench_id(post_id, 0x10u, TWIN_POST);
@@ -115,7 +115,7 @@ bool walk_twin_is_switched(ctest_t *test) {
     walk_twin *twin = &walk_now()->twin;
     if (twin->is_there == 0) return false;
     twin->is_off ^= 1u;
-    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), WALK_TWIN_CHANNEL, twin->is_off == 0 ? 1 : 0), EVSTEP_DONE);
+    posting_kit_i64(test, e2e_set_switch(approval_kit_bench(), WALK_TWIN_CHANNEL, twin->is_off == 0 ? 1 : 0), EVSTEP_DONE, __LINE__);
     return true;
 }
 

@@ -4,7 +4,6 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
-
 enum {
     STANDS_SYS_BOT = 1,
     STANDS_SYS_OTHER_EVENT = 42,

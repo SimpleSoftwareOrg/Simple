@@ -11,8 +11,6 @@ typedef struct posting_kit_judge {
     void (*is_i64)(ctest_t *test, int64_t left, int64_t right, const char *file, int line, const char *left_words, const char *right_words);
     void (*is_u64)(ctest_t *test, uint64_t left, uint64_t right, const char *file, int line, const char *left_words, const char *right_words);
     void (*is_text)(ctest_t *test, const char *left, const char *right, const char *file, int line, const char *left_words, const char *right_words);
-    void (*is_bytes)(ctest_t *test, const void *left, size_t left_bytes, const void *right, size_t right_bytes, const char *file, int line,
-                     const char *left_words, const char *right_words);
 } posting_kit_judge;
 
 extern const posting_kit_judge POSTING_KIT_JUDGE;
