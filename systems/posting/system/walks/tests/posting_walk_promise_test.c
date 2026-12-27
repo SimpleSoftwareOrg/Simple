@@ -151,12 +151,23 @@ static void t_correction_for_a_person_never_goes_by_itself(ctest_t *test) {
     CHECK_EQ_U64(test, approved, 9u);
 }
 
+static const posts_entry *promise_entry(void) {
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
+    char words[WALK_HEX];
+    for (uint32_t slot = 0; slot < posts->count; slot++) {
+        walk_hex(posts->entries[slot].post_id, words);
+        if (strcmp(words, walk_now()->post_id) == 0) return &posts->entries[slot];
+    }
+    return NULL;
+}
+
 static goes_out_say promise_of_the_page(void) {
+    const posts_entry *entry = promise_entry();
     const posting_bench *bench = approval_kit_bench();
     const goes_out_facts facts = {.content = posting_bench_content(bench), .held = {.alerts = posting_bench_alerts(bench),
-        .channels = posting_bench_pubs(bench)->channels, .now_utc = POSTING_BENCH_START_UTC + (int64_t)bench->tick_at_s}};
-    const goes_out_plan plan = {.post_id = walk_now()->post_id, .channel = walk_now()->channel};
-    return goes_out_promise(&facts, &plan);
+        .channels = posting_bench_pubs(bench)->channels, .now_utc = walk_clock()}};
+    if (entry == NULL) return GOES_OUT_SAY_UNCHECKED;
+    return goes_out_promise(&facts, &(goes_out_plan){.post_id = entry->post_id, .channel = entry->channel});
 }
 
 static void t_correction_for_a_person_is_no_promise_of_a_page(ctest_t *test) {
