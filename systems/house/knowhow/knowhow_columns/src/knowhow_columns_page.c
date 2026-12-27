@@ -179,18 +179,11 @@ static void knowhow_columns_end_add(core_buf_t *buffer, core_str_t text) {
 }
 
 static void knowhow_columns_page_end(rows *builder, const knowhow_columns_article *article, bool to_read) {
-    char whom[KNOWHOW_COLUMNS_CONFIRM_ROOM];
     char words[KNOWHOW_COLUMNS_CONFIRM_ROOM];
-    core_buf_t whom_buf;
     core_buf_t buffer;
-    if (!core_buf_init(&whom_buf, whom, sizeof whom) || !core_buf_init(&buffer, words, sizeof words)) return;
+    if (!core_buf_init(&buffer, words, sizeof words)) return;
     if (!to_read && knowhow_columns_page_unread(article)) knowhow_columns_end_add(&buffer, core_str_from_cstr("Must read"));
     if (article->owners_only != 0u) knowhow_columns_end_add(&buffer, core_str_from_cstr("Owners only"));
-    knowhow_columns_name_whom(&whom_buf, article);
-    if (core_buf_len(&whom_buf) > 0u) {
-        knowhow_columns_end_add(&buffer, core_str_from_cstr("Required for "));
-        core_buf_put_str(&buffer, core_buf_str(&whom_buf));
-    }
     if (core_buf_len(&buffer) > 0u) rows_text(builder, KNOWHOW_COLUMNS_KEY_END_WORDS, core_buf_str(&buffer));
 }
 
