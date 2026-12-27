@@ -123,6 +123,7 @@ const dump_new_row dump_new_rows[] = {
     {"channels.keys", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_keys:chan_keys_fold_test"},
     {"channels.notice_send", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/channels/notice_send:notice_send_request_test"},
+    {"channels.picture", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/chan_picture:chan_picture_test"},
     {"channels.telegram_parse", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting",
      "//systems/posting/channels/telegram:telegram_request_build_test"},
     {"channels.viber_parse", DUMP_NEW_NEW_ONLY, NULL, NULL, "posting", "//systems/posting/channels/viber:viber_request_build_test"},
