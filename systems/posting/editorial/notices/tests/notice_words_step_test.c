@@ -175,6 +175,18 @@ static void t_notice_step_gate_of_the_eighth_kinds(ctest_t *test) {
     step_gate_kinds(test, 7u);
 }
 
+static void t_notice_step_of_a_changed_week_is_the_one_the_post_can_take(ctest_t *test) {
+    static const uint8_t states[] = {EDITORIAL_POST_APPROVED_STATE, EDITORIAL_POST_SCHEDULED_STATE};
+    notice_bench_open(&step_bench);
+    const posting_alert_record *record = notice_bench_add(&step_bench, 1u, POSTING_ALERT_WEEK_CHANGED, 0u);
+    for (size_t index = 0u; index < sizeof states / sizeof states[0]; index++) {
+        posting_view_bench_posts()->entries[0].state = states[index];
+        CHECK(test, strstr(notice_bench_step(&step_bench, record), "call withdraw, then edit, approve and schedule") != NULL);
+    }
+    posting_view_bench_posts()->entries[0].state = EDITORIAL_POST_DRAFT;
+    CHECK(test, strstr(notice_bench_step(&step_bench, record), "call edit, then approve") != NULL);
+}
+
 CTEST_SUITE("notice_words_step",
             {"gate_of_the_first_kinds", t_notice_step_gate_of_the_first_kinds},
             {"gate_of_the_second_kinds", t_notice_step_gate_of_the_second_kinds},
@@ -188,4 +200,5 @@ CTEST_SUITE("notice_words_step",
             {"is_the_step_of_alerts_for_the_other_kinds", t_notice_step_is_the_step_of_alerts_for_the_other_kinds},
             {"names_the_hand_only_where_simple_cannot", t_notice_step_names_the_hand_only_where_simple_cannot},
             {"leaves_an_unclear_post_alone_first", t_notice_step_leaves_an_unclear_post_alone_first},
-            {"of_a_later_kind_leads_to_alerts", t_notice_step_of_a_later_kind_leads_to_alerts})
+            {"of_a_later_kind_leads_to_alerts", t_notice_step_of_a_later_kind_leads_to_alerts},
+            {"of_a_changed_week_is_the_one_the_post_can_take", t_notice_step_of_a_changed_week_is_the_one_the_post_can_take})
