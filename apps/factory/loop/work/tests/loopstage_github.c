@@ -93,16 +93,21 @@ static void loopstage_say_deploy(const loopstage *stage, const loopcommand *comm
     looptext_put(into, "\"}]");
 }
 
+static bool loopstage_breaks(const loopstage *stage, const loopcommand *command) {
+    if (stage->deploy_breaks && loopstage_has_word(command, "--workflow")) return true;
+    return stage->lost_issue != NULL && loopstage_has_word(command, "issue") && loopstage_has_word(command, stage->lost_issue);
+}
+
 bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     core_buf_t into;
     bool good = true;
     (void)core_buf_init(&into, stage->out, sizeof stage->out);
+    if (loopstage_has_word(command, "issue") && loopstage_has_word(command, "view")) stage->counts.looks++;
     if (loopstage_has_word(command, "graphql")) good = loopstage_graph(stage, command, &into);
     else if (loopstage_has_word(command, "issue")) loopstage_issue(stage, command, &into);
     else if (loopstage_has_word(command, "run")) loopstage_say_deploy(stage, command, &into);
     else looptext_put(&into, "[]");
-    if (stage->deploy_breaks && loopstage_has_word(command, "--workflow")) good = false;
-    answer->code = good ? 0 : 1;
+    answer->code = good && !loopstage_breaks(stage, command) ? 0 : 1;
     answer->cut = stage->too_long && loopstage_has_word(command, "7");
     answer->out = core_buf_str(&into);
     return !answer->cut;

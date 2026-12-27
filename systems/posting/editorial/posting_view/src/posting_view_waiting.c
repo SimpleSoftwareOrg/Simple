@@ -336,6 +336,13 @@ static void one_row_a_post(const posting_view_ctx *ctx, const posting_view_waiti
     posting_page_dedup_list(&table, ask->skip_post, ask->skip_ctx);
 }
 
+static size_t waiting_offset(const posting_page_cursor *scan, const uint8_t *after, size_t total, posting_order_key *cursor) {
+    size_t offset = posting_page_skip_items(scan, after, cursor);
+    if (offset < total) return offset;
+    *cursor = (posting_order_key){0};
+    return 0u;
+}
+
 void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch, const posting_view_waiting_ask *ask) {
     posting_view_ctx ctx = {.facts = *facts, .scratch = scratch, .now_us = facts->now_utc * 1000000,
                             .dedup_on = ask->list == POSTING_VIEW_LIST_WAITING ? 1u : 0u};
@@ -349,11 +356,7 @@ void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_sc
     order_list(&ctx.facts, ask->list);
     if (ctx.dedup_on != 0u) one_row_a_post(&ctx, ask);
     source.total = count_listed(&ctx.facts);
-    source.offset = posting_page_skip_items(&scan, ask->after, &cursor);
-    if (source.offset >= source.total) {
-        cursor = (posting_order_key){0};
-        source.offset = 0u;
-    }
+    source.offset = waiting_offset(&scan, ask->after, source.total, &cursor);
     source.chosen_count = posting_page_take_items(&scan, &cursor, ask->rows, scratch->wait_chosen);
     visit_waiting_page(&ctx, &source, ask->visit, ask->user);
 }

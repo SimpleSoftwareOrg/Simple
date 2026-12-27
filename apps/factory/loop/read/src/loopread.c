@@ -107,7 +107,8 @@ static void loopread_numbers(core_str_t text, loopread_view *view) {
     core_str_t time = loopread_field(text, "time");
     core_str_t pull = loopread_field(text, "pull request");
     if (!looptext_take_number(&time, &view->seconds) || !looptext_begins(time, " s")) view->seconds = 0;
-    if (looptext_take(&pull, "#")) (void)looptext_take_number(&pull, &view->pull);
+    if (!looptext_take(&pull, "#") || !looptext_take_number(&pull, &view->pull)) return;
+    view->pull_open = !looptext_begins(pull, " merged") && !looptext_begins(pull, " closed");
 }
 
 static bool loopread_can(core_str_t can, const char *word) {

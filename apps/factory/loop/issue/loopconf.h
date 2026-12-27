@@ -7,7 +7,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/str.h"
 
-enum { LOOPCONF_READING_MINUTES = 20, LOOPCONF_FIRST_PROJECT = 1 };
+enum { LOOPCONF_READING_MINUTES = 20, LOOPCONF_FIRST_PROJECT = 1, LOOPCONF_OLD_RUN_HOURS = 3, LOOPCONF_OLD_RUN_DISK = 75 };
 enum { LOOPCONF_WORDS = 256, LOOPCONF_QUIET = 64, LOOPCONF_ORDER = 1024, LOOPCONF_STARTS_MOST = 1000 };
 
 typedef struct loopconf_words {
@@ -60,6 +60,8 @@ typedef struct loopconf {
     int64_t reading_minutes;
     int64_t project;
     int64_t unread_at_once;
+    int64_t old_run_hours;
+    int64_t old_run_disk_gb;
     loopconf_words authors;
     loopconf_words never_labels;
     loopconf_words judges;

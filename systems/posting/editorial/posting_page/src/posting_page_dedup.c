@@ -28,7 +28,7 @@ static uint32_t posting_page_dedup_hash(const uint8_t post_id[EDITORIAL_ID_BYTES
 }
 
 static uint16_t posting_page_dedup_short(uint32_t slot) {
-    return slot > UINT16_MAX ? UINT16_MAX : (uint16_t)slot;
+    return (slot > UINT16_MAX ? UINT16_MAX : slot) & UINT16_MAX;
 }
 
 static uint8_t posting_page_dedup_pub_priority(uint8_t state, const posting_page_dedup_row *row) {

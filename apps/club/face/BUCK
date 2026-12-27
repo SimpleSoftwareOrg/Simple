@@ -50,29 +50,6 @@ c_test(
 )
 
 c_library(
-    name = "deeds",
-    srcs = [
-        "deeds_all.c",
-        "deeds_rest.c",
-    ],
-    headers = ["deeds_all.h"],
-    exported_deps = ["//lib/view/face:deed"],
-    visibility = ["PUBLIC"],
-)
-
-c_library(
-    name = "deeds_pinned",
-    srcs = [],
-    headers = ["tests/deeds_pinned.h"],
-)
-
-c_test(
-    name = "deeds_all_test",
-    srcs = ["tests/deeds_all_test.c"],
-    deps = [":deeds", ":deeds_pinned", "//lib/base/core:core", "//systems/front/system:needs", "//systems/front/system:table"],
-)
-
-c_library(
     name = "addresses",
     srcs = ["addresses.c"],
     headers = ["addresses.h"],
