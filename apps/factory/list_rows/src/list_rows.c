@@ -14,7 +14,7 @@ static const char list_rows_config[] = "GH_CONFIG_DIR=";
 static const char list_rows_letters[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
 
 static const procd_template list_rows_list[LIST_ROWS_TEMPLATES] = {
-    {.prefix = "issue"}, {.prefix = "list"}, {.prefix = "--repo"}, {.prefix = "SimpleSoftwareOrg/jui"},
+    {.prefix = "issue"}, {.prefix = "list"}, {.prefix = "--repo"}, {.prefix = NULL},
     {.prefix = "--state"}, {.prefix = "open"}, {.prefix = "--label"}, {.prefix = list_rows_label},
     {.prefix = "--limit"}, {.prefix = "40"}, {.prefix = "--json"}, {.prefix = "number,title"},
     {.prefix = "--jq"}, {.prefix = ".[] | \"\\(.number)\\t\\(.title)\""}};
@@ -42,12 +42,14 @@ static void fill_environment(list_rows *rows) {
 
 bool list_rows_build(const list_rows_spec *spec, list_rows *rows) {
     if (spec == NULL || rows == NULL || !list_rows_label_ok(spec->label) || !clone_rows_path_ok(spec->github)) return false;
+    if (!clone_rows_repository_ok(spec->repository)) return false;
     if (!clone_rows_path_ok(spec->home) || !clone_rows_path_ok(spec->config)) return false;
     memset(rows, 0, sizeof *rows);
     if (!join(rows->home, list_rows_home, spec->home)) return false;
     if (!join(rows->config, list_rows_config, spec->config)) return false;
     fill_environment(rows);
     memcpy(rows->templates, list_rows_list, sizeof rows->templates);
+    rows->templates[LIST_ROWS_REPOSITORY].prefix = spec->repository;
     rows->templates[LIST_ROWS_LABEL].prefix = spec->label;
     rows->row = (procd_program){.name = list_rows_name, .path = spec->github, .templates = rows->templates,
                                 .environment = rows->environment, .template_count = LIST_ROWS_TEMPLATES,

@@ -17,7 +17,7 @@ end to end (#280): three presses, restart, two clients.
 ## The run screen (#294)
 
 The binary adds the process driver (`lib/drv/proc`) as a tenth root driver row: id 10, slot 8 (the socket driver
-moves to slot 9, the last). It runs the thirty rows of `apps/factory/app/factory_programs.c` (the agent and
+moves to slot 9, the last). It runs the rows of `apps/factory/app` (`factory_programs.c`, and `factory_more.c` for each further project) (the agent and
 the harvest container, clone, brief, issue list, scan, publish, discard and pull request checks) with the work root `<--dir>/work`; each run's directory is made there
 (`factory_dirs_open`, mode `0700`). The instance key is the file `proc.key` in the data directory (16 letters or
 digits, made once), so a restart sweeps the children of the earlier start (#291).
@@ -40,6 +40,19 @@ that the agent reports may repeat it: they are shown by `factory_said` before Pu
 `tests/factory_again_halt_test.c` has a restart at each step, the refusals and the try after the third. `tests/again_watch.c` notes every program that is
 started, with all its arguments, as one letter each, so a test compares the whole order at once. A key in a note is refused, but the question with
 the note is in the event file by then: such a key has to be replaced.
+
+## The projects
+
+`projects.conf` in the data directory names the projects that the factory works on (`apps/factory/projects/README.md` has its lines). It is read
+once at the start. A file that is wrong, not whole, longer than 8,192 bytes or not readable stops the start with one line that says what and
+where. Without the file the factory works on the one project of its settings, as before.
+
+With the file, project 1 has its repository, label, image and tools from there. `FACTORY_AGENT_IMAGE`, `FACTORY_TOOLCHAINS` and
+`FACTORY_ISSUE_LABEL` may still be given, but one that says something else than the file stops the start by its name. `FACTORY_AGENT_IMAGE` stays the
+switch: without it every project runs the placeholder. Each further project N gets command rows of its own (`apps/factory/app/README.md`), with its image
+and tools, and the mirrors `work/mirror-pN` and `work/gate-mirror-pN`. A project without `gate_repository` has no mirror of a gate. The `tools` of a further
+project must be an existing folder that a container may see, else the start stops with one line that names the project. For project 1 it is the line of `FACTORY_TOOLCHAINS`. Nothing asks for the rows
+of a further project yet: runs name their project later.
 
 ## How many runs at once
 
