@@ -30,7 +30,7 @@ state money books.monthchange_raises 40e074118f3db11c
 state outside outside.venue f3eaeeb6459639be
 state outside outside.money a57cfdec03b4dd46
 state outside outside.status fab90fbd50b855f4
-state outside icash.sync bf2c635e69c9c210
+state outside icash.sync 37b293a609142c6e
 state outside icash.session f733d094cb91215d
 state outside icash.menu 226affc2a354c2b5
 state outside icash.receipts d8d23c2b561ea167
