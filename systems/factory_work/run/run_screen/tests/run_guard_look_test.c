@@ -6,7 +6,7 @@
 #include "systems/factory_work/run/run_screen/tests/look_kit.h"
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
 
-enum { RUN = 1000, NEXT = 1001, OLD_RUNS = 5, MANY = 70, NAME_ENDS = 130, PATCH_MOST = 64 };
+enum { RUN = 1000, NEXT = 1001, OLD_RUNS = 5, MANY = 70, NAME_ENDS = 130, PATCH_MOST = 64, LONG_NAME = 80, LONGER_NAME = 231 };
 
 static const char TWO[] = "owner tools/ci/run.sh\nowner tools/checks/one.py\nreaders tools/scopes.toml\n";
 static const char TITLED[] = "[\"patch_name\",\"patch_facts\",\"patch_guard\",\"patch_words\",\"patch_buttons\"]";
@@ -89,20 +89,71 @@ static void t_the_answers_of_the_newest_runs_are_kept(ctest_t *test) {
     for (uint32_t index = 0; index < OLD_RUNS; index++) {
         CHECK_EQ_I64(test, screen_bench_guarded((uint64_t)NEXT + index, 1, "owner a\n"), EVTEST_OK);
     }
-    CHECK(test, !kept(RUN, 0, "") && kept(NEXT + OLD_RUNS - 1, 1, "owner a\n"));
+    CHECK(test, !kept(RUN, 0, ""));
+    for (uint32_t index = OLD_RUNS - RUN_SCREEN_GUARDS; index < OLD_RUNS; index++) {
+        CHECK(test, kept((uint64_t)NEXT + index, 1, "owner a\n"));
+    }
 }
 
 static void t_only_whole_rows_are_kept(ctest_t *test) {
-    static char rows[MANY * sizeof "owner a\n"];
+    static const char odd_row[] = "owner ab\n";
+    static char rows[MANY * sizeof odd_row];
     size_t used = 0;
     for (uint32_t index = 0; index < MANY; index++) {
-        memcpy(rows + used, "owner a\n", sizeof "owner a\n");
-        used += sizeof "owner a\n" - 1u;
+        memcpy(rows + used, odd_row, sizeof odd_row);
+        used += sizeof odd_row - 1u;
     }
     CHECK(test, screen_bench_open());
     CHECK_EQ_I64(test, screen_bench_guarded(RUN, MANY, rows), EVTEST_OK);
-    CHECK_EQ_U64(test, run_screen_guard_of(screen_bench_view(), RUN)->bytes % (sizeof "owner a\n" - 1u), 0);
+    CHECK_EQ_U64(test, run_screen_guard_of(screen_bench_view(), RUN)->bytes % (sizeof odd_row - 1u), 0);
     CHECK(test, run_screen_guard_of(screen_bench_view(), RUN)->bytes > 0);
+    CHECK(test, RUN_SCREEN_GUARD_MAX % (sizeof odd_row - 1u) != 0u);
+}
+
+static void three_long(char *rows, const char *mark) {
+    for (uint32_t index = 0; index < 3; index++) {
+        rows = (char *)memcpy(rows, mark, strlen(mark)) + strlen(mark);
+        rows = (char *)memset(rows, 'W', LONG_NAME) + LONG_NAME;
+        *rows++ = '\n';
+    }
+    *rows = 0;
+}
+
+static void t_the_rest_of_many_long_names_is_counted(ctest_t *test) {
+    char rows[RUN_SCREEN_GUARD_MAX + 1];
+    three_long(rows, "readers ");
+    guarded(0, PATCH_MOST, rows)->unread_files = PATCH_MOST;
+    CHECK(test, look_kit_emits() && look_kit_has("WWW, and 61 more. \",\"publish\""));
+    three_long(rows, "owner ");
+    guarded(PATCH_MOST, 0, rows)->unread_files = PATCH_MOST;
+    CHECK(test, look_kit_emits() && look_kit_has("WWW, and 61 more. \",\"publish\""));
+}
+
+static void look_at_kept(void) {
+    (void)look_kit_open(RUN_PHASE_READY);
+    (void)look_kit_patch(0, 1);
+    memcpy(look_kit_view.guards, screen_bench_view()->guards, sizeof look_kit_view.guards);
+}
+
+static void t_the_end_of_a_long_name_is_shown(ctest_t *test) {
+    char row[RUN_SCREEN_GUARD_MAX + 1] = "owner tools/ci/";
+    size_t used = strlen(row);
+    memset(row + used, 'x', LONGER_NAME);
+    memcpy(row + used + LONGER_NAME, "\n", sizeof "\n");
+    CHECK(test, screen_bench_open());
+    CHECK_EQ_I64(test, screen_bench_guarded(RUN, 1, row), EVTEST_OK);
+    look_at_kept();
+    CHECK(test, look_kit_emits());
+    CHECK(test, look_kit_has("he owner must agree on 1: ...xxx") && look_kit_has("look yourself at 1 more"));
+}
+
+static void t_a_run_whose_answer_was_pushed_out_says_so(ctest_t *test) {
+    CHECK(test, screen_bench_open());
+    for (uint32_t index = 0; index < OLD_RUNS; index++) {
+        CHECK_EQ_I64(test, screen_bench_guarded((uint64_t)RUN + index, 1, "owner a\n"), EVTEST_OK);
+    }
+    look_at_kept();
+    CHECK(test, look_kit_emits() && look_kit_has("It is not known here whether"));
 }
 
 CTEST_SUITE("run_guard_look",
@@ -113,4 +164,7 @@ CTEST_SUITE("run_guard_look",
             {"an_answer_that_is_not_kept_is_said", t_an_answer_that_is_not_kept_is_said},
             {"the_longest_words_fit", t_the_longest_words_fit},
             {"the_answers_of_the_newest_runs_are_kept", t_the_answers_of_the_newest_runs_are_kept},
-            {"only_whole_rows_are_kept", t_only_whole_rows_are_kept})
+            {"only_whole_rows_are_kept", t_only_whole_rows_are_kept},
+            {"the_rest_of_many_long_names_is_counted", t_the_rest_of_many_long_names_is_counted},
+            {"the_end_of_a_long_name_is_shown", t_the_end_of_a_long_name_is_shown},
+            {"a_run_whose_answer_was_pushed_out_says_so", t_a_run_whose_answer_was_pushed_out_says_so})
