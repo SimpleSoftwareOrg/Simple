@@ -132,6 +132,12 @@ pub_follow_next posting_facts_next_change(const posting_view_facts *facts, const
     return pub_follow_next_change(&asked, post_id, channel);
 }
 
+bool posting_facts_is_for_a_person(const posting_view_facts *facts, const uint8_t *post_id, uint8_t channel) {
+    posting_content_approval found;
+    if (facts->content == NULL || !posting_content_approval_of(facts->content, post_id, &found)) return false;
+    return found.edits_live != 0 && posting_facts_next_change(facts, post_id, channel).hold != PUB_FOLLOW_HOLD_NONE;
+}
+
 bool posting_facts_left_online(const posting_view_facts *facts, const posting_alert_record *record) {
     const post_known_books books = posting_facts_books(facts);
     if (record->kind != POSTING_ALERT_PUB_ATTENTION || facts->follow == NULL || facts->pubs == NULL) return false;

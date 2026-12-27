@@ -246,7 +246,7 @@ static void t_key_states_drive_promise_and_words(ctest_t *test) {
                                       POSTING_ALERTS_KEY_THERE, POSTING_ALERTS_KEY_UNKNOWN};
     static const bool IS_BOT[4] = {true, true, true, false};
     static const goes_out_say WANT_PROMISE[4] = {GOES_OUT_SAY_NOT, GOES_OUT_SAY_PLANNED,
-                                                 GOES_OUT_SAY_GOES, GOES_OUT_SAY_GOES};
+                                                 GOES_OUT_SAY_GOES, GOES_OUT_SAY_PLANNED};
     for (uint32_t idx = 0u; idx < 4u; idx++) {
         posting_view_buf buf = stands_reset();
         stands_now_ask ask;
@@ -259,14 +259,14 @@ static void t_key_states_drive_promise_and_words(ctest_t *test) {
         CHECK_EQ_U64(test, answer.promise, WANT_PROMISE[idx]);
         CHECK_EQ_I64(test, answer.moment_utc, idx == 0u ? 0 : STANDS_DUE);
         if (idx == 0u) CHECK_EQ_U64(test, res, STANDS_NOW_WRITTEN);
-        if (idx == 1u) {
+        if (idx == 1u || idx == 3u) {
             CHECK_EQ_U64(test, res, STANDS_NOW_WRITTEN);
             CHECK(test, strstr(stands_out, stands_now_key_unknown_words()) != NULL);
             buf = stands_reset();
             CHECK_EQ_U64(test, stands_now_put(&buf, &stands_facts, &stands_plan, false), STANDS_NOW_NONE);
             CHECK_EQ_U64(test, buf.used, 0u);
         }
-        if (idx >= 2u) CHECK_EQ_U64(test, res, STANDS_NOW_NONE);
+        if (idx == 2u) CHECK_EQ_U64(test, res, STANDS_NOW_NONE);
     }
 }
 
