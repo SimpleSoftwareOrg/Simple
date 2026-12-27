@@ -8,6 +8,7 @@
 #include "lib/rt/evwire/evwire.h"
 #include "systems/factory_work/projects/catalog/projects_kinds.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
+#include "systems/factory_work/screen/catalog/screen_catalog.h"
 
 static bool is_input(const evhost_input *input) {
     const ev_system *system = factory_application.systems[input->system];
@@ -31,7 +32,7 @@ static void skips_exist(ctest_t *test) {
 }
 
 static void skips_are_these(ctest_t *test) {
-    static const uint16_t kinds[] = {PROJECTS_SET, PROJECTS_HELD, RUN_PATCH_GUARDED, RUN_GUARD_CHECK};
+    static const uint16_t kinds[] = {PROJECTS_SET, PROJECTS_HELD, RUN_PATCH_GUARDED, RUN_GUARD_CHECK, SCREEN_UI_VIEWER};
     CHECK_EQ_U64(test, handback_today.skip_count, sizeof kinds / sizeof kinds[0]);
     for (size_t row = 0; row < sizeof kinds / sizeof kinds[0]; row++) {
         CHECK_EQ_U64(test, handback_today.skips[row].kind, kinds[row]);
@@ -48,6 +49,7 @@ static void older_is_whole(ctest_t *test) {
     CHECK_EQ_I64(test, evwire_check(&args, &report), EVWIRE_OK);
     CHECK(test, strcmp(handback_kind_name(args.application, FACTORY_TASK, RUN_PATCH_GUARDED), "run.patch.guarded") != 0);
     CHECK(test, strcmp(handback_kind_name(args.application, FACTORY_TASK, PROJECTS_HELD), "project.held") != 0);
+    CHECK(test, strcmp(handback_kind_name(args.application, FACTORY_TASK, SCREEN_UI_VIEWER), "ui.viewer") != 0);
 }
 
 static void hold_is_lifted(ctest_t *test) {

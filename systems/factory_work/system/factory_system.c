@@ -145,6 +145,7 @@ static const ev_kind_ref factory_inputs[] = {
     {SCREEN_UI_OPENED, &ui_opened_entry},
     {SCREEN_UI_ACTION, &ui_action_entry},
     {SCREEN_UI_CLOSED, &ui_closed_entry},
+    {SCREEN_UI_VIEWER, &ui_viewer_entry},
     {RUN_CLOCK_TICK, &clock_tick_entry},
     {RUN_PROC_STARTED, &proc_started_entry},
     {RUN_PROC_OUTPUT_STORED, &proc_output_stored_entry},

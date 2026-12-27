@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-tag="${1:?usage: image_test.sh TAG}"
+tag="${1:?usage: image_test.sh TAG SIGNS}"
+signs="${2:?usage: image_test.sh TAG SIGNS}"
+[ -x "$signs" ] || { echo "image_test: $signs is no program: b2 build //apps/factory/image:image-signs" >&2; exit 2; }
 docker version > /dev/null 2>&1 || { echo "image_test: no docker here, so nothing was checked" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
@@ -49,6 +51,9 @@ base="$(cat "$work/base")"
 
 check "OpenCode is the version the Dockerfile names" "opencode v$(inside "$tag" printenv FACTORY_OPENCODE_VERSION)" \
   "$(inside "$tag" opencode --version)"
+agy_version="$(inside "$tag" printenv FACTORY_AGY_VERSION || true)"
+check "the Dockerfile names a version of agy" 0 "$([[ "$agy_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; echo $?)"
+check "agy is that version" "$agy_version" "$(inside "$tag" agy --version)"
 check "CHROME names the wrapper" /opt/google/chrome/factory-chrome "$(inside "$tag" printenv CHROME)"
 check "Chrome starts through CHROME" 1 "$(inside "$tag" bash -c '"$CHROME" --headless=new --dump-dom "data:text/html,<p>drawn</p>" 2> /dev/null' | grep -c '<p>drawn</p>')"
 
@@ -296,6 +301,7 @@ real_program > "$work/nobody"
 real_program --env=CLAUDE_CODE_OAUTH_TOKEN="$made" --env=ANTHROPIC_BASE_URL=http://127.0.0.1:9 --env=CLAUDE_CODE_MAX_RETRIES=0 > "$work/somebody"
 check "without a login and a network it says so" '["assistant","authentication_failed",null] ["result",null,true]' \
   "$(jq -c 'select(.type == "assistant" or .type == "result") | [.type, .error, .is_error]' "$work/nobody" | paste -sd ' ')"
+check "and agentrow reads a missing login in it" "login failed " "$("$signs" claude < "$work/nobody")"
 listed="$(sed -n 's/^Tools of Claude Code: //p' "$here/../README.md" | tr -d '`.,')"
 check "the settings allow the tools of the README" "$listed" "$(jq -r '.permissions.allow | sort | join(" ")' "$here/../claude.json")"
 for who in nobody somebody; do

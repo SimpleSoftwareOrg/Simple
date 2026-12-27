@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# needs: //tools/landfit:landfit
+# needs: //tools/landfit:landfit //tools/guard:guard
 set -euo pipefail
 
-tool="$1"
+tool="$1" guard="$2"
 repo="$TMPDIR/repo.git"
 zero40="0000000000000000000000000000000000000000"
 qhex="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -116,16 +116,6 @@ made_id="$(field "$TMPDIR/r_cm1" made)"
 [ "$made_id" != "$zero40" ] || fail "no commit made"
 git --git-dir="$repo" cat-file commit "$made_id" | grep -q 'fit change' || fail "commit message not read from commit"
 git --git-dir="$repo" cat-file commit "$made_id" | grep -q 'Landing: 11 1/1' || fail "missing Landing trailer"
-
-# guard script answers
-for pair in "nobody:nobody" "readers:two-readers" "owner:owner" "judge:judge-alone"; do
-  in_word="${pair%%:*}"
-  out_word="${pair#*:}"
-  printf '#!/usr/bin/env bash\necho "protected %s"\n' "$in_word" > "$TMPDIR/guard.sh"
-  chmod 755 "$TMPDIR/guard.sh"
-  "$tool" --guard "$TMPDIR/guard.sh" "$TMPDIR/o_fit" > "$TMPDIR/r_g"
-  [ "$(field "$TMPDIR/r_g" protected)" = "$out_word" ] || fail "guard $in_word expected $out_word, got $(field "$TMPDIR/r_g" protected)"
-done
 
 # layout yes
 c_lock="$(commit "$base" "lock change" "lib/mod/x/catalog/x.lock=lock\n")"
@@ -489,20 +479,170 @@ write_order "$TMPDIR/o_three" "$t_three" taking-back 0 71
 [ "$(field "$TMPDIR/r_three" tree)" = "$(git --git-dir="$repo" rev-parse "$base^{tree}")" ] ||
   fail "a landing of three was not taken back whole: $(cat "$TMPDIR/r_three")"
 
-# the guard sees the tree before and the tree after; its folders go away, deep ones too
+# the real guard is asked in its own form: the list of before counts, a new pin of a submodule is seen, its folders go away, deep ones too
 deep="$(printf 'd/%.0s' $(seq 1 40))x"
-c_guarded="$(commit "$base" "guarded" "guarded.txt=new\n" "$deep=1\n")"
-write_order "$TMPDIR/o_gu" "$latest" trees 11 0 "$c_guarded"
-cat > "$TMPDIR/guard.sh" <<GUARD
-#!/usr/bin/env bash
-[ ! -e "\$1/guarded.txt" ] && [ -e "\$1/a.txt" ] && [ -e "\$2/guarded.txt" ] && [ -e "\$2/$deep" ] && echo "protected nobody"
-GUARD
-chmod 755 "$TMPDIR/guard.sh"
-"$tool" --guard "$TMPDIR/guard.sh" "$TMPDIR/o_gu" > "$TMPDIR/r_gu"
-[ "$(field "$TMPDIR/r_gu" protected)" = "nobody" ] || fail "the guard did not see before and after: $(cat "$TMPDIR/r_gu")"
-for left in "$TMPDIR"/landfit-*; do
-  [ ! -e "$left" ] || fail "left behind: $left"
-done
+rows='kept.tsv\tlines_open\nrules.txt\tsealed\ngate\tjudge\ntools/guard/files.tsv\tlines_shut\n'
+pin() { # pin COMMIT DIGIT: the same files and a submodule at another commit
+  export GIT_INDEX_FILE="$TMPDIR/idx_pin"
+  rm -f "$GIT_INDEX_FILE"
+  git --git-dir="$repo" read-tree "$1"
+  git --git-dir="$repo" update-index --add --cacheinfo "160000,$(printf "$2%.0s" $(seq 1 40)),gate"
+  git -c user.name=A -c user.email=a@example.invalid --git-dir="$repo" commit-tree "$(git --git-dir="$repo" write-tree)" -p "$1" -m pin
+  unset GIT_INDEX_FILE
+}
+says() { # says GUARD COMMIT: what the program at GUARD makes of the change
+  write_order "$TMPDIR/o_says" "$guarded" trees 11 0 "$2"
+  "$tool" --guard "$1" "$TMPDIR/o_says" > "$TMPDIR/r_says"
+  [ "$(field "$TMPDIR/r_says" result)" = "fits" ] || fail "the change for the guard does not fit: $(cat "$TMPDIR/r_says")"
+  field "$TMPDIR/r_says" protected
+}
+asks() { # asks NAME EXPECTED COMMIT
+  local said
+  said="$(says "$guard" "$3")"
+  [ "$said" = "$2" ] || fail "the guard about $1: $said, expected $2"
+}
+guarded="$(pin "$(commit "$base" "guarded" "tools/guard/files.tsv=$rows" "kept.tsv=a\n" "rules.txt=one\r\n")" 1)"
+plain="$(commit "$guarded" "plain" "a.txt=N\n2\n3\n" "$deep=1\n")"
+asks "a plain change" nobody "$plain"
+
+# a guard that answers and then goes on for more than 60 s: asked beside all that follows, looked at in the end
+mkdir "$TMPDIR/late"
+printf '#!/bin/sh\nprintf "answer\\tnobody\\t0 protected of 2 changed\\n"\nexec sleep 66\n' > "$TMPDIR/late/guard"
+chmod 755 "$TMPDIR/late/guard"
+write_order "$TMPDIR/late/order" "$guarded" trees 11 0 "$plain"
+TMPDIR="$TMPDIR/late" "$tool" --guard "$TMPDIR/late/guard" "$TMPDIR/late/order" > "$TMPDIR/late/answer" &
+late=$!
+asks "a line more in a list that is open" owner "$(commit "$guarded" "more" "kept.tsv=a\nb\n")"
+asks "a sealed file among others" owner "$(commit "$guarded" "sealed" "a.txt=N\n" "rules.txt=two\n")"
+asks "a change that takes its own file from the list" owner "$(commit "$guarded" "own" "rules.txt=two\n" "tools/guard/files.tsv=kept.tsv\tlines_open\n")"
+asks "a line more in the list itself" two-readers "$(commit "$guarded" "stricter" "tools/guard/files.tsv=${rows}more.txt\tsealed\n")"
+asks "a new pin alone" judge-alone "$(pin "$guarded" 2)"
+asks "a new pin beside a plain change" judge-alone "$(pin "$plain" 2)"
+odd="$(printf 'x\ngate')"
+asks "a line break in a name" not-known "$(commit "$guarded" "odd" "$odd=1\n")"
+asks "a sealed file that looks as before through attributes" owner \
+  "$(commit "$guarded" "attributes" "rules.txt=one\n" ".gitattributes=rules.txt text eol=crlf\n")"
+
+long='one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\n'
+guarded_long="$(commit "$guarded" "long" "rules.txt=$long")"
+short="$guarded" guarded="$guarded_long"
+asks "a sealed file that moved away" owner "$(commit "$guarded" "away" -rules.txt "other.txt=$long")"
+asks "a sealed file that is gone, beside a plain change" owner "$(commit "$guarded" "gone" -rules.txt "a.txt=N\n2\n3\n")"
+guarded="$short"
+
+# the list is the one of latest and of the step before, not the one the change began with
+short="$guarded"
+guarded="$(commit "$short" "a row more" "tools/guard/files.tsv=${rows}a.txt\tsealed\n")"
+asks "a change from before the row that protects it" owner "$plain"
+asks "a change from before a row that is not about it" nobody "$(commit "$short" "old" "new.txt=1\n")"
+guarded="$short"
+write_order "$TMPDIR/o_two" "$guarded" trees 11 0 "$(commit "$guarded" "a row more" "tools/guard/files.tsv=${rows}a.txt\tsealed\n")" "$plain"
+"$tool" --guard "$guard" "$TMPDIR/o_two" > "$TMPDIR/r_two"
+[ "$(awk '$1 == "protected" { printf "%s ", $2 }' "$TMPDIR/r_two")" = "two-readers owner " ] || fail "two changes, the first protects: $(cat "$TMPDIR/r_two")"
+
+# taking back is asked in its own direction: the line that went out of the open list comes in again
+taken="$(commit "$guarded" $'T\n\nLanding: 41 1/1\nLanding-change: 1.1\nLanding-question: sha256:'"$qhex" "kept.tsv=")"
+write_order "$TMPDIR/o_taken" "$taken" taking-back 0 41
+"$tool" --take-back 41 --guard "$guard" "$TMPDIR/o_taken" > "$TMPDIR/r_taken"
+[ "$(field "$TMPDIR/r_taken" protected)" = "owner" ] || fail "taking back a line of an open list: $(cat "$TMPDIR/r_taken")"
+
+# a repository with a working folder may say that a submodule is not looked at
+quiet="$(commit "$guarded" "quiet" ".gitmodules=[submodule \"gate\"]\n\tpath = gate\n\turl = ./gate\n\tignore = all\n")"
+git --git-dir="$repo" update-ref refs/heads/quiet "$quiet"
+git --git-dir="$repo" symbolic-ref HEAD refs/heads/quiet
+git --git-dir="$repo" config core.bare false
+asks "a new pin that .gitmodules hides" judge-alone "$(pin "$guarded" 2)"
+asks "a new pin that .gitmodules hides, beside a plain change" judge-alone "$(pin "$plain" 2)"
+git --git-dir="$repo" symbolic-ref HEAD refs/heads/latest
+git --git-dir="$repo" config submodule.gate.ignore all
+asks "a new pin that the settings hide, beside a plain change" judge-alone "$(pin "$plain" 2)"
+git --git-dir="$repo" config --unset submodule.gate.ignore
+git --git-dir="$repo" config core.bare true
+
+# a link out of the change is taken away, not what it points to
+mkdir "$TMPDIR/outside"
+echo stays > "$TMPDIR/outside/file"
+export GIT_INDEX_FILE="$TMPDIR/idx_link"
+git --git-dir="$repo" read-tree "$guarded"
+git --git-dir="$repo" update-index --add --cacheinfo "120000,$(printf %s "$TMPDIR/outside" | git --git-dir="$repo" hash-object -w --stdin),link"
+linked="$(git -c user.name=A -c user.email=a@example.invalid --git-dir="$repo" commit-tree "$(git --git-dir="$repo" write-tree)" -p "$guarded" -m link)"
+unset GIT_INDEX_FILE
+asks "a link to a folder outside" nobody "$linked"
+[ "$(cat "$TMPDIR/outside/file")" = "stays" ] || fail "a file behind a link of the change is gone"
+
+# whatever is not an answer of the guard is not known
+fake() { # fake EXPECTED BODY: a program that is no guard
+  printf '#!/bin/sh\n%s\n' "$2" > "$TMPDIR/fake"
+  chmod 755 "$TMPDIR/fake"
+  local said
+  said="$(says "$TMPDIR/fake" "$plain")"
+  [ "$said" = "$1" ] || fail "a guard that does '$2': $said, expected $1"
+}
+fake nobody 'printf "answer\\tnobody\\t0 protected of 2 changed\\n"'
+fake nobody 'printf "answer\\tnobody\\t0 protected of %s changed\\n" "$(tr -cd "\\n" < "$4" | wc -c)"'
+[ "$(says "$TMPDIR/fake" "$(commit "$guarded" "odd" "$odd=1\n")")" = "not-known" ] || fail "a guard was asked with a name it could misread"
+[ "$(says "$TMPDIR/fake" "$(commit "$guarded" "nothing")")" = "not-known" ] || fail "a guard that says yes to a change without a path was believed"
+fake not-known 'exit 0'
+fake not-known 'echo protected nobody'
+fake not-known 'printf "answer\\tnobody\\t0 protected of 2 changed\\n"; exit 2'
+fake not-known 'printf "answer\\tnobody\\t0 protected of 2 changed\\n"; exit 11'
+fake not-known 'printf "answer\\tnobody\\t0 protected of 2 changed\\n"; kill -9 $$'
+fake not-known 'printf "answer\\tthe owner\\t1 protected of 2 changed\\n"'
+fake not-known 'printf "answer\\tnobody\\t0 protected of 2 changed"'
+fake not-known 'i=0; while [ $i -lt 9000 ]; do echo "nobody x"; i=$((i + 1)); done; printf "answer\\tnobody\\t0\\n"'
+fake not-known 'head -c 65497 /dev/zero | tr "\\0" "\\n"; printf "answer\\tnobody\\t0 protected of 2 changed\\nthe owner\\tx\\ty\\n"'
+fake nobody 'printf "answer\\tnobody\\t0 protected of 2 changed\\n"'
+[ "$(says ../fake "$plain")" = "not-known" ] || fail "a guard with a name that does not begin at the root was asked"
+[ "$(says /nonexistent/guard "$plain")" = "not-known" ] || fail "a guard that is not there"
+no_rooms() { # no_rooms WHEN
+  local left
+  for left in "$TMPDIR"/landfit-*; do
+    [ ! -e "$left" ] || fail "left behind $1: $left"
+  done
+}
+no_rooms "after all answers"
+
+# a run that was ended leaves its room, and the next one clears it
+printf '#!/bin/sh\nkill -9 $PPID\n' > "$TMPDIR/ends"
+chmod 755 "$TMPDIR/ends"
+write_order "$TMPDIR/o_ends" "$guarded" trees 11 0 "$plain"
+if "$tool" --guard "$TMPDIR/ends" "$TMPDIR/o_ends" > "$TMPDIR/r_ends" 2>&1; then fail "a run that was ended gave an answer"; fi
+[ -n "$(ls -d "$TMPDIR"/landfit-room-*)" ] || fail "a run that was ended left nothing: the case proves nothing"
+asks "a plain change after a run that was ended" nobody "$plain"
+no_rooms "after a run that was ended"
+
+# a room that is in use stays, and so does what only looks like one
+mkdir "$TMPDIR/landfit-room-of-somebody"
+ln -s "$TMPDIR/outside" "$TMPDIR/landfit-room-1-2-3-0"
+fake nobody "TMPDIR='$TMPDIR' '$tool' --guard '$guard' '$TMPDIR/o_ends' > /dev/null; [ -e \"\$1/a.txt\" ] && printf 'answer\\tnobody\\t0 protected of 2 changed\\n'"
+[ -d "$TMPDIR/landfit-room-of-somebody" ] || fail "a folder of somebody else is gone"
+[ -L "$TMPDIR/landfit-room-1-2-3-0" ] && [ -e "$TMPDIR/outside/file" ] || fail "a link that looks like a room was followed"
+rm "$TMPDIR/landfit-room-1-2-3-0"
+rmdir "$TMPDIR/landfit-room-of-somebody"
+no_rooms "after two runs at once"
+
+# a room that was moved aside while the guard worked: what a link in its place points to stays
+fake nobody "room=\"\$(dirname \"\$1\")\"; mv \"\$room\" '$TMPDIR/aside'; ln -s '$TMPDIR/outside' \"\$room\"; printf 'answer\\tnobody\\t0 protected of 2 changed\\n'"
+[ "$(cat "$TMPDIR/outside/file")" = "stays" ] || fail "a link in the place of the room was followed"
+[ -z "$(ls -A "$TMPDIR/aside")" ] || fail "the room that was moved aside is not empty"
+rm "$TMPDIR"/landfit-room-*
+rmdir "$TMPDIR/aside"
+
+# what one change laid out is gone before the next one is asked about
+write_order "$TMPDIR/o_next" "$guarded" trees 11 0 "$plain" "$(commit "$guarded" "next" "one.txt=1\n" "two.txt=2\n")"
+fake nobody '[ "$(ls "$(dirname "$1")" | wc -l)" = 3 ] && printf "answer\\tnobody\\t0 protected of 2 changed\\n"'
+"$tool" --guard "$TMPDIR/fake" "$TMPDIR/o_next" > "$TMPDIR/r_next"
+[ "$(awk '$1 == "protected" { printf "%s ", $2 }' "$TMPDIR/r_next")" = "nobody nobody " ] || fail "two changes, the first one's folders stay: $(cat "$TMPDIR/r_next")"
+
+# after that nothing is written behind the link, and the next change of the same run is not known
+fake nobody "room=\"\$(dirname \"\$1\")\"; [ -L \"\$room\" ] || { mv \"\$room\" '$TMPDIR/aside'; ln -s '$TMPDIR/outside' \"\$room\"; }; printf 'answer\\tnobody\\t0 protected of 2 changed\\n'"
+rm "$TMPDIR"/landfit-room-*
+rmdir "$TMPDIR/aside"
+"$tool" --guard "$TMPDIR/fake" "$TMPDIR/o_next" > "$TMPDIR/r_swap"
+[ "$(awk '$1 == "protected" { printf "%s ", $2 }' "$TMPDIR/r_swap")" = "nobody not-known " ] || fail "two changes, the room was swapped: $(cat "$TMPDIR/r_swap")"
+[ "$(ls -A "$TMPDIR/outside")" = "file" ] || fail "something was written behind the link"
+rm "$TMPDIR"/landfit-room-*
+rmdir "$TMPDIR/aside"
 if "$tool" --made-dir "" "$TMPDIR/o_made" > "$TMPDIR/r_nodir" 2> "$TMPDIR/e_nodir"; then
   fail "an empty --made-dir must exit non-zero"
 fi
@@ -554,6 +694,10 @@ write_order "$TMPDIR/o_tab" "$c_tab" trees 11 0 "$c_tabbed"
 # an answer that cannot be written says so
 if "$tool" "$TMPDIR/o_fit" > /dev/full 2> "$TMPDIR/e_full"; then fail "a full output must exit non-zero"; fi
 grep -qx 'landfit: cannot write the answer' "$TMPDIR/e_full" || fail "a full output said: $(cat "$TMPDIR/e_full")"
+
+wait "$late" || fail "a guard that is late: no answer"
+[ "$(field "$TMPDIR/late/answer" result)" = "fits" ] || fail "a guard that is late: $(cat "$TMPDIR/late/answer")"
+[ "$(field "$TMPDIR/late/answer" protected)" = "not-known" ] || fail "the answer of a guard that is late was taken"
 
 check_ref_unchanged "$latest"
 echo "landfit: real git checks green"

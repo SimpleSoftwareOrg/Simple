@@ -31,7 +31,8 @@ stood in the way, a part of the state or `call`, and how many pairs each cost: t
    that have not arrived are not waited for.
 2. **A press.** After `appjudge_end`, `appjudge_press_at` lists the `ui.action` records of the step. Give one of them
    and the lines the person got to `appjudge_pressed`. Make one press per step: any other stored record of the step
-   counts as its answer. No answer are the records of the clock and `ui.opened`, `ui.action` and `ui.closed` of anybody.
+   counts as its answer. No answer are the records of the clock and `ui.opened`, `ui.viewer`, `ui.action`
+   and `ui.closed` of anybody.
 3. **An hour.** `appjudge_rest`, without a person.
 4. **Rounds.** `appjudge_rounds` with the first screen, then `appjudge_round` with the screen after every round.
 5. **A restart.** Call `appjudge_visit`, get the screen of a new visitor, let the visitor leave, call `appjudge_screen`.
