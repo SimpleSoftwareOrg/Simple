@@ -255,7 +255,8 @@ static char walk_letter_of(const walk_step *step) {
     } STEPS[] = {{"reject", 'r'}, {"edit", 'e'}, {"route_ids_set", 'U'}, {"switch_set", 's'}, {"schedule", 'p'}};
     for (size_t index = 0; index < sizeof STEPS / sizeof STEPS[0]; index++) {
         if (strcmp(step->name, STEPS[index].name) != 0) continue;
-        return STEPS[index].letter == 'p' && walk_says(step->row, "schedule it for another day") ? '+' : STEPS[index].letter;
+        if (STEPS[index].letter == 'p' && walk_says(step->row, "schedule it for another day")) return '+';
+        return STEPS[index].letter;
     }
     return '\0';
 }
