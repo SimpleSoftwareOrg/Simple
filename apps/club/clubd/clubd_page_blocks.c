@@ -13,6 +13,7 @@
 #include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/clubd_page_reads.h"
 #include "apps/club/face/face_collect_day.h"
+#include "apps/club/face/face_collect_posts.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
@@ -20,10 +21,7 @@
 enum {
     BLOCKS_MICROS = 1000,
     BLOCKS_KEPT_BYTES = PAGESERVE_AT_BYTES + PAGESERVE_HOLDS_BYTES + EDGETOKEN_EMAIL_BYTES,
-    BLOCKS_PUBLIC_LAST = 3,
-    BLOCKS_ELLIPSIS_BYTES = 3,
-    BLOCKS_UTF8_CONT_MASK = 0xC0,
-    BLOCKS_UTF8_CONT = 0x80
+    BLOCKS_PUBLIC_LAST = 3
 };
 
 typedef enum { SEAT_FREE = 0, SEAT_BLOCKS, SEAT_WAITS, SEAT_FIRST } blocks_turn;
@@ -45,10 +43,12 @@ typedef struct blocks_desk {
     uint32_t reads;
     bool bound;
     face_day_scratch scratch;
-    char title_bytes[BLOCKPAGE_TITLE_BYTES];
+    char title[POSTING_SHEETS_TITLE_BYTES];
     blocks_seat seats[PAGESERVE_CONNECTIONS];
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGEBLOCKS_ARENA_BYTES];
 } blocks_desk;
+
+_Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
 static blocks_desk blocks_place;
 
@@ -132,54 +132,6 @@ static const venue_calendar_entry *blocks_lead_pick(const venue_calendar_entry *
     return NULL;
 }
 
-static size_t blocks_word_cut(const char *bytes, size_t len, size_t limit) {
-    size_t cut = len < limit - BLOCKS_ELLIPSIS_BYTES ? len : limit - BLOCKS_ELLIPSIS_BYTES;
-    for (size_t back = cut; back > 0; back--) {
-        if ((unsigned char)bytes[back] == ' ') return back;
-    }
-    while (cut > 0 && (((unsigned char)bytes[cut]) & BLOCKS_UTF8_CONT_MASK) == BLOCKS_UTF8_CONT) cut--;
-    return cut;
-}
-
-static bool blocks_put_clean_byte(char out[BLOCKPAGE_TITLE_BYTES], size_t *used, bool *space, unsigned char byte) {
-    if (byte <= ' ' || byte == 0x7F) {
-        *space = *used > 0;
-        return true;
-    }
-    if (*used + (*space ? 2u : 1u) > BLOCKPAGE_TITLE_BYTES) return false;
-    if (*space) {
-        out[*used] = ' ';
-        *used += 1;
-    }
-    out[*used] = (char)byte;
-    *used += 1;
-    *space = false;
-    return true;
-}
-
-static bool blocks_copy_clean(char out[BLOCKPAGE_TITLE_BYTES], core_str_t name, size_t *used_out) {
-    size_t used = 0;
-    bool space = false;
-    for (size_t index = 0; index < name.len; index++) {
-        if (!blocks_put_clean_byte(out, &used, &space, (unsigned char)name.ptr[index])) {
-            *used_out = used;
-            return true;
-        }
-    }
-    *used_out = used;
-    return false;
-}
-
-static core_str_t blocks_clean_title(char out[BLOCKPAGE_TITLE_BYTES], core_str_t name) {
-    size_t used = 0;
-    if (blocks_copy_clean(out, name, &used)) {
-        used = blocks_word_cut(out, used, BLOCKPAGE_TITLE_BYTES);
-        memcpy(out + used, "\xE2\x80\xA6", BLOCKS_ELLIPSIS_BYTES);
-        used += BLOCKS_ELLIPSIS_BYTES;
-    }
-    return (core_str_t){out, used};
-}
-
 static core_str_t blocks_tonight_title(blocks_desk *desk, const pageblocks_ask *ask) {
     const venue_calendar_calendar *calendar = blocks_state(desk, "venue.calendar", sizeof(venue_calendar_calendar));
     venue_calendar_span everything = {.from_utc = INT64_MIN, .to_utc = INT64_MAX};
@@ -191,14 +143,36 @@ static core_str_t blocks_tonight_title(blocks_desk *desk, const pageblocks_ask *
     lead = blocks_lead_pick(desk->scratch.calendar.events, count, today, ask->now_utc);
     if (lead == NULL) return (core_str_t){0};
     raw = calendar_view_name(lead);
-    return blocks_clean_title(desk->title_bytes, (core_str_t){raw.bytes, raw.len});
+    memcpy(desk->title, raw.bytes, raw.len);
+    return (core_str_t){.ptr = desk->title, .len = raw.len};
+}
+
+static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
+    const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+    const may_person *person = ask->asking->person;
+    if (person == NULL) return false;
+    return face_reads_posts(&from, &(face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0});
+}
+
+static void blocks_name_post(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+    const may_person *person = ask->asking->person;
+    core_str_t title;
+    if (address->path_count != 1 || person == NULL) return;
+    title = face_posts_title(&from, &(face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .after = address->path[0]},
+                             desk->title);
+    if (title.len != 0) plan->page.title = title;
 }
 
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     blocks_desk *desk = context;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
     desk->facts.lead_title = blocks_tonight_title(desk, ask);
-    return clubd_plan_page(&desk->facts, address, ask, plan);
+    pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
+    if (found != PAGEBLOCKS_PAGE || !clubd_plan_shows_posts(ask->address)) return found;
+    clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
+    blocks_name_post(desk, address, ask, plan);
+    return found;
 }
 
 static bool blocks_leads(void *context, const pageblocks_ask *ask, const pageaddress_row *page) {

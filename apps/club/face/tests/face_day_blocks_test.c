@@ -160,10 +160,10 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night channel state_words heading text text ");
-    CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open channel leaves heading text ");
-    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night channel needs heading way text text ");
-    CHECK_EQ_STR(test, test_shown("post", 0), "state_words text name channel state_words since text text label words label at where text text ");
+    CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night channel state_words heading text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open channel leaves heading text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night channel needs heading way text text text ");
+    CHECK_EQ_STR(test, test_shown("post", 0), "state_words text name channel state_words since text text label words label at where text text text ");
 }
 
 static core_str_t test_text(invented_words words, uint32_t number, uint32_t most) {
