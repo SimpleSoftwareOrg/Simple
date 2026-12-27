@@ -144,6 +144,31 @@ static void t_correction_for_a_person_never_goes_by_itself(ctest_t *test) {
     }
 }
 
+static bool promise_lists(ctest_t *test, const char *words) {
+    return approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && strstr(approval_kit_reply(), words) != NULL;
+}
+
+static void promise_person_comes_to_an_end(ctest_t *test, const char *story, promise_turn turn, bool runs_again) {
+    CHECK(test, walk_play(test, story));
+    promise_key_is_there(test);
+    CHECK(test, turn(test));
+    walk_pass(5u);
+    CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
+    CHECK(test, strstr(approval_kit_reply(), "If it says nothing, the channel is held") != NULL);
+    CHECK(test, promise_lists(test, "alerts: 0 "));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && strstr(approval_kit_reply(), "goes out by itself") == NULL);
+    CHECK(test, runs_again ? walk_switch_publishing(test) : walk_post_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    walk_pass(5u);
+    walk_pass(5u);
+    CHECK(test, promise_lists(test, " by hand"));
+}
+
+static void t_correction_for_a_person_ends_while_held(ctest_t *test) {
+    promise_person_comes_to_an_end(test, "leaV", walk_switch_publishing, true);
+    promise_person_comes_to_an_end(test, "leaV", walk_switch_publishing, false);
+    promise_person_comes_to_an_end(test, "leaV", promise_turn_disabled, false);
+}
+
 static void t_correction_as_things_stand(ctest_t *test) { promise_check_all(test, promise_turn_nothing, 12u); }
 static void t_correction_switched_off(ctest_t *test) { promise_check_all(test, walk_switch_publishing, 12u); }
 static void t_correction_channel_disabled(ctest_t *test) { promise_check_all(test, promise_turn_disabled, 12u); }
@@ -152,6 +177,7 @@ CTEST_SUITE("posting_walk_promise",
             {"a_correction_approved_while_off_says_what_holds_it", t_correction_approved_while_off_says_what_holds_it},
             {"a_correction_for_a_person_is_not_planned", t_correction_for_a_person_is_not_planned},
             {"a_correction_for_a_person_never_goes_by_itself", t_correction_for_a_person_never_goes_by_itself},
+            {"a_correction_for_a_person_ends_while_held", t_correction_for_a_person_ends_while_held},
             {"a_correction_as_things_stand", t_correction_as_things_stand},
             {"a_correction_switched_off", t_correction_switched_off},
             {"a_correction_channel_disabled", t_correction_channel_disabled})

@@ -15,6 +15,7 @@ typedef struct stopped_words_case {
     bool is_change;
     bool has_begun;
     bool is_late;
+    bool is_for_a_person;
 } stopped_words_case;
 
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item);

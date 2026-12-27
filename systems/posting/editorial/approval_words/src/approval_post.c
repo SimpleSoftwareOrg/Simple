@@ -123,7 +123,8 @@ bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *pos
     if (is_left_to_a_person(post, found) && (item.why == POSTING_APPROVAL_OK || waits_for_its_event(found))) {
         posting_view_buf_cstr(buf, lead);
         approval_words_put_left(buf, post->next.hold);
-        posting_view_buf_cstr(buf, ". Change the message there by hand, then do what `alerts` says.");
+        posting_view_buf_cstr(buf, ". Change the message there by hand, then do what `alerts` says. If it says nothing, the channel is held: "
+                                   "`alerts` names the step when it runs again; to end it now, call withdraw.");
         return true;
     }
     approval_words_say(buf, &item);
