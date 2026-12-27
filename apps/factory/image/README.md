@@ -36,6 +36,7 @@ The factory runs an image by digest (`<name>@sha256:<64 hex>`, the Id `build.sh`
 ```
 apps/factory/image/simple/build-base.sh TREE [TAG]     # default factory-agent-simple:2; TREE is a checkout of Simple with gate/; needs the network
 apps/factory/image/factory-downloads fetch GATE STORE   # every pinned download of the gate into the folder STORE; needs the network
+apps/factory/image/simple/unpack-compiler.sh TAG TREE STORE   # the compiler of TREE/gate, unpacked once into STORE; no network; TAG is an image of build.sh
 apps/factory/image/tests/simple_test.sh TAG TREE STORE  # no network, no model; TREE stays as it is; ends with "simple_test: ok"
 ```
 
@@ -49,6 +50,18 @@ Simple's gate downloads its compiler while it builds. In a run STORE is mounted 
 run's own copy of the gate name a small server of this box on `127.0.0.1:8792`. Every SHA-256 stays, so Buck2 still checks each byte. A download that is
 not in STORE keeps its address, and a build that needs it fails. The harvest does not show these changes, and `git status` leaves them out. For a
 folder without such names nothing happens, and `git status` stays as it was.
+
+The compiler is unpacked once for all runs. `simple/unpack-compiler.sh` builds it in a box of the image from the stored downloads and compares every file
+with the gate's own `toolchains/llvm.manifest`. Only then the folder gets its name, `STORE/trees/SUM`: the SHA-256 over the sums of `llvm.manifest`, `BUCK`
+and `fetch.bzl` of `gate/toolchains`, so a changed rule has another name too. TREE is your own unchanged checkout, never an agent's, because a program of its
+gate runs outside a box. When it is killed, `STORE/trees/*.part.*` and its folder below `TMPDIR` stay and may go.
+
+At the first start in a clone `serve` compares the folder with the manifest again and makes `:llvm` of the run's own gate this folder, which the run can only
+read: no copy of the archive, nothing to unpack. When the folder is missing or a link, when one file differs, or when the run's gate has another rule, another
+manifest, none, or names its compiler in another way, `serve` says what is wrong and ends with 66, and the run ends before its agent starts. No run unpacks a
+compiler by itself or uses another one, so a gate with other `toolchains` needs `unpack-compiler.sh` before its first run. `factory-downloads archives` is
+`serve` without the compiler; only `unpack-compiler.sh` uses it. The sysroot is small and has links that lead nowhere, which Buck2 refuses in a source
+folder, so each run still unpacks it.
 
 ## Chrome for web tests
 

@@ -25,6 +25,14 @@ def rule(url, total, prefix=""):
     return f'fetched_tree(\n    name = "one",\n    {prefix}url = "{url}",\n    {prefix}sha256 = "{total}",\n)\n'
 
 
+VERIFY = """import pathlib, sys
+tree, manifest = map(pathlib.Path, sys.argv[2:4])
+sys.exit((tree / "clang").read_text() != manifest.read_text())
+"""
+COMPILER = "".join(f'fetched_tree(\n    name = "{name}",\n    url = "https://example.org/{name}",\n)\n' for name in ("llvm", "sysroot"))
+NAME = hashlib.sha256("".join(hashlib.sha256(text.encode()).hexdigest() + "\n" for text in ("right", COMPILER, "rule")).encode()).hexdigest()
+
+
 class Downloads(unittest.TestCase):
     def setUp(self):
         sys.dont_write_bytecode = True
@@ -105,6 +113,93 @@ class Downloads(unittest.TestCase):
         inside.write_text(rule("https://example.org/a/tree", RIGHT))
         self.keep(RIGHT, "tree", "right")
         self.assertEqual(self.module.offer(self.gate, self.store), 0)
+
+
+    def compiler(self, kept):
+        self.build.write_text(COMPILER)
+        (self.gate / "toolchains" / "llvm.manifest").write_text("right")
+        (self.gate / "toolchains" / "verify_tree.py").write_text(VERIFY)
+        (self.gate / "toolchains" / "fetch.bzl").write_text("rule")
+        self.keep(OTHER, "sysroot", "other")
+        if kept is not None:
+            self.lay(self.gate / "toolchains" / "prefetched", kept)
+
+    def lay(self, store, kept):
+        tree = store / "trees" / NAME
+        tree.mkdir(parents=True)
+        (tree / "clang").write_text(kept)
+
+    def served(self):
+        done = subprocess.run([sys.executable, "-I", "-B", PROGRAM, "serve", self.gate, self.store], capture_output=True, text=True, timeout=30, check=False)
+        return done.returncode, done.stderr
+
+    def test_the_unpacked_compiler_is_used_as_it_lies(self):
+        self.compiler("right")
+        self.assertTrue(self.module.point(self.gate))
+        text = self.build.read_text()
+        self.assertIn('load(":stored.bzl", "stored_tree")\n', text)
+        self.assertIn(f'stored_tree(\n    name = "llvm",\n    tree = "prefetched/trees/{NAME}",\n    url', text)
+        self.assertIn('fetched_tree(\n    name = "sysroot"', text)
+        self.assertIn("TreeLibs", (self.gate / "toolchains" / "stored.bzl").read_text())
+        self.assertTrue(self.module.point(self.gate))
+        self.assertEqual(self.build.read_text(), text)
+
+    def test_a_run_without_the_right_compiler_ends(self):
+        self.compiler(None)
+        code, said = self.served()
+        self.assertEqual((code, self.build.read_text(), self.ignored()), (66, COMPILER, ""))
+        self.assertIn(f"the unpacked compiler trees/{NAME} is missing", said)
+
+    def test_a_compiler_that_lies_elsewhere_does_not_count(self):
+        self.compiler(None)
+        self.lay(self.store, "right")
+        self.assertEqual(self.served()[0], 66)
+
+    def test_a_run_with_a_changed_compiler_ends(self):
+        self.compiler("wrong")
+        self.assertEqual(self.served()[0], 66)
+        self.assertEqual(self.build.read_text(), COMPILER)
+        self.assertFalse((self.gate / "toolchains" / "stored.bzl").exists())
+
+
+    def test_a_changed_rule_ends_the_run_though_the_manifest_is_the_same(self):
+        for name, text in (("BUCK", COMPILER.replace("https://example.org/llvm", "https://example.org/other")), ("fetch.bzl", "another rule")):
+            with self.subTest(name):
+                self.setUp()
+                self.compiler("right")
+                (self.gate / "toolchains" / name).write_text(text)
+                self.assertEqual(self.served()[0], 66)
+
+    def test_a_gate_without_its_manifest_ends_the_run(self):
+        self.compiler("right")
+        (self.gate / "toolchains" / "llvm.manifest").unlink()
+        self.assertEqual(self.served()[0], 66)
+        self.assertEqual(self.build.read_text(), COMPILER)
+
+    def test_a_link_in_the_store_ends_the_run(self):
+        self.compiler("right")
+        tree = self.gate / "toolchains" / "prefetched" / "trees" / NAME
+        tree.rename(self.gate / "elsewhere")
+        tree.symlink_to(self.gate / "elsewhere")
+        self.assertEqual(self.served()[0], 66)
+
+    def test_both_programs_give_the_folder_the_same_name(self):
+        self.compiler("right")
+        script = (PROGRAM.parent / "simple" / "unpack-compiler.sh").read_text()
+        head = script[script.index('tools="$tree'):script.index("right() {")]
+        words = ["bash", "-euc", head + 'echo "$place"', "unpack"]
+        done = subprocess.run(words, env=dict(os.environ, tree=str(self.gate.parent), store="/store"), capture_output=True, text=True, timeout=30, check=False)
+        self.assertEqual(done.stdout.strip(), f"/store/{self.module.place_of(self.gate)}")
+
+    def test_a_gate_that_names_its_compiler_in_another_way_ends_the_run(self):
+        self.compiler("right")
+        place = self.module.place_of(self.gate)
+        self.build.write_text(COMPILER.replace("fetched_tree(\n", "fetched_tree(  # moved\n"))
+        trees = self.gate / "toolchains" / "prefetched"
+        (trees / place).rename(trees / self.module.place_of(self.gate))
+        code, said = self.served()
+        self.assertEqual(code, 66)
+        self.assertIn("names its compiler in another way", said)
 
 
 class Started:
