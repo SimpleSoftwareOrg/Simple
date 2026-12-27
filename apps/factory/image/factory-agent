@@ -40,12 +40,12 @@ else
 fi
 [ -r "$brief" ] || fail 66 "no brief at $brief"
 jui_tools() {
-  local program folder
+  local folder
   export JUI_TOOLS_CACHE=/cache/jui-tools
   mkdir -p "$JUI_TOOLS_CACHE"
-  for program in "$tools"/esbuild-*/package/bin/esbuild; do
-    folder="${program%/package/bin/esbuild}"
-    [ ! -x "$program" ] || ln -sfn "$folder" "$JUI_TOOLS_CACHE/${folder##*/}"
+  for folder in "$tools"/*; do
+    [ -d "$folder" ] && [ ! -L "$folder" ] && [ -n "$(find "$folder" -type f -perm /111 -print -quit)" ] || continue
+    ln -sfn "$folder" "$JUI_TOOLS_CACHE/${folder##*/}"
   done
 }
 downloads() {
