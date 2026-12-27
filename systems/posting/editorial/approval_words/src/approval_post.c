@@ -250,7 +250,7 @@ static void say_lead_and_body(posting_view_buf *buf, approval_words_case *item) 
     posting_lines_put_row_end(buf);
 }
 
-static void say_state(posting_view_buf *buf, const approval_words_post *post,
+__attribute__((noinline)) static void say_state(posting_view_buf *buf, const approval_words_post *post,
                       posting_content_approval *found, bool all_quiet) {
     approval_words_case item = case_of(post, found);
     item.all_quiet = all_quiet ? 1u : 0u;
