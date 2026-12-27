@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/notices/tests/notice_words_bench.h"
 
-enum { STEP_REASONS = POSTING_ALERT_REASON_ATTENTION_MAX, STEP_NAME_MAX = 32 };
+enum { STEP_REASONS = POSTING_ALERT_REASON_ATTENTION_MAX, STEP_NAME_MAX = 32, STEP_GATE_PARTS = 8 };
 
 static notice_words_bench step_bench;
 
@@ -134,9 +134,9 @@ static bool step_is_listed_as_gated(uint8_t kind) {
     return false;
 }
 
-static void step_gate_kinds(ctest_t *test, uint8_t quarter) {
+static void step_gate_kinds(ctest_t *test, uint8_t part) {
     notice_bench_open(&step_bench);
-    for (uint8_t kind = (uint8_t)(1u + quarter); kind <= POSTING_ALERT_MAX; kind = (uint8_t)(kind + 4u)) {
+    for (uint8_t kind = (uint8_t)(1u + part); kind <= POSTING_ALERT_MAX; kind = (uint8_t)(kind + STEP_GATE_PARTS)) {
         bool is_gated = false;
         for (uint8_t reason = 0u; reason <= STEP_REASONS; reason++) is_gated = step_gate_check(test, kind, reason) || is_gated;
         CHECK_EQ_U64(test, is_gated, step_is_listed_as_gated(kind));
@@ -159,11 +159,31 @@ static void t_notice_step_gate_of_the_fourth_kinds(ctest_t *test) {
     step_gate_kinds(test, 3u);
 }
 
+static void t_notice_step_gate_of_the_fifth_kinds(ctest_t *test) {
+    step_gate_kinds(test, 4u);
+}
+
+static void t_notice_step_gate_of_the_sixth_kinds(ctest_t *test) {
+    step_gate_kinds(test, 5u);
+}
+
+static void t_notice_step_gate_of_the_seventh_kinds(ctest_t *test) {
+    step_gate_kinds(test, 6u);
+}
+
+static void t_notice_step_gate_of_the_eighth_kinds(ctest_t *test) {
+    step_gate_kinds(test, 7u);
+}
+
 CTEST_SUITE("notice_words_step",
             {"gate_of_the_first_kinds", t_notice_step_gate_of_the_first_kinds},
             {"gate_of_the_second_kinds", t_notice_step_gate_of_the_second_kinds},
             {"gate_of_the_third_kinds", t_notice_step_gate_of_the_third_kinds},
             {"gate_of_the_fourth_kinds", t_notice_step_gate_of_the_fourth_kinds},
+            {"gate_of_the_fifth_kinds", t_notice_step_gate_of_the_fifth_kinds},
+            {"gate_of_the_sixth_kinds", t_notice_step_gate_of_the_sixth_kinds},
+            {"gate_of_the_seventh_kinds", t_notice_step_gate_of_the_seventh_kinds},
+            {"gate_of_the_eighth_kinds", t_notice_step_gate_of_the_eighth_kinds},
             {"is_the_step_of_alerts_for_every_kind", t_notice_step_is_the_step_of_alerts_for_every_kind},
             {"is_the_step_of_alerts_for_the_other_kinds", t_notice_step_is_the_step_of_alerts_for_the_other_kinds},
             {"names_the_hand_only_where_simple_cannot", t_notice_step_names_the_hand_only_where_simple_cannot},
