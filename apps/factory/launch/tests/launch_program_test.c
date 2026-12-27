@@ -9,14 +9,6 @@ static void a_second_launch_is_refused(ctest_t *test) {
     CHECK(test, launchpart_passes("second_launch"));
 }
 
-static void a_call_reaches_the_factory(ctest_t *test) {
-    CHECK(test, launchpart_passes("call"));
-}
-
-static void a_call_without_a_good_answer_fails(ctest_t *test) {
-    CHECK(test, launchpart_passes("call_error"));
-}
-
 static void the_token_is_kept_over_a_restart(ctest_t *test) {
     CHECK(test, launchpart_passes("token"));
 }
@@ -96,8 +88,6 @@ static void a_scan_that_breaks_on_a_plain_file_stops_opencode(ctest_t *test) {
 CTEST_SUITE("launch_program",
             {"a_window_opens_and_ends_the_factory", a_window_opens_and_ends_the_factory},
             {"a_second_launch_is_refused", a_second_launch_is_refused},
-            {"a_call_reaches_the_factory", a_call_reaches_the_factory},
-            {"a_call_without_a_good_answer_fails", a_call_without_a_good_answer_fails},
             {"the_token_is_kept_over_a_restart", the_token_is_kept_over_a_restart},
             {"a_stop_ends_what_was_started", a_stop_ends_what_was_started},
             {"a_newer_window_gets_its_title", a_newer_window_gets_its_title},

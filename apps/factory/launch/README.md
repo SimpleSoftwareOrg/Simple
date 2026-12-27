@@ -157,10 +157,14 @@ a fetch that hangs costs the others up to `--fetch-timeout` seconds per mirror i
 apps/factory/launch/tests/launch_test.sh [PART]
 ```
 
-Stand-ins for docker, git, gh, curl and both programs: no network, no container, no window. The part `mirrors` uses the real `git`
-on repositories it makes. It needs `python3` for the stand-in's socket. A name runs one part, no name all of them.
+Stand-ins for docker, git, gh, curl, jq and both programs: no network, no container, no window. It needs `python3` for the stand-in's
+socket. A name runs one part, no name all of them. A part that needs a program which the machine does not have says so and ends with 3.
 
-Three test programs run all parts but `mirrors` in each build, each part as a test of its own: `launch_program_test` (the window, calls, stops
-and scans), `launch_login_test` (keys, logins and the way out) and `launch_settings_test` (places, missing programs, room and numbers).
-`tools_folder_program_test` runs those of `tools-folder`. The `checks` job of `.github/workflows/ci.yml` runs the whole script on the hosted
-runner. A new part needs its line in `parts` of the script and a test in the program of its kind.
+The parts in `real_parts` are about what `jq` reads: the calls of `factory-call`, and the form of a key or login file as `factory-scan`
+sees it. They use the machine's own `/usr/bin/jq`, and `mirrors` the real `git` on repositories it makes. The image in which the
+build's tests run has neither.
+
+Three test programs run the parts in `parts` in each build, each as a test of its own: `launch_program_test` (the window, stops and scans),
+`launch_login_test` (the login's folder and the way out) and `launch_settings_test` (places, missing programs, room and numbers).
+`tools_folder_program_test` runs those of `tools-folder`. The `checks` job of `.github/workflows/ci.yml` runs the whole script, the real
+parts too, on the hosted runner. A new part needs its line in `parts` of the script and a test in the program of its kind.

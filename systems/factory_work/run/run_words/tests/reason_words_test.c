@@ -22,6 +22,11 @@ static void t_missing_rules_name_the_two_files(ctest_t *test) {
                  "brief.md is empty there, or both are too long together");
 }
 
+static void t_a_bad_issue_names_the_comments(ctest_t *test) {
+    run_words_reason(fresh(), RUN_STAGE_BRIEF, RUN_BRIEF_WHY_ISSUE);
+    CHECK_EQ_STR(test, core_buf_cstr(&into), "the issue cannot be read, is too long, or has more comments than a run reads");
+}
+
 static void t_a_stage_has_its_own_reasons(ctest_t *test) {
     run_words_reason(fresh(), RUN_STAGE_CLONE, RUN_CLONE_WHY_STOPPED);
     CHECK_EQ_STR(test, core_buf_cstr(&into), "it was stopped");
@@ -99,6 +104,7 @@ static void t_a_span_has_minutes_and_hours(ctest_t *test) {
 }
 
 CTEST_SUITE("reason_words", {"missing_rules_name_the_two_files", t_missing_rules_name_the_two_files},
+            {"a_bad_issue_names_the_comments", t_a_bad_issue_names_the_comments},
             {"a_stage_has_its_own_reasons", t_a_stage_has_its_own_reasons}, {"a_verdict_has_words", t_a_verdict_has_words},
             {"the_agent_is_named_with_its_cause", t_the_agent_is_named_with_its_cause}, {"a_count_has_words_around_it", t_a_count_has_words_around_it},
             {"a_large_amount_is_rounded", t_a_large_amount_is_rounded},

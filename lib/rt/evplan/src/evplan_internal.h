@@ -83,6 +83,7 @@ uint64_t evplan_record_bytes(const ev_entry *entry);
 void evplan_fault_clear(evplan_fault *fault);
 void evplan_report(evwire_report *report, evwire_finding finding, const evplan_fault *fault);
 
+bool evplan_states_meet(const evplan_instance *left, const evplan_instance *right);
 evplan_rc evplan_state_shared(const ev_application *application, evwire_report *report);
 void evplan_fill_kinds(evplan_work *work);
 void evplan_fill_instances(evplan_work *work);

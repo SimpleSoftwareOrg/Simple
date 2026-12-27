@@ -1,21 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# launch_test.sh [PART]: one part, or all of them; the part `mirrors` needs the real git, the three launch_*_test.c run the others
+# launch_test.sh [PART]: one part, or all of them; the three launch_*_test.c run those of `parts`, the `real_parts` need the machine's jq (mirrors: git too)
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-parts=(window second_launch call call_error token stop title dying hung_fetch stop_at_start stop_at_refresh agy full_way_out scan_1_agy scan_2_agy
+parts=(window second_launch token stop title dying hung_fetch stop_at_start stop_at_refresh agy full_way_out scan_1_agy scan_2_agy
   scan_1_opencode scan_2_opencode plain_0_agy plain_0_opencode plain_1_agy plain_1_opencode plain_2_agy plain_2_opencode old_scan no_key made_up_files
-  login_start cut_login key_as_login key_in_quotes key_second_line key_empty_line key_comment key_blank key_json login_folder_mode login_file_mode
-  login_empty no_login no_login_folder no_way_out other_way_out silent_way_out no_place old_place named_place no_key_file no_second_place
+  login_folder_mode login_file_mode login_empty no_login no_login_folder no_way_out other_way_out silent_way_out no_place old_place named_place no_key_file no_second_place
   full_second_place same_certificate same_place two_places other_engine zero_limit negative_limit word_limit plain_scan no_said no_disk_program
   no_settings no_timeout three_runs little_disk little_memory unknown_memory one_run given_run no_number)
+real_parts=(call call_error login_start cut_login key_as_login key_in_quotes key_second_line key_empty_line key_comment key_blank key_json mirrors)
 part="${1:-all}"
 if [ "$part" = all ]; then
-  for part in "${parts[@]}" mirrors; do "$here/launch_test.sh" "$part"; done
+  for part in "${parts[@]}" "${real_parts[@]}"; do "$here/launch_test.sh" "$part"; done
   echo "launch_test: ok"
   "$here/tools_folder_test.sh"
   exit 0
 fi
-[[ " ${parts[*]} mirrors " == *" $part "* ]] || { echo "launch_test: no part is called $part" >&2; exit 2; }
+[[ " ${parts[*]} ${real_parts[*]} " == *" $part "* ]] || { echo "launch_test: no part is called $part" >&2; exit 2; }
+real=0
+[[ " ${real_parts[*]} " != *" $part "* ]] || real=1
+needs=(/usr/bin/python3)
+[ "$real" = 0 ] || needs+=(/usr/bin/jq)
+[ "$part" != mirrors ] || needs+=(/usr/bin/git)
+for need in "${needs[@]}"; do
+  [ -x "$need" ] || { echo "launch_test: the part $part needs $need, and this machine has none" >&2; exit 3; }
+done
 launch="$here/../launch"
 call="$here/../factory-call"
 work="$(mktemp -d "${TMPDIR:-/tmp}/launch-test.XXXXXX")"
@@ -34,7 +42,8 @@ tee "$work"/bin/{docker,git,factory,jui,factory-said,gh,curl} < "$here/stand_in"
 printf '#!/bin/sh\n[ "$1 $2" = "--output=avail -BG" ] && [ -d "$3" ] || exit 1\nprintf "Avail\\n90G\\n"\n' > "$work/bin/df"
 printf '#!/bin/sh\necho "Mem: 64000 30000 1000 100 9000 30000"\n' > "$work/bin/free"
 chmod 755 "$work"/bin/*
-export PATH="$work/bin:$PATH" STAND_IN="$work" STAND_IN_FORMS="$here/../../leaks/factory-scan"
+export PATH="$work/bin:$PATH" STAND_IN="$work" STAND_IN_FORMS=""
+if [ "$real" = 1 ]; then STAND_IN_FORMS="$here/../../leaks/factory-scan"; else cp "$here/stand_in" "$work/bin/jq"; fi
 printf '%s\n' planted-model-key-0123456789 > "$work/key"
 chmod 600 "$work/key"
 digest="sha256:$(printf 'a%.0s' {1..64})"
@@ -61,6 +70,7 @@ check() {
 await() {
   local left=200
   until "$@" 2> /dev/null; do
+    [ -z "${runner:-}" ] || ! stopped || "$@" 2> /dev/null || fail "the launch ended before: $*: $(head -n 3 "$work/out")"
     left=$((left - 1))
     [ "$left" -gt 0 ] || fail "waited too long for: $*"
     sleep 0.1

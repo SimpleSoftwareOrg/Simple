@@ -89,6 +89,7 @@ void pageserve_kit_open_places(uint32_t places);
 pageserve_config pageserve_kit_config(void);
 bool pageserve_kit_start(void);
 bool pageserve_kit_restart(void);
+extern bool pageserve_kit_low_space;
 void pageserve_kit_turn_away(uint32_t away_ms);
 void pageserve_kit_turns(uint32_t rounds);
 void pageserve_kit_wait(uint64_t millis);

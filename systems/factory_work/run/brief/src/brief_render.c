@@ -39,6 +39,9 @@ static const char render_said_head[] =
     "under \"Done when\", the newest one wins; say so in the note of that item. This file still wins over all of them.\n\n";
 static const char render_said_more[] =
     "> [cut: there are more comments with decisions, or longer ones, than fit here. Say in open_questions that some are missing.]\n";
+static const char render_said_changed[] =
+    "> [left out: a comment of one of these people was changed by somebody else, "
+    "or its list of changes did not come whole, so it does not count. Say in open_questions that it may hold a decision.]\n";
 static const char render_done[] = "\n## Done when\n\nThe task is done when every item below holds:\n\n";
 static const char render_rules[] = "\n## The repository's rules\n\nAGENTS.md and then .github/factory/brief.md at that commit, quoted. Follow these rules:\n\n";
 static const char render_note_head[] =
@@ -118,10 +121,11 @@ static void put_body(brief_writer *writer, const brief_card *card, const render_
 }
 
 static void put_decisions(brief_writer *writer, const brief_card *card) {
-    if (card->decisions_len == 0u && card->decisions_more == 0u) return;
+    if (card->decisions_len == 0u && card->decisions_more == 0u && card->decisions_changed == 0u) return;
     brief_put_text(writer, render_said_head);
     brief_quote(writer, card->decisions, card->decisions_len);
     if (card->decisions_more != 0u) brief_put_text(writer, render_said_more);
+    if (card->decisions_changed != 0u) brief_put_text(writer, render_said_changed);
 }
 
 static void put_time(brief_writer *writer, uint32_t wall_limit_ms) {
@@ -235,7 +239,8 @@ static bool usable(const brief_input *input) {
 static uint8_t card_gate(const brief_input *input) {
     if (input == NULL || input->card == NULL) return BRIEF_BAD_ISSUE;
     if (input->card->author != BRIEF_AUTHOR_INSIDE) return BRIEF_OUTSIDER;
-    return input->card->sort != BRIEF_SORT_ISSUE ? BRIEF_PULL : BRIEF_OK;
+    if (input->card->sort != BRIEF_SORT_ISSUE) return BRIEF_PULL;
+    return input->card->comments_missing != 0u ? BRIEF_BAD_ISSUE : BRIEF_OK;
 }
 
 uint8_t brief_render(const brief_input *input, char *text, size_t cap, size_t *len) {

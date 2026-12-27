@@ -196,6 +196,53 @@ A host without a list that opens a file with numbers writes 0 again; a later hos
 `rt.version` goes on with that number. An `rt.version` record has 88 bytes. A start costs that much for each system
 whose code changed and nothing for the others.
 
+## Another version of one system while the host is open: `evhost_swap`
+
+`evhost_swap` puts another version of exactly one system in place of the one that runs, between two groups, without a start:
+`starts` stays, no `rt.started` is written, nothing is replayed, and what waits in the inboxes stays there. The caller gives a
+whole application in which one `ev_system` differs, the list of codes with the new digest, and three tables of `evplan` that are
+not the ones in use. Two sets of tables taken in turns are enough. Nothing calls `evhost_swap` yet: opening a version from a file, and
+who asks for a swap, are not here.
+
+The new version is checked beside the running one. The first check that fails is the result, nothing has changed then, and the
+old version goes on. The order:
+
+| Check | Result |
+|---|---|
+| the host is closed | `EVHOST_NOT_OPEN` |
+| called inside `deliver` or an open; no arguments or application; a table that shares memory with one in use | `EVHOST_ARG` |
+| what an open checks in the configuration, also the reserve for the inboxes when a step of the new version may write more | `EVHOST_ARG`, `EVHOST_MEMORY` |
+| the number or a name of the systems differs, or not exactly one system is another object | `EVHOST_SYSTEMS` |
+| the digest of another system differs, or that of this system does not | `EVHOST_ARG` |
+| a catalog of the system: number, order, name, scope, entries (by their heads), and the ranges, the border and the use of each, which no head covers. A wider range is refused too: an input that waits could be outside it on the way back | `EVHOST_CATALOG` |
+| inputs, outlets, the size of the inbox, the routes, the retired routes | `EVHOST_LINKS` |
+| no room on the disk for one more step | `EVHOST_LOW_SPACE` |
+| what `evplan_build` checks | `EVHOST_WIRING`, `EVHOST_MEMORY`; `wiring` has the finding |
+| a step of the new version may write more than a group of this file holds | `EVHOST_GROUP` |
+| its states do not take over (`evplan_can_carry`) | `EVHOST_STATES`; `misfit` has the instance and the selector |
+
+Then every selector with folds gets the bytes of the old one with the same name, wherever it lies in the new state; a selector
+without folds is constant and comes from the new `initial`. One group with the `rt.version` record of the system is written and
+synced before the new code handles anything. Without a list of codes no record is written. If that group fails, the host is closed,
+as after any failed write; the next open finds a whole file with or without the record, and both versions can open it.
+
+The caller has to see to these:
+
+- **The states are its own.** The new version has state memory that no instance of the old one uses.
+- **No pointer in a part with folds.** Its bytes go to the new version as they are (`lib/rt/evgraft/README.md`, "Parts with folds and
+  parts without folds"). The host cannot see a pointer there.
+- **`mark` is raised when the meaning changes.** The host sees names, sizes and fold kinds, not what a fold does. A version that
+  computes something else from the same records needs another `mark` in that selector; it is then refused here and needs a start,
+  which replays. A part with folds that starts from another `initial` is refused by itself.
+- **Nobody keeps a number or an address.** The number `evhost_selector` gave and the address `evhost_state` gave end with a swap; ask again
+  after it. `lib/drv/linelink`, `lib/drv/uistream`, `lib/drv/pagestream` and `apps/desk` keep the number today, which has to change before a
+  program with them calls a swap.
+- **`initial` of the new version does not lie in memory of the old one.** It stays in the plan.
+- **Entries that another system names belong to the program**, not to the version: `evwire` compares them by address.
+
+After `EVHOST_OK` the host holds no address of the old version: not in the plan, the configuration or the remembered heads.
+Its code and its data may go away.
+
 ## Catalog heads
 
 `evhost_config.head_rows` and `head_cap` are handed to `evlink` unchanged (see its README): a table of catalog heads that
@@ -326,6 +373,7 @@ before delivery), `evhost_push` works, `evhost_run` is `EVHOST_ARG` and `evhost_
 | `EVHOST_SEQUENCE` | open | a stored record out of sequence, of an unknown kind, or failing its layout |
 | `EVHOST_OUTLET` | open, run | `deliver` returned false |
 | `EVHOST_REFUSALS` | open, run | `refusal_limit` refusals since open |
+| `EVHOST_STATES` | swap | the states of the running version do not fit the new one |
 | `EVHOST_NOT_OPEN` | run, push | the host is closed |
 | `EVHOST_IDLE` | run | nothing ready; nothing written |
 | `EVHOST_LOW_SPACE` | run | something ready, free space below `S`; host open |
@@ -485,6 +533,14 @@ module by module:
 - That `evhost_run` or `evhost_close` work inside `deliver`.
 
 ## Tests
+
+`evhost_swap_test`, `evhost_swap_refused_test` and `evhost_swap_crash_test` hold "Another version of one system". The kit
+(`tests/swap_kit.c`) builds each version of the front system in a box of its own, and the old box is overwritten after each swap. A
+thousand swaps with 6,000 inputs of four sorts, some still waiting at each swap: each input, each answer, each routed record and each
+delivery is counted by its value, in the file and at the outlet, and the end states are those of a fresh open. No word of the host, the
+remembered heads or the tables points into the old box. Every misfit is refused and the old version goes on. A process that dies at
+every file step of two swaps leaves a file that either version opens, with each record explained. The box is memory of the test program;
+a version that comes from a file is `systems/demo_tally/system`.
 
 `evhost_version_test`, `evhost_version_crash_test` and `evhost_version_file_test` hold "The version that wrote a
 record" (kit `tests/version_kit.c`, whose reader looks as a person would): builds that take turns on one file; the same

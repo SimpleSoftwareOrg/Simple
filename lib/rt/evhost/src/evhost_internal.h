@@ -43,6 +43,7 @@ evhost_rc evhost_file_failure(rawfile_rc result);
 evhost_rc evhost_link_failure(evlink_rc result);
 evhost_rc evhost_recover(evhost *host, evhost_report *report);
 
+evhost_rc evhost_read_space(evhost *host);
 evhost_rc evhost_open_space(evhost *host, evhost_report *report);
 evhost_rc evhost_write_open_group(evhost *host, evhost_report *report);
 evhost_rc evhost_redeliver(evhost *host, uint64_t *count);
@@ -78,6 +79,10 @@ bool evhost_wait_ready(const evhost *host, uint16_t system, bool late);
 bool evhost_waits_due(evhost *host);
 bool evhost_inbox_left(const evhost *host);
 void evhost_flush(evhost *host);
+
+bool evhost_same_catalogs(const ev_system *left, const ev_system *right);
+bool evhost_same_edges(const ev_system *left, const ev_system *right);
+bool evhost_same_routes(const ev_application *left, const ev_application *right);
 
 void evhost_shut(evhost *host);
 evhost_rc evhost_fail(evhost *host, evhost_rc result);

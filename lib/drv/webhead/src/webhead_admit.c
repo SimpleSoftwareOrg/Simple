@@ -30,7 +30,7 @@ static bool reading_passes(const webhead_fields *fields, core_str_t origin, cons
     return from_elsewhere(fetch_site->value) && asked->page_itself;
 }
 
-static bool writing_passes(const webhead_fields *fields, core_str_t origin) {
+bool webhead_writing_passes(const webhead_fields *fields, core_str_t origin) {
     const webhead_field *sent = &fields->field[WEBHEAD_FIELD_ORIGIN];
     const webhead_field *fetch_site = &fields->field[WEBHEAD_FIELD_FETCH_SITE];
     if (sent->count != 1 || fetch_site->count != 1) return false;
@@ -100,7 +100,7 @@ uint16_t webhead_token_status(const webhead_signer *signer, const webhead_field 
 uint16_t webhead_person_check(const webhead_fields *fields, const webhead_signer *signer, const webhead_asked *asked,
                               webhead_person *person) {
     core_str_t origin = signer->site->origin;
-    bool passes = asked->reading ? reading_passes(fields, origin, asked) : writing_passes(fields, origin);
+    bool passes = asked->reading ? reading_passes(fields, origin, asked) : webhead_writing_passes(fields, origin);
     webhead_nobody(person);
     if (!passes) return WEBHEAD_FORBIDDEN;
     if (signer->sessions == NULL) return webhead_token_status(signer, &fields->field[WEBHEAD_FIELD_TOKEN], asked->reading, person);

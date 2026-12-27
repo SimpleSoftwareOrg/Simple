@@ -1,0 +1,67 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "boxrun",
+    srcs = [
+        "src/boxrun_detach.c",
+        "src/boxrun_main.c",
+        "src/boxrun_open.c",
+        "src/boxrun_turns.c",
+    ],
+    headers = [
+        "boxrun.h",
+        "src/boxrun_parts.h",
+    ],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/drv/boxkeep:boxkeep",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "boxkeep",
+    srcs = ["src/main.c"],
+    deps = [":boxrun"],
+)
+
+c_library(
+    name = "runkit",
+    headers = ["tests/runkit.h"],
+    exported_deps = ["//lib/fmt/attemptfile:attemptfile"],
+)
+
+_DEPS = [
+    ":boxrun",
+    "//lib/base/core:core",
+    "//lib/drv/boxkeep:boxkeep",
+    "//lib/fmt/attemptfile:attemptfile",
+    "//lib/fmt/boxorder:boxorder",
+    "//lib/fmt/sha256:sha256",
+    "//lib/io/posix_clock:posix_clock",
+    "//lib/io/posix_flock:posix_flock",
+    "//lib/io/posix_fs:posix_fs",
+    "//lib/io/posix_proc:posix_proc",
+]
+
+c_test(
+    name = "boxrun_life_test",
+    srcs = [
+        "tests/boxrun_life_test.c",
+        "tests/runkit.c",
+    ],
+    deps = [":runkit"] + _DEPS,
+)
+
+c_test(
+    name = "boxrun_call_test",
+    srcs = [
+        "tests/boxrun_call_test.c",
+        "tests/runkit.c",
+    ],
+    deps = [":runkit"] + _DEPS,
+)

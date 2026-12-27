@@ -43,7 +43,7 @@ bool loopstage_step(loopstage *stage) {
 }
 
 static bool loopstage_lives(loopstage *stage) {
-    if (stage->steps == stage->dies_at) {
+    if (stage->dies_at != 0 && stage->steps >= stage->dies_at) {
         stage->dies_at = 0;
         loopstage_die_in_write(stage, 1);
         loopstage_put(stage, "last", "word");
@@ -66,7 +66,7 @@ static bool loopstage_local(void *context, const char *form, core_buf_t *into) {
 static bool loopstage_room(void *context, core_str_t disk, loopworld_room *room) {
     const loopstage *stage = context;
     (void)disk;
-    *room = (loopworld_room){stage->disk_gb, 1};
+    *room = (loopworld_room){stage->disk_gb, stage->memory_is_short ? -1 : 1};
     return true;
 }
 
@@ -87,8 +87,23 @@ static bool loopstage_lay(void *context, core_str_t path, core_str_t bytes) {
     return home.ops->replace(home.ctx, core_str_from_cstr("alive.json.new"), bytes.ptr, bytes.len, 0600) == PORTS_KFS_OK;
 }
 
+static void loopstage_note(loopstage *stage, const char *verb, core_str_t object) {
+    const size_t length = strlen(stage->did);
+    core_buf_t into;
+    if (sizeof stage->did - length <= object.len + LOOPSTAGE_LIST) return;
+    (void)core_buf_init(&into, stage->did + length, sizeof stage->did - length);
+    looptext_put(&into, verb);
+    core_buf_put_char(&into, ' ');
+    core_buf_put_str(&into, object);
+    core_buf_put_char(&into, '\n');
+}
+
+bool loopstage_did(const loopstage *stage, const char *steps) {
+    return strstr(stage->did, steps) != NULL;
+}
+
 static bool loopstage_make(void *context, core_str_t path) {
-    (void)path;
+    loopstage_note(context, "make", path);
     return !loopstage_is_dead(context);
 }
 
@@ -97,7 +112,7 @@ static bool loopstage_open(void *context, core_str_t path, ports_kfs_t *files) {
     core_str_t number = path;
     uint64_t run = 0;
     if (loopstage_is_dead(stage)) return false;
-    if (looptext_is(path, "/blobs")) *files = simfs_port(&stage->blobs.files);
+    if (looptext_is(path, "/blobs")) *files = simfs_port(stage->patch_is_lost ? &stage->readings[0].files : &stage->blobs.files);
     else if (looptext_take(&number, "/home/readings/") && looptext_take_number(&number, &run)) {
         *files = simfs_port(&stage->readings[(run - LOOPSTAGE_FIRST_RUN) / 10u % LOOPSTAGE_RUNS].files);
         if (stage->no_at_open == 1) loopstage_say(stage, (int64_t)run, stage->late_digest, "no");
@@ -141,8 +156,147 @@ static loopworld_tree loopstage_clear(void *context, const loopworld_output *out
     return loopstage_lives(stage) ? LOOPWORLD_TAKEN : LOOPWORLD_BROKEN;
 }
 
-static void loopstage_docker(const loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+static bool loopstage_is_base(const loopcommand *command) {
+    for (uint32_t index = 0; index < command->words; index++) {
+        if (looptext_has(core_str_from_cstr(command->word[index]), "loop-base-")) return true;
+    }
+    return false;
+}
+
+static void loopstage_keep_command(char *kept, const loopcommand *command) {
+    core_buf_t into;
+    (void)core_buf_init(&into, kept, LOOPSTAGE_TEXT);
+    for (uint32_t index = 0; index < command->words; index++) {
+        looptext_put(&into, command->word[index]);
+        core_buf_put_char(&into, '\n');
+    }
+}
+
+static void loopstage_start_check(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const bool base = loopstage_is_base(command);
+    if (stage->check_refused) {
+        answer->code = 125;
+        return;
+    }
+    loopstage_note(stage, "run", core_str_from_cstr(base ? "base" : "patch"));
+    loopstage_keep_command(base ? stage->base_command : stage->check_command, command);
+    *(base ? &stage->base_box : &stage->check_box) = "running:Up 3 seconds";
+    *(base ? &stage->counts.bases : &stage->counts.checks) += 1u;
+}
+
+static const char *loopstage_box_of(const loopstage *stage, const loopcommand *command) {
+    const bool base = loopstage_is_base(command);
+    const core_str_t kept = core_str_from_cstr(base ? stage->base_command : stage->check_command);
+    for (uint32_t index = 0; index < command->words; index++) {
+        core_str_t word = core_str_from_cstr(command->word[index]);
+        if (looptext_take(&word, "--filter=label=") && core_str_find(kept, word) == CORE_NPOS) return "";
+    }
+    return base ? stage->base_box : stage->check_box;
+}
+
+static void loopstage_list_box(core_buf_t *into, const char *box, const char *command) {
+    const char *run = strstr(command, "--label=run=");
+    if (box == NULL || box[0] == '\0' || run == NULL) return;
+    looptext_put(into, looptext_begins(core_str_from_cstr(box), "running:") ? "running " : "exited ");
+    run += strlen("--label=run=");
+    core_buf_put_str(into, (core_str_t){run, strcspn(run, "\n")});
+    core_buf_put_char(into, '\n');
+}
+
+static core_str_t loopstage_list_boxes(loopstage *stage) {
+    core_buf_t into;
+    (void)core_buf_init(&into, stage->boxes, sizeof stage->boxes);
+    loopstage_list_box(&into, stage->check_box, stage->check_command);
+    loopstage_list_box(&into, stage->base_box, stage->base_command);
+    looptext_put(&into, stage->strange_box == NULL ? "" : stage->strange_box);
+    return core_buf_str(&into);
+}
+
+static bool loopstage_is_kept(const loopstage *stage, const loopcommand *command) {
+    const core_str_t kept = core_str_from_cstr(loopstage_is_base(command) ? stage->base_command : stage->check_command);
+    return core_str_find(kept, core_str_from_cstr(command->word[command->words - 1u])) != CORE_NPOS;
+}
+
+static void loopstage_drop_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const char *box = loopstage_is_base(command) ? stage->base_box : stage->check_box;
+    const bool works = looptext_begins(core_str_from_cstr(box), "running:");
+    answer->code = stage->drop_refused || (works && strcmp(command->word[2], "--force") != 0) ? 1 : 0;
+    stage->counts.drops += answer->code == 0 ? 1u : 0u;
+    if (answer->code == 0) loopstage_note(stage, "gone", core_str_from_cstr(command->word[command->words - 1u]));
+    if (answer->code == 0 && loopstage_is_kept(stage, command)) *(loopstage_is_base(command) ? &stage->base_box : &stage->check_box) = "";
+}
+
+static void loopstage_look_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    if (!loopstage_is_base(command)) loopstage_keep_command(stage->look_command, command);
+    answer->code = stage->look_code;
+    if (answer->code == 0) answer->out = core_str_from_cstr(loopstage_box_of(stage, command));
+}
+
+static void loopstage_stop_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const char **box = loopstage_is_base(command) ? &stage->base_box : &stage->check_box;
+    answer->code = (*box)[0] == '\0' || stage->drop_refused ? 1 : 0;
+    answer->err = core_str_from_cstr((*box)[0] == '\0' ? "Error response from daemon: No such container: x\n" : "no");
+    if (answer->code == 0 && looptext_begins(core_str_from_cstr(*box), "running:")) *box = "exited:Exited (137) 1 second ago";
+    if (answer->code == 0) loopstage_note(stage, "ended", core_str_from_cstr(command->word[command->words - 1u]));
+}
+
+static void loopstage_list_all(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    bool own = false;
+    stage->lists++;
+    for (uint32_t index = 0; index < command->words; index++) own = own || strcmp(command->word[index], "--filter=label=loop=/work") == 0;
+    answer->code = stage->list_refused ? 1 : 0;
+    if (answer->code == 0) answer->out = own ? loopstage_list_boxes(stage) : core_str_from_cstr("running 99\n");
+}
+
+static bool loopstage_keeps(const loopstage *stage, core_str_t path) {
+    if (stage->tree_is_shut && looptext_has(path, "/check-")) return true;
+    return stage->tree_stays && looptext_has(path, "-20");
+}
+
+static void loopstage_open_tree(loopstage *stage, core_str_t path) {
+    stage->tree_is_shut = false;
+    loopstage_note(stage, "open", path);
+}
+
+static void loopstage_drop_tree(loopstage *stage, core_str_t path, loopworld_answer *answer) {
+    const bool keeps = loopstage_keeps(stage, path);
+    answer->code = keeps ? 1 : 0;
+    if (keeps) answer->err = core_str_from_cstr("Permission denied");
+    loopstage_note(stage, keeps ? "kept" : "rm", path);
+}
+
+static void loopstage_tree(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const core_str_t path = core_str_from_cstr(command->word[command->words - 1u]);
+    if (strcmp(command->word[0], "chmod") == 0) loopstage_open_tree(stage, path);
+    if (strcmp(command->word[0], "rm") == 0) loopstage_drop_tree(stage, path, answer);
+}
+
+static core_str_t loopstage_logs(const char *said) {
+    static char text[LOOPSTAGE_TEXT];
+    const size_t length = strlen(said) < sizeof text ? strlen(said) : sizeof text;
+    for (size_t place = 0; place < length; place++) {
+        text[place] = said[place];
+        if (said[place] == '\1') text[place] = '\0';
+    }
+    return (core_str_t){text, length};
+}
+
+static bool loopstage_check(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const core_str_t word = core_str_from_cstr(command->word[1]);
+    const bool base = loopstage_is_base(command);
+    if (looptext_is(word, "run")) loopstage_start_check(stage, command, answer);
+    else if (looptext_is(word, "logs")) answer->out = loopstage_logs(base ? stage->base_said : stage->check_said);
+    else if (looptext_is(word, "rm")) loopstage_drop_box(stage, command, answer);
+    else if (looptext_is(word, "ps") && strcmp(command->word[2], "-a") == 0) loopstage_look_box(stage, command, answer);
+    else if (looptext_is(word, "stop")) loopstage_stop_box(stage, command, answer);
+    else if (looptext_is(word, "ps") && strcmp(command->word[2], "--all") == 0) loopstage_list_all(stage, command, answer);
+    else return false;
+    return true;
+}
+
+static void loopstage_docker(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     static const char boxes[] = "[{\"Mounts\":[{\"Source\":\"d/runs\"},{\"Source\":\"/runs/20\"}]}]";
+    if (loopstage_check(stage, command, answer)) return;
     answer->out = core_str_from_cstr(stage->mounted ? "box\n" : "");
     if (strcmp(command->word[1], "inspect") == 0) answer->out = core_str_from_cstr(boxes);
 }
@@ -162,6 +316,7 @@ static bool loopstage_rest(void *context, int64_t milliseconds) {
 static core_str_t loopstage_entry(const loopstage *stage, const char *tree, const char *path) {
     static char text[LOOPSTAGE_NOTE];
     core_buf_t into;
+    if (stage->base_has_no_check && strcmp(path, ".github/factory/check.sh") == 0) return core_str_from_cstr("");
     if (stage->base_has_no_list && strcmp(tree, "base") == 0 && strcmp(path, "tools/guard/files.tsv") == 0) return core_str_from_cstr("");
     (void)core_buf_init(&into, text, sizeof text);
     looptext_put(&into, "100644 blob ");
@@ -177,6 +332,7 @@ static void loopstage_git(const loopstage *stage, const loopcommand *command, lo
     if (looptext_is(word, "write-tree")) answer->out = core_str_from_cstr("tree\n");
     if (looptext_is(word, "diff-tree")) answer->out = (core_str_t){"notes.txt", sizeof "notes.txt"};
     if (looptext_is(word, "ls-tree")) answer->out = loopstage_entry(stage, command->word[5], command->word[7]);
+    if (looptext_is(word, "ls-tree") && strcmp(command->word[7], ".github/factory/check.sh") == 0) answer->code = stage->entry_code;
     if (looptext_is(word, "cat-file")) answer->out = core_str_from_cstr(command->word[5]);
 }
 
@@ -188,6 +344,7 @@ static bool loopstage_run_command(void *context, const loopcommand *command, loo
     if (looptext_is(name, "gh") && !loopstage_github(stage, command, answer)) return false;
     if (looptext_is(name, "git")) loopstage_git(stage, command, answer);
     if (looptext_is(name, "docker")) loopstage_docker(stage, command, answer);
+    loopstage_tree(stage, command, answer);
     if (looptext_is(name, "du")) answer->out = core_str_from_cstr("400\t/runs/20\n23\t/runs/../cache/20\n");
     if (looptext_is(name, "guard")) {
         answer->code = stage->guard_code;
@@ -252,6 +409,13 @@ void loopstage_say(loopstage *stage, int64_t run, const char *digest, const char
     loopstage_lay_answer(stage, run, core_buf_cstr(&file), core_buf_str(&into));
 }
 
+static void loopstage_empty_boxes(loopstage *stage) {
+    stage->check_box = "";
+    stage->check_said = "";
+    stage->base_box = "";
+    stage->base_said = "";
+}
+
 void loopstage_init(loopstage *stage) {
     memset(stage, 0, sizeof *stage);
     loopstage_empty(&stage->home);
@@ -261,6 +425,7 @@ void loopstage_init(loopstage *stage) {
     stage->places = 1;
     stage->disk_gb = 100;
     stage->note = "do it";
+    loopstage_empty_boxes(stage);
     stage->local = "2026-05-01T12:00";
     stage->deploy = "success";
     stage->issue_comments = "";
