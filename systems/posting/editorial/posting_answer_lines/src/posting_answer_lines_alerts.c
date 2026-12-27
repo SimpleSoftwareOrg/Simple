@@ -164,7 +164,7 @@ void posting_answer_lines_put_seen_not_found(posting_view_buf *buf, bool with_st
     posting_view_buf_cstr(buf, SEEN_NOT_FOUND_STEP);
 }
 
-void posting_answer_lines_put_seen_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+void posting_answer_lines_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                                  const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel) {
     posting_view_buf_id(buf, "seen_not_found pub_id=", pub_id);
     posting_view_buf_id(buf, " post_id=", post_id);
