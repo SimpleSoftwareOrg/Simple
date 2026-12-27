@@ -100,25 +100,39 @@ static void t_bad_paths_give_no_rows(ctest_t *test) {
     CHECK(test, !brief_rows_spec_ok(NULL));
 }
 
-static void t_the_issue_row_calls_the_api(ctest_t *test) {
+static void t_the_issue_row_asks_one_question(ctest_t *test) {
+    static const char *const words[] = {"api", "graphql", "-F", "number=", "-f", NULL, "--jq", NULL};
     brief_rows_spec spec = good_spec();
     const procd_program *issue = &rows.rows[BRIEF_ROWS_ISSUE];
-    const char *filter = "{title,body,author_association,pull_request:has(\"pull_request\"),labels:[.labels[]|{name}]}";
     CHECK(test, brief_rows_build(&spec, &rows));
-    CHECK_EQ_U64(test, issue->template_count, 4u);
-    CHECK_EQ_STR(test, issue->templates[0].prefix, "api");
-    CHECK(test, issue->templates[0].suffix == NULL && issue->templates[0].slot == PROCD_SLOT_NONE);
-    CHECK_EQ_STR(test, issue->templates[1].prefix, "repos/SimpleSoftwareOrg/jui/issues/");
-    CHECK(test, issue->templates[1].suffix == NULL && issue->templates[1].slot == PROCD_SLOT_UINT);
-    CHECK_EQ_STR(test, issue->templates[2].prefix, "--jq");
-    CHECK(test, issue->templates[2].suffix == NULL && issue->templates[2].slot == PROCD_SLOT_NONE);
-    CHECK_EQ_STR(test, issue->templates[3].prefix, filter);
-    CHECK(test, issue->templates[3].suffix == NULL && issue->templates[3].slot == PROCD_SLOT_NONE);
+    CHECK_EQ_U64(test, issue->template_count, 8u);
+    for (uint32_t index = 0; index < 8u; index++) {
+        if (words[index] != NULL) CHECK_EQ_STR(test, issue->templates[index].prefix, words[index]);
+        CHECK(test, issue->templates[index].suffix == NULL);
+        CHECK_EQ_U64(test, issue->templates[index].slot, index == 3u ? PROCD_SLOT_UINT : PROCD_SLOT_NONE);
+    }
+}
+
+static void t_the_question_names_the_people_of_the_repository(ctest_t *test) {
+    brief_rows_spec spec = good_spec();
+    const procd_program *issue = &rows.rows[BRIEF_ROWS_ISSUE];
+    const char *question = "query=query($number:Int!){repository(owner:\"SimpleSoftwareOrg\",name:\"jui\"){"
+                           "assignableUsers(first:100){nodes{login}}issueOrPullRequest(number:$number){__typename "
+                           "...on Issue{title body authorAssociation author{...on User{login}}labels(first:100){nodes{name}}}"
+                           "...on PullRequest{title authorAssociation author{...on User{login}}}}}}";
+    const char *card = ".data.repository|[.assignableUsers.nodes[].login]as$inside|.issueOrPullRequest|"
+                       "{title,body,author_association:(if .author.login|type==\"string\"and IN($inside[])then\"COLLABORATOR\""
+                       "else .authorAssociation end),pull_request:(.__typename!=\"Issue\"),"
+                       "labels:[.labels.nodes[]?|{name}]}";
+    CHECK(test, brief_rows_build(&spec, &rows));
+    CHECK_EQ_STR(test, issue->templates[5].prefix, question);
+    CHECK_EQ_STR(test, issue->templates[7].prefix, card);
 }
 
 CTEST_SUITE("brief_rows",
             {"the_rows_name_the_brief_steps", t_the_rows_name_the_brief_steps},
             {"the_gh_and_git_rows", t_the_gh_and_git_rows},
-            {"the_issue_row_calls_the_api", t_the_issue_row_calls_the_api},
+            {"the_issue_row_asks_one_question", t_the_issue_row_asks_one_question},
+            {"the_question_names_the_people", t_the_question_names_the_people_of_the_repository},
             {"the_put_row_reads_the_blob_store", t_the_put_row_reads_the_blob_store},
             {"bad_paths_give_no_rows", t_bad_paths_give_no_rows})

@@ -1,5 +1,5 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   --colorBgLayout: Canvas;
   --colorText: CanvasText;
   --colorLink: LinkText;
@@ -13,8 +13,8 @@
 }
 html, body { margin: 0; height: 100%; background: var(--colorBgLayout); color: var(--colorText); font: 100%/1.5 system-ui, sans-serif; }
 body {
-  box-sizing: border-box; display: flex; flex-direction: column; align-items: center;
-  padding: env(safe-area-inset-top) max(var(--padding), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--padding), env(safe-area-inset-left));
+  box-sizing: border-box; display: flex; flex-direction: column;
+  padding: max(min(1.5rem, 2vw), env(safe-area-inset-top)) max(var(--padding), env(safe-area-inset-right)) env(safe-area-inset-bottom) max(var(--padding), env(safe-area-inset-left));
 }
 #stage { position: relative; isolation: isolate; flex: 1; min-height: 0; width: 100%; max-width: var(--columnMax); }
 #stage.busy::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: var(--lineWidthFocus); background: var(--colorLink); }

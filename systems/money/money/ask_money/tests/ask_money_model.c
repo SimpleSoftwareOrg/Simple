@@ -7,6 +7,7 @@
 typedef struct model_result {
     money_answered_money answered;
     money_forecast_put put;
+    money_sales_night_income income;
     char text[MODEL_TEXT_CAP];
     bool failed;
 } model_result;
@@ -161,6 +162,21 @@ static void set(const model_call *call, model_result *result) {
     if (put->bar_cents + put->door_cents > put->expected_cents) fail(result, "bar, door: together must not be above expected.");
 }
 
+static void required_euro(const model_pick *pick, const char *name, int64_t *cents, model_result *result) {
+    if (pick->shape == MODEL_ABSENT) fail_named(result, name, ": required.");
+    if (pick->shape == MODEL_WRONG) fail_named(result, name, euro_rest);
+    *cents = pick->number;
+}
+
+static void income(const model_call *call, model_result *result) {
+    night_of(call->date, "date", result);
+    required_euro(call->bar, "bar", &result->income.bar_cents, result);
+    required_euro(call->door, "door", &result->income.door_cents, result);
+    if (call->visitors->shape == MODEL_WRONG) fail(result, "visitors: give a whole number from 1 to 100000.");
+    memcpy(&result->income.night, &call->date->number, sizeof result->income.night);
+    memcpy(&result->income.visitors, &call->visitors->number, sizeof result->income.visitors);
+}
+
 static void write_failure(const model_result *result, const call_request *prefix, model_expect *want) {
     money_answered_money answered;
     size_t length = strlen(result->text);
@@ -174,12 +190,23 @@ static void write_failure(const model_result *result, const call_request *prefix
     want->bytes = (uint32_t)(sizeof answered + length);
 }
 
+static void write_income(model_result *result, const call_request *prefix, model_expect *want) {
+    result->income.call = *prefix;
+    want->kind = MONEY_SALES_PUT_NIGHT_INCOME;
+    memcpy(want->payload, &result->income, sizeof result->income);
+    want->bytes = sizeof result->income;
+}
+
 static void write_success(const model_call *call, model_result *result, const call_request *prefix, model_expect *want) {
     if (call->tool == MODEL_SET) {
         result->put.call = *prefix;
         want->kind = MONEY_FORECAST_PUT;
         memcpy(want->payload, &result->put, sizeof result->put);
         want->bytes = sizeof result->put;
+        return;
+    }
+    if (call->tool == MODEL_INCOME) {
+        write_income(result, prefix, want);
         return;
     }
     result->answered.call = *prefix;
@@ -199,6 +226,7 @@ void ask_money_model_expect_of(const model_call *call, const call_request *prefi
     if (call->tool == MODEL_GET) get(call, venue, &result);
     if (call->tool == MODEL_LIST) list(call, &result);
     if (call->tool == MODEL_SET) set(call, &result);
+    if (call->tool == MODEL_INCOME) income(call, &result);
     if (result.failed) write_failure(&result, prefix, want);
     else write_success(call, &result, prefix, want);
 }

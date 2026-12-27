@@ -9,12 +9,14 @@
 #include "systems/money/money/catalog/money_catalog.h"
 
 enum {
-    OWN_ENTRIES = 23,
+    OWN_ENTRIES = 26,
+    FIRST_OWN = 23,
+    LIBRARY_ENTRIES = 5,
     PAYLOAD_CAP = 4300,
     HEADER_BYTES = 2,
     SPAN_MAX = 2,
     MODEL_ROWS_MAX = 64,
-    RANGE_ROWS = 119,
+    RANGE_ROWS = 133,
     FIGURES_ENTRY = 7,
     HOURS_OFFSET = 6,
     HOUR_BYTES = 8,
@@ -55,7 +57,8 @@ static const shape shapes[OWN_ENTRIES] = {
     {16, 52, {{12, 4}, {0, 0}}, {{11, 1}, {0, 0}}}, {64, 768, {{58, 6}, {0, 0}}, {{54, 2}, {0, 0}}},
     {16, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {72, 4096, {{15, 1}, {68, 4}}, {{62, 2}, {0, 0}}},
     {56, 4096, {{15, 1}, {55, 1}}, {{48, 2}, {0, 0}}}, {56, 4096, {{15, 1}, {53, 3}}, {{48, 2}, {0, 0}}},
-    {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}
+    {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {56, 0, {{15, 1}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {64, 0, {{15, 1}, {59, 5}}, {{0, 0}, {0, 0}}}
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -98,7 +101,13 @@ static const range_row ranges[RANGE_ROWS] = {
     {20, 51, 1, 1, false, 0, 6}, {20, 52, 1, 1, false, 0, 10}, {20, 53, 1, 1, false, 0, 2},
     {20, 54, 1, 1, false, 0, 1}, {21, 12, 2, 1, false, 0, 159}, {21, 14, 1, 1, false, 1, 3},
     {21, 24, 2, 1, false, 1, 16}, {21, 26, 2, 1, false, 1, 5}, {21, 28, 4, 1, false, 0, 65472},
-    {21, 48, 2, 1, false, 0, 4096}, {21, 50, 1, 1, false, 1, 5}
+    {21, 48, 2, 1, false, 0, 4096}, {21, 50, 1, 1, false, 1, 5},
+    {23, 12, 2, 1, false, 0, 159}, {23, 14, 1, 1, false, 1, 3},
+    {23, 24, 2, 1, false, 1, 16}, {23, 26, 2, 1, false, 1, 5}, {23, 28, 4, 1, false, 0, 65472},
+    {24, 0, 4, 1, true, 10957, 47481}, {24, 4, 4, 1, false, 1, 100000},
+    {25, 12, 2, 1, false, 0, 159}, {25, 14, 1, 1, false, 1, 3},
+    {25, 24, 2, 1, false, 1, 16}, {25, 26, 2, 1, false, 1, 5}, {25, 28, 4, 1, false, 0, 65472},
+    {25, 56, 1, 1, false, 2, 4}, {25, 58, 1, 1, false, 0, 2}
 };
 
 static unsigned char buffer[PAYLOAD_CAP];
@@ -107,6 +116,10 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static void require(bool holds) {
     if (!holds) abort();
+}
+
+static const ev_entry *own_entry(uint8_t entry) {
+    return money_catalog.entries[entry < FIRST_OWN ? entry : entry + LIBRARY_ENTRIES];
 }
 
 static uint64_t load(const unsigned char *bytes, uint32_t offset, uint32_t width) {
@@ -204,7 +217,7 @@ static void shape_payload(uint8_t entry, uint32_t *length) {
 static model_row catalog_rows[MODEL_ROWS_MAX];
 
 static void require_model_rows(uint8_t entry) {
-    const ev_entry *catalog = money_catalog.entries[entry];
+    const ev_entry *catalog = own_entry(entry);
     size_t used = 0;
     for (size_t index = 0; index < RANGE_ROWS; index++) {
         if (ranges[index].entry != entry) continue;
@@ -225,9 +238,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, data + HEADER_BYTES, length);
     if ((data[1] & 1) != 0) shape_payload(entry, &length);
-    layout = evcat_layout(money_catalog.entries[entry], buffer, length);
+    layout = evcat_layout(own_entry(entry), buffer, length);
     require(layout == model_layout(entry, length));
-    if (layout == EVCAT_VALID) require(evcat_values(money_catalog.entries[entry], buffer, length) == model_values(entry));
-    else require((uint32_t)evcat_values(money_catalog.entries[entry], buffer, length) <= EVCAT_OUT_OF_RANGE);
+    if (layout == EVCAT_VALID) require(evcat_values(own_entry(entry), buffer, length) == model_values(entry));
+    else require((uint32_t)evcat_values(own_entry(entry), buffer, length) <= EVCAT_OUT_OF_RANGE);
     return 0;
 }

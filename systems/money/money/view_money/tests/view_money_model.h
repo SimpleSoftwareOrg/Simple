@@ -46,6 +46,13 @@ enum { VM_IMPORTED, VM_FINAL, VM_FINAL_EMPTY, VM_NOT_STARTED, VM_NOTHING_TAKEN, 
 
 void view_money_vm_compute(vm_result *result, const vm_input *input);
 
+typedef struct vm_income_input {
+    const money_answered_income *answered;
+    const money_sales_shared_sales *sales;
+} vm_income_input;
+
+void vm_income_answer(vm_result *result, const vm_income_input *input);
+
 void view_money_vm_put(vm_result *result, const char *literal);
 void vm_put_bytes(vm_result *result, const char *bytes, size_t length);
 void vm_put_u64(vm_result *result, uint64_t value);

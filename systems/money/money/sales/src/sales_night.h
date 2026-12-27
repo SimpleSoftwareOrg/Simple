@@ -32,10 +32,12 @@ bool sales_mark_valid(int64_t up_to_utc);
 money_sales_shared_kept sales_kept_of(const money_sales_receipt *receipt);
 bool sales_kept_matches(const money_sales_shared_kept *kept, const money_sales_receipt *receipt);
 int64_t sales_total_in_range(int64_t cents);
+uint8_t sales_income_problem(const money_sales_night_income *income);
 
 bool sales_change_open(sales_change *change, const money_sales_shared_sales *part, int32_t night, int64_t mark);
 void sales_change_withdraw(sales_change *change, const money_sales_shared_kept *kept);
 void sales_change_add(sales_change *change, const money_sales_receipt *receipt);
+void sales_change_totals(sales_change *change);
 void sales_change_mark(sales_change *change, int64_t mark);
 bool sales_change_differs(const sales_change *change);
 void sales_change_fixed(const sales_change *change, money_sales_night_figures *fixed);

@@ -11,14 +11,20 @@
   "icon": "arrowForward",
   "settings": [],
   "sources": [],
-  "weight": [10, 1344, 10],
+  "weight": [15, 2112, 15],
   "document": [
     {"id": "root", "component": "Column", "children": ["staff", "keys", "site"]},
-    {"id": "staff", "component": "Button", "child": "staff_name", "action": {"event": {"name": "_go", "context": {"to": "link:staff"}}}},
-    {"id": "staff_name", "component": "Text", "text": "Staff app: door and seating"},
-    {"id": "keys", "component": "Button", "child": "keys_name", "action": {"event": {"name": "_go", "context": {"to": "link:keys"}}}},
-    {"id": "keys_name", "component": "Text", "text": "Keys for posting"},
-    {"id": "site", "component": "Button", "child": "site_name", "action": {"event": {"name": "_go", "context": {"to": "link:site"}}}},
-    {"id": "site_name", "component": "Text", "text": "Our website"}
+    {"id": "staff", "component": "Button", "variant": "borderless", "child": "staff_line", "action": {"event": {"name": "_go", "context": {"to": "link:staff"}}}},
+    {"id": "staff_line", "component": "Row", "align": "center", "children": ["staff_name", "staff_go"]},
+    {"id": "staff_name", "component": "Text", "weight": 1, "text": "Staff app: door and seating"},
+    {"id": "staff_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"},
+    {"id": "keys", "component": "Button", "variant": "borderless", "child": "keys_line", "action": {"event": {"name": "_go", "context": {"to": "link:keys"}}}},
+    {"id": "keys_line", "component": "Row", "align": "center", "children": ["keys_name", "keys_go"]},
+    {"id": "keys_name", "component": "Text", "weight": 1, "text": "Keys for posting"},
+    {"id": "keys_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"},
+    {"id": "site", "component": "Button", "variant": "borderless", "child": "site_line", "action": {"event": {"name": "_go", "context": {"to": "link:site"}}}},
+    {"id": "site_line", "component": "Row", "align": "center", "children": ["site_name", "site_go"]},
+    {"id": "site_name", "component": "Text", "weight": 1, "text": "Our website"},
+    {"id": "site_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

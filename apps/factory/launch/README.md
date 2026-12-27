@@ -50,8 +50,8 @@ nothing of it is printed.
 
 The launch needs 20 GB free, 30 GB with two runs at once. A Start does not look at the disk again. When the number goes
 from 2 to 1 while two runs work, both go on to their end, and nothing new starts until fewer than one works. Two runs
-want 16 GiB of memory for the two agents and their harvests, and 20 GiB when a harvest overlaps the other agent. With two runs the launch
-refuses a machine with less than 32 GiB in all, and one whose memory `free` does not tell. With less than 20 GiB available it starts
+may take 20 GiB of memory, and 2 GiB more are kept for a harvest container that is late to leave. With two runs the launch
+refuses a machine with less than 32 GiB in all, and one whose memory `free` does not tell. With less than 22 GiB available it starts
 with one run, says so, and writes 1 into the settings.
 
 With `agy` and two runs the launch also asks both ways out, and both must answer 403 (not 429, which says that this hour's requests are used up).

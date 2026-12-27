@@ -67,8 +67,9 @@ case listed
  \\u000a- get (get_night_income): Income of one night, split bar, door and other, with its forecast. Arguments: date, event_id.
  \\u000a- list (list_income): Income night by night over at most 62 nights, with totals. Arguments: from_date (required), to_date (required), offset.
  \\u000a- set_forecast (set_night_forecast): Set the forecast of one night by hand. Arguments: date (required), expected (required), low, high, bar, door.
- ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast"],"description":"What to do: one of the actions in the tool description."},
- "date":{"type":"string","description":"get, set_forecast: The night as YYYY-MM-DD, the local date it starts."},
+ \\u000a- set_income (set_night_income): Set bar, door and visitors of one past night that has no point-of-sale receipts. Arguments: date (required), bar (required), door (required), visitors.
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income"],"description":"What to do: one of the actions in the tool description."},
+ "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts."},
  "event_id":{"type":"string","description":"get: UUID of a calendar event; its night is used."},
  "from_date":{"type":"string","description":"list: First night, YYYY-MM-DD."},
  "to_date":{"type":"string","description":"list: Last night, YYYY-MM-DD, at most 61 days after from_date."},
@@ -76,8 +77,9 @@ case listed
  "expected":{"type":"number","minimum":0,"maximum":1000000,"description":"set_forecast: Expected income in euro, gross."},
  "low":{"type":"number","minimum":0,"maximum":1000000,"description":"set_forecast: Low end of the forecast in euro."},
  "high":{"type":"number","minimum":0,"maximum":1000000,"description":"set_forecast: High end of the forecast in euro."},
- "bar":{"type":"number","minimum":0,"maximum":1000000,"description":"set_forecast: Expected bar income in euro."},
- "door":{"type":"number","minimum":0,"maximum":1000000,"description":"set_forecast: Expected door income in euro."}},
+ "bar":{"type":"number","minimum":0,"maximum":1000000,"description":"set_forecast: Expected bar income in euro. set_income: Bar income in euro, gross."},
+ "door":{"type":"number","minimum":0,"maximum":1000000,"description":"set_forecast: Expected door income in euro. set_income: Door income in euro, gross."},
+ "visitors":{"type":"integer","minimum":1,"maximum":100000,"description":"set_income: Visitors of the night; left out, the stored number stays."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
  {"name":"pos","title":"Point of sale","description":"The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait until the POS accepts them.

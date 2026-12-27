@@ -6,9 +6,12 @@
 #include "systems/factory_work/run/run_tools/run_tools.h"
 #include "systems/factory_work/task/task_ask/task_ask.h"
 
-const declare_table *const factory_tables[FACTORY_TABLES] = {&task_ask_table, &run_tools_table, &factory_front_table};
+static const declare_table *const table_rows[] = {
+#include "apps/factory/app/factory_work_tables.h"
+#include "apps/factory/app/factory_front_tables.h"
+};
 
-static const factory_table_list default_tables = {.tables = factory_tables, .count = FACTORY_TABLES};
+const factory_table_list factory_tables = {.tables = table_rows, .count = sizeof table_rows / sizeof table_rows[0]};
 
 static bool tool_declared(const factory_table_list *list, const char *name) {
     core_str_t wanted = core_str_from_cstr(name);
@@ -48,7 +51,7 @@ static void say_problem(core_buf_t *line, const factory_table_list *list, declar
 }
 
 bool factory_check(void *context, char *problem, uint32_t capacity) {
-    const factory_table_list *list = context == NULL ? &default_tables : context;
+    const factory_table_list *list = context == NULL ? &factory_tables : context;
     declare_clash clash = {0};
     core_buf_t line;
     declare_problem found = declare_tables_check(list->tables, list->count, &clash);

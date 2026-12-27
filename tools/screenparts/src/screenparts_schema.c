@@ -79,6 +79,7 @@ static screenparts_kind schema_kind(const json_value_t *schema) {
     if (json_type(screenparts_get(schema, "enum")) == JSON_ARRAY) return SCREENPARTS_CHOICE;
     if (json_type(screenparts_get(json_at(screenparts_get(schema, "oneOf"), 0), "enum")) == JSON_ARRAY) return SCREENPARTS_ICON;
     if (schema_text_is(screenparts_get(schema, "type"), "integer")) return SCREENPARTS_NUMBER;
+    if (schema_text_is(screenparts_get(schema, "type"), "boolean")) return SCREENPARTS_FLAG;
     if (schema_text_is(screenparts_get(schema, "x-a2ui-url-context"), "media")) return SCREENPARTS_PICTURE;
     for (size_t index = 0; index < sizeof schema_refs / sizeof *schema_refs; index++) {
         if (schema_text_is(ref, schema_refs[index].ref)) return schema_refs[index].kind;
@@ -113,9 +114,16 @@ static const char *schema_mismatch(const screenparts_setting *setting) {
     return json_get_bool(setting->chosen, &chosen) && chosen ? NULL : "is chosen with true";
 }
 
+static const json_value_t *schema_own(const screenparts_job *job, core_str_t part) {
+    return json_obj_get(screenparts_get(job->selection, "own"), part);
+}
+
 bool screenparts_setting_at(const screenparts_job *job, const screenparts_part *part, size_t index, screenparts_setting *setting) {
     core_str_t name = json_key_at(part->chosen, index);
+    const json_value_t *own = json_obj_get(schema_own(job, part->name), name);
     *setting = (screenparts_setting){.name = name, .chosen = json_at(part->chosen, index), .schema = schema_property(part->schema, name)};
+    if (setting->schema != NULL && own != NULL) return screenparts_fail(job, part->name, name, "stands in the schema and in \"own\"");
+    if (setting->schema == NULL) setting->schema = own;
     if (setting->schema == NULL) return screenparts_fail(job, part->name, name, "the schema has no such setting");
     setting->kind = schema_kind(setting->schema);
     const char *why = schema_mismatch(setting);

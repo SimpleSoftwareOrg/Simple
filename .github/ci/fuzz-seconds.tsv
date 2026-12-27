@@ -167,6 +167,7 @@ simple//lib/ds/verbook:verbook_fuzz	0.8
 simple//lib/ds/waitrule:waitrule_fuzz	0.4
 simple//lib/ds/wholeask:wholeask_fuzz	7.1
 simple//lib/ds/writeright:writeright_fuzz	0.6
+simple//lib/edge/access:access_door_fuzz	292.0
 simple//lib/edge/access:access_request_fuzz	74.2
 simple//lib/edge/access:access_store_fuzz	47.9
 simple//lib/edge/dooradd:dooradd_fuzz	64.0
@@ -304,6 +305,7 @@ simple//lib/mod/members/people_book:people_book_fuzz	1.0
 simple//lib/mod/nodework/nodebook:nodebook_fuzz	27.8
 simple//lib/mod/nodework/nodeplace:nodeplace_fuzz	196.5
 simple//lib/mod/notice/catalog:notice_book_fuzz	2.2
+simple//lib/mod/notice/keep:notice_keep_fuzz	620.0
 simple//lib/mod/outcall:outcall_fuzz	6.0
 simple//lib/mod/passkeys:passkeys_fuzz	8.3
 simple//lib/mod/resilience/catalog:resilience_checks_fuzz	0.6
@@ -350,6 +352,7 @@ simple//lib/sim/landworld:landscore_fuzz	4.5
 simple//lib/sim/landworld:landworld_fuzz	2.7
 simple//lib/sim/nastyserve:nastyserve_fuzz	1.8
 simple//lib/sim/placesim:placesim_fuzz	36.2
+simple//lib/sim/placesim:placesim_session_fuzz	41.0
 simple//lib/view/a2ui:a2ui_fuzz	15.0
 simple//lib/view/acttable:acttable_fuzz	0.4
 simple//lib/view/answerbar:answerbar_fuzz	95.2
@@ -725,6 +728,7 @@ simple//tools/lake/placereplay:placereplay_classes_fuzz	0.6
 simple//tools/lake/placereplay:placereplay_jobs_fuzz	0.7
 simple//tools/lake/placereplay:placereplay_machines_fuzz	0.5
 simple//tools/lake/print:lakeprint_marks_fuzz	2.3
+simple//tools/lake/sessionplay:sessionplay_fuzz	152.0
 simple//tools/lake/straywork:stray_fuzz	1.5
 simple//tools/lake/tickets:laketickets_fuzz	13.9
 simple//tools/lake/tickets:laketickets_sides_fuzz	110.0
