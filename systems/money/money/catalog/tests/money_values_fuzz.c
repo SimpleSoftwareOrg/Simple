@@ -9,18 +9,25 @@
 #include "systems/money/money/catalog/money_catalog.h"
 
 enum {
-    OWN_ENTRIES = 26,
+    OWN_ENTRIES = 34,
     FIRST_OWN = 23,
     LIBRARY_ENTRIES = 5,
     PAYLOAD_CAP = 4300,
     HEADER_BYTES = 2,
     SPAN_MAX = 2,
     MODEL_ROWS_MAX = 64,
-    RANGE_ROWS = 133,
+    RANGE_ROWS = 182,
     FIGURES_ENTRY = 7,
     HOURS_OFFSET = 6,
     HOUR_BYTES = 8,
-    HOUR_RESERVED = 2
+    HOUR_RESERVED = 2,
+    BILL_ENTRY = 32,
+    BILL_COUNT_OFFSET = 24,
+    BILL_ROW_BYTES = 32,
+    BILL_ROW_RESERVED = 5,
+    BILL_ROW_RESERVED_BYTES = 3,
+    BILL_ROW_CENTS = 24,
+    BILL_ROW_CENTS_MAX = 1000000000
 };
 
 typedef struct span {
@@ -58,7 +65,15 @@ static const shape shapes[OWN_ENTRIES] = {
     {16, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {72, 4096, {{15, 1}, {68, 4}}, {{62, 2}, {0, 0}}},
     {56, 4096, {{15, 1}, {55, 1}}, {{48, 2}, {0, 0}}}, {56, 4096, {{15, 1}, {53, 3}}, {{48, 2}, {0, 0}}},
     {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {56, 0, {{15, 1}, {0, 0}}, {{0, 0}, {0, 0}}},
-    {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {64, 0, {{15, 1}, {59, 5}}, {{0, 0}, {0, 0}}}
+    {8, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}, {64, 0, {{15, 1}, {59, 5}}, {{0, 0}, {0, 0}}},
+    {16, 48, {{0, 0}, {0, 0}}, {{14, 2}, {0, 0}}},
+    {16, 48, {{14, 2}, {0, 0}}, {{12, 2}, {0, 0}}},
+    {20, 0, {{18, 2}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {104, 200, {{44, 4}, {0, 0}}, {{22, 2}, {0, 0}}},
+    {48, 0, {{41, 7}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {56, 200, {{0, 0}, {0, 0}}, {{50, 2}, {0, 0}}},
+    {232, 1984, {{28, 4}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {24, 200, {{18, 6}, {0, 0}}, {{16, 2}, {0, 0}}}
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -107,7 +122,56 @@ static const range_row ranges[RANGE_ROWS] = {
     {24, 0, 4, 1, true, 10957, 47481}, {24, 4, 4, 1, false, 1, 100000},
     {25, 12, 2, 1, false, 0, 159}, {25, 14, 1, 1, false, 1, 3},
     {25, 24, 2, 1, false, 1, 16}, {25, 26, 2, 1, false, 1, 5}, {25, 28, 4, 1, false, 0, 65472},
-    {25, 56, 1, 1, false, 2, 4}, {25, 58, 1, 1, false, 0, 2}
+    {25, 56, 1, 1, false, 2, 4}, {25, 58, 1, 1, false, 0, 2},
+    {26, 0, 4, 1, false, 1, 2147483647},
+    {26, 4, 4, 1, false, 1, 65535},
+    {26, 12, 1, 1, false, 1, 6},
+    {26, 13, 1, 1, false, 1, 3},
+    {26, 14, 2, 1, false, 1, 48},
+    {27, 0, 4, 1, false, 1, 2147483647},
+    {27, 4, 4, 1, false, 1, 65535},
+    {27, 12, 2, 1, false, 1, 48},
+    {28, 0, 4, 1, false, 1, 2147483647},
+    {28, 4, 4, 1, false, 1, 65535},
+    {28, 12, 4, 1, true, 10957, 47481},
+    {28, 17, 1, 1, false, 1, 2},
+    {29, 0, 4, 1, false, 1, 2147483647},
+    {29, 4, 4, 1, false, 1, 65535},
+    {29, 12, 4, 1, true, 10957, 47481},
+    {29, 16, 4, 1, false, 0, 2147483647},
+    {29, 20, 2, 1, false, 0, 10000},
+    {29, 22, 2, 1, false, 0, 200},
+    {29, 40, 1, 1, false, 0, 127},
+    {29, 41, 1, 1, false, 0, 127},
+    {29, 42, 1, 1, false, 1, 3},
+    {29, 43, 1, 1, false, 0, 2},
+    {29, 48, 8, 7, true, -1000000000, 1000000000},
+    {30, 0, 4, 1, false, 1, 2147483647},
+    {30, 4, 4, 1, false, 1, 65535},
+    {30, 12, 4, 1, true, 10957, 47481},
+    {30, 16, 4, 1, false, 0, 1000000},
+    {30, 20, 4, 1, false, 0, 2147483647},
+    {30, 40, 1, 1, false, 1, 2},
+    {31, 0, 4, 1, false, 1, 2147483647},
+    {31, 4, 4, 1, false, 1, 65535},
+    {31, 12, 4, 1, true, 10957, 47481},
+    {31, 16, 4, 1, false, 0, 2147483647},
+    {31, 20, 4, 1, false, 0, 1000000},
+    {31, 24, 8, 1, true, -1000000000, 1000000000},
+    {31, 48, 2, 1, false, 0, 10000},
+    {31, 50, 2, 1, false, 0, 200},
+    {31, 53, 1, 1, false, 1, 3},
+    {31, 54, 1, 1, false, 0, 1},
+    {31, 55, 1, 1, false, 0, 2},
+    {32, 0, 4, 1, false, 1, 2147483647},
+    {32, 4, 4, 1, false, 1, 65535},
+    {32, 16, 8, 1, true, -1000000000, 1000000000},
+    {32, 24, 2, 1, false, 1, 62},
+    {32, 26, 2, 1, false, 0, 200},
+    {33, 0, 4, 1, false, 1, 2147483647},
+    {33, 4, 4, 1, false, 1, 65535},
+    {33, 12, 4, 1, false, 1, 2147483647},
+    {33, 16, 2, 1, false, 0, 200}
 };
 
 static unsigned char buffer[PAYLOAD_CAP];
@@ -156,12 +220,36 @@ static evcat_validity hours_shape(const shape *model, uint32_t length) {
     return EVCAT_VALID;
 }
 
+static evcat_validity bill_shape(const shape *model, uint32_t length) {
+    uint32_t tail = length - model->fixed;
+    uint64_t rows = load(buffer, BILL_COUNT_OFFSET, 2);
+    if (rows * BILL_ROW_BYTES != tail) return EVCAT_TAIL_MISMATCH;
+    for (uint32_t row = 0; row < rows; row++) {
+        for (uint32_t byte = 0; byte < BILL_ROW_RESERVED_BYTES; byte++)
+            if (buffer[model->fixed + row * BILL_ROW_BYTES + BILL_ROW_RESERVED + byte] != 0) return EVCAT_NOT_ZERO;
+    }
+    return EVCAT_VALID;
+}
+
+static bool bill_rows_in_range(void) {
+    uint64_t rows = load(buffer, BILL_COUNT_OFFSET, 2);
+    uint32_t fixed = shapes[BILL_ENTRY].fixed;
+    for (uint32_t row = 0; row < rows; row++) {
+        int32_t day = (int32_t)load(buffer, fixed + row * BILL_ROW_BYTES, 4);
+        int64_t cents = (int64_t)load(buffer, fixed + row * BILL_ROW_BYTES + BILL_ROW_CENTS, 8);
+        if (day < 10957 || day > 47481) return false;
+        if (cents < -BILL_ROW_CENTS_MAX || cents > BILL_ROW_CENTS_MAX) return false;
+    }
+    return true;
+}
+
 static evcat_validity model_layout(uint8_t entry, uint32_t length) {
     const shape *model = &shapes[entry];
     if (length < model->fixed) return EVCAT_SHORT;
     if (length > (uint32_t)model->fixed + model->tail_max) return EVCAT_LONG;
     if (!reserved_is_zero(model)) return EVCAT_NOT_ZERO;
     if (entry == FIGURES_ENTRY) return hours_shape(model, length);
+    if (entry == BILL_ENTRY) return bill_shape(model, length);
     return text_shape(model, length);
 }
 
@@ -178,12 +266,17 @@ static evcat_validity model_values(uint8_t entry) {
     for (size_t index = 0; index < RANGE_ROWS; index++) {
         if (ranges[index].entry == entry && !in_range(&ranges[index])) return EVCAT_OUT_OF_RANGE;
     }
+    if (entry == BILL_ENTRY && !bill_rows_in_range()) return EVCAT_OUT_OF_RANGE;
     return EVCAT_VALID;
 }
 
 static void clear_reserved(const shape *model, uint8_t entry, uint32_t length) {
     for (size_t index = 0; index < SPAN_MAX; index++)
         for (uint32_t byte = 0; byte < model->reserved[index].bytes; byte++) buffer[model->reserved[index].offset + byte] = 0;
+    if (entry == BILL_ENTRY) {
+        for (uint32_t start = model->fixed; start + BILL_ROW_BYTES <= length; start += BILL_ROW_BYTES)
+            memset(buffer + start + BILL_ROW_RESERVED, 0, BILL_ROW_RESERVED_BYTES);
+    }
     if (entry != FIGURES_ENTRY) return;
     for (uint32_t start = model->fixed; start + HOUR_BYTES <= length; start += HOUR_BYTES)
         memset(buffer + start + HOUR_RESERVED, 0, 2);
@@ -205,11 +298,16 @@ static void shape_payload(uint8_t entry, uint32_t *length) {
     uint32_t tail = *length > model->fixed ? *length - model->fixed : 0;
     if (tail > model->tail_max) tail = model->tail_max;
     if (entry == FIGURES_ENTRY) tail -= tail % HOUR_BYTES;
+    if (entry == BILL_ENTRY) tail -= tail % BILL_ROW_BYTES;
     *length = model->fixed + tail;
     clear_reserved(model, entry, *length);
     if (entry == FIGURES_ENTRY) {
         buffer[HOURS_OFFSET] = (unsigned char)(tail / HOUR_BYTES);
         buffer[HOURS_OFFSET + 1] = 0;
+    }
+    if (entry == BILL_ENTRY) {
+        buffer[BILL_COUNT_OFFSET] = (unsigned char)(tail / BILL_ROW_BYTES);
+        buffer[BILL_COUNT_OFFSET + 1] = 0;
     }
     write_parts(model, tail);
 }

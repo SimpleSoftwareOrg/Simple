@@ -1,0 +1,156 @@
+#ifndef SYSTEMS_MONEY_MONEY_COSTS_RULES_COSTS_RULES_H
+#define SYSTEMS_MONEY_MONEY_COSTS_RULES_COSTS_RULES_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/money/money/catalog/money_costs.h"
+
+enum {
+    COSTS_LINES_CAP = 48,
+    COSTS_POSITIONS_CAP = 512,
+    COSTS_RATES_CAP = 512,
+    COSTS_USUAL_CAP = 512,
+    COSTS_ENTRIES_CAP = 8192,
+    COSTS_BILLS_CAP = 1024,
+    COSTS_PERSONS_CAP = 64
+};
+
+enum { COSTS_FROM_NOTHING = 0, COSTS_FROM_BILL, COSTS_FROM_ENTRY, COSTS_FROM_SHIFTS, COSTS_FROM_USUAL, COSTS_FROM_UNKNOWN };
+enum { COSTS_WHY_NONE = 0, COSTS_WHY_NOT_KNOWN, COSTS_WHY_NO_RATE, COSTS_WHY_TWO_RATES };
+enum { COSTS_FLAG_GONE = 1, COSTS_FLAG_AFTER_END = 2, COSTS_FLAG_PAY_DIFFERS = 4 };
+enum { COSTS_RATE_SILENT = 0, COSTS_RATE_AMOUNT, COSTS_RATE_NONE, COSTS_RATE_END };
+enum { COSTS_SHARES_DONE = 0, COSTS_SHARES_UNKNOWN_WEIGHT, COSTS_SHARES_BAD };
+
+typedef struct costs_line {
+    uint32_t fact;
+    uint8_t how;
+    uint8_t result;
+    uint8_t name_bytes;
+    uint8_t reserved;
+    char name[MONEY_COSTS_NAME_MAX];
+} costs_line;
+
+typedef struct costs_position {
+    uint32_t fact;
+    uint32_t line;
+    int32_t since_day;
+    uint8_t position;
+    uint8_t state;
+    uint8_t reserved[2];
+} costs_position;
+
+typedef struct costs_rate {
+    money_costs_rate_set said;
+    char reason[MONEY_COSTS_REASON_MAX];
+} costs_rate;
+
+typedef struct costs_entry {
+    money_costs_entry_set said;
+    char reason[MONEY_COSTS_REASON_MAX];
+} costs_entry;
+
+typedef struct costs_bill {
+    money_costs_bill_set said;
+    uint32_t withdrawn_by;
+    uint32_t reserved;
+    money_costs_bill_row rows[MONEY_COSTS_ROWS_MAX];
+} costs_bill;
+
+typedef struct costs_book {
+    uint32_t last_fact;
+    uint32_t n_lines;
+    uint32_t n_positions;
+    uint32_t n_rates;
+    uint32_t n_usual;
+    uint32_t n_entries;
+    uint32_t n_bills;
+    uint32_t n_refused;
+    costs_line line[COSTS_LINES_CAP];
+    costs_position position[COSTS_POSITIONS_CAP];
+    costs_rate rate[COSTS_RATES_CAP];
+    money_costs_usual_set usual[COSTS_USUAL_CAP];
+    costs_entry entry[COSTS_ENTRIES_CAP];
+    costs_bill bill[COSTS_BILLS_CAP];
+} costs_book;
+
+typedef struct costs_event {
+    uint8_t event[MONEY_COSTS_ID_BYTES];
+    uint8_t series[MONEY_COSTS_ID_BYTES];
+} costs_event;
+
+typedef struct costs_shift {
+    uint8_t event[MONEY_COSTS_ID_BYTES];
+    int64_t pay_cents;
+    uint32_t person;
+    uint32_t quarters;
+    uint8_t position;
+    bool has_pay;
+} costs_shift;
+
+typedef struct costs_around {
+    const costs_event *events;
+    const costs_shift *shifts;
+    uint32_t n_events;
+    uint32_t n_shifts;
+    bool gone;
+} costs_around;
+
+typedef struct costs_place {
+    uint32_t line;
+    int32_t day;
+    uint8_t event[MONEY_COSTS_ID_BYTES];
+    uint8_t part;
+} costs_place;
+
+typedef struct costs_source {
+    int64_t cents;
+    uint32_t number;
+    uint32_t fact;
+    uint8_t from;
+    uint8_t why;
+    uint8_t flags;
+    bool estimated;
+    bool counted;
+} costs_source;
+
+typedef struct costs_rate_answer {
+    int64_t amount;
+    int32_t since_day;
+    uint32_t fact;
+    uint8_t kind;
+} costs_rate_answer;
+
+typedef struct costs_weight {
+    int64_t cents;
+    bool known;
+} costs_weight;
+
+uint8_t costs_weekday(int32_t day);
+costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day,
+                                 uint8_t weekday);
+bool costs_rate_reaches(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
+int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
+bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day);
+bool costs_line_has_position(const costs_book *book, uint32_t line, int32_t day);
+uint32_t costs_position_owner(const costs_book *book, uint8_t position, int32_t day);
+uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t position, int32_t since_day);
+uint32_t costs_usual_for(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
+
+bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right[MONEY_COSTS_ID_BYTES]);
+bool costs_no_id(const uint8_t id[MONEY_COSTS_ID_BYTES]);
+const money_costs_bill_row *costs_billed(const costs_book *book, const costs_place *place, uint32_t *fact);
+const costs_entry *costs_entered(const costs_book *book, const costs_place *place);
+
+bool costs_other_part(const costs_book *book, const costs_place *place);
+bool costs_month_start(int32_t day);
+costs_source costs_source_of(const costs_book *book, const costs_place *place, const costs_around *around);
+
+uint8_t costs_shares(int64_t net_cents, const costs_weight *weights, uint32_t count, int64_t *shares);
+uint32_t costs_bill_twice(const money_costs_bill_row *rows, uint32_t count);
+uint32_t costs_bill_covered(const costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint32_t count);
+bool costs_bill_has_invoice(const costs_book *book, uint32_t line, uint32_t invoice);
+int64_t costs_invoice_billed(const costs_book *book, uint32_t invoice);
+bool costs_invoice_holds(const costs_book *book, uint32_t invoice, int64_t invoice_net, int64_t net);
+
+#endif

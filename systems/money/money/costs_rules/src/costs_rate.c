@@ -1,0 +1,114 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/money/money/costs_rules/costs_rules.h"
+
+enum {
+    COSTS_WEEK_DAYS = 7,
+    COSTS_FIRST_WEEKDAY_SHIFT = 3,
+    COSTS_DAYS_TO_MARCH_ZERO = 719468,
+    COSTS_ERA_DAYS = 146097
+};
+
+bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right[MONEY_COSTS_ID_BYTES]) {
+    return memcmp(left, right, MONEY_COSTS_ID_BYTES) == 0;
+}
+
+bool costs_no_id(const uint8_t id[MONEY_COSTS_ID_BYTES]) {
+    static const uint8_t none[MONEY_COSTS_ID_BYTES];
+    return costs_same_id(id, none);
+}
+
+uint8_t costs_weekday(int32_t day) {
+    int64_t shifted = ((int64_t)day + COSTS_FIRST_WEEKDAY_SHIFT) % COSTS_WEEK_DAYS;
+    if (shifted < 0) shifted += COSTS_WEEK_DAYS;
+    return (uint8_t)(shifted & UINT8_MAX);
+}
+
+bool costs_month_start(int32_t day) {
+    int64_t shifted = (int64_t)day + COSTS_DAYS_TO_MARCH_ZERO;
+    int64_t era = (shifted >= 0 ? shifted : shifted - (COSTS_ERA_DAYS - 1)) / COSTS_ERA_DAYS;
+    int64_t of_era = shifted - era * COSTS_ERA_DAYS;
+    int64_t year = (of_era - of_era / 1460 + of_era / 36524 - of_era / (COSTS_ERA_DAYS - 1)) / 365;
+    int64_t of_year = of_era - (365 * year + year / 4 - year / 100);
+    int64_t month = (5 * of_year + 2) / 153;
+    return of_year - (153 * month + 2) / 5 == 0;
+}
+
+static uint32_t stored_rates(const costs_book *book) {
+    return book->n_rates < COSTS_RATES_CAP ? book->n_rates : COSTS_RATES_CAP;
+}
+
+static bool rate_alive(const costs_book *book, const money_costs_rate_set *rate) {
+    if (rate->state == MONEY_COSTS_RATE_IS_WITHDRAWN) return false;
+    for (uint32_t index = 0; index < stored_rates(book); index++) {
+        const money_costs_rate_set *other = &book->rate[index].said;
+        if (other->line == rate->line && other->replaces == rate->fact && other->fact > rate->fact) return false;
+    }
+    return true;
+}
+
+static uint8_t rate_says(const money_costs_rate_set *rate, uint8_t weekday) {
+    uint32_t bit = (uint32_t)1 << (weekday % COSTS_WEEK_DAYS);
+    if (rate->state == MONEY_COSTS_RATE_IS_ENDED) return COSTS_RATE_END;
+    if ((rate->amount_days & bit) != 0) return COSTS_RATE_AMOUNT;
+    if ((rate->none_days & bit) != 0) return COSTS_RATE_NONE;
+    return COSTS_RATE_SILENT;
+}
+
+static bool rate_newer(const costs_rate_answer *found, const costs_rate_answer *than) {
+    if (than->kind == COSTS_RATE_SILENT) return true;
+    if (found->since_day != than->since_day) return found->since_day > than->since_day;
+    return found->fact > than->fact;
+}
+
+static costs_rate_answer newest_of(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day,
+                                   uint8_t weekday) {
+    costs_rate_answer best = {.kind = COSTS_RATE_SILENT};
+    for (uint32_t index = 0; index < stored_rates(book); index++) {
+        const money_costs_rate_set *rate = &book->rate[index].said;
+        costs_rate_answer found = {.since_day = rate->since_day, .fact = rate->fact, .kind = rate_says(rate, weekday)};
+        if (rate->line != line || rate->since_day > day || !costs_same_id(rate->series, series)) continue;
+        if (found.kind == COSTS_RATE_SILENT || !rate_newer(&found, &best) || !rate_alive(book, rate)) continue;
+        if (found.kind == COSTS_RATE_AMOUNT) found.amount = rate->amounts[weekday % COSTS_WEEK_DAYS];
+        best = found;
+    }
+    return best;
+}
+
+costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day,
+                                 uint8_t weekday) {
+    static const uint8_t every[MONEY_COSTS_ID_BYTES];
+    costs_rate_answer all = newest_of(book, line, every, day, weekday);
+    costs_rate_answer own;
+    if (costs_no_id(series)) return all;
+    own = newest_of(book, line, series, day, weekday);
+    if (own.kind == COSTS_RATE_SILENT) return all;
+    if (all.kind == COSTS_RATE_END && rate_newer(&all, &own)) return all;
+    return own;
+}
+
+static bool rate_of_series(const money_costs_rate_set *rate, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES]) {
+    return rate->line == line && (costs_no_id(rate->series) || costs_same_id(rate->series, series));
+}
+
+bool costs_rate_reaches(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day) {
+    for (uint32_t index = 0; index < stored_rates(book); index++) {
+        const money_costs_rate_set *rate = &book->rate[index].said;
+        if (rate->state != MONEY_COSTS_RATE_IS_SET || rate->since_day > day) continue;
+        if (rate_of_series(rate, line, series) && rate_alive(book, rate)) return true;
+    }
+    return false;
+}
+
+int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day) {
+    for (uint32_t index = 0; index < stored_rates(book); index++) {
+        const money_costs_rate_set *rate = &book->rate[index].said;
+        bool meant = costs_no_id(series) || costs_same_id(rate->series, series);
+        if (rate->line != line || rate->since_day <= day || !meant) continue;
+        if (rate_alive(book, rate)) return rate->since_day;
+    }
+    return 0;
+}

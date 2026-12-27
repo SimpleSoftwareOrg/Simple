@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "money_answered_entries.c",
         "money_catalog.c",
+        "money_costs_entries.c",
         "money_forecast_entries.c",
         "money_income_entries.c",
         "money_ledger_facts.c",
@@ -14,6 +15,7 @@ c_library(
     ],
     headers = [
         "money_catalog.h",
+        "money_costs.h",
         "money_income.h",
     ],
     deps = [

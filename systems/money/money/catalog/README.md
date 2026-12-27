@@ -39,6 +39,17 @@ The subsystem has three old event modules, so each family is the first word of t
 | 28 | `MONEY_SALES_PUT_NIGHT_INCOME` 4124 | `money.sales_put_night_income` | 56 (`money_sales_night_income`, call prefix) | none | internal |
 | 29 | `MONEY_SALES_NIGHT_VISITORS_SET` 4125 | `money.sales_night_visitors_set` | 8 (`money_sales_night_visitors`) | none | external |
 | 30 | `MONEY_ANSWERED_INCOME` 4126 | `money.answered_income` | 64 (`money_answered_income`, call prefix) | none | internal |
+| 31 | `MONEY_COSTS_LINE_ADDED` 4127 | `money.costs_line_added` | 16 (`money_costs_line_added`) | name, 48 | external |
+| 32 | `MONEY_COSTS_LINE_RENAMED` 4128 | `money.costs_line_renamed` | 16 (`money_costs_line_renamed`) | name, 48 | external |
+| 33 | `MONEY_COSTS_POSITION_SET` 4129 | `money.costs_position_set` | 20 (`money_costs_position_set`) | none | external |
+| 34 | `MONEY_COSTS_RATE_SET` 4130 | `money.costs_rate_set` | 104 (`money_costs_rate_set`) | reason, 200 | external |
+| 35 | `MONEY_COSTS_USUAL_SET` 4131 | `money.costs_usual_set` | 48 (`money_costs_usual_set`) | none | external |
+| 36 | `MONEY_COSTS_ENTRY_SET` 4132 | `money.costs_entry_set` | 56 (`money_costs_entry_set`) | reason, 200 | external |
+| 37 | `MONEY_COSTS_BILL_SET` 4133 | `money.costs_bill_set` | 232 (`money_costs_bill_set`) | 62 rows of 32 | external |
+| 38 | `MONEY_COSTS_BILL_WITHDRAWN` 4134 | `money.costs_bill_withdrawn` | 24 (`money_costs_bill_withdrawn`) | reason, 200 | external |
+
+Entries 31 to 38 are the facts of the costs (`money_costs.h`), folded by `money.costs`. A kind has one tail, so the reason of a bill
+stands in its fixed part (`reason_bytes` and `reason`), the bytes behind `reason_bytes` 0; the rows are the tail.
 
 Layouts are the old payloads of the `sales`, `forecast` and `ledger` modules in the order of their fields. Ruling 4.10 removed the "when"
 fields that the head time now gives: the forecast's `made_utc`, the ledger's `recorded_utc`, `voided_utc` and `counted_utc`. The old

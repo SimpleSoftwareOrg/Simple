@@ -39,6 +39,7 @@
 #include "systems/money/money/ask_cash/ask_cash.h"
 #include "systems/money/money/ask_money/ask_money.h"
 #include "systems/money/money/catalog/money_catalog.h"
+#include "systems/money/money/costs/costs.h"
 #include "systems/money/money/forecast/forecast.h"
 #include "systems/money/money/ledger/ledger.h"
 #include "systems/money/money/sales/sales.h"
@@ -64,6 +65,7 @@ static money_invoices_state money_invoices_shared_object;
 static money_venue_state money_venue_shared_object;
 
 static forecast_state money_forecast_object;
+static costs_state money_costs_object;
 static declare_state money_money_declare_object;
 static call_state money_money_call_object;
 
@@ -130,6 +132,7 @@ static const ev_instance money_money_instances[MONEY_MONEY_INSTANCES] = {
     {.module = &view_money_module},
     {.module = &view_cash_books_module},
     {.module = &view_cash_write_module},
+    {.module = &costs_module, .state = &money_costs_object, .state_bytes = sizeof money_costs_object},
     {.module = &declare_module, .state = &money_money_declare_object, .initial = &money_money_declare_initial,
      .state_bytes = sizeof money_money_declare_object},
     {.module = &call_2_module, .state = &money_money_call_object, .state_bytes = sizeof money_money_call_object},

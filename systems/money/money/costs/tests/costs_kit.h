@@ -1,0 +1,66 @@
+#ifndef SYSTEMS_MONEY_MONEY_COSTS_TESTS_COSTS_KIT_H
+#define SYSTEMS_MONEY_MONEY_COSTS_TESTS_COSTS_KIT_H
+
+#include <stdint.h>
+
+#include "systems/money/money/costs/src/costs_glue.h"
+
+enum {
+    KIT_NOVEMBER_THURSDAY = 20776,
+    KIT_THURSDAY = 20790,
+    KIT_FRIDAY = 20791,
+    KIT_SATURDAY = 20792,
+    KIT_NEXT_THURSDAY = 20797,
+    KIT_DECEMBER_FIRST = 20788,
+    KIT_MONDAY_BIT = 1,
+    KIT_THURSDAY_BIT = 8,
+    KIT_FRIDAY_BIT = 16,
+    KIT_EVERY_DAY = 127,
+    KIT_POSITION = 4
+};
+
+extern const ev_head kit_head;
+
+typedef struct kit_rate {
+    uint32_t line;
+    int32_t since;
+    uint8_t series;
+    uint8_t days;
+    uint8_t none_days;
+    uint8_t state;
+    int64_t cents;
+    uint32_t replaces;
+} kit_rate;
+
+typedef struct kit_entry {
+    uint32_t line;
+    int32_t day;
+    uint8_t event;
+    uint8_t part;
+    uint8_t state;
+    int64_t cents;
+    uint32_t replaces;
+} kit_entry;
+
+typedef struct kit_night {
+    costs_event events[2];
+    costs_shift shifts[4];
+    costs_around around;
+} kit_night;
+
+void kit_fresh(costs_book *book);
+void kit_id(uint8_t id[MONEY_COSTS_ID_BYTES], uint8_t number);
+uint32_t kit_line(costs_book *book, uint8_t how);
+uint32_t kit_rate_said(costs_book *book, kit_rate said);
+uint32_t kit_position(costs_book *book, uint32_t line, int32_t since, uint8_t state);
+uint32_t kit_usual(costs_book *book, uint32_t line, uint8_t series, uint32_t people);
+uint32_t kit_entry_said(costs_book *book, kit_entry said);
+uint32_t kit_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count);
+void kit_withdraw(costs_book *book, uint32_t line, uint32_t bill);
+money_costs_bill_row kit_row(int32_t day, uint8_t event, uint8_t part, int64_t cents);
+void kit_night_clear(kit_night *night);
+void kit_night_event(kit_night *night, uint8_t event, uint8_t series);
+void kit_night_shift(kit_night *night, uint8_t event, uint32_t person, int64_t pay_cents);
+costs_source kit_source(const costs_book *book, const kit_night *night, uint32_t line, int32_t day, uint8_t event, uint8_t part);
+
+#endif

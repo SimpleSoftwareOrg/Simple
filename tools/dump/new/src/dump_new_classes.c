@@ -66,6 +66,7 @@ const dump_new_row dump_new_rows[] = {
     {"outside.venue", DUMP_NEW_DERIVED, "outside_venue.counts", NULL, NULL, NULL},
     {"outside.money", DUMP_NEW_DERIVED, "outside_money.counts", NULL, NULL, NULL},
     {"outside.status", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"money.costs", DUMP_NEW_NEW_ONLY, NULL, NULL, "money", "//systems/money/money/costs:costs_fold_test"},
     {"mix.book", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_sales:mix_sales_fold_test"},
     {"mix.tally", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/tally:tally_test"},
     {"mix.sold", DUMP_NEW_NEW_ONLY, NULL, NULL, "trade", "//systems/trade/mix/mix_sold:mix_sold_book_test"},
