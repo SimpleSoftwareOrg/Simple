@@ -40,6 +40,8 @@ enum {
     POSTING_PAGE_WORD_OLD_CHANGE = 5,
     POSTING_PAGE_DROPPED_DOUBT = 1,
     POSTING_PAGE_DROPPED_ONLINE = 2,
+    POSTING_PAGE_ROW_LEFT = 3,
+    POSTING_PAGE_LEFT_FIRST = 5,
     POSTING_PAGE_DEDUP_SLOTS = 8192,
     POSTING_PAGE_DEDUP_BYTES = 32768
 };
@@ -94,12 +96,14 @@ typedef struct posting_page_room {
 
 typedef void (*posting_page_gather_fn)(const void *ctx, const posting_order_key *item,
                                        posting_page_wait_row *row, posting_view_buf *text_buf);
+typedef uint8_t (*posting_page_channel_fn)(const void *ctx, const posting_order_key *item);
 
 typedef struct posting_page_wait_source {
     const void *ctx;
     const posting_order_key *chosen;
     posting_page_room *room;
     posting_page_gather_fn gather;
+    posting_page_channel_fn channel_of;
     uint32_t chosen_count;
     uint32_t reserved;
     size_t offset;

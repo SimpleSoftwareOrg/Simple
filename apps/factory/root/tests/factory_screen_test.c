@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/factory/app/factory_app.h"
+#include "apps/factory/first/tests/first_golden.h"
 #include "apps/factory/root/factory_root.h"
 #include "apps/factory/root/factory_stream.h"
 #include "apps/factory/root/tests/procs_twin.h"
@@ -22,10 +23,10 @@ enum {
     SECOND_AT = 20,
     PRESS_GAP = 300,
     END_AT = 1200,
-    SHORT_END = 300,
+    SHORT_END = 600,
     PRESSES = 3,
     TEN = 10,
-    WANT_BYTES = 24576
+    WANT_BYTES = 32768
 };
 
 static const char CREATE[] =
@@ -91,17 +92,32 @@ static void put_count(const char *head, uint32_t count, const char *end) {
     core_buf_put_str(&want, core_str_from_cstr(end));
 }
 
+static void want_page(void) {
+    static const char old_child[] = "\"child\":\"run_page\"";
+    static const char end[] = "]}}\n";
+    core_str_t first = core_str_from_cstr(look_golden_first);
+    core_str_t fifth = core_str_from_cstr(look_golden_fifth);
+    size_t place = core_str_find(first, core_str_from_cstr(old_child));
+    size_t past = place + sizeof old_child - 1u;
+    if (place == CORE_NPOS || fifth.len < sizeof end) return;
+    core_buf_put(&want, first.ptr, place);
+    core_buf_put_str(&want, core_str_from_cstr("\"child\":\"first_tabs\""));
+    core_buf_put(&want, first.ptr + past, first.len - past);
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_second));
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_third));
+    core_buf_put_str(&want, core_str_from_cstr(look_golden_fourth));
+    core_buf_put(&want, fifth.ptr, fifth.len - (sizeof end - 1u));
+    core_buf_put_str(&want, core_str_from_cstr(first_golden_empty));
+}
+
 static void want_full(uint32_t count) {
     core_buf_put_str(&want, core_str_from_cstr(CREATE));
     core_buf_put_str(&want, core_str_from_cstr(COMPONENTS));
     put_count(FULL_DATA, count, FULL_END);
     core_buf_put_str(&want, core_str_from_cstr(look_golden_open));
     core_buf_put_str(&want, core_str_from_cstr(RUN_IDLE));
-    core_buf_put_str(&want, core_str_from_cstr(look_golden_first));
-    core_buf_put_str(&want, core_str_from_cstr(look_golden_second));
-    core_buf_put_str(&want, core_str_from_cstr(look_golden_third));
-    core_buf_put_str(&want, core_str_from_cstr(look_golden_fourth));
-    core_buf_put_str(&want, core_str_from_cstr(look_golden_fifth));
+    core_buf_put_str(&want, core_str_from_cstr(first_golden_data));
+    want_page();
 }
 
 static void want_diff(uint32_t count) {

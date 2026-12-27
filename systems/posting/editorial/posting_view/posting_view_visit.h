@@ -25,7 +25,8 @@ typedef struct posting_view_waiting_ask {
     const void *skip_ctx;
     uint32_t rows;
     uint8_t list;
-    uint8_t reserved[3];
+    uint8_t with_left;
+    uint8_t reserved[2];
 } posting_view_waiting_ask;
 
 typedef struct posting_view_show_ask {

@@ -42,7 +42,10 @@ A page is believed. So the state on it comes from the book of the publications (
   answered yet and that it is not known whether the post is online. It says neither stopped nor by hand.
 - **A lost answer** is "Not sure", with a warning that names what is not known: the post, its new text, or its deletion. The step is to look and tell Claude.
 - **Taken back, but still online.** A withdrawn or rejected post whose message is still there and which nothing will delete by itself has a state of its own
-  and a row at the top of the waiting list (`posting_sheets_put_left`, at most five; the others are counted). While the deletion runs, its page says that the message is still there.
+  and appears in the waiting list through the same paging and "Show more" cursor (`POSTING_PAGE_ROW_LEFT`, ordered after `not_sure`/`needs_help` and before
+  normal waiting rows; bounded by `POSTING_CONTENT_POSTS_CAP`). While the deletion runs, its page says that the message is still there. When a new text is
+  written or approved while an older withdrawn message must still be deleted by a person (`posting_sheets_unwanted_online`), the row and the post's page show
+  the `still_online` warning sentence from `posting_columns_state_long(POSTING_COLUMNS_STATE_STILL_ONLINE)` until the old message is gone or reported gone.
 - **A pause that the channel asked for** is no stop: the post goes out after it, and the page says until when.
 - **A refused correction** leaves the old text online, and the page says so.
 - **Waits for the others of its week**: the page names the latest time, at which it goes out without them.

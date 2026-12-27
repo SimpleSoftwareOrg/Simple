@@ -68,14 +68,19 @@ static void loopwork_leave_stop(const char *words) {
     else (void)home.ops->remove(home.ctx, core_str_from_cstr("STOP"));
 }
 
-static bool loopwork_leave_red(void) {
+static bool loopwork_leave_red_after(const loopstage_run *first) {
     loopstage_init(&loopwork_leave_stage);
+    if (first != NULL) loopwork_leave_stage.run[loopwork_leave_stage.runs++] = *first;
     loopwork_leave_stage.red = true;
     loopwork_leave_stage.reds = 1;
     loopwork_leave_stage.log = "ci green\tstep\t2026-05-01T12:00:00.1234567Z 3 is not 4\n";
     if (!loopwork_leave_open() || !loopwork_leave_until(LOOPBOOK_READING)) return false;
     loopwork_leave_says("yes");
     return loopwork_leave_until(LOOPBOOK_NO);
+}
+
+static bool loopwork_leave_red(void) {
+    return loopwork_leave_red_after(NULL);
 }
 
 static bool loopwork_leave_between(void) {
@@ -200,6 +205,34 @@ static void a_run_a_person_started_is_not_stopped(ctest_t *test) {
     }
 }
 
+static void an_own_run_after_a_persons_run_is_stopped(ctest_t *test) {
+    const loopstage_run first = {.run = LOOPSTAGE_FIRST_RUN, .issue = LOOPSTAGE_ISSUE, .tree = true};
+    CHECK(test, loopwork_leave_red_after(&first));
+    CHECK_EQ_U64(test, loopwork_leave_stage.counts.starts, 0);
+    loopwork_leave_stage.never_ends = true;
+    CHECK(test, loopwork_leave_until(LOOPBOOK_WORKS));
+    loopwork_leave_stage.run[0].closed = true;
+    CHECK(test, loopwork_leave_until(LOOPBOOK_ASIDE));
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->run, LOOPWORK_LEAVE_SECOND_RUN);
+    CHECK_EQ_I64(test, loopwork_leave_stage.run[1].state, LOOPSTAGE_GONE);
+    CHECK(test, loopwork_leave_has("asks.log", "; the loop does not publish the new run\n"));
+}
+
+static void a_new_run_nobody_can_look_at_waits(ctest_t *test) {
+    CHECK(test, loopwork_leave_between());
+    loopwork_leave_stage.run[0].closed = true;
+    loopwork_leave_stage.breaks_only = "run";
+    loopwork_leave_stage.factory_code = 2;
+    loopwork_leave_stop(NULL);
+    loopwork_leave_rounds(LOOPWORK_LEAVE_FEW);
+    CHECK_EQ_I64(test, loopwork_leave_ticket()->state, LOOPBOOK_WORKS);
+    CHECK_EQ_I64(test, loopwork_leave_stage.run[1].state, LOOPSTAGE_RUNNING);
+    CHECK(test, !loopwork_leave_has("asks.log", "pull request #1020"));
+    loopwork_leave_stage.factory_code = 0;
+    CHECK(test, loopwork_leave_until(LOOPBOOK_ASIDE));
+    CHECK_EQ_I64(test, loopwork_leave_stage.run[1].state, LOOPSTAGE_GONE);
+}
+
 static void a_new_run_that_has_ended_is_not_stopped(ctest_t *test) {
     CHECK(test, loopwork_leave_between());
     loopwork_leave_stage.run[0].closed = true;
@@ -317,6 +350,8 @@ CTEST_SUITE("loopwork_leave", {"a_pull_request_that_changed_gets_no_other_try", 
             {"a_stop_the_factory_refuses_is_told", a_stop_the_factory_refuses_is_told},
             {"a_stop_refused_at_first_is_asked_again", a_stop_refused_at_first_is_asked_again},
             {"a_run_a_person_started_is_not_stopped", a_run_a_person_started_is_not_stopped},
+            {"an_own_run_after_a_persons_run_is_stopped", an_own_run_after_a_persons_run_is_stopped},
+            {"a_new_run_nobody_can_look_at_waits", a_new_run_nobody_can_look_at_waits},
             {"a_new_run_that_has_ended_is_not_stopped", a_new_run_that_has_ended_is_not_stopped},
             {"a_new_run_set_aside_names_the_open_pull_request", a_new_run_set_aside_names_the_open_pull_request},
             {"a_red_one_is_named_when_its_issue_is_lost", a_red_one_is_named_when_its_issue_is_lost},

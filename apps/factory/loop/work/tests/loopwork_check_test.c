@@ -324,7 +324,38 @@ static void a_loop_that_begins_again_finds_its_box(ctest_t *test) {
     CHECK_EQ_I64(test, loopwork_check_state(), LOOPBOOK_WORKS);
 }
 
-CTEST_SUITE("loopwork_check", {"without_the_stored_patch_nothing_is_judged", without_the_stored_patch_nothing_is_judged},
+static bool loopwork_check_of_project(const char *settings, int64_t project) {
+    loopstage_init(&loopwork_check_stage);
+    if (settings != NULL) loopstage_add_settings(&loopwork_check_stage, settings);
+    loopwork_check_stage.run[0] = (loopstage_run){.run = LOOPSTAGE_FIRST_RUN, .issue = LOOPSTAGE_ISSUE, .state = LOOPSTAGE_READY, .project = project};
+    loopwork_check_stage.runs = 1;
+    loopwork_check_stage.places = 0;
+    return loopwork_check_open();
+}
+
+static void a_run_of_another_project_is_not_checked(ctest_t *test) {
+    CHECK(test, loopwork_check_of_project(loopwork_check_settings, 2));
+    loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 0);
+    CHECK_EQ_U64(test, loopwork_check_stage.counts.agains, 0);
+    CHECK_EQ_U64(test, loopwork_check_stage.counts.discards, 0);
+    CHECK_EQ_I64(test, loopwork_check_stage.run[0].state, LOOPSTAGE_READY);
+    CHECK(test, loopwork_check_state() != LOOPBOOK_WORKS && loopwork_check_state() != LOOPBOOK_READING);
+    CHECK(test, loopwork_check_of_project(loopwork_check_settings, 0));
+    loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 1);
+}
+
+static void a_project_without_these_settings_asks_the_reader(ctest_t *test) {
+    CHECK(test, loopwork_check_of_project("\"project\":2", 2));
+    loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 0);
+    CHECK_EQ_I64(test, loopwork_check_state(), LOOPBOOK_READING);
+}
+
+CTEST_SUITE("loopwork_check", {"a_run_of_another_project_is_not_checked", a_run_of_another_project_is_not_checked},
+            {"a_project_without_these_settings_asks_the_reader", a_project_without_these_settings_asks_the_reader},
+            {"without_the_stored_patch_nothing_is_judged", without_the_stored_patch_nothing_is_judged},
             {"one_check_works_at_a_time", one_check_works_at_a_time},
             {"no_check_starts_while_the_loop_is_stopped_or_memory_is_short", no_check_starts_while_the_loop_is_stopped_or_memory_is_short},
             {"a_stop_of_the_runs_ends_the_check_too", a_stop_of_the_runs_ends_the_check_too},
