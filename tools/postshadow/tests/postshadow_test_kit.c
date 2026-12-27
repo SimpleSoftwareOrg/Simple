@@ -342,6 +342,17 @@ bool postshadow_kit_add_draft(const postshadow_kit_draft *spec) {
     return send_closing(spec, rev);
 }
 
+bool postshadow_kit_step_event(uint16_t kind, const void *payload, uint32_t length) {
+    return kit_step(kind, payload, length);
+}
+
+bool postshadow_kit_route_and_hash(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES],
+                                   const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                   uint8_t out_hash[EDITORIAL_HASH_BYTES]) {
+    if (!kit_send_route_set((uint16_t)(KIT_POST_ROUTES + channel), channel, lang)) return false;
+    return posting_content_kit_hash(kit_content(), post_id, out_hash);
+}
+
 static bool kit_enable_channel_and_route(uint8_t channel, const char lang[EDITORIAL_LANG_BYTES]) {
     editorial_channel_set chan;
     const char *chan_name = postshadow_channel_name(channel);

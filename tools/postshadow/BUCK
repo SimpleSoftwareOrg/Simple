@@ -10,6 +10,8 @@ c_library(
         "src/postshadow_run.c",
         "src/postshadow_text.c",
         "src/postshadow_time.c",
+        "src/postshadow_week.c",
+        "src/postshadow_weekly.c",
     ],
     headers = [
         "postshadow.h",
@@ -24,6 +26,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
     ],
@@ -37,6 +40,7 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/shared/posting_zone:posting_zone",
         "//systems/posting/system:system",
     ],
     visibility = ["PUBLIC"],
@@ -53,7 +57,10 @@ c_binary(
 
 c_library(
     name = "test_kit",
-    srcs = ["tests/postshadow_test_kit.c"],
+    srcs = [
+        "tests/postshadow_test_kit.c",
+        "tests/postshadow_weekly_kit.c",
+    ],
     headers = ["tests/postshadow_test_kit.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -65,6 +72,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
         "//systems/posting/system:system",
         "//systems/venue/calendar/catalog:catalog",
@@ -96,6 +104,30 @@ c_test(
 c_test(
     name = "postshadow_cli_test",
     srcs = ["tests/postshadow_cli_test.c"],
+    deps = [":test_kit"],
+)
+
+c_test(
+    name = "postshadow_weekly_test",
+    srcs = ["tests/postshadow_weekly_test.c"],
+    deps = [
+        ":test_kit",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "postshadow_order_test",
+    srcs = ["tests/postshadow_order_test.c"],
+    deps = [
+        ":test_kit",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "postshadow_weekly_cli_test",
+    srcs = ["tests/postshadow_weekly_cli_test.c"],
     deps = [":test_kit"],
 )
 

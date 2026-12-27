@@ -45,6 +45,10 @@ static void writer_put_u64(print_writer *writer, uint64_t value) {
 static void writer_pad_col(print_writer *writer, const char *text, size_t width) {
     size_t length = strlen(text);
     writer_put_bytes(writer, text, length);
+    if (length >= width) {
+        writer_put_char(writer, ' ');
+        return;
+    }
     while (length < width) {
         writer_put_char(writer, ' ');
         length += 1;
@@ -177,12 +181,31 @@ static bool emit_show_text_lines(const postshadow_print_ctx *ctx, const postshad
     return emit_text_line(ctx, &pub_span);
 }
 
-static void format_pair_header(const postshadow_pair *pair, print_writer *writer) {
+static void postshadow_put_pair_id(const postshadow_pair *pair, print_writer *writer) {
     char hex[EDITORIAL_ID_BYTES * 2];
+    if (pair->is_weekly != 0) {
+        writer_put_char(writer, '-');
+        return;
+    }
     postshadow_hex_lower(pair->event_id, hex);
     writer_put_bytes(writer, hex, sizeof hex);
+}
+
+static void postshadow_put_pair_day(const postshadow_print_ctx *ctx, const postshadow_pair *pair, print_writer *writer) {
+    char day_text[POSTSHADOW_DATE_TEXT_BYTES];
+    post_local_date local;
+    if (pair->is_weekly == 0 || !posting_zone_local_date(&ctx->work->zone, pair->ref_utc, &local)) return;
+    postshadow_format_date(posting_zone_day_from_civil((int32_t)local.year, local.month, local.day), day_text);
+    writer_put_cstr(writer, " day=");
+    writer_put_cstr(writer, day_text);
+}
+
+static void format_pair_header(const postshadow_print_ctx *ctx, const postshadow_pair *pair, print_writer *writer) {
+    char chan_label[POSTSHADOW_CHANNEL_LABEL_MAX];
+    postshadow_put_pair_id(pair, writer);
     writer_put_char(writer, ' ');
-    writer_put_cstr(writer, postshadow_channel_name(pair->channel));
+    postshadow_format_channel_label(&ctx->report->channel_map, pair->channel, chan_label, sizeof chan_label);
+    writer_put_cstr(writer, chan_label);
     writer_put_char(writer, ' ');
     writer_put_bytes(writer, pair->lang, EDITORIAL_LANG_BYTES);
     writer_put_char(writer, ' ');
@@ -191,12 +214,13 @@ static void format_pair_header(const postshadow_pair *pair, print_writer *writer
         writer_put_cstr(writer, " text_offset=");
         writer_put_u64(writer, pair->text_offset);
     }
+    postshadow_put_pair_day(ctx, pair, writer);
 }
 
 bool postshadow_print_pair_detail(const postshadow_print_ctx *ctx, const postshadow_pair *pair) {
     char buf[256];
     print_writer writer = {buf, sizeof buf, 0, false};
-    format_pair_header(pair, &writer);
+    format_pair_header(ctx, pair, &writer);
     if (writer.overflow || !ctx->out_sink.write_line(ctx->out_sink.context, (core_str_t){buf, writer.len})) {
         return false;
     }
@@ -206,20 +230,30 @@ bool postshadow_print_pair_detail(const postshadow_print_ctx *ctx, const postsha
 
 static bool print_table(const postshadow_report *report, postshadow_sink out_sink) {
     const char *header = "channel            match  text_differs  time_differs  images_differ  missing  extra";
+    char chan_label[POSTSHADOW_CHANNEL_LABEL_MAX];
     if (!postshadow_emit_cstr(out_sink, header)) return false;
     for (uint8_t index = 0; index < EDITORIAL_CHANNELS_MAX; index++) {
         if (!channel_has_activity(&report->per_channel[index])) continue;
-        if (!emit_counts_row(out_sink, postshadow_channel_name((uint8_t)(index + 1u)), &report->per_channel[index])) {
+        postshadow_format_channel_label(&report->channel_map, (uint8_t)(index + 1u), chan_label, sizeof chan_label);
+        if (!emit_counts_row(out_sink, chan_label, &report->per_channel[index])) {
             return false;
         }
     }
     return emit_counts_row(out_sink, "total", &report->total);
 }
 
+static bool postshadow_emit_weekly_note(const postshadow_print_ctx *ctx) {
+    static const char reminder[] =
+        "look at the phone: the picture, the links and the order of the nights are not compared by this tool";
+    if (ctx->report->weekly_compared == 0) return true;
+    return postshadow_emit_cstr(ctx->out_sink, reminder);
+}
+
 bool postshadow_print_report(const postshadow_print_ctx *ctx) {
     if (ctx == NULL || ctx->report == NULL || ctx->out_sink.write_line == NULL) return false;
     if (!print_table(ctx->report, ctx->out_sink)) return false;
     if (ctx->options != NULL && ctx->options->counts_only) return true;
+    if (!postshadow_emit_weekly_note(ctx)) return false;
     for (uint32_t index = 0; index < ctx->report->pair_count; index++) {
         if (!postshadow_print_pair_detail(ctx, &ctx->report->pairs[index])) return false;
     }

@@ -133,12 +133,11 @@ const ev_application *postshadow_application(void) {
 
 void postshadow_default_options(postshadow_options *options) {
     if (options == NULL) return;
+    memset(options, 0, sizeof *options);
     options->tolerance_s = POSTSHADOW_DEFAULT_TOLERANCE_S;
     options->text.ignore_trailing_space = true;
     options->text.ignore_trailing_empty = true;
     options->text.ignore_crlf = true;
-    options->show_text = false;
-    options->counts_only = false;
 }
 
 static bool parse_u64_strict(const char *text, uint64_t *out) {
@@ -184,17 +183,30 @@ static bool handle_flag_option(const char *arg, postshadow_options *options) {
     return handle_ignore_flag(arg, options);
 }
 
-static bool parse_option_step(int count, char **arguments, int *index, postshadow_options *options) {
-    const char *arg = arguments[*index];
+static bool parse_value_option(const char *arg, const char *value, postshadow_options *options,
+                               postshadow_sink error_sink) {
     if (strcmp(arg, "--tolerance") == 0) {
-        if (*index + 1 >= count) return false;
-        if (!parse_u64_strict(arguments[*index + 1], &options->tolerance_s)) return false;
-        *index += 2;
+        if (!parse_u64_strict(value, &options->tolerance_s)) {
+            (void)postshadow_emit_cstr(error_sink, "invalid option or value");
+            return false;
+        }
         return true;
     }
-    if (!handle_flag_option(arg, options)) return false;
-    *index += 1;
-    return true;
+    if (strcmp(arg, "--as") == 0) {
+        return postshadow_parse_channel_map_arg(value, &options->channel_map, error_sink);
+    }
+    if (strcmp(arg, "--week") == 0) {
+        if (!postshadow_parse_week_arg(value, &options->filter_week_day, error_sink)) return false;
+        options->has_filter_week = true;
+        return true;
+    }
+    return false;
+}
+
+static bool is_value_option(const char *arg) {
+    if (strcmp(arg, "--tolerance") == 0) return true;
+    if (strcmp(arg, "--as") == 0) return true;
+    return strcmp(arg, "--week") == 0;
 }
 
 static bool record_positional(const char *arg, postshadow_cli_args *parsed, int *pos_count) {
@@ -231,6 +243,25 @@ typedef struct arg_cursor {
     postshadow_sink error_sink;
 } arg_cursor;
 
+static bool postshadow_parse_long_opt(arg_cursor *cursor, const char *arg) {
+    if (is_value_option(arg)) {
+        if (cursor->index + 1 >= cursor->count) {
+            (void)postshadow_emit_cstr(cursor->error_sink, "invalid option or value");
+            return false;
+        }
+        if (!parse_value_option(arg, cursor->arguments[cursor->index + 1], &cursor->parsed->options,
+                                cursor->error_sink)) return false;
+        cursor->index += 2;
+        return true;
+    }
+    if (handle_flag_option(arg, &cursor->parsed->options)) {
+        cursor->index += 1;
+        return true;
+    }
+    (void)postshadow_emit_cstr(cursor->error_sink, "invalid option or value");
+    return false;
+}
+
 static bool parse_one_arg(arg_cursor *cursor) {
     const char *arg = cursor->arguments[cursor->index];
     if (!cursor->end_opts && strcmp(arg, "--") == 0) {
@@ -239,9 +270,7 @@ static bool parse_one_arg(arg_cursor *cursor) {
         return true;
     }
     if (!cursor->end_opts && arg[0] == '-' && arg[1] == '-') {
-        if (parse_option_step(cursor->count, cursor->arguments, &cursor->index, &cursor->parsed->options)) return true;
-        (void)postshadow_emit_cstr(cursor->error_sink, "invalid option or value");
-        return false;
+        return postshadow_parse_long_opt(cursor, arg);
     }
     if (record_positional(arg, cursor->parsed, &cursor->pos_count)) {
         cursor->index += 1;
@@ -305,23 +334,35 @@ static bool replay_posting_log(postshadow_log_source log_source, postshadow_work
     return true;
 }
 
-postshadow_status postshadow_run_memory(const postshadow_run_args *args, postshadow_work *work) {
-    const posts_state *posts;
-    const schedule_state *sched;
+static void postshadow_say_no_zone(const rules_state *rules, const postshadow_run_args *args, const postshadow_report *report) {
+    if (rules != NULL && rules->zone_set != 0) return;
+    if (report->weekly_compared == 0 && !args->options->has_filter_week) return;
+    (void)postshadow_emit_cstr(args->err_sink, "the log holds no time zone of the venue, so the weeks are counted in UTC");
+}
+
+static postshadow_status postshadow_compare_replayed(const postshadow_run_args *args, postshadow_work *work) {
+    const posts_state *posts = find_selector(&work->replay, "editorial.posts", sizeof(posts_state));
+    const schedule_state *sched = find_selector(&work->replay, "editorial.schedule", sizeof(schedule_state));
+    const rules_state *rules = find_selector(&work->replay, "editorial.rules", sizeof(rules_state));
+    posting_zone_setting zone = postshadow_zone_from_rules(rules);
+    postshadow_log_view log_view = {posts, sched, &zone};
     postshadow_print_ctx print_ctx;
+    if (posts == NULL || sched == NULL) {
+        (void)postshadow_emit_cstr(args->err_sink, "posting selectors missing from replay");
+        return POSTSHADOW_ERR_LOG;
+    }
+    postshadow_compare_view(&log_view, args->options, work);
+    postshadow_say_no_zone(rules, args, &work->report);
+    print_ctx = (postshadow_print_ctx){&work->report, posts, work, args->options, args->out_sink};
+    if (!postshadow_print_report(&print_ctx)) return POSTSHADOW_ERR_OUTPUT;
+    return work->report.non_matching == 0 ? POSTSHADOW_OK : POSTSHADOW_DIFF;
+}
+
+postshadow_status postshadow_run_memory(const postshadow_run_args *args, postshadow_work *work) {
     if (args == NULL || args->options == NULL || work == NULL) return POSTSHADOW_ERR_USAGE;
     if (!postshadow_export_parse(&work->exported, args->export_data, args->export_size, args->err_sink)) {
         return POSTSHADOW_ERR_EXPORT;
     }
     if (!replay_posting_log(args->log_source, work, args->err_sink)) return POSTSHADOW_ERR_LOG;
-    posts = find_selector(&work->replay, "editorial.posts", sizeof(posts_state));
-    sched = find_selector(&work->replay, "editorial.schedule", sizeof(schedule_state));
-    if (posts == NULL || sched == NULL) {
-        (void)postshadow_emit_cstr(args->err_sink, "posting selectors missing from replay");
-        return POSTSHADOW_ERR_LOG;
-    }
-    postshadow_compare_states(posts, sched, args->options, work);
-    print_ctx = (postshadow_print_ctx){&work->report, posts, work, args->options, args->out_sink};
-    if (!postshadow_print_report(&print_ctx)) return POSTSHADOW_ERR_OUTPUT;
-    return work->report.non_matching == 0 ? POSTSHADOW_OK : POSTSHADOW_DIFF;
+    return postshadow_compare_replayed(args, work);
 }

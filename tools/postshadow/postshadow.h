@@ -14,15 +14,21 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/schedule/schedule.h"
+#include "systems/posting/shared/posting_zone/posting_zone.h"
 #include "systems/posting/system/posting_system.h"
 
 enum {
     POSTSHADOW_MAX_RECORDS = 4096,
     POSTSHADOW_MAX_PAIRS = 6144,
+    POSTSHADOW_DUP_SLOTS = 8192,
+    POSTSHADOW_DRAFT_HASH_SLOTS = 4096,
     POSTSHADOW_EXPORT_LINE_MAX = 20480,
     POSTSHADOW_EXPORT_FILE_MAX = 67108864,
     POSTSHADOW_DEFAULT_TOLERANCE_S = 3600,
     POSTSHADOW_CHANNEL_NAME_MAX = 16,
+    POSTSHADOW_CHANNEL_LABEL_MAX = 40,
+    POSTSHADOW_DATE_TEXT_BYTES = 11,
+    POSTSHADOW_NO_WEEK = INT32_MIN,
     POSTSHADOW_SYSTEM_COUNT = 4,
     POSTSHADOW_KINDS_CAP = 512,
     POSTSHADOW_REFS_CAP = 1024,
@@ -66,11 +72,23 @@ typedef struct postshadow_text_opts {
     bool ignore_crlf;
 } postshadow_text_opts;
 
+typedef struct postshadow_channel_map {
+    uint8_t export_of_log[EDITORIAL_CHANNELS_MAX];
+    uint8_t log_of_export[EDITORIAL_CHANNELS_MAX];
+    uint8_t explicit_log[EDITORIAL_CHANNELS_MAX];
+    uint8_t count;
+    uint8_t reserved[7];
+} postshadow_channel_map;
+
 typedef struct postshadow_options {
     uint64_t tolerance_s;
     postshadow_text_opts text;
+    postshadow_channel_map channel_map;
+    int32_t filter_week_day;
+    bool has_filter_week;
     bool show_text;
     bool counts_only;
+    uint8_t reserved;
 } postshadow_options;
 
 typedef struct postshadow_cli_args {
@@ -86,7 +104,8 @@ typedef struct postshadow_export_record {
     uint8_t channel;
     uint8_t image_count;
     char lang[EDITORIAL_LANG_BYTES];
-    uint8_t reserved[2];
+    uint8_t is_weekly;
+    uint8_t reserved;
     uint8_t event_id[EDITORIAL_ID_BYTES];
     char images[EDITORIAL_IMAGES_BYTES];
 } postshadow_export_record;
@@ -95,6 +114,8 @@ typedef struct postshadow_export {
     postshadow_export_record records[POSTSHADOW_MAX_RECORDS];
     char texts[POSTSHADOW_MAX_RECORDS][EDITORIAL_TEXT_MAX];
     char line_buf[POSTSHADOW_EXPORT_LINE_MAX + 1];
+    uint32_t dup_slots[POSTSHADOW_DUP_SLOTS];
+    uint64_t dup_probes;
     int64_t min_published_utc;
     int64_t max_published_utc;
     uint32_t count;
@@ -114,24 +135,31 @@ typedef struct postshadow_channel_counts {
 
 typedef struct postshadow_pair {
     uint8_t event_id[EDITORIAL_ID_BYTES];
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    int64_t ref_utc;
     uint32_t export_index;
     uint32_t draft_slot;
     uint32_t text_offset;
     uint8_t channel;
+    uint8_t export_channel;
     uint8_t diff_mask;
     char lang[EDITORIAL_LANG_BYTES];
     uint8_t has_export;
     uint8_t has_draft;
-    uint8_t reserved[6];
+    uint8_t is_weekly;
+    uint8_t reserved[4];
 } postshadow_pair;
 
 typedef struct postshadow_draft_item {
     const posts_entry *entry;
     const char *text;
     int64_t due_utc;
+    int32_t week_day;
     uint32_t slot;
     uint8_t has_due;
-    uint8_t reserved[3];
+    uint8_t is_weekly;
+    uint8_t effective_channel;
+    uint8_t reserved;
 } postshadow_draft_item;
 
 typedef struct postshadow_text_diff {
@@ -153,9 +181,12 @@ typedef struct postshadow_text_scratch {
 typedef struct postshadow_report {
     postshadow_channel_counts per_channel[EDITORIAL_CHANNELS_MAX];
     postshadow_channel_counts total;
+    postshadow_channel_map channel_map;
     postshadow_pair pairs[POSTSHADOW_MAX_PAIRS];
     uint32_t pair_count;
     uint32_t non_matching;
+    uint32_t weekly_compared;
+    uint32_t reserved;
 } postshadow_report;
 
 typedef struct postshadow_sink {
@@ -174,8 +205,17 @@ typedef struct postshadow_work {
     postshadow_export exported;
     postshadow_draft_item drafts[POSTS_CAP];
     bool matched_drafts[POSTS_CAP];
+    uint32_t draft_hash[POSTSHADOW_DRAFT_HASH_SLOTS];
+    uint32_t event_order[POSTSHADOW_MAX_RECORDS];
+    uint32_t weekly_order[POSTSHADOW_MAX_RECORDS];
+    int32_t export_weeks[POSTSHADOW_MAX_RECORDS];
+    uint32_t weekly_planned[POSTS_CAP];
+    uint32_t weekly_unplanned[POSTS_CAP];
+    uint32_t weekly_left[POSTS_CAP];
     uint32_t draft_count;
     uint32_t reserved;
+    uint64_t match_steps;
+    posting_zone_setting zone;
     postshadow_text_scratch text_scratch;
     postshadow_report report;
     char line_buf[POSTSHADOW_LINE_BUF_BYTES];
@@ -216,8 +256,22 @@ typedef struct postshadow_text_pair {
 bool postshadow_compare_texts(postshadow_text_pair pair, const postshadow_text_opts *opts,
                               postshadow_text_scratch *scratch, postshadow_text_diff *out);
 
-void postshadow_compare_states(const posts_state *posts, const schedule_state *sched,
-                               const postshadow_options *options, postshadow_work *work);
+typedef struct postshadow_log_view {
+    const posts_state *posts;
+    const schedule_state *sched;
+    const posting_zone_setting *zone;
+} postshadow_log_view;
+
+bool postshadow_week_monday_from_utc(const posting_zone_setting *zone, int64_t utc, int32_t *out_monday);
+bool postshadow_parse_week_arg(const char *text, int32_t *out_monday, postshadow_sink error_sink);
+bool postshadow_parse_channel_map_arg(const char *text, postshadow_channel_map *map, postshadow_sink error_sink);
+void postshadow_format_date(int32_t local_day, char out[POSTSHADOW_DATE_TEXT_BYTES]);
+uint8_t postshadow_channel_map_target(const postshadow_channel_map *map, uint8_t log_channel);
+uint8_t postshadow_channel_map_display(const postshadow_channel_map *map, uint8_t export_channel);
+posting_zone_setting postshadow_zone_from_rules(const rules_state *rules);
+
+void postshadow_compare_view(const postshadow_log_view *log_view, const postshadow_options *options,
+                             postshadow_work *work);
 
 typedef struct postshadow_print_ctx {
     const postshadow_report *report;
