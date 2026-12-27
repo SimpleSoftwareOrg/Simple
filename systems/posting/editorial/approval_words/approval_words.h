@@ -122,6 +122,8 @@ bool approval_words_edit_signs_refused(posting_view_buf *words, core_str_t *text
 void approval_words_put_changed_text(posting_view_buf *words, const text_signs_found *signs, core_str_t text);
 bool approval_words_may_approve(const approval_words_post *post, posting_content_approval *found);
 void approval_words_put_after(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan);
+void approval_words_put_left(posting_view_buf *buf, pub_follow_hold hold);
+void approval_words_put_change_waits(posting_view_buf *buf, uint8_t waits);
 void approval_words_put_waits_for(posting_view_buf *buf, uint8_t waits, const posting_when_moment *moment);
 const char *approval_words_by_person(void);
 posting_lines_moved approval_words_sheet_moved(const approval_words_post *post, const posting_content_approval *found,

@@ -13,6 +13,8 @@ void uistream_close(uistream *stream, uint32_t slot, uint32_t reason);
 void uistream_note_line(const uistream *stream, uistream_slot *open, uint32_t len);
 void uistream_note_queued(const uistream *stream, uistream_slot *open, uint32_t len);
 void uistream_note_sent(const uistream *stream, uistream_slot *open);
+bool uistream_same_viewer(uistream *stream, uint32_t slot);
+void uistream_reopened(uistream *stream, uint64_t starts);
 void uistream_notices(uistream *stream);
 void uistream_accept(uistream *stream);
 

@@ -352,14 +352,14 @@ jobs:
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |
-          if git diff --quiet "$BASE" HEAD -- .github/ci/select.sh .github/ci/select-test.sh .github/ci/local.buckconfig .buckconfig gate; then
+          if git diff --ignore-submodules=none --quiet "$BASE" HEAD -- .github/ci/select.sh .github/ci/select-test.sh .github/ci/local.buckconfig .buckconfig .gitmodules gate; then
             echo "nothing the selection rests on changed"
           else .github/ci/select-test.sh; fi
       - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
         id: debt
         if: env.TESTED != 'true'
         run: |
-          if git diff --quiet "$BASE" HEAD -- lib apps systems; then
+          if git diff --ignore-submodules=none --quiet "$BASE" HEAD -- lib apps systems; then
             echo "no file of lib, apps or systems changed: tools/debtcheck.sh has nothing to judge"
             echo "needed=false" >> "$GITHUB_OUTPUT"
           else

@@ -105,7 +105,7 @@ typedef struct pub_follow_next {
     uint8_t is_moved;
     uint8_t is_withdrawn;
     uint8_t withdrawn_for;
-    uint8_t reserved;
+    uint8_t is_for_a_person;
 } pub_follow_next;
 
 _Static_assert(sizeof(pub_follow_action) == PUB_FOLLOW_ACTION_BYTES, "an action is 216 bytes");

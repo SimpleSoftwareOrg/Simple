@@ -232,3 +232,33 @@ c_fuzz(
         ":version_kit",
     ],
 )
+
+c_library(
+    name = "swap_kit",
+    srcs = ["tests/swap_kit.c"],
+    headers = ["tests/swap_kit.h"],
+    exported_deps = [
+        ":evhost",
+        ":host_kit",
+    ],
+)
+
+c_test(name = "evhost_swap_test", srcs = ["tests/evhost_swap_test.c"], deps = _DEPS + [":swap_kit"])
+
+c_test(
+    name = "evhost_swap_refused_test",
+    srcs = ["tests/evhost_swap_refused_test.c"],
+    deps = _DEPS + [
+        ":swap_kit",
+        "//lib/rt/evstep:evstep",
+    ],
+)
+
+c_test(
+    name = "evhost_swap_crash_test",
+    srcs = ["tests/evhost_swap_crash_test.c"],
+    deps = _DEPS + [
+        ":swap_kit",
+        ":version_kit",
+    ],
+)

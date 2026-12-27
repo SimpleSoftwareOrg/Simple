@@ -85,18 +85,22 @@ static void say_run(core_buf_t *into, const run_screen_patch *patch, const run_l
     core_buf_put_u64(into, patch->run_id);
 }
 
-static void say_title(core_buf_t *into, const run_screen_patch *patch, const run_ledger_row *row) {
+static void say_title(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
+    const run_screen_patch *patch = &sight->screen->patch;
     if (is_log(patch)) {
-        run_screen_say_log_title(into, patch->run_id, row);
+        run_screen_say_log_title(into, sight, patch->run_id, row);
         return;
     }
     if (is_note(patch)) {
         run_words_count(into, "Note sent for run ", patch->run_id, "");
+        run_screen_put_project(into, sight, row);
         return;
     }
     run_words_count(into, is_said(patch) ? "What the agent says, run " : "Patch of run ", patch->run_id, "");
     if (row == NULL) return;
-    run_words_count(into, ", #", row->issue, ": ");
+    run_words_count(into, ", #", row->issue, "");
+    run_screen_put_project(into, sight, row);
+    run_words_put(into, ": ");
     run_screen_put_state(into, row);
 }
 
@@ -246,11 +250,11 @@ static void put_flags(json_writer_t *writer, const run_screen_sight *sight, cons
 }
 
 static void say_page(core_buf_t *words, const run_screen_sight *sight, const run_ledger_row *row, size_t index) {
-    static const run_screen_say says[] = {say_run, say_title, say_facts, say_note, say_back, say_next, say_words, say_what};
-    static const run_screen_tell tells[] = {NULL, NULL, run_screen_say_log_facts, run_screen_say_log_note, NULL, NULL, NULL, NULL};
+    static const run_screen_say says[] = {say_run, NULL, say_facts, say_note, say_back, say_next, say_words, say_what};
+    static const run_screen_tell tells[] = {NULL, say_title, run_screen_say_log_facts, run_screen_say_log_note, NULL, NULL, NULL, NULL};
     const run_screen_patch *patch = &sight->screen->patch;
     core_buf_truncate(words, 0);
-    if (is_log(patch) && tells[index] != NULL) tells[index](words, sight, row);
+    if (says[index] == NULL || (is_log(patch) && tells[index] != NULL)) tells[index](words, sight, row);
     else says[index](words, patch, row);
 }
 
@@ -268,6 +272,9 @@ static void put_open(json_writer_t *writer, const run_screen_sight *sight, core_
     core_buf_truncate(words, 0);
     run_screen_say_held(words, sight);
     run_screen_put_member(writer, "held", core_buf_str(words));
+    core_buf_truncate(words, 0);
+    run_screen_say_guard(words, sight);
+    run_screen_put_member(writer, "guard", core_buf_str(words));
     put_flags(writer, sight, row);
 }
 

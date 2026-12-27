@@ -137,5 +137,5 @@ static bool place_event_has_arrived(void) {
 }
 
 bool walk_has_arrived(char letter) {
-    return place_has_arrived(letter) && place_channel_has_arrived() && place_event_has_arrived();
+    return place_has_arrived(letter) && place_channel_has_arrived() && place_event_has_arrived() && walk_settings_have_arrived(letter);
 }

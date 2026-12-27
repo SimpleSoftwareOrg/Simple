@@ -67,16 +67,19 @@ for keyfile in key raw-key; do
   check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
-mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2"
+mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2" \
+  "$work/toolchains/jui-tools/wide-1/bin"
+printf '#!/bin/sh\n' > "$work/toolchains/jui-tools/wide-1/bin/wide"
 printf '#!/bin/sh\necho 1.2.3\n' > "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
-chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
+chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild" "$work/toolchains/jui-tools/wide-1/bin/wide"
 with_tools=(--volume="$work/toolchains:/work/repo/gate/toolchains/prefetched:ro" --env=STUB_TOOLS=1.2.3)
 tools_left() { (cd "$work/cache/jui-tools" && find . -mindepth 1 -maxdepth 1 -printf '%P %y %l\n' | sort); }
 left="esbuild-1.2.3 l /work/repo/gate/toolchains/prefetched/jui-tools/esbuild-1.2.3
-esbuild-9.9.9 d "
+esbuild-9.9.9 d 
+wide-1 l /work/repo/gate/toolchains/prefetched/jui-tools/wide-1"
 check "OpenCode finds the tool that is there, makes another beside it and changes none" 7 "$(status inside "${with_tools[@]}" \
   --volume="$work/key:/run/factory/model.key:ro" --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-check "only a folder with its program is linked" "$left" "$(tools_left)"
+check "every folder with a program is linked, and no other" "$left" "$(tools_left)"
 rm -r "$work/cache/jui-tools"
 printf '#!/bin/sh\nexit 69\n' > "$work/ends"
 chmod 755 "$work/ends"

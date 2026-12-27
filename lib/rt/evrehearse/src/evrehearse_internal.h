@@ -8,9 +8,17 @@ enum { EVREHEARSE_CRC_BYTES = 4 };
 unsigned char *evrehearse_tried(const evrehearse *run);
 unsigned char *evrehearse_made(const evrehearse *run);
 unsigned char *evrehearse_stored(const evrehearse *run);
+unsigned char *evrehearse_talked(const evrehearse *run);
 
 uint32_t evrehearse_index_of(const evrehearse *run, uint16_t system, uint16_t kind);
 evrehearse_row *evrehearse_at(const evrehearse *run, uint16_t system, uint16_t kind);
+
+bool evrehearse_kinds_hold(const evrehearse *run);
+bool evrehearse_is_fresh(const evrehearse *run, const rawfile_record *record);
+bool evrehearse_is_beside(const evrehearse *run, const rawfile_record *record);
+bool evrehearse_talk(evrehearse *run);
+bool evrehearse_waits(const evrehearse *run, uint16_t system);
+void evrehearse_wait(evrehearse *run, const rawfile_record *record);
 
 bool evrehearse_version(evrehearse *run, uint32_t bytes);
 

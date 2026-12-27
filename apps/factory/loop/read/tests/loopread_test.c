@@ -115,6 +115,64 @@ static void each_state_has_its_ending(ctest_t *test) {
     }
 }
 
+static looprules_kind loopread_test_early(const char *const part[3]) {
+    core_buf_t into;
+    (void)core_buf_init(&into, loopread_test_text, sizeof loopread_test_text);
+    looptext_put(&into, part[0]);
+    looptext_put(&into, "\ntokens: ");
+    looptext_put(&into, part[1]);
+    looptext_put(&into, "\npatch: ");
+    looptext_put(&into, part[2]);
+    return loopread_test_ending(core_buf_cstr(&into));
+}
+
+static void only_66_without_tokens_and_patch_is_the_machine(ctest_t *test) {
+    static const char early[] = "state: crashed\ncause: exit code\nexit code: 66";
+    static const char none[] = "input 0, output 0, reasoning 0, cache read 0, cache write 0";
+    static const struct {
+        const char *part[3];
+        looprules_kind kind;
+    } rows[] = {
+        {{early, none, "0 files +0 -0, 0 bytes, patch refused (empty)\nAccording to the agent's output: no last message, 0 commands"}, LOOPRULES_MACHINE},
+        {{early, none, "none\nAccording to the agent's output: no last message, 0 commands"}, LOOPRULES_MACHINE},
+        {{"state: crashed\ncause: exit code\nexit code: 65", none, "none\nAccording to the agent's output: no last message, 0 commands"}, LOOPRULES_FAILED},
+        {{early, "input 0, output 0, cache read 10", "none\nAccording to the agent's output: no last message, 0 commands"}, LOOPRULES_FAILED},
+        {{early, "", "none\nAccording to the agent's output: no last message, 0 commands"}, LOOPRULES_FAILED},
+        {{early, none, "1 files +1 -0, 10 bytes, hash a9efda40\nAccording to the agent's output: no last message, 0 commands"}, LOOPRULES_FAILED},
+        {{early, none, "3 files +9 -1, 900 bytes, patch refused (a denied path)\nAccording to the agent's output: no last message, 0 commands"},
+         LOOPRULES_FAILED},
+        {{early, none, "0 files +0 -0, 0 bytes, patch refused (malformed)\nAccording to the agent's output: no last message, 0 commands"},
+         LOOPRULES_FAILED},
+        {{early, none, "none\nAccording to the agent's output: no last message, 10 commands"}, LOOPRULES_FAILED},
+        {{early, none, "none\nAccording to the agent's output: no last message, at least 0 commands"}, LOOPRULES_FAILED},
+        {{early, none, "none\nAccording to the agent's output: a last message, 0 commands"}, LOOPRULES_FAILED},
+        {{early, none, "none\nThe agent's output was not read: the factory restarted first"}, LOOPRULES_FAILED},
+        {{"state: agent failed\ncause: sign-in failed\nexit code: 66", none, "none\nAccording to the agent's output: no last message, 0 commands"},
+         LOOPRULES_LOGIN},
+        {{"state: discarded\noutcome: agent failed\ncause: exit code\nexit code: 66", none,
+          "none\nAccording to the agent's output: no last message, 0 commands"},
+         LOOPRULES_FAILED},
+    };
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) CHECK_EQ_I64(test, loopread_test_early(rows[index].part), rows[index].kind);
+}
+
+static void words_that_are_still_to_come_are_waited_for(ctest_t *test) {
+    static const char *const said[] = {"The agent's output is being read",
+                                       "The agent's output was not read: an older version made the run, or too many were open",
+                                       "The agent's output was not read: too many programs were running",
+                                       "According to the agent's output: no last message, 0 commands"};
+    for (size_t index = 0; index < sizeof said / sizeof said[0]; index++) {
+        loopread_view view;
+        core_buf_t into;
+        CHECK(test, core_buf_init(&into, loopread_test_text, sizeof loopread_test_text));
+        looptext_put(&into, "state: crashed\ncause: exit code\nexit code: 66\ntokens: input 0, output 0\npatch: none\n");
+        looptext_put(&into, said[index]);
+        loopread_run(core_buf_str(&into), &view);
+        CHECK(test, view.untold == (index < 2));
+        CHECK(test, view.not_ready == (index == 3));
+    }
+}
+
 static void an_event_keeps_its_form(ctest_t *test) {
     static const char line[] =
         "{\"at\": 5, \"what\": \"ended\", \"issue\": 7, \"run\": 20, \"kind\": \"lost\", \"then\": \"again\", \"wait\": 0, "
@@ -147,4 +205,6 @@ CTEST_SUITE("loopread", {"real_lines_of_the_factory", real_lines_of_the_factory}
             {"a_pull_request_is_open_unless_it_is_said_to_be_over", a_pull_request_is_open_unless_it_is_said_to_be_over},
             {"every_word_has_a_rule", every_word_has_a_rule},
             {"each_state_has_its_ending", each_state_has_its_ending}, {"an_event_keeps_its_form", an_event_keeps_its_form},
+            {"only_66_without_tokens_and_patch_is_the_machine", only_66_without_tokens_and_patch_is_the_machine},
+            {"words_that_are_still_to_come_are_waited_for", words_that_are_still_to_come_are_waited_for},
             {"a_cut_keeps_whole_characters", a_cut_keeps_whole_characters})

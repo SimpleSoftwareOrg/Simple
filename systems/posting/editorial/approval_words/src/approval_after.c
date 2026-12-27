@@ -65,9 +65,9 @@ static bool is_said_already(const approval_words_will *will) {
     return will->why == POSTING_REASON_TOO_FEW_PICTURES || (will->why == POSTING_REASON_APPROVAL_REFUSED && will->is_lost == 0);
 }
 
-static void put_left(posting_view_buf *buf, const approval_words_will *will) {
+void approval_words_put_left(posting_view_buf *buf, pub_follow_hold hold) {
     posting_view_buf_cstr(buf, "Simple changes nothing online, a person has to change the post there: ");
-    posting_view_buf_cstr(buf, LEFT_TO_A_PERSON[will->hold]);
+    posting_view_buf_cstr(buf, LEFT_TO_A_PERSON[hold]);
 }
 
 static void put_change(posting_view_buf *buf, const approval_words_will *will, const posting_when_plan *plan) {
@@ -99,7 +99,7 @@ void approval_words_put_after(posting_view_buf *buf, const approval_words_will *
     posting_view_buf_part(buf, POSTING_PART_AFTER, "after approve: ");
     put_waits(buf, will->waits);
     if (will->kind == APPROVAL_WORDS_CANNOT) put_refusal(buf, will);
-    else if (will->kind == APPROVAL_WORDS_DOES_NOTHING) put_left(buf, will);
+    else if (will->kind == APPROVAL_WORDS_DOES_NOTHING) approval_words_put_left(buf, will->hold);
     else if (will->kind == APPROVAL_WORDS_CHANGES) put_change(buf, will, plan);
     else put_new(buf, will, plan);
     posting_lines_put_row_end(buf);
@@ -115,6 +115,13 @@ void approval_words_put_waits_for(posting_view_buf *buf, uint8_t waits, const po
     }
     const posting_when_plan plan = {.kind = POSTING_WHEN_PLAN_TIME, .leaves = *moment};
     put_new(buf, &will, &plan);
+}
+
+void approval_words_put_change_waits(posting_view_buf *buf, uint8_t waits) {
+    const approval_words_will will = {.kind = APPROVAL_WORDS_CHANGES};
+    if (waits == APPROVAL_WORDS_WAITS_NOT) return;
+    put_waits(buf, waits);
+    put_change(buf, &will, NULL);
 }
 
 const char *approval_words_by_person(void) {
