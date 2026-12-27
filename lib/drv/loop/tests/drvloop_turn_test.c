@@ -107,13 +107,14 @@ static void t_away_is_the_time_since_the_turn_ended(ctest_t *test) {
 }
 
 static bool open_outside(uint8_t outside) {
-    drvloop_config config = fx_loop_config();
+    drvloop_config config;
+    loop_fx_reset();
+    config = fx_loop_config();
     config.outside = outside;
     return drvloop_init(&fx_loop, &config) && fx_reopen();
 }
 
 static void t_time_outside_is_told_to_every_driver_once(ctest_t *test) {
-    CHECK(test, open_quiet());
     CHECK(test, open_outside(1));
     fake_drivers[0].spend_ms = 300;
     fake_drivers[1].spend_ms = 200;
