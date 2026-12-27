@@ -180,6 +180,11 @@ static bool all_says_no_pay(void) {
     return true;
 }
 
+static void all_look_for_pay(ctest_t *test, const char *address) {
+    CHECK_EQ_U64(test, all_get(address, "service_reader"), 200);
+    CHECK(test, all_says_no_pay());
+}
+
 static void all_earn(ctest_t *test) {
     CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Bar\",\"pay_cents\":12345"));
     CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"add\",\"event_id\":\"e1000000-0000-0000-0000-000000000001\","
@@ -193,10 +198,9 @@ static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *
     all_admit();
     all_see(test, &all_earned);
     CHECK(test, page_kit_says("980.00") && page_kit_says("700.00") && page_kit_says("280.00"));
-    for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) {
-        CHECK_EQ_U64(test, all_get(all_day[index].address, "service_reader"), 200);
-        CHECK(test, all_says_no_pay());
-    }
+    all_look_for_pay(test, all_earned.address);
+    all_look_for_pay(test, "/night/2027-01-15");
+    for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_look_for_pay(test, all_day[index].address);
 }
 
 static bool all_article(uint32_t place, const char *arguments, const char *after) {
