@@ -20,7 +20,7 @@ typedef struct posting_sheets_source {
     uint8_t post_state;
     uint8_t channel;
     uint8_t dropped_warnings;
-    uint8_t reserved;
+    uint8_t is_reason_added;
 } posting_sheets_source;
 
 enum {

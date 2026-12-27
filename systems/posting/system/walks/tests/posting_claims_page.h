@@ -30,6 +30,9 @@ typedef struct claims_page {
     char says[CLAIMS_WORDS];
     char held[CLAIMS_WORDS];
     char warning[CLAIMS_WORDS];
+    char needs[CLAIMS_WORDS];
+    char line[CLAIMS_WORDS];
+    char place[CLAIMS_WORDS];
 } claims_page;
 
 bool claims_read(claims_page *page);

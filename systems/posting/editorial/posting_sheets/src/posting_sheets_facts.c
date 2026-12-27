@@ -61,6 +61,7 @@ static void put_leaves(rows *builder, const posting_columns_item *item, const po
 }
 
 static const char *needs_label(uint8_t state) {
+    if (state == POSTING_COLUMNS_STATE_WAITS) return "Why it waits";
     return state == POSTING_COLUMNS_STATE_NOT_SENT ? "Why it was not sent" : "What is missing";
 }
 

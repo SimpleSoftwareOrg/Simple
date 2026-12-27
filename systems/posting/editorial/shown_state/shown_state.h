@@ -30,6 +30,7 @@ uint8_t shown_state_of_message(const posting_book_answer *found, const posting_c
 uint8_t shown_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], const goes_out_facts *goes);
 bool shown_state_unwanted_online(const posting_columns_item *item, const shown_state_facts *facts);
 bool shown_state_is_taken_back(const posting_columns_item *item, const shown_state_facts *facts);
+void shown_state_put_reason(posting_columns_item *item, const shown_state_facts *facts);
 bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts);
 void shown_state_note_place(posting_columns_place *place, const posting_content_state *content);
 shown_state_doubt shown_state_doubt_of(const posting_columns_item *item, const shown_state_facts *facts);

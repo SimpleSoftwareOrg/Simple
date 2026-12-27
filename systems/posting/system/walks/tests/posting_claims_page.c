@@ -56,6 +56,26 @@ static void page_cell(const posting_sheets_page *sheet, uint16_t shape, const ch
     }
 }
 
+static void page_add(char *out, const char *words) {
+    const size_t used = strlen(out);
+    (void)snprintf(out + used, CLAIMS_WORDS - used, "%s / ", words);
+}
+
+static void page_places(const posting_sheets_page *sheet, char *out) {
+    rows_table table = posting_sheets_post_table;
+    rows_place place = {0};
+    rows_data data;
+    if (!rows_data_open(&data, sheet->place, sheet->bytes, &posting_sheets_post_table)) return;
+    table.shape = POSTING_SHEETS_SHAPE_PLACE;
+    data.table = &table;
+    while (rows_data_next(&data, &place)) {
+        const core_str_t cell = rows_data_text(&data, place, core_str_from_cstr("state_words"), page_digits);
+        static char words[CLAIMS_WORDS];
+        (void)snprintf(words, sizeof words, "%.*s", (int)cell.len, cell.ptr == NULL ? "" : cell.ptr);
+        page_add(out, words);
+    }
+}
+
 static void page_row_state(const rows_data *data, const rows_table *table, rows_place row, claims_page *page) {
     static const uint16_t shapes[2] = {POSTING_SHEETS_SHAPE_MORE, POSTING_SHEETS_SHAPE_WARNING};
     static const claims_words_kind kinds[2] = {CLAIMS_WORDS_IN_THE_AIR, CLAIMS_WORDS_DOUBT};
@@ -70,6 +90,7 @@ static void page_row_state(const rows_data *data, const rows_table *table, rows_
             const core_str_t cell = rows_data_text(&lines, line, core_str_from_cstr("text"), page_digits);
             static char words[CLAIMS_WORDS];
             (void)snprintf(words, sizeof words, "%.*s", (int)cell.len, cell.ptr == NULL ? "" : cell.ptr);
+            if (index == 0u && words[0] != '\0') page_add(page->line, words);
             if (claims_words_in(kinds[index], words)) (void)snprintf(page->row, sizeof page->row, "%s", states[index]);
         }
     }
@@ -113,6 +134,8 @@ static void page_words(const posting_sheets_page *sheet, claims_page *page) {
     page_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"held", "words"}, page->held);
     page_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"says", "words"}, page->says);
     page_cell(sheet, POSTING_SHEETS_SHAPE_WARNING, (const char *const[2]){NULL, "text"}, page->warning);
+    page_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"needs", "words"}, page->needs);
+    page_places(sheet, page->place);
     page->at_utc = strtoll(moment, NULL, 10);
 }
 

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/change_held/change_held.h"
+#include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/shown_state/shown_state.h"
 
 static bool is_under_way(const posting_content_pub *pub) {
@@ -109,6 +110,14 @@ bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts
     item->needs = (core_str_t){0};
     if (state != POSTING_COLUMNS_STATE_TOO_LONG && state != POSTING_COLUMNS_STATE_NO_KEY) item->step = (core_str_t){0};
     return true;
+}
+
+void shown_state_put_reason(posting_columns_item *item, const shown_state_facts *facts) {
+    held_words_row row;
+    if (item->needs.len > 0u || item->has_post_id == 0u || facts->content == NULL) return;
+    if (item->state != POSTING_COLUMNS_STATE_WAITS) return;
+    row = held_words_of_post(facts->content, item->post_id);
+    if (row != HELD_WORDS_NOTHING) item->needs = core_str_from_cstr(held_words_step_of(row).reason);
 }
 
 void shown_state_note_place(posting_columns_place *place, const posting_content_state *content) {
