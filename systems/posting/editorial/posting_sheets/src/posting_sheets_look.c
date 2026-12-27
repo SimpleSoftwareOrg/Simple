@@ -53,7 +53,7 @@ void posting_sheets_put_look(rows *builder, const posting_columns_show *post, co
     const text_look_ask ask = {.text = post->text};
     approval_words_look look = {.found = look_room, .text = post->text};
     sheets_look_note note = {.number = 0u};
-    if (look_room == NULL || !posting_sheets_is_for_a_yes(&post->item)) return;
+    if (look_room == NULL || approval_words_look_places(look_room) == 0u) return;
     text_look_find(&ask, look_room);
     if (approval_words_look_places(look_room) == 0u || !has_look_room(builder, 3u)) return;
     if (content != NULL) look.own_address = posting_content_image_base(content);

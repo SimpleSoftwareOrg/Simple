@@ -168,7 +168,6 @@ void posting_sheets_put_post(rows *builder, const posting_columns_show *post);
 bool posting_sheets_comes_first(const posting_columns_note *note);
 void posting_sheets_put_first(rows *builder, const posting_columns_note *note);
 void posting_sheets_put_unread(rows *builder, uint32_t unread);
-bool posting_sheets_is_for_a_yes(const posting_columns_item *item);
 void posting_sheets_put_look(rows *builder, const posting_columns_show *post, const posting_content_state *content,
                              text_look_out *look_room);
 

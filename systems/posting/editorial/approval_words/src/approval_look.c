@@ -62,3 +62,10 @@ void approval_words_show_look(posting_view_buf *buf, const approval_words_post *
     }
     approval_words_show_rest(buf, post);
 }
+
+void approval_words_show_apart(posting_view_buf *buf, const approval_words_post *post, core_str_t text,
+                               text_look_out *look_room) {
+    const text_look_ask ask = {.text = text};
+    if (approval_words_show_top(buf, post, text) && look_room != NULL) text_look_find(&ask, look_room);
+    approval_words_show_rest(buf, post);
+}

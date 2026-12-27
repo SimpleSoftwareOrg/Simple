@@ -82,6 +82,13 @@ static void append_wanted_again(posting_view_buf *buf, const posting_view_facts 
                                           posting_facts_withdrawn_for(facts, entry->post_id));
 }
 
+static void put_approval(const posting_view_ctx *ctx, const posts_entry *entry, const approval_words_post *post,
+                         posting_view_buf *reply) {
+    const core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
+    if (ctx->look_apart != 0u) approval_words_show_apart(reply, post, text, &ctx->scratch->look_room);
+    else approval_words_show_look(reply, post, text, &ctx->scratch->look_room);
+}
+
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
     const posting_ask_outlook *after;
@@ -89,8 +96,7 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     after = posting_view_after_approve(ctx, entry);
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
     posting_view_say_proposed(reply, ctx, entry, after);
-    approval_words_show_look(reply, &after->post, posts_text_of(ctx->facts.posts, entry->post_id),
-                             &ctx->scratch->look_room);
+    put_approval(ctx, entry, &after->post, reply);
     posting_page_put_taken_down(reply, &after->post);
     append_wanted_again(reply, &ctx->facts, entry);
 }

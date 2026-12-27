@@ -169,7 +169,6 @@ static void a_number_in_a_refusal_is_not_shown(ctest_t *test) {
     CHECK(test, places >= claude_tells);
 }
 
-static text_look_out sheets_look_room;
 static const char *sheets_note_words;
 
 static void sheets_set_text(const char *text) {
@@ -213,21 +212,31 @@ static void a_post_for_a_yes_names_what_show_names(ctest_t *test) {
     CHECK_EQ_U64(test, sheets_notes_with("", true), 5u);
 }
 
-static void a_post_that_waits_for_no_yes_has_no_look(ctest_t *test) {
-    sheets_show_text(test, SHOW_KIT_BEING_SENT, "000000000000 https://example.org/a");
+static void the_page_says_each_find_once(ctest_t *test) {
+    sheets_show_text(test, SHOW_KIT_DRAFT_READY, "000000000000 https://example.org/a");
+    CHECK_EQ_U64(test, sheets_notes_with("example.org/a", false), 0u);
+    CHECK_EQ_U64(test, sheets_notes_with("Look", false), 0u);
+    CHECK_EQ_U64(test, sheets_notes_with("example.org/a", true), 1u);
+}
+
+static void a_post_that_show_names_nothing_for_has_no_look(ctest_t *test) {
+    sheets_show_text(test, SHOW_KIT_REJECTED, "000000000000 https://example.org/a");
     CHECK_EQ_U64(test, sheets_notes_with("", true), 0u);
     sheets_show_text(test, SHOW_KIT_DRAFT_READY, "Doors open at eight.");
     CHECK_EQ_U64(test, sheets_notes_with("", true), 0u);
 }
 
+static char sheets_planted[POSTING_VIEW_SHOW_MAX];
+
 static void sheets_fill_planted(rows *builder, const void *subject) {
     const posting_page_show_source *source = subject;
-    posting_page_fill_plan plan;
-    posting_page_plan_show(source, &plan);
-    for (uint32_t index = 0u; index < plan.notes_fit; index++) {
-        source->room->work->notes[index].text = core_str_from_cstr(sheets_note_words);
-    }
-    posting_sheets_fill_post(builder, source, &posting_sheets_kit_viewer, &sheets_look_room);
+    posting_view_buf sheet = {.data = sheets_planted, .cap = sizeof sheets_planted};
+    const posting_page_show_source planted = {.input = source->input, .sheet = &sheet, .room = source->room};
+    posting_view_buf_cstr(&sheet, "the answer was ");
+    posting_view_buf_cstr(&sheet, sheets_note_words);
+    posting_view_buf_cstr(&sheet, "\n");
+    posting_view_buf_raw(&sheet, source->sheet->data, source->sheet->used);
+    posting_sheets_fill_post(builder, &planted, &posting_sheets_kit_viewer, posting_sheets_kit_look_room());
 }
 
 static void sheets_check_hidden(ctest_t *test, const char *text, const char *held) {
@@ -265,6 +274,7 @@ CTEST_SUITE("posting_sheets_post",
             {"no_number_of_a_chat_and_no_address", no_number_of_a_chat_and_no_address},
             {"a_number_in_a_refusal_is_not_shown", a_number_in_a_refusal_is_not_shown},
             {"a_post_for_a_yes_names_what_show_names", a_post_for_a_yes_names_what_show_names},
-            {"a_post_that_waits_for_no_yes_has_no_look", a_post_that_waits_for_no_yes_has_no_look},
+            {"the_page_says_each_find_once", the_page_says_each_find_once},
+            {"a_post_that_show_names_nothing_for_has_no_look", a_post_that_show_names_nothing_for_has_no_look},
             {"a_number_a_key_or_an_answer_stays_hidden", a_number_a_key_or_an_answer_stays_hidden_when_the_text_holds_it},
             {"unknown_post_is_not_there", unknown_post_is_not_there})

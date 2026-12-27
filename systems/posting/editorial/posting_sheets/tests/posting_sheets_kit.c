@@ -38,7 +38,6 @@ static const posting_ask_access kit_access = {.approvers = {{.person = SHEETS_KI
 const posting_sheets_viewer posting_sheets_kit_viewer = {.access = &kit_access, .person = SHEETS_KIT_PERSON};
 static posting_view_scratch kit_scratch;
 static char kit_digits[ROWS_DIGITS_BYTES];
-static text_look_out kit_look_room;
 static rows_fill_fn kit_post_filled;
 
 static posting_view_facts kit_facts(void) {
@@ -50,12 +49,16 @@ static posting_view_facts kit_facts(void) {
                                 .messages = posting_view_bench_state(), .now_utc = SHEETS_KIT_NOW};
 }
 
+text_look_out *posting_sheets_kit_look_room(void) {
+    return &kit_scratch.look_room;
+}
+
 static void fill_list_sheet(rows *builder, const void *subject) {
     posting_sheets_fill_waiting(builder, subject, &posting_sheets_kit_viewer);
 }
 
 static void fill_post_sheet(rows *builder, const void *subject) {
-    posting_sheets_fill_post(builder, subject, &posting_sheets_kit_viewer, &kit_look_room);
+    posting_sheets_fill_post(builder, subject, &posting_sheets_kit_viewer, &kit_scratch.look_room);
 }
 
 void posting_sheets_kit_write(posting_sheets_kit_pair *pair, const void *source, rows_fill_fn sheet, rows_fill_fn claude) {

@@ -25,6 +25,7 @@ typedef struct posting_sheets_kit_twin {
 } posting_sheets_kit_twin;
 
 extern const posting_sheets_viewer posting_sheets_kit_viewer;
+text_look_out *posting_sheets_kit_look_room(void);
 extern const posting_sheets_kit_twin posting_sheets_kit_list_twin;
 extern const posting_sheets_kit_twin posting_sheets_kit_planned_twin;
 extern const posting_sheets_kit_twin posting_sheets_kit_not_sent_twin;

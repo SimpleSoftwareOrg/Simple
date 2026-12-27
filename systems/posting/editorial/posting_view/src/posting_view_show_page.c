@@ -182,6 +182,8 @@ bool posting_view_visit_show(const posting_view_facts *facts, void *room, const 
     if (entry == NULL) return false;
     ctx.facts.order = &scratch->order;
     ctx.facts.approve_ask = &scratch->approve_ask;
+    ctx.look_apart = 1u;
+    scratch->look_room = (text_look_out){0};
     posting_approve_reset(&scratch->approve_ask);
     show_page_visit(&ctx, entry, ask->visit, ask->user);
     return true;

@@ -148,7 +148,7 @@ static core_str_t about_of(const posting_sheets_source *source, const posting_co
     return posting_approval_has_no_event(source->event_id) ? core_str_from_cstr("Without an event") : row->item.title;
 }
 
-bool posting_sheets_is_for_a_yes(const posting_columns_item *item) {
+static bool is_for_a_yes(const posting_columns_item *item) {
     return item->can_approve != 0u && (item->state == POSTING_COLUMNS_STATE_NEEDS_YES || item->state == POSTING_COLUMNS_STATE_NEEDS_NEW_YES);
 }
 
@@ -165,7 +165,7 @@ static size_t way_to_look(const posting_columns_item *item, const posting_sheets
 }
 
 static size_t way_of(const posting_columns_item *item, const posting_sheets_source *source) {
-    if (posting_sheets_is_for_a_yes(item)) return SAID_WAY_YES;
+    if (is_for_a_yes(item)) return SAID_WAY_YES;
     if (waits_for_a_look(item)) return way_to_look(item, source);
     if (item->state == POSTING_COLUMNS_STATE_STILL_ONLINE) return SAID_WAY_GONE;
     if (item->state != POSTING_COLUMNS_STATE_NOT_SENT || item->has_post_id == 0u || source->content == NULL) return FAILED_WORDS_OTHER_WAY;
