@@ -52,6 +52,18 @@ stderr with their 1-based line number, and the tool exits with status `2`.
 Two `-` records in the same week with different `published_utc` values are allowed.
 An empty export file (`0` bytes) is valid and holds `0` records.
 
+### The line of a weekly message
+
+`weekly_line.py` makes the line for a message without an event from its text in a file, so that no line break and no
+time zone is worked out by hand. It reads the file and prints; it never writes, sends or opens the network:
+
+```
+python3 tools/postshadow/weekly_line.py telegram Europe/Berlin 2027-01-15T11:00 en round-up.txt poster-week > export.tsv
+```
+
+A clock time that the change of the clocks skips or shows twice is refused. Its test, by hand:
+`python3 -B tools/postshadow/tests/test_weekly_line.py -v`. `postshadow_weekly_test` reads the same line in C.
+
 ## Log reading and comparison
 
 The tool replays the raw event file read-only via `evreplay_run` in `fold_only` mode with `posting_system` and a

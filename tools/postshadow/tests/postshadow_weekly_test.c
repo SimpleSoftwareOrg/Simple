@@ -247,6 +247,34 @@ static void postshadow_wtest_week_filter_and_reminder(ctest_t *test) {
     CHECK(test, !postshadow_kit_lines_contain(&wtest_out, note));
 }
 
+static void postshadow_wtest_post_without_a_date_is_still_found(ctest_t *test) {
+    posting_zone_setting zone = postshadow_wtest_eu_zone();
+    postshadow_options options;
+    const char *exp = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tFar away\t\n";
+    postshadow_default_options(&options);
+    postshadow_wtest_reset();
+    postshadow_wtest_put_post(&(postshadow_wtest_spec){0u, 1u, 1u, false, 0, 0, "Far away"});
+    memset(wtest_posts.entries[0].event_id, 0, EDITORIAL_ID_BYTES);
+    wtest_posts.entries[0].event_id[0] = 0x20u;
+    wtest_posts.entries[0].event_id[15] = 1u;
+    wtest_posts.entries[0].event_start_utc = INT64_MAX;
+    CHECK(test, postshadow_wtest_run(&zone, exp, &options));
+    CHECK_EQ_U64(test, wtest_work.report.total.match, 1u);
+    CHECK_EQ_U64(test, wtest_work.report.total.missing, 0u);
+}
+
+static void postshadow_wtest_reads_the_line_of_the_helper(ctest_t *test) {
+    const char *line = "telegram\t-\t2027-01-15T10:00:00Z\ten\tAmber Beats\\n\\tround\\\\up ❤\\r\\n\tposter-week\n";
+    const char *text = "Amber Beats\n\tround\\up ❤\r\n";
+    postshadow_wtest_reset();
+    CHECK(test, postshadow_export_parse(&wtest_work.exported, (const unsigned char *)line, strlen(line),
+                                        postshadow_kit_lines_sink(&wtest_err)));
+    CHECK_EQ_U64(test, wtest_work.exported.count, 1u);
+    CHECK_EQ_U64(test, wtest_work.exported.records[0].is_weekly, 1u);
+    CHECK_EQ_I64(test, wtest_work.exported.records[0].published_utc, 1800007200);
+    CHECK_EQ_MEM(test, wtest_work.exported.texts[0], wtest_work.exported.records[0].text_bytes, text, strlen(text));
+}
+
 static void postshadow_wtest_check_export_refusals(ctest_t *test) {
     const char *zero_exp = "telegram\t00000000000000000000000000000000\t2027-01-15T10:00:00Z\ten\tBad\t\n";
     const char *dup_exp =
@@ -369,6 +397,8 @@ CTEST_SUITE("postshadow_weekly",
             {"channel_map_and_direction", postshadow_wtest_channel_map_and_direction},
             {"extra_only_in_record_weeks", postshadow_wtest_extra_only_in_record_weeks},
             {"week_filter_and_reminder", postshadow_wtest_week_filter_and_reminder},
+            {"post_without_a_date_is_still_found", postshadow_wtest_post_without_a_date_is_still_found},
+            {"reads_the_line_of_the_helper", postshadow_wtest_reads_the_line_of_the_helper},
             {"refusal_sentences", postshadow_wtest_refusal_sentences},
             {"channel_map_limit_16", postshadow_wtest_channel_map_limit_16},
             {"hostile_same_id_steps_bounded", postshadow_wtest_hostile_same_id_steps_bounded})
