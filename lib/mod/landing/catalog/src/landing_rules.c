@@ -65,7 +65,7 @@ static const code codes[] = {
     {&landing_wished_entry, offsetof(landing_wished, what), LANDING_WISH_OPEN},
     {&landing_wished_entry, offsetof(landing_wished, reason), LANDING_REASON_NOT_TOLD},
     {&landing_answered_entry, offsetof(landing_answered, result), LANDING_RESULT_TAKEN_FOR_LATER},
-    {&landing_answered_entry, offsetof(landing_answered, why), LANDING_REFUSED_OTHER_PERSON},
+    {&landing_answered_entry, offsetof(landing_answered, why), LANDING_REFUSED_NOT_YET},
     {&landing_joined_entry, offsetof(landing_joined, class), LANDING_CLASS_PRODUCTION},
     {&landing_held_entry, offsetof(landing_held, why), LANDING_HELD_OWNER}, {&landing_left_entry, offsetof(landing_left, why), LANDING_LEFT_NOT_HERE},
     {&landing_left_entry, offsetof(landing_left, refusal), LANDING_WONT_NOT_HERE},

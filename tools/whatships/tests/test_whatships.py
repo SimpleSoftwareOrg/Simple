@@ -21,7 +21,8 @@ DEMO, EVERY, TALLY = "simple//apps/demo/root:demo", "simple//lib/rt/step:step", 
 FILES = {
     "tools/appbuild/apps.txt": "# apps\n\n%s\n" % DEMO,
     "tools/evscopes.toml": '[[application]]\nname = "demo"\nroot = "apps/demo"\n'
-                           'systems = [{ name = "tally", root = "systems/demo_tally" }, "systems/demo_front"]\n',
+                           'systems = [{ name = "tally", root = "systems/demo_tally" }, "systems/demo_front", "systems/demo_later"]\n',
+    "systems/demo_front/README.md": "front\n",
     "apps/demo/root/main.c": "main\n", "lib/rt/step/step.c": "step\n", "systems/demo_tally/counter/counter.c": "counter\n",
     "answers.json": json.dumps({"deps(%s)" % DEMO: [EVERY, TALLY, "gate//ctest:ctest"],
                                 "deps(deps(%s) ^ simple//systems/demo_tally/...)" % DEMO: [EVERY, TALLY],

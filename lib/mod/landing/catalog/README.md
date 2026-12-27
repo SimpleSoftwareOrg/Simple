@@ -62,7 +62,7 @@ None of these modules exists yet. `head` is the server of the landing order, `ha
 | `left` | by `why`: 2, 3 and 6 `blame`, 5 `order`, all others `intake` |
 | `fit_wanted` | `intake` for one change, `order` for a stack and for commits, `good` with `what` 3 |
 | `run_over`, `fitted`, `said` | `hands` |
-| `asked` | by `why`: 1 `intake`, 2 and 5 `order`, 3 and 6 `blame`, 4 `good` |
+| `asked` | by `why`: 1, 2 and 5 `order`, 3 and 6 `blame`, 4 `good` |
 | `listed`, `told`, `check_named` | the writer of the question, for a repeat that of the first one; `told` with `verdict` 5 always `order` |
 | `dropped` | by `why`: 2 `blame`, when its search is over; 1 and 3 `order` |
 | `cleared` | by `why`: 1 `blame`, 2 and 3 `order` |
@@ -81,7 +81,11 @@ shows a code that it does not know as "not known", never as good, and keeps the 
 
 Time, number and cause stand in the head of the record and are not repeated. 0 means "none" or "not known", unless said otherwise.
 
-- **Numbers.** `change`, `version`, `seat`, `build`, `landing` and `check` count from 1. A seat is never used twice. `project` is the number
+- **Numbers.** `change`, `version`, `seat`, `build`, `landing` and `check` count from 1. A seat is never used twice. With several
+  projects in one log, `change`, `seat`, `build`, `attempt` and `check` count over all of them and `landing` for each project alone. So a record
+  without `project` belongs to that of its change or its build; `run_over`, `said` and `fitted` lead there over their order.
+  `wished` for a stop or to open names none and holds for all projects; the `door` that follows says which. An order that takes a landing back is known
+  by `on_commit`, a copy by its commit. `project` is the number
   of the repository from the settings. It stands in each record that goes into other programs, so a reader of two landing orders can
   tell them apart. `person` is a number from the list of people.
 - **Numbers of this log** stand alone: `brought`, `about` of `answered`, `wish`, `wanted`, `order`, `opened`. **Numbers of other logs** have
@@ -98,7 +102,8 @@ Time, number and cause stand in the head of the record and are not repeated. 0 m
   it counts.
 - **`agreed.kind`**: 1 read, 2 these folders may break, 3 a protected file may change, 4 taken back by rule, 5 read after the landing.
   `role`: 1 a reader, 2 an owner, 3 the rule. `person` is for reading; the proof for an owner is `settled`.
-- **`answered.result`**: 1 taken, 2 is so already, 3 refused, 4 taken and waits until the open landing is over. `why` 7 means: push again then.
+- **`answered.result`**: 1 taken, 2 is so already, 3 refused, 4 taken and waits until the open landing is over. `why` 7 means: push again then. 13 means: this form
+  has no such thing yet, whatever else is true.
 - **`left.why`**: 1 withdrawn, 2 red, 3 red together with another one, 4 does not fit, 5 too slow, 6 unsteady since this change, 7 a new version,
   8 a reader said no, 9 refused by the program that moves the branch, 10 the piece of work was stopped, 11 the rule for taking back does not hold
   any more, 12 its commit is not here. Only 2 to 6 cost a try.
@@ -147,7 +152,7 @@ the number is the most in one call. *Latest* and *good* are moved only at a tick
 
 | On | Handler | Writes |
 |---|---|---|
-| `clock.tick` | `intake` | `fit_wanted` 4, `clock.wake` 1 |
+| `clock.tick` | `intake` | `joined` 4, `left` 4, `held` 4, `fit_wanted` 4, `clock.wake` 1 |
 | `clock.tick` | `order` | `opened` 1, `told` 1, `asked` 1, `fit_wanted` 1, `door` 1, `clock.wake` 1 |
 | `clock.tick` | `blame` | `asked` 4, `clock.wake` 1 |
 | `clock.tick` | `good` | `opened` 1, `asked` 1, `fit_wanted` 1, `clock.wake` 1 |
@@ -157,7 +162,7 @@ the number is the most in one call. *Latest* and *good* are moved only at a tick
 | `io.blob_stored` | `hands` | `proc.start_wanted` 1 |
 | `proc.exited`, `proc.killed`, `proc.timed_out`, `proc.unknown`, `proc.start_refused` | `hands` | `run_over` 1 |
 | `brought` | `intake` | `left` 1, `offered` 1, `answered` 1 |
-| `offered` | `intake` | `fit_wanted` 1 |
+| `offered` | `intake` | `fit_wanted` 1, `clock.wake` 1 |
 | `offered` | `good` | `agreed` 1 |
 | `answered`, `left` | `good` | `task_wanted` 1 |
 | `agreed` | `intake` | `answered` 1, `joined` 1, `held` 1 |
@@ -165,7 +170,7 @@ the number is the most in one call. *Latest* and *good* are moved only at a tick
 | `wished` | `intake` | `answered` 1, `left` 1 |
 | `wished` | `order` | `answered` 1, `put_first` 1, `door` 1 |
 | `run_over` | `hands` | `fitted` 16, `said` 1 |
-| `fitted` | `intake` | `joined` 1, `held` 1, `left` 1, `asked` 1 |
+| `fitted` | `intake` | `joined` 1, `held` 1, `left` 1 |
 | `fitted` | `order` | `asked` 1, `clock.wake` 1 |
 | `fitted` | `good` | `brought` 1, `task_wanted` 1 |
 | `said` | `intake` | `left` 16, `joined` 4, `held` 4 |

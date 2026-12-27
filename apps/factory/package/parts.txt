@@ -4,6 +4,8 @@ launch tree apps/factory/launch/launch
 factory-call tree apps/factory/launch/factory-call
 factory-check program factory-check
 factory-handback program factory-handback
+loop/factory-loop program factory-loop
+loop/guard program guard
 leaks/factory-scan tree apps/factory/leaks/factory-scan
 leaks/factory-said tree apps/factory/leaks/factory-said
 leaks/leaks.toml tree apps/factory/leaks/leaks.toml

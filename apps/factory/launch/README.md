@@ -39,6 +39,7 @@ More names may be there:
 | `FACTORY_MODEL` | the engine's model, `opencode-go/NAME` or `gemini-NAME`; without the line the build's own choice |
 | `FACTORY_AGY_LOGIN_DIR` | for `agy`: the folder agy signed in with, mode 0700, its login file 0600; no `FACTORY_MODEL_KEY_FILE` is needed then |
 | `FACTORY_AGY_OUT_DIR` | for `agy`: the folder `DIR` whose `1` and `2` are each the `--dir` of one running `apps/factory/out/factory-out` (the second one only for two runs) |
+| `FACTORY_PROJECTS_URL` | where the repositories of further projects are cloned from, `https://github.com` without the line; `/OWNER/NAME.git` is added |
 
 With both engines the launch starts the factory only if the scan finds made-up tokens (`--self-test`); the program of `apps/factory/scan` alone cannot, and
 is refused. The factory itself compares the scan's files with its own build at the start and before every run. With `agy` the way out must answer too.
@@ -121,13 +122,24 @@ For an MCP client, give the header from an environment variable and do not write
 
 `FACTORY_LOCAL_TOKEN` is the value of `ACCESS_LOCAL_TOKEN` in `DIR/credentials`.
 
+## More than one project
+
+`DIR/projects.conf` (`apps/factory/projects/README.md`) lists the projects. Project 1 is the one of the settings file. For
+every further project that is not closed the launcher checks that its image is here and that its folder of `tools` exists, and names what is
+missing. Then it makes `work/mirror-pN` from `repository` and `branch`, and `work/gate-mirror-pN` when there is a `gate_repository`; both are
+fetched like the first ones. A mirror whose repository is another one in the file now is set aside and cloned again.
+
+The projects share one start: when the first clone of a further project fails, the launcher stops and says which one, and a clone has no time limit. Later
+a fetch that hangs costs the others up to `--fetch-timeout` seconds per mirror in each round. Close a project to start without it. The factory itself reads the whole file and checks the rest.
+
 ## What is in DIR
 
 | Path | What | May it be deleted when stopped |
 |---|---|---|
 | `events.raw`, `blobs/`, `proc.key` | the factory's history | no: it is the factory |
 | `credentials` | the local token and the settings; the settings lines are rewritten at each start | yes: a new token is made |
-| `work/mirror`, `work/gate-mirror` | what runs are cloned from | yes: cloned again |
+| `work/mirror`, `work/gate-mirror`, `work/*mirror-pN` | what runs are cloned from | yes: cloned again |
+| `projects.conf` | the projects; yours | no: you wrote it |
 | `work/*.aside-*` | mirrors an older launcher made | yes |
 | `work/runs/`, `work/briefs/` | each run's clone and brief | only those of ended runs |
 | `work/hooks`, `work/gh` | empty directories the factory uses | yes |

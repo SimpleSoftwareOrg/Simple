@@ -75,7 +75,8 @@ SELDOM = {"seldom-3-of-19": ("//lib/base/base_2:base_2_test", [7, 13, 19]),
 OLD = "//lib/base/base_3:old_count_test"
 SECONDS = {"other-content.seen": "other-content", "refused-once.2": "refused-once"}
 PROGRAM = "gate/tools/buck2"
-SMALL = ("gate/ctest/BUCK", "gate/ctest/deep/ctest.h", "gate/rules/c.bzl", "gate/toolchains/BUCK")
+SMALL = ("gate/ctest/BUCK", "gate/ctest/deep/ctest.h", "gate/gate/rigor_lib/BUCK", "gate/gate/rigor_lib/new_check.sh", "gate/rules/c.bzl",
+         "gate/toolchains/BUCK")
 PIECE = r'(?:"(?:[^"\\\n]|\\.)*"|PRIu32)'
 PRINTED = re.compile(r"^    (for \(uint32_t row = 0; row < TABLE_ROWS; row\+\+\) )?(?:\(void\)|return )printf\((%s(?: %s)*)(?:, (.*))?\)(?:;| == )"
                      % (PIECE, PIECE), re.MULTILINE)
