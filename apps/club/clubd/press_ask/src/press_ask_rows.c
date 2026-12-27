@@ -68,12 +68,21 @@ bool press_ask_find_row(core_str_t rows, const char *start, core_str_t *value) {
     return false;
 }
 
+static bool press_ask_is_left_out(core_str_t row) {
+    core_str_t value;
+    for (size_t index = 0; index < sizeof PRESS_ASK_LEFT_OUT / sizeof PRESS_ASK_LEFT_OUT[0]; index++) {
+        const press_ask_left *left = &PRESS_ASK_LEFT_OUT[index];
+        if (press_ask_starts(row, left->start, &value) && (!left->exact || value.len == 0u)) return true;
+    }
+    return false;
+}
+
 static void press_ask_rows_of(press_ask_out *out, core_str_t rows, const press_ask_label *label) {
     size_t place = 0;
     core_str_t row;
     core_str_t value;
     while (press_ask_next_row(rows, &place, &row)) {
-        if (press_ask_starts(row, label->row, &value)) press_ask_line(out, label->says, value);
+        if (!press_ask_is_left_out(row) && press_ask_starts(row, label->row, &value)) press_ask_line(out, label->says, value);
     }
 }
 
@@ -83,12 +92,8 @@ void press_ask_rows_first(press_ask_out *out, core_str_t rows) {
     }
 }
 
-static bool press_ask_is_left_out(core_str_t row) {
+static bool press_ask_is_first(core_str_t row) {
     core_str_t value;
-    for (size_t index = 0; index < sizeof PRESS_ASK_LEFT_OUT / sizeof PRESS_ASK_LEFT_OUT[0]; index++) {
-        const press_ask_left *left = &PRESS_ASK_LEFT_OUT[index];
-        if (press_ask_starts(row, left->start, &value) && (!left->exact || value.len == 0u)) return true;
-    }
     for (size_t index = 0; index < sizeof PRESS_ASK_FIRST / sizeof PRESS_ASK_FIRST[0]; index++) {
         if (press_ask_starts(row, PRESS_ASK_FIRST[index].row, &value)) return true;
     }
@@ -130,7 +135,7 @@ void press_ask_rows(press_ask_out *out, core_str_t rows) {
     core_str_t value;
     bool is_place_said = false;
     while (press_ask_next_row(rows, &place, &row)) {
-        if (row.len == 0u || press_ask_is_left_out(row)) continue;
+        if (row.len == 0u || press_ask_is_left_out(row) || press_ask_is_first(row)) continue;
         if (!is_place_said && press_ask_starts(row, "place: ", &value)) {
             is_place_said = true;
             continue;

@@ -71,7 +71,7 @@ An approval that ended because the button changed leaves the post stale: no ques
 
 No allocation. The sheet is at most `POSTING_VIEW_SHOW_MAX` bytes.
 
-- Each of the 3 fixed rows is one pass over the sheet; all other rows are one more pass. A row is compared with at most 9 labels, 13 left-out starts and 3 fixed rows.
+- Each of the 3 fixed rows is one pass over the sheet; all other rows are one more pass. A row is compared with at most 13 left-out starts, 3 fixed rows and 9 labels.
 - `press_ask_count_places`: one pass over `POSTING_CONTENT_POSTS_CAP` posts.
 - `press_ask_clean_text`: one forward pass over its input; `place` advances by at least 1 byte on every step and stops at the input's end or at `capacity`.
 - `press_ask_is_owner`: scans at most `PEOPLE_OWNERS_MAX` entries.
