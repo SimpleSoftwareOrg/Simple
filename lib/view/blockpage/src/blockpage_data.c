@@ -1,5 +1,5 @@
+#include "lib/view/blockpage/rest/blockpage_rest.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
-#include "lib/view/pageaddress/pageaddress.h"
 
 enum { DATA_ROW_DRAWN = 5 };
 
@@ -26,13 +26,6 @@ static void data_press(blockpage_work *work, uint32_t source, const char *list) 
     core_buf_put_char(out, '"');
 }
 
-static bool data_goes_on(const blockpage_work *work, uint32_t source, core_str_t last) {
-    core_str_t name = work->block->doc->sources[source].name;
-    bool end = (work->block->ends_here >> source & 1) != 0 && json_len(work->block->sources[source].rows) <= work->feed.rows[source];
-    bool named = data_first(work, source) || name.len <= BLOCKPAGE_SOURCE_BYTES;
-    return work->build->page.next_answered && pageaddress_row_id_fits(last) && !end && named;
-}
-
 static void data_head(blockpage_work *work, uint32_t source) {
     const screenframe_source *rows = &work->block->sources[source];
     if (work->feed.rows[source] == 0 || (rows->before == 0 && !rows->gone)) {
@@ -50,63 +43,24 @@ static void data_head(blockpage_work *work, uint32_t source) {
     frame_put(&work->data, "}]}]", work->key);
 }
 
-static void data_next_words(core_buf_t *out, uint64_t count, bool known) {
-    core_buf_put_str(out, core_str_from_cstr(!known || count > SCREENDOC_ROWS_MAX ? "Show the next 40" : "Show "));
-    if (!known || count > SCREENDOC_ROWS_MAX) return;
-    core_buf_put_u64(out, count);
-    core_buf_put_str(out, core_str_from_cstr(" more"));
-}
-
-static void data_more_words(blockpage_work *work, uint32_t source, bool next) {
-    const screenframe_source *rows = &work->block->sources[source];
-    uint64_t count = json_len(rows->rows) - work->feed.rows[source] + (uint64_t)rows->rest;
-    bool known = !rows->cut || rows->rest > 0;
-    core_buf_truncate(&work->words, 0);
-    if (next) {
-        data_next_words(&work->words, count, known);
-        return;
-    }
-    if (known) core_buf_put_u64(&work->words, count);
-    core_buf_put_str(&work->words, core_str_from_cstr(known ? " more " : "There are more "));
-    core_buf_put_str(&work->words, known && count == 1 ? rows->one : rows->many);
-    core_buf_put_str(&work->words, core_str_from_cstr(". Ask Claude for the whole list."));
-}
-
 static void data_put_field(core_buf_t *out, const char *key, core_str_t value) {
     frame_put(out, key, (core_str_t){0});
     frame_put_string(out, value);
 }
 
-static void data_rest(blockpage_work *work, uint32_t source, core_str_t last) {
-    bool next = data_goes_on(work, source, last);
-    data_more_words(work, source, next);
-    data_words(work, source, "more");
-    if (!next) {
-        data_put_field(&work->data, ",'note':[{'words':", core_buf_str(&work->words));
-        frame_put(&work->data, "}],'next':[]}]", work->key);
-        return;
-    }
-    frame_put(&work->data, ",'note':[]", work->key);
-    data_press(work, source, "next");
-    data_put_field(&work->data, ",'after':", last);
-    data_put_field(&work->data, ",'words':", core_buf_str(&work->words));
-    frame_put(&work->data, "}]}]", work->key);
-}
-
-static core_str_t data_last(blockpage_work *work, const json_value_t *row) {
-    int64_t number = 0;
-    core_str_t name = frame_key(row, "id");
-    if (name.len > 0 || !json_get_i64(json_obj_get(row, core_str_from_cstr("id")), &number)) return name;
-    core_buf_truncate(&work->text, 0);
-    (void)json_write(&work->text, json_obj_get(row, core_str_from_cstr("id")));
-    return core_buf_str(&work->text);
-}
-
 static void data_more(blockpage_work *work, uint32_t source) {
-    const screenframe_source *rows = &work->block->sources[source];
-    uint32_t shown = work->feed.rows[source];
-    if (shown == 0 || (!rows->cut && json_len(rows->rows) <= shown)) frame_put(&work->data, ",'more':[]", work->key);
-    else data_rest(work, source, data_last(work, json_at(rows->rows, shown - 1)));
+    char list_bytes[BLOCKPAGE_LIST_BYTES];
+    core_buf_t list;
+    core_str_t name = work->block->doc->sources[source].name;
+    bool first = data_first(work, source);
+    (void)core_buf_init(&list, list_bytes, sizeof list_bytes);
+    blockpage_list_name(&list, work->key, name, first);
+    blockpage_rest_ask ask = {.rows = &work->block->sources[source], .source_value = work->block->doc->sources[source].value,
+                              .key = work->key, .source = name, .list = core_buf_str(&list), .shown = work->feed.rows[source],
+                              .next_answered = work->build->page.next_answered, .ends_here = (work->block->ends_here >> source & 1) != 0,
+                              .first = first};
+    blockpage_rest_out out = {.data = &work->data, .words = &work->words, .text = &work->text};
+    work->extra += blockpage_rest_write(&ask, &out);
 }
 
 static bool data_pictures(blockpage_work *work, const json_value_t *row) {
@@ -177,12 +131,28 @@ static core_str_t data_title(const blockpage_work *work) {
     return (core_str_t){.ptr = work->piece.title, .len = work->piece.title_bytes};
 }
 
+static void blockpage_data_count(blockpage_work *work) {
+    core_buf_t *out = &work->data;
+    uint64_t count = 0;
+    bool cut = false;
+    if (work->block->source_count > 0 && frame_state(&work->block->sources[0]) == SCREENFRAME_ROWS) {
+        count = json_len(work->block->sources[0].rows);
+        if (count > 0) count += work->block->sources[0].before;
+        cut = work->block->sources[0].cut;
+    }
+    frame_put(out, ",'_count':'", work->key);
+    if (count > 0) core_buf_put_u64(out, count);
+    if (count > 0 && cut) core_buf_put_char(out, '+');
+    core_buf_put_char(out, '"');
+}
+
 static void data_around(blockpage_work *work) {
     const blockpage_block *block = work->block;
     core_buf_t *out = &work->data;
     if (!block->self_titled || work->denied) {
         frame_put(out, ",'_title':", work->key);
         data_said(work, "### ", data_title(work), block->fresh && !work->denied ? " \u00b7 New" : "");
+        if (block->counts && !work->denied) blockpage_data_count(work);
     }
     if (!blockpage_says(block->foot) || work->denied) return;
     frame_put(out, ",'_foot':", work->key);

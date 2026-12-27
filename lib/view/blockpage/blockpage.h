@@ -62,7 +62,8 @@ typedef struct blockpage_block {
     bool fresh;
     bool self_titled;
     uint8_t quiet;
-    uint8_t reserved[4];
+    bool counts;
+    uint8_t reserved[3];
 } blockpage_block;
 
 typedef struct blockpage_entry {
