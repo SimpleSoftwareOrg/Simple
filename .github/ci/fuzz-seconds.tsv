@@ -302,6 +302,7 @@ simple//lib/mod/explore/exploreplan:exploreplan_fuzz	70.0
 simple//lib/mod/http:http_fuzz	1.1
 simple//lib/mod/keyring:keyring_fuzz	52.0
 simple//lib/mod/landing/catalog:landing_checks_fuzz	0.4
+simple//lib/mod/landing/hands:hands_fuzz	304.0
 simple//lib/mod/landing/intake:intake_fuzz	1.0
 simple//lib/mod/looks:looks_fuzz	513.0
 simple//lib/mod/mcpserve/reply:reply_fuzz	4.0
@@ -628,6 +629,7 @@ simple//systems/posting/editorial/drafting:drafting_fuzz	227.8
 simple//systems/posting/editorial/editorial_inputs:editorial_forms_check_fuzz	0.4
 simple//systems/posting/editorial/editorial_rules:rules_fuzz	0.9
 simple//systems/posting/editorial/form_setup:form_setup_fuzz	164.6
+simple//systems/posting/editorial/form_setup:form_setup_week_fuzz	753.0
 simple//systems/posting/editorial/message_number:message_number_fuzz	0.4
 simple//systems/posting/editorial/notice_setup:notice_setup_fuzz	133.4
 simple//systems/posting/editorial/notices:notices_fuzz	7.6
@@ -651,10 +653,12 @@ simple//systems/posting/editorial/pub_marks:pub_marks_fuzz	0.4
 simple//systems/posting/editorial/publications:publications_fuzz	204.9
 simple//systems/posting/editorial/schedule:schedule_choice_fuzz	6.2
 simple//systems/posting/editorial/schedule:schedule_fuzz	117.9
+simple//systems/posting/editorial/text_rules:text_rules_fuzz	5.0
 simple//systems/posting/editorial/text_signs:text_signs_fuzz	1.1
 simple//systems/posting/editorial/text_time:text_time_fuzz	0.4
 simple//systems/posting/editorial/week_batch:week_batch_fuzz	0.3
 simple//systems/posting/editorial/week_rule_setup:week_rule_setup_fuzz	31.6
+simple//systems/posting/editorial/week_text:week_text_fuzz	1.0
 simple//systems/posting/shared/keys_look:keys_look_fuzz	56.5
 simple//systems/posting/shared/posting_approval:posting_approval_fuzz	0.5
 simple//systems/posting/shared/posting_content:posting_content_fuzz	25.1
@@ -710,6 +714,7 @@ simple//systems/venue/staff/view_shifts:view_shifts_fuzz	35.6
 simple//tools/crew/dispatch:dispatch_fuzz	0.5
 simple//tools/crew/examples/01:packcount_fuzz	0.3
 simple//tools/design/check:designcheck_fuzz	1.7
+simple//tools/design/step:designstep_fuzz	13.0
 simple//tools/design/stub:designstub_fuzz	24.0
 simple//tools/deskcrop:deskcrop_args_fuzz	0.5
 simple//tools/deskimage/base/tests:deskimage_base_fuzz	0.5
