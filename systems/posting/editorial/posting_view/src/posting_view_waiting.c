@@ -475,7 +475,7 @@ static uint32_t rows_with_left(uint32_t rows, uint32_t left_count) {
     return most < ROWS_PAGE_ROWS ? most : ROWS_PAGE_ROWS;
 }
 
-static void choose_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask, posting_page_wait_source *source) {
+__attribute__((noinline)) static void choose_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask, posting_page_wait_source *source) {
     posting_view_left_index left = {0};
     posting_view_waiting_out target = {.left = &left, .chosen = ctx->scratch->wait_chosen};
     if (ask->with_left != 0u) posting_view_left_init(ask->skip_ctx, ctx->scratch->list_buf + POSTING_PAGE_DEDUP_BYTES, &left);
