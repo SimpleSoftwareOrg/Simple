@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
 #include "systems/posting/system/posting_system.h"

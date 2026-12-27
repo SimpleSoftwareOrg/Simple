@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 enum { WATCH_SYS_CHANNEL = 3, WATCH_SYS_NO_TOKEN = 6, WATCH_SYS_CAN_ALL = 3, WATCH_SYS_LATER_S = 700 };

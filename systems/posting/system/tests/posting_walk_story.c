@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
 
 bool walk_is_clean(ctest_t *test, const char *story) {

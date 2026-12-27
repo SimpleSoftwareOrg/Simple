@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 
 static pictures_kit_list composed_kit_list;
 static _Alignas(8) unsigned char composed_kit_room[sizeof(editorial_draft_wanted) + 64];

@@ -1,3 +1,4 @@
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_two_weeks_kit.h"
 
 #include <stdio.h>

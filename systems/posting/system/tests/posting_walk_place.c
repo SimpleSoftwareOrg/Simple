@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_walk_kit.h"
 
 enum { PLACE_ROUTE = 7, PLACE_ROOM = 64 };

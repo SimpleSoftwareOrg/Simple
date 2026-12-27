@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_walk_kit.h"
 
 enum { WEEK_LEAD_S = 1800, WEEK_HOUR = 11, WEEK_POSTS_A_DAY = 4, WEEK_NEIGHBOUR = APPROVAL_KIT_EVENT + 1 };

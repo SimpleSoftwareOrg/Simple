@@ -1,0 +1,6 @@
+#ifndef SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_KIT_TYPE_H
+#define SYSTEMS_POSTING_SYSTEM_TESTS_POSTING_KIT_TYPE_H
+
+typedef struct ctest ctest_t;
+
+#endif

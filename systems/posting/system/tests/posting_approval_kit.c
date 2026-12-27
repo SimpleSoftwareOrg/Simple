@@ -7,6 +7,7 @@
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "lib/view/rows/rows.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 
 enum { APPROVAL_KIT_ROOM = 16384, APPROVAL_KIT_CHANNELS = 5, APPROVAL_KIT_REPLY = 8192 };

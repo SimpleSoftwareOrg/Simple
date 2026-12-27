@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_walk_kit.h"
 
 typedef struct walk_letter {

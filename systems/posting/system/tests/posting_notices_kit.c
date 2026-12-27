@@ -1,3 +1,4 @@
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_notices_kit.h"
 
 #include <string.h>

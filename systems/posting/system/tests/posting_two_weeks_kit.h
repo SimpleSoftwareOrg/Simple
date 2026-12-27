@@ -4,9 +4,9 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
+#include "systems/posting/system/tests/posting_kit_type.h"
 
 enum {
     TWO_WEEKS_OWNER = 1,

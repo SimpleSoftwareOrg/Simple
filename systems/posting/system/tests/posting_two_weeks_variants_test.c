@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/tests/posting_two_weeks_kit.h"
 
 static char var_post_hex[TWO_WEEKS_HEX_MAX];

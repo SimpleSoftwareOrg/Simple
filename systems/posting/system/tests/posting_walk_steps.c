@@ -4,6 +4,7 @@
 
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "systems/posting/assist/catalog/assist_catalog.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_walk_rules.h"
 
 enum { WALK_PACK_ARGS = 160, WALK_PACK_CONN = 9001 };

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/posting/system/tests/posting_approval_kit.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_sheet_kit.h"
 #include "systems/posting/system/tests/posting_sheet_rows.h"
 #include "systems/posting/system/tests/posting_sheet_states.h"

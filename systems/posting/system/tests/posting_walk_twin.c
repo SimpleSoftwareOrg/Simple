@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
+#include "systems/posting/system/tests/posting_kit_checks.h"
 #include "systems/posting/system/tests/posting_walk_kit.h"
 
 enum { TWIN_POST = APPROVAL_KIT_EVENT + 2, TWIN_ROUNDS = 24, TWIN_SECONDS = 5 };
