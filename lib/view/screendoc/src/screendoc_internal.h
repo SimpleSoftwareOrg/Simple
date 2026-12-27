@@ -138,6 +138,7 @@ void screendoc_verbatim(const screendoc_spot *spot);
 void screendoc_words(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_picture(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_checks_judge(const screendoc_spot *spot, const json_value_t *given);
 
 typedef struct screendoc_piece {
     core_str_t words;

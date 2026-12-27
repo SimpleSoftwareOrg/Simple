@@ -42,6 +42,10 @@ colour depends on its state is a short list for each state.
   state by then. `screendoc_rules_sound` is false without it, and for an action that names a screen with it. **That alone does not prove what the
   person saw:** the value is read when the finger lifts. It does so only together with an `id` that changes with the state (see `rows`).
 
+**A button out of use.** `"@checks": [{"condition": {"@path": "waits"}, "message": "..."}]` on a `Button`: one check, its condition is a switch
+column of the row, its message is written. The button keeps its place and its height while it cannot be pressed. This is only what a person sees:
+the server refuses the press by itself.
+
 Written words can still say something wrong, and the `label` for screen readers can differ from the text. That is acceptable only because
 the server asks on a page of its own before anything happens. An application must not start an action from a screen without that page.
 The lists above lean on it too: endings such as `evil.top` or `evil.fr` are not in them and pass. **Whoever wants to remove the question page or

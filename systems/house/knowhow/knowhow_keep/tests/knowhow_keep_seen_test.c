@@ -320,6 +320,8 @@ static void knowhow_seen_test_press_states(ctest_t *test) {
     knowhow_seen_test_check_press(test, 11, "knowhow.read", "tell Claude");
     knowhow_seen_test_check_press(test, 14, "I have read this", "You are asked to read this.");
     knowhow_seen_test_check_press(test, 12, "You have read this version.", "I have read this");
+    knowhow_seen_test_check_press(test, 12, "Done", "You have not marked this as read.");
+    knowhow_seen_test_check_press(test, 14, "You have not marked this as read.", "Done");
     knowhow_seen_test_check_press(test, 13, "13.2", "You have read this version.");
     knowhow_seen_test_check_press(test, 13, "I have read this", "tell Claude");
 }

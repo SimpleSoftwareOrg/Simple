@@ -87,6 +87,8 @@ static void parts_settings(screendoc_spot *spot, const screendoc_kind *kind) {
         spot->where.setting = name;
         if (core_str_eq(name, core_str_from_cstr("@accessibility"))) {
             parts_label(spot, json_at(value, index));
+        } else if (core_str_eq(name, core_str_from_cstr("@checks")) && screendoc_is(value, "Button")) {
+            screendoc_checks_judge(spot, json_at(value, index));
         } else if (setting != NULL) {
             screendoc_setting_judge(spot, setting, json_at(value, index));
         } else {

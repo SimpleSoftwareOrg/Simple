@@ -208,7 +208,7 @@ static void knowhow_columns_page_number(rows *builder, uint8_t key, uint32_t val
     rows_text(builder, key, core_buf_str(&buffer));
 }
 
-static void knowhow_columns_page_mine(rows *builder, const knowhow_columns_article *article) {
+static void knowhow_columns_page_mine(rows *builder, const knowhow_columns_article *article, bool has_read) {
     char identity[KNOWHOW_COLUMNS_NUM_ROOM];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, identity, sizeof identity)) return;
@@ -217,21 +217,19 @@ static void knowhow_columns_page_mine(rows *builder, const knowhow_columns_artic
     core_buf_put_u64(&buffer, article->version);
     rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_MINE);
     rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_buf_str(&buffer));
-    rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_str_from_cstr("I have read this"));
+    rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_str_from_cstr(has_read ? "Done" : "I have read this"));
+    rows_unsigned_data(builder, KNOWHOW_COLUMNS_KEY_WAITS, has_read ? 0u : 1u);
     rows_text(builder, KNOWHOW_COLUMNS_KEY_TAP, core_str_from_cstr("knowhow.read"));
     knowhow_columns_page_number(builder, KNOWHOW_COLUMNS_KEY_THING, article->article);
     knowhow_columns_page_number(builder, KNOWHOW_COLUMNS_KEY_SEEN, article->version);
 }
 
 static void knowhow_columns_page_press(rows *builder, const knowhow_columns_page *page) {
-    if (page->has_read != 0u) {
-        knowhow_columns_page_line_row(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_READ, "You have read this version.");
-        return;
-    }
-    if (page->archived == 0u && page->article->asked != 0u) {
-        knowhow_columns_page_line_row(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED, "You are asked to read this.");
-    }
-    knowhow_columns_page_mine(builder, page->article);
+    bool has_read = page->has_read != 0u;
+    bool asked = page->archived == 0u && page->article->asked != 0u;
+    const char *unread = asked ? "You are asked to read this." : "You have not marked this as read.";
+    knowhow_columns_page_line_row(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED, has_read ? "You have read this version." : unread);
+    knowhow_columns_page_mine(builder, page->article, has_read);
 }
 
 static void knowhow_columns_page_tail(rows *builder, const knowhow_columns_page *page, const knowhow_columns_lines *lines, uint32_t next) {

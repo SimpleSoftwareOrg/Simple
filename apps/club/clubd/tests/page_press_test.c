@@ -309,6 +309,7 @@ static void t_page_then_press_then_page_shows_read_once(ctest_t *test) {
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
     CHECK_EQ_U64(test, press_look(path, "page02"), 200);
     CHECK(test, page_kit_says("You have read this version.") && !page_kit_says("I have read this"));
+    CHECK(test, page_kit_says("\"words\":\"Done\"") && page_kit_says("\"waits\":false"));
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
 }
 

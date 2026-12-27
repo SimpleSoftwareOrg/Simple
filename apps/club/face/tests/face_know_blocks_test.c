@@ -232,10 +232,11 @@ static bool know_run_press(uint32_t person) {
 static void t_an_article_shows_the_read_button_only_when_allowed(ctest_t *test) {
     CHECK(test, know_run_press(KNOW_STAGE_STAFF));
     CHECK(test, face_day_kit_says("You are asked to read this.") && face_day_kit_says("I have read this"));
-    CHECK(test, face_day_kit_says("\"_press\"") && face_day_kit_says("\"tap\":\"knowhow.read\""));
+    CHECK(test, face_day_kit_says("\"_press\"") && face_day_kit_says("\"tap\":\"knowhow.read\"") && face_day_kit_says("\"waits\":true"));
     CHECK(test, !face_day_kit_says("tell Claude"));
     CHECK(test, know_run_press(KNOW_STAGE_READ));
     CHECK(test, face_day_kit_says("You have read this version.") && !face_day_kit_says("I have read this"));
+    CHECK(test, face_day_kit_says("\"words\":\"Done\"") && face_day_kit_says("\"waits\":false"));
 }
 
 static void t_the_article_block_weight_is_true(ctest_t *test) {
@@ -244,7 +245,7 @@ static void t_the_article_block_weight_is_true(ctest_t *test) {
     static char reasons[SCREENDOC_REASONS_BYTES];
     static const char sample[] =
         "{\"article\":{\"none\":[],\"rows\":[{\"notes\":[{},{}],\"text\":[{},{},{}],\"asked\":[{}],\"mine\":[{}],"
-        "\"read\":[{}],\"ways\":[{}],\"also\":[{}],\"links\":[{},{}]}]}}";
+        "\"ways\":[{}],\"also\":[{}],\"links\":[{},{}]}]}}";
     core_arena_t arena;
     core_buf_t out;
     screenweight weight = {0};
