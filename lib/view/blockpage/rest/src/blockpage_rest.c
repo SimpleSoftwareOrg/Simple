@@ -11,7 +11,8 @@ static const char blockpage_rest_shared[] =
     ",{'id':'_more__s','component':'Column','children':{'path':'note','componentId':'_more__t'}}"
     ",{'id':'_more__n','component':'Column','juiRows':true,'children':{'path':'next','componentId':'_next'}}"
     ",{'id':'_next','component':'Button','variant':'borderless','child':'_next__t','action':{'event':{'name':'_next','context':"
-    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}";
+    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}}"
+    ",{'id':'_next__t','component':'Text','juiTone':'accent','juiVerbatim':true,'text':{'@path':'words'}}";
 
 void blockpage_rest_parts(core_buf_t *out) {
     frame_put(out, blockpage_rest_shared, (core_str_t){0});
