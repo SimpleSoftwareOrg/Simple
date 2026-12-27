@@ -5,7 +5,9 @@
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
 static const char STANDS_TOO_LONG[] =
-    "nothing goes out: the text is longer than this channel takes now; call `edit`, then `approve` and `schedule`";
+    "nothing goes out: the text is longer than this channel takes now; call `withdraw`, then `edit` with a shorter text, then `approve` and `schedule`";
+static const char STANDS_CHANGE_TOO_LONG[] =
+    "nothing changes online: the new text is longer than this channel takes now; call `edit` with a shorter text, then `approve`";
 static const char STANDS_QUIET[] =
     "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day";
 static const char STANDS_PAUSE_LATER[] =
@@ -115,13 +117,12 @@ static void stands_now_put_planned(posting_view_buf *buf, const stands_now_ask *
     if (ask->for_schedule) posting_view_buf_cstr(buf, STANDS_KEY_UNKNOWN);
 }
 
-static void stands_now_put_held_change(posting_view_buf *buf, const goes_out_facts *facts,
-                                       const stands_now_ask *ask, const stands_now_answer *answer) {
+static void stands_now_put_held_change(posting_view_buf *buf, const stands_now_answer *answer) {
     const uint8_t bit = stands_now_waits_bit(answer->why);
     if (bit != APPROVAL_WORDS_WAITS_NOT) {
         approval_words_put_change_waits(buf, bit);
     } else if (answer->why == GOES_OUT_TOO_LONG) {
-        stands_now_put_body(buf, facts, ask->plan, answer->why);
+        posting_view_buf_cstr(buf, STANDS_CHANGE_TOO_LONG);
     }
 }
 
@@ -144,7 +145,7 @@ static void stands_now_put_not(posting_view_buf *buf, const goes_out_facts *fact
 static void stands_now_put_answer(posting_view_buf *buf, const goes_out_facts *facts,
                                   const stands_now_ask *ask, const stands_now_answer *answer) {
     if (ask->is_change && answer->promise == GOES_OUT_SAY_NOT) {
-        stands_now_put_held_change(buf, facts, ask, answer);
+        stands_now_put_held_change(buf, answer);
     } else if (answer->promise == GOES_OUT_SAY_NOT) {
         stands_now_put_not(buf, facts, ask, answer);
     } else if (answer->promise == GOES_OUT_SAY_PLANNED) {

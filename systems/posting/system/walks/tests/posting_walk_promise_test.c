@@ -91,6 +91,15 @@ static void t_correction_approved_while_off_says_what_holds_it(ctest_t *test) {
     CHECK(test, strstr(approval_kit_reply(), "as things stand") == NULL);
 }
 
+static void t_correction_too_long_says_what_to_do(ctest_t *test) {
+    CHECK(test, walk_play(test, "le"));
+    promise_key_is_there(test);
+    CHECK(test, walk_shorter_text_limit(test));
+    CHECK(test, walk_act(test, 'a'));
+    CHECK(test, strstr(approval_kit_reply(), "; as things stand, nothing changes online: the new text is longer than this channel"
+                                             " takes now; call `edit` with a shorter text, then `approve`") != NULL);
+}
+
 static void t_correction_for_a_person_is_not_planned(ctest_t *test) {
     static const char *const STORIES[] = {"leaI", "leaV", "nleaI"};
     static const char *const REASONS[] = {"this channel is worked by hand now", "it is not certain that the message online is where",
@@ -113,6 +122,7 @@ static void t_correction_channel_disabled(ctest_t *test) { promise_check_all(tes
 
 CTEST_SUITE("posting_walk_promise",
             {"a_correction_approved_while_off_says_what_holds_it", t_correction_approved_while_off_says_what_holds_it},
+            {"a_correction_too_long_says_what_to_do", t_correction_too_long_says_what_to_do},
             {"a_correction_for_a_person_is_not_planned", t_correction_for_a_person_is_not_planned},
             {"a_correction_as_things_stand", t_correction_as_things_stand},
             {"a_correction_switched_off", t_correction_switched_off},

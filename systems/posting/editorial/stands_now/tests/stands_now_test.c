@@ -50,7 +50,7 @@ static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_NO_YES] = "",
     [GOES_OUT_TOO_LONG] =
         "nothing goes out: the text is longer than this channel takes now; "
-        "call `edit`, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with a shorter text, then `approve` and `schedule`",
     [GOES_OUT_NO_KEY] =
         "nothing goes out while the key of this channel is missing on the server; "
         "when it is set in time, it goes out by itself on Saturday, 16 January 2027 at 10:00",
@@ -86,7 +86,7 @@ static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_NO_YES] = "",
     [GOES_OUT_TOO_LONG] =
         "nothing goes out: the text is longer than this channel takes now; "
-        "call `edit`, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with a shorter text, then `approve` and `schedule`",
     [GOES_OUT_NO_KEY] =
         "nothing goes out while the key of this channel is missing on the server; "
         "when it is set in time, it goes out by itself at that time.",

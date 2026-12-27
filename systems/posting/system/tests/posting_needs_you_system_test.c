@@ -5,7 +5,9 @@
 #include "ctest/ctest.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/rows/rows.h"
-#include "systems/posting/editorial/needs_you/needs_you.h"
+#include "systems/posting/channels/catalog/channels_catalog.h"
+#include "systems/posting/editorial/posting_watch/posting_watch.h"
+#include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/tests/posting_e2e_helpers.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 
@@ -18,7 +20,7 @@ enum {
     NEED_SYS_SLOTS = 24,
     NEED_SYS_REPLY_CAP = 8192,
     NEED_SYS_SEEN_CAP = 128,
-    NEED_SYS_MOMENTS = 500
+    NEED_SYS_MOMENTS = 250
 };
 
 typedef struct need_sys_parsed {
@@ -33,14 +35,16 @@ typedef struct need_sys_parsed {
 
 typedef struct need_sys_env {
     posting_bench bench;
-    needs_you_room room;
+    posting_watch_needs_room room;
     char reply[NEED_SYS_REPLY_CAP];
     unsigned char call_buf[256];
     uint8_t rev[NEED_SYS_SLOTS];
     uint8_t state[NEED_SYS_SLOTS];
     uint64_t seed;
     uint32_t now_s;
-    uint32_t next_gen;
+    uint32_t key_change;
+    uint32_t calls_seen;
+    uint32_t reserved;
     need_sys_parsed parsed;
 } need_sys_env;
 
@@ -94,15 +98,44 @@ static void need_sys_seed_owner(ctest_t *test) {
                                             (uint32_t)(sizeof seeded + mail_len)), EVSTEP_DONE);
 }
 
+static void need_sys_set_channel_desc(ctest_t *test, uint8_t mode, uint8_t enabled, uint32_t max_chars) {
+    unsigned char room[sizeof(editorial_channel_desc) + 5u];
+    editorial_channel_desc desc = {
+        .text_max_chars = max_chars, .caption_max_chars = max_chars, .image_max_bytes = 1048576u,
+        .sched_max_s = 86400u, .flags = 3u, .media_formats = EDITORIAL_MEDIA_JPEG,
+        .image_max = 1u, .channel = 1u, .mode = mode, .outcome_class = 2u,
+        .service = CHANNELS_SERVICE_BOT, .enabled = enabled,
+        .image_rule = EDITORIAL_IMAGE_PUBLIC_HTTPS, .lang_count = 1u,
+        .langs = {'e', 'n'}, .name_bytes = 5u};
+    memcpy(room, &desc, sizeof desc);
+    memcpy(room + sizeof desc, "group", 5u);
+    CHECK_EQ_I64(test, posting_bench_step(&need_sys.bench, EDITORIAL_CHANNEL_DESC, room, sizeof room), EVSTEP_DONE);
+}
+
+static void need_sys_set_key(ctest_t *test, uint8_t is_set) {
+    channels_key_changed event = {
+        .at_utc = POSTING_BENCH_START_UTC + (int64_t)need_sys.now_s,
+        .change = ++need_sys.key_change,
+        .person = NEED_SYS_OWNER,
+        .key = POSTING_KEYS_TELEGRAM_BOT_LIVE,
+        .action = is_set != 0u ? CHANNELS_KEY_SET : CHANNELS_KEY_REMOVED,
+        .is_set = is_set};
+    if (is_set != 0u) event.fingerprint[0] = 0x42u;
+    CHECK_EQ_I64(test, posting_bench_step(&need_sys.bench, CHANNELS_KEY_CHANGED, &event, sizeof event), EVSTEP_DONE);
+}
+
 static void need_sys_open(ctest_t *test, uint64_t seed) {
-    e2e_chan_spec chan = {.channel = 1u, .mode = 1u, .outcome_class = 2u, .service = 1u, .flags = 0u};
+    e2e_chan_spec chan = {.channel = 1u, .mode = 1u, .outcome_class = 2u, .service = 1u, .flags = 3u};
     memset(&need_sys.rev, 0, sizeof need_sys.rev);
     memset(&need_sys.state, 0, sizeof need_sys.state);
     need_sys.seed = seed;
     need_sys.now_s = 0u;
-    need_sys.next_gen = 1u;
+    need_sys.key_change = 0u;
+    need_sys.calls_seen = 0u;
     CHECK(test, e2e_open(&need_sys.bench));
     CHECK_EQ_I64(test, e2e_set_channel(&need_sys.bench, &chan), EVSTEP_DONE);
+    CHECK_EQ_I64(test, e2e_set_route_id(&need_sys.bench, 1u, 1u, "-1009998887776"), EVSTEP_DONE);
+    need_sys_set_key(test, 1u);
     need_sys_seed_owner(test);
     need_sys_grant_editor(test, NEED_SYS_OWNER, POSTING_ROLE_EDITOR);
     need_sys_grant_approver(test, NEED_SYS_OWNER);
@@ -196,6 +229,13 @@ static bool need_sys_parse_draft(need_sys_parsed *parsed, const char *line) {
     return false;
 }
 
+static bool need_sys_parse_planned(need_sys_parsed *parsed, const char *line) {
+    if (strncmp(line, "alert kind=planned_not_going ", 29u) != 0 &&
+        strncmp(line, "alert kind=planned_key_unknown ", 31u) != 0) return false;
+    need_sys_add_role(parsed, line, need_sys_parse_u32(line, " count="));
+    return true;
+}
+
 static bool need_sys_dup_subject(need_sys_parsed *parsed, const char *line) {
     if (strncmp(line, "alert kind=no_destination ", 26u) == 0 ||
         strncmp(line, "alert kind=held_back ", 21u) == 0) {
@@ -207,7 +247,7 @@ static bool need_sys_dup_subject(need_sys_parsed *parsed, const char *line) {
 static void need_sys_parse_line(need_sys_parsed *parsed, const char *line) {
     if (strncmp(line, "alert ", 6u) != 0) return;
     if (strstr(line, " severity=info") != NULL) return;
-    if (need_sys_parse_draft(parsed, line)) return;
+    if (need_sys_parse_draft(parsed, line) || need_sys_parse_planned(parsed, line)) return;
     if (strstr(line, " post_id=") != NULL && need_sys_seen_post(parsed, line, " post_id=")) return;
     if (need_sys_dup_subject(parsed, line)) return;
     need_sys_add_role(parsed, line, 1u);
@@ -240,7 +280,7 @@ static void need_sys_collect_alerts(ctest_t *test, need_sys_parsed *parsed) {
     }
 }
 
-static void need_sys_load_view(posting_view_facts *view, needs_you_facts *facts) {
+static void need_sys_load_view(posting_view_facts *view, posting_watch_needs_facts *facts) {
     *view = (posting_view_facts){
         .posts = posting_bench_posts(&need_sys.bench),
         .pubs = posting_bench_pubs(&need_sys.bench),
@@ -255,19 +295,20 @@ static void need_sys_load_view(posting_view_facts *view, needs_you_facts *facts)
         .owners = need_sys_state("editorial.setup_owners"),
         .now_utc = (int64_t)POSTING_BENCH_START_UTC + (int64_t)need_sys.now_s,
     };
-    *facts = (needs_you_facts){.view = view, .access = need_sys_state("editorial.posting_access"), .room = &need_sys.room};
+    *facts = (posting_watch_needs_facts){
+        .view = view, .access = need_sys_state("editorial.posting_access"), .room = &need_sys.room};
 }
 
-static void need_sys_check_role(ctest_t *test, const needs_you_facts *facts, uint32_t person, uint32_t expect) {
-    needs_you_out result;
-    needs_you_count(facts, person, &result);
+static void need_sys_check_role(ctest_t *test, const posting_watch_needs_facts *facts, uint32_t person, uint32_t expect) {
+    posting_watch_needs_out result;
+    posting_watch_needs_you(facts, person, &result);
     CHECK_EQ_U64(test, result.total, expect);
     if (person == NEED_SYS_STRANGER) CHECK_EQ_I64(test, result.first_utc, 0);
 }
 
 static void need_sys_check_moment(ctest_t *test) {
     posting_view_facts view;
-    needs_you_facts facts;
+    posting_watch_needs_facts facts;
     need_sys_parsed *parsed = &need_sys.parsed;
     need_sys_collect_alerts(test, parsed);
     need_sys_load_view(&view, &facts);
@@ -278,6 +319,31 @@ static void need_sys_check_moment(ctest_t *test) {
     need_sys_check_role(test, &facts, NEED_SYS_STRANGER, 0u);
 }
 
+static void need_sys_answer_if_called(ctest_t *test, uint32_t mode_pick) {
+    uint32_t seen = e2e_area_count_kind(&need_sys.bench, CHANNELS_OUTCALL_REQUEST);
+    e2e_answer_spec refused = {.status = 401u, .exchanged = 1u, .body = "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}"};
+    e2e_answer_spec live = {.status = 200u, .exchanged = 1u,
+                            .body = "{\"ok\":true,\"result\":{\"message_id\":42,\"chat\":{\"id\":-1009998887776,\"type\":\"channel\"}}}"};
+    if (seen <= need_sys.calls_seen) return;
+    need_sys.calls_seen = seen;
+    CHECK_EQ_I64(test, e2e_answer_latest_go(&need_sys.bench, (mode_pick & 1u) == 0u ? &refused : &live), EVSTEP_DONE);
+    e2e_drain_editorial(&need_sys.bench, 2u);
+}
+
+static void need_sys_step_channel(ctest_t *test, uint32_t mode_pick) {
+    if (mode_pick == 0u) CHECK_EQ_I64(test, e2e_set_switch(&need_sys.bench, 1u, 0u), EVSTEP_DONE);
+    else if (mode_pick == 1u) CHECK_EQ_I64(test, e2e_set_switch(&need_sys.bench, 1u, 1u), EVSTEP_DONE);
+    else if (mode_pick == 2u) {
+        CHECK_EQ_I64(test, e2e_tick_channels(&need_sys.bench, 1u), EVSTEP_DONE);
+        need_sys_answer_if_called(test, mode_pick);
+    } else if (mode_pick == 3u) need_sys_set_channel_desc(test, EDITORIAL_MODE_API, 0u, 2200u);
+    else if (mode_pick == 4u) need_sys_set_key(test, 0u);
+    else if (mode_pick == 5u) need_sys_set_key(test, 1u);
+    else if (mode_pick == 6u) need_sys_set_channel_desc(test, EDITORIAL_MODE_MANUAL, 1u, 2200u);
+    else if (mode_pick == 7u) need_sys_set_channel_desc(test, EDITORIAL_MODE_API, 1u, 4u);
+    else need_sys_set_channel_desc(test, EDITORIAL_MODE_API, 1u, 2200u);
+}
+
 static void need_sys_do_draft(ctest_t *test, uint32_t slot, posting_bench_call *call) {
     need_sys.rev[slot] += 1u;
     call->rev = need_sys.rev[slot];
@@ -285,27 +351,49 @@ static void need_sys_do_draft(ctest_t *test, uint32_t slot, posting_bench_call *
     need_sys.state[slot] = 1u;
 }
 
+static void need_sys_do_schedule(ctest_t *test, uint32_t slot, posting_bench_call *call) {
+    call->due_utc = (int64_t)POSTING_BENCH_START_UTC + (int64_t)need_sys.now_s + 3600;
+    CHECK_EQ_I64(test, posting_bench_schedule_post(&need_sys.bench, call), EVSTEP_DONE);
+    need_sys.state[slot] = 3u;
+}
+
+static void need_sys_step_open_post(ctest_t *test, uint32_t slot, uint32_t choice, posting_bench_call *call) {
+    if (choice == 0u && need_sys.state[slot] == 0u) {
+        need_sys_do_draft(test, slot, call);
+    } else if (choice == 1u && need_sys.state[slot] == 1u) {
+        call->actor = 2u;
+        call->person = NEED_SYS_APPROVER;
+        CHECK_EQ_I64(test, posting_bench_approve(&need_sys.bench, call), EVSTEP_DONE);
+        need_sys.state[slot] = 2u;
+    } else if (choice == 2u && need_sys.state[slot] == 2u) {
+        need_sys_do_schedule(test, slot, call);
+    }
+}
+
+static void need_sys_step_close_post(ctest_t *test, uint32_t slot, uint32_t choice, posting_bench_call *call) {
+    if (choice == 3u && need_sys.state[slot] == 1u) {
+        call->actor = 2u;
+        CHECK_EQ_I64(test, posting_bench_reject(&need_sys.bench, call), EVSTEP_DONE);
+        need_sys.state[slot] = 0u;
+    } else if (choice == 4u && (need_sys.state[slot] == 2u || need_sys.state[slot] == 3u)) {
+        call->actor = 2u;
+        CHECK_EQ_I64(test, posting_bench_withdraw(&need_sys.bench, call), EVSTEP_DONE);
+        need_sys.state[slot] = 0u;
+    }
+}
+
 static void need_sys_step_world(ctest_t *test) {
     uint64_t roll = need_sys_rand();
     uint32_t slot = (uint32_t)(roll % NEED_SYS_SLOTS);
-    uint32_t choice = (uint32_t)((roll >> 8) % 5u);
+    uint32_t choice = (uint32_t)((roll >> 8) % 8u);
     posting_bench_call call = {.num = slot + 1u, .rev = need_sys.rev[slot], .text = "Draft text",
                                .person = NEED_SYS_EDITOR, .actor = 1u};
-    if (choice == 0u && need_sys.state[slot] == 0u) {
-        need_sys_do_draft(test, slot, &call);
-    } else if (choice == 1u && need_sys.state[slot] == 1u) {
-        call.actor = 2u;
-        call.person = NEED_SYS_APPROVER;
-        CHECK_EQ_I64(test, posting_bench_approve(&need_sys.bench, &call), EVSTEP_DONE);
-        need_sys.state[slot] = 2u;
-    } else if (choice == 2u && need_sys.state[slot] == 1u) {
-        call.actor = 2u;
-        CHECK_EQ_I64(test, posting_bench_reject(&need_sys.bench, &call), EVSTEP_DONE);
-        need_sys.state[slot] = 0u;
-    } else if (choice == 3u && need_sys.state[slot] == 2u) {
-        call.actor = 2u;
-        CHECK_EQ_I64(test, posting_bench_withdraw(&need_sys.bench, &call), EVSTEP_DONE);
-        need_sys.state[slot] = 0u;
+    if (choice <= 2u) {
+        need_sys_step_open_post(test, slot, choice, &call);
+    } else if (choice <= 4u) {
+        need_sys_step_close_post(test, slot, choice, &call);
+    } else if (choice == 5u) {
+        need_sys_step_channel(test, (uint32_t)((roll >> 16) % 9u));
     } else {
         uint32_t step_s = (uint32_t)((roll >> 16) % 600u) + 1u;
         need_sys.now_s += step_s;
@@ -342,8 +430,28 @@ static void t_played_moments_slice_four(ctest_t *test) {
     need_sys_run_slice(test, 0x4444555566667777ull);
 }
 
+static void t_played_moments_slice_five(ctest_t *test) {
+    need_sys_run_slice(test, 0x5555666677778888ull);
+}
+
+static void t_played_moments_slice_six(ctest_t *test) {
+    need_sys_run_slice(test, 0x6666777788889999ull);
+}
+
+static void t_played_moments_slice_seven(ctest_t *test) {
+    need_sys_run_slice(test, 0x777788889999aaaaull);
+}
+
+static void t_played_moments_slice_eight(ctest_t *test) {
+    need_sys_run_slice(test, 0x88889999aaaabbbbull);
+}
+
 CTEST_SUITE("posting_needs_you_system",
             {"played_moments_slice_one", t_played_moments_slice_one},
             {"played_moments_slice_two", t_played_moments_slice_two},
             {"played_moments_slice_three", t_played_moments_slice_three},
-            {"played_moments_slice_four", t_played_moments_slice_four})
+            {"played_moments_slice_four", t_played_moments_slice_four},
+            {"played_moments_slice_five", t_played_moments_slice_five},
+            {"played_moments_slice_six", t_played_moments_slice_six},
+            {"played_moments_slice_seven", t_played_moments_slice_seven},
+            {"played_moments_slice_eight", t_played_moments_slice_eight})

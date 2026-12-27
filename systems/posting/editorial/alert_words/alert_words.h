@@ -66,6 +66,41 @@ enum {
     POSTING_ALERT_CHANNEL_NOT_SEEN = 8
 };
 
+typedef enum posting_alert_step {
+    POSTING_ALERT_STEP_NONE = 0,
+    POSTING_ALERT_STEP_APPROVE = 1,
+    POSTING_ALERT_STEP_CHANNEL_SET = 2,
+    POSTING_ALERT_STEP_CLEAR = 3,
+    POSTING_ALERT_STEP_COMPLETE_CHALLENGE = 4,
+    POSTING_ALERT_STEP_DESK_CLAIM = 5,
+    POSTING_ALERT_STEP_EDIT = 6,
+    POSTING_ALERT_STEP_FIX_DESK_CONTENT = 7,
+    POSTING_ALERT_STEP_MANUAL_POSTED = 8,
+    POSTING_ALERT_STEP_REFRESH_AUTH = 9,
+    POSTING_ALERT_STEP_REJECT = 10,
+    POSTING_ALERT_STEP_RESOLVE = 11,
+    POSTING_ALERT_STEP_REVIEW = 12,
+    POSTING_ALERT_STEP_ROUTE_IDS_SET = 13,
+    POSTING_ALERT_STEP_RULE_SET = 14,
+    POSTING_ALERT_STEP_SCHEDULE = 15,
+    POSTING_ALERT_STEP_SHOW = 16,
+    POSTING_ALERT_STEP_SWITCH_SET = 17,
+    POSTING_ALERT_STEP_WITHDRAW = 18,
+    POSTING_ALERT_STEP_MAX = 18
+} posting_alert_step;
+
+typedef enum posting_alert_tool_kind {
+    POSTING_ALERT_TOOL_NONE = 0,
+    POSTING_ALERT_TOOL_POSTING = 1,
+    POSTING_ALERT_TOOL_OWNER = 2
+} posting_alert_tool_kind;
+
+typedef struct posting_alert_tool {
+    uint8_t kind;
+    uint8_t tool;
+    uint8_t reserved[6];
+} posting_alert_tool;
+
 typedef struct posting_alert_action {
     const char *name;
     uint8_t arg;
@@ -84,6 +119,9 @@ const char *posting_alerts_advice(uint8_t kind);
 const char *posting_alerts_stop_action_text(uint8_t reason);
 const char *posting_alerts_lost_answer_words(bool is_edit);
 const char *posting_alerts_seen_not_found_words(void);
+const char *posting_alerts_step_name(posting_alert_step step);
+posting_alert_tool posting_alerts_step_tool(posting_alert_step step);
+posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post);
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post);
 
 #endif

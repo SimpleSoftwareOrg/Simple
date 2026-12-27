@@ -11,22 +11,22 @@ _Static_assert(POSTS_CAP < UINT16_MAX, "post slots and counts fit uint16_t");
 enum { POSTING_WATCH_PLANNED_KEY_UNKNOWN = GOES_OUT_WHYS };
 
 typedef struct planned_step {
-    const char *action;
     const char *todo;
+    uint8_t step;
     uint8_t by_channel;
-    uint8_t reserved[7];
+    uint8_t reserved[6];
 } planned_step;
 
 static const planned_step PLANNED_STEPS[POSTING_WATCH_PLANNED_REASONS] = {
-    [GOES_OUT_DISABLED] = {"show", "switch the channel on in its settings, or withdraw it", 0u, {0}},
-    [GOES_OUT_OFF] = {"switch_set", "switch publishing on with switch_set, or withdraw it", 1u, {0}},
-    [GOES_OUT_STOPPED] = {"switch_set", "switch the channel on again with switch_set, or withdraw it", 1u, {0}},
-    [GOES_OUT_PAUSED] = {"show", "wait for the pause to end, or withdraw it", 0u, {0}},
-    [GOES_OUT_NO_YES] = {"show", "look at it with show", 0u, {0}},
-    [GOES_OUT_TOO_LONG] = {"edit", "shorten the text with edit, then approve and schedule it", 0u, {0}},
-    [GOES_OUT_NO_KEY] = {"show", "put the key for this channel in place on the server", 0u, {0}},
-    [GOES_OUT_AT_THE_DESK] = {"show", "post it at the desk", 0u, {0}},
-    [POSTING_WATCH_PLANNED_KEY_UNKNOWN] = {"show", "check whether the key for this channel is set on the server", 0u, {0}},
+    [GOES_OUT_DISABLED] = {"switch the channel on in its settings, or withdraw it", POSTING_ALERT_STEP_SHOW, 0u, {0}},
+    [GOES_OUT_OFF] = {"switch publishing on with switch_set, or withdraw it", POSTING_ALERT_STEP_SWITCH_SET, 1u, {0}},
+    [GOES_OUT_STOPPED] = {"switch the channel on again with switch_set, or withdraw it", POSTING_ALERT_STEP_SWITCH_SET, 1u, {0}},
+    [GOES_OUT_PAUSED] = {"wait for the pause to end, or withdraw it", POSTING_ALERT_STEP_SHOW, 0u, {0}},
+    [GOES_OUT_NO_YES] = {"look at it with show", POSTING_ALERT_STEP_SHOW, 0u, {0}},
+    [GOES_OUT_TOO_LONG] = {"withdraw it, shorten the text with edit, then approve and schedule it", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
+    [GOES_OUT_NO_KEY] = {"put the key for this channel in place on the server", POSTING_ALERT_STEP_SHOW, 0u, {0}},
+    [GOES_OUT_AT_THE_DESK] = {"post it at the desk", POSTING_ALERT_STEP_SHOW, 0u, {0}},
+    [POSTING_WATCH_PLANNED_KEY_UNKNOWN] = {"check whether the key for this channel is set on the server", POSTING_ALERT_STEP_SHOW, 0u, {0}},
 };
 
 static uint8_t planned_byte(uint32_t value) {
@@ -96,56 +96,53 @@ static bool planned_is_earlier(const posting_view_facts *facts, const posts_entr
 
 static void planned_record_group(const posting_watch_ctx *ctx, uint32_t slot, uint8_t reason) {
     const posting_view_facts *facts = &ctx->facts;
+    posting_watch_planned *planned = ctx->work.planned;
     const posts_entry *entry = &facts->posts->entries[slot];
     const uint32_t group = planned_index(entry->channel, reason);
-    const uint16_t before = ctx->scratch->planned_count[group];
-    ctx->scratch->planned_count[group] = planned_short(before + 1u);
-    if (slot < UINT16_MAX && (before == 0u || planned_is_earlier(facts, entry, ctx->scratch->planned_leader[group]))) {
-        ctx->scratch->planned_leader[group] = planned_short(slot);
+    const uint16_t before = planned->count[group];
+    planned->count[group] = planned_short(before + 1u);
+    if (slot < UINT16_MAX && (before == 0u || planned_is_earlier(facts, entry, planned->leader[group]))) {
+        planned->leader[group] = planned_short(slot);
     }
     if (planned_is_suppressed(facts, entry, reason)) return;
-    ctx->scratch->planned_rank[group] = posting_names_rank(facts, &facts->posts->entries[ctx->scratch->planned_leader[group]],
-                                                           facts->now_utc);
+    planned->rank[group] = posting_names_rank(facts, &facts->posts->entries[planned->leader[group]], facts->now_utc);
 }
 
-static void planned_reset(posting_watch_scratch *scratch) {
+static void planned_reset(posting_watch_planned *planned) {
     for (uint32_t group = 0u; group < POSTING_WATCH_PLANNED_GROUPS; group++) {
-        scratch->planned_rank[group] = POSTING_ORDER_HIDDEN;
-        scratch->planned_count[group] = 0u;
-        scratch->planned_leader[group] = 0u;
+        planned->rank[group] = POSTING_ORDER_HIDDEN;
+        planned->count[group] = 0u;
+        planned->leader[group] = 0u;
     }
 }
 
 uint32_t posting_watch_rank_planned(const posting_watch_ctx *ctx) {
     const posting_view_facts *facts = &ctx->facts;
+    posting_watch_planned *planned = ctx->work.planned;
     uint32_t shown = 0u;
-    planned_reset(ctx->scratch);
+    planned_reset(planned);
     for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
         stands_now_answer answer;
         uint8_t reason = 0u;
         if (!planned_entry_applies(facts, entry)) continue;
-        planned_fill_answer(facts, entry, ctx->scratch->planned_words, &answer);
+        planned_fill_answer(facts, entry, planned->words, &answer);
         if (!planned_reason_of(facts, entry, &answer, &reason)) continue;
         planned_record_group(ctx, slot, reason);
     }
     for (uint32_t group = 0u; group < POSTING_WATCH_PLANNED_GROUPS; group++) {
-        shown += ctx->scratch->planned_rank[group] != POSTING_ORDER_HIDDEN ? 1u : 0u;
+        shown += planned->rank[group] != POSTING_ORDER_HIDDEN ? 1u : 0u;
     }
     return shown;
 }
 
-void posting_watch_planned_next(const posting_watch_ctx *ctx, uint32_t first_slot,
-                                const posting_order_key *cursor, posting_order_key *best) {
-    for (uint32_t group = 0u; group < POSTING_WATCH_PLANNED_GROUPS; group++) {
-        const uint32_t leader = ctx->scratch->planned_leader[group];
-        const posts_entry *entry = &ctx->facts.posts->entries[leader];
-        posting_order_key cand = {.rank = ctx->scratch->planned_rank[group], .stamp = -entry->due_utc * 1000000,
-                                  .slot = first_slot + group, .kind = POSTING_ALERT_POST_MISSED, .active = 1u};
-        if (cand.rank == POSTING_ORDER_HIDDEN) continue;
-        memcpy(cand.item_id, entry->post_id, EDITORIAL_ID_BYTES);
-        posting_order_consider(&cand, cursor, best);
-    }
+bool posting_watch_planned_is_unknown(uint32_t group) {
+    return (group % POSTING_WATCH_PLANNED_REASONS) == POSTING_WATCH_PLANNED_KEY_UNKNOWN;
+}
+
+posting_alert_step posting_watch_planned_step(uint32_t group) {
+    const uint32_t reason = group % POSTING_WATCH_PLANNED_REASONS;
+    return (posting_alert_step)PLANNED_STEPS[reason].step;
 }
 
 static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *ctx,
@@ -155,15 +152,16 @@ static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *c
         posting_view_buf_cstr(buf, stands_now_key_unknown_words());
         return;
     }
-    planned_fill_answer(&ctx->facts, entry, ctx->scratch->planned_words, &answer);
+    planned_fill_answer(&ctx->facts, entry, ctx->work.planned->words, &answer);
     if (answer.words.len > 0u) posting_view_buf_raw(buf, answer.words.ptr, answer.words.len);
     else posting_view_buf_cstr(buf, goes_out_words((goes_out_why)reason));
 }
 
 static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, uint8_t reason) {
     const planned_step *step = &PLANNED_STEPS[reason];
+    posting_alert_step kind = (posting_alert_step)step->step;
     posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, step->action != NULL ? step->action : "show");
+    posting_view_buf_cstr(buf, kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
     if (step->by_channel != 0u) {
         posting_view_buf_cstr(buf, " channel=");
         posting_view_buf_u64(buf, entry->channel);
@@ -175,8 +173,9 @@ static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, 
 }
 
 void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t group) {
+    const posting_watch_planned *planned = ctx->work.planned;
     const uint8_t reason = planned_byte(group % POSTING_WATCH_PLANNED_REASONS);
-    const posts_entry *entry = &ctx->facts.posts->entries[ctx->scratch->planned_leader[group]];
+    const posts_entry *entry = &ctx->facts.posts->entries[planned->leader[group]];
     const bool unknown = reason == POSTING_WATCH_PLANNED_KEY_UNKNOWN;
     posting_view_buf_cstr(buf, unknown ? "alert kind=planned_key_unknown channel=" : "alert kind=planned_not_going channel=");
     posting_view_buf_u64(buf, entry->channel);
@@ -186,17 +185,17 @@ void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_
     posting_view_buf_cstr(buf, " first_utc=");
     posting_view_buf_i64(buf, entry->due_utc);
     posting_view_buf_cstr(buf, " count=");
-    posting_view_buf_u64(buf, ctx->scratch->planned_count[group]);
+    posting_view_buf_u64(buf, planned->count[group]);
     planned_put_action(buf, entry, reason);
     posting_names_append_tail(buf, &ctx->facts, entry, " channel_name=");
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
-uint32_t posting_watch_stopped_planned_count(const posting_watch_scratch *scratch,
+uint32_t posting_watch_stopped_planned_count(const posting_watch_planned *planned,
                                              const posting_alert_record *record) {
     uint32_t count;
     if (record->channel == 0u || record->channel > EDITORIAL_CHANNELS_MAX) return 0u;
-    count = scratch->planned_count[planned_index(record->channel, GOES_OUT_STOPPED)];
-    if (planned_has_key_halt(record)) count += scratch->planned_count[planned_index(record->channel, GOES_OUT_NO_KEY)];
+    count = planned->count[planned_index(record->channel, GOES_OUT_STOPPED)];
+    if (planned_has_key_halt(record)) count += planned->count[planned_index(record->channel, GOES_OUT_NO_KEY)];
     return count;
 }

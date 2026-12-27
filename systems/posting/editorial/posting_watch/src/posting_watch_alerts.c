@@ -4,49 +4,27 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_watch/src/posting_watch_internal.h"
 
-static bool posting_watch_waits_in_line(const posting_watch_ctx *ctx, const posting_alert_record *record) {
-    const posts_entry *entry = record->kind == POSTING_ALERT_DRAFT_WAIT ? posts_find(ctx->facts.posts, record->post_id) : NULL;
-    return entry != NULL && !posting_facts_is_near(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, entry);
-}
-
-static void posting_watch_rank_alerts(const posting_watch_ctx *ctx) {
-    const posting_view_facts *facts = &ctx->facts;
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        const posting_alert_record *record = &facts->alerts->records[slot];
-        const posts_entry *entry = posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
-        bool shown = posting_rows_alert_shown(facts, record);
-        facts->order->alert_rank[slot] = shown ? posting_names_rank(facts, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
-        facts->order->draft_member[slot] = shown && posting_watch_waits_in_line(ctx, record) ? record->channel : 0u;
-    }
-}
-
-static void posting_watch_join_drafts(posting_view_order *order, uint8_t channel) {
-    posting_answer_lines_draft_join join = {.ranks = order->alert_rank, .out_ranks = order->alert_rank,
-                                            .members = order->draft_member, .cap = POSTING_ALERTS_CAP, .channel = channel};
-    posting_answer_lines_join_drafts(&join);
-}
-
 static size_t posting_watch_order_alerts(const posting_watch_ctx *ctx) {
-    size_t shown = posting_watch_more_alerts(ctx);
-    posting_watch_rank_alerts(ctx);
-    for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) posting_watch_join_drafts(ctx->facts.order, channel);
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        if (ctx->facts.order->alert_rank[slot] != POSTING_ORDER_HIDDEN) shown += 1u;
-    }
+    posting_watch_walk walk;
+    posting_watch_walk_row row;
+    size_t shown = 0u;
+    posting_watch_prepare(ctx);
+    posting_watch_walk_open(&walk, ctx);
+    while (posting_watch_walk_next(&walk, &row)) shown += 1u;
     return shown;
 }
 
 static posting_order_key posting_watch_next_alert(const posting_watch_ctx *ctx, const posting_order_key *cursor) {
-    const posting_view_facts *facts = &ctx->facts;
+    posting_watch_walk walk;
+    posting_watch_walk_row row;
     posting_order_key best = {0};
-    for (uint32_t slot = 0; slot < POSTING_ALERTS_CAP; slot++) {
-        const posting_alert_record *record = &facts->alerts->records[slot];
-        posting_order_key cand = {.rank = facts->order->alert_rank[slot], .stamp = -record->last_us, .slot = slot,
-                                  .kind = record->kind, .active = 1u};
-        memcpy(cand.item_id, record->subject, EDITORIAL_ID_BYTES);
+    posting_watch_walk_open(&walk, ctx);
+    while (posting_watch_walk_next(&walk, &row)) {
+        posting_order_key cand = {.rank = row.rank, .stamp = row.stamp, .slot = row.slot,
+                                  .kind = row.alert_kind, .active = 1u};
+        memcpy(cand.item_id, row.item_id, EDITORIAL_ID_BYTES);
         posting_order_consider(&cand, cursor, &best);
     }
-    posting_watch_more_next(ctx, cursor, &best);
     return best;
 }
 
@@ -113,7 +91,7 @@ static void posting_watch_put_planned(posting_view_buf *buf, const posting_watch
 static void posting_watch_put_draft_time(posting_view_buf *buf, const posting_watch_ctx *ctx, const posting_alert_record *record) {
     const posts_entry *entry = posts_find(ctx->facts.posts, record->post_id);
     posting_when_plan plan = {0};
-    if (entry != NULL) plan = posting_facts_proposal_of(&ctx->facts, &ctx->scratch->plan_room, ctx->now_us, entry);
+    if (entry != NULL) plan = posting_facts_proposal_of(&ctx->facts, ctx->work.plan_room, ctx->now_us, entry);
     posting_answer_lines_put_proposed(buf, &plan);
 }
 
@@ -122,7 +100,7 @@ static void posting_watch_put_stopped_planned(posting_view_buf *buf, const posti
     uint32_t held;
     if (record->kind != POSTING_ALERT_CHANNEL_HALTED && record->kind != POSTING_ALERT_REFRESH_FAILED) return;
     if (record != posting_alerts_stop_of(ctx->facts.alerts, record->channel)) return;
-    held = posting_watch_stopped_planned_count(ctx->scratch, record);
+    held = posting_watch_stopped_planned_count(ctx->work.planned, record);
     if (held == 0u) return;
     posting_view_buf_cstr(buf, " planned_posts=");
     posting_view_buf_u64(buf, held);

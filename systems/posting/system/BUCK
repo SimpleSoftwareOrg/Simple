@@ -1624,7 +1624,9 @@ c_test(
     deps = [":e2e_helpers"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
-        "//systems/posting/editorial/needs_you:needs_you",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/posting_watch:posting_watch",
+        "//systems/posting/shared/posting_keys:posting_keys",
         "//systems/venue/people/catalog:catalog",
     ],
 )
