@@ -83,8 +83,21 @@ void rawfile_header_build(unsigned char *header, uint32_t group_max, const unsig
 bool rawfile_header_check(const unsigned char *header, uint32_t *group_max, uint64_t *value);
 
 rawfile_rc rawfile_create(const rawfile_open_args *args, uint64_t *size);
+bool rawfile_name_fits(core_str_t name);
+rawfile_rc rawfile_read_header(rawfile_walk_state *walk, uint32_t *group_max, uint64_t *value);
+bool rawfile_place_given(const rawfile_place *place);
+rawfile_rc rawfile_begin(rawfile_walk_state *walk);
+rawfile_rc rawfile_commit_failed(rawfile *file, ports_kfs_err_t cause);
+
 rawfile_rc rawfile_walk(rawfile_walk_state *walk);
+const unsigned char *rawfile_walk_bytes(const rawfile_walk_state *walk);
+rawfile_rc rawfile_walk_find(rawfile_walk_state *walk, uint32_t *group_bytes, bool *found);
+rawfile_rc rawfile_walk_number(rawfile_walk_state *walk, uint64_t *number);
+
 rawfile_rc rawfile_cut(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length);
+bool rawfile_side_has_room(const rawfile_walk_state *walk, uint64_t length, uint64_t *size);
+bool rawfile_side_save(const rawfile_walk_state *walk, const unsigned char *tail, uint64_t length);
+rawfile_rc rawfile_cut_back(const rawfile_walk_state *walk);
 
 bool rawfile_mark_name(core_str_t name, char *mark, core_str_t *out);
 rawfile_rc rawfile_mark_probe(const rawfile_open_args *args, rawfile_opened *opened);

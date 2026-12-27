@@ -182,6 +182,8 @@ c_test(name = "evhost_wait_crash_test", srcs = ["tests/evhost_wait_crash_test.c"
 
 c_test(name = "evhost_crash_point_test", srcs = ["tests/evhost_crash_point_test.c"], deps = _DEPS)
 
+c_test(name = "evhost_early_route_test", srcs = ["tests/evhost_early_route_test.c"], deps = _DEPS)
+
 c_test(
     name = "evhost_forward_test",
     srcs = ["tests/evhost_forward_test.c"],

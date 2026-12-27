@@ -19,9 +19,15 @@ systems = ["systems/desk"]
 [[application]]
 name = "factory"
 root = "apps/factory"
+# The place of a system in the list of the factory is its number in the event file. Once the live file was opened with a
+# system, its row never moves, never changes its name and never goes. The rows behind that are the plan and may still
+# change: put them right before a later one is linked first. A route comes with the version that links the later one of
+# its two systems; after that only a new kind can get one (lib/rt/evhost README, "A route before its handler").
 systems = [{ name = "factory", root = "systems/factory_work" }, "systems/factory_front",
-           { name = "faults", root = "systems/factory_faults" },
-           { name = "crew", root = "systems/factory_crew" }, "systems/notices"]
+           "systems/landing", { name = "release", root = "systems/factory_release" },
+           "systems/workshop", "systems/fleet",
+           { name = "crew", root = "systems/factory_crew" }, { name = "items", root = "systems/factory_items" },
+           "systems/notices", { name = "faults", root = "systems/factory_faults" }, "systems/access"]
 [[application]]
 name = "fleet"
 root = "apps/fleet"
@@ -86,6 +92,7 @@ checked = [
     "tools/e2e",
     "tools/eventcopy",
     "tools/farcopy",
+    "tools/findticket",
     "tools/graphask",
     "tools/guard",
     "tools/hwmeter",
@@ -93,6 +100,7 @@ checked = [
     "tools/lake",
     "tools/landaudit",
     "tools/landfit",
+    "tools/landmove",
     "tools/landtrial",
     "tools/landwatch",
     "tools/layoutpage",
@@ -106,12 +114,16 @@ checked = [
     "tools/postshadow",
     "tools/quietpush",
     "tools/screenparts",
+    "tools/startcopy",
     "tools/whatships",
 ]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
           "lib/io/posix_proc/os"]
-# The append-only extension points of F502: headers of initializer rows included inside an array, never parsed alone.
-# Their rows are checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
+# The append-only extension points of F502: headers of initializer rows, which another file includes between the braces
+# of an array and which are no C on their own. The limits check reads them as such rows: comments, macros, line and file
+# length are held to the same limits as in every file, and a declaration or a type or function with a body stops it. Names
+# inside the rows are not looked at, as in every initializer. A header that is C on its own needs no line here. The meaning
+# of the rows is checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
 fragments = [
     "apps/club/app/club_house_bindings.h",
     "apps/club/app/club_inbox_bindings.h",
@@ -123,7 +135,6 @@ fragments = [
     "apps/club/app/club_trade_routes.h",
     "apps/club/app/club_trade_systems.h",
     "apps/club/app/club_trade_tables.h",
-    "apps/factory/app/factory_binding_rows.h",
     "apps/factory/app/factory_first_bindings.h",
     "apps/factory/app/factory_front_routes.h",
     "apps/factory/app/factory_front_systems.h",

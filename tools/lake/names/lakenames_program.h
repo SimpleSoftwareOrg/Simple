@@ -8,4 +8,6 @@
 
 int lakenames_program(const ev_application *application, const lakenames_place *places, uint32_t place_count);
 
+int lakenames_program_plain(const ev_application *application, const char *folder);
+
 #endif
