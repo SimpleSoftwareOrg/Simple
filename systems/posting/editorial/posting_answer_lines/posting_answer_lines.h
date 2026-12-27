@@ -106,7 +106,7 @@ void posting_answer_lines_put_answer_step(posting_view_buf *buf, uint8_t state,
 void posting_answer_lines_put_lost_pub(posting_view_buf *buf, bool is_edit, bool waits_person, bool with_parts);
 void posting_answer_lines_put_refused_change_reason(posting_view_buf *buf);
 void posting_answer_lines_put_seen_not_found(posting_view_buf *buf, bool with_step, bool with_parts);
-void posting_answer_lines_put_seen_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+void posting_answer_lines_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                                  const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel);
 void posting_answer_lines_put_settle_show(posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                           const uint8_t pub_id[EDITORIAL_ID_BYTES]);

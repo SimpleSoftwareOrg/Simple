@@ -116,8 +116,7 @@ static void format_wait_post(const posting_view_facts *facts, const posts_entry 
     posting_facts_put_wait_tail(buf, facts, entry);
 }
 
-static void format_wait_pub_reason(posting_view_buf *buf, const posting_view_facts *facts,
-                                   const publications_record *rec) {
+static void format_wait_pub_reason(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
     if (pub_follow_is_unclear(facts->follow, rec)) {
         posting_answer_lines_put_lost_pub(buf, rec->due_utc == 0, rec->state == EDITORIAL_PUB_WAITS_PERSON_STATE, true);
         return;
@@ -154,8 +153,7 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
     if (!item.has_begun && !item.is_late && posting_facts_goes_out_on_a_quiet_day(facts, rec)) posting_lines_put_quiet_note(buf);
 }
 
-static void format_wait_stopped(const posting_view_facts *facts, const publications_record *rec,
-                                posting_view_buf *buf) {
+static void format_wait_stopped(const posting_view_facts *facts, const publications_record *rec, posting_view_buf *buf) {
     posting_lines_put_wait_ids(buf, rec->pub_id, rec->post_id);
     posting_lines_put_wait_head(buf, rec->revision, rec->channel, "");
     if (posting_facts_held_deletion(facts, rec) != CHANGE_HELD_NOT) {
@@ -178,8 +176,7 @@ static bool format_wait_seen_not_found(const posting_view_facts *facts, const pu
     return true;
 }
 
-static void format_wait_pub(const posting_view_facts *facts, const publications_record *rec,
-                            posting_view_buf *buf) {
+static void format_wait_pub(const posting_view_facts *facts, const publications_record *rec, posting_view_buf *buf) {
     if (format_wait_seen_not_found(facts, rec, buf)) return;
     if (posting_view_held_group(facts, rec) != POSTING_VIEW_GROUP_NONE) {
         format_wait_stopped(facts, rec, buf);

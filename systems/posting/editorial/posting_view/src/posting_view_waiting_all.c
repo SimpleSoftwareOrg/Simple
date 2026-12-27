@@ -138,7 +138,7 @@ static void put_seen_not_found_row(posting_view_buf *buf, const posting_view_fac
         const publications_record *rec = &facts->pubs->records[slot];
         if (rec->state != EDITORIAL_PUB_LIVE_STATE) continue;
         if (!resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) continue;
-        if (count == 0u) posting_answer_lines_put_seen_not_found_row(buf, rec->pub_id, rec->post_id, rec->channel);
+        if (count == 0u) posting_answer_lines_not_found_row(buf, rec->pub_id, rec->post_id, rec->channel);
         count += 1u;
     }
     if (count < 2u) return;
