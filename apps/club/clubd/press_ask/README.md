@@ -38,7 +38,8 @@ The writer is a second wall: when cleaning changed a piece of a line, nothing is
 
 `lines`, in order:
 
-1. `Channel:`, `Event:`, `After your yes:` (rows `channel_name:`, `title:`, `after approve:`).
+1. `Channel:`, `Event:`, `After your yes:`, `Online now:` (rows `channel_name:`, `title:`, `after approve:`, `online:`). `online:` speaks of "the text
+   below", so it stands above the text.
 2. `Goes to: NAME, ROW (mark XXXX)` (row `place:`); `Bot: the TEST bot` for a test channel, else `Bot: none, a person posts it by hand` when the channel is not posted through its API, else `Bot: the real one`; and, when the place is known, a `Destination:` line that compares it with every post of the channel that has a remembered place (every post approved before, this one too).
 
 `more`: every other row of the sheet, in the sheet's order, up to `text:`. Labels: `Button`, `Starts`, `Ends`, `Event date`, `Language`, `Version`, `State`, `Needs`, `Proposed`, `Picture`; a row without a label is shown as it is, so a new row of posting is shown too. A picture is `Picture: NAME (mark XXXX)`, and a post without one says `Picture: none`.

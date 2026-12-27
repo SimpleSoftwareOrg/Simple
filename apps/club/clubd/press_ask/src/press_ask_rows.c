@@ -19,6 +19,7 @@ static const press_ask_label PRESS_ASK_FIRST[] = {
     {.row = "channel_name: ", .says = "Channel: "},
     {.row = "title: ", .says = "Event: "},
     {.row = "after approve: ", .says = "After your yes: "},
+    {.row = "online: ", .says = "Online now: "},
 };
 
 static const press_ask_label PRESS_ASK_LABELS[] = {
