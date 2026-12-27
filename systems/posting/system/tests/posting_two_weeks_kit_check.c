@@ -52,8 +52,9 @@ static bool two_weeks_bytes_has(core_str_t hay, const char *needle) {
 static void two_weeks_copy_body(const char *src, uint32_t len) {
     uint32_t out = 0u;
     for (uint32_t idx = 0u; idx < len && out + 1u < sizeof two_weeks_body_buf; idx++) {
-        char byte_val = src[idx];
-        two_weeks_body_buf[out++] = byte_val == '\0' ? ' ' : byte_val;
+        const bool is_end = src[idx] == '\0';
+        two_weeks_body_buf[out] = is_end ? ' ' : src[idx];
+        out += 1u;
     }
     two_weeks_body_buf[out] = '\0';
 }
@@ -68,13 +69,18 @@ static void two_weeks_parse_path(core_str_t path, char *key_out, char *method_ou
     two_weeks_copy_text(method_out, TWO_WEEKS_METHOD_MAX, (core_str_t){slash, (size_t)((path.ptr + path.len) - slash)});
 }
 
+static bool two_weeks_is_of_number(char symbol) {
+    const unsigned char code = (unsigned char)symbol;
+    return (code >= '0' && code <= '9') || code == '-';
+}
+
 static void two_weeks_parse_chat(const char *body, char out[TWO_WEEKS_CHAT_MAX]) {
     const char *found = strstr(body, "\"chat_id\":");
     uint32_t off = 10u;
     uint32_t pos = 0u;
     if (found == NULL) return;
     if (found[off] == '"') off += 1u;
-    while (((found[off + pos] >= '0' && found[off + pos] <= '9') || found[off + pos] == '-') && pos + 1u < TWO_WEEKS_CHAT_MAX) {
+    while (two_weeks_is_of_number(found[off + pos]) && pos + 1u < TWO_WEEKS_CHAT_MAX) {
         out[pos] = found[off + pos];
         pos += 1u;
     }
@@ -91,19 +97,20 @@ static bool two_weeks_key_missing(const char *key_name) {
 static void two_weeks_answer_go(ctest_t *test, const two_weeks_reply_spec *spec) {
     uint32_t wire_cap = 0u;
     unsigned char *wire = two_weeks_wire_buf(&wire_cap);
-    uint32_t body_len = spec->body != NULL ? (uint32_t)strlen(spec->body) : 0u;
+    uint32_t body_len = spec->body != NULL ? posting_kit_u32(strlen(spec->body)) : 0u;
     outcall_answered ans = {.go_seq = spec->go_seq, .status = spec->status, .outcome = spec->outcome,
                             .exchanged = spec->status != 0u ? 1u : 0u, .body_bytes = body_len};
     CHECK(test, sizeof ans + body_len <= wire_cap);
     memcpy(wire, &ans, sizeof ans);
     if (body_len > 0u) memcpy(wire + sizeof ans, spec->body, body_len);
-    CHECK_EQ_I64(test, posting_bench_step(two_weeks_state()->bench, CHANNELS_OUTCALL_ANSWERED, wire, (uint32_t)sizeof ans + body_len), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_step(two_weeks_state()->bench, CHANNELS_OUTCALL_ANSWERED, wire, posting_kit_u32(sizeof ans) + body_len), EVSTEP_DONE);
 }
 
 static void two_weeks_reply_ok_msg(ctest_t *test, uint64_t go_seq, const char *chat, const char *kind) {
     two_weeks_reply_spec spec = {.go_seq = go_seq, .status = 200u, .body = two_weeks_ans_buf};
     (void)snprintf(two_weeks_ans_buf, sizeof two_weeks_ans_buf, "{\"ok\":true,\"result\":{\"message_id\":%u,\"chat\":{\"id\":%s,\"type\":\"%s\"}}}",
-                   two_weeks_state()->next_msg_id++, chat, kind);
+                   two_weeks_state()->next_msg_id, chat, kind);
+    two_weeks_state()->next_msg_id++;
     two_weeks_answer_go(test, &spec);
 }
 
@@ -116,7 +123,8 @@ static void two_weeks_check_staff_once(ctest_t *test, const two_weeks_staff_rec 
     two_weeks_copy_text(two_weeks_line_buf, sizeof two_weeks_line_buf, (core_str_t){cursor, end != NULL ? (size_t)(end - cursor) : strlen(cursor)});
     for (uint32_t idx = 0u; idx < ctx->told_count; idx++) CHECK(test, strcmp(ctx->told_lines[idx], two_weeks_line_buf) != 0);
     if (ctx->told_count < TWO_WEEKS_TELLINGS_MAX) {
-        two_weeks_copy_text(ctx->told_lines[ctx->told_count++], TWO_WEEKS_TEXT_MAX, core_str_from_cstr(two_weeks_line_buf));
+        two_weeks_copy_text(ctx->told_lines[ctx->told_count], TWO_WEEKS_TEXT_MAX, core_str_from_cstr(two_weeks_line_buf));
+        ctx->told_count++;
     }
 }
 
@@ -177,7 +185,8 @@ static void two_weeks_handle_staff(ctest_t *test, const two_weeks_call_rec *meta
     two_weeks_reply_spec no_key = {.go_seq = meta->go_seq, .outcome = TWO_WEEKS_DRV_NO_SECRET, .body = ""};
     two_weeks_staff_rec *srec;
     if (ctx->staff_count >= TWO_WEEKS_STAFF_MAX) return;
-    srec = &ctx->staff_calls[ctx->staff_count++];
+    srec = &ctx->staff_calls[ctx->staff_count];
+    ctx->staff_count++;
     srec->go_seq = meta->go_seq;
     srec->utc = meta->utc;
     srec->is_first = strstr(two_weeks_body_buf, "Simple will write here") != NULL ? 1u : 0u;
@@ -196,7 +205,7 @@ static bool two_weeks_read_request(const rawfile_record *raw, two_weeks_call_rec
     uint32_t body_off;
     if (raw->head.len < sizeof fixed) return false;
     memcpy(&fixed, raw->payload, sizeof fixed);
-    path_off = (uint32_t)sizeof fixed + fixed.method_bytes + fixed.host_bytes;
+    path_off = posting_kit_u32(sizeof fixed) + fixed.method_bytes + fixed.host_bytes;
     body_off = path_off + fixed.path_bytes + fixed.type_bytes;
     if (body_off + fixed.body_bytes > raw->head.len) return false;
     memset(meta, 0, sizeof *meta);
@@ -208,11 +217,24 @@ static bool two_weeks_read_request(const rawfile_record *raw, two_weeks_call_rec
     return true;
 }
 
-void two_weeks_handle_outcall(ctest_t *test, const void *raw_rec) {
+static void two_weeks_note_call(ctest_t *test, const two_weeks_call_rec *meta) {
     two_weeks_world *ctx = two_weeks_state();
-    const rawfile_record *raw = raw_rec;
     two_weeks_call_rec *crec;
     const char *field;
+    CHECK(test, ctx->call_count < TWO_WEEKS_CALLS_MAX);
+    if (ctx->call_count >= TWO_WEEKS_CALLS_MAX) return;
+    crec = &ctx->calls[ctx->call_count];
+    ctx->call_count++;
+    *crec = *meta;
+    crec->is_send = strcmp(crec->method, "sendPhoto") == 0 || strcmp(crec->method, "sendMessage") == 0 ? 1u : 0u;
+    field = crec->is_send != 0u || strcmp(crec->method, "editMessageCaption") == 0 ? "\"caption\":\"" : "\"text\":\"";
+    two_weeks_parse_json_str(two_weeks_body_buf, field, crec->text, sizeof crec->text);
+    two_weeks_check_approved(test, crec);
+    two_weeks_respond_channel(test, crec);
+}
+
+void two_weeks_handle_outcall(ctest_t *test, const void *raw_rec) {
+    const rawfile_record *raw = raw_rec;
     if (!two_weeks_read_request(raw, &two_weeks_meta)) {
         CHECK(test, false);
         return;
@@ -221,15 +243,7 @@ void two_weeks_handle_outcall(ctest_t *test, const void *raw_rec) {
         two_weeks_handle_staff(test, &two_weeks_meta);
         return;
     }
-    CHECK(test, ctx->call_count < TWO_WEEKS_CALLS_MAX);
-    if (ctx->call_count >= TWO_WEEKS_CALLS_MAX) return;
-    two_weeks_meta.is_send = (strcmp(two_weeks_meta.method, "sendPhoto") == 0 || strcmp(two_weeks_meta.method, "sendMessage") == 0) ? 1u : 0u;
-    crec = &ctx->calls[ctx->call_count++];
-    *crec = two_weeks_meta;
-    field = crec->is_send != 0u || strcmp(crec->method, "editMessageCaption") == 0 ? "\"caption\":\"" : "\"text\":\"";
-    two_weeks_parse_json_str(two_weeks_body_buf, field, crec->text, sizeof crec->text);
-    two_weeks_check_approved(test, crec);
-    two_weeks_respond_channel(test, crec);
+    two_weeks_note_call(test, &two_weeks_meta);
 }
 
 void two_weeks_accept_declare(ctest_t *test, const void *raw_rec) {

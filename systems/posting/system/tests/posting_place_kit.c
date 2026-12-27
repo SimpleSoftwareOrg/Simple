@@ -33,7 +33,7 @@ void place_kit_ids(ctest_t *test, uint16_t route_id, const char *value) {
     memcpy(place_kit_room, &ids, sizeof ids);
     memcpy(place_kit_room + sizeof ids, value, len);
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, place_kit_room,
-                                          (uint32_t)(sizeof ids + len)), EVSTEP_DONE);
+                                          posting_kit_u32(sizeof ids + len)), EVSTEP_DONE);
 }
 
 void place_kit_event(ctest_t *test, uint8_t brand, uint8_t extra_brands, uint8_t kind) {

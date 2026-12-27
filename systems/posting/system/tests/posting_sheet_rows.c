@@ -34,7 +34,7 @@ static void rows_step(ctest_t *test, uint16_t kind, const void *event, uint32_t 
 
 static void rows_step_text(ctest_t *test, const rows_fact *fact, const char *text) {
     static _Alignas(8) unsigned char room[ROWS_TAIL];
-    const uint32_t bytes = fact->bytes + (uint32_t)strlen(text);
+    const uint32_t bytes = fact->bytes + posting_kit_u32(strlen(text));
     CHECK(test, bytes <= sizeof room);
     memcpy(room, fact->head, fact->bytes);
     memcpy(room + fact->bytes, text, strlen(text));
@@ -192,7 +192,7 @@ static void rows_chat_back(ctest_t *test) {
 }
 
 static void rows_no_place(ctest_t *test) {
-    const editorial_route_ids_set ids = {.channel = ROWS_BOT, .id_count = 1, .kinds = {EDITORIAL_ROUTE_ID_OTHER}, .len_0 = (uint8_t)strlen(APPROVAL_KIT_BASE)};
+    const editorial_route_ids_set ids = {.channel = ROWS_BOT, .id_count = 1, .kinds = {EDITORIAL_ROUTE_ID_OTHER}, .len_0 = posting_kit_u8(strlen(APPROVAL_KIT_BASE))};
     rows_step_text(test, &(rows_fact){.head = &ids, .bytes = sizeof ids, .kind = EDITORIAL_ROUTE_IDS_SET}, APPROVAL_KIT_BASE);
 }
 
@@ -240,7 +240,10 @@ static void rows_hour_back(ctest_t *test) {
 static void rows_quiet(ctest_t *test, uint16_t kind) {
     editorial_rule_quiet_date quiet = {0};
     CHECK(test, rules_day_from_ymd(2027, 1, 15, &quiet.local_day));
-    for (uint32_t day = 0; day < ROWS_DAYS; day++, quiet.local_day++) rows_step(test, kind, &quiet, sizeof quiet);
+    for (uint32_t day = 0; day < ROWS_DAYS; day++) {
+        rows_step(test, kind, &quiet, sizeof quiet);
+        quiet.local_day++;
+    }
 }
 
 static void rows_quiet_days(ctest_t *test) {

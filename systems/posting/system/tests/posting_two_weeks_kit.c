@@ -72,7 +72,7 @@ two_weeks_world *two_weeks_state(void) {
 }
 
 unsigned char *two_weeks_wire_buf(uint32_t *cap_out) {
-    if (cap_out != NULL) *cap_out = (uint32_t)sizeof two_weeks_wire;
+    if (cap_out != NULL) *cap_out = posting_kit_u32(sizeof two_weeks_wire);
     return two_weeks_wire;
 }
 
@@ -81,17 +81,17 @@ int64_t two_weeks_local_utc(int32_t day_index, int32_t hour, int32_t minute) {
 }
 
 void two_weeks_copy_text(char *dst, uint32_t cap, core_str_t src) {
-    uint32_t len = src.len < cap - 1u ? (uint32_t)src.len : cap - 1u;
+    uint32_t len = src.len < cap - 1u ? posting_kit_u32(src.len) : cap - 1u;
     if (len > 0u) memcpy(dst, src.ptr, len);
     dst[len] = '\0';
 }
 
 static void two_weeks_seed_person(ctest_t *test, uint32_t person, const char *email) {
     size_t elen = strlen(email);
-    people_added added = {.person = person, .email_bytes = (uint16_t)elen};
+    people_added added = {.person = person, .email_bytes = posting_kit_u16(elen)};
     memcpy(two_weeks_wire, &added, sizeof added);
     memcpy(two_weeks_wire + sizeof added, email, elen);
-    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_ADDED, two_weeks_wire, (uint32_t)(sizeof added + elen)), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_ADDED, two_weeks_wire, posting_kit_u32(sizeof added + elen)), EVSTEP_DONE);
 }
 
 static void two_weeks_seed_owner(ctest_t *test) {
@@ -101,7 +101,7 @@ static void two_weeks_seed_owner(ctest_t *test) {
     two_weeks_seed_person(test, TWO_WEEKS_APPROVER, TWO_WEEKS_APPROVER_EMAIL);
     memcpy(two_weeks_wire, &seed, sizeof seed);
     memcpy(two_weeks_wire + sizeof seed, TWO_WEEKS_OWNER_EMAIL, elen);
-    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, two_weeks_wire, (uint32_t)(sizeof seed + elen)),
+    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, two_weeks_wire, posting_kit_u32(sizeof seed + elen)),
                  EVSTEP_DONE);
 }
 
@@ -122,11 +122,11 @@ static bool two_weeks_send_call(ctest_t *test, const two_weeks_call_spec *spec) 
     size_t alen = strlen(spec->args);
     uint16_t reply_kind = spec->slot == CHANNELS_SCOPE ? CHANNELS_CALL_REPLY : EDITORIAL_CALL_REPLY;
     call_request req = {.ticket = {.conn = 7000u, .person = spec->person, .tool = spec->tool, .caller = 1u},
-                        .starts = two_weeks_ctx.starts, .address = {.system = 1u, .slot = spec->slot}, .args_bytes = (uint32_t)alen};
+                        .starts = two_weeks_ctx.starts, .address = {.system = 1u, .slot = spec->slot}, .args_bytes = posting_kit_u32(alen)};
     CHECK(test, alen <= sizeof two_weeks_wire - sizeof req);
     memcpy(two_weeks_wire, &req, sizeof req);
     memcpy(two_weeks_wire + sizeof req, spec->args, alen);
-    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_CALL_REQUEST_7, two_weeks_wire, (uint32_t)(sizeof req + alen)), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_CALL_REQUEST_7, two_weeks_wire, posting_kit_u32(sizeof req + alen)), EVSTEP_DONE);
     return two_weeks_read_reply(reply_kind, two_weeks_ctx.reply, sizeof two_weeks_ctx.reply);
 }
 
@@ -146,7 +146,7 @@ void two_weeks_set_key(ctest_t *test, uint8_t key_num, uint8_t action) {
                                 .person = TWO_WEEKS_OWNER, .key = key_num, .action = action};
     if (action == CHANNELS_KEY_SET || action == CHANNELS_KEY_BACK) {
         evt.is_set = 1u;
-        evt.fingerprint[0] = (uint8_t)(0x30u + key_num);
+        evt.fingerprint[0] = posting_kit_u8(0x30u + key_num);
     }
     CHECK_EQ_I64(test, posting_bench_step(two_weeks_ctx.bench, CHANNELS_KEY_CHANGED, &evt, sizeof evt), EVSTEP_DONE);
     if (key_num == TWO_WEEKS_KEY_TEST) two_weeks_ctx.has_test_key = evt.is_set;
@@ -233,7 +233,8 @@ static void two_weeks_record_approved(const char *post_hex, const char *chat, co
     two_weeks_approved_rec *slot;
     size_t len;
     if (two_weeks_ctx.approved_count >= TWO_WEEKS_APPROVED_MAX) return;
-    slot = &two_weeks_ctx.approved[two_weeks_ctx.approved_count++];
+    slot = &two_weeks_ctx.approved[two_weeks_ctx.approved_count];
+    two_weeks_ctx.approved_count++;
     memset(slot, 0, sizeof *slot);
     two_weeks_copy_text(slot->post_hex, sizeof slot->post_hex, core_str_from_cstr(post_hex));
     two_weeks_copy_text(slot->chat, sizeof slot->chat, core_str_from_cstr(chat));
@@ -303,7 +304,7 @@ void two_weeks_drain_now(ctest_t *test) {
 void two_weeks_advance_to(ctest_t *test, int64_t target_utc) {
     while (two_weeks_ctx.now_utc < target_utc) {
         int64_t left = target_utc - two_weeks_ctx.now_utc;
-        uint32_t step = left > TWO_WEEKS_STEP_S ? TWO_WEEKS_STEP_S : (uint32_t)left;
+        uint32_t step = left > TWO_WEEKS_STEP_S ? TWO_WEEKS_STEP_S : posting_kit_seconds(left);
         two_weeks_ctx.urgent_seen = 0u;
         two_weeks_step_both(test, step);
         if (two_weeks_ctx.urgent_seen != 0u && left > 6u) two_weeks_drain_now(test);

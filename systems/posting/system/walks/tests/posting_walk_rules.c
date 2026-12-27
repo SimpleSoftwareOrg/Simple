@@ -27,7 +27,8 @@ static void walk_keep_anyway(uint32_t rule, const char *words, const char *more)
         if (verdict.found[index].rule == rule && strcmp(verdict.found[index].words, whole) == 0) return;
     }
     if (verdict.count >= WALK_FOUND) return;
-    finding = &verdict.found[verdict.count++];
+    finding = &verdict.found[verdict.count];
+    verdict.count++;
     finding->rule = rule;
     memcpy(finding->words, whole, sizeof whole);
     memcpy(finding->trail, walk_now()->trail, sizeof finding->trail);
@@ -84,7 +85,9 @@ static void walk_add_step(const char *name, const char *row, uint8_t is_alert, u
     (void)snprintf(step.row, sizeof step.row, "%s", row);
     step.is_alert = is_alert;
     step.is_first = is_first;
-    if (!walk_has_step(&step) && lists.count < WALK_STEPS) lists.steps[lists.count++] = step;
+    if (walk_has_step(&step) || lists.count >= WALK_STEPS) return;
+    lists.steps[lists.count] = step;
+    lists.count++;
 }
 
 static bool walk_is_an_act(const char *name) {
@@ -307,6 +310,14 @@ static void walk_judge_a_lasting_notice(ctest_t *test) {
     if (lists.own > 0) walk_keep(WALK_RULE_NO_END, "a notice stays after the event is over: ", lists.count > 0 ? lists.steps[0].row : "");
 }
 
+static void walk_follow_ended(ctest_t *test, const char *first) {
+    static char words[WALK_WORDS];
+    walk_judge_rows_left(first);
+    (void)snprintf(words, sizeof words, "after %s and the steps that follow", first);
+    walk_judge_end(test, words);
+    walk_judge_a_lasting_notice(test);
+}
+
 static void walk_follow(ctest_t *test, const char *first) {
     static walk_step step;
     static char words[WALK_WORDS];
@@ -317,10 +328,7 @@ static void walk_follow(ctest_t *test, const char *first) {
         walk_judge_every_advice();
         next = walk_first_act();
         if (next == NULL) {
-            walk_judge_rows_left(first);
-            (void)snprintf(words, sizeof words, "after %s and the steps that follow", first);
-            walk_judge_end(test, words);
-            walk_judge_a_lasting_notice(test);
+            walk_follow_ended(test, first);
             return;
         }
         step = *next;
@@ -411,7 +419,7 @@ static bool walk_own_row_says(const char *words) {
     walk_name_post(own);
     for (const char *line = approval_kit_reply(); line != NULL; line = strchr(line, '\n')) {
         line += *line == '\n' ? 1 : 0;
-        (void)snprintf(row, sizeof row, "%.*s", (int)strcspn(line, "\n"), line);
+        (void)snprintf(row, sizeof row, "%.*s", posting_kit_int(strcspn(line, "\n")), line);
         if (walk_says(row, own) && walk_says(row, words)) return true;
     }
     return false;

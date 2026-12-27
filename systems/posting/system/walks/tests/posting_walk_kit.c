@@ -26,7 +26,8 @@ bool walk_is_excused(uint32_t rule) {
 void walk_note_anyway(uint32_t rule, const char *words, const char *more) {
     walk_finding *finding;
     if (walk_state.finding_count >= WALK_FINDINGS) return;
-    finding = &walk_state.findings[walk_state.finding_count++];
+    finding = &walk_state.findings[walk_state.finding_count];
+    walk_state.finding_count++;
     finding->rule = rule;
     (void)snprintf(finding->words, sizeof finding->words, "%s%.250s", words, more);
 }
@@ -187,9 +188,17 @@ static void walk_judge_call(const walk_call *call, walk_message *message) {
     if (call->method == WALK_DELETE && message != NULL) walk_judge_deletion(message);
 }
 
+static void walk_judge_the_send(walk_call *call, const rawfile_record *record) {
+    walk_message *message = walk_message_of(call->number);
+    memcpy(call->pub_id, walk_state.started, sizeof call->pub_id);
+    call->place = walk_state.approved_place;
+    walk_judge_place(call, message, (const char *)record->payload, record->head.len);
+    walk_judge_call(call, message);
+    walk_state.call = *call;
+}
+
 static void walk_read_request(const rawfile_record *record) {
     static walk_call call;
-    walk_message *message;
     memset(&call, 0, sizeof call);
     call.is_open = 1;
     call.version = walk_state.approved_version;
@@ -205,12 +214,7 @@ static void walk_read_request(const rawfile_record *record) {
         walk_looks(&call);
         return;
     }
-    memcpy(call.pub_id, walk_state.started, sizeof call.pub_id);
-    message = walk_message_of(call.number);
-    call.place = walk_state.approved_place;
-    walk_judge_place(&call, message, (const char *)record->payload, record->head.len);
-    walk_judge_call(&call, message);
-    walk_state.call = call;
+    walk_judge_the_send(&call, record);
 }
 
 void walk_hex(const uint8_t bytes[EDITORIAL_ID_BYTES], char words[WALK_HEX]) {
@@ -223,7 +227,7 @@ static void walk_read_started(const rawfile_record *record) {
     memcpy(&started, record->payload, sizeof started);
     if (walk_twin_started(&started)) return;
     walk_hex(started.pub_id, walk_state.started);
-    walk_state.operation = (uint8_t)started.operation;
+    walk_state.operation = posting_kit_u8(started.operation);
 }
 
 static void walk_read_plan(const rawfile_record *record) {
@@ -250,28 +254,28 @@ static void walk_read_pack(const rawfile_record *record) {
     walk_hex(pack.pub_id, walk_state.pack);
 }
 
-static void walk_read_due(const rawfile_record *record) {
+static bool walk_rules_allow(const rules_state *rules, core_str_t text, uint8_t channel) {
     static uint8_t walk_text_buf[EDITORIAL_TEXT_MAX];
-    const rules_state *rules;
-    const posts_state *posts;
+    rules_post_text_req request = {.bytes = walk_text_buf, .length = text.len, .channel = channel};
+    rules_text_answer answer;
+    if (text.len > 0u) memcpy(walk_text_buf, text.ptr, text.len);
+    rules_check_post_text(rules, &request, &answer);
+    return answer.allowed == 1u;
+}
+
+static void walk_read_due(const rawfile_record *record) {
+    const rules_state *rules = posting_bench_rules(approval_kit_bench());
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
     editorial_pub_due due;
     core_str_t text;
-    rules_post_text_req request;
-    rules_text_answer answer;
-    if (record->head.len != sizeof due) return;
+    if (record->head.len != sizeof due || rules == NULL || posts == NULL) return;
     memcpy(&due, record->payload, sizeof due);
-    rules = posting_bench_rules(approval_kit_bench());
-    posts = posting_bench_posts(approval_kit_bench());
-    if (rules == NULL || posts == NULL) return;
     text = posts_text_of(posts, due.post_id);
-    if (text.ptr == NULL || text.len > sizeof walk_text_buf) {
+    if (text.ptr == NULL || text.len > EDITORIAL_TEXT_MAX) {
         walk_note(WALK_RULE_LOST_POST, "a post whose text cannot be read was handed over", "");
         return;
     }
-    if (text.len > 0u) memcpy(walk_text_buf, text.ptr, text.len);
-    request = (rules_post_text_req){.bytes = walk_text_buf, .length = text.len, .channel = due.channel};
-    rules_check_post_text(rules, &request, &answer);
-    if (answer.allowed != 1u) {
+    if (!walk_rules_allow(rules, text, due.channel)) {
         walk_note(WALK_RULE_LOST_POST, "a post refused by the rules was handed over", "");
     }
 }

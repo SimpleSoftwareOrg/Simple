@@ -89,7 +89,7 @@ static bool walk_line_changed(const char *label, const char *now) {
 
 uint32_t walk_shown_text(const char *shown) {
     const char *found = strstr(shown, "\ntext:\nText number ");
-    return found == NULL ? 0 : (uint32_t)strtoul(found + strlen("\ntext:\nText number "), NULL, 10);
+    return found == NULL ? 0 : posting_kit_u32(strtoul(found + strlen("\ntext:\nText number "), NULL, 10));
 }
 
 static const char *walk_other_than_shown(ctest_t *test) {
@@ -270,7 +270,7 @@ static bool walk_loses_its_deletion(ctest_t *test) {
 static bool walk_time_to(int64_t utc) {
     const int64_t now = walk_clock();
     if (now >= utc) return false;
-    walk_pass((uint32_t)(utc - now));
+    walk_pass(posting_kit_seconds(utc - now));
     for (uint32_t turn = 0; walk_now()->is_by_hand != 0 && turn < 2u; turn++) walk_pass(1u);
     return true;
 }
@@ -312,13 +312,13 @@ static bool walk_edit_price(ctest_t *test) {
 static bool walk_ban_draft_word(ctest_t *test) {
     static _Alignas(8) unsigned char room[sizeof(editorial_rule_term) + 16u];
     const char *word = walk_now()->draft_text == 0u ? "dance" : "number";
-    uint8_t word_len = (uint8_t)strlen(word);
+    uint8_t word_len = posting_kit_u8(strlen(word));
     editorial_rule_term added = {.term_bytes = word_len};
     (void)test;
     memcpy(room, &added, sizeof added);
     memcpy(room + sizeof added, word, word_len);
     return posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_TERM_ADDED, room,
-                              (uint32_t)(sizeof added + word_len)) == EVSTEP_DONE;
+                              posting_kit_u32(sizeof added + word_len)) == EVSTEP_DONE;
 }
 
 static bool walk_forbid_prices(ctest_t *test) {
@@ -377,13 +377,13 @@ void walk_draft_without_event(ctest_t *test, uint8_t channel, uint32_t number, c
                                     .channel = channel, .brand = 1, .lang = {'e', 'n'},
                                     .origin = EDITORIAL_ORIGIN_PERSON, .actor = EDITORIAL_ORIGIN_PERSON};
     if (length > sizeof room - sizeof draft) return;
-    memcpy(&draft.text_bytes, &(uint16_t){(uint16_t)length}, sizeof(uint16_t));
+    memcpy(&draft.text_bytes, &(uint16_t){posting_kit_u16(length)}, sizeof(uint16_t));
     posting_bench_id(draft.post_id, 0x10u, number);
     posting_bench_id(draft.event_id, 0x20u, number);
     posting_approval_mark_no_event(draft.event_id);
     memcpy(room, &draft, sizeof draft);
     memcpy(room + sizeof draft, text, length);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_DRAFT_WANTED, room, (uint32_t)(sizeof draft + length)), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_DRAFT_WANTED, room, posting_kit_u32(sizeof draft + length)), EVSTEP_DONE);
 }
 
 static void walk_simple_drafts(ctest_t *test) {
@@ -400,7 +400,7 @@ static void walk_simple_drafts(ctest_t *test) {
     memcpy(room, &content, sizeof content);
     memcpy(room + sizeof content, text, sizeof text - 1u);
     CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, room,
-                                            (uint32_t)(sizeof content + sizeof text - 1u)), EVSTEP_DONE);
+                                            posting_kit_u32(sizeof content + sizeof text - 1u)), EVSTEP_DONE);
     approval_kit_event(test, walk_now()->start_utc, WALK_PUBLISHED);
 }
 
@@ -413,7 +413,7 @@ static void walk_plan(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, 100), EVSTEP_DONE);
 }
 
-static void walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) {
+static void walk_open_world(ctest_t *test, uint8_t channel, uint8_t kind) {
     walk_world *world = walk_now();
     memset(world, 0, sizeof *world);
     world->test = test;
@@ -422,7 +422,11 @@ static void walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) 
     world->kind = kind;
     world->channel = channel;
     world->flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE;
-    approval_kit_open(test, walk_now()->channel, world->flags);
+    approval_kit_open(test, channel, world->flags);
+}
+
+static void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twin) {
+    walk_open_world(test, channel, kind);
     if (kind == WALK_BY_HAND) approval_kit_schedule(test, walk_now()->channel, POSTING_BENCH_START_UTC + 50);
     if (walk_is_in_a_week()) walk_open_the_week(test);
     if (has_twin) walk_open_the_twin(test);
@@ -433,7 +437,7 @@ static void walk_open(ctest_t *test, uint8_t channel, char kind, bool has_twin) 
     walk_read_log();
 }
 
-static bool walk_is_a_start(uint8_t channel, char kind) {
+static bool walk_is_a_start(uint8_t channel, uint8_t kind) {
     return channel != WALK_GOOGLE || (kind != WALK_NO_EVENT && kind != WALK_WEEK_NO_EVENT);
 }
 
@@ -447,8 +451,9 @@ bool walk_play(ctest_t *test, const char *story) {
     const bool has_twin = story[0] == '2';
     if (channel != WALK_TELEGRAM || has_twin) story++;
     const bool has_kind = story[0] != '\0' && strchr("hnWQZ", story[0]) != NULL;
-    if (!walk_is_a_start(channel, story[0])) return false;
-    walk_open(test, channel, (char)(has_kind ? story[0] : 0), has_twin);
+    const uint8_t kind = has_kind ? (uint8_t)story[0] : 0u;
+    if (!walk_is_a_start(channel, kind)) return false;
+    walk_open(test, channel, kind, has_twin);
     for (const char *step = story + (has_kind ? 1 : 0); *step != '\0'; step++) {
         if (!walk_act(test, *step)) return false;
     }

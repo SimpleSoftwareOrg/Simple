@@ -118,17 +118,17 @@ static bool walk_approve_as_told(ctest_t *test, const walk_step *step) {
 
 static const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action, const char *args) {
     static _Alignas(8) unsigned char room[sizeof(call_request) + WALK_PACK_ARGS];
-    const uint32_t length = (uint32_t)strlen(args);
+    const uint32_t length = posting_kit_u32(strlen(args));
     const uint32_t started = approval_kit_count(EV_KIND_STARTED);
     const call_request request = {.ticket = {.conn = WALK_PACK_CONN, .person = APPROVAL_KIT_PERSON,
-                                             .tool = (uint16_t)(ASSIST_MANUAL_TOOL_FIRST + action), .caller = CALL_CALLER_PERSON},
+                                             .tool = posting_kit_u16(ASSIST_MANUAL_TOOL_FIRST + action), .caller = CALL_CALLER_PERSON},
                                   .starts = started > 1u ? started + 1u : started, .address = {.system = 1, .slot = ASSIST_SCOPE}, .args_bytes = length};
     const posting_bench_record *record;
     call_reply reply;
     if (length > WALK_PACK_ARGS) return NULL;
     memcpy(room, &request, sizeof request);
     memcpy(room + sizeof request, args, length);
-    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALL_REQUEST_7, room, (uint32_t)sizeof request + length),
+    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_CALL_REQUEST_7, room, posting_kit_u32(sizeof request) + length),
                  EVSTEP_DONE);
     record = posting_bench_first_kind(approval_kit_bench(), ASSIST_CALL_REPLY);
     if (record == NULL || record->head.len < sizeof reply) return NULL;
@@ -138,7 +138,7 @@ static const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action,
 
 static uint32_t walk_text_in(const posting_bench_record *record) {
     static const char label[] = "Text number ";
-    const uint32_t length = (uint32_t)sizeof label - 1u;
+    const uint32_t length = posting_kit_u32(sizeof label) - 1u;
     char number[12] = "";
     for (uint32_t place = 0; place + length < record->head.len; place++) {
         const uint32_t left = record->head.len - place - length;
@@ -146,7 +146,7 @@ static uint32_t walk_text_in(const posting_bench_record *record) {
         memcpy(number, (const char *)record->payload + place + length, left < sizeof number ? left : sizeof number - 1u);
         break;
     }
-    return (uint32_t)strtoul(number, NULL, 10);
+    return posting_kit_u32(strtoul(number, NULL, 10));
 }
 
 static void walk_judge_pack(uint32_t text) {
@@ -191,11 +191,11 @@ static void walk_make_an_owner(ctest_t *test) {
     memcpy(room, &person, sizeof person);
     memcpy(room + sizeof person, words, sizeof words - 1u);
     CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_PEOPLE_ADDED, room,
-                                            (uint32_t)(sizeof person + sizeof words - 1u)), EVSTEP_DONE);
+                                            posting_kit_u32(sizeof person + sizeof words - 1u)), EVSTEP_DONE);
     memcpy(room, &owners, sizeof owners);
     memcpy(room + sizeof owners, words + 5, sizeof words - 6u);
     CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, room,
-                                            (uint32_t)(sizeof owners + sizeof words - 6u)), EVSTEP_DONE);
+                                            posting_kit_u32(sizeof owners + sizeof words - 6u)), EVSTEP_DONE);
 }
 
 static bool walk_line_has(const char *line, const char *words) {
@@ -204,7 +204,7 @@ static bool walk_line_has(const char *line, const char *words) {
 }
 
 bool walk_answer_names(const char *answer, const walk_named *post) {
-    const unsigned minute = (unsigned)((post->utc / 60 + 120) % 1440);
+    const unsigned minute = posting_kit_seconds((post->utc / 60 + 120) % 1440);
     uint32_t named = 0;
     bool has_own = false;
     char at_time[16];
@@ -226,7 +226,7 @@ static void walk_read_title(char *title, size_t room) {
     title[0] = '\0';
     if (found == NULL) return;
     found += sizeof LABEL - 1u;
-    (void)snprintf(title, room, "%.*s", (int)strcspn(found, "\n"), found);
+    (void)snprintf(title, room, "%.*s", posting_kit_int(strcspn(found, "\n")), found);
 }
 
 bool walk_switch_back(ctest_t *test) {

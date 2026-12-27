@@ -22,7 +22,8 @@ static const char *twin_find(const char *bytes, size_t length, const char *needl
 
 static uint32_t twin_text(const char *bytes, size_t length) {
     const char *found = twin_find(bytes, length, TWIN_WORDS);
-    return found != NULL && found < bytes + length && *found >= '0' && *found <= '9' ? (uint32_t)(*found - '0') : 0;
+    const uint32_t digit = found != NULL && found < bytes + length ? (unsigned char)*found : 0u;
+    return digit >= '0' && digit <= '9' ? digit - '0' : 0u;
 }
 
 static bool twin_tool(ctest_t *test, uint16_t tool, const char *more) {

@@ -59,7 +59,7 @@ static int64_t week_latest(void) {
 static bool walk_waits_for_its_time(void) {
     const int64_t left = POSTING_BENCH_START_UTC + WALK_LATER_S - walk_clock();
     if (left <= 0) return false;
-    walk_pass((uint32_t)left);
+    walk_pass(posting_kit_seconds(left));
     return true;
 }
 
@@ -68,7 +68,7 @@ bool walk_week_goes_out(ctest_t *test) {
     (void)test;
     if (walk_now()->kind == WALK_FOR_LATER) return walk_waits_for_its_time();
     if (!walk_is_in_a_week() || left <= 0) return false;
-    walk_pass((uint32_t)left);
+    walk_pass(posting_kit_seconds(left));
     return true;
 }
 

@@ -206,7 +206,7 @@ typedef struct walk_world {
     uint8_t place_before;
     uint8_t has_yes_before;
     walk_twin twin;
-    char kind;
+    uint8_t kind;
     char neighbour[WALK_HEX];
     char started[WALK_HEX];
     char pack[WALK_HEX];

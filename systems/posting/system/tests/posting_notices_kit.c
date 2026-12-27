@@ -13,7 +13,7 @@ static void notices_kit_people(ctest_t *test, uint16_t kind, const void *head, u
     memcpy(room, head, bytes);
     memcpy(room + bytes, "Invented", name);
     memcpy(room + bytes + name, NOTICES_OWNER, sizeof NOTICES_OWNER - 1u);
-    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), kind, room, (uint32_t)(bytes + name + sizeof NOTICES_OWNER - 1u)),
+    CHECK_EQ_I64(test, posting_bench_routed(approval_kit_bench(), kind, room, posting_kit_u32(bytes + name + sizeof NOTICES_OWNER - 1u)),
                  EVSTEP_DONE);
 }
 

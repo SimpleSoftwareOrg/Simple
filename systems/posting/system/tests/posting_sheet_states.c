@@ -107,7 +107,7 @@ static const char STATES_LOOK_CLOSED_BEGUN[] =
 
 static bool sheet_states_is_hex_id(const char *text) {
     for (size_t idx = 0u; idx < 32u; idx++) {
-        char symbol = text[idx];
+        const unsigned char symbol = (unsigned char)text[idx];
         bool is_digit = symbol >= '0' && symbol <= '9';
         bool is_lower = symbol >= 'a' && symbol <= 'f';
         if (!is_digit && !is_lower) return false;
@@ -237,7 +237,7 @@ static int64_t sheet_states_left_s(void) {
 static void sheet_states_wait(ctest_t *test) {
     approval_kit_run_to_call(test);
     while (sheet_states_left_s() > 0) {
-        const uint32_t step = sheet_states_left_s() < STATES_WAIT_S ? (uint32_t)sheet_states_left_s() : STATES_WAIT_S;
+        const uint32_t step = sheet_states_left_s() < STATES_WAIT_S ? posting_kit_seconds(sheet_states_left_s()) : STATES_WAIT_S;
         sheet_kit_done(test, e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, step));
         sheet_kit_done(test, e2e_tick_channels(approval_kit_bench(), 1));
     }

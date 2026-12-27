@@ -1,4 +1,3 @@
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,7 +33,7 @@ static uint32_t service_digits(const char *bytes, size_t length, const char *lab
     if (room >= sizeof digits) room = sizeof digits - 1u;
     memcpy(digits, found, room);
     digits[room] = '\0';
-    return (uint32_t)strtoul(digits, NULL, 10);
+    return posting_kit_u32(strtoul(digits, NULL, 10));
 }
 
 static void service_event(char said[WALK_SAID], const char *bytes, size_t length) {
@@ -45,14 +44,24 @@ static void service_event(char said[WALK_SAID], const char *bytes, size_t length
     for (const size_t room = length - (size_t)(found - bytes); size < room && size + 1u < WALK_SAID; size++) {
         said[size] = found[size];
         if (found[size] == '{') depth++;
-        if (found[size] == '}' && --depth == 0) break;
+        if (found[size] != '}') continue;
+        depth--;
+        if (depth == 0) break;
     }
     said[size + 1u < WALK_SAID ? size + 1u : size] = '\0';
 }
 
 static int service_hex(char digit) {
-    if (digit >= '0' && digit <= '9') return digit - '0';
-    return toupper((unsigned char)digit) - 'A' + 10;
+    const unsigned char code = (unsigned char)digit;
+    if (code >= '0' && code <= '9') return code - '0';
+    return code >= 'a' ? code - 'a' + 10 : code - 'A' + 10;
+}
+
+static char service_byte(const char *digits) {
+    const uint8_t byte = posting_kit_u8((uint64_t)(service_hex(digits[0]) * 16 + service_hex(digits[1])));
+    char letter = 0;
+    memcpy(&letter, &byte, sizeof letter);
+    return letter;
 }
 
 static size_t service_letter(char said[2], char letter) {
@@ -61,7 +70,8 @@ static size_t service_letter(char said[2], char letter) {
         return 1;
     }
     said[0] = '\\';
-    said[1] = letter == '\n' ? 'n' : letter;
+    said[1] = letter;
+    if (letter == '\n') said[1] = 'n';
     return 2;
 }
 
@@ -70,11 +80,12 @@ static void service_message(char said[WALK_SAID], const char *bytes, size_t leng
     const char *end = bytes + length;
     size_t size = 0;
     while (found != NULL && found < end && size + 3u < WALK_SAID) {
-        char letter = *found++;
-        if (letter == '&' || letter < ' ') break;
+        char letter = *found;
+        found++;
+        if (letter == '&' || (unsigned char)letter < ' ') break;
         if (letter == '+') letter = ' ';
         if (letter == '%' && end - found >= 2) {
-            letter = (char)(service_hex(found[0]) * 16 + service_hex(found[1]));
+            letter = service_byte(found);
             found += 2;
         }
         size += service_letter(&said[size], letter);
@@ -111,7 +122,7 @@ void walk_name_message(char *name, size_t size, uint32_t number) {
 uint32_t walk_number_of(const char *name) {
     const char *prefix = SERVICE_PREFIXES[service_place()];
     const size_t size = strlen(prefix);
-    return (uint32_t)strtoul(strncmp(name, prefix, size) == 0 ? name + size : name, NULL, 10);
+    return posting_kit_u32(strtoul(strncmp(name, prefix, size) == 0 ? name + size : name, NULL, 10));
 }
 
 static void service_google_body(char *body, size_t size, const walk_reply *reply) {
@@ -138,7 +149,7 @@ uint16_t walk_service_body(char *body, size_t size, const walk_reply *reply) {
 }
 
 static void service_made(char *words, size_t size, int64_t made_utc) {
-    const unsigned seconds = (unsigned)(made_utc - SERVICE_MIDNIGHT_UTC);
+    const unsigned seconds = posting_kit_seconds(made_utc - SERVICE_MIDNIGHT_UTC);
     (void)snprintf(words, size, "2027-01-%02uT%02u:%02u:%02u", SERVICE_FIRST_DAY + seconds / SERVICE_DAY_S,
                    seconds % SERVICE_DAY_S / SERVICE_HOUR_S, seconds % SERVICE_HOUR_S / 60u, seconds % 60u);
 }
@@ -158,11 +169,11 @@ static void service_row(char *row, size_t size, const walk_message *message) {
 evstep_rc walk_answer_to(uint64_t go_seq, const e2e_answer_spec *spec) {
     static _Alignas(8) unsigned char room[sizeof(outcall_answered) + SERVICE_LIST];
     const size_t length = strlen(spec->body);
-    const outcall_answered answer = {.go_seq = go_seq, .status = spec->status, .exchanged = spec->exchanged, .body_bytes = (uint32_t)length};
+    const outcall_answered answer = {.go_seq = go_seq, .status = spec->status, .exchanged = spec->exchanged, .body_bytes = posting_kit_u32(length)};
     if (length > SERVICE_LIST) return EVSTEP_ARG;
     memcpy(room, &answer, sizeof answer);
     memcpy(room + sizeof answer, spec->body, length);
-    return posting_bench_step(approval_kit_bench(), CHANNELS_OUTCALL_ANSWERED, room, (uint32_t)(sizeof answer + length));
+    return posting_bench_step(approval_kit_bench(), CHANNELS_OUTCALL_ANSWERED, room, posting_kit_u32(sizeof answer + length));
 }
 
 static const char *service_list(void) {

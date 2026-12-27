@@ -28,7 +28,7 @@ static void place_ids(ctest_t *test, uint16_t route_id, const char *chat) {
     }
     memcpy(room, &ids, sizeof ids);
     memcpy(room + sizeof ids, chat, length);
-    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, room, (uint32_t)(sizeof ids + length)), EVSTEP_DONE);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_ROUTE_IDS_SET, room, posting_kit_u32(sizeof ids + length)), EVSTEP_DONE);
 }
 
 bool walk_is_approved_for_here(void) {

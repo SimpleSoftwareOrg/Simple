@@ -69,7 +69,7 @@ static void approval_kit_ids(ctest_t *test, const char *value, const char *base)
     used += 6;
     memcpy(approval_kit_room + used, base, ids.len_2);
     used += ids.len_2;
-    CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EDITORIAL_ROUTE_IDS_SET, approval_kit_room, (uint32_t)used),
+    CHECK_EQ_I64(test, posting_bench_step(&approval_kit_system, EDITORIAL_ROUTE_IDS_SET, approval_kit_room, posting_kit_u32(used)),
                  EVSTEP_DONE);
 }
 
@@ -93,7 +93,7 @@ static void approval_kit_event_text(ctest_t *test, uint32_t event_num, uint16_t 
     memcpy(&event.text_bytes, &len, sizeof event.text_bytes);
     memcpy(approval_kit_room, &event, sizeof event);
     memcpy(approval_kit_room + sizeof event, text, len);
-    CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, kind, approval_kit_room, (uint32_t)(sizeof event + len)),
+    CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, kind, approval_kit_room, posting_kit_u32(sizeof event + len)),
                  EVSTEP_DONE);
 }
 
@@ -297,7 +297,7 @@ bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args) {
     size_t args_len = strlen(args);
     call_request request = {.ticket = {.conn = 9000, .person = APPROVAL_KIT_PERSON, .tool = tool, .caller = 1},
                             .starts = approval_kit_starts, .address = {.system = 1, .slot = EDITORIAL_SCOPE}};
-    request.args_bytes = (uint32_t)args_len;
+    request.args_bytes = posting_kit_u32(args_len);
     if (args_len > sizeof approval_kit_room - sizeof request) {
         CHECK(test, args_len <= sizeof approval_kit_room - sizeof request);
         return false;
@@ -305,7 +305,7 @@ bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args) {
     memcpy(approval_kit_room, &request, sizeof request);
     memcpy(approval_kit_room + sizeof request, args, args_len);
     CHECK_EQ_I64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALL_REQUEST_7, approval_kit_room,
-                                            (uint32_t)(sizeof request + args_len)), EVSTEP_DONE);
+                                            posting_kit_u32(sizeof request + args_len)), EVSTEP_DONE);
     return approval_kit_read_reply();
 }
 
