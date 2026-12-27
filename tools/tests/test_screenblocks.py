@@ -333,6 +333,17 @@ class ScreenblocksTest(unittest.TestCase):
         self.club.block("books", narrow=[under])
         self.refused("needs a 'document'")
 
+    def test_a_block_whose_button_is_on_may_say_other_words(self):
+        foot = {"id": "root", "component": "Text", "text": "Tell somebody"}
+        self.club.block("books", document=TEXT, pressed=[foot], weight=[1, 64, 1])
+        self.written()
+        drawn = self.club.read(screenblocks.DRAWN.format(1))
+        self.assertIn("Tell somebody", drawn.split("face_block_books_pressed[] =")[1].split("static const")[0])
+        self.assertNotIn("Tell somebody", drawn.split("face_block_books_document[] =")[1].split("static const")[0])
+        self.assertIn(".pressed = face_block_books_pressed", drawn)
+        self.club.block("books", document=TEXT, pressed=[foot | {"id": "gone"}], weight=[1, 64, 1])
+        self.refused("'pressed': gone stands nowhere")
+
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},

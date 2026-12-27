@@ -89,12 +89,13 @@ for each row, one short sentence. Both lie in one file a family, `front_needs_<f
 - `front_page_reads` and `front_page_arguments` name what only a page asks: a read that is no action, and arguments no action takes. Once a tool has
   one of them, a test is red until its entry is taken out here.
 - `front_needs.viewer` names what the login that only looks (`MAY_CALLER_VIEWER`) may read. It is closed for every action that is not in it, a new one too, and a changing
-  action stays closed also when it is named. A longer list is a decision of the owners.
+  action stays closed also when it is named. A longer list is a decision of the owners. Today it holds what the pages of the club show; guests, cases,
+  messages, reservations, people, money and feedback are not in it (`guests_cases_and_the_inbox_stay_closed_for_the_viewer`).
 - A changed need is a decision of the owners: the pinned row changes in the same change, so that it is seen.
 
 | Test | What |
 |---|---|
-| `front_needs_test` | one need and one reason for each action, none twice, none for an unknown action, the pinned rows, the arguments, the one look of the viewer and all changing actions closed to it |
+| `front_needs_test` | one need and one reason for each action, none twice, none for an unknown action, the pinned rows, the arguments, the looks of the viewer by name and all changing actions closed to it |
 | `club_needs_test` in `apps/club/app` | `writes` is the opposite of the tool's own read-only mark, and the arguments exist in the schema |
 
 ## Tests of the table
@@ -106,8 +107,8 @@ for each row, one short sentence. Both lie in one file a family, `front_needs_<f
 ## The system declaration
 
 The form of `systems/demo_front/system` (T562b, with T560c's change): subsystem `mcp`, catalog `mcp_catalog`
-(`systems/front/mcp/catalog`), nine instances in the order of D9: `http.route`, `mcpserve.serve`, `mcpserve.reply`,
-`caller.directory`, `endpoints.table`, `declare.rows`, `signin.check`, `signin.fetch`, `outcall.queue`.
+(`systems/front/mcp/catalog`), ten instances in the order of D9: `http.route`, `mcpserve.serve`, `mcpserve.reply`,
+`caller.directory`, `endpoints.table`, `declare.rows`, `signin.check`, `signin.fetch`, `outcall.queue`, `press.book`.
 
 | Part | Content |
 |---|---|
@@ -115,14 +116,27 @@ The form of `systems/demo_front/system` (T562b, with T560c's change): subsystem 
 | `endpoints.table` | `initial.own` {4, 1} |
 | `declare.rows` | `initial.table` built from the exported arrays of `front_table`, `progress.own` {4, 1} |
 | `outcall.queue` | `initial.blobs.system` 4 (ruling AV1) |
+| `press.book` | `initial` is `front_press_initial` (`front_press.c`): the closed list of the four actions with a button, a book of 256 presses, at most 64 of them open. Bound to `MCP_CALL_REQUEST_4`, `_6` and `_7`: Front's own `notify`, House and Posting |
 | subsystem `notify` | catalog `notify_catalog`; three instances: `notify.alerts` (state `alerts_state`), `notify.ask` and `notify.view` (no state); no generic instance, no tick, no `declare.rows`, no `call.unwrap` (D36, D7) |
 | shared | `front.people` (state `front_people_state`), which `notify_view` reads for names; `.foreign` is `front_foreign` (Venue's four people facts) |
-| inputs | `http.received`, `http.refused`, `http.closed`, `clock.tick`, `outcall.answered`, `signin.issuer`, `io.blob_stored` |
+| inputs | `http.received`, `http.refused`, `http.closed`, `clock.tick`, `outcall.answered`, `signin.issuer`, `io.blob_stored`, `signin.hold`, `press.asked` |
 | outlets | `http.send`, `http.received`, `io.line`, `outcall.request`, `http.refused`, `clock.wake` (P751, bound to the clock driver) |
 | budgets | `inbox_inputs` 4, `inbox_bytes` 131,072, `step_bytes` 2,097,152 |
 
-`step_bytes` follows ruling AU2: the wiring check measures Front's largest step at 1,851,712 bytes (2,048,968 before `outcall.queue` sent at most 5 calls in a tick, 2,048,840 before `mcpserve.answer_mended`, 2,048,784 before the mcpserve wakes, 2,047,328 before the fetch wakes, 2,047,272 before the declare wakes, 2,047,216 before the signin wakes, 2,047,104 before the outcall wakes, 1,915,992 before the two binds, 1,185,992 before `notify`), the
-next power of two above it plus the 80 bytes of a refusal is 2,097,152 (245,360 bytes of room), and `front_plan_test` pins the figure.
+`step_bytes` follows ruling AU2: the wiring check measures Front's largest step at 1,857,160 bytes (1,851,712 before `press.book`, 2,048,968 before `outcall.queue` sent at most 5 calls in a tick, 2,048,840 before `mcpserve.answer_mended`, 2,048,784 before the mcpserve wakes, 2,047,328 before the fetch wakes, 2,047,272 before the declare wakes, 2,047,216 before the signin wakes, 2,047,104 before the outcall wakes, 1,915,992 before the two binds, 1,185,992 before `notify`), the
+next power of two above it plus the 80 bytes of a refusal is 2,097,152 (239,912 bytes of room), and `front_plan_test` pins the figure.
+
+## Actions with a button (`front_press.h`)
+
+| Name | Family, action | Tool | Kind |
+|---|---|---|---|
+| `knowhow.read` | 1, 1 | `mark_knowhow_read` of House | at once: the press carries the version that was shown |
+| `posting.approve` | 2, 1 | `posting_approve` | after a question |
+| `posting.schedule` | 2, 2 | `posting_schedule` | after a question |
+| `notifications.mark_done` | 3, 1 | `mark_notification_done` | after a question |
+
+The list is closed: numbers, versions, hashes and times only, no words, names or numbers of people. The numbers are never used again and never moved.
+A new row needs a test in `apps/club/app/tests/club_press_table_test.c`, which holds the list and looks each tool up in the table of its system.
 
 ## Tests of the system
 
@@ -135,10 +149,10 @@ stand-in, then to rest) until Front's declarations are complete (`endpoints_comp
 
 | Test file | Proves |
 |---|---|
-| `front_instances_test` | name, order of instances, state sizes, the four binds (`the_serve_slots_of_systems_1_to_4_are_bound`), the notify instances and the shared one, the seven inputs, `front_declares_io_blob_stored`, outlets, budgets |
+| `front_instances_test` | name, order of instances, state sizes, the four binds (`the_serve_slots_of_systems_1_to_4_are_bound`), the notify instances and the shared one, the nine inputs, `front_declares_io_blob_stored`, outlets, budgets |
 | `front_initial_test` | `the_initial_table_equals_front_table`, the arrays are the ones exported, `the_server_row_reserves_the_reader_email` |
 | `front_own_test` | `endpoints_own_address_matches_the_plan`, `declare_rows_own_address_matches_the_plan` (system 4, slot 1) |
-| `front_plan_test` | the strict plan builds, the measured bound 1,851,712 is pinned, `mcpserve_slots_bind_the_present_systems` (four binds; the plan builds with routes to systems 2 and 3) and `a_bound_slot_without_its_system_does_not_plan` (without the route for `call.request_2`, `call.request_3` or both, or `call.request_1`, the strict plan is refused), `step_bytes` is the power of two above it |
+| `front_plan_test` | the strict plan builds, the measured bound 1,857,160 is pinned, `mcpserve_slots_bind_the_present_systems` (four binds; the plan builds with routes to systems 2 and 3) and `a_bound_slot_without_its_system_does_not_plan` (without the route for `call.request_2`, `call.request_3` or both, or `call.request_1`, the strict plan is refused), `step_bytes` is the power of two above it |
 | `front_declaring_test` | ruling BN2 end to end: on a new log a call is answered 503 with `Retry-After: 1` and opens no call until the rows are in; a restart on a full log is complete with no tick (`a_restart_on_a_full_log_is_complete_when_the_rows_are_back`); an upgrade whose 99 action rows changed is 503 again until they are accepted (a change of at most 8 rows is accepted inside the start's own cascade, so no request sees it); a refused row (an endpoint with `serve` 2, `MALFORMED`) keeps 503 past 30 ticks (no operator line: see `lib/mod/endpoints/catalog/README.md`) |
 | `front_line_test` | a full `outcall.queue` of 16 waiting calls goes in order, one at a time, over a restart; none is lost or sent twice |
 | `front_serve_test` | a `tools/call` is answered with the stand-in's text and the call table is empty; a refusal routed back is answered once; a `notifications` list and a mark-done go through `mcpserve` to `notify_ask` and `alerts` and are answered |

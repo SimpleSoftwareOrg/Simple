@@ -215,7 +215,9 @@ static uint64_t clubd_page_now(const clubd_page_desk *desk) {
 
 static bool clubd_page_open(const clubd_page_desk *desk, const pagelook_ask *ask, const pagelook_source *source) {
     const may_asking asking = {.now_s = ask->now_utc, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
-    return !desk->viewer || may_decide(&front_needs, &asking, core_str_from_cstr(source->read->name)).allowed;
+    core_str_t read = core_str_from_cstr(source->read->name);
+    if (!desk->viewer) return true;
+    return core_str_eq(read, core_str_from_cstr("calendar.upcoming")) && may_decide(&front_needs, &asking, read).allowed;
 }
 
 static pagelook_state clubd_page_asked(void *context, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer) {

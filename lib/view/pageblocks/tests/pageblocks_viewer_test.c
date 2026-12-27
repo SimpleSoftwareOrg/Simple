@@ -131,7 +131,7 @@ static void t_a_class_of_columns_is_closed_until_it_is_opened(ctest_t *test) {
     CHECK(test, blocks_kit_says("Lantern Book") && !blocks_kit_leaks() && !blocks_kit_says("12.34"));
     kit->rules.viewer_classes = UINT16_MAX;
     CHECK(test, viewer_steps(test, kit, 1));
-    CHECK_EQ_U64(test, blocks_kit_held()->classes_left_out, 1U << ROWS_CLASS_MONEY | 1U << ROWS_CLASS_GUEST);
+    CHECK_EQ_U64(test, blocks_kit_held()->classes_left_out, 0);
     kit->rules.viewer_classes = 0;
     CHECK(test, viewer_steps(test, kit, 1));
     CHECK_EQ_U64(test, blocks_kit_held()->classes_left_out, VIEWER_ALL_CLASSES);

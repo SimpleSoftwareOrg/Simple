@@ -9,6 +9,7 @@
 #include "lib/mod/mcpserve/mcpserve.h"
 #include "lib/mod/mcpserve/reply/reply.h"
 #include "lib/mod/outcall/outcall.h"
+#include "lib/mod/press/press.h"
 #include "lib/mod/signin/fetch/signin_fetch.h"
 #include "lib/mod/signin/signin.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
@@ -18,6 +19,7 @@
 #include "systems/front/notify/notify_ask/notify_ask.h"
 #include "systems/front/notify/notify_view/notify_view.h"
 #include "systems/front/shared/front_people/front_people.h"
+#include "systems/front/system/front_press.h"
 #include "systems/front/system/front_table.h"
 
 enum { FRONT_STEP_BYTES = 4194304, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
@@ -29,6 +31,7 @@ static declare_state front_declare_state;
 static signin_state front_signin_state;
 static fetch_state front_fetch_state;
 static outcall_state front_outcall_state;
+static press_state front_press_state;
 static alerts_state front_alerts_state;
 static front_people_state front_people_shared_state;
 
@@ -54,6 +57,10 @@ static const ev_bind front_serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, MCP_C
     {MCPSERVE_BLOB_CLOSE_SLOT, MCP_IO_BLOB_CLOSE},
     {MCPSERVE_SEND_BLOB_SLOT, MCP_HTTP_SEND_BLOB}};
 
+static const ev_bind front_press_binds[FRONT_PRESS_BINDS] = {{PRESS_REQUEST_SLOT_FIRST + 3, MCP_CALL_REQUEST_4},
+                                                             {PRESS_REQUEST_SLOT_FIRST + 5, MCP_CALL_REQUEST_6},
+                                                             {PRESS_REQUEST_SLOT_FIRST + 6, MCP_CALL_REQUEST_7}};
+
 static const ev_instance front_instances[FRONT_INSTANCES] = {
     {.module = &http_module},
     {.module = &mcpserve_module, .state = &front_serve_state, .state_bytes = sizeof front_serve_state,
@@ -68,6 +75,8 @@ static const ev_instance front_instances[FRONT_INSTANCES] = {
     {.module = &fetch_module, .state = &front_fetch_state, .state_bytes = sizeof front_fetch_state},
     {.module = &outcall_module, .state = &front_outcall_state, .initial = &front_outcall_initial,
      .state_bytes = sizeof front_outcall_state},
+    {.module = &press_module, .state = &front_press_state, .initial = &front_press_initial,
+     .state_bytes = sizeof front_press_state, .binds = front_press_binds, .bind_count = FRONT_PRESS_BINDS},
 };
 
 static const ev_instance front_notify_instances[FRONT_NOTIFY_INSTANCES] = {
@@ -91,6 +100,7 @@ static const ev_kind_ref front_inputs[] = {
     {MCP_HTTP_CLOSED, &http_closed_entry},     {MCP_CLOCK_TICK, &clock_tick_entry},
     {MCP_OUTCALL_ANSWERED, &outcall_answered_entry},   {MCP_SIGNIN_ISSUER, &signin_issuer_entry},
     {MCP_IO_BLOB_STORED, &io_blob_stored_entry},       {MCP_SIGNIN_HOLD, &signin_hold_entry},
+    {MCP_PRESS_ASKED, &press_asked_entry},
 };
 
 static const ev_kind_ref front_outlets[] = {

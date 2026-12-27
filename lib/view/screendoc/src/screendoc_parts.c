@@ -83,6 +83,14 @@ static const screendoc_setting *parts_setting(const screendoc_kind *kind, core_s
     return NULL;
 }
 
+static bool parts_special(screendoc_spot *spot, core_str_t name, const json_value_t *given) {
+    const bool is_label = core_str_eq(name, core_str_from_cstr("@accessibility"));
+    const bool is_check = core_str_eq(name, core_str_from_cstr("@checks")) && screendoc_is(spot->part->value, "Button");
+    if (is_label) parts_label(spot, given);
+    if (is_check) screendoc_checks_judge(spot, given);
+    return is_label || is_check;
+}
+
 static void parts_settings(screendoc_spot *spot, const screendoc_kind *kind) {
     static const char *const frame[] = {"id", "component", "@catalogId", "juiVerbatim"};
     screendoc_names framed = screendoc_names_text(frame, screendoc_is(spot->part->value, "Text") ? 4 : 3);
@@ -92,9 +100,8 @@ static void parts_settings(screendoc_spot *spot, const screendoc_kind *kind) {
         const screendoc_setting *setting = parts_setting(kind, name);
         if (screendoc_names_have(&framed, name)) continue;
         spot->where.setting = name;
-        if (core_str_eq(name, core_str_from_cstr("@accessibility"))) {
-            parts_label(spot, json_at(value, index));
-        } else if (setting != NULL) {
+        if (parts_special(spot, name, json_at(value, index))) continue;
+        if (setting != NULL) {
             screendoc_setting_judge(spot, setting, json_at(value, index));
         } else {
             screendoc_refuse(spot->judge, spot->where,
