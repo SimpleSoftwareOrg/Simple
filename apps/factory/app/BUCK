@@ -11,10 +11,22 @@ c_library(
     name = "app",
     srcs = [
         "factory_app.c",
+        "factory_bindings.c",
         "factory_check.c",
         "factory_host.c",
     ],
-    headers = ["factory_app.h"],
+    headers = [
+        "factory_app.h",
+        "factory_binding_rows.h",
+        "factory_first_bindings.h",
+        "factory_front_routes.h",
+        "factory_front_systems.h",
+        "factory_front_tables.h",
+        "factory_places.h",
+        "factory_work_routes.h",
+        "factory_work_systems.h",
+        "factory_work_tables.h",
+    ],
     deps = [
         ":group",
         "//lib/base/core:core",
@@ -28,11 +40,9 @@ c_library(
         "//lib/mod/mcpserve/reply:reply",
         "//lib/mod/signin:signin",
         "//lib/mod/signin/fetch:fetch",
-        "//systems/factory_front/mcp/catalog:catalog",
         "//systems/factory_front/system:system",
         "//systems/factory_front/system:table",
         "//systems/factory_work/foreign:foreign",
-        "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_brief:run_brief",
         "//systems/factory_work/run/run_output:run_output",
         "//systems/factory_work/run/run_publish:run_publish",
@@ -40,7 +50,6 @@ c_library(
         "//systems/factory_work/run/run_tools:run_tools",
         "//systems/factory_work/screen/screen_press:screen_press",
         "//systems/factory_work/system:system",
-        "//systems/factory_work/task/catalog:catalog",
         "//systems/factory_work/task/task_ask:task_ask",
     ],
     exported_deps = [
@@ -48,8 +57,40 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evhost:evhost",
         "//lib/view/declare:declare",
+        "//systems/factory_front/mcp/catalog:catalog",
+        "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/task/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "factory_middle_test",
+    srcs = ["tests/factory_middle_test.c"],
+    deps = [
+        ":app",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/rt/evreplay:evreplay",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+)
+
+c_test(
+    name = "factory_rows_test",
+    srcs = ["tests/factory_rows_test.c"],
+    deps = [
+        ":app",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/caller/catalog:catalog",
+        "//lib/mod/declare/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//systems/factory_front/system:table",
+        "//systems/factory_work/foreign:foreign",
+        "//systems/factory_work/run/run_tools:run_tools",
+        "//systems/factory_work/task/task_ask:task_ask",
+    ],
 )
 
 c_test(

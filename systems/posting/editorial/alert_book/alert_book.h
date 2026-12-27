@@ -14,10 +14,25 @@
 enum {
     POSTING_ALERTS_CAP = 512,
     POSTING_ALERTS_LINKS = 1024,
+    POSTING_ALERTS_KEYS = 3,
+    POSTING_ALERTS_KEY_BYTES = 16,
     POSTING_ALERTS_RECORD_BYTES = 88,
     POSTING_ALERTS_LINK_BYTES = 56,
-    POSTING_ALERTS_STATE_BYTES = 394464
+    POSTING_ALERTS_STATE_BYTES = 394512
 };
+
+typedef enum posting_alerts_key_state {
+    POSTING_ALERTS_KEY_UNKNOWN = 0,
+    POSTING_ALERTS_KEY_THERE = 1,
+    POSTING_ALERTS_KEY_MISSING = 2
+} posting_alerts_key_state;
+
+typedef struct posting_alerts_key_row {
+    int64_t at_utc;
+    uint32_t change;
+    uint8_t state;
+    uint8_t reserved[3];
+} posting_alerts_key_row;
 
 enum { POSTING_ALERT_FINISHED_S = 604800 };
 
@@ -84,6 +99,7 @@ typedef struct posting_alerts_state {
     posting_plans plans;
     posting_stops stops;
     week_watch_state week;
+    posting_alerts_key_row keys[POSTING_ALERTS_KEYS];
 } posting_alerts_state;
 
 _Static_assert(sizeof(posting_alert_record) == POSTING_ALERTS_RECORD_BYTES, "an alert record is 88 bytes");
@@ -97,7 +113,8 @@ _Static_assert(offsetof(posting_alert_record, week_day) == 64, "alert week_day i
 _Static_assert(offsetof(posting_alert_record, left_out) == 68, "alert left_out is at 68");
 _Static_assert(offsetof(posting_alert_record, total) == 70, "alert total is at 70");
 _Static_assert(sizeof(posting_alert_link) == POSTING_ALERTS_LINK_BYTES, "an alert link is 56 bytes");
-_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 394464 bytes");
+_Static_assert(sizeof(posting_alerts_key_row) == POSTING_ALERTS_KEY_BYTES, "an alert key row is 16 bytes");
+_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 394512 bytes");
 _Static_assert(offsetof(posting_alert_record, due_utc) == 72, "alert due time is at 72");
 _Static_assert(offsetof(posting_alerts_state, site_ids) == 102432, "alert site map is at 102432");
 
@@ -128,5 +145,6 @@ const posting_alert_record *posting_alerts_after_live(const posting_alerts_state
 const posting_alert_record *posting_alerts_desk_of(const posting_alerts_state *state,
                                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const posting_alert_record *posting_alerts_stop_of(const posting_alerts_state *state, uint8_t channel);
+posting_alerts_key_state posting_alerts_key_of(const posting_alerts_state *state, uint32_t number);
 
 #endif

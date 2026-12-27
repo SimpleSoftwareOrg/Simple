@@ -117,7 +117,7 @@ static void t_a_document_is_asked_for_once_with_the_room(ctest_t *test) {
         bool labels;
         uint8_t reserved[3];
     } rooms[FORM_CASES] = {{.wide = 390, .room = 360}, {.wide = 599, .room = 560}, {.wide = 600, .room = 600, .labels = true},
-                             {.wide = 1280, .room = 720, .labels = true}};
+                             {.wide = 1280, .room = 840, .labels = true}};
     for (uint32_t index = 0; index < FORM_CASES; index++) {
         blocks_kit *kit = form_page(rooms[index].wide);
         CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);

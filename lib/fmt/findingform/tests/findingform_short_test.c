@@ -149,6 +149,52 @@ static void t_exact_2048_and_tail_reservation(ctest_t *test) {
     check_has(test, "\n1 more are in the whole reading.\n", FINDINGFORM_SHORT_BYTES);
 }
 
+static void check_notes_tail_edge(ctest_t *test, uint32_t notes, const char *exact_tail, const char *over_tail) {
+    static const size_t head_len = sizeof "A reader found 2 things that must be repaired in this change:\n" - 1u;
+    static const size_t first_len = sizeof "1. a.c: \n" - 1u + 1000u;
+    static const size_t second_prefix_len = sizeof "2. a.c: \n" - 1u;
+    size_t tail_len = strlen(exact_tail) - 1u;
+    memset(filler, 'z', FINDINGFORM_WHY_MAX);
+    start_repair(2u + notes);
+    form.finding[0] = (findingform_finding){core_str_from_cstr("a.c"), {filler, 1000u}, 0u, FINDINGFORM_MUST, 0u, 0u};
+    form.finding[1] = (findingform_finding){
+        core_str_from_cstr("a.c"), {filler, FINDINGFORM_SHORT_BYTES - head_len - first_len - second_prefix_len - tail_len}, 0u, FINDINGFORM_MUST, 0u, 0u};
+    for (uint32_t place = 0u; place < notes; place++) {
+        form.finding[2u + place] = (findingform_finding){core_str_from_cstr("b.c"), core_str_from_cstr("note"), 0u, FINDINGFORM_NOTE, 0u, 0u};
+    }
+    check_has(test, exact_tail, FINDINGFORM_SHORT_BYTES);
+    form.finding[1].why.len++;
+    check_has(test, over_tail, 0u);
+    CHECK(test, core_str_find(core_buf_str(&into), core_str_from_cstr("2. a.c:")) == CORE_NPOS);
+}
+
+static void t_tail_reservation_with_notes(ctest_t *test) {
+    check_notes_tail_edge(test, 1u, "\nThe whole reading has 1 note more.\n", "\n1 more are in the whole reading, and 1 note.\n");
+    check_notes_tail_edge(test, 10u, "\nThe whole reading has 10 notes more.\n", "\n1 more are in the whole reading, and 10 notes.\n");
+}
+
+static void check_second_edge(ctest_t *test, const char *path, uint32_t place, const char *shown_head) {
+    static const size_t head_len = sizeof "A reader found 2 things that must be repaired in this change:\n" - 1u;
+    static const size_t first_len = sizeof "1. a.c: \n" - 1u + 1000u;
+    size_t prefix_len = strlen(shown_head) - 1u;
+    memset(filler, 'z', FINDINGFORM_WHY_MAX);
+    start_repair(2u);
+    form.finding[0] = (findingform_finding){core_str_from_cstr("a.c"), {filler, 1000u}, 0u, FINDINGFORM_MUST, 0u, 0u};
+    form.finding[1] = (findingform_finding){
+        core_str_from_cstr(path), {filler, FINDINGFORM_SHORT_BYTES - head_len - first_len - prefix_len - 1u}, place, FINDINGFORM_MUST, 0u, 0u};
+    check_has(test, shown_head, FINDINGFORM_SHORT_BYTES);
+    CHECK(test, core_str_find(core_buf_str(&into), core_str_from_cstr("more are in")) == CORE_NPOS);
+    form.finding[1].why.len++;
+    check_has(test, "\n1 more are in the whole reading.\n", 0u);
+    CHECK(test, core_str_find(core_buf_str(&into), core_str_from_cstr(shown_head)) == CORE_NPOS);
+}
+
+static void t_finding_shapes_at_2048(ctest_t *test) {
+    check_second_edge(test, "a.c", 1u, "\n2. a.c line 1: ");
+    check_second_edge(test, "-", 0u, "\n2. Not in a file: ");
+    check_second_edge(test, "a.c", 10u, "\n2. a.c line 10: ");
+}
+
 static void t_refusals_and_small_buffer_keep_buffer(ctest_t *test) {
     start_repair(1u);
     form.verdict = FINDINGFORM_APPROVE;
@@ -195,6 +241,8 @@ CTEST_SUITE("findingform_short", {"three_musts_and_note_shapes", t_three_musts_a
             {"first_that_does_not_fit_ends_list", t_first_that_does_not_fit_ends_list},
             {"sixty_four_longest_findings", t_sixty_four_longest_findings},
             {"exact_2048_and_tail_reservation", t_exact_2048_and_tail_reservation},
+            {"tail_reservation_with_notes", t_tail_reservation_with_notes},
+            {"finding_shapes_at_2048", t_finding_shapes_at_2048},
             {"refusals_and_small_buffer_keep_buffer", t_refusals_and_small_buffer_keep_buffer},
             {"partial_header_write_is_rolled_back", t_partial_header_write_is_rolled_back},
             {"count_above_max_refused", t_count_above_max_refused})

@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "posting_page_said",
+    srcs = glob(["src/*.c"]),
+    headers = ["posting_page_said.h"] + glob(["src/*.h"]),
+    deps = [
+        "//systems/posting/editorial/posting_fields:posting_fields",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_lines:posting_lines",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_page_said_test",
+    srcs = ["tests/posting_page_said_test.c"],
+    deps = [
+        ":posting_page_said",
+    ],
+)
+
+c_test(
+    name = "posting_page_said_extra_test",
+    srcs = ["tests/posting_page_said_extra_test.c"],
+    deps = [
+        ":posting_page_said",
+    ],
+)

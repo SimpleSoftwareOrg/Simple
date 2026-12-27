@@ -173,10 +173,8 @@ static void calendar_view_night_put_root(rows *builder, const calendar_view_nigh
     calendar_view_night_put_side(builder, &words, around->later, CALENDAR_VIEW_KEY_LATER);
 }
 
-static core_str_t calendar_view_night_title(const venue_calendar_entry *event) {
-    core_str_t name = calendar_view_padded(event->name, sizeof event->name);
-    if (name.len == 0) return core_str_from_cstr("(no name)");
-    return calendar_view_night_shown(name);
+static calendar_view_title calendar_view_night_title(const venue_calendar_entry *event) {
+    return calendar_view_name(event);
 }
 
 static void calendar_view_night_put_calm(rows *builder, const calendar_view_night_read *read,
@@ -188,8 +186,9 @@ static void calendar_view_night_put_calm(rows *builder, const calendar_view_nigh
     (void)core_buf_init(&out, place, sizeof place);
     core_buf_put_str(&out, core_str_from_cstr("No event on this night."));
     if (next != NULL) {
+        calendar_view_title title = calendar_view_night_title(next);
         core_buf_put_str(&out, core_str_from_cstr(" Next: "));
-        core_buf_put_str(&out, calendar_view_night_title(next));
+        core_buf_put_str(&out, (core_str_t){title.bytes, title.len});
         core_buf_put_str(&out, core_str_from_cstr(", "));
         calendar_view_night_put_day_words(&out, &words, calendar_view_night_of(next));
         core_buf_put_char(&out, '.');
@@ -226,10 +225,11 @@ static void calendar_view_night_put_event_link(rows *builder, const venue_calend
 static void calendar_view_night_put_event(rows *builder, const calendar_view_night_read *read,
                                           const venue_calendar_entry *event) {
     char uuid[WORDS_UUID_BYTES];
+    calendar_view_title title = calendar_view_night_title(event);
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
     size_t length = words_uuid_text(event->core.event_id, uuid, sizeof uuid);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, (core_str_t){uuid, length});
-    rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, calendar_view_night_title(event));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, (core_str_t){title.bytes, title.len});
     calendar_view_night_put_times(builder, &event->core);
     calendar_view_data_kind(builder, event->core.kind);
     calendar_view_data_series(builder, read->calendar, event->series);

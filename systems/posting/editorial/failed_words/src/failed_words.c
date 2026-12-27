@@ -8,8 +8,14 @@ static bool is_old_in_the_way(uint8_t held_why) {
     return held_why == POSTING_APPROVAL_OLD_ONLINE || held_why == POSTING_APPROVAL_OLD_CAME || held_why == POSTING_APPROVAL_UNCLEAR;
 }
 
+static bool failed_words_came_too_late(core_str_t told) {
+    return core_str_eq(told, core_str_from_cstr("not sent: its time passed too long ago; to send it, schedule it again"));
+}
+
 void failed_words_why(posting_view_buf *buf, const failed_words_case *item) {
-    if (item->told.len > 0 && item->told.ptr != NULL) {
+    if (item->told.ptr != NULL && failed_words_came_too_late(item->told)) {
+        posting_view_buf_cstr(buf, "its time passed too long ago");
+    } else if (item->told.len > 0 && item->told.ptr != NULL) {
         posting_view_buf_plain(buf, item->told.ptr, item->told.len);
     } else if (item->actor == EDITORIAL_PUB_ACTOR_PERSON) {
         posting_view_buf_cstr(buf, "a person reported that it was not posted");
