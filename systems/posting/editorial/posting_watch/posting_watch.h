@@ -46,6 +46,7 @@ typedef struct posting_watch_scratch {
     posting_view_order order;
     posting_approve_ask approve_ask;
     posting_content_approval approval;
+    posting_parts parts;
     rules_state plan_room;
     posting_watch_planned planned;
     posting_watch_counts counts;
