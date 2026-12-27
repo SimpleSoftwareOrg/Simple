@@ -165,6 +165,12 @@ static void t_taken_down_all_four_reasons(ctest_t *test) {
         CHECK(test, core_str_eq(rows_data_text(&data, place, core_str_from_cstr("can_approve"), act_digits),
                                 core_str_from_cstr("0")));
     }
+}
+
+static void t_taken_down_where_simple_changes_nothing(ctest_t *test) {
+    rows_data data;
+    rows_place place;
+    act_open_clean(test);
     posting_view_show_kit_again(&act_bench);
     act_seed_taken_down(EDITORIAL_FOLLOW_ALERT_PERSON);
     CHECK(test, act_render_sheet());
@@ -385,6 +391,7 @@ CTEST_SUITE("posting_view_action",
             {"change_can_edit_delete_refused", t_change_can_edit_delete_refused},
             {"change_can_edit_change_refused", t_change_can_edit_change_refused},
             {"taken_down_all_four_reasons", t_taken_down_all_four_reasons},
+            {"taken_down_where_simple_changes_nothing", t_taken_down_where_simple_changes_nothing},
             {"event_moved_edit_said_approve", t_event_moved_edit_said_approve},
             {"clear_marks_between_shows", t_clear_marks_between_shows},
             {"list_and_show_agree_on_every_pair", t_list_and_show_agree_on_every_pair},
