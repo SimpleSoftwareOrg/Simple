@@ -418,7 +418,7 @@ static void t_resolve_words_a_held_deletion_says_why_and_what_to_do(ctest_t *tes
                  "The message is still on the channel, and Simple does not delete it now: the channel is switched off. Delete it there by"
                  " hand, then call resolve with pub_id=30000000000000000000000000000001 and outcome \"not_online\". Until then the message"
                  " counts as online. Or let the channel run again with `switch_set`: then Simple deletes it by itself, and all"
-                 " that waits goes out too, so look at `waiting` first.");
+                 " that waits goes out too, so look at `alerts` and `waiting` first.");
     told.held_by = "the channel is disabled";
     told.is_disabled = 1;
     CHECK(test, strstr(resolve_words_told(&told), "Or let the channel run again with `channel_set`: then Simple deletes it by itself") != NULL);

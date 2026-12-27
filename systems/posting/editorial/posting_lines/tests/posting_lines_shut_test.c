@@ -49,7 +49,7 @@ static const char *shut_unread(uint8_t more, bool is_step) {
     static const uint8_t post[EDITORIAL_ID_BYTES] = {0x30u};
     memset(shut_room, 0, sizeof shut_room);
     posting_view_buf buf = {.data = shut_room, .cap = sizeof shut_room - 1u, .shut = POSTING_SHUT_OFF};
-    posting_view_buf_keep_unread(&buf, post, more);
+    posting_view_buf_keep_unread(&buf, post, more, false);
     if (is_step) (void)posting_view_buf_put_read_step(&buf);
     else posting_lines_put_todo(&buf, (core_str_t){0}, "call withdraw", POSTING_SENDS);
     return shut_room;
@@ -95,7 +95,7 @@ static bool shut_shows_the_raw_id(const posting_view_buf *buf) {
 static bool shut_append_row(posting_view_buf *buf) {
     const size_t mark = buf->used;
     buf->shut = POSTING_SHUT_OFF;
-    posting_view_buf_keep_unread(buf, SHUT_ID, 0u);
+    posting_view_buf_keep_unread(buf, SHUT_ID, 0u, false);
     posting_lines_put_todo(buf, (core_str_t){0}, "call withdraw", POSTING_SENDS);
     buf->shut = 0u;
     posting_view_buf_drop_unread(buf);
