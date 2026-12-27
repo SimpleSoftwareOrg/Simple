@@ -35,12 +35,18 @@ class TicketError(Exception):
 class Settings:
     def __init__(self, path):
         self.rows = {}
+        self.also = []
         for number, line in enumerate(pathlib.Path(path).read_text(encoding="utf-8").splitlines(), 1):
             words = shlex.split(line, comments=True)
             if not words:
                 continue
-            if words[0] not in RULES or len(words) < 2 or (words[0] in self.rows and words[0] != "never"):
+            if words[0] not in (*RULES, "also") or len(words) < 2 or (words[0] in self.rows and words[0] != "never"):
                 raise TicketError(f"line {number}: {words[0]} is no rule, stands twice or has no value")
+            if words[0] == "also":
+                if len(words) < 3:
+                    raise TicketError(f"line {number}: also needs the words for the ticket and a command")
+                self.also.append((words[1], words[2:]))
+                continue
             self.rows.setdefault(words[0], []).extend(words[1:])
         for name in RULES:
             if name not in self.rows:
@@ -55,7 +61,10 @@ class Settings:
 
     def call(self, name, **values):
         """Runs a command of the settings; `{word}` in it is filled in. Returns its exit code, what it printed, and its errors."""
-        words = [re.sub(r"\{(\w+)\}", lambda match: values.get(match[1], match[0]), word) for word in self.rows[name]]
+        return self.run(name, self.rows[name], **values)
+
+    def run(self, name, command, **values):
+        words = [re.sub(r"\{(\w+)\}", lambda match: values.get(match[1], match[0]), word) for word in command]
         try:
             ran = subprocess.run(words, capture_output=True, text=True, errors="replace", timeout=COMMAND_SECONDS, stdin=subprocess.DEVNULL, check=False)
         except (OSError, subprocess.TimeoutExpired) as error:
@@ -139,7 +148,23 @@ def refused(settings, text):
     return next((match[0] for never in settings.never if (match := never.search(text))), None)
 
 
-def write_ticket(settings, folder, cause, scenario):
+def last_line(text):
+    return next((line.strip() for line in reversed(text.splitlines()) if line.strip()), "no words")[:DETAIL_MOST]
+
+
+def other_checks(settings, file, name):
+    """What the other checks of a scenario say today, a line each for the ticket. 0 passes, 1 is red, anything else is no answer."""
+    lines = []
+    for words, command in settings.also:
+        code, text, errors = settings.run("also", command, file=str(file))
+        if code not in (0, 1):
+            raise TicketError(f"also {words} ended with {code}: {last_line(errors)}")
+        today = "it passes today" if code == 0 else f"today: {last_line(text)}"
+        lines.append(f"- `{words.replace('{name}', name)}` passes; {today};\n")
+    return "".join(lines)
+
+
+def write_ticket(settings, folder, cause, scenario, file):
     thing = cause["thing"] if cause["thing"] != "-" else "page"
     name = f"{cause['rule']}_{thing.lower()}"
     title = f"{cause['rule']} on {thing}: {cause['detail']}"
@@ -152,7 +177,7 @@ def write_ticket(settings, folder, cause, scenario):
 
 **Done when**
 - `{name}.jsonl` below is in the repository, beside the scenarios of its kind, and passes; it is red today;
-- the rule `{cause['rule']}` stays as strict as it is, and no known violation is added.
+{other_checks(settings, file, name)}- the rule `{cause['rule']}` stays as strict as it is, and no known violation is added.
 
 <details><summary>{name}.jsonl</summary>
 
@@ -196,7 +221,7 @@ def judge(settings, rule, thing, file):
     beside.mkdir(mode=0o700)
     fresh = {"state": "prepared", "rule": rule, "thing": thing, "detail": detail, "version": settings.answer("version"), "again": 0,
              "before": cause["ticket"] if cause else "", "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-    write_ticket(settings, beside, fresh, scenario)
+    write_ticket(settings, beside, fresh, scenario, file)
     write_cause(beside, fresh)
     shutil.rmtree(folder, ignore_errors=True)
     os.replace(beside, folder)
