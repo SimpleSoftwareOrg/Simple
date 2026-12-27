@@ -146,6 +146,18 @@ static void t_the_decisions_are_kept_and_a_long_text_is_marked(ctest_t *test) {
     CHECK_EQ_U64(test, card.decisions_more, 1u);
 }
 
+static bool marks_are(const char *json, uint32_t more, uint32_t changed, uint32_t missing) {
+    if (!read_text(json) || card.decisions_more != more) return false;
+    return card.decisions_changed == changed && card.comments_missing == missing;
+}
+
+static void t_the_marks_for_missing_and_changed_comments(ctest_t *test) {
+    CHECK(test, marks_are("{\"title\":\"t\",\"decisions_changed\":true,\"comments_missing\":false}", 0u, 1u, 0u));
+    CHECK(test, marks_are("{\"title\":\"t\",\"decisions_changed\":false,\"comments_missing\":true}", 0u, 0u, 1u));
+    CHECK(test, marks_are("{\"title\":\"t\",\"labels\":[{\"comments_missing\":true,\"decisions_changed\":true}]}", 0u, 0u, 0u));
+    CHECK(test, marks_are("{\"title\":\"t\",\"decisions_more\":[true],\"decisions_changed\":[true],\"comments_missing\":[true]}", 0u, 0u, 0u));
+}
+
 static void t_a_card_without_decisions_has_none(ctest_t *test) {
     CHECK(test, read_text("{\"title\":\"t\",\"body\":\"decisions\",\"labels\":[{\"decisions\":\"x\",\"decisions_more\":true}]}"));
     CHECK_EQ_U64(test, card.decisions_len, 0u);
@@ -154,6 +166,7 @@ static void t_a_card_without_decisions_has_none(ctest_t *test) {
 
 CTEST_SUITE("brief_card",
             {"the_decisions_are_kept_and_a_long_text_is_marked", t_the_decisions_are_kept_and_a_long_text_is_marked},
+            {"the_marks_for_missing_and_changed_comments", t_the_marks_for_missing_and_changed_comments},
             {"a_card_without_decisions_has_none", t_a_card_without_decisions_has_none},
             {"the_card_holds_the_title_labels_and_body", t_the_card_holds_the_title_labels_and_body},
             {"labels_are_the_names_in_the_labels_array", t_labels_are_the_names_in_the_labels_array},
