@@ -164,10 +164,24 @@ static void t_a_visitor_who_comes_and_leaves_is_one_visitor(ctest_t *test) {
     }
 }
 
-static void t_somebody_else_who_leaves_is_another_visitor(ctest_t *test) {
+static void t_a_named_visitor_who_stays_is_a_visitor(ctest_t *test) {
+    CHECK(test, opened(&(judgetoy_plan){.names_person = true}) && visited());
+    (void)judgetoy_guest_comes();
+    CHECK_EQ_U64(test, visitors(), 1);
+}
+
+static void t_a_named_visitor_is_one_visitor_too(ctest_t *test) {
+    CHECK(test, opened(&(judgetoy_plan){.names_person = true}) && visited());
+    (void)judgetoy_visit();
+    CHECK_EQ_U64(test, visitors(), 1);
+    CHECK(test, compared(&(judgetoy_plan){.names_person = true}, judgetoy_visit));
+    holds(test);
+}
+
+static void somebody_else_leaves(ctest_t *test, bool named) {
     uint32_t guest;
     uint64_t conn;
-    CHECK(test, opened(&(judgetoy_plan){0}) && visited());
+    CHECK(test, opened(&(judgetoy_plan){.names_person = named}) && visited());
     guest = judgetoy_guest_comes();
     CHECK_EQ_U64(test, visitors(), 1);
     conn = judgetoy_judge.visitor;
@@ -185,6 +199,14 @@ static void t_somebody_else_who_leaves_is_another_visitor(ctest_t *test) {
     judgetoy_judge.visitor = conn;
     judgetoy_guest_leaves(guest);
     CHECK_EQ_U64(test, visitors(), 2);
+}
+
+static void t_somebody_else_who_leaves_is_another_visitor(ctest_t *test) {
+    somebody_else_leaves(test, false);
+}
+
+static void t_somebody_named_who_leaves_is_another_visitor(ctest_t *test) {
+    somebody_else_leaves(test, true);
 }
 
 static void t_a_refused_request_is_a_visit(ctest_t *test) {
@@ -340,8 +362,11 @@ CTEST_SUITE("appjudge_visit",
             {"a_row_for_a_part_that_is_shown_makes_a_wrong_verdict",
              t_a_row_for_a_part_that_is_shown_makes_a_wrong_verdict},
             {"every_reason_is_counted", t_every_reason_is_counted},
+            {"a_named_visitor_who_stays_is_a_visitor", t_a_named_visitor_who_stays_is_a_visitor},
+            {"a_named_visitor_is_one_visitor_too", t_a_named_visitor_is_one_visitor_too},
             {"a_visitor_who_comes_and_leaves_is_one_visitor", t_a_visitor_who_comes_and_leaves_is_one_visitor},
             {"somebody_else_who_leaves_is_another_visitor", t_somebody_else_who_leaves_is_another_visitor},
+            {"somebody_named_who_leaves_is_another_visitor", t_somebody_named_who_leaves_is_another_visitor},
             {"a_refused_request_is_a_visit", t_a_refused_request_is_a_visit},
             {"a_visit_that_writes_to_the_screen_needs_to_be_alone",
              t_a_visit_that_writes_to_the_screen_needs_to_be_alone},

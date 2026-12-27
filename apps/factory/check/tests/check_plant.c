@@ -88,7 +88,7 @@ static const ev_entry text_entry = {.name = "screen.text",
                                     .field_count = 2,
                                     .tail = EV_TAIL_TEXT,
                                     .tail_max_bytes = TEXT_MOST};
-static const ev_emit text_emits[] = {{.kind = SCREEN_PRESSED + 1, .most = 1, .entry = &text_entry}};
+static const ev_emit text_emits[] = {{.kind = SCREEN_UI_VIEWER + 1, .most = 1, .entry = &text_entry}};
 static uint32_t text_bytes;
 static plant_app app;
 static plant_world world;
@@ -99,7 +99,7 @@ const evhost_input check_plant_press = {.system = FACTORY_TASK,
                                         .len = offsetof(press_payload, line) + sizeof press_line - 1,
                                         .payload = &press};
 const evhost_input check_plant_new = {
-    .system = FACTORY_TASK, .kind = SCREEN_PRESSED + 1, .len = sizeof new_payload, .payload = &new_payload};
+    .system = FACTORY_TASK, .kind = SCREEN_UI_VIEWER + 1, .len = sizeof new_payload, .payload = &new_payload};
 
 static void put_pressed(ev_out *out, uint64_t conn) {
     const screen_pressed pressed = {.conn = conn, .button = SCREEN_BUTTON_ADD};
@@ -118,7 +118,7 @@ static void press_elsewhere(const ev_view *view, const ev_head *head, const unsi
 
 static void say_text(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     const plant_text text = {.bytes = text_bytes};
-    unsigned char *place = ev_reserve(out, SCREEN_PRESSED + 1, sizeof text + text_bytes);
+    unsigned char *place = ev_reserve(out, SCREEN_UI_VIEWER + 1, sizeof text + text_bytes);
     (void)view;
     (void)head;
     (void)payload;
@@ -190,9 +190,9 @@ const evhost_config *check_plant_new_kind(void) {
     app.entries[app.catalog.entry_count] = &new_entry;
     app.catalog.entry_count++;
     app.folds[app.selector.fold_count] =
-        (ev_fold){.kind = SCREEN_PRESSED + 1, .least = sizeof(uint64_t), .entry = &new_entry, .fold = fold_nothing};
+        (ev_fold){.kind = SCREEN_UI_VIEWER + 1, .least = sizeof(uint64_t), .entry = &new_entry, .fold = fold_nothing};
     app.selector.fold_count++;
-    app.refs[app.system.input_count] = (ev_kind_ref){SCREEN_PRESSED + 1, &new_entry};
+    app.refs[app.system.input_count] = (ev_kind_ref){SCREEN_UI_VIEWER + 1, &new_entry};
     app.system.input_count++;
     join_parts();
     return &app.host;
@@ -204,7 +204,7 @@ const evhost_config *check_plant_text(uint32_t bytes) {
     app.entries[app.catalog.entry_count] = &text_entry;
     app.catalog.entry_count++;
     app.folds[app.selector.fold_count] =
-        (ev_fold){.kind = SCREEN_PRESSED + 1, .least = sizeof(plant_text), .entry = &text_entry, .fold = fold_nothing};
+        (ev_fold){.kind = SCREEN_UI_VIEWER + 1, .least = sizeof(plant_text), .entry = &text_entry, .fold = fold_nothing};
     app.selector.fold_count++;
     app.handler.emits = text_emits;
     app.handler.emit_count = 1;
