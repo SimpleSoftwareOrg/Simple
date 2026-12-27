@@ -19,7 +19,7 @@ static char approve_text[APPROVE_ROOM];
 static posting_view_buf approve_buf;
 static const char approve_lead[] = "Not approved: ";
 static const char approve_default[] = "Not approved. The post itself says why.";
-static const char approve_settle[] = "Settle that first: it may already be online.";
+static const char approve_settle[] = "Not approved: this post may already be online. Settle that first.";
 
 static posting_view_buf *approve_start(void) {
     memset(approve_text, 0, sizeof approve_text);

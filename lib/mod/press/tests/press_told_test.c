@@ -53,8 +53,9 @@ static void t_told_only_an_error_of_an_open_row(ctest_t *test) {
     event = told_open(test, 1, 0);
     CHECK_EQ_I64(test, press_bench_send_refusal(press_bench_conn(1, 999), "Refused: not yours."), EVTEST_OK);
     CHECK_EQ_U64(test, told_row(test, &event, PRESS_STATUS_OPEN)->told_bytes, 0);
-    CHECK_EQ_I64(test, press_bench_send_reply(event.conn, 0, false), EVTEST_OK);
+    CHECK_EQ_I64(test, press_bench_send_words(event.conn, 0, "Approved."), EVTEST_OK);
     CHECK_EQ_U64(test, told_row(test, &event, PRESS_STATUS_DONE)->told_bytes, 0);
+    CHECK_EQ_U64(test, told_row(test, &event, PRESS_STATUS_DONE)->told_cut, 0);
     memcpy(&before, press_bench_book(), sizeof before);
     CHECK_EQ_I64(test, press_bench_send_refusal(event.conn, "Refused: too late."), EVTEST_OK);
     CHECK_EQ_MEM(test, &before, sizeof before, press_bench_book(), sizeof before);
@@ -136,6 +137,18 @@ static void t_told_unknown_is_the_same_for_all(ctest_t *test) {
     told_check_unknown(test, first.number, TOLD_PERSON);
 }
 
+static void t_told_person_zero_finds_no_row(ctest_t *test) {
+    static press_book crafted;
+    const press_row *row = &crafted.rows[0];
+    press_asked first;
+    told_start(test);
+    first = told_open(test, 1, 0);
+    memcpy(&crafted, press_bench_book(), sizeof crafted);
+    crafted.rows[0].person = 0;
+    CHECK_EQ_I64(test, press_was(&crafted, first.number, 0, &row), PRESS_STATUS_UNKNOWN);
+    CHECK(test, row == NULL);
+}
+
 static void t_told_the_same_after_a_replay(ctest_t *test) {
     static press_book before;
     told_start(test);
@@ -156,4 +169,5 @@ CTEST_SUITE("press_told",
             {"a_text_past_the_room_is_flagged", t_told_a_text_past_the_room_is_flagged},
             {"arguments_are_kept_or_flagged", t_told_arguments_kept_or_flagged},
             {"unknown_is_the_same_for_another_never_seen_and_gone", t_told_unknown_is_the_same_for_all},
+            {"person_zero_finds_no_row", t_told_person_zero_finds_no_row},
             {"the_reason_is_the_same_after_a_replay", t_told_the_same_after_a_replay})

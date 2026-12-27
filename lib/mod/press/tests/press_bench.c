@@ -160,9 +160,9 @@ static void press_bench_fill_words(rows *builder, const void *subject) {
     rows_text(builder, 1, core_str_from_cstr(subject));
 }
 
-evtest_rc press_bench_send_refusal(uint64_t conn, const char *words) {
+evtest_rc press_bench_send_words(uint64_t conn, uint8_t is_error, const char *words) {
     static _Alignas(8) unsigned char wire[PRESS_BENCH_REPLY_ROOM];
-    rows_reply reply = {.fill = press_bench_fill_words, .subject = words, .is_error = 1};
+    rows_reply reply = {.fill = press_bench_fill_words, .subject = words, .is_error = is_error};
     call_reply fixed = {0};
     uint32_t bytes = rows_prepare(&reply, conn, &fixed);
     evtest_event wrapped = {.kind = PRESS_BENCH_REPLY, .len = sizeof fixed + bytes, .payload = wire, .time_us = press_bench_now};
@@ -171,6 +171,10 @@ evtest_rc press_bench_send_refusal(uint64_t conn, const char *words) {
     rows_fill(&reply, wire + sizeof fixed, bytes);
     press_bench_now += 1000;
     return press_bench_step(&wrapped);
+}
+
+evtest_rc press_bench_send_refusal(uint64_t conn, const char *words) {
+    return press_bench_send_words(conn, 1, words);
 }
 
 evtest_rc press_bench_fold_answered(const press_answered *event) {

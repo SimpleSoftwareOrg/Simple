@@ -69,7 +69,7 @@ static const char APPROVE_NOT_NOW[] = "Not approved: it cannot go out at this ti
 static const char APPROVE_PICTURES[] = "Not approved: the number of pictures does not fit. Change the pictures.";
 static const char APPROVE_PICTURE_FORM[] = "Not approved: this channel does not take one of the pictures.";
 static const char APPROVE_AS_WRITTEN[] = "Not approved: this post may not go out as it is written.";
-static const char APPROVE_SETTLE[] = "Settle that first: it may already be online.";
+static const char APPROVE_SETTLE[] = "Not approved: this post may already be online. Settle that first.";
 static const char APPROVE_ALREADY[] = "This post is approved already.";
 static const char APPROVE_WITHDRAWN[] = "Not approved: this post was withdrawn.";
 static const char APPROVE_REJECTED[] = "Not approved: this post was rejected.";
@@ -89,7 +89,7 @@ static const char APPROVE_NO_ROUTE[] = "Not approved: this channel is not set fo
 static const char APPROVE_NO_PLACE[] = "Not approved: this channel has no place for this brand. Tell an owner.";
 static const char APPROVE_OLD_ONLINE[] = "Not approved: an older post is still online and cannot be changed.";
 static const char APPROVE_BEING_SENT[] = "It is being sent right now. Wait a minute, then look at the post.";
-static const char APPROVE_NO_ROOM[] = "Nothing was sent: there is no room for another message. Tell an owner.";
+static const char APPROVE_NO_ROOM[] = "Not approved: there is no room for another message. Tell an owner.";
 static const char APPROVE_BY_HAND[] = "Not approved: a person has to change the post where it is online.";
 
 static const press_words_entry approve_words[] = {

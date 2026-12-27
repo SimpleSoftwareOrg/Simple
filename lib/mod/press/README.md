@@ -32,7 +32,7 @@ Outcomes 1 to 3 are final. Outcome 4 means still waiting, never done, and counts
 
 ## What the book keeps of a press
 
-- The arguments as they came in `press.asked`, up to 256 bytes (`PRESS_ROW_ARGS_BYTES`). Longer ones are not kept at all (`args_left_out` 1, `args_bytes` 0), never cut. Today's "I have read this" sends at most 40 bytes, an approval about 125. No constant for the longest arguments is visible to this module, so there is no static assert against one.
+- The arguments as they came in `press.asked`, up to 256 bytes (`PRESS_ROW_ARGS_BYTES`). Longer ones are not kept at all (`args_left_out` 1, `args_bytes` 0), never cut. Today's "I have read this" sends at most 40 bytes, an approval about 125. The room of the seat's arguments in the club's page server is `SEAT_ARGS_BYTES`, 64, in `apps/club/clubd/press/clubd_press.c`, and 256 holds it; no header offers that constant, so there is no static assert against it.
 - Why it was refused: `press.book` folds `call.reply` too. An error (`is_error` 1) with the `conn` of an open row puts the tool's text into the row, at most 200 bytes (`PRESS_TOLD_BYTES`), cut only between UTF-8 characters, without the last newline; `told_cut` says it is not whole. Any other reply changes nothing there. No new event: `press.answered` keeps `reason` 0, and a replay of an old log gives the reason too.
 - The text is rendered in `told_room` of the book (4,352 bytes, zeros after every use). A reply that does not fit or cannot be rendered leaves no text and sets `told_cut`.
 - The text is for finding words (`apps/club/clubd/press_words`) and for the state dump. It is never shown.
