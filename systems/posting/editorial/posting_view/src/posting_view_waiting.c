@@ -39,13 +39,13 @@ static int64_t rank_in_list(const posting_view_facts *facts, uint8_t list, uint3
     return group == POSTING_VIEW_GROUP_NOT_SENT ? POSTING_ORDER_HIDDEN : facts->order->post_rank[slot];
 }
 
-static int64_t lift_urgent_rank(const posting_view_left_index *left, const uint8_t *post_id, int64_t rank, uint8_t state) {
-    const uint8_t word = rank == POSTING_ORDER_HIDDEN ? POSTING_COLUMNS_STATE_NONE : posting_view_left_word(left, post_id, state);
+static int64_t lift_urgent_rank(const posting_left_index *left, const uint8_t *post_id, int64_t rank, uint8_t state) {
+    const uint8_t word = rank == POSTING_ORDER_HIDDEN ? POSTING_COLUMNS_STATE_NONE : posting_left_word(left, post_id, state);
     if (word != POSTING_COLUMNS_STATE_NOT_SURE && word != POSTING_COLUMNS_STATE_NEEDS_HELP) return rank;
     return rank - 2 * POSTING_ORDER_ENDED;
 }
 
-static void lift_waiting_urgent(const posting_view_facts *facts, const posting_view_left_index *left) {
+static void lift_waiting_urgent(const posting_view_facts *facts, const posting_left_index *left) {
     posting_view_order *order = facts->order;
     for (uint32_t slot = 0u; slot < POSTS_CAP; slot++) {
         const uint8_t state = posting_page_state_of_group(order->post_waits[slot], 0u);
@@ -58,7 +58,7 @@ static void lift_waiting_urgent(const posting_view_facts *facts, const posting_v
     }
 }
 
-static void order_list(const posting_view_facts *facts, uint8_t list, const posting_view_left_index *left) {
+static void order_list(const posting_view_facts *facts, uint8_t list, const posting_left_index *left) {
     order_waiting(facts, facts->now_utc);
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) facts->order->post_rank[slot] = rank_in_list(facts, list, slot);
     if (list == POSTING_VIEW_LIST_WAITING) {
@@ -155,7 +155,7 @@ static void dedup_hide(const void *raw, uint8_t is_pub, uint32_t slot) {
     else facts->order->post_rank[slot] = POSTING_ORDER_HIDDEN;
 }
 
-_Static_assert(POSTING_PAGE_DEDUP_BYTES <= POSTING_VIEW_LIST_CAP && POSTS_CAP + PUBLICATIONS_CAP < POSTING_PAGE_DEDUP_SLOTS, "every row has a slot");
+_Static_assert(POSTING_PAGE_DEDUP_BYTES + POSTING_LEFT_WORK_BYTES <= POSTING_VIEW_LIST_CAP && POSTS_CAP + PUBLICATIONS_CAP < POSTING_PAGE_DEDUP_SLOTS, "every row has a slot");
 static const posting_page_dedup_ops wait_dedup_ops = {dedup_read, dedup_hide, POSTS_CAP, PUBLICATIONS_CAP};
 
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row) {
@@ -257,12 +257,12 @@ static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
     visit_waiting_page(ctx, &source, send_waiting_page, ctx);
 }
 
-static void dedup_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask, const posting_view_left_index *left) {
+static void dedup_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask, const posting_left_index *left) {
     const posting_page_dedup_table table = {.buf = ctx->scratch->list_buf, .ctx = &ctx->facts, .ops = &wait_dedup_ops,
                                             .post_rank = ctx->facts.order->post_rank, .pub_rank = ctx->facts.order->pub_rank};
     if (ctx->dedup_on == 0u) return;
     if (ask->with_left == 0u) posting_page_dedup_list(&table, ask->skip_post, ask->skip_ctx);
-    else posting_page_dedup_list(&table, left->count > 0u ? posting_view_left_skip : NULL, left);
+    else posting_page_dedup_list(&table, left->count > 0u ? posting_left_skip : NULL, left);
 }
 
 static uint32_t rows_with_left(uint32_t rows, uint32_t left_count) {
@@ -271,9 +271,9 @@ static uint32_t rows_with_left(uint32_t rows, uint32_t left_count) {
 }
 
 __attribute__((noinline)) static void choose_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask, posting_page_wait_source *source) {
-    posting_view_left_index left = {0};
+    posting_left_index left = {0};
     posting_view_waiting_out target = {.left = &left, .chosen = ctx->scratch->wait_chosen};
-    if (ask->with_left != 0u) posting_view_left_init(ask->skip_ctx, ctx->scratch->list_buf + POSTING_PAGE_DEDUP_BYTES, &left);
+    if (ask->with_left != 0u) posting_left_init(ask->skip_ctx, ctx->scratch->list_buf + POSTING_PAGE_DEDUP_BYTES, &left);
     order_list(&ctx->facts, ask->list, &left);
     dedup_waiting(ctx, ask, &left);
     target.total = count_listed(&ctx->facts) + left.count;

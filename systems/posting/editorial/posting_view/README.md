@@ -60,12 +60,9 @@ and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `colle
 `POSTING_ORDER_PAGE_MAX` (41) keys per pass. `posting_view_sheets_cost_test` checks both exact `looked_at` counts.
 Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
 (`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
-What the page of the waiting list knows of every post (`posting_view_left_init` in `src/posting_view_left.c`) stands in the 18,432 bytes of `scratch->list_buf` after that
-table: one pass over `POSTING_CONTENT_POSTS_CAP` (2,048), one over `POSTING_CONTENT_PUBS_CAP` (4,096) and one more over the posts; a look-up probes at most 4,096 slots.
-It gives two things. `posting_view_left_word` is the word that `posting_sheets` will write on a row: a sending or a deletion in doubt, or one under way, comes from the book and
-not from the group, so a draft can read "Not sure"; the rows that read "Not sure" or need help stand on top by this word. `posting_view_left_key` gives the posts that were
-taken back and are still online: they are rows of the list like all others, looked at in the same pass (2,048 more places in `looked_at` when there is one).
-`posting_view_left_match_test` holds the word against `posting_sheets_note_state` over every state of one message and of two; `posting_view_top_test` holds the order.
+What the page of the waiting list knows of every post stands in `scratch->list_buf` after that table; `../posting_left` fills it. A sending or a deletion in doubt, or one under way,
+can stand on a draft: the rows that read "Not sure" or need help stand on top by this word. The posts that were taken back and are still online are rows of the list like all others,
+looked at in the same pass (2,048 more places in `looked_at` when there is one). `posting_view_top_test` holds the order.
 
 ## Small answers and blob references
 

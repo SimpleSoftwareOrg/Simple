@@ -9,7 +9,7 @@ typedef struct posting_view_waiting_pass {
     posting_order_key *match;
     posting_order_page *page;
     const posting_order_key *before_of;
-    const posting_view_left_index *left;
+    const posting_left_index *left;
     uint32_t before;
     uint32_t reserved;
 } posting_view_waiting_pass;
@@ -54,7 +54,7 @@ static void posting_view_waiting_scan_all(const posting_view_facts *facts, posti
     facts->order->looked_at += POSTS_CAP + PUBLICATIONS_CAP;
     if (pass->left == NULL || pass->left->count == 0u) return;
     for (uint32_t slot = 0u; slot < POSTING_CONTENT_POSTS_CAP; slot++) {
-        if (posting_view_left_key(pass->left, slot, &cand)) posting_view_waiting_note_key(&cand, pass);
+        if (posting_left_key(pass->left, slot, &cand)) posting_view_waiting_note_key(&cand, pass);
     }
     facts->order->looked_at += POSTING_CONTENT_POSTS_CAP;
 }

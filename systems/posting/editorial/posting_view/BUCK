@@ -46,6 +46,7 @@ c_library(
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_left:posting_left",
         "//systems/posting/editorial/posting_page:posting_page",
         "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_sheets:posting_sheets",
@@ -163,18 +164,6 @@ c_test(
         ":waiting_kit",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_columns:posting_columns",
-    ],
-)
-
-c_test(
-    name = "posting_view_left_match_test",
-    srcs = ["tests/posting_view_left_match_test.c"],
-    deps = [
-        ":posting_view",
-        "//systems/posting/editorial/alert_book:alert_book",
-        "//systems/posting/editorial/posting_columns:posting_columns",
-        "//systems/posting/editorial/posting_sheets:posting_sheets",
-        "//systems/posting/shared/posting_book:posting_book",
     ],
 )
 
