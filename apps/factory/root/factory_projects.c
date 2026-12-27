@@ -6,7 +6,6 @@
 
 static const char projects_long[] = "factory: projects.conf must have at most 8,192 bytes\n";
 static const char projects_unread[] = "factory: projects.conf cannot be read\n";
-static const char projects_image[] = "factory: FACTORY_AGENT_IMAGE is not the image of project 1 in projects.conf\n";
 static const char projects_tools[] = "factory: FACTORY_TOOLCHAINS is not the folder of tools of project 1 in projects.conf\n";
 static const char projects_label[] = "factory: FACTORY_ISSUE_LABEL is not the label of project 1 in projects.conf\n";
 
@@ -36,9 +35,15 @@ static void projects_only(projects_list *list, const factory_projects_given *giv
 
 static const char *projects_against(const factory_projects *projects, const factory_projects_given *given) {
     const projects_row *first = factory_projects_first(projects);
-    if (projects_other(given->image, first->image)) return projects_image;
     if (projects_other(given->toolchains, first->tools)) return projects_tools;
     return projects_other(given->label, first->label) ? projects_label : NULL;
+}
+
+static void projects_boxed(projects_list *list, core_str_t image) {
+    for (uint32_t index = 0; index < list->count; index++) {
+        projects_row *row = &list->rows[index];
+        if (row->number == PROJECTS_FIRST && image.len > 0u) projects_keep(row->image, sizeof row->image, image);
+    }
 }
 
 const projects_row *factory_projects_first(const factory_projects *projects) {
@@ -66,5 +71,6 @@ const char *factory_projects_refusal(factory_projects *projects, ports_kfs_t dat
     if (said != PORTS_KFS_OK) return projects_unread;
     (void)core_buf_init(&why, projects->why, sizeof projects->why);
     if (!projects_read((core_str_t){projects->text, got}, &projects->list, &why)) return core_buf_cstr(&why);
+    projects_boxed(&projects->list, given->image);
     return projects_against(projects, given);
 }
