@@ -11,28 +11,35 @@ static const char face_block_article_document[] =
     "\":\"Column\",\"children\":[\"lost\",\"article\"]},{\"id\":\"lost\",\"component\":\"Column\",\"children\":{\"path\":\"/a"
     "rticle/none\",\"componentId\":\"lost_words\"}},{\"id\":\"lost_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
     "\":{\"@path\":\"text\"}},{\"id\":\"article\",\"component\":\"Column\",\"children\":{\"path\":\"/article/rows\",\"compone"
-    "ntId\":\"article_all\"}},{\"id\":\"article_all\",\"component\":\"Column\",\"children\":[\"article_title\",\"article_tags"
-    "\",\"notes\",\"text\",\"ways\",\"also\",\"links\"]},{\"id\":\"article_title\",\"component\":\"Text\",\"juiVerbatim\":tru"
-    "e,\"text\":{\"@path\":\"title\"}},{\"id\":\"article_tags\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"qui"
-    "et\",\"text\":{\"@path\":\"tags\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"compon"
-    "entId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":"
-    "\"text\",\"component\":\"Column\",\"children\":{\"path\":\"text\",\"componentId\":\"line\"}},{\"id\":\"line\",\"componen"
-    "t\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"ways\",\"component\":\"Column\",\"children\""
-    ":{\"path\":\"ways\",\"componentId\":\"way\"}},{\"id\":\"way\",\"component\":\"Button\",\"variant\":\"borderless\",\"chil"
-    "d\":\"way_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"way_line"
-    "\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"way_title\",\"way_go\"]},{\"id\":\"way_title\",\"component"
-    "\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"title\"}},{\"id\":\"way_go\",\"component\":\"Icon\","
-    "\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"also\",\"component\":\"Column\",\"children\":{\"path\":\"also"
-    "\",\"componentId\":\"also_words\"}},{\"id\":\"also_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path"
-    "\":\"words\"}},{\"id\":\"links\",\"component\":\"Column\",\"children\":{\"path\":\"links\",\"componentId\":\"link\"}},{"
-    "\"id\":\"link\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"link_line\",\"action\":{\"event\":{\"nam"
-    "e\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"link_line\",\"component\":\"Row\",\"align\":\"center"
-    "\",\"children\":[\"link_title\",\"link_go\"]},{\"id\":\"link_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"weigh"
-    "t\":1,\"text\":{\"@path\":\"title\"}},{\"id\":\"link_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":"
-    "\"quiet\"}]}";
-static const char *const face_block_article_article_also[] = {"id", "links/id", "ways/id"};
+    "ntId\":\"article_all\"}},{\"id\":\"article_all\",\"component\":\"Column\",\"children\":[\"article_tags\",\"notes\",\"tex"
+    "t\",\"asked\",\"mine\",\"ways\",\"also\",\"links\"]},{\"id\":\"article_tags\",\"component\":\"Text\",\"juiVerbatim\":tru"
+    "e,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"tags\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\""
+    ":\"notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":"
+    "\"words\"}},{\"id\":\"text\",\"component\":\"Column\",\"children\":{\"path\":\"text\",\"componentId\":\"line\"}},{\"id\""
+    ":\"line\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"asked\",\"component\":\""
+    "Column\",\"children\":{\"path\":\"asked\",\"componentId\":\"asked_all\"}},{\"id\":\"asked_all\",\"component\":\"Column\""
+    ",\"children\":[\"asked_air\",\"asked_words\"]},{\"id\":\"asked_air\",\"component\":\"Text\",\"text\":\"\302\240\",\"@acc"
+    "essibility\":{\"hidden\":true}},{\"id\":\"asked_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet"
+    "\",\"text\":{\"@path\":\"words\"}},{\"id\":\"mine\",\"component\":\"Column\",\"children\":{\"path\":\"mine\",\"component"
+    "Id\":\"mine_button\"}},{\"id\":\"mine_button\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"mine_words\""
+    ",\"@checks\":[{\"condition\":{\"@path\":\"waits\"},\"message\":\"You have read this version.\"}],\"action\":{\"event\":{"
+    "\"name\":\"_press\",\"context\":{\"tap\":{\"@path\":\"tap\"},\"thing\":{\"@path\":\"thing\"},\"seen\":{\"@path\":\"seen"
+    "\"}}}}},{\"id\":\"mine_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"way"
+    "s\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"ways\",\"componentId\":\"way\"}},{\"id\":\"way\","
+    "\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"way_line\",\"action\":{\"event\":{\"name\":\"_go\",\"con"
+    "text\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"way_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\""
+    "way_title\",\"way_go\"]},{\"id\":\"way_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@pat"
+    "h\":\"title\"}},{\"id\":\"way_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"als"
+    "o\",\"component\":\"Column\",\"children\":{\"path\":\"also\",\"componentId\":\"also_words\"}},{\"id\":\"also_words\",\"c"
+    "omponent\":\"Text\",\"text\":\"### See also\"},{\"id\":\"links\",\"component\":\"Column\",\"juiRows\":true,\"children\":"
+    "{\"path\":\"links\",\"componentId\":\"link\"}},{\"id\":\"link\",\"component\":\"Button\",\"variant\":\"borderless\",\"ch"
+    "ild\":\"link_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"link_"
+    "line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"link_title\",\"link_go\"]},{\"id\":\"link_title\",\"co"
+    "mponent\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"title\"}},{\"id\":\"link_go\",\"component\":"
+    "\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
+static const char *const face_block_article_article_also[] = {"id", "links/id", "ways/id", "mine/id", "also/words"};
 static const face_source face_block_article_sources[] = {
-    {.name = "article", .look = &club_look_knowhow_get, .also = face_block_article_article_also, .also_count = 3},
+    {.name = "article", .look = &club_look_knowhow_get, .also = face_block_article_article_also, .also_count = 5},
 };
 
 static const char face_block_posts_waiting_document[] =

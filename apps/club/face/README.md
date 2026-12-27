@@ -66,6 +66,8 @@ source.
 - **`narrow`** beside `document` is for a window below 600 points: its parts take the place of those with the same `id`, or are new; a part that
   then stands nowhere is left out. It must show the same columns as `document`, so the rights and the reads of a block never depend on the
   window. A row of a night or a post has two lines there: the name, and under it the day and the state. `weight` is that of the heavier one.
+- **`pressed`** beside `document` takes its place in the same way while the buttons of the know-how are on (`PAGE_PRESS`), for words that are true
+  only then: "Must read" says how a person says that an article is read.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
 - **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.
@@ -155,7 +157,7 @@ does not have yet shows no price. Whoever is no owner gets the same bytes whethe
 | `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17` |
 
 An article that is hidden from this person gives the same bytes as one that does not exist. An archived one is in no list, but its page still opens
-and says so. The page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say.
+and says so. When `may_press` is off (or for the viewer), the page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say. When `may_press` is on for a person and the full latest article fits in the receipt book, the `article` block shows `I have read this` (with `_press`: `tap`, `thing`, `seen`) above the links, `You are asked to read this.` when required, or `You have read this version.` once marked read.
 `face_know_blocks_test` follows "Read on" through an article of 200 lines and finds each line once.
 
 ## The reads of the posts (`posts.c`, `face_collect_posts.h`)

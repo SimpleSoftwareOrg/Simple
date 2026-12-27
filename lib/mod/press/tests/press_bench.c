@@ -107,6 +107,12 @@ const press_book *press_bench_book(void) {
     return evtest_state(&press_bench_kit_inst.bench, "press.book", NULL);
 }
 
+press_status press_bench_status(const press_asked *event, uint32_t person) {
+    const press_wanted wanted = {.number = event->number, .shown = event->shown, .person = person,
+                                 .family = event->family, .action = event->action};
+    return press_lookup(press_bench_book(), &wanted);
+}
+
 uint64_t press_bench_conn(uint64_t starts, uint32_t counter) {
     return (UINT64_C(1) << 63) | ((starts & UINT64_C(0x3FFFFFFF)) << 32) | (uint64_t)counter;
 }

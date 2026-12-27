@@ -2,7 +2,7 @@
 
 The subsystem catalog of the `mcp` subsystem of the `front` system of the club application (Front, system 3,
 scope 1, kinds from 4096): Front's serving catalog. `plan/wave5/host.md` section 2 (the module table), section 3 and
-section 7.1 are the contract. It has no entries of its own. It lists the ten library catalogs whose generic modules
+section 7.1 are the contract. It has no entries of its own. It lists the eleven library catalogs whose generic modules
 Front's `mcp` instantiates, in the order of section 7.1, so each library entry has a kind in Front.
 The order fixes the kind numbers. The lead's ruling lists ten libraries in the order of section 7.1, `outcall` last
 (Front has an `outcall.queue` instance and an `outcall.request` outlet).
@@ -62,7 +62,7 @@ A part longer than 0 bytes with its bit clear is refused by the reader. `mcpserv
 byte as `headers` at offset 34 (`u8`, range 0..7, a second `range field headers 0 7` in `mcp.lock`, after its
 `email_bytes` line), followed by one reserved byte at 35; the record is still 40 bytes. The kind table above is unchanged.
 
-Totals: 10 libraries, 51 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
+Totals: 11 libraries, 53 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
 
 ## `clock.wake`
 
@@ -101,6 +101,14 @@ only on its second sighting and learns which conn a blob went to. An older build
 kind moves; the lock grew by its line and a new head (`head 51`). `mcpserve.reply` emits it (16 bytes: `conn`,
 `replaced`, `family`, `action`) when it sent `?` for bytes of an answer that were not UTF-8; it is recorded only. An
 older build skips these records like `http.send_blob`.
+
+## `press.asked` and `press.answered`
+
+`press.asked` (`MCP_PRESS_ASKED` 4147, index 51) and `press.answered` (`MCP_PRESS_ANSWERED` 4148, index 52) of `lib/mod/press` are appended after
+`mcpserve.answer_mended`, so no kind moves; the lock grew by their lines and a new head (`head 53`). `press.asked` is an input of the page server,
+`press.answered` is written by `press.book` only. No route leads out of Front with either: a press reaches another system only as the same
+`call.request_<n>` that a tool call makes. An older build skips both like `http.send_blob`; when the newer build comes back, each press that was open
+then reads "not known".
 
 ## Files
 

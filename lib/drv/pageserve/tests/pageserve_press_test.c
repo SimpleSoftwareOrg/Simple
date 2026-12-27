@@ -364,7 +364,8 @@ static void pageserve_two_presses_and_six_looks(ctest_t *test) {
     third = pageserve_kit_connect(raw_request, press_test_valid_req("page03", PRESS_OK_BODY));
     pageserve_kit_turns(2);
     CHECK_EQ_U64(test, pageserve_kit_status(third), 503);
-    CHECK(test, pageserve_kit_says(third, "\r\nRetry-After: 1\r\n") && pageserve_kit_says(third, "Nothing was changed."));
+    CHECK(test, pageserve_kit_says(third, "\r\nRetry-After: 1\r\n") && pageserve_kit_says(third, "Look at the page"));
+    CHECK(test, !pageserve_kit_says(third, "changed"));
     third->gone = true;
     pageserve_kit_turns(1);
     pageserve_kit_net_forget();

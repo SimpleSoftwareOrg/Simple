@@ -329,7 +329,38 @@ static void t_the_page_stays_when_the_file_for_typing_does_not_come(ctest_t *tes
     CHECK_EQ_U64(test, club_count(failing, "else if (shown && FIELDS.test(message.error)) trouble(\"package\");\n  else cannot();"), 1);
 }
 
-CTEST_SUITE("clubd_club_page", {"the_page_is_dark_on_every_device", t_the_page_is_dark_on_every_device},
+static const char *const club_press_pieces[] = {
+    "const NO_BUTTON = \"This button does not work now. Look at the page.\";",
+    "crypto.getRandomValues(new Uint8Array(16))",
+    "if (busy || notes.cannot) return;",
+    "const { status, text } = await request(\"/press\", new AbortController(), 0, JSON.stringify(sent));",
+    "method: body ? \"POST\" : \"GET\", body, credentials: \"same-origin\", redirect: \"manual\",",
+    "headers: body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
+    "if (top() !== here) return;",
+    "if ([401, 429].includes(status)) return refused(status);",
+    "if ([403, 404].includes(status)) return say(\"refused\", NO_BUTTON, \"Load again\", reload);",
+    "if (data?.outcome === \"done\") return look(goal);",
+    "const words = String(data?.words ?? \"\").slice(0, 200);",
+    "if (words) return say(\"refused\", words, \"Load again\", reload);",
+    "say(\"refused\", \"Not known whether it was done. Look at the page.\", \"Try again\", () => press(sent));",
+    "const { tap, thing, seen } = action.context;",
+    "press({ tap, thing, seen, number: hex() });"};
+
+static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
+    core_str_t script = club_js();
+    core_str_t press = club_body(script, "async function press(sent)");
+    CHECK(test, press.len > 0);
+    for (size_t index = 0; index < sizeof club_press_pieces / sizeof club_press_pieces[0]; index++) {
+        CHECK_EQ_U64(test, club_count(script, club_press_pieces[index]), 1);
+    }
+    CHECK_EQ_U64(test, club_count(press, "Done"), 0);
+    CHECK_EQ_U64(test, club_count(press, "body ? LONG_MS"), 0);
+    CHECK_EQ_U64(test, club_count(club_body(script, "async function request("), "body ? LONG_MS : READ_MS"), 1);
+}
+
+CTEST_SUITE("clubd_club_page",
+            {"the_press_script_sends_and_handles_one_press", t_the_press_script_sends_and_handles_one_press},
+            {"the_page_is_dark_on_every_device", t_the_page_is_dark_on_every_device},
             {"the_page_stays_when_the_file_for_typing_does_not_come", t_the_page_stays_when_the_file_for_typing_does_not_come},
             {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
             {"the_club_page_names_no_other_address_and_keeps_nothing", t_the_club_page_names_no_other_address_and_keeps_nothing},
