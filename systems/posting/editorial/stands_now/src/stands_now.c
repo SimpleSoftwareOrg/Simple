@@ -24,8 +24,8 @@ const char *stands_now_key_unknown_words(void) {
 }
 
 posting_when_promise stands_now_to_promise(const stands_now_answer *answer) {
-    posting_when_promise promise = {0};
-    if (answer == NULL) return promise;
+    posting_when_promise promise = {.kind = POSTING_WHEN_PROMISE_PLANNED};
+    if (answer == NULL || answer->promise == GOES_OUT_SAY_UNCHECKED) return promise;
     promise.leaves = answer->moment;
     promise.words = answer->words;
     promise.kind = (uint8_t)answer->promise;
@@ -114,6 +114,16 @@ static void stands_now_put_planned(posting_view_buf *buf, const stands_now_ask *
     if (ask->for_schedule) posting_view_buf_cstr(buf, STANDS_KEY_UNKNOWN);
 }
 
+static void stands_now_put_change(posting_view_buf *buf, const goes_out_facts *facts,
+                                  const stands_now_ask *ask, const stands_now_answer *answer) {
+    const uint8_t bit = stands_now_waits_bit(answer->why);
+    if (bit != APPROVAL_WORDS_WAITS_NOT) {
+        approval_words_put_change_waits(buf, bit);
+    } else if (answer->why == GOES_OUT_TOO_LONG) {
+        stands_now_put_body(buf, facts, ask->plan, answer->why);
+    }
+}
+
 static void stands_now_put_not(posting_view_buf *buf, const goes_out_facts *facts,
                                const stands_now_ask *ask, const stands_now_answer *answer) {
     const uint8_t bit = stands_now_waits_bit(answer->why);
@@ -132,7 +142,9 @@ static void stands_now_put_not(posting_view_buf *buf, const goes_out_facts *fact
 
 static void stands_now_put_answer(posting_view_buf *buf, const goes_out_facts *facts,
                                   const stands_now_ask *ask, const stands_now_answer *answer) {
-    if (answer->promise == GOES_OUT_SAY_NOT) {
+    if (ask->is_change && answer->promise == GOES_OUT_SAY_NOT) {
+        stands_now_put_change(buf, facts, ask, answer);
+    } else if (answer->promise == GOES_OUT_SAY_NOT) {
         stands_now_put_not(buf, facts, ask, answer);
     } else if (answer->promise == GOES_OUT_SAY_PLANNED) {
         stands_now_put_planned(buf, ask, answer);
@@ -154,6 +166,11 @@ static bool stands_now_valid_ask(const goes_out_facts *facts, const goes_out_pla
     return facts != NULL && plan != NULL && facts->content != NULL && plan->post_id != NULL;
 }
 
+static bool stands_now_edits_live(const stands_now_ask *ask) {
+    posting_content_approval found;
+    return posting_content_approval_of(ask->facts->content, ask->plan->post_id, &found) && found.edits_live != 0u;
+}
+
 static const posting_content_post *stands_now_target_post(const posting_content_state *content,
                                                           const uint8_t *post_id, bool for_schedule) {
     const uint32_t slot = posting_book_find_post(content->posts, post_id);
@@ -167,6 +184,7 @@ static const posting_content_post *stands_now_target_post(const posting_content_
 static bool stands_now_may_write(const stands_now_ask *ask) {
     const posting_content_post *post;
     if (ask == NULL || !stands_now_valid_ask(ask->facts, ask->plan)) return false;
+    if (ask->is_change) return stands_now_edits_live(ask);
     post = stands_now_target_post(ask->facts->content, ask->plan->post_id, ask->for_schedule);
     if (post == NULL) return false;
     return ask->allow_own_pub || !stands_now_own_pub_exists(ask->facts->content, post);
@@ -196,7 +214,7 @@ stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_
     goes_out_facts local;
     size_t mark;
     if (out == NULL) return STANDS_NOW_NONE;
-    *out = (stands_now_answer){0};
+    *out = (stands_now_answer){.promise = GOES_OUT_SAY_UNCHECKED};
     if (buf == NULL || buf->overflow) {
         out->overflow = buf != NULL;
         return buf != NULL ? STANDS_NOW_NO_ROOM : STANDS_NOW_NONE;
@@ -260,7 +278,8 @@ stands_now_outcome stands_now_write_with(posting_view_buf *buf, const goes_out_f
     size_t mark;
     if (buf == NULL || format == NULL) return STANDS_NOW_NONE;
     if (buf->overflow) return STANDS_NOW_NO_ROOM;
-    ask = (stands_now_ask){.facts = facts, .plan = plan, .for_schedule = format->for_schedule};
+    ask = (stands_now_ask){.facts = facts, .plan = plan, .for_schedule = format->for_schedule,
+                           .is_change = format->is_change};
     mark = buf->used;
     result = stands_now_answer_of(buf, &ask, &answer);
     if (result != STANDS_NOW_WRITTEN) return result;

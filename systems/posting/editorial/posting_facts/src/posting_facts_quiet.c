@@ -35,11 +35,29 @@ void posting_facts_put_quiet_row(posting_view_buf *buf, const posting_view_facts
     posting_lines_put_row_end(buf);
 }
 
+void posting_facts_change_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
+                                 const char *prefix) {
+    const publications_record *own = posting_facts_own_pub(facts, entry);
+    const goes_out_facts goes = {.content = facts->content, .held = {.alerts = facts->alerts,
+        .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
+    const goes_out_plan plan = {.post_id = entry->post_id, .channel = entry->channel};
+    const stands_now_format format = {.prefix = prefix, .end = "", .is_change = true};
+    if (own != NULL && own->state != EDITORIAL_PUB_DUE_STATE) return;
+    if (stands_now_write_with(buf, &goes, &plan, &format) == STANDS_NOW_NO_ROOM) buf->overflow = true;
+}
+
 void posting_facts_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, bool where) {
+    size_t mark;
     if (buf == NULL || facts == NULL || entry == NULL || facts->pubs == NULL) return;
     const goes_out_facts goes = {.content = facts->content, .held = {.alerts = facts->alerts,
         .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc,
         .channel = entry->channel, .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
-    if (posting_facts_own_pub(facts, entry) == NULL && stands_now_put(buf, &goes, &plan, where) == STANDS_NOW_NO_ROOM) buf->overflow = true;
+    if (posting_facts_own_pub(facts, entry) == NULL) {
+        if (stands_now_put(buf, &goes, &plan, where) == STANDS_NOW_NO_ROOM) buf->overflow = true;
+        return;
+    }
+    mark = buf->used;
+    posting_facts_change_stands(buf, facts, entry, where ? " as_things_stand=" : "as things stand: ");
+    if (!where && buf->used != mark) posting_lines_put_row_end(buf);
 }

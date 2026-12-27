@@ -36,7 +36,8 @@ typedef enum goes_out_key {
 typedef enum goes_out_say {
     GOES_OUT_SAY_GOES = 0,
     GOES_OUT_SAY_PLANNED = 1,
-    GOES_OUT_SAY_NOT = 2
+    GOES_OUT_SAY_NOT = 2,
+    GOES_OUT_SAY_UNCHECKED = 3
 } goes_out_say;
 
 enum { GOES_OUT_WHYS = 14 };

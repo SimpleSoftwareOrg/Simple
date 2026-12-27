@@ -76,7 +76,7 @@ static void t_weekly_nlea_restart(ctest_t *test) {
 }
 
 static void t_weekly_nlea_manual(ctest_t *test) {
-    const posting_walk_weekly_slice slice = {"nlea", 18u, 22u, 'I', {0}};
+    const posting_walk_weekly_slice slice = {"nlea", 16u, 24u, 'I', {0}};
     posting_walk_weekly_run_slice(test, &slice);
 }
 
@@ -86,12 +86,12 @@ static void t_weekly_nlea_sched_anew(ctest_t *test) {
 }
 
 static void t_weekly_nlea_place_chg(ctest_t *test) {
-    const posting_walk_weekly_slice slice = {"nlea", 18u, 22u, 'V', {0}};
+    const posting_walk_weekly_slice slice = {"nlea", 16u, 24u, 'V', {0}};
     posting_walk_weekly_run_slice(test, &slice);
 }
 
 static void t_weekly_nlea_place_del(ctest_t *test) {
-    const posting_walk_weekly_slice slice = {"nlea", 18u, 22u, 'd', {0}};
+    const posting_walk_weekly_slice slice = {"nlea", 16u, 24u, 'd', {0}};
     posting_walk_weekly_run_slice(test, &slice);
 }
 

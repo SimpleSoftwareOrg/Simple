@@ -270,6 +270,24 @@ static void t_key_states_drive_promise_and_words(ctest_t *test) {
     }
 }
 
+static void t_what_was_not_checked_is_no_promise(ctest_t *test) {
+    static const uint8_t OTHER_POST[EDITORIAL_ID_BYTES] = {0xEEu};
+    posting_view_buf buf = stands_reset();
+    posting_when_promise promise;
+    goes_out_plan plan;
+    stands_now_ask ask;
+    stands_open(test);
+    stands_set_key_state(POSTING_ALERTS_KEY_THERE, true);
+    plan = stands_plan;
+    ask = (stands_now_ask){.facts = &stands_facts, .plan = &plan, .for_schedule = true};
+    CHECK(test, stands_now_promise_of(&buf, &ask, &promise));
+    CHECK_EQ_U64(test, promise.kind, POSTING_WHEN_PROMISE_GOES);
+    plan.post_id = OTHER_POST;
+    CHECK(test, stands_now_promise_of(&buf, &ask, &promise));
+    CHECK_EQ_U64(test, promise.kind, POSTING_WHEN_PROMISE_PLANNED);
+    CHECK_EQ_U64(test, stands_now_to_promise(NULL).kind, POSTING_WHEN_PROMISE_PLANNED);
+}
+
 static void t_show_and_where_wrappers_and_non_scheduled(ctest_t *test) {
     static const uint8_t STATES[] = {POSTING_BOOK_POST_DRAFT, POSTING_BOOK_POST_STALE, POSTING_BOOK_POST_APPROVED,
                                      POSTING_BOOK_POST_REJECTED, POSTING_BOOK_POST_WITHDRAWN};
@@ -427,6 +445,7 @@ CTEST_SUITE("stands_now",
             {"all_fourteen_reasons_are_accounted_for", t_all_fourteen_reasons_are_accounted_for},
             {"all_fourteen_compare_show_where_and_schedule", t_all_fourteen_compare_show_where_and_schedule},
             {"key_states_drive_promise_and_words", t_key_states_drive_promise_and_words},
+            {"what_was_not_checked_is_no_promise", t_what_was_not_checked_is_no_promise},
             {"show_and_where_wrappers_and_non_scheduled", t_show_and_where_wrappers_and_non_scheduled},
             {"own_pub_and_overflow_suppress_output", t_own_pub_and_overflow_suppress_output},
             {"no_room_edge_and_earlier_overflow_kept", t_no_room_edge_and_earlier_overflow_kept},

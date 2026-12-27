@@ -220,7 +220,7 @@ static void settle_again(const posting_ask_run *run, posting_ask_unclear *item) 
         return;
     }
     if (!may_go_again(run, item) || !emit_again(run, item->record)) return;
-    item->words.promise = posting_ask_promise_of(run, &plan, true);
+    item->words.promise = posting_ask_promise_of(run, &plan);
     if (item->words.promise == NULL) item->buf.overflow = true;
     resolve_words_again(&item->buf, &item->words);
     item->words.promise = NULL;
