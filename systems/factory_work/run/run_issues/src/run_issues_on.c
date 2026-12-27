@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "systems/factory_work/run/run_issues/src/run_issues_glue.h"
+#include "systems/factory_work/run/run_issues/src/run_lists_glue.h"
 #include "systems/factory_work/run/steps/steps.h"
 
 const char run_issues_program[] = "gh-issues";
@@ -11,6 +12,7 @@ const char run_issues_dir[] = "gh";
 static void fail_step(const ev_view *view, uint64_t step_id, uint8_t why, ev_out *out) {
     run_issues_failed failed = {.reason = why};
     if (run_issues_mine(run_issues_read_book(view), step_id)) (void)run_issues_emit_failed(out, &failed);
+    else run_lists_end(view, step_id, why, out);
 }
 
 static void send_list(ev_out *out, const listing_list *list) {
@@ -67,8 +69,9 @@ void run_issues_on_exited(const ev_view *view, const ev_head *head, const proc_e
         fail_step(view, event->run_id, RUN_WHY_EXIT, out);
         return;
     }
-    if (!run_issues_mine(run_issues_read_book(view), event->run_id) || event->stdout_chunks != 0u) return;
-    if (run_issues_emit_listed(out, &none, 0) != NULL) ev_commit(out);
+    if (!run_issues_mine(run_issues_read_book(view), event->run_id)) run_lists_take_exited(view, event, out);
+    else if (event->stdout_chunks != 0u) return;
+    else if (run_issues_emit_listed(out, &none, 0) != NULL) ev_commit(out);
 }
 
 void run_issues_on_killed(const ev_view *view, const ev_head *head, const proc_killed *event, ev_out *out) {

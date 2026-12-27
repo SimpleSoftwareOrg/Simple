@@ -1,12 +1,11 @@
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_waiting_kit.h"
 
-enum { COST_POSTS = 300, COST_ROWS = 10, COST_TURNS = 5, COST_TEXT = 4000, COST_LIMIT_US = 100000 };
+enum { COST_POSTS = 300, COST_ROWS = 10, COST_TEXT = 4000, COST_PLACES = COST_ROWS * (POSTS_CAP + PUBLICATIONS_CAP) };
 
 static posting_view_bench cost_bench;
 static posting_view_scratch cost_scratch;
@@ -37,28 +36,17 @@ static void cost_seed(ctest_t *test) {
     }
 }
 
-static uint64_t cost_micros(const posting_view_sheet_ask *ask, posting_sheets_page *page) {
-    uint64_t best = UINT64_MAX;
-    for (uint32_t turn = 0u; turn < COST_TURNS; turn++) {
-        const clock_t since = clock();
-        uint64_t spent;
-        if (!posting_view_collect_list(ask, page)) return UINT64_MAX;
-        spent = (uint64_t)(clock() - since) * 1000000u / CLOCKS_PER_SEC;
-        if (spent < best) best = spent;
-    }
-    return best;
-}
-
 static void ten_rows_of_three_hundred_posts(ctest_t *test) {
     const posting_view_facts facts = cost_facts();
     const posting_view_sheet_ask ask = {.facts = &facts, .scratch = &cost_scratch, .rows = COST_ROWS};
     posting_sheets_page page = {.place = cost_place, .capacity = sizeof cost_place};
     rows_data data;
-    uint64_t micros;
     cost_seed(test);
-    micros = cost_micros(&ask, &page);
-    fprintf(stderr, "ten rows of %u posts: %llu us, %u bytes\n", (unsigned)COST_POSTS, (unsigned long long)micros, (unsigned)page.bytes);
-    CHECK(test, micros < COST_LIMIT_US);
+    cost_scratch.order.looked_at = 0u;
+    CHECK(test, posting_view_collect_list(&ask, &page));
+    fprintf(stderr, "ten rows of %u posts: %llu places looked at, %u bytes\n", (unsigned)COST_POSTS,
+            (unsigned long long)cost_scratch.order.looked_at, (unsigned)page.bytes);
+    CHECK_EQ_U64(test, cost_scratch.order.looked_at, COST_PLACES);
     CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_waiting_table));
     CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0u, page.bytes}, POSTING_SHEETS_SHAPE_WAITING), COST_POSTS - COST_ROWS);
 }

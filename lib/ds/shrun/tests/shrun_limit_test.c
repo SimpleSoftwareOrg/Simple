@@ -360,6 +360,66 @@ static void t_what_is_skipped_is_paid(ctest_t *test) {
     check_walk_turns(test, "drop; look dir/g*", 200000, 1);
 }
 
+static size_t g_work_cost;
+static size_t g_work_runs;
+
+static void work_begin(void *context, const shrun_ask *ask) {
+    (void)context;
+    (void)ask;
+}
+
+static shrun_answer work_turn(void *context, size_t budget, shrun_text *output, shrun_text *errors) {
+    (void)context;
+    (void)budget;
+    (void)errors;
+    g_work_runs++;
+    output->bytes[0] = 'x';
+    output->length = 1;
+    return SHRUN_DONE;
+}
+
+static void work_end(void *context, shrun_end *end) {
+    (void)context;
+    end->exit_code = 0;
+    end->changes = 0;
+    end->work = g_work_cost;
+}
+
+static const shrun_tool g_work_tool = {NULL, work_begin, work_turn, work_end, NULL};
+
+static void run_work_case(const char *line, size_t cost, size_t budget) {
+    shrun_word table[] = {{core_str_from_cstr("work"), &g_work_tool, false}};
+    shrun_call spec = {.words = table, .count = 1u, .place = core_str_from_cstr("/tree"), .tree = &g_walk_port};
+    g_work_cost = cost;
+    g_work_runs = 0;
+    shrun_kit_run_custom(line, &spec, budget, &g_said);
+}
+
+static void t_immediate_word_work_is_paid(ctest_t *test) {
+    static shrun_kit_said small;
+    build_nested(10, 10, "work", "");
+    CHECK(test, shrun_kit_open());
+    run_work_case(g_line_buf, 10000u, 250000u);
+    CHECK(test, g_said.answer == SHRUN_DONE);
+    CHECK_EQ_U64(test, g_work_runs, 100u);
+    CHECK(test, g_said.turns > 1u);
+    CHECK_EQ_U64(test, g_said.turns, 5u);
+    run_work_case(g_line_buf, 10000u, 1u);
+    small = g_said;
+    run_work_case(g_line_buf, 10000u, 10000000u);
+    CHECK(test, small.answer == g_said.answer);
+    CHECK_EQ_U64(test, small.exit_code, g_said.exit_code);
+    CHECK_EQ_STR(test, small.output, g_said.output);
+    CHECK_EQ_STR(test, small.errors, g_said.errors);
+    CHECK_EQ_STR(test, small.changes, g_said.changes);
+    run_work_case(g_line_buf, 16000000u, 160000000u);
+    CHECK(test, g_said.answer == SHRUN_DONE);
+    CHECK_EQ_U64(test, g_said.turns, 11u);
+    run_work_case("work; work", 0u, 326u);
+    CHECK(test, g_said.answer == SHRUN_DONE);
+    CHECK_EQ_U64(test, g_said.turns, 3u);
+}
+
 CTEST_SUITE("shrun_limit",
             {"a_loop_without_an_end_is_stopped", t_a_loop_without_an_end_is_stopped},
             {"ten_thousand_turns_are_fine", t_ten_thousand_turns_are_fine},
@@ -371,4 +431,5 @@ CTEST_SUITE("shrun_limit",
             {"choices_without_a_word_have_an_end", t_choices_without_a_word_have_an_end},
             {"what_is_skipped_is_paid", t_what_is_skipped_is_paid},
             {"too_much_of_everything", t_too_much_of_everything},
-            {"walk_limit_skips_same_length_names", t_walk_limit_skips_same_length_names})
+            {"walk_limit_skips_same_length_names", t_walk_limit_skips_same_length_names},
+            {"immediate_word_work_is_paid", t_immediate_word_work_is_paid})

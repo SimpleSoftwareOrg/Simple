@@ -8,7 +8,7 @@
 const char loopgithub_pull_query[] =
     "query=query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){pullRequest(number:$n){id state isDraft headRefOid mergeable "
     "isInMergeQueue commits(last:1){nodes{commit{tree{oid} parents(first:3){nodes{oid}} "
-    "statusCheckRollup{contexts(first:100){nodes{... on CheckRun{name status conclusion "
+    "statusCheckRollup{contexts(first:100){nodes{... on CheckRun{databaseId name status conclusion "
     "checkSuite{workflowRun{databaseId}}}}}}}}}}}}";
 
 const char loopgithub_queue_query[] =
@@ -63,6 +63,16 @@ static void loopgithub_add_run(loopgithub_pull *pull, int64_t run) {
     pull->runs++;
 }
 
+static void loopgithub_add_job(loopgithub_pull *pull, core_str_t required, core_str_t name, const json_value_t *check) {
+    const bool first = pull->job == 0 || core_str_eq(pull->failed, required);
+    int64_t job = 0;
+    if (!json_get_i64(loopgithub_get(check, "databaseId"), &job) || job <= 0) return;
+    if (pull->job != 0 && core_str_eq(name, required)) return;
+    if (!first && !loopgithub_before(name, pull->failed)) return;
+    pull->failed = name;
+    pull->job = job;
+}
+
 static bool loopgithub_is_bad(core_str_t conclusion) {
     return looptext_is(conclusion, "FAILURE") || looptext_is(conclusion, "TIMED_OUT") || looptext_is(conclusion, "CANCELLED");
 }
@@ -81,6 +91,7 @@ static bool loopgithub_check(const json_value_t *check, loopgithub_needed *neede
     }
     if (!loopgithub_is_bad(conclusion)) return true;
     loopgithub_add_name(pull, name);
+    if (looptext_is(conclusion, "FAILURE")) loopgithub_add_job(pull, needed->name, name, check);
     if (json_get_i64(loopgithub_get(loopgithub_get(loopgithub_get(check, "checkSuite"), "workflowRun"), "databaseId"), &run)) {
         loopgithub_add_run(pull, run);
     }
@@ -98,6 +109,7 @@ static bool loopgithub_checks(const json_value_t *commit, core_str_t required, l
     }
     pull->green = needed.ends > 0 && needed.good == needed.ends;
     pull->red = needed.good < needed.ends;
+    if (pull->bads > 1 && core_str_eq(pull->failed, required)) pull->job = 0;
     return true;
 }
 

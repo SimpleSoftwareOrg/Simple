@@ -231,8 +231,12 @@ bool run_ledger_has_patch(const run_ledger_row *row) {
     return bits != 0u;
 }
 
+static bool pull_open(const run_ledger_row *row) {
+    return row->phase == RUN_PHASE_PUBLISHED && row->pull_state == RUN_PULL_OPEN && row->verdict == RUN_PATCH_GOOD && row->refused == 0u;
+}
+
 bool run_ledger_may_follow(const run_ledger_row *row) {
-    return run_ledger_worth_a_look(row) && run_ledger_has_patch(row);
+    return run_ledger_has_patch(row) && (patch_ready(row) || pull_open(row));
 }
 
 bool run_ledger_unchanged(const run_ledger_book *book, const run_ledger_row *row) {

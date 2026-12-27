@@ -71,15 +71,20 @@ static bool start_tool(shrun *run, shrun_frame *frame) {
     return true;
 }
 
-static bool command_open(shrun *run, shrun_frame *frame) {
-    if (!expand_command(run, frame)) return false;
+static bool command_assign_only(shrun *run, shrun_frame *frame) {
+    if (!apply_assigns(run, frame)) return false;
     if (!shrun_open_redirects(run, frame)) {
         return run->answer == SHRUN_MORE ? shrun_refused(run, frame) : false;
     }
-    if (frame->words_count == 0) {
-        if (!apply_assigns(run, frame)) return false;
-        run->status = 0;
-        return shrun_close(run);
+    run->status = 0;
+    return shrun_close(run);
+}
+
+static bool command_open(shrun *run, shrun_frame *frame) {
+    if (!expand_command(run, frame)) return false;
+    if (frame->words_count == 0) return command_assign_only(run, frame);
+    if (!shrun_open_redirects(run, frame)) {
+        return run->answer == SHRUN_MORE ? shrun_refused(run, frame) : false;
     }
     if (!check_assigns(run, frame)) return false;
     frame->word = find_word(run, run->words[frame->words_from]);
@@ -90,10 +95,29 @@ static bool command_open(shrun *run, shrun_frame *frame) {
 static bool take_changes(shrun *run, const shrun_frame *frame, size_t count) {
     const shrun_tool *tool = frame->word->tool;
     core_str_t name = run->words[frame->words_from];
+    run->defer_drop = count > 1u;
     for (size_t index = 0; index < count; index++) {
         shrun_change change = {0};
-        if (!tool->change(tool->context, index, &change)) return shrun_other(run);
-        if (!shrun_change_take(run, &change, name)) return false;
+        if (!tool->change(tool->context, index, &change) || !shrun_change_take(run, &change, name)) {
+            run->defer_drop = false;
+            return run->answer == SHRUN_MORE ? shrun_other(run) : false;
+        }
+    }
+    run->defer_drop = false;
+    if (count > 1u) shrun_change_drop_unused(run);
+    return true;
+}
+
+static bool is_busy_input(shrun *run, const shrun_input *input) {
+    if (!input->is_file || input->path[0] == 0) return false;
+    return shrun_tree_open_busy(run, core_str_from_cstr(input->path));
+}
+
+static bool take_input_use(shrun *run, shrun_input *input) {
+    if (is_busy_input(run, input)) return shrun_other(run);
+    if (input->text.len != 0) {
+        if (input->used) return shrun_other(run);
+        input->used = true;
     }
     return true;
 }
@@ -103,10 +127,8 @@ static bool finish_tool(shrun *run, const shrun_frame *frame) {
     shrun_input *input = shrun_input_of(run, frame);
     shrun_end done = {0};
     tool->end(tool->context, &done);
-    if (done.used_input && input->text.len != 0) {
-        if (input->used) return shrun_other(run);
-        input->used = true;
-    }
+    shrun_spend(run, done.work != 0 ? done.work : 1u);
+    if (done.used_input && !take_input_use(run, input)) return false;
     run->status = done.exit_code;
     if (frame->word->changes && !take_changes(run, frame, done.changes)) return false;
     return shrun_close(run);
