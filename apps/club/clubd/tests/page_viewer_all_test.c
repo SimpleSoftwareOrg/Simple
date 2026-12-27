@@ -171,19 +171,30 @@ static const all_page all_earned = {"/night/2027-01-13",
      "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.calm.text b41._title "
      "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
 
-static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *test) {
+static bool all_says_no_pay(void) {
     static const char *const pay[] = {"123.45", "12345", "234.56", "23456"};
-    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    for (size_t place = 0; place < sizeof pay / sizeof pay[0]; place++) {
+        if (page_kit_says(pay[place])) return false;
+    }
+    return true;
+}
+
+static void all_earn(ctest_t *test) {
     CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Bar\",\"pay_cents\":12345"));
     CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"add\",\"event_id\":\"e1000000-0000-0000-0000-000000000001\","
                                                     "\"position\":\"Door\",\"person\":3,\"pay_cents\":23456"));
     CHECK(test, keys_kit_call("caller01", "money", "\"action\":\"set_income\",\"date\":\"2027-01-13\",\"bar\":700,\"door\":280"));
+}
+
+static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *test) {
+    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    all_earn(test);
     all_admit();
     all_see(test, &all_earned);
     CHECK(test, page_kit_says("980.00") && page_kit_says("700.00") && page_kit_says("280.00"));
     for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) {
         CHECK_EQ_U64(test, all_get(all_day[index].address, "service_reader"), 200);
-        for (size_t place = 0; place < sizeof pay / sizeof pay[0]; place++) CHECK(test, !page_kit_says(pay[place]));
+        CHECK(test, all_says_no_pay());
     }
 }
 
