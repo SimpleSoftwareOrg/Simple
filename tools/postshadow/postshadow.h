@@ -257,9 +257,9 @@ typedef struct postshadow_run_args {
     postshadow_sink err_sink;
 } postshadow_run_args;
 
-int postshadow_exit_of(postshadow_status status);
+int32_t postshadow_exit_of(postshadow_status status);
 void postshadow_default_options(postshadow_options *options);
-bool postshadow_parse_args(int count, char **arguments, postshadow_cli_args *parsed, postshadow_sink error_sink);
+bool postshadow_parse_args(int32_t count, char **arguments, postshadow_cli_args *parsed, postshadow_sink error_sink);
 
 bool postshadow_channel_from_name(core_str_t name, uint8_t *out_channel);
 const char *postshadow_channel_name(uint8_t channel);
