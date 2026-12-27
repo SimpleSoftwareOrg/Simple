@@ -36,6 +36,12 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 function of the caller; nothing is sent. The list begins behind the row `after`, or at the first row if that row is not in the list any more. The answers of this module go the same way, so both show the same. What the caller gets lives only
 until its function returns: it points into the scratch. The room for a post is the memory of one `posting_view_scratch`. The time is the whole second in `facts->now_utc`.
 
+## The question before a yes
+
+`posting_view_question_of` (`posting_view_question.h`) is the one door for a caller outside posting that asks a person before an approval. It takes the 32 signs of a post, finds it, builds the sheet of `show` and hands out the sheet's rows, the text, the hash (bytes and signs, empty when the sheet has none), the channel's number and words, whether it can be approved and whether it was read whole. `false` means no such post, or signs in a wrong form. `rows`, `text` and `shown_hex` point into the scratch of the caller and live until its next use; `channel` may point into the answer itself, so a copy of the answer keeps reading the first one.
+
+A sheet is read whole when it did not overflow and no part but the prices and the day is unread (`posting_view_question_is_whole`). `posting_view_question_hex` writes bytes as signs, two for each, without an end byte.
+
 ## The reads of the posts pages
 
 `posting_view_sheets.h`, for the pages of the club and for nothing else; no tool of Claude calls it.

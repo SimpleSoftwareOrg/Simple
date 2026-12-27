@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "systems/front/system/front_press.h"
-#include "systems/posting/editorial/posting_fields/posting_fields.h"
 
 enum { PRESS_ASK_ACTION_SHIFT = 16 };
 
@@ -39,8 +38,8 @@ static bool press_ask_build_question(const pageserve_press *press) {
     ask_desk.pending = (screenasks_question){.person = press->person.number,
                                              .action = press_ask_action_of(FRONT_PRESS_POSTING, FRONT_PRESS_POSTING_APPROVE),
                                              .part = 1, .parts = 1, .offers_yes = true};
-    memcpy(ask_desk.pending.shown, sheet->shown, EDITORIAL_HASH_BYTES);
-    return press_ask_make_args(sheet->entry->post_id, sheet->shown, &ask_desk.pending);
+    memcpy(ask_desk.pending.shown, sheet->question.shown, EDITORIAL_HASH_BYTES);
+    return press_ask_make_args(sheet->question.post_id, sheet->question.shown, &ask_desk.pending);
 }
 
 static press_ask_tap_status press_ask_finish_open(press_ask_tap_ask *ask, const screenasks_number *number) {
@@ -61,7 +60,7 @@ static press_ask_tap_status press_ask_open_one(press_ask_tap_ask *ask, const pos
     if (ask_desk.random.ops->fill(ask_desk.random.ctx, number.bytes, sizeof number.bytes) != PORTS_RANDOM_OK) {
         return press_ask_refuse(ask, PRESS_ASK_UNABLE);
     }
-    posting_fields_format_hex(number.bytes, sizeof number.bytes, ask_desk.number_hex);
+    posting_view_question_hex(number.bytes, sizeof number.bytes, ask_desk.number_hex);
     card.number = (core_str_t){.ptr = ask_desk.number_hex, .len = sizeof ask_desk.number_hex};
     const char *words = press_ask_write_ask(ask->ready, &card);
     if (words != NULL) return press_ask_refuse(ask, words);

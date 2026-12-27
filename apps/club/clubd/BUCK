@@ -486,10 +486,7 @@ c_test(
         ":page_press_ask_sheet_kit",
         "//apps/club/clubd/press_ask:press_ask",
         "//lib/fmt/jdom:jdom",
-        "//systems/posting/editorial/posting_columns:posting_columns",
-        "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_view:posting_view",
-        "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/shared/posting_content:posting_content",
     ],
 )

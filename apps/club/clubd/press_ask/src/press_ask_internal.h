@@ -7,21 +7,14 @@
 
 #include "apps/club/clubd/press_ask/press_ask.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/posting/editorial/posting_view/posting_view_visit.h"
-#include "systems/posting/editorial/posts_book/posts_book.h"
+#include "systems/posting/editorial/posting_view/posting_view_question.h"
 
 enum { PRESS_ASK_LINE_BYTES = POSTING_VIEW_SHOW_MAX + 128, PRESS_ASK_MARK_BYTES = 2 };
 
 typedef struct press_ask_sheet {
-    core_str_t rows;
-    core_str_t text;
-    uint8_t shown[EDITORIAL_HASH_BYTES];
     posting_view_scratch *room;
-    const posts_entry *entry;
-    posting_columns_show show;
+    posting_view_question_post question;
     posting_content_approval found;
-    bool overflow;
-    uint8_t reserved[7];
     char line[PRESS_ASK_LINE_BYTES];
 } press_ask_sheet;
 

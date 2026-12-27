@@ -5,7 +5,6 @@
 #include "lib/base/core/buf.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/posting/editorial/posting_fields/posting_fields.h"
 
 typedef struct press_ask_cleaner {
     core_str_t source;
@@ -115,13 +114,13 @@ static const char *press_ask_put_body(json_writer_t *writer, const press_ask_car
     press_ask_sheet *sheet = card->sheet;
     press_ask_out out = {.writer = writer, .room = sheet->line, .capacity = sizeof sheet->line};
     press_ask_begin_rows(writer, "lines");
-    press_ask_rows_first(&out, sheet->rows);
+    press_ask_rows_first(&out, sheet->question.rows);
     press_ask_place(&out, card->facts, sheet);
     json_w_end_array(writer);
-    press_ask_put_post_text(&out, sheet->text);
+    press_ask_put_post_text(&out, sheet->question.text);
     press_ask_begin_rows(writer, "more");
-    if (sheet->text.len == 0u) press_ask_line(&out, "Text: none", (core_str_t){0});
-    press_ask_rows(&out, sheet->rows);
+    if (sheet->question.text.len == 0u) press_ask_line(&out, "Text: none", (core_str_t){0});
+    press_ask_rows(&out, sheet->question.rows);
     json_w_end_array(writer);
     if (out.changed) return press_ask_unseen;
     return out.lost ? press_ask_too_long : NULL;
@@ -161,8 +160,8 @@ bool press_ask_make_args(const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_
     char hash_hex[EDITORIAL_HASH_BYTES * 2];
     size_t used;
     if (!core_buf_init(&buffer, args_buf, sizeof args_buf)) return false;
-    posting_fields_format_hex(post_id, EDITORIAL_ID_BYTES, post_hex);
-    posting_fields_format_hex(shown, EDITORIAL_HASH_BYTES, hash_hex);
+    posting_view_question_hex(post_id, EDITORIAL_ID_BYTES, post_hex);
+    posting_view_question_hex(shown, EDITORIAL_HASH_BYTES, hash_hex);
     core_buf_put_str(&buffer, core_str_from_cstr("{\"post_id\":\""));
     core_buf_put_str(&buffer, (core_str_t){post_hex, sizeof post_hex});
     core_buf_put_str(&buffer, core_str_from_cstr("\",\"content_hash\":\""));
