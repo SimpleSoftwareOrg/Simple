@@ -1,0 +1,66 @@
+#include <stdio.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/system/walks/tests/posting_advice_kit.h"
+
+static const char ADVICE_PAIR_ACTS[] = "clfxvbaerwpmRHPkzCDTOSYVdGUqJF";
+
+static void advice_pairs_log(ctest_t *test, const advice_context *context,
+                             uint8_t kind, const char *detail) {
+    (void)test;
+    (void)fprintf(stderr, "PAIR[%u] hist='%s' delay=%u tool=%u: %.220s\n",
+                  (unsigned)kind, context->history, (unsigned)context->delay_s,
+                  (unsigned)context->tool, detail);
+}
+
+static const char ADVICE_PAIR_SECONDS[] = "VdUqFmRHPwea";
+
+static void advice_pairs_run(ctest_t *test, const char *start, size_t first_idx, size_t count) {
+    char history[16];
+    advice_stats_reset();
+    advice_set_known_table(NULL, 0u);
+    advice_set_reporter(advice_pairs_log);
+    for (size_t first = first_idx; first < first_idx + count && ADVICE_PAIR_ACTS[first] != '\0'; first++) {
+        for (size_t second = 0u; ADVICE_PAIR_SECONDS[second] != '\0'; second++) {
+            (void)snprintf(history, sizeof history, "%s%c%c", start,
+                           ADVICE_PAIR_ACTS[first], ADVICE_PAIR_SECONDS[second]);
+            advice_check_history(test, history, 0u, ADVICE_SETUP_PLAIN);
+            advice_check_history(test, history, 5u, ADVICE_SETUP_PLAIN);
+        }
+    }
+    CHECK(test, advice_stats_get()->histories >= 1u);
+    advice_set_reporter(NULL);
+}
+
+static void t_advice_pairs_plain_head(ctest_t *test) { advice_pairs_run(test, "", 0u, 1u); }
+static void t_advice_pairs_plain_mid(ctest_t *test) { advice_pairs_run(test, "", 12u, 1u); }
+static void t_advice_pairs_plain_tail(ctest_t *test) { advice_pairs_run(test, "", 20u, 1u); }
+static void t_advice_pairs_hand_head(ctest_t *test) { advice_pairs_run(test, "h", 0u, 1u); }
+static void t_advice_pairs_hand_tail(ctest_t *test) { advice_pairs_run(test, "h", 15u, 1u); }
+static void t_advice_pairs_later_head(ctest_t *test) { advice_pairs_run(test, "Z", 12u, 1u); }
+static void t_advice_pairs_later_tail(ctest_t *test) { advice_pairs_run(test, "Z", 15u, 1u); }
+static void t_advice_pairs_no_event(ctest_t *test) { advice_pairs_run(test, "n", 0u, 1u); }
+static void t_advice_pairs_no_event_tail(ctest_t *test) { advice_pairs_run(test, "n", 20u, 1u); }
+static void t_advice_pairs_week(ctest_t *test) { advice_pairs_run(test, "W", 12u, 1u); }
+static void t_advice_pairs_week_tail(ctest_t *test) { advice_pairs_run(test, "W", 20u, 1u); }
+static void t_advice_pairs_week_none(ctest_t *test) { advice_pairs_run(test, "Q", 24u, 1u); }
+static void t_advice_pairs_twin(ctest_t *test) { advice_pairs_run(test, "2", 0u, 1u); }
+static void t_advice_pairs_google(ctest_t *test) { advice_pairs_run(test, "3", 0u, 1u); }
+static void t_advice_pairs_facebook(ctest_t *test) { advice_pairs_run(test, "4", 0u, 1u); }
+
+CTEST_SUITE("posting_advice_pairs",
+            {"plain_head", t_advice_pairs_plain_head},
+            {"plain_mid", t_advice_pairs_plain_mid},
+            {"plain_tail", t_advice_pairs_plain_tail},
+            {"hand_head", t_advice_pairs_hand_head},
+            {"hand_tail", t_advice_pairs_hand_tail},
+            {"later_head", t_advice_pairs_later_head},
+            {"later_tail", t_advice_pairs_later_tail},
+            {"no_event", t_advice_pairs_no_event},
+            {"no_event_tail", t_advice_pairs_no_event_tail},
+            {"week", t_advice_pairs_week},
+            {"week_tail", t_advice_pairs_week_tail},
+            {"week_none", t_advice_pairs_week_none},
+            {"twin", t_advice_pairs_twin},
+            {"google", t_advice_pairs_google},
+            {"facebook", t_advice_pairs_facebook})
