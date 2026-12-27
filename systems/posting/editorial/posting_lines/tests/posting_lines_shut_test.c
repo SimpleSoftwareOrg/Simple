@@ -83,7 +83,57 @@ static void t_shut_the_page_part_holds_the_words_of_the_row(ctest_t *test) {
     CHECK(test, part.ptr != NULL && memcmp(part.ptr, shut_room + strlen(" do="), part.len) == 0);
 }
 
+static const uint8_t SHUT_ID[EDITORIAL_ID_BYTES] = {'i', 'd', ' ', 'm', 'u', 's', 't', ' ', 's', 't', 'a', 'y', ' ', 'i', 'n', '!'};
+
+static bool shut_shows_the_raw_id(const posting_view_buf *buf) {
+    for (size_t at = 0u; at + EDITORIAL_ID_BYTES <= buf->used; at++) {
+        if (memcmp(buf->data + at, SHUT_ID, EDITORIAL_ID_BYTES) == 0) return true;
+    }
+    return false;
+}
+
+static bool shut_append_row(posting_view_buf *buf) {
+    const size_t mark = buf->used;
+    buf->shut = POSTING_SHUT_OFF;
+    posting_view_buf_keep_unread(buf, SHUT_ID, 0u);
+    posting_lines_put_todo(buf, (core_str_t){0}, "call withdraw", POSTING_SENDS);
+    buf->shut = 0u;
+    posting_view_buf_drop_unread(buf);
+    if (!buf->overflow) return true;
+    buf->used = mark;
+    buf->overflow = false;
+    return false;
+}
+
+static void t_shut_the_borrowed_room_is_given_back(ctest_t *test) {
+    memset(shut_room, 0, sizeof shut_room);
+    posting_view_buf buf = {.data = shut_room, .cap = sizeof shut_room - 1u};
+    CHECK(test, shut_append_row(&buf));
+    const size_t one = buf.used;
+    CHECK(test, shut_append_row(&buf));
+    CHECK_EQ_U64(test, buf.used, 2u * one);
+    CHECK_EQ_U64(test, buf.cap, sizeof shut_room - 1u);
+    CHECK(test, !shut_shows_the_raw_id(&buf));
+}
+
+static void t_shut_a_row_that_no_longer_fits_is_taken_back_whole(ctest_t *test) {
+    memset(shut_room, 0, sizeof shut_room);
+    posting_view_buf buf = {.data = shut_room, .cap = sizeof shut_room - 1u};
+    CHECK(test, shut_append_row(&buf));
+    const size_t one = buf.used;
+    for (size_t spare = 0u; spare < one + EDITORIAL_ID_BYTES; spare++) {
+        buf.used = one;
+        buf.cap = one + spare;
+        const bool fits = shut_append_row(&buf);
+        CHECK_EQ_U64(test, buf.cap, one + spare);
+        CHECK_EQ_U64(test, buf.used, fits ? 2u * one : one);
+        CHECK(test, !shut_shows_the_raw_id(&buf));
+    }
+}
+
 CTEST_SUITE("posting_lines_shut",
+            {"the_borrowed_room_is_given_back", t_shut_the_borrowed_room_is_given_back},
+            {"a_row_that_no_longer_fits_is_taken_back_whole", t_shut_a_row_that_no_longer_fits_is_taken_back_whole},
             {"nothing_changes_without_a_mark_or_a_closed_gate", t_shut_nothing_changes_without_a_mark_or_a_closed_gate},
             {"words_stand_behind_the_step", t_shut_words_stand_behind_the_step},
             {"an_unread_post_is_read_before_the_switch", t_shut_an_unread_post_is_read_before_the_switch},
