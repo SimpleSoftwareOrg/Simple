@@ -2,7 +2,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "apps/factory/root/factory_model.h"
+#include "apps/factory/keyfiles/factory_model.h"
 #include "lib/io/posix_fs/posix_fs.h"
 
 static int64_t libc_open_read(void *ctx, const char *path) {

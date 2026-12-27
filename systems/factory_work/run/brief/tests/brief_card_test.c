@@ -130,7 +130,31 @@ static void t_pull_request_is_checked(ctest_t *test) {
     }
 }
 
+static void t_the_decisions_are_kept_and_a_long_text_is_marked(ctest_t *test) {
+    static const char head[] = "{\"title\":\"t\",\"decisions\":\"";
+    size_t used = sizeof head - 1u;
+    CHECK(test, read_text("{\"title\":\"t\",\"decisions\":\"blue\",\"decisions_more\":false}"));
+    CHECK_EQ_MEM(test, card.decisions, card.decisions_len, "blue", 4u);
+    CHECK_EQ_U64(test, card.decisions_more, 0u);
+    CHECK(test, read_text("{\"title\":\"t\",\"decisions\":\"\",\"decisions_more\":true}"));
+    CHECK_EQ_U64(test, card.decisions_more, 1u);
+    memcpy(big, head, used);
+    memset(big + used, 'a', BRIEF_DECISIONS_MAX - 1u);
+    memcpy(big + used + BRIEF_DECISIONS_MAX - 1u, "\xc3\xa9\"}", 5u);
+    CHECK(test, read_text(big));
+    CHECK_EQ_U64(test, card.decisions_len, BRIEF_DECISIONS_MAX - 1u);
+    CHECK_EQ_U64(test, card.decisions_more, 1u);
+}
+
+static void t_a_card_without_decisions_has_none(ctest_t *test) {
+    CHECK(test, read_text("{\"title\":\"t\",\"body\":\"decisions\",\"labels\":[{\"decisions\":\"x\",\"decisions_more\":true}]}"));
+    CHECK_EQ_U64(test, card.decisions_len, 0u);
+    CHECK_EQ_U64(test, card.decisions_more, 0u);
+}
+
 CTEST_SUITE("brief_card",
+            {"the_decisions_are_kept_and_a_long_text_is_marked", t_the_decisions_are_kept_and_a_long_text_is_marked},
+            {"a_card_without_decisions_has_none", t_a_card_without_decisions_has_none},
             {"the_card_holds_the_title_labels_and_body", t_the_card_holds_the_title_labels_and_body},
             {"labels_are_the_names_in_the_labels_array", t_labels_are_the_names_in_the_labels_array},
             {"a_bad_card_is_refused", t_a_bad_card_is_refused},

@@ -14,7 +14,8 @@ static const char base_one[] = "fedcba9876543210fedcba9876543210fedcba98";
 static const char base_two[] = "0011223344556677889900112233445566778899";
 static const char note_one[] = "Keep the grey WALRUS state.";
 static const char note_two[] = "Check the border PELICAN too.";
-static const char rules_tail[] = "git-rulesmirrorfedcba9876543210fedcba9876543210fedcba98";
+static const char rules_tail[] = "git-rulesmirrorfedcba9876543210fedcba9876543210fedcba98\0"
+                                 "fedcba9876543210fedcba9876543210fedcba98";
 static const char scan_tail[] = "factory-scan-textmirror"
                                 "abababababababababababababababababababababababababababababababab";
 static const char put_tail[] = "install-briefbriefs/1000"

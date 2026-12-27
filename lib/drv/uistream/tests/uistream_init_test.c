@@ -88,6 +88,24 @@ static void t_refuses_bad_kinds(ctest_t *test) {
     expect_refused(test, &config);
 }
 
+static uistream_who nobody(void *context, uint32_t slot) {
+    (void)context;
+    (void)slot;
+    return (uistream_who){.person = 0};
+}
+
+static void t_refuses_a_viewer_call_without_a_kind_of_its_own(ctest_t *test) {
+    const uint32_t wrong[] = {0, KIND_OPENED, KIND_ACTION, KIND_CLOSED};
+    uistream_config config = fresh_config();
+    config.viewer.person = nobody;
+    for (uint32_t index = 0; index < 4; index++) {
+        config.kinds.viewer = wrong[index] & UINT16_MAX;
+        expect_refused(test, &config);
+    }
+    config.kinds.viewer = KIND_CLOSED + 1;
+    CHECK(test, uistream_init(&stream, &config));
+}
+
 static void t_refuses_live_socket(ctest_t *test) {
     uistream_config config = fresh_config();
     twin.live_elsewhere = true;
@@ -143,6 +161,7 @@ CTEST_SUITE("uistream_init",
             {"listens_at_path_with_mode", t_listens_at_path_with_mode},
             {"refuses_missing_parts", t_refuses_missing_parts},
             {"refuses_bad_kinds", t_refuses_bad_kinds},
+            {"refuses_a_viewer_call_without_a_kind_of_its_own", t_refuses_a_viewer_call_without_a_kind_of_its_own},
             {"refuses_live_socket", t_refuses_live_socket},
             {"replaces_stale_socket", t_replaces_stale_socket},
             {"port_polls_and_takes_nothing", t_port_polls_and_takes_nothing},

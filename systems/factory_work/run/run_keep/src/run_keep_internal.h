@@ -12,6 +12,18 @@
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_keep/run_keep.h"
 
+enum { RUN_KEEP_NAME_ROOM = PROC_PROGRAM_BYTES_MAX + 1 };
+
+typedef struct run_keep_tail {
+    char name[RUN_KEEP_NAME_ROOM];
+    char folder[RUN_KEEP_NAME_ROOM];
+    uint32_t name_bytes;
+    uint32_t folder_bytes;
+    uint32_t rest_bytes;
+    bool marked;
+    const unsigned char *rest;
+} run_keep_tail;
+
 typedef struct run_after {
     run_table table;
     ev_head head;
@@ -30,6 +42,7 @@ uint32_t run_keep_left_after(uint32_t left_s, const clock_tick *tick);
 uint32_t run_keep_deadline_s(uint32_t wall_limit_ms);
 
 void run_keep_table_on_start(run_table *table, const ev_head *head, const proc_start_wanted *event);
+void run_keep_table_on_project(run_table *table, const ev_head *head, const run_project_set *event);
 void run_keep_table_on_refused(run_table *table, const ev_head *head, const run_refused *event);
 void run_keep_table_on_lost(run_table *table, const ev_head *head, const run_lost *event);
 void run_keep_table_on_kill(run_table *table, const ev_head *head, const proc_kill_wanted *event);
@@ -51,7 +64,8 @@ bool run_keep_emit_lost(ev_out *out, const run_lost *event);
 bool run_keep_emit_kill(ev_out *out, const proc_kill_wanted *event);
 run_after *run_keep_begin(const ev_view *view, const ev_head *head, ev_out *out);
 run_after *run_keep_after_of(ev_out *out);
-bool run_keep_send_start(ev_out *out, const proc_start_wanted *start, const unsigned char *tail, uint32_t tail_bytes);
+bool run_keep_tail_of(const run_table *table, const run_wanted *event, ev_bytes tail, run_keep_tail *into);
+bool run_keep_send_start(ev_out *out, const proc_start_wanted *start, const run_keep_tail *tail);
 bool run_keep_send_refused(ev_out *out, const run_refused *event);
 bool run_keep_send_lost(ev_out *out, const run_lost *event);
 bool run_keep_send_kill(ev_out *out, const proc_kill_wanted *event);

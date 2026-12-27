@@ -3,11 +3,15 @@
 #include <string.h>
 
 #include "apps/factory/app/factory_app.h"
+#include "lib/mod/project/catalog/project_catalog.h"
+#include "systems/factory_work/projects/catalog/projects_kinds.h"
+#include "systems/factory_work/projects/projects_keep/projects_keep.h"
+#include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 #include "systems/factory_work/screen/screen_press/screen_press.h"
 #include "systems/factory_work/system/factory_system.h"
 
-enum { PLANT_ROOM = 32, PLANT_SCREEN = 1, PLANT_INPUTS = 16, PLANT_SYSTEMS = 4 };
+enum { PLANT_ROOM = 32, PLANT_SCREEN = 1, PLANT_INPUTS = 16, PLANT_SYSTEMS = 4, PLANT_PROJECTS = 3, PLANT_PROJECT_BYTES = 512 };
 
 typedef struct plant_event {
     uint64_t presses;
@@ -102,4 +106,100 @@ void handback_plant_make(handback_plan *plan, uint64_t presses) {
     plan->inputs = plant_inputs;
     plan->input_count++;
     plan->host = &plant_host;
+}
+
+void handback_plant_guarded(handback_plan *plan) {
+    static const run_patch_guarded guarded = {.run_id = 1};
+    plant_system = factory_system;
+    memcpy(plant_refs, plant_system.inputs, plant_system.input_count * sizeof plant_refs[0]);
+    plant_refs[plant_system.input_count] = (ev_kind_ref){RUN_PATCH_GUARDED, &run_patch_guarded_entry};
+    plant_system.input_count++;
+    plant_system.inputs = plant_refs;
+    make_host();
+    *plan = handback_today;
+    plant_inputs[0] = (evhost_input){.system = FACTORY_TASK, .kind = RUN_PATCH_GUARDED, .len = sizeof guarded, .payload = &guarded};
+    memcpy(plant_inputs + 1, plan->inputs, plan->input_count * sizeof plant_inputs[0]);
+    plan->inputs = plant_inputs;
+    plan->input_count++;
+    plan->host = &plant_host;
+}
+
+static evhost_input stop_input(const evhost_input *open, bool held) {
+    static _Alignas(8) unsigned char closed[PLANT_PROJECT_BYTES];
+    static project_held holds = {.act = PROJECT_HOLDS, .holder = PROJECT_BY_PERSON, .runs = PROJECT_RUNS_GO_ON};
+    project_set set;
+    evhost_input stop = *open;
+    memcpy(&set, open->payload, sizeof set);
+    holds.project = set.project;
+    set.version++;
+    set.state = PROJECT_CLOSED;
+    memcpy(closed, open->payload, open->len);
+    memcpy(closed, &set, sizeof set);
+    stop.payload = closed;
+    if (held) stop = (evhost_input){.system = FACTORY_TASK, .kind = PROJECTS_HELD, .len = sizeof holds, .payload = &holds};
+    return stop;
+}
+
+void handback_plant_stop(handback_plan *plan, bool held) {
+    *plan = handback_today;
+    plant_inputs[0] = plan->inputs[0];
+    plant_inputs[1] = stop_input(&plan->inputs[0], held);
+    memcpy(plant_inputs + 2, plan->inputs + 1, (plan->input_count - 1u) * sizeof plant_inputs[0]);
+    plan->inputs = plant_inputs;
+    plan->input_count++;
+}
+
+void handback_plant_lift(handback_plan *plan) {
+    static project_held lifts;
+    handback_plant_stop(plan, true);
+    memcpy(&lifts, plant_inputs[1].payload, sizeof lifts);
+    lifts.act = PROJECT_LIFTS;
+    memmove(plant_inputs + 3, plant_inputs + 2, (plan->input_count - 2u) * sizeof plant_inputs[0]);
+    plant_inputs[2] = plant_inputs[1];
+    plant_inputs[2].payload = &lifts;
+    plan->input_count++;
+}
+
+void handback_plant_reopen(handback_plan *plan) {
+    static _Alignas(8) unsigned char opened[PLANT_PROJECT_BYTES];
+    project_set set;
+    handback_plant_stop(plan, false);
+    memcpy(&set, plant_inputs[0].payload, sizeof set);
+    set.version += 2;
+    memcpy(opened, plant_inputs[0].payload, plant_inputs[0].len);
+    memcpy(opened, &set, sizeof set);
+    memmove(plant_inputs + 3, plant_inputs + 2, (plan->input_count - 2u) * sizeof plant_inputs[0]);
+    plant_inputs[2] = plant_inputs[0];
+    plant_inputs[2].payload = opened;
+    plan->input_count++;
+}
+
+static void fold_nothing(void *state, const ev_head *head, const unsigned char *payload) {
+    (void)state;
+    (void)head;
+    (void)payload;
+}
+
+void handback_plant_before(handback_plan *plan) {
+    plant_system = factory_system;
+    memcpy(plant_subsystems, plant_system.subsystems, plant_system.subsystem_count * sizeof plant_subsystems[0]);
+    plant_instances[0] = plant_subsystems[PLANT_PROJECTS].instances[0];
+    plant_module = projects_keep_module;
+    plant_selector = plant_module.selectors[0];
+    memcpy(plant_folds, plant_selector.folds, plant_selector.fold_count * sizeof plant_folds[0]);
+    for (uint16_t row = 0; row < plant_selector.fold_count; row++) plant_folds[row].fold = fold_nothing;
+    plant_selector.folds = plant_folds;
+    plant_module.selectors = &plant_selector;
+    plant_instances[0].module = &plant_module;
+    plant_subsystems[PLANT_PROJECTS].instances = plant_instances;
+    plant_subsystems[PLANT_PROJECTS].instance_count = 1;
+    plant_system.subsystems = plant_subsystems;
+    make_host();
+    *plan = handback_today;
+    plan->host = &plant_host;
+}
+
+void handback_plant_bookless(handback_plan *plan) {
+    handback_plant_before(plan);
+    plant_selector.name = "projects.before";
 }

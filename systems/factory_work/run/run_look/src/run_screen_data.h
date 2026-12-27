@@ -17,6 +17,7 @@ bool run_screen_patch_kept(const run_screen_sight *sight);
 bool run_screen_patch_noted(const run_screen_sight *sight);
 bool run_screen_patch_offers(const run_screen_sight *sight);
 bool run_screen_patch_writes(const run_screen_sight *sight);
+void run_screen_say_guard(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_held(core_buf_t *into, const run_screen_sight *sight);
 void run_screen_say_chain(core_buf_t *into, const run_screen_sight *sight);
 bool run_screen_shown_disk(const run_screen_sight *sight);

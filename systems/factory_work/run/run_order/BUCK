@@ -12,6 +12,7 @@ c_library(
         "src/run_order_glue.h",
     ],
     deps = [
+        "//lib/mod/project/catalog:book",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/brief:brief",
     ],
@@ -37,6 +38,7 @@ c_library(
     headers = ["tests/order_bench.h"],
     exported_deps = [
         ":run_order",
+        "//lib/mod/project/catalog:book",
         "//lib/rt/evtest:evtest",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_issues:run_issues",
@@ -74,5 +76,17 @@ c_test(
 c_test(
     name = "run_order_follow_test",
     srcs = ["tests/run_order_follow_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_order_held_test",
+    srcs = ["tests/run_order_held_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "run_order_project_test",
+    srcs = ["tests/run_order_project_test.c"],
     deps = [":bench"],
 )

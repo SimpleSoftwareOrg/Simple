@@ -4,6 +4,7 @@ c_library(
     name = "patch",
     srcs = [
         "src/patch_check.c",
+        "src/patch_guard.c",
         "src/patch_parse.c",
         "src/patch_path.c",
         "src/patch_rows.c",
@@ -15,9 +16,12 @@ c_library(
     ],
     visibility = ["PUBLIC"],
     deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/ds/guardfiles:guardfiles"],
 )
 
 c_test(name = "patch_check_test", srcs = ["tests/patch_check_test.c"], deps = [":patch"])
+
+c_test(name = "patch_guard_test", srcs = ["tests/patch_guard_test.c"], deps = [":patch"])
 
 c_test(name = "patch_path_test", srcs = ["tests/patch_path_test.c"], deps = [":patch"])
 
