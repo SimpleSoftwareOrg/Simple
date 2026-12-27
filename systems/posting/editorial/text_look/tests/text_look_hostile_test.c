@@ -83,6 +83,40 @@ static void text_look_test_hostile_prices_and_title(ctest_t *test) {
     text_look_test_check_bound(test, (core_str_t){text_look_hostile_buf, TEXT_LOOK_HOSTILE_LEN}, &spec);
 }
 
+static void text_look_test_hostile_words_mismatch(ctest_t *test) {
+    text_look_ask spec = {.words = text_look_hostile_words, .word_count = TEXT_LOOK_WORDS_MAX};
+    for (size_t idx = 0u; idx < TEXT_LOOK_WORDS_MAX; idx++) {
+        text_look_word_entry *entry = &text_look_hostile_words[idx];
+        memset(entry, 0, sizeof *entry);
+        memset(entry->bytes, 'a', 63u);
+        entry->bytes[63] = (uint8_t)('0' + (idx % 10u));
+        entry->length = 64u;
+        entry->used = 1u;
+    }
+    memset(text_look_hostile_buf, ' ', TEXT_LOOK_HOSTILE_LEN);
+    for (size_t idx = 0u; idx + 65u <= TEXT_LOOK_HOSTILE_LEN; idx += 65u) {
+        memset(text_look_hostile_buf + idx, 'a', 63u);
+        text_look_hostile_buf[idx + 63u] = 'z';
+    }
+    text_look_test_check_bound(test, (core_str_t){text_look_hostile_buf, TEXT_LOOK_HOSTILE_LEN}, &spec);
+}
+
+static void text_look_test_hostile_title_overlap(ctest_t *test) {
+    text_look_ask spec = {.words = text_look_hostile_words, .word_count = 1u};
+    text_look_hostile_words[0] = (text_look_word_entry){.bytes = "a", .length = 1u, .used = 1u};
+    for (size_t idx = 0u; idx < TEXT_LOOK_HOSTILE_LEN; idx += 2u) {
+        text_look_hostile_buf[idx] = 'a';
+        text_look_hostile_buf[idx + 1u] = ' ';
+    }
+    for (size_t idx = 0u; idx < sizeof text_look_hostile_title; idx += 2u) {
+        text_look_hostile_title[idx] = 'a';
+        text_look_hostile_title[idx + 1u] = ' ';
+    }
+    text_look_hostile_title[sizeof text_look_hostile_title - 1u] = 'b';
+    spec.title = (core_str_t){text_look_hostile_title, sizeof text_look_hostile_title};
+    text_look_test_check_bound(test, (core_str_t){text_look_hostile_buf, TEXT_LOOK_HOSTILE_LEN}, &spec);
+}
+
 static void text_look_test_empty_and_broken_utf8(ctest_t *test) {
     text_look_ask ask = {.text = (core_str_t){"", 0u}};
     const char broken[] = "see example.org \xFF https://example.com";
@@ -115,6 +149,8 @@ CTEST_SUITE(
     {"hostile_links", text_look_test_hostile_links},
     {"hostile_words", text_look_test_hostile_words},
     {"hostile_prices_and_title", text_look_test_hostile_prices_and_title},
+    {"hostile_words_mismatch", text_look_test_hostile_words_mismatch},
+    {"hostile_title_overlap", text_look_test_hostile_title_overlap},
     {"empty_and_broken_utf8", text_look_test_empty_and_broken_utf8},
     {"truncated_utf8", text_look_test_truncated_utf8}
 )

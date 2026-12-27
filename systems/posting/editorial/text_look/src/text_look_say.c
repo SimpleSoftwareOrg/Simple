@@ -69,6 +69,11 @@ static size_t text_look_dash_right(const uint8_t *bytes, size_t len, size_t end)
     return cur;
 }
 
+static void text_look_put_quoted(const uint8_t *bytes, size_t width, posting_view_buf *buf) {
+    if (width == 1u && (bytes[0] == '"' || bytes[0] == '\\')) posting_view_buf_raw(buf, "\\", 1u);
+    posting_view_buf_plain(buf, (const char *)bytes, width);
+}
+
 static void text_look_quote(const uint8_t *bytes, size_t len, const text_look_hit *hit, posting_view_buf *buf) {
     size_t start = hit->kind == TEXT_LOOK_DASH ? text_look_dash_left(bytes, len, hit->offset) : hit->offset;
     size_t end = hit->offset + hit->length;
@@ -79,7 +84,7 @@ static void text_look_quote(const uint8_t *bytes, size_t len, const text_look_hi
         size_t width = text_look_decode(bytes, len, start, &point);
         if (width == 0u || start + width > end) break;
         if (!text_look_is_unseen(bytes, len, start, width)) {
-            posting_view_buf_raw(buf, (const char *)(bytes + start), width);
+            text_look_put_quoted(bytes + start, width, buf);
             quoted += 1u;
         }
         start += width;

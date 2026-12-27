@@ -7,15 +7,6 @@
 
 #include "systems/posting/editorial/text_look/text_look.h"
 
-enum { TEXT_LOOK_BLOOM_WORDS = 8, TEXT_LOOK_BLOOM_MASK = 511 };
-
-typedef struct text_look_filter {
-    uint64_t bloom[TEXT_LOOK_BLOOM_WORDS];
-    uint64_t len_mask;
-    size_t word_count;
-    uint8_t sigs[TEXT_LOOK_WORDS_MAX];
-} text_look_filter;
-
 typedef struct text_look_title_win {
     const uint8_t *bytes;
     size_t length;
@@ -34,8 +25,9 @@ typedef struct text_look_ctx {
     size_t valid_len;
     const text_look_ask *ask;
     text_look_out *out;
-    text_look_filter *filter;
+    const uint8_t *word_sigs;
     text_look_title_win *title_win;
+    size_t word_count;
     size_t mail_no_at_end;
     size_t phone_skip_end;
     size_t handle_skip_end;
@@ -73,7 +65,7 @@ bool text_look_match_mail(text_look_ctx *ctx, size_t pos, size_t *out_end);
 bool text_look_match_handle(text_look_ctx *ctx, size_t pos, size_t *out_end);
 bool text_look_match_phone(text_look_ctx *ctx, size_t pos, size_t *out_end);
 bool text_look_match_dash(text_look_ctx *ctx, size_t pos, size_t *out_end);
-void text_look_filter_build(const text_look_ask *ask, text_look_filter *filter, uint64_t *looks);
+size_t text_look_sigs_init(const text_look_ask *ask, uint8_t sigs[TEXT_LOOK_WORDS_MAX], uint64_t *looks);
 void text_look_title_init(text_look_title_win *win, core_str_t title, size_t valid_len, uint64_t *looks);
 bool text_look_match_word(text_look_ctx *ctx, size_t pos, size_t *out_end);
 

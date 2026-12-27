@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/approval_words/src/approval_look.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
@@ -288,8 +289,7 @@ static bool may_still_go_out(const approval_words_post *post, const posting_cont
 }
 
 static void put_sheet_body(posting_view_buf *buf, const approval_words_post *post,
-                           const posting_content_approval *found, core_str_t text) {
-    if (may_still_go_out(post, found)) text_signs_say_unseen(buf, text);
+                           const posting_content_approval *found) {
     posting_view_buf_part(buf, POSTING_PART_BUTTON, "button: ");
     approval_words_button(buf, &found->current);
     posting_lines_put_row_end(buf);
@@ -297,18 +297,30 @@ static void put_sheet_body(posting_view_buf *buf, const approval_words_post *pos
     approval_words_times(buf, post->content, post->event_id);
 }
 
-void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
+bool approval_words_show_top(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
     posting_content_approval found;
+    bool may_go;
     posting_view_buf_part(buf, POSTING_PART_HASH, "content_hash: ");
     if (!look_up(post, &found) || !approval_words_put_hash(buf, post, &found)) {
         posting_view_buf_cstr(buf, "none");
         posting_lines_put_row_end(buf);
-    } else {
-        posting_lines_put_row_end(buf);
-        put_sheet_body(buf, post, &found, text);
+        return false;
     }
+    posting_lines_put_row_end(buf);
+    may_go = may_still_go_out(post, &found);
+    if (may_go) text_signs_say_unseen(buf, text);
+    return may_go && found.is_live == 0u && approval_words_too_late(&found) == POSTING_APPROVAL_OK;
+}
+
+void approval_words_show_rest(posting_view_buf *buf, const approval_words_post *post) {
+    posting_content_approval found;
+    if (look_up(post, &found) && found.has_hash != 0u) put_sheet_body(buf, post, &found);
     say_hidden(buf, post, &found);
     say_state(buf, post, &found);
+}
+
+void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text) {
+    approval_words_show_look(buf, post, text, NULL);
 }
 
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,

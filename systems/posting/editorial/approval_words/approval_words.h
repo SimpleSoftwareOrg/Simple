@@ -7,6 +7,7 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book.h"
+#include "systems/posting/editorial/text_look/text_look.h"
 #include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
@@ -138,6 +139,8 @@ bool approval_words_event_hidden(const approval_words_post *post);
 bool approval_words_is_closed_event(const approval_words_post *post);
 int64_t approval_words_start(const approval_words_post *post);
 void approval_words_show(posting_view_buf *buf, const approval_words_post *post, core_str_t text);
+void approval_words_show_look(posting_view_buf *buf, const approval_words_post *post, core_str_t text,
+                              text_look_out *look_room);
 void approval_words_moved_button(posting_view_buf *buf, const posting_content_state *content,
                                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
 

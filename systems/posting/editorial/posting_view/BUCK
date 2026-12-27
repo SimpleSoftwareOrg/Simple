@@ -50,6 +50,7 @@ c_library(
         "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_sheets:posting_sheets",
         "//systems/posting/editorial/posting_words:posting_words",
+        "//systems/posting/editorial/text_look:text_look",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
@@ -322,6 +323,12 @@ c_test(
     name = "posting_view_show_golden_more_test",
     srcs = ["tests/posting_view_show_golden_more_test.c"],
     deps = [":show_kit", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "posting_view_show_look_test",
+    srcs = ["tests/posting_view_show_look_test.c"],
+    deps = [":show_kit"],
 )
 
 c_test(

@@ -89,7 +89,8 @@ static void append_show_approval(const posting_view_ctx *ctx, const posts_entry 
     after = posting_view_after_approve(ctx, entry);
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
     posting_view_say_proposed(reply, ctx, entry, after);
-    approval_words_show(reply, &after->post, posts_text_of(ctx->facts.posts, entry->post_id));
+    approval_words_show_look(reply, &after->post, posts_text_of(ctx->facts.posts, entry->post_id),
+                             &ctx->scratch->look_room);
     posting_page_put_taken_down(reply, &after->post);
     append_wanted_again(reply, &ctx->facts, entry);
 }

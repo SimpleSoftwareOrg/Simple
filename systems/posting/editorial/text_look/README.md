@@ -5,7 +5,7 @@ Pure helper that finds places a person should look at before approving a post te
 ## Public API (`text_look.h`)
 
 - `text_look_find(ask, out)`: scans `ask->text` left to right using `ask->words` (up to 64 `text_look_word_entry` items, 1 to 64 bytes each, single word) and `ask->title`. Writes up to 16 non-overlapping finds in text order into `out->finds`, true totals per kind into `out->counts[1..5]`, step count into `out->looks`, and sets `out->is_broken` when invalid UTF-8 is encountered (no find starts at or past the broken byte).
-- `text_look_say(find, text, buf)`: formats one English line for a find with a quoted snippet (at most 40 visible Unicode code points, cut at a whole letter, unseen signs and control bytes left out):
+- `text_look_say(find, text, buf)`: formats one English line for a find with a quoted snippet (at most 40 visible Unicode code points, cut at a whole letter, unseen signs and control bytes left out, `"` escaped as `\"`, remaining control bytes replaced with space via `posting_view_buf_plain`):
   - `a link: "..."`
   - `a way to contact: "..."`
   - `a long dash: "..."`
@@ -26,7 +26,7 @@ Pure helper that finds places a person should look at before approving a post te
 - **UTF-8 validation**: one forward pass stops at the first invalid byte (`valid_len`).
 - **Links and mail**: `domain_skip_end` skips failed dotted domain runs; `mail_no_at_end` skips failed local-part runs that have no `@`.
 - **Handles and phones**: `handle_skip_end` skips out-of-range `@` runs; `phone_skip_end` skips digit runs over 14 digits.
-- **Delicate words**: candidate word length is checked against a 64-bit `len_mask` (rejects words longer than 64 bytes at the first byte), a 512-bit 2-hash Bloom filter (`text_look_filter`), and a 1-byte per-word signature before exact folded comparison.
-- **Title exclusion**: 64-bit Rabin-Karp rolling hash window advances monotonically left to right, calling `memcmp` only on hash hits.
+- **Delicate words**: candidate words longer than 64 bytes stop in `text_look_scan_word`; each entry is checked by length and a 1-byte folded FNV-1a signature (`word_sigs`) before exact folded comparison. The Bloom filter, length mask, and second hash were removed.
+- **Title exclusion**: 64-bit Rabin-Karp rolling hash window advances monotonically left to right, calling `memcmp` only on hash hits (without it, repeated found words under a long repeating title turn quadratic).
 - **Offer check**: computed at most once per line containing a delicate word, caching the next line's link/contact result; `text_rules_scan_prices` is called at most once per `[line_start, next_line_end)` range when no link or contact is found.
 - **Dash quote window**: `text_look_say` walks at most 18 code points left and 28 code points right, stopping at line breaks.

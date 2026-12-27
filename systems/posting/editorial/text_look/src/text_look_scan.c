@@ -205,9 +205,9 @@ static void text_look_run(text_look_ctx *ctx) {
 }
 
 void text_look_find(const text_look_ask *ask, text_look_out *out) {
-    text_look_filter filter;
+    uint8_t word_sigs[TEXT_LOOK_WORDS_MAX];
     text_look_title_win title_win;
-    text_look_ctx ctx = {.ask = ask, .out = out, .filter = &filter, .title_win = &title_win};
+    text_look_ctx ctx = {.ask = ask, .out = out, .word_sigs = word_sigs, .title_win = &title_win};
     if (out == NULL) return;
     memset(out, 0, sizeof *out);
     if (ask == NULL || ask->text.len == 0u) return;
@@ -217,7 +217,7 @@ void text_look_find(const text_look_ask *ask, text_look_out *out) {
     }
     ctx.bytes = (const uint8_t *)ask->text.ptr;
     ctx.valid_len = text_look_valid_prefix(ctx.bytes, ask->text.len, out);
-    text_look_filter_build(ask, &filter, &out->looks);
+    ctx.word_count = text_look_sigs_init(ask, word_sigs, &out->looks);
     text_look_title_init(&title_win, ask->title, ctx.valid_len, &out->looks);
     text_look_run(&ctx);
 }

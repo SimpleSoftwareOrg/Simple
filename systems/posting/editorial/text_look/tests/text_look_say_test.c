@@ -87,6 +87,22 @@ static void text_look_test_sum_cases(ctest_t *test) {
     CHECK_EQ_MEM(test, text_look_say_room, buf.used, "look at 3 places before you say yes", 35u);
 }
 
+static void text_look_test_quote_escaping(ctest_t *test) {
+    const char *raw = "https://example.org/a\"action=approve\nmore";
+    const char *want = "a link: \"https://example.org/a\\\"action=approve\"";
+    text_look_hit raw_hit = {.offset = 0u, .length = 12u, .kind = TEXT_LOOK_LINK};
+    char room[128];
+    posting_view_buf buf = {.data = room, .cap = sizeof room};
+    text_look_test_check_say(test, raw, want);
+    text_look_say(&raw_hit, core_str_from_cstr("a\"b\nc\rd\tefgh"), &buf);
+    CHECK(test, !buf.overflow);
+    CHECK_EQ_MEM(test, room, buf.used, "a link: \"a\\\"bcdefgh\"", 20u);
+    buf.used = 0u;
+    raw_hit.length = 3u;
+    text_look_say(&raw_hit, core_str_from_cstr("a\\\""), &buf);
+    CHECK_EQ_MEM(test, room, buf.used, "a link: \"a\\\\\\\"\"", 15u);
+}
+
 static void text_look_test_limit_finds_16_17(ctest_t *test) {
     static text_look_word_entry word;
     const char *raw = "velvet velvet velvet velvet velvet velvet velvet velvet "
@@ -150,6 +166,7 @@ CTEST_SUITE(
     {"quote_cap_40", text_look_test_quote_cap_40},
     {"quote_utf8_cut", text_look_test_quote_utf8_cut},
     {"quote_unseen", text_look_test_quote_unseen},
+    {"quote_escaping", text_look_test_quote_escaping},
     {"sum_cases", text_look_test_sum_cases},
     {"limit_finds_16_17", text_look_test_limit_finds_16_17},
     {"limit_words_64_65", text_look_test_limit_words_64_65},

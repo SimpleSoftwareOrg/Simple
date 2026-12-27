@@ -6,57 +6,40 @@
 
 static const uint64_t TEXT_LOOK_ROLL_BASE = 0x100000001B3ULL;
 
-static void text_look_hash_step(uint32_t point, uint32_t *one, uint32_t *two) {
-    uint32_t folded = text_rules_fold_cp(point);
-    *one = (*one ^ folded) * 0x01000193u;
-    *two = (*two ^ folded) * 0x85EBCA6Bu;
+static uint32_t text_look_hash_step(uint32_t hash, uint32_t point) {
+    return (hash ^ text_rules_fold_cp(point)) * 0x01000193u;
 }
 
-static uint8_t text_look_word_sig(uint32_t one, uint32_t two) {
+static uint8_t text_look_sig_of(uint32_t hash) {
     uint8_t raw[4];
-    uint32_t mixed = one ^ two;
-    memcpy(raw, &mixed, sizeof raw);
-    return raw[0];
+    memcpy(raw, &hash, sizeof raw);
+    return raw[0] ^ raw[1] ^ raw[2] ^ raw[3];
 }
 
-static bool text_look_hash_entry(const text_look_word_entry *entry, uint32_t *one, uint32_t *two) {
-    size_t cur = 0u;
+static uint8_t text_look_entry_sig(const text_look_word_entry *entry, uint64_t *looks) {
     text_rules_span span = {entry->bytes, entry->length};
-    *one = 0x811C9DC5u;
-    *two = 0x9E3779B9u;
-    if (entry->used != 1u || entry->length == 0u || entry->length > TEXT_LOOK_WORD_BYTES_MAX) return false;
+    uint32_t hash = 0x811C9DC5u;
+    size_t cur = 0u;
+    if (entry->used != 1u || entry->length == 0u || entry->length > TEXT_LOOK_WORD_BYTES_MAX) return 0u;
     while (cur < entry->length) {
         uint32_t point = 0u;
         size_t width = text_rules_utf8_next(span, cur, &point);
-        if (width == 0u || !text_rules_is_word_cp(point)) return false;
-        text_look_hash_step(point, one, two);
+        *looks += 1u;
+        if (width == 0u || !text_rules_is_word_cp(point)) return 0u;
+        hash = text_look_hash_step(hash, point);
         cur += width;
     }
-    return true;
+    return text_look_sig_of(hash);
 }
 
-static bool text_look_bloom_op(text_look_filter *filter, uint32_t hash, bool set) {
-    uint32_t bit = hash & TEXT_LOOK_BLOOM_MASK;
-    uint64_t mask = (uint64_t)1u << (bit & 63u);
-    if (set) filter->bloom[bit >> 6u] |= mask;
-    return (filter->bloom[bit >> 6u] & mask) != 0u;
-}
-
-void text_look_filter_build(const text_look_ask *ask, text_look_filter *filter, uint64_t *looks) {
+size_t text_look_sigs_init(const text_look_ask *ask, uint8_t sigs[TEXT_LOOK_WORDS_MAX], uint64_t *looks) {
     size_t limit = ask->word_count > TEXT_LOOK_WORDS_MAX ? TEXT_LOOK_WORDS_MAX : ask->word_count;
-    memset(filter, 0, sizeof *filter);
-    if (ask->words == NULL || limit == 0u) return;
-    filter->word_count = limit;
+    memset(sigs, 0, TEXT_LOOK_WORDS_MAX);
+    if (ask->words == NULL || limit == 0u) return 0u;
     for (size_t idx = 0u; idx < limit; idx++) {
-        uint32_t one = 0u;
-        uint32_t two = 0u;
-        *looks += ask->words[idx].length;
-        if (!text_look_hash_entry(&ask->words[idx], &one, &two)) continue;
-        filter->len_mask |= (uint64_t)1u << (ask->words[idx].length - 1u);
-        filter->sigs[idx] = text_look_word_sig(one, two);
-        (void)text_look_bloom_op(filter, one, true);
-        (void)text_look_bloom_op(filter, two, true);
+        sigs[idx] = text_look_entry_sig(&ask->words[idx], looks);
     }
+    return limit;
 }
 
 void text_look_title_init(text_look_title_win *win, core_str_t title, size_t valid_len, uint64_t *looks) {
@@ -120,23 +103,23 @@ static bool text_look_word_eq(text_look_ctx *ctx, size_t start, size_t end, cons
 
 static bool text_look_word_in_list(text_look_ctx *ctx, size_t start, size_t end, uint8_t sig) {
     size_t len = end - start;
-    for (size_t idx = 0u; idx < ctx->filter->word_count; idx++) {
+    for (size_t idx = 0u; idx < ctx->word_count; idx++) {
         const text_look_word_entry *entry = &ctx->ask->words[idx];
         ctx->out->looks += 1u;
-        if (entry->used == 1u && entry->length == len && ctx->filter->sigs[idx] == sig &&
+        if (entry->used == 1u && entry->length == len && ctx->word_sigs[idx] == sig &&
             text_look_word_eq(ctx, start, end, entry)) return true;
     }
     return false;
 }
 
-static size_t text_look_scan_word(text_look_ctx *ctx, size_t pos, uint32_t *one, uint32_t *two) {
+static size_t text_look_scan_word(text_look_ctx *ctx, size_t pos, uint32_t *hash) {
     size_t cur = pos;
     while (cur < ctx->valid_len) {
         uint32_t point = 0u;
         size_t width = text_look_decode(ctx->bytes, ctx->valid_len, cur, &point);
         if (width == 0u || !text_rules_is_word_cp(point)) break;
         ctx->out->looks += 1u;
-        text_look_hash_step(point, one, two);
+        *hash = text_look_hash_step(*hash, point);
         cur += width;
         if (cur - pos > TEXT_LOOK_WORD_BYTES_MAX) return 0u;
     }
@@ -144,14 +127,12 @@ static size_t text_look_scan_word(text_look_ctx *ctx, size_t pos, uint32_t *one,
 }
 
 bool text_look_match_word(text_look_ctx *ctx, size_t pos, size_t *out_end) {
-    uint32_t one = 0x811C9DC5u;
-    uint32_t two = 0x9E3779B9u;
+    uint32_t hash = 0x811C9DC5u;
     size_t cur = 0u;
-    if (ctx->filter->word_count == 0u || !text_look_word_start(ctx->bytes, pos)) return false;
-    cur = text_look_scan_word(ctx, pos, &one, &two);
-    if (cur <= pos || ((ctx->filter->len_mask >> (cur - pos - 1u)) & 1u) == 0u) return false;
-    if (!text_look_bloom_op(ctx->filter, one, false) || !text_look_bloom_op(ctx->filter, two, false)) return false;
-    if (!text_look_word_in_list(ctx, pos, cur, text_look_word_sig(one, two))) return false;
+    if (ctx->word_count == 0u || !text_look_word_start(ctx->bytes, pos)) return false;
+    cur = text_look_scan_word(ctx, pos, &hash);
+    if (cur <= pos) return false;
+    if (!text_look_word_in_list(ctx, pos, cur, text_look_sig_of(hash))) return false;
     if (text_look_in_title(ctx, pos, cur)) return false;
     *out_end = cur;
     return true;
