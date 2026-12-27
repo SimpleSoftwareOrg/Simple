@@ -3,7 +3,7 @@
 #include <string.h>
 
 enum {
-    FACTORY_MEMORY_MIB = 8192,
+    FACTORY_MEMORY_MIB = 10240,
     FACTORY_MIB = 1048576,
     FACTORY_CPU_MILLIS = 6000,
     FACTORY_PIDS = 2048,

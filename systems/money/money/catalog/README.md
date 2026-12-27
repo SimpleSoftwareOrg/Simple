@@ -35,6 +35,10 @@ The subsystem has three old event modules, so each family is the first word of t
 | 21 | `MONEY_ANSWERED_CASH_WRITE` | `money.answered_cash_write` | 56 (call prefix) | answer text, 4,096 | internal |
 | 22 | `MONEY_IMPORTED_CALL` | `money.imported_call` | 8 | none | internal, recorded only |
 | 23 to 26 | 4119 to 4122 | `clock.tick`, `call.asked`, `call.reply`, `declare.row` | library | library | external |
+| 27 | `MONEY_CLOCK_WAKE` 4123 | `clock.wake` | library | none | external |
+| 28 | `MONEY_SALES_PUT_NIGHT_INCOME` 4124 | `money.sales_put_night_income` | 56 (`money_sales_night_income`, call prefix) | none | internal |
+| 29 | `MONEY_SALES_NIGHT_VISITORS_SET` 4125 | `money.sales_night_visitors_set` | 8 (`money_sales_night_visitors`) | none | external |
+| 30 | `MONEY_ANSWERED_INCOME` 4126 | `money.answered_income` | 64 (`money_answered_income`, call prefix) | none | internal |
 
 Layouts are the old payloads of the `sales`, `forecast` and `ledger` modules in the order of their fields. Ruling 4.10 removed the "when"
 fields that the head time now gives: the forecast's `made_utc`, the ledger's `recorded_utc`, `voided_utc` and `counted_utc`. The old
@@ -61,31 +65,41 @@ the conversion had to cut carries `text_missing` 1 and a note length of 0 (D12).
 - `money.answered_cash_write` has one tail (the answer text), so the "difference before" of a changed count is not a field: the view
   derives it from the state after and the amount and position of the correction entry.
 
+## The income of a night by hand
+
+`set_night_income` came after the port, so its three entries stand after `clock.wake` and move nothing. The request carries bar, door and
+visitors (0: not given). Bar and door are stored as `money.sales_night_totals_set`, the fact that stands for the totals of a night without
+receipts and that every reader knows; its command number in `money.sales_rejected` is again 2. The reserved word of that fact keeps its
+meaning (always 0): the visitors are a fact of their own. `money.answered_income` carries the figures the call replaced, for which
+`money.answered_money` has no room; the arguments that `ask_money` refuses are answered with `money.answered_money` as for its other tools.
+
 ## Ranges (D33)
 
-- A mirror input (entries 0, 1) and a request (8, 12, 13, 14) bound only the call prefix and the text lengths. Every other value is what the
+- A mirror input (entries 0, 1) and a request (8, 12, 13, 14, 28) bound only the call prefix and the text lengths. Every other value is what the
   old handler accepted or answered with a `rejected` of reason `BAD_FIELD` (calendar precedent): a range would turn the rejection into a
   refused step of the sender.
 - A fact is what the reactor had accepted: nights 10,957..47,481 (2000-01-01 to 2099-12-31), receipt amounts 0..10,000,000 cents, night
   totals and forecast amounts 0..100,000,000, ledger amounts 0..2,000,000, counts 0..10,000,000, pieces 0..9,999, entry ids 1..6,144,
   count ids 1..512, void numbers 1..512, the enumerations and flags of the old header, `taken_up_to` 1..4,102,480,799 (the second before
-  the night after the last one starts), `text_missing` 0..1. Ids, persons, import keys and times have no range. A fold or handler still
+  the night after the last one starts), `text_missing` 0..1, visitors 1..100,000. Ids, persons, import keys and times have no range. A fold or handler still
   checks every value in code (T1): a stored record is checked for layout only.
 - An `answered` bounds the call prefix as every other one (`call.ticket.tool` 0..159, `caller` 1..3, `address.system` 1..16, `address.slot`
   1..5, `args_bytes` 0..65,472), the text 0..4,096 and the fields its own ask writes: `answered_money` the nights 0..47,481, the list `offset`
   0..62, `outcome` 1..6, `replaced` 0..1; `answered_cash_books` the nights 0..47,481, `offset` 0..6,656, `outcome` 1..3, `kind` 0..6, `category`
-  0..10, `direction` 0..2, `night_given` 0..1; `answered_cash_write` only `outcome` 1..5. Echoed request values (a night as given, a reason, an
+  0..10, `direction` 0..2, `night_given` 0..1; `answered_cash_write` only `outcome` 1..5; `answered_income` `outcome` 2..4
+  and `before_source` 0..2. Echoed request values (a night as given, a reason, an
   entry id) have no range.
 
 ## Tool rows
 
 `money_table` (`declare_table`, tool rows only) holds the three tools of the old `money` toolset, then the eight of `cash`, in toolset order,
-byte for byte (`MONEY_TOOLS_OF_MONEY` 3, `MONEY_TOOLS` 11). They are the `initial` content of the subsystem's `declare.rows`.
+byte for byte (`MONEY_TOOLS_OF_MONEY` 3, `MONEY_CASH_TOOLS_END` 11), then `set_night_income` (11), which has no golden row
+(`MONEY_TOOLS` 12). They are the `initial` content of the subsystem's `declare.rows`.
 `tool_rows_equal_golden` compares them with `tools/e2e/golden/rows/money.txt` and `cash.txt`.
 
 ## `clock.wake`
 
-`clock.wake` (`MONEY_CLOCK_WAKE` 4123, index 27) is appended after the last entry, so no kind listed before it moves;
+`clock.wake` (`MONEY_CLOCK_WAKE` 4123, index 27) was appended after what was the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `money.lock` changed and the lock was
 produced again with `tools/evlock.py write`. `tests/money_wake_test.c` checks both against
 `tests/money_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
@@ -95,20 +109,22 @@ produced again with `tools/evlock.py write`. `tests/money_wake_test.c` checks bo
 
 | File | Content |
 |---|---|
+| `money_income.h` | the payload structs of the income by hand with their size and offset assertions, included by `money_catalog.h` |
 | `money_catalog.h` | kinds, constants, the payload structs with their size and offset assertions, the declarations |
 | `money_sales_entries.c` | rows and entries 0 to 7 |
 | `money_forecast_entries.c` | rows and entries 8 to 11 |
+| `money_income_entries.c` | rows and entries 28 to 30 |
 | `money_ledger_requests.c` | rows and entries 12 to 14 and 22 |
 | `money_ledger_facts.c` | rows and entries 15 to 18 |
 | `money_answered_entries.c` | rows and entries 19 to 21 |
 | `money_catalog.c` | the entry list, the three listed libraries and the catalog |
-| `money_table.c` | the eleven tool rows (`money_rows`, exported, count `MONEY_TOOLS`, ruling AT1) and `money_table` |
+| `money_table.c` | the twelve tool rows (`money_rows`, exported, count `MONEY_TOOLS`, ruling AT1) and `money_table` |
 | `money.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/money/catalog` |
 | `tests/money_lock_test.c` | the lock matches, the layout check |
 | `tests/money_catalog_test.c` | name, scope, kinds, libraries, borders, the lock's lines, ranges and head |
 | `tests/money_sales_test.c`, `money_figures_test.c` | the sales entries; `night_figures_layout` |
 | `tests/money_forecast_test.c` | the forecast entries |
 | `tests/money_ledger_test.c`, `money_ledger_facts_test.c` | the ledger requests and facts |
-| `tests/money_answered_test.c` | the three `answered` entries and their call prefix |
+| `tests/money_answered_test.c` | the four `answered` entries and their call prefix |
 | `tests/money_table_test.c` | `tool_rows_equal_golden`, `declare_table_check` |
-| `tests/money_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 23 own entries against a model in standard C |
+| `tests/money_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 26 own entries against a model in standard C |

@@ -159,4 +159,21 @@ range field row_kind 1 5
 range field row 0 255
 range field wire_bytes 0 32768
 27 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 28 827ba4a8af6f268aa1eaa8f7d75b17f729caf9ff1654d05d90e83983be5b72e4
+28 money.sales_put_night_income 4a9d36527ee26854aecb51981297ba00067fa6fc525d6352b5d1491233a42255
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+29 money.sales_night_visitors_set 3c6e772290800b1202d1850fd7769c340ef99d82ea5e30a092ebd7fd8eacac81
+range field night 10957 47481
+range field visitors 1 100000
+30 money.answered_income df26d0ed4d87185196c85d2b7e582c43d7c4c9c1d143ccf1990c0a7d5de3f443
+range field call.ticket.tool 0 159
+range field call.ticket.caller 1 3
+range field call.address.system 1 16
+range field call.address.slot 1 5
+range field call.args_bytes 0 65472
+range field outcome 2 4
+range field before_source 0 2
+head 31 b71d56a1fc0e846a3ec99be19daddc9731d451eee6696ab92769492d30193b95

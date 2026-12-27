@@ -23,7 +23,7 @@ static uint64_t wish_of(const placesim *sim, uint32_t machine, uint32_t job, pla
     placesim_phase phase = sim->jobs[job].phase;
     uint64_t wish = amount_of(sim, job, shared) * sim->hosts[machine].rate / placesim_run_of(&sim->plan->jobs[job].truth);
     if (phase == PLACESIM_RUNS) return placesim_smaller(wish, WISH_MOST);
-    if (phase == PLACESIM_WAITS_FOR_FILES || shared != PLACESIM_LINK) return 0;
+    if (phase == PLACESIM_WAITS_FOR_FILES || phase == PLACESIM_WAITS_FOR_BUILD || shared != PLACESIM_LINK) return 0;
     return capacity_of(sim, machine, shared) * PLACESIM_WHOLE;
 }
 
@@ -73,7 +73,7 @@ void placesim_pace_job(placesim *sim, uint32_t machine, uint32_t job) {
     uint32_t link = share_for(sim, machine, job, PLACESIM_LINK);
     state->share = lower(disk, link);
     state->disk_loss = 0;
-    if (state->phase == PLACESIM_WAITS_FOR_FILES) state->rate = 0;
+    if (state->phase == PLACESIM_WAITS_FOR_FILES || state->phase == PLACESIM_WAITS_FOR_BUILD) state->rate = 0;
     if (state->phase == PLACESIM_BRINGS_FILES) state->rate = at_least_one(bringing_rate(sim, machine));
     if (state->phase != PLACESIM_RUNS) return;
     state->rate = at_least_one(sim->hosts[machine].rate * state->share / PLACESIM_MILLION);

@@ -10,7 +10,7 @@ enum {
 };
 
 static void drawnsigns_test_bundle_lookup(ctest_t *test) {
-    const drawnsigns_bundle *bundle = drawnsigns_of(core_str_from_cstr("aedb2173ca53"));
+    const drawnsigns_bundle *bundle = drawnsigns_of(core_str_from_cstr("a77df8e99563"));
     CHECK(test, bundle != NULL);
     CHECK_EQ_U64(test, bundle->places, 100);
     CHECK_EQ_U64(test, bundle->range_count, 2);
@@ -19,8 +19,8 @@ static void drawnsigns_test_bundle_lookup(ctest_t *test) {
     CHECK_EQ_U64(test, bundle->ranges[1].first, 0x1F000);
     CHECK_EQ_U64(test, bundle->ranges[1].last, 0x1FAFF);
     CHECK(test, drawnsigns_of(core_str_from_cstr("")) == NULL);
-    CHECK(test, drawnsigns_of(core_str_from_cstr("aedb2173ca5")) == NULL);
-    CHECK(test, drawnsigns_of(core_str_from_cstr("aedb2173ca530")) == NULL);
+    CHECK(test, drawnsigns_of(core_str_from_cstr("38efd437c02")) == NULL);
+    CHECK(test, drawnsigns_of(core_str_from_cstr("a77df8e995630")) == NULL);
     CHECK(test, drawnsigns_of(core_str_from_cstr("000000000000")) == NULL);
     CHECK(test, drawnsigns_of((core_str_t){0}) == NULL);
 }

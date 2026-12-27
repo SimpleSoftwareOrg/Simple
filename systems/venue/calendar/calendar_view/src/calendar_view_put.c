@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
@@ -34,4 +35,67 @@ bool calendar_view_put_plain(rows *builder, uint8_t key, core_str_t text) {
 const venue_calendar_brand *calendar_view_brand_record(const venue_calendar_calendar *calendar, uint8_t brand) {
     const venue_calendar_brand *record = venue_calendar_brand_of(calendar, brand);
     return record != NULL && record->brand == brand ? record : NULL;
+}
+
+static bool calendar_view_is_blank(char byte) {
+    return byte == ' ' || byte == '\t' || byte == '\n' || byte == '\r';
+}
+
+static bool calendar_view_cut_tail(const unsigned char *bytes, size_t count) {
+    unsigned char probe[4];
+    if (count == 0u || count >= sizeof probe) return false;
+    memcpy(probe, bytes, count);
+    for (size_t fill = count; fill < sizeof probe; fill++) probe[fill] = 0x80u;
+    if (count == 1u && bytes[0] == 0xE0u) probe[1] = 0xA0u;
+    if (count == 1u && bytes[0] == 0xF0u) probe[1] = 0x90u;
+    return json_utf8_seq_len(probe, sizeof probe) > count;
+}
+
+static size_t calendar_view_utf8_prefix(core_str_t text) {
+    const unsigned char *bytes = (const unsigned char *)text.ptr;
+    size_t position = 0;
+    while (position < text.len) {
+        size_t step = json_utf8_seq_len(bytes + position, text.len - position);
+        if (step == 0u) break;
+        position += step;
+    }
+    return position;
+}
+
+static size_t calendar_view_trim_end(const char *bytes, size_t limit) {
+    size_t place = limit;
+    while (place > 0u && !calendar_view_is_blank(bytes[place - 1u])) place--;
+    while (place > 0u && (calendar_view_is_blank(bytes[place - 1u]) || bytes[place - 1u] == ',')) place--;
+    return place;
+}
+
+static calendar_view_title calendar_view_copy_title(const char *source, size_t length, bool ellipsis) {
+    static const char mark[] = "\xE2\x80\xA6";
+    calendar_view_title result = {0};
+    if (length > VENUE_CALENDAR_TEXT) return result;
+    if (length > 0u) memcpy(result.bytes, source, length);
+    if (ellipsis) {
+        memcpy(result.bytes + length, mark, sizeof mark - 1u);
+        length += sizeof mark - 1u;
+    }
+    result.len = length;
+    return result;
+}
+
+calendar_view_title calendar_view_name(const venue_calendar_entry *entry) {
+    static const char empty[] = "(no name)";
+    static const char broken[] = "(cannot be shown)";
+    if (entry == NULL) return calendar_view_copy_title(empty, sizeof empty - 1u, false);
+    core_str_t raw = calendar_view_padded(entry->name, sizeof entry->name);
+    if (raw.len == 0u) return calendar_view_copy_title(empty, sizeof empty - 1u, false);
+    size_t prefix = calendar_view_utf8_prefix(raw);
+    if (raw.len < VENUE_CALENDAR_TEXT) {
+        if (prefix < raw.len) return calendar_view_copy_title(broken, sizeof broken - 1u, false);
+        return calendar_view_copy_title(raw.ptr, raw.len, false);
+    }
+    const unsigned char *bytes = (const unsigned char *)raw.ptr;
+    if (prefix < raw.len && !calendar_view_cut_tail(bytes + prefix, raw.len - prefix)) {
+        return calendar_view_copy_title(broken, sizeof broken - 1u, false);
+    }
+    return calendar_view_copy_title(raw.ptr, calendar_view_trim_end(raw.ptr, prefix), true);
 }

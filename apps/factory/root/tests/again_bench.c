@@ -72,7 +72,7 @@ static const simproc_program tools[TOOLS] = {
     {.path = "/usr/bin/docker", .word = "--name=factory-harvest-", .chunks = harvest_chunks, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/docker", .word = "run", .chunks = &agent_chunk, .chunk_count = 1, .end_ms = AGENT_END_MS},
     {.path = "/usr/bin/docker", .end_ms = TOOL_END_MS},
-    {.path = "/usr/bin/gh", .word = "repos/SimpleSoftwareOrg/jui/issues/", .chunks = &view_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
+    {.path = "/usr/bin/gh", .word = "number=", .chunks = &view_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "list", .chunks = &list_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "GET", .chunks = &find_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},
     {.path = "/usr/bin/gh", .word = "POST", .chunks = &make_chunk, .chunk_count = 1, .end_ms = TOOL_END_MS},

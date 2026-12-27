@@ -12,7 +12,7 @@ enum { MODEL_JSON_CAP = 2048, MODEL_TEXT_CAP = 256, MODEL_SELECTORS = 12, MODEL_
 
 enum { MODEL_ABSENT = 0, MODEL_GOOD, MODEL_WRONG };
 
-enum { MODEL_GET = 0, MODEL_LIST = 1, MODEL_SET = 2 };
+enum { MODEL_GET = 0, MODEL_LIST = 1, MODEL_SET = 2, MODEL_INCOME = 11 };
 
 static const int32_t MODEL_NO_NIGHT = INT32_MIN;
 
@@ -42,6 +42,7 @@ typedef struct model_call {
     const model_pick *high;
     const model_pick *bar;
     const model_pick *door;
+    const model_pick *visitors;
 } model_call;
 
 typedef struct model_expect {

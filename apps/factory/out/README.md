@@ -1,11 +1,11 @@
 # apps/factory/out
 
-The one way out for an agent that runs on a login of its own (`FACTORY_ENGINE=agy`, #302). Its container has no network. `factory-out` runs
+The one way out for an agent that runs on a login of its own: agy (`FACTORY_ENGINE=agy`, #302) and Claude Code (#1112). Its container has no network. `factory-out` runs
 HAProxy on the host and opens a Unix socket in a folder; the container gets that folder read-only, with a second HAProxy that carries port 443 of
 its loopback address to the socket. `hosts` in the same folder sends the listed names there.
 
 ```sh
-apps/factory/out/factory-out --dir DIR --haproxy TREE [--requests PER_HOUR]   # stays in the foreground
+apps/factory/out/factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR]   # stays in the foreground
 apps/factory/out/tests/out_test.sh TREE                                       # in a container without network; ends with "out_test: ok"
 ```
 
@@ -14,7 +14,9 @@ apps/factory/out/tests/out_test.sh TREE                                       # 
 
 ## What passes
 
-`allowed.txt` is the whole list: method, name, path. A request passes when the greeting (SNI) and the inner `Host` are the same listed name, and
+`allowed.txt` is the whole list: program, method, name, path. One `factory-out` opens the lines of one program, agy's when `--program` is not said.
+Claude Code has one line, the request to the model: its reports, files, sessions, batches and the question for its limits stay closed. The first name
+of a program is also the one that answers our own question. A request passes when the greeting (SNI) and the inner `Host` are the same listed name, and
 method and path are on the list. It then goes to that name, with that `Host`, over a connection whose certificate must be for that name.
 That connection speaks HTTP/1.1. Over HTTP/2 the real servers ended every request from HAProxy, and the client got 502 (measured on all three names; the
 reason is not known). The test's server offers HTTP/2 first, as they do, and must be asked in HTTP/1.1.
@@ -43,7 +45,7 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **The real server is away, or shows another name's certificate:** 503. **`factory-out` is not running:** the connection closes at once.
 
 `refused 403 own-check` in the log is our own question: the launcher asks it at the start of the factory, and `factory-agent` before every start of
-agy, and after an agy that failed, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check` and goes nowhere. It answers 403, or 429 when this hour's requests
+agy, and after an agy that failed, to see that the way out answers. It is `GET https://oauth2.googleapis.com/own-check`, for Claude Code `GET https://api.anthropic.com/own-check`, and goes nowhere. It answers 403, or 429 when this hour's requests
 are used up; it is not counted itself, and 200 of them an hour are logged. More of them than starts are not ours: an
 agent can ask it too.
 
