@@ -283,7 +283,7 @@ static bool postshadow_emit_uncompared(const postshadow_print_ctx *ctx) {
                                 " posts are planned here on a channel that --as replaces: not compared, and they would go out there too")) return false;
     if (!postshadow_emit_number(ctx, report->left_here, " posts here have no published record and lie in no compared week, or have no time")) return false;
     if (!postshadow_emit_number(ctx, report->sent_but_closed,
-                                " published records are of posts that are closed here: the other publisher sent them, Simple would not")) return false;
+                                " published records are of posts that a person closed here: the other publisher sent them, Simple would not")) return false;
     return postshadow_emit_number(ctx, report->closed_here, " posts are closed here (stale, rejected or withdrawn) and not compared");
 }
 

@@ -283,6 +283,10 @@ static void postshadow_wtest_a_closed_round_up_excuses_one_record(ctest_t *test)
     CHECK(test, postshadow_wtest_run(&utc, two, &options));
     CHECK_EQ_U64(test, wtest_work.report.sent_but_closed, 1u);
     CHECK_EQ_I64(test, postshadow_status_of(&wtest_work.report), POSTSHADOW_DIFF);
+    wtest_posts.entries[0].due_utc = 1800007200;
+    CHECK(test, postshadow_wtest_run(&utc, other, &options));
+    CHECK_EQ_I64(test, postshadow_status_of(&wtest_work.report), POSTSHADOW_DIFF);
+    CHECK_EQ_U64(test, wtest_work.report.pairs[0].diff_mask, POSTSHADOW_DIFF_MISSING | POSTSHADOW_DIFF_CLOSED);
     wtest_posts.entries[0].due_utc = 1800007200 + 7 * 86400;
     CHECK(test, postshadow_wtest_run(&utc, one, &options));
     CHECK_EQ_I64(test, postshadow_status_of(&wtest_work.report), POSTSHADOW_DIFF);

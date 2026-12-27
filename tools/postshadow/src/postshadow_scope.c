@@ -61,6 +61,14 @@ void postshadow_build_scope(const postshadow_log_view *log_view, const postshado
     }
 }
 
+typedef struct postshadow_closed_ask {
+    const postshadow_log_view *log_view;
+    const postshadow_options *options;
+    postshadow_work *work;
+    bool is_by_a_person;
+    uint8_t reserved[7];
+} postshadow_closed_ask;
+
 static bool postshadow_is_closed_state(uint8_t state) {
     return state == EDITORIAL_POST_STALE_STATE || state == EDITORIAL_POST_REJECTED_STATE || state == EDITORIAL_POST_WITHDRAWN_STATE;
 }
@@ -96,44 +104,55 @@ void postshadow_count_left_here(const postshadow_options *options, postshadow_wo
     }
 }
 
-static bool postshadow_closed_is_of_week(const postshadow_log_view *log_view, const posts_entry *entry,
-                                         const postshadow_pair *pair, const postshadow_work *work) {
-    const postshadow_export_record *exp = &work->exported.records[pair->export_index];
-    const core_str_t text = posts_text_of(log_view->posts, entry->post_id);
-    int32_t week_day = POSTSHADOW_NO_WEEK;
-    if (!posting_approval_has_no_event(entry->event_id)) return false;
-    if (entry->due_utc != 0 && postshadow_week_monday_from_utc(log_view->zone, entry->due_utc, &week_day)) {
-        return week_day == work->export_weeks[pair->export_index];
-    }
-    return text.len == exp->text_bytes && memcmp(text.ptr, work->exported.texts[pair->export_index], text.len) == 0;
+static bool postshadow_closed_says_the_same(const postshadow_closed_ask *ask, const posts_entry *entry, const postshadow_pair *pair) {
+    const postshadow_text_pair texts = {.left = posts_text_of(ask->log_view->posts, entry->post_id),
+        .right = {ask->work->exported.texts[pair->export_index], ask->work->exported.records[pair->export_index].text_bytes}};
+    postshadow_text_diff found;
+    return postshadow_compare_texts(texts, &ask->options->text, &ask->work->text_scratch, &found) && found.equal;
 }
 
-static bool postshadow_closed_is_of(const postshadow_log_view *log_view, const posts_entry *entry,
-                                    const postshadow_pair *pair, const postshadow_work *work) {
+static bool postshadow_closed_is_of_week(const postshadow_closed_ask *ask, const posts_entry *entry, const postshadow_pair *pair) {
+    int32_t week_day = POSTSHADOW_NO_WEEK;
+    if (!posting_approval_has_no_event(entry->event_id)) return false;
+    if (entry->due_utc == 0) return postshadow_closed_says_the_same(ask, entry, pair);
+    if (!postshadow_week_monday_from_utc(ask->log_view->zone, entry->due_utc, &week_day)) return false;
+    return week_day == ask->work->export_weeks[pair->export_index];
+}
+
+static bool postshadow_closed_is_of(const postshadow_closed_ask *ask, const posts_entry *entry, const postshadow_pair *pair) {
     if (!postshadow_is_closed_state(entry->state) || memcmp(entry->lang, pair->lang, EDITORIAL_LANG_BYTES) != 0) return false;
-    if (postshadow_channel_map_target(&work->report.channel_map, entry->channel) != pair->export_channel) return false;
-    if (pair->is_weekly != 0) return postshadow_closed_is_of_week(log_view, entry, pair, work);
+    if (postshadow_channel_map_target(&ask->options->channel_map, entry->channel) != pair->export_channel) return false;
+    if (pair->is_weekly != 0) return postshadow_closed_is_of_week(ask, entry, pair);
     return memcmp(entry->event_id, pair->event_id, EDITORIAL_ID_BYTES) == 0;
 }
 
-static void postshadow_name_closed_of(const postshadow_log_view *log_view, postshadow_pair *pair, postshadow_work *work) {
+static bool postshadow_a_person_closed_it(const postshadow_closed_ask *ask, const posts_entry *entry, const postshadow_pair *pair) {
+    return entry->state != EDITORIAL_POST_STALE_STATE && postshadow_closed_says_the_same(ask, entry, pair);
+}
+
+static void postshadow_name_closed_of(const postshadow_closed_ask *ask, postshadow_pair *pair) {
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
-        const posts_entry *entry = &log_view->posts->entries[slot];
-        if (work->named_closed[slot] || !postshadow_closed_is_of(log_view, entry, pair, work)) continue;
-        work->named_closed[slot] = true;
-        work->report.sent_but_closed += 1u;
+        const posts_entry *entry = &ask->log_view->posts->entries[slot];
+        if (ask->work->named_closed[slot] || !postshadow_closed_is_of(ask, entry, pair)) continue;
+        if (ask->is_by_a_person && !postshadow_a_person_closed_it(ask, entry, pair)) continue;
+        ask->work->named_closed[slot] = true;
+        if (ask->is_by_a_person) ask->work->report.sent_but_closed += 1u;
         pair->diff_mask |= POSTSHADOW_DIFF_CLOSED;
         memcpy(pair->post_id, entry->post_id, EDITORIAL_ID_BYTES);
         return;
     }
 }
 
-void postshadow_name_closed(const postshadow_log_view *log_view, postshadow_work *work) {
+void postshadow_name_closed(const postshadow_log_view *log_view, const postshadow_options *options, postshadow_work *work) {
+    postshadow_closed_ask ask = {.log_view = log_view, .options = options, .work = work};
     memset(work->named_closed, 0, sizeof work->named_closed);
     if (log_view->posts == NULL) return;
-    for (uint32_t index = 0; index < work->report.pair_count; index++) {
-        postshadow_pair *pair = &work->report.pairs[index];
-        if (pair->diff_mask == POSTSHADOW_DIFF_MISSING) postshadow_name_closed_of(log_view, pair, work);
+    for (uint32_t turn = 0; turn < 2u; turn++) {
+        ask.is_by_a_person = turn == 0u;
+        for (uint32_t index = 0; index < work->report.pair_count; index++) {
+            postshadow_pair *pair = &work->report.pairs[index];
+            if (pair->diff_mask == POSTSHADOW_DIFF_MISSING) postshadow_name_closed_of(&ask, pair);
+        }
     }
 }
 

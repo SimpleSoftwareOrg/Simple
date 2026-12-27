@@ -162,6 +162,7 @@ static void postshadow_wcli_planned_twice_is_told(ctest_t *test) {
 
 static void postshadow_wcli_sent_but_closed_here_is_left_over(ctest_t *test) {
     static const char OF_EVENT[] = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tNight show\t\n";
+    static const char OTHER_WORDS[] = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tOther words\t\n";
     static const char AND_ANOTHER[] = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tNight show\t\n"
                                       "telegram\t20000000000000000000000000000009\t2027-01-15T10:00:00Z\ten\tUnknown\t\n";
     postshadow_options opts;
@@ -172,9 +173,11 @@ static void postshadow_wcli_sent_but_closed_here_is_left_over(ctest_t *test) {
         CHECK(test, postshadow_kit_add_draft(&draft));
         CHECK(test, postshadow_kit_finish_log());
         postshadow_wcli_one_week(test, "2027-01-11", &opts);
-        CHECK_EQ_I64(test, postshadow_wcli_run(OF_EVENT, &opts), POSTSHADOW_LEFT_OVER);
+        CHECK_EQ_I64(test, postshadow_wcli_run(OTHER_WORDS, &opts), POSTSHADOW_DIFF);
+        CHECK(test, postshadow_kit_lines_contain(&wcli_out, "telegram en missing,closed_here closed_post=1000000000000000"));
+        CHECK_EQ_I64(test, postshadow_wcli_run(OF_EVENT, &opts), round == 0u ? POSTSHADOW_DIFF : POSTSHADOW_LEFT_OVER);
         CHECK(test, postshadow_kit_lines_contain(&wcli_out, "telegram en missing,closed_here closed_post=100000000000000000000000"));
-        CHECK(test, postshadow_kit_lines_contain(&wcli_out, "1 published records are of posts that are closed here"));
+        CHECK(test, postshadow_kit_lines_contain(&wcli_out, "1 published records are of posts that a person closed here") == (round == 1u));
         CHECK_EQ_I64(test, postshadow_wcli_run(AND_ANOTHER, &opts), POSTSHADOW_DIFF);
     }
 }
