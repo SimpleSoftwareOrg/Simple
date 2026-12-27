@@ -1,0 +1,115 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/system/tests/posting_approval_kit.h"
+
+enum {
+    UNREAD_COMPOSE = 22,
+    UNREAD_MONDAY = APPROVAL_KIT_START,
+    UNREAD_LATER = APPROVAL_KIT_START + 3600,
+    UNREAD_PUBLISHED = 1,
+    UNREAD_HEX = 2 * EDITORIAL_ID_BYTES + 1
+};
+
+static char unread_hex[3][UNREAD_HEX];
+
+static void unread_hex_of(const uint8_t post_id[EDITORIAL_ID_BYTES], char out[UNREAD_HEX]) {
+    for (uint32_t which = 0; which < EDITORIAL_ID_BYTES; which++) (void)snprintf(out + 2u * which, 3u, "%02x", post_id[which]);
+}
+
+static void unread_compose(ctest_t *test, uint32_t number) {
+    static char args[256];
+    char hex[UNREAD_HEX];
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
+    (void)snprintf(args, sizeof args, "{\"key\":\"unread%u\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,"
+                   "\"text\":\"Week %u\"}", number, (long long)UNREAD_MONDAY, number);
+    CHECK(test, approval_kit_tool(test, UNREAD_COMPOSE, args));
+    for (uint32_t index = 0; index < posts->count; index++) {
+        if (!posting_approval_has_no_event(posts->entries[index].event_id)) continue;
+        unread_hex_of(posts->entries[index].post_id, hex);
+        if (strcmp(hex, unread_hex[0]) != 0 && strcmp(hex, unread_hex[1]) != 0) (void)snprintf(unread_hex[number], UNREAD_HEX, "%s", hex);
+    }
+}
+
+static bool unread_tool(ctest_t *test, uint16_t tool, uint32_t number, const char *more) {
+    static char args[512];
+    (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\"%s}", unread_hex[number], more);
+    return approval_kit_tool(test, tool, args);
+}
+
+static void unread_approve(ctest_t *test, uint32_t number) {
+    static const char label[] = "content_hash: ";
+    static char more[96];
+    const char *found;
+    CHECK(test, unread_tool(test, POSTING_TOOL_SHOW, number, ""));
+    found = strstr(approval_kit_reply(), label);
+    CHECK(test, found != NULL);
+    if (found == NULL) return;
+    (void)snprintf(more, sizeof more, ",\"content_hash\":\"%.64s\"", found + strlen(label));
+    CHECK(test, unread_tool(test, POSTING_TOOL_APPROVE, number, more));
+}
+
+static void unread_open(ctest_t *test) {
+    memset(unread_hex, 0, sizeof unread_hex);
+    approval_kit_open(test, 1u, EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE);
+}
+
+static const char *unread_line(const char *needle) {
+    static char line[2048];
+    for (const char *start = approval_kit_reply(); *start != '\0'; start += strcspn(start, "\n"), start += *start == '\n' ? 1 : 0) {
+        (void)snprintf(line, sizeof line, "%.*s", (int)strcspn(start, "\n"), start);
+        const bool is_kind = strncmp(needle, "kind=", 5u) == 0;
+        if (strstr(line, needle) != NULL && (is_kind || strstr(line, "kind=week_changed") != NULL)) return line;
+    }
+    return NULL;
+}
+
+static const char *unread_alert(ctest_t *test, const char *needle) {
+    static char args[32];
+    for (uint32_t offset = 0u; offset < 40u; offset += 10u) {
+        (void)snprintf(args, sizeof args, "{\"offset\":%u}", offset);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, args));
+        const char *found = unread_line(needle);
+        if (found != NULL) return found;
+    }
+    return "";
+}
+
+static void unread_week(ctest_t *test, uint8_t is_batched) {
+    const editorial_rule_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
+    const editorial_rule_week_batch rule = {.channel = 1, .enabled = 1};
+    unread_open(test);
+    if (is_batched != 0u) {
+        CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_ZONE_SET, &zone, sizeof zone), EVSTEP_DONE);
+        CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_RULE_WEEK_BATCH_SET, &rule, sizeof rule), EVSTEP_DONE);
+    }
+    unread_compose(test, 0u);
+    unread_compose(test, 1u);
+    unread_compose(test, 2u);
+    unread_approve(test, 0u);
+    unread_approve(test, 1u);
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
+    approval_kit_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
+}
+
+static void t_an_approved_post_that_waits_for_its_week_is_unread(ctest_t *test) {
+    static char wanted[96];
+    unread_week(test, 1u);
+    (void)snprintf(wanted, sizeof wanted, "post %s", unread_hex[0]);
+    const char *row = unread_alert(test, unread_hex[1]);
+    CHECK(test, strstr(row, "has to be read before it does") != NULL && strstr(row, wanted) != NULL);
+    CHECK(test, strstr(row, "switch_set") == NULL);
+}
+
+static void t_an_approved_post_nothing_plans_is_not_waited_for(ctest_t *test) {
+    unread_week(test, 0u);
+    const char *row = unread_alert(test, unread_hex[1]);
+    CHECK(test, strstr(row, "; at the end switch publishing on with switch_set") != NULL);
+    CHECK(test, strstr(row, "has to be read before") == NULL);
+}
+
+CTEST_SUITE("posting_week_unread_system",
+            {"an_approved_post_that_waits_for_its_week_is_unread", t_an_approved_post_that_waits_for_its_week_is_unread},
+            {"an_approved_post_nothing_plans_is_not_waited_for", t_an_approved_post_nothing_plans_is_not_waited_for})

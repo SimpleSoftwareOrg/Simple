@@ -18,6 +18,12 @@ uint8_t posting_facts_send_gate(const posting_view_facts *facts, uint8_t channel
     return gate;
 }
 
+static bool is_planned_without_another_step(const posting_view_facts *facts, const posts_entry *entry) {
+    week_batch_counts counts;
+    if (entry->state == EDITORIAL_POST_SCHEDULED_STATE) return true;
+    return posting_view_facts_post_held(facts, entry, &counts);
+}
+
 static bool leaves_when_opened(const posting_view_facts *facts, const posts_entry *entry) {
     const post_known_books books = posting_facts_books(facts);
     const publications_record *rec = post_known_own_pub(&books, entry);
@@ -25,7 +31,7 @@ static bool leaves_when_opened(const posting_view_facts *facts, const posts_entr
                                  .held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc}};
     const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc, .channel = entry->channel};
     if (goes_out_is_change(&goes, &plan)) return goes_out_when_open(&goes, &plan) == GOES_OUT_BY_ITSELF;
-    if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || posting_facts_is_online(facts, entry->post_id)) return false;
+    if (!is_planned_without_another_step(facts, entry) || posting_facts_is_online(facts, entry->post_id)) return false;
     if (rec != NULL && rec->state == EDITORIAL_PUB_FAILED_STATE) return false;
     if (entry->due_utc != 0 && posting_missed_is_late(entry->due_utc, facts->now_utc, facts->alerts->missed_limit_s)) return false;
     return goes_out_when_open(&goes, &plan) == GOES_OUT_BY_ITSELF;
