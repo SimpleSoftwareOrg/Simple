@@ -139,7 +139,7 @@ static evhost_rc any_ready(evhost *host, bool *ready) {
     return EVHOST_OK;
 }
 
-static evhost_rc read_space(evhost *host) {
+evhost_rc evhost_read_space(evhost *host) {
     const ports_kfs_t *files = &host->config.files;
     uint64_t free_bytes = 0;
     if (files->ops->free_bytes(files->ctx, &free_bytes) != PORTS_KFS_OK) return EVHOST_IO;
@@ -172,7 +172,7 @@ static evhost_rc run_group(evhost *host, evhost_ran *ran) {
 }
 
 static evhost_rc find_ready(evhost *host, bool *ready) {
-    evhost_rc result = read_space(host);
+    evhost_rc result = evhost_read_space(host);
     if (result == EVHOST_OK) result = any_ready(host, ready);
     if (result != EVHOST_OK) return result;
     if (host->config.wait_kind_count > 0 && evhost_waits_due(host)) *ready = true;
@@ -202,7 +202,7 @@ void evhost_flush(evhost *host) {
 }
 
 evhost_rc evhost_open_space(evhost *host, evhost_report *report) {
-    evhost_rc result = read_space(host);
+    evhost_rc result = evhost_read_space(host);
     report->free_bytes = host->free_bytes;
     return result;
 }
