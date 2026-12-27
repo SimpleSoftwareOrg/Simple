@@ -58,7 +58,8 @@ enum {
     POSTSHADOW_DIFF_IMAGES = 4,
     POSTSHADOW_DIFF_MISSING = 8,
     POSTSHADOW_DIFF_EXTRA = 16,
-    POSTSHADOW_DIFF_NOT_PLANNED = 32
+    POSTSHADOW_DIFF_NOT_PLANNED = 32,
+    POSTSHADOW_DIFF_CLOSED = 64
 };
 
 typedef enum postshadow_status {
@@ -201,6 +202,8 @@ typedef struct postshadow_report {
     uint32_t closed_here;
     uint32_t left_here;
     uint32_t paired;
+    uint32_t sent_but_closed;
+    uint32_t reserved;
     uint64_t largest_off_s;
 } postshadow_report;
 
@@ -220,6 +223,7 @@ typedef struct postshadow_work {
     postshadow_export exported;
     postshadow_draft_item drafts[POSTS_CAP];
     bool matched_drafts[POSTS_CAP];
+    bool named_closed[POSTS_CAP];
     uint32_t draft_hash[POSTSHADOW_DRAFT_HASH_SLOTS];
     uint32_t event_order[POSTSHADOW_MAX_RECORDS];
     uint32_t weekly_order[POSTSHADOW_MAX_RECORDS];

@@ -115,7 +115,9 @@ Then, also with `--counts-only`, one line for each of these that is so:
 - published records outside the week of `--week`;
 - posts planned here on a channel that `--as` replaces: they would go out there too;
 - posts here without a published record that lie in no compared week or have no time;
-- posts closed here (stale, rejected or withdrawn): for information, they do not change the end;
+- published records of posts that are closed here: the other publisher sent them, Simple would not. The pair line says
+  `missing,closed_here closed_post=<post_id_hex>`; a closed post excuses one record only;
+- posts closed here (stale, rejected or withdrawn): for information, they do not change the end by themselves;
 - the largest difference of time among the matches, in minutes;
 - when a `-` record was compared: `look at the phone: the picture, the links and the order of the nights are not compared by this tool`.
 
@@ -134,7 +136,7 @@ publisher. What Simple itself sent or held back is not looked at.
 | `1` | At least one difference. |
 | `2` | Wrong option, unreadable export or log. |
 | `3` | Nothing was compared. |
-| `4` | All pairs are equal, but something was left over: a line says what. |
+| `4` | No other difference, but something was left over, also a record of a post that is closed here: a line says what. |
 | `5` | The log holds no time zone of the venue. |
 
 No post text is printed unless `--show-text` is passed, which adds `  draft: ...` and `  published: ...` lines for the

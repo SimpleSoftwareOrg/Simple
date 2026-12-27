@@ -147,6 +147,7 @@ static void append_diff_kinds(print_writer *writer, uint8_t mask) {
     if ((mask & POSTSHADOW_DIFF_NOT_PLANNED) != 0) append_kind_word(writer, &first, "not_planned");
     if ((mask & POSTSHADOW_DIFF_MISSING) != 0) append_kind_word(writer, &first, "missing");
     if ((mask & POSTSHADOW_DIFF_EXTRA) != 0) append_kind_word(writer, &first, "extra");
+    if ((mask & POSTSHADOW_DIFF_CLOSED) != 0) append_kind_word(writer, &first, "closed_here");
 }
 
 typedef struct text_line_span {
@@ -208,6 +209,14 @@ static void postshadow_put_pair_off(const postshadow_pair *pair, print_writer *w
     writer_put_u64(writer, (pair->time_off_s + 59u) / 60u);
 }
 
+static void postshadow_put_pair_closed(const postshadow_pair *pair, print_writer *writer) {
+    char hex[EDITORIAL_ID_BYTES * 2];
+    if ((pair->diff_mask & POSTSHADOW_DIFF_CLOSED) == 0) return;
+    postshadow_hex_lower(pair->post_id, hex);
+    writer_put_cstr(writer, " closed_post=");
+    writer_put_bytes(writer, hex, sizeof hex);
+}
+
 static void format_pair_header(const postshadow_print_ctx *ctx, const postshadow_pair *pair, print_writer *writer) {
     char chan_label[POSTSHADOW_CHANNEL_LABEL_MAX];
     postshadow_put_pair_id(pair, writer);
@@ -223,6 +232,7 @@ static void format_pair_header(const postshadow_print_ctx *ctx, const postshadow
         writer_put_u64(writer, pair->text_offset);
     }
     postshadow_put_pair_off(pair, writer);
+    postshadow_put_pair_closed(pair, writer);
     postshadow_put_pair_day(ctx, pair, writer);
 }
 
@@ -272,6 +282,8 @@ static bool postshadow_emit_uncompared(const postshadow_print_ctx *ctx) {
     if (!postshadow_emit_number(ctx, report->replaced_planned,
                                 " posts are planned here on a channel that --as replaces: not compared, and they would go out there too")) return false;
     if (!postshadow_emit_number(ctx, report->left_here, " posts here have no published record and lie in no compared week, or have no time")) return false;
+    if (!postshadow_emit_number(ctx, report->sent_but_closed,
+                                " published records are of posts that are closed here: the other publisher sent them, Simple would not")) return false;
     return postshadow_emit_number(ctx, report->closed_here, " posts are closed here (stale, rejected or withdrawn) and not compared");
 }
 

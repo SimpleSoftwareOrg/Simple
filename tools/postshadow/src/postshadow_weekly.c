@@ -137,28 +137,27 @@ static void postshadow_fill_pair_from_exp(const postshadow_export_record *exp, u
     pair->is_weekly = exp->is_weekly;
 }
 
+static void postshadow_fill_pair_from_draft(uint32_t draft_index, const postshadow_options *options, postshadow_work *work, postshadow_pair *pair) {
+    const postshadow_draft_item *draft = &work->drafts[draft_index];
+    const postshadow_diff_outcome outcome = postshadow_diff_matched_pair(draft, pair->export_index, options, work);
+    work->matched_drafts[draft_index] = true;
+    work->report.paired += 1u;
+    memcpy(pair->post_id, draft->entry->post_id, EDITORIAL_ID_BYTES);
+    pair->channel = draft->entry->channel;
+    pair->draft_slot = draft->slot;
+    pair->has_draft = 1u;
+    pair->diff_mask = outcome.mask;
+    pair->text_offset = outcome.text_offset;
+    pair->time_off_s = outcome.time_off_s;
+    pair->is_sent_later = outcome.is_sent_later;
+}
+
 static void postshadow_emit_export_match(uint32_t exp_index, int32_t draft_idx,
                                          const postshadow_options *options, postshadow_work *work) {
-    const postshadow_export_record *exp = &work->exported.records[exp_index];
     postshadow_pair pair;
-    postshadow_fill_pair_from_exp(exp, exp_index, &options->channel_map, &pair);
-    if (draft_idx < 0) {
-        pair.diff_mask = POSTSHADOW_DIFF_MISSING;
-    } else {
-        uint32_t slot = (uint32_t)draft_idx;
-        postshadow_draft_item *draft = &work->drafts[slot];
-        postshadow_diff_outcome outcome = postshadow_diff_matched_pair(draft, exp_index, options, work);
-        work->matched_drafts[slot] = true;
-        memcpy(pair.post_id, draft->entry->post_id, EDITORIAL_ID_BYTES);
-        pair.channel = draft->entry->channel;
-        pair.draft_slot = draft->slot;
-        pair.has_draft = 1u;
-        work->report.paired += 1u;
-        pair.diff_mask = outcome.mask;
-        pair.text_offset = outcome.text_offset;
-        pair.time_off_s = outcome.time_off_s;
-        pair.is_sent_later = outcome.is_sent_later;
-    }
+    postshadow_fill_pair_from_exp(&work->exported.records[exp_index], exp_index, &options->channel_map, &pair);
+    if (draft_idx < 0) pair.diff_mask = POSTSHADOW_DIFF_MISSING;
+    else postshadow_fill_pair_from_draft((uint32_t)draft_idx, options, work, &pair);
     postshadow_record_pair_result(&work->report, &pair);
 }
 
@@ -447,5 +446,6 @@ void postshadow_compare_view(const postshadow_log_view *log_view, const postshad
     postshadow_compare_weekly_all(&range, options, work);
     postshadow_collect_extras_view(&range, work);
     postshadow_count_left_here(options, work);
+    postshadow_name_closed(log_view, work);
     postshadow_sort_report_pairs(&work->report);
 }

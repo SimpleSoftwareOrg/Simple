@@ -160,6 +160,25 @@ static void postshadow_wcli_planned_twice_is_told(ctest_t *test) {
     CHECK(test, postshadow_kit_lines_contain(&wcli_out, SAID));
 }
 
+static void postshadow_wcli_sent_but_closed_here_is_left_over(ctest_t *test) {
+    static const char OF_EVENT[] = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tNight show\t\n";
+    static const char AND_ANOTHER[] = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tNight show\t\n"
+                                      "telegram\t20000000000000000000000000000009\t2027-01-15T10:00:00Z\ten\tUnknown\t\n";
+    postshadow_options opts;
+    for (uint32_t round = 0u; round < 2u; round++) {
+        const postshadow_kit_draft draft = {.event_tag = 1u, .channel = 1u, .lang = {'e', 'n'}, .event_start_utc = 1800439200,
+                                            .text = "Night show", .mark_stale = round == 0u, .withdraw = round == 1u};
+        CHECK(test, postshadow_kit_open_in_zone());
+        CHECK(test, postshadow_kit_add_draft(&draft));
+        CHECK(test, postshadow_kit_finish_log());
+        postshadow_wcli_one_week(test, "2027-01-11", &opts);
+        CHECK_EQ_I64(test, postshadow_wcli_run(OF_EVENT, &opts), POSTSHADOW_LEFT_OVER);
+        CHECK(test, postshadow_kit_lines_contain(&wcli_out, "telegram en missing,closed_here closed_post=100000000000000000000000"));
+        CHECK(test, postshadow_kit_lines_contain(&wcli_out, "1 published records are of posts that are closed here"));
+        CHECK_EQ_I64(test, postshadow_wcli_run(AND_ANOTHER, &opts), POSTSHADOW_DIFF);
+    }
+}
+
 static void postshadow_wcli_an_hour_is_told_in_minutes(ctest_t *test) {
     static const char COMPARED[] = "compared: 1 pairs, planned in Simple (1 posts) with sent by the other publisher (1 records); "
                                    "what Simple itself sent or held back is not looked at";
@@ -230,6 +249,7 @@ CTEST_SUITE("postshadow_weekly_cli",
             {"not_planned_is_no_match", postshadow_wcli_not_planned_is_no_match},
             {"nothing_compared_is_no_success", postshadow_wcli_nothing_compared_is_no_success},
             {"planned_twice_is_told", postshadow_wcli_planned_twice_is_told},
+            {"sent_but_closed_here_is_left_over", postshadow_wcli_sent_but_closed_here_is_left_over},
             {"an_hour_is_told_in_minutes", postshadow_wcli_an_hour_is_told_in_minutes},
             {"week_where_the_other_was_silent", postshadow_wcli_week_where_the_other_was_silent},
             {"no_zone_is_an_error", postshadow_wcli_no_zone_is_an_error},

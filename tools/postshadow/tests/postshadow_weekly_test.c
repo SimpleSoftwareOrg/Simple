@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "tools/postshadow/src/postshadow_internal.h"
 #include "tools/postshadow/tests/postshadow_test_kit.h"
 
 enum {
@@ -265,6 +266,28 @@ static void postshadow_wtest_post_without_a_date_is_still_found(ctest_t *test) {
     CHECK_EQ_U64(test, wtest_work.report.total.missing, 0u);
 }
 
+static void postshadow_wtest_a_closed_round_up_excuses_one_record(ctest_t *test) {
+    posting_zone_setting utc = {0};
+    postshadow_options options;
+    const char *one = "telegram\t-\t2027-01-15T10:00:00Z\ten\tRound-up\t\n";
+    const char *two = "telegram\t-\t2027-01-15T10:00:00Z\ten\tRound-up\t\ntelegram\t-\t2027-01-16T10:00:00Z\ten\tRound-up\t\n";
+    const char *other = "telegram\t-\t2027-01-15T10:00:00Z\ten\tOther words\t\n";
+    postshadow_default_options(&options);
+    postshadow_wtest_reset();
+    postshadow_wtest_put_post(&(postshadow_wtest_spec){0u, 1u, 1u, false, 0, 0, "Round-up"});
+    wtest_posts.entries[0].state = EDITORIAL_POST_WITHDRAWN_STATE;
+    CHECK(test, postshadow_wtest_run(&utc, one, &options));
+    CHECK_EQ_I64(test, postshadow_status_of(&wtest_work.report), POSTSHADOW_LEFT_OVER);
+    CHECK(test, postshadow_wtest_run(&utc, other, &options));
+    CHECK_EQ_I64(test, postshadow_status_of(&wtest_work.report), POSTSHADOW_DIFF);
+    CHECK(test, postshadow_wtest_run(&utc, two, &options));
+    CHECK_EQ_U64(test, wtest_work.report.sent_but_closed, 1u);
+    CHECK_EQ_I64(test, postshadow_status_of(&wtest_work.report), POSTSHADOW_DIFF);
+    wtest_posts.entries[0].due_utc = 1800007200 + 7 * 86400;
+    CHECK(test, postshadow_wtest_run(&utc, one, &options));
+    CHECK_EQ_I64(test, postshadow_status_of(&wtest_work.report), POSTSHADOW_DIFF);
+}
+
 static void postshadow_wtest_reads_the_line_of_the_helper(ctest_t *test) {
     const char *line = "telegram\t-\t2027-01-15T10:00:00Z\ten\tAmber Beats\\n\\tround\\\\up ❤\\r\\n\tposter-week\n";
     const char *text = "Amber Beats\n\tround\\up ❤\r\n";
@@ -400,6 +423,7 @@ CTEST_SUITE("postshadow_weekly",
             {"extra_only_in_record_weeks", postshadow_wtest_extra_only_in_record_weeks},
             {"week_filter_and_reminder", postshadow_wtest_week_filter_and_reminder},
             {"post_without_a_date_is_still_found", postshadow_wtest_post_without_a_date_is_still_found},
+            {"a_closed_round_up_excuses_one_record", postshadow_wtest_a_closed_round_up_excuses_one_record},
             {"reads_the_line_of_the_helper", postshadow_wtest_reads_the_line_of_the_helper},
             {"refusal_sentences", postshadow_wtest_refusal_sentences},
             {"channel_map_limit_16", postshadow_wtest_channel_map_limit_16},

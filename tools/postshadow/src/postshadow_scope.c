@@ -96,8 +96,50 @@ void postshadow_count_left_here(const postshadow_options *options, postshadow_wo
     }
 }
 
+static bool postshadow_closed_is_of_week(const postshadow_log_view *log_view, const posts_entry *entry,
+                                         const postshadow_pair *pair, const postshadow_work *work) {
+    const postshadow_export_record *exp = &work->exported.records[pair->export_index];
+    const core_str_t text = posts_text_of(log_view->posts, entry->post_id);
+    int32_t week_day = POSTSHADOW_NO_WEEK;
+    if (!posting_approval_has_no_event(entry->event_id)) return false;
+    if (entry->due_utc != 0 && postshadow_week_monday_from_utc(log_view->zone, entry->due_utc, &week_day)) {
+        return week_day == work->export_weeks[pair->export_index];
+    }
+    return text.len == exp->text_bytes && memcmp(text.ptr, work->exported.texts[pair->export_index], text.len) == 0;
+}
+
+static bool postshadow_closed_is_of(const postshadow_log_view *log_view, const posts_entry *entry,
+                                    const postshadow_pair *pair, const postshadow_work *work) {
+    if (!postshadow_is_closed_state(entry->state) || memcmp(entry->lang, pair->lang, EDITORIAL_LANG_BYTES) != 0) return false;
+    if (postshadow_channel_map_target(&work->report.channel_map, entry->channel) != pair->export_channel) return false;
+    if (pair->is_weekly != 0) return postshadow_closed_is_of_week(log_view, entry, pair, work);
+    return memcmp(entry->event_id, pair->event_id, EDITORIAL_ID_BYTES) == 0;
+}
+
+static void postshadow_name_closed_of(const postshadow_log_view *log_view, postshadow_pair *pair, postshadow_work *work) {
+    for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
+        const posts_entry *entry = &log_view->posts->entries[slot];
+        if (work->named_closed[slot] || !postshadow_closed_is_of(log_view, entry, pair, work)) continue;
+        work->named_closed[slot] = true;
+        work->report.sent_but_closed += 1u;
+        pair->diff_mask |= POSTSHADOW_DIFF_CLOSED;
+        memcpy(pair->post_id, entry->post_id, EDITORIAL_ID_BYTES);
+        return;
+    }
+}
+
+void postshadow_name_closed(const postshadow_log_view *log_view, postshadow_work *work) {
+    memset(work->named_closed, 0, sizeof work->named_closed);
+    if (log_view->posts == NULL) return;
+    for (uint32_t index = 0; index < work->report.pair_count; index++) {
+        postshadow_pair *pair = &work->report.pairs[index];
+        if (pair->diff_mask == POSTSHADOW_DIFF_MISSING) postshadow_name_closed_of(log_view, pair, work);
+    }
+}
+
 postshadow_status postshadow_status_of(const postshadow_report *report) {
-    if (report->non_matching != 0) return POSTSHADOW_DIFF;
+    if (report->non_matching > report->sent_but_closed) return POSTSHADOW_DIFF;
+    if (report->sent_but_closed != 0) return POSTSHADOW_LEFT_OVER;
     if (report->total.match == 0) return POSTSHADOW_NOTHING;
     if (report->outside_week != 0 || report->replaced_planned != 0 || report->left_here != 0) return POSTSHADOW_LEFT_OVER;
     return POSTSHADOW_OK;
