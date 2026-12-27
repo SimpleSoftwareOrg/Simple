@@ -238,8 +238,8 @@ static void t_show_parts_more_taken_down_twice(ctest_t *test) {
         .place = "changes the post that is live",
         .written = NULL,
         .online =
-            "this post is live and stays online as it is. Nothing has to be done unless the text online is wrong. To correc"
-            "t it, approve this new text.",
+            "this post is live and stays online as it is, also after the approval. Nothing has to be done unless the text online is"
+            " wrong. To correct it, approve this new text, then change it there by hand.",
         .want_twice = 16384u};
     show_parts_more_run(test, SHOW_KIT_TAKEN_DOWN_TWICE, &expect);
 }

@@ -168,7 +168,8 @@ static void t_taken_down_all_four_reasons(ctest_t *test) {
     posting_view_show_kit_again(&act_bench);
     act_seed_taken_down(EDITORIAL_FOLLOW_ALERT_PERSON);
     CHECK(test, act_render_sheet());
-    CHECK(test, strstr(act_sheet, "Or approve this new text") != NULL);
+    CHECK(test, strstr(act_sheet, "after approve: Simple changes nothing online") != NULL);
+    CHECK(test, strstr(act_sheet, "Or approve this new text") == NULL);
     CHECK(test, a1_kit_open_show(&act_bench, &data, &place));
     CHECK(test, core_str_eq(rows_data_text(&data, place, core_str_from_cstr("can_approve"), act_digits),
                             core_str_from_cstr("0")));
