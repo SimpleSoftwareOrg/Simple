@@ -99,6 +99,7 @@ checked = [
     "tools/lake",
     "tools/landaudit",
     "tools/landfit",
+    "tools/landmove",
     "tools/landtrial",
     "tools/landwatch",
     "tools/layoutpage",
