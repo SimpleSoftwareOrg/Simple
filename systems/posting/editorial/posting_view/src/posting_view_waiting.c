@@ -336,7 +336,7 @@ static void one_row_a_post(const posting_view_ctx *ctx, const posting_view_waiti
     posting_page_dedup_list(&table, ask->skip_post, ask->skip_ctx);
 }
 
-static size_t waiting_offset(const posting_page_cursor *scan, size_t after, size_t total, posting_order_key *cursor) {
+static size_t waiting_offset(const posting_page_cursor *scan, const uint8_t *after, size_t total, posting_order_key *cursor) {
     size_t offset = posting_page_skip_items(scan, after, cursor);
     if (offset < total) return offset;
     *cursor = (posting_order_key){0};
