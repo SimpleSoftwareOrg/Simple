@@ -4,6 +4,8 @@
 #include "apps/club/clubd/tests/page_press_ask_sheet_kit.h"
 #include "ctest/ctest.h"
 
+enum { CHANGE_GROUPS = 5, CHANGE_GROUP = 3 };
+
 typedef bool (*change_fn)(const char *post);
 
 typedef struct change_case {
@@ -144,8 +146,10 @@ static void t_time_alone_changes_no_line(ctest_t *test) {
     CHECK_EQ_STR(test, sheet_kit_hash, change_before_hash);
 }
 
-static void t_each_change_shows_in_a_line(ctest_t *test) {
-    for (size_t index = 0; index < sizeof change_cases / sizeof change_cases[0]; index++) {
+_Static_assert(sizeof change_cases / sizeof change_cases[0] == CHANGE_GROUPS * CHANGE_GROUP, "every case is in a group");
+
+static void change_group(ctest_t *test, size_t group) {
+    for (size_t index = group * CHANGE_GROUP; index < (group + 1u) * CHANGE_GROUP; index++) {
         const change_case *one = &change_cases[index];
         CHECK(test, sheet_kit_start() && sheet_kit_event(change_post) && change_keep_before());
         CHECK(test, strstr(change_before_lines, one->line) == NULL);
@@ -155,6 +159,26 @@ static void t_each_change_shows_in_a_line(ctest_t *test) {
         CHECK(test, strstr(sheet_kit_lines, one->line) != NULL);
         if (strstr(sheet_kit_lines, one->line) == NULL) printf("failed case: %s\n", one->name);
     }
+}
+
+static void t_changes_text_and_pictures(ctest_t *test) {
+    change_group(test, 0);
+}
+
+static void t_changes_pictures_and_title(ctest_t *test) {
+    change_group(test, 1);
+}
+
+static void t_changes_times_and_zone(ctest_t *test) {
+    change_group(test, 2);
+}
+
+static void t_changes_channel_and_place(ctest_t *test) {
+    change_group(test, 3);
+}
+
+static void t_changes_switch_day_and_approval(ctest_t *test) {
+    change_group(test, 4);
 }
 
 static void t_test_place_is_not_the_live_one(ctest_t *test) {
@@ -168,5 +192,7 @@ static void t_test_place_is_not_the_live_one(ctest_t *test) {
 
 CTEST_SUITE("clubd_page_press_ask_sheet_change",
             {"time_alone_changes_no_line", t_time_alone_changes_no_line},
-            {"each_change_shows_in_a_line", t_each_change_shows_in_a_line},
+            {"text_and_pictures", t_changes_text_and_pictures}, {"pictures_and_title", t_changes_pictures_and_title},
+            {"times_and_zone", t_changes_times_and_zone}, {"channel_and_place", t_changes_channel_and_place},
+            {"switch_day_and_approval", t_changes_switch_day_and_approval},
             {"test_place_is_not_the_live_one", t_test_place_is_not_the_live_one})
