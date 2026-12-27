@@ -1,7 +1,7 @@
 # apps/factory/reader
 
 A reader looks at one finished change and says yes or no; nobody looks after it before the change is published. `rules.md` says how it reads,
-`form.md` how it hands back its answer. Both are protected files: a change of them needs a person.
+`form.md` how it hands back its answer. There is one `rules.md` for the changes of all projects. Both are protected files: a change of them needs a person.
 
 ```
 apps/factory/reader/factory-read --piece FOLDER --mirror REPOSITORY --image IMAGE --out FOLDER --login FILE --scan PROGRAM --verdict PROGRAM
@@ -10,7 +10,7 @@ apps/factory/reader/factory-read --piece FOLDER --mirror REPOSITORY --image IMAG
 
 | Word | What |
 |---|---|
-| `--piece` | `patch`, `request.json` (`digest`: SHA-256 of the patch, `base`: its commit), `issue.md`; if there, `report.md` (the author's words) and `note.txt` (the last findings) |
+| `--piece` | `patch`, `request.json` (`digest`: SHA-256 of the patch, `base`: its commit), `issue.md`; if there, `public.md` (the public text), `later.md` (what is left for later), `report.md` (the author's words), `note.txt` (the last findings). Without a `public.md`, or with an empty one, the reader is told that there is none |
 | `--mirror` | a local repository that has the base commit |
 | `--image` | an image of `apps/factory/image` |
 | `--out` | the folder `box` of a running `apps/factory/out/factory-out --program claude` |
@@ -56,6 +56,7 @@ away once the words of the call are known, before the piece is looked at. One pi
 
 `tests/reading_test.c` holds the four answers. `tests/reader_test.sh IMAGE HAPROXY-TREE GITLEAKS SCAN-KEY VERDICT` runs the whole box with a stand-in for the
 agent, without a network and a model, and ends with `reader_test: ok`. It tries to write in the source, the brief, the way out and the login,
-and to start a program through a git store in the change.
+and to start a program through a git store in the change. It also holds 20 sentences of `rules.md` and `form.md`, and no others: a change of the
+others stays green.
 
 What a reader cannot know: whether the hosted checks are green, and what a build would say.
