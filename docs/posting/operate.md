@@ -426,6 +426,7 @@ when the text was approved, rejected or withdrawn since. `show` prints `written:
 
 Put the finished poster in the picture folder (the `image_base` of `posting_setup`) under a new file name. A picture never changes
 behind an address: another picture is always another address.
+On a channel that asks the picture store, a new file under an old address holds the post: use `edit`, then approve and schedule it again.
 
 1. "Make this week's post with this picture." Call `compose` with the arguments above and
    `"image_url":"https://media.example.test/poster/week-2030-01-07.jpg"`. Nothing fetches the picture, so open the address and look at it.

@@ -6,9 +6,11 @@ channel without the flag is not touched. The flag is off by default.
 
 ## The way of one question
 
-The moment asked about is the last change of the addresses the post itself uses, as it stood at the last yes, less one second. The
-writing of a revision sets it; a change of the event's or the post's list moves it only when one of the post's own addresses
-differs. Nothing after the yes moves it. Without a yes, or without a known writing time, nothing is asked and nothing is sent.
+The moment asked about belongs to the set of picture addresses the post itself uses: the first moment this revision stood with
+exactly that set, less one second, as it stood at the last yes. A list that goes back to an earlier set brings that moment back, and
+"no address" is a set too. A post remembers four sets, the one at the writing first; every further set takes the writing time, which
+may hold more and never less. Nothing after the yes moves the moment. Without a yes, or without a known writing time, nothing is
+asked and nothing is sent.
 
 1. `channels.sync` says `channels.picture_wanted` (publication, channel, the moment) and this module wakes the clock.
 2. At a tick: one `outcall.want` (service 7, operation 17, one attempt). One question is out at a time.
@@ -25,4 +27,7 @@ differs. Nothing after the yes moves it. Without a yes, or without a known writi
 - An answer larger than the driver takes (65,400 bytes) comes without a status and counts as silent.
   The long error page of a failing store looks the same, so it is asked again, at most five times in all.
 - A store that ignores `Range` and sends a smaller file leaves that body in `outcall.answered`; this module never reads it.
+- A new file put under an address the post already had is held until a new text or a new yes on a new revision; the way out is
+  `edit`, then approve.
+- A correction of a post that is online asks nothing: it changes only the text, and the picture online is the one approved then.
 - The pictures asked are all those of the post that have an address, also where a channel sends fewer.

@@ -26,6 +26,7 @@ c_library(
         "src/posting_content_internal.h",
     ],
     deps = [
+        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",

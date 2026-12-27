@@ -140,8 +140,8 @@ void posting_content_book_on_eimg(void *raw, const ev_head *head, const calendar
     if (!posting_pictures_event_list_valid(&change)) { pc_bump_unapplied(state); return; }
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES});
     if (dest == NULL) return;
-    pc_note_pictures(state, &change, head->time_us);
     posting_event_book_put_images(dest, &images);
+    pc_note_pictures(state, event->event_id, head->time_us);
     pc_keep_hashes_of_event(state, event->event_id);
 }
 
