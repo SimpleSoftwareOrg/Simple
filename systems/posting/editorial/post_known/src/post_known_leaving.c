@@ -19,7 +19,7 @@ static bool deletion_lacks_key(const post_known_books *books, const publications
 change_held_why post_known_held_deletion(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
     const change_held_facts held = held_facts(books, now_utc);
     if (rec == NULL || rec->state != EDITORIAL_PUB_LIVE_STATE) return CHANGE_HELD_NOT;
-    if (deletion_lacks_key(books, rec, now_utc)) return CHANGE_HELD_NO_KEY;
+    if (change_held_by_channel(&held, rec->channel) != CHANGE_HELD_DISABLED && deletion_lacks_key(books, rec, now_utc)) return CHANGE_HELD_NO_KEY;
     return change_held_of(&held, rec->pub_id, rec->channel, EDITORIAL_FOLLOW_OP_DELETE);
 }
 

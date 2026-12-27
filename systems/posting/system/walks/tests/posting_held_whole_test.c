@@ -160,6 +160,21 @@ static void t_a_deletion_without_a_key_is_named(ctest_t *test) {
     held_deletion_leaves(test, calls);
 }
 
+static void t_a_deletion_without_a_key_behind_a_disabled_channel(ctest_t *test) {
+    CHECK(test, walk_play(test, "l"));
+    held_key(test, 1u, true);
+    held_key(test, 2u, false);
+    held_enabled(test, 0u);
+    CHECK(test, walk_act(test, 'z'));
+    held_deletion_row(test, POSTING_TOOL_ALERTS, "action=channel_set channel=1 do=enable the channel again");
+    held_deletion_row(test, POSTING_TOOL_WAITING, "action=channel_set channel=1 do=enable the channel again");
+    held_enabled(test, 1u);
+    held_deletion_row(test, POSTING_TOOL_ALERTS, "do=put the key for this channel in place on the server");
+    const uint32_t calls = approval_kit_calls();
+    held_key(test, 3u, true);
+    held_deletion_leaves(test, calls);
+}
+
 static void t_a_lost_deletion_is_not_said_to_wait(ctest_t *test) {
     CHECK(test, walk_play(test, "lwxs"));
     CHECK(test, held_says(test, POSTING_TOOL_ALERTS, "alert kind=unknown_gave_up "));
@@ -326,6 +341,7 @@ CTEST_SUITE("posting_held_whole", {"a_missing_key_is_named_before_a_pause", t_a_
             {"a_refused_deletion_is_asked_again_by_itself", t_a_refused_deletion_is_asked_again_by_itself},
             {"a_deletion_behind_a_disabled_channel", t_a_deletion_behind_a_disabled_channel},
             {"a_deletion_without_a_key_is_named", t_a_deletion_without_a_key_is_named},
+            {"a_deletion_without_a_key_behind_a_disabled_channel", t_a_deletion_without_a_key_behind_a_disabled_channel},
             {"a_lost_deletion_is_not_said_to_wait", t_a_lost_deletion_is_not_said_to_wait},
             {"a_quiet_plan_is_not_promised_behind_the_switch", t_a_quiet_plan_is_not_promised_behind_the_switch},
             {"a_quiet_plan_on_a_disabled_channel", t_a_quiet_plan_on_a_disabled_channel},

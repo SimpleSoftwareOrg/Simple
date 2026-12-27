@@ -89,7 +89,7 @@ static const char *const posting_columns_meta_words[POSTING_COLUMNS_STATE_COUNT]
     "needs_a_yes", "text_is_old", "waits_for_the_others", "planned", "being_sent", "posted",
     "not_sure", "not_sent", "stopped", "too_late", "taken_back", "by_hand", "no_address",
     "needs_a_new_yes", "no_time_yet", "has_begun", "out_of_date", "no_text", "waits",
-    "switched_off", "quiet_day", "gone", "needs_help", "still_online", "too_long",
+    "switched_off", "quiet_day", "gone", "needs_help", "still_online", "too_long", "no_key",
 };
 
 static const char *const posting_columns_meta_shorts[POSTING_COLUMNS_STATE_COUNT] = {
@@ -97,7 +97,7 @@ static const char *const posting_columns_meta_shorts[POSTING_COLUMNS_STATE_COUNT
     "Not sure", "Not sent", "Stopped", "Too late", "Taken back", "By hand", "No address",
     "Needs a new yes", "No time yet", "Has begun", "Out of date", "No text", "Waits",
     "Switched off", "Quiet day", "Gone", "Needs help",
-    "Taken back, but still online", "Too long",
+    "Taken back, but still online", "Too long", "No key",
 };
 
 static const char *const posting_columns_meta_longs[POSTING_COLUMNS_STATE_COUNT] = {
@@ -111,11 +111,11 @@ static const char *const posting_columns_meta_longs[POSTING_COLUMNS_STATE_COUNT]
     "Its day is a quiet day now", "The message is no longer on the channel",
     "The sending stopped and waits for help",
     "Taken back, but still online. Somebody has to delete it on the channel.",
-    "Its text is longer than the channel takes",
+    "Its text is longer than the channel takes", "The key for the channel is missing",
 };
 
 static const uint8_t posting_columns_meta_tones[POSTING_COLUMNS_STATE_COUNT] = {
-    2, 2, 2, 1, 1, 1, 3, 3, 3, 3, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 2, 3, 3, 3, 3,
+    2, 2, 2, 1, 1, 1, 3, 3, 3, 3, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 2, 3, 3, 3, 3, 3,
 };
 
 static void posting_columns_meta_all_states(ctest_t *test) {

@@ -41,6 +41,7 @@ every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 | 23 | 5 | `needs_help` | Needs help | The sending stopped and waits for help | broken (3) |
 | 24 | none | `still_online` | Taken back, but still online | Taken back, but still online. Somebody has to delete it on the channel. | broken (3) |
 | 25 | none | `too_long` | Too long | Its text is longer than the channel takes | broken (3) |
+| 26 | none | `no_key` | No key | The key for the channel is missing | broken (3) |
 
 Group 5 is every sending that waits for a person. `posting_page` tells them apart by why they wait: a lost answer is state 7, and only a post that
 somebody has to post is state 12.

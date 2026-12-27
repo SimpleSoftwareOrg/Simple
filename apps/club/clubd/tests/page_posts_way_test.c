@@ -13,7 +13,9 @@ enum {
     WAY_PAUSE_SOON_S = 1200,
     WAY_PAUSED_MS = 240000,
     WAY_OK = 200,
-    WAY_BROKEN = 99
+    WAY_BROKEN = 99,
+    WAY_FEW = 5,
+    WAY_WHILE = 21
 };
 
 typedef struct way_row {
@@ -37,6 +39,7 @@ static const way_row way_at_the_desk = {
 static const way_row way_too_long = {"\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
                                      "\"text_max_chars\":10,\"image_rule\":1,\"langs\":[\"en\"],\"name\":\"tg_main\"", way_long_enough,
                                      "Does not go out: its text is longer than ", "Too long"};
+static const char way_stopped[] = "{\"id\":\"stopped\",";
 static const char way_no_key[] = " bot is missing.";
 
 static uint32_t way_sent_later(void) {
@@ -98,6 +101,43 @@ static void t_a_text_too_long_is_not_sent(ctest_t *test) {
     way_check_stays(test, &way_too_long);
 }
 
+static bool way_paused(uint32_t after_s) {
+    bool ran;
+    if (!posts_kit_open(0u) || !posts_kit_plan(POSTS_KIT_WAITING, after_s)) return false;
+    keys_kit_sent.wrong = way_too_many;
+    ran = posts_kit_plan(POSTS_KIT_EMOJI, WAY_SOON_S) && posts_kit_run(1u, WAY_PAUSED_MS);
+    keys_kit_sent.wrong = NULL;
+    return ran;
+}
+
+static const char *const way_closed[] = {"\"action\":\"switch_set\",\"channel\":1,\"enabled\":false",
+                                         "\"action\":\"channel_set\",\"channel\":1,\"mode\":1,\"enabled\":false,\"lang_count\":1,\"name\":\"tg_main\""};
+
+static bool way_long_and_due(const char *closed) {
+    if (!posts_kit_open(0u) || !posts_kit_plan(POSTS_KIT_WAITING, WAY_SOON_S)) return false;
+    return posts_kit_call(closed) && posts_kit_call(way_too_long.off) && posts_kit_call(closed) && posts_kit_run(WAY_FEW, WAY_MINUTE_MS);
+}
+
+static void t_a_text_too_long_behind_a_closed_channel(ctest_t *test) {
+    for (size_t index = 0u; index < sizeof way_closed / sizeof way_closed[0]; index++) {
+        CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(way_too_long.off) && posts_kit_call(way_closed[index]));
+        CHECK(test, way_row_says(&way_too_long));
+        CHECK(test, way_long_and_due(way_closed[index]) && way_row_says(&way_too_long));
+        CHECK(test, !page_kit_says(way_stopped));
+    }
+}
+
+static void t_a_text_too_long_without_a_key(ctest_t *test) {
+    CHECK(test, posts_kit_open(WAY_IN_S) && posts_kit_call(way_too_long.off) && keys_kit_change("POST", "/remove", "") == WAY_OK);
+    CHECK(test, way_row_says(&way_too_long));
+}
+
+static void t_a_due_post_without_a_key_is_not_stopped(ctest_t *test) {
+    CHECK(test, way_paused(WAY_PAUSE_SOON_S) && keys_kit_change("POST", "/remove", "") == WAY_OK && posts_kit_run(WAY_WHILE, WAY_MINUTE_MS));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("\"No key\"") && !page_kit_says(way_stopped));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says("\"No key\"") && !page_kit_says(way_stopped));
+}
+
 static void t_a_key_removed_and_set_again(ctest_t *test) {
     CHECK(test, posts_kit_open(WAY_IN_S) && way_is_plain());
     CHECK(test, keys_kit_change("POST", "/remove", "") == WAY_OK && way_says(way_no_key));
@@ -116,15 +156,6 @@ static void t_a_key_the_service_refuses_stops_the_channel(ctest_t *test) {
     CHECK(test, posts_kit_plan(POSTS_KIT_EMOJI, WAY_SOON_S) && posts_kit_run(12u, WAY_MINUTE_MS));
     CHECK(test, way_says("Does not go out: ") && page_kit_says(" is stopped."));
     CHECK_EQ_U64(test, way_sent_later(), 0u);
-}
-
-static bool way_paused(uint32_t after_s) {
-    bool ran;
-    if (!posts_kit_open(0u) || !posts_kit_plan(POSTS_KIT_WAITING, after_s)) return false;
-    keys_kit_sent.wrong = way_too_many;
-    ran = posts_kit_plan(POSTS_KIT_EMOJI, WAY_SOON_S) && posts_kit_run(1u, WAY_PAUSED_MS);
-    keys_kit_sent.wrong = NULL;
-    return ran;
 }
 
 static void t_a_pause_makes_it_later(ctest_t *test) {
@@ -169,9 +200,13 @@ static void t_words_of_the_service_never_stand_there(ctest_t *test) {
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && way_refused_page("Not sent"));
 }
 
-CTEST_SUITE("clubd_page_posts_way",            {"by_hand_and_back", t_by_hand_and_back}, {"by_hand_is_not_sent_by_simple", t_by_hand_is_not_sent_by_simple},
+CTEST_SUITE("clubd_page_posts_way",
+            {"by_hand_and_back", t_by_hand_and_back}, {"by_hand_is_not_sent_by_simple", t_by_hand_is_not_sent_by_simple},
             {"at_the_desk_and_back", t_at_the_desk_and_back}, {"at_the_desk_is_not_sent_by_simple", t_at_the_desk_is_not_sent_by_simple},
             {"a_text_too_long_and_back", t_a_text_too_long_and_back}, {"a_text_too_long_is_not_sent", t_a_text_too_long_is_not_sent},
+            {"a_text_too_long_behind_a_closed_channel", t_a_text_too_long_behind_a_closed_channel},
+            {"a_text_too_long_without_a_key", t_a_text_too_long_without_a_key},
+            {"a_due_post_without_a_key_is_not_stopped", t_a_due_post_without_a_key_is_not_stopped},
             {"a_key_removed_and_set_again", t_a_key_removed_and_set_again}, {"a_key_that_stays_away_sends_nothing", t_a_key_that_stays_away_sends_nothing},
             {"a_key_the_service_refuses_stops_the_channel", t_a_key_the_service_refuses_stops_the_channel},
             {"a_pause_makes_it_later", t_a_pause_makes_it_later}, {"a_pause_beyond_the_limit_loses_it", t_a_pause_beyond_the_limit_loses_it},
