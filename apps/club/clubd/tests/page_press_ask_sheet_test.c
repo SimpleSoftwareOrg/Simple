@@ -126,17 +126,26 @@ static bool sheet_is_left_out(const char *row) {
     return false;
 }
 
-static bool sheet_row_is_said(char *row) {
+static bool sheet_cut_step(char *row) {
     char *step = strstr(row, "refuse this one.");
     if (step != NULL) *step = '\0';
+    return step != NULL;
+}
+
+static const char *sheet_tail_of(const sheet_label *label, bool is_cut) {
+    if (strcmp(label->row, "image: ") == 0 || strcmp(label->row, "place: ") == 0) return " (mark ";
+    return is_cut ? "do not approve this one.|" : "|";
+}
+
+static bool sheet_row_is_said(char *row) {
+    const bool is_cut = sheet_cut_step(row);
     for (size_t index = 0; index < sizeof sheet_labels / sizeof sheet_labels[0]; index++) {
         const sheet_label *label = &sheet_labels[index];
         if (strncmp(row, label->row, strlen(label->row)) != 0) continue;
         char *value = row + strlen(label->row);
         bool is_picture = strcmp(label->row, "image: ") == 0;
         if (is_picture && strchr(value, ' ') != NULL) *strchr(value, ' ') = '\0';
-        const char *tail = is_picture ? " (mark " : strcmp(label->row, "place: ") == 0 ? " (mark " : step != NULL ? "do not approve this one.|" : "|";
-        return sheet_want(label->says, value, tail) && strstr(sheet_kit_lines, sheet_wanted) != NULL;
+        return sheet_want(label->says, value, sheet_tail_of(label, is_cut)) && strstr(sheet_kit_lines, sheet_wanted) != NULL;
     }
     return sheet_want("|", row, "|") && strstr(sheet_kit_lines, sheet_wanted) != NULL;
 }
