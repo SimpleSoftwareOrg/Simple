@@ -251,7 +251,7 @@ static void t_missed_sys_an_event_that_is_over_closes_its_rows(ctest_t *test) {
     CHECK_EQ_U64(test, missed_sys_requests(), 0u);
 }
 
-static void t_missed_sys_a_switched_off_channel_waits_without_an_alert(ctest_t *test) {
+static void t_missed_sys_a_switched_off_channel_waits_and_is_told(ctest_t *test) {
     missed_sys_open(test, 0u);
     missed_sys_post(test, 100u);
     CHECK(test, missed_sys_said(test, POSTING_TOOL_WAITING, "waiting: 0\n"));
@@ -261,7 +261,9 @@ static void t_missed_sys_a_switched_off_channel_waits_without_an_alert(ctest_t *
                                 " post=10000000000000000000000000000007 rev=1 ch=1 state=waits, the channel is switched off"
                                 " action=switch_set channel=1"));
     CHECK(test, missed_sys_said(test, POSTING_TOOL_SHOW, " state=waits, the channel is switched off"));
-    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS, "alerts: 0 "));
+    CHECK(test, missed_sys_said(test, POSTING_TOOL_ALERTS,
+                                "alert kind=posts_held channel=1 severity=info count=1 reason=1 approved post waits since its planned time and can"
+                                " still go out by itself, because the channel is switched off action=switch_set channel=1 do="));
     CHECK_EQ_I64(test, e2e_set_switch(&missed_sys_bench, 1u, 1u), EVSTEP_DONE);
     missed_sys_run(test, 5u);
     CHECK_EQ_U64(test, missed_sys_requests(), 1u);
@@ -275,4 +277,4 @@ CTEST_SUITE("posting_missed_system",
             {"a_withdrawn_post_is_not_listed_any_more", t_missed_sys_a_withdrawn_post_is_not_listed_any_more},
             {"a_restart_before_the_switch_on_is_not_blamed", t_missed_sys_a_restart_before_the_switch_on_is_not_blamed},
             {"an_event_that_is_over_closes_its_rows", t_missed_sys_an_event_that_is_over_closes_its_rows},
-            {"a_switched_off_channel_waits_without_an_alert", t_missed_sys_a_switched_off_channel_waits_without_an_alert})
+            {"a_switched_off_channel_waits_and_is_told", t_missed_sys_a_switched_off_channel_waits_and_is_told})

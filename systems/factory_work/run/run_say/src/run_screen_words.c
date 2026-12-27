@@ -102,6 +102,10 @@ static const char *phase_words(const run_screen_sight *sight, const run_ledger_r
     return run_screen_stopping(sight) ? run_screen_stopped_word : run_screen_phases[row->phase];
 }
 
+const char *run_screen_unfinished_words(const run_ledger_row *row) {
+    return run_screen_unfinished[run_ledger_unfinished(row)];
+}
+
 static void put_phase(core_buf_t *into, const run_screen_sight *sight, const run_ledger_row *row) {
     uint8_t kind = run_ledger_unfinished(row);
     if (kind == RUN_ENDING_NONE) {
@@ -109,7 +113,7 @@ static void put_phase(core_buf_t *into, const run_screen_sight *sight, const run
         return;
     }
     run_words_put(into, "Not finished: ");
-    run_words_put(into, run_screen_unfinished[kind]);
+    run_words_put(into, run_screen_unfinished_words(row));
 }
 
 void run_screen_put_state(core_buf_t *into, const run_ledger_row *row) {

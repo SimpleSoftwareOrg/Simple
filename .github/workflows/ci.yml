@@ -301,6 +301,9 @@ jobs:
       - name: The git commands of a follow-up clone on the real git (apps/factory/clone_rows/tests/follow_git_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/clone_rows/tests/follow_git_test.sh
+      - name: The press of the club's page script in node (apps/club/clubd/tests/club_js_press_test.mjs)
+        if: env.TESTED != 'true'
+        run: timeout 60 node apps/club/clubd/tests/club_js_press_test.mjs
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}

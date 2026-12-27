@@ -25,9 +25,14 @@ typedef struct missed_words_old {
 typedef struct missed_words_held {
     uint32_t count;
     uint32_t ahead;
+    uint32_t waiting;
+    uint32_t late;
+    uint32_t edits;
+    uint32_t refused;
     uint8_t channel;
     bool is_disabled;
-    uint8_t reserved[6];
+    bool no_key;
+    uint8_t reserved;
 } missed_words_held;
 
 void missed_words_why(posting_view_buf *buf, uint8_t cause, uint32_t limit_s);

@@ -103,7 +103,14 @@ bool posting_watch_leaving_asks_nothing(const posting_view_facts *facts, const p
 void posting_watch_put_leaving_alert(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 const uint8_t *posting_watch_event_of(const posting_view_facts *facts, const posting_alert_record *record);
 
-bool posting_watch_held_too_late(const posting_view_facts *facts, const publications_record *rec);
+enum {
+    POSTING_WATCH_GATE_DISABLED = 1,
+    POSTING_WATCH_GATE_OFF = 2,
+    POSTING_WATCH_GATE_NO_KEY = 4
+};
+
+uint8_t posting_watch_send_gate(const posting_view_facts *facts, uint8_t channel);
+bool posting_watch_is_held_item(const posting_view_facts *facts, const publications_record *rec);
 uint32_t posting_watch_more_alerts(const posting_watch_ctx *ctx);
 void posting_watch_more_put(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t slot);
 uint32_t posting_watch_rank_planned(const posting_watch_ctx *ctx);

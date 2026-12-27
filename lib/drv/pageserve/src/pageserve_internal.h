@@ -76,6 +76,7 @@ void pageserve_tally_troubles(pageserve *driver, const pageserve_target *target)
 void pageserve_tally_done(pageserve *driver, uint32_t index);
 void pageserve_tally_failed(pageserve *driver, uint32_t index);
 void pageserve_tally_step(pageserve *driver, uint32_t index, uint64_t millis);
+void pageserve_tally_slow_minute(pageserve *driver);
 void pageserve_tally_press(pageserve *driver);
 void pageserve_tally_press_strange(pageserve *driver);
 

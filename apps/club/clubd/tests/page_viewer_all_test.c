@@ -118,10 +118,11 @@ static const all_page all_day[] = {{"/",
      "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.text "
      "b1.night.rows.lead.open_rows.to b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b4._title "
      "b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short b4.nights.rows.id b4.nights.rows.to "
-     "b4.nights.rows.begins.text b4.nights.more.id b4.nights.more.words b4.nights.more.next.id b4.nights.more.next.list "
+     "b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text b4.nights.more.id b4.nights.more.words "
+     "b4.nights.more.next.id b4.nights.more.next.list "
      "b4.nights.more.next.after b4.nights.more.next.words"}, {"/nights",
      "_.title _.as_of _.again nav.route b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
-     "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins.text"}, {"/night/2027-01-16",
+     "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
      "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
      "b2.night.rows.events.head.time_words b2.night.rows.ways.id"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
@@ -137,13 +138,13 @@ static const all_page all_bar[] = {{"/bar",
      "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.drink.rows.notes.words "
      "b23.recipe.rows.id b23.recipe.rows.notes.words"}, {"/bar/999",
      "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
-     "_.title _.as_of _.again _.quiet.text nav.route b26._title b26.unread.none.text b25._title b25.articles.rows.id "
+     "_.title _.as_of _.again _.quiet.text nav.route b26._title b26._count b26.unread.none.text b25._title b25.articles.rows.id "
      "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.end_words"}};
 static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
     "b27.article.rows.notes.words b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
-     "_.title _.as_of _.again nav.route b84._title b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night "
-     "b84.posts.rows.title_short b84.posts.rows.state_bad.id b84.posts.rows.state_bad.text b81._title "
+     "_.title _.as_of _.again nav.route b84._title b84._count b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night "
+     "b84.posts.rows.title_short b84.posts.rows.state_bad.id b84.posts.rows.state_bad.text b81._title b81._count "
      "b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night b81.posts.rows.title_short "
      "b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
      "b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b82._title "
@@ -253,9 +254,9 @@ static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words text text id name price_words text id text "
      "text id id id text to text; my_shifts: id id title day_words time_words position to text id day_words time_words "
-     "position text; coming: id to day_short title_short end_words text; "},
+     "position text; coming: id to day_short title_short end_words text text text; "},
     {"/nights",
-     "coming: id to day_short title_short end_words text; "},
+     "coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
      "text id text text id id id; "},

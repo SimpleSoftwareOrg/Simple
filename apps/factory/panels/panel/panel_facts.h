@@ -16,7 +16,8 @@ enum {
     PANEL_ENTRY_FINISHED,
     PANEL_ENTRY_PUBLISHED,
     PANEL_ENTRY_LANDED,
-    PANEL_ENTRY_DISK
+    PANEL_ENTRY_DISK,
+    PANEL_ENTRY_UNFINISHED
 };
 
 enum { PANEL_HAS_POINTS = 1, PANEL_HAS_CHECKS = 2, PANEL_HAS_CHANGE = 4, PANEL_HAS_MARKS = 8, PANEL_HAS_GUARDED = 16, PANEL_HAS_PULL = 32 };
@@ -30,6 +31,7 @@ typedef struct panel_entry {
     uint64_t since_s;
     panel_project project;
     panel_words title;
+    panel_says says;
     panel_words note;
     uint32_t times;
     uint32_t waits;

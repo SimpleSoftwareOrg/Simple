@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage="usage: factory-rescue FOLDER [show | start WHICH | pin WHICH | open]
+usage="usage: factory-rescue FOLDER [show | start WHICH | ask WHICH | pin WHICH | open]
 WHICH: pinned, before, or the first 8 or more signs of a version
 show: what runs and which versions are kept    start: runs a kept version and lets no release in until open
-pin: this version is the one that pinned means    open: releases may come in again"
-folder="" starter="" now="" before="" problem="" renewed="" again="" closed="" wait_s="${RESCUE_WAIT_S:-420}"
+pin: this version is the one that pinned means    open: releases may come in again
+ask: what this version would forget of what holds now; changes nothing"
+folder="" starter="" now="" before="" problem="" renewed="" again="" closed="" answer="" reason="" work="" asking="" wait_s="${RESCUE_WAIT_S:-420}"
 digests=()
 
 say() { echo "rescue: $*"; }
@@ -73,6 +74,71 @@ must_start() {
   local why
   why="$(why_not "$1")"
   [ -z "$why" ] || die "version $1 cannot start here, nothing was changed: $why"
+}
+
+part_of() {
+  local digest
+  digest="$(sed -n "s/^#: part \([0-9a-f]\{64\}\) $2\$/\1/p" "$folder/app/$1" 2> /dev/null | head -n 1)"
+  [ -n "$digest" ] && [ -x "$folder/parts/$digest" ] && echo "$folder/parts/$digest"
+}
+
+remove_copy() {
+  [ -z "$asking" ] || kill -TERM "$asking" 2> /dev/null || true
+  asking=""
+  [ -z "$work" ] || timeout -k 2 20 rm -rf -- "$work" 2> /dev/null || say "delete $work by hand"
+  work=""
+}
+
+put_question() {
+  local code=0 limit="${RESCUE_ASK_S:-60}" verdict
+  work="$folder/rescue-ask.$$"
+  timeout -k 1 "$limit" bash -c 'mkdir "$3" "$3/now" "$3/back" && cp "$4/events.raw" "$3/now/" && exec "$1" check "$2" "$3/now" "$3/back" > "$3/said" 2>&1' \
+    ask "$1" "$2" "$work" "$3" < /dev/null > /dev/null 2>&1 &
+  asking="$!"
+  { wait "$asking" || code=$?; } 2> /dev/null
+  asking=""
+  verdict="$(grep -a -m 1 '^way back: ' "$work/said" 2> /dev/null | tr -d '\000-\037' | cut -c 1-300)" || verdict=""
+  remove_copy
+  case "$code $verdict" in
+    "0 way back: can go back"*) answer=knows ;;
+    "1 way back: different; "*) answer=forgets reason="${verdict#*different; }" reason="${reason%%: open it*}" ;;
+    "1 way back: different"*) answer=otherwise ;;
+    124* | 137*) reason="no answer in $limit s" ;;
+    *) reason="${verdict:-no answer, or no room for a copy of the events}" ;;
+  esac
+}
+
+ask_what_it_forgets() {
+  local check old dir
+  answer=unknown reason="nobody could be asked"
+  dir="$(sed -n 's/^dir //p' "$folder/release/order" 2> /dev/null)" || dir=""
+  if [ -n "$1" ] && check="$(part_of "$1" factory-handback)" && old="$(part_of "$2" factory-handback)" && [ -s "$dir/events.raw" ]; then
+    put_question "$check" "$old" "$dir"
+  fi
+  case "$answer" in
+    knows) say "version $2 knows everything that version $1 holds to" ;;
+    forgets) say "version $2 DOES NOT KNOW this and may start runs there: $reason" ;;
+    otherwise) say "version $2 tells the runs, the tasks or the presses otherwise than version $1" ;;
+    *) say "what version $2 forgets is not known: $reason" ;;
+  esac
+}
+
+ran_last() {
+  local started
+  started="$(line_of started)"
+  [ "$started" != none ] || started=""
+  echo "${started:-$(line_of version)}"
+}
+
+ask_before() {
+  local digest last
+  digest="$(pick "$1")" || exit 2
+  look_at_starter
+  last="$(ran_last)"
+  [ "$last" != "$digest" ] || die "version $digest is the one that runs or ran last"
+  trap remove_copy EXIT
+  ask_what_it_forgets "$last" "$digest"
+  case "$answer" in knows) exit 0 ;; forgets | otherwise) exit 1 ;; *) exit 2 ;; esac
 }
 
 pin() {
@@ -212,10 +278,11 @@ await_start() {
 }
 
 start() {
-  local digest state
+  local digest state last
   digest="$(pick "$1")" || exit 2
   must_start "$digest"
   look_at_starter
+  last="$(ran_last)"
   [ -n "$now" ] || end_starter
   look_at_starter
   before="$(line_of run)"
@@ -238,6 +305,9 @@ start() {
   [ "$state" != "no starter" ] || begin_starter
   await_start "$digest"
   say "version $digest runs and is ready"
+  [ "$last" != "$digest" ] || return 0
+  trap 'remove_copy; close_way' EXIT
+  ask_what_it_forgets "$last" "$digest" || true
 }
 
 umask 077
@@ -254,6 +324,7 @@ case "${2:-show} $#" in
     say "releases may come in again"
     ;;
   start\ 3) start "$3" ;;
+  ask\ 3) ask_before "$3" ;;
   pin\ 3) pin "$3" ;;
   *) die "$usage" ;;
 esac

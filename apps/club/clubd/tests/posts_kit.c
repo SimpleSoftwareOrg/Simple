@@ -1,6 +1,7 @@
 #include "apps/club/clubd/tests/posts_kit.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 enum { POSTS_HASH_DIGITS = 64, POSTS_ARGUMENTS_BYTES = 512, POSTS_TARGET_BYTES = 128, POSTS_DAY_S = 86400, POSTS_SOON_S = 120, POSTS_SENT_MS = 720000 };
@@ -133,4 +134,14 @@ bool posts_kit_run(uint32_t rounds, uint64_t round_ms) {
         if (hostsim_run_for(&clubd_kit_sim, round_ms) != HOSTSIM_RUNNING) return false;
     }
     return true;
+}
+
+uint32_t posts_kit_rest(void) {
+    static const char all[] = "\"Show the next ";
+    static const char some[] = "\"Show ";
+    const char *place = strstr(page_kit_reply, all);
+    if (place != NULL) place = strstr(place, " of ");
+    if (place != NULL) return strtoul(place + strlen(" of "), NULL, 10) & UINT32_MAX;
+    place = strstr(page_kit_reply, some);
+    return place == NULL ? 0u : strtoul(place + strlen(some), NULL, 10) & UINT32_MAX;
 }

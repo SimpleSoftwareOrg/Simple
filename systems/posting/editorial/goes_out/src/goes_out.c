@@ -157,13 +157,16 @@ static bool is_held_by_channel(goes_out_why why) {
     return why != GOES_OUT_BY_ITSELF && why != GOES_OUT_PAUSED && why != GOES_OUT_LATER;
 }
 
-static goes_out_why why_by_service(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
-    const goes_out_why held = why_by_channel(facts, plan, post);
+static goes_out_why why_by_yes(const goes_out_facts *facts, const goes_out_plan *plan, goes_out_why held) {
     posting_content_approval found;
-    if (is_held_by_channel(held)) return held;
     if (!posting_content_approval_of(facts->content, plan->post_id, &found)) return GOES_OUT_NO_YES;
     if (found.edits_live != 0u) return why_by_change(facts, plan, found.edit_why, held);
     return why_by_send(facts, plan, found.send_why, held);
+}
+
+static goes_out_why why_by_service(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
+    const goes_out_why held = why_by_channel(facts, plan, post);
+    return is_held_by_channel(held) ? held : why_by_yes(facts, plan, held);
 }
 
 static goes_out_why why_by_person(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t mode) {
@@ -182,6 +185,15 @@ goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_ou
     }
     if (posting_out_is_handed(facts->content, plan->post_id)) return GOES_OUT_HANDED_OVER;
     return why_by_service(facts, plan, &facts->content->posts[slot]);
+}
+
+goes_out_why goes_out_when_open(const goes_out_facts *facts, const goes_out_plan *plan) {
+    goes_out_facts open = *facts;
+    open.keys_gone = 0u;
+    if (posting_book_find_post(facts->content->posts, plan->post_id) >= POSTING_CONTENT_POSTS_CAP) return GOES_OUT_BY_ITSELF;
+    if (plan->channel == 0u || plan->channel > EDITORIAL_CHANNELS_MAX) return GOES_OUT_BY_ITSELF;
+    if (posting_out_is_handed(facts->content, plan->post_id)) return GOES_OUT_HANDED_OVER;
+    return why_by_yes(&open, plan, GOES_OUT_BY_ITSELF);
 }
 
 bool goes_out_is_handed_over(const goes_out_facts *facts, const goes_out_plan *plan) {

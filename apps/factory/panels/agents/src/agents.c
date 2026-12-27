@@ -65,7 +65,8 @@ static const char *agents_children(uint32_t still, uint32_t count) {
 }
 
 static uint32_t agents_draw_list(panels_pen *pen, const agents_facts *data) {
-    const parts_rows list = {.facts = data, .fill = agents_fill, .open = "open", .count = data->count, .total = data->head.total};
+    const parts_rows list = {.facts = data, .fill = agents_fill, .open = "open", .count = data->count, .total = data->head.total,
+                             .plain = data->head.plain};
     return parts_list(pen, &list);
 }
 
@@ -81,6 +82,6 @@ uint32_t agents_draw(panels_pen *pen, const void *facts) {
     panels_children(pen, agents_children(data->still, data->count));
     parts = 1 + parts_head(pen, panel, &data->head);
     if (data->still > 0) parts += agents_still_line(pen, data->still);
-    if (data->count > 0) parts += agents_draw_list(pen, data);
+    if (data->count > 0 || data->head.plain) parts += agents_draw_list(pen, data);
     return parts;
 }

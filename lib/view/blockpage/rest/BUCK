@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "rest",
+    srcs = ["src/blockpage_rest.c"],
+    headers = ["blockpage_rest.h"],
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/pageaddress:pageaddress",
+        "//lib/view/screendoc:screendoc",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/screenframe:screenframe",
+    ],
+    visibility = ["//lib/view/blockpage/..."],
+)
+
+c_test(
+    name = "blockpage_rest_test",
+    srcs = ["tests/blockpage_rest_test.c"],
+    deps = [
+        ":rest",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/screendoc:screendoc",
+    ],
+)

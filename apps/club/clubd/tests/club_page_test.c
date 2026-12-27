@@ -337,18 +337,25 @@ static const char *const club_press_pieces[] = {
     "method: body ? \"POST\" : \"GET\", body, credentials: \"same-origin\", redirect: \"manual\",",
     "headers: body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
     "if (top() !== here) return;",
-    "if ([401, 429].includes(status)) return refused(status);",
-    "if ([403, 404].includes(status)) return say(\"refused\", NO_BUTTON, \"Load again\", reload);",
-    "if (data?.outcome === \"done\") return look(goal);",
-    "const words = String(data?.words ?? \"\").slice(0, 200);",
-    "if (words) return say(\"refused\", words, \"Load again\", reload);",
-    "say(\"refused\", \"Not known whether it was done. Look at the page.\", \"Try again\", () => press(sent));",
+    "const done = status === 200 && data?.outcome === \"done\";",
+    "if (done) await look(goal);",
+    "else if ([401, 429].includes(status)) refused(status);",
+    "else if ([403, 404].includes(status)) say(\"refused\", NO_BUTTON, \"Load again\", reload);",
+    "else if (data?.words) say(\"refused\", String(data.words).slice(0, 200), \"Load again\", reload);",
+    "else say(\"refused\", \"Not known whether it was done. Look at the page.\", \"Try again\", () => press(sent));",
+    "if (asking || notes.cannot || top()?.at !== here.at) return;",
+    "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
+    "if (tag) out.push(`{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`);",
+    "if (out.length) feed(out);",
     "const { tap, thing, seen } = action.context;",
-    "press({ tap, thing, seen, number: hex() });"};
+    "const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;",
+    "const hit = /^([0-9a-f]{16})-([1-9]\\d{0,9})$/.exec(typeof raw === \"string\" ? raw : \"\");",
+    "const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);",
+    "press({ tap, thing, seen, number: num || hex() }, num && raw);"};
 
 static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     core_str_t script = club_js();
-    core_str_t press = club_body(script, "async function press(sent)");
+    core_str_t press = club_body(script, "async function press(sent, tag)");
     CHECK(test, press.len > 0);
     for (size_t index = 0; index < sizeof club_press_pieces / sizeof club_press_pieces[0]; index++) {
         CHECK_EQ_U64(test, club_count(script, club_press_pieces[index]), 1);

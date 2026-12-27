@@ -153,8 +153,9 @@ static void t_foryou_second_line(ctest_t *test) {
 }
 
 static void t_foryou_kinds_and_states(ctest_t *test) {
-    static const char *const kinds[] = {"finished run", "failed run", "started", "finished", "published", "landed", "disk"};
-    for (uint8_t kind = PANEL_ENTRY_READY; kind <= PANEL_ENTRY_DISK; kind++) {
+    static const char *const kinds[] = {"finished run", "failed run", "started", "finished", "published", "landed", "disk",
+                                        "unfinished run"};
+    for (uint8_t kind = PANEL_ENTRY_READY; kind <= PANEL_ENTRY_UNFINISHED; kind++) {
         foryou_reset(1, 1);
         foryou_set_entry(0, 5, "Quince", "Kind");
         foryou_sample.rows[0].kind = kind;

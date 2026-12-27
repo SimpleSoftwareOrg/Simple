@@ -4,9 +4,6 @@
 #include "systems/factory_work/run/run_parts/run_parts.h"
 #include "systems/factory_work/run/run_parts/src/run_parts_again.h"
 
-static const run_screen_prop root_props[] = {
-    {"child", "\"run_page\""},
-};
 static const run_screen_prop run_title_props[] = {
     {"@catalogId", "\"io.github.simplesoftwareorg.jui.table.v1\""},
     {"title", "\"Run an agent on an issue\""},
@@ -387,7 +384,7 @@ static const run_screen_prop run_log_props[] = {
 };
 
 static const run_screen_part run_screen_parts[] = {
-    {"root", "Card", root_props, sizeof root_props / sizeof root_props[0], RUN_SCREEN_FIXED},
+    {"root", "Card", NULL, 0, RUN_SCREEN_LIVE_ROOT},
     {"run_page", "Column", NULL, 0, RUN_SCREEN_LIVE_PAGE},
     {"run_title", "Descriptions", run_title_props, sizeof run_title_props / sizeof run_title_props[0], RUN_SCREEN_FIXED},
     {"run_form", "Row", run_form_props, sizeof run_form_props / sizeof run_form_props[0], RUN_SCREEN_FIXED},

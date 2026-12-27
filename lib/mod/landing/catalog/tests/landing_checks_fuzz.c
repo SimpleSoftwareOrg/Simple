@@ -43,7 +43,7 @@ static void check_asked(ev_bytes payload) {
     landing_asked event;
     memcpy(&event, payload.bytes, sizeof event);
     require(payload.len == sizeof event + event.question_bytes && is_set(event.key));
-    require(is_set(event.question) == (event.form == LANDING_FORM_GREEN) && (event.check != 0) == (event.use == LANDING_USE_CHECK));
+    require(is_set(event.question) == (event.form != LANDING_FORM_LIST) && (event.check != 0) == (event.use == LANDING_USE_CHECK));
 }
 
 static void check_record(const uint8_t *data, uint32_t size) {

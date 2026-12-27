@@ -146,23 +146,3 @@ uint8_t posting_page_dedup_flags(const posting_page_dedup_table *table, const ui
     entry.flags &= DEDUP_WARN_MASK;
     return entry.flags;
 }
-
-uint32_t posting_page_skip_items(const posting_page_cursor *scan, const uint8_t *after, posting_order_key *cursor) {
-    uint32_t before = 0u;
-    while (after != NULL && scan->next(scan->ctx, cursor)) {
-        before += 1u;
-        if (memcmp(cursor->item_id, after, EDITORIAL_ID_BYTES) == 0) return before;
-    }
-    *cursor = (posting_order_key){0};
-    return 0u;
-}
-
-uint32_t posting_page_take_items(const posting_page_cursor *scan, posting_order_key *cursor, uint32_t rows_wanted, posting_order_key *chosen) {
-    const uint32_t most = rows_wanted < ROWS_PAGE_ROWS ? rows_wanted : ROWS_PAGE_ROWS;
-    uint32_t count = 0u;
-    while (count < most && scan->next(scan->ctx, cursor)) {
-        chosen[count] = *cursor;
-        count += 1u;
-    }
-    return count;
-}

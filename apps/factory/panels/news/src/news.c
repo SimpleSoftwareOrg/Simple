@@ -18,10 +18,11 @@ static core_str_t news_kind(uint8_t kind) {
         [PANEL_ENTRY_STARTED] = "started",
         [PANEL_ENTRY_FINISHED] = "finished",
         [PANEL_ENTRY_PUBLISHED] = "published",
-        [PANEL_ENTRY_LANDED] = "landed",
+        [PANEL_ENTRY_LANDED] = "on main",
         [PANEL_ENTRY_DISK] = "disk",
+        [PANEL_ENTRY_UNFINISHED] = "unfinished run",
     };
-    if (kind > PANEL_ENTRY_NOT_SAID && kind <= PANEL_ENTRY_DISK) return core_str_from_cstr(words[kind]);
+    if (kind > PANEL_ENTRY_NOT_SAID && kind <= PANEL_ENTRY_UNFINISHED) return core_str_from_cstr(words[kind]);
     return core_str_from_cstr("something");
 }
 
@@ -44,6 +45,7 @@ static void news_fill(const void *facts, uint32_t index, parts_row *row, core_bu
     core_str_t extra = panel_words_str(&entry->note);
     row->key = entry->key;
     row->title = panel_words_str(&entry->title);
+    row->says = panel_says_str(&entry->says);
     row->state = entry->state == PANEL_IS_NEEDS_YOU ? PANEL_IS_UNKNOWN : entry->state;
     core_buf_put_str(note, news_project(&entry->project));
     news_put(note, ", ");
@@ -53,6 +55,14 @@ static void news_fill(const void *facts, uint32_t index, parts_row *row, core_bu
         news_put(note, ", ");
         core_buf_put_str(note, extra);
     }
+}
+
+static bool news_says(const news_facts *data) {
+    if (data->head.plain) return true;
+    for (uint32_t index = 0; index < data->count; index++) {
+        if (data->rows[index].says.bytes > 0) return true;
+    }
+    return false;
 }
 
 uint32_t news_draw(panels_pen *pen, const void *facts) {
@@ -67,8 +77,9 @@ uint32_t news_draw(panels_pen *pen, const void *facts) {
     panels_part(pen, "", "Column");
     panels_children(pen, data->count > 0 ? "head rows more" : "head");
     parts = 1 + parts_head(pen, panel, &data->head);
-    if (data->count > 0) {
-        list = (parts_rows){.facts = data, .fill = news_fill, .open = "open", .count = data->count, .total = data->head.total};
+    if (data->count > 0 || data->head.plain) {
+        list = (parts_rows){.facts = data, .fill = news_fill, .open = "open", .count = data->count, .total = data->head.total,
+                             .says = news_says(data), .plain = data->head.plain};
         parts += parts_list(pen, &list);
     }
     return parts;

@@ -40,6 +40,8 @@ enum {
     POSTING_PAGE_WORD_OLD_CHANGE = 5,
     POSTING_PAGE_DROPPED_DOUBT = 1,
     POSTING_PAGE_DROPPED_ONLINE = 2,
+    POSTING_PAGE_ROW_LEFT = 3,
+    POSTING_PAGE_LEFT_FIRST = 5,
     POSTING_PAGE_DEDUP_SLOTS = 8192,
     POSTING_PAGE_DEDUP_BYTES = 32768
 };
@@ -94,12 +96,14 @@ typedef struct posting_page_room {
 
 typedef void (*posting_page_gather_fn)(const void *ctx, const posting_order_key *item,
                                        posting_page_wait_row *row, posting_view_buf *text_buf);
+typedef uint8_t (*posting_page_channel_fn)(const void *ctx, const posting_order_key *item);
 
 typedef struct posting_page_wait_source {
     const void *ctx;
     const posting_order_key *chosen;
     posting_page_room *room;
     posting_page_gather_fn gather;
+    posting_page_channel_fn channel_of;
     uint32_t chosen_count;
     uint32_t reserved;
     size_t offset;
@@ -244,7 +248,6 @@ typedef struct posting_page_dedup_row {
 typedef bool (*posting_page_dedup_read_fn)(const void *ctx, uint8_t is_pub, uint32_t slot, posting_page_dedup_row *row);
 typedef void (*posting_page_dedup_hide_fn)(const void *ctx, uint8_t is_pub, uint32_t slot);
 typedef bool (*posting_page_dedup_skip_fn)(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-typedef bool (*posting_page_next_fn)(const void *ctx, posting_order_key *cursor);
 
 typedef struct posting_page_dedup_ops {
     posting_page_dedup_read_fn read_row;
@@ -261,14 +264,7 @@ typedef struct posting_page_dedup_table {
     const int64_t *pub_rank;
 } posting_page_dedup_table;
 
-typedef struct posting_page_cursor {
-    const void *ctx;
-    posting_page_next_fn next;
-} posting_page_cursor;
-
 void posting_page_dedup_list(const posting_page_dedup_table *table, posting_page_dedup_skip_fn skip_post, const void *skip_ctx);
 uint8_t posting_page_dedup_flags(const posting_page_dedup_table *table, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-uint32_t posting_page_skip_items(const posting_page_cursor *scan, const uint8_t *after, posting_order_key *cursor);
-uint32_t posting_page_take_items(const posting_page_cursor *scan, posting_order_key *cursor, uint32_t rows_wanted, posting_order_key *chosen);
 
 #endif

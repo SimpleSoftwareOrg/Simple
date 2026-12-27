@@ -12,8 +12,7 @@
 
 _Static_assert((uint32_t)POSTING_PLANS_CAP >= (uint32_t)POSTS_CAP, "every post has room for its plan");
 
-static bool posting_facts_name_has_term(const posting_view_facts *facts, const posts_entry *entry,
-                                        const rules_text_answer *found) {
+static bool posting_facts_name_has_term(const posting_view_facts *facts, const posts_entry *entry, const rules_text_answer *found) {
     const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
     uint8_t name_bytes[sizeof event->name];
     if (event == NULL || event->has_name == 0u || event->name_len > sizeof name_bytes) return false;
