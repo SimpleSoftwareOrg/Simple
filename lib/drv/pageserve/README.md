@@ -110,10 +110,12 @@ Order of checks: head, sign-in and origin/host, look-only login (403 for every `
 `PAGESERVE_PRESS_PLACES` (2) is for two people who may press. It grows with the people let in: with one press a person, a place is needed for each who presses at the same moment.
 
 **Rules for whoever takes the presses:**
-- A second `begin` comes while the first press is still open. `begin`, `step` and `drop` all name the press by its `pageserve_press_handle` (ticket, person, place). Keep a state for each `place` and never ask which press was the last one.
+- A second `begin` comes while the first press is still open. `begin`, `step` and `drop` all name the press by its `pageserve_press_handle` (ticket, person, place). Keep what an open line needs for each `place` and never ask which press was the last one.
 - `step` writes into `answer->text` and puts the handle **from its own record of that press** into `answer->handle`. The server compares it with the press of this connection and person before it writes one sign. When they differ, nothing of the answer is sent, the person reads "unknown" and the journal says that it happened.
 - `ticket` grows by one with each look and press and is new after a start; with `starts` it names one press.
 - `drop` means only that nobody listens any more. The press itself goes on and must not be undone.
+- `drop` frees the place at once, so the next `begin` may name the same place, or the same person, while the dropped press is still at work. Keep the state of work that runs by `ticket` until it ends, never in the state of the place; what is kept for a `place` serves only the answer to an open line.
+- The server lets one press a person through at a time, but counts open lines, not work. Whoever cuts the line and presses again has two at work: a `begin` for a person whose earlier press still runs is the taker's to refuse, with words in the answer.
 - The person is looked up at the head. Up to 10 seconds pass until `begin` and the answer, so the module that writes asks for the right again.
 
 No refusal reads the body into the program or echoes any part of it.
