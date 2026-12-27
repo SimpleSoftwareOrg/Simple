@@ -52,12 +52,17 @@ static loopbook_ticket *loopbook_ticket_of(loopbook *book, int64_t issue) {
     return ticket;
 }
 
+bool loopbook_ended_often(const loopbook_ticket *ticket) {
+    return ticket->ends >= LOOPBOOK_ENDS;
+}
+
 uint32_t loopbook_so_far(const loopbook_ticket *ticket, looprules_kind kind) {
     if (kind == LOOPRULES_LIMIT) return ticket->limits;
-    if (kind != LOOPRULES_LOGIN && ticket->ends >= LOOPBOOK_ENDS) return ticket->ends;
+    if (kind != LOOPRULES_LOGIN && loopbook_ended_often(ticket)) return ticket->ends;
     if (looprules_together(kind)) return ticket->failures;
     if (kind == LOOPRULES_MACHINE) return ticket->machines;
     if (kind == LOOPRULES_STEPS) return ticket->steps;
+    if (kind == LOOPRULES_CONFLICT) return ticket->conflicts;
     return ticket->kind == kind ? ticket->in_a_row : 0;
 }
 
@@ -147,6 +152,7 @@ static void loopbook_forget_run(loopbook_ticket *ticket) {
     ticket->closes = false;
     ticket->stopping = false;
     ticket->read = false;
+    ticket->red = false;
     ticket->digest[0] = '\0';
     ticket->tree[0] = '\0';
     ticket->base[0] = '\0';
@@ -207,11 +213,20 @@ static bool loopbook_discarded(loopbook *book, loopbook_ticket *ticket, const lo
     return true;
 }
 
+static void loopbook_keep_old(loopbook_ticket *ticket) {
+    if (ticket->state != LOOPBOOK_NO || !ticket->red) return;
+    ticket->leaves = ticket->pull;
+    ticket->leaving = false;
+    memcpy(ticket->leaves_head, ticket->head, sizeof ticket->leaves_head);
+}
+
 static bool loopbook_started(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     if (ticket->state != LOOPBOOK_NO || event->flag[LOOPEVENT_FOUND] == LOOPEVENT_TRUE) ticket->wish[0] = '\0';
+    loopbook_keep_old(ticket);
     loopbook_forget_run(ticket);
     ticket->state = LOOPBOOK_WORKS;
     ticket->run = event->number[LOOPEVENT_RUN];
+    ticket->found = event->flag[LOOPEVENT_FOUND] == LOOPEVENT_TRUE;
     ticket->tries++;
     book->start[book->starts % LOOPBOOK_STARTS] = event->when;
     book->starts++;
@@ -325,6 +340,7 @@ static bool loopbook_moved(loopbook *book, loopbook_ticket *ticket, const loopev
         ticket->read = false;
     }
     loopbook_saw_work(book, ticket, event->what);
+    if (event->what == LOOPEVENT_NO) ticket->red = false;
     ticket->state = loopbook_step_state(event->what);
     loopbook_count(book, ticket, event);
     return loopbook_take_names(ticket, event);
@@ -333,6 +349,28 @@ static bool loopbook_moved(loopbook *book, loopbook_ticket *ticket, const loopev
 static bool loopbook_published(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     (void)book;
     ticket->pull = event->number[LOOPEVENT_PULL_NUMBER];
+    return true;
+}
+
+static bool loopbook_red(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
+    loopevent told = *event;
+    told.what = LOOPEVENT_NO;
+    if (!loopbook_moved(book, ticket, &told)) return false;
+    ticket->red = true;
+    return true;
+}
+
+static bool loopbook_leaves(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
+    (void)book;
+    (void)event;
+    ticket->leaving = true;
+    return true;
+}
+
+static bool loopbook_left(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
+    (void)book;
+    (void)event;
+    ticket->leaves = 0;
     return true;
 }
 
@@ -442,6 +480,9 @@ static const loopbook_step loopbook_steps[LOOPEVENT_WHATS] = {
     [LOOPEVENT_REST] = loopbook_rest,
     [LOOPEVENT_TIDIED] = loopbook_tidied,
     [LOOPEVENT_DISCARDED] = loopbook_discarded,
+    [LOOPEVENT_RED] = loopbook_red,
+    [LOOPEVENT_LEAVES] = loopbook_leaves,
+    [LOOPEVENT_LEFT] = loopbook_left,
 };
 
 bool loopbook_fold(loopbook *book, const loopevent *event) {

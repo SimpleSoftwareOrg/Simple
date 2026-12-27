@@ -97,7 +97,7 @@ static bool loopwork_keep(loopwork *work) {
 bool loopwork_tell(loopwork *work) {
     const loopevent_what what = work->event.what;
     if (!loopwork_keep(work)) return false;
-    if (what != LOOPEVENT_ENDED && what != LOOPEVENT_ASIDE && what != LOOPEVENT_NO) return true;
+    if (what != LOOPEVENT_ENDED && what != LOOPEVENT_ASIDE && what != LOOPEVENT_NO && what != LOOPEVENT_RED) return true;
     if (!loopbook_too_many_bad(&work->book) || work->book.halt[0] != '\0') return true;
     loopwork_event(work, LOOPEVENT_HALT, NULL)->text[LOOPEVENT_WHY] = core_str_from_cstr("four of the last six pieces failed");
     return loopwork_keep(work);

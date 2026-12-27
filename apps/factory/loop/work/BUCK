@@ -6,6 +6,7 @@ c_library(
         "src/loopwork_begin.c",
         "src/loopwork_check.c",
         "src/loopwork_clean.c",
+        "src/loopwork_leave.c",
         "src/loopwork_neighbour.c",
         "src/loopwork_often.c",
         "src/loopwork_old.c",
@@ -13,6 +14,7 @@ c_library(
         "src/loopwork_press.c",
         "src/loopwork_pull.c",
         "src/loopwork_reading.c",
+        "src/loopwork_red.c",
         "src/loopwork_round.c",
         "src/loopwork_start.c",
         "src/loopwork_status.c",
@@ -103,6 +105,24 @@ c_test(
 c_test(
     name = "loopwork_steps_test",
     srcs = ["tests/loopwork_steps_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_red_test",
+    srcs = ["tests/loopwork_red_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_leave_test",
+    srcs = ["tests/loopwork_leave_test.c"],
     deps = [
         ":loopstage",
         ":work",

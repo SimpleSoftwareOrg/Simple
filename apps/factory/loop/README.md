@@ -24,7 +24,7 @@ This page is the contract, and `factory-loop` is the program that does it.
 | the checks do not come to an end, or are not green on the base alone | the ticket is set aside, a person is told (`PERSON` in `asks.log`) | no |
 | the reader said no | the same run goes on with the reader's words, at most three readings | only the last time |
 | the pull request conflicts with main | it is closed, a new run on today's main, twice | no |
-| the required check is red | the failed jobs once more; then the ticket is set aside and the pull request stays open | only the last time |
+| the required check is red | the failed jobs once more; then the same run goes on with the last lines of the failed job, and the old pull request is closed when it has begun; it counts as a no. When no job says what failed, its log or the checks of the base cannot be read, the base is not green, or no try is left, the ticket is set aside and the pull request stays open | yes |
 | an ending with no line here | the ticket is set aside | yes |
 
 ## What always holds
@@ -68,6 +68,15 @@ This page is the contract, and `factory-loop` is the program that does it.
 - **No ticket stops the others.** One that cannot be read is passed over, and one that does not go on for 20 minutes is said once in `asks.log` (`HANG`)
   and in the state (`hangs: #N`) as long as it lasts. The time begins again only after a look that found no trouble; a quiet time is no trouble.
   The 20 minutes are kept in memory: a loop that begins again counts them from the start.
+- **A red pull request is looked at again before each step.** Directly before the new try and directly before the old one is closed it has to be open, not
+  in the merge queue, red as before, and its head the commit the loop has read. Anything else is a person's: the ticket is set aside, `HAND` says why,
+  and nothing is closed. The loop does not publish the new run then, and stops it when it works, but never one it found: that may be a person's. When the
+  new run is set aside first, `HAND` names the old pull request, because the loop did not close it. The base is asked at the commit the
+  patch was made on, so a fault that came to main later counts against the patch. Nothing of the new run is published before the old pull
+  request is closed; under a stop its patch is laid out for a reader meanwhile. When GitHub refuses the close for good, a person is told. A program from
+  before this knows nothing of it: a red pull request goes to a person, and one that was to be closed stays open.
+- **A no of a reader or a person is no red check.** Red stands in the journal as `red`, any other no as `no`. The loop closes a pull request after `red`,
+  and one that conflicts with main, never because of a no: one that a person published and a reader refused stays open.
 - **A press on Publish by a person opens the pull request and nothing more.** The ticket goes on waiting for its reader, `status` says so, and only a yes
   for this run and patch brings the pull request into the merge queue. After a no it stays out, and the loop
   looks at it before the next try: merged or closed, there is none. A person who wants no reader merges it on GitHub or says
@@ -82,10 +91,10 @@ This page is the contract, and `factory-loop` is the program that does it.
   is closed, and its new run waits for `go`. Under both, answers of readers are taken. No checks before the reading begin, so a
   finished patch that has some waits for them; one without is laid out for its reader. A program that does not know the second hold takes it for the first.
 - **Nothing repeats without an end.** Whatever its runs end with, the model's limit not counted, a ticket is set aside when an eleventh would follow; only
-  `retry` begins the count again. What GitHub refuses, the issue, the start of failed jobs or the close of a pull request, is asked at least five times and
-  for 15 minutes; when GitHub answers other questions meanwhile, the ticket is set aside. A pull request that cannot be read is asked for on and on, and
-  said as `HANG`. The issue is read before each other try, and a closed one gets none. Each of these ends has its line in `asks.log`, also a try that
-  the factory refuses.
+  `retry` begins the count again, and a conflict with main counts too. What GitHub refuses, the issue, the checks of the base, the log of a job, the
+  start of failed jobs or the close of a pull request, is asked at least five times and for 15 minutes; when GitHub answers other questions meanwhile
+  and its hourly limit is not used up, the ticket is set aside. A pull request that cannot be read is asked for on and on, and said as `HANG`.
+  The issue is read before each other try, and a closed one gets none. Each of these ends has its line in `asks.log`, also a try that the factory refuses.
 - **It stops by itself** when four of the last six pieces failed. Only a person lets it go on.
 - **No answer is never an answer.** `factory-call` answers with exit 0 or 1, the guard with its four codes, all others with 0. Anything else, also a
   program that was killed, changes nothing and is asked again.
