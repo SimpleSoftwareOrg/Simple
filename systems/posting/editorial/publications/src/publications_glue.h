@@ -11,7 +11,6 @@
 #include "systems/posting/editorial/publications/publications.h"
 
 enum {
-    PUBLICATIONS_NO_SLOT = 0xFFFF,
     PUBLICATIONS_OP_FLIGHT = 1,
     PUBLICATIONS_OP_LIVE = 2,
     PUBLICATIONS_OP_FAILED = 3,
@@ -31,10 +30,11 @@ enum {
     PUBLICATIONS_SLOT_MANUAL_CLOSED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10
 };
 
-uint32_t publications_safe_count(const publications_book *book);
-bool publications_slot_valid(const publications_book *book, size_t slot);
-uint32_t publications_find_slot(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool publications_index_insert(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint32_t slot);
+void publications_address_put(publications_address_cache *cache, const channels_address *event, const void *url,
+                              size_t len);
+channels_address_slice publications_address_get(const publications_address_cache *cache,
+                                                const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 void publications_clear_pending(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t op_kind);
 void publications_queue_desk_check(publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES], uint8_t channel);
 void publications_book_on_pub_due(void *state, const ev_head *head, const editorial_pub_due *event);

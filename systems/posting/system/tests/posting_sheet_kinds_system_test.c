@@ -204,35 +204,68 @@ static void t_a_withdrawn_post_whose_deletion_is_on_its_way_in_a_period(ctest_t 
     kinds_state(test, SHEET_ROWS_TAKING, true);
 }
 
+static const char KINDS_SETTLE_FULL[] =
+    "settle first: an earlier change of this post has no answer yet; "
+    "call resolve with pub_id=0123456789abcdef0123456789abcdef, then decide about the new text\n";
+static const char KINDS_REJECTED_FULL[] =
+    "look first: the channel has rejected the message that is online "
+    "and does not say whether an older version is there; "
+    "open the channel and look, then decide about the new text\n";
+static const char KINDS_CLOSED_AHEAD[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "the new text goes out as a new post; "
+    "if you see the message on the channel all the same, delete it there by hand before you approve\n";
+static const char KINDS_CLOSED_BEGUN[] =
+    "look first: the service says that it no longer has the message, and Simple has closed it; "
+    "if you see the message on the channel all the same, delete it there by hand\n";
+
 static void t_older_message_guard_exact_prefix(ctest_t *test) {
-    static const char settle[] =
-        "settle first: an earlier change of this post has no answer yet; call resolve with pub_id=01\n";
-    static const char rejected[] =
-        "look first: the channel has rejected the message that is online and does not say\n";
-    static const char gone[] =
-        "look first: a later look did not find the message on the channel; open\n";
-    static const char inside_settle[] =
-        "note: settle first: an earlier change of this post has no answer yet; call resolve\n";
-    static const char inside_rejected[] =
-        "note: look first: the channel has rejected the message that is online and does not say\n";
-    CHECK(test, sheet_states_tells_of_the_older_message(settle));
-    CHECK(test, sheet_states_tells_of_the_older_message(rejected));
-    CHECK(test, !sheet_states_tells_of_the_older_message(gone));
-    CHECK(test, !sheet_states_tells_of_the_older_message(inside_settle));
-    CHECK(test, !sheet_states_tells_of_the_older_message(inside_rejected));
+    static const char *const good[] = {KINDS_SETTLE_FULL, KINDS_REJECTED_FULL, KINDS_CLOSED_AHEAD, KINDS_CLOSED_BEGUN};
+    static const char *const bad[] = {
+        "look first: something new\n",
+        "settle first: an earlier change of this post has no answer yet; "
+        "call resolve with pub_id=01, then decide about the new text\n",
+        "settle first: an earlier change of this post has no answer yet; "
+        "call resolve with pub_id=0123456789ABCDEF0123456789abcdef, then decide about the new text\n",
+        "look first: the channel has rejected the message that is online and does not say\n",
+        "look first: the service says that it no longer has the message, and Simple has closed it; "
+        "if you see the message on the channel all the same, delete it there by hand extra\n",
+        "look first: a later look did not find the message on the channel; open\n",
+        "note: settle first: an earlier change of this post has no answer yet; "
+        "call resolve with pub_id=0123456789abcdef0123456789abcdef, then decide about the new text\n",
+        "note: look first: the channel has rejected the message that is online "
+        "and does not say whether an older version is there; "
+        "open the channel and look, then decide about the new text\n"};
+    for (size_t idx = 0u; idx < sizeof good / sizeof good[0]; idx++) {
+        CHECK(test, sheet_states_tells_of_the_older_message(good[idx]));
+    }
+    for (size_t idx = 0u; idx < sizeof bad / sizeof bad[0]; idx++) {
+        CHECK(test, !sheet_states_tells_of_the_older_message(bad[idx]));
+    }
+}
+
+static void kinds_check_compare(ctest_t *test, const char *added, bool want_same) {
+    static char after[512];
+    static const char base[] = "state: draft\n";
+    size_t base_len = strlen(base);
+    size_t add_len = strlen(added);
+    CHECK(test, base_len + add_len < sizeof after);
+    memcpy(after, base, base_len);
+    memcpy(after + base_len, added, add_len + 1u);
+    CHECK(test, sheet_states_compare_texts(base, after, false) == want_same);
 }
 
 static void t_older_message_guard_compares_lines(ctest_t *test) {
-    CHECK(test, sheet_states_compare_texts("state: draft\n",
-                                           "state: draft\nsettle first: an earlier change of this post has no answer yet; x\n", false));
-    CHECK(test, sheet_states_compare_texts("state: draft\n",
-                                           "state: draft\nlook first: the channel has rejected the message that is online x\n", false));
-    CHECK(test, !sheet_states_compare_texts("state: draft\n",
-                                            "state: draft\nlook first: a later look did not find the message on the channel; x\n", false));
-    CHECK(test, !sheet_states_compare_texts("state: draft\n",
-                                            "state: draft\nnote: settle first: an earlier change of this post has no answer yet; x\n", false));
-    CHECK(test, !sheet_states_compare_texts("state: draft\n",
-                                            "state: draft\nnote: look first: the channel has rejected the message that is online x\n", false));
+    kinds_check_compare(test, KINDS_SETTLE_FULL, true);
+    kinds_check_compare(test, KINDS_REJECTED_FULL, true);
+    kinds_check_compare(test, KINDS_CLOSED_AHEAD, true);
+    kinds_check_compare(test, KINDS_CLOSED_BEGUN, true);
+    kinds_check_compare(test, "look first: something new\n", false);
+    kinds_check_compare(test, "settle first: an earlier change of this post has no answer yet; x\n", false);
+    kinds_check_compare(test, "look first: the channel has rejected the message that is online x\n", false);
+    kinds_check_compare(test, "look first: a later look did not find the message on the channel; x\n", false);
+    kinds_check_compare(test, "note: settle first: an earlier change of this post has no answer yet; x\n", false);
+    kinds_check_compare(test, "note: look first: the channel has rejected the message that is online x\n", false);
 }
 
 CTEST_SUITE("posting_sheet_kinds_system",

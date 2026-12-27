@@ -162,6 +162,10 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
 ## Limits and failure cases
 
 - Actions and marks are capped at 4,096 each; excess entries increment `dropped`.
+- `editorial.pub_live` by a person sets the mark `SEEN` when there is none. `pub_follow_mark_for` does not return it: the message counts as online.
+  When the deletion of such a message is answered "not found" (`channels.ended` with result `LIVE` and an HTTP status of 300 or more), that is no
+  proof that it is gone: the action becomes `FAILED` with reason `PERSON`, an `editorial.pub_follow_alert` asks a person, and only
+  `editorial.pub_follow_closed` (`resolve` with "not_online") frees the way for a new text.
 - Stored open/closed marks are sticky: a mark with a non-zero state is never overwritten by a different mark (only a find by the
   system takes a `WITHDRAWN` mark away);
   closed records keep `SUPERSEDED` over `WITHDRAWN`.

@@ -1,5 +1,4 @@
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/shared/posting_missed/posting_missed.h"
 
 static week_batch_outlook leaves_of(const posting_ask_run *run, const posts_entry *entry) {
@@ -123,6 +122,7 @@ const posting_ask_outlook *posting_ask_judge(const posting_ask_run *run, const p
     posting_ask_outlook *found = &run->scratch->after;
     judge(run, entry, found);
     found->post.will.takes_back = pub_follow_left_deletion(&facts, entry);
+    found->post.will.is_missing = posting_ask_correction_is_lost(run, entry) ? 1u : 0u;
     return found;
 }
 

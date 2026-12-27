@@ -1,9 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
-#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/pub_follow/pub_follow_left_words.h"
-#include "systems/posting/editorial/resolve_words/resolve_words.h"
 
 static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editorial_note_wanted *event,
                                       const posting_view_buf *words) {

@@ -4,6 +4,8 @@
 
 #include "systems/posting/editorial/pub_follow/src/pub_follow_internal.h"
 
+enum { PUB_FOLLOW_HTTP_NOT_DONE = 300 };
+
 static bool chan_event_valid(uint8_t channel) {
     return channel >= 1 && channel <= CHANNELS_CHANNELS_MAX;
 }
@@ -25,6 +27,13 @@ static void reopen_found(pub_follow_state *state, const editorial_pub_live *even
     memset(&state->marks[index], 0, sizeof state->marks[index]);
 }
 
+static void note_seen(pub_follow_state *state, const ev_head *head, const editorial_pub_live *event) {
+    const pub_follow_mark_value value = {.changed_us = head->time_us, .state = PUB_FOLLOW_MARK_SEEN};
+    if (event->actor != EDITORIAL_PUB_ACTOR_PERSON) return;
+    if (pub_follow_mark_for(state, event->pub_id, event->channel) != NULL) return;
+    pub_follow_set_mark(state, event->pub_id, event->channel, value);
+}
+
 static core_str_t number_in(const editorial_pub_live *event, ev_bytes tail) {
     if (tail.bytes == NULL || tail.len < event->remote_id_bytes) return (core_str_t){NULL, 0};
     return (core_str_t){(const char *)tail.bytes, event->remote_id_bytes};
@@ -35,6 +44,7 @@ void pub_follow_book_on_pub_live(void *state, const ev_head *head, const editori
     uint32_t index;
     if (book == NULL || head == NULL || event == NULL || !chan_event_valid(event->channel)) return;
     reopen_found(book, event);
+    note_seen(book, head, event);
     index = pub_follow_find_action_key(book, event->pub_id, event->channel);
     if (index == PUB_FOLLOW_ACTION_CAP) return;
     if (book->actions[index].operation != CHANNELS_OP_EDIT) return;
@@ -93,6 +103,18 @@ static void finish_ended_success(pub_follow_state *book, uint32_t index, const e
     item->changed_us = head->time_us;
 }
 
+bool pub_follow_missed_but_seen(const pub_follow_state *state, const channels_ended *event) {
+    if (event->operation != CHANNELS_OP_DELETE || event->result != CHANNELS_RESULT_LIVE) return false;
+    return event->http_status >= PUB_FOLLOW_HTTP_NOT_DONE && pub_follow_seen_by_person(state, event->pub_id, event->channel);
+}
+
+static void leave_seen_there(pub_follow_action *item, const ev_head *head) {
+    item->status = PUB_FOLLOW_STATUS_FAILED;
+    item->reason = EDITORIAL_FOLLOW_ALERT_PERSON;
+    item->asked_again = 1u;
+    item->changed_us = head->time_us;
+}
+
 bool pub_follow_is_settled(const pub_follow_action *action) {
     if (action->operation != CHANNELS_OP_DELETE) return false;
     if (action->status == PUB_FOLLOW_STATUS_WITHDRAWN) return true;
@@ -107,6 +129,7 @@ static bool goes_again(uint8_t result) {
 static void apply_ended_result(pub_follow_state *book, uint32_t index, const ev_head *head,
                               const channels_ended *event) {
     pub_follow_action *item = &book->actions[index];
+    if (pub_follow_missed_but_seen(book, event)) { leave_seen_there(item, head); return; }
     if (event->result == CHANNELS_RESULT_LIVE) { finish_ended_success(book, index, head); return; }
     if (event->result == CHANNELS_RESULT_CONTENT_REFUSED && !pub_follow_is_settled(item)) {
         item->status = PUB_FOLLOW_STATUS_FAILED;

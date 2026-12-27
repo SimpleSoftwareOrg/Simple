@@ -19,6 +19,7 @@ simple//apps/desk/root:desk_root_settings_fuzz	0.5
 simple//apps/desk/root:desk_root_settings_guest_fuzz	0.5
 simple//apps/factory/said:said_work_fuzz	0.5
 simple//apps/factory/scan:scan_report_fuzz	69.3
+simple//apps/factory/starter:starter_fuzz	12.0
 simple//apps/fleet/list:fleetlist_line_fuzz	0.3
 simple//lib/draw/ink:ink_fuzz	0.6
 simple//lib/drv/agebox:agebox_fuzz	97.5
@@ -209,6 +210,7 @@ simple//lib/fmt/deskplan:deskplan_fuzz	0.4
 simple//lib/fmt/desksite:desksite_fuzz	3.8
 simple//lib/fmt/diskline:diskline_fuzz	0.4
 simple//lib/fmt/factname:factname_fuzz	0.5
+simple//lib/fmt/findingform:findingform_fuzz	96.0
 simple//lib/fmt/gitrows:gitrows_contents_fuzz	1.4
 simple//lib/fmt/gitrows:gitrows_listing_fuzz	1.0
 simple//lib/fmt/hooksig:hooksig_challenge_fuzz	0.5
@@ -322,6 +324,7 @@ simple//lib/rt/evgraft:evgraft_fuzz	1.0
 simple//lib/rt/evhost:evhost_fuzz	27.6
 simple//lib/rt/evinbox:evinbox_fuzz	2.9
 simple//lib/rt/evlink:evlink_forward_fuzz	53.9
+simple//lib/rt/evlink:evlink_load_fuzz	393.0
 simple//lib/rt/evlink:evlink_model_fuzz	41.5
 simple//lib/rt/evlink:evlink_open_fuzz	0.5
 simple//lib/rt/evplan:evplan_build_fuzz	56.3

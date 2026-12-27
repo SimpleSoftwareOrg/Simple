@@ -193,7 +193,7 @@ void publications_on_chan_confirmed(const ev_view *view, const ev_head *head, co
     channels_address_slice slice;
     if (book == NULL || room == NULL || event == NULL) return;
     if (!confirmed_fields_ok(event, tail)) { emit_reject(out, event->pub_id, EDITORIAL_REJECTED_BAD_RULE); return; }
-    slice = channels_address_cache_get(&book->address_cache, event->pub_id, event->channel);
+    slice = publications_address_get(&book->address_cache, event->pub_id, event->channel);
     fill_confirmed_live(&live, event, slice.bytes);
     input = (publications_live_input){.event = &live, .remote_id = tail,
                                       .url = {.bytes = slice.url, .len = slice.bytes, .reserved = 0}};
