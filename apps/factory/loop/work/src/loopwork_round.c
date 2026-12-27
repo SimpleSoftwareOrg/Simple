@@ -216,7 +216,7 @@ static bool loopwork_adopt(loopwork *work) {
 }
 
 static bool loopwork_end_runs(loopwork *work) {
-    if (!looptext_begins(work->state.hold, "runs")) return true;
+    if (!looptext_is(work->state.hold, looprules_ends_runs)) return true;
     for (uint32_t index = 0; index < work->book.tickets; index++) {
         const loopbook_ticket *ticket = &work->book.ticket[index];
         const loopwork_wish wish = {.run = ticket->run};

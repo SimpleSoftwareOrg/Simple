@@ -6,6 +6,9 @@
 
 enum { LOOPRULES_MINUTE = 60, LOOPRULES_HOUR = 3600, LOOPRULES_PRESSES = 3, LOOPRULES_MACHINES = 6 };
 
+const char looprules_only_starts[] = "starts:";
+const char looprules_ends_runs[] = "runs";
+
 typedef struct looprules_row {
     const char *name;
     looprules_next next;

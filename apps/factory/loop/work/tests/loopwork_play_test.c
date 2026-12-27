@@ -140,7 +140,7 @@ static void loopwork_play_orders(int64_t run) {
 static void loopwork_play_stop(int64_t run) {
     const ports_kfs_t home = simfs_port(&loopwork_play_stage.home.files);
     (void)run;
-    if (loopwork_play_roll(6) == 0) loopstage_put(&loopwork_play_stage, "STOP", "x");
+    if (loopwork_play_roll(6) == 0) loopstage_put(&loopwork_play_stage, "STOP", loopwork_play_roll(2) == 0 ? "x" : "starts: x");
     else (void)home.ops->remove(home.ctx, core_str_from_cstr("STOP"));
 }
 
