@@ -8,7 +8,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "apps/factory/root/factory_model.h"
+#include "apps/factory/keyfiles/factory_model.h"
 #include "ctest/ctest.h"
 
 enum { FAKE_FD = 9, FAKE_STEP = 1000, FAKE_ROOM = 4200, LONG_PATH = 1024, WIDE_MODES = 11, NARROW_MODES = 4, NAME_ROOM = 64 };

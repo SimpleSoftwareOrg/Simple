@@ -7,7 +7,7 @@
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "apps/factory/container/container.h"
 #include "apps/factory/disk_rows/disk_rows.h"
-#include "apps/factory/root/factory_model.h"
+#include "apps/factory/keyfiles/factory_model.h"
 #include "apps/factory/said_rows/said_rows.h"
 #include "apps/factory/scan_rows/scan_rows.h"
 #include "lib/base/core/str.h"

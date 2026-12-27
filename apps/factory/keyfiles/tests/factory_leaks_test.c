@@ -6,7 +6,7 @@
 #include "apps/factory/leaks/leaks_rules.h"
 #include "apps/factory/leaks/leaks_said.h"
 #include "apps/factory/leaks/leaks_scan.h"
-#include "apps/factory/root/factory_leaks.h"
+#include "apps/factory/keyfiles/factory_leaks.h"
 #include "ctest/ctest.h"
 
 enum { FILES = 3, FAKE_FD = 5, WHOLE = 0, SMALL_STEP = 100, LONG_PATH = 300 };
