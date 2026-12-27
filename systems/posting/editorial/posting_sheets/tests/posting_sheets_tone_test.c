@@ -58,16 +58,17 @@ static uint32_t list_tone_sum(const posting_sheets_kit_pair *pair, const rows_ta
 }
 
 static void every_state_has_one_tone_and_none_has_two(ctest_t *test) {
-    static const uint16_t want[24] = {
+    static const uint16_t want[26] = {
         POSTING_SHEETS_SHAPE_STATE_ASKS, POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_CALM,
         POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_BAD,  POSTING_SHEETS_SHAPE_STATE_BAD,
         POSTING_SHEETS_SHAPE_STATE_BAD,  POSTING_SHEETS_SHAPE_STATE_BAD,  POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_ASKS,
         POSTING_SHEETS_SHAPE_STATE_ASKS, POSTING_SHEETS_SHAPE_STATE_ASKS, POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_CALM,
         POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_ASKS, POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_CALM,
-        POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_BAD,  POSTING_SHEETS_SHAPE_STATE_BAD};
+        POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_CALM, POSTING_SHEETS_SHAPE_STATE_BAD,  POSTING_SHEETS_SHAPE_STATE_BAD,
+        POSTING_SHEETS_SHAPE_STATE_ASKS, POSTING_SHEETS_SHAPE_STATE_ASKS};
     static list_state_case work;
     posting_approval_mark_no_event(list_no_event);
-    for (uint8_t state = 1u; state <= 24u; state++) {
+    for (uint8_t state = 1u; state <= 26u; state++) {
         work = (list_state_case){.row = list_item_row(state, "", ""), .shape = POSTING_SHEETS_SHAPE_WAITING};
         posting_sheets_kit_write(&tone_pair, &work, list_fill_case, list_fill_case);
         CHECK_EQ_U64(test, list_tone_sum(&tone_pair, &posting_sheets_waiting_table), 1u);
@@ -78,7 +79,7 @@ static void every_state_has_one_tone_and_none_has_two(ctest_t *test) {
         CHECK_EQ_U64(test, posting_sheets_kit_count(&tone_pair, &posting_sheets_post_table, want[state - 1u]), 1u);
     }
     CHECK_EQ_U64(test, posting_sheets_state_shape(0u), 0u);
-    CHECK_EQ_U64(test, posting_sheets_state_shape(25u), 0u);
+    CHECK_EQ_U64(test, posting_sheets_state_shape(27u), 0u);
 }
 
 static bool list_holds_bytes(const unsigned char *haystack, uint32_t length, core_str_t needle) {
@@ -108,7 +109,7 @@ static void a_doubt_and_moved_sentences_stand_on_list_and_page(ctest_t *test) {
     static posting_sheets_kit_pair post_pair;
     static list_state_case work;
     posting_approval_mark_no_event(list_no_event);
-    for (uint8_t state = 1u; state <= 24u; state++) {
+    for (uint8_t state = 1u; state <= 26u; state++) {
         work = (list_state_case){.row = list_item_row(state, "a picture", "withdraw it"), .shape = POSTING_SHEETS_SHAPE_POST};
         posting_sheets_kit_write(&post_pair, &work, list_fill_case, list_fill_case);
         work.shape = POSTING_SHEETS_SHAPE_WAITING;
