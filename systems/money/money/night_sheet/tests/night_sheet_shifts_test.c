@@ -32,7 +32,8 @@ static void t_known_pay_adds_up_and_leaves_a_rest(ctest_t *test) {
                  "{\"position\":\"Bar\",\"person\":\"Mira Example\",\"time_words\":\"22:00 to 05:00\",\"pay_words\":\"50.00\xC2\xA0\xE2\x82\xAC\"},"
                  "{\"position\":\"Door\",\"person\":\"Mira Example\",\"time_words\":\"22:00 to 05:00\",\"pay_words\":\"0.00\xC2\xA0\xE2\x82\xAC\"}],"
                  "\"total\":[{\"name\":\"Pay of the shifts\",\"amount\":\"130.00\xC2\xA0\xE2\x82\xAC\"}],"
-                 "\"remains\":[{\"name\":\"Remains after pay\",\"amount\":\"4,180.50\xC2\xA0\xE2\x82\xAC\",\"text\":\"Before goods, rent and VAT.\"}],\"notes\":[]}");
+                 "\"remains\":[{\"name\":\"Remains after "
+                 "pay\",\"amount\":\"4,180.50\xC2\xA0\xE2\x82\xAC\",\"text\":\"Before goods, rent and VAT.\"}],\"notes\":[]}");
 }
 
 static void t_a_pay_that_is_not_known_leaves_no_rest(ctest_t *test) {
