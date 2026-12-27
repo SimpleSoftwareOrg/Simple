@@ -39,6 +39,7 @@ _Static_assert(offsetof(press_seat, args) >= sizeof(press_asked), "a seat keeps 
 static const char SEAT_NO_QUESTION[] = "This question is no longer open. Look again. Nothing was changed.";
 static const char SEAT_NO_BUTTON[] = "This button does not work here. Nothing was changed.";
 static const char SEAT_OLD_PAGE[] = "This page is old. Load it again. Nothing was changed.";
+static const char SEAT_STILL[] = "Your last press is still at work. Wait a moment and try again. Nothing was changed.";
 static const char SEAT_BOOK[] = "press.book";
 
 static const press_say seat_says[] = {
@@ -131,6 +132,7 @@ static const char *seat_send(const press_seat *seat) {
     evhost_input input = {.system = CLUB_FRONT, .kind = MCP_PRESS_ASKED, .payload = event};
     if (book == NULL) return SEAT_NO_BUTTON;
     if (seat_status(seat, book) != PRESS_STATUS_UNKNOWN) return NULL;
+    if (press_person_waits(book, seat->asked.person)) return SEAT_STILL;
     if (!press_has_room(book)) return press_full_message();
     memcpy(event, &seat->asked, sizeof seat->asked);
     memcpy(event + sizeof seat->asked, seat->args, seat->args_bytes);

@@ -104,6 +104,7 @@ bool press_state_init(press_state *state, const press_settings *settings);
 bool press_conn_valid(uint64_t conn, uint64_t starts);
 clockwake_need press_need(const press_book *book, int64_t time_us);
 bool press_has_room(const press_book *book);
+bool press_person_waits(const press_book *book, uint32_t person);
 press_status press_lookup(const press_book *book, const press_wanted *wanted);
 const char *press_full_message(void);
 

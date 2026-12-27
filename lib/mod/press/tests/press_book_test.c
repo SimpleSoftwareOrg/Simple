@@ -251,6 +251,19 @@ static void t_press_foreign_reply_changes_nothing(ctest_t *test) {
     CHECK_EQ_I64(test, press_bench_status(&event, 10), PRESS_STATUS_REFUSED);
 }
 
+static void t_press_person_waits_until_the_answer(ctest_t *test) {
+    press_asked event = press_bench_asked(1, 1, 1, 10);
+    press_bench_default_settings(&press_book_settings);
+    CHECK(test, press_bench_open(&press_book_settings));
+    CHECK(test, !press_person_waits(press_bench_book(), 10));
+    CHECK_EQ_I64(test, press_bench_send_asked(&event, NULL, 0, false), EVTEST_OK);
+    CHECK(test, press_person_waits(press_bench_book(), 10));
+    CHECK(test, !press_person_waits(press_bench_book(), 11));
+    CHECK(test, !press_person_waits(press_bench_book(), 0));
+    CHECK_EQ_I64(test, press_bench_send_reply(event.conn, 0, false), EVTEST_OK);
+    CHECK(test, !press_person_waits(press_bench_book(), 10));
+}
+
 static void t_press_book_same_after_replay(ctest_t *test) {
     static press_book before;
     press_bench_default_settings(&press_book_settings);
@@ -291,5 +304,6 @@ CTEST_SUITE("press_book",
             {"the_oldest_answered_leaves_first", t_press_oldest_answered_leaves_first},
             {"an_old_log_has_an_empty_book", t_press_old_log_has_empty_book},
             {"a_foreign_reply_changes_nothing", t_press_foreign_reply_changes_nothing},
+            {"a_person_waits_until_the_answer", t_press_person_waits_until_the_answer},
             {"the_book_is_the_same_after_a_replay", t_press_book_same_after_replay},
             {"limits_and_settings_are_checked", t_press_limits_and_settings_checked})

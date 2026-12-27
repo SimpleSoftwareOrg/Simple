@@ -23,6 +23,7 @@ Outcomes 1 to 3 are final. Outcome 4 means still waiting, never done, and counts
 ## Limits and book rules
 
 - Open cap: parameter of the instance, 1 to 64 (`EV_MAX_MOST`). When full, a new press gets no call and no event, and `press_has_room` returns false (`press_full_message` returns `"Too many presses are still open. Wait a moment and try again."`).
+- `press_person_waits` tells whether a person has a press that is still at work. Who takes presses asks it before a new one: a cut line ends nothing here.
 - Book cap: parameter of the instance, from open cap to 256. An open press never leaves the book; it ends by `call.reply`, timeout (`clock.tick`, default 60 seconds), or `rt.started` (outcome 3). An answered press, including a 4, leaves oldest first by insertion order when a new press needs the slot.
 - `press_lookup` returns the status only for the matching person; for any other person (or person 0) it returns unknown. The row keeps family, action and a mark (the first 16 bytes of a SHA-256) of the arguments and of `shown`: the same number with another action, another thing or another shown version is refused, never "done".
 - `book_cap` and `open_cap` of an instance are never lowered: a replay of an older log would pass over presses that were taken.

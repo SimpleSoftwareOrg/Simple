@@ -136,6 +136,15 @@ bool press_has_room(const press_book *book) {
     return book != NULL && press_book_configured(book) && book->open_count < book->open_cap;
 }
 
+bool press_person_waits(const press_book *book, uint32_t person) {
+    if (book == NULL || !press_book_configured(book) || person == 0u) return false;
+    for (uint32_t index = 0; index < book->book_cap; index++) {
+        const press_row *row = &book->rows[index];
+        if (row->born != 0u && row->person == person && row->outcome == 0u) return true;
+    }
+    return false;
+}
+
 static press_status press_status_of_outcome(uint8_t outcome) {
     switch (outcome) {
     case 0u: return PRESS_STATUS_OPEN;
