@@ -36,10 +36,10 @@ _Static_assert((int)CLUBD_PRESS_POSTING + 1 == (int)FRONT_PRESS_POSTING, "the sw
 _Static_assert((int)CLUBD_PRESS_NOTIFICATIONS + 1 == (int)FRONT_PRESS_NOTIFICATIONS, "the switch and the table name the same families");
 _Static_assert(offsetof(press_seat, args) >= sizeof(press_asked), "a seat keeps the event and its arguments");
 
-static const char SEAT_NO_QUESTION[] = "This question is no longer open. Look again. Nothing was changed.";
-static const char SEAT_NO_BUTTON[] = "This button does not work here. Nothing was changed.";
-static const char SEAT_OLD_PAGE[] = "This page is old. Load it again. Nothing was changed.";
-static const char SEAT_STILL[] = "Your last press is still at work. Wait a moment and try again. Nothing was changed.";
+static const char SEAT_NO_QUESTION[] = "This question is no longer open. Look at the page again.";
+static const char SEAT_NO_BUTTON[] = "This button does not work here. Load the page again.";
+static const char SEAT_OLD_PAGE[] = "This page is old. Load it again.";
+static const char SEAT_STILL[] = "Your last press is still at work. Wait a moment and look at the page.";
 static const char SEAT_BOOK[] = "press.book";
 
 static const press_say seat_says[] = {
@@ -83,8 +83,8 @@ static bool seat_whole_number(core_str_t text, uint32_t *number) {
     return true;
 }
 
-static bool seat_takes(const press_rule *rule) {
-    return rule != NULL && rule->family == FRONT_PRESS_KNOWHOW && seat_desk.is_on != NULL && seat_desk.is_on(CLUBD_PRESS_KNOWHOW);
+static bool seat_is_on(void) {
+    return seat_desk.is_on != NULL && seat_desk.is_on(CLUBD_PRESS_KNOWHOW);
 }
 
 static bool seat_put_reading(press_seat *seat, const pageserve_press *press) {
@@ -111,7 +111,7 @@ static const char *seat_fill(press_seat *seat, const pageserve_press *press) {
     const press_rule *rule = seat_rule(press->tap);
     uint64_t conn = seat_conn(press);
     if (press->form != PRESSBODY_TAP) return SEAT_NO_QUESTION;
-    if (!seat_takes(rule)) return SEAT_NO_BUTTON;
+    if (rule == NULL || rule->family != FRONT_PRESS_KNOWHOW) return SEAT_NO_BUTTON;
     if (!seat_put_reading(seat, press)) return SEAT_OLD_PAGE;
     if (press->handle.ticket > UINT32_MAX || !press_conn_valid(conn, press->starts)) return SEAT_NO_BUTTON;
     memcpy(seat->asked.number, press->number, sizeof seat->asked.number);
@@ -138,6 +138,7 @@ static const char *seat_send(const press_seat *seat) {
     evhost_input input = {.system = CLUB_FRONT, .kind = MCP_PRESS_ASKED, .payload = event};
     if (book == NULL) return SEAT_NO_BUTTON;
     if (seat_status(seat, book) != PRESS_STATUS_UNKNOWN) return NULL;
+    if (!seat_is_on()) return SEAT_NO_BUTTON;
     if (press_person_waits(book, seat->asked.person)) return SEAT_STILL;
     if (!press_has_room(book)) return press_full_message();
     memcpy(event, &seat->asked, sizeof seat->asked);

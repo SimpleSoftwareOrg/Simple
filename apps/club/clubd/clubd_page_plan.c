@@ -344,11 +344,15 @@ static uint32_t plan_days(const pageblocks_block *block) {
     return days;
 }
 
+static bool plan_viewer_words(pageblocks_block *block, const char *name) {
+    if (plan_named(name, "my_shifts")) block->words = face_words_viewer_shifts;
+    if (plan_named(name, "must_read")) block->words = face_words_viewer_must_read;
+    return !plan_named(name, "coming");
+}
+
 static void plan_block_words(pageblocks_block *block, const char *name, uint32_t place, const clubd_plan_facts *facts) {
     core_buf_t calm;
-    if (facts->viewer && plan_named(name, "my_shifts")) block->words = face_words_viewer_shifts;
-    if (facts->viewer && plan_named(name, "must_read")) block->words = face_words_viewer_must_read;
-    if (facts->viewer && !plan_named(name, "coming")) return;
+    if (facts->viewer && plan_viewer_words(block, name)) return;
     if (plan_named(name, "coming") && plan_value_is(block, "later", "1")) block->words = face_words_coming_later;
     if (!plan_named(name, "my_shifts") || !core_buf_init(&calm, plan_now.calm_text[place], PLAN_CALM_BYTES)) return;
     if (!face_day_no_shift(plan_days(block), facts->works_tonight, &calm)) return;

@@ -54,6 +54,7 @@ typedef struct blocks_desk {
 
 static const char BLOCKS_AREA[] = "/?area=";
 static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications"};
+static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL};
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
 static blocks_desk blocks_place;
@@ -377,7 +378,7 @@ static bool blocks_read_press(core_str_t line, uint64_t *bits, char *bad, size_t
 
 bool clubd_page_press_on(clubd_press_family family) {
     uint32_t bit = (uint32_t)family;
-    if (bit >= CLUBD_PRESS_COUNT) return false;
+    if (bit >= CLUBD_PRESS_COUNT || clubd_plan_page_off(blocks_press_pages[bit])) return false;
     return (blocks_place.press_bits & (UINT64_C(1) << bit)) != 0;
 }
 

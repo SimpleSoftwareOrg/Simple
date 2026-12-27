@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_page_plan.h"
 #include "apps/club/clubd/press/clubd_press.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
@@ -11,7 +12,8 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
-enum { PRESS_TEXT_BYTES = 8192, PRESS_LOG_BYTES = 33554432, PRESS_ARTICLE_BYTES = 12, PRESS_BODY_BYTES = 192, PRESS_KINDS = 5, PRESS_REST_MS = 2000, PRESS_BAD = 9999 };
+enum { PRESS_TEXT_BYTES = 8192, PRESS_LOG_BYTES = 33554432, PRESS_ARTICLE_BYTES = 12, PRESS_BODY_BYTES = 192, PRESS_KINDS = 5 };
+enum { PRESS_REST_MS = 2000, PRESS_BAD = 9999, PRESS_KNOWHOW_OFF = 8 };
 
 static char press_text[PRESS_TEXT_BYTES];
 static unsigned char press_log[PRESS_LOG_BYTES];
@@ -19,7 +21,8 @@ static const char PRESS_ON[] = "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\n";
 static uint32_t press_article;
 static char press_article_words[PRESS_ARTICLE_BYTES];
 static char press_read[PRESS_BODY_BYTES];
-static const uint16_t press_never[PRESS_KINDS] = {MCP_CALLER_ASK, MCP_CALLER_KNOWN, MCP_CALLER_REFUSED, MCP_MCPSERVE_PENDING, MCP_MCPSERVE_RESUMED};
+static const uint16_t press_never[PRESS_KINDS] = {MCP_CALLER_ASK, MCP_CALLER_KNOWN, MCP_CALLER_REFUSED,
+                                                    MCP_MCPSERVE_PENDING, MCP_MCPSERVE_RESUMED};
 
 static uint32_t press_send(const char *body, const char *token_name) {
     core_buf_t text;
@@ -44,8 +47,8 @@ static uint16_t press_play(const char *body, const char *token_name) {
 }
 
 static bool press_find_article(void) {
-    const char *at = strstr(keys_kit_reply, "Created article ");
-    unsigned long number = at == NULL ? 0 : strtoul(at + strlen("Created article "), NULL, 10);
+    const char *said = strstr(keys_kit_reply, "Created article ");
+    unsigned long number = said == NULL ? 0 : strtoul(said + strlen("Created article "), NULL, 10);
     int written;
     if (number == 0 || number > UINT32_MAX) return false;
     press_article = (uint32_t)number;
@@ -157,8 +160,8 @@ static void press_refused(ctest_t *test, const char *body, const char *answer) {
 }
 
 static void t_what_has_no_button_is_refused_before_it_is_written(ctest_t *test) {
-    static const char no_button[] = "{\"outcome\":\"not_done\",\"words\":\"This button does not work here. Nothing was changed.\"}";
-    static const char old_page[] = "{\"outcome\":\"not_done\",\"words\":\"This page is old. Load it again. Nothing was changed.\"}";
+    static const char no_button[] = "{\"outcome\":\"not_done\",\"words\":\"This button does not work here. Load the page again.\"}";
+    static const char old_page[] = "{\"outcome\":\"not_done\",\"words\":\"This page is old. Load it again.\"}";
     CHECK(test, press_start(PRESS_ON));
     press_refused(test, "{\"tap\":\"posting.approve\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
     press_refused(test, "{\"tap\":\"notifications.mark_done\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", no_button);
@@ -166,7 +169,7 @@ static void t_what_has_no_button_is_refused_before_it_is_written(ctest_t *test) 
     press_refused(test, "{\"tap\":\"knowhow.read\",\"thing\":\"one\",\"seen\":\"1\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", old_page);
     press_refused(test, "{\"tap\":\"knowhow.read\",\"thing\":\"1\",\"seen\":\"0\",\"number\":\"000102030405060708090a0b0c0d0e0f\"}", old_page);
     press_refused(test, "{\"yes\":\"000102030405060708090a0b0c0d0e0f\"}",
-                  "{\"outcome\":\"not_done\",\"words\":\"This question is no longer open. Look again. Nothing was changed.\"}");
+                  "{\"outcome\":\"not_done\",\"words\":\"This question is no longer open. Look at the page again.\"}");
 }
 
 static void t_without_the_switch_there_is_no_press(ctest_t *test) {
@@ -177,6 +180,25 @@ static void t_without_the_switch_there_is_no_press(ctest_t *test) {
     CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
     CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 0);
     CHECK(test, !press_has_read(1, 2));
+}
+
+static void t_a_page_that_is_off_takes_its_press_with_it(ctest_t *test) {
+    CHECK(test, press_start("PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\nPAGE_OFF=/knowhow\n"));
+    press_refused(test, press_read, "{\"outcome\":\"not_done\",\"words\":\"This button does not work here. Load the page again.\"}");
+    CHECK(test, !press_has_read(1, 2));
+    CHECK(test, press_start("PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\nPAGE_OFF=/posts\n"));
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
+    CHECK(test, press_has_read(1, 2));
+}
+
+static void t_a_done_press_stays_done_when_the_page_goes_off(ctest_t *test) {
+    CHECK(test, press_start(PRESS_ON));
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
+    clubd_plan_off_set(PRESS_KNOWHOW_OFF);
+    CHECK_EQ_U64(test, press_play(press_read, "page02"), 200);
+    clubd_plan_off_set(0);
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
+    CHECK_EQ_U64(test, press_in_log(MCP_PRESS_ASKED), 1);
 }
 
 static pageserve_press press_direct(uint64_t ticket, uint8_t first) {
@@ -217,6 +239,8 @@ static void t_a_cut_press_runs_on_beside_the_next_in_its_place(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page_press", {"a_cut_press_runs_on_beside_the_next_in_its_place", t_a_cut_press_runs_on_beside_the_next_in_its_place},
+            {"a_page_that_is_off_takes_its_press_with_it", t_a_page_that_is_off_takes_its_press_with_it},
+            {"a_done_press_stays_done_when_the_page_goes_off", t_a_done_press_stays_done_when_the_page_goes_off},
             {"a_press_is_the_tool_and_is_done", t_a_press_is_the_tool_and_is_done},
             {"the_same_number_again_does_nothing_new", t_the_same_number_again_does_nothing_new},
             {"a_changed_article_takes_no_yes", t_a_changed_article_takes_no_yes},

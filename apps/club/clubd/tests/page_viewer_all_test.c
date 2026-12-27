@@ -53,14 +53,21 @@ static void all_note(const char *path) {
     if (all_path_count < ALL_PATHS) (void)snprintf(all_paths[all_path_count++], ALL_PATH_BYTES, "%s", path);
 }
 
-static void all_walk(const json_value_t *value, const char *path, uint32_t deep) {
+static void all_step(const json_value_t *value, size_t index, const char *path, char next[ALL_PATH_BYTES]) {
     bool list = json_type(value) == JSON_ARRAY;
+    core_str_t key = list ? core_str_from_cstr("") : json_key_at(value, index);
+    (void)snprintf(next, ALL_PATH_BYTES, "%s%s%.*s", path, list || path[0] == '\0' ? "" : ".", (int)key.len, key.ptr);
+}
+
+static void all_walk(const json_value_t *value, const char *path, uint32_t deep) {
     if (value == NULL || deep > ALL_DEEP) return;
-    if (!list && json_type(value) != JSON_OBJECT) all_note(path);
-    for (size_t index = 0; (list || json_type(value) == JSON_OBJECT) && index < json_len(value); index++) {
+    if (json_type(value) != JSON_ARRAY && json_type(value) != JSON_OBJECT) {
+        all_note(path);
+        return;
+    }
+    for (size_t index = 0; index < json_len(value); index++) {
         char next[ALL_PATH_BYTES];
-        core_str_t key = list ? (core_str_t){0} : json_key_at(value, index);
-        (void)snprintf(next, sizeof next, "%s%s%.*s", path, list || path[0] == '\0' ? "" : ".", (int)key.len, key.len > 0 ? key.ptr : "");
+        all_step(value, index, path, next);
         all_walk(json_at(value, index), next, deep + 1);
     }
 }
