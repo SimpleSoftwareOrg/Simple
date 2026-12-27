@@ -99,11 +99,10 @@ static const ev_module *older_module(const ev_module *module) {
     return &older_modules[used_modules - 1u];
 }
 
-static size_t keep_instances(ev_subsystem *subsystem, size_t used) {
-    memcpy(&older_instances[used], subsystem->instances, subsystem->instance_count * sizeof older_instances[0]);
-    subsystem->instances = &older_instances[used];
-    for (size_t index = used; index < used + subsystem->instance_count; index++) older_instances[index].module = older_module(older_instances[index].module);
-    return used + subsystem->instance_count;
+static const ev_instance *keep_instances(const ev_instance *all, size_t count, size_t used) {
+    memcpy(&older_instances[used], all, count * sizeof older_instances[0]);
+    for (size_t index = used; index < used + count; index++) older_instances[index].module = older_module(older_instances[index].module);
+    return &older_instances[used];
 }
 
 static void keep_catalog(ev_subsystem *subsystem) {
@@ -133,9 +132,11 @@ static void make_system(void) {
     memcpy(older_subsystems, older_system.subsystems, older_system.subsystem_count * sizeof older_subsystems[0]);
     older_system.subsystems = older_subsystems;
     for (uint16_t index = 0; index < older_system.subsystem_count; index++) {
-        used = keep_instances(&older_subsystems[index], used);
+        older_subsystems[index].instances = keep_instances(older_subsystems[index].instances, older_subsystems[index].instance_count, used);
+        used += older_subsystems[index].instance_count;
         keep_catalog(&older_subsystems[index]);
     }
+    older_system.shared = keep_instances(older_system.shared, older_system.shared_count, used);
     keep_inputs();
 }
 
