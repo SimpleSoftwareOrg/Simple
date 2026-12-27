@@ -172,7 +172,7 @@ static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t
 static void t_the_renderer_gets_no_address_it_could_send_its_recording_to(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "replay:") + club_count(club_js(), "actions:") + club_count(club_js(), "stream:"), 0);
     CHECK_EQ_U64(test, club_count(club_js(), "startJui("), 1);
-    CHECK_EQ_U64(test, club_count(club_js(), "page: false"), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "page: true"), 1);
 }
 
 static core_str_t club_body(core_str_t script, const char *head) {

@@ -25,6 +25,8 @@ static const rows_field sheet_waiting_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Test"},
     {.name = "heading", .shape = POSTING_SHEETS_SHAPE_WAITING, .key = POSTING_SHEETS_KEY_HEADING, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Post"},
+    {.name = "title_short", .shape = POSTING_SHEETS_SHAPE_WAITING, .key = POSTING_SHEETS_KEY_TITLE_SHORT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Post"},
     {.name = "id", .shape = POSTING_SHEETS_SHAPE_MORE, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_MORE, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -37,6 +39,22 @@ static const rows_field sheet_waiting_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_ABOUT, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "About this post"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_STATE_ASKS, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_STATE_ASKS, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_STATE_CALM, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_STATE_CALM, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Channel"},
 };
 
 static const rows_field sheet_planned_fields[] = {
@@ -58,6 +76,8 @@ static const rows_field sheet_planned_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Test"},
     {.name = "heading", .shape = POSTING_SHEETS_SHAPE_PLANNED, .key = POSTING_SHEETS_KEY_HEADING, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Post"},
+    {.name = "title_short", .shape = POSTING_SHEETS_SHAPE_PLANNED, .key = POSTING_SHEETS_KEY_TITLE_SHORT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Post"},
     {.name = "id", .shape = POSTING_SHEETS_SHAPE_MORE, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_MORE, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -70,6 +90,10 @@ static const rows_field sheet_planned_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_ABOUT, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "About this post"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Channel"},
 };
 
 static const rows_field sheet_not_sent_fields[] = {
@@ -99,6 +123,8 @@ static const rows_field sheet_not_sent_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Test"},
     {.name = "heading", .shape = POSTING_SHEETS_SHAPE_NOT_SENT, .key = POSTING_SHEETS_KEY_HEADING, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Post"},
+    {.name = "title_short", .shape = POSTING_SHEETS_SHAPE_NOT_SENT, .key = POSTING_SHEETS_KEY_TITLE_SHORT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Post"},
     {.name = "way", .shape = POSTING_SHEETS_SHAPE_NOT_SENT, .key = POSTING_SHEETS_KEY_WAY, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "What to tell Claude"},
     {.name = "id", .shape = POSTING_SHEETS_SHAPE_MORE, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
@@ -113,6 +139,14 @@ static const rows_field sheet_not_sent_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_ABOUT, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "About this post"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Channel"},
 };
 
 static const rows_field sheet_post_fields[] = {
@@ -190,6 +224,8 @@ static const rows_field sheet_post_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Post"},
     {.name = "where", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_SHEETS_KEY_WHERE, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Service and channel"},
+    {.name = "way", .shape = POSTING_SHEETS_SHAPE_POST, .key = POSTING_SHEETS_KEY_WAY, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "What to tell Claude"},
     {.name = "id", .shape = POSTING_SHEETS_SHAPE_ABOUT, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_ABOUT, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -202,24 +238,43 @@ static const rows_field sheet_post_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_WARNING, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Look first"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_STATE_ASKS, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_STATE_ASKS, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_STATE_CALM, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_STATE_CALM, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
 };
 
 static const rows_list sheet_waiting_lists[] = {
     {.name = "about", .shape = POSTING_SHEETS_SHAPE_ABOUT, .parent = POSTING_SHEETS_SHAPE_WAITING},
     {.name = "warnings", .shape = POSTING_SHEETS_SHAPE_WARNING, .parent = POSTING_SHEETS_SHAPE_WAITING},
     {.name = "reasons", .shape = POSTING_SHEETS_SHAPE_MORE, .parent = POSTING_SHEETS_SHAPE_WAITING},
+    {.name = "state_bad", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .parent = POSTING_SHEETS_SHAPE_WAITING},
+    {.name = "state_asks", .shape = POSTING_SHEETS_SHAPE_STATE_ASKS, .parent = POSTING_SHEETS_SHAPE_WAITING},
+    {.name = "state_calm", .shape = POSTING_SHEETS_SHAPE_STATE_CALM, .parent = POSTING_SHEETS_SHAPE_WAITING},
+    {.name = "channels", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .parent = POSTING_SHEETS_SHAPE_WAITING},
 };
 
 static const rows_list sheet_planned_lists[] = {
     {.name = "about", .shape = POSTING_SHEETS_SHAPE_ABOUT, .parent = POSTING_SHEETS_SHAPE_PLANNED},
     {.name = "holds", .shape = POSTING_SHEETS_SHAPE_MORE, .parent = POSTING_SHEETS_SHAPE_PLANNED},
     {.name = "warnings", .shape = POSTING_SHEETS_SHAPE_WARNING, .parent = POSTING_SHEETS_SHAPE_PLANNED},
+    {.name = "channels", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .parent = POSTING_SHEETS_SHAPE_PLANNED},
 };
 
 static const rows_list sheet_not_sent_lists[] = {
     {.name = "about", .shape = POSTING_SHEETS_SHAPE_ABOUT, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "hints", .shape = POSTING_SHEETS_SHAPE_MORE, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "warnings", .shape = POSTING_SHEETS_SHAPE_WARNING, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
+    {.name = "state_bad", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
+    {.name = "channels", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
 };
 
 static const rows_list sheet_post_lists[] = {
@@ -232,6 +287,9 @@ static const rows_list sheet_post_lists[] = {
     {.name = "places", .shape = POSTING_SHEETS_SHAPE_PLACE, .parent = POSTING_SHEETS_SHAPE_POST},
     {.name = "notes", .shape = POSTING_SHEETS_SHAPE_NOTE, .parent = POSTING_SHEETS_SHAPE_POST},
     {.name = "unread", .shape = POSTING_SHEETS_SHAPE_UNREAD, .parent = POSTING_SHEETS_SHAPE_POST},
+    {.name = "state_bad", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .parent = POSTING_SHEETS_SHAPE_POST},
+    {.name = "state_asks", .shape = POSTING_SHEETS_SHAPE_STATE_ASKS, .parent = POSTING_SHEETS_SHAPE_POST},
+    {.name = "state_calm", .shape = POSTING_SHEETS_SHAPE_STATE_CALM, .parent = POSTING_SHEETS_SHAPE_POST},
 };
 
 const rows_table posting_sheets_waiting_table = {

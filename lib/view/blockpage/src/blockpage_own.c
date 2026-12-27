@@ -5,7 +5,7 @@ static const char own_shared[] =
     ",{'id':'_more','component':'Column','align':'start','children':['_more__n','_more__s']}"
     ",{'id':'_more__t','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_more__s','component':'Column','children':{'path':'note','componentId':'_more__t'}}"
-    ",{'id':'_more__n','component':'Column','children':{'path':'next','componentId':'_next'}}"
+    ",{'id':'_more__n','component':'Column','juiRows':true,'children':{'path':'next','componentId':'_next'}}"
     ",{'id':'_next','component':'Button','variant':'borderless','child':'_next__t','action':{'event':{'name':'_next','context':"
     "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}"
     ",{'id':'_place','component':'Column','align':'start','children':['_more__t','_place__n']}"
@@ -145,7 +145,7 @@ static void own_data(blockpage_work *work) {
     frame_put(out, ",'nav':", own_none);
     from = core_buf_len(out);
     frame_put(out, "{'route':", own_none);
-    frame_put_string(out, work->build->page.route);
+    frame_put_string(out, blockpage_menu_lit(work->build));
     core_buf_put_char(out, '}');
     work->route = (core_str_t){.ptr = core_buf_str(out).ptr + from, .len = core_buf_len(out) - from};
     frame_put(out, ",'~':[]}", core_str_from_cstr(screendoc_answers));

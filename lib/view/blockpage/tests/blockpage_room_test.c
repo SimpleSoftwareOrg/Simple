@@ -143,10 +143,19 @@ static void t_a_full_menu_stands_around_twelve_lines(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "_b12__open") != NULL);
 }
 
+static void t_the_fullest_frame_of_all_still_says_so(ctest_t *test) {
+    blockpage_kit *kit = blockpage_kit_begin(12);
+    room_fill(kit, 200, 160);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _quiet _answers");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This is too long to be shown here now.");
+    CHECK(test, blockpage_kit_part(kit, "_go__15") != NULL && blockpage_kit_part(kit, "_later") != NULL);
+}
+
 static void t_the_largest_frame_stands_with_one_line(ctest_t *test) {
     for (uint32_t folded = 0; folded < 2; folded++) {
         blockpage_kit *kit = blockpage_kit_begin(12);
-        room_fill(kit, 200, 160);
+        room_fill(kit, 200, 140);
         for (uint32_t index = 0; index < 12; index++) kit->blocks[index].folded = folded == 1;
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _quiet _answers");
@@ -185,9 +194,9 @@ static uint32_t room_settings_folds(size_t more) {
 }
 
 static void t_a_page_keeps_24576_bytes_of_settings_and_not_4_more(ctest_t *test) {
-    CHECK_EQ_U64(test, room_settings_folds(540), 0);
+    CHECK_EQ_U64(test, room_settings_folds(356), 0);
     CHECK(test, blockpage_kit_build()->room.kept <= 24576 && blockpage_kit_build()->room.kept + 4 > 24576);
-    CHECK_EQ_U64(test, room_settings_folds(541), 1);
+    CHECK_EQ_U64(test, room_settings_folds(357), 1);
     CHECK(test, blockpage_kit_build()->room.kept < 24576);
 }
 
@@ -265,6 +274,7 @@ CTEST_SUITE("blockpage_room", {"a_text_over_the_limit_of_the_renderer_stays_in_i
             {"a_first_block_too_heavy_leaves_the_others", t_a_first_block_too_heavy_leaves_the_others},
             {"a_page_of_one_heavy_block_keeps_its_head_and_menu", t_a_page_of_one_heavy_block_keeps_its_head_and_menu},
             {"a_full_menu_stands_around_twelve_lines", t_a_full_menu_stands_around_twelve_lines},
+            {"the_fullest_frame_of_all_still_says_so", t_the_fullest_frame_of_all_still_says_so},
             {"the_largest_frame_stands_with_one_line", t_the_largest_frame_stands_with_one_line},
             {"as_many_lines_as_fit_stand_before_the_rest_is_named", t_as_many_lines_as_fit_stand_before_the_rest_is_named},
             {"a_page_keeps_24576_bytes_of_settings_and_not_4_more", t_a_page_keeps_24576_bytes_of_settings_and_not_4_more},

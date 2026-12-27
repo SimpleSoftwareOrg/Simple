@@ -6,7 +6,7 @@
 
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { CLUBD_CLUB_WIDE_BYTES = 1884, CLUBD_BLOCKS_WIDEST = 1440 };
+enum { CLUBD_CLUB_WIDE_BYTES = 1946, CLUBD_BLOCKS_WIDEST = 1440 };
 
 typedef enum clubd_press_family {
     CLUBD_PRESS_KNOWHOW = 0,

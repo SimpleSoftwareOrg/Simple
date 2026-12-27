@@ -1,5 +1,5 @@
-#ifndef APPS_CLUB_FACE_DEEDS_ALL_H
-#define APPS_CLUB_FACE_DEEDS_ALL_H
+#ifndef APPS_CLUB_FACE_DEEDS_DEEDS_ALL_H
+#define APPS_CLUB_FACE_DEEDS_DEEDS_ALL_H
 
 #include "lib/view/face/face_deed.h"
 

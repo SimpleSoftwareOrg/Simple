@@ -46,21 +46,21 @@ static const char *page_posts_lacks(const char *const *words, size_t count) {
 }
 
 static void t_an_owner_with_a_role_sees_the_three_lists(ctest_t *test) {
-    static const char *const words[] = {"\"title\":\"Posts\"", "Posts not sent",
-                                        "A person reported that it was not posted"};
+    static const char *const words[] = {"\"title\":\"Posts\"", "Posts not sent", "Not sent"};
     CHECK(test, page_posts_open(""));
     CHECK(test, posts_kit_look("/posts", "page01"));
     CHECK_EQ_STR(test, page_posts_lacks(words, sizeof words / sizeof words[0]), "");
     for (uint32_t which = POSTS_KIT_WAITING; which <= POSTS_KIT_NOT_SENT; which++) CHECK(test, page_kit_says(page_posts_link(which)));
     CHECK(test, !page_kit_says(page_posts_role));
     CHECK_EQ_STR(test, page_posts_told(), "");
+    CHECK(test, posts_kit_look_at(POSTS_KIT_NOT_SENT, "page01") && page_kit_says("A person reported that it was not posted"));
 }
 
 static const char *const page_posts_titles[POSTS_KIT_POSTS] = {"\"title\":\"Quiz night: bring", "\"title\":\"Vinyl evening: the", "\"title\":\"Open stage: ten",
                                                               "\"title\":\"Film night: the", "\"title\":\"Garden breakfast"};
 
 static void t_each_post_has_its_page_and_the_way_back(ctest_t *test) {
-    static const char *const says[POSTS_KIT_POSTS] = {"I want to approve it.", "Goes out", "\"state_words\":\"Not sent\"",
+    static const char *const says[POSTS_KIT_POSTS] = {"I want to approve it.", "Goes out", "\"text\":\"Not sent\"",
                                                          "Refused by the channel.", "\xf0\x9f\x8c\xb8"};
     CHECK(test, page_posts_open(""));
     for (uint32_t which = 0; which < POSTS_KIT_POSTS; which++) {

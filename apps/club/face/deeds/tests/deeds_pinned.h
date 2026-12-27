@@ -1,5 +1,5 @@
-#ifndef APPS_CLUB_FACE_TESTS_DEEDS_PINNED_H
-#define APPS_CLUB_FACE_TESTS_DEEDS_PINNED_H
+#ifndef APPS_CLUB_FACE_DEEDS_TESTS_DEEDS_PINNED_H
+#define APPS_CLUB_FACE_DEEDS_TESTS_DEEDS_PINNED_H
 
 typedef struct deeds_pin {
     const char *action;

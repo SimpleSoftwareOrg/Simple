@@ -1,8 +1,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "apps/club/face/deeds_all.h"
-#include "apps/club/face/tests/deeds_pinned.h"
+#include "apps/club/face/deeds/deeds_all.h"
+#include "apps/club/face/deeds/tests/deeds_pinned.h"
 #include "ctest/ctest.h"
 #include "systems/front/system/front_needs.h"
 #include "systems/front/system/front_table.h"
