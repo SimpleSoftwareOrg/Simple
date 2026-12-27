@@ -1,0 +1,18 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "foryou",
+    srcs = ["src/foryou.c"],
+    headers = ["foryou.h"],
+    exported_deps = ["//apps/factory/panels/parts:parts"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "foryou_test",
+    srcs = ["tests/foryou_test.c"],
+    deps = [
+        ":foryou",
+        "//apps/factory/panels/panel:panel_kit",
+    ],
+)
