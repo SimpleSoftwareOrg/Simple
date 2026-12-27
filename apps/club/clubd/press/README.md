@@ -16,3 +16,19 @@ It never decides about a right: the tool that runs does.
 
 Each look goes over the table of actions (4) and the book of presses once. The state is `PAGESERVE_PRESS_PLACES` places of fixed size plus `press_ask`'s fixed in-memory store.
 The tests are in `apps/club/clubd/tests/page_press_test.c`, `page_press_ask_test.c` and `page_press_ask_edge_test.c`, because they need the whole program.
+
+## Before posting.approve and posting.schedule are switched on
+
+A press that is still under way when the person leaves the page must not be lost silently. The next page of that person says what became of it: done; refused, with the reason; or not known, look at the post.
+
+This does not exist yet. Today `page/club.js` drops the answer when the person is on another page by then (`if (top() !== here) return`). For `knowhow.read` that is harmless, because the article still shows its button.
+
+Until this is built and tested, `posting` does not go into `PAGE_PRESS` on a server that real people use.
+
+The page needs a source for it that survives a reload. What the page may ask the book of presses (`lib/mod/press`) for is still to be decided. What the book holds today:
+
+- The end of a press (done, refused, not known, waits), in a row of the person who pressed. The row is folded from the log, so it is there again after a restart; a press that was open at a restart ends as not known.
+- No time limit on that row, and no promise either: the book has 256 rows for all people together (`FRONT_PRESS_BOOK`), and an ended press leaves, oldest first, when a new press needs its row. The `press.answered` event stays in the log.
+- No reason for a refusal: `press.answered` carries the outcome only, and its `reason` must be 0.
+- Not the post: the row keeps the family, the action and a digest of the arguments. `press_lookup` answers only one who already knows the press number, the arguments and the shown hash, and there is no look by person.
+- Nothing about a press refused before `press.asked` was written, such as a *Yes* that came too late: it never enters the book.
