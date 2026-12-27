@@ -153,7 +153,8 @@ void face_day_kit_block(face_day_kit *kit, const char *block) {
                                      .setting_count = row->setting_count};
     (void)pageblocks_bind(&kit->bounds[place], &parts[place], &club_documents, &arena);
     kit->blocks[place] = (pageblocks_block){.key = core_str_from_cstr(keys[place]), .title = core_str_from_cstr(row->title),
-                                            .self_titled = row->self_titled, .quiet = row->quiet};
+                                            .self_titled = row->self_titled, .quiet = row->quiet,
+                                            .card = row->card, .beside = row->beside};
     kit->block_count++;
 }
 
