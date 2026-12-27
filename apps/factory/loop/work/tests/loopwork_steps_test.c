@@ -168,11 +168,11 @@ static void steps_and_other_endings_come_to_an_end(ctest_t *test) {
     CHECK(test, loopwork_steps_asks("ASIDE #7 run 40: steps (ready)"));
 }
 
-static bool loopwork_steps_begin_after_ten(void) {
+static bool loopwork_steps_begin_after(uint32_t endings) {
     static char journal[LOOPSTAGE_TEXT];
     core_buf_t text;
     (void)core_buf_init(&text, journal, sizeof journal);
-    for (uint32_t turn = 0; turn < LOOPBOOK_ENDS; turn++) {
+    for (uint32_t turn = 0; turn < endings; turn++) {
         looptext_put(&text, "{\"at\":1,\"what\":\"ended\",\"issue\":7,\"run\":1,\"kind\":\"");
         looptext_put(&text, turn % 2u == 0 ? "network" : "lost");
         looptext_put(&text, "\",\"then\":\"again\"}\n");
@@ -183,7 +183,7 @@ static bool loopwork_steps_begin_after_ten(void) {
 }
 
 static void the_eleventh_ending_is_said_as_such(ctest_t *test) {
-    CHECK(test, loopwork_steps_begin_after_ten());
+    CHECK(test, loopwork_steps_begin_after(LOOPBOOK_ENDS));
     loopwork_steps_stage.end_state = "agent failed\noutcome: agent failed\ncause: exit code\nexit code: 66\ntokens: input 0, output 0\npatch: none\n"
                                      "According to the agent's output: no last message, 0 commands";
     CHECK(test, loopwork_steps_until(LOOPBOOK_ASIDE));
@@ -192,8 +192,17 @@ static void the_eleventh_ending_is_said_as_such(ctest_t *test) {
     CHECK(test, !loopwork_steps_asks("PERSON #7"));
 }
 
+static void the_tenth_ending_is_not_said_as_too_many(ctest_t *test) {
+    CHECK(test, loopwork_steps_begin_after(LOOPBOOK_ENDS - 2u));
+    loopwork_steps_stage.end_state = loopwork_steps_ended;
+    CHECK(test, loopwork_steps_until(LOOPBOOK_ASIDE));
+    CHECK_EQ_U64(test, loopwork_steps_ticket()->ends, LOOPBOOK_ENDS);
+    CHECK(test, loopwork_steps_asks("ASIDE #7 run 30: steps (ready)"));
+    CHECK(test, !loopwork_steps_asks("runs of this ticket have ended"));
+}
+
 static void a_conflict_after_ten_endings_is_for_a_person(ctest_t *test) {
-    CHECK(test, loopwork_steps_begin_after_ten());
+    CHECK(test, loopwork_steps_begin_after(LOOPBOOK_ENDS));
     loopwork_steps_stage.conflicts = true;
     CHECK(test, loopwork_steps_until(LOOPBOOK_READING));
     loopstage_say(&loopwork_steps_stage, loopwork_steps_ticket()->run, loopwork_steps_ticket()->digest, "yes");
@@ -295,6 +304,7 @@ CTEST_SUITE("loopwork_steps", {"the_same_patch_goes_on_and_knows_why", the_same_
             {"a_fresh_start_was_asked_nothing", a_fresh_start_was_asked_nothing},
             {"the_note_has_its_limit", the_note_has_its_limit},
             {"steps_and_other_endings_come_to_an_end", steps_and_other_endings_come_to_an_end},
+            {"the_tenth_ending_is_not_said_as_too_many", the_tenth_ending_is_not_said_as_too_many},
             {"the_eleventh_ending_is_said_as_such", the_eleventh_ending_is_said_as_such},
             {"a_conflict_after_ten_endings_is_for_a_person", a_conflict_after_ten_endings_is_for_a_person},
             {"a_refused_try_is_for_a_person", a_refused_try_is_for_a_person},
