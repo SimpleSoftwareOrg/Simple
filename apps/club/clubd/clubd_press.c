@@ -18,7 +18,7 @@ typedef struct press_seat {
     uint32_t args_bytes;
     bool taken;
     uint8_t reserved[3];
-    unsigned char args[SEAT_ARGS_BYTES];
+    char args[SEAT_ARGS_BYTES];
 } press_seat;
 
 typedef struct press_desk {
@@ -94,7 +94,7 @@ static bool seat_put_reading(press_seat *seat, const pageserve_press *press) {
     core_buf_put_str(&args, core_str_from_cstr("}"));
     for (uint32_t place = 0; place < SEAT_VERSION_BYTES; place++) seat->asked.shown[place] = (uint8_t)(version >> (place * SEAT_BYTE_BITS) & UINT8_MAX);
     seat->args_bytes = (uint32_t)core_buf_len(&args);
-    return core_buf_ok(&args);
+    return !core_buf_overflow(&args);
 }
 
 static uint64_t seat_conn(const pageserve_press *press) {
@@ -120,7 +120,7 @@ static const char *seat_fill(press_seat *seat, const pageserve_press *press) {
 }
 
 static press_status seat_status(const press_seat *seat, const press_book *book) {
-    const press_wanted wanted = {.number = seat->asked.number, .shown = seat->asked.shown, .args = seat->args, .args_bytes = seat->args_bytes,
+    const press_wanted wanted = {.number = seat->asked.number, .shown = seat->asked.shown, .args = (const unsigned char *)seat->args, .args_bytes = seat->args_bytes,
                                  .person = seat->asked.person, .family = seat->asked.family, .action = seat->asked.action};
     return press_lookup(book, &wanted);
 }
