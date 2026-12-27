@@ -127,8 +127,8 @@ static void t_nights_groups_by_week_and_cuts_long_name(ctest_t *test) {
     CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"This week\""), 1);
     CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"Next week\""), 1);
     CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"Later\""), 0);
-    CHECK(test, page_kit_says("Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6"));
-    CHECK(test, !page_kit_says("everybody wh"));
+    CHECK(test, page_kit_says("Slow Music and Long Letters: an evening\xE2\x80\xA6"));
+    CHECK(test, !page_kit_says("evening for"));
 }
 
 CTEST_SUITE("clubd_page_menu", {"the_pages_of_staff_are_as_they_were", t_the_pages_of_staff_are_as_they_were},
