@@ -17,7 +17,6 @@ enum {
 };
 
 static char weekly_hex[2 * EDITORIAL_ID_BYTES + 1];
-
 static const posts_entry *weekly_post(void) {
     const posts_state *posts = posting_bench_posts(approval_kit_bench());
     for (uint32_t index = 0; index < posts->count; index++) {
@@ -459,6 +458,7 @@ static void t_a_post_planned_for_later_is_waited_for(ctest_t *test) {
 
 static void t_the_weeks_row_of_a_waiting_post_is_walked_to_the_end(ctest_t *test) {
     weekly_two_posts(test, WEEKLY_SWITCH, ",\"at\":\"now\"");
+    CHECK(test, !weekly_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Week 7 moved\""));
     CHECK(test, weekly_tool(test, POSTING_TOOL_WITHDRAW, ",\"reason_code\":1"));
     CHECK(test, weekly_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Week 7 moved\""));
     weekly_approve(test);
