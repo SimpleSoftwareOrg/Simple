@@ -18,10 +18,8 @@ SIMPLE = pathlib.Path(__file__).resolve().parents[3]
 PEOPLE = "lab <lab@example.invalid> %d +0000"
 START = 1700000000
 COPIED = (".buckconfig", ".buckroot", ".github/ci/local.buckconfig", ".github/ci/quarantine.txt", ".github/ci/results.sh", "gate/.buckconfig",
-          "gate/.buckroot", "gate/LICENSE-APACHE", "gate/LICENSE-MIT", "gate/gate/rigor_lib/BUCK", "gate/gate/rigor_lib/bin2c.py",
-          "gate/gate/rigor_lib/cscan.py", "gate/gate/rigor_lib/facts_modes.py", "gate/gate/rigor_lib/po2c.py",
-          "gate/gate/rigor_lib/structure_scan.py", "gate/tools/buck2", "gate/tools/buck2.version")
-FOLDERS = ("gate/ctest", "gate/rules", "gate/toolchains")
+          "gate/.buckroot", "gate/LICENSE-APACHE", "gate/LICENSE-MIT", "gate/tools/buck2", "gate/tools/buck2.version")
+FOLDERS = ("gate/ctest", "gate/gate/rigor_lib", "gate/rules", "gate/toolchains")
 
 
 class Refused(Exception):
