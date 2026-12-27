@@ -40,6 +40,7 @@ void posting_view_left_init(const posting_sheets_viewer *viewer, unsigned char *
 uint8_t posting_view_left_word(const posting_view_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t state);
 bool posting_view_left_skip(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_view_left_key(const posting_view_left_index *left, uint32_t slot, posting_order_key *key);
+bool posting_view_own_pub_has_group(const posting_view_facts *facts, const posts_entry *entry);
 
 typedef struct posting_view_ctx {
     const editorial_posting_answered *answer;
