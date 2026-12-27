@@ -288,7 +288,8 @@ static void t_planned_person(ctest_t *test) { advice_check_pairs(test, "h", "wer
 static void t_no_event_rules(ctest_t *test) { advice_check_pairs(test, "Z", "qJF"); }
 static void t_no_event_place(ctest_t *test) { advice_check_pairs(test, "Z", "Vdwe"); }
 static void t_online_rules(ctest_t *test) { advice_check_pairs(test, "le", "aqF"); }
-static void t_online_event(ctest_t *test) { advice_check_pairs(test, "l", "mRHe"); }
+static void t_online_event(ctest_t *test) { advice_check_pairs(test, "l", "mR"); }
+static void t_online_event_late(ctest_t *test) { advice_check_pairs(test, "l", "He"); }
 static void t_online_place(ctest_t *test) { advice_check_pairs(test, "l", "VdCw"); }
 
 CTEST_SUITE("posting_advice_followed",
@@ -302,4 +303,5 @@ CTEST_SUITE("posting_advice_followed",
             {"no_event_place", t_no_event_place},
             {"online_rules", t_online_rules},
             {"online_event", t_online_event},
+            {"online_event_late", t_online_event_late},
             {"online_place", t_online_place})
