@@ -6,31 +6,46 @@
 #include <stdint.h>
 
 #include "apps/club/clubd/press_ask/press_ask.h"
-#include "systems/posting/editorial/posting_ask/posting_ask.h"
-#include "systems/posting/editorial/posting_columns/posting_columns.h"
-#include "systems/posting/editorial/posting_sheets/posting_sheets.h"
+#include "lib/fmt/jw/jw.h"
+#include "systems/posting/editorial/posting_view/posting_view_visit.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
+
+enum { PRESS_ASK_LINE_BYTES = POSTING_VIEW_SHOW_MAX + 128, PRESS_ASK_MARK_BYTES = 2 };
+
+typedef struct press_ask_sheet {
+    core_str_t rows;
+    core_str_t text;
+    uint8_t shown[EDITORIAL_HASH_BYTES];
+    posting_view_scratch *room;
+    const posts_entry *entry;
+    posting_columns_show show;
+    posting_content_approval found;
+    bool overflow;
+    uint8_t reserved[7];
+    char line[PRESS_ASK_LINE_BYTES];
+} press_ask_sheet;
+
+typedef struct press_ask_out {
+    json_writer_t *writer;
+    char *room;
+    size_t capacity;
+    size_t used;
+    bool lost;
+    uint8_t reserved[7];
+} press_ask_out;
 
 typedef struct press_ask_card {
     core_str_t number;
-    core_str_t title;
-    core_str_t channel;
-    core_str_t text;
+    const posting_view_facts *facts;
+    press_ask_sheet *sheet;
 } press_ask_card;
-
-typedef struct press_ask_rooms {
-    char title_raw[POSTING_SHEETS_TITLE_BYTES];
-    char title_clean[POSTING_SHEETS_TITLE_BYTES];
-    char channel_raw[POSTING_COLUMNS_CHANNEL_BYTES];
-    char channel_clean[POSTING_COLUMNS_CHANNEL_BYTES];
-    char text_clean[POSTING_COLUMNS_TEXT_MAX_BYTES];
-    char number_hex[SCREENASKS_NUMBER_BYTES * 2];
-} press_ask_rooms;
 
 typedef struct press_ask_desk {
     screenasks_book book;
-    posting_ask_scratch judge_room;
+    posting_view_scratch view_room;
+    press_ask_sheet sheet;
     screenasks_question pending;
-    press_ask_rooms rooms;
+    char number_hex[SCREENASKS_NUMBER_BYTES * 2];
     ports_clock_t mono;
     ports_random_t random;
     bool has_mono;
@@ -38,13 +53,24 @@ typedef struct press_ask_desk {
     uint8_t reserved[6];
 } press_ask_desk;
 
-bool press_ask_load_facts(evhost *host, posting_ask_facts *facts);
-bool press_ask_visible(evhost *host, const posting_ask_facts *facts, uint32_t person);
-bool press_ask_same_bytes(const uint8_t *left, const uint8_t *right, size_t count);
+extern const char press_ask_too_long[];
+
+bool press_ask_load_facts(evhost *host, int64_t now_utc, posting_view_facts *facts);
+bool press_ask_visible(evhost *host, uint32_t person);
+const char *press_ask_read_sheet(const posting_view_facts *facts, const pageserve_press *press, press_ask_sheet *sheet);
+bool press_ask_next_row(core_str_t rows, size_t *place, core_str_t *row);
+bool press_ask_find_row(core_str_t rows, const char *start, core_str_t *value);
+void press_ask_rows_first(press_ask_out *out, core_str_t rows);
+void press_ask_rows(press_ask_out *out, core_str_t rows);
+void press_ask_place(press_ask_out *out, const posting_view_facts *facts, const press_ask_sheet *sheet);
+core_str_t press_ask_clean_text(core_str_t source, char *dest, size_t capacity, bool keep_lines);
+void press_ask_add(press_ask_out *out, core_str_t piece);
+void press_ask_add_words(press_ask_out *out, const char *words);
+void press_ask_add_mark(press_ask_out *out, const uint8_t mark[PRESS_ASK_MARK_BYTES]);
+void press_ask_end_line(press_ask_out *out);
+void press_ask_line(press_ask_out *out, const char *says, core_str_t value);
 bool press_ask_make_args(const uint8_t post_id[EDITORIAL_ID_BYTES], const uint8_t shown[EDITORIAL_HASH_BYTES],
                          screenasks_question *question);
-void press_ask_fill_card(const posting_ask_facts *facts, const posts_entry *entry, press_ask_rooms *rooms,
-                         press_ask_card *card);
 bool press_ask_write_ask(press_ask_ready *ready, const press_ask_card *card);
 
 #endif

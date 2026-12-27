@@ -1,6 +1,8 @@
 #include "apps/club/clubd/press_ask/src/press_ask_internal.h"
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/face/face_collect_posts.h"
+#include "systems/posting/editorial/posting_ask/posting_ask.h"
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
 #include "systems/venue/people/people/people.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
@@ -12,31 +14,13 @@ static const void *press_ask_state_of(evhost *host, uint16_t system, const char 
     return bytes == expected ? state : NULL;
 }
 
-static bool press_ask_load_first(evhost *host, posting_ask_facts *facts) {
-    facts->access = press_ask_state_of(host, CLUB_POSTING, "editorial.posting_access", sizeof(posting_ask_access));
-    facts->posts = press_ask_state_of(host, CLUB_POSTING, "editorial.posts", sizeof(posts_state));
-    facts->pubs = press_ask_state_of(host, CLUB_POSTING, "editorial.publications", sizeof(publications_book));
-    facts->drafting = press_ask_state_of(host, CLUB_POSTING, "editorial.drafting", sizeof(drafting_state));
-    facts->rules = press_ask_state_of(host, CLUB_POSTING, "editorial.rules", sizeof(rules_state));
-    facts->content = press_ask_state_of(host, CLUB_POSTING, "posting.content", sizeof(posting_content_state));
-    return facts->access != NULL && facts->posts != NULL && facts->pubs != NULL && facts->drafting != NULL &&
-           facts->rules != NULL && facts->content != NULL;
+static const void *press_ask_named(void *context, const char *name, size_t bytes) {
+    return bytes > UINT32_MAX ? NULL : press_ask_state_of(context, CLUB_POSTING, name, bytes & UINT32_MAX);
 }
 
-static bool press_ask_load_second(evhost *host, posting_ask_facts *facts) {
-    facts->schedule = press_ask_state_of(host, CLUB_POSTING, "editorial.schedule", sizeof(schedule_state));
-    facts->week_batch = press_ask_state_of(host, CLUB_POSTING, "editorial.week_batch", sizeof(week_batch_state));
-    facts->follow = press_ask_state_of(host, CLUB_POSTING, "editorial.pub_follow", sizeof(pub_follow_state));
-    facts->marks = press_ask_state_of(host, CLUB_POSTING, "editorial.pub_marks", sizeof(pub_marks_state));
-    facts->alerts = press_ask_state_of(host, CLUB_POSTING, "editorial.posting_alerts", sizeof(posting_alerts_state));
-    return facts->schedule != NULL && facts->week_batch != NULL && facts->follow != NULL && facts->marks != NULL &&
-           facts->alerts != NULL;
-}
-
-bool press_ask_load_facts(evhost *host, posting_ask_facts *facts) {
-    *facts = (posting_ask_facts){0};
-    if (host == NULL || !press_ask_load_first(host, facts)) return false;
-    return press_ask_load_second(host, facts);
+bool press_ask_load_facts(evhost *host, int64_t now_utc, posting_view_facts *facts) {
+    const face_day_from from = {.context = host, .state = press_ask_named};
+    return host != NULL && face_posts_facts(&from, now_utc, facts);
 }
 
 static uint32_t press_ask_owner_at(const people_owners *owners, const venue_people_people *people, uint32_t place) {
@@ -58,7 +42,8 @@ static bool press_ask_is_owner(evhost *host, uint32_t person) {
     return false;
 }
 
-bool press_ask_visible(evhost *host, const posting_ask_facts *facts, uint32_t person) {
-    if (facts == NULL || facts->access == NULL || !press_ask_is_owner(host, person)) return false;
-    return posting_ask_role_of(facts->access, person) >= POSTING_ROLE_READER;
+bool press_ask_visible(evhost *host, uint32_t person) {
+    const posting_ask_access *access = press_ask_state_of(host, CLUB_POSTING, "editorial.posting_access", sizeof(posting_ask_access));
+    if (access == NULL || !press_ask_is_owner(host, person)) return false;
+    return posting_ask_role_of(access, person) >= POSTING_ROLE_READER;
 }

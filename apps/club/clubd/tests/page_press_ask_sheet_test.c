@@ -1,0 +1,172 @@
+#include <string.h>
+
+#include "apps/club/clubd/tests/page_press_ask_sheet_kit.h"
+#include "ctest/ctest.h"
+
+typedef bool (*build_fn)(char out_id[POSTS_KIT_DIGITS + 1]);
+
+typedef struct sheet_case {
+    build_fn build;
+    const char *head;
+    const char *place;
+    const char *tail;
+} sheet_case;
+
+typedef struct sheet_label {
+    const char *row;
+    const char *says;
+} sheet_label;
+
+static const char sheet_usual_place[] =
+    "Goes to: Tg main, goes to the channel's main place, no place is set for brand 1 (chat ending in 7776), "
+    "as a feed post (mark 9A5D)|Bot: the real one|"
+    "Destination: the same as for all 3 earlier approved posts on this channel.|";
+
+static const char sheet_live_place[] =
+    "Goes to: Tg main, changes the post that is live (mark 9A5D)|Bot: the real one|"
+    "Destination: the same as for all 4 earlier approved posts on this channel.|";
+
+static bool build_event(char out_id[POSTS_KIT_DIGITS + 1]) {
+    return sheet_kit_start() && sheet_kit_event(out_id);
+}
+
+static bool build_alone(char out_id[POSTS_KIT_DIGITS + 1]) {
+    return sheet_kit_start() && sheet_kit_compose("alone", "A quiet word about Fridays.", out_id);
+}
+
+static bool build_correction(char out_id[POSTS_KIT_DIGITS + 1]) {
+    return sheet_kit_start() && sheet_kit_live_correction(out_id);
+}
+
+static bool build_switched_off(char out_id[POSTS_KIT_DIGITS + 1]) {
+    return sheet_kit_start() && sheet_kit_compose("off", "Cloakroom is free tonight.", out_id) &&
+           sheet_kit_call("\"action\":\"switch_set\",\"channel\":1,\"enabled\":false,\"old_publisher_stopped\":true");
+}
+
+static bool build_by_hand(char out_id[POSTS_KIT_DIGITS + 1]) {
+    return sheet_kit_start() &&
+           sheet_kit_call("\"action\":\"channel_set\",\"channel\":1,\"mode\":2,\"enabled\":true,\"lang_count\":1,"
+                          "\"name\":\"tg_main\"") &&
+           sheet_kit_compose("hand", "Ask at the bar for the list.", out_id);
+}
+
+static const sheet_case sheet_cases[] = {
+    {build_event, "Channel: tg_main|Event: Paper Lanterns|After your yes: it still has to be scheduled|", sheet_usual_place,
+     "Paper Lanterns|Language: en|Version: 2|State: draft|"
+     "Proposed: Sunday, 17 January 2027 at 10:30, when it is approved and then scheduled|"
+     "Button: https://club.example/events/paper-lanterns-01-18/|Starts: Monday, 18 January 2027 at 21:30|"
+     "Ends: Tuesday, 19 January 2027 at 01:30|Date: 2027-01-18 21:30|Picture: poster (mark BED9)|"
+     "Picture: wide (mark 19D3)|"},
+    {build_alone, "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled|",
+     sheet_usual_place,
+     "A quiet word about Fridays.|Language: en|Version: 1|State: draft|Button: none|Date: 2027-01-20 10:25|"},
+    {build_correction, "Channel: tg_main|Event: (written by a person)|After your yes: the change goes out by itself at once|",
+     sheet_live_place,
+     "Doors open at ten.|Language: en|Version: 2|State: draft|Button: none|"
+     "online: this post is live and stays online as it is. Nothing has to be done unless the text online is wrong. "
+     "To correct it, approve this new text.|Date: 2027-01-20 10:25|"},
+    {build_switched_off,
+     "Channel: tg_main|Event: (written by a person)|After your yes: nothing goes out while publishing is switched off; "
+     "when it is switched on in time, it still has to be scheduled|", sheet_usual_place,
+     "Cloakroom is free tonight.|Language: en|Version: 1|State: draft|Button: none|Date: 2027-01-20 10:25|"},
+    {build_by_hand,
+     "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled; this channel is not "
+     "posted through its API, so somebody has to put it up there|", sheet_usual_place,
+     "Ask at the bar for the list.|Language: en|Version: 1|State: draft|Button: none|Date: 2027-01-20 10:25|"},
+};
+
+static const char *const sheet_left_out[] = {
+    "post: ", "event: ", "channel: ", "text_blob: ", "written: ", "content_hash: ", "do: ", "images: ",
+    "publications:", "pub ", "more_publications=", "cut: none"};
+
+static const sheet_label sheet_labels[] = {
+    {"channel_name: ", "Channel: "}, {"title: ", "Event: "},   {"after approve: ", "After your yes: "},
+    {"button: ", "Button: "},        {"starts: ", "Starts: "}, {"ends: ", "Ends: "},
+    {"date: ", "Date: "},            {"lang: ", "Language: "}, {"revision: ", "Version: "},
+    {"state: ", "State: "},          {"needs: ", "Needs: "},   {"proposed: ", "Proposed: "},
+    {"place: ", ", "},               {"image: ", "|Picture: "},
+};
+
+static char sheet_wanted[SHEET_KIT_SHOW_BYTES];
+
+static bool sheet_want(const char *says, const char *value, const char *tail) {
+    size_t used = 0;
+    const char *const pieces[] = {says, value, tail};
+    for (size_t index = 0; index < sizeof pieces / sizeof pieces[0]; index++) {
+        size_t len = strlen(pieces[index]);
+        if (len >= sizeof sheet_wanted - used) return false;
+        memcpy(sheet_wanted + used, pieces[index], len);
+        used += len;
+    }
+    sheet_wanted[used] = '\0';
+    return true;
+}
+
+static void t_every_line_of_five_posts(ctest_t *test) {
+    char post[POSTS_KIT_DIGITS + 1];
+    for (size_t index = 0; index < sizeof sheet_cases / sizeof sheet_cases[0]; index++) {
+        const sheet_case *one = &sheet_cases[index];
+        CHECK(test, one->build(post) && sheet_kit_ask(post));
+        CHECK(test, sheet_want(one->head, one->place, one->tail));
+        CHECK_EQ_STR(test, sheet_kit_lines, sheet_wanted);
+    }
+}
+
+static bool sheet_is_left_out(const char *row) {
+    for (size_t index = 0; index < sizeof sheet_left_out / sizeof sheet_left_out[0]; index++) {
+        if (strncmp(row, sheet_left_out[index], strlen(sheet_left_out[index])) == 0) return true;
+    }
+    return false;
+}
+
+static bool sheet_row_is_said(char *row) {
+    for (size_t index = 0; index < sizeof sheet_labels / sizeof sheet_labels[0]; index++) {
+        const sheet_label *label = &sheet_labels[index];
+        if (strncmp(row, label->row, strlen(label->row)) != 0) continue;
+        char *value = row + strlen(label->row);
+        bool is_picture = strcmp(label->row, "image: ") == 0;
+        if (is_picture && strchr(value, ' ') != NULL) *strchr(value, ' ') = '\0';
+        const char *tail = is_picture ? " (mark " : strcmp(label->row, "place: ") == 0 ? " (mark " : "|";
+        return sheet_want(label->says, value, tail) && strstr(sheet_kit_lines, sheet_wanted) != NULL;
+    }
+    return sheet_want("|", row, "|") && strstr(sheet_kit_lines, sheet_wanted) != NULL;
+}
+
+static uint32_t sheet_rows_lost(ctest_t *test) {
+    char *row = sheet_kit_show;
+    uint32_t lost = 0;
+    for (char *end = strchr(row, '\n'); end != NULL; row = end + 1, end = strchr(row, '\n')) {
+        *end = '\0';
+        if (strcmp(row, "text:") == 0) {
+            CHECK(test, sheet_want("|", end + 1, "|") && strstr(sheet_kit_lines, sheet_wanted) != NULL);
+            return lost;
+        }
+        lost += sheet_is_left_out(row) || sheet_row_is_said(row) ? 0u : 1u;
+    }
+    CHECK(test, false);
+    return lost;
+}
+
+static void t_no_row_of_the_sheet_is_lost(ctest_t *test) {
+    char post[POSTS_KIT_DIGITS + 1];
+    for (size_t index = 0; index < sizeof sheet_cases / sizeof sheet_cases[0]; index++) {
+        CHECK(test, sheet_cases[index].build(post) && sheet_kit_ask(post));
+        CHECK_EQ_U64(test, sheet_rows_lost(test), 0);
+    }
+}
+
+static void t_lines_carry_no_number_hash_or_address(ctest_t *test) {
+    static const char *const never[] = {"e1000000", "images.example", "-100999", "person 1"};
+    char post[POSTS_KIT_DIGITS + 1];
+    for (size_t index = 0; index < sizeof sheet_cases / sizeof sheet_cases[0]; index++) {
+        CHECK(test, sheet_cases[index].build(post) && sheet_kit_ask(post));
+        CHECK(test, strstr(sheet_kit_lines, post) == NULL && strstr(sheet_kit_lines, sheet_kit_hash) == NULL);
+        for (size_t word = 0; word < sizeof never / sizeof never[0]; word++) {
+            CHECK(test, strstr(sheet_kit_lines, never[word]) == NULL);
+        }
+    }
+}
+
+CTEST_SUITE("clubd_page_press_ask_sheet", {"every_line_of_five_posts", t_every_line_of_five_posts},
+            {"no_row_of_the_sheet_is_lost", t_no_row_of_the_sheet_is_lost},
+            {"lines_carry_no_number_hash_or_address", t_lines_carry_no_number_hash_or_address})

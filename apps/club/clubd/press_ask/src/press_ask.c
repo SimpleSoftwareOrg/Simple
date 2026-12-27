@@ -1,19 +1,13 @@
 #include "apps/club/clubd/press_ask/src/press_ask_internal.h"
 
-#include <limits.h>
 #include <string.h>
 
 #include "systems/front/system/front_press.h"
-#include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
-#include "systems/posting/editorial/posts_book/posts_book.h"
 
-enum { PRESS_ASK_MICROS = 1000000, PRESS_ASK_ACTION_SHIFT = 16 };
+enum { PRESS_ASK_ACTION_SHIFT = 16 };
 
 static const char PRESS_ASK_NOT_HERE[] = "This post is not here.";
-static const char PRESS_ASK_NOT_WAITING[] = "This post is not waiting for a yes.";
-static const char PRESS_ASK_OLDER[] = "This page was drawn from an older text. Load it again.";
-static const char PRESS_ASK_TOO_LONG[] = "This post is longer than the page shows whole.";
 static const char PRESS_ASK_UNABLE[] = "No question could be opened just now. Try again.";
 static const char PRESS_ASK_FULL[] = "Too many questions are open right now. Wait a moment and try again.";
 
@@ -40,37 +34,18 @@ static press_ask_tap_status press_ask_refuse(press_ask_tap_ask *ask, const char 
     return PRESS_ASK_TAP_REFUSED;
 }
 
-static bool press_ask_check_hash(const posting_ask_outlook *after, core_str_t seen,
-                                 uint8_t shown[EDITORIAL_HASH_BYTES], const char **words) {
-    uint8_t seen_hash[EDITORIAL_HASH_BYTES];
-    if (after->post.will.kind == APPROVAL_WORDS_NOT_ASKED || after->post.will.kind == APPROVAL_WORDS_CANNOT) {
-        *words = PRESS_ASK_NOT_WAITING;
-        return false;
-    }
-    if (!approval_words_sheet_hash(&after->post, &ask_desk.judge_room.gate.approval, shown)) {
-        *words = PRESS_ASK_NOT_WAITING;
-        return false;
-    }
-    if (!posting_fields_parse_hex(seen, seen_hash, sizeof seen_hash) || !press_ask_same_bytes(seen_hash, shown, EDITORIAL_HASH_BYTES)) {
-        *words = PRESS_ASK_OLDER;
-        return false;
-    }
-    return true;
-}
-
-static bool press_ask_build_question(const pageserve_press *press, const posts_entry *entry,
-                                     const uint8_t shown[EDITORIAL_HASH_BYTES]) {
+static bool press_ask_build_question(const pageserve_press *press) {
+    const press_ask_sheet *sheet = &ask_desk.sheet;
     ask_desk.pending = (screenasks_question){.person = press->person.number,
                                              .action = press_ask_action_of(FRONT_PRESS_POSTING, FRONT_PRESS_POSTING_APPROVE),
                                              .part = 1, .parts = 1, .offers_yes = true};
-    memcpy(ask_desk.pending.shown, shown, EDITORIAL_HASH_BYTES);
-    return press_ask_make_args(entry->post_id, shown, &ask_desk.pending);
+    memcpy(ask_desk.pending.shown, sheet->shown, EDITORIAL_HASH_BYTES);
+    return press_ask_make_args(sheet->entry->post_id, sheet->shown, &ask_desk.pending);
 }
 
-static press_ask_tap_status press_ask_finish_open(press_ask_tap_ask *ask, const posts_entry *entry,
-                                                  const uint8_t shown[EDITORIAL_HASH_BYTES], const screenasks_number *number) {
+static press_ask_tap_status press_ask_finish_open(press_ask_tap_ask *ask, const screenasks_number *number) {
     screenasks_opened opened;
-    if (!press_ask_build_question(ask->press, entry, shown)) {
+    if (!press_ask_build_question(ask->press)) {
         memset(&ask_desk.pending, 0, sizeof ask_desk.pending);
         return press_ask_refuse(ask, PRESS_ASK_UNABLE);
     }
@@ -80,57 +55,30 @@ static press_ask_tap_status press_ask_finish_open(press_ask_tap_ask *ask, const 
     return press_ask_refuse(ask, opened == SCREENASKS_FULL ? PRESS_ASK_FULL : PRESS_ASK_UNABLE);
 }
 
-static press_ask_tap_status press_ask_open_one(press_ask_tap_ask *ask, const posting_ask_facts *facts,
-                                               const posts_entry *entry, const uint8_t shown[EDITORIAL_HASH_BYTES]) {
+static press_ask_tap_status press_ask_open_one(press_ask_tap_ask *ask, const posting_view_facts *facts) {
     screenasks_number number = {0};
-    press_ask_card card = {0};
+    press_ask_card card = {.facts = facts, .sheet = &ask_desk.sheet};
     if (ask_desk.random.ops->fill(ask_desk.random.ctx, number.bytes, sizeof number.bytes) != PORTS_RANDOM_OK) {
         return press_ask_refuse(ask, PRESS_ASK_UNABLE);
     }
-    posting_fields_format_hex(number.bytes, sizeof number.bytes, ask_desk.rooms.number_hex);
-    card.number = (core_str_t){.ptr = ask_desk.rooms.number_hex, .len = sizeof ask_desk.rooms.number_hex};
-    press_ask_fill_card(facts, entry, &ask_desk.rooms, &card);
-    if (!press_ask_write_ask(ask->ready, &card)) return press_ask_refuse(ask, PRESS_ASK_TOO_LONG);
-    return press_ask_finish_open(ask, entry, shown, &number);
-}
-
-static bool press_ask_now_us(int64_t now_utc, int64_t *now_us) {
-    if (now_utc < INT64_MIN / PRESS_ASK_MICROS || now_utc > INT64_MAX / PRESS_ASK_MICROS) return false;
-    *now_us = now_utc * PRESS_ASK_MICROS;
-    return true;
-}
-
-static const posts_entry *press_ask_find_post(evhost *host, const pageserve_press *press, posting_ask_facts *facts) {
-    uint8_t post_id[EDITORIAL_ID_BYTES];
-    if (!press_ask_load_facts(host, facts) || !press_ask_visible(host, facts, press->person.number)) return NULL;
-    if (!posting_fields_parse_hex(press->thing, post_id, sizeof post_id)) return NULL;
-    return posts_find(facts->posts, post_id);
-}
-
-static press_ask_tap_status press_ask_check_post(press_ask_tap_ask *ask, const posting_ask_facts *facts,
-                                                 const posts_entry *entry, uint8_t shown[EDITORIAL_HASH_BYTES]) {
-    int64_t now_us = 0;
-    const posting_ask_outlook *after;
-    const char *words = PRESS_ASK_NOT_WAITING;
-    if (!press_ask_now_us(ask->press->now_utc, &now_us)) return press_ask_refuse(ask, PRESS_ASK_NOT_WAITING);
-    after = posting_ask_after_approve(facts, &ask_desk.judge_room, entry, now_us);
-    if (!press_ask_check_hash(after, ask->press->seen, shown, &words)) return press_ask_refuse(ask, words);
-    if (entry->text_bytes > POSTING_COLUMNS_TEXT_MAX_BYTES || posts_text_of(facts->posts, entry->post_id).len > POSTING_COLUMNS_TEXT_MAX_BYTES) {
-        return press_ask_refuse(ask, PRESS_ASK_TOO_LONG);
-    }
-    return PRESS_ASK_TAP_OPENED;
+    posting_fields_format_hex(number.bytes, sizeof number.bytes, ask_desk.number_hex);
+    card.number = (core_str_t){.ptr = ask_desk.number_hex, .len = sizeof ask_desk.number_hex};
+    if (!press_ask_write_ask(ask->ready, &card)) return press_ask_refuse(ask, press_ask_too_long);
+    return press_ask_finish_open(ask, &number);
 }
 
 press_ask_tap_status press_ask_tap(press_ask_tap_ask *ask) {
-    posting_ask_facts facts;
-    const posts_entry *entry;
-    uint8_t shown[EDITORIAL_HASH_BYTES];
+    posting_view_facts facts;
+    const char *words;
     if (ask == NULL || ask->press == NULL || ask->ready == NULL) return PRESS_ASK_TAP_REFUSED;
     if (!ask_desk.has_mono || !ask_desk.has_random) return press_ask_refuse(ask, PRESS_ASK_UNABLE);
-    entry = press_ask_find_post(ask->host, ask->press, &facts);
-    if (entry == NULL) return press_ask_refuse(ask, PRESS_ASK_NOT_HERE);
-    if (press_ask_check_post(ask, &facts, entry, shown) != PRESS_ASK_TAP_OPENED) return PRESS_ASK_TAP_REFUSED;
-    return press_ask_open_one(ask, &facts, entry, shown);
+    if (!press_ask_load_facts(ask->host, ask->press->now_utc, &facts) || !press_ask_visible(ask->host, ask->press->person.number)) {
+        return press_ask_refuse(ask, PRESS_ASK_NOT_HERE);
+    }
+    ask_desk.sheet.room = &ask_desk.view_room;
+    words = press_ask_read_sheet(&facts, ask->press, &ask_desk.sheet);
+    if (words != NULL) return press_ask_refuse(ask, words);
+    return press_ask_open_one(ask, &facts);
 }
 
 static screenasks_press press_ask_press_of(const pageserve_press *press) {

@@ -5,15 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/jw/jw.h"
-#include "systems/posting/editorial/drafting_book/drafting_book.h"
 #include "systems/posting/editorial/posting_fields/posting_fields.h"
-#include "systems/posting/editorial/posts_book/posts_book.h"
-
-bool press_ask_same_bytes(const uint8_t *left, const uint8_t *right, size_t count) {
-    uint32_t diff = 0;
-    for (size_t index = 0; index < count; index++) diff |= (uint32_t)left[index] ^ (uint32_t)right[index];
-    return diff == 0;
-}
 
 typedef struct press_ask_cleaner {
     core_str_t source;
@@ -45,7 +37,7 @@ static void press_ask_copy_sign(press_ask_cleaner *cleaner, size_t place, size_t
     cleaner->used += step;
 }
 
-static core_str_t press_ask_clean_text(core_str_t source, char *dest, size_t capacity, bool keep_lines) {
+core_str_t press_ask_clean_text(core_str_t source, char *dest, size_t capacity, bool keep_lines) {
     press_ask_cleaner cleaner = {.source = source, .dest = dest, .capacity = capacity, .keep_lines = keep_lines};
     const unsigned char *bytes = (const unsigned char *)source.ptr;
     size_t place = 0;
@@ -63,22 +55,44 @@ static core_str_t press_ask_clean_text(core_str_t source, char *dest, size_t cap
     return (core_str_t){.ptr = dest, .len = cleaner.used};
 }
 
-void press_ask_fill_card(const posting_ask_facts *facts, const posts_entry *entry, press_ask_rooms *rooms,
-                         press_ask_card *card) {
-    const posting_sheets_books books = {.posts = facts->posts, .content = facts->content};
-    char post_hex[EDITORIAL_ID_BYTES * 2];
-    core_str_t raw_title;
-    core_str_t raw_channel;
-    core_str_t raw_text;
-    posting_fields_format_hex(entry->post_id, EDITORIAL_ID_BYTES, post_hex);
-    raw_title = posting_sheets_title_of(&books, (core_str_t){post_hex, sizeof post_hex}, rooms->title_raw);
-    if (raw_title.len == 0) raw_title = core_str_from_cstr("Approve this post?");
-    raw_channel = posting_columns_channel_words(drafting_channel_name(facts->drafting, entry->channel), entry->channel,
-                                                rooms->channel_raw, sizeof rooms->channel_raw);
-    raw_text = posts_text_of(facts->posts, entry->post_id);
-    card->title = press_ask_clean_text(raw_title, rooms->title_clean, sizeof rooms->title_clean, false);
-    card->channel = press_ask_clean_text(raw_channel, rooms->channel_clean, sizeof rooms->channel_clean, false);
-    card->text = press_ask_clean_text(raw_text, rooms->text_clean, sizeof rooms->text_clean, true);
+void press_ask_add(press_ask_out *out, core_str_t piece) {
+    if (piece.len > out->capacity - out->used) {
+        out->lost = true;
+        return;
+    }
+    out->used += press_ask_clean_text(piece, out->room + out->used, out->capacity - out->used, false).len;
+}
+
+void press_ask_add_words(press_ask_out *out, const char *words) {
+    press_ask_add(out, core_str_from_cstr(words));
+}
+
+void press_ask_add_mark(press_ask_out *out, const uint8_t mark[PRESS_ASK_MARK_BYTES]) {
+    static const char digits[] = "0123456789ABCDEF";
+    char signs[PRESS_ASK_MARK_BYTES * 2];
+    for (size_t index = 0; index < PRESS_ASK_MARK_BYTES; index++) {
+        signs[index * 2u] = digits[mark[index] >> 4u];
+        signs[index * 2u + 1u] = digits[mark[index] & 0x0Fu];
+    }
+    press_ask_add_words(out, " (mark ");
+    press_ask_add(out, (core_str_t){.ptr = signs, .len = sizeof signs});
+    press_ask_add_words(out, ")");
+}
+
+void press_ask_end_line(press_ask_out *out) {
+    json_w_string(out->writer, (core_str_t){.ptr = out->room, .len = out->used});
+    out->used = 0;
+}
+
+void press_ask_line(press_ask_out *out, const char *says, core_str_t value) {
+    press_ask_add_words(out, says);
+    press_ask_add(out, value);
+    press_ask_end_line(out);
+}
+
+static void press_ask_put_post_text(press_ask_out *out, core_str_t text) {
+    if (text.len == 0u) return;
+    json_w_string(out->writer, press_ask_clean_text(text, out->room, out->capacity, true));
 }
 
 static void press_ask_put_field(json_writer_t *writer, const char *name, core_str_t value) {
@@ -86,12 +100,17 @@ static void press_ask_put_field(json_writer_t *writer, const char *name, core_st
     json_w_string(writer, value);
 }
 
-static void press_ask_put_lines(json_writer_t *writer, const press_ask_card *card) {
+static bool press_ask_put_lines(json_writer_t *writer, const press_ask_card *card) {
+    press_ask_sheet *sheet = card->sheet;
+    press_ask_out out = {.writer = writer, .room = sheet->line, .capacity = sizeof sheet->line};
     json_w_key(writer, core_str_from_cstr("lines"));
     json_w_begin_array(writer);
-    json_w_string(writer, card->channel);
-    json_w_string(writer, card->text);
+    press_ask_rows_first(&out, sheet->rows);
+    press_ask_place(&out, card->facts, sheet);
+    press_ask_put_post_text(&out, sheet->text);
+    press_ask_rows(&out, sheet->rows);
     json_w_end_array(writer);
+    return !out.lost;
 }
 
 static void press_ask_put_buttons(json_writer_t *writer) {
@@ -104,16 +123,17 @@ static void press_ask_put_buttons(json_writer_t *writer) {
 bool press_ask_write_ask(press_ask_ready *ready, const press_ask_card *card) {
     core_buf_t buffer;
     json_writer_t writer;
+    bool is_whole;
     if (ready == NULL || card == NULL || !core_buf_init(&buffer, ready->bytes, sizeof ready->bytes)) return false;
     if (!json_w_init(&writer, &buffer)) return false;
     json_w_begin_object(&writer);
     press_ask_put_field(&writer, "outcome", core_str_from_cstr("ask"));
     press_ask_put_field(&writer, "number", card->number);
-    press_ask_put_field(&writer, "title", card->title);
-    press_ask_put_lines(&writer, card);
+    press_ask_put_field(&writer, "title", core_str_from_cstr("Approve this post?"));
+    is_whole = press_ask_put_lines(&writer, card);
     press_ask_put_buttons(&writer);
     json_w_end_object(&writer);
-    if (!json_w_done(&writer) || core_buf_len(&buffer) > UINT32_MAX) return false;
+    if (!is_whole || !json_w_done(&writer) || core_buf_len(&buffer) > UINT32_MAX) return false;
     ready->len = core_buf_len(&buffer) & UINT32_MAX;
     return true;
 }

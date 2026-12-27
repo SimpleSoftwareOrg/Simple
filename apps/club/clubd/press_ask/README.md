@@ -2,25 +2,79 @@
 
 In-memory store and posting-approval checks for presses that ask a question before writing `press.asked`.
 Currently handles `posting.approve` only; `posting.schedule` and `notifications.mark_done` stay refused by `press`.
+No page draws the button for it yet and no switch turns it on by itself.
 
 - `press_ask_reset()` clears the open questions, ports and scratch storage. Called by `clubd_press_told` on start and restart, so no question survives a restart.
 - `press_ask_ports(mono, random)` stores the injected monotonic clock and random source (from `world->mono` and `world->random`). Tests may swap either port directly.
-- `press_ask_tap(host, press, result)` reads the venue owners/people and posting states now, checks visibility (active owner and `POSTING_ROLE_READER`), verifies the post is waiting for a yes via `posting_ask_after_approve`, computes the sheet hash with `approval_words_sheet_hash`, checks `press->seen` against it, checks the post text fits whole (`8,192` bytes), draws 16 random bytes from `random`, writes the `ask` JSON with `lib/fmt/jw`, and opens the question in `screenasks`. Nothing is written to the event log.
+- `press_ask_tap(host, press, result)` reads the venue owners/people and posting states now, checks visibility (active owner and `POSTING_ROLE_READER`), reads the sheet once (`posting_view_visit_show`, the same sheet as `posting show`), runs the checks below, draws 16 random bytes, writes the `ask` JSON with `lib/fmt/jw`, and opens the question in `screenasks`. Nothing is written to the event log.
 - `press_ask_yes(press, result)` calls `screenasks_yes` with the request's person and `mono` time, returning the held action, arguments and `shown` hash only on `SCREENASKS_DONE`.
 - `press_ask_no(press)` calls `screenasks_no` with the request's person and `mono` time.
 
-Visibility refusals (unknown id, missing post, non-owner, missing reader role) all return the same sentence: `"This post is not here."`.
-Title and lines are read from posting (`posting_sheets_title_of`, `posting_columns_channel_words`, `posts_text_of`), cleaned with `lib/fmt/jutf8`, and encoded with `lib/fmt/jw`. The post text keeps line breaks; hidden/bidi characters (except valid emoji joiners/selectors), other controls and invalid UTF-8 become spaces.
-The stored `arguments` hold `{"post_id":"<32 hex>","content_hash":"<64 hex>"}` (128 bytes) built from the server's own computed hash, never from `press->seen`.
+The sheet, the post text and the hash of one question come from that one read. The stored `arguments` hold `{"post_id":"<32 hex>","content_hash":"<64 hex>"}` (128 bytes) built from the sheet's hash, never from `press->seen`. `posting_approve` checks the hash again.
+
+## Checks at a tap, in this order
+
+The first that fails answers; nothing is written.
+
+| Needed | Words when it is not so |
+|---|---|
+| the person may see it and the post exists | This post is not here. |
+| the sheet says it can be approved | This post is not waiting for a yes. |
+| no channel refused it before (`face_posts_refused`) | A channel refused this post before. Look at it with Claude first. |
+| the sheet was read whole (unread day and prices aside) | This post could not be read whole here. Look at it with Claude. |
+| the text is at most 8,192 bytes | This post is longer than the page shows whole. |
+| no `unseen:` row, and the cleaned text is the text | The text holds signs nobody can see. Look at it with Claude first. |
+| no `choose:` row | There are two texts for this post. Choose one with Claude first. |
+| the hash is 64 signs and equals `seen` | This page was drawn from an older text. Load it again. |
+| the answer fits | This post is longer than the page shows whole. |
+
+## Lines of the question
+
+The title is always `Approve this post?`. Lines, in order:
+
+1. `Channel:`, `Event:`, `After your yes:` (rows `channel_name:`, `title:`, `after approve:`).
+2. `Goes to: NAME, ROW (mark XXXX)` (row `place:`), `Bot: the TEST bot` or `Bot: the real one`, and, when the place is known, a `Destination:` line that compares it with every post of the channel that has a remembered place (every post approved before, this one too).
+3. The post text whole, line breaks kept (no line when it is empty).
+4. Every other row of the sheet, in the sheet's order, up to `text:`. Labels: `Button`, `Starts`, `Ends`, `Date`, `Language`, `Version`, `State`, `Needs`, `Proposed`, `Picture`; a row without a label is shown as it is, so a new row of posting is shown too. A picture is `Picture: NAME (mark XXXX)`.
+
+A mark is the first two bytes, in hex, of the SHA-256 of a picture's address, or of the destination. Addresses and chat numbers are not shown.
+
+## What the hash covers and where it shows
+
+| Changed value | Line that changes |
+|---|---|
+| text | the text |
+| button address | `Button` |
+| picture name, order, address | `Picture` |
+| event title | `Event` |
+| start, end, time zone | `Starts`, `Ends`, `Date` |
+| channel name | `Channel` |
+| destination | `Goes to` mark, `Destination` |
+| test or live bot | `Bot` |
+| channel switched off | `After your yes` |
+| planned day | `Proposed` |
+
+An approval that ended because the button changed leaves the post stale: no question opens until it is edited.
+
+## Rows left out
+
+| Row | Why |
+|---|---|
+| `post:`, `event:`, `channel:`, `text_blob:`, `written:` | numbers, no words for a person |
+| `content_hash:` | the hash itself |
+| `do:` | says to approve |
+| `images:` | each picture has its own row |
+| `publications:`, `publications: `, `pub `, `more_publications=` | earlier sendings; posting's README lists them as free to differ |
+| `cut: none` | nothing was cut |
 
 ## Loop bounds
 
-There are no nested loops in `press_ask`:
+No allocation. The sheet is at most `POSTING_VIEW_SHOW_MAX` bytes.
 
+- Each of the 3 fixed rows is one pass over the sheet; all other rows are one more pass. A row is compared with at most 9 labels, 13 left-out starts and 3 fixed rows.
+- `press_ask_count_places`: one pass over `POSTING_CONTENT_POSTS_CAP` posts.
+- `press_ask_clean_text`: one forward pass over its input; `place` advances by at least 1 byte on every step and stops at the input's end or at `capacity`.
 - `press_ask_is_owner`: scans at most `PEOPLE_OWNERS_MAX` entries.
-- `press_ask_clean_text`: single forward pass over `source.len` (at most `90`, `32` or `8,192` bytes); `place` advances by at least 1 byte on every step and stops at `source.len` or `capacity`.
-- `press_ask_same_bytes`: fixed loop of `EDITORIAL_HASH_BYTES` (32).
 - `screenasks` operations: single passes bounded by `SCREENASKS_OPEN_MAX` (64) and `SCREENASKS_NUMBER_BYTES` (16).
-- `posting_fields_parse_hex` and `posting_fields_format_hex`: bounded by 16 or 32 bytes.
 
-Tests live in `apps/club/clubd/tests/page_press_ask_test.c`.
+Tests live in `apps/club/clubd/tests/page_press_ask_*`.
