@@ -49,8 +49,9 @@ The files that are looked at before a start because a key or a login lies in the
 once at the start. A file that is wrong, not whole, longer than 8,192 bytes or not readable stops the start with one line that says what and
 where. Without the file the factory works on the one project of its settings, as before.
 
-With the file, project 1 has its repository, label, image and tools from there. `FACTORY_AGENT_IMAGE`, `FACTORY_TOOLCHAINS` and
-`FACTORY_ISSUE_LABEL` may still be given, but one that says something else than the file stops the start by its name. `FACTORY_AGENT_IMAGE` stays the
+With the file, project 1 has its repository, label, image and tools from there. `FACTORY_TOOLCHAINS` and
+`FACTORY_ISSUE_LABEL` may still be given, but one that says something else than the file stops the start by its name. `FACTORY_AGENT_IMAGE` counts
+before the `image` of project 1 in the file: every version of the factory brings its own (`apps/factory/package`). `FACTORY_AGENT_IMAGE` stays the
 switch: without it every project runs the placeholder. Each further project N gets command rows of its own (`apps/factory/app/README.md`), with its image
 and tools, and the mirrors `work/mirror-pN` and `work/gate-mirror-pN`. A project without `gate_repository` has no mirror of a gate. The `tools` of a further
 project must be an existing folder that a container may see, else the start stops with one line that names the project. For project 1 it is the line of

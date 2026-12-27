@@ -119,6 +119,18 @@ static void the_sixth_66_of_a_ticket_sets_it_aside(ctest_t *test) {
     CHECK_EQ_U64(test, loopwork_machine_ticket()->machines, 0);
 }
 
+static void the_sixth_that_is_also_the_third_in_a_row_stops_the_loop(ctest_t *test) {
+    CHECK(test, loopwork_machine_begin(loopwork_machine_not_ready));
+    loopwork_machine_until_machines(3);
+    loopstage_put(&loopwork_machine_stage, "orders", "{\"what\": \"go\"}\n");
+    loopwork_machine_minutes(1);
+    CHECK_EQ_STR(test, loopwork_machine_work.book.halt, "");
+    loopwork_machine_until_machines(6);
+    CHECK_EQ_I64(test, loopwork_machine_ticket()->state, LOOPBOOK_ASIDE);
+    CHECK(test, loopwork_machine_work.book.halt[0] != '\0');
+    CHECK_EQ_U64(test, loopwork_machine_said("PERSON #7: 6 of its runs ended with 66"), 1);
+}
+
 static void a_run_whose_words_come_later_is_waited_for(ctest_t *test) {
     CHECK(test, loopwork_machine_begin(loopwork_machine_untold));
     while (loopwork_machine_stage.counts.starts == 0) loopwork_machine_minutes(1);
@@ -138,4 +150,5 @@ CTEST_SUITE("loopwork_machine",
             {"a_machine_that_is_not_ready_costs_no_try_and_stops_the_loop", a_machine_that_is_not_ready_costs_no_try_and_stops_the_loop},
             {"only_a_run_that_reached_its_agent_begins_the_count_again", only_a_run_that_reached_its_agent_begins_the_count_again},
             {"the_sixth_66_of_a_ticket_sets_it_aside", the_sixth_66_of_a_ticket_sets_it_aside},
+            {"the_sixth_that_is_also_the_third_in_a_row_stops_the_loop", the_sixth_that_is_also_the_third_in_a_row_stops_the_loop},
             {"a_run_whose_words_come_later_is_waited_for", a_run_whose_words_come_later_is_waited_for})

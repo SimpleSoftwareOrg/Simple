@@ -99,6 +99,7 @@ checked = [
     "tools/hwwarn",
     "tools/lake",
     "tools/landaudit",
+    "tools/landcopy",
     "tools/landfit",
     "tools/landmove",
     "tools/landtrial",

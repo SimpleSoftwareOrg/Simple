@@ -17,7 +17,7 @@ output says what to do, mostly `go-on`).
 |---|---|---|
 | `check` | writes the hold file; the conditions below; `look` of both versions; replay of a copy of the past, and the way back | `change`, `refused` |
 | `change` | the conditions again; sum of the events so far; `starter take` | `watch`, `refused` |
-| `watch` | until the starter calls the trial passed: every 5 s the version must answer and the old events must keep their sum | `settle`, `back` |
+| `watch` | until the starter calls the trial passed: every 5 s the old events must keep their sum, every 15 s the version must answer: `runs` until it has once, then `status`, and `runs` again at the end | `settle`, `back` |
 | `back` | `starter back`, again and again, unless the starter did it already; waits for the old version | `left` |
 | `settle` | asks once more whether the new version runs and has passed; `DIGEST settle` raises the lowest number that may run | `stays` |
 

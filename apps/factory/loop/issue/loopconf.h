@@ -59,6 +59,7 @@ typedef struct loopconf {
     core_str_t docker;
     core_str_t check_image;
     core_str_t check_tools;
+    core_str_t gate_mirror;
     int64_t check_minutes;
     int64_t reading_minutes;
     int64_t project;

@@ -49,6 +49,7 @@ typedef struct loopwork_wait {
 typedef struct loopwork_clock {
     int64_t run;
     int64_t from_ms;
+    int64_t last_ms;
 } loopwork_clock;
 
 typedef struct loopwork {
@@ -89,6 +90,8 @@ typedef struct loopwork {
     bool rested;
     bool quiet;
     int64_t unknown_neighbour;
+    uint32_t unchecked;
+    int64_t said_stays;
     loopwork_wait wait[LOOPWORK_LATER];
     core_arena_t arena[LOOPWORK_STORES];
     core_arena_t large;
