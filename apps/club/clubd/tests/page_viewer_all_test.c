@@ -118,10 +118,11 @@ static const all_page all_day[] = {{"/",
      "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.text "
      "b1.night.rows.lead.open_rows.to b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b4._title "
      "b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short b4.nights.rows.id b4.nights.rows.to "
-     "b4.nights.rows.begins.text b4.nights.more.id b4.nights.more.words b4.nights.more.next.id b4.nights.more.next.list "
+     "b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text b4.nights.more.id b4.nights.more.words "
+     "b4.nights.more.next.id b4.nights.more.next.list "
      "b4.nights.more.next.after b4.nights.more.next.words"}, {"/nights",
      "_.title _.as_of _.again nav.route b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
-     "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins.text"}, {"/night/2027-01-16",
+     "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
      "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
      "b2.night.rows.events.head.time_words b2.night.rows.ways.id"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
@@ -253,9 +254,9 @@ static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words text text id name price_words text id text "
      "text id id id text to text; my_shifts: id id title day_words time_words position to text id day_words time_words "
-     "position text; coming: id to day_short title_short end_words text; "},
+     "position text; coming: id to day_short title_short end_words text text text; "},
     {"/nights",
-     "coming: id to day_short title_short end_words text; "},
+     "coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
      "text id text text id id id; "},

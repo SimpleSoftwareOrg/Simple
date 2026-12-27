@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""The engines of buildhand: Buck2 with a pretended program, and the Python tests of folders."""
+"""The engines of buildhand: Buck2 with a pretended program, what one program of the tree came to, and the Python tests of folders."""
 
-import hashlib
 import json
 import os
 import pathlib
@@ -19,6 +18,9 @@ LATE = {"id": "one/works", "status": "fail", "reason": "timeout after 10 s"}
 WRONG = {"id": "one/works", "status": "fail", "reason": "want 3, got 4"}
 
 
+RUN = '[ $# = 4 ] || exit 9\ncp "$PLAN/one" "$2"\necho "the report" > "$3"\n'
+
+
 def results(*rows, total=None):
     passed = sum(row["status"] == "pass" for row in rows)
     return "".join(json.dumps(row) + "\n" for row in [*rows, {"summary": {"total": len(rows) if total is None else total, "passed": passed}}])
@@ -34,110 +36,135 @@ class EnginesTest(unittest.TestCase):
         (self.room / "home").mkdir()
         self.least = 0
         self.rows = {}
-        self.plan(said="", code="0", worked="", fuzz="")
+        self.plan(said="", code="0", worked="", runs="", others="", starts="{}")
 
     def plan(self, **files):
         for name, text in files.items():
             (self.room / name).write_text(text, encoding="utf-8")
 
-    def target(self, name, file=None, text="", success="SUCCESS"):
-        """A target of the report, with an output of its own."""
-        outputs = {}
-        if file:
-            path = pathlib.Path("buck-out/v2/art/lib/a") / f"__{name}__" / file
-            (self.room / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.room / path).write_text(text, encoding="utf-8")
-            outputs = {"DEFAULT": [str(path)]}
+    def target(self, name, success="SUCCESS", needed=True):
+        """A target of the report. One that ends with _results or _fuzz runs a program."""
+        outputs = {"needed": ["file"]} if needed and success == "SUCCESS" else {}
         self.rows[f"small//lib/a:{name}"] = {"success": success, "outputs": outputs, "configured": {"here": {}}}
 
     def engine(self, name, *words):
         ran = subprocess.run([sys.executable, "-B", "-c", START, str(ENGINES), str(self.room / "cgroup"), str(self.least), str(ENGINES / f"{name}.py"), *words], cwd=self.room, capture_output=True, text=True, timeout=60,
-                             env={**os.environ, "PLAN": str(self.room), "HOME": str(self.room / "home")}, check=False)
+                             env={**os.environ, "PLAN": str(self.room), "HOME": str(self.room / "home"), "TMPDIR": str(self.room / "cgroup")}, check=False)
         self.assertEqual((ran.returncode, ran.stderr), (int("left .buckconfig" in ran.stdout), ""))
         said = [line.split("\t")[1:] for line in ran.stdout.splitlines() if line.startswith("hand\t")]
         return [row for row in said if row[0] not in ("peak", "held")]
 
-    def events(self, **other):
-        """The log of the pretended Buck2: the digests of what lies there now, unless the test knows it better."""
-        lines = ["not an action\n"]
-        for target in self.rows:
-            files = (self.room / "buck-out/v2/art/lib/a" / f"__{target.split(':')[1]}__").glob("*")
-            digests = [hashlib.sha256(path.read_bytes()).hexdigest()[:8] for path in files if path.is_file()]
-            package, name = target.split(":")
-            action = {"key": {"owner": {"TargetLabel": {"label": {"package": package, "name": name}}}}, "outputs": [{"tiny_digest": word} for word in other.get(name, digests)]}
-            lines.append(json.dumps({"Event": {"data": {"SpanEnd": {"data": {"ActionExecution": action}}}}}) + "\n")
-        (self.room / "events").write_text("".join(lines), encoding="utf-8")
+    def events(self, *actions):
+        """The log of the pretended Buck2: kind and category of what it ran."""
+        rows = [{"Event": {"data": {"SpanEnd": {"data": {"ActionExecution": {"kind": kind, "name": {"category": category}}}}}}} for kind, category in actions]
+        self.plan(events="not an action\n" + "".join(json.dumps(row) + "\n" for row in rows))
 
-    def buck2(self, *names, mode="release", warm=False, report=True, log=None):
-        self.events(**(log or {}))
-        (self.room / "report").write_text(json.dumps({"results": self.rows}) if report else "", encoding="utf-8")
-        return self.engine("buck2", mode, "--buck2", str(HERE / "buck2.sh"), "--config", "file", "--platform", "for_{mode}", *(["--warm"] if warm else []), "--", *(names or ["//lib/a:"]))
+    def buck2(self, *names, mode="release", warm=False, report=True, actions=(("Run", "compile"), ("Write", "write")), kind="ctest_results"):
+        """Asks for the names, with programs for all targets of the plan that run one."""
+        self.events(*actions)
+        runs = [target for target in self.rows if target.endswith(("_results", "_fuzz"))]
+        starts = {}
+        for target in runs:
+            starts[f"(target: `{target} (x)`, id: `1`)"] = {"category": "write", "identifier": "run.sh", "contents": f"run {target}"}
+            starts[f"(target: `{target} (x)`, id: `2`)"] = {"category": kind, "cmd": f"[/bin/sh, buck-out/run.sh, buck-out/{target.split(':')[1]}, results.jsonl, tools/symbolizer]"}
+            (self.room / "buck-out" / target.split(":")[1]).write_text(self.text, encoding="utf-8")
+        self.plan(runs="".join(f"{target}\n" for target in runs), others="".join(f"{target}\n" for target in self.rows if target not in runs), starts=self.starts or json.dumps(starts))
+        (self.room / "report").write_text(json.dumps({"results": {target: row for target, row in self.rows.items() if target != self.left}}) if report else "", encoding="utf-8")
+        return self.engine("buck2", mode, "--buck2", str(HERE / "buck2.sh"), "--config", "file", "--platform", "for_{mode}", "--only", "compile,link", *(["--warm"] if warm else []), "--", *(names or ["//lib/a:"]))
 
-    def test_green_ran_in_a_new_box_and_is_stored_when_nothing_ran_in_a_warm_one(self):
-        self.target("one_results", "results.jsonl", results(RIGHT))
-        self.assertEqual(self.buck2(), [["ran", "//lib/a:"], ["end"]])
-        self.assertIn("--target-platforms for_release", (self.room / "calls").read_text(encoding="utf-8"))
-        self.assertEqual(self.buck2(warm=True), [["stored", "//lib/a:"], ["end"]])
+    starts, text, left = "", "program", ""
+
+    def named(self, said):
+        """The programs that an engine named, without their numbers."""
+        return [[*row[1:3], *row[4:5]] for row in said if row[0] == "test"]
+
+    def test_it_builds_what_a_test_needs_and_names_the_program(self):
+        self.target("one_results")
+        self.target("one")
+        said = self.buck2()
+        stamp = said[0][3]
+        self.assertEqual(said, [["test", "//lib/a:", "//lib/a:one_results", stamp, "ctest_results", f"buck-out/hand/{stamp}.sh", "buck-out/one_results", "tools/symbolizer"], ["ran", "//lib/a:"], ["end"]])
+        self.assertEqual((self.room / f"buck-out/hand/{stamp}.sh").read_text(encoding="utf-8"), "run small//lib/a:one_results")
+        calls = (self.room / "calls").read_text(encoding="utf-8")
+        self.assertIn("--target-platforms for_release", calls)
+        self.assertIn("--skip-incompatible-targets", calls)
+        self.assertEqual((self.room / "asked-for").read_text(encoding="utf-8"), "//lib/a:one_results[needed]\n//lib/a:one\n")
+        self.assertEqual(self.buck2()[0][3], stamp)
+        self.text = "another"
+        self.assertNotEqual(self.buck2()[0][3], stamp)
+        self.assertEqual(self.buck2(kind="other")[-1], ["fault", "Buck2 does not tell how //lib/a:one_results starts"])
+
+    def test_a_target_that_the_report_leaves_out_is_a_machine_fault(self):
+        for left in ("one_results", "one"):
+            self.rows = {}
+            for name in ("one_results", "one", "two_results", "two"):
+                self.target(name)
+            self.left = f"small//lib/a:{left}"
+            self.assertEqual(self.buck2()[-1], ["fault", f"Buck2 says nothing about //lib/a:{left}"])
+        self.target("two", success="FAIL")
+        self.plan(code="3", said="[time] Action failed: small//lib/a:two (x) (compile)\n[time] a.c:3: error: no member\n")
+        self.assertEqual(self.buck2()[-2:], [["red", "//lib/a:two", "a.c:3: error: no member"], ["end"]])
+
+    def test_nothing_ran_in_a_warm_box_is_stored(self):
+        self.target("one_results")
+        self.assertEqual(self.buck2(warm=True)[1:], [["stored", "//lib/a:"], ["end"]])
         self.plan(worked=json.dumps({"identity": "small//lib/a:one_results (x)", "reproducer": {"executor": "Local"}}) + "\n")
-        self.assertEqual(self.buck2(warm=True), [["ran", "//lib/a:"], ["end"]])
+        self.assertEqual(self.buck2(warm=True)[1:], [["ran", "//lib/a:"], ["end"]])
 
-    def test_a_test_that_fails_is_red_though_the_build_is_fine(self):
-        self.target("one_results", "results.jsonl", results(WRONG))
-        self.assertEqual(self.buck2()[1:], [["red", "//lib/a:one_results one/works", "fail want 3, got 4"], ["end"]])
+    def test_an_action_that_nobody_knows_is_a_machine_fault(self):
+        self.target("one_results")
+        for actions, last in (((("Run", "link"), ("Copy", "any")), "end"), ((("Run", "compile"), ("Run", "genrule")), "fault"), ((("Other", "write"),), "fault"), ((("Run", "ctest_results"),), "fault")):
+            self.assertEqual(self.buck2(actions=actions)[-1][0], last)
+        self.assertEqual(self.buck2(actions=())[-1], ["end"])
+        self.plan(worked=json.dumps({"identity": "small//lib/a:one (x)", "reproducer": {"executor": "Local"}}) + "\n")
+        self.assertEqual(self.buck2(actions=()), [["fault", "the log of Buck2 names no action"]])
+        self.events = lambda *_: self.plan(events='{"tiny" "ActionExecution"\n')
+        self.assertIn("the log of Buck2 cannot be read", self.buck2()[0][1])
+
+    def test_a_program_without_the_word_that_it_may_run_is_red(self):
+        self.target("one_results", needed=False)
+        self.assertEqual(self.buck2(), [["ran", "//lib/a:"], ["red", "//lib/a:one_results", "nothing says that its program may run"], ["end"]])
+
+    def program(self, kind="ctest_results", text=RUN, **files):
+        self.plan(script=text, **files)
+        said = self.engine("program", kind, "script", "x", "y")
+        return said
+
+    def test_a_test_tells_its_reds_and_how_many_there_were(self):
+        self.assertEqual(self.program(one=results(RIGHT, {**RIGHT, "id": "one/more"})), [["count", "2"], ["end"]])
+        self.assertEqual(self.program(one=results(RIGHT, {**WRONG, "id": "one/more"})), [["red", "one/more", "fail want 3, got 4"], ["count", "2"], ["end"]])
+        self.assertEqual(self.program(text="echo cannot start; exit 3"), [["red", "", "it could not run: cannot start"], ["end"]])
+        self.plan(oom="oom 1\noom_kill 1\n")
+        self.assertEqual(self.program(text='cp "$PLAN/oom" "$PLAN/cgroup/memory.events"; exit 1')[-1], ["fault", "the memory of the box ran out"])
 
     def test_results_that_are_not_whole_are_red(self):
-        for text in (results(RIGHT, total=2), json.dumps(RIGHT) + "\n", "", results()):
-            self.target("one_results", "results.jsonl", text)
-            self.assertIn("unreadable results", self.buck2()[1][2])
+        for text in (results(RIGHT, total=2), json.dumps(RIGHT) + "\n", "", results(), "5\n", "[]\n", results(RIGHT, RIGHT), results({"status": "pass"}), results(RIGHT) * 2):
+            said = self.program(one=text)
+            self.assertEqual((len(said), said[0][0], said[1]), (2, "red", ["end"]), text)
+            self.assertIn("unreadable results", said[0][2])
 
-    def test_only_a_test_that_ran_out_of_time_runs_again(self):
-        self.target("one_results", "results.jsonl", results(LATE))
-        self.plan(again=results(RIGHT))
-        script = self.room / "buck-out/v2/art/lib/a/__one_results__/run.sh"
-        script.write_text('cp "$PLAN/again" "$2"\n', encoding="utf-8")
-        tools = self.room / "buck-out/v2/art/toolchains/x/__llvm__/tree/bin"
-        tools.mkdir(parents=True)
-        (tools / "llvm-symbolizer").touch()
-        self.assertEqual(self.buck2(), [["gap", "//lib/a:one_results ran out of time and was run again"], ["ran", "//lib/a:"], ["end"]])
-        for again in (results(LATE), results(WRONG), results({**RIGHT, "id": "one/other"}), "half"):
-            self.plan(again=again)
-            self.assertEqual(self.buck2()[2][0], "red")
-        self.plan(again=results(RIGHT))
-        self.target("one_results", "results.jsonl", results(WRONG))
-        self.assertEqual(self.buck2()[1][0], "red")
+    def test_only_a_test_that_ran_out_of_time_is_late(self):
+        red = ["red", "one/works", "fail timeout after 10 s"]
+        more = {**RIGHT, "id": "one/more"}
+        self.assertEqual(self.program(one=results(LATE, more)), [["late"], red, ["count", "2"], ["end"]])
+        for other in ({**WRONG, "id": "one/more"}, {**more, "status": "fail"}):
+            said = self.program(one=results(LATE, other))
+            self.assertEqual((said[0], [row[0] for row in said]), (red, ["red", "red", "count", "end"]))
 
-    def test_a_result_that_another_program_changed_is_a_machine_fault(self):
-        self.target("one_results", "results.jsonl", results(RIGHT))
-        self.assertEqual(self.buck2(log={"one_results": ["00000000"]}), [["fault", "the result of //lib/a:one_results is not the one that its program wrote"]])
-        self.assertEqual(self.buck2()[-1], ["end"])
-        self.rows, rows = {}, self.rows
-        self.events()
-        said = (self.room / "events").read_text(encoding="utf-8")
-        self.rows = rows
-        self.events = lambda **_: (self.room / "events").write_text(said, encoding="utf-8")
-        self.assertEqual(self.buck2(warm=True), [["stored", "//lib/a:"], ["end"]])
-        self.target("one_results", "results.jsonl", results(RIGHT, {**RIGHT, "id": "one/more"}))
-        self.assertEqual(self.buck2(warm=True)[-1][0], "fault")
-        (self.room / "buck-out/hand-release.json").unlink()
-        self.assertEqual(self.buck2()[0], ["gap", "1 results could not be compared with the log of Buck2, first //lib/a:one_results"])
-        said = '{"tiny_digest" "ActionExecution"'
-        self.assertIn("the log of Buck2 cannot be read", self.buck2()[-1][1])
+    def test_a_fuzz_run_needs_its_verdict(self):
+        run = '[ $# = 5 ] || exit 9\necho "input 7" > "$2"\ncp "$PLAN/one" "$4"\n'
+        self.assertEqual(self.program("fuzz_run", run, one="pass\n"), [["count", "1"], ["end"]])
+        self.assertEqual(self.program("fuzz_run", run, one="crash"), [["red", "", "crash"], ["end"]])
+        self.assertEqual(self.program("fuzz_run", "exit 0"), [["red", "", "no verdict, it ended with 0"], ["end"]])
+        self.assertEqual(self.program("fuzz_run", f"{run}exit 3", one="pass"), [["red", "", "pass"], ["end"]])
 
     def test_settings_in_the_home_of_the_box_are_a_machine_fault(self):
-        self.target("one_results", "results.jsonl", results(RIGHT))
+        self.target("one_results")
         for name in (".buckconfig.local", ".buckconfig.d"):
             (self.room / "home" / name).symlink_to("nowhere")
             self.assertEqual(self.buck2(), [["fault", f"a program left {name} in the home of the box, and Buck2 would read it"]])
             self.assertFalse((self.room / "calls").exists())
             (self.room / "home" / name).unlink()
-
-    def test_a_verdict_of_a_fuzz_run_is_compared_too(self):
-        self.plan(fuzz="small//lib/a:one_fuzz\n")
-        self.target("one_fuzz", "report.txt", "fuzz: input 7\n")
-        (self.room / "buck-out/v2/art/lib/a/__one_fuzz__/verdict").write_text("pass", encoding="utf-8")
-        self.assertEqual(self.buck2(mode="fuzz")[-1], ["end"])
-        digest = hashlib.sha256(b"fuzz: input 7\n").hexdigest()[:8]
-        self.assertEqual(self.buck2(mode="fuzz", log={"one_fuzz": [digest]})[-1], ["fault", "the result of //lib/a:one_fuzz is not the one that its program wrote"])
 
     def test_what_does_not_build_is_red_with_its_first_error(self):
         self.target("one", success="FAIL")
@@ -146,12 +173,12 @@ class EnginesTest(unittest.TestCase):
         self.assertEqual(self.buck2(), [["red", "//lib/a:one", "a.c:3: error: no member"], ["gap", "release: no test ran"], ["end"]])
 
     def test_a_package_that_does_not_load_is_red(self):
-        self.target("one_results", "results.jsonl", results(RIGHT))
+        self.target("one_results")
         self.plan(code="3", said="error: Parse error\n")
-        self.assertEqual(self.buck2("//lib/a:", "//lib/b:"), [["ran", "//lib/a:"], ["red", "//lib/b:", "error: Parse error"], ["end"]])
+        self.assertEqual([row if row[0] != "test" else row[:2] for row in self.buck2("//lib/a:", "//lib/b:")], [["test", "//lib/a:"], ["ran", "//lib/a:"], ["red", "//lib/b:", "error: Parse error"], ["end"]])
 
     def test_an_end_without_results_is_red_only_when_it_gives_the_same_reason_again(self):
-        self.target("one_results", "results.jsonl", results(RIGHT))
+        self.target("one_results")
         deep = "Error running analysis\nCaused by:\n    0: looking up x\n    1: package `lib/x` does not exist\n"
         for report in (True, False):
             self.plan(code="3", said=deep)
@@ -161,17 +188,14 @@ class EnginesTest(unittest.TestCase):
                 self.assertEqual(self.buck2(report=report)[-1][0], "fault")
 
     def test_a_box_that_ran_out_is_no_red(self):
-        """Buck2 ends with 0 when only a test failed, so the reds have to be looked at too."""
-        self.target("one_results", "results.jsonl", results(WRONG))
-        for code in ("0", "3"):
-            self.plan(code=code, died="oom 3\noom_kill 3\n")
-            self.assertEqual(self.buck2()[-1], ["fault", "the memory of the box ran out"])
-            (self.room / "died").unlink()
-            (self.room / "cgroup/memory.events").unlink()
-            self.assertEqual(self.buck2()[-1], ["end"])
-            self.least = 1 << 60
-            self.assertEqual(self.buck2()[-1], ["fault", "the disk of the box ran out"])
-            self.least = 0
+        self.target("one", success="FAIL")
+        self.plan(code="3", said="Action failed: small//lib/a:one (x) (compile)\n", died="oom 3\noom_kill 3\n")
+        self.assertEqual(self.buck2()[-1], ["fault", "the memory of the box ran out"])
+        (self.room / "died").unlink()
+        (self.room / "cgroup/memory.events").unlink()
+        self.assertEqual(self.buck2()[-1], ["end"])
+        self.least = 1 << 60
+        self.assertEqual(self.buck2()[-1], ["fault", "the disk of the box ran out"])
 
     def test_words_of_the_source_are_no_words_of_the_machine(self):
         self.target("one", success="FAIL")
@@ -182,17 +206,16 @@ class EnginesTest(unittest.TestCase):
         self.assertEqual(self.buck2()[-1][0], "fault")
 
     def test_buck2_sees_no_git(self):
-        self.target("one_results", "results.jsonl", results(RIGHT))
+        self.target("one_results")
         self.buck2()
         self.assertEqual((self.room / "gitdir").read_text(encoding="utf-8"), "/nonexistent\n")
 
-    def test_a_test_without_results_is_red_and_what_is_not_for_here_is_named(self):
+    def test_what_is_not_for_here_is_named(self):
         self.target("one_results")
-        self.assertIn(["red", "//lib/a:one_results", "no results.jsonl"], self.buck2())
-        self.target("one_results", "results.jsonl", results(RIGHT))
         for name in ("a:one_facts_results", "b:one", "b:one_results"):
             self.rows[f"small//lib/{name}"] = {"success": "SUCCESS", "outputs": {}, "configured": {}}
-        self.assertEqual(self.buck2("//lib/a:", "//lib/b:"), [["gap", "nothing for this platform in 1 names, first //lib/b:"], ["ran", "//lib/a:"], ["ran", "//lib/b:"], ["end"]])
+        said = self.buck2("//lib/a:", "//lib/b:")
+        self.assertEqual((self.named(said), said[1:]), ([["//lib/a:", "//lib/a:one_results", "ctest_results"]], [["gap", "nothing for this platform in 1 names, first //lib/b:"], ["ran", "//lib/a:"], ["ran", "//lib/b:"], ["end"]]))
 
     def test_a_question_for_fuzz_targets_that_fails_is_red_only_when_it_fails_the_same_way_again(self):
         for said, again, last in (("error: no such package\n",) * 2 + (["end"],), ("error: no such package\n", "error: other\n", None), ("Command failed: daemon went away\n",) * 2 + (None,)):
@@ -212,41 +235,61 @@ class EnginesTest(unittest.TestCase):
             self.plan(code="3", said=f"Action failed: small//lib/a:one (x)\nerror: {words}\n")
             self.assertEqual(self.buck2()[-1][0], "fault")
 
-    def test_fuzz_runs_need_a_verdict_and_other_names_have_nothing_to_do(self):
-        self.plan(fuzz="small//lib/a:one_fuzz\n")
-        for verdict, last in (("pass", ["end"]), ("crash", ["red", "//lib/a:one_fuzz", "crash"]), (None, ["red", "//lib/a:one_fuzz", "no verdict"])):
-            self.target("one_fuzz", "report.txt", "fuzz: input 7\n")
-            if verdict:
-                (self.room / "buck-out/v2/art/lib/a/__one_fuzz__/verdict").write_text(verdict, encoding="utf-8")
-            else:
-                (self.room / "buck-out/v2/art/lib/a/__one_fuzz__/verdict").unlink()
-            said = self.buck2("//lib/a:", "//lib/b:", mode="fuzz")
-            self.assertEqual(said[:2], [["ran", "//lib/b:"], ["ran", "//lib/a:"]])
-            self.assertIn(last, said)
+    def test_names_without_a_fuzz_run_have_nothing_to_do(self):
+        self.assertEqual(self.buck2("//lib/a:", "//lib/b:", mode="fuzz"), [["ran", "//lib/a:"], ["ran", "//lib/b:"], ["end"]])
+        self.target("one_fuzz")
+        said = self.buck2("//lib/a:", "//lib/b:", mode="fuzz", kind="fuzz_run")
+        self.assertEqual((self.named(said), said[0], said[2:]), ([["//lib/a:", "//lib/a:one_fuzz", "fuzz_run"]], ["ran", "//lib/b:"], [["ran", "//lib/a:"], ["end"]]))
 
-    def test_scripts_run_and_what_cannot_run_here_is_told(self):
-        texts = {"good": "import unittest\nclass T(unittest.TestCase):\n    def test_x(self): pass\nunittest.main()\n", "empty": "print('fine')\n"}
-        texts["skips"] = texts["good"].replace("def test_x(self): pass", "@unittest.skip('no')\n    def test_x(self): pass")
-        texts["beside"] = "import helper\n" + texts["good"]
-        texts["part"] = texts["good"].replace("def test_x(self): pass", "def test_x(self): pass\n    @unittest.skip('no')\n    def test_y(self): pass")
-        texts["ends"] = texts["good"].replace("unittest.main()", "unittest.main(exit=False)\nraise SystemExit(3)")
-        texts["bad"] = texts["good"].replace("pass", "self.fail('want 3')")
-        for name, text in texts.items():
-            (self.room / name / "tests").mkdir(parents=True)
-            (self.room / name / "tests/test_it.py").write_text(text, encoding="utf-8")
-        (self.room / "beside/tests/helper.py").touch()
-        self.plan(missing="# reasons\nempty/tests/test_it.py  needs a program\n")
-        self.assertEqual(self.engine("scripts", "release", "--", "script:good", "script:beside"), [["ran", "script:good"], ["ran", "script:beside"], ["end"]])
-        said = self.engine("scripts", "release", "--", "script:bad", "script:empty")
-        self.assertEqual([row[:2] for row in said if row[0] == "red"], [["red", "script:bad test_it.py"], ["red", "script:empty test_it.py"]])
-        self.assertEqual(self.engine("scripts", "release", "--", "script:skips"), [["gap", "skips/tests/test_it.py cannot run here: skipped 'no'"], ["end"]])
-        self.assertEqual(self.engine("scripts", "release", "--not-here", "missing", "--", "script:empty"), [["gap", "empty/tests/test_it.py cannot run here: needs a program"], ["end"]])
-        self.assertEqual(self.engine("scripts", "release", "--not-here", "gone", "--", "script:good"), [["ran", "script:good"], ["end"]])
-        self.assertEqual(self.engine("scripts", "release", "--", "script:part"), [["gap", "part/tests/test_it.py: 1 tests did not run, first skipped 'no'"], ["ran", "script:part"], ["end"]])
-        self.assertEqual(self.engine("scripts", "release", "--", "script:ends")[0][:2], ["red", "script:ends test_it.py"])
+    def test_the_tests_of_a_folder_are_named_and_not_run(self):
+        for path in ("good/tests/test_it.py", "good/tests/test_more.py", "none/tests/other.py"):
+            (self.room / path).parent.mkdir(parents=True, exist_ok=True)
+            (self.room / path).write_text("raise SystemExit(3)\n", encoding="utf-8")
+        self.plan(missing="# reasons\ngood/tests/test_it.py  needs a program\n")
+        both = [["test", "script:good", f"good/tests/{name}", "", "file", f"good/tests/{name}"] for name in ("test_it.py", "test_more.py")]
+        gap = ["gap", "good/tests/test_it.py cannot run here: needs a program"]
+        self.assertEqual(self.engine("scripts", "release", "--", "script:good"), [*both, ["ran", "script:good"], ["end"]])
+        self.assertEqual(self.engine("scripts", "release", "--not-here", "gone", "--", "script:good"), [*both, ["ran", "script:good"], ["end"]])
+        self.assertEqual(self.engine("scripts", "release", "--not-here", "missing", "--", "script:good"), [gap, both[1], ["ran", "script:good"], ["end"]])
+        (self.room / "good/tests/test_more.py").unlink()
+        self.assertEqual(self.engine("scripts", "release", "--not-here", "missing", "--", "script:good"), [gap, ["end"]])
+        self.assertEqual(self.engine("scripts", "san", "--", "script:good"), [["ran", "script:good"], ["end"]])
         for mode in ("release", "san"):
-            self.assertEqual(self.engine("scripts", mode, "--", "script:does/not/exist"), [["red", "script:does/not/exist", "it has no such test"], ["end"]])
-        self.assertEqual(self.engine("scripts", "san", "--", "script:bad"), [["ran", "script:bad"], ["end"]])
+            self.assertEqual(self.engine("scripts", mode, "--", "script:none"), [["red", "script:none", "it has no such test"], ["end"]])
+
+    def test_a_python_test_is_judged_by_what_it_says(self):
+        good = "import unittest\nclass T(unittest.TestCase):\n    def test_x(self): pass\nunittest.main()\n"
+        skip = "@unittest.skip('no')\n    def test_"
+        texts = {"good": good, "beside": f"import helper\n{good}", "empty": "print('fine')\n", "bad": good.replace("pass", "self.fail('want 3')"), "skips": good.replace("def test_", skip),
+                 "part": good.replace("pass", f"pass\n    {skip}y(self): pass"), "ends": good.replace("unittest.main()", "unittest.main(exit=False)\nraise SystemExit(3)")}
+        self.plan(**{"helper.py": ""}, **{f"{name}.py": text for name, text in texts.items()})
+        fine = [["count", "1"], ["end"]]
+        for name, said in (("good", fine), ("beside", fine), ("empty", [["red", "", "no test ran"], ["end"]]), ("skips", [["gap", "cannot run here: skipped 'no'"], ["end"]]),
+                           ("part", [["gap", "1 tests did not run, first skipped 'no'"], ["count", "2"], ["end"]])):
+            self.assertEqual(self.engine("program", "file", f"{name}.py"), said, name)
+        for name, words in (("bad", "test_x (__main__.T.test_x)"), ("ends", "ended with 3")):
+            said = self.engine("program", "file", f"{name}.py")
+            self.assertEqual((said[0][0], said[1:]), ("red", [["end"]]))
+            self.assertIn(words, said[0][2])
+
+    def test_a_skipped_python_test_is_seen_whatever_it_wrote_before(self):
+        good = "import sys, unittest\nclass T(unittest.TestCase):\n    def test_x(self): pass\nunittest.main()\n"
+        skip = good.replace("pass", "pass\n    def test_y(self):\n        WRITE\n        self.skipTest('no')")
+        writes = {"nothing": "pass", "line": "sys.stderr.write('a line\\n')", "open": "sys.stderr.write('no line end')", "lines": "sys.stderr.write('one\\ntwo\\nthree\\n')", "out": "print('a line')"}
+        texts = {**{name: skip.replace("WRITE", write) for name, write in writes.items()}, "alone": skip.replace("test_x(self): pass", "help(self): pass").replace("WRITE", writes["line"]),
+                 "both": skip.replace("WRITE", writes["line"]).replace("pass\n", "pass\n    @unittest.expectedFailure\n    def test_z(self): self.fail()\n"),
+                 "word": good.replace("pass", "sys.stderr.write('skipped\\n... skipped it\\n')"), "said": good.replace("pass", "print('... skipped it')")}
+        self.plan(**{f"{name}.py": text for name, text in texts.items()})
+        ends = {"alone": [["gap", "cannot run here: skipped 'no'"], ["end"]], "both": [["gap", "1 tests did not run, first skipped 'no'"], ["count", "3"], ["end"]],
+                **dict.fromkeys(("word", "said"), [["count", "1"], ["end"]])}
+        for name in texts:
+            self.assertEqual(self.engine("program", "file", f"{name}.py"), ends.get(name, [["gap", "1 tests did not run, first skipped 'no'"], ["count", "2"], ["end"]]), name)
+
+    def test_a_python_test_that_is_not_done_in_time_is_late(self):
+        self.plan(**{"slow.py": "import time\ntime.sleep(60)\n"})
+        start = "import runpy, sys; sys.path.insert(0, sys.argv[1]); import program; program.SECONDS = 1; program.file(program.hand.Watch(program.OUT), 'slow.py')"
+        ran = subprocess.run([sys.executable, "-c", start, str(ENGINES)], cwd=self.room, capture_output=True, text=True, check=False)
+        self.assertEqual([line for line in ran.stdout.splitlines() if not line.startswith(("hand\tpeak", "hand\theld"))], ["hand\tlate", "hand\tred\t\tnot done after 1 s", "hand\tend"], ran.stderr)
 
 
 if __name__ == "__main__":

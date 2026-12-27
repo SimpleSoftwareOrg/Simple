@@ -9,11 +9,14 @@ landing. Any other code is no verdict.
 """
 
 import argparse
+import collections
 import concurrent.futures
 import contextlib
 import fcntl
 import fnmatch
 import hashlib
+import itertools
+import json
 import os
 import pathlib
 import re
@@ -26,6 +29,11 @@ import tempfile
 import threading
 import time
 
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import reading  # noqa: E402
+
 DONE, RED, USAGE, NOT_PROVEN, FAULT, GREEN_ONLY = range(6)
 CODES = {"green": DONE, "red": RED, "not-proven": NOT_PROVEN, "machine-fault": FAULT}
 NAMED = 5
@@ -34,16 +42,20 @@ OUT, ERRORS = 1, 2
 GB = 1_000_000_000
 ZEROS = "0" * 64
 GIT_ID = 40
+UNCOMPARED = "the tests were not compared with main's"  # each answer about a change says so first, until something compares them
+NO_STAMP, LATE, FULL = "", "hand\tlate", "hand\tfault\tthe memory of the box ran out"
 LINK, REPOSITORY = "120000", "160000"
 DIGEST, NUMBER, TEXT = "[0-9a-f]{64}", "0|[1-9][0-9]{0,19}", r"[^\x00-\x1f\x7f]*"
 REDS, TOUCHED, CHECKS = 16, 16, 64
 NAME_BYTES, TEXT_BYTES, GAPS_BYTES = 512, 400, 1024
-LOG_BYTES = 16_000_000
+LOG_BYTES, LINE_BYTES, SAID_BYTES = 16_000_000, 1_000_000, 4_000_000
 GRACE_SECONDS, DOCKER_SECONDS = 20, 180
-CHECKS_AT_ONCE = 4
+DOOR = "/run/lock/buildhand"
+HOLDER_BYTES = 64 * 1024 * 1024
+CHECKS_AT_ONCE, SHARE = 4, 3
+REPEATS = 2
 OUT_OF_TIME, KILLED = 124, 137
-HERE = pathlib.Path(__file__).resolve().parent
-PROGRAM = pathlib.Path(__file__).read_bytes()
+PROGRAM = [(HERE / name).read_bytes() for name in ("buildhand", "reading.py")]
 ORDER_HEAD = (("build order", "2"), ("workspace", NUMBER), ("edit", NUMBER), ("table", DIGEST), ("avoid", NUMBER), ("ended", NUMBER))
 QUESTION = (("build question", "2"), ("project", "[a-z0-9][a-z0-9-]{0,63}"), ("tree", DIGEST), ("against", DIGEST),
             ("kind", "folder|parents|whole|required"), ("use", "look|land"), ("modes", r"(?=.)(release)?(\+?san)?(\+?fuzz)?"),
@@ -53,8 +65,8 @@ ANSWER_HEAD = (("build answer", "2"), ("key", DIGEST), ("asker", DIGEST), ("verd
                ("level", "rehearsal|shared-machine|clean-machine"), ("class", "quick|judge"), ("engine", DIGEST), ("machine", NUMBER),
                ("required", NUMBER), ("covered", NUMBER), ("ran", NUMBER), ("stored", NUMBER), ("not covered", TEXT), ("waited", NUMBER),
                ("first red", NUMBER), ("ended", NUMBER), ("peak", NUMBER), ("log", DIGEST), ("reds", NUMBER), ("touched", NUMBER), ("checks", NUMBER))
-SETTINGS = {"home": 1, "machine": 1, "name": 1, "boxes": 1, "floor": 1, "spare": 1, "wait": 1, "docker": 1, "recipes": 1}
-RECIPE = {"mirror": 1, "image": 1, "at": 1, "kept": 2, "store": 2, "out": 2, "memory": 1, "need": 1, "cpus": 1, "wall": 1}
+SETTINGS = {"home": 1, "machine": 1, "name": 1, "boxes": 1, "floor": 1, "spare": 1, "wait": 1, "docker": 1, "recipes": 1, "door": 1}
+RECIPE = {"mirror": 1, "image": 1, "at": 1, "kept": 2, "store": 2, "out": 2, "memory": 1, "need": 1, "cpus": 1, "wall": 1, "alone": 3, "calls": 2, "most": 2}
 
 
 class Unreadable(Exception):
@@ -93,6 +105,13 @@ def content(folder):
             elif not path.is_dir():
                 rows.append(f"{path.relative_to(folder)}\0{'x' if os.access(path, os.X_OK) else '-'}\0{digest(path.read_bytes())}")
     return digest("\n".join(sorted(rows)).encode("utf-8", "surrogateescape"))
+
+
+def put(path, data, room=None):
+    """Writes a file beside its place, or in `room`, and moves it there whole. Who reads it meanwhile, or after a kill, has the old one."""
+    beside = (room or path.parent) / f".{path.name}.new"
+    beside.write_bytes(data.encode("utf-8") if isinstance(data, str) else data)
+    os.replace(beside, path)
 
 
 def some(names):
@@ -199,7 +218,7 @@ class Claim:
             self.notes.append(f"this is part {self.order.part} of {self.order.parts} and says nothing about the others")
         stored = list(self.pairs.values()).count("stored")
         values = ("2", self.order.key, self.order.asker, self.verdict(), "shared-machine", "quick" if self.order.look else "judge", self.engine, self.machine, self.required,
-                  len(self.pairs), len(self.pairs) - stored, stored, cut("; ".join([*self.notes, *self.gaps]), GAPS_BYTES), self.waited, self.first_red,
+                  len(self.pairs), len(self.pairs) - stored, stored, cut("; ".join([*self.gaps, *self.notes]), GAPS_BYTES), self.waited, self.first_red,
                   milliseconds(self.began), self.peak, self.log, len(self.reds), len(self.touched), len(self.checks))
         lines = [f"{mark} {value}" for (mark, _), value in zip(ANSWER_HEAD, values)]
         for name, text in list(self.reds.items())[:REDS]:
@@ -246,7 +265,7 @@ class Settings(Rows):
     def recipe(self, project):
         recipe = Rows(self.recipes / f"{project}.conf", RECIPE)
         recipe.tools = {tool.name: tool.read_bytes() for tool in sorted((HERE / "engines").glob("*.py"))}
-        recipe.engine = digest(b"".join(bytes.fromhex(digest(data)) for data in [recipe.data, PROGRAM, *recipe.tools.values()]))
+        recipe.engine = digest(b"".join(bytes.fromhex(digest(data)) for data in [recipe.data, *PROGRAM, *recipe.tools.values()]))
         recipe.look = digest(f"look {recipe.engine}".encode())
         return recipe
 
@@ -266,7 +285,7 @@ class Tree:
             (self.git / folder).mkdir(parents=True, exist_ok=True)
         for name, text in (("config", "[core]\nrepositoryformatversion = 0\nbare = false\n"), ("HEAD", "ref: refs/heads/none\n"),
                            ("objects/info/alternates", f"{mirror}/objects\n")):
-            (self.git / name).write_text(text, encoding="utf-8")
+            put(self.git / name, text)
         self.work.mkdir(parents=True, exist_ok=True)
 
     def run(self, *words, data=None, index=None):
@@ -315,7 +334,7 @@ class Tree:
         self.run("read-tree", "--reset", "-u", tree)
         self.run("clean", "-ffdxq", "-e", f"/{out}")  # a box has its mount there
         (self.work / out).mkdir(parents=True, exist_ok=True)
-        (self.work / ".git").write_text("gitdir: /git\n", encoding="utf-8")
+        put(self.work / ".git", "gitdir: /git\n", self.git)  # any name in the tree may be one of its own
 
     def exact(self, files, out):
         """Has each file the bytes of its id? Git itself compares only times and sizes, and writes other bytes when it is told to by settings or attributes."""
@@ -402,6 +421,12 @@ def users(tree, new, there, own, file, label):
 # ---- the box
 
 
+def how(said):
+    """How a run of a program ended, in a word or two."""
+    ends = ((LATE, "time limit"), (FULL, "memory"), ("hand\tred", "red"), ("hand\tgap", "not proven"))
+    return next((words for mark, words in ends if any(line.startswith(mark) for line in said)), "good")
+
+
 class Log:
     def __init__(self, home):
         self.folder = home / "logs"
@@ -433,7 +458,9 @@ class Box:
         self.docker, self.recipe, self.place, self.log = settings.one("docker", "docker"), recipe, place, log
         self.stem, self.laid, self.list = f"{settings.one('name', 'buildhand')}-{slot}", place / "laid", place / "box"
         self.names = self.list.read_text(encoding="utf-8").split() if self.list.exists() else []
-        self.home, self.warm, self.copies = settings.home, False, []
+        self.home, self.warm, self.copies, self.known = settings.home, False, [], place / "known"
+        self.closed, self.numbers, self.running = False, itertools.count(1), set()
+        self.seen, self.mounted, self.output = [], [], ""
 
     def tell(self, *words):
         try:
@@ -442,15 +469,71 @@ class Box:
             raise Fault(f"docker {words[0]} gave no answer") from error
         return ran.returncode, ran.stdout.strip(), ran.stderr.strip()
 
-    def drop(self):
-        self.laid.unlink(missing_ok=True)
-        for name in list(self.names):
+    def close(self):
+        """No program starts any more, and nobody waits for those that run."""
+        self.closed = True
+        for proc in list(self.running):
+            end(proc)
+
+    def drop(self, *kept):
+        """Ends the box, those that ran a program for it, and the place of the build output that they share."""
+        self.close()
+        for path in (self.laid, self.known):
+            path.unlink(missing_ok=True)
+        for name in [name for name in self.names if name not in kept]:
             with contextlib.suppress(Fault):  # what does not go now is asked again the next time
-                self.tell("rm", "-f", name)
-                code, _, why = self.tell("inspect", name)
-                if code and "no such" in why.lower():
+                self.tell("rm", "-f", name, *self.tell("ps", "-aq", "--filter", f"label=buildhand-of={name}")[1].split())
+                self.tell("volume", "rm", name)
+                left = [self.tell("inspect", "--type", "container", name), self.tell("volume", "inspect", name)]
+                if all(code and "no such" in why.lower() for code, _, why in left):
                     self.names.remove(name)
-        self.list.write_text(" ".join(self.names), encoding="utf-8")
+        self.keep()
+
+    def leave(self, memory, seconds):
+        """The box of the build goes. A small one that does nothing takes its place, so that the memory of this answer stays promised."""
+        self.name()
+        self.told("run", "-d", "--rm", *self.marks("held", memory), *self.walls(HOLDER_BYTES, "1", []), self.recipe.one("image"), "sleep", str(seconds))
+        self.drop(self.names[-1])
+        self.closed = False
+
+    def keep(self):
+        put(self.list, " ".join(self.names))
+
+    def name(self):
+        self.names.append(f"{self.stem}-{time.time_ns():x}")
+        self.keep()
+
+    def marks(self, label, memory):
+        """The name of a box, and what others read from outside: whose it is, and what its whole answer may take."""
+        return ["--name", self.names[-1], "--label", f"buildhand={label}", "--label", f"buildhand-memory={memory}"]
+
+    def promised(self, beside):
+        """The full limits of all boxes of buildhand on this machine together, whoever started them, or nothing when one of them is not known. The one that
+        is to go on is not counted, because it keeps its limit."""
+        code, boxes, _ = self.tell("ps", "-aq", "--filter", "label=buildhand")
+        if code or not boxes:
+            return None if code else 0
+        _, rows, why = self.tell("inspect", "--type", "container", "-f", '{{.HostConfig.Memory}} {{index .Config.Labels "buildhand-memory"}} {{.Name}}', *boxes.split())
+        limits = [row.split(" ") for row in rows.splitlines()]
+        gone = [line for line in why.splitlines() if "no such" in line.lower()]  # it has ended since
+        if len(limits) + len(gone) != len(boxes.split()) or not all(re.fullmatch("[1-9][0-9]*", limit) for limit, *_ in limits):
+            return None
+        return sum(max(int(limit), int(whole or 0)) for limit, whole, name in limits if name != f"/{beside}")
+
+    def free(self, spare, beside=""):
+        """How much memory an answer may take now: what is there, without the reserve and without what other boxes may take at most."""
+        promised = self.promised(beside)
+        with open("/proc/meminfo", encoding="ascii") as file:
+            there = next(int(line.split()[1]) for line in file if line.startswith("MemAvailable:")) * 1024
+        return 0 if promised is None else there - spare - promised
+
+    def there(self):
+        """Does the box of the build still run?"""
+        return self.state()[:1] == ["true"]
+
+    def state(self):
+        """Whether it runs, and its label."""
+        return self.tell("inspect", "-f", "{{.State.Running}} {{.Config.Labels.buildhand}}", self.names[-1])[1].split(" ")
 
     def engines(self):
         """The engines whose digest stands in the answer, as a copy that no update of this tool changes while they run."""
@@ -460,10 +543,11 @@ class Box:
             if old.name not in self.recipe.tools:
                 old.unlink()
         for name, data in self.recipe.tools.items():
-            (folder / name).write_bytes(data)
+            put(folder / name, data)
         return folder
 
     def mounts(self, tree, files):
+        """All that a box may read, and nothing that it may write."""
         at = self.recipe.one("at")
         found = [(tree.work, at), (tree.git, "/git"), (tree.mirror, tree.mirror), (self.engines(), "/hand")]
         for path, name in self.recipe.all("kept"):
@@ -473,7 +557,6 @@ class Box:
             self.copies.append((name, copy))
             found.append((copy, f"{at}/{path}"))
         self.compare()
-        found += [(self.home / "kept" / name, there) for name, there in self.recipe.all("store")]
         return [f"{os.path.realpath(source)}:{there}:ro" for source, there in found]
 
     def compare(self):
@@ -483,46 +566,84 @@ class Box:
             if not said.is_file() or said.read_text(encoding="utf-8").strip() != content(copy):
                 raise Fault(f"the kept copy of {name} at {copy.name[:12]} does not have the digest beside it")
 
-    def start(self, tree, files, memory, may_stay):
-        """`may_stay(tree id)` says whether the outputs that this tree left in the box may be used."""
-        mounts, limit = self.mounts(tree, files), [f"--memory={memory}", f"--memory-swap={memory}"]
-        label = digest(" ".join([self.recipe.engine, *mounts]).encode())
+    def ready(self, tree, files, may_stay):
+        """What the box will see. A box that cannot go on goes now. `may_stay(tree id)` says whether the outputs that this tree left in it may be used."""
+        self.seen = self.mounts(tree, files)
+        self.mounted = [*self.seen, *(f"{os.path.realpath(self.home / 'kept' / name)}:{there}:ro" for name, there in self.recipe.all("store"))]
         before = self.laid.read_text(encoding="utf-8") if self.laid.exists() else ""
         self.laid.unlink(missing_ok=True)
-        if before and self.names:
-            _, seen, _ = self.tell("inspect", "-f", "{{.State.Running}} {{.Config.Labels.buildhand}}", self.names[-1])
-            if seen == f"true {label}" and may_stay(before) and self.tell("update", *limit, self.names[-1])[0] == 0:
-                self.warm = True
-                return
-        self.drop()
-        self.names.append(f"{self.stem}-{time.time_ns():x}")
-        self.list.write_text(" ".join(self.names), encoding="utf-8")
-        out, room = self.recipe.all("out")[0]
-        at, user = self.recipe.one("at"), f"uid={os.getuid()},gid={os.getgid()}"
-        code, _, why = self.tell(
-            "run", "-d", "--name", self.names[-1], "--label", f"buildhand={label}", "--init", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}", *limit,
-            "--cpus", self.recipe.one("cpus"), "--cpu-shares", "256", "--oom-score-adj", "800", "--pids-limit", "8192", "--cap-drop", "ALL",
-            "--security-opt", "no-new-privileges", "--read-only", "--ulimit", "core=0", "--tmpfs", f"{at}/{out}:exec,size={room}g,{user}", "--tmpfs", f"/tmp:exec,size=4g,{user}",
-            "-e", "HOME=/tmp", *(word for mount in mounts for word in ("-v", mount)), "-w", at, self.recipe.one("image"), "sleep", "infinity")
+        self.warm = bool(before and self.names) and self.there() and may_stay(before)
+        if not self.warm:
+            self.drop()
+
+    def start(self, spare, need, most, part, seconds):
+        """Starts the box, or lets it go on, and gives the memory of the whole answer; 0 when there is too little now. `part(memory)` is the limit of this
+        box. After `seconds` a box ends by itself; with 0 it stays."""
+        memory = min(most, self.free(spare, self.names[-1] if self.warm else ""))
+        label = digest(" ".join([self.recipe.engine, str(memory), *self.mounted]).encode())
+        if self.warm and self.state() != ["true", label]:
+            self.warm = False
+            self.drop()
+            memory = min(most, self.free(spare))
+            label = digest(" ".join([self.recipe.engine, str(memory), *self.mounted]).encode())
+        if memory < max(need, 1):
+            return 0
+        out, size = self.recipe.all("out")[0]
+        at, user = f"{self.recipe.one('at')}/{out}", f"uid={os.getuid()},gid={os.getgid()}"
+        if not self.warm:
+            self.closed = False
+            self.name()
+            self.told("volume", "create", "--driver", "local", "--opt", "type=tmpfs", "--opt", "device=tmpfs", "--opt", f"o=size={size}g,mode=755,{user}", self.names[-1])
+            self.told("run", "-d", *self.marks(label, memory), *self.walls(part(memory), self.recipe.one("cpus"), self.mounted), "-v", f"{self.names[-1]}:{at}",
+                      *(["--rm"] if seconds else []), self.recipe.one("image"), "sleep", str(seconds or "infinity"))
+        self.output = f"{self.names[-1]}:{at}:ro"
+        return memory
+
+    def told(self, *words):
+        code, _, why = self.tell(*words)
         if code:
             raise Fault(f"the box did not start: {why}")
 
+    def walls(self, memory, cpus, mounts):
+        """What every box has in common: it reads only what is mounted here, writes only into its own /tmp, and reaches nothing else."""
+        user = f"uid={os.getuid()},gid={os.getgid()}"
+        return ["--init", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}", f"--memory={memory}", f"--memory-swap={memory}", "--cpus", cpus, "--cpu-shares", "256",
+                "--oom-score-adj", "800", "--pids-limit", "8192", "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only", "--ulimit", "core=0",
+                "--tmpfs", f"/tmp:exec,size=4g,{user}", "-e", "HOME=/tmp", *(word for mount in mounts for word in ("-v", mount)), "-w", self.recipe.one("at")]
+
     def run(self, words, seconds, hear):
-        """Runs a program in the box, hands on its lines, and gives its exit code. Only its own process group is ever ended."""
-        if seconds < 1:
-            raise Fault("out of time")
-        proc = subprocess.Popen([self.docker, "exec", self.names[-1], "timeout", "-k", "5", str(int(seconds)), *words], stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+        """Runs a program in the box of the build. Only its own process group is ever ended."""
+        return self.follow(["exec", self.names[-1]], words, seconds, hear)
+
+    def alone(self, words, seconds, hear, limits, more):
+        """Runs a program in a new box that ends with it. It sees the tree and what stands in `more`, and changes nothing."""
+        memory, cpus = limits
+        name = [f"{self.names[-1]}-{time.time_ns():x}-{next(self.numbers)}", "--label", "buildhand=part", "--label", f"buildhand-of={self.names[-1]}"]
+        return self.follow(["run", "--rm", "--name", *name, *self.walls(memory, cpus, [*self.seen, *more]), self.recipe.one("image")], words, seconds, hear)
+
+    def follow(self, box, words, seconds, hear):
+        """Hands on the lines of a program and gives its exit code."""
+        if seconds < 1 or self.closed:
+            raise Fault("the box is closed" if self.closed else "out of time")
+        proc = subprocess.Popen([self.docker, *box, "timeout", "-k", "5", str(int(seconds)), *words], stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace", start_new_session=True)
+        self.running.add(proc)
         over = threading.Event()
         late = threading.Timer(seconds + GRACE_SECONDS, lambda: (over.set(), end(proc)))
         late.start()
         try:
-            for line in proc.stdout:
+            if self.closed:
+                raise Fault("the box is closed")
+            for line in iter(lambda: proc.stdout.readline(LINE_BYTES), ""):
+                if len(line) == LINE_BYTES:  # the rest of it could look like a line of its own
+                    raise Fault("a line has no end")
                 hear(line.rstrip("\n"))
             code = proc.wait()
         finally:
             late.cancel()
             end(proc)
+            proc.stdout.close()
+            self.running.discard(proc)
         if code == OUT_OF_TIME or over.is_set():
             raise Fault("out of time")
         if code == KILLED or code < 0:
@@ -539,40 +660,38 @@ def end(proc):
 # ---- one question
 
 
-def room(settings, need):
-    """How much memory a box may take now, beside what others keep, and what is short."""
-    disk = os.statvfs(settings.home)
-    if disk.f_bavail * disk.f_frsize < float(settings.one("floor", "0")) * GB:
-        return 0, "no disk room"
-    with open("/proc/meminfo", encoding="ascii") as file:
-        free = next(int(line.split()[1]) for line in file if line.startswith("MemAvailable:")) * 1024
-    free -= int(float(settings.one("spare", "0")) * GB)
-    return free, "no memory" if free < need else ""
-
-
 @contextlib.contextmanager
-def slot(settings, project, need, wait):
+def slot(settings, project, wait):
     """The lock of a free slot, one that this project has used before if there is a choice."""
     places = [settings.home / "boxes" / str(number + 1) for number in range(int(settings.one("boxes", "1")))]
     until = time.monotonic() + wait
     for place in places:
         place.mkdir(parents=True, exist_ok=True)
     while True:
-        free, short = room(settings, need)
-        for place in sorted(places, key=lambda place: not (place / f"of-{project}").exists()) if not short else []:
-            with open(place / "lock", "a", encoding="ascii") as lock:
-                try:
-                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError:
-                    continue
-                for old in place.glob("of-*"):
-                    old.unlink()
-                (place / f"of-{project}").touch()
-                yield place, free, (lock.fileno(),)
-                return
+        disk = os.statvfs(settings.home)
+        short = "no disk room" if disk.f_bavail * disk.f_frsize < float(settings.one("floor", "0")) * GB else ""
+        for place in [] if short else sorted(places, key=lambda place: not (place / f"of-{project}").exists()):
+            with locked(place / "lock") as lock:
+                if lock:
+                    for old in place.glob("of-*"):
+                        old.unlink()
+                    (place / f"of-{project}").touch()
+                    yield place, (lock.fileno(),)
+                    return
         if time.monotonic() >= until:
             raise Fault(short or "no free box")
         time.sleep(1)
+
+
+@contextlib.contextmanager
+def locked(path):
+    """The lock on a file, or nothing when another one holds it. It goes with the program that holds it."""
+    with open(path, "a", encoding="ascii") as file:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            file = None
+        yield file
 
 
 class Build:
@@ -581,7 +700,8 @@ class Build:
         self.until = claim.began + min(order.wall or float("inf"), float(recipe.one("wall")))
         self.memory = min(order.memory or float("inf"), int(float(recipe.one("memory")) * GB))
         self.need = min(self.memory, int(float(recipe.one("need", "0")) * GB))
-        self.mode, self.names, self.ended, self.held = "", [], False, 0
+        self.mode, self.names, self.ended, self.held, self.tests, self.judge = "", [], False, 0, [], None
+        self.shut, self.heavy = False, []
 
     def refuse(self):
         if self.order.kind == "whole":
@@ -602,13 +722,14 @@ class Build:
             self.claim.pairs = {(mode, name): "ran" for mode in self.order.modes for name in self.names}
             self.claim.notes, self.claim.gaps = [*self.claim.notes, *self.claim.gaps, "nothing was built, the log is the list"], []
             return " ".join(self.names).encode()
-        with slot(self.settings, self.order.project, self.need, wait) as (place, free, held):
-            self.claim.waited, self.memory = milliseconds(self.claim.began), min(self.memory, free)
+        with slot(self.settings, self.order.project, wait) as (place, held):
+            self.claim.waited = milliseconds(self.claim.began)
             if self.order.fresh:
                 shutil.rmtree(place / "tree", ignore_errors=True)
                 shutil.rmtree(place / "git", ignore_errors=True)
+                shutil.rmtree(place / "judge", ignore_errors=True)
             self.read(place, held)
-            self.build(place)
+            self.build(place, held, wait)
         return None
 
     def read(self, place, held=()):
@@ -616,6 +737,8 @@ class Build:
         self.tree = tree = Tree(self.settings.home / "mirrors" / self.recipe.one("mirror"), place, held)
         self.now = tree.known(self.order.tree, "tree")
         self.against = tree.known(self.order.against, "tree") if self.order.against != ZEROS else ""
+        if self.against and self.order.kind != "required":  # a list claims nothing
+            self.claim.gaps.append(UNCOMPARED)
         self.new = tree.files(self.now)
         never = [path for path in self.new if any(matches(path, given) for given in self.recipe.all("never"))]
         if never:
@@ -623,8 +746,9 @@ class Build:
         links = [path for path, (mode, _) in self.new.items() if mode == LINK]
         if links:
             raise Fault(f"the tree holds the link {some(links)}, and a change of what it leads to would not be seen")
-        old = tree.files(self.against) if self.against else None
-        changed = tree.changed(self.against, self.now) if self.against else []
+        self.old = old = tree.files(self.against) if self.against else None
+        self.changed = changed = tree.changed(self.against, self.now) if self.against else []
+        self.trust()
         self.claim.touched = mattering(tree, self.recipe, self.new, changed)
         self.names = self.order.targets if self.order.look else []
         if not self.names:
@@ -636,6 +760,33 @@ class Build:
         alone = [path for path in self.claim.touched if not above(path, ever) and not any(matches(path, given) for given in self.recipe.all("wide"))]
         if alone:
             self.claim.gaps.append(f"no package holds {some(alone)}, so no test may reach that")
+
+    def trust(self):
+        """Are the package files in the listed form, and are the rules of the build those of the main line? Nothing is built when one of them is not known."""
+        for file, *_ in self.recipe.all("calls"):
+            there = [path for path in self.new if path == file or path.endswith(f"/{file}")]
+            wrong = []
+            for path, text in self.read_all(self.new, there):
+                try:
+                    self.package(file, text)
+                except reading.Unknown as error:
+                    wrong.append(f"{path}, {error}")
+            if wrong:
+                self.shut = True
+                self.claim.gaps.append(f"package files may call only the listed rules, so nothing was built: {some(wrong)}")
+        judges = [path for path in self.changed if any(matches(path, given) for given in self.recipe.all("wide"))]
+        if judges:
+            self.shut = True
+            self.claim.gaps.append(f"the tree changes {some(judges)}, by which everything is built, so nothing was built")
+
+    def read_all(self, files, paths):
+        """The paths with their texts."""
+        texts = self.tree.texts(sorted({files[path][1] for path in paths})) if paths else {}
+        return [(path, texts[files[path][1]]) for path in paths]
+
+    def package(self, file, text):
+        source = next(source for name, source in self.recipe.all("calls") if name == file)
+        return reading.Package(text, source, {rule: set(names) for name, rule, *names in self.recipe.all("rule") if name == file})
 
     def listed(self, names):
         """The names of the real list that this question builds: all, or for a part of a landing those that it names."""
@@ -658,29 +809,58 @@ class Build:
                     return False
         return True
 
-    def build(self, place):
+    def shares(self):
+        """The boxes of one answer get no more than its memory together: a third for the programs or the checks, which never run at the same time."""
+        count, size, self.cpus = self.recipe.all("alone")[0]
+        one = int(float(size) * GB)
+        self.share = min(int(count) * one, self.memory // SHARE)
+        self.alone = min(one, self.share)
+        self.at_once = self.share // self.alone
+
+    def lay_judge(self, place, held):
+        """The tree of the main line, whose programs check this one."""
+        self.judge = Tree(self.tree.mirror, place / "judge", held)
+        out = self.recipe.all("out")[0][0]
+        self.judge.lay(self.against, out)
+        self.judge.exact(self.old, out)
+
+    def build(self, place, held, wait):
+        if self.shut:
+            return
         box = Box(self.settings, self.recipe, place.name, place, self.log)
         try:
             self.tree.lay(self.now, self.recipe.all("out")[0][0])
             self.tree.exact(self.new, self.recipe.all("out")[0][0])
+            if self.against:
+                self.lay_judge(place, held)
             base = self.tree.commits(self.now, self.against)
-            box.start(self.tree, self.new, self.memory, lambda before: not self.order.fresh and self.declared(before))
-            self.log.put("a warm box" if box.warm else "a new box")
+            box.ready(self.tree, self.new, lambda before: not self.order.fresh and self.declared(before))
+            self.begin(box, wait)
+            self.log.put(f"{'a warm' if box.warm else 'a new'} box with {self.memory - self.share} bytes of memory, a program has {self.alone}, a check {self.share // CHECKS_AT_ONCE}")
             with concurrent.futures.ThreadPoolExecutor(CHECKS_AT_ONCE) as pool:
                 rows = [pool.submit(self.check, box, base, given) for given in self.checks()]
                 try:
                     for self.mode in self.order.modes:
                         self.engines(box)
-                    for row in rows:
-                        self.checked(*row.result())
+                        while rows:
+                            self.checked(*rows.pop(0).result())
+                        self.programs(box)
                 except BaseException:
-                    box.drop()  # ends what still runs in it, so that nobody waits for that
+                    box.drop()  # ends what still runs, so that nobody waits for that
                     raise
+            if not box.there():  # without it a program does not find what it starts
+                raise Fault("the box of the build did not last until the end")
+            if self.heavy:
+                box.leave(self.memory, self.lasts())  # its memory is for the checks now
+            for given in self.heavy:
+                self.checked(*self.check(box, base, given, self.most(given[0])))
             silent = [f"{name} in {mode}" for mode in self.order.modes for name in self.names if (mode, name) not in self.claim.pairs]
             if silent:
                 self.claim.gaps.append(f"no result for {some(silent)}")
             if self.tree.now() != self.now:
                 raise Fault("the build changed files of the tree")
+            if self.judge and self.judge.now() != self.judge.known(self.against, "tree"):
+                raise Fault("the build changed files of the main line")
             box.compare()
         except BaseException:
             box.drop()
@@ -688,7 +868,33 @@ class Build:
         if self.order.fresh or self.held > float(self.recipe.one("keep", "0")) * GB:
             box.drop()
         else:
-            box.laid.write_text(self.now, encoding="utf-8")
+            put(box.laid, self.now)
+
+    def lasts(self):
+        """The seconds after which a box ends by itself, because nobody needs it then."""
+        return int(self.until - time.monotonic()) + 2 * GRACE_SECONDS
+
+    def begin(self, box, wait):
+        """Looks for memory and starts the box, both under one lock of the machine, so that no two orders are promised the same."""
+        began, spare = time.monotonic(), int(float(self.settings.one("spare", "0")) * GB)
+        until = min(began + wait, self.until)
+
+        def part(memory):
+            self.memory = memory
+            self.shares()
+            return memory - self.share
+
+        while True:
+            with locked(self.settings.one("door", DOOR)) as door:
+                memory = box.start(spare, self.need, self.memory, part, self.lasts() if self.order.fresh else 0) if door else 0
+                short = "no memory" if door else "another order asks for memory"
+            if memory:
+                part(memory)
+                self.claim.waited += milliseconds(began)
+                return
+            if time.monotonic() >= until:
+                raise Fault(short)
+            time.sleep(1)
 
     def engines(self, box):
         left = list(self.names)
@@ -717,6 +923,11 @@ class Build:
         if word in ("ran", "stored"):
             if first in self.names:
                 self.claim.pairs[self.mode, first] = word
+        elif word == "test":
+            label, stamp, *words = rest[0].split("\t")
+            if first not in self.names or not words:
+                raise Fault(f"the engine names a test of {first}, which nobody asked for")
+            self.tests.append((first, label, stamp, words))
         elif word == "red":
             self.claim.red(first, f"{self.mode}: {rest[0]}")
         elif word == "gap":
@@ -730,10 +941,102 @@ class Build:
         elif word != "end":
             raise Fault(f"the engine said a word that nobody knows: {word}")
 
+    def programs(self, box):
+        """Starts each program that the engines named, in a box of its own."""
+        rows, self.tests = self.tests, []
+        known = json.loads(box.known.read_text(encoding="utf-8")) if box.known.exists() and not self.order.fresh else {}
+        counted, ran = collections.Counter(), set()
+        with concurrent.futures.ThreadPoolExecutor(self.at_once) as pool:
+            jobs = [None if stamp in known else pool.submit(self.program, box, words, self.alone) for _, _, stamp, words in rows]
+            try:
+                told = [job.result() if job else known[row[2]] for row, job in zip(rows, jobs)]
+            except BaseException:
+                box.close()
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+        for (name, label, stamp, words), job, said in zip(rows, jobs, told):
+            said, repeated = self.again(box, label, words, said)
+            count, right = self.judged(label, said)
+            counted[name] += count
+            if job:
+                ran.add(name)
+            if right and stamp != NO_STAMP and not repeated:
+                known[stamp] = [line for line in said if line.startswith("hand\t")]
+        for name in {name for name, *_ in rows}:
+            if not counted[name]:
+                self.claim.pairs.pop((self.mode, name), None)
+            elif name in ran and (self.mode, name) in self.claim.pairs:
+                self.claim.pairs[self.mode, name] = "ran"
+        put(box.known, json.dumps(known))
+
+    def again(self, box, label, words, said):
+        """What a program says at last, and whether it ran more than once. It runs once more, with no other beside it and all their memory, when it
+        failed only by its time limit or its memory. A run that was late stays in the answer, whatever came after it."""
+        ends = [how(said)]
+        for number in range(REPEATS):
+            if LATE not in said and (number or FULL not in said):
+                break
+            said = self.program(box, words, self.share)
+            ends.append(how(said))
+        late = how([LATE]) in ends
+        if len(ends) > 1:
+            runs = f"{label} ran {len(ends)} times: {', '.join(ends)}"
+            self.log.put(runs)
+            (self.claim.gaps if late else self.claim.notes).append(runs)
+        return said, len(ends) > 1
+
+    def program(self, box, words, memory):
+        said, room = [], [SAID_BYTES]
+
+        def hear(line):
+            room[0] -= len(line) + 1
+            if room[0] < 0:
+                raise Fault("a program said too much")
+            said.append(line)
+
+        code = box.alone(["python3", "-B", "/hand/program.py", *words], self.until - time.monotonic(), hear, (memory, self.cpus), [box.output])
+        return [*said, f"hand\tcode\t{code}"]
+
+    def judged(self, label, said):
+        """What one program came to: how many tests it counted, and whether all is well. Its words change nothing but its own row."""
+        self.log.put(f"program {label}")
+        count, right, last = 0, True, []
+        for line in said:
+            self.log.put(line)
+            mark, word, first, *rest = [*line.split("\t", 3), "", ""]
+            if mark != "hand":
+                continue
+            last.append((word, first))
+            if word == "red":
+                right = False
+                self.claim.red(f"{label} {first}".strip(), f"{self.mode}: {rest[0]}")
+            elif word == "gap":
+                right = False
+                self.claim.gaps.append(f"{label}: {first}")
+            elif word == "count" and re.fullmatch("[1-9][0-9]{0,8}", first):
+                count += int(first)
+            elif word == "peak" and re.fullmatch(NUMBER, first):
+                self.claim.peak = max(self.claim.peak, int(first))
+            elif word == "fault":
+                raise Fault(f"{label}: {first}")
+            elif word not in ("held", "late", "end", "code"):
+                raise Fault(f"{label} said a word that nobody knows: {word}")
+        if [word for word, _ in last].count("end") != 1 or last[-2:] != [("end", ""), ("code", "0")] or (right and not count):
+            raise Fault(f"{label} ended with half an answer")
+        return count, right
+
+    def most(self, name):
+        """The memory of a check that runs alone."""
+        given = [int(float(size) * GB) for check, size in self.recipe.all("most") if check == name]
+        return min([self.memory, *given])
+
     def checks(self):
         found = self.recipe.all("check")
         if len(found) > CHECKS:
             raise Fault(f"the recipe has more than {CHECKS} checks")
+        own = sorted({path for given in found for path in given[1:given.index("--")]} & set(self.changed))
+        if own:
+            self.claim.gaps.append(f"the tree changes {some(own)}, by which the checks judge")
         if self.order.part != 1:
             self.claim.notes.append("the checks run with part 1")
             return []
@@ -741,20 +1044,26 @@ class Build:
             self.claim.gaps.append("this project has no checks")
         return found
 
-    def check(self, box, base, given):
-        """One house rule: what it said, how long, its version, its name, and its words."""
+    def check(self, box, base, given, alone=0):
+        """One house rule, by the programs of the main line: what it said, how long, its version, its name, and its words. `alone` is its memory when it runs again
+        because it had too little."""
         name, files, words = given[0], given[1:given.index("--")], given[given.index("--") + 1:]
-        version = digest(" ".join(self.new.get(path, ("", "missing"))[1] for path in files).encode())
-        began, said = time.monotonic(), []
-        if any(path not in self.new for path in files):
-            return "did-not-run", 0, version, name, ["its program is not in this tree"]
-        if "{base}" in words and not base:
-            return "did-not-run", 0, version, name, ["it compares with another version, and the question names none"]
-        words = ["python3", "-B", "/hand/check.py", self.recipe.all("out")[0][0], *(word.replace("{base}", base) for word in words)]
-        code = box.run(words, self.until - time.monotonic(), said.append)
+        began, said, judge = time.monotonic(), [], self.old if self.judge else self.new
+        version = digest(" ".join(judge.get(path, ("", "missing"))[1] for path in files).encode())
+        if any(path not in judge for path in files):
+            return "did-not-run", 0, version, name, ["its program is not in the main line"]
+        if not base:
+            return "did-not-run", 0, version, name, ["the question names no main line, whose programs would judge"]
+        words = ["python3", "-B", "/hand/check.py", "/tmp", *(word.replace("{base}", base).replace("{judge}", "/judge") for word in words)]
+        memory = alone or self.share // CHECKS_AT_ONCE
+        code = box.alone(words, self.until - time.monotonic(), said.append, (memory, self.recipe.one("cpus")), [f"{os.path.realpath(self.judge.work)}:/judge:ro"])
         mark, word, last = [*(said.pop() if said else "").split("\t", 2), "", ""][:3]
+        if "\t".join((mark, word, last)) == FULL and not alone:
+            return "again", milliseconds(began), version, name, said
         if (mark, word) == ("hand", "fault"):
-            raise Fault(f"check {name}: {last}")
+            raise Fault(f"check {name}: {last}, it had {memory} bytes")
+        if alone:
+            self.claim.notes.append(f"check {name} ran again alone with {memory} bytes of memory")
         if code or (mark, word) != ("hand", "exit"):  # the exit code of docker itself says nothing about the check
             raise Fault(f"check {name} ended with half an answer")
         return {"0": "green", "1": "red"}.get(last, "did-not-run"), milliseconds(began), version, name, said
@@ -762,6 +1071,9 @@ class Build:
     def checked(self, word, spent, version, name, said):
         for line in [f"check {name}: {word}", *said]:
             self.log.put(line)
+        if word == "again":
+            self.heavy += [given for given in self.recipe.all("check") if given[0] == name]
+            return
         if word == "red":
             named = (line for line in said if any(part in self.new for part in re.split(r"[\s:,]+", line)))
             self.claim.red(f"{self.order.project}:check:{name}", next(named, next(filter(str.strip, said), "no reason given")))

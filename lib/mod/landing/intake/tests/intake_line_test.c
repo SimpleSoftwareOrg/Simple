@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "lib/mod/landing/intake/tests/intake_kit.h"
 
@@ -227,6 +229,25 @@ static void t_two_projects(ctest_t *test) {
     CHECK_EQ_U64(test, intake_kit_folds_again(), true);
 }
 
+static void t_a_landing_never_sets_latest_back(ctest_t *test) {
+    static const uint32_t seen[] = {2, 7, 1};
+    static const uint32_t latest[] = {2, 7, 2};
+    for (uint32_t index = 0; index < sizeof seen / sizeof seen[0]; index++) {
+        uint8_t commit[LANDING_DIGEST_BYTES];
+        (void)opened_alone(test);
+        landing_landed landed = {.opened = intake_kit_latest()->open, .landing = 2, .attempt = 1, .project = 1, .changes = 1,
+                                 .id_bytes = 20, .tree_kind = LANDING_TREE_GIT};
+        intake_kit_id(landed.commit, 60002);
+        intake_kit_id(landed.tree, 70002);
+        intake_kit_id(commit, seen[index] == 1 ? 60002 : 5);
+        CHECK_EQ_U64(test, intake_kit_moves_to(seen[index], 5), true);
+        CHECK_EQ_U64(test, intake_kit_step(INTAKE_BIND_LANDED, &landed, sizeof landed), EVTEST_OK);
+        CHECK_EQ_U64(test, intake_kit_latest()->landing, latest[index]);
+        CHECK_EQ_U64(test, memcmp(intake_kit_latest()->commit, commit, sizeof commit), 0);
+        CHECK_EQ_U64(test, intake_kit_latest()->open, 0);
+    }
+}
+
 static void t_other_orders(ctest_t *test) {
     uint32_t first = 0;
     CHECK(test, intake_kit_open() && intake_kit_seat(WORD, &first) && intake_kit_opens(&first, 1));
@@ -244,6 +265,94 @@ static void t_other_orders(ctest_t *test) {
     CHECK(test, row_of(first)->lands == 1 && intake_kit_latest()->open != 0 && intake_kit_latest()->landing == 1);
 }
 
+static uint32_t wanted_change(uint32_t which) {
+    landing_fit_row row;
+    ev_bytes tail = intake_kit_tail(INTAKE_BIND_FIT_WANTED, which, sizeof(landing_fit_wanted));
+    if (tail.len != sizeof row) return 0;
+    memcpy(&row, tail.bytes, sizeof row);
+    return row.change;
+}
+
+static bool seat_all(uint32_t *changes, uint32_t count) {
+    bool fine = intake_kit_open();
+    for (uint32_t index = 0; index < count; index++) fine = fine && intake_kit_seat(index + 1, &changes[index]);
+    return fine;
+}
+
+static bool moves_and_ticks(void) {
+    return intake_kit_moves(2) && intake_kit_tick(1) == EVTEST_OK;
+}
+
+static void t_the_first_four_are_tried_again(ctest_t *test) {
+    uint32_t changes[INTAKE_AHEAD + 2];
+    CHECK_EQ_U64(test, seat_all(changes, INTAKE_AHEAD + 2) && moves_and_ticks(), true);
+    CHECK_EQ_U64(test, intake_kit_count(INTAKE_BIND_FIT_WANTED), INTAKE_AHEAD);
+    for (uint32_t index = 0; index < INTAKE_AHEAD; index++) CHECK_EQ_U64(test, wanted_change(index), changes[index]);
+    CHECK_EQ_U64(test, intake_kit_tick(1), EVTEST_OK);
+    CHECK_EQ_U64(test, intake_kit_count(INTAKE_BIND_FIT_WANTED), 0);
+    CHECK_EQ_U64(test, intake_kit_wish(changes[1], LANDING_WISH_OUT).result, LANDING_RESULT_TAKEN);
+    CHECK_EQ_U64(test, intake_kit_tick(1), EVTEST_OK);
+    CHECK_EQ_U64(test, intake_kit_count(INTAKE_BIND_FIT_WANTED), 1);
+    CHECK_EQ_U64(test, wanted_change(0), changes[INTAKE_AHEAD]);
+}
+
+static void t_whoever_leaves_lets_the_next_one_come_near(ctest_t *test) {
+    static const uint8_t whys[] = {LANDING_LEFT_RED, LANDING_LEFT_RED_TOGETHER, LANDING_LEFT_SLOW, LANDING_LEFT_UNSTEADY,
+                                   LANDING_LEFT_PROTECTED, LANDING_LEFT_NO_PROOF, LANDING_LEFT_NO_ANSWER, LANDING_LEFT_NO_MOVE};
+    uint32_t changes[INTAKE_AHEAD + 1];
+    for (uint32_t index = 0; index < sizeof whys; index++) {
+        CHECK_EQ_U64(test, seat_all(changes, INTAKE_AHEAD + 1) && moves_and_ticks(), true);
+        CHECK_EQ_U64(test, intake_kit_goes_back(changes[0], whys[index]) && intake_kit_tick(1) == EVTEST_OK, true);
+        CHECK_EQ_U64(test, wanted_change(0), changes[INTAKE_AHEAD]);
+    }
+}
+
+static void t_a_no_lets_the_next_one_come_near(ctest_t *test) {
+    uint32_t changes[INTAKE_AHEAD + 2];
+    CHECK_EQ_U64(test, seat_all(changes, INTAKE_AHEAD + 2) && moves_and_ticks(), true);
+    CHECK_EQ_U64(test, intake_kit_no(changes[1], LANDING_SAYS_NO_READER).result, LANDING_RESULT_TAKEN);
+    CHECK_EQ_U64(test, intake_kit_tick(1), EVTEST_OK);
+    CHECK_EQ_U64(test, wanted_change(0), changes[INTAKE_AHEAD]);
+    CHECK_EQ_U64(test, intake_kit_push(3, FAR_LANDING).result, LANDING_RESULT_TAKEN);
+    CHECK_EQ_U64(test, intake_kit_tick(1), EVTEST_OK);
+    CHECK_EQ_U64(test, wanted_change(0), changes[INTAKE_AHEAD + 1]);
+}
+
+static void t_who_is_held_makes_room(ctest_t *test) {
+    uint32_t changes[INTAKE_AHEAD + 1];
+    CHECK_EQ_U64(test, seat_all(changes, INTAKE_AHEAD + 1) && moves_and_ticks(), true);
+    intake_kit_fit trial = intake_kit_trial(changes[0]);
+    trial.protected = LANDING_GUARD_OWNER;
+    CHECK_EQ_U64(test, intake_kit_fitted(&trial) && intake_kit_tick(1) == EVTEST_OK, true);
+    CHECK_EQ_U64(test, row_of(changes[0])->held_why, LANDING_HELD_OWNER);
+    CHECK_EQ_U64(test, wanted_change(0), changes[INTAKE_AHEAD]);
+    CHECK_EQ_U64(test, intake_kit_moves(3) && intake_kit_tick(1) == EVTEST_OK, true);
+    CHECK_EQ_U64(test, intake_kit_count(INTAKE_BIND_FIT_WANTED), INTAKE_AHEAD);
+    CHECK_EQ_U64(test, wanted_change(0), changes[1]);
+}
+
+static void t_another_project_is_not_ahead(ctest_t *test) {
+    uint32_t changes[INTAKE_AHEAD];
+    uint32_t other = 0;
+    CHECK_EQ_U64(test, seat_all(changes, INTAKE_AHEAD), true);
+    intake_kit_use(2);
+    CHECK_EQ_U64(test, intake_kit_moves(FAR_LANDING) && intake_kit_seat(WORD, &other), true);
+    CHECK_EQ_U64(test, intake_kit_moves(FAR_LANDING + 1) && intake_kit_tick(1) == EVTEST_OK, true);
+    CHECK_EQ_U64(test, intake_kit_count(INTAKE_BIND_FIT_WANTED), 1);
+    CHECK_EQ_U64(test, wanted_change(0), other);
+}
+
+static void t_an_urgent_one_is_tried_before_all(ctest_t *test) {
+    uint32_t changes[INTAKE_AHEAD + 2];
+    CHECK_EQ_U64(test, seat_all(changes, INTAKE_AHEAD + 2), true);
+    landing_agreed event = intake_kit_yes_of(changes[INTAKE_AHEAD + 1], INTAKE_KIT_READER);
+    event.class = 1;
+    CHECK_EQ_U64(test, intake_kit_agree(&event).result, LANDING_RESULT_TAKEN);
+    CHECK_EQ_U64(test, moves_and_ticks(), true);
+    CHECK_EQ_U64(test, wanted_change(0), changes[INTAKE_AHEAD + 1]);
+    CHECK_EQ_U64(test, wanted_change(1), changes[0]);
+}
+
 CTEST_SUITE("intake_line", {"while_a_landing_is_open_nobody_joins_and_no_version_comes", t_while_open},
             {"after_a_landing_every_place_is_tried_again", t_a_landing},
             {"the_word_of_a_landed_change_starts_a_new_one", t_landed_word_is_new},
@@ -258,4 +367,10 @@ CTEST_SUITE("intake_line", {"while_a_landing_is_open_nobody_joins_and_no_version
             {"two_projects_do_not_touch_each_other", t_two_projects},
             {"more_noes_than_go_at_once_may_not_land", t_more_noes_than_go_at_once},
             {"two_projects_land_at_the_same_time", t_two_landings_at_once},
-            {"the_end_of_another_order_changes_nothing", t_other_orders})
+            {"a_landing_never_sets_latest_back", t_a_landing_never_sets_latest_back},
+            {"the_end_of_another_order_changes_nothing", t_other_orders},
+            {"the_first_four_are_tried_again", t_the_first_four_are_tried_again},
+            {"whoever_leaves_lets_the_next_one_come_near", t_whoever_leaves_lets_the_next_one_come_near},
+            {"a_no_lets_the_next_one_come_near", t_a_no_lets_the_next_one_come_near},
+            {"who_is_held_makes_room", t_who_is_held_makes_room}, {"another_project_is_not_ahead", t_another_project_is_not_ahead},
+            {"an_urgent_one_is_tried_before_all", t_an_urgent_one_is_tried_before_all})
