@@ -49,7 +49,7 @@ static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     posting_view_buf_cstr(buf, " To correct it, ");
     approval_online_put_step(buf, item, is_typed, has_step);
     if (item->found->can_edit == 0 && item->found->phase == POSTING_PHASE_AHEAD) {
-        posting_view_buf_cstr(buf, ", or call withdraw, then edit, approve and schedule to send a new one");
+        posting_view_buf_cstr(buf, ", or withdraw this post, then edit, approve and schedule it to send a new one");
     }
     posting_view_buf_cstr(buf, ".");
 }
@@ -57,7 +57,7 @@ static void put_way(posting_view_buf *buf, const approval_words_case *item) {
 static void put_way_down(posting_view_buf *buf, const approval_words_case *item) {
     posting_view_buf_cstr(buf, " If it should not stay online, ");
     if (item->state != EDITORIAL_POST_WITHDRAWN_STATE) {
-        posting_view_buf_cstr(buf, "call withdraw to take it down.");
+        posting_view_buf_cstr(buf, "withdraw this post, which takes it down.");
         return;
     }
     if (item->typed_number.len > 0) posting_view_put_look_first(buf, item->typed_number, POSTING_LINES_LOOK_STEP);
@@ -79,7 +79,7 @@ void approval_words_online(posting_view_buf *buf, const approval_words_case *ite
 static void put_after_the_yes(posting_view_buf *buf, const approval_words_case *item) {
     if (item->said_change != 0) {
         posting_view_buf_cstr(buf, "this post is live. After the approval the message online changes to the text below; until the change has gone"
-                                   " out, it stays as it is. If the text online is right, call reject.");
+                                   " out, it stays as it is. If the text online is right, refuse this one.");
         posting_view_buf_mark_said_approve(buf);
         return;
     }
