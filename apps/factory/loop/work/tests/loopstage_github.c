@@ -84,12 +84,20 @@ static bool loopstage_graph(loopstage *stage, const loopcommand *command, core_b
     return true;
 }
 
+static void loopstage_say_deploy(const loopstage *stage, const loopcommand *command, core_buf_t *into) {
+    if (!loopstage_has_word(command, "main") || !loopstage_has_word(command, "push")) return;
+    looptext_put(into, "[{\"conclusion\":\"");
+    looptext_put(into, stage->deploy);
+    looptext_put(into, "\"}]");
+}
+
 bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     core_buf_t into;
     bool good = true;
     (void)core_buf_init(&into, stage->out, sizeof stage->out);
     if (loopstage_has_word(command, "graphql")) good = loopstage_graph(stage, command, &into);
     else if (loopstage_has_word(command, "issue")) loopstage_issue(stage, command, &into);
+    else if (loopstage_has_word(command, "run")) loopstage_say_deploy(stage, command, &into);
     else looptext_put(&into, "[]");
     answer->code = good ? 0 : 1;
     answer->cut = stage->too_long && loopstage_has_word(command, "7");

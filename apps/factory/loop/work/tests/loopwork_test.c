@@ -421,7 +421,7 @@ static void a_note_is_cut_in_bytes_at_a_whole_letter(ctest_t *test) {
 
 static void a_loop_of_another_project_stays_in_it(ctest_t *test) {
     loopstage_init(&loopwork_test_stage);
-    loopstage_take_project(&loopwork_test_stage, "2");
+    loopstage_add_settings(&loopwork_test_stage, "\"project\":2");
     loopwork_test_stage.run[0] = (loopstage_run){.run = LOOPSTAGE_FIRST_RUN, .issue = LOOPSTAGE_ISSUE};
     loopwork_test_stage.runs = 1;
     CHECK(test, loopwork_test_open());

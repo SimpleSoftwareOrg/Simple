@@ -1,9 +1,11 @@
 #include "apps/factory/loop/loopsys.h"
 
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "apps/factory/loop/read/looptext.h"
 #include "ctest/ctest.h"
@@ -68,6 +70,40 @@ static void no_answer_in_time_or_no_program_is_said(ctest_t *test) {
     loopcommand_begin(&loopsys_test_command, core_str_from_cstr("no-such-program-here"), 1);
     CHECK(test, !loopcommand_run(&loopsys_test_system.world, &loopsys_test_command, &answer));
     CHECK(test, looptext_is(answer.err, "it cannot be started"));
+}
+
+static void an_answer_that_is_too_long_is_said(ctest_t *test) {
+    const core_str_t none = {NULL, 0};
+    loopworld_answer answer;
+    CHECK(test, loopsys_test_open());
+    (void)snprintf(loopsys_test_text, sizeof loopsys_test_text, "head -c %d /dev/zero", LOOPSYS_OUT_BYTES + 1);
+    CHECK(test, !loopsys_test_shell(loopsys_test_text, 9, none, &answer));
+    CHECK(test, answer.cut);
+    CHECK(test, looptext_is(answer.err, "its answer is too long"));
+    CHECK(test, loopsys_test_shell("echo short", 9, none, &answer));
+    CHECK(test, !answer.cut);
+    CHECK(test, looptext_is(answer.out, "short\n"));
+}
+
+static void a_build_output_with_an_open_file_is_used(ctest_t *test) {
+    enum { RUN = 20 };
+    const loopworld *world = &loopsys_test_system.world;
+    const core_str_t none = {NULL, 0};
+    loopworld_output output = {.run = RUN};
+    loopworld_answer answer;
+    int32_t file;
+    CHECK(test, loopsys_test_open());
+    output.runs = core_str_from_cstr(loopsys_test_path);
+    (void)snprintf(loopsys_test_text, sizeof loopsys_test_text, "cd %.200s && mkdir -p 20/buck-out && echo one > 20/buck-out/one", loopsys_test_path);
+    CHECK(test, loopsys_test_shell(loopsys_test_text, 9, none, &answer));
+    CHECK_EQ_I64(test, answer.code, 0);
+    CHECK_EQ_I64(test, world->ops->look(world->context, &output), LOOPWORLD_PLAIN);
+    (void)snprintf(loopsys_test_place, sizeof loopsys_test_place, "%.200s/20/buck-out/one", loopsys_test_path);
+    file = open(loopsys_test_place, O_RDONLY);
+    CHECK(test, file >= 0);
+    CHECK_EQ_I64(test, world->ops->look(world->context, &output), LOOPWORLD_USED);
+    CHECK_EQ_I64(test, close(file), 0);
+    CHECK_EQ_I64(test, world->ops->look(world->context, &output), LOOPWORLD_PLAIN);
 }
 
 static void only_the_settings_given_are_seen(ctest_t *test) {
@@ -136,6 +172,8 @@ static void a_signal_ends_the_rest_each_time(ctest_t *test) {
 CTEST_SUITE("loopsys", {"a_command_gives_code_and_both_texts", a_command_gives_code_and_both_texts},
             {"a_long_input_comes_back_whole", a_long_input_comes_back_whole},
             {"no_answer_in_time_or_no_program_is_said", no_answer_in_time_or_no_program_is_said},
+            {"an_answer_that_is_too_long_is_said", an_answer_that_is_too_long_is_said},
+            {"a_build_output_with_an_open_file_is_used", a_build_output_with_an_open_file_is_used},
             {"only_the_settings_given_are_seen", only_the_settings_given_are_seen}, {"one_folder_has_one_lock", one_folder_has_one_lock},
             {"files_are_laid_read_and_moved", files_are_laid_read_and_moved},
             {"a_signal_ends_the_rest_each_time", a_signal_ends_the_rest_each_time},
