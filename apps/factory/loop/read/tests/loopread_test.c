@@ -60,6 +60,20 @@ static void one_run_is_read_field_by_field(ctest_t *test) {
     CHECK_EQ_I64(test, looprules_ending(&view), LOOPRULES_GOOD);
 }
 
+static void a_pull_request_is_open_unless_it_is_said_to_be_over(ctest_t *test) {
+    static const char *const over[] = {"pull request: #17 merged, checks: 3 of 3 passed", "pull request: #17 closed", "pull request: none", "state: ready"};
+    static const char *const open[] = {"pull request: #17 open", "pull request: #17 unknown", "pull request: #17"};
+    loopread_view view;
+    for (size_t index = 0; index < sizeof over / sizeof over[0]; index++) {
+        loopread_run(core_str_from_cstr(over[index]), &view);
+        CHECK(test, !view.pull_open);
+    }
+    for (size_t index = 0; index < sizeof open / sizeof open[0]; index++) {
+        loopread_run(core_str_from_cstr(open[index]), &view);
+        CHECK(test, view.pull_open);
+    }
+}
+
 static void every_word_has_a_rule(ctest_t *test) {
     for (looprules_kind kind = LOOPRULES_GOOD; kind < LOOPRULES_KINDS; kind++) {
         CHECK_EQ_I64(test, looprules_kind_of(core_str_from_cstr(looprules_name(kind))), kind);
@@ -129,6 +143,8 @@ static void a_cut_keeps_whole_characters(ctest_t *test) {
 
 CTEST_SUITE("loopread", {"real_lines_of_the_factory", real_lines_of_the_factory},
             {"only_the_runs_of_one_project_are_taken", only_the_runs_of_one_project_are_taken},
-            {"one_run_is_read_field_by_field", one_run_is_read_field_by_field}, {"every_word_has_a_rule", every_word_has_a_rule},
+            {"one_run_is_read_field_by_field", one_run_is_read_field_by_field},
+            {"a_pull_request_is_open_unless_it_is_said_to_be_over", a_pull_request_is_open_unless_it_is_said_to_be_over},
+            {"every_word_has_a_rule", every_word_has_a_rule},
             {"each_state_has_its_ending", each_state_has_its_ending}, {"an_event_keeps_its_form", an_event_keeps_its_form},
             {"a_cut_keeps_whole_characters", a_cut_keeps_whole_characters})

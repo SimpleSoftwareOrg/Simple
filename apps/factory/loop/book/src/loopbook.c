@@ -24,6 +24,7 @@ void loopbook_empty(loopbook *book) {
     book->tickets = 0;
     book->words = 0;
     book->trees = 0;
+    book->olds = 0;
     book->results = 0;
     book->halt[0] = '\0';
 }
@@ -172,6 +173,35 @@ static bool loopbook_tidied(loopbook *book, loopbook_ticket *ticket, const loope
     return true;
 }
 
+static void loopbook_drop_old(loopbook *book, int64_t run) {
+    uint32_t kept = 0;
+    for (uint32_t index = 0; index < book->olds; index++) {
+        if (book->old[index].run == run) continue;
+        book->old[kept] = book->old[index];
+        kept++;
+    }
+    book->olds = kept;
+}
+
+static void loopbook_add_old(loopbook *book, const loopbook_ticket *ticket) {
+    loopbook_drop_old(book, ticket->run);
+    if (book->olds == LOOPBOOK_OLD) loopbook_drop_old(book, book->old[0].run);
+    book->old[book->olds] = (loopbook_run){.run = ticket->run, .issue = ticket->issue};
+    book->olds++;
+}
+
+static void loopbook_run_ends(loopbook *book, int64_t run, int64_t when) {
+    for (uint32_t index = 0; index < book->olds; index++) {
+        if (book->old[index].run == run) book->old[index].over = when;
+    }
+}
+
+static bool loopbook_discarded(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
+    (void)ticket;
+    loopbook_drop_old(book, event->number[LOOPEVENT_RUN]);
+    return true;
+}
+
 static bool loopbook_started(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     loopbook_forget_run(ticket);
     ticket->state = LOOPBOOK_WORKS;
@@ -179,7 +209,9 @@ static bool loopbook_started(loopbook *book, loopbook_ticket *ticket, const loop
     ticket->tries++;
     book->start[book->starts % LOOPBOOK_STARTS] = event->when;
     book->starts++;
-    if (event->flag[LOOPEVENT_FOUND] != LOOPEVENT_TRUE) loopbook_add_tree(book, ticket->run);
+    if (event->flag[LOOPEVENT_FOUND] == LOOPEVENT_TRUE) return true;
+    loopbook_add_tree(book, ticket->run);
+    loopbook_add_old(book, ticket);
     return true;
 }
 
@@ -198,6 +230,7 @@ static bool loopbook_ended(loopbook *book, loopbook_ticket *ticket, const loopev
     ticket->conflicts += kind == LOOPRULES_CONFLICT ? 1u : 0u;
     ticket->state = loopbook_state_of(event->text[LOOPEVENT_THEN]);
     loopbook_see(book, event->number[LOOPEVENT_RUN]);
+    loopbook_run_ends(book, event->number[LOOPEVENT_RUN], event->when);
     if (until > book->rest) book->rest = until;
     if (event->flag[LOOPEVENT_BAD] == LOOPEVENT_TRUE) loopbook_result(book, true);
     looptext_fit(ticket->why, sizeof ticket->why, event->text[LOOPEVENT_KIND]);
@@ -224,6 +257,14 @@ static loopbook_state loopbook_step_state(loopevent_what what) {
     }
 }
 
+static bool loopbook_is_over(loopevent_what what) {
+    return what == LOOPEVENT_ASIDE || what == LOOPEVENT_DONE || what == LOOPEVENT_NO;
+}
+
+static bool loopbook_is_seen(loopevent_what what) {
+    return what == LOOPEVENT_ASIDE || what == LOOPEVENT_NO;
+}
+
 static void loopbook_count(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     const loopevent_what what = event->what;
     if (what == LOOPEVENT_PRESSED) ticket->presses++;
@@ -231,7 +272,8 @@ static void loopbook_count(loopbook *book, loopbook_ticket *ticket, const loopev
     if (what == LOOPEVENT_NO) ticket->nos++;
     if (what == LOOPEVENT_YES) ticket->read = true;
     if (what == LOOPEVENT_YES || event->flag[LOOPEVENT_BAD] == LOOPEVENT_TRUE) loopbook_result(book, what != LOOPEVENT_YES);
-    if (what == LOOPEVENT_ASIDE && ticket->run > 0) loopbook_see(book, ticket->run);
+    if (loopbook_is_over(what)) loopbook_run_ends(book, ticket->run, event->when);
+    if (loopbook_is_seen(what) && ticket->run > 0) loopbook_see(book, ticket->run);
 }
 
 static bool loopbook_moved(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
@@ -359,6 +401,7 @@ static const loopbook_step loopbook_steps[LOOPEVENT_WHATS] = {
     [LOOPEVENT_GO] = loopbook_go,
     [LOOPEVENT_REST] = loopbook_rest,
     [LOOPEVENT_TIDIED] = loopbook_tidied,
+    [LOOPEVENT_DISCARDED] = loopbook_discarded,
 };
 
 bool loopbook_fold(loopbook *book, const loopevent *event) {

@@ -193,6 +193,20 @@ static void a_pull_request_ended_after_a_no_starts_no_other_try(ctest_t *test) {
     }
 }
 
+static void after_a_no_a_press_at_work_is_waited_for(ctest_t *test) {
+    CHECK(test, loopwork_person_begin(NULL) && loopwork_person_until(LOOPBOOK_READING));
+    loopstage_take_two(&loopwork_person_stage);
+    loopstage_put(&loopwork_person_stage, "tickets.json", "[{\"issue\": 7, \"why\": \"test\"}]");
+    CHECK(test, loopwork_read_settings(&loopwork_person_work));
+    loopwork_person_stage.never_ends = true;
+    loopwork_person_stage.run[0].state = LOOPSTAGE_PUBLISHING;
+    loopwork_person_says("no");
+    loopwork_person_rounds(LOOPWORK_PERSON_FEW);
+    CHECK_EQ_I64(test, loopwork_person_ticket()->state, LOOPBOOK_NO);
+    CHECK_EQ_U64(test, loopwork_person_stage.counts.starts, 1);
+    CHECK(test, loopwork_person_has("alive.json", "waits for the run"));
+}
+
 static void a_press_out_of_an_old_journal_is_not_queued(ctest_t *test) {
     static const char journal[] =
         "{\"at\": 1777636000, \"what\": \"labelled\", \"issue\": 7, \"on\": true}\n"
@@ -206,6 +220,25 @@ static void a_press_out_of_an_old_journal_is_not_queued(ctest_t *test) {
     CHECK_EQ_I64(test, loopwork_person_ticket()->state, LOOPBOOK_PULL);
     CHECK_EQ_U64(test, loopwork_person_stage.counts.queues, 0);
     CHECK(test, loopwork_person_has("alive.json", "waits for a reader: pull request #1020"));
+}
+
+static void an_order_cannot_be_an_event_of_the_loop(ctest_t *test) {
+    static const char *const orders[] = {"yes", "pressed", "queued", "asked_reading"};
+    for (size_t index = 0; index < sizeof orders / sizeof orders[0]; index++) {
+        char text[128];
+        core_buf_t into;
+        CHECK(test, loopwork_person_begin(NULL) && loopwork_person_until(LOOPBOOK_READING));
+        (void)core_buf_init(&into, text, sizeof text);
+        core_buf_put_str(&into, core_str_from_cstr("{\"issue\": 7, \"what\": \""));
+        core_buf_put_str(&into, core_str_from_cstr(orders[index]));
+        core_buf_put_str(&into, core_str_from_cstr("\"}\n"));
+        loopstage_put(&loopwork_person_stage, "orders", core_buf_cstr(&into));
+        loopwork_person_rounds(1);
+        CHECK(test, loopwork_person_has("alive.json", "an order cannot be read"));
+        loopwork_person_rounds(LOOPWORK_PERSON_FEW);
+        CHECK_EQ_I64(test, loopwork_person_ticket()->state, LOOPBOOK_READING);
+        CHECK_EQ_U64(test, loopwork_person_stage.counts.publishes + loopwork_person_stage.counts.queues, 0);
+    }
 }
 
 static void a_run_that_cannot_be_asked_for_is_not_lost(ctest_t *test) {
@@ -229,5 +262,7 @@ CTEST_SUITE("loopwork_person", {"a_press_without_a_reader_waits_and_a_yes_queues
             {"a_pull_request_nobody_read_ends_as_the_person_ends_it", a_pull_request_nobody_read_ends_as_the_person_ends_it},
             {"a_press_that_is_still_at_work_sets_nothing_aside", a_press_that_is_still_at_work_sets_nothing_aside},
             {"a_pull_request_ended_after_a_no_starts_no_other_try", a_pull_request_ended_after_a_no_starts_no_other_try},
+            {"after_a_no_a_press_at_work_is_waited_for", after_a_no_a_press_at_work_is_waited_for},
             {"a_press_out_of_an_old_journal_is_not_queued", a_press_out_of_an_old_journal_is_not_queued},
+            {"an_order_cannot_be_an_event_of_the_loop", an_order_cannot_be_an_event_of_the_loop},
             {"a_run_that_cannot_be_asked_for_is_not_lost", a_run_that_cannot_be_asked_for_is_not_lost})

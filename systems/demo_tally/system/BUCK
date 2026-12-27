@@ -5,6 +5,8 @@ c_library(
     srcs = ["tally_system.c", "tally_served.c"],
     headers = ["tally_system.h"],
     deps = [
+        ":rows",
+        ":states",
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -17,6 +19,36 @@ c_library(
         "//systems/demo_tally/foreign:foreign",
     ],
     exported_deps = ["//lib/rt/evdecl:evdecl"],
+    visibility = ["PUBLIC"],
+)
+
+c_library(name = "rows", headers = ["tally_rows.h"], visibility = ["//systems/demo_tally/system/..."])
+
+c_library(
+    name = "states",
+    srcs = ["tally_states.c"],
+    headers = ["tally_states.h"],
+    exported_deps = [
+        "//lib/mod/roll:roll",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+)
+
+c_library(
+    name = "file",
+    srcs = ["tally_export.c", "tally_file.c"],
+    headers = ["tally_export.h", "tally_file.h"],
+    deps = [
+        ":rows",
+        ":states",
+        "//lib/mod/roll:roll",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evgraft:evgraft_export",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -47,6 +79,20 @@ c_test(name = "tally_instances_test", srcs = ["tests/tally_instances_test.c"], d
 c_test(name = "tally_wiring_test", srcs = ["tests/tally_wiring_test.c"], deps = _DEPS)
 
 c_test(name = "tally_plan_test", srcs = ["tests/tally_plan_test.c"], deps = _DEPS)
+
+c_test(
+    name = "tally_file_test",
+    srcs = ["tests/tally_file_test.c"],
+    deps = [
+        ":file",
+        ":system",
+        "//lib/rt/evgraft:evgraft",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/evstep:evstep",
+        "//systems/demo_tally/counts/catalog:catalog",
+        "//systems/demo_tally/counts/counter:counter",
+    ],
+)
 
 c_library(
     name = "served_bench",
