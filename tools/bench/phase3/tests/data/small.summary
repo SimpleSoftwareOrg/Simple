@@ -197,8 +197,8 @@ row 02.1 tool 0013 rename_cost_line 2 bd0b5a3ab513687d
 row 02.1 tool 0014 set_cost_position 2 8b1405e0b43cba47
 row 02.1 tool 0015 set_cost_rate 2 84448e480fd2bdbe
 row 02.1 tool 0016 set_usual_crew 2 9318e749cfdb7799
-row 02.1 tool 0017 set_income_vat 2 d5d3df6d4463d6b1
-row 02.1 tool 0018 list_costs 2 1d5ed62a3991e4f6
+row 02.1 tool 0017 set_income_vat 2 b91bbfd6b2a8eae0
+row 02.1 tool 0018 list_costs 2 c584ae5670fc4685
 row 02.1 tool 0019 set_salaried_person 2 c614cf5ca749b0ab
 row 02.2 tool 0000 list_products 2 15d1f4bfe9f6f3c0
 row 02.2 tool 0001 list_categories 2 14da4129b03b2174

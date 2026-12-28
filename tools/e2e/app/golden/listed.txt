@@ -106,7 +106,7 @@ case listed
  "reason":{"type":"string","description":"set_cost_rate: Why, at most 200 bytes."},
  "days":{"type":"string","description":"set_cost_rate, set_usual_crew: all (default) or a list such as fri,sat."},
  "kind":{"type":"string","description":"set_cost_rate, set_usual_crew: One kind of night, named by an event of its series or by the first 8 digits of the series id; all or left out: every kind."},
- "take_back":{"type":"boolean","description":"set_cost_rate: True: take back what was said with this line, from and kind; give no new value. set_usual_crew: True: take back what was said with this line, from, days and kind; give no new value. set_income_vat: True: take back what was said with this 
+ "take_back":{"type":"boolean","description":"set_cost_rate: True: take back what was said with this line, from and kind; give no new value. set_usual_crew: True: take back what was said with this line, from, days and kind; give no new value. set_income_vat: True: take back what was said with this from; give no new value."},
  "lines":{"type":"array","minItems":1,"maxItems":24,"items":{"type":"object","properties":{"line":{"type":"string"},
  "number":{"type":"number","minimum":0}},
  "required":["line","number"],"additionalProperties":false},
