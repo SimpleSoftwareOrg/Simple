@@ -238,7 +238,7 @@ static void t_a_channel_that_was_shut_comes_back_switched_off(ctest_t *test) {
     CHECK(test, !select_a_call_is_wanted());
     CHECK(test, bench_tick(0));
     CHECK(test, !select_a_call_is_wanted());
-    CHECK(test, bench_set_switch(1, 1));
+    CHECK(test, bench_set_switch(1, 1) && bench_tick(1));
     CHECK(test, select_a_call_is_wanted());
 }
 

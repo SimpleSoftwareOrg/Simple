@@ -295,6 +295,7 @@ static void walk_judge_off_waiting(const walk_world *world, const char *waiting_
 static void walk_judge_pause_waiting(const walk_world *world, const char *reply) {
     if (!walk_is_paused_now() || world->is_off != 0 || !walk_needs_state_row(world)) return;
     if (strstr(reply, "pause") != NULL) return;
+    if (world->is_by_hand != 0 && strstr(reply, "the channel is switched off") != NULL) return;
     walk_note(WALK_RULE_LOST_POST, "the channel asked for a pause and waiting does not say so", "");
 }
 

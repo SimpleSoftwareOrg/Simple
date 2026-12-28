@@ -108,6 +108,7 @@ static bool switch_source_wait_channel(ctest_t *test, uint8_t enabled) {
     memcpy(room + sizeof item, name, sizeof name - 1u);
     if (posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, posting_kit_u32(sizeof room)) != EVSTEP_DONE)
         return false;
+    if (enabled != 0u) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), walk_now()->channel, 1u), EVSTEP_DONE);
     walk_read_log();
     return true;
 }
