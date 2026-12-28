@@ -8,6 +8,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/view/args/args.h"
 #include "lib/view/rows/rows.h"
+#include "systems/trade/supply/supply_goods/supply_goods.h"
 #include "systems/trade/supply/supply_report/supply_report.h"
 #include "systems/trade/supply/supply_keep/supply_keep.h"
 #include "systems/trade/supply/supply_nights/supply_nights.h"
@@ -34,15 +35,6 @@ typedef struct supply_report_span {
     uint8_t reserved[3];
 } supply_report_span;
 
-typedef struct supply_report_cost {
-    int64_t net_cents;
-    int64_t gross_cents;
-    uint8_t flags;
-    uint8_t supplier;
-    uint16_t article;
-    uint8_t reserved[4];
-} supply_report_cost;
-
 typedef struct supply_report_shown {
     const supply_report_run *run;
     const supply_report_span *span;
@@ -66,9 +58,6 @@ bool supply_report_refused(const supply_report_run *run);
 bool supply_report_span_read(const supply_report_run *run, supply_report_span *span, bool dated);
 const supply_supplier *supply_report_supplier_read(const supply_report_run *run);
 
-supply_report_cost supply_report_price(const supply_book *book, const recipes_drained_stock *line, int32_t night);
-bool supply_report_mul_div(int64_t value, int64_t times, int64_t over, int64_t *result);
-bool supply_report_add(int64_t *sum, int64_t value);
 bool supply_report_collect(const supply_report_run *run, const supply_report_span *span);
 bool supply_report_take_night(const supply_report_run *run, int32_t night, supply_report_night *into);
 void supply_report_income(const supply_nights_book *book, supply_report_night *into);

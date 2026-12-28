@@ -1,0 +1,43 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "supply_goods",
+    srcs = glob(["src/*.c"]),
+    headers = ["supply_goods.h"],
+    exported_deps = [
+        "//systems/trade/supply/supply_keep:supply_keep",
+        "//systems/trade/supply/supply_nights:supply_nights",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "supply_goods_test",
+    srcs = ["tests/supply_goods_test.c"],
+    deps = [
+        ":supply_goods",
+        "//systems/trade/supply/supply_report:bench",
+    ],
+)
+
+c_library(
+    name = "random",
+    srcs = ["tests/supply_goods_random.c"],
+    headers = ["tests/supply_goods_random.h"],
+    deps = [
+        ":supply_goods",
+        "//systems/trade/supply/supply_report:bench",
+    ],
+)
+
+c_test(
+    name = "supply_goods_tool_test",
+    srcs = ["tests/supply_goods_tool_test.c"],
+    deps = [":random"],
+)
+
+c_fuzz(
+    name = "supply_goods_fuzz",
+    srcs = ["tests/supply_goods_fuzz.c"],
+    deps = [":random"],
+)

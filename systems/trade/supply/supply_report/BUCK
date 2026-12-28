@@ -16,6 +16,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
+        "//systems/trade/supply/supply_goods:supply_goods",
         "//systems/trade/supply/supply_keep:supply_keep",
         "//systems/trade/supply/supply_nights:supply_nights",
         "//systems/trade/supply/supply_staff:supply_staff",
@@ -34,6 +35,7 @@ c_library(
         "//lib/view/rows:rows",
     ],
     exported_deps = [":supply_report"],
+    visibility = ["//systems/trade/supply/supply_goods:"],
 )
 
 c_test(
