@@ -287,9 +287,14 @@ static core_str_t plan_title(const clubd_plan_facts *facts, const pageaddress *a
     bool is_day = clubd_plan_shows_tonight(ask->address) || clubd_page_is_night(address->row);
     if (clubd_plan_shows_tonight(ask->address) && facts->lead_title.len > 0) return facts->lead_title;
     if (!is_day) return core_str_from_cstr(address->row->title);
+    char year[WORDS_YEAR_BYTES];
+    int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     core_buf_t title;
     if (!core_buf_init(&title, plan_now.title, sizeof plan_now.title)) return core_str_from_cstr(address->row->title);
-    return clubd_page_day_title(address->row, day, ask->wide < PLAN_NARROW_BELOW, &title);
+    core_str_t words = clubd_page_day_title(address->row, day, ask->wide < PLAN_NARROW_BELOW, &title);
+    if (words.ptr != plan_now.title) return words;
+    core_buf_put_str(&title, (core_str_t){year, words_other_year(day, today, year, sizeof year)});
+    return core_buf_overflow(&title) ? words : core_buf_str(&title);
 }
 
 static core_str_t plan_owners(const clubd_plan_facts *facts) {

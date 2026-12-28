@@ -1,11 +1,12 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/base/core/buf.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 
-enum { DAYS_IN_WEEK = 7, THURSDAY_FROM_MONDAY = 3, MONTH_AT = 5, DAY_AT = 8, TEN = 10 };
+enum { DAYS_IN_WEEK = 7, THURSDAY_FROM_MONDAY = 3, YEAR_DIGITS = 4, MONTH_AT = 5, DAY_AT = 8, TEN = 10 };
 
 static const char *const words_weekdays[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 
@@ -52,6 +53,19 @@ size_t words_long_day_text(int64_t day, char *place, size_t capacity) {
     core_buf_put_u64(&out, words_pair(date + DAY_AT));
     core_buf_put_char(&out, ' ');
     core_buf_put_str(&out, core_str_from_cstr(words_long_month_names[words_pair(date + MONTH_AT) - 1u]));
+    return core_buf_str(&out).len;
+}
+
+size_t words_other_year(int64_t day, int64_t today, char *place, size_t capacity) {
+    char date[WORDS_DATE_BYTES];
+    char this_date[WORDS_DATE_BYTES];
+    core_buf_t out;
+    if (words_date_text(day, date, sizeof date) != WORDS_DATE_BYTES) return 0;
+    if (words_date_text(today, this_date, sizeof this_date) != WORDS_DATE_BYTES) return 0;
+    if (memcmp(date, this_date, YEAR_DIGITS) == 0) return 0;
+    if (place == NULL || capacity < WORDS_YEAR_BYTES || !core_buf_init(&out, place, capacity)) return 0;
+    core_buf_put_char(&out, ' ');
+    core_buf_put_str(&out, (core_str_t){date, YEAR_DIGITS});
     return core_buf_str(&out).len;
 }
 
