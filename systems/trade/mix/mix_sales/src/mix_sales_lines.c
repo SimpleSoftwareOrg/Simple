@@ -101,6 +101,9 @@ void mix_sales_book_on_lines(mix_sales_book *book, const ev_head *head, const mi
         mix_receipt_line line = line_of(event, tail, index);
         if (turn) line.quantity_milli = turned(line.quantity_milli);
         if (turn) line.line_cents = turned(line.line_cents);
+        if (row->kind == MIX_KIND_REFUND && line.line_cents == 0 && line.quantity_milli > 0) {
+            line.quantity_milli = turned(line.quantity_milli);
+        }
         put_line(book, row, &line);
     }
 }

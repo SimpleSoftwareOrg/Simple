@@ -217,7 +217,7 @@ static bool night_stage(void) {
     core_buf_t text;
     memset(night_setting, 0, sizeof night_setting);
     if (!core_buf_init(&text, night_setting, sizeof night_setting - 1u)) return false;
-    night_put(&text, "PAGE_BLOCKS=on\nICASH_DOOR_REGISTERS=1\nICASH_BAR_REGISTERS=2\n"
+    night_put(&text, "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\nICASH_DOOR_REGISTERS=1\nICASH_BAR_REGISTERS=2\n"
                      "ICASH_CASH_PAY_TYPES=1\nICASH_CARD_PAY_TYPES=2\nICASH_TIP_ITEMS=TIP\n");
     night_put(&text, till_kit_lines);
     night_late_arrived = false;
@@ -317,7 +317,55 @@ static void t_refund_lines_below_and_the_total_above(ctest_t *test) {
     night_play(test, "-", "");
 }
 
-CTEST_SUITE("page_money_night", {"refunds_below_nothing", t_refunds_written_below_nothing},
+static uint16_t night_ask(const char *address, const char *token) {
+    (void)snprintf(night_at, sizeof night_at, "/look?at=%s&wide=412&line=38", address);
+    return page_kit_get(night_at, token);
+}
+
+static bool night_closed(const char *token) {
+    static char none[PAGE_KIT_REPLY_BYTES];
+    static char wanted[PAGE_KIT_REPLY_BYTES];
+    char date[WORDS_DATE_BYTES + 1] = {0};
+    char address[NIGHT_PATH_BYTES];
+    char route[NIGHT_PATH_BYTES + 16];
+    const char *found;
+    (void)words_date_text(night_day, date, WORDS_DATE_BYTES);
+    (void)snprintf(address, sizeof address, "/night/%s/money", date);
+    if (night_ask("/cases/12", token) != 200) return false;
+    memcpy(none, page_kit_reply, sizeof none);
+    if (night_ask(address, token) != 200 || strchr(page_kit_reply, '\n') == NULL) return false;
+    (void)snprintf(route, sizeof route, "\"route\":\"%s\"", address);
+    found = strstr(page_kit_reply, route);
+    if (found == NULL) return strcmp(strchr(page_kit_reply, '\n'), strchr(none, '\n')) == 0;
+    (void)snprintf(wanted, sizeof wanted, "%.*s\"route\":\"/cases/12\"%s", (int)(found - page_kit_reply), page_kit_reply,
+                   found + strlen(route));
+    return strcmp(strchr(wanted, '\n'), strchr(none, '\n')) == 0;
+}
+
+static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
+    static const char *const others[] = {"page02", "page03", "service_reader"};
+    night_lines_sign = "-";
+    night_total_sign = "-";
+    CHECK(test, night_stage());
+    CHECK(test, night_get("") == 200 && page_kit_says("Bar and tickets") && page_kit_says("/money\""));
+    for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
+        char date[WORDS_DATE_BYTES + 1] = {0};
+        char address[NIGHT_PATH_BYTES];
+        (void)words_date_text(night_day, date, WORDS_DATE_BYTES);
+        (void)snprintf(address, sizeof address, "/night/%s", date);
+        if (strcmp(others[index], "service_reader") == 0) {
+            clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+            clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+        }
+        CHECK_EQ_U64(test, night_ask(address, others[index]), 200);
+        (void)snprintf(address, sizeof address, "%s/money", date);
+        CHECK(test, !page_kit_says("Bar and tickets") && !page_kit_says(address));
+        CHECK(test, night_closed(others[index]));
+    }
+}
+
+CTEST_SUITE("page_money_night", {"only_owners_learn_of_it", t_only_owners_learn_of_the_money_of_this_night},
+            {"refunds_below_nothing", t_refunds_written_below_nothing},
             {"refunds_above_nothing", t_refunds_written_above_nothing},
             {"lines_above_total_below", t_refund_lines_above_and_the_total_below},
             {"lines_below_total_above", t_refund_lines_below_and_the_total_above})
