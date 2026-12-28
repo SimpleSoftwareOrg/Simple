@@ -41,10 +41,24 @@ static bool container_rows_of(factory_programs *programs, const container_spec *
                   programs->templates[FACTORY_PROGRAM_KILL], &programs->rows[FACTORY_PROGRAM_KILL]);
 }
 
-static bool second_row_of(factory_programs *programs, const container_spec *second) {
-    if (!container_run_list(second, &programs->second)) return false;
-    return factory_box_row(&programs->second, container_program_of(second->place), programs->second_templates,
-                  &programs->rows[FACTORY_PROGRAM_SECOND]);
+bool factory_beside_ok(const container_spec *beside) {
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) {
+        if (beside[index].place != CONTAINER_SECOND_PLACE + index) return false;
+    }
+    return true;
+}
+
+static bool beside_rows_of(factory_programs *programs, const container_spec *beside) {
+    if (!factory_beside_ok(beside)) return false;
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) {
+        container_list *list = &programs->beside[index];
+        if (!container_run_list(&beside[index], list)) return false;
+        if (!factory_box_row(list, container_program_of(beside[index].place), programs->beside_templates[index],
+                             &programs->rows[FACTORY_PROGRAM_SECOND + index])) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool factory_step_row(const clone_rows_list *list, const char *name, procd_template *templates, procd_program *row) {
@@ -115,7 +129,7 @@ bool factory_programs_build(factory_programs *programs, const factory_programs_s
     memset(programs, 0, sizeof *programs);
     if (!container_rows_of(programs, &spec->container) || !clone_rows_of(programs, &spec->clone)) return false;
     if (!brief_rows_of(programs, &spec->brief) || !list_rows_of(programs, &spec->issues)) return false;
-    if (!second_row_of(programs, &spec->second)) return false;
+    if (!beside_rows_of(programs, spec->beside)) return false;
     if (!result_rows_of(programs, spec) || !last_rows_of(programs, spec)) return false;
     programs->row_count = FACTORY_PROGRAMS;
     return factory_more_rows(programs, spec);

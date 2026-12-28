@@ -64,7 +64,7 @@ the settings is written the same way.
 
 ## How many runs at once
 
-`FACTORY_RUNS_AT_ONCE` of the credentials file is `1` or `2`; without it, `1`. Any other value stops the start. The
+`FACTORY_RUNS_AT_ONCE` of the credentials file is `1`, `2`, `3` or `4`; without it, `1`. Any other value stops the start. The
 program records `run.limit` when the number differs from the one `run.ledger` holds.
 
 ## A real agent run (#299, #300, #301)

@@ -4,8 +4,10 @@
 
 enum {
     NIGHT_TABLE_COLUMNS = 46,
+    NIGHT_PLAN_COLUMNS = 49,
     NIGHT_TABLE_LISTS = 20,
-    NIGHT_CAL_ROOT_COLUMNS = 8,
+    NIGHT_PLAN_LISTS = 21,
+    NIGHT_CAL_ROOT_COLUMNS = 10,
     NIGHT_CAL_CALM_COLUMNS = 1,
     NIGHT_CAL_EVENT_COLUMNS = 11,
     NIGHT_CAL_TICKET_COLUMNS = 3,
@@ -14,7 +16,7 @@ enum {
     NIGHT_SHIFT_NOTE_COLUMNS = 1
 };
 
-static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
+static const rows_field night_table_columns[NIGHT_PLAN_COLUMNS] = {
     {.name = "id", .shape = NIGHT_SHAPE_NIGHT, .key = NIGHT_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
      .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "night", .shape = NIGHT_SHAPE_NIGHT, .key = NIGHT_KEY_NIGHT, .kind = ROWS_COLUMN_DAY,
@@ -107,9 +109,15 @@ static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
     {.name = "text", .shape = NIGHT_SHAPE_LEAD_LINE, .key = NIGHT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .label = "About", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "id", .shape = NIGHT_SHAPE_SIDE, .key = NIGHT_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "to", .shape = NIGHT_SHAPE_SIDE, .key = NIGHT_KEY_LINK, .kind = ROWS_COLUMN_LINK,
+     .label = "Night", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
+    {.name = "text", .shape = NIGHT_SHAPE_SIDE, .key = NIGHT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Day", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };
 
-static const rows_list night_table_lists[NIGHT_TABLE_LISTS] = {
+static const rows_list night_table_lists[NIGHT_PLAN_LISTS] = {
     {.name = "calm", .shape = NIGHT_SHAPE_CALM, .parent = NIGHT_SHAPE_NIGHT},
     {.name = "troubles", .shape = NIGHT_SHAPE_TROUBLE, .parent = NIGHT_SHAPE_NIGHT},
     {.name = "before", .shape = NIGHT_SHAPE_BEFORE, .parent = NIGHT_SHAPE_NIGHT},
@@ -130,6 +138,7 @@ static const rows_list night_table_lists[NIGHT_TABLE_LISTS] = {
     {.name = "lead", .shape = NIGHT_SHAPE_LEAD, .parent = NIGHT_SHAPE_NIGHT},
     {.name = "open_rows", .shape = NIGHT_SHAPE_LEAD_OPEN, .parent = NIGHT_SHAPE_LEAD},
     {.name = "lines", .shape = NIGHT_SHAPE_LEAD_LINE, .parent = NIGHT_SHAPE_LEAD},
+    {.name = "sides", .shape = NIGHT_SHAPE_SIDE, .parent = NIGHT_SHAPE_NIGHT},
 };
 
 const rows_table night_table = {
@@ -138,6 +147,14 @@ const rows_table night_table = {
     .shape = NIGHT_SHAPE_NIGHT,
     .column_count = NIGHT_TABLE_COLUMNS,
     .list_count = NIGHT_TABLE_LISTS,
+};
+
+const rows_table night_plan_table = {
+    .columns = night_table_columns,
+    .lists = night_table_lists,
+    .shape = NIGHT_SHAPE_NIGHT,
+    .column_count = NIGHT_PLAN_COLUMNS,
+    .list_count = NIGHT_PLAN_LISTS,
 };
 
 static const rows_field night_cal_root_columns[NIGHT_CAL_ROOT_COLUMNS] = {
@@ -156,6 +173,10 @@ static const rows_field night_cal_root_columns[NIGHT_CAL_ROOT_COLUMNS] = {
      .kind = ROWS_COLUMN_WORDS},
     {.name = "later_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_LATER_WORDS,
      .kind = ROWS_COLUMN_WORDS},
+    {.name = "found_earlier", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_FOUND_EARLIER, .kind = ROWS_COLUMN_LINK,
+     .label = "Night before", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night"},
+    {.name = "found_later", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_FOUND_LATER, .kind = ROWS_COLUMN_LINK,
+     .label = "Night after", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night"},
 };
 
 const rows_table night_cal_root_table = {

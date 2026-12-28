@@ -183,6 +183,8 @@ static bool started_again(const costs_book *book, uint32_t line, int32_t day) {
 
 bool costs_line_ended(const costs_book *book, uint32_t line, int32_t day) {
     costs_when when = {.day = day, .weekday = costs_weekday(day)};
+    rates held = {.book = book};
+    if (end_for(&held, line, day) == NULL) return false;
     return costs_rate_for(book, line, &when).kind == COSTS_RATE_END && !started_again(book, line, day);
 }
 

@@ -9,6 +9,7 @@ c_library(
         "src/night_lead_next.c",
         "src/night_read.c",
         "src/night_running.c",
+        "src/night_side.c",
         "src/night_table.c",
     ],
     headers = [

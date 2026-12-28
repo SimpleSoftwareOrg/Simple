@@ -5,8 +5,8 @@
 
 enum {
     FACE_BLOCKS_1 = 10,
-    FACE_BLOCKS_2 = 10,
-    FACE_BLOCKS_3 = 2,
+    FACE_BLOCKS_2 = 9,
+    FACE_BLOCKS_3 = 3,
     FACE_BLOCKS_ALL = FACE_BLOCKS_1 + FACE_BLOCKS_2 + FACE_BLOCKS_3,
 };
 

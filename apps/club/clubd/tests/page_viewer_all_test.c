@@ -131,8 +131,9 @@ static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
      "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
      "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
-     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
-     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b41._title "
+     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
+     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b2.night.rows.sides.id b2.night.rows.sides.to "
+     "b2.night.rows.sides.text b41._title "
      "b41.money.rows.notes.text"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
@@ -176,7 +177,8 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.calm.text b41._title "
+     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.calm.text b2.night.rows.sides.id "
+     "b2.night.rows.sides.to b2.night.rows.sides.text b41._title "
      "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
 
 static bool all_says_no_pay(void) {
@@ -322,7 +324,7 @@ static const all_page all_drawn[] = {
      "month: id headline today chosen empty_words id day text time state to id text id text id text day time to; earlier_nights: id to day_short title_short end_words; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id; night_money: amount text name amount text name amount text open words; "},
+     "text id text text id id id id to text; night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",

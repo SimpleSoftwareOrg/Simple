@@ -155,12 +155,12 @@ static void t_readers_find_newest_and_live(ctest_t *test) {
     CHECK(test, run_ledger_live(&rules_book) == NULL);
 }
 
-static void t_the_number_of_runs_is_one_unless_two_is_recorded(ctest_t *test) {
+static void t_the_number_of_runs_is_one_unless_two_to_four_are_recorded(ctest_t *test) {
     static run_ledger_book book;
     CHECK_EQ_U64(test, run_ledger_limit(NULL), 1u);
-    for (uint32_t held = 0; held < 4u; held++) {
+    for (uint32_t held = 0; held < 7u; held++) {
         book.limit = held;
-        CHECK_EQ_U64(test, run_ledger_limit(&book), held == 2u ? 2u : 1u);
+        CHECK_EQ_U64(test, run_ledger_limit(&book), held >= 2u && held <= 4u ? held : 1u);
     }
 }
 
@@ -300,7 +300,7 @@ static void t_the_rows_and_their_runs_are_places(ctest_t *test) {
     places_book.used = 2;
     CHECK(test, run_ledger_places(&places_book) != one);
     places_book.used = 1;
-    places_book.limit = RUN_RUNS_MAX;
+    places_book.limit = 2u;
     CHECK(test, run_ledger_places(&places_book) != one);
 }
 
@@ -454,7 +454,7 @@ CTEST_SUITE("run_ledger_rules",
             {"a_good_patch_of_an_agent_that_did_not_finish", t_a_good_patch_of_an_agent_that_did_not_finish},
             {"readers_accept_null_and_empty", t_readers_accept_null_and_empty},
             {"readers_find_newest_and_live", t_readers_find_newest_and_live},
-            {"the_number_of_runs_is_one_unless_two", t_the_number_of_runs_is_one_unless_two_is_recorded},
+            {"the_number_of_runs_is_one_unless_two_to_four", t_the_number_of_runs_is_one_unless_two_to_four_are_recorded},
             {"seconds_rounds_and_clamps", t_seconds_rounds_and_clamps},
             {"an_ending_without_a_good_patch_has_its_kind", t_an_ending_without_a_good_patch_has_its_kind},
             {"a_good_patch_or_another_phase_is_no_ending", t_a_good_patch_or_another_phase_is_no_ending},

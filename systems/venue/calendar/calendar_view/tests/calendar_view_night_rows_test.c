@@ -134,6 +134,8 @@ static void t_a_night_without_an_event_names_the_next_one(ctest_t *test) {
     CHECK(test, calendar_view_kit_holds(shown, "\"calm\":[{\"text\":\"No event on this night. Next: Later, Sun 20 Dec.\"}]"));
     CHECK(test, calendar_view_kit_holds(shown, "\"later\":\"night:2026-12-20\""));
     CHECK(test, calendar_view_kit_holds(shown, "\"earlier\":\"night:2026-12-09\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"found_later\":\"night:2026-12-20\""));
+    CHECK(test, strstr(shown, "found_earlier") == NULL);
 }
 
 static void t_a_night_with_nothing_after_it_is_only_calm(ctest_t *test) {
@@ -145,6 +147,32 @@ static void t_a_night_with_nothing_after_it_is_only_calm(ctest_t *test) {
     const char *shown = night_shown("2026-12-10", "2026-12-04 12:00:00");
     CHECK(test, calendar_view_kit_holds(shown, "\"calm\":[{\"text\":\"No event on this night.\"}]"));
     CHECK(test, calendar_view_kit_holds(shown, "\"later\":\"night:2026-12-20\""));
+}
+
+static bool night_offers_later(const char *start, const char *end, uint8_t status) {
+    venue_calendar_entry *entry = vb_standard() ? night_event(1, start, end, "Far") : NULL;
+    if (entry == NULL) return false;
+    entry->core.status = status;
+    if (calendar_view_vb_publish() != EVTEST_OK) return false;
+    return night_says("2026-12-04", "2026-12-04 12:00:00", "\"found_later\":");
+}
+
+static void t_a_night_is_offered_up_to_the_reach_of_the_search(ctest_t *test) {
+    CHECK(test, night_offers_later("2027-02-04 22:00:00", "2027-02-05 04:00:00", 1));
+    CHECK(test, !night_offers_later("2027-02-05 22:00:00", "2027-02-06 04:00:00", 1));
+}
+
+static void t_a_cancelled_night_is_offered_and_a_draft_is_not(ctest_t *test) {
+    CHECK(test, night_offers_later("2026-12-20 22:00:00", "2026-12-21 04:00:00", 3));
+    CHECK(test, !night_offers_later("2026-12-20 22:00:00", "2026-12-21 04:00:00", 0));
+}
+
+static void t_a_neighbour_of_another_year_has_its_year(ctest_t *test) {
+    CHECK(test, vb_standard() && night_event(1, "2026-12-31 22:00:00", "2027-01-01 04:00:00", "Old") != NULL);
+    CHECK(test, night_event(2, "2027-01-02 22:00:00", "2027-01-03 04:00:00", "New") != NULL);
+    const char *shown = night_shown("2027-01-01", "2027-01-02 12:00:00");
+    CHECK(test, calendar_view_kit_holds(shown, "\"earlier_words\":\"Thu 31 Dec 2026\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"later_words\":\"Sat 2 Jan\""));
 }
 
 static bool night_around_hidden(uint8_t status) {
@@ -204,40 +232,42 @@ static void t_a_question_that_is_not_whole_gives_nothing(ctest_t *test) {
     CHECK(test, !calendar_view_night_collect(NULL, night_reply.place, sizeof night_reply.place, &night_reply.bytes));
 }
 
-static const uint8_t night_expected_shapes[28] = {
-    6, 6, 6, 6, 6, 6, 6, 6, 10, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 9
+static const uint8_t night_expected_shapes[30] = {
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 10, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 9
 };
 
-static const uint8_t night_expected_keys[28] = {
-    16, 2, 14, 6, 22, 23, 24, 25, 11, 16, 13, 3, 15, 17, 18, 4, 19, 20, 26, 27, 28, 29, 21, 16, 1, 30, 31, 11
+static const uint8_t night_expected_keys[30] = {
+    16, 2, 14, 6, 22, 23, 24, 25, 35, 36, 11, 16, 13, 3, 15, 17, 18, 4, 19, 20, 26, 27, 28, 29, 21, 16, 1, 30,
+    31, 11
 };
 
-static const uint8_t night_expected_kinds[28] = {
-    2, 7, 1, 5, 11, 11, 1, 1, 1, 2, 1, 1, 9, 9, 1, 1, 10, 1, 4, 1, 1, 1, 11, 2, 1, 6, 1, 1
+static const uint8_t night_expected_kinds[30] = {
+    2, 7, 1, 5, 11, 11, 1, 1, 11, 11, 1, 2, 1, 1, 9, 9, 1, 1, 10, 1, 4, 1, 1, 1, 11, 2, 1, 6, 1, 1
 };
 
-static const uint8_t night_expected_ranks[28] = {
-    3, 1, 3, 2, 1, 1, 3, 3, 1, 3, 1, 3, 2, 2, 2, 2, 1, 3, 3, 1, 1, 2, 1, 3, 1, 1, 3, 1
+static const uint8_t night_expected_ranks[30] = {
+    3, 1, 3, 2, 1, 1, 3, 3, 3, 3, 1, 3, 1, 3, 2, 2, 2, 2, 1, 3, 3, 1, 1, 2, 1, 3, 1, 1, 3, 1
 };
 
-static const uint8_t night_expected_classes[28] = {
-    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+static const uint8_t night_expected_classes[30] = {
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
 };
 
-static const uint8_t night_expected_words_of[28] = {
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0
+static const uint8_t night_expected_words_of[30] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0
 };
 
-static const char *const night_expected_names[28] = {
-    "id", "night", "day_words", "count", "earlier", "later", "earlier_words", "later_words", "text",
-    "id", "title", "time_words", "start", "end", "kind", "series", "state", "state_words", "over",
-    "line_up", "beginning", "dress", "to", "id", "name", "price", "price_words", "text"
+static const char *const night_expected_names[30] = {
+    "id", "night", "day_words", "count", "earlier", "later", "earlier_words", "later_words", "found_earlier",
+    "found_later", "text", "id", "title", "time_words", "start", "end", "kind", "series", "state",
+    "state_words", "over", "line_up", "beginning", "dress", "to", "id", "name", "price", "price_words", "text"
 };
 
-static const char *const night_expected_labels[28] = {
-    "Number", "Night", "Day", "Events", "Night before", "Night after", "Night before", "Night after", "No event",
-    "Number", "Event", "Time", "From", "To", "Kind", "Series", "State", "Status", "Over",
-    "Line-up", "About", "Dress code", "Open", "Number", "Ticket", "Price", "Price", "Note"
+static const char *const night_expected_labels[30] = {
+    "Number", "Night", "Day", "Events", "Night before", "Night after", "Night before", "Night after",
+    "Night before with an event", "Night after with an event", "No event", "Number", "Event", "Time", "From",
+    "To", "Kind", "Series", "State", "Status", "Over", "Line-up", "About", "Dress code", "Open", "Number",
+    "Ticket", "Price", "Price", "Note"
 };
 
 static void calendar_view_night_rows_meta_check(ctest_t *test, uint32_t index) {
@@ -256,8 +286,8 @@ static void calendar_view_night_rows_t_table_pairs_price_words(ctest_t *test) {
     uint32_t paired = 0;
     CHECK(test, rows_table_sound(&calendar_view_night_table));
     CHECK(test, rows_table_told(&calendar_view_night_table));
-    CHECK_EQ_U64(test, calendar_view_night_table.column_count, 28);
-    for (uint32_t index = 0; index < 28u; index++) {
+    CHECK_EQ_U64(test, calendar_view_night_table.column_count, 30);
+    for (uint32_t index = 0; index < 30u; index++) {
         calendar_view_night_rows_meta_check(test, index);
         if (calendar_view_night_table.columns[index].words_of != 0u) {
             paired++;
@@ -266,8 +296,8 @@ static void calendar_view_night_rows_t_table_pairs_price_words(ctest_t *test) {
         }
     }
     CHECK_EQ_U64(test, paired, 1);
-    CHECK_EQ_STR(test, calendar_view_night_table.columns[25].name, "price");
-    CHECK_EQ_U64(test, calendar_view_night_table.columns[25].key, 30);
+    CHECK_EQ_STR(test, calendar_view_night_table.columns[27].name, "price");
+    CHECK_EQ_U64(test, calendar_view_night_table.columns[27].key, 30);
 }
 
 static bool night_stage_free_and_couple(void) {
@@ -293,6 +323,9 @@ static void calendar_view_night_rows_t_free_and_couple_tickets(ctest_t *test) {
 }
 
 CTEST_SUITE("calendar_view_night_rows",
+            {"a_night_is_offered_up_to_the_reach_of_the_search", t_a_night_is_offered_up_to_the_reach_of_the_search},
+            {"a_cancelled_night_is_offered_and_a_draft_is_not", t_a_cancelled_night_is_offered_and_a_draft_is_not},
+            {"a_neighbour_of_another_year_has_its_year", t_a_neighbour_of_another_year_has_its_year},
             {"a_night_with_one_event_has_all_its_facts", t_a_night_with_one_event_has_all_its_facts},
             {"an_event_that_has_ended_is_over", t_an_event_that_has_ended_is_over},
             {"two_events_of_an_evening_stand_by_their_start", t_two_events_of_an_evening_stand_by_their_start},
