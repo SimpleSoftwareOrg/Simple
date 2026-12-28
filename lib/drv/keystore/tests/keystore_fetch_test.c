@@ -7,7 +7,7 @@ static const char bot[] = "MADE_UP_BOT";
 static const char host_one[] = "one.example";
 
 typedef struct fault_case {
-    made_kind at;
+    made_kind place;
     made_fault fault;
     keystore_rc wanted;
 } fault_case;
@@ -104,7 +104,7 @@ static void t_each_fault_has_its_outcome(ctest_t *test) {
         {MADE_VALUE, MADE_ANSWERS_503, KEYSTORE_BAD_ANSWER}};
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
         CHECK(test, kit_start());
-        kit_made.fault_at = cases[index].at;
+        kit_made.fault_at = cases[index].place;
         kit_made.fault = cases[index].fault;
         CHECK_EQ_I64(test, kit_fetch(bot, host_one), cases[index].wanted);
         CHECK_EQ_U64(test, kit_fetched().len, 0);

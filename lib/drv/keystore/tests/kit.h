@@ -39,7 +39,7 @@ keystore_rc kit_fetch(const char *name, const char *host);
 core_str_t kit_fetched(void);
 void kit_forget_fetched(void);
 void kit_turn(void);
-void kit_run_ms(uint64_t ms);
+void kit_run_ms(uint64_t wait_ms);
 const kit_picture *kit_last(void);
 bool kit_driver_holds(const char *text);
 bool kit_logged(const char *text);

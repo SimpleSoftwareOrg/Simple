@@ -43,7 +43,8 @@ static void after_seal(keystore *store) {
 
 static bool token_ok(core_str_t token) {
     for (size_t index = 0; index < token.len; index++) {
-        if (token.ptr[index] <= ' ' || token.ptr[index] > '~') return false;
+        unsigned char byte = (unsigned char)token.ptr[index];
+        if (byte <= ' ' || byte > '~') return false;
     }
     return token.len > 0 && token.len <= KEYSTORE_TOKEN_MAX;
 }

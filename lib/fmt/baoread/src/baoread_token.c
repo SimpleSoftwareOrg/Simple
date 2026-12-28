@@ -49,8 +49,9 @@ static bool number_of(core_str_t text, uint32_t *number) {
     uint32_t sum = 0;
     if (text.len == 0 || text.len > NUMBER_DIGITS) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (text.ptr[index] < '0' || text.ptr[index] > '9') return false;
-        sum = sum * NUMBER_BASE + (uint32_t)(text.ptr[index] - '0');
+        uint32_t digit = (unsigned char)text.ptr[index];
+        if (digit < '0' || digit > '9') return false;
+        sum = sum * NUMBER_BASE + (digit - '0');
     }
     *number = sum;
     return true;
@@ -75,7 +76,7 @@ static bool take_key(baoread *reader, const jpull_tok_t *token) {
     reader->at[reader->depth] = PLACE_NONE;
     if (token->overlong) return true;
     if (from != PLACE_VERSIONS) {
-        reader->at[reader->depth] = (uint8_t)place_after(reader, from, token->text);
+        reader->at[reader->depth] = place_after(reader, from, token->text) & UINT8_MAX;
         return true;
     }
     memset(&reader->open, 0, sizeof reader->open);
@@ -117,7 +118,7 @@ static bool take_text(baoread *reader, const jpull_tok_t *token) {
     }
     if (token->text.len == 0) return true;
     memcpy(reader->text, token->text.ptr, token->text.len);
-    reader->text_len = (uint32_t)token->text.len;
+    reader->text_len = token->text.len & UINT32_MAX;
     reader->found = BAOREAD_OK;
     return true;
 }

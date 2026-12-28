@@ -106,6 +106,20 @@ static bool deliver(void *context, const evhost_delivery *delivery) {
     return true;
 }
 
+static void host_room(evhost_config *config) {
+    config->guard = &guard;
+    config->tables = (evplan_tables){kinds, TABLES, refs, TABLES, planned, TABLES};
+    config->memory = (evhost_memory){.bytes = memory, .size = sizeof memory};
+    config->scratch = scratch;
+    config->scratch_bytes = sizeof scratch;
+    config->group_bytes = STEP_BYTES;
+    config->window_bytes = RAWFILE_MIN_WINDOW_BYTES;
+    config->block_bytes = 512;
+    config->group_steps = 8;
+    config->refusal_limit = 8;
+    config->reserve_bytes = (uint64_t)INBOX_INPUTS * STEP_BYTES;
+}
+
 static bool host_open(void) {
     evhost_config config;
     memset(&config, 0, sizeof config);
@@ -117,17 +131,7 @@ static bool host_open(void) {
     config.wall = simclock_wall_port(&kit_clock);
     config.random = simrng_port(&rng);
     config.outlet = (evhost_outlet){.context = NULL, .deliver = deliver};
-    config.guard = &guard;
-    config.tables = (evplan_tables){kinds, TABLES, refs, TABLES, planned, TABLES};
-    config.memory = (evhost_memory){.bytes = memory, .size = sizeof memory};
-    config.scratch = scratch;
-    config.scratch_bytes = sizeof scratch;
-    config.group_bytes = STEP_BYTES;
-    config.window_bytes = RAWFILE_MIN_WINDOW_BYTES;
-    config.block_bytes = 512;
-    config.group_steps = 8;
-    config.refusal_limit = 8;
-    config.reserve_bytes = (uint64_t)INBOX_INPUTS * STEP_BYTES;
+    host_room(&config);
     config.check_states = true;
     return evhost_open(&kit_host, &config, NULL) == EVHOST_OK;
 }
@@ -137,13 +141,13 @@ static uint32_t write_picture(const keystore_news *news, unsigned char *bytes, u
     memset(&picture, 0, sizeof picture);
     if (capacity < sizeof picture) return 0;
     picture.at_utc = news->at_utc;
-    picture.state = (uint8_t)news->state;
+    picture.state = news->state & UINT8_MAX;
     for (size_t index = 0; index < KEYSTORE_KEYS; index++) {
-        picture.held[index] = (uint8_t)news->keys[index].held;
+        picture.held[index] = news->keys[index].held & UINT8_MAX;
         picture.version[index] = news->keys[index].version;
     }
     memcpy(bytes, &picture, sizeof picture);
-    return (uint32_t)sizeof picture;
+    return sizeof picture;
 }
 
 keystore_config kit_config(void) {
@@ -201,9 +205,9 @@ void kit_turn(void) {
     for (uint32_t round = 0; round < RUN_MOST && evhost_run(&kit_host, NULL) == EVHOST_OK; round++) {}
 }
 
-void kit_run_ms(uint64_t ms) {
+void kit_run_ms(uint64_t wait_ms) {
     drv port = keystore_driver(&kit_keystore);
-    uint64_t end = kit_config().mono.ops->now_ms(&kit_clock) + ms;
+    uint64_t end = kit_config().mono.ops->now_ms(&kit_clock) + wait_ms;
     for (;;) {
         uint64_t now;
         uint32_t idle;
@@ -222,10 +226,10 @@ const kit_picture *kit_last(void) {
 }
 
 static bool area_holds(const void *area, size_t bytes, const char *text) {
-    const char *at = area;
+    const char *bytes_at = area;
     size_t len = strlen(text);
     for (size_t start = 0; start + len <= bytes; start++) {
-        if (at[start] == text[0] && memcmp(at + start, text, len) == 0) return true;
+        if (bytes_at[start] == text[0] && memcmp(bytes_at + start, text, len) == 0) return true;
     }
     return false;
 }

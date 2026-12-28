@@ -168,26 +168,33 @@ static uint32_t body_of(made_store *made, made_kind kind, core_buf_t *body) {
     return kind == MADE_VERSION ? put_version(made, body) : put_value(made, body);
 }
 
-static void answer(made_store *made) {
+static size_t answer_bytes(const made_store *made, size_t head, size_t whole) {
+    if (made->now == MADE_CUT_HEAD) return head / 2u;
+    if (made->now == MADE_CUT_BODY) return whole - 1u;
+    return made->now == MADE_CLOSED ? 0 : whole;
+}
+
+static uint32_t begin_answer(made_store *made, core_buf_t *body) {
     made_kind kind = kind_asked(made);
+    made->answers = true;
+    made->asked[kind]++;
+    made->now = made->fault != MADE_WELL && made->fault_at == kind ? made->fault : MADE_WELL;
+    return put_fault(made->now, body, body_of(made, kind, body));
+}
+
+static void answer(made_store *made) {
     core_buf_t whole;
     core_buf_t body;
     uint32_t status;
     size_t head;
-    made->answers = true;
-    made->asked[kind]++;
-    made->now = made->fault != MADE_WELL && made->fault_at == kind ? made->fault : MADE_WELL;
     (void)core_buf_init(&body, made_body, sizeof made_body);
     (void)core_buf_init(&whole, made->answer, sizeof made->answer);
-    status = put_fault(made->now, &body, body_of(made, kind, &body));
+    status = begin_answer(made, &body);
     answer_head(&whole, made, status, core_buf_len(&body));
     head = core_buf_len(&whole);
     core_buf_put_str(&whole, core_buf_str(&body));
     if (core_buf_overflow(&whole) || core_buf_overflow(&body)) made->bad_asks++;
-    made->answer_len = core_buf_len(&whole);
-    if (made->now == MADE_CUT_HEAD) made->answer_len = head / 2u;
-    if (made->now == MADE_CUT_BODY) made->answer_len -= 1u;
-    if (made->now == MADE_CLOSED) made->answer_len = 0;
+    made->answer_len = answer_bytes(made, head, core_buf_len(&whole));
 }
 
 static bool nap(made_store *made) {
@@ -215,29 +222,31 @@ static int64_t made_send(void *context, int descriptor, const void *bytes, size_
     return (int64_t)part;
 }
 
-static int64_t made_recv(void *context, int descriptor, void *bytes, size_t cap) {
-    made_store *made = context;
+static bool drips(made_store *made) {
+    if (made->now != MADE_DRIPS || made->napped != 0) return false;
+    made->dripped = !made->dripped;
+    if (made->dripped) simclock_advance(made->clock, MADE_DRIP_MS);
+    return made->dripped;
+}
+
+static size_t part_of(const made_store *made, size_t cap) {
     size_t part = made->answer_len - made->answer_sent;
-    if (descriptor != 7 || !made->answers) return -ENOTCONN;
-    if (made->now == MADE_SILENT || nap(made)) return -EAGAIN;
-    if (part == 0) return 0;
-    if (made->now == MADE_READ_BREAKS && made->answer_sent > 0) return -ECONNRESET;
-    if (made->now == MADE_DRIPS) {
-        if (made->napped == 0 && !made->dripped) {
-            made->dripped = true;
-            simclock_advance(made->clock, MADE_DRIP_MS);
-            return -EAGAIN;
-        }
-        made->dripped = false;
-        part = 1;
-    }
-    if (made->now == MADE_TRICKLES) {
-        simclock_advance(made->clock, MADE_TRICKLE_MS);
-        part = 1;
-    }
+    if (made->now == MADE_DRIPS || made->now == MADE_TRICKLES) part = 1;
     if (made->now == MADE_READ_BREAKS) part = part / 2u + 1u;
     if (part > cap) part = cap;
-    if (part > made->piece) part = made->piece;
+    return part < made->piece ? part : made->piece;
+}
+
+static int64_t made_recv(void *context, int descriptor, void *bytes, size_t cap) {
+    made_store *made = context;
+    size_t part;
+    if (descriptor != 7 || !made->answers) return -ENOTCONN;
+    if (made->now == MADE_SILENT || nap(made)) return -EAGAIN;
+    if (made->answer_sent == made->answer_len) return 0;
+    if (made->now == MADE_READ_BREAKS && made->answer_sent > 0) return -ECONNRESET;
+    if (drips(made)) return -EAGAIN;
+    if (made->now == MADE_TRICKLES) simclock_advance(made->clock, MADE_TRICKLE_MS);
+    part = part_of(made, cap);
     memcpy(bytes, made->answer + made->answer_sent, part);
     made->answer_sent += part;
     return (int64_t)part;

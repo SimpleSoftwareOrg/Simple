@@ -2,6 +2,7 @@
 
 #include "lib/drv/keystore/src/keystore_internal.h"
 
+static const char SMALL_LETTERS[] = "abcdefghijklmnopqrstuvwxyz";
 static const char LOGIN_BEGIN[] = "{\"role_id\":\"";
 static const char LOGIN_MIDDLE[] = "\",\"secret_id\":\"";
 static const char LOGIN_END[] = "\"}";
@@ -10,9 +11,9 @@ static void put(core_buf_t *ask, const char *text) { core_buf_put_str(ask, core_
 
 static void put_entry(core_buf_t *ask, const char *name) {
     for (size_t index = 0; name[index] != '\0'; index++) {
-        char byte = name[index];
-        if (byte >= 'A' && byte <= 'Z') byte = (char)(byte - 'A' + 'a');
-        core_buf_put_char(ask, byte == '_' ? '-' : byte);
+        unsigned char byte = (unsigned char)name[index];
+        if (byte >= 'A' && byte <= 'Z') core_buf_put_char(ask, SMALL_LETTERS[byte - 'A']);
+        else core_buf_put_char(ask, byte == '_' ? '-' : name[index]);
     }
 }
 

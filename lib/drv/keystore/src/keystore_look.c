@@ -53,16 +53,20 @@ static bool failed_once(keystore *store, uint64_t now) {
     return true;
 }
 
+static void picture_of(keystore *store, keystore_rc result, uint64_t now) {
+    if (result == KEYSTORE_OK) picture_open(store, now);
+    else if (result == KEYSTORE_LOCKED) picture_shut(store, KEYSTORE_IS_LOCKED);
+    else picture_shut(store, result == KEYSTORE_REFUSED ? KEYSTORE_REFUSES_US : KEYSTORE_IS_AWAY);
+    if (result == KEYSTORE_LOCKED) store->clockwork.rest_ms = 0;
+}
+
 static void look_settle(keystore *store, uint64_t now) {
     keystore_clockwork *clockwork = &store->clockwork;
     keystore_rc result = store->job.ended;
     bool away = result == KEYSTORE_UNREACHABLE || result == KEYSTORE_BAD_ANSWER;
     if (away && failed_once(store, now)) return;
     if (!away) clockwork->failed = 0;
-    if (result == KEYSTORE_OK) picture_open(store, now);
-    else if (result == KEYSTORE_LOCKED) picture_shut(store, KEYSTORE_IS_LOCKED);
-    else picture_shut(store, result == KEYSTORE_REFUSED ? KEYSTORE_REFUSES_US : KEYSTORE_IS_AWAY);
-    if (result == KEYSTORE_LOCKED) clockwork->rest_ms = 0;
+    picture_of(store, result, now);
     clockwork->look_ms = past(now, result == KEYSTORE_OK ? KEYSTORE_OPEN_EVERY_MS : KEYSTORE_SHUT_EVERY_MS);
     if (clockwork->owed || !same_picture(&store->now, &store->told)) clockwork->dirty = true;
     clockwork->owed = false;
@@ -126,12 +130,14 @@ static bool busy(const void *self) {
 static uint32_t idle_ms(const void *self) {
     const keystore *store = self;
     uint64_t now;
+    uint64_t wait_ms;
     if (store->config.rule_count == 0) return UINT32_MAX;
     if (store->clockwork.dirty || drv_inlet_holding(&store->inlet)) return 0;
     if (store->job.stage != KEYSTORE_IDLE) return store->clockwork.pause_ms;
     now = keystore_now(store);
     if (now >= store->clockwork.look_ms) return 0;
-    return store->clockwork.look_ms - now > UINT32_MAX ? UINT32_MAX : (uint32_t)(store->clockwork.look_ms - now);
+    wait_ms = store->clockwork.look_ms - now;
+    return wait_ms > UINT32_MAX ? UINT32_MAX : wait_ms & UINT32_MAX;
 }
 
 drv keystore_driver(keystore *store) {

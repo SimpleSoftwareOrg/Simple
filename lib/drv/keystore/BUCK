@@ -62,7 +62,8 @@ c_binary(
     name = "keystore_try",
     srcs = ["tests/keystore_try_main.c"],
     deps = [
-        ":keystore_kit",
+        ":keystore",
         "//lib/io/posix_clock:posix_clock",
+        "//lib/rt/evhost:evhost",
     ],
 )

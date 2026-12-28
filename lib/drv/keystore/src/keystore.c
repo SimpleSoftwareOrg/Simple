@@ -11,14 +11,14 @@ void keystore_forget(void *bytes, size_t len) {
 
 uint64_t keystore_now(const keystore *store) { return store->config.mono.ops->now_ms(store->config.mono.ctx); }
 
-static bool plain_byte(char byte) {
+static bool plain_byte(unsigned char byte) {
     return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9') || byte == '-';
 }
 
 static bool plain_text(core_str_t text, size_t most) {
     if (text.ptr == NULL || text.len == 0 || text.len > most) return false;
     for (size_t index = 0; index < text.len; index++) {
-        if (!plain_byte(text.ptr[index])) return false;
+        if (!plain_byte((unsigned char)text.ptr[index])) return false;
     }
     return true;
 }
@@ -93,7 +93,7 @@ static void wait_or_end(keystore *store) {
         return;
     }
     woke = config->sys->wait_fd(config->sys_context, store->wire.descriptor, keystore_job_wants_write(store),
-                                (uint32_t)(store->job.deadline_ms - now));
+                                (store->job.deadline_ms - now) & UINT32_MAX);
     if (woke < 0 && woke != -EINTR) keystore_job_end(store, KEYSTORE_UNREACHABLE);
 }
 

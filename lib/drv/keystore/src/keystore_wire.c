@@ -25,7 +25,7 @@ keystore_motion keystore_wire_open(keystore *store) {
     if (!baoread_start(&wire->body, want_of(store->job.stage))) return KEYSTORE_GARBLED;
     opened = config->sys->socket(config->sys_context);
     if (opened < 0) return KEYSTORE_BROKE;
-    wire->descriptor = (int32_t)opened;
+    wire->descriptor = opened & INT32_MAX;
     wire->open = true;
     wire->sending = true;
     if (config->sys->connect(config->sys_context, wire->descriptor, store->socket) < 0) return KEYSTORE_BROKE;
@@ -50,7 +50,7 @@ static keystore_motion send_more(keystore *store) {
 }
 
 static bool take_event(keystore_wire *wire, const http_event_t *event) {
-    if (event->kind == HTTP_EV_STATUS) wire->status = (uint16_t)event->status;
+    if (event->kind == HTTP_EV_STATUS) wire->status = event->status & UINT16_MAX;
     if (event->kind == HTTP_EV_END) wire->ended = true;
     if (event->kind == HTTP_EV_BODY && wire->status == HTTP_STATUS_OK) return baoread_feed(&wire->body, event->data);
     return true;
@@ -83,7 +83,7 @@ static keystore_motion read_more(keystore *store) {
         if (only_waits(got)) return KEYSTORE_WAITS_READ;
         if (got == 0) return take_close(wire);
         if (got < 0 || (uint64_t)got > sizeof wire->piece) return KEYSTORE_BROKE;
-        wire->received += (uint32_t)got;
+        wire->received = (wire->received + (uint64_t)got) & UINT32_MAX;
         if (wire->received > KEYSTORE_ANSWER_MOST || !take_piece(wire, (size_t)got)) return KEYSTORE_GARBLED;
     }
     return KEYSTORE_ANSWERED;

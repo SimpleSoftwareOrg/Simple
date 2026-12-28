@@ -90,10 +90,10 @@ static void t_the_search_finds_what_is_there(ctest_t *test) {
 }
 
 static void t_nothing_is_left(ctest_t *test) {
-    for (uint32_t at = MADE_LOGIN; at < MADE_KINDS; at += MADE_VALUE - MADE_LOGIN) {
+    for (uint32_t place = MADE_LOGIN; place < MADE_KINDS; place += MADE_VALUE - MADE_LOGIN) {
         for (uint32_t fault = 0; fault < MADE_FAULTS; fault++) {
             CHECK(test, kit_start());
-            kit_made.fault_at = (made_kind)at;
+            kit_made.fault_at = (made_kind)place;
             kit_made.fault = (made_fault)fault;
             scrub();
             (void)kit_fetch("MADE_UP_BOT", "one.example");
@@ -120,10 +120,10 @@ static void t_nothing_is_left_when_locked_absent_or_refused(ctest_t *test) {
 }
 
 static void t_nothing_is_left_after_a_look(ctest_t *test) {
-    for (uint32_t at = 0; at < MADE_KINDS; at++) {
+    for (uint32_t place = 0; place < MADE_KINDS; place++) {
         for (uint32_t fault = 0; fault < MADE_FAULTS; fault++) {
             CHECK(test, kit_start());
-            kit_made.fault_at = (made_kind)at;
+            kit_made.fault_at = (made_kind)place;
             kit_made.fault = (made_fault)fault;
             scrub();
             for (uint32_t round = 0; round < 40; round++) {

@@ -66,7 +66,8 @@ static void t_the_token_is_read(ctest_t *test) {
 }
 
 static void t_the_value_is_read_from_its_own_place_only(ctest_t *test) {
-    const char *answer = "{\"value\":\"a\",\"data\":{\"value\":\"b\",\"metadata\":{\"value\":\"c\"},\"data\":{\"other\":{\"value\":\"d\"},\"value\":\"right\"}}}";
+    const char *answer = "{\"value\":\"a\",\"data\":{\"value\":\"b\",\"metadata\":{\"value\":\"c\"},"
+                         "\"data\":{\"other\":{\"value\":\"d\"},\"value\":\"right\"}}}";
     CHECK_EQ_I64(test, read_any(test, BAOREAD_VALUE, answer), BAOREAD_OK);
     CHECK(test, text_is("right"));
 }
