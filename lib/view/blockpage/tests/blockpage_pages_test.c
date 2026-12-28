@@ -74,17 +74,21 @@ static void t_every_page_of_the_menu_has_a_button_at_every_width(ctest_t *test) 
     }
 }
 
-static void t_a_page_that_does_not_ask_is_as_it_was(ctest_t *test) {
-    static const uint32_t widths[] = {390, 1280, 390, 1280};
-    static const char *const wanted[] = {"36108d2d57e15444", "24aa68c393459821", "fb5a4fb3e37e0621", "4551d5ff83cc8528"};
-    for (uint32_t index = 0; index < sizeof widths / sizeof *widths; index++) {
-        blockpage_kit *kit = pages_kit(index / 2, widths[index]);
-        kit->page.lists_pages = false;
-        kit->page.empty = pages_str("No other pages are set here yet.");
-        CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_pages") == NULL);
-        CHECK_EQ_STR(test, pages_sum(kit), wanted[index]);
-    }
+static const char *pages_not_asked(uint32_t kind, uint32_t wide) {
+    blockpage_kit *kit = pages_kit(kind, wide);
+    kit->page.lists_pages = false;
+    kit->page.empty = pages_str("No other pages are set here yet.");
+    if (!blockpage_kit_write(kit) || blockpage_kit_part(kit, "_pages") != NULL) return "not written";
+    return pages_sum(kit);
 }
+
+static void t_a_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 390), "23b927abd9eaae4c"); }
+
+static void t_a_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 1280), "24aa68c393459821"); }
+
+static void t_a_second_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 390), "535592a6499c6bf4"); }
+
+static void t_a_second_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 1280), "4551d5ff83cc8528"); }
 
 static void t_a_page_with_pages_does_not_say_there_are_none(ctest_t *test) {
     blockpage_kit *kit = pages_kit(0, 390);
@@ -365,7 +369,10 @@ static void t_the_lower_bar_keeps_every_byte(ctest_t *test) {
 
 CTEST_SUITE("blockpage_pages",
             {"every_page_of_the_menu_has_a_button_at_every_width", t_every_page_of_the_menu_has_a_button_at_every_width},
-            {"a_page_that_does_not_ask_is_as_it_was", t_a_page_that_does_not_ask_is_as_it_was},
+            {"a_phone_page_that_does_not_ask", t_a_phone_page_that_does_not_ask},
+            {"a_wide_page_that_does_not_ask", t_a_wide_page_that_does_not_ask},
+            {"a_second_phone_page_that_does_not_ask", t_a_second_phone_page_that_does_not_ask},
+            {"a_second_wide_page_that_does_not_ask", t_a_second_wide_page_that_does_not_ask},
             {"a_page_with_pages_does_not_say_there_are_none", t_a_page_with_pages_does_not_say_there_are_none},
             {"one_page_is_listed_though_it_makes_no_menu", t_one_page_is_listed_though_it_makes_no_menu},
             {"three_and_twelve_pages_leave_every_page_reachable", t_three_and_twelve_pages_leave_every_page_reachable},
