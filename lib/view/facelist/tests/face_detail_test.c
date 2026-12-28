@@ -225,7 +225,7 @@ static void t_face_detail_a_share_hides_no_words_of_a_figure(ctest_t *test) {
     face_detail_ask ask = detail_base_ask(&table, "desk.share");
     CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_MADE);
     CHECK_EQ_U64(test, plan.count, 2);
-    CHECK_EQ_STR(test, plan.facts[1]->name, "fee_words");
+    CHECK_EQ_STR(test, plan.count > 1 ? plan.facts[1]->name : "no second fact", "fee_words");
 }
 
 static void t_face_detail_three_and_four_lists(ctest_t *test) {

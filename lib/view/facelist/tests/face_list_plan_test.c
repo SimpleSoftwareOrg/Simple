@@ -246,7 +246,7 @@ static void t_face_list_a_share_leaves_its_figure_a_column(ctest_t *test) {
     face_list_plan plan;
     CHECK_EQ_U64(test, face_list_planned(&ask, &plan), FACE_LIST_MADE);
     CHECK_EQ_U64(test, plan.count, 2);
-    CHECK_EQ_STR(test, plan.columns[1].field->name, "fee");
+    CHECK_EQ_STR(test, plan.count > 1 ? plan.columns[1].field->name : "no second column", "fee");
 }
 
 static void t_face_list_state_order_and_two_states(ctest_t *test) {
