@@ -1,0 +1,24 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "baoread",
+    srcs = [
+        "src/baoread.c",
+        "src/baoread_token.c",
+    ],
+    headers = [
+        "baoread.h",
+        "src/baoread_internal.h",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "baoread_test", srcs = ["tests/baoread_test.c"], deps = [":baoread"])
+
+c_test(name = "baoread_version_test", srcs = ["tests/baoread_version_test.c"], deps = [":baoread"])
+
+c_fuzz(name = "baoread_fuzz", srcs = ["tests/baoread_fuzz.c"], deps = [":baoread", "//lib/fmt/jdom:jdom"])
