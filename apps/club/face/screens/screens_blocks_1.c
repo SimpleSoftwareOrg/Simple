@@ -46,9 +46,15 @@ static const char *const screens_blocks_article_pages[] = {"article"};
 
 static const char *const screens_blocks_night_money_pages[] = {"night", "money_night"};
 
-static const char *const screens_blocks_night_bar_pages[] = {"money_night"};
+static const char *const screens_blocks_night_bar_pages[] = {"money_night", "sold_night"};
 
-static const char *const screens_blocks_night_door_pages[] = {"money_night"};
+static const char *const screens_blocks_night_door_pages[] = {"money_night", "sold_night"};
+
+static const char *const screens_blocks_night_costs_pages[] = {"money_night"};
+
+static const char *const screens_blocks_night_left_pages[] = {"money_night"};
+
+static const char *const screens_blocks_night_tips_pages[] = {"money_night"};
 
 static const screenblock_setting screens_blocks_posts_waiting_settings[] = {
     {.key = "rows", .title = "How many", .counting_word = "posts", .first = "5",
@@ -115,7 +121,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .pages = screens_blocks_earlier_nights_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "month", .title = "The month",
      .says = "The nights of the month, and what is on from the chosen day.",
-     .number = 8, .since = 22, .reads = 2, .self_titled = true, .quiet = false,
+     .number = 8, .since = 25, .reads = 2, .self_titled = true, .quiet = false,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 25, .kept = 3520, .drawn = 50}, .needs_place = "",
      .pages = screens_blocks_month_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
@@ -173,13 +179,31 @@ static const screenblock_row screens_blocks_rows[] = {
      .number = 42, .since = 20, .reads = 1, .self_titled = true, .quiet = false, .beside = true,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 24, .kept = 2624, .drawn = 60}, .needs_place = "night",
-     .pages = screens_blocks_night_bar_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+     .pages = screens_blocks_night_bar_pages, .page_count = 2, .settings = NULL, .setting_count = 0},
     {.name = "night_door", .title = "Tickets",
      .says = "The tickets of one night by price, and the visitors.",
      .number = 43, .since = 21, .reads = 1, .self_titled = false, .quiet = false, .card = true,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 24, .kept = 2624, .drawn = 60}, .needs_place = "night",
-     .pages = screens_blocks_night_door_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+     .pages = screens_blocks_night_door_pages, .page_count = 2, .settings = NULL, .setting_count = 0},
+    {.name = "night_costs", .title = "Costs of this night",
+     .says = "Each cost of one night and where its figure comes from.",
+     .number = 44, .since = 22, .reads = 1, .self_titled = false, .quiet = false, .card = true, .beside = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 15, .kept = 1664, .drawn = 100}, .needs_place = "night",
+     .pages = screens_blocks_night_costs_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "night_left", .title = "What is left",
+     .says = "What is left of one night, and which costs are missing.",
+     .number = 45, .since = 23, .reads = 1, .self_titled = true, .quiet = false,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 40, .kept = 4672, .drawn = 80}, .needs_place = "night",
+     .pages = screens_blocks_night_left_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "night_tips", .title = "Tips, for the staff",
+     .says = "Tips of one night at the till and on the card terminal.",
+     .number = 46, .since = 24, .reads = 1, .self_titled = false, .quiet = false, .card = true, .beside = true,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 10, .kept = 1152, .drawn = 20}, .needs_place = "night",
+     .pages = screens_blocks_night_tips_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "posts_waiting", .title = "Waiting",
      .says = "Posts that wait for somebody, the nearest event first.",
      .number = 81, .since = 13, .reads = 1, .self_titled = false, .quiet = false, .card = true,
@@ -237,7 +261,10 @@ static const screenblock_page screens_blocks_pages[] = {
      .sheet = "order article"},
     {.name = "money_night", .title = "The money of this night", .since = 21, .most = 12,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .sheet = "order night_money night_bar night_door"},
+     .sheet = "order night_left night_money night_costs night_tips night_bar night_door"},
+    {.name = "sold_night", .title = "What was sold", .since = 24, .most = 12,
+     .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
+     .sheet = "order night_bar night_door"},
     {.name = "posts", .title = "Posts", .since = 16, .most = 12,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .sheet = "order posts_waiting posts_not_sent posts_planned"},
@@ -251,8 +278,8 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 22,
+    .row_count = 25,
     .pages = screens_blocks_pages,
-    .page_count = 13,
+    .page_count = 14,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},
 };

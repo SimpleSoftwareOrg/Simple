@@ -64,6 +64,7 @@ c_library(
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
@@ -94,6 +95,7 @@ c_library(
         "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
+        "//systems/money/money/view_costs:view_costs",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//lib/base/core:core",
@@ -139,6 +141,7 @@ c_library(
     deps = [
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
+        "//systems/money/money/view_costs:view_costs",
         "//apps/club/face/mine:mine",
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",

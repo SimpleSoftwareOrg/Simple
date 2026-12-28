@@ -4,5 +4,5 @@
   "family": "money",
   "need": ["owner"],
   "most": 12,
-  "sheet": ["order night_money night_bar night_door"]
+  "sheet": ["order night_left night_money night_costs night_tips night_bar night_door"]
 }
