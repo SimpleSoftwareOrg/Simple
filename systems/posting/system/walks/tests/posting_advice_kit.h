@@ -47,7 +47,8 @@ typedef enum advice_finding_kind {
     ADVICE_FIND_BAD_END = 4,
     ADVICE_FIND_SAME_ADVICE = 5,
     ADVICE_FIND_EDITOR_DENIED = 6,
-    ADVICE_FIND_QUIET_CLAIM = 7
+    ADVICE_FIND_QUIET_CLAIM = 7,
+    ADVICE_FIND_ONLINE_CLAIM = 8
 } advice_finding_kind;
 
 typedef enum advice_setup_kind {
@@ -143,7 +144,7 @@ void advice_bump_histories(void);
 void advice_bump_other_post(void);
 bool advice_row_is_other_post(const char *row);
 bool advice_quiet_claim_right(const char *row);
-void advice_check_quiet_line(ctest_t *test, advice_context *context, const char *line);
+void advice_check_claims(ctest_t *test, advice_context *context, const char *line);
 bool advice_line_should_skip(const char *line);
 void advice_audit_fail(ctest_t *test, uint32_t observed, uint32_t expected, bool is_count);
 uint32_t advice_other_expected(uint8_t program, const char *case_name);

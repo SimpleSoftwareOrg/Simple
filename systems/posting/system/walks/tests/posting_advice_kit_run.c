@@ -373,7 +373,7 @@ static void advice_check_line(ctest_t *test, advice_context *context, const char
     advice_follow_ways(test, context, line, way_count);
 }
 
-void advice_check_quiet_line(ctest_t *test, advice_context *context, const char *line) {
+static void advice_check_quiet_line(ctest_t *test, advice_context *context, const char *line) {
     if (strstr(line, "is a quiet day") == NULL) {
         return;
     }
@@ -382,6 +382,23 @@ void advice_check_quiet_line(ctest_t *test, advice_context *context, const char 
     }
     (void)snprintf(advice_note_buf, sizeof advice_note_buf, "quiet day without every day quiet: %.150s", line);
     advice_emit_finding(test, context, ADVICE_FIND_QUIET_CLAIM, advice_note_buf);
+}
+
+static bool advice_says_all_is_done(const char *line) {
+    return strstr(line, "The event is over, nothing to do.") != NULL || strstr(line, "The event has begun, so nothing can go out for it any more.") != NULL;
+}
+
+static void advice_check_online_line(ctest_t *test, advice_context *context, const char *line) {
+    if (!advice_says_all_is_done(line) || (walk_online() == 0u && walk_open_loss(NULL) == NULL)) {
+        return;
+    }
+    (void)snprintf(advice_note_buf, sizeof advice_note_buf, "nothing to do, and a message may be online: %.150s", line);
+    advice_emit_finding(test, context, ADVICE_FIND_ONLINE_CLAIM, advice_note_buf);
+}
+
+void advice_check_claims(ctest_t *test, advice_context *context, const char *line) {
+    advice_check_quiet_line(test, context, line);
+    advice_check_online_line(test, context, line);
 }
 
 void advice_check_reply(ctest_t *test, advice_context *context, const char *reply) {
@@ -393,7 +410,7 @@ void advice_check_reply(ctest_t *test, advice_context *context, const char *repl
         memcpy(advice_line_buf, cursor, copy);
         advice_line_buf[copy] = '\0';
         cursor += len + (cursor[len] == '\n' ? 1u : 0u);
-        advice_check_quiet_line(test, context, advice_line_buf);
+        advice_check_claims(test, context, advice_line_buf);
         advice_check_line(test, context, advice_line_buf);
     }
 }

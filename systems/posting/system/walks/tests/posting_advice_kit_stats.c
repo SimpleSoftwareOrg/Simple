@@ -200,7 +200,7 @@ static void advice_check_followed_reply(ctest_t *test, advice_context *context,
         memcpy(advice_fol_row, cursor, copy);
         advice_fol_row[copy] = '\0';
         cursor += len + (cursor[len] == '\n' ? 1u : 0u);
-        advice_check_quiet_line(test, context, advice_fol_row);
+        advice_check_claims(test, context, advice_fol_row);
         advice_check_followed_line(test, context, advice_fol_row, post_hex);
     }
 }

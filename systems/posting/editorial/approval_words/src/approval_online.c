@@ -293,3 +293,13 @@ bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_
 bool approval_words_closed_for_edit_quiet(posting_view_buf *buf, const approval_words_post *post, bool all_quiet) {
     return closed_for_edit_says(buf, post, all_quiet);
 }
+
+bool approval_words_call_without_number(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    if (content == NULL || post_id == NULL) return false;
+    for (uint32_t index = 0u; index < POSTING_CONTENT_PUBS_CAP; index++) {
+        const posting_content_pub *pub = &content->pubs[index];
+        if (pub->used == 0u || memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (pub->is_call_out != 0u && pub->sent.has_left != 0u && pub->remote_id_bytes == 0u) return true;
+    }
+    return false;
+}

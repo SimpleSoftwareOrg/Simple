@@ -60,6 +60,11 @@ static void t_an_answer_that_is_lost_or_not_there_yet(ctest_t *test) {
     follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "an_answer_that_is_lost_or_not_there_yet");
 }
 
+static void t_a_message_online_when_its_event_has_passed(ctest_t *test) {
+    static const char *const STORIES[] = {"leaTR", "leaOm", "lkOf", "lkfO", "lkDO", "lkOx", "lkxO", "leaOR"};
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "a_message_online_when_its_event_has_passed");
+}
+
 static void t_a_word_forbidden_after_the_yes(ctest_t *test) {
     static const char *const STORIES[] = {"Qq", "Wq"};
     follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "a_word_forbidden_after_the_yes");
@@ -71,4 +76,5 @@ CTEST_SUITE("posting_advice_stories",
             {"a_lost_answer_of_a_withdrawn_post_comes_first", t_a_lost_answer_of_a_withdrawn_post_comes_first},
             {"the_same_on_a_channel_that_is_off", t_the_same_on_a_channel_that_is_off},
             {"an_answer_that_is_lost_or_not_there_yet", t_an_answer_that_is_lost_or_not_there_yet},
+            {"a_message_online_when_its_event_has_passed", t_a_message_online_when_its_event_has_passed},
             {"a_word_forbidden_after_the_yes", t_a_word_forbidden_after_the_yes})

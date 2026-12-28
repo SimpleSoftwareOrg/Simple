@@ -32,8 +32,8 @@ static const char HIDDEN_START_ANEW_QUIET[] = " Publish the event in the calenda
                                               " every day left before the event is a quiet day.";
 
 static const char OVER[] = " The event is over, nothing to do.";
-
 static const char BEGUN[] = " The event has begun, so nothing can go out for it any more.";
+static const char BEGUN_CORRECT[] = " The event has begun, so no new post goes out for it. To correct the one online, call edit, then approve.";
 
 static const char WAIT_FOR_SHOW[] = " Wait a minute, then call show: it says where the post stands.";
 
@@ -351,16 +351,6 @@ const char *approval_words_no_number_way(void) {
     return NO_NUMBER_WAY;
 }
 
-bool approval_words_call_without_number(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    if (content == NULL || post_id == NULL) return false;
-    for (uint32_t index = 0u; index < POSTING_CONTENT_PUBS_CAP; index++) {
-        const posting_content_pub *pub = &content->pubs[index];
-        if (pub->used == 0u || memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
-        if (pub->is_call_out != 0u && pub->sent.has_left != 0u && pub->remote_id_bytes == 0u) return true;
-    }
-    return false;
-}
-
 static bool number_unknown_call(const approval_words_case *item) {
     return approval_words_call_without_number(item->content, item->post_id);
 }
@@ -400,25 +390,36 @@ static bool may_send_again(const char *advice) {
     return advice == AGAIN || advice == APPROVE_AGAIN || advice == START_ANEW;
 }
 
-static bool message_may_be_online(const approval_words_case *item) {
-    return item->found != NULL && (item->found->is_live || item->found->older_live || item->found->edits_live ||
-                                   item->found->without_number);
+static bool text_may_be_out(const approval_words_case *item) {
+    return posting_content_out_of_post(item->content, item->post_id).out != POSTING_BOOK_OUT_NONE;
+}
+
+static bool can_be_corrected(const posting_content_approval *found) {
+    return found->edits_live != 0 || (found->is_live != 0 && found->can_edit != 0);
+}
+
+static const char *begun_words(const approval_words_case *item) {
+    if (can_be_corrected(item->found)) return BEGUN_CORRECT;
+    if (post_moves_is_online(item->found)) return LEAVE_IT;
+    return text_may_be_out(item) ? "" : BEGUN;
 }
 
 static const char *waiting_advice(const char *advice, const approval_words_case *item) {
-    if (!event_is_hidden(item) && event_has_begun(item) && may_send_again(advice)) return BEGUN;
     if (number_unknown_call(item) && may_send_again(advice)) return WAIT_FOR_SHOW;
-    return item->found != NULL && item->found->without_number != 0 ? NO_NUMBER_WAY : NULL;
+    if (item->found != NULL && item->found->without_number != 0) return NO_NUMBER_WAY;
+    return !event_is_hidden(item) && event_has_begun(item) && may_send_again(advice) ? begun_words(item) : NULL;
 }
 
-static bool event_over_for_words(const approval_words_case *item) { return event_is_over(item) && item->why != POSTING_APPROVAL_EVENT_OVER; }
-
-static bool keeps_step_for_words(const approval_words_case *item) { return message_may_be_online(item) || number_unknown_call(item); }
+static const char *over_advice(const char *advice, const approval_words_case *item) {
+    if (post_moves_is_online(item->found) || can_be_corrected(item->found)) return may_send_again(advice) ? LEAVE_IT : advice;
+    if (item->found->older_live != 0 || number_unknown_call(item)) return advice;
+    return text_may_be_out(item) ? "" : OVER;
+}
 
 static const char *advice_of(const approval_words_case *item) {
     const char *advice = open_advice_of(item), *waiting = waiting_advice(advice, item);
     if (waiting != NULL) return waiting;
-    if (event_over_for_words(item) && !keeps_step_for_words(item)) return OVER;
+    if (event_is_over(item) && item->why != POSTING_APPROVAL_EVENT_OVER) return over_advice(advice, item);
     return event_is_hidden(item) ? called_advice_of(advice, item) : advice;
 }
 
