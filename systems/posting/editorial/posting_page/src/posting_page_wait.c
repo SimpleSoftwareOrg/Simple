@@ -87,7 +87,8 @@ static core_str_t posting_page_refuse_step(core_str_t full) {
         "Call withdraw to close", "Call reject to close", "The post that is online stays",
         "Look at it with show,", "This channel cannot take", "If it is online, correct",
         "Wait a minute, then call waiting", "Tell the operator;", "To send it as a new post,",
-        "To post it all the same, write it with compose.", "Settle that first: call resolve with "};
+        "To post it all the same, write it with compose.", "Settle that first: call resolve with ",
+        "Simple is still looking whether it is online,"};
     size_t total = sizeof leads / sizeof leads[0];
     for (size_t pos = 0u; pos + 2u < full.len; pos++) {
         core_str_t rest;
