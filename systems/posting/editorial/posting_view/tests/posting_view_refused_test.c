@@ -185,15 +185,21 @@ static void pvref_check_slice(ctest_t *test, uint32_t start, uint32_t end) {
     }
 }
 
-static void pvref_check_both_sides(ctest_t *test, uint32_t start, uint32_t end) {
+static void pvref_check_kind(ctest_t *test, uint32_t kind, uint32_t approved, uint32_t refused) {
     pvref_seen_approved = 0u;
     pvref_seen_refused = 0u;
-    pvref_check_slice(test, start, end);
-    CHECK(test, pvref_seen_approved > 0u);
-    CHECK(test, pvref_seen_refused > 0u);
+    pvref_check_slice(test, kind, kind + 1u);
+    CHECK_EQ_U64(test, pvref_seen_approved, approved);
+    CHECK_EQ_U64(test, pvref_seen_refused, refused);
 }
 
-static void t_pvref_kinds_from_0(ctest_t *test) { pvref_check_both_sides(test, 0u, 2u); }
+static void t_pvref_kind_0(ctest_t *test) {
+    pvref_check_kind(test, 0u, 23u, 5u);
+}
+
+static void t_pvref_kind_1(ctest_t *test) {
+    pvref_check_kind(test, 1u, 6u, 1u);
+}
 static void t_pvref_kind_2(ctest_t *test) { pvref_check_slice(test, 2u, 3u); }
 static void t_pvref_kind_3(ctest_t *test) { pvref_check_slice(test, 3u, 4u); }
 static void t_pvref_kind_4(ctest_t *test) { pvref_check_slice(test, 4u, 5u); }
@@ -274,33 +280,40 @@ static void t_pvref_no_stale_post_refused(ctest_t *test) {
     CHECK_EQ_MEM(test, pvref_alert_text, strlen(pvref_alert_text), pvref_fresh_alerts, strlen(pvref_fresh_alerts));
 }
 
-CTEST_SUITE("posting_view_refused",
-            {"kinds_from_0", t_pvref_kinds_from_0},
-            {"kind_2", t_pvref_kind_2},
-            {"kind_3", t_pvref_kind_3},
-            {"kind_4", t_pvref_kind_4},
-            {"kind_5", t_pvref_kind_5},
-            {"kind_6", t_pvref_kind_6},
-            {"kind_7", t_pvref_kind_7},
-            {"kind_8", t_pvref_kind_8},
-            {"kind_9", t_pvref_kind_9},
-            {"kind_10", t_pvref_kind_10},
-            {"kind_11", t_pvref_kind_11},
-            {"kind_12", t_pvref_kind_12},
-            {"kind_13", t_pvref_kind_13},
-            {"kind_14", t_pvref_kind_14},
-            {"kind_15", t_pvref_kind_15},
-            {"kind_16", t_pvref_kind_16},
-            {"kind_17", t_pvref_kind_17},
-            {"kind_18", t_pvref_kind_18},
-            {"kind_19", t_pvref_kind_19},
-            {"kind_20", t_pvref_kind_20},
-            {"kind_21", t_pvref_kind_21},
-            {"kind_22", t_pvref_kind_22},
-            {"kind_23", t_pvref_kind_23},
-            {"kind_25", t_pvref_kind_25},
-            {"kind_26", t_pvref_kind_26},
-            {"kind_27", t_pvref_kind_27},
-            {"kind_28", t_pvref_kind_28},
-            {"refused_draft_in_waiting_and_alerts", t_pvref_refused_draft_in_waiting_and_alerts},
-            {"no_stale_post_refused", t_pvref_no_stale_post_refused})
+static const ctest_case_t pvref_cases[] = {
+    {"kind_0", t_pvref_kind_0},
+    {"kind_1", t_pvref_kind_1},
+    {"kind_2", t_pvref_kind_2},
+    {"kind_3", t_pvref_kind_3},
+    {"kind_4", t_pvref_kind_4},
+    {"kind_5", t_pvref_kind_5},
+    {"kind_6", t_pvref_kind_6},
+    {"kind_7", t_pvref_kind_7},
+    {"kind_8", t_pvref_kind_8},
+    {"kind_9", t_pvref_kind_9},
+    {"kind_10", t_pvref_kind_10},
+    {"kind_11", t_pvref_kind_11},
+    {"kind_12", t_pvref_kind_12},
+    {"kind_13", t_pvref_kind_13},
+    {"kind_14", t_pvref_kind_14},
+    {"kind_15", t_pvref_kind_15},
+    {"kind_16", t_pvref_kind_16},
+    {"kind_17", t_pvref_kind_17},
+    {"kind_18", t_pvref_kind_18},
+    {"kind_19", t_pvref_kind_19},
+    {"kind_20", t_pvref_kind_20},
+    {"kind_21", t_pvref_kind_21},
+    {"kind_22", t_pvref_kind_22},
+    {"kind_23", t_pvref_kind_23},
+    {"kind_25", t_pvref_kind_25},
+    {"kind_26", t_pvref_kind_26},
+    {"kind_27", t_pvref_kind_27},
+    {"kind_28", t_pvref_kind_28},
+    {"refused_draft_in_waiting_and_alerts", t_pvref_refused_draft_in_waiting_and_alerts},
+    {"no_stale_post_refused", t_pvref_no_stale_post_refused},
+};
+
+int main(int argc, char **argv) {
+    return ctest_run(argc, argv, "posting_view_refused", pvref_cases,
+                     sizeof pvref_cases / sizeof pvref_cases[0]);
+}
