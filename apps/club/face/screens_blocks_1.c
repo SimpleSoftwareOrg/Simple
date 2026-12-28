@@ -159,7 +159,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "Its text, line by line, and what to see also.",
      .number = 27, .since = 12, .reads = 1, .self_titled = true, .quiet = false,
      .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 40, .kept = 6592, .drawn = 40}, .needs_place = "article",
+     .weight = {.parts = 40, .kept = 6528, .drawn = 40}, .needs_place = "article",
      .pages = screens_blocks_article_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "night_money", .title = "Money",
      .says = "What came in on one night, how it was paid, and the tips.",

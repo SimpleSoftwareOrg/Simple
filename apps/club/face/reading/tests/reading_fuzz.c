@@ -12,7 +12,7 @@ enum { READING_FUZZ_BYTES = 65488 };
 static unsigned char reading_fuzz_out[READING_FUZZ_BYTES];
 
 static void reading_fuzz_run_list(rows *builder, const void *subject) {
-    reading_fill(builder, subject);
+    reading_fill(builder, subject, false);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

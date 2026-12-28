@@ -104,13 +104,14 @@ static void reading_emit_row(rows *builder, const rows_data *unread, rows_place 
     }
 }
 
-void reading_fill(rows *builder, const rows_data *unread) {
+void reading_fill(rows *builder, const rows_data *unread, bool cut) {
     reading_count_info info;
     rows_place row = {0};
     uint32_t emitted = 0;
     if (builder == NULL || unread == NULL || unread->table == NULL) return;
     info = reading_count_rows(unread);
     if (info.shown == 0u) return;
+    info.has_more = info.has_more || cut;
     rows_begin(builder, READING_SHAPE_READING);
     rows_text(builder, READING_KEY_ID, core_str_from_cstr("reading"));
     reading_put_headline(builder, info);

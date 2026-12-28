@@ -11,7 +11,7 @@
   "icon": "help",
   "settings": [],
   "sources": [{"name": "article", "read": "knowhow.get", "arguments": {"article": {"param": "thing"}}, "rows": 1, "also": ["id", "text_card/id", "also/id", "also/links/id", "ways/id", "asked/id", "asked/mine/id", "asked_warn/id", "asked_warn/mine/id", "also/words"]}],
-  "weight": [40, 6592, 40],
+  "weight": [40, 6528, 40],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "article"]},
     {"id": "lost", "component": "Column", "children": {"path": "/article/none", "componentId": "lw"}},
@@ -30,7 +30,7 @@
     {"id": "ai", "component": "Column", "children": ["aw", "mine"]},
     {"id": "aw", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
     {"id": "mine", "component": "Column", "children": {"path": "mine", "componentId": "mine_button"}},
-    {"id": "mine_button", "component": "Button", "variant": "primary", "juiBusyOnPress": true, "child": "mw", "@checks": [{"condition": {"@path": "waits"}, "message": "You have read this version."}], "action": {"event": {"name": "_press", "context": {"tap": {"@path": "tap"}, "thing": {"@path": "thing"}, "seen": {"@path": "seen"}, "named": true}}}},
+    {"id": "mine_button", "component": "Button", "juiBusyOnPress": true, "child": "mw", "@checks": [{"condition": {"@path": "waits"}, "message": "You have read this version."}], "action": {"event": {"name": "_press", "context": {"tap": {"@path": "tap"}, "thing": {"@path": "thing"}, "seen": {"@path": "seen"}, "named": true}}}},
     {"id": "mw", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}},
     {"id": "aw_l", "component": "Column", "children": {"path": "asked_warn", "componentId": "wb"}},
     {"id": "wb", "component": "Card", "juiTone": "warning", "child": "wi"},

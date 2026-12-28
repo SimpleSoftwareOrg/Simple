@@ -156,8 +156,8 @@ static bool test_is(const json_value_t *part, const char *key, const char *word)
 static bool test_part_quiet(const json_value_t *part) {
     if (test_is(part, "component", "Divider")) return false;
     if (test_is(part, "component", "Button")) {
-        bool primary = test_is(part, "id", "mine_button") || test_is(part, "id", "warn_button");
-        return test_is(part, "variant", primary ? "primary" : "borderless");
+        if (test_is(part, "id", "mine_button")) return json_obj_get(part, core_str_from_cstr("variant")) == NULL;
+        return test_is(part, "variant", test_is(part, "id", "warn_button") ? "primary" : "borderless");
     }
     if (test_is(part, "name", "arrowForward")) return test_is(part, "juiTone", "quiet");
     if (test_is(part, "name", "warning")) return test_is(part, "juiTone", "warning") || test_is(part, "juiTone", "error");

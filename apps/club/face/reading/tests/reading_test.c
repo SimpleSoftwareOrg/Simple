@@ -50,8 +50,10 @@ static void reading_test_fill_src(rows *builder, const void *subject) {
     rows_rest(builder, KNOWHOW_COLUMNS_SHAPE_PAGE, spec->rest);
 }
 
+static bool reading_test_cut;
+
 static void reading_test_join_cb(rows *builder, const void *subject) {
-    reading_fill(builder, subject);
+    reading_fill(builder, subject, reading_test_cut);
 }
 
 static const char *reading_test_run(const reading_test_list *spec) {
@@ -99,7 +101,17 @@ static void t_reading_headline_counts(ctest_t *test) {
     CHECK(test, strstr(reading_test_run(&forty_one), "\"headline\":\"More than 40 to read\"") != NULL);
 }
 
+static void t_reading_says_when_its_read_was_cut(ctest_t *test) {
+    reading_test_list two = {.count = 2};
+    reading_test_list empty = {0};
+    reading_test_cut = true;
+    CHECK(test, strstr(reading_test_run(&two), "\"headline\":\"More than 2 to read\"") != NULL);
+    CHECK_EQ_STR(test, reading_test_run(&empty), "[]");
+    reading_test_cut = false;
+}
+
 CTEST_SUITE("reading",
             {"reading_tables_are_sound", t_reading_tables_are_sound},
             {"reading_nothing_gives_no_outer_row", t_reading_nothing_gives_no_outer_row},
-            {"reading_headline_counts", t_reading_headline_counts})
+            {"reading_headline_counts", t_reading_headline_counts},
+            {"reading_says_when_its_read_was_cut", t_reading_says_when_its_read_was_cut})
