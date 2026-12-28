@@ -431,7 +431,7 @@ static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *per
     bool outside = plan_links(facts, person, &plan->page);
     for (uint32_t index = 0; index < plan_now.laid.count; index++) {
         const screenmerge_block *laid = &plan_now.laid.blocks[index];
-        if (outside || !plan_named(laid->row->name, "links")) plan_put_block(plan, laid, facts);
+        if ((outside || !plan_named(laid->row->name, "links")) && (!facts->viewer || face_viewer_gets(laid->row->name))) plan_put_block(plan, laid, facts);
     }
 }
 

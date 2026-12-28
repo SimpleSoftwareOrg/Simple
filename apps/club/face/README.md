@@ -188,3 +188,9 @@ that owner the page `posts` keeps only `posts_waiting`, so that no empty list sa
 
 Each read names the states it asks for. The server derives from it which systems a page depends on, and refuses a state that is not named
 (`page_bar_test`).
+
+## What the look-only login gets (`face_blocks_at.h`)
+
+It gets a block only when every read of the block is on its own list (`front_needs.viewer`). A read that is not found, or a source without a read, closes
+the block with its title and frame, and nothing of it is read. The rule covers reads, not columns: a card with a column of the class pay, or a figure pay
+can be worked out from, needs a second check of its columns.
