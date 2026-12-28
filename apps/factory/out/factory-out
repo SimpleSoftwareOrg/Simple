@@ -49,6 +49,7 @@ takes_login() {
   [[ "$(stat -L -c %a "$login")" = *00 ]] || die "the login file can be read by others: chmod 600 it"
   { IFS= read -r secret || [ -n "$secret" ]; IFS= read -r more || true; } < "$login"
   [ "$program" != opencode ] || form='^[A-Za-z0-9_-]{16,500}$' secret="${secret#OPENCODE_API_KEY=}"
+  [[ "$program" != opencode || "$secret" != sk-ant-* ]] || die "the login file holds a login of Claude and no key for OpenCode: it would go to another service"
   [[ -z "$more" && "$secret" =~ $form ]] || die "the login file does not hold one token of the known form"
 }
 listed() {

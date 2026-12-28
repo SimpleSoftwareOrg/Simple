@@ -378,6 +378,10 @@ for form in 'a key"' 'short_made_up' 'made_up_for_tests:0123456789' 'OPENCODE_AP
   echo "$form" > "$work/login"
   no_login "a key file with ${form%% *}: no start" "does not hold one token" --program opencode --login "$work/login"
 done
+for form in sk-ant-oat01-made_up_for_tests-0123456789 OPENCODE_API_KEY=sk-ant-oat01-made_up_for_tests-0123456789; do
+  echo "$form" > "$work/login"
+  no_login "a login of Claude as ${form%%-*}: no start" "holds a login of Claude and no key for OpenCode" --program opencode --login "$work/login"
+done
 echo "$made" > "$work/login"
 echo "$made" > "$work/made"
 no_login "OpenCode without --login: no start" "the model key stays outside of the box" --program opencode
