@@ -70,12 +70,18 @@ static bool ends(const money_costs_rate_set *rate, uint32_t line, int32_t day) {
     return rate->since_day <= day && costs_no_id(rate->series);
 }
 
-uint32_t costs_ended_by(const costs_book *book, uint32_t line, int32_t day) {
-    uint32_t last = 0;
+static bool ordered_before(const money_costs_rate_set *rate, const money_costs_rate_set *than) {
+    if (than == NULL) return false;
+    if (rate->since_day != than->since_day) return rate->since_day < than->since_day;
+    return rate->fact < than->fact;
+}
+
+static const money_costs_rate_set *end_for(const costs_book *book, uint32_t line, int32_t day) {
+    const money_costs_rate_set *last = NULL;
     for (uint32_t index = 0; index < stored_rates(book); index++) {
         const money_costs_rate_set *rate = &book->rate[index].said;
-        if (!ends(rate, line, day) || rate->fact < last) continue;
-        if (rate_alive(book, rate)) last = rate->fact;
+        if (!ends(rate, line, day) || ordered_before(rate, last)) continue;
+        if (rate_alive(book, rate)) last = rate;
     }
     return last;
 }
@@ -83,12 +89,12 @@ uint32_t costs_ended_by(const costs_book *book, uint32_t line, int32_t day) {
 static costs_rate_answer newest_of(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES],
                                    const costs_when *when) {
     costs_rate_answer best = {.kind = COSTS_RATE_SILENT};
-    uint32_t cut = costs_ended_by(book, line, when->day);
+    const money_costs_rate_set *cut = end_for(book, line, when->day);
     for (uint32_t index = 0; index < stored_rates(book); index++) {
         const money_costs_rate_set *rate = &book->rate[index].said;
         costs_rate_answer found = {.since_day = rate->since_day, .fact = rate->fact, .kind = rate_says(rate, when->weekday)};
         if (rate->line != line || rate->since_day > when->day || !costs_same_id(rate->series, series)) continue;
-        if (rate->fact < cut) continue;
+        if (ordered_before(rate, cut)) continue;
         if (found.kind == COSTS_RATE_SILENT || !rate_newer(&found, &best) || !rate_alive(book, rate)) continue;
         if (found.kind == COSTS_RATE_AMOUNT) {
             found.amount = rate->amounts[when->weekday % COSTS_WEEK_DAYS];
@@ -121,10 +127,10 @@ static bool speaks_on(const money_costs_rate_set *rate, const costs_when *when) 
 }
 
 bool costs_rate_reaches(const costs_book *book, uint32_t line, const costs_when *when) {
-    uint32_t cut = costs_ended_by(book, line, when->day);
+    const money_costs_rate_set *cut = end_for(book, line, when->day);
     for (uint32_t index = 0; index < stored_rates(book); index++) {
         const money_costs_rate_set *rate = &book->rate[index].said;
-        if (rate->state != MONEY_COSTS_RATE_IS_SET || rate->fact < cut || !speaks_on(rate, when)) continue;
+        if (rate->state != MONEY_COSTS_RATE_IS_SET || ordered_before(rate, cut) || !speaks_on(rate, when)) continue;
         if (rate_of_series(rate, line, when->series) && rate_alive(book, rate)) return true;
     }
     return false;

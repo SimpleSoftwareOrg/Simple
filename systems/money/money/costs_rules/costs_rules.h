@@ -159,7 +159,6 @@ typedef struct costs_weight {
 uint8_t costs_weekday(int32_t day);
 costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const costs_when *when);
 bool costs_rate_reaches(const costs_book *book, uint32_t line, const costs_when *when);
-uint32_t costs_ended_by(const costs_book *book, uint32_t line, int32_t day);
 bool costs_line_ended(const costs_book *book, uint32_t line, int32_t day);
 int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
 bool costs_comes_once(const costs_book *book, uint32_t line);

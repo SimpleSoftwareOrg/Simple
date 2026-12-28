@@ -28,10 +28,20 @@ bool costs_below_result(const costs_line *line) {
     return line->result == MONEY_COSTS_IS_INVESTMENT;
 }
 
-bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day) {
+static bool claims(const costs_book *book, uint32_t line, uint8_t position, int32_t day) {
     const costs_position *said = position_said(book, line, position, day);
     if (costs_comes_once(book, line) || costs_line_ended(book, line, day)) return false;
     return said != NULL && said->state == MONEY_COSTS_POSITION_IS_SET;
+}
+
+bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day) {
+    if (!claims(book, line, position, day)) return false;
+    for (uint32_t index = 0; index < stored_positions(book); index++) {
+        const costs_position *said = &book->position[index];
+        if (said->position != position || said->line == line) continue;
+        if (claims(book, said->line, position, day)) return false;
+    }
+    return true;
 }
 
 bool costs_line_has_position(const costs_book *book, uint32_t line, int32_t day) {
@@ -55,7 +65,7 @@ uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t pos
         const costs_position *said = &book->position[index];
         int32_t from = said->since_day > since_day ? said->since_day : since_day;
         if (said->line == line || said->position != position) continue;
-        if (costs_position_holds(book, said->line, position, from)) return said->line;
+        if (claims(book, said->line, position, from)) return said->line;
     }
     return 0;
 }

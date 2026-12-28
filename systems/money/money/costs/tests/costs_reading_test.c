@@ -170,8 +170,58 @@ static void t_a_picked_range_answers_like_the_whole_book(ctest_t *test) {
     CHECK_EQ_U64(test, picked.bill_from[line + 1] - picked.bill_from[line], 0);
 }
 
+static void t_a_rate_of_a_kind_dated_before_an_end_is_cut_however_late_it_was_stored(ctest_t *test) {
+    uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
+    end_from(line, KIT_DECEMBER_FIRST);
+    rate(line, 5, KIT_NOVEMBER_THURSDAY, 5000);
+    rate(line, 0, KIT_FRIDAY, 6000);
+    kit_night_event(&night, 1, 5);
+    CHECK_EQ_I64(test, source_on(line, KIT_FRIDAY).cents, 6000);
+    CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).from, COSTS_FROM_NOTHING);
+    CHECK_EQ_I64(test, source_on(line, KIT_NOVEMBER_THURSDAY).cents, 5000);
+}
+
+static void t_a_rate_of_a_kind_dated_on_the_day_of_an_end_and_stored_after_speaks(ctest_t *test) {
+    uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
+    end_from(line, KIT_DECEMBER_FIRST);
+    rate(line, 5, KIT_DECEMBER_FIRST, 5000);
+    kit_night_event(&night, 1, 5);
+    CHECK_EQ_I64(test, source_on(line, KIT_THURSDAY).cents, 5000);
+}
+
+static void t_two_ends_stored_in_the_wrong_order_go_by_their_days(ctest_t *test) {
+    uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
+    rate(line, 5, KIT_THURSDAY, 5000);
+    end_from(line, KIT_FRIDAY);
+    end_from(line, KIT_DECEMBER_FIRST);
+    kit_night_event(&night, 1, 5);
+    CHECK_EQ_I64(test, source_on(line, KIT_THURSDAY).cents, 5000);
+    CHECK_EQ_U64(test, source_on(line, KIT_FRIDAY).from, COSTS_FROM_NOTHING);
+    CHECK_EQ_U64(test, source_on(line, KIT_SATURDAY).from, COSTS_FROM_NOTHING);
+}
+
+static void t_a_position_two_lines_claim_names_neither(ctest_t *test) {
+    uint32_t line = new_line(MONEY_COSTS_PER_PERSON_NIGHT);
+    uint32_t other = kit_line(&book, MONEY_COSTS_PER_PERSON_NIGHT);
+    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    end_from(line, KIT_DECEMBER_FIRST);
+    kit_position(&book, other, KIT_DECEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
+    CHECK_EQ_U64(test, costs_position_owner(&book, KIT_POSITION, KIT_FRIDAY), other);
+    rate(line, 0, KIT_SATURDAY, 4000);
+    CHECK_EQ_U64(test, costs_position_owner(&book, KIT_POSITION, KIT_SATURDAY), 0);
+    CHECK(test, !costs_position_holds(&book, line, KIT_POSITION, KIT_SATURDAY));
+    CHECK(test, !costs_position_holds(&book, other, KIT_POSITION, KIT_SATURDAY));
+    CHECK_EQ_U64(test, costs_position_taken(&book, line, KIT_POSITION, KIT_SATURDAY), other);
+}
+
 CTEST_SUITE("costs_reading",
             {"an_end_cuts_the_rate_of_a_kind_for_good", t_an_end_cuts_the_rate_of_a_kind_for_good},
+            {"a_rate_of_a_kind_dated_before_an_end_is_cut_however_late_it_was_stored",
+             t_a_rate_of_a_kind_dated_before_an_end_is_cut_however_late_it_was_stored},
+            {"a_rate_of_a_kind_dated_on_the_day_of_an_end_and_stored_after_speaks",
+             t_a_rate_of_a_kind_dated_on_the_day_of_an_end_and_stored_after_speaks},
+            {"two_ends_stored_in_the_wrong_order_go_by_their_days", t_two_ends_stored_in_the_wrong_order_go_by_their_days},
+            {"a_position_two_lines_claim_names_neither", t_a_position_two_lines_claim_names_neither},
             {"nobody_of_one_kind_and_nothing_said_of_another_count_once",
              t_nobody_of_one_kind_and_nothing_said_of_another_count_once},
             {"a_kind_with_nobody_needs_no_rate", t_a_kind_with_nobody_needs_no_rate},
