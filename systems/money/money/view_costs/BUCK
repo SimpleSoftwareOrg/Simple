@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "view_costs",
@@ -15,4 +15,16 @@ c_library(
         "//systems/money/money/costs_night:costs_night",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "view_costs_sheet_test",
+    srcs = ["tests/view_costs_sheet_test.c"],
+    deps = [
+        ":view_costs",
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+        "//systems/money/money/costs_night:kit",
+    ],
 )
