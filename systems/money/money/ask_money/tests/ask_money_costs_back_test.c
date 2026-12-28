@@ -264,6 +264,50 @@ static void t_a_crew_and_a_vat_are_taken_back(ctest_t *test) {
     CHECK(test, call(LIST, "") && says("bar not known, door 3.00 %"));
 }
 
+#define END_DAY "\"line\":\"Lamp crew\",\"from\":\"2026-11-20\""
+
+static const char end_day_back[] = END_DAY ",\"take_back\":true";
+
+static bool ended_then(const char *rate) {
+    return venue() && yes(RATE, "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"amount\":70,\"vat\":0") &&
+           yes(RATE, END_DAY ",\"ends\":true") && yes(RATE, rate);
+}
+
+static void t_an_end_and_a_friday_rate_of_a_day_are_named(ctest_t *test) {
+    CHECK(test, ended_then(END_DAY ",\"amount\":90,\"vat\":0,\"days\":\"fri\""));
+    CHECK(test, answers(RATE, end_day_back, MONEY_OUTCOME_REFUSED, "more than one stored fact fits:"));
+    CHECK(test, says("\nFri 90.00") && says("\nthe line ends (change ") && says("), for all days"));
+}
+
+static void t_a_friday_rate_is_taken_first_then_the_end(ctest_t *test) {
+    CHECK(test, ended_then(END_DAY ",\"amount\":90,\"vat\":0,\"days\":\"fri\""));
+    CHECK(test, yes(RATE, END_DAY ",\"take_back\":true,\"days\":\"fri\""));
+    CHECK(test, call(RATE, end_day_back) && says(": the line ends (change "));
+    CHECK(test, yes(RATE, end_day_back));
+}
+
+static void t_an_end_is_taken_by_all_days_then_the_friday_rate(ctest_t *test) {
+    CHECK(test, ended_then(END_DAY ",\"amount\":90,\"vat\":0,\"days\":\"fri\""));
+    CHECK(test, yes(RATE, END_DAY ",\"take_back\":true,\"days\":\"all\""));
+    CHECK(test, call(RATE, end_day_back) && says(": Fri 90.00"));
+    CHECK(test, yes(RATE, end_day_back));
+}
+
+static void t_a_rate_for_all_days_hides_the_end_until_taken_back(ctest_t *test) {
+    CHECK(test, ended_then(END_DAY ",\"amount\":90,\"vat\":0"));
+    CHECK(test, call(RATE, end_day_back) && says(": every day 90.00"));
+    CHECK(test, call(RATE, END_DAY ",\"take_back\":true,\"days\":\"all\"") && says(": every day 90.00"));
+    CHECK(test, yes(RATE, end_day_back));
+    CHECK(test, call(RATE, end_day_back) && says(": the line ends (change "));
+}
+
+static void t_an_end_alone_is_found_without_days(ctest_t *test) {
+    CHECK(test, venue() && yes(RATE, "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"amount\":70,\"vat\":0"));
+    CHECK(test, yes(RATE, END_DAY ",\"ends\":true"));
+    CHECK(test, yes(RATE, end_day_back));
+    CHECK(test, call(LIST, "") && says("every day 70.00 EUR"));
+}
+
 static uint32_t chance(uint32_t most) {
     drawn_from = drawn_from * 6364136223846793005u + 1442695040888963407u;
     return (uint32_t)(drawn_from >> 33) % most;
@@ -338,4 +382,9 @@ CTEST_SUITE("ask_money_costs_back",
             {"a_day_far_ahead_is_refused_and_a_late_one_can_be_freed",
              t_a_day_far_ahead_is_refused_and_a_late_one_can_be_freed},
             {"a_crew_and_a_vat_are_taken_back", t_a_crew_and_a_vat_are_taken_back},
-            {"the_count_of_the_question_is_what_changes", t_the_count_of_the_question_is_what_changes})
+            {"the_count_of_the_question_is_what_changes", t_the_count_of_the_question_is_what_changes},
+            {"an_end_and_a_friday_rate_of_a_day_are_named", t_an_end_and_a_friday_rate_of_a_day_are_named},
+            {"a_friday_rate_is_taken_first_then_the_end", t_a_friday_rate_is_taken_first_then_the_end},
+            {"an_end_is_taken_by_all_days_then_the_friday_rate", t_an_end_is_taken_by_all_days_then_the_friday_rate},
+            {"a_rate_for_all_days_hides_the_end_until_taken_back", t_a_rate_for_all_days_hides_the_end_until_taken_back},
+            {"an_end_alone_is_found_without_days", t_an_end_alone_is_found_without_days})

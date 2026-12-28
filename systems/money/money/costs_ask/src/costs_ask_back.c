@@ -68,7 +68,7 @@ static bool rate_hidden(const costs_book *book, const costs_ask_meant *meant, co
 static bool rate_fits(const costs_ask_work *work, const costs_ask_meant *meant, const money_costs_rate_set *rate) {
     const costs_book *book = work->input->book;
     if (!same_place(rate, meant) || !costs_rate_stands(book, rate)) return false;
-    if (meant->days_given && rate->state == MONEY_COSTS_RATE_IS_SET && rate_mask(rate) != meant->days) return false;
+    if (meant->days_given && rate_mask(rate) != meant->days) return false;
     return !rate_hidden(book, meant, rate);
 }
 
@@ -89,6 +89,7 @@ static void list_rates(costs_ask_work *work, const costs_ask_meant *meant) {
         if (!rate_fits(work, meant, rate)) continue;
         costs_words_text(work->text, "\n");
         costs_words_rate_fact(work->text, work->input->book->line[meant->line - 1].how, rate);
+        if (rate->state == MONEY_COSTS_RATE_IS_ENDED) costs_words_text(work->text, ", for all days");
     }
     end_many(work, "days");
 }
