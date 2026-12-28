@@ -97,4 +97,6 @@ size_t venue_calendar_series_upcoming(const venue_calendar_calendar *calendar, c
                                       int64_t now_utc);
 const venue_calendar_brand *venue_calendar_brand_of(const venue_calendar_calendar *calendar, uint8_t brand);
 
+bool venue_calendar_name_cut(core_str_t name, size_t *kept);
+
 #endif
