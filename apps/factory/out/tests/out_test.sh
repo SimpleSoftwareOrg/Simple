@@ -379,6 +379,7 @@ for form in 'a key"' 'short_made_up' 'made_up_for_tests:0123456789' 'OPENCODE_AP
   no_login "a key file with ${form%% *}: no start" "does not hold one token" --program opencode --login "$work/login"
 done
 echo "$made" > "$work/login"
+echo "$made" > "$work/made"
 no_login "OpenCode without --login: no start" "the model key stays outside of the box" --program opencode
 chmod 644 "$work/login"
 no_login "a key that others can read: no start" "can be read by others" --program opencode --login "$work/login"
@@ -395,7 +396,7 @@ for form in "$made" "OPENCODE_API_KEY=$made"; do
   check "with the key in its place, once" "Authorization: Bearer $made" "$(sent authorization 9 | sed 's/^a/A/')"
   check "and no other key" "" "$(sent x-api-key || true)"
   check "no file holds the key" "" "$(grep -rl made_up "$dir" "$work/said-by-out" || true)"
-  check "and no argument of a program" 0 "$(cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' '\n' | grep -c "$made" || true)"
+  check "and no argument of a program" 0 "$(cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' '\n' | grep -cFf "$work/made" || true)"
   for path in / /inference/go/openai/v1/responses /inference/go/openai/v1/models "$talks/more" /inference/openai/v1/chat/completions \
     /console/api/v2/config /auth /share; do
     refused "the vendor's $path" 403 "$(ask "$vendor" "$path" -d a=b)"

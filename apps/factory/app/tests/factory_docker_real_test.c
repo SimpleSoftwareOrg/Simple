@@ -145,21 +145,25 @@ static bool write_file(const char *path, const char *bytes) {
     return fclose(file) == 0 && chmod(path, 0644) == 0;
 }
 
+static bool make_way(void) {
+    (void)snprintf(way_dir, sizeof way_dir, "%s/out", clone_root);
+    (void)snprintf(place_dir, sizeof place_dir, "%s/out/1", clone_root);
+    (void)snprintf(box_dir, sizeof box_dir, "%s/out/1/box", clone_root);
+    (void)snprintf(key_path, sizeof key_path, "%s/out/1/box/model.key", clone_root);
+    (void)snprintf(hosts_path, sizeof hosts_path, "%s/out/1/box/hosts", clone_root);
+    if (mkdir(way_dir, 0755) != 0 || mkdir(place_dir, 0755) != 0 || mkdir(box_dir, 0755) != 0) return false;
+    return write_file(key_path, planted_key) && write_file(hosts_path, "127.0.0.1 localhost\n");
+}
+
 static bool make_clone(uint64_t run_id) {
     (void)snprintf(clone_root, sizeof clone_root, "/tmp/factory-real-%llu", (unsigned long long)run_id);
     if (mkdir(clone_root, 0755) != 0 || chmod(clone_root, 0755) != 0) return false;
     (void)snprintf(runs_dir, sizeof runs_dir, "%s/runs", clone_root);
     (void)snprintf(run_dir, sizeof run_dir, "%s/%llu", runs_dir, (unsigned long long)run_id);
     (void)snprintf(script_path, sizeof script_path, "%s/check.sh", run_dir);
-    (void)snprintf(key_path, sizeof key_path, "%s/out/1/box/model.key", clone_root);
-    (void)snprintf(way_dir, sizeof way_dir, "%s/out", clone_root);
-    (void)snprintf(place_dir, sizeof place_dir, "%s/out/1", clone_root);
-    (void)snprintf(box_dir, sizeof box_dir, "%s/out/1/box", clone_root);
-    (void)snprintf(hosts_path, sizeof hosts_path, "%s/out/1/box/hosts", clone_root);
     if (mkdir(runs_dir, 0755) != 0 || chmod(runs_dir, 0755) != 0) return false;
     if (mkdir(run_dir, 0755) != 0 || chmod(run_dir, 0755) != 0) return false;
-    if (mkdir(way_dir, 0755) != 0 || mkdir(place_dir, 0755) != 0 || mkdir(box_dir, 0755) != 0) return false;
-    return write_file(script_path, check_script) && write_file(key_path, planted_key) && write_file(hosts_path, "127.0.0.1 localhost\n");
+    return write_file(script_path, check_script) && make_way();
 }
 
 static void remove_clone(void) {

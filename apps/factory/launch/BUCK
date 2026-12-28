@@ -43,6 +43,12 @@ c_test(
 )
 
 c_test(
+    name = "launch_opencode_test",
+    srcs = ["tests/launch_opencode_test.c"],
+    deps = [":launchpart"],
+)
+
+c_test(
     name = "launch_program_test",
     srcs = ["tests/launch_program_test.c"],
     deps = [":launchpart"],

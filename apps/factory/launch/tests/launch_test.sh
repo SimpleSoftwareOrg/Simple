@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# launch_test.sh [PART]: one part, or all of them; the three launch_*_test.c run those of `parts`, the `real_parts` need the machine's jq (mirrors: git too)
+# launch_test.sh [PART]: one part, or all of them; the launch_*_test.c run those of `parts`, the `real_parts` need the machine's jq (mirrors: git too)
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 parts=(window second_launch token stop title dying hung_fetch stop_at_start stop_at_refresh agy full_way_out scan_1_agy scan_2_agy
   scan_1_opencode scan_2_opencode plain_0_agy plain_0_opencode plain_1_agy plain_1_opencode plain_2_agy plain_2_opencode old_scan no_key made_up_files

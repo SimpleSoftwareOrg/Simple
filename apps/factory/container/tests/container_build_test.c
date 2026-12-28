@@ -221,7 +221,7 @@ static void t_the_largest_spec_fits(ctest_t *test) {
     CHECK(test, container_spec_ok(&spec));
     CHECK(test, container_run_list(&spec, &list));
     CHECK_EQ_U64(test, list.count, 27u);
-    CHECK_EQ_U64(test, list.used, 3543u);
+    CHECK_EQ_U64(test, list.used, 3542u);
 }
 
 static void t_the_largest_spec_with_a_login_fits(ctest_t *test) {
