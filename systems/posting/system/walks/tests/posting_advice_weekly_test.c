@@ -1,21 +1,66 @@
 #include "ctest/ctest.h"
 #include "systems/posting/system/walks/tests/posting_advice_kit.h"
 
-static void t_weekly_plain_held(ctest_t *test) { advice_run_followed_pairs(test, "Q", "s~"); }
-static void t_weekly_plain_limit(ctest_t *test) { advice_run_followed_pairs(test, "Q", "<"); }
-static void t_weekly_plain_word(ctest_t *test) { advice_run_followed_pairs(test, "Q", "q"); }
-static void t_weekly_plain_place_changed(ctest_t *test) { advice_run_followed_pairs(test, "Q", "V"); }
-static void t_weekly_plain_place_gone(ctest_t *test) { advice_run_followed_pairs(test, "Q", "d"); }
-static void t_weekly_neighbour_held(ctest_t *test) { advice_run_followed_pairs(test, "QN", "s~"); }
-static void t_weekly_neighbour_limit(ctest_t *test) { advice_run_followed_pairs(test, "QN", "<"); }
-static void t_weekly_neighbour_word(ctest_t *test) { advice_run_followed_pairs(test, "QN", "q"); }
-static void t_weekly_neighbour_place_changed(ctest_t *test) { advice_run_followed_pairs(test, "QN", "V"); }
-static void t_weekly_neighbour_place_gone(ctest_t *test) { advice_run_followed_pairs(test, "QN", "d"); }
-static void t_weekly_batch_held(ctest_t *test) { advice_run_followed_pairs(test, "QB", "s~"); }
-static void t_weekly_batch_limit(ctest_t *test) { advice_run_followed_pairs(test, "QB", "<"); }
-static void t_weekly_batch_word(ctest_t *test) { advice_run_followed_pairs(test, "QB", "q"); }
-static void t_weekly_batch_place_changed(ctest_t *test) { advice_run_followed_pairs(test, "QB", "V"); }
-static void t_weekly_batch_place_gone(ctest_t *test) { advice_run_followed_pairs(test, "QB", "d"); }
+static void t_weekly_plain_held(ctest_t *test) {
+    advice_run_followed_pairs(test, "Q", "s~");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_plain_held");
+}
+static void t_weekly_plain_limit(ctest_t *test) {
+    advice_run_followed_pairs(test, "Q", "<");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_plain_limit");
+}
+static void t_weekly_plain_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "Q", "q");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_plain_word");
+}
+static void t_weekly_plain_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "Q", "V");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_plain_place_changed");
+}
+static void t_weekly_plain_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "Q", "d");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_plain_place_gone");
+}
+static void t_weekly_neighbour_held(ctest_t *test) {
+    advice_run_followed_pairs(test, "QN", "s~");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_neighbour_held");
+}
+static void t_weekly_neighbour_limit(ctest_t *test) {
+    advice_run_followed_pairs(test, "QN", "<");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_neighbour_limit");
+}
+static void t_weekly_neighbour_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "QN", "q");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_neighbour_word");
+}
+static void t_weekly_neighbour_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "QN", "V");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_neighbour_place_changed");
+}
+static void t_weekly_neighbour_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "QN", "d");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_neighbour_place_gone");
+}
+static void t_weekly_batch_held(ctest_t *test) {
+    advice_run_followed_pairs(test, "QB", "s~");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_batch_held");
+}
+static void t_weekly_batch_limit(ctest_t *test) {
+    advice_run_followed_pairs(test, "QB", "<");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_batch_limit");
+}
+static void t_weekly_batch_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "QB", "q");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_batch_word");
+}
+static void t_weekly_batch_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "QB", "V");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_batch_place_changed");
+}
+static void t_weekly_batch_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "QB", "d");
+    advice_case_done(test, ADVICE_PROGRAM_WEEKLY, "weekly_batch_place_gone");
+}
 
 CTEST_SUITE("posting_advice_weekly",
             {"weekly_plain_held", t_weekly_plain_held},

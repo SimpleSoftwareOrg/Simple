@@ -74,14 +74,19 @@ bool posting_facts_corrects_by_hand(const posting_view_facts *facts, const publi
     return why_when_open(facts, rec) == GOES_OUT_OLD_ONLINE;
 }
 
+static goes_out_plan stand_plan_of(const posting_view_facts *facts, const posts_entry *entry) {
+    return (goes_out_plan){.post_id = entry->post_id, .due_utc = entry->due_utc, .channel = entry->channel,
+                           .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u,
+                           .all_quiet = posting_facts_all_days_quiet(facts, entry) ? 1u : 0u};
+}
+
 static stands_now_outcome put_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place) {
     const post_known_books books = posting_facts_books(facts);
     const publications_record *own = post_known_own_pub(&books, entry);
     const posting_out_own left = posting_out_text_of(facts->content, entry->post_id).own;
     const goes_out_facts goes = {.content = facts->content, .held = {.alerts = facts->alerts,
         .channels = facts->pubs->channels, .now_utc = facts->now_utc}, .rules = facts->rules, .refuses = rules_refuse_text};
-    const goes_out_plan plan = {.post_id = entry->post_id, .due_utc = entry->due_utc,
-        .channel = entry->channel, .is_quiet = posting_facts_waits_for_its_day(facts, entry) ? 1u : 0u};
+    const goes_out_plan plan = stand_plan_of(facts, entry);
     if (goes_out_is_handed_over(&goes, &plan)) return stands_now_put(buf, &goes, &plan, place == STANDS_NOW_WHERE);
     if ((own != NULL && own->state != EDITORIAL_PUB_DUE_STATE) || left == POSTING_OUT_OWN_WENT || left == POSTING_OUT_OWN_UNSENT) return STANDS_NOW_NONE;
     if (posting_facts_next_change(facts, entry->post_id, entry->channel).is_for_a_person != 0) return STANDS_NOW_NONE;

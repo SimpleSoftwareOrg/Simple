@@ -54,7 +54,7 @@ same function and puts the post back or tells a person.
 `../posting_send_check` is the one check of what may go out and says why not; the functions
 here that take a state ask it. The folds keep what it needs.
 
-**What of this post is online?** `posting_content_out_of_post(state, post_id)` and `posting_content_out_of_pub(state, pub_id)` answer it from the
+**What of this post is online?** `posting_content_out_of_any(state, post_id)` counts every message of the post, also that of its present text. `posting_content_out_of_post(state, post_id)` and `posting_content_out_of_pub(state, pub_id)` answer it from the
 rows of all its messages (`posting_book_out_of`), and `older_live` is worked out from the same rows. The sender asks the second one right
 before every call that makes a post: any answer but `NONE`, or no free row, and nothing goes out.
 

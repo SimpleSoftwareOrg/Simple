@@ -41,14 +41,15 @@ lost_words_step posting_facts_text_next(const posting_view_facts *facts, const p
     uint8_t verdict = POSTING_APPROVE_NOT_ASKED;
     if (needs_shorter_text(facts, entry, &step)) {
         uint8_t state = posting_facts_is_online(facts, entry->post_id) ? EDITORIAL_POST_STALE_STATE : entry->state;
-        return posting_answer_lines_too_long_step(state);
+        return lost_words_quiet_short(posting_facts_all_days_quiet(facts, entry), posting_answer_lines_too_long_step(state), state);
     }
     step = posting_answer_lines_plan_step(facts->content, entry,
                                           facts->approve_ask == NULL ? NULL : &facts->approve_ask->room.approval, step);
     if (step.action != NULL && strcmp(step.action, "approve") == 0) {
         verdict = posting_facts_may_approve(facts, entry);
     }
-    return posting_answer_lines_guard_draft(step, entry->state, verdict, post_known_after_live_of(&books, entry, NULL));
+    return lost_words_quiet_plan(posting_facts_all_days_quiet(facts, entry),
+                                 posting_answer_lines_guard_draft(step, entry->state, verdict, post_known_after_live_of(&books, entry, NULL)));
 }
 
 lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_entry *entry) {

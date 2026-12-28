@@ -43,7 +43,7 @@ The selector keeps the name it had while it belonged to `posting_view`.
 
 Each scan is bounded by the cap of its fixed table: `POSTING_ALERTS_CAP` for alerts, `PUBLICATIONS_CAP` (`publications_count`) for
 publications. The kept step uses `publications_next_of` for one post; the seen and unseen rows and the person rows scan every publication,
-at most `PUBLICATIONS_CAP` (4,096).
+at most `PUBLICATIONS_CAP` (4,096). The held quiet kind is one fixed `HELD_WORDS_ROWS` lookup.
 Moved to `../post_known`: the questions the books alone answer (rows, held and stopped messages, failed sends, the message, alert rows).
 
 A function belongs here when `posting_view_facts` is all it needs and `../post_known` cannot answer it from the books alone. One that needs the question, the reply or the scratch

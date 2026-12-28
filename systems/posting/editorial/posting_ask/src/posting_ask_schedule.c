@@ -103,8 +103,8 @@ static void refuse_state(const posting_ask_run *run, const posts_entry *entry) {
     run->scratch->after.post = posting_ask_words_post_of(&run->facts, entry);
     const bool closed = entry->state == EDITORIAL_POST_DRAFT || approval_words_stays_withdrawn(&run->scratch->after.post);
     if (!closed && say_plan_approval(run, entry)) return;
-    approval_words_say_state(&words, entry->state, entry->reason,
-                             schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000));
+    approval_words_say_schedule_state(&words, &run->scratch->after.post, &run->scratch->gate.approval,
+                                      schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000));
     posting_ask_refuse_saying(run, entry->post_id, reason, &words);
 }
 

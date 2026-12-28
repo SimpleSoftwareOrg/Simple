@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/text_signs/text_signs.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 static bool look_up(const approval_words_post *post, posting_content_approval *found) {
     if (!posting_content_approval_of(post->content, post->post_id, found)) {
@@ -117,7 +118,7 @@ static bool is_gone(const approval_words_post *post) {
 }
 
 static approval_words_case case_of(const approval_words_post *post, posting_content_approval *found) {
-    approval_words_case item = {.content = post->content, .found = found, .why = APPROVAL_WORDS_NOT_HELD, .state = post->state,
+    approval_words_case item = {.post_id = post->post_id, .content = post->content, .found = found, .why = APPROVAL_WORDS_NOT_HELD, .state = post->state,
                                 .typed_number = post->next.typed, .will = post->will};
     if (look_up(post, found)) item.why = post_why(post, found);
     item.composed = composed_with_one_picture(post);
@@ -142,15 +143,15 @@ static bool refuse_case(posting_view_buf *buf, const approval_words_post *post, 
     return item->why != POSTING_APPROVAL_OK;
 }
 
-bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
-                           posting_content_approval *found) {
+__attribute__((noinline)) bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
+                                                    posting_content_approval *found) {
     approval_words_case item = case_of(post, found);
     item.lead = lead;
     return refuse_case(buf, post, &item, found);
 }
 
-bool approval_words_refuse_quiet(posting_view_buf *buf, const approval_words_post *post, const char *lead,
-                                 posting_content_approval *found) {
+__attribute__((noinline)) bool approval_words_refuse_quiet(posting_view_buf *buf, const approval_words_post *post, const char *lead,
+                                                           posting_content_approval *found) {
     approval_words_post sending = *post;
     sending.for_send = post->state == EDITORIAL_POST_APPROVED_STATE || post->state == EDITORIAL_POST_SCHEDULED_STATE ? 1u : 0u;
     approval_words_case item = case_of(&sending, found);
@@ -360,4 +361,13 @@ void approval_words_moved_button(posting_view_buf *buf, const posting_content_st
     if (memcmp(&found.approved, &found.current, sizeof found.current) == 0) return;
     posting_view_buf_cstr(buf, " button_address=changed ");
     approval_words_addresses(buf, &found);
+}
+
+bool approval_words_refuse_stale_reject(posting_view_buf *buf, const approval_words_post *post,
+                                        posting_content_approval *found, bool all_quiet) {
+    if (found->phase != POSTING_PHASE_OVER && found->phase != POSTING_PHASE_BEGUN &&
+        found->event_why != POSTING_APPROVAL_EVENT_NOT_PUBLIC && found->without_number == 0u &&
+        !approval_words_call_without_number(post->content, post->post_id)) return false;
+    if (all_quiet) return approval_words_refuse_quiet(buf, post, "Not rejected: ", found);
+    return approval_words_refuse(buf, post, "Not rejected: ", found);
 }
