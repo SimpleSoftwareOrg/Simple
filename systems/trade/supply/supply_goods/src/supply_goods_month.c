@@ -46,26 +46,25 @@ static void take_uncosted(supply_goods_scratch *scratch, supply_goods_total *tot
     item->flags |= flags;
 }
 
-static void add_night(const goods_run *run, int32_t night, uint32_t place) {
-    const supply_goods_books *books = run->books;
-    supply_goods_scratch *scratch = run->scratch;
-    supply_goods_total *total = run->total;
-    const supply_night *kept = supply_nights_find(books->nights, night);
-    uint64_t bit = UINT64_C(1) << (place % 64u);
+static void add_line(const goods_run *run, const recipes_drained_stock *line, int32_t night) {
+    supply_goods_cost cost = supply_goods_price(run->books->supply, line, night);
+    if (cost.flags != SUPPLY_GOODS_PRICED) {
+        take_uncosted(run->scratch, run->total, line->stock, cost.flags);
+    } else if (!supply_goods_add(&run->total->net_cents, cost.net_cents)) {
+        run->scratch->broken = 1;
+    }
+}
+
+static void add_night(const goods_run *run, int32_t night, int32_t place) {
+    const supply_night *kept = supply_nights_find(run->books->nights, night);
+    uint64_t bit = UINT64_C(1) << (place % 64);
     if (kept == NULL) {
-        if (supply_goods_older(books->nights, night)) total->older_nights |= bit;
+        if (supply_goods_older(run->books->nights, night)) run->total->older_nights |= bit;
         return;
     }
-    total->held_nights |= bit;
-    if (supply_goods_incomplete(kept)) total->incomplete_nights |= bit;
-    for (uint32_t index = 0; index < kept->count && index < SUPPLY_NIGHT_LINES; index++) {
-        supply_goods_cost cost = supply_goods_price(books->supply, &kept->lines[index], night);
-        if (cost.flags != SUPPLY_GOODS_PRICED) {
-            take_uncosted(scratch, total, kept->lines[index].stock, cost.flags);
-        } else if (!supply_goods_add(&total->net_cents, cost.net_cents)) {
-            scratch->broken = 1;
-        }
-    }
+    run->total->held_nights |= bit;
+    if (supply_goods_incomplete(kept)) run->total->incomplete_nights |= bit;
+    for (uint32_t index = 0; index < kept->count && index < SUPPLY_NIGHT_LINES; index++) add_line(run, &kept->lines[index], night);
 }
 
 static void start(supply_goods_scratch *scratch, supply_goods_total *total) {
@@ -97,9 +96,7 @@ bool supply_goods_span(const supply_goods_books *books, supply_goods_nights span
     int64_t nights = (int64_t)span.last - span.first + 1;
     start(scratch, total);
     if (nights < 1 || nights > SUPPLY_GOODS_NIGHTS_MAX) return false;
-    for (uint32_t place = 0; place < (uint32_t)nights; place++) {
-        add_night(&run, (int32_t)((int64_t)span.first + place), place);
-    }
+    for (int32_t place = 0; place < nights; place++) add_night(&run, span.first + place, place);
     finish(scratch, total);
     return true;
 }
