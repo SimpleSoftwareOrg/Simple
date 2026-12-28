@@ -1,6 +1,6 @@
 #include "apps/club/face/month/src/month_internal.h"
 
-enum { MONTH_COLUMNS = 20, MONTH_LISTS = 4 };
+enum { MONTH_COLUMNS = 24, MONTH_LISTS = 5 };
 
 static const rows_field month_columns[MONTH_COLUMNS] = {
     {.name = "id", .shape = MONTH_SHAPE_MONTH, .key = MONTH_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
@@ -23,8 +23,14 @@ static const rows_field month_columns[MONTH_COLUMNS] = {
      .label = "Time", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "state", .shape = MONTH_SHAPE_ENTRY, .key = MONTH_KEY_STATE, .kind = ROWS_COLUMN_WORDS,
      .label = "Status", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "tone", .shape = MONTH_SHAPE_ENTRY, .key = MONTH_KEY_TONE, .kind = ROWS_COLUMN_WORDS,
+     .label = "Tone", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = MONTH_SHAPE_ENTRY, .key = MONTH_KEY_TO, .kind = ROWS_COLUMN_LINK,
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
+    {.name = "id", .shape = MONTH_SHAPE_NEED, .key = MONTH_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Need", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "text", .shape = MONTH_SHAPE_NEED, .key = MONTH_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Need", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "id", .shape = MONTH_SHAPE_TROUBLE, .key = MONTH_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
      .label = "Notice", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "text", .shape = MONTH_SHAPE_TROUBLE, .key = MONTH_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
@@ -43,9 +49,12 @@ static const rows_field month_columns[MONTH_COLUMNS] = {
      .label = "Starts or status", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = MONTH_SHAPE_LATER, .key = MONTH_KEY_TO, .kind = ROWS_COLUMN_LINK,
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
+    {.name = "miss", .shape = MONTH_SHAPE_LATER, .key = MONTH_KEY_MISS, .kind = ROWS_COLUMN_WORDS,
+     .label = "Line-up", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
 };
 
 static const rows_list month_lists[MONTH_LISTS] = {
+    {.name = "need", .shape = MONTH_SHAPE_NEED, .parent = MONTH_SHAPE_MONTH},
     {.name = "entries", .shape = MONTH_SHAPE_ENTRY, .parent = MONTH_SHAPE_MONTH},
     {.name = "troubles", .shape = MONTH_SHAPE_TROUBLE, .parent = MONTH_SHAPE_MONTH},
     {.name = "after", .shape = MONTH_SHAPE_AFTER, .parent = MONTH_SHAPE_MONTH},

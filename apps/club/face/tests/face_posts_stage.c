@@ -70,6 +70,10 @@ bool face_posts_stage_begin(uint8_t role) {
     return true;
 }
 
+void face_posts_stage_no_approver(void) {
+    stage_access.approvers[0].enabled = 0u;
+}
+
 void face_posts_stage_without(const char *state) {
     stage_without = state;
 }

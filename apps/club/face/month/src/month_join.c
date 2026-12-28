@@ -111,6 +111,7 @@ void month_finish_header(rows *builder, const month_ask *ask, const month_coming
     month_format_headline(head, month_read_ready(ask->coming_state, ask->coming), headline_buf, &headline);
     month_header_info info = {.headline = headline, .today = base->today, .chosen = base->chosen, .past_cut = base->past_cut};
     month_emit_header(builder, &info);
+    month_emit_need(builder, head->due_nights);
 }
 
 static void month_fill_present(rows *builder, const month_ask *ask) {
@@ -120,6 +121,7 @@ static void month_fill_present(rows *builder, const month_ask *ask) {
     int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     month_collect_coming(ask, &coming, &head.cut);
     month_compute_head(&coming, today, &head);
+    month_mark_due(ask, &coming, &head);
     month_emit_with_coming(builder, ask, &coming, &head);
 }
 

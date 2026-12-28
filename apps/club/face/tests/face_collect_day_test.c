@@ -61,9 +61,11 @@ static uint32_t day_rows(const rows_table *table) {
 static void t_the_looks_are_sound(ctest_t *test) {
     CHECK_EQ_U64(test, face_look_check(&club_look_calendar_upcoming), FACE_SOUND);
     CHECK_EQ_U64(test, face_look_check(&club_look_calendar_night), FACE_SOUND);
+    CHECK_EQ_U64(test, face_look_check(&club_look_calendar_line_up_due), FACE_SOUND);
     CHECK_EQ_U64(test, face_look_check(&club_look_shifts_mine), FACE_SOUND);
     CHECK(test, strcmp(club_look_calendar_upcoming.read, "calendar.upcoming") == 0);
     CHECK(test, strcmp(club_look_calendar_night.read, "calendar.night") == 0);
+    CHECK(test, strcmp(club_look_calendar_line_up_due.read, "calendar.line_up_due") == 0);
     CHECK(test, strcmp(club_look_shifts_mine.read, "shifts.mine") == 0);
     CHECK_EQ_U64(test, club_look_calendar_upcoming.arguments[0].most, CALENDAR_LIMIT_MAX);
 }
@@ -270,6 +272,20 @@ static void t_a_read_changes_no_state(ctest_t *test) {
     CHECK(test, memcmp(&day_stage->roster, &day_roster_before, sizeof day_roster_before) == 0);
 }
 
+static void t_line_up_due_is_for_owners_only(ctest_t *test) {
+    face_day_ask ask = {.look = &club_look_calendar_line_up_due, .now_utc = face_day_stage_utc("2027-01-15", 21)};
+    day_stage = face_day_stage_begin();
+    CHECK(test, !day_collect(ask, NULL));
+    ask.owner = true;
+    ask.viewer = true;
+    CHECK(test, !day_collect(ask, NULL));
+    ask.viewer = false;
+    CHECK(test, day_collect(ask, NULL));
+    CHECK(test, day_rows(&calendar_view_line_up_due_table) > 0);
+    day_stage->without = "venue.calendar_content";
+    CHECK(test, !day_collect(ask, NULL));
+}
+
 CTEST_SUITE("face_collect_day", {"the_looks_are_sound", t_the_looks_are_sound},
             {"one_night_has_the_events_of_that_night", t_one_night_has_the_events_of_that_night},
             {"tonight_and_the_next_shifts_ask_different_nights", t_tonight_and_the_next_shifts_ask_different_nights},
@@ -285,4 +301,5 @@ CTEST_SUITE("face_collect_day", {"the_looks_are_sound", t_the_looks_are_sound},
             {"an_event_that_goes_is_gone_in_both_reads", t_an_event_that_goes_is_gone_in_both_reads},
             {"wrong_arguments_are_refused", t_wrong_arguments_are_refused},
             {"what_is_not_asked_right_is_not_read", t_what_is_not_asked_right_is_not_read},
-            {"a_read_changes_no_state", t_a_read_changes_no_state})
+            {"a_read_changes_no_state", t_a_read_changes_no_state},
+            {"line_up_due_is_for_owners_only", t_line_up_due_is_for_owners_only})

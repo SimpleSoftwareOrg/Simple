@@ -139,6 +139,27 @@ static void t_a_block_has_at_most_three_sources_of_different_names(ctest_t *test
     CHECK_EQ_U64(test, face_sources_check(sources, 3, &source_where), FACE_SOURCE_BROKEN);
 }
 
+static void t_an_extra_source_is_not_the_first_and_nothing_asks_by_it(ctest_t *test) {
+    const face_from from = {"night", "nights", "id"};
+    face_source sources[] = {{.name = "nights", .look = &source_nights},
+                             {.name = "loans", .look = &source_loans, .from = &from, .from_count = 1, .extra = true}};
+    CHECK_EQ_U64(test, face_sources_check(sources, 2, &source_where), FACE_SOUND);
+    sources[1].extra = false;
+    sources[0].extra = true;
+    CHECK_EQ_U64(test, face_sources_check(sources, 2, &source_where), FACE_SOURCE_BROKEN);
+    CHECK_EQ_STR(test, source_where, "nights");
+}
+
+static void t_a_value_of_an_extra_source_is_refused(ctest_t *test) {
+    const face_from from = {"night", "more", "id"};
+    face_source sources[] = {{.name = "nights", .look = &source_nights}, {.name = "more", .look = &source_nights},
+                             {.name = "loans", .look = &source_loans, .from = &from, .from_count = 1}};
+    CHECK_EQ_U64(test, face_sources_check(sources, 3, &source_where), FACE_SOUND);
+    sources[1].extra = true;
+    CHECK_EQ_U64(test, face_sources_check(sources, 3, &source_where), FACE_SOURCE_BROKEN);
+    CHECK_EQ_STR(test, source_where, "loans");
+}
+
 CTEST_SUITE("face_source",
             {"an_argument_may_come_from_the_first_row_of_an_earlier_source", t_an_argument_may_come_from_the_first_row_of_an_earlier_source},
             {"a_source_that_names_a_later_one_or_itself_is_refused", t_a_source_that_names_a_later_one_or_itself_is_refused},
@@ -150,4 +171,6 @@ CTEST_SUITE("face_source",
             {"an_argument_may_come_from_a_value_by_name", t_an_argument_may_come_from_a_value_by_name},
             {"an_argument_comes_from_a_row_or_a_value_not_both", t_an_argument_comes_from_a_row_or_a_value_not_both},
             {"a_source_is_a_look_with_rows", t_a_source_is_a_look_with_rows},
-            {"a_block_has_at_most_three_sources_of_different_names", t_a_block_has_at_most_three_sources_of_different_names})
+            {"a_block_has_at_most_three_sources_of_different_names", t_a_block_has_at_most_three_sources_of_different_names},
+            {"an_extra_source_is_not_the_first_and_nothing_asks_by_it", t_an_extra_source_is_not_the_first_and_nothing_asks_by_it},
+            {"a_value_of_an_extra_source_is_refused", t_a_value_of_an_extra_source_is_refused})

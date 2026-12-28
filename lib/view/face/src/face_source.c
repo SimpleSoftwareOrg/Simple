@@ -26,6 +26,7 @@ static face_fault face_from_check(const face_source *sources, uint32_t count, ui
     uint32_t place = face_source_place(sources, count, from->source);
     if (place == count) return FACE_SOURCE_UNKNOWN;
     if (place >= own) return FACE_SOURCE_LATER;
+    if (sources[place].extra) return FACE_SOURCE_BROKEN;
     if (!face_look_takes(sources[own].look, from->argument)) return FACE_ARGUMENT_STRANGE;
     const rows_table *thing = sources[place].look->thing;
     return rows_table_column(thing, thing->shape, core_str_from_cstr(from->column)) == NULL ? FACE_SOURCE_COLUMN : FACE_SOUND;
@@ -55,11 +56,15 @@ static face_fault face_also_check(const face_source *source) {
     return FACE_SOUND;
 }
 
+static bool face_source_placed(const face_source *source, uint32_t own) {
+    return (source->from != NULL || source->from_count == 0) && !(source->extra && own == 0);
+}
+
 static face_fault face_source_own(const face_source *sources, uint32_t own) {
     const face_source *source = &sources[own];
     if (!face_name_sound(source->name) || face_source_place(sources, own, source->name) != own) return FACE_SOURCE_BROKEN;
     if (face_look_check(source->look) != FACE_SOUND || source->look->thing == NULL) return FACE_SOURCE_BROKEN;
-    if (source->from == NULL && source->from_count > 0) return FACE_SOURCE_BROKEN;
+    if (!face_source_placed(source, own)) return FACE_SOURCE_BROKEN;
     if (source->only && !rows_table_ids(source->look->thing, source->look->thing->shape)) return FACE_SOURCE_ONLY;
     return face_also_check(source);
 }

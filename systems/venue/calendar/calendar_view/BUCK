@@ -177,3 +177,9 @@ c_test(
     srcs = ["tests/calendar_view_coming_test.c"],
     deps = [":rows_kit", "//lib/rt/evtest:evtest"],
 )
+
+c_test(
+    name = "calendar_view_line_up_due_test",
+    srcs = ["tests/calendar_view_line_up_due_test.c"],
+    deps = [":rows_kit", "//lib/fmt/eutime:eutime"],
+)
