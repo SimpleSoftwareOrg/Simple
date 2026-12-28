@@ -15,6 +15,7 @@ typedef struct random_reader {
     uint8_t reserved[7];
 } random_reader;
 
+static const char digits[] = "0123456789";
 static const uint32_t stocks[] = {REPORT_BENCH_GIN, REPORT_BENCH_TONIC, REPORT_BENCH_LEMON, 403};
 static const int64_t wild_amounts[] = {0, 1, -1, INT32_MAX, INT32_MIN, 7000000000000000, -7000000000000000, INT64_MAX, INT64_MIN};
 
@@ -79,9 +80,9 @@ static void put_date(char *json, int32_t night) {
     char text[] = "\"2027-00-00\"";
     day -= month == 1 ? 0 : (month == 2 ? JANUARY : JANUARY + FEBRUARY);
     day++;
-    text[7] = (char)('0' + month);
-    text[9] = (char)('0' + day / DECIMAL);
-    text[10] = (char)('0' + day % DECIMAL);
+    text[7] = digits[month % DECIMAL];
+    text[9] = digits[day / DECIMAL % DECIMAL];
+    text[10] = digits[day % DECIMAL];
     put(json, text);
 }
 
@@ -89,9 +90,10 @@ static int64_t cents_in(const char *text) {
     const char *end = strstr(text, " EUR net");
     int64_t cents = 0;
     bool negative = false;
-    for (const char *at = text; end != NULL && at < end; at++) {
-        if (*at == '-') negative = true;
-        if (*at >= '0' && *at <= '9') cents = cents * DECIMAL + (*at - '0');
+    for (const char *cursor = text; end != NULL && cursor < end; cursor++) {
+        const char *digit = strchr(digits, *cursor);
+        if (*cursor == '-') negative = true;
+        if (digit != NULL && *digit != 0) cents = cents * DECIMAL + (digit - digits);
     }
     return negative ? -cents : cents;
 }
@@ -143,8 +145,8 @@ bool goods_random_holds(const uint8_t *data, size_t size) {
     books = (supply_goods_books){.supply = report_bench_supply(), .nights = report_bench_nights()};
     first = REPORT_BENCH_NIGHT + (int32_t)(next_byte(&reader) % FIRST_SPREAD);
     last = first + (int32_t)(next_byte(&reader) % SUPPLY_GOODS_NIGHTS_MAX);
-    if (!supply_goods_span(&books, first, last, &scratch, &month)) return false;
-    if (!supply_goods_span(&books, first, last, &scratch, &again) || memcmp(&month, &again, sizeof month) != 0) return false;
+    if (!supply_goods_span(&books, (supply_goods_nights){first, last}, &scratch, &month)) return false;
+    if (!supply_goods_span(&books, (supply_goods_nights){first, last}, &scratch, &again) || memcmp(&month, &again, sizeof month) != 0) return false;
     if (!nights_make_the_month(&books, first, last, &month)) return false;
     return reader.wild || (month.known != 0u && tool_agrees(first, last, &month));
 }

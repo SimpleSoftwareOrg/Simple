@@ -15,7 +15,7 @@ static supply_goods_books books(void) {
 
 static bool span(int32_t first, int32_t last) {
     supply_goods_books read = books();
-    return supply_goods_span(&read, first, last, &scratch, &total);
+    return supply_goods_span(&read, (supply_goods_nights){first, last}, &scratch, &total);
 }
 
 static void drink_night(int32_t night) {
@@ -105,6 +105,11 @@ static void t_spans_of_up_to_62_nights_are_taken(ctest_t *test) {
     drink_night(FIRST + 62);
     CHECK(test, span(FIRST, FIRST + 61));
     CHECK(test, total.net_cents == 2586 && total.held_nights == (UINT64_C(1) << 61));
+}
+
+static void t_other_spans_are_refused(ctest_t *test) {
+    priced_bar();
+    drink_night(FIRST + 61);
     CHECK(test, !span(FIRST, FIRST + 62));
     CHECK(test, total.known == 0u && total.net_cents == 0 && total.held_nights == 0u);
     CHECK(test, !span(FIRST + 1, FIRST));
@@ -151,6 +156,7 @@ CTEST_SUITE("supply_goods", {"a_month_adds_each_night_at_its_price", t_a_month_a
            {"incomplete_older_and_missing_nights_are_marked", t_incomplete_older_and_missing_nights_are_marked},
            {"a_night_sent_twice_counts_the_latest", t_a_night_sent_twice_counts_the_latest},
            {"spans_of_up_to_62_nights_are_taken", t_spans_of_up_to_62_nights_are_taken},
-           {"an_empty_month_is_zero_and_known", t_an_empty_month_is_zero_and_known},
+           {"other_spans_are_refused", t_other_spans_are_refused},
+            {"an_empty_month_is_zero_and_known", t_an_empty_month_is_zero_and_known},
            {"a_sum_past_its_bounds_is_not_known", t_a_sum_past_its_bounds_is_not_known},
            {"more_uncosted_items_than_fit_are_not_known", t_more_uncosted_items_than_fit_are_not_known})

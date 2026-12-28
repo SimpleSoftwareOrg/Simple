@@ -12,6 +12,12 @@ bool supply_goods_incomplete(const supply_night *kept) {
     return kept->flags != 0u;
 }
 
+typedef struct goods_run {
+    const supply_goods_books *books;
+    supply_goods_scratch *scratch;
+    supply_goods_total *total;
+} goods_run;
+
 static supply_goods_item *item_for(supply_goods_scratch *scratch, uint32_t stock) {
     uint32_t place = 0;
     while (place < scratch->item_count && scratch->items[place].stock != stock) place++;
@@ -40,8 +46,10 @@ static void take_uncosted(supply_goods_scratch *scratch, supply_goods_total *tot
     item->flags |= flags;
 }
 
-static void add_night(const supply_goods_books *books, int32_t night, uint32_t place, supply_goods_scratch *scratch,
-                      supply_goods_total *total) {
+static void add_night(const goods_run *run, int32_t night, uint32_t place) {
+    const supply_goods_books *books = run->books;
+    supply_goods_scratch *scratch = run->scratch;
+    supply_goods_total *total = run->total;
     const supply_night *kept = supply_nights_find(books->nights, night);
     uint64_t bit = UINT64_C(1) << (place % 64u);
     if (kept == NULL) {
@@ -77,18 +85,20 @@ static void finish(const supply_goods_scratch *scratch, supply_goods_total *tota
 }
 
 void supply_goods_night(const supply_goods_books *books, int32_t night, supply_goods_scratch *scratch, supply_goods_total *total) {
+    goods_run run = {.books = books, .scratch = scratch, .total = total};
     start(scratch, total);
-    add_night(books, night, 0, scratch, total);
+    add_night(&run, night, 0);
     finish(scratch, total);
 }
 
-bool supply_goods_span(const supply_goods_books *books, int32_t first, int32_t last, supply_goods_scratch *scratch,
+bool supply_goods_span(const supply_goods_books *books, supply_goods_nights span, supply_goods_scratch *scratch,
                        supply_goods_total *total) {
-    int64_t nights = (int64_t)last - first + 1;
+    goods_run run = {.books = books, .scratch = scratch, .total = total};
+    int64_t nights = (int64_t)span.last - span.first + 1;
     start(scratch, total);
     if (nights < 1 || nights > SUPPLY_GOODS_NIGHTS_MAX) return false;
     for (uint32_t place = 0; place < (uint32_t)nights; place++) {
-        add_night(books, (int32_t)((int64_t)first + place), place, scratch, total);
+        add_night(&run, (int32_t)((int64_t)span.first + place), place);
     }
     finish(scratch, total);
     return true;

@@ -30,6 +30,11 @@ typedef struct supply_goods_books {
     const supply_nights_book *nights;
 } supply_goods_books;
 
+typedef struct supply_goods_nights {
+    int32_t first;
+    int32_t last;
+} supply_goods_nights;
+
 typedef struct supply_goods_item {
     uint32_t stock;
     uint8_t flags;
@@ -65,7 +70,7 @@ supply_goods_cost supply_goods_price(const supply_book *book, const recipes_drai
 bool supply_goods_older(const supply_nights_book *book, int32_t night);
 bool supply_goods_incomplete(const supply_night *kept);
 void supply_goods_night(const supply_goods_books *books, int32_t night, supply_goods_scratch *scratch, supply_goods_total *total);
-bool supply_goods_span(const supply_goods_books *books, int32_t first, int32_t last, supply_goods_scratch *scratch,
+bool supply_goods_span(const supply_goods_books *books, supply_goods_nights span, supply_goods_scratch *scratch,
                        supply_goods_total *total);
 
 #endif
