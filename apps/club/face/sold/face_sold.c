@@ -20,6 +20,12 @@ static bool sold_known(const face_sold_ask *ask, sold_night *sold) {
     return sold->book != NULL;
 }
 
+bool face_sold_known(const face_sold_ask *ask) {
+    const mix_sales_book *book = ask->state(ask->context, "mix.book", sizeof(mix_sales_book));
+    const mix_sales_night *night = mix_sales_night_of(book, ask->night);
+    return night != NULL && night->receipts > 0u;
+}
+
 bool face_sold_bar(const face_sold_ask *ask, mix_views_bar_scratch *scratch) {
     sold_night sold = {0};
     if (!sold_known(ask, &sold)) return false;

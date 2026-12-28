@@ -149,7 +149,51 @@ static void t_the_way_to_the_money_page_is_in_the_data_of_an_owner(ctest_t *test
     collected_leads = false;
 }
 
-CTEST_SUITE("face_money_blocks", {"the_money_page_of_the_fullest_night_fits", t_the_money_page_of_the_fullest_night_fits},
+typedef struct night_case {
+    uint8_t source;
+    uint8_t lines;
+    bool taken;
+    bool row;
+    int64_t bar_cents;
+    const char *bar_says;
+    const char *door_says;
+} night_case;
+
+static const char unknown[] = "What was sold is not known for this night.";
+
+static const night_case night_cases[] = {
+    {MONEY_SOURCE_RECEIPTS, 3, true, true, 270000, "Lager", "Together"},
+    {MONEY_SOURCE_RECEIPTS, 3, false, true, 270000, "So far", "So far"},
+    {MONEY_SOURCE_RECEIPTS, 0, true, false, 270000, unknown, unknown},
+    {MONEY_SOURCE_TOTALS, 0, true, false, 270000, unknown, unknown},
+    {MONEY_SOURCE_NONE, 0, false, false, 0, unknown, unknown},
+    {MONEY_SOURCE_RECEIPTS, 1, true, true, 290500, "Not broken down", unknown},
+    {MONEY_SOURCE_RECEIPTS, 2, true, true, 290500, unknown, "Together"},
+    {MONEY_SOURCE_RECEIPTS, 2, true, true, 0, "Nothing was sold at the bar.", "Together"},
+};
+
+static bool card_says(const face_look *look, const char *words) {
+    face_day_answer answer;
+    return collected(look, true, false, &answer) && holds(&answer, words);
+}
+
+static void t_the_row_and_the_cards_agree_on_what_is_known(ctest_t *test) {
+    face_day_answer answer;
+    collected_leads = true;
+    for (size_t index = 0; index < sizeof night_cases / sizeof night_cases[0]; index++) {
+        const night_case *night = &night_cases[index];
+        face_money_stage_night(night->source, night->bar_cents, night->lines, night->taken);
+        CHECK(test, collected(&club_look_money_night, true, false, &answer));
+        CHECK_EQ_U64(test, holds(&answer, "money_night:"), night->row);
+        CHECK(test, card_says(&club_look_money_night_bar, night->bar_says));
+        CHECK(test, card_says(&club_look_money_night_door, night->door_says));
+        CHECK_EQ_U64(test, night->row, night->bar_says != unknown || night->door_says != unknown);
+    }
+    collected_leads = false;
+}
+
+CTEST_SUITE("face_money_blocks", {"the_row_and_the_cards_agree", t_the_row_and_the_cards_agree_on_what_is_known},
+            {"the_money_page_of_the_fullest_night_fits", t_the_money_page_of_the_fullest_night_fits},
             {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
              t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
             {"what_was_sold_is_read_for_an_owner_alone", t_what_was_sold_is_read_for_an_owner_alone},

@@ -4,7 +4,10 @@ c_library(
     name = "sold",
     srcs = ["face_sold.c"],
     headers = ["face_sold.h"],
-    deps = ["//systems/money/shared/money_sales_shared:money_sales_shared"],
+    deps = [
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/trade/mix/mix_sales:mix_sales",
+    ],
     exported_deps = [
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",

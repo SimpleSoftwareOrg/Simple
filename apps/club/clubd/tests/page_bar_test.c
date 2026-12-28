@@ -127,13 +127,13 @@ static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
     const uint32_t venue = UINT32_C(1) << CLUB_VENUE;
     const uint32_t menu = venue | UINT32_C(1) << CLUB_MONEY;
     for (size_t index = 0; index < sizeof live / sizeof live[0]; index++) CHECK_EQ_U64(test, clubd_plan_homes(live[index]), venue);
-    CHECK_EQ_U64(test, clubd_plan_homes("night"), menu);
+    CHECK_EQ_U64(test, clubd_plan_homes("night"), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes("bar"), menu);
     CHECK_EQ_U64(test, clubd_plan_homes("group"), menu);
     CHECK_EQ_U64(test, clubd_plan_homes("product"), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes("knowhow"), venue | UINT32_C(1) << CLUB_HOUSE);
     CHECK_EQ_U64(test, clubd_plan_homes("article"), venue | UINT32_C(1) << CLUB_HOUSE);
-    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17")), menu);
+    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17")), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/no/such/page")), venue);
 }
 
@@ -161,7 +161,7 @@ static void t_a_change_moves_the_number_of_the_pages_that_read_it(ctest_t *test)
     venue = bar_events(CLUB_VENUE) - venue;
     CHECK(test, money > 0 && trade > 0);
     CHECK_EQ_U64(test, bar_store("tonight") - live, venue);
-    CHECK_EQ_U64(test, bar_store("night") - night, venue + money);
+    CHECK_EQ_U64(test, bar_store("night") - night, venue + money + trade);
     CHECK_EQ_U64(test, bar_store("bar") - bar, venue + money);
     CHECK_EQ_U64(test, bar_store("product") - product, venue + money + trade);
 }

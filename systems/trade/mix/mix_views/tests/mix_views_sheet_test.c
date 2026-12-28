@@ -118,6 +118,16 @@ static void t_a_night_with_no_lines_says_that_and_nothing_else(ctest_t *test) {
     CHECK_EQ_STR(test, bar(book, 1200, 40), only);
 }
 
+static void t_door_receipts_alone_say_the_bar_sold_nothing(ctest_t *test) {
+    static const char only[] = "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":[{\"text\":\"Nothing was sold at "
+                               "the bar.\"}],\"lines\":[],\"totals\":[]}";
+    mix_sales_book *book = stock_menu();
+    views_sell(&(views_receipt){.receipt = 9, .night = NIGHT, .reg = MIX_REG_DOOR, .status = MIX_STATUS_NORMAL,
+                                .count = 1, .lines = three_lagers});
+    CHECK_EQ_STR(test, bar(book, 0, 40), only);
+    CHECK(test, strstr(bar(book, 500, 40), "is not known") != NULL);
+}
+
 static void t_an_open_night_says_so_far_and_no_record_is_unknown(ctest_t *test) {
     uint32_t bytes = 0;
     mix_views_bar_read read = asking(stock_night(), NIGHT, 40);
@@ -221,6 +231,7 @@ CTEST_SUITE("mix_views_sheet",
             {"what_money_has_more_or_less_is_not_broken_down", t_what_money_has_more_or_less_is_not_broken_down},
             {"discounts_surcharges_refunds_and_lost_lines_are_gaps", t_discounts_surcharges_refunds_and_lost_lines_are_gaps},
             {"a_void_receipt_and_a_void_line_count_nowhere", t_a_void_receipt_and_a_void_line_count_nowhere},
+            {"door_receipts_alone_sold_nothing_at_bar", t_door_receipts_alone_say_the_bar_sold_nothing},
             {"a_night_with_no_lines_says_that_and_nothing_else", t_a_night_with_no_lines_says_that_and_nothing_else},
             {"more_groups_than_asked_end_in_other_groups", t_more_groups_than_asked_end_in_other_groups},
             {"more_products_than_asked_end_in_other_products", t_more_products_than_asked_end_in_other_products},

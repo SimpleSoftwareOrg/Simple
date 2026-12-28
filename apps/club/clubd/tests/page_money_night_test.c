@@ -28,12 +28,12 @@ static const night_receipt night_receipts[] = {
     {100, 0, "11:59:30", NIGHT_BAR, NIGHT_CASH, false, false, "5.00", "5.00", "1001:1:5.00"},
     {101, 0, "12:00:30", NIGHT_BAR, NIGHT_CASH, false, false, "18.00", "18.00", "1001:2:5.00 1002:1:8.00"},
     {102, 0, "21:10:00", NIGHT_DOOR, NIGHT_CASH, false, false, "75.00", "75.00", "2001:5:15.00"},
-    {103, 0, "21:20:00", NIGHT_DOOR, NIGHT_CASH, true, false, "15.00", "-15.00", "2001:-1:15.00"},
+    {103, 0, "21:20:00", NIGHT_DOOR, NIGHT_CASH, true, false, "15.00", "15.00", "2001:1:15.00"},
     {104, 0, "22:00:00", NIGHT_BAR, NIGHT_CARD, false, false, "17.00", "17.00", "1003:3:3.00 1004:1:2.00 1001:1:4.00 TIP:1:2.00"},
     {105, 0, "22:30:00", NIGHT_BAR, NIGHT_CARD, false, false, "24.00", "24.00", "1002:4:8.00"},
     {106, 0, "23:00:00", NIGHT_BAR, NIGHT_CASH, false, false, "10.00", "10.00", "1001:2:5.00"},
-    {107, 0, "23:05:00", NIGHT_BAR, NIGHT_CASH, true, false, "10.00", "-10.00", "1001:-2:5.00"},
-    {108, 0, "23:30:00", NIGHT_BAR, NIGHT_CASH, true, false, "3.00", "-3.00", "1003:-1:3.00"},
+    {107, 0, "23:05:00", NIGHT_BAR, NIGHT_CASH, true, false, "10.00", "10.00", "1001:2:5.00"},
+    {108, 0, "23:30:00", NIGHT_BAR, NIGHT_CASH, true, false, "3.00", "3.00", "1003:1:3.00"},
     {109, 1, "11:59:30", NIGHT_BAR, NIGHT_CASH, false, true, "9.00", "9.00", "1002:1:8.00 TIP:1:1.00"},
 };
 
@@ -42,6 +42,8 @@ static const char night_nothing[] = "{\"status\":1,\"data\":{\"TotalRecords\":0,
 
 static int32_t night_day;
 static bool night_late_arrived;
+static const char *night_lines_sign;
+static const char *night_total_sign;
 static char night_answer[NIGHT_ANSWER_BYTES];
 static char night_setting[NIGHT_SETTING_BYTES];
 static char night_at[NIGHT_PATH_BYTES];
@@ -125,7 +127,7 @@ static void night_put_head(core_buf_t *out, const night_receipt *receipt) {
     night_put(out, "\"");
 }
 
-static void night_put_line(core_buf_t *out, core_str_t line) {
+static void night_put_line(core_buf_t *out, core_str_t line, const char *sign) {
     core_str_t inventory = {0};
     core_str_t rest = {0};
     core_str_t quantity = {0};
@@ -135,19 +137,20 @@ static void night_put_line(core_buf_t *out, core_str_t line) {
     night_put(out, "{\"OperationSaleItemStatus\":\"NORMAL\",\"SaleItemInventoryID\":\"");
     core_buf_put_str(out, inventory);
     night_put(out, "\",\"OperationSaleItemPMUQuantity\":\"");
+    night_put(out, sign);
     core_buf_put_str(out, quantity);
     night_put(out, "\",\"OperationSaleItemPrice\":\"");
     core_buf_put_str(out, price);
     night_put(out, "\"}");
 }
 
-static void night_put_lines(core_buf_t *out, const char *lines) {
+static void night_put_lines(core_buf_t *out, const char *lines, const char *sign) {
     core_str_t rest = core_str_from_cstr(lines);
     core_str_t line = {0};
     for (bool more = true; more;) {
         core_str_t after = {0};
         more = core_str_split_once(rest, core_str_from_cstr(" "), &line, &after);
-        night_put_line(out, more ? line : rest);
+        night_put_line(out, more ? line : rest, sign);
         if (more) night_put(out, ",");
         rest = after;
     }
@@ -159,13 +162,14 @@ static void night_one(core_buf_t *out, const night_receipt *receipt) {
     night_put(out, ",\"OperationPosCompleteDate\":\"");
     night_put_time(out, receipt);
     night_put(out, "\",\"OperationPrice\":\"");
+    night_put(out, receipt->refund ? night_total_sign : "");
     night_put(out, receipt->total);
     night_put(out, "\",\"OperationPayments\":[{\"PaymentPayTypeID\":");
     core_buf_put_u64(out, receipt->paid_by);
     night_put(out, ",\"PaymentSum\":\"");
     night_put(out, receipt->paid);
     night_put(out, "\"}],\"OperationSaleItems\":[");
-    night_put_lines(out, receipt->lines);
+    night_put_lines(out, receipt->lines, receipt->refund ? night_lines_sign : "");
     night_put(out, "]}}");
 }
 
@@ -280,14 +284,16 @@ static const night_figures night_late = {
 
 static void night_check(ctest_t *test, const night_figures *figures) {
     CHECK_EQ_U64(test, night_get(""), 200);
-    CHECK(test, page_kit_says(figures->income) && !page_kit_says(figures->bar));
+    CHECK(test, page_kit_says(figures->income) && !page_kit_says(figures->bar) && page_kit_says("Bar and tickets"));
     CHECK_EQ_U64(test, night_get("/money"), 200);
     CHECK(test, page_kit_says(figures->income));
     CHECK(test, page_kit_says(figures->bar));
     CHECK(test, page_kit_says(figures->tickets));
 }
 
-static void t_the_two_cards_agree_on_a_night_of_receipts(ctest_t *test) {
+static void night_play(ctest_t *test, const char *lines_sign, const char *total_sign) {
+    night_lines_sign = lines_sign;
+    night_total_sign = total_sign;
     CHECK(test, night_stage());
     night_check(test, &night_early);
     night_late_arrived = true;
@@ -295,4 +301,23 @@ static void t_the_two_cards_agree_on_a_night_of_receipts(ctest_t *test) {
     night_check(test, &night_late);
 }
 
-CTEST_SUITE("page_money_night", {"the_two_cards_agree", t_the_two_cards_agree_on_a_night_of_receipts})
+static void t_refunds_written_below_nothing(ctest_t *test) {
+    night_play(test, "-", "-");
+}
+
+static void t_refunds_written_above_nothing(ctest_t *test) {
+    night_play(test, "", "");
+}
+
+static void t_refund_lines_above_and_the_total_below(ctest_t *test) {
+    night_play(test, "", "-");
+}
+
+static void t_refund_lines_below_and_the_total_above(ctest_t *test) {
+    night_play(test, "-", "");
+}
+
+CTEST_SUITE("page_money_night", {"refunds_below_nothing", t_refunds_written_below_nothing},
+            {"refunds_above_nothing", t_refunds_written_above_nothing},
+            {"lines_above_total_below", t_refund_lines_above_and_the_total_below},
+            {"lines_below_total_above", t_refund_lines_below_and_the_total_above})

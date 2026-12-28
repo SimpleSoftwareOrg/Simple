@@ -5,6 +5,7 @@
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
+#include "systems/trade/mix/mix_sales/mix_sales.h"
 
 enum { MONEY_PATH_BYTES = 128, MONEY_REPLY_MOST = 8192, MONEY_KEPT_MOST = 24576, MONEY_BUTTONS = 1000 };
 
@@ -25,7 +26,11 @@ static bool money_stage(void) {
     money_sales_shared_sales *sales = (money_sales_shared_sales *)(uintptr_t)clubd_page_state(
         &clubd_kit_sim.memory, "money.sales_shared", sizeof(money_sales_shared_sales));
     if (sales == NULL || sales->n_nights != 1) return false;
+    mix_sales_book *book = (mix_sales_book *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory, "mix.book",
+                                                                        sizeof(mix_sales_book));
+    if (book == NULL) return false;
     sales->nights[0].source = MONEY_SOURCE_RECEIPTS;
+    book->nights[sales->nights[0].night % MIX_SALES_NIGHTS] = (mix_sales_night){.night = sales->nights[0].night, .receipts = 1};
     return true;
 }
 

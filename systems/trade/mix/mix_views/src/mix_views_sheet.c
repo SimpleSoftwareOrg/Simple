@@ -143,6 +143,11 @@ static void put_sold(rows *builder, const mix_views_bar_read *read) {
     rows_cents_data(builder, MIX_VIEWS_SHEET_KEY_AMOUNT, read->bar_cents);
 }
 
+static bool none_at_the_bar(const mix_views_bar_read *read) {
+    const mix_sales_night *night = mix_sales_night_of(read->book, read->night);
+    return !read->money_unknown && read->bar_cents == 0 && night != NULL && night->receipts > 0u;
+}
+
 static void fill_bar(rows *builder, const void *subject) {
     const mix_views_bar_read *read = subject;
     char date[WORDS_DATE_BYTES + 1];
@@ -155,7 +160,12 @@ static void fill_bar(rows *builder, const void *subject) {
         put_sold(builder, read);
         return;
     }
-    put_note(builder, "What was sold is not known for this night.");
+    if (!none_at_the_bar(read)) {
+        put_note(builder, "What was sold is not known for this night.");
+        return;
+    }
+    if (read->open) put_note(builder, "So far");
+    put_note(builder, "Nothing was sold at the bar.");
 }
 
 static bool asked_well(const mix_views_bar_read *read) {

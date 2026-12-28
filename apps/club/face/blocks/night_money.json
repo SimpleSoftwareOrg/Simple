@@ -12,10 +12,10 @@
   "icon": "info",
   "settings": [],
   "sources": [{"name": "money", "read": "money.night", "arguments": {"night": {"param": "night"}}, "rows": 1}],
-  "weight": [25, 3328, 35],
+  "weight": [25, 3328, 40],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/money/rows", "componentId": "night"}},
-    {"id": "night", "component": "Column", "children": ["total", "parts", "paid", "tips", "notes", "more"]},
+    {"id": "night", "component": "Column", "children": ["total", "parts", "paid", "tips", "end"]},
     {"id": "total", "component": "Column", "children": {"path": "total", "componentId": "sum"}},
     {"id": "sum", "component": "Column", "children": ["sum_amount", "sum_words"]},
     {"id": "sum_amount", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "amount"}},
@@ -32,11 +32,10 @@
     {"id": "tip_words", "component": "Column", "weight": 1, "children": ["tip_name"]},
     {"id": "tip_name", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}},
     {"id": "tip_amount", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
+    {"id": "end", "component": "Column", "juiRows": true, "children": ["notes", "more"]},
     {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
     {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
-    {"id": "more", "component": "Column", "children": {"path": "more", "componentId": "lead"}},
-    {"id": "lead", "component": "Column", "juiRows": true, "children": ["lead_above", "lead_go"]},
-    {"id": "lead_above", "component": "Column", "children": []},
+    {"id": "more", "component": "Column", "juiRows": true, "children": {"path": "more", "componentId": "lead_go"}},
     {"id": "lead_go", "component": "Button", "variant": "borderless", "child": "lead_words", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
     {"id": "lead_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}}
   ]

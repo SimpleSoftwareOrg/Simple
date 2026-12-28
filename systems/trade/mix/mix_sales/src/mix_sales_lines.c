@@ -11,10 +11,37 @@ static uint8_t row_flags(const mix_put_receipt_lines *event) {
     return flags;
 }
 
+static int32_t turned(int32_t value) {
+    return (int32_t)-(int64_t)value;
+}
+
+static mix_receipt_line line_of(const mix_put_receipt_lines *event, ev_bytes tail, uint32_t index) {
+    mix_receipt_line line;
+    memcpy(&line, tail.bytes + index * sizeof line, sizeof line);
+    if (event->kind == MIX_KIND_REFUND && line.unit_cents < 0 && line.quantity_milli > 0) {
+        line.unit_cents = turned(line.unit_cents);
+        line.quantity_milli = turned(line.quantity_milli);
+    }
+    return line;
+}
+
+static bool gives(const mix_put_receipt_lines *event, ev_bytes tail) {
+    int64_t cents = 0;
+    int64_t quantity = 0;
+    for (uint32_t index = 0; index < event->line_count; index++) {
+        mix_receipt_line line = line_of(event, tail, index);
+        if (line.line_status != MIX_STATUS_NORMAL) continue;
+        cents += line.line_cents;
+        quantity += line.quantity_milli;
+    }
+    return cents > 0 || (cents == 0 && quantity > 0);
+}
+
 static void head_into(mix_sales_row *row, const mix_put_receipt_lines *event, uint32_t first) {
     row->night = event->night;
     row->complete_utc = event->complete_utc;
-    row->total_cents = event->total_cents;
+    bool above = event->kind == MIX_KIND_REFUND && event->total_cents > 0;
+    row->total_cents = above ? turned(event->total_cents) : event->total_cents;
     row->reg = event->cash_register;
     row->status = event->status;
     row->kind = event->kind;
@@ -60,7 +87,7 @@ static bool part_fits(const mix_put_receipt_lines *event, ev_bytes tail) {
 
 void mix_sales_book_on_lines(mix_sales_book *book, const ev_head *head, const mix_put_receipt_lines *event, ev_bytes tail) {
     mix_sales_row *row = part_fits(event, tail) ? mix_sales_take_row(book, event->receipt) : NULL;
-    mix_receipt_line line;
+    bool turn;
     (void)head;
     if (row == NULL) {
         if (book->parts_dropped < UINT32_MAX) book->parts_dropped++;
@@ -69,8 +96,11 @@ void mix_sales_book_on_lines(mix_sales_book *book, const ev_head *head, const mi
     take_back(book, row);
     head_into(row, event, book->lines_written);
     mix_sales_night_count(book, row->night, 1);
+    turn = row->kind == MIX_KIND_REFUND && gives(event, tail);
     for (uint32_t index = 0; index < event->line_count; index++) {
-        memcpy(&line, tail.bytes + index * sizeof line, sizeof line);
+        mix_receipt_line line = line_of(event, tail, index);
+        if (turn) line.quantity_milli = turned(line.quantity_milli);
+        if (turn) line.line_cents = turned(line.line_cents);
         put_line(book, row, &line);
     }
 }

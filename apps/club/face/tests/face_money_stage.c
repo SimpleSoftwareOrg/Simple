@@ -72,6 +72,17 @@ void face_money_stage_begin(void) {
     sheet_kit_terminal(SHEET_KIT_NIGHT, 4800);
 }
 
+void face_money_stage_night(uint8_t source, int64_t bar_cents, uint32_t lines, bool taken) {
+    const sheet_kit_money evening = {.bar = bar_cents, .door = 140550, .cash = 142250, .card = 310000};
+    stage_asked = 0;
+    stage_menu();
+    if ((lines & 1u) != 0u) stage_sell(1, MIX_REG_BAR, stage_bar);
+    if ((lines & 2u) != 0u) stage_sell(2, MIX_REG_DOOR, stage_door);
+    sheet_kit_reset();
+    if (source != MONEY_SOURCE_NONE) (void)sheet_kit_night(SHEET_KIT_NIGHT, source, &evening);
+    if (taken) sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
+}
+
 uint32_t face_money_stage_asked(void) {
     return stage_asked;
 }
