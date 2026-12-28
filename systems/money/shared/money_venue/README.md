@@ -10,7 +10,7 @@ slice (`shifts_events_between`, `shifts_view`). The modules of `money`, `bank`, 
 | Part | Content |
 |---|---|
 | module name | `money.venue`; descriptor `money_venue_module`; C prefix `money_venue` (D50) |
-| selector | `money.venue` (`money_venue_venue`, 323,896 bytes), the one member of `money_venue_state`; three parts side by side: `calendar` (`money_venue_calendar`, 90,128 bytes), `people` (`money_venue_people`, 17,416 bytes), `roster` (`money_venue_roster`, 216,080 bytes) |
+| selector | `money.venue` (`money_venue_venue`, 323,888 bytes), the one member of `money_venue_state`; three parts side by side: `calendar` (`money_venue_calendar`, 90,128 bytes), `people` (`money_venue_people`, 17,416 bytes), `roster` (`money_venue_roster`, 216,080 bytes) |
 | folds | the 14 entries of `money.foreign` (kinds `MONEY_FOREIGN_CALENDAR_EVENT_SET`, `_EVENT_NAMED`, `_EVENT_SLUGGED`, `_EVENT_REMOVED`, `_EVENT_SERIES_SET`, `MONEY_FOREIGN_PEOPLE_ADDED`, `_NAMED`, `_EMAIL_SET`, `_REMOVED`, `MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET`, `_DEFAULTS_SET`, `_ROW_SET`, `_ROW_DROPPED`, `_EVENT_FROZEN`) |
 | reads | none |
 
@@ -87,7 +87,7 @@ The signatures with five old parameters take a `money_venue_span` (the limit of 
 
 ## Owners
 
-`money.venue` also folds `people.owners_seeded` (at most 4 addresses). `money_venue_person_owner(state, person)` says
-whether the person is active and has an address on the list, ASCII case ignored. A list whose fields do not agree with
-its tail is left out and counted in `people.n_rejected`; of two lists the one with the higher source number holds, and
-of two with the same number the later one. Without a list nobody is an owner.
+`money.venue` also folds `money.owners_set` (at most 4 addresses), a fact of Money's own catalog that the program posts
+at start. `money_venue_person_owner(state, person)` says whether the person is active and has an address on the list,
+ASCII case ignored. A list whose fields do not agree with its tail is left out and counted in `people.n_rejected`; of
+two lists the later one in the log holds. Without a list nobody is an owner.

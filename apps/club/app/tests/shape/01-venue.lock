@@ -33,7 +33,6 @@ route venue venue.people 3 people.added money money.foreign 7 people.added
 route venue venue.people 4 people.named money money.foreign 8 people.named
 route venue venue.people 5 people.email_set money money.foreign 9 people.email_set
 route venue venue.people 6 people.removed money money.foreign 10 people.removed
-route venue venue.people 20 people.owners_seeded money money.foreign 19 people.owners_seeded
 route venue venue.staff 9 staff.shifts_position_set money money.foreign 11 staff.shifts_position_set
 route venue venue.staff 10 staff.shifts_defaults_set money money.foreign 12 staff.shifts_defaults_set
 route venue venue.staff 11 staff.shifts_row_set money money.foreign 13 staff.shifts_row_set
@@ -88,7 +87,6 @@ route venue venue.people 4 people.named inbox inbox.foreign 3 people.named
 route venue venue.people 5 people.email_set inbox inbox.foreign 4 people.email_set
 route venue venue.people 6 people.removed inbox inbox.foreign 5 people.removed
 route venue venue.people 20 people.owners_seeded inbox inbox.foreign 6 people.owners_seeded
-backfill venue venue.people 20 people.owners_seeded money money.foreign 19 people.owners_seeded
 backfill venue venue.staff 11 staff.shifts_row_set trade trade.foreign 9 staff.shifts_row_set
 backfill venue venue.staff 12 staff.shifts_row_dropped trade trade.foreign 10 staff.shifts_row_dropped
 backfill venue venue.staff 14 staff.shifts_event_frozen trade trade.foreign 11 staff.shifts_event_frozen

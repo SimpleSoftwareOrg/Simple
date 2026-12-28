@@ -35,7 +35,7 @@ static void t_the_state_sizes_of_the_shared_modules_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, money_ledger_shared_module.state_bytes, 578592);
     CHECK_EQ_U64(test, money_bank_module.state_bytes, 4145208);
     CHECK_EQ_U64(test, money_invoices_module.state_bytes, 2134048);
-    CHECK_EQ_U64(test, money_venue_module.state_bytes, 323896);
+    CHECK_EQ_U64(test, money_venue_module.state_bytes, 323888);
 }
 
 static void t_the_state_sizes_of_the_domain_modules_are_pinned(ctest_t *test) {
@@ -69,7 +69,7 @@ static void t_the_state_of_all_instances_adds_up(ctest_t *test) {
     for (uint16_t sub = 0; sub < money_system.subsystem_count; sub++) {
         total += sum_state(money_system.subsystems[sub].instances, money_system.subsystems[sub].instance_count);
     }
-    CHECK_EQ_U64(test, total, 22577816);
+    CHECK_EQ_U64(test, total, 22577808);
 }
 
 static bool state_seen_before(const ev_instance *instances, uint16_t count, const void *state) {
@@ -95,12 +95,14 @@ static void t_no_two_instances_share_a_state_object(ctest_t *test) {
     }
 }
 
-static void t_the_inputs_are_the_ticks_of_the_five_subsystems(ctest_t *test) {
-    const uint16_t kinds[] = {MONEY_CLOCK_TICK, POS_CLOCK_TICK, BANK_CLOCK_TICK, INVOICES_CLOCK_TICK, BOOKS_CLOCK_TICK};
+static void t_the_inputs_are_the_ticks_of_the_five_subsystems_and_the_owners(ctest_t *test) {
+    const uint16_t kinds[] = {MONEY_CLOCK_TICK, POS_CLOCK_TICK, BANK_CLOCK_TICK, INVOICES_CLOCK_TICK, BOOKS_CLOCK_TICK,
+                              MONEY_OWNERS_SET};
     CHECK_EQ_U64(test, money_system.input_count, MONEY_INPUT_COUNT);
     for (uint16_t index = 0; index < money_system.input_count && index < MONEY_INPUT_COUNT; index++) {
         CHECK_EQ_U64(test, money_system.inputs[index].kind, kinds[index]);
-        CHECK(test, money_system.inputs[index].entry == &clock_tick_entry);
+        CHECK(test, money_system.inputs[index].entry ==
+                        (index + 1u < MONEY_INPUT_COUNT ? &clock_tick_entry : &money_owners_set_entry));
     }
 }
 
@@ -143,7 +145,7 @@ CTEST_SUITE("money_budget",
             {"the_generic_instances_are_sized_by_their_modules", t_the_generic_instances_are_sized_by_their_modules},
             {"the_state_of_all_instances_adds_up", t_the_state_of_all_instances_adds_up},
             {"no_two_instances_share_a_state_object", t_no_two_instances_share_a_state_object},
-            {"the_inputs_are_the_ticks_of_the_five_subsystems", t_the_inputs_are_the_ticks_of_the_five_subsystems},
+            {"the_inputs_are_the_ticks_of_the_five_subsystems_and_the_owners", t_the_inputs_are_the_ticks_of_the_five_subsystems_and_the_owners},
             {"the_outlets_are_the_wakes_of_the_five_subsystems", t_the_outlets_are_the_wakes_of_the_five_subsystems},
             {"the_budgets_are_measured_not_4_8s", t_the_budgets_are_measured_not_4_8s},
             {"the_scratch_is_the_largest_need_of_any_module", t_the_scratch_is_the_largest_need_of_any_module})

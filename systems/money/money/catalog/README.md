@@ -39,15 +39,16 @@ The subsystem has three old event modules, so each family is the first word of t
 | 28 | `MONEY_SALES_PUT_NIGHT_INCOME` 4124 | `money.sales_put_night_income` | 56 (`money_sales_night_income`, call prefix) | none | internal |
 | 29 | `MONEY_SALES_NIGHT_VISITORS_SET` 4125 | `money.sales_night_visitors_set` | 8 (`money_sales_night_visitors`) | none | external |
 | 30 | `MONEY_ANSWERED_INCOME` 4126 | `money.answered_income` | 64 (`money_answered_income`, call prefix) | none | internal |
-| 31 | `MONEY_COSTS_LINE_ADDED` 4127 | `money.costs_line_added` | 16 (`money_costs_line_added`) | name, 48 | external |
-| 32 | `MONEY_COSTS_LINE_RENAMED` 4128 | `money.costs_line_renamed` | 16 (`money_costs_line_renamed`) | name, 48 | external |
-| 33 | `MONEY_COSTS_POSITION_SET` 4129 | `money.costs_position_set` | 20 (`money_costs_position_set`) | none | external |
-| 34 | `MONEY_COSTS_RATE_SET` 4130 | `money.costs_rate_set` | 104 (`money_costs_rate_set`) | reason, 200 | external |
-| 35 | `MONEY_COSTS_USUAL_SET` 4131 | `money.costs_usual_set` | 48 (`money_costs_usual_set`) | none | external |
-| 36 | `MONEY_COSTS_INCOME_VAT_SET` 4132 | `money.costs_income_vat_set` | 24 (`money_costs_income_vat_set`) | none | external |
-| 37 | `MONEY_COSTS_PERSON_SET` 4133 | `money.costs_person_set` | 28 (`money_costs_person_set`) | none | external |
+| 31 | `MONEY_OWNERS_SET` 4127 | `money.owners_set` | 8 (`money_owners_set`) | up to 4 addresses, 256 | external (program start) |
+| 32 | `MONEY_COSTS_LINE_ADDED` 4128 | `money.costs_line_added` | 16 (`money_costs_line_added`) | name, 48 | external |
+| 33 | `MONEY_COSTS_LINE_RENAMED` 4129 | `money.costs_line_renamed` | 16 (`money_costs_line_renamed`) | name, 48 | external |
+| 34 | `MONEY_COSTS_POSITION_SET` 4130 | `money.costs_position_set` | 20 (`money_costs_position_set`) | none | external |
+| 35 | `MONEY_COSTS_RATE_SET` 4131 | `money.costs_rate_set` | 104 (`money_costs_rate_set`) | reason, 200 | external |
+| 36 | `MONEY_COSTS_USUAL_SET` 4132 | `money.costs_usual_set` | 48 (`money_costs_usual_set`) | none | external |
+| 37 | `MONEY_COSTS_INCOME_VAT_SET` 4133 | `money.costs_income_vat_set` | 24 (`money_costs_income_vat_set`) | none | external |
+| 38 | `MONEY_COSTS_PERSON_SET` 4134 | `money.costs_person_set` | 28 (`money_costs_person_set`) | none | external |
 
-Entries 31 to 37 are the facts of the costs (`money_costs.h`), folded by `money.costs`.
+Entries 32 to 38 are the facts of the costs (`money_costs.h`), folded by `money.costs`.
 `how` 2 is decided for each event, every other `how` for each night (5: for each month); `event` is set only for `how` 2.
 
 Layouts are the old payloads of the `sales`, `forecast` and `ledger` modules in the order of their fields. Ruling 4.10 removed the "when"

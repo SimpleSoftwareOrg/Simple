@@ -104,7 +104,7 @@ const char *posting_answer_lines_planned_all_quiet_todo(bool is_too_long) {
 
 bool posting_answer_lines_held_names_a_day(held_words_row row) {
     return row == HELD_WORDS_NO_CHANGE || row == HELD_WORDS_NO_WAY || row == HELD_WORDS_BY_A_PERSON || row == HELD_WORDS_HIDDEN ||
-           row == HELD_WORDS_SEND_REFUSED || row == HELD_WORDS_FREE || row == HELD_WORDS_STALE_PUBLIC;
+           row == HELD_WORDS_SEND_REFUSED || row == HELD_WORDS_FREE || row == HELD_WORDS_STALE_PUBLIC || row == HELD_WORDS_OLDER_PACK;
 }
 
 const char *posting_answer_lines_all_quiet_todo(const lost_words_step *step) {

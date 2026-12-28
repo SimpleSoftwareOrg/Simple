@@ -5,8 +5,8 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
-#include "apps/club/clubd/clubd_page_plan.h"
-#include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/look_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
 #include "apps/club/face/face_blocks.h"

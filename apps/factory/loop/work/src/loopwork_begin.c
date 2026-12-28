@@ -43,13 +43,24 @@ static bool loopwork_drop_old(loopwork *work, const loopbook_ticket *ticket, boo
     return loopwork_factory(work, "discard", &wish);
 }
 
-static bool loopwork_take_back(loopwork *work, const loopbook_ticket *ticket) {
-    const int64_t seconds = LOOPWORK_REFUSED_PAUSES * work->conf.number[LOOPCONF_PAUSE];
-    loopwork_set_wait(work, ticket->issue, seconds, looptext_cut(work->answer.out, LOOPWORK_REFUSED_SAID));
-    return loopwork_tell_plain(work, LOOPEVENT_REFUSED, ticket);
+static int64_t loopwork_refused_seconds(const loopwork *work) {
+    return LOOPWORK_REFUSED_PAUSES * work->conf.number[LOOPCONF_PAUSE];
 }
 
-static bool loopwork_ask_start(loopwork *work, const loopbook_ticket *ticket) {
+bool loopwork_is_full(loopwork *work) {
+    const core_str_t said = work->answer.out;
+    if (!looptext_has(said, "no more runs start at once") && !looptext_has(said, "only one run at a time")) return false;
+    work->state.full_until = loopwork_now(work) + loopwork_refused_seconds(work);
+    return true;
+}
+
+static bool loopwork_take_back(loopwork *work, loopbook_ticket *ticket) {
+    const core_str_t said = looptext_cut(work->answer.out, LOOPWORK_REFUSED_SAID);
+    if (!loopwork_is_full(work)) loopwork_set_wait(work, ticket->issue, loopwork_refused_seconds(work), said);
+    return loopwork_tell_plain(work, LOOPEVENT_REFUSED, ticket) && loopwork_mark(work, ticket, false);
+}
+
+static bool loopwork_ask_start(loopwork *work, loopbook_ticket *ticket) {
     const int64_t project = work->conf.project == LOOPCONF_FIRST_PROJECT ? 0 : work->conf.project;
     const loopwork_wish wish = {.issue = ticket->issue, .minutes = work->conf.number[LOOPCONF_MINUTES], .project = project};
     uint64_t run;

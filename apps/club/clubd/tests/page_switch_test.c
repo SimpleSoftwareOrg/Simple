@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/clubd_page_blocks.h"
-#include "apps/club/clubd/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "apps/club/face/addresses.h"
 #include "ctest/ctest.h"

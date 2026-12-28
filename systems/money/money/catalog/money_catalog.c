@@ -15,6 +15,7 @@ static const ev_entry *const money_entries[] = {
     &money_answered_cash_write_entry,      &money_imported_call_entry,           &clock_tick_entry,
     &call_asked_entry,                     &call_reply_entry,                    &declare_row_entry, &clock_wake_entry,
     &money_sales_put_night_income_entry,   &money_sales_night_visitors_set_entry, &money_answered_income_entry,
+    &money_owners_set_entry,
     &money_costs_line_added_entry,         &money_costs_line_renamed_entry,      &money_costs_position_set_entry,
     &money_costs_rate_set_entry,           &money_costs_usual_set_entry,         &money_costs_income_vat_set_entry,
     &money_costs_person_set_entry};
