@@ -9,7 +9,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/fmt/boxask/tests/boxaskkit.h"
 
-enum { RUN = 42, SHARED = 4, KEYED = 5, LOGGED_IN = 7 };
+enum { RUN = 42, SHARED = 4, KEYED = 5, WITH_WAY = 7 };
 
 #define IMAGE "agent@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c"
 #define PLACEHOLDER "busybox@sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c"
@@ -26,18 +26,31 @@ enum { RUN = 42, SHARED = 4, KEYED = 5, LOGGED_IN = 7 };
 
 static const char key_policy[] =
     POLICY("read /srv/factory/secrets\nstart bridge factory-agent " IMAGE "\nstart bridge awk " PLACEHOLDER "\n");
+static const char way_policy[] =
+    POLICY("offline /srv/factory/out\nstart none factory-agent " IMAGE
+           "\nscratch 2147483648 /run/factory/tmp\nstart bridge awk " PLACEHOLDER "\n");
 static const char login_policy[] =
     POLICY("offline /srv/factory/secrets\noffline /srv/factory/out\nstart none factory-agent " IMAGE
            "\nscratch 2147483648 /run/factory/tmp\n");
 
 static const container_mount key_mounts[KEYED] = {
     SHARED_MOUNTS, {.source = "/srv/factory/secrets/model.key", .target = "/run/factory/model.key", .read_only = true}};
-static const container_mount first_mounts[LOGGED_IN] = {
+static const container_mount first_way_mounts[WITH_WAY] = {
+    SHARED_MOUNTS,
+    {.source = "/srv/factory/out/1/box/model.key", .target = "/run/factory/model.key", .read_only = true},
+    {.source = "/srv/factory/out/1/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/1/box/hosts", .target = "/etc/hosts", .read_only = true}};
+static const container_mount second_way_mounts[WITH_WAY] = {
+    SHARED_MOUNTS,
+    {.source = "/srv/factory/out/2/box/model.key", .target = "/run/factory/model.key", .read_only = true},
+    {.source = "/srv/factory/out/2/box", .target = "/run/factory/out", .read_only = true},
+    {.source = "/srv/factory/out/2/box/hosts", .target = "/etc/hosts", .read_only = true}};
+static const container_mount first_mounts[WITH_WAY] = {
     SHARED_MOUNTS,
     {.source = "/srv/factory/secrets/login", .target = "/run/factory/agy-login", .read_only = true},
     {.source = "/srv/factory/out/1/box", .target = "/run/factory/out", .read_only = true},
     {.source = "/srv/factory/out/1/box/hosts", .target = "/etc/hosts", .read_only = true}};
-static const container_mount second_mounts[LOGGED_IN] = {
+static const container_mount second_mounts[WITH_WAY] = {
     SHARED_MOUNTS,
     {.source = "/srv/factory/secrets/login", .target = "/run/factory/agy-login", .read_only = true},
     {.source = "/srv/factory/out/2/box", .target = "/run/factory/out", .read_only = true},
@@ -134,13 +147,18 @@ static void compare_harvest(ctest_t *test) {
 }
 
 static void t_what_the_factory_starts_today_is_allowed(ctest_t *test) {
-    container_spec spec = today(key_mounts, KEYED);
+    container_spec spec = today(first_way_mounts, WITH_WAY);
     spec.place = CONTAINER_FIRST_PLACE;
     spec.command = key_words;
     spec.command_count = 2;
-    CHECK_EQ_U64(test, boxask_policy_read(&policy, core_str_from_cstr(key_policy)), BOXASK_FINE);
+    spec.offline = true;
+    CHECK_EQ_U64(test, boxask_policy_read(&policy, core_str_from_cstr(way_policy)), BOXASK_FINE);
     compare(test, &spec, false);
     compare_harvest(test);
+    spec.mounts = second_way_mounts;
+    spec.place = CONTAINER_SECOND_PLACE;
+    compare(test, &spec, false);
+    spec.offline = false;
     spec.image = PLACEHOLDER;
     spec.command = placeholder_words;
     spec.mount_count = SHARED - 1;
@@ -148,7 +166,7 @@ static void t_what_the_factory_starts_today_is_allowed(ctest_t *test) {
 }
 
 static void t_what_the_factory_starts_with_a_login_is_allowed(ctest_t *test) {
-    container_spec spec = today(first_mounts, LOGGED_IN);
+    container_spec spec = today(first_mounts, WITH_WAY);
     spec.place = CONTAINER_FIRST_PLACE;
     spec.command = login_words;
     spec.command_count = 3;
@@ -159,6 +177,20 @@ static void t_what_the_factory_starts_with_a_login_is_allowed(ctest_t *test) {
     spec.mounts = second_mounts;
     spec.place = CONTAINER_SECOND_PLACE;
     compare(test, &spec, false);
+}
+
+static void t_a_key_on_an_open_network_is_refused_there(ctest_t *test) {
+    container_spec spec = today(key_mounts, KEYED);
+    size_t used = 0;
+    spec.place = CONTAINER_FIRST_PLACE;
+    spec.command = key_words;
+    spec.command_count = 2;
+    CHECK_EQ_U64(test, boxask_policy_read(&policy, core_str_from_cstr(key_policy)), BOXASK_FINE);
+    CHECK(test, asks(&spec));
+    CHECK_EQ_U64(test, boxask_list(list, &used, &ask, &policy), BOXASK_FINE);
+    used = shared_words(ours, list, used);
+    CHECK_EQ_U64(test, container_policy_check(ours, used, RUN, spec.place), CONTAINER_POLICY_FORBIDDEN);
+    CHECK(test, !container_run_list(&spec, &built));
 }
 
 static void t_what_is_closed_there_is_closed_here(ctest_t *test) {
@@ -211,5 +243,6 @@ static void t_both_know_the_same_paths_and_images(ctest_t *test) {
 CTEST_SUITE("boxask_factory",
             {"what_the_factory_starts_today_is_allowed", t_what_the_factory_starts_today_is_allowed},
             {"what_the_factory_starts_with_a_login_is_allowed", t_what_the_factory_starts_with_a_login_is_allowed},
+            {"a_key_on_an_open_network_is_refused_there", t_a_key_on_an_open_network_is_refused_there},
             {"what_is_closed_there_is_closed_here", t_what_is_closed_there_is_closed_here},
             {"both_know_the_same_paths_and_images", t_both_know_the_same_paths_and_images})
