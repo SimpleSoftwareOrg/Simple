@@ -197,3 +197,21 @@ void live_words_left_do(posting_view_buf *buf, const live_words_case *item) {
     if (item->can_delete == 0 || item->is_withdrawn != 0 || is_approved(item->post_state)) return;
     posting_view_buf_cstr(buf, "; it replaces the old text there; or call withdraw to take the old post down");
 }
+
+static uint8_t version_sends(const live_words_case *item) {
+    if (item->is_typed != 0) return 0u;
+    return item->post_state != EDITORIAL_POST_DRAFT || item->approve_verdict == LIVE_WORDS_APPROVE_TAKES ? POSTING_SENDS : 0u;
+}
+
+uint8_t live_words_sends(const live_words_case *item) {
+    const bool is_event = item->reason == POSTING_ALERT_REASON_EVENT;
+    const bool is_refused = item->reason == POSTING_ALERT_REASON_CHANGE_REFUSED;
+    if ((is_event && item->can_edit != 0) || is_open_refusal(item)) return version_sends(item);
+    if (is_event || (is_refused && item->is_begun != 0)) return item->is_begun != 0 ? 0u : POSTING_SENDS;
+    return is_refused ? POSTING_SENDS : 0u;
+}
+
+uint8_t live_words_left_sends(const live_words_case *item) {
+    if (can_be_changed(item)) return version_sends(item);
+    return item->is_begun != 0 ? 0u : POSTING_SENDS;
+}

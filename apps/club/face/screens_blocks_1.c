@@ -179,7 +179,7 @@ static const screenblock_page screens_blocks_pages[] = {
      .sheet = "order tonight my_shifts next_nights\nset coming later 1"},
     {.name = "night", .title = "One night", .since = 2, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .sheet = "order night_plan"},
+     .sheet = "order night_plan night_money"},
     {.name = "shifts", .title = "My shifts", .since = 3, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order my_shifts\nset my_shifts days 31"},

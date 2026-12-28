@@ -31,7 +31,7 @@ void post_known_rule_step(const post_known_books *books, const posts_entry *entr
     if (entry->state != EDITORIAL_POST_STALE_STATE || entry->reason != EDITORIAL_STALE_RULE_CHANGED) return;
     if (strcmp(step->action, "edit") != 0 && !posting_answer_lines_is_deny_do(core_str_from_cstr(step->todo))) return;
     if (!post_known_rule_check(books, entry, &rule)) return;
-    (void)lost_words_rule_todo_of(&rule, &step->todo);
+    if (lost_words_rule_todo_of(&rule, &step->todo)) step->sends = lost_words_rule_sends(&rule);
 }
 
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost) {

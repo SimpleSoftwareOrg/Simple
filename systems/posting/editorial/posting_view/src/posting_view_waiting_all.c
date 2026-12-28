@@ -25,6 +25,21 @@ static void scan_pubs(const posting_view_facts *facts, uint8_t wanted, posting_g
     }
 }
 
+static void name_unread_first(posting_view_buf *buf, const posting_view_facts *facts, posting_group *group, posting_group_line *line) {
+    const uint8_t *unread;
+    if (line->arg != POSTING_ALERT_ARG_CHANNEL || group->count == 0) return;
+    buf->shut = posting_facts_send_gate(facts, group->channel);
+    posting_facts_mark_unread(buf, facts, group->channel);
+    unread = posting_view_buf_unread(buf);
+    if (unread != NULL) {
+        line->action = "show";
+        line->arg = POSTING_ALERT_ARG_POST;
+        memcpy(group->subject, unread, EDITORIAL_ID_BYTES);
+    }
+    posting_view_buf_drop_unread(buf);
+    buf->shut = 0u;
+}
+
 static uint8_t put_group(posting_view_buf *buf, const posting_view_ctx *ctx, posting_group *group, posting_group_line line) {
     const uint8_t *pub_id = NULL;
     if (line.arg == POSTING_ALERT_ARG_POST && group->count > 0) pub_id = lost_words_settle(ctx->facts.content, group->subject).pub_id;
@@ -33,6 +48,7 @@ static uint8_t put_group(posting_view_buf *buf, const posting_view_ctx *ctx, pos
         line.arg = POSTING_ALERT_ARG_PUB;
         memcpy(group->subject, pub_id, EDITORIAL_ID_BYTES);
     }
+    name_unread_first(buf, &ctx->facts, group, &line);
     posting_groups_put_line(buf, ctx->now_us, group, &line);
     return group->count > 0u ? posting_view_rights_action(ctx, line.action) : 0u;
 }

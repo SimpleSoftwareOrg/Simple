@@ -57,6 +57,7 @@ void items_club_inv(uint32_t key, char *inv);
 int items_text_order(core_str_t left, core_str_t right);
 
 void items_view_at(const items_menu *menu, uint32_t slot, items_view *result);
+void items_till_view_at(const items_menu *menu, uint32_t slot, items_view *result);
 bool items_view_has_group(const items_view *shown, uint32_t group);
 void items_insert_sorted(items_sorted *sorted, uint32_t slot);
 

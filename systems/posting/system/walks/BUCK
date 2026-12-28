@@ -58,6 +58,12 @@ c_library(
 )
 
 c_test(
+    name = "posting_open_first_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_open_first_test.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS,
+)
+
+c_test(
     name = "posting_held_whole_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_held_whole_test.c"],
     deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [

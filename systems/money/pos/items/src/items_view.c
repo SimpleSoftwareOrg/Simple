@@ -71,6 +71,13 @@ void items_view_at(const items_menu *menu, uint32_t slot, items_view *result) {
     sync_of(change, result);
 }
 
+void items_till_view_at(const items_menu *menu, uint32_t slot, items_view *result) {
+    const items_item *item = &menu->items[slot];
+    view_from_item(item, result);
+    result->sale = sale_of(item, item->forbid);
+    sync_of(NULL, result);
+}
+
 bool items_view_has_group(const items_view *shown, uint32_t group) {
     for (uint32_t index = 0; index < shown->n_groups && index < POS_ITEM_GROUPS; index++) {
         if (shown->groups[index] == group) return true;

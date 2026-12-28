@@ -41,5 +41,7 @@ void live_words_typed_not_found(posting_view_buf *buf);
 void live_words_typed_step(posting_view_buf *buf, const live_words_case *item, const char *step);
 void live_words_left_do(posting_view_buf *buf, const live_words_case *item);
 void live_words_do(posting_view_buf *buf, const live_words_case *item);
+uint8_t live_words_sends(const live_words_case *item);
+uint8_t live_words_left_sends(const live_words_case *item);
 
 #endif

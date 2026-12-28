@@ -116,6 +116,7 @@ const char *posting_alerts_reason_text(uint8_t kind, uint8_t reason);
 bool posting_alerts_stays_while_online(uint8_t kind, uint8_t reason);
 bool posting_alerts_leads_to_text(uint8_t kind, uint8_t reason);
 const char *posting_alerts_advice(uint8_t kind);
+uint8_t posting_alerts_advice_sends(uint8_t kind);
 const char *posting_alerts_stop_action_text(uint8_t reason);
 const char *posting_alerts_lost_answer_words(bool is_edit);
 const char *posting_alerts_seen_not_found_words(void);
