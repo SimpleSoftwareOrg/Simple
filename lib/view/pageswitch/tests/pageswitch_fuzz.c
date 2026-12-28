@@ -17,6 +17,15 @@ static void pageswitch_fuzz_require(bool holds) {
     if (!holds) abort();
 }
 
+static void pageswitch_fuzz_known(core_str_t line, const pageswitch_result *strict) {
+    pageswitch_result known;
+    bool understood = pageswitch_read_known(line, pageswitch_fuzz_names, PAGESWITCH_FUZZ_NAMES, &known);
+    pageswitch_fuzz_require(understood == strict->understood && known.understood == understood);
+    pageswitch_fuzz_require((known.bits & ~UINT64_C(7)) == 0 && (known.bits & strict->bits) == strict->bits);
+    pageswitch_fuzz_require(known.bad_len == strict->bad_len && memcmp(known.bad, strict->bad, sizeof known.bad) == 0);
+    pageswitch_fuzz_require(!understood || known.bits == strict->bits);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t len = size < PAGESWITCH_FUZZ_BYTES ? size : PAGESWITCH_FUZZ_BYTES;
     pageswitch_result result;
@@ -24,6 +33,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (len > 0) memcpy(pageswitch_fuzz_room, data, len);
     understood = pageswitch_read((core_str_t){pageswitch_fuzz_room, len}, pageswitch_fuzz_names, PAGESWITCH_FUZZ_NAMES, &result);
     pageswitch_fuzz_require(understood == result.understood);
+    pageswitch_fuzz_known((core_str_t){pageswitch_fuzz_room, len}, &result);
     if (understood) {
         pageswitch_fuzz_require((result.bits & ~UINT64_C(7)) == 0);
         pageswitch_fuzz_require(result.bad_len == 0 && result.bad[0] == '\0');
