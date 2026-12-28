@@ -12,7 +12,7 @@
   "icon": "info",
   "settings": [],
   "sources": [{"name": "costs", "read": "money.night_costs", "arguments": {"night": {"param": "night"}}, "rows": 1}],
-  "weight": [30, 3904, 80],
+  "weight": [35, 4160, 80],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/costs/rows", "componentId": "a"}},
     {"id": "a", "component": "Column", "children": ["card", "q"]},
