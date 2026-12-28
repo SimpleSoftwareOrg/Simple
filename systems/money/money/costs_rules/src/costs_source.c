@@ -206,7 +206,7 @@ static costs_source from_usual(const source_run *run, const night_facts *night) 
     if (costs_nothing(night)) return source;
     if (night->usual_missing && run->line->how == MONEY_COSTS_PER_NIGHT) return once_at_least(night);
     if (night->usual_missing && run->line->how != MONEY_COSTS_PER_HOUR) return unknown(COSTS_WHY_NOT_KNOWN);
-    if (night->usual == 0) return source;
+    if (night->usual == 0) return night->usual_missing ? unknown(COSTS_WHY_NOT_KNOWN) : source;
     if (night->stopped) return unknown(COSTS_WHY_NO_RATE);
     if (night->why != COSTS_WHY_NONE) return unknown(night->why);
     source = priced(COSTS_FROM_USUAL, night->usual, night);

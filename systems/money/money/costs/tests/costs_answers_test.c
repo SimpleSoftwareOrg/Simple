@@ -35,6 +35,16 @@ static void t_hours_go_by_the_night(ctest_t *test) {
     CHECK(test, source_on(line, KIT_THURSDAY).estimated);
 }
 
+static void t_no_hours_beside_an_unsaid_number(ctest_t *test) {
+    uint32_t line = new_line(MONEY_COSTS_PER_HOUR);
+    two_events(line, 0);
+    CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).from, COSTS_FROM_UNKNOWN);
+    CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).why, COSTS_WHY_NOT_KNOWN);
+    kit_usual(&book, line, 6, 0);
+    CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).from, COSTS_FROM_USUAL);
+    CHECK_EQ_I64(test, source_on(line, KIT_THURSDAY).cents, 0);
+}
+
 static void t_a_night_takes_the_larger_of_the_number_and_one(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
     two_events(line, 2);
@@ -100,6 +110,7 @@ static void t_a_month_before_the_first_rate_says_no_rate(ctest_t *test) {
 }
 
 CTEST_SUITE("costs_answers", {"hours_go_by_the_night", t_hours_go_by_the_night},
+            {"no_hours_beside_unsaid", t_no_hours_beside_an_unsaid_number},
             {"a_night_takes_the_larger_number", t_a_night_takes_the_larger_of_the_number_and_one},
             {"a_newer_vat_takes_what_it_says", t_a_newer_vat_takes_only_what_it_speaks_for},
             {"a_line_back_for_one_kind", t_a_line_back_for_one_kind_holds_its_position},
