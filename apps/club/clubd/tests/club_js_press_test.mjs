@@ -52,7 +52,7 @@ function makeLookBody(pagePath, surface, stamp, mark) {
   return `${head}\n${line}\n`;
 }
 
-function makeHarness(source = scriptSource) {
+export function makeHarness(source = scriptSource, given = {}) {
   const elements = new Map([
     ["stage", makeElement("main")],
     ["screen", makeElement("canvas")],
@@ -134,6 +134,8 @@ function makeHarness(source = scriptSource) {
       if (target === "/press") presses.push(JSON.parse(init.body));
       return fetchHandler(target, init);
     },
+    loadEmoji: async () => { throw new Error("no such file"); },
+    ...given,
     startJui: async (canvas, options) => {
       onMessage = options.onMessage;
       return {
@@ -151,7 +153,7 @@ function makeHarness(source = scriptSource) {
   const patched = source.replace(
     'const { startJui } = await import(`${base}js/main.js`);',
     "const { startJui } = globalThis;",
-  );
+  ).replace('await import("./emoji.js")', "await loadEmoji()");
   const ctx = vm.createContext(context);
   vm.runInContext(patched, ctx);
 
@@ -170,6 +172,7 @@ function makeHarness(source = scriptSource) {
     looks,
     flush,
     sendAction,
+    send(message) { onMessage(null, message); },
     setFetch(handler) { fetchHandler = handler; },
     clickNotice() { elements.get("notice-link").listeners.get("click")(); },
     parsedLines() {
@@ -187,7 +190,7 @@ function makePressAction(numberValue, mode = "with") {
   return action;
 }
 
-function okResponse(status, body) {
+export function okResponse(status, body) {
   return {
     type: "basic",
     ok: status >= 200 && status < 300,
@@ -198,7 +201,7 @@ function okResponse(status, body) {
   };
 }
 
-function lookResponse(pagePath, surface, stamp, mark) {
+export function lookResponse(pagePath, surface, stamp, mark) {
   return {
     type: "basic",
     ok: true,
@@ -209,7 +212,7 @@ function lookResponse(pagePath, surface, stamp, mark) {
   };
 }
 
-function deferred() {
+export function deferred() {
   let resolve;
   const promise = new Promise((res) => { resolve = res; });
   return { promise, resolve };
