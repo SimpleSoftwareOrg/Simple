@@ -1,6 +1,7 @@
 #include "ctest/ctest.h"
 #include "posting_switch_source_proof.h"
 #include "posting_switch_source_story.h"
+#include "systems/posting/shared/switch_list/switch_list.h"
 #include "systems/posting/system/walks/tests/posting_walk_rules.h"
 
 static void posting_switch_source_story_plain(ctest_t *test, const char *story) {
