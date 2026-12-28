@@ -15,7 +15,7 @@
 #include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/pages.h"
-#include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/screens/screens_blocks.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/screenmerge/screenmerge.h"
 #include "lib/view/words/words.h"
@@ -237,8 +237,7 @@ static bool plan_everybody(const void *person, const screenblock_need *need) {
 }
 
 static bool plan_lay(screenmerge_asker asker, const char *page) {
-    screenmerge_input input = {.table = &screens_blocks, .page = plan_page_of(page), .club_sheet = {"", 0}, .sheet_max = PLAN_SHEET_BYTES,
-                               .asker = asker};
+    screenmerge_input input = {.table = &screens_blocks, .page = plan_page_of(page), .club_sheet = {"", 0}, .sheet_max = PLAN_SHEET_BYTES, .asker = asker};
     return input.page != NULL && screenmerge_lay(&plan_now.laid, &input, &plan_now.merge);
 }
 
@@ -431,7 +430,8 @@ static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *per
     bool outside = plan_links(facts, person, &plan->page);
     for (uint32_t index = 0; index < plan_now.laid.count; index++) {
         const screenmerge_block *laid = &plan_now.laid.blocks[index];
-        if ((outside || !plan_named(laid->row->name, "links")) && (!facts->viewer || face_viewer_gets(laid->row->name)) && face_costs_keeps(plan_now.page, laid->row->name, facts->costs)) plan_put_block(plan, laid, facts);
+        if ((outside || !plan_named(laid->row->name, "links")) && (!facts->viewer || face_viewer_gets(laid->row->name)) &&
+            face_costs_keeps(plan_now.page, laid->row->name, facts->costs)) plan_put_block(plan, laid, facts);
     }
 }
 

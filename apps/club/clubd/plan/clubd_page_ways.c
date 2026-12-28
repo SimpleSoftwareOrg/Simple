@@ -69,5 +69,5 @@ bool clubd_plan_shows_posts(core_str_t address) {
 }
 
 bool clubd_page_costs(const root_memory *memory) {
-    return face_costs_shown(clubd_page_state(memory, "money.costs", sizeof(costs_book)), clubd_plan_costs_off());
+    return face_costs_shown(clubd_page_state(memory, "money.costs", sizeof(costs_state)), clubd_plan_costs_off());
 }

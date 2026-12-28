@@ -13,7 +13,7 @@ c_library(
         "//apps/club/face:collect_day",
         "//apps/club/face:day_words",
         "//apps/club/face:pages",
-        "//apps/club/face:screens_blocks",
+        "//apps/club/face/screens:screens_blocks",
         "//lib/fmt/eutime:eutime",
         "//lib/view/screenmerge:screenmerge",
         "//lib/view/words:words",

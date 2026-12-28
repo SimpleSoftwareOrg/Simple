@@ -2,8 +2,8 @@
 
 #include <string.h>
 
-bool face_costs_shown(const costs_book *book, bool off) {
-    return !off && book != NULL && book->n_lines > 0;
+bool face_costs_shown(const costs_state *costs, bool off) {
+    return !off && costs != NULL && costs->book.n_lines > 0;
 }
 
 static bool named(const char *name, const char *wanted) {

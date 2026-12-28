@@ -254,18 +254,18 @@ static bool sheet_reads(const view_money_sheet_read *read) {
            read->night <= VIEW_MONEY_SHEET_NIGHT_MAX;
 }
 
-static bool sheet_collect(const view_money_sheet_read *read, rows_fill_fn fill, unsigned char *place, uint32_t capacity,
-                          uint32_t *bytes) {
-    rows_reply reply = {.fill = fill, .subject = read};
+static bool sheet_collect(const rows_reply *reply, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
     if (bytes != NULL) *bytes = 0;
-    if (!sheet_reads(read)) return false;
-    return rows_collect(&reply, place, capacity, bytes);
+    if (!sheet_reads(reply->subject)) return false;
+    return rows_collect(reply, place, capacity, bytes);
 }
 
 bool view_money_sheet_night_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
-    return sheet_collect(read, fill_income, place, capacity, bytes);
+    rows_reply reply = {.fill = fill_income, .subject = read};
+    return sheet_collect(&reply, place, capacity, bytes);
 }
 
 bool view_money_sheet_tips_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
-    return sheet_collect(read, fill_tips, place, capacity, bytes);
+    rows_reply reply = {.fill = fill_tips, .subject = read};
+    return sheet_collect(&reply, place, capacity, bytes);
 }
