@@ -184,7 +184,7 @@ _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_
 
 static void answer_created(const posting_compose_run *run, const posting_compose_input *input, int64_t now_utc) {
     posting_compose_answer answer = {.post_id = run->scratch->draft_fact.post_id, .created = true,
-                                     .named = input->names.fact.count, .watch_start_utc = input->start_utc, .zone = &run->rules->zone,
+                                     .named = input->names->fact.count, .watch_start_utc = input->start_utc, .zone = &run->rules->zone,
                                      .watch_full = week_watch_full(&run->alerts->week, now_utc),
                                      .audit_outcome = POSTING_AUDIT_ALLOWED, .reason = POSTING_REASON_OK,
                                      .next = core_str_from_cstr(
@@ -203,13 +203,13 @@ static void answer_created(const posting_compose_run *run, const posting_compose
     posting_compose_answer_call(run, &answer);
 }
 
-static bool names_are_refused(const posting_compose_run *run, posting_compose_input *input) {
+static bool names_are_refused(const posting_compose_run *run, const posting_compose_input *input) {
     const editorial_post_drafted *fact = &run->scratch->draft_fact;
     posting_view_buf words = {.data = run->scratch->words, .cap = sizeof run->scratch->words};
     posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_BAD_ARGS};
     const named_nights_ask ask = {.content = run->content, .week = &run->alerts->week, .post_id = fact->post_id, .event_id = fact->event_id,
                                   .now_utc = run->now_utc};
-    if (!named_nights_refused(&words, &ask, &input->names)) return false;
+    if (!named_nights_refused(&words, &ask, input->names)) return false;
     posting_view_buf_raw(&words, "\n", 1u);
     answer.words = (core_str_t){words.data, words.used};
     posting_compose_answer_call(run, &answer);
@@ -217,7 +217,7 @@ static bool names_are_refused(const posting_compose_run *run, posting_compose_in
 }
 
 static bool store_names(const posting_compose_run *run, const posting_compose_input *input) {
-    return input->names.is_new == 0 || posting_compose_emit_names(run->out, &input->names.fact);
+    return input->names->is_new == 0 || posting_compose_emit_names(run->out, &input->names->fact);
 }
 
 static void store_draft(const posting_compose_run *run, const posting_compose_input *input) {
@@ -241,7 +241,7 @@ static bool draft_allowed(const posting_compose_run *run, const posting_compose_
     return channel_has_its_picture(run, input) && posts_accept(run);
 }
 
-static void compose_new(const posting_compose_run *run, posting_compose_input *input) {
+static void compose_new(const posting_compose_run *run, const posting_compose_input *input) {
     if (!build_draft(run, input)) {
         posting_compose_refuse(run, POSTING_AUDIT_INVALID, POSTING_REASON_BAD_ARGS, "Refused: invalid argument.\n");
         return;
@@ -256,6 +256,8 @@ static void compose_new(const posting_compose_run *run, posting_compose_input *i
 static void compose_post(const posting_compose_run *run, core_str_t tail) {
     posting_compose_input input;
     memset(&input, 0, sizeof input);
+    memset(&run->scratch->names, 0, sizeof run->scratch->names);
+    input.names = &run->scratch->names;
     if (!posting_compose_caller_may(run) || !posting_compose_parse(run, tail, &input)) return;
     if (input.proposing) {
         posting_compose_week_propose(run, &input);

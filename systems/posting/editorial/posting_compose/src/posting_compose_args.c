@@ -179,7 +179,7 @@ static void read_week(args_reader *reader, posting_compose_input *input) {
 
 static void read_events(args_reader *reader, posting_compose_input *input) {
     const json_value_t *events = args_value(reader, "events");
-    if (events != NULL && !named_nights_read(events, &input->names)) args_fail(reader, named_nights_form());
+    if (events != NULL && !named_nights_read(events, input->names)) args_fail(reader, named_nights_form());
 }
 
 static void read_new_post(args_reader *reader, posting_compose_input *input) {

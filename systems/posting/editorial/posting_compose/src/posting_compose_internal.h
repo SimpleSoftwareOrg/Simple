@@ -89,6 +89,7 @@ typedef struct posting_compose_scratch {
     text_signs_found signs;
     posting_approve_ask approve_ask;
     posting_compose_week_room week;
+    named_nights names;
     char text[EDITORIAL_TEXT_MAX];
 } posting_compose_scratch;
 
@@ -125,7 +126,7 @@ typedef struct posting_compose_input {
     bool links;
     bool with_picture;
     uint8_t reserved_week[3];
-    named_nights names;
+    named_nights *names;
 } posting_compose_input;
 
 typedef struct posting_compose_answer {

@@ -29,7 +29,7 @@ static bool edit_has_to_wait(const posting_ask_run *run, const posts_entry *entr
     return (!is_draftable && posting_ask_refuse_lost_change(run, entry->post_id)) || edit_is_refused(run, entry);
 }
 
-static void submit_edit_target(const posting_ask_run *run, posting_request_edit *input) {
+__attribute__((noinline)) static void submit_edit_target(const posting_ask_run *run, posting_request_edit *input) {
     editorial_posting_edit_blob *event = &input->event;
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
     if (entry == NULL) {
