@@ -140,7 +140,8 @@ typedef struct night_lead_skip {
     bool event_running;
     bool has_shift;
     bool omit_calm;
-    uint8_t reserved[3];
+    bool omit_next;
+    uint8_t reserved[2];
 } night_lead_skip;
 
 typedef struct night_view {

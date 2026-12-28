@@ -264,7 +264,7 @@ static bool calendar_view_day_asked(const calendar_view_upcoming_read *read, con
     bool this_day = words_span_day(span, read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) == shown;
     if (read->days == CALENDAR_VIEW_EVERY_DAY) return true;
     if (span.end_utc <= read->now_utc) return false;
-    if (read->days == CALENDAR_VIEW_FROM_THIS_DAY) return words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S) >= shown;
+    if (read->days == CALENDAR_VIEW_FROM_THIS_DAY) return words_span_day(span, read->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) >= shown;
     return this_day == (read->days == CALENDAR_VIEW_THIS_DAY);
 }
 

@@ -697,3 +697,9 @@ c_test(
     srcs = ["tests/page_title_test.c"],
     deps = ["//apps/club/clubd/plan:plan", "//lib/view/words:words"],
 )
+
+c_test(
+    name = "page_year_walk_test",
+    srcs = ["tests/page_year_walk_test.c"],
+    deps = [":page_kit", "//apps/club/clubd/plan:plan", "//systems/venue/shared/venue_calendar:venue_calendar", "//systems/venue/staff/shifts:shifts"],
+)

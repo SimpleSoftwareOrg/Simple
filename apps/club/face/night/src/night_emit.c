@@ -129,7 +129,9 @@ void night_emit_root(rows *builder, const night_ctx *ctx) {
 }
 
 static bool night_emit_skip_calm(const night_view *view, core_str_t text) {
-    return view->lead != NULL && view->lead->active && view->lead->omit_calm && night_lead_is_calm_same(text);
+    if (view->lead == NULL || !view->lead->active) return false;
+    if (view->lead->omit_next && core_str_starts_with(text, core_str_from_cstr("No event on this night."))) return true;
+    return view->lead->omit_calm && night_lead_is_calm_same(text);
 }
 
 static bool night_emit_skip_shift(const night_view *view, core_str_t shift_id) {
