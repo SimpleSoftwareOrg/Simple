@@ -8,6 +8,8 @@ enum { DISABLED_BY_SET = 0, DISABLED_BY_DESC = 1, DISABLED_WAYS = 2, DISABLED_LI
 
 static const char DISABLED_WHY[] = "the channel is disabled";
 static const char DISABLED_STEP[] = " action=channel_set channel=1 do=enable the channel again";
+static const char DISABLED_DELETION[] = " action=channel_set channel=1 do=switch the channel on in its settings with channel_set and switch publishing on "
+                                        "with switch_set: then Simple deletes it by itself";
 static const char DISABLED_LATE[] = " do=it is more than 30 min late, so it does not go out any more";
 
 static const char DISABLED_QUEUED[] = " action=none do=nothing: Simple sends the post by itself after the pause, if it is not more than 30 min late by "
@@ -22,7 +24,7 @@ static int64_t disabled_due(void) {
     return POSTING_BENCH_START_UTC + WALK_LATER_S;
 }
 
-static void disabled_is(ctest_t *test, int way, bool is_on) {
+static void disabled_set(ctest_t *test, int way, bool is_on) {
     static _Alignas(8) unsigned char room[sizeof(editorial_channel_set) + 4u];
     const editorial_channel_set channel = {.channel = 1, .mode = EDITORIAL_MODE_API, .enabled = is_on ? 1 : 0, .lang_count = 1, .name_bytes = 4};
     const e2e_chan_spec desc = {.channel = 1, .mode = EDITORIAL_MODE_API, .service = 1, .flags = walk_now()->flags, .image_max = 4,
@@ -31,6 +33,13 @@ static void disabled_is(ctest_t *test, int way, bool is_on) {
     memcpy(room + sizeof channel, "chan", 4);
     if (way == DISABLED_BY_DESC) CHECK_EQ_I64(test, e2e_set_channel(approval_kit_bench(), &desc), EVSTEP_DONE);
     else CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+    walk_read_log();
+}
+
+static void disabled_is(ctest_t *test, int way, bool is_on) {
+    disabled_set(test, way, is_on);
+    walk_now()->is_off = is_on ? 0 : 1;
+    if (is_on) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1, 1), EVSTEP_DONE);
     walk_read_log();
 }
 
@@ -67,9 +76,8 @@ static void disabled_planned(ctest_t *test, int way) {
 
 static void disabled_deletion_is_named(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 "));
-    CHECK(test, approval_kit_says(DISABLED_WHY) && approval_kit_says(DISABLED_STEP));
-    CHECK(test, approval_kit_says(": then Simple deletes it by itself"));
-    CHECK(test, disabled_waiting_says(test, DISABLED_WHY, DISABLED_STEP));
+    CHECK(test, approval_kit_says(DISABLED_WHY) && approval_kit_says(DISABLED_DELETION));
+    CHECK(test, disabled_waiting_says(test, DISABLED_WHY, DISABLED_DELETION));
 }
 
 static void t_a_message_that_should_go_is_named(ctest_t *test) {
@@ -94,7 +102,7 @@ static void t_the_withdrawal_says_it_at_once(ctest_t *test) {
     disabled_is(test, DISABLED_BY_SET, false);
     disabled_act(test, "w");
     CHECK(test, approval_kit_says("The message is still on the channel, and Simple does not delete it now: the channel is disabled."));
-    CHECK(test, approval_kit_says("let the channel run again with `channel_set`"));
+    CHECK(test, approval_kit_says("let the channel run again with `channel_set`, then `switch_set`"));
 }
 
 static void t_a_correction_that_waits_is_named(ctest_t *test) {
@@ -147,9 +155,8 @@ static void t_past_the_limit_it_does_not_promise(ctest_t *test) {
 
 static void t_disabled_comes_before_every_other_cause(ctest_t *test) {
     disabled_planned(test, DISABLED_BY_SET);
-    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1, 0), EVSTEP_DONE);
     CHECK(test, disabled_waiting_says(test, DISABLED_WHY, DISABLED_STEP));
-    disabled_is(test, DISABLED_BY_SET, true);
+    disabled_set(test, DISABLED_BY_SET, true);
     CHECK(test, disabled_waiting_says(test, "the channel is switched off", " action=switch_set channel=1"));
 }
 
