@@ -8,7 +8,7 @@
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 
-enum { MENU_SUM_BYTES = 8, MENU_WIDTHS = 2, MENU_TARGET_BYTES = 128, MENU_TOKENS = 3, MENU_PART_BYTES = 32 };
+enum { MENU_SUM_BYTES = 8, MENU_WIDTHS = 2, MENU_TARGET_BYTES = 128, MENU_TOKENS = 3, MENU_CELL_BYTES = 96 };
 
 static const char MENU_LINKS[] = "PAGE_BLOCKS=on\nPAGE_NOTE=Practice run\nPAGE_LINKS=keys:owner=https://keys.example.org;"
                                  "staff:everyone=https://staff.example.org;shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
@@ -53,7 +53,7 @@ static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
     CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "9c831a4aef7590f9 54f7f51cf7500c01");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "27056cdbe346108e a308dcd0c51832a9");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "38a537b2395bef74 f638b7e4d5ce38f5");
     CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "d67366df44a720e4 60bf6ff06532edbf");
     CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "b6948386c5a153c9 5a5a49e15b11ecb7");
     CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "2701678782d88073 93e239d72d02ce7e");
@@ -61,7 +61,7 @@ static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
 
 static void t_the_pages_of_an_owner_have_one_more_entry_when_wide(ctest_t *test) {
     CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "be4c39ee92144892 aad679ebc32c2506");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "260e7981b58a2a6a af9676f20068ee5d");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "9152522398f14388 0b9cafa1e969fe28");
     CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "a0977a2eaa2f6e49 0739ea1a3c1eba9e");
     CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "b949ba979c180a4c ce790e202da484b4");
 }
@@ -121,37 +121,34 @@ static uint32_t menu_count_in(const char *text, const char *needle) {
     return found;
 }
 
-static void t_the_name_of_a_week_is_a_heading_and_no_part_of_a_button(ctest_t *test) {
-    static const char *const weeks[] = {"this", "next", "later"};
-    static const char *const words[] = {"\"#### This week\"", "\"#### Next week\"", "\"#### Later\""};
-    char part[MENU_PART_BYTES];
+static void t_nights_names_every_coming_night_once(ctest_t *test) {
+    static const char *const names[] = {"Masks and Mirrors", "Velvet Saturday", "Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6",
+                                        "Paper Lanterns", "The Quiet Room", "Winter Garden", "Red Thread"};
+    char cell[MENU_CELL_BYTES];
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     for (uint32_t width = 0; width < MENU_WIDTHS; width++) {
         CHECK(test, menu_get("/nights", width, "page02"));
-        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__night_line\",\"action\":"), 1);
-        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "__later\",\"b4__night_open\"]"), 1);
-        for (uint32_t week = 0; week < sizeof weeks / sizeof weeks[0]; week++) {
-            (void)snprintf(part, sizeof part, "__%s_words\"", weeks[week]);
-            CHECK_EQ_U64(test, menu_count_in(page_kit_reply, words[week]), 1);
-            CHECK_EQ_U64(test, menu_count_in(page_kit_reply, part), 2);
+        CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"headline\":\"7 nights to come\""), 1);
+        for (uint32_t night = 0; night < sizeof names / sizeof names[0]; night++) {
+            (void)snprintf(cell, sizeof cell, "\"text\":\"%s\"", names[night]);
+            CHECK_EQ_U64(test, menu_count_in(page_kit_reply, cell), 1);
         }
     }
 }
 
-static void t_nights_groups_by_week_and_cuts_long_name(ctest_t *test) {
+static void t_nights_opens_the_month_at_the_first_coming_night(ctest_t *test) {
     CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
     CHECK(test, menu_get("/nights", 0, "page02"));
-    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"This week\""), 1);
-    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"Next week\""), 1);
-    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"Later\""), 0);
-    CHECK(test, page_kit_says("Slow Music and Long Letters: an evening\xE2\x80\xA6"));
-    CHECK(test, !page_kit_says("evening for"));
+    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"component\":\"Calendar\""), 1);
+    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"today\":\"2027-01-15\",\"chosen\":\"2027-01-15\""), 1);
+    CHECK_EQ_U64(test, menu_count_in(page_kit_reply, "\"to\":\"/night/2027-01-21\""), 1);
+    CHECK(test, !page_kit_says("\"This week\""));
 }
 
 CTEST_SUITE("clubd_page_menu", {"the_pages_of_staff_are_as_they_were", t_the_pages_of_staff_are_as_they_were},
             {"the_pages_of_an_owner_have_one_more_entry_when_wide", t_the_pages_of_an_owner_have_one_more_entry_when_wide},
-            {"the_name_of_a_week_is_a_heading_and_no_part_of_a_button", t_the_name_of_a_week_is_a_heading_and_no_part_of_a_button},
-            {"nights_groups_by_week_and_cuts_long_name", t_nights_groups_by_week_and_cuts_long_name},
+            {"nights_names_every_coming_night_once", t_nights_names_every_coming_night_once},
+            {"nights_opens_the_month_at_the_first_coming_night", t_nights_opens_the_month_at_the_first_coming_night},
             {"who_is_not_known_gets_the_same_menu_as_before", t_who_is_not_known_gets_the_same_menu_as_before},
             {"the_menu_lists_the_pages_at_every_width", t_the_menu_lists_the_pages_at_every_width},
             {"the_menu_lists_the_pages_when_no_link_is_set", t_the_menu_lists_the_pages_when_no_link_is_set})

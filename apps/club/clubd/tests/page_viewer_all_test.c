@@ -128,8 +128,9 @@ static const all_page all_day[] = {{"/",
      "b6.nights.rows.end_words b6.nights.rows.day_short b6.nights.rows.title_short b6.nights.rows.id b6.nights.rows.to "
      "b6.nights.more.id b6.nights.more.words b6.nights.more.next.id b6.nights.more.next.list "
      "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
-     "_.title _.as_of _.again nav.route b7._title b7.nights.none.text b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
-     "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
+     "_.title _.as_of _.again nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
+     "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
+     "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
      "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
      "b2.night.rows.events.head.time_words b2.night.rows.ways.id b41._title "
      "b41.money.rows.notes.text"}, {"/shifts",

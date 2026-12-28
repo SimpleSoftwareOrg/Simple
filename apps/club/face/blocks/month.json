@@ -8,7 +8,7 @@
   "needs_place": "",
   "self_titled": true,
   "quiet": false,
-  "card": true,
+  "card": false,
   "icon": "calendarToday",
   "settings": [],
   "sources": [
