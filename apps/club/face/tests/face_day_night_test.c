@@ -173,7 +173,7 @@ static void t_tonight_shows_for_roles_at_both_widths(ctest_t *test) {
 }
 
 static void t_dress_alone_stands_at_the_door(ctest_t *test) {
-    static const face_day_texts dress_only = {.dress = "dark coat"};
+    static const face_day_texts dress_only = {.line_up = "", .about = "", .dress = "dark coat", .ticket = ""};
     face_day_kit *kit = face_day_kit_begin("night_plan");
     face_day_stage_texts(STAGE_TODAY, &dress_only);
     kit->stage->content.entries[kit->stage->content.n_entries - 1u].has_tickets = 0;

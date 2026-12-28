@@ -173,9 +173,12 @@ static void evening_test_t_cards_and_heads(ctest_t *test) {
     CHECK(test, strstr(json, "\"time_words\":\"Saturday 16 January, 21:30 to 01:30\"") != NULL);
     CHECK(test, strstr(json, "Velvet Saturday") == NULL);
     CHECK(test, strstr(json, "\"title\":\"Late Room\",\"time_words\":\"00:00 to 04:00, over\"") != NULL);
-    CHECK(test, strstr(json, "\"work\":[{\"heading\":\"You work\",\"mine\":[{\"text\":\"Bar, 20:30 to 02:30\"},{\"text\":\"Help set up the back counter.\"}]}]") != NULL);
-    CHECK(test, strstr(json, "\"words\":[{\"heading\":\"Line-up\",\"text\":\"DJ Mira Sol\"},{\"heading\":\"About\",\"text\":\"Two rooms open.\"}]") != NULL);
-    CHECK(test, strstr(json, "\"door\":[{\"heading\":\"At the door\",\"tickets\":[{\"name\":\"Regular\",\"price_words\":\"15.00 EUR\"}],\"dress\":[{\"text\":\"Dress: no sportswear\"}]}]") != NULL);
+    CHECK(test, strstr(json, "\"work\":[{\"heading\":\"You work\","
+                             "\"mine\":[{\"text\":\"Bar, 20:30 to 02:30\"},{\"text\":\"Help set up the back counter.\"}]}]") != NULL);
+    CHECK(test, strstr(json, "\"words\":[{\"heading\":\"Line-up\",\"text\":\"DJ Mira Sol\"},"
+                             "{\"heading\":\"About\",\"text\":\"Two rooms open.\"}]") != NULL);
+    CHECK(test, strstr(json, "\"door\":[{\"heading\":\"At the door\",\"tickets\":[{\"name\":\"Regular\",\"price_words\":\"15.00 EUR\"}],"
+                             "\"dress\":[{\"text\":\"Dress: no sportswear\"}]}]") != NULL);
     CHECK(test, strstr(json, "\"head_first\":[],\"head_more\":[{\"title\":\"Late Room\"") != NULL);
     evening_test_check_unknown_absent(test, json);
 }
