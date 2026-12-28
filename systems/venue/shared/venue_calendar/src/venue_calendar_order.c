@@ -11,7 +11,8 @@ size_t venue_calendar_insert_newest(const venue_calendar_entry *entry, const ven
                                     size_t cap) {
     size_t place;
     if (count == cap && !comes_before(out[count - 1u], entry)) return count;
-    place = count < cap ? count++ : count - 1u;
+    place = count < cap ? count : cap - 1u;
+    if (count < cap) count++;
     while (place > 0 && comes_before(out[place - 1u], entry)) {
         out[place] = out[place - 1u];
         place--;

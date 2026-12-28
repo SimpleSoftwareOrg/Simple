@@ -134,6 +134,12 @@ static const pageblocks_words *kit_know_words_of(const char *block) {
     return strcmp(block, "article") == 0 ? face_words_article : face_posts_words_of(block, false);
 }
 
+static const pageblocks_words *kit_list_words_of(const char *block) {
+    if (strcmp(block, "coming") == 0) return face_words_coming;
+    if (strcmp(block, "next_nights") == 0) return face_words_coming_later;
+    return strcmp(block, "earlier_nights") == 0 ? face_words_earlier : NULL;
+}
+
 static const pageblocks_words *kit_words_of(const char *block) {
     if (kit_know_words_of(block) != NULL) return kit_know_words_of(block);
     if (strcmp(block, "links") == 0) return NULL;
@@ -141,9 +147,7 @@ static const pageblocks_words *kit_words_of(const char *block) {
     if (strcmp(block, "products") == 0) return face_words_products;
     if (strcmp(block, "product") == 0) return face_words_product;
     if (strcmp(block, "till_changes") == 0) return face_words_till_changes;
-    if (strcmp(block, "coming") == 0) return face_words_coming;
-    if (strcmp(block, "next_nights") == 0) return face_words_coming_later;
-    if (strcmp(block, "earlier_nights") == 0) return face_words_earlier;
+    if (kit_list_words_of(block) != NULL) return kit_list_words_of(block);
     return strcmp(block, "my_shifts") == 0 ? face_words_my_shifts : face_words_night;
 }
 

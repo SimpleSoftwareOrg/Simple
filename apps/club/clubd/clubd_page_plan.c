@@ -108,6 +108,7 @@ bool clubd_plan_page_off(const char *page) {
 static const pageblocks_words *plan_know_words_of(const char *block) {
     if (plan_named(block, "articles")) return face_words_articles;
     if (plan_named(block, "must_read")) return face_words_must_read;
+    if (plan_named(block, "earlier_nights")) return face_words_earlier;
     if (face_money_words_of(block) != NULL) return face_money_words_of(block);
     return plan_named(block, "article") ? face_words_article : face_posts_words_of(block, false);
 }
@@ -121,7 +122,6 @@ static const pageblocks_words *plan_words_of(const char *block) {
     if (plan_named(block, "till_changes")) return face_words_till_changes;
     if (plan_named(block, "coming")) return face_words_coming;
     if (plan_named(block, "next_nights")) return face_words_coming_later;
-    if (plan_named(block, "earlier_nights")) return face_words_earlier;
     return plan_named(block, "my_shifts") ? face_words_my_shifts : face_words_night;
 }
 

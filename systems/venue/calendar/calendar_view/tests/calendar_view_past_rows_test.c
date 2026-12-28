@@ -122,15 +122,19 @@ static bool past_next(uint32_t *before) {
     return calendar_view_upcoming_before(&read, (core_str_t){room, ID_BYTES}, before);
 }
 
+static bool past_turns_to(uint32_t expected, const char *first) {
+    uint32_t before = 0;
+    if (!past_next(&before) || before != expected || !past_collect("2026-12-20 10:00:00", before)) return false;
+    return strcmp(past_column(0, "title"), first) == 0;
+}
+
 static void t_three_pages_and_the_last_one(ctest_t *test) {
     uint32_t before = 0;
     CHECK(test, past_book() && past_collect("2026-12-20 10:00:00", 0));
     CHECK_EQ_STR(test, past_column(0, "title"), "N8");
     CHECK_EQ_U64(test, past_left_out(), 5);
-    CHECK(test, past_next(&before) && before == 3u && past_collect("2026-12-20 10:00:00", before));
-    CHECK_EQ_STR(test, past_column(0, "title"), "N5");
-    CHECK(test, past_next(&before) && before == 6u && past_collect("2026-12-20 10:00:00", before));
-    CHECK_EQ_STR(test, past_column(0, "title"), "N2");
+    CHECK(test, past_turns_to(3, "N5"));
+    CHECK(test, past_turns_to(6, "N2"));
     CHECK_EQ_U64(test, past_count(), 2);
     CHECK_EQ_U64(test, past_left_out(), 0);
     CHECK(test, !past_next(&before) && before == 0u);

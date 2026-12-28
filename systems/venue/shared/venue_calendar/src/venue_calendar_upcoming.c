@@ -33,10 +33,9 @@ size_t venue_calendar_past(const venue_calendar_calendar *calendar, const venue_
                            const venue_calendar_entry **out, size_t cap) {
     size_t count = 0;
     if (calendar == NULL || filter == NULL || out == NULL || cap == 0) return 0;
-    for (size_t index = VENUE_CALENDAR_EVENTS_CAP; index-- > 0;) {
-        if (is_over(&calendar->events[index], filter)) {
-            count = venue_calendar_insert_newest(&calendar->events[index], out, count, cap);
-        }
+    for (size_t left = VENUE_CALENDAR_EVENTS_CAP; left > 0; left--) {
+        const venue_calendar_entry *entry = &calendar->events[left - 1u];
+        if (is_over(entry, filter)) count = venue_calendar_insert_newest(entry, out, count, cap);
     }
     return count;
 }
