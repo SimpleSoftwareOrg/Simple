@@ -125,10 +125,9 @@ void post_known_put_why(const post_known_books *books, posting_view_buf *buf, co
 }
 
 const uint8_t *post_known_lost_change(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    uint32_t count;
     if (books == NULL || books->pubs == NULL || post_id == NULL) return NULL;
-    count = publications_count(books->pubs);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(books->pubs, post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(books->pubs, post_id, index + 1u)) {
         const publications_record *record = publications_at(books->pubs, index);
         if (record == NULL || record->due_utc != 0 || !pub_follow_is_unclear(books->follow, record)) continue;
         if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return record->pub_id;
@@ -170,11 +169,10 @@ static bool post_known_is_halted_match(const post_known_books *books, const publ
 }
 
 bool post_known_halted_deletion(const post_known_books *books, const posting_alert_record *record) {
-    uint32_t count;
     if (books == NULL || books->pubs == NULL || books->follow == NULL || record == NULL) return false;
     if (record->kind != POSTING_ALERT_CHANNEL_HALTED) return false;
-    count = publications_count(books->pubs);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(books->pubs, record->post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(books->pubs, record->post_id, index + 1u)) {
         if (post_known_is_halted_match(books, publications_at(books->pubs, index), record)) return true;
     }
     return false;

@@ -121,10 +121,11 @@ static void view_left_weigh_pub(const posting_content_state *content, unsigned c
     view_left_store_best(content, work, post_slot, pub_slot);
 }
 
-static uint8_t view_left_message(const posting_sheets_viewer *viewer, const unsigned char *work, uint32_t slot) {
+static uint8_t view_left_message(const posting_sheets_viewer *viewer, const unsigned char *work, uint32_t slot,
+                                 bool needed) {
     const posting_content_state *content = viewer->goes.content;
     const uint16_t pub_mark = view_left_read_u16(work, VIEW_LEFT_PUB_OFF + (size_t)slot * 2u);
-    if (pub_mark == 0u || pub_mark > POSTING_CONTENT_PUBS_CAP) return POSTING_COLUMNS_STATE_NONE;
+    if (!needed || pub_mark == 0u || pub_mark > POSTING_CONTENT_PUBS_CAP) return POSTING_COLUMNS_STATE_NONE;
     return posting_sheets_state_of_pub(content, &content->pubs[pub_mark - 1u], work[VIEW_LEFT_OUT_OFF + slot], viewer);
 }
 
@@ -141,7 +142,9 @@ static uint32_t view_left_finish(const posting_sheets_viewer *viewer, unsigned c
     uint32_t count = 0u;
     for (uint32_t slot = 0u; slot < POSTING_CONTENT_POSTS_CAP; slot++) {
         const bool is_taken_back = view_left_is_taken_back(&content->posts[slot]);
-        const uint8_t message = view_left_message(viewer, work, slot);
+        const uint8_t out = work[VIEW_LEFT_OUT_OFF + slot];
+        const bool needed = is_taken_back || out == POSTING_BOOK_OUT_LEAVING;
+        const uint8_t message = view_left_message(viewer, work, slot, needed);
         const bool is_left = is_taken_back && (message == POSTING_COLUMNS_STATE_STILL_ONLINE || message == POSTING_COLUMNS_STATE_NOT_SURE);
         work[VIEW_LEFT_STATES_OFF + slot] = view_left_word(work, slot, message, is_taken_back) | (is_left ? VIEW_LEFT_ROW : 0);
         count += is_left ? 1u : 0u;

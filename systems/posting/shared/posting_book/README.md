@@ -5,7 +5,9 @@ events: `posting_content` keeps the two tables and calls these functions.
 
 - `posting_book_post`, `posting_book_pub`: one row. The state numbers are those of the editorial catalog;
   `posting_content` checks at build time that every number and size here is the catalog's.
-- `posting_book_find_post`, `posting_book_find_pub`: the row of an id, else a number past the table.
+- `posting_book_find_post`, `posting_book_find_pub`: the row of an id, else a number past the table. The used mark is checked first and the
+  first eight bytes of the id are compared before the whole id, so a used row of another id costs a few instructions; at most 2,048 posts and
+  4,096 publications are scanned.
 - `posting_book_find_revision`: the same, only when the row holds that revision.
 - `posting_book_count`: how many rows are used, and how many publications are final.
 - `posting_book_note_live` marks the post of a publication that is online: its text of now, or an older one.

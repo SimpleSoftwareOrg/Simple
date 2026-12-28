@@ -281,19 +281,43 @@ static uint32_t rows_with_left(uint32_t rows, uint32_t left_count) {
     return most < ROWS_PAGE_ROWS ? most : ROWS_PAGE_ROWS;
 }
 
-__attribute__((noinline)) static void choose_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask, posting_page_wait_source *source) {
+static size_t posting_view_prepare_waiting_list(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask,
+                                                posting_left_index *left) {
+    posting_view_note_waiting(&ctx->facts);
+    if (ask->with_left != 0u) posting_left_init(ask->skip_ctx, ctx->scratch->list_buf + POSTING_PAGE_DEDUP_BYTES, left);
+    order_list(&ctx->facts, ask->list, left);
+    dedup_waiting(ctx, ask, left);
+    return count_listed(&ctx->facts) + left->count;
+}
+
+__attribute__((noinline)) static void choose_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask,
+                                                     posting_page_wait_source *source) {
     const posting_pick_lists lists = lists_of(&ctx->facts);
     posting_left_index left = {0};
     posting_pick_target target = {.left = &left, .chosen = ctx->scratch->wait_chosen};
-    if (ask->with_left != 0u) posting_left_init(ask->skip_ctx, ctx->scratch->list_buf + POSTING_PAGE_DEDUP_BYTES, &left);
-    order_list(&ctx->facts, ask->list, &left);
-    dedup_waiting(ctx, ask, &left);
-    target.total = count_listed(&ctx->facts) + left.count;
+    target.total = posting_view_prepare_waiting_list(ctx, ask, &left);
     target.rows = rows_with_left(ask->rows, 0u);
     target.first_rows = rows_with_left(ask->rows, left.count);
     source->chosen_count = posting_pick_select(&lists, ask->after, &target);
     source->offset = target.offset;
     source->total = target.total;
+}
+
+bool posting_view_count_waiting(const posting_view_facts *facts, posting_view_scratch *scratch,
+                                const posting_sheets_viewer *viewer, uint32_t *count) {
+    posting_view_ctx ctx = {.dedup_on = 1u};
+    const posting_view_waiting_ask ask = {.list = POSTING_VIEW_LIST_WAITING, .skip_ctx = viewer, .with_left = 1u};
+    posting_left_index left = {0};
+    size_t total;
+    if (facts == NULL || scratch == NULL || viewer == NULL || count == NULL) return false;
+    if (viewer->goes.content == NULL || !posting_facts_all_present(facts)) return false;
+    ctx.facts = *facts;
+    ctx.scratch = scratch;
+    ctx.facts.order = &scratch->order;
+    ctx.facts.approve_ask = &scratch->approve_ask;
+    posting_approve_reset(&scratch->approve_ask);
+    total = posting_view_prepare_waiting_list(&ctx, &ask, &left);
+    return posting_view_narrow_u32(total, count);
 }
 
 void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_scratch *scratch, const posting_view_waiting_ask *ask) {
@@ -303,7 +327,6 @@ void posting_view_visit_waiting(const posting_view_facts *facts, posting_view_sc
     ctx.facts.order = &scratch->order;
     ctx.facts.approve_ask = &scratch->approve_ask;
     posting_approve_reset(&scratch->approve_ask);
-    posting_view_note_waiting(&ctx.facts);
     choose_waiting(&ctx, ask, &source);
     visit_waiting_page(&ctx, &source, ask->visit, ask->user);
 }

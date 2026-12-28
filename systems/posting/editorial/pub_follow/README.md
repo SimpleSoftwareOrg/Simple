@@ -173,6 +173,8 @@ It owns the `editorial.pub_follow` selector and keeps bounded follow actions and
   lengths are ignored without changing state.
 - Out-of-range remote ids (over 128 B) or missing `CAN_EDIT`/`CAN_DELETE` flags fall back to alerts; unknown
   channel outcomes become `UNKNOWN` and are never retried.
+- Loops that look for one post walk the publications through `publications_next_of`, at most `PUBLICATIONS_CAP` (4,096) slots per call;
+  `pub_follow_number_owner` and the other whole-book questions scan at most the same cap.
 
 `tests/pub_follow_late_test.c` covers a desk post that went live after it was withdrawn or changed,
 `tests/pub_follow_found_test.c` a typed number and an old post that is online after all,

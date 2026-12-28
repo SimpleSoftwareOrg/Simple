@@ -18,5 +18,6 @@ one `post_known_books` struct and passes a pointer to it.
 
 Moved here from `posting_facts`, needing only the books: the files `alert_row`, `leaving`, `message`, `rows` and `unsent`.
 
-Every loop scans at most `PUBLICATIONS_CAP` (4,096) via `publications_count` and stops on the first match.
+Every loop scans at most `PUBLICATIONS_CAP` (4,096) via `publications_count` and stops on the first match. A loop that asks for one post
+uses `publications_next_of`, which compares the first eight bytes of the post id before the rest.
 Every function handles NULL pointers and unknown identifiers safely.

@@ -1,4 +1,3 @@
-#include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
@@ -152,11 +151,8 @@ bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_
 }
 
 static const posting_content_post *row_of(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
-        const posting_content_post *post = &content->posts[index];
-        if (post->used != 0 && memcmp(post->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return post;
-    }
-    return NULL;
+    const uint32_t slot = posting_book_find_post(content->posts, post_id);
+    return slot < POSTING_CONTENT_POSTS_CAP ? &content->posts[slot] : NULL;
 }
 
 bool approval_words_picture_too_long(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
