@@ -132,17 +132,23 @@ static void put_count(rows *builder, const char *name, int64_t low_milli, int64_
         core_buf_put_str(&buffer, core_str_from_cstr(" to "));
         add_quantity(&buffer, high_milli);
     }
-    put_line(builder, core_str_from_cstr(name), core_buf_str(&buffer));
+    rows_begin(builder, MIX_ATTEND_SHEET_COUNT);
+    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_NAME, core_str_from_cstr(name));
+    rows_text_data(builder, MIX_ATTEND_SHEET_KEY_COUNT_WORDS, core_buf_str(&buffer));
 }
 
 static bool counts_known(const mix_attend_door_sums *sums) {
     return sums->receipts_with_lines > 0u || sums->entry_lines > 0u;
 }
 
+static bool no_free_entry_known(const mix_attend_door_sums *sums) {
+    return sums->visitors.comps_most_milli == 0 && (sums->lines_gone > 0u || sums->paid_only > 0u);
+}
+
 static void put_counts(rows *builder, const mix_attend_door_sums *sums) {
     const mix_attend_sums *visitors = &sums->visitors;
     if (!counts_known(sums)) return;
-    put_count(builder, "Free entries", visitors->comps_milli, visitors->comps_most_milli);
+    if (!no_free_entry_known(sums)) put_count(builder, "Free entries", visitors->comps_milli, visitors->comps_most_milli);
     put_count(builder, "Visitors", visitors->paid_milli + visitors->comps_milli,
               visitors->paid_most_milli + visitors->comps_most_milli);
 }
@@ -204,8 +210,8 @@ static void put_notes(rows *builder, const mix_attend_door_read *read) {
 static void put_door(rows *builder, const mix_attend_door_read *read) {
     if (read->open) put_note(builder, core_str_from_cstr("So far"));
     bool tickets = put_tickets(builder, read);
-    put_counts(builder, &read->scratch->sums);
     put_gaps(builder, read);
+    put_counts(builder, &read->scratch->sums);
     if (tickets || read->door_cents != 0) {
         rows_begin(builder, MIX_ATTEND_SHEET_TOTAL);
         rows_text_data(builder, MIX_ATTEND_SHEET_KEY_NAME, core_str_from_cstr("Together"));

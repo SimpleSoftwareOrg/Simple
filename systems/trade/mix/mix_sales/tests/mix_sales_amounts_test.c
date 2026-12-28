@@ -114,6 +114,15 @@ static void t_a_free_entry_leaves_with_the_paid_one(ctest_t *test) {
     CHECK_EQ_I64(test, mix_sales_night_of(book, NIGHT)->uncategorised.quantity_milli, -2000);
 }
 
+static void t_the_lowest_number_turns_into_the_highest(ctest_t *test) {
+    static const mix_kit_line lowest[] = {{"A", INT32_MIN, 900, 0}};
+    const mix_kit_receipt receipt = {7, NIGHT, 2, 1, lowest};
+    mix_sales_book *book = kit_reset();
+    kit_refund(&receipt, 900);
+    CHECK_EQ_I64(test, mix_sales_line_at(book, 0)->quantity_milli, INT32_MAX);
+    CHECK_EQ_I64(test, mix_sales_line_at(book, 0)->line_cents, -900);
+}
+
 static void t_a_sale_stays_as_sent(ctest_t *test) {
     mix_sales_book *book = kit_reset();
     kit_lines(&(mix_kit_receipt){7, NIGHT, 2, 1, price_below});
@@ -171,6 +180,7 @@ CTEST_SUITE("mix_sales_amounts",
             {"free_entries_given_back_leave", t_free_entries_given_back_leave},
             {"a_price_below_nothing_turns_pieces", t_a_price_below_nothing_turns_the_pieces},
             {"a_free_entry_leaves_with_a_paid_one", t_a_free_entry_leaves_with_the_paid_one},
+            {"the_lowest_number_turns_to_highest", t_the_lowest_number_turns_into_the_highest},
             {"a_sale_stays_as_sent", t_a_sale_stays_as_sent},
             {"a_refund_sent_again_counts_once", t_a_refund_that_replaces_itself_counts_once},
             {"a_deleted_line_counts_nowhere", t_a_deleted_line_counts_nowhere},

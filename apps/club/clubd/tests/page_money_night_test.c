@@ -249,16 +249,16 @@ static const night_figures night_early = {
            "{\"name\":\"Spirits\",\"count_words\":\"\",\"amount\":\"40.00\xc2\xa0\xe2\x82\xac\"},"
            "{\"name\":\"Beer\",\"count_words\":\"\",\"amount\":\"14.00\xc2\xa0\xe2\x82\xac\"},"
            "{\"name\":\"No group\",\"count_words\":\"\",\"amount\":\"8.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Best sellers\"},"
+           "{\"name\":\"Discounts\",\"count_words\":\"\",\"amount\":\"\xe2\x88\x92""8.00\xc2\xa0\xe2\x82\xac\"}],"
+           "\"totals\":[{\"name\":\"Together\",\"amount\":\"54.00\xc2\xa0\xe2\x82\xac\"}]"
+           ",\"best\":[{\"name\":\"Best sellers\",\"sellers\":["
            "{\"name\":\"Rum\",\"count_words\":\"5 sold\",\"amount\":\"40.00\xc2\xa0\xe2\x82\xac\"},"
            "{\"name\":\"Lager\",\"count_words\":\"3 sold\",\"amount\":\"14.00\xc2\xa0\xe2\x82\xac\"},"
            "{\"name\":\"Mystery\",\"count_words\":\"2 sold\",\"amount\":\"6.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Loose\",\"count_words\":\"1 sold\",\"amount\":\"2.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Discounts\",\"count_words\":\"\",\"amount\":\"\xe2\x88\x92""8.00\xc2\xa0\xe2\x82\xac\"}],"
-           "\"totals\":[{\"name\":\"Together\",\"amount\":\"54.00\xc2\xa0\xe2\x82\xac\"}]",
-    .tickets = "\"lines\":[{\"name\":\"Entry 15.00 \xe2\x82\xac\",\"count_words\":\"4 sold\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"},"
-               "{\"name\":\"Free entries\",\"count_words\":\"0\"},"
-               "{\"name\":\"Visitors\",\"count_words\":\"4\"}],"
+           "{\"name\":\"Loose\",\"count_words\":\"1 sold\",\"amount\":\"2.00\xc2\xa0\xe2\x82\xac\"}]}]",
+    .tickets = "\"lines\":[{\"name\":\"Entry 15.00 \xe2\x82\xac\",\"count_words\":\"4 sold\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}"
+               "],\"counts\":[{\"name\":\"Free entries\",\"number\":\"0\"},"
+               "{\"name\":\"Visitors\",\"number\":\"4\"}],"
                "\"totals\":[{\"name\":\"Together\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}]"};
 
 static const night_figures night_late = {
@@ -270,21 +270,21 @@ static const night_figures night_late = {
            "{\"name\":\"Spirits\",\"count_words\":\"\",\"amount\":\"48.00\xc2\xa0\xe2\x82\xac\"},"
            "{\"name\":\"Beer\",\"count_words\":\"\",\"amount\":\"14.00\xc2\xa0\xe2\x82\xac\"},"
            "{\"name\":\"No group\",\"count_words\":\"\",\"amount\":\"8.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Best sellers\"},"
+           "{\"name\":\"Discounts\",\"count_words\":\"\",\"amount\":\"\xe2\x88\x92""8.00\xc2\xa0\xe2\x82\xac\"}],"
+           "\"totals\":[{\"name\":\"Together\",\"amount\":\"62.00\xc2\xa0\xe2\x82\xac\"}]"
+           ",\"best\":[{\"name\":\"Best sellers\",\"sellers\":["
            "{\"name\":\"Rum\",\"count_words\":\"6 sold\",\"amount\":\"48.00\xc2\xa0\xe2\x82\xac\"},"
            "{\"name\":\"Lager\",\"count_words\":\"3 sold\",\"amount\":\"14.00\xc2\xa0\xe2\x82\xac\"},"
            "{\"name\":\"Mystery\",\"count_words\":\"2 sold\",\"amount\":\"6.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Loose\",\"count_words\":\"1 sold\",\"amount\":\"2.00\xc2\xa0\xe2\x82\xac\"},"
-           "{\"name\":\"Discounts\",\"count_words\":\"\",\"amount\":\"\xe2\x88\x92""8.00\xc2\xa0\xe2\x82\xac\"}],"
-           "\"totals\":[{\"name\":\"Together\",\"amount\":\"62.00\xc2\xa0\xe2\x82\xac\"}]",
-    .tickets = "\"lines\":[{\"name\":\"Entry 15.00 \xe2\x82\xac\",\"count_words\":\"4 sold\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"},"
-               "{\"name\":\"Free entries\",\"count_words\":\"0\"},"
-               "{\"name\":\"Visitors\",\"count_words\":\"4\"}],"
+           "{\"name\":\"Loose\",\"count_words\":\"1 sold\",\"amount\":\"2.00\xc2\xa0\xe2\x82\xac\"}]}]",
+    .tickets = "\"lines\":[{\"name\":\"Entry 15.00 \xe2\x82\xac\",\"count_words\":\"4 sold\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}"
+               "],\"counts\":[{\"name\":\"Free entries\",\"number\":\"0\"},"
+               "{\"name\":\"Visitors\",\"number\":\"4\"}],"
                "\"totals\":[{\"name\":\"Together\",\"amount\":\"60.00\xc2\xa0\xe2\x82\xac\"}]"};
 
 static void night_check(ctest_t *test, const night_figures *figures) {
     CHECK_EQ_U64(test, night_get(""), 200);
-    CHECK(test, page_kit_says(figures->income) && !page_kit_says(figures->bar) && page_kit_says("Bar and tickets"));
+    CHECK(test, page_kit_says(figures->income) && !page_kit_says(figures->bar) && page_kit_says("\"words\":\"What was sold\""));
     CHECK_EQ_U64(test, night_get("/money"), 200);
     CHECK(test, page_kit_says(figures->income));
     CHECK(test, page_kit_says(figures->bar));
@@ -347,7 +347,7 @@ static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
     night_lines_sign = "-";
     night_total_sign = "-";
     CHECK(test, night_stage());
-    CHECK(test, night_get("") == 200 && page_kit_says("Bar and tickets") && page_kit_says("/money\""));
+    CHECK(test, night_get("") == 200 && page_kit_says("\"words\":\"What was sold\"") && page_kit_says("/money\""));
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         char date[WORDS_DATE_BYTES + 1] = {0};
         char address[NIGHT_PATH_BYTES];
@@ -359,7 +359,7 @@ static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
         }
         CHECK_EQ_U64(test, night_ask(address, others[index]), 200);
         (void)snprintf(address, sizeof address, "%s/money", date);
-        CHECK(test, !page_kit_says("Bar and tickets") && !page_kit_says(address));
+        CHECK(test, !page_kit_says("\"words\":\"What was sold\"") && !page_kit_says(address));
         CHECK(test, night_closed(others[index]));
     }
 }

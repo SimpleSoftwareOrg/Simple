@@ -193,7 +193,7 @@ static void put_more(rows *builder, const income_night *night) {
     rows_begin(builder, VIEW_MONEY_SHEET_ROW_MORE);
     rows_text(builder, VIEW_MONEY_SHEET_KEY_ID, (core_str_t){link + sizeof thing - 1u, length - (sizeof thing - 1u)});
     rows_text(builder, VIEW_MONEY_SHEET_KEY_OPEN, (core_str_t){link, length});
-    view_money_sheet_put_words(builder, VIEW_MONEY_SHEET_KEY_WORDS, "Bar and tickets");
+    view_money_sheet_put_words(builder, VIEW_MONEY_SHEET_KEY_WORDS, "What was sold");
 }
 
 static void fill_income(rows *builder, const void *subject) {

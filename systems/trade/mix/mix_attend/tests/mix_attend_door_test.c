@@ -104,8 +104,8 @@ static void t_the_door_of_a_night(ctest_t *test) {
                  "{\"text\":\"No price scheme is set, so each ticket counts as one visitor.\"}"
                  "],\"lines\":[" "{\"name\":\"Entry late 15.00 \xe2\x82\xac\",\"count_words\":\"1 sold\",\"amount\":1500}" ","
                  "{\"name\":\"Entry early 6.00 \xe2\x82\xac\",\"count_words\":\"2 sold\",\"amount\":1200}" ","
-                 "{\"name\":\"Free entries\",\"count_words\":\"1\"}" "," "{\"name\":\"Visitors\",\"count_words\":\"4\"}" ","
                  "{\"name\":\"Not from tickets\",\"count_words\":\"\",\"amount\":400}"
+                 "],\"counts\":[" "{\"name\":\"Free entries\",\"number\":\"1\"}" "," "{\"name\":\"Visitors\",\"number\":\"4\"}"
                  "],\"totals\":[{\"name\":\"Together\",\"amount\":3100}]}");
 }
 
@@ -113,7 +113,7 @@ static void t_an_open_scheme_gives_a_range_and_no_note(ctest_t *test) {
     mix_sales_book *book = a_night();
     a_scheme(1, 2);
     const char *text = door(book, 3100);
-    CHECK(test, strstr(text, "{\"name\":\"Visitors\",\"count_words\":\"4 to 5\"}") != NULL);
+    CHECK(test, strstr(text, "{\"name\":\"Visitors\",\"number\":\"4 to 5\"}") != NULL);
 }
 
 static const mix_kit_line at_other[] = {{"2001", 3000, 1800, 0}, {"2003", 1000, 0, 0}};
@@ -135,9 +135,9 @@ static bool the_tool_gives(const char *sheet) {
     visitors[until - from] = 0;
     memcpy(comps, first, (size_t)(last - first));
     comps[last - first] = 0;
-    core_buf_put_str(&buffer, core_str_from_cstr("{\"name\":\"Free entries\",\"count_words\":\""));
+    core_buf_put_str(&buffer, core_str_from_cstr("{\"name\":\"Free entries\",\"number\":\""));
     core_buf_put_str(&buffer, core_str_from_cstr(comps));
-    core_buf_put_str(&buffer, core_str_from_cstr("\"},{\"name\":\"Visitors\",\"count_words\":\""));
+    core_buf_put_str(&buffer, core_str_from_cstr("\"},{\"name\":\"Visitors\",\"number\":\""));
     core_buf_put_str(&buffer, core_str_from_cstr(visitors));
     core_buf_put_str(&buffer, core_str_from_cstr("\"}"));
     return strstr(sheet, core_buf_cstr(&buffer)) != NULL;
@@ -191,6 +191,17 @@ static void t_receipts_without_lines_are_said_over_every_till(ctest_t *test) {
     CHECK(test, strstr(text, "can be more") == NULL);
 }
 
+static void t_no_free_entry_is_said_only_where_it_is_known(ctest_t *test) {
+    static const mix_kit_line one[] = {{"2001", 1000, 600, 0}};
+    mix_sales_book *book = attend_menu(entry_word);
+    memset(&schemes, 0, sizeof schemes);
+    sell((attend_receipt){.receipt = 9, .lines = one, .count = 1});
+    CHECK(test, strstr(door(book, 600), "{\"name\":\"Free entries\",\"number\":\"0\"}") != NULL);
+    kit_money_at(50, 900, 1);
+    const char *text = door(book, 1500);
+    CHECK(test, strstr(text, "Free entries") == NULL && strstr(text, "\"counts\":[{\"name\":\"Visitors\"") != NULL);
+}
+
 static bool fold_two_series(mix_sales_book *book) {
     static const mix_scheme_row pair[2] = {{.who = "pair", .price_cents = 1500, .visitors = 2},
                                            {.who = "man", .price_cents = 600, .visitors = 1}};
@@ -239,7 +250,7 @@ static void t_past_the_kept_prices_the_rest_is_other_tickets(ctest_t *test) {
     core_buf_put_u64(&buffer, MANY_PRICES - MIX_ATTEND_SHEET_TICKETS);
     core_buf_put_str(&buffer, core_str_from_cstr(" sold\",\"amount\":"));
     core_buf_put_u64(&buffer, (uint64_t)(total - listed));
-    core_buf_put_str(&buffer, core_str_from_cstr("},{\"name\":\"Free entries\""));
+    core_buf_put_str(&buffer, core_str_from_cstr("}],\"counts\":[{\"name\":\"Free entries\""));
     const char *text = door(book, total);
     CHECK(test, strstr(text, core_buf_cstr(&buffer)) != NULL);
     CHECK(test, strstr(text, "\"lines\":[{\"name\":\"Entry early 3.55 \xe2\x82\xac\",") != NULL);
@@ -262,7 +273,7 @@ static void t_discounts_surcharges_refunds_and_lost_lines_are_gaps(ctest_t *test
 
 static void t_a_night_with_no_lines_says_that_and_nothing_else(ctest_t *test) {
     static const char only[] = "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":["
-                               "{\"text\":\"What was sold is not known for this night.\"}" "],\"lines\":[],\"totals\":[]}";
+                               "{\"text\":\"What was sold is not known for this night.\"}" "],\"lines\":[],\"counts\":[],\"totals\":[]}";
     mix_sales_book *book = attend_menu(entry_word);
     memset(&schemes, 0, sizeof schemes);
     CHECK_EQ_STR(test, door(book, 0), only);
@@ -279,7 +290,7 @@ static void t_a_night_without_a_door_says_that_none_were_sold(ctest_t *test) {
     sell((attend_receipt){.receipt = 7, .reg = MIX_REG_BAR, .lines = drink, .count = 1});
     CHECK_EQ_STR(test, door(book, 0),
                  "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":[" "{\"text\":\"No tickets were sold.\"}"
-                 "],\"lines\":[],\"totals\":[]}");
+                 "],\"lines\":[],\"counts\":[],\"totals\":[]}");
     CHECK(test, strstr(door(book, 500), "What was sold is not known for this night.") != NULL);
     CHECK(test, strstr(door(book, 500), "No tickets were sold.") == NULL);
 }
@@ -304,7 +315,7 @@ static void t_more_than_forty_prices_end_in_other_tickets(ctest_t *test) {
         sell((attend_receipt){.receipt = 100 + index, .lines = &line, .count = 1});
     }
     const char *text = door(book, 123000);
-    CHECK(test, strstr(text, "{\"name\":\"Other tickets\",\"count_words\":\"1 sold\",\"amount\":1000}" ",{\"name\":\"Free entries\"") != NULL);
+    CHECK(test, strstr(text, "{\"name\":\"Other tickets\",\"count_words\":\"1 sold\",\"amount\":1000}" "],\"counts\":[{\"name\":\"Free entries\"") != NULL);
     CHECK(test, strstr(text, "\"lines\":[{\"name\":\"Entry early 50.00 \xe2\x82\xac\",") != NULL);
 }
 
@@ -335,6 +346,7 @@ CTEST_SUITE("mix_attend_door",
             {"the_counts_are_the_attendance_tools_over_every_till", t_the_counts_are_the_attendance_tools_over_every_till},
             {"tickets_sold_only_at_the_bar_still_count", t_tickets_sold_only_at_the_bar_still_count},
             {"receipts_without_lines_are_said_over_every_till", t_receipts_without_lines_are_said_over_every_till},
+            {"no_free_entry_only_where_known", t_no_free_entry_is_said_only_where_it_is_known},
             {"two_events_with_schemes_are_said", t_two_events_with_schemes_are_said},
             {"an_unnamed_product_shows_its_inventory_number", t_an_unnamed_product_shows_its_inventory_number},
             {"past_the_kept_prices_the_rest_is_other_tickets", t_past_the_kept_prices_the_rest_is_other_tickets},

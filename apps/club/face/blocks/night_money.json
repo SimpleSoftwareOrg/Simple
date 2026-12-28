@@ -12,7 +12,7 @@
   "icon": "info",
   "settings": [],
   "sources": [{"name": "money", "read": "money.night", "arguments": {"night": {"param": "night"}}, "rows": 1}],
-  "weight": [25, 3328, 40],
+  "weight": [25, 3392, 40],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/money/rows", "componentId": "night"}},
     {"id": "night", "component": "Column", "children": ["total", "parts", "paid", "tips", "end"]},
@@ -37,6 +37,6 @@
     {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
     {"id": "more", "component": "Column", "juiRows": true, "children": {"path": "more", "componentId": "lead_go"}},
     {"id": "lead_go", "component": "Button", "variant": "borderless", "child": "lead_words", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
-    {"id": "lead_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}}
+    {"id": "lead_words", "component": "Text", "juiVerbatim": true, "juiTone": "accent", "text": {"@path": "words"}}
   ]
 }

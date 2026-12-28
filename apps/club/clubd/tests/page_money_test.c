@@ -11,10 +11,10 @@ enum { MONEY_PATH_BYTES = 128, MONEY_REPLY_MOST = 8192, MONEY_KEPT_MOST = 24576,
 
 static const char MONEY_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n";
 static const char MONEY_NONE[] = "There is no such page for you.";
-static const char MONEY_WAY[] = "Bar and tickets";
+static const char MONEY_WAY[] = "\"words\":\"What was sold\"";
 static const char MONEY_SUM[] = "980.00";
 static const char MONEY_ABOUT[] = "VAT included";
-static const char *const MONEY_ROW[] = {"Bar and tickets", "2027-01-13/money", "\"open\":\"", "\"words\":\"", "\"more\":[{\""};
+static const char *const MONEY_ROW[] = {"\"words\":\"What was sold\"", "2027-01-13/money", "\"open\":\"", "\"words\":\"", "\"more\":[{\""};
 
 static bool money_entered(void) {
     if (!page_kit_start(MONEY_VIEWED) || !page_kit_club()) return false;
@@ -64,13 +64,23 @@ static bool money_titled_once(void) {
     return page_kit_says("Money, Wed 13 January") && !page_kit_says("### Money\"");
 }
 
+static bool money_lights_nights(void) {
+    bool narrow = page_kit_says("\"nav\":{\"route\":\"/nights\"}");
+    return page_kit_get("/look?at=/night/2027-01-13/money&wide=1200&line=38", "page01") == 200 && narrow &&
+           page_kit_says("\"nav\":{\"route\":\"/nights\"}");
+}
+
+static bool money_titled_and_lit(void) {
+    return money_titled_once() && money_lights_nights();
+}
+
 static void t_the_money_page_has_the_way_back_and_both_cards(ctest_t *test) {
     CHECK(test, money_stage());
     CHECK_EQ_U64(test, money_get("/night/2027-01-13/money", "page01"), 200);
     CHECK(test, page_kit_says(MONEY_SUM) && page_kit_says(MONEY_ABOUT) && !page_kit_says(MONEY_WAY));
     CHECK(test, page_kit_says("What the bar sold") && page_kit_says("Tickets"));
     CHECK(test, page_kit_says("\"_back./night/2027-01-13\"") && !page_kit_says("_back./night/{night}"));
-    CHECK(test, money_titled_once());
+    CHECK(test, money_titled_and_lit());
 }
 
 static void t_a_night_entered_by_hand_has_no_row(ctest_t *test) {

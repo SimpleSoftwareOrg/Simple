@@ -17,12 +17,22 @@ static const rows_field mix_views_bar_columns[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Sum"},
     {.name = "amount", .shape = MIX_VIEWS_SHEET_TOTAL, .key = MIX_VIEWS_SHEET_KEY_AMOUNT, .kind = ROWS_COLUMN_MONEY,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Amount"},
+    {.name = "name", .shape = MIX_VIEWS_SHEET_BEST, .key = MIX_VIEWS_SHEET_KEY_NAME, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "List"},
+    {.name = "name", .shape = MIX_VIEWS_SHEET_SELLER, .key = MIX_VIEWS_SHEET_KEY_NAME, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Product"},
+    {.name = "count_words", .shape = MIX_VIEWS_SHEET_SELLER, .key = MIX_VIEWS_SHEET_KEY_COUNT_WORDS,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Count"},
+    {.name = "amount", .shape = MIX_VIEWS_SHEET_SELLER, .key = MIX_VIEWS_SHEET_KEY_AMOUNT, .kind = ROWS_COLUMN_MONEY,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Amount"},
 };
 
 static const rows_list mix_views_bar_lists[] = {
     {.name = "words", .shape = MIX_VIEWS_SHEET_NOTE, .parent = MIX_VIEWS_SHEET_NIGHT},
     {.name = "lines", .shape = MIX_VIEWS_SHEET_LINE, .parent = MIX_VIEWS_SHEET_NIGHT},
     {.name = "totals", .shape = MIX_VIEWS_SHEET_TOTAL, .parent = MIX_VIEWS_SHEET_NIGHT},
+    {.name = "best", .shape = MIX_VIEWS_SHEET_BEST, .parent = MIX_VIEWS_SHEET_NIGHT},
+    {.name = "sellers", .shape = MIX_VIEWS_SHEET_SELLER, .parent = MIX_VIEWS_SHEET_BEST},
 };
 
 const rows_table mix_views_bar_table = {

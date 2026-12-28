@@ -17,11 +17,16 @@ static const rows_field mix_attend_door_columns[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Sum"},
     {.name = "amount", .shape = MIX_ATTEND_SHEET_TOTAL, .key = MIX_ATTEND_SHEET_KEY_AMOUNT, .kind = ROWS_COLUMN_MONEY,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Amount"},
+    {.name = "name", .shape = MIX_ATTEND_SHEET_COUNT, .key = MIX_ATTEND_SHEET_KEY_NAME, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Counted"},
+    {.name = "number", .shape = MIX_ATTEND_SHEET_COUNT, .key = MIX_ATTEND_SHEET_KEY_COUNT_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Number"},
 };
 
 static const rows_list mix_attend_door_lists[] = {
     {.name = "words", .shape = MIX_ATTEND_SHEET_NOTE, .parent = MIX_ATTEND_SHEET_NIGHT},
     {.name = "lines", .shape = MIX_ATTEND_SHEET_LINE, .parent = MIX_ATTEND_SHEET_NIGHT},
+    {.name = "counts", .shape = MIX_ATTEND_SHEET_COUNT, .parent = MIX_ATTEND_SHEET_NIGHT},
     {.name = "totals", .shape = MIX_ATTEND_SHEET_TOTAL, .parent = MIX_ATTEND_SHEET_NIGHT},
 };
 

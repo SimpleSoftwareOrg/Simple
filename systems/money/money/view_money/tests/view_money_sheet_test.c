@@ -28,7 +28,7 @@ static void t_a_final_night_says_what_came_in_and_from_where(ctest_t *test) {
 }
 
 static const char WAY_ROW[] =
-    "\"more\":[{\"id\":\"2027-01-16\",\"open\":\"money_night:2027-01-16\",\"words\":\"Bar and tickets\"}]}";
+    "\"more\":[{\"id\":\"2027-01-16\",\"open\":\"money_night:2027-01-16\",\"words\":\"What was sold\"}]}";
 
 static const sheet_kit_money way_evening = {.bar = 1000, .door = 500, .cash = 750, .card = 750};
 

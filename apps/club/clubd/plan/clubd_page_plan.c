@@ -342,6 +342,7 @@ static void plan_head(const clubd_plan_facts *facts, const pageaddress *address,
     page->empty = core_str_from_cstr("No other pages are set here yet.");
     page->next_answered = true;
     page->lists_pages = plan_named(address->row->name, "menu");
+    if (above != NULL && above->parent != NULL) page->under = core_str_from_cstr(plan_address_of(above->parent)->pattern);
     if (above != NULL) page->back = (blockpage_way){.address = clubd_page_back(above, address), .says = core_str_from_cstr(above->title)};
 }
 

@@ -54,11 +54,15 @@ static uint32_t sort_sums(const mix_views_bar_read *read, const mix_views_sum *s
     return found;
 }
 
-static void put_line(rows *builder, core_str_t name, core_str_t count, int64_t cents) {
-    rows_begin(builder, MIX_VIEWS_SHEET_LINE);
+static void put_amounts(rows *builder, core_str_t name, core_str_t count, int64_t cents) {
     rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, name);
     rows_text_data(builder, MIX_VIEWS_SHEET_KEY_COUNT_WORDS, count);
     rows_cents_data(builder, MIX_VIEWS_SHEET_KEY_AMOUNT, cents);
+}
+
+static void put_line(rows *builder, core_str_t name, int64_t cents) {
+    rows_begin(builder, MIX_VIEWS_SHEET_LINE);
+    put_amounts(builder, name, (core_str_t){0}, cents);
 }
 
 static void put_note(rows *builder, const char *words) {
@@ -73,10 +77,10 @@ static void put_groups(rows *builder, const mix_views_bar_read *read) {
     for (uint32_t place = 0; place < found; place++) {
         uint32_t group = read->scratch->order[place];
         if (place >= read->groups_most) rest = mix_views_sheet_more(rest, sums[group].cents);
-        else put_line(builder, group_name(read->book, group), (core_str_t){0}, sums[group].cents);
+        else put_line(builder, group_name(read->book, group), sums[group].cents);
     }
     if (found > read->groups_most) {
-        put_line(builder, core_str_from_cstr("Other groups"), (core_str_t){0}, rest);
+        put_line(builder, core_str_from_cstr("Other groups"), rest);
     }
 }
 
@@ -96,7 +100,8 @@ static void put_product_row(rows *builder, core_str_t name, const mix_views_sum 
     size_t length = words_cents_text(sum->quantity_milli / MILLI_PER_CENT, place, sizeof place);
     if (sum->quantity_milli % MILLI_PER_UNIT == 0 && length > CENT_TAIL) length -= CENT_TAIL;
     memcpy(place + length, SOLD, sizeof SOLD - 1u);
-    put_line(builder, name, (core_str_t){.ptr = place, .len = length + sizeof SOLD - 1u}, sum->cents);
+    rows_begin(builder, MIX_VIEWS_SHEET_SELLER);
+    put_amounts(builder, name, (core_str_t){.ptr = place, .len = length + sizeof SOLD - 1u}, sum->cents);
 }
 
 static void put_products(rows *builder, const mix_views_bar_read *read) {
@@ -104,7 +109,7 @@ static void put_products(rows *builder, const mix_views_bar_read *read) {
     uint32_t found = sort_sums(read, sums, MIX_SALES_ITEMS + 1, by_number);
     mix_views_sum rest = {0};
     if (found > 0u) {
-        rows_begin(builder, MIX_VIEWS_SHEET_LINE);
+        rows_begin(builder, MIX_VIEWS_SHEET_BEST);
         rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, core_str_from_cstr("Best sellers"));
     }
     for (uint32_t place = 0; place < found; place++) {
@@ -122,7 +127,7 @@ static void put_products(rows *builder, const mix_views_bar_read *read) {
 
 static void put_gap(rows *builder, const char *name, int64_t cents) {
     if (cents == 0) return;
-    put_line(builder, core_str_from_cstr(name), (core_str_t){0}, cents);
+    put_line(builder, core_str_from_cstr(name), cents);
 }
 
 static void put_gaps(rows *builder, const mix_views_bar_read *read) {
@@ -136,11 +141,11 @@ static void put_gaps(rows *builder, const mix_views_bar_read *read) {
 static void put_sold(rows *builder, const mix_views_bar_read *read) {
     if (read->open) put_note(builder, "So far");
     put_groups(builder, read);
-    put_products(builder, read);
     put_gaps(builder, read);
     rows_begin(builder, MIX_VIEWS_SHEET_TOTAL);
     rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, core_str_from_cstr("Together"));
     rows_cents_data(builder, MIX_VIEWS_SHEET_KEY_AMOUNT, read->bar_cents);
+    put_products(builder, read);
 }
 
 static bool none_at_the_bar(const mix_views_bar_read *read) {
