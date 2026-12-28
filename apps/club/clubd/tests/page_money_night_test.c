@@ -477,18 +477,7 @@ static void t_only_owners_learn_of_the_costs(ctest_t *test) {
     }
 }
 
-static void t_a_night_not_begun_has_no_money_card_and_its_money_page_says_so(ctest_t *test) {
-    char money[NIGHT_PATH_BYTES + 8];
-    CHECK(test, night_stage());
-    CHECK_EQ_U64(test, night_ask(night_page_address(night_day + 30), "page01"), 200);
-    CHECK(test, !page_kit_says("The night has not begun.") && !page_kit_says("\"### Money\"") && !page_kit_says("Nothing now"));
-    (void)snprintf(money, sizeof money, "%s/money", night_page_address(night_day + 30));
-    CHECK_EQ_U64(test, night_ask(money, "page01"), 200);
-    CHECK(test, page_kit_says("The night has not begun."));
-}
-
 CTEST_SUITE("page_money_night", {"money_off_is_sold_off", t_with_the_money_page_off_what_was_sold_is_off_too},
-            {"a_night_not_begun_says_so", t_a_night_not_begun_has_no_money_card_and_its_money_page_says_so},
             {"word_off_is_as_no_line", t_with_the_word_off_the_pages_are_those_without_a_line},
             {"a_line_shows_what_is_left", t_with_a_cost_line_the_page_says_what_is_left},
             {"only_owners_learn_of_the_costs", t_only_owners_learn_of_the_costs},

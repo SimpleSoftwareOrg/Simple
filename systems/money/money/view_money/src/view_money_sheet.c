@@ -225,6 +225,16 @@ static income_night night_of(const view_money_sheet_read *read) {
                           .record = record_of(read->sales, read->night)};
 }
 
+bool view_money_sheet_is_before(const view_money_sheet_read *read) {
+    return read->sales != NULL && record_of(read->sales, read->night) == NULL && not_begun(read);
+}
+
+static void put_costs_so_far(rows *builder, const view_money_sheet_read *read) {
+    if (read->before != VIEW_MONEY_SHEET_BEFORE_COSTS) return;
+    put_row(builder, read);
+    put_way(builder, read->night, core_str_from_cstr("money_night:"), "Costs so far");
+}
+
 static void put_came_in(rows *builder, const income_night *night) {
     if (night->record == NULL) return;
     if (!night->read->costs_page) put_total(builder, night);
@@ -236,7 +246,10 @@ static void put_came_in(rows *builder, const income_night *night) {
 static void fill_income(rows *builder, const void *subject) {
     const view_money_sheet_read *read = subject;
     income_night night = night_of(read);
-    if (read->only_begun && night.record == NULL && not_begun(read)) return;
+    if (read->before != VIEW_MONEY_SHEET_BEFORE_TOLD && view_money_sheet_is_before(read)) {
+        put_costs_so_far(builder, read);
+        return;
+    }
     put_row(builder, read);
     put_came_in(builder, &night);
     if (from_receipts(&night) && !read->way_to_costs) put_paid(builder, &night);
