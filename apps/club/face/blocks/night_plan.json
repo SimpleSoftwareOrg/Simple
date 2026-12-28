@@ -16,7 +16,7 @@
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/night/rows", "componentId": "n"}},
     {"id": "n", "component": "Column", "children": ["s", "a", "b", "c", "d"]},
-    {"id": "s", "component": "Row", "children": {"path": "sides", "componentId": "s1"}},
+    {"id": "s", "component": "Column", "juiRows": true, "children": {"path": "sides", "componentId": "s1"}},
     {"id": "s1", "component": "Button", "variant": "borderless", "child": "s2", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
     {"id": "s2", "component": "Text", "juiVerbatim": true, "juiTone": "accent", "text": {"@path": "text"}},
     {"id": "c", "component": "Column", "children": {"path": "calm", "componentId": "c1"}},
