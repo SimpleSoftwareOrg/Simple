@@ -206,6 +206,7 @@ void approval_kit_mode(ctest_t *test, uint8_t mode) {
     memcpy(room, &item, sizeof item);
     memcpy(room + sizeof item, name, sizeof name - 1u);
     posting_kit_i64(test, posting_bench_step(&approval_kit_system, EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE, __LINE__);
+    if (mode == EDITORIAL_MODE_API) posting_kit_i64(test, e2e_set_switch(&approval_kit_system, approval_kit_channel, 1u), EVSTEP_DONE, __LINE__);
 }
 
 static e2e_post_spec approval_kit_spec(uint8_t channel, uint8_t pictures) {

@@ -197,4 +197,8 @@ range field channel 1 16
 37 channels.picture_said a54c0e4255211d0defa8eb87a6d699e7f96438360f02a6e9556f12522b1c2c64
 range field channel 1 16
 range field said 1 4
-head 38 ee635d90f55e66ce509ea89240a4f1085d98e184a9e7296f589f5c508d26e067
+38 channels.switch_asked 9a9afe586c99426af92da89d29429442a86644a2a05c4740afd525960f5bbedf
+range field person 1 4294967295
+range field channel 1 16
+range field has_code 0 1
+head 39 e9a7b5dd4b9227031f3d75adfb3e7fde70a747a633803f3a785c676c90beaa2c

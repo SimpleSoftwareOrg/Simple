@@ -29,7 +29,7 @@ enum {
 };
 
 enum {
-    EDITORIAL_ENTRIES = 74,
+    EDITORIAL_ENTRIES = 75,
     EDITORIAL_LIBRARIES = 4,
     EDITORIAL_LANGS_BYTES = 8,
     EDITORIAL_IMAGES_MAX = 4,
@@ -459,6 +459,7 @@ extern const ev_entry editorial_channel_account_entry;
 extern const ev_catalog editorial_catalog;
 
 #include "systems/posting/editorial/catalog/editorial_posting.h"
+#include "systems/posting/editorial/catalog/editorial_switch.h"
 #include "systems/posting/editorial/editorial_follow/editorial_follow.h"
 
 #endif

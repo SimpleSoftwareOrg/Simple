@@ -150,6 +150,16 @@ an older build while any channel is on.
   with its time. Switch the channel on last.
 - **When nobody made the list:** for a post you know of, call `posting_withdraw`, `posting_edit`, `posting_approve` and `posting_schedule`.
 
+### The list before a channel is switched on (from the change "switching a channel on shows what then goes out")
+
+- **Applies** while posts, corrections or deletions wait on a channel. To see whether a build contains the change: the directory
+  `systems/posting/editorial/switch_look`.
+- **What happens:** the older build switches a channel on with one call and without a list, and everything that waits goes out at once. It
+  also leaves the switch on when a channel is disabled, so enabling the channel sends at once.
+- **Instead:** while the older build runs, read `posting_waiting` on every page before `posting_switch_set` or `posting_channel_set` with
+  `"enabled":true`, and withdraw what should not go out.
+- **Check afterwards:** nothing is needed; the newer build asks with the list again.
+
 ### The mark of the test bot (from the change that adds the setting `test_account`)
 
 - **Applies** while any channel has `account=TEST` (`posting_setup_show` with `{"section":"all"}`). To see whether a

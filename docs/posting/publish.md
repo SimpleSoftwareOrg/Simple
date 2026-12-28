@@ -216,7 +216,10 @@ While `shadow`:
 - `drafting`, `rules`, `editorial.post_approved`, and `schedule` run normally.
 - Drafts can be inspected and compared side by side with what the old publisher posted.
 - `chan_sync` sends **nothing** (`outcall.want` and `outcall.request` are suppressed; `pub_due` waits or logs shadow).
-No config file flag or system/worker event may flip the switch on.
+No config file flag or system/worker event may flip the switch on. The call of the owner writes `channels.switch_asked`; `editorial`
+answers it with the list of what would go out by itself, or, when nothing would or the call carries the code of that list, writes
+`editorial.switch_agreed`. Only then does `chan_setup` write `channels.switch_set` with `enabled` 1. Disabling a channel, or giving it to
+people or the desk, writes `channels.switch_set` with `enabled` 0.
 
 **Cutover day order (one channel at a time):**
 1. Review shadow drafts against recent posts from the old publisher; verify text, images, times, and credentials.
