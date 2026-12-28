@@ -4,12 +4,28 @@
 #include "apps/club/clubd/tests/page_press_ask_sheet_kit.h"
 #include "ctest/ctest.h"
 
-enum { CHANGE_GROUPS = 5, CHANGE_GROUP = 3 };
+enum {
+    CHANGE_TEXT,
+    CHANGE_BUTTON_ADDRESS,
+    CHANGE_PICTURE_NAME,
+    CHANGE_PICTURE_ORDER,
+    CHANGE_PICTURE_ADDRESS,
+    CHANGE_EVENT_TITLE,
+    CHANGE_START,
+    CHANGE_END,
+    CHANGE_ZONE,
+    CHANGE_CHANNEL_NAME,
+    CHANGE_OTHER_LAST_FOUR,
+    CHANGE_SAME_LAST_FOUR,
+    CHANGE_SWITCHED_OFF,
+    CHANGE_PLAN_DAY,
+    CHANGE_APPROVAL_ENDED,
+    CHANGE_CASES
+};
 
 typedef bool (*change_fn)(const char *post);
 
 typedef struct change_case {
-    const char *name;
     change_fn apply;
     const char *line;
 } change_case;
@@ -114,22 +130,22 @@ static bool change_approval_ended(const char *post) {
     return sheet_kit_on_post("edit", post, ",\"text\":\"Paper Lanterns\"");
 }
 
-static const change_case change_cases[] = {
-    {"text", change_text, "Lanterns at nine.|"},
-    {"button address", change_button, "|Button: https://club.example/tickets/paper-lanterns-01-18/|"},
-    {"picture name", change_picture_name, "|Picture: tall (mark 19D3)|"},
-    {"picture order", change_picture_order, "|Picture: wide (mark 19D3)|Picture: poster (mark BED9)|"},
-    {"picture address", change_picture_address, "|Picture: poster (mark 97A0)|"},
-    {"event title", change_title, "|Event: Paper Lantern2|"},
-    {"start", change_start, "|Starts: Monday, 18 January 2027 at 22:30|"},
-    {"end", change_end, "|Ends: Tuesday, 19 January 2027 at 00:30|"},
-    {"zone", change_zone, "|Starts: Monday, 18 January 2027 at 22:30|"},
-    {"channel name", change_channel_name, "Channel: tg_news|"},
-    {"other last four", change_other_chat, "(chat ending in 7770), as a feed post (mark "},
-    {"same last four", change_same_digits, "(chat ending in 7776), as a feed post (mark 0221)|"},
-    {"switched off", change_switch_off, "|After your yes: nothing goes out while publishing is switched off"},
-    {"plan day", change_plan_day, "|Proposed: Saturday, 16 January 2027 at 10:30,"},
-    {"approval ended", change_approval_ended, "|Button: https://club.example/tickets/paper-lanterns-01-18/|"},
+static const change_case change_cases[CHANGE_CASES] = {
+    [CHANGE_TEXT] = {change_text, "Lanterns at nine.|"},
+    [CHANGE_BUTTON_ADDRESS] = {change_button, "|Button: https://club.example/tickets/paper-lanterns-01-18/|"},
+    [CHANGE_PICTURE_NAME] = {change_picture_name, "|Picture: tall (mark 19D3)|"},
+    [CHANGE_PICTURE_ORDER] = {change_picture_order, "|Picture: wide (mark 19D3)|Picture: poster (mark BED9)|"},
+    [CHANGE_PICTURE_ADDRESS] = {change_picture_address, "|Picture: poster (mark 97A0)|"},
+    [CHANGE_EVENT_TITLE] = {change_title, "|Event: Paper Lantern2|"},
+    [CHANGE_START] = {change_start, "|Starts: Monday, 18 January 2027 at 22:30|"},
+    [CHANGE_END] = {change_end, "|Ends: Tuesday, 19 January 2027 at 00:30|"},
+    [CHANGE_ZONE] = {change_zone, "|Starts: Monday, 18 January 2027 at 22:30|"},
+    [CHANGE_CHANNEL_NAME] = {change_channel_name, "Channel: tg_news|"},
+    [CHANGE_OTHER_LAST_FOUR] = {change_other_chat, "(chat ending in 7770), as a feed post (mark "},
+    [CHANGE_SAME_LAST_FOUR] = {change_same_digits, "(chat ending in 7776), as a feed post (mark 0221)|"},
+    [CHANGE_SWITCHED_OFF] = {change_switch_off, "|After your yes: nothing goes out while publishing is switched off"},
+    [CHANGE_PLAN_DAY] = {change_plan_day, "|Proposed: Saturday, 16 January 2027 at 10:30,"},
+    [CHANGE_APPROVAL_ENDED] = {change_approval_ended, "|Button: https://club.example/tickets/paper-lanterns-01-18/|"},
 };
 
 static bool change_keep_before(void) {
@@ -146,43 +162,73 @@ static void t_time_alone_changes_no_line(ctest_t *test) {
     CHECK_EQ_STR(test, sheet_kit_hash, change_before_hash);
 }
 
-_Static_assert(sizeof change_cases / sizeof change_cases[0] == CHANGE_GROUPS * CHANGE_GROUP, "every case is in a group");
-
 static void change_check(ctest_t *test, const change_case *one) {
+    CHECK(test, sheet_kit_start() && sheet_kit_event(change_post) && change_keep_before());
+    CHECK(test, strstr(change_before_lines, one->line) == NULL);
+    CHECK(test, one->apply(change_post) && sheet_kit_ask(change_post));
     CHECK(test, strcmp(sheet_kit_hash, change_before_hash) != 0);
     CHECK(test, strcmp(sheet_kit_lines, change_before_lines) != 0);
     CHECK(test, strstr(sheet_kit_lines, one->line) != NULL);
-    if (strstr(sheet_kit_lines, one->line) == NULL) printf("failed case: %s\n", one->name);
 }
 
-static void change_group(ctest_t *test, size_t group) {
-    for (size_t index = group * CHANGE_GROUP; index < (group + 1u) * CHANGE_GROUP; index++) {
-        const change_case *one = &change_cases[index];
-        CHECK(test, sheet_kit_start() && sheet_kit_event(change_post) && change_keep_before());
-        CHECK(test, strstr(change_before_lines, one->line) == NULL);
-        CHECK(test, one->apply(change_post) && sheet_kit_ask(change_post));
-        change_check(test, one);
-    }
+static void t_change_text(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_TEXT]);
 }
 
-static void t_changes_text_and_pictures(ctest_t *test) {
-    change_group(test, 0);
+static void t_change_button(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_BUTTON_ADDRESS]);
 }
 
-static void t_changes_pictures_and_title(ctest_t *test) {
-    change_group(test, 1);
+static void t_change_picture_name(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_PICTURE_NAME]);
 }
 
-static void t_changes_times_and_zone(ctest_t *test) {
-    change_group(test, 2);
+static void t_change_picture_order(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_PICTURE_ORDER]);
 }
 
-static void t_changes_channel_and_place(ctest_t *test) {
-    change_group(test, 3);
+static void t_change_picture_address(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_PICTURE_ADDRESS]);
 }
 
-static void t_changes_switch_day_and_approval(ctest_t *test) {
-    change_group(test, 4);
+static void t_change_title(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_EVENT_TITLE]);
+}
+
+static void t_change_start(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_START]);
+}
+
+static void t_change_end(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_END]);
+}
+
+static void t_change_zone(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_ZONE]);
+}
+
+static void t_change_channel_name(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_CHANNEL_NAME]);
+}
+
+static void t_change_other_chat(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_OTHER_LAST_FOUR]);
+}
+
+static void t_change_same_digits(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_SAME_LAST_FOUR]);
+}
+
+static void t_change_switch_off(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_SWITCHED_OFF]);
+}
+
+static void t_change_plan_day(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_PLAN_DAY]);
+}
+
+static void t_change_approval_ended(ctest_t *test) {
+    change_check(test, &change_cases[CHANGE_APPROVAL_ENDED]);
 }
 
 static void t_test_place_is_not_the_live_one(ctest_t *test) {
@@ -196,7 +242,19 @@ static void t_test_place_is_not_the_live_one(ctest_t *test) {
 
 CTEST_SUITE("clubd_page_press_ask_sheet_change",
             {"time_alone_changes_no_line", t_time_alone_changes_no_line},
-            {"text_and_pictures", t_changes_text_and_pictures}, {"pictures_and_title", t_changes_pictures_and_title},
-            {"times_and_zone", t_changes_times_and_zone}, {"channel_and_place", t_changes_channel_and_place},
-            {"switch_day_and_approval", t_changes_switch_day_and_approval},
+            {"text", t_change_text},
+            {"button_address", t_change_button},
+            {"picture_name", t_change_picture_name},
+            {"picture_order", t_change_picture_order},
+            {"picture_address", t_change_picture_address},
+            {"event_title", t_change_title},
+            {"start", t_change_start},
+            {"end", t_change_end},
+            {"zone", t_change_zone},
+            {"channel_name", t_change_channel_name},
+            {"other_last_four", t_change_other_chat},
+            {"same_last_four", t_change_same_digits},
+            {"switched_off", t_change_switch_off},
+            {"plan_day", t_change_plan_day},
+            {"approval_ended", t_change_approval_ended},
             {"test_place_is_not_the_live_one", t_test_place_is_not_the_live_one})

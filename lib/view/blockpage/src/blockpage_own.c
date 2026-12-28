@@ -67,7 +67,17 @@ static void own_scroll(blockpage_work *work, const blockpage_columns *columns, u
     if (blockpage_lists_pages(build)) frame_put(out, ",'_pages'", own_none);
     blockpage_columns_names(out, columns);
     if (build->has_body) frame_put(out, ",'c_body'", own_none);
+    if (blockpage_has_ways(build)) frame_put(out, ",'_ways'", own_none);
     frame_put(out, blockpage_names_who(build) && !blockpage_has_side(build) ? ",'_quiet','_who','_answers']}" : ",'_quiet','_answers']}", own_none);
+}
+
+static void own_tail_parts(blockpage_work *work) {
+    if (blockpage_has_ways(work->build)) blockpage_ways_parts(work);
+    if (blockpage_has_menu(work->build)) blockpage_menu_parts(work);
+    if (blockpage_lists_pages(work->build)) blockpage_pages_parts(work);
+    frame_put(&work->parts, own_foot, own_none);
+    if (blockpage_names_who(work->build)) frame_put(&work->parts, own_who, own_none);
+    frame_answers(&work->parts);
 }
 
 static void own_parts(blockpage_work *work) {
@@ -83,11 +93,7 @@ static void own_parts(blockpage_work *work) {
         blockpage_rest_parts(&work->parts);
         frame_put(&work->parts, own_shared, own_none);
     }
-    if (blockpage_has_menu(work->build)) blockpage_menu_parts(work);
-    if (blockpage_lists_pages(work->build)) blockpage_pages_parts(work);
-    frame_put(&work->parts, own_foot, own_none);
-    if (blockpage_names_who(work->build)) frame_put(&work->parts, own_who, own_none);
-    frame_answers(&work->parts);
+    own_tail_parts(work);
 }
 
 static void own_sentence(blockpage_work *work) {

@@ -132,21 +132,35 @@ static root_pages_verdict root_pages_judged(const root_memory *memory, const roo
     return verdict;
 }
 
-static uint64_t root_pages_switch_take(const root_crew *crew, const char *label, core_str_t line, root_page_switch_fn reader) {
+static bool root_pages_switch_read(core_str_t line, root_page_switch_fn reader, uint64_t *bits, char *bad) {
+    memset(bad, 0, ROOT_PAGE_SWITCH_BAD_BYTES + 1);
+    if (reader == NULL || line.ptr == NULL || line.len == 0) return true;
+    bool understood = reader(line, bits, bad, ROOT_PAGE_SWITCH_BAD_BYTES + 1);
+    bad[ROOT_PAGE_SWITCH_BAD_BYTES] = '\0';
+    return understood;
+}
+
+static uint64_t root_pages_off_take(const root_crew *crew, root_page_switch_fn reader) {
     uint64_t bits = 0;
     char bad[ROOT_PAGE_SWITCH_BAD_BYTES + 1];
-    if (reader == NULL || line.ptr == NULL || line.len == 0) return 0;
-    memset(bad, 0, sizeof bad);
-    if (reader(line, &bits, bad, sizeof bad)) return bits;
-    bad[sizeof bad - 1u] = '\0';
-    (void)root_fail_on(crew, label, core_str_from_cstr(bad));
+    if (root_pages_switch_read(root_pages_line(crew->memory, "PAGE_OFF"), reader, &bits, bad)) return bits;
+    (void)root_fail_on(crew, bits == 0 ? "PAGE_OFF is not understood, no page is off: " : "PAGE_OFF is not understood in full, the pages known here stay off: ",
+                       core_str_from_cstr(bad));
+    return bits;
+}
+
+static uint64_t root_pages_press_take(const root_crew *crew, root_page_switch_fn reader) {
+    uint64_t bits = 0;
+    char bad[ROOT_PAGE_SWITCH_BAD_BYTES + 1];
+    if (root_pages_switch_read(root_pages_line(crew->memory, "PAGE_PRESS"), reader, &bits, bad)) return bits;
+    (void)root_fail_on(crew, "PAGE_PRESS is not understood: ", core_str_from_cstr(bad));
     return 0;
 }
 
 static void root_pages_switches_take(const root_crew *crew, const root_club_page *page) {
     root_pages *pages = &crew->memory->pages;
-    pages->off = root_pages_switch_take(crew, "PAGE_OFF is not understood: ", root_pages_line(crew->memory, "PAGE_OFF"), page->read_off);
-    pages->press = root_pages_switch_take(crew, "PAGE_PRESS is not understood: ", root_pages_line(crew->memory, "PAGE_PRESS"), page->read_press);
+    pages->off = root_pages_off_take(crew, page->read_off);
+    pages->press = root_pages_press_take(crew, page->read_press);
 }
 
 void root_pages_take(const root_crew *crew, const root_club_page *page) {

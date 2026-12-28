@@ -219,26 +219,94 @@ static void t_a_page_below_leads_back_and_from_day_to_day(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__top"), "_back_row _again_row");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title");
     CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Back to Nights\"}") && blockpage_kit_shows(kit, "\"name\":\"_back./nights\""));
-    kit->page.earlier = (blockpage_way){.address = menu_str("/nights/25"), .says = menu_str("Friday 25 December")};
-    kit->page.later = (blockpage_way){.address = menu_str("/nights/27"), .says = menu_str("Sunday 27 December")};
+    CHECK(test, blockpage_kit_part(kit, "_ways") == NULL);
+    kit->page.earlier = (blockpage_way){.address = menu_str("/nights/25"), .says = menu_str("Fri 25 Dec"),
+                                        .spoken = menu_str("The night before, Friday 25 December")};
+    kit->page.later = (blockpage_way){.address = menu_str("/nights/27"), .says = menu_str("Sun 27 Dec"),
+                                      .spoken = menu_str("The night after, Sunday 27 December")};
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_earlier _title _later");
-    CHECK(test, blockpage_kit_shows(kit, "{\"label\":\"Friday 25 December\"}") && blockpage_kit_shows(kit, "{\"label\":\"Sunday 27 December\"}"));
-    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_earlier__t", "text"), menu_str("\u2039")));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_earlier_row _later_row");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/earlier_said"), "The night before, Friday 25 December");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/later_said"), "The night after, Sunday 27 December");
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_earlier__sign", "name"), menu_str("arrowBack")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_later__sign", "name"), menu_str("arrowForward")));
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_back__sign", "name"), menu_str("arrowBack")));
 }
 
 static void t_a_way_needs_an_address_and_a_word(ctest_t *test) {
     blockpage_kit *kit = blockpage_kit_begin(1);
-    kit->page.later = (blockpage_way){.address = menu_str("/nights/27"), .says = menu_str("Sunday 27 December")};
+    kit->page.wide = 390;
+    kit->page.later = (blockpage_way){.address = menu_str("/nights/27"), .says = menu_str("Sun 27 Dec")};
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_head__day");
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head__day"), "_title _later");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_later_row");
     kit->page.later.says = (core_str_t){0};
-    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL);
-    kit->page.later = (blockpage_way){.says = menu_str("Sunday 27 December")};
-    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL);
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL && blockpage_kit_part(kit, "_ways") == NULL);
+    kit->page.later = (blockpage_way){.says = menu_str("Sun 27 Dec")};
+    CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL && blockpage_kit_part(kit, "_ways") == NULL);
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 way to another page.");
+}
+
+static void menu_check_way_tones(ctest_t *test, const blockpage_kit *kit) {
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_earlier", "variant"), menu_str("borderless")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_later", "variant"), menu_str("borderless")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_earlier__sign", "juiTone"), menu_str("accent")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_earlier__t", "juiTone"), menu_str("accent")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_later__sign", "juiTone"), menu_str("accent")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_later__t", "juiTone"), menu_str("accent")));
+}
+
+static void t_the_ways_stand_at_the_foot_in_one_row(ctest_t *test) {
+    blockpage_kit *kit = menu_page(4, 390);
+    kit->page.earlier = (blockpage_way){.address = menu_str("/night/2027-01-15"), .says = menu_str("Fri 15 Jan"),
+                                        .spoken = menu_str("The night before, Friday 15 January")};
+    kit->page.later = (blockpage_way){.address = menu_str("/night/2027-01-17"), .says = menu_str("Sun 17 Jan"),
+                                      .spoken = menu_str("The night after, Sunday 17 January")};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _ways _quiet _answers");
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_ways", "component"), menu_str("Row")));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_ways", "justify"), menu_str("spaceBetween")));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_earlier_row _later_row");
+    CHECK(test, blockpage_kit_shows(kit, "\"juiRows\":true"));
+    menu_check_way_tones(test, kit);
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/earlier"), "Fri 15 Jan");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/later"), "Sun 17 Jan");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/earlier_said"), "The night before, Friday 15 January");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/later_said"), "The night after, Sunday 17 January");
+}
+
+static void t_the_ways_stand_below_each_other_when_narrow(ctest_t *test) {
+    blockpage_kit *kit = menu_page(4, 359);
+    kit->page.earlier = (blockpage_way){.address = menu_str("/night/2027-01-15"), .says = menu_str("Fri 15 Jan")};
+    kit->page.later = (blockpage_way){.address = menu_str("/night/2027-01-17"), .says = menu_str("Sun 17 Jan")};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_ways", "component"), menu_str("Column")));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_earlier_row _later_row");
+    kit->page.wide = 360;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_ways", "component"), menu_str("Row")));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/later"), "Sun 17 Jan");
+    CHECK(test, blockpage_kit_shows(kit, "\"label\":{\"@path\":\"/_/later\"}"));
+}
+
+static void t_one_way_keeps_its_side(ctest_t *test) {
+    blockpage_kit *kit = menu_page(4, 390);
+    kit->page.earlier = (blockpage_way){.address = menu_str("/night/2027-01-15"), .says = menu_str("Fri 15 Jan")};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_earlier_row");
+    kit->page.earlier = (blockpage_way){0};
+    kit->page.later = (blockpage_way){.address = menu_str("/night/2027-01-17"), .says = menu_str("Sun 17 Jan")};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_later_row");
+}
+
+static void t_no_neighbour_no_row(ctest_t *test) {
+    blockpage_kit *kit = menu_page(4, 390);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, blockpage_kit_part(kit, "_ways") == NULL);
+    CHECK(test, blockpage_kit_part(kit, "_earlier") == NULL);
+    CHECK(test, blockpage_kit_part(kit, "_later") == NULL);
 }
 
 static const char menu_pressed[] =
@@ -316,4 +384,8 @@ CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_r
             {"a_block_has_the_room_beside_the_menu", t_a_block_has_the_room_beside_the_menu},
             {"a_button_that_is_only_words_has_no_arrow", t_a_button_that_is_only_words_has_no_arrow},
             {"a_button_can_be_only_its_words", t_a_button_can_be_only_its_words},
-            {"two_below_lights_what_it_is_under", t_a_page_two_below_lights_what_it_is_under})
+            {"two_below_lights_what_it_is_under", t_a_page_two_below_lights_what_it_is_under},
+            {"the_ways_stand_at_the_foot_in_one_row", t_the_ways_stand_at_the_foot_in_one_row},
+            {"the_ways_stand_below_each_other_when_narrow", t_the_ways_stand_below_each_other_when_narrow},
+            {"one_way_keeps_its_side", t_one_way_keeps_its_side},
+            {"no_neighbour_no_row", t_no_neighbour_no_row})

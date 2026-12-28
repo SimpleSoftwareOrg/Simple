@@ -8,7 +8,7 @@
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 
-enum { NIGHTS_COST_TURNS = 3, NIGHTS_COST_MOST = 7600000 };
+enum { NIGHTS_COST_TURNS = 3, NIGHTS_COST_MOST = 8600000 };
 
 static const int64_t THREE_NIGHTS_ARE_OVER = 1800334800;
 

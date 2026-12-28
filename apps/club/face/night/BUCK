@@ -10,7 +10,6 @@ c_library(
         "src/night_lead_next.c",
         "src/night_read.c",
         "src/night_running.c",
-        "src/night_side.c",
         "src/night_table.c",
     ],
     headers = [
@@ -18,6 +17,7 @@ c_library(
         "src/night_internal.h",
     ],
     deps = [
+        "//apps/club/face/evening:evening",
         "//apps/club/face/lead:lead",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",

@@ -69,7 +69,8 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
 static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
                                          "localStorage.removeItem(`was.${number}`);", "if (!key.startsWith(\"was.\")) continue;",
                                          "const note = { t: Date.now(), m: here.me ?? me ?? \"\", p: here.at, ",
-                                         "n: String((named === true ? here.title : kind) ?? \"\").slice(0, 80) };"};
+                                         "n: String((named === true ? here.title : kind) ?? \"\").slice(0, 80), ",
+                                         "s: sent.tap === HARMLESS ? sent.thing : \"\" };"};
 
 static void t_the_script_keeps_only_the_notes_of_presses(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_keeps / sizeof club_keeps[0]; index++) {
@@ -123,7 +124,8 @@ static const club_part club_parts[] = {{"byId(\"stage\")", " id=\"stage\""},
                                        {"byId(\"screen\")", " id=\"screen\""},
                                        {"byId(\"notice\")", " id=\"notice\""},
                                        {"byId(\"notice-text\")", " id=\"notice-text\""},
-                                       {"byId(\"notice-link\")", " id=\"notice-link\""}};
+                                       {"byId(\"notice-link\")", " id=\"notice-link\""},
+                                       {"byId(\"notice-ok\")", " id=\"notice-ok\""}};
 
 static void t_every_part_the_script_looks_for_is_on_the_page(ctest_t *test) {
     uint32_t asked = 0;
@@ -366,9 +368,10 @@ static const char *const club_press_pieces[] = {
     "const { status, text } = await request(\"/press\", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent));",
     "method: body ? \"POST\" : \"GET\", body, credentials: \"same-origin\", redirect: \"manual\",",
     "headers: body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
-    "if (!keep(sent.number, note) && sent.tap !== \"knowhow.read\") {",
+    "const HARMLESS = \"knowhow.read\";",
+    "if (!keep(sent.number, note) && !note.s) {",
     "const end = status === 200 ? data?.outcome : shut && \"not_done\";",
-    "if (end === \"done\") await look(goal);",
+    "if (note.s && old.s === note.s && (!old.o || old.o === \"unknown\")) forget(number);\n    await look(goal);",
     "else if ([401, 429].includes(status)) refused(status);",
     "const shut = [403, 404].includes(status);",
     "else if (!end && words) say(\"refused\", words, \"OK\", calm);",
