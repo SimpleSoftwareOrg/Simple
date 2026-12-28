@@ -12,6 +12,10 @@ static const char quiet_text[] = "not sent: its day was made a quiet day while i
 static const char online_text[] = "not sent: this post is online already";
 static const char hand_post_text[] = "not sent: this channel was set to be worked by hand";
 static const char hand_change_text[] = "not done: this channel was set to be worked by hand";
+static const char replaced_text[] = "not sent: its picture was replaced since it was written; look at it, edit the post, approve again";
+static const char gone_text[] = "not sent: its picture is gone from the store; edit the post";
+static const char unchecked_text[] =
+    "not sent: the picture store gave no answer, so nobody knows whether the picture is the approved one";
 
 typedef enum refused_why {
     REFUSED_NOT = 0,
@@ -23,7 +27,10 @@ typedef enum refused_why {
     REFUSED_BY_HAND_CHANGE = 6,
     REFUSED_QUIET = 7,
     REFUSED_ONLINE = 8,
-    REFUSED_WHYS = 9
+    REFUSED_REPLACED = 9,
+    REFUSED_GONE = 10,
+    REFUSED_UNCHECKED = 11,
+    REFUSED_WHYS = 12
 } refused_why;
 
 static const core_str_t refused_text[REFUSED_WHYS] = {
@@ -35,9 +42,14 @@ static const core_str_t refused_text[REFUSED_WHYS] = {
     [REFUSED_ONLINE] = {online_text, sizeof online_text - 1},
     [REFUSED_BY_HAND_POST] = {hand_post_text, sizeof hand_post_text - 1},
     [REFUSED_BY_HAND_CHANGE] = {hand_change_text, sizeof hand_change_text - 1},
+    [REFUSED_REPLACED] = {replaced_text, sizeof replaced_text - 1},
+    [REFUSED_GONE] = {gone_text, sizeof gone_text - 1},
+    [REFUSED_UNCHECKED] = {unchecked_text, sizeof unchecked_text - 1},
 };
 
-_Static_assert(sizeof late_text - 1 <= CHANNELS_REFUSAL_TEXT_MAX, "the longest refusal fits its text");
+_Static_assert(sizeof unchecked_text - 1 <= CHANNELS_REFUSAL_TEXT_MAX, "the longest refusal fits its text");
+_Static_assert(sizeof replaced_text <= sizeof unchecked_text && sizeof gone_text <= sizeof unchecked_text, "so do the pictures' own");
+_Static_assert(sizeof late_text <= sizeof unchecked_text, "and the late one");
 _Static_assert(sizeof not_free_text <= sizeof late_text && sizeof no_room_text <= sizeof late_text, "the other refusals fit as well");
 _Static_assert(sizeof unable_text <= sizeof late_text && sizeof quiet_text <= sizeof late_text, "the shortest one too");
 _Static_assert(sizeof online_text <= sizeof late_text, "and what is online");
@@ -87,6 +99,25 @@ static refused_why last_look_why(const chan_sync_after *after, const chan_sync_i
     return why == POSTING_STAY_QUIET ? REFUSED_QUIET : REFUSED_NOT;
 }
 
+static bool asks_picture(const chan_sync_after *after, const chan_sync_item *item) {
+    posting_content_pictures found = {0};
+    if (!chan_sync_is_send(item) || (after->book.channels[item->channel - 1].flags & EDITORIAL_CHAN_ASKS_PICTURE) == 0) return false;
+    return posting_content_picture_count(after->content, item->post_id, &found) && found.ready > 0;
+}
+
+chan_sync_picture_step chan_sync_picture_of(const chan_sync_after *after, const chan_sync_item *item) {
+    if (!asks_picture(after, item)) return CHAN_PICTURE_GO;
+    if (posting_content_since(after->content, item->post_id) <= 0) return CHAN_PICTURE_UNCHECKED;
+    return chan_sync_picture_gate(&after->book.pictures[item->channel - 1], item->pub_id, after->head.time_us);
+}
+
+static refused_why picture_why(const chan_sync_after *after, const chan_sync_item *item) {
+    const chan_sync_picture_step step = chan_sync_picture_of(after, item);
+    if (step == CHAN_PICTURE_REPLACED) return REFUSED_REPLACED;
+    if (step == CHAN_PICTURE_GONE) return REFUSED_GONE;
+    return step == CHAN_PICTURE_UNCHECKED ? REFUSED_UNCHECKED : REFUSED_NOT;
+}
+
 static refused_why refusal_of(const chan_sync_after *after, const chan_sync_item *item) {
     const refused_why why = other_message_why(after, item);
     if (why == REFUSED_NOT_FREE) return why;
@@ -94,7 +125,8 @@ static refused_why refusal_of(const chan_sync_after *after, const chan_sync_item
     if (has_lost_the_right(after, item)) return REFUSED_UNABLE;
     if (why != REFUSED_NOT) return why;
     if (chan_sync_too_late(&after->book, item, posting_media_time_utc(after->head.time_us))) return REFUSED_LATE;
-    return last_look_why(after, item);
+    const refused_why stays = last_look_why(after, item);
+    return stays != REFUSED_NOT ? stays : picture_why(after, item);
 }
 
 static void fill_ended(channels_ended *ended, const chan_sync_item *item, refused_why why) {

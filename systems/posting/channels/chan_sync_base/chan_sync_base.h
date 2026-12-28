@@ -16,6 +16,8 @@ enum {
     CHAN_SYNC_MODE_MANUAL = 2,
     CHAN_SYNC_MODE_DESK = 3,
     CHAN_SYNC_ROOM_HOLD_S = 60,
+    CHAN_SYNC_PICTURE_WAIT_S = 60,
+    CHAN_SYNC_PICTURE_TRIES = 5,
     CHAN_SYNC_CHECKS_MAX = 5,
     CHAN_SYNC_PERSON_ROOM_S = 900,
     CHAN_SYNC_CHECK_BASE_S = 60,
@@ -138,9 +140,28 @@ typedef struct chan_sync_item {
     uint8_t reserved[5];
 } chan_sync_item;
 
+typedef struct chan_sync_picture {
+    uint8_t pub_id[CHANNELS_ID_BYTES];
+    int64_t asked_us;
+    int64_t said_us;
+    uint8_t tries;
+    uint8_t said;
+    uint8_t reserved[6];
+} chan_sync_picture;
+
+typedef enum chan_sync_picture_step {
+    CHAN_PICTURE_ASK = 1,
+    CHAN_PICTURE_HOLD = 2,
+    CHAN_PICTURE_GO = 3,
+    CHAN_PICTURE_REPLACED = 4,
+    CHAN_PICTURE_GONE = 5,
+    CHAN_PICTURE_UNCHECKED = 6
+} chan_sync_picture_step;
+
 typedef struct chan_sync_book {
     chan_sync_channel channels[CHANNELS_CHANNELS_MAX];
     chan_sync_item items[CHAN_SYNC_QUEUE_CAP];
+    chan_sync_picture pictures[CHANNELS_CHANNELS_MAX];
     uint64_t next_order;
     uint32_t next_call;
     uint32_t wake_s;
@@ -196,6 +217,13 @@ uint32_t chan_sync_gap_left(const chan_sync_channel *chan, int64_t now_utc);
 uint32_t chan_sync_pick_waiting(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel);
 uint32_t chan_sync_pick_due(const chan_sync_book *book, uint8_t channel, int64_t now_utc);
+
+chan_sync_picture_step chan_sync_picture_gate(const chan_sync_picture *row, const uint8_t pub_id[CHANNELS_ID_BYTES], int64_t now_us);
+void chan_sync_picture_on_wanted(chan_sync_picture *row, const ev_head *head, const channels_picture_wanted *event);
+void chan_sync_picture_on_said(chan_sync_picture *row, const ev_head *head, const channels_picture_said *event);
+void chan_sync_picture_on_ended(chan_sync_picture *row, const channels_ended *event);
+uint32_t chan_sync_picture_hold_s(const chan_sync_book *book, uint8_t channel, int64_t now_us);
+uint32_t chan_sync_pick_follow(const chan_sync_book *book, uint8_t channel);
 
 const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_t channel);
 bool chan_sync_chan_usable(const chan_sync_channel *chan);

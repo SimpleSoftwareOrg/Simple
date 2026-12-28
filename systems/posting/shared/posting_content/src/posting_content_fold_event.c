@@ -24,7 +24,9 @@ static posting_content_event *reset_or_get_event(posting_content_state *state, c
     if (slot == PC_NO_SLOT) return NULL;
     memcpy(before, state->events[slot].event_id, sizeof before);
     posting_event_book_open(&state->events[slot], fact.event_id, pc_take_order(state));
-    if (memcmp(before, fact.event_id, sizeof before) != 0) pc_keep_hashes_of_event(state, before);
+    if (memcmp(before, fact.event_id, sizeof before) != 0) {
+        pc_keep_hashes_of_event(state, before);
+    }
     return &state->events[slot];
 }
 
@@ -139,6 +141,7 @@ void posting_content_book_on_eimg(void *raw, const ev_head *head, const calendar
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_IMAGES});
     if (dest == NULL) return;
     posting_event_book_put_images(dest, &images);
+    pc_note_pictures(state, event->event_id, head->time_us);
     pc_keep_hashes_of_event(state, event->event_id);
 }
 
