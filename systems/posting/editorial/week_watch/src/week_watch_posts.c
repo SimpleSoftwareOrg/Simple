@@ -120,7 +120,9 @@ void week_watch_text(week_watch_state *state, const week_watch_written *written)
 
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_post_slot(state, post_id);
-    if (slot < WEEK_WATCH_POSTS) state->posts[slot].sent = state->posts[slot].written;
+    if (slot >= WEEK_WATCH_POSTS) return;
+    week_watch_take_mark(state, state->posts[slot].start_utc, &state->posts[slot].written);
+    state->posts[slot].sent = state->posts[slot].written;
 }
 
 void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {

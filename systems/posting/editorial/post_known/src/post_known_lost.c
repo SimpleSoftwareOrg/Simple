@@ -1,10 +1,12 @@
 #include <string.h>
 
+#include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/post_known/post_known.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book_list.h"
 #include "systems/posting/editorial/sent_place/sent_place.h"
+#include "systems/posting/editorial/week_words/week_words.h"
 
 static bool post_known_rule_check(const post_known_books *books, const posts_entry *entry, lost_words_rule *rule) {
     posting_content_approval found;
@@ -34,12 +36,30 @@ void post_known_rule_step(const post_known_books *books, const posts_entry *entr
     if (lost_words_rule_todo_of(&rule, &step->todo)) step->sends = lost_words_rule_sends(&rule);
 }
 
+bool post_known_week_took_the_yes(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (books->content == NULL || books->alerts == NULL || !posting_content_approval_of(books->content, post_id, &found)) return false;
+    if ((found.marks & POSTING_ROUTE_WEEK_CHANGED) == 0 || posting_content_stays_online(&found)) return false;
+    return posting_alerts_is_open(books->alerts, POSTING_ALERT_APPROVAL_LOST, post_id);
+}
+
+static void post_known_put_lost_week(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost) {
+    const lost_words_plan plan = {.content = books->content, .post_id = lost->post_id, .stale_reason = lost->reason};
+    const week_words_ask ask = {.post_id = lost->post_id, .now_utc = posting_event_times_now(&books->content->times), .lead = " "};
+    lost_words_why(buf, &plan);
+    (void)week_words_put(buf, &books->alerts->week, &ask);
+}
+
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost) {
     const posting_plan *held;
     lost_words_plan plan;
     if (books == NULL || books->alerts == NULL || buf == NULL || lost == NULL) return;
     if (lost->reason == EDITORIAL_STALE_RULE_CHANGED &&
         post_known_put_rule_why(books, buf, posts_find(books->posts, lost->post_id))) {
+        return;
+    }
+    if (post_known_week_took_the_yes(books, lost->post_id)) {
+        post_known_put_lost_week(books, buf, lost);
         return;
     }
     held = posting_plans_lost(&books->alerts->plans, lost->post_id);

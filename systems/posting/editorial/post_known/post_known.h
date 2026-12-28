@@ -40,6 +40,7 @@ typedef struct post_known_wait {
     uint8_t reserved[7];
 } post_known_wait;
 
+bool post_known_week_took_the_yes(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost);
 bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
 bool post_known_put_rule_parts(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
