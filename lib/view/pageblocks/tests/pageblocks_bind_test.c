@@ -308,6 +308,13 @@ static void t_a_joined_block_names_values_that_are_there(ctest_t *test) {
     CHECK(test, !bind_joined_given((face_given){.argument = "brand", .parameter = "night"}, 1));
     CHECK(test, !bind_joined_given((face_given){.argument = "brand", .parameter = "nobody"}, 1));
     CHECK(test, !bind_joined_given((face_given){.argument = "nothing", .parameter = "many"}, 1));
+    CHECK(test, bind_joined_given((face_given){.argument = "brand", .fixed = "7"}, 1));
+    CHECK_EQ_U64(test, bind_bound.sources[0].given[0].bytes, 1);
+    CHECK_EQ_U64(test, (unsigned char)bind_bound.sources[0].text[0], '7');
+    CHECK(test, bind_bound.sources[0].given[0].parameter == NULL);
+    CHECK(test, !bind_joined_given((face_given){.argument = "nothing", .fixed = "7"}, 1));
+    CHECK(test, !bind_joined_given((face_given){.argument = "brand", .parameter = "many", .fixed = "7"}, 1));
+    CHECK(test, !bind_joined_given((face_given){.argument = "brand", .fixed = ""}, 1));
     const face_given alone = {.argument = "brand", .parameter = "many"};
     (void)bind_begin(PART_LOANS);
     bind_all.sources[0].given = &alone;

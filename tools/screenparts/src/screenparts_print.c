@@ -117,7 +117,7 @@ static void print_icons(const screenparts_job *job) {
 bool screenparts_print(const screenparts_job *job) {
     const json_value_t *chosen = screenparts_get(job->selection, "parts");
     screenparts_part part;
-    print_text(job->source, "#include \"lib/view/screendoc/src/screendoc_internal.h\"\n\nconst char screendoc_catalog[] = ");
+    print_text(job->source, "#include \"lib/view/screendoc/kinds/screendoc_kinds.h\"\n\nconst char screendoc_catalog[] = ");
     print_quoted(job->source, screenparts_text(screenparts_get(job->basic, "catalogId")));
     print_text(job->source, ";\n\n");
     print_icons(job);

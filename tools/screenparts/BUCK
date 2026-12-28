@@ -26,4 +26,10 @@ c_embed(name = "basic_small", src = "tests/fixtures/basic_small.json", symbol = 
 
 c_embed(name = "table_small", src = "tests/fixtures/table_small.json", symbol = "table_small", nul = True)
 
-c_test(name = "screenparts_test", srcs = ["tests/screenparts_test.c"], deps = [":screenparts_lib", ":basic_small", ":table_small"])
+c_embed(name = "form_small", src = "tests/fixtures/form_small.json", symbol = "form_small", nul = True)
+
+c_test(
+    name = "screenparts_test",
+    srcs = ["tests/screenparts_test.c"],
+    deps = [":screenparts_lib", ":basic_small", ":table_small", ":form_small"],
+)

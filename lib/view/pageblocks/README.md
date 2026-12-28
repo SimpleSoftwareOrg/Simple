@@ -118,7 +118,7 @@ A column of the kind link holds `<thing>:<id>` and names in the table the one th
   A value the setting does not take (`screenblock_setting_takes`), or none, is the setting's `first`. So a copy of a block has values of its own, and no
   value from outside reaches a read unchecked. Values without a setting of that name are not looked at. A block binds only if everything its setting takes
   is taken by the argument too. A choice of whole numbers with a counting word (7, 14 or 31 days) fills a number.
-- `given` of a joined block: `{argument, parameter}`, because its document cannot name the arguments of its reads. The same values, the same rights.
+- `given` of a joined block: `{argument, parameter}` or `{argument, fixed}`, because its document cannot name the arguments of its reads. The same values, the same rights.
 - `only`: the one row whose `id` is `plan->thing`. Not found, but rows were left out: could not be read.
 - `join`: the answers are kept as they came, cut at whole rows, and joined after the last one. One missing: the rows of the others and "Some of this could
   not be read just now." No rows then: could not be read, never "nothing".

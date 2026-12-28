@@ -9,9 +9,11 @@
     "Divider": {"weight": 9},
     "Button": {"child": true, "action": true, "variant": ["default", "primary", "borderless"], "weight": 9},
     "Descriptions": {"title": true, "children": true, "columns": 9, "weight": 9},
-    "DescriptionItem": {"label": true, "child": true, "weight": 9}
+    "DescriptionItem": {"label": true, "child": true, "weight": 9},
+    "Calendar": {"value": true, "today": true, "emptyText": true, "children": true, "weight": 9},
+    "CalendarEntry": {"day": true, "text": true, "time": true, "state": true, "action": true, "weight": 9}
   },
-  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"]},
+  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"], "Calendar": ["today", "emptyText", "children"], "CalendarEntry": ["action"]},
   "own": {
     "Card": {"juiTone": {"enum": ["warning"]}},
     "Column": {"juiRows": {"type": "boolean"}},

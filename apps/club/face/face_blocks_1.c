@@ -48,7 +48,7 @@ static const char face_block_tonight_document[] =
     "lign\":\"start\",\"children\":[\"l2\",\"l3\"]},{\"id\":\"l2\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\""
     "warning\"},{\"id\":\"l3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"warning\",\"text\":{\"@path\":\"text"
     "\"},\"weight\":1}]}";
-static const face_given face_block_tonight_night_given[] = {{"night", "night"}};
+static const face_given face_block_tonight_night_given[] = {{.argument = "night", .parameter = "night"}};
 static const face_source face_block_tonight_sources[] = {
     {.name = "night", .look = &club_look_calendar_night, .given = face_block_tonight_night_given, .given_count = 1},
     {.name = "running", .look = &club_look_calendar_upcoming},
@@ -97,8 +97,8 @@ static const char face_block_night_plan_document[] =
     "\":\"l3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"warning\",\"text\":{\"@path\":\"text\"},\"weight\":1"
     "},{\"id\":\"o\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\"componentId\":\"o1\"}},{\"id\":\"o1\",\"comp"
     "onent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}}]}";
-static const face_given face_block_night_plan_night_given[] = {{"night", "night"}};
-static const face_given face_block_night_plan_mine_given[] = {{"night", "night"}};
+static const face_given face_block_night_plan_night_given[] = {{.argument = "night", .parameter = "night"}};
+static const face_given face_block_night_plan_mine_given[] = {{.argument = "night", .parameter = "night"}};
 static const face_source face_block_night_plan_sources[] = {
     {.name = "night", .look = &club_look_calendar_night, .given = face_block_night_plan_night_given, .given_count = 1},
     {.name = "mine", .look = &club_look_shifts_mine, .given = face_block_night_plan_mine_given, .given_count = 1},
@@ -136,7 +136,7 @@ static const char face_block_my_shifts_document[] =
     ":\"sheet_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"sheet_name\",\"sheet_go\"]},{\"id\":\"sheet_n"
     "ame\",\"component\":\"Text\",\"weight\":1,\"text\":\"Open the shift sheet\"},{\"id\":\"sheet_go\",\"component\":\"Icon\""
     ",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
-static const face_given face_block_my_shifts_shifts_given[] = {{"days", "days"}};
+static const face_given face_block_my_shifts_shifts_given[] = {{.argument = "days", .parameter = "days"}};
 static const face_source face_block_my_shifts_sources[] = {
     {.name = "shifts", .look = &club_look_shifts_mine, .given = face_block_my_shifts_shifts_given, .given_count = 1},
 };
