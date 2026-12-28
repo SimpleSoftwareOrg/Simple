@@ -14,7 +14,7 @@
 #include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/pages.h"
-#include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/screens/screens_blocks.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/screenmerge/screenmerge.h"
 #include "lib/view/words/words.h"

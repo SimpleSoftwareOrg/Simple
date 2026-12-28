@@ -24,7 +24,7 @@ PAGES = "apps/club/face/standard"
 GONE = "apps/club/face/gone.json"
 LOCK = "apps/club/face/screens.list"
 HELD = "apps/club/face/tests/screens.list.held"
-WORDS = "apps/club/face/screens_blocks_{}.c"
+WORDS = "apps/club/face/screens/screens_blocks_{}.c"
 DRAWN = "apps/club/face/face_blocks_{}.c"
 DRAWN_HEADER = "apps/club/face/face_blocks.h"
 CATALOG = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
@@ -449,7 +449,7 @@ def table_lines(blocks, pages, gone):
 
 def words_file(blocks, pages, gone, lock):
     ordered = sorted(blocks.values(), key=lambda block: lock.numbers["block"][block["name"]])
-    lines = ['#include "apps/club/face/screens_blocks.h"', "", "#include <stddef.h>", ""]
+    lines = ['#include "apps/club/face/screens/screens_blocks.h"', "", "#include <stddef.h>", ""]
     if ".area = " in "".join(line for block in ordered for line in row_lines(block, lock, "")):
         lines += ['#include "systems/venue/people/catalog/people_areas.h"', ""]
     for block in ordered:

@@ -82,7 +82,7 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is said as "PAGE_BLOCKS is left out" and counts as off.
 
 - **Pages**: `/`, `/nights`, `/night/{night}`, `/shifts`, `/menu`, from the table `apps/club/face/addresses.c`. `plan/clubd_page_plan.c` lays the standard sheet of the
-  page (`apps/club/face/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`. The table `plan_counted`
+  page (`apps/club/face/screens/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`. The table `plan_counted`
   enables heading counts only for `posts_not_sent` and `must_read` (`posts_waiting` uses `leads`); `clubd_plan_posts` clears `counts` when the owner has no posting role.
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
