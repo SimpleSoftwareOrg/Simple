@@ -199,9 +199,9 @@ static bool switch_said(const char *words, const char *entry) {
 }
 
 static void t_a_version_that_does_not_know_a_page_keeps_the_others_off(ctest_t *test) {
-    static const char *const lines[] = {"PAGE_OFF=/bar,/night/{night}/money\n", "PAGE_OFF=/night/{night}/money,/bar\n"};
+    static const char *const lines[] = {"PAGE_OFF=/bar,/cellar/{shelf}\n", "PAGE_OFF=/cellar/{shelf},/bar\n"};
     for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) {
-        CHECK(test, switch_start(lines[index]) && switch_said(SWITCH_PARTLY, "/night/{night}/money"));
+        CHECK(test, switch_start(lines[index]) && switch_said(SWITCH_PARTLY, "/cellar/{shelf}"));
         for (size_t person = 0; person < SWITCH_PEOPLE; person++) {
             switch_check_closed(test, "/bar", switch_people[person]);
             switch_check_closed(test, "/bar/101", switch_people[person]);
