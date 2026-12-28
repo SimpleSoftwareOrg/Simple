@@ -238,6 +238,8 @@ static void t_a_night_of_an_earlier_day_says_since_when_it_runs(ctest_t *test) {
     CHECK(test, upcoming_says_start("2026-12-31 21:59:59", "\"22:00\"") && upcoming_says_start("2027-01-01 00:00:00", "\"22:00\""));
     CHECK(test, upcoming_says_start("2027-01-01 06:59:59", "\"22:00\""));
     CHECK(test, upcoming_says_start("2027-01-01 07:00:00", "\"since 22:00\""));
+    CHECK(test, strstr(upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 08:59:59"), "The one") != NULL);
+    CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
     CHECK(test, upcoming_says_start("2027-01-01 08:59:59", "\"since 22:00\""));
     CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
 }

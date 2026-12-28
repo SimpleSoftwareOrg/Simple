@@ -309,6 +309,12 @@ static void night_lead_fill_shift(const night_ctx *ctx, const night_lead_state *
     }
 }
 
+static bool night_lead_shows_today(const night_ctx *ctx) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t day = night_read_cell(ctx, (night_slot){&ctx->cal_data, ctx->cal_root}, "day_words", digits);
+    return core_str_starts_with(day, core_str_from_cstr("Today, "));
+}
+
 static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *state, night_lead_skip *skip) {
     *skip = (night_lead_skip){.active = true};
     skip->omit_calm = ctx->cal_state == NIGHT_READ && state->shown == 0u;
@@ -316,6 +322,7 @@ static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *s
         skip->event_id = night_lead_slot_cell(ctx, state, state->lead_index, skip->event_id_buf);
         skip->has_event = skip->event_id.len > 0;
         skip->event_running = state->slots[state->lead_index].is_running;
+        skip->omit_next = skip->event_running && night_lead_shows_today(ctx);
     }
     if (state->shift_has_row && state->shift_event < state->shown) {
         skip->shift_id = night_read_cell(ctx, (night_slot){&ctx->shift_data, state->shift_place},
