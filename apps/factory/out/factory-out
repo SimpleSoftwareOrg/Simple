@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set +x
 export PATH=/usr/bin:/bin LC_ALL=C
 usage="usage: factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR] [--login FILE] [--to ADDRESS:PORT --roots FILE] [--make]"
 here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
@@ -7,6 +8,7 @@ allowed="$here/allowed.txt"
 inside=/run/factory/out
 most_log=33554432
 look=10
+unset secret
 dir="" tree="" program=agy requests=1000 login="" secret="" to="" roots=/etc/ssl/certs/ca-certificates.crt make=0
 die() {
   echo "factory-out: $*" >&2
@@ -227,7 +229,7 @@ keep_log() {
   local self="$BASHPID"
   trap '' TERM INT HUP
   exec 9>&-
-  unset FACTORY_OUT_LOGIN
+  unset FACTORY_OUT_LOGIN secret
   count_lost "$self" < /dev/null &
   ! cat >> "$log" || return 0
   [ "$(awk '/^PPid:/ {print $2}' "/proc/$self/status")" != "$$" ] || kill -TERM "$$"
