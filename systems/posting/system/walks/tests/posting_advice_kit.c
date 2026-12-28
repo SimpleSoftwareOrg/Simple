@@ -214,11 +214,13 @@ static bool advice_starts_ci(const char *text, const char *prefix) {
 }
 
 const char *advice_step_name(uint8_t kind) {
+    advice_case_mark();
     size_t total = sizeof ADVICE_STEP_NAMES / sizeof ADVICE_STEP_NAMES[0];
     return kind < total ? ADVICE_STEP_NAMES[kind] : "unknown";
 }
 
 bool advice_leads_match(const char *sentence) {
+    advice_case_mark();
     const char *trim = sentence;
     size_t total = sizeof ADVICE_LEADS / sizeof ADVICE_LEADS[0];
     while (*trim == ' ' || *trim == '\t') {
@@ -233,6 +235,7 @@ bool advice_leads_match(const char *sentence) {
 }
 
 const char *advice_unplay_reason(const char *way_text) {
+    advice_case_mark();
     size_t total = sizeof ADVICE_UNPLAYABLE / sizeof ADVICE_UNPLAYABLE[0];
     for (size_t index = 0u; index < total; index++) {
         if (advice_find_ci(way_text, ADVICE_UNPLAYABLE[index].needle) != NULL) {
@@ -243,6 +246,7 @@ const char *advice_unplay_reason(const char *way_text) {
 }
 
 bool advice_needs_lead_check(const char *sentence) {
+    advice_case_mark();
     if (advice_starts_ci(sentence, "do=") || advice_find_ci(sentence, " do=") != NULL) {
         return true;
     }
@@ -421,6 +425,7 @@ static void advice_scan_verbs(const char *way_text, const char *row_text, advice
 }
 
 bool advice_parse_way(const char *way_text, const char *row_text, advice_way *out_way) {
+    advice_case_mark();
     memset(out_way, 0, sizeof *out_way);
     (void)snprintf(out_way->text, sizeof out_way->text, "%s", way_text);
     if (advice_find_ci(out_way->text, "schedule") != NULL && strstr(out_way->text, "not needed") != NULL) {

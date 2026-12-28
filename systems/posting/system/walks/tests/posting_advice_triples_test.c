@@ -14,30 +14,61 @@ static void advice_triples_log(ctest_t *test, const advice_context *context,
                   (unsigned)context->tool, detail);
 }
 
-static void advice_triples_run(ctest_t *test, const char *start, size_t first_idx, size_t second_idx) {
+typedef struct advice_triple_spec {
+    const char *start;
+    const char *case_name;
+    size_t first_idx;
+    size_t second_idx;
+} advice_triple_spec;
+
+static void advice_triples_run(ctest_t *test, const advice_triple_spec *spec) {
     char history[16];
     advice_stats_reset();
     advice_set_reporter(advice_triples_log);
     for (size_t third = 0u; ADVICE_TRIPLE_ACTS[third] != '\0'; third++) {
-        (void)snprintf(history, sizeof history, "%s%c%c%c", start,
-                       ADVICE_TRIPLE_ACTS[first_idx], ADVICE_TRIPLE_ACTS[second_idx],
+        (void)snprintf(history, sizeof history, "%s%c%c%c", spec->start,
+                       ADVICE_TRIPLE_ACTS[spec->first_idx], ADVICE_TRIPLE_ACTS[spec->second_idx],
                        ADVICE_TRIPLE_ACTS[third]);
         advice_check_history(test, history, 0u, ADVICE_SETUP_PLAIN);
         advice_check_history(test, history, 5u, ADVICE_SETUP_PLAIN);
     }
     CHECK(test, advice_stats_get()->histories >= 1u);
     advice_set_reporter(NULL);
-    advice_case_done(test, ADVICE_PROGRAM_TRIPLES);
+    advice_case_done(test, ADVICE_PROGRAM_TRIPLES, spec->case_name);
 }
 
-static void t_advice_triples_hand_one(ctest_t *test) { advice_triples_run(test, "h", 0u, 0u); }
-static void t_advice_triples_hand_two(ctest_t *test) { advice_triples_run(test, "h", 3u, 0u); }
-static void t_advice_triples_hand_three(ctest_t *test) { advice_triples_run(test, "h", 6u, 7u); }
-static void t_advice_triples_hand_four(ctest_t *test) { advice_triples_run(test, "h", 9u, 10u); }
-static void t_advice_triples_later_one(ctest_t *test) { advice_triples_run(test, "Z", 0u, 0u); }
-static void t_advice_triples_later_two(ctest_t *test) { advice_triples_run(test, "Z", 0u, 3u); }
-static void t_advice_triples_later_three(ctest_t *test) { advice_triples_run(test, "Z", 6u, 7u); }
-static void t_advice_triples_later_four(ctest_t *test) { advice_triples_run(test, "Z", 9u, 10u); }
+static void t_advice_triples_hand_one(ctest_t *test) {
+    static const advice_triple_spec spec = {.start = "h", .case_name = "hand_one", .first_idx = 0u, .second_idx = 0u};
+    advice_triples_run(test, &spec);
+}
+static void t_advice_triples_hand_two(ctest_t *test) {
+    static const advice_triple_spec spec = {.start = "h", .case_name = "hand_two", .first_idx = 3u, .second_idx = 0u};
+    advice_triples_run(test, &spec);
+}
+static void t_advice_triples_hand_three(ctest_t *test) {
+    static const advice_triple_spec spec = {.start = "h", .case_name = "hand_three", .first_idx = 6u, .second_idx = 7u};
+    advice_triples_run(test, &spec);
+}
+static void t_advice_triples_hand_four(ctest_t *test) {
+    static const advice_triple_spec spec = {.start = "h", .case_name = "hand_four", .first_idx = 9u, .second_idx = 10u};
+    advice_triples_run(test, &spec);
+}
+static void t_advice_triples_later_one(ctest_t *test) {
+    static const advice_triple_spec spec = {.start = "Z", .case_name = "later_one", .first_idx = 0u, .second_idx = 0u};
+    advice_triples_run(test, &spec);
+}
+static void t_advice_triples_later_two(ctest_t *test) {
+    static const advice_triple_spec spec = {.start = "Z", .case_name = "later_two", .first_idx = 0u, .second_idx = 3u};
+    advice_triples_run(test, &spec);
+}
+static void t_advice_triples_later_three(ctest_t *test) {
+    static const advice_triple_spec spec = {.start = "Z", .case_name = "later_three", .first_idx = 6u, .second_idx = 7u};
+    advice_triples_run(test, &spec);
+}
+static void t_advice_triples_later_four(ctest_t *test) {
+    static const advice_triple_spec spec = {.start = "Z", .case_name = "later_four", .first_idx = 9u, .second_idx = 10u};
+    advice_triples_run(test, &spec);
+}
 
 static void t_advice_long_input_stays_bounded(ctest_t *test) {
     static char sentence[ADVICE_MAX_SENTENCE];
@@ -61,7 +92,7 @@ static void t_advice_long_input_stays_bounded(ctest_t *test) {
     sentence[sizeof sentence - 1u] = '\0';
     CHECK(test, advice_split_ways(sentence, ways, &count));
     CHECK_EQ_U64(test, count, 10u);
-    advice_case_done(test, ADVICE_PROGRAM_TRIPLES);
+    advice_case_done(test, ADVICE_PROGRAM_TRIPLES, "long_input_stays_bounded");
 }
 
 CTEST_SUITE("posting_advice_triples",

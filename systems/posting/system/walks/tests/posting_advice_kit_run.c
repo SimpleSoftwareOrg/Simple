@@ -45,6 +45,7 @@ static advice_context advice_hist_ctx;
 static uint8_t advice_reads_reason[5];
 
 uint8_t advice_last_reason(void) {
+    advice_case_mark();
     const posting_bench_record *record = posting_bench_first_kind(approval_kit_bench(), EDITORIAL_POSTING_ANSWERED);
     editorial_posting_answered answer;
     if (record == NULL || record->head.len < sizeof answer) {
@@ -80,6 +81,7 @@ static bool advice_apply_setup(ctest_t *test, uint8_t setup) {
 }
 
 bool advice_replay(ctest_t *test, const advice_context *context) {
+    advice_case_mark();
     if (!walk_play(test, context->history)) {
         return false;
     }
@@ -243,6 +245,7 @@ static bool advice_do_route_ids(ctest_t *test) {
 }
 
 bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step) {
+    advice_case_mark();
     static const char LETTERS[] = "earwp";
     advice_bump_calls();
     if (step->kind == ADVICE_STEP_WITHDRAW) {
@@ -301,6 +304,7 @@ static bool advice_follow_steps(ctest_t *test, advice_context *context, const ad
 }
 
 void advice_run_followed_way(ctest_t *test, advice_context *context, const advice_way *way) {
+    advice_case_mark();
     if (advice_follow_steps(test, context, way)) {
         advice_check_end(test, context, way);
     }
@@ -370,6 +374,7 @@ static void advice_check_line(ctest_t *test, advice_context *context, const char
 }
 
 void advice_check_reply(ctest_t *test, advice_context *context, const char *reply) {
+    advice_case_mark();
     const char *cursor = reply;
     while (*cursor != '\0') {
         size_t len = strcspn(cursor, "\n");
@@ -434,6 +439,7 @@ static void advice_init_ctx(const char *history, uint32_t delay_s, uint8_t setup
 }
 
 void advice_check_history(ctest_t *test, const char *history, uint32_t delay_s, uint8_t setup) {
+    advice_case_mark();
     size_t total = sizeof ADVICE_TOOLS / sizeof ADVICE_TOOLS[0];
     advice_init_ctx(history, delay_s, setup);
     if (!advice_replay(test, &advice_hist_ctx)) {
@@ -445,6 +451,7 @@ void advice_check_history(ctest_t *test, const char *history, uint32_t delay_s, 
 }
 
 void advice_check_core_history(ctest_t *test, const char *history, uint32_t delay_s) {
+    advice_case_mark();
     advice_init_ctx(history, delay_s, ADVICE_SETUP_PLAIN);
     if (!advice_replay(test, &advice_hist_ctx)) {
         return;

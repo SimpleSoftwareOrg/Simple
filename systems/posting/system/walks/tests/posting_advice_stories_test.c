@@ -7,7 +7,8 @@ static void follow_one(ctest_t *test, const char *story, uint32_t delay_s) {
     CHECK(test, advice_stats_get()->histories == before + 1u);
 }
 
-static void follow_stories(ctest_t *test, const char *const *stories, size_t count) {
+static void follow_stories(ctest_t *test, const char *const *stories, size_t count,
+                           const char *case_name) {
     advice_stats_reset();
     advice_set_reporter(NULL);
     for (size_t index = 0u; index < count; index++) {
@@ -15,11 +16,12 @@ static void follow_stories(ctest_t *test, const char *const *stories, size_t cou
         follow_one(test, stories[index], 5u);
     }
     CHECK(test, advice_stats_get()->ways > 0u);
+    advice_case_done(test, ADVICE_PROGRAM_STORIES, case_name);
 }
 
 static void t_a_withdrawn_post_asks_its_event_first(ctest_t *test) {
     static const char *const STORIES[] = {"hk", "hz", "WH", "3Tw", "3Ow", "3cwx", "3xHw"};
-    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "a_withdrawn_post_asks_its_event_first");
 }
 
 static const char NO_SHEET[] = ",\"content_hash\":\"0123456789012345678901234567890123456789012345678901234567890123\"";
@@ -33,6 +35,7 @@ static void t_withdraw_is_named_only_while_a_message_is_online(ctest_t *test) {
         const bool is_named = approval_kit_says("call withdraw");
         CHECK(test, walk_post_tool(test, POSTING_TOOL_WITHDRAW, "") == is_named);
     }
+    advice_case_done(test, ADVICE_PROGRAM_STORIES, "withdraw_is_named_only_while_a_message_is_online");
 }
 
 static void t_a_lost_answer_of_a_withdrawn_post_comes_first(ctest_t *test) {
@@ -44,21 +47,22 @@ static void t_a_lost_answer_of_a_withdrawn_post_comes_first(ctest_t *test) {
         CHECK(test, approval_kit_says("this post may already be online"));
         CHECK(test, !approval_kit_says("call edit"));
     }
+    advice_case_done(test, ADVICE_PROGRAM_STORIES, "a_lost_answer_of_a_withdrawn_post_comes_first");
 }
 
 static void t_the_same_on_a_channel_that_is_off(ctest_t *test) {
     static const char *const STORIES[] = {"hsk", "hsz", "WHs"};
-    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "the_same_on_a_channel_that_is_off");
 }
 
 static void t_an_answer_that_is_lost_or_not_there_yet(ctest_t *test) {
     static const char *const STORIES[] = {"3x", "4x", "3xs", "4xs", "4c", "4v", "3lCk"};
-    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "an_answer_that_is_lost_or_not_there_yet");
 }
 
 static void t_a_word_forbidden_after_the_yes(ctest_t *test) {
     static const char *const STORIES[] = {"Qq", "Wq"};
-    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "a_word_forbidden_after_the_yes");
 }
 
 CTEST_SUITE("posting_advice_stories",

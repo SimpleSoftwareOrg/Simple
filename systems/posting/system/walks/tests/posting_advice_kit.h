@@ -102,10 +102,12 @@ typedef struct advice_context {
 
 typedef void (*advice_report_fn)(ctest_t *test, const advice_context *context,
                                  uint8_t kind, const char *detail);
+typedef void (*advice_audit_report_fn)(uint32_t observed, uint32_t expected, bool is_count);
 
 void advice_stats_reset(void);
 const advice_stats *advice_stats_get(void);
 void advice_set_reporter(advice_report_fn reporter);
+void advice_set_audit_reporter(advice_audit_report_fn reporter);
 
 bool advice_leads_match(const char *sentence);
 const char *advice_unplay_reason(const char *way_text);
@@ -117,7 +119,8 @@ bool advice_replay(ctest_t *test, const advice_context *context);
 bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step);
 uint8_t advice_last_reason(void);
 void advice_remember_finding(const advice_context *context, uint8_t finding);
-void advice_case_done(ctest_t *test, uint8_t program);
+void advice_case_done(ctest_t *test, uint8_t program, const char *case_name);
+void advice_case_mark(void);
 void advice_check_end(ctest_t *test, const advice_context *context, const advice_way *way);
 
 enum {
@@ -125,7 +128,10 @@ enum {
     ADVICE_PROGRAM_PAIRS = 1,
     ADVICE_PROGRAM_FULL_PAIRS = 2,
     ADVICE_PROGRAM_TRIPLES = 3,
-    ADVICE_PROGRAM_COUNT = 4
+    ADVICE_PROGRAM_FOLLOWED = 4,
+    ADVICE_PROGRAM_STORIES = 5,
+    ADVICE_PROGRAM_WEEKLY = 6,
+    ADVICE_PROGRAM_COUNT = 7
 };
 void advice_emit_finding(ctest_t *test, const advice_context *context, uint8_t kind, const char *detail);
 void advice_bump_ways(void);

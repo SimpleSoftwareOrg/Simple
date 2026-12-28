@@ -506,6 +506,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_advice_kit_check_test",
+    srcs = ["tests/posting_advice_kit_check_test.c", "tests/posting_walk_judge.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":advice_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
     name = "posting_advice_rights_test",
     srcs = ["tests/posting_advice_rights_test.c", "tests/posting_walk_judge.c"],
     deps = ["//systems/posting/system:e2e_helpers", ":advice_kit"] + _TEST_DEPS + [

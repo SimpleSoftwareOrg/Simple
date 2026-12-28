@@ -28,7 +28,7 @@ static void t_advice_leads_cover_known_sentences(ctest_t *test) {
     }
     CHECK(test, !advice_leads_match("brand new phrasing: invoke something"));
     CHECK(test, advice_needs_lead_check("brand new phrasing: call edit now"));
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "leads_cover_known_sentences");
 }
 
 static void t_advice_unknown_lead_is_reported(ctest_t *test) {
@@ -39,7 +39,7 @@ static void t_advice_unknown_lead_is_reported(ctest_t *test) {
     advice_check_reply(test, &context, "brand new phrasing: call edit now\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);
     advice_set_reporter(NULL);
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "unknown_lead_is_reported");
 }
 
 static void t_advice_unhandled_sentence_is_reported(ctest_t *test) {
@@ -50,7 +50,7 @@ static void t_advice_unhandled_sentence_is_reported(ctest_t *test) {
     advice_check_reply(test, &context, "do=mysterious step with no known verb\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);
     advice_set_reporter(NULL);
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "unhandled_sentence_is_reported");
 }
 
 static void t_advice_split_and_parse_every_kind(ctest_t *test) {
@@ -67,7 +67,7 @@ static void t_advice_split_and_parse_every_kind(ctest_t *test) {
     CHECK(test, advice_parse_way("set it with route_ids_set, then compose", "", &parsed));
     CHECK_EQ_U64(test, parsed.steps[0].kind, ADVICE_STEP_ROUTE_IDS);
     CHECK_EQ_U64(test, parsed.steps[1].kind, ADVICE_STEP_COMPOSE);
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "split_and_parse_every_kind");
 }
 
 static void t_advice_negated_call_is_not_played(ctest_t *test) {
@@ -76,46 +76,111 @@ static void t_advice_negated_call_is_not_played(ctest_t *test) {
     CHECK_EQ_U64(test, parsed.unplayable, 1u);
     CHECK(test, advice_parse_way("withdraw would take back the post that is online", "", &parsed));
     CHECK_EQ_U64(test, parsed.unplayable, 1u);
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "negated_call_is_not_played");
 }
 
-static void advice_run_one_slice(ctest_t *test, const char *start, size_t from, size_t end) {
+typedef struct advice_slice {
+    const char *start;
+    const char *case_name;
+    size_t from;
+    size_t end;
+} advice_slice;
+
+static void advice_run_one_slice(ctest_t *test, const advice_slice *slice) {
+    const char *start = slice->start;
     char history[8];
     advice_stats_reset();
     advice_set_reporter(advice_followed_log);
-    if (from == 0u) {
+    if (slice->from == 0u) {
         advice_check_history(test, start, 0u, ADVICE_SETUP_PLAIN);
         advice_check_history(test, start, 5u, ADVICE_SETUP_PLAIN);
     }
-    for (size_t act = from; act < end && ADVICE_SINGLE_ACTS[act] != '\0'; act++) {
+    for (size_t act = slice->from; act < slice->end && ADVICE_SINGLE_ACTS[act] != '\0'; act++) {
         (void)snprintf(history, sizeof history, "%s%c", start, ADVICE_SINGLE_ACTS[act]);
         advice_check_history(test, history, 0u, ADVICE_SETUP_PLAIN);
         advice_check_history(test, history, 5u, ADVICE_SETUP_PLAIN);
     }
     CHECK(test, advice_stats_get()->histories >= 1u);
     advice_set_reporter(NULL);
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, slice->case_name);
 }
 
-static void t_advice_singles_base_head(ctest_t *test) { advice_run_one_slice(test, "", 0u, 15u); }
-static void t_advice_singles_base_tail(ctest_t *test) { advice_run_one_slice(test, "", 15u, 32u); }
-static void t_advice_singles_hand_head(ctest_t *test) { advice_run_one_slice(test, "h", 0u, 15u); }
-static void t_advice_singles_hand_tail(ctest_t *test) { advice_run_one_slice(test, "h", 15u, 32u); }
-static void t_advice_singles_later_head(ctest_t *test) { advice_run_one_slice(test, "Z", 0u, 15u); }
-static void t_advice_singles_later_tail(ctest_t *test) { advice_run_one_slice(test, "Z", 15u, 24u); }
-static void t_advice_singles_later_tail_last(ctest_t *test) { advice_run_one_slice(test, "Z", 24u, 32u); }
-static void t_advice_singles_no_event_head(ctest_t *test) { advice_run_one_slice(test, "n", 0u, 15u); }
-static void t_advice_singles_no_event_tail(ctest_t *test) { advice_run_one_slice(test, "n", 15u, 32u); }
-static void t_advice_singles_week_head(ctest_t *test) { advice_run_one_slice(test, "W", 0u, 15u); }
-static void t_advice_singles_week_tail(ctest_t *test) { advice_run_one_slice(test, "W", 15u, 32u); }
-static void t_advice_singles_week_none_head(ctest_t *test) { advice_run_one_slice(test, "Q", 0u, 15u); }
-static void t_advice_singles_week_none_tail(ctest_t *test) { advice_run_one_slice(test, "Q", 15u, 32u); }
-static void t_advice_singles_twin_head(ctest_t *test) { advice_run_one_slice(test, "2", 0u, 15u); }
-static void t_advice_singles_twin_tail(ctest_t *test) { advice_run_one_slice(test, "2", 15u, 32u); }
-static void t_advice_singles_google_head(ctest_t *test) { advice_run_one_slice(test, "3", 0u, 15u); }
-static void t_advice_singles_google_tail(ctest_t *test) { advice_run_one_slice(test, "3", 15u, 32u); }
-static void t_advice_singles_facebook_head(ctest_t *test) { advice_run_one_slice(test, "4", 0u, 15u); }
-static void t_advice_singles_facebook_tail(ctest_t *test) { advice_run_one_slice(test, "4", 15u, 32u); }
+static void t_advice_singles_base_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "", .case_name = "singles_base_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_base_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "", .case_name = "singles_base_tail", .from = 15u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_hand_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "h", .case_name = "singles_hand_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_hand_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "h", .case_name = "singles_hand_tail", .from = 15u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_later_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "Z", .case_name = "singles_later_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_later_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "Z", .case_name = "singles_later_tail", .from = 15u, .end = 24u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_later_tail_last(ctest_t *test) {
+    static const advice_slice slice = {.start = "Z", .case_name = "singles_later_tail_last", .from = 24u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_no_event_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "n", .case_name = "singles_no_event_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_no_event_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "n", .case_name = "singles_no_event_tail", .from = 15u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_week_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "W", .case_name = "singles_week_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_week_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "W", .case_name = "singles_week_tail", .from = 15u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_week_none_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "Q", .case_name = "singles_week_none_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_week_none_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "Q", .case_name = "singles_week_none_tail", .from = 15u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_twin_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "2", .case_name = "singles_twin_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_twin_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "2", .case_name = "singles_twin_tail", .from = 15u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_google_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "3", .case_name = "singles_google_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_google_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "3", .case_name = "singles_google_tail", .from = 15u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_facebook_head(ctest_t *test) {
+    static const advice_slice slice = {.start = "4", .case_name = "singles_facebook_head", .from = 0u, .end = 15u};
+    advice_run_one_slice(test, &slice);
+}
+static void t_advice_singles_facebook_tail(ctest_t *test) {
+    static const advice_slice slice = {.start = "4", .case_name = "singles_facebook_tail", .from = 15u, .end = 32u};
+    advice_run_one_slice(test, &slice);
+}
 
 static void t_advice_rules_in_name_and_price(ctest_t *test) {
     static const char *const HISTORIES[] = {"", "h", "Z", "l", "hl", "Zl"};
@@ -128,10 +193,11 @@ static void t_advice_rules_in_name_and_price(ctest_t *test) {
     }
     CHECK(test, advice_stats_get()->histories > 10u);
     advice_set_reporter(NULL);
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "rules_in_name_and_price");
 }
 
 static void t_advice_rule_sentence_names_edit(ctest_t *test) {
+    advice_case_mark();
     static _Alignas(8) unsigned char room[sizeof(editorial_rule_term) + 16u];
     editorial_rule_term term = {.term_bytes = 5u};
     CHECK(test, walk_play(test, "Z"));
@@ -142,7 +208,7 @@ static void t_advice_rule_sentence_names_edit(ctest_t *test) {
     walk_pass(5u);
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
     CHECK(test, approval_kit_says("with edit"));
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "rule_sentence_names_edit");
 }
 
 static void t_advice_stale_edit_refusal_caught(ctest_t *test) {
@@ -154,10 +220,11 @@ static void t_advice_stale_edit_refusal_caught(ctest_t *test) {
                        "do=call edit, then approve, then schedule\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);
     advice_set_reporter(NULL);
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "stale_edit_refusal_caught");
 }
 
 static void t_advice_renamed_post_advice_works(ctest_t *test) {
+    advice_case_mark();
     CHECK(test, walk_play(test, "R"));
     CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
     CHECK(test, approval_kit_says("call edit, then approve, then schedule."));
@@ -165,15 +232,16 @@ static void t_advice_renamed_post_advice_works(ctest_t *test) {
     CHECK(test, walk_act(test, 'e'));
     CHECK(test, walk_act(test, 'a'));
     CHECK(test, walk_act(test, 'p'));
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "renamed_post_advice_works");
 }
 
 static void t_advice_stale_post_edit_is_open(ctest_t *test) {
+    advice_case_mark();
     CHECK(test, walk_play(test, "Zq"));
     walk_pass(5u);
     CHECK(test, walk_act(test, 'e'));
     CHECK(test, walk_act(test, 'a'));
-    advice_case_done(test, ADVICE_PROGRAM_EVERY);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "stale_post_edit_is_open");
 }
 
 CTEST_SUITE("posting_advice_every",
