@@ -47,7 +47,7 @@ static const sheet_row SHEET_ROWS[] = {
     {.change = sheet_kit_title, .said = SHEET_WORDS, .is_read = 1},
     {.change = sheet_kit_zone, .said = SHEET_WORDS, .is_read = 1},
     {.change = sheet_kit_text, .said = SHEET_WORDS, .is_read = 1},
-    {.change = sheet_kit_event_gone, .said = "Not approved: this post was withdrawn", .is_read = 1},
+    {.change = sheet_kit_event_gone, .said = "Not approved: the event is no longer in the calendar. Nothing goes out for it.", .is_read = 1},
 };
 
 static void sheet_open(ctest_t *test, uint8_t channel, const char *picture) {

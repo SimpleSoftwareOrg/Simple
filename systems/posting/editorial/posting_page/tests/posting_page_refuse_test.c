@@ -270,6 +270,8 @@ static void t_refuse_leads_group_four(ctest_t *test) {
     ref_reset();
     ref_add_pub(1u, EDITORIAL_PUB_UNKNOWN_STATE, 0u);
     ref_content.pubs[0].due_utc = 1800000600;
+    ref_check(test, "Simple is still looking whether it is online, ");
+    ref_content.pubs[0].mode = POSTING_BOOK_MODE_DESK;
     ref_check(test, "Settle that first: call resolve with ");
 }
 

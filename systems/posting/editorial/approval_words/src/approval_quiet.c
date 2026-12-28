@@ -29,5 +29,5 @@ void approval_words_say_state(posting_view_buf *buf, uint8_t state, uint8_t reas
 
 bool approval_words_stays_withdrawn(const approval_words_post *post) {
     return post->state == EDITORIAL_POST_WITHDRAWN_STATE && !approval_words_event_hidden(post) &&
-           !approval_words_is_closed_event(post);
+           !approval_words_is_closed_event(post) && posting_content_unclear_pub(post->content, post->post_id, 0u) == NULL;
 }
