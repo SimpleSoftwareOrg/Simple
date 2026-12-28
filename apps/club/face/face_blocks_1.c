@@ -324,8 +324,8 @@ static const char face_block_products_document[] =
     ",{\"id\":\"drink\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"drink_line\",\"action\":{\"event\":{"
     "\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"drink_line\",\"component\":\"Row\",\"align\":\"c"
     "enter\",\"children\":[\"drink_name\",\"drink_end\"]},{\"id\":\"drink_name\",\"component\":\"Text\",\"juiVerbatim\":true,"
-    "\"weight\":3,\"text\":{\"@path\":\"name\"}},{\"id\":\"drink_end\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone"
-    "\":\"quiet\",\"weight\":2,\"text\":{\"@path\":\"end_words\"}}]}";
+    "\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"drink_end\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone"
+    "\":\"quiet\",\"text\":{\"@path\":\"end_words\"}}]}";
 static const char *const face_block_products_drinks_also[] = {"id"};
 static const face_source face_block_products_sources[] = {
     {.name = "group", .look = &club_look_pos_list_categories},
