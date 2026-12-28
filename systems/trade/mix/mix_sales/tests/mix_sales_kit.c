@@ -42,11 +42,10 @@ uint8_t kit_line_status(uint8_t flags) {
     return (flags & MIX_KEPT_VOID) != 0u ? MIX_STATUS_DELETED : MIX_STATUS_NORMAL;
 }
 
-void kit_lines(const mix_kit_receipt *receipt) {
-    mix_put_receipt_lines head = {.receipt = receipt->receipt, .night = receipt->night, .complete_utc = kit_utc(receipt->night, 2),
-                                  .cash_register = receipt->reg, .status = 1, .kind = 1, .parts = 1, .line_count = receipt->count};
+static void fold_lines(const mix_kit_receipt *receipt, mix_put_receipt_lines head, int32_t unit_cents) {
     for (uint8_t index = 0; index < receipt->count; index++) {
         mix_receipt_line line = {.quantity_milli = receipt->lines[index].quantity_milli, .line_cents = receipt->lines[index].line_cents,
+                                 .unit_cents = receipt->lines[index].line_cents != 0 ? unit_cents : 0,
                                  .line_status = kit_line_status(receipt->lines[index].flags),
                                  .line_flags = receipt->lines[index].flags & MIX_LINE_FLAGS_ALL};
         full_text(line.inventory, receipt->lines[index].inventory, sizeof line.inventory);
@@ -54,6 +53,27 @@ void kit_lines(const mix_kit_receipt *receipt) {
     }
     memcpy(kit_payload, &head, sizeof head);
     kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
+}
+
+static mix_put_receipt_lines head_of(const mix_kit_receipt *receipt) {
+    return (mix_put_receipt_lines){.receipt = receipt->receipt, .night = receipt->night, .complete_utc = kit_utc(receipt->night, 2),
+                                   .cash_register = receipt->reg, .status = 1, .kind = 1, .parts = 1, .line_count = receipt->count};
+}
+
+void kit_lines(const mix_kit_receipt *receipt) {
+    fold_lines(receipt, head_of(receipt), 0);
+}
+
+void kit_refund_at(const mix_kit_receipt *receipt, int32_t total_cents, int32_t unit_cents) {
+    mix_put_receipt_lines head = head_of(receipt);
+    head.kind = MIX_KIND_REFUND;
+    head.flags = MIX_FLAG_TOTAL_KNOWN;
+    head.total_cents = total_cents;
+    fold_lines(receipt, head, unit_cents);
+}
+
+void kit_refund(const mix_kit_receipt *receipt, int32_t total_cents) {
+    kit_refund_at(receipt, total_cents, 0);
 }
 
 void kit_money_at(uint32_t receipt, int32_t cash_cents, int64_t time_us) {

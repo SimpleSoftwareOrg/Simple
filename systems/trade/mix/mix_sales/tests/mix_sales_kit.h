@@ -25,6 +25,8 @@ mix_sales_book *kit_reset(void);
 void kit_fold(uint16_t kind, const void *payload, uint32_t bytes);
 uint8_t kit_line_status(uint8_t flags);
 void kit_lines(const mix_kit_receipt *receipt);
+void kit_refund(const mix_kit_receipt *receipt, int32_t total_cents);
+void kit_refund_at(const mix_kit_receipt *receipt, int32_t total_cents, int32_t unit_cents);
 void kit_lines_raw(const mix_put_receipt_lines *head, uint32_t bytes);
 void kit_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
 void kit_money_at(uint32_t receipt, int32_t cash_cents, int64_t time_us);

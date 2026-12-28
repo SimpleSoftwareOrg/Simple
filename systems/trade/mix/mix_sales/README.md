@@ -31,8 +31,11 @@ unless those lines have already left the ring (`unsubtracted` counts that). A re
 
 A line the point of sale deleted is kept, marked (`MIX_KEPT_VOID`), and counts nowhere (`mix_sales_line_counts`).
 `mix_sales_amounts_of` gives a receipt's amounts: its lines, the tips among them, its total (the lines when the total is not
-known), and the gap between lines and total as a whole-receipt discount or, the other way, an amount above the lines. Signs
-stay as sent, so a refund takes back its discount. It gives nothing when a line has left the ring.
+known), and the gap between lines and total as a whole-receipt discount or, the other way, an amount above the lines. A refund always
+takes away, however the till wrote it: at the fold, in this order, a line with a unit
+price below 0 and a quantity above 0 turns price and quantity; then the lines are turned round (quantity and amount) when the
+amounts counted add to more than 0, or to 0 with quantities above 0 (free entries given back); a total above 0 turns by itself, and
+after that a line of 0 cents whose quantity is still above 0 turns by itself, so a refund takes back its discount. It gives nothing when a line has left the ring.
 
 Deviations from the plan, for the lead to rule on: one selector instead of `mix.menu`, `mix.receipts`, `mix.lines` and `mix.nights`,
 because a fold sees only its own selector and lines need the menu's slot and the row's night; rows are 56 B and lines 20 B (the

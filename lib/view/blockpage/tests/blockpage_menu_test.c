@@ -98,6 +98,21 @@ static const char *menu_lit(const char *route, const char *back, uint32_t wide) 
     return blockpage_kit_write(kit) ? blockpage_kit_words(kit, "nav/route") : "not written";
 }
 
+static const char *menu_lit_under(const char *under, uint32_t wide) {
+    blockpage_kit *kit = menu_page(6, wide);
+    kit->page.route = menu_str("/night/x/money");
+    kit->page.back = (blockpage_way){.address = menu_str("/night/x"), .says = menu_str("Night")};
+    kit->page.under = menu_str(under);
+    return blockpage_kit_write(kit) ? blockpage_kit_words(kit, "nav/route") : "not written";
+}
+
+static void t_a_page_two_below_lights_what_it_is_under(ctest_t *test) {
+    CHECK_EQ_STR(test, menu_lit_under("/nights", 390), "/nights");
+    CHECK_EQ_STR(test, menu_lit_under("/nights", 1280), "/nights");
+    CHECK_EQ_STR(test, menu_lit_under("/office", 390), "/menu");
+    CHECK_EQ_STR(test, menu_lit_under("", 390), "/menu");
+}
+
 static void t_a_page_outside_the_menu_lights_where_it_belongs(ctest_t *test) {
     CHECK_EQ_STR(test, menu_lit("/nights", "", 390), "/nights");
     CHECK_EQ_STR(test, menu_lit("/night/2027-01-16", "/nights", 390), "/nights");
@@ -297,4 +312,5 @@ CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_r
             {"only_the_first_filled_button_stays_filled", t_only_the_first_filled_button_stays_filled},
             {"a_block_has_the_room_beside_the_menu", t_a_block_has_the_room_beside_the_menu},
             {"a_button_that_is_only_words_has_no_arrow", t_a_button_that_is_only_words_has_no_arrow},
-            {"a_button_can_be_only_its_words", t_a_button_can_be_only_its_words})
+            {"a_button_can_be_only_its_words", t_a_button_can_be_only_its_words},
+            {"two_below_lights_what_it_is_under", t_a_page_two_below_lights_what_it_is_under})

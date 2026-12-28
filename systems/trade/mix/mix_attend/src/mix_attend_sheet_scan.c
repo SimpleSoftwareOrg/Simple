@@ -80,6 +80,7 @@ static void take_row(const mix_attend_door_read *read, const mix_sales_row *row)
         return;
     }
     if (row->reg == MIX_REG_DOOR) take_amounts(&read->scratch->sums, row, &amounts);
+    if (row->line_count > 0u) read->scratch->sums.night_receipts++;
     for (uint32_t index = 0; index < row->line_count; index++) {
         take_line(read, row, mix_sales_line_at(read->book, row->line_first + index));
     }

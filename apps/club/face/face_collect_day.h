@@ -12,6 +12,8 @@
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
+#include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
+#include "systems/trade/mix/mix_views/mix_views_sheets.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
@@ -23,6 +25,8 @@ typedef struct face_day_scratch {
     view_products_scratch products;
     knowhow_keep_scratch knowhow;
     posting_view_scratch posts;
+    mix_views_bar_scratch bar_sold;
+    mix_attend_door_scratch door_sold;
 } face_day_scratch;
 
 typedef struct face_day_from {
@@ -42,7 +46,8 @@ typedef struct face_day_ask {
     bool owner;
     bool viewer;
     bool may_press;
-    uint8_t reserved[4];
+    bool lead;
+    uint8_t reserved[3];
 } face_day_ask;
 
 typedef struct face_day_answer {
