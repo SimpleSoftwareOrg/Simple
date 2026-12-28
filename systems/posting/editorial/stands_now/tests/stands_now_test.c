@@ -62,7 +62,7 @@ static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_NOT_ALLOWED] =
         "nothing goes out: the club's rules do not allow a word or a price in this text now; "
-        "call `edit` with another text, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with another text, then `approve` and `schedule`",
     [GOES_OUT_LATER] =
         "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
     [GOES_OUT_HANDED_OVER] =
@@ -103,7 +103,7 @@ static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_NOT_ALLOWED] =
         "nothing goes out: the club's rules do not allow a word or a price in this text now; "
-        "call `edit` with another text, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with another text, then `approve` and `schedule`",
     [GOES_OUT_LATER] =
         "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
     [GOES_OUT_HANDED_OVER] = ""};

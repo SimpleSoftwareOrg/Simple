@@ -201,3 +201,7 @@ void posting_book_set_number(posting_book_pub *pub, const void *number, uint16_t
     pub->remote_id_bytes = number_bytes;
     if (number_bytes > 0) memcpy(pub->remote_id, number, number_bytes);
 }
+
+bool posting_book_is_looked_for(uint8_t pub_state, uint8_t mode) {
+    return pub_state == POSTING_BOOK_PUB_UNKNOWN && mode == POSTING_BOOK_MODE_API;
+}

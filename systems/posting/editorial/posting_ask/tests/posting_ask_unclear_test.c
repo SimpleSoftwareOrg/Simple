@@ -154,7 +154,9 @@ static void t_ask_unc_edit_waits_until_it_is_settled(ctest_t *test) {
         posting_ask_bench_posts()->entries[0].state = EDITORIAL_POST_WITHDRAWN_STATE;
         CHECK_EQ_U64(test, ask_unc_call(test, POSTING_TOOL_EDIT, ASK_UNC_POST, ",\"text\":\"Better\""), POSTING_REASON_UNCLEAR);
         CHECK(test, strncmp(ask_unc_words, "Not changed: this post may already be online", 44) == 0);
-        CHECK(test, strstr(ask_unc_words, "call resolve with pub_id=30000000000000000000000000000001") != NULL);
+        const bool is_looking = STATES[index] == EDITORIAL_PUB_UNKNOWN_STATE;
+        CHECK(test, (strstr(ask_unc_words, "Simple is still looking whether it is online") != NULL) == is_looking);
+        CHECK(test, (strstr(ask_unc_words, "call resolve with pub_id=30000000000000000000000000000001") != NULL) == !is_looking);
         CHECK_EQ_U64(test, ask_unc_sends(), 0);
     }
 }
