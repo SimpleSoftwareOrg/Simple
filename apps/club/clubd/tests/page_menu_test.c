@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/tests/page_kit.h"
+#include "apps/club/face/addresses.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 
@@ -145,10 +146,66 @@ static void t_nights_opens_the_month_at_the_first_coming_night(ctest_t *test) {
     CHECK(test, !page_kit_says("\"This week\""));
 }
 
+static const char *menu_says_of(const char *name) {
+    for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
+        if (strcmp(club_addresses[index].name, name) == 0) return club_addresses[index].says;
+    }
+    return "missing";
+}
+
+static void menu_check_says(ctest_t *test, const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) CHECK(test, page_kit_says(words[index]));
+}
+
+static void t_every_page_of_the_list_says_what_is_there(ctest_t *test) {
+    static const char *const phone[] = {
+        "\"title\":\"More\"", "\"# More\"", "\"label\":\"More\"",
+        "How we run the bar and the door", "What waits, what goes out, what did not",
+        "Know-how, How we run the bar and the door", "Posts, What waits, what goes out, what did not"};
+    static const char *const desk[] = {"\"title\":\"All pages\"", "\"# All pages\"", "\"label\":\"All pages\""};
+    CHECK_EQ_STR(test, menu_says_of("nights"), "The month and every night");
+    CHECK_EQ_STR(test, menu_says_of("shifts"), "Your coming nights and times");
+    CHECK_EQ_STR(test, menu_says_of("bar"), "The menu and its prices");
+    CHECK_EQ_STR(test, menu_says_of("knowhow"), "How we run the bar and the door");
+    CHECK_EQ_STR(test, menu_says_of("posts"), "What waits, what goes out, what did not");
+    CHECK_EQ_STR(test, menu_says_of("tonight"), NULL);
+    CHECK_EQ_STR(test, menu_says_of("menu"), NULL);
+    CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
+    CHECK(test, menu_get("/menu", 0, "page01"));
+    menu_check_says(test, phone, sizeof phone / sizeof phone[0]);
+    CHECK(test, menu_get("/menu", 1, "page01"));
+    menu_check_says(test, desk, sizeof desk / sizeof desk[0]);
+}
+
+static void menu_check_absent(ctest_t *test, const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) CHECK(test, !page_kit_says(words[index]));
+}
+
+static void t_staff_and_owner_see_the_entries_they_saw(ctest_t *test) {
+    static const char *const staff_yes[] = {"\"_page__0\"", "\"_go./knowhow\""};
+    static const char *const staff_no[] = {"\"_page__1\"", "\"_go./posts\""};
+    static const char *const owner_yes[] = {"\"_page__0\"", "\"_page__1\"", "\"_go./knowhow\"", "\"_go./posts\""};
+    static const char *const owner_no[] = {"\"_page__2\""};
+    static const char *const small_yes[] = {"The menu and its prices", "How we run the bar and the door"};
+    static const char *const small_no[] = {"What waits, what goes out, what did not"};
+    CHECK(test, page_kit_start(MENU_LINKS) && page_kit_club());
+    CHECK(test, menu_get("/menu", 0, "page02"));
+    menu_check_says(test, staff_yes, sizeof staff_yes / sizeof staff_yes[0]);
+    menu_check_absent(test, staff_no, sizeof staff_no / sizeof staff_no[0]);
+    CHECK(test, menu_get("/menu", 0, "page01"));
+    menu_check_says(test, owner_yes, sizeof owner_yes / sizeof owner_yes[0]);
+    menu_check_absent(test, owner_no, sizeof owner_no / sizeof owner_no[0]);
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/menu&wide=320&line=30", "page02"), 200);
+    menu_check_says(test, small_yes, sizeof small_yes / sizeof small_yes[0]);
+    menu_check_absent(test, small_no, sizeof small_no / sizeof small_no[0]);
+}
+
 CTEST_SUITE("clubd_page_menu", {"the_pages_of_staff_are_as_they_were", t_the_pages_of_staff_are_as_they_were},
             {"the_pages_of_an_owner_have_one_more_entry_when_wide", t_the_pages_of_an_owner_have_one_more_entry_when_wide},
             {"nights_names_every_coming_night_once", t_nights_names_every_coming_night_once},
             {"nights_opens_the_month_at_the_first_coming_night", t_nights_opens_the_month_at_the_first_coming_night},
             {"who_is_not_known_gets_the_same_menu_as_before", t_who_is_not_known_gets_the_same_menu_as_before},
             {"the_menu_lists_the_pages_at_every_width", t_the_menu_lists_the_pages_at_every_width},
-            {"the_menu_lists_the_pages_when_no_link_is_set", t_the_menu_lists_the_pages_when_no_link_is_set})
+            {"the_menu_lists_the_pages_when_no_link_is_set", t_the_menu_lists_the_pages_when_no_link_is_set},
+            {"every_page_of_the_list_says_what_is_there", t_every_page_of_the_list_says_what_is_there},
+            {"staff_and_owner_see_the_entries_they_saw", t_staff_and_owner_see_the_entries_they_saw})

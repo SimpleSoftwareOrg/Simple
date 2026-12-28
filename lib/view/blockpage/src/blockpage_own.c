@@ -170,12 +170,31 @@ static void own_data(blockpage_work *work) {
     frame_put(out, ",'~':[]}", core_str_from_cstr(screendoc_answers));
 }
 
-bool blockpage_own(blockpage_work *work) {
+static bool blockpage_own_attempt(blockpage_work *work) {
     blockpage *build = work->build;
+    work->entries_lost = 0;
+    work->notes_lost = 0;
+    work->buttons_lost = 0;
     own_parts(work);
     own_data(work);
     if (!blockpage_good(work) || !blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 0)) return false;
     work->piece.all.cost[BLOCKPAGE_DRAWN] = work->piece.all.cost[BLOCKPAGE_COMPONENTS] + work->extra;
     build->own.all = work->piece.all;
     return true;
+}
+
+static bool blockpage_own_within(const blockpage *build) {
+    blockpage_cost sum;
+    blockpage_sum(build, &sum);
+    return blockpage_within(&sum);
+}
+
+bool blockpage_own(blockpage_work *work) {
+    blockpage *build = work->build;
+    bool built = blockpage_own_attempt(work);
+    if (built && blockpage_own_within(build)) return true;
+    if (!blockpage_lists_pages(build) || build->pages_plain) return built;
+    build->pages_plain = true;
+    blockpage_work_again(work);
+    return blockpage_own_attempt(work);
 }

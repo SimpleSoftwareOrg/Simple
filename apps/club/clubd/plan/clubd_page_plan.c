@@ -284,6 +284,7 @@ static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, in
 
 static core_str_t plan_title(const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
     if (clubd_plan_shows_tonight(ask->address)) return core_str_from_cstr("Tonight");
+    if (plan_named(address->row->name, "menu") && plan_now.narrow) return core_str_from_cstr("More");
     if (!clubd_page_is_night(address->row)) return core_str_from_cstr(address->row->title);
     char year[WORDS_YEAR_BYTES];
     int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
@@ -313,8 +314,10 @@ static void plan_menu(const may_asking *asking, blockpage_page *page) {
     for (uint32_t index = 0; index < CLUB_AREAS; index++) {
         const pageaddress_row *row = plan_address_of(club_areas[index].page);
         if (row == NULL || !clubd_plan_leads(asking, row)) continue;
-        plan_now.entries[page->entry_count] = (blockpage_entry){.address = core_str_from_cstr(row->pattern), .title = core_str_from_cstr(row->title),
-                                                                .icon = core_str_from_cstr(club_areas[index].icon)};
+        plan_now.entries[page->entry_count] = (blockpage_entry){.address = core_str_from_cstr(row->pattern),
+                                                                .title = core_str_from_cstr(row->title),
+                                                                .icon = core_str_from_cstr(club_areas[index].icon),
+                                                                .says = row->says == NULL ? (core_str_t){0} : core_str_from_cstr(row->says)};
         page->entry_count++;
     }
 }
