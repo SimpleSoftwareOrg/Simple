@@ -46,7 +46,7 @@ static bool plant_early(void *context, char *problem, uint32_t capacity) {
 }
 
 static bool prepared(const root_key_store *plan) {
-    char text[512];
+    static char text[512];
     core_buf_t lines;
     root_fx_reset();
     made_store_init(&made, &fx_clock);
