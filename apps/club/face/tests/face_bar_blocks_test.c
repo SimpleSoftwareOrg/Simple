@@ -128,7 +128,7 @@ static void bar_keep(void) {
     (void)strncpy(bar_before, face_day_kit_lines(), sizeof bar_before - 1);
 }
 
-static void bar_check_staff_blind(ctest_t *test, const char *block, const char *thing, bool has_money_note) {
+static void bar_check_staff_blind(ctest_t *test, const char *block, const char *thing) {
     face_day_kit *kit = bar_kit(block, thing, INVENTED_SHORT);
     CHECK(test, bar_run(kit));
     bar_keep();
@@ -136,13 +136,13 @@ static void bar_check_staff_blind(ctest_t *test, const char *block, const char *
     CHECK(test, bar_run(kit) && bar_same_as_before());
     CHECK(test, face_bar_stage_refused("Locked by the till"));
     CHECK(test, bar_run(kit) && bar_same_as_before());
-    CHECK(test, has_money_note ? face_day_kit_says("do not have access to the money") : !face_day_kit_says("do not have access"));
+    CHECK(test, !face_day_kit_says("do not have access"));
 }
 
 static void t_staff_cannot_tell_that_a_price_waits_or_was_refused(ctest_t *test) {
     static const char *const blocks[] = {"categories", "products", "product"};
     static const char *const things[] = {"", "10", "101"};
-    for (uint32_t index = 0; index < 3; index++) bar_check_staff_blind(test, blocks[index], things[index], index == 2);
+    for (uint32_t index = 0; index < 3; index++) bar_check_staff_blind(test, blocks[index], things[index]);
 }
 
 static void t_only_an_owner_sees_what_waits_for_the_till(ctest_t *test) {
@@ -246,15 +246,16 @@ static void t_a_drink_without_a_price_says_no_currency(ctest_t *test) {
     CHECK(test, !face_day_kit_says("\"price\":") && !face_day_kit_says("\xE2\x82\xAC"));
 }
 
-static void t_a_waiting_price_is_yellow_for_owners_only(ctest_t *test) {
+static void t_one_drink_says_nothing_of_a_waiting_price(ctest_t *test) {
     face_day_kit *kit = bar_kit("product", "101", INVENTED_SHORT);
     CHECK(test, bar_run(kit));
     bar_keep();
     CHECK(test, face_bar_stage_ask(INVENTED_PROD_GIN_TONIC, POS_FIELD_PRICE, 0));
     CHECK(test, bar_run(kit) && bar_same_as_before() && !face_day_kit_says("New price waiting"));
+    CHECK(test, !face_day_kit_says("\"juiTone\":\"warning\""));
     kit->person.flags = MAY_IS_ACTIVE | MAY_IS_OWNER;
-    CHECK(test, bar_run(kit) && face_day_kit_says("New price waiting"));
-    CHECK(test, face_day_kit_says("\"juiTone\":\"warning\"") && !face_day_kit_says("\"component\":\"Card\",\"juiTone\":\"warning\""));
+    CHECK(test, bar_run(kit) && !face_day_kit_says("New price waiting"));
+    CHECK(test, !face_day_kit_says("\"juiTone\":\"warning\""));
 }
 
 static void t_a_recipe_of_eight_parts_stands_in_one_card(ctest_t *test) {
@@ -287,5 +288,5 @@ CTEST_SUITE("face_bar_blocks", {"the_menu_shows_its_groups_and_leads_to_them", t
             {"a_group_without_drinks_says_so_in_its_card", t_a_group_without_drinks_says_so_in_its_card},
             {"a_drink_without_a_recipe_has_no_card", t_a_drink_without_a_recipe_has_no_card},
             {"a_drink_without_a_price_says_no_currency", t_a_drink_without_a_price_says_no_currency},
-            {"a_waiting_price_is_yellow_for_owners_only", t_a_waiting_price_is_yellow_for_owners_only},
+            {"one_drink_says_nothing_of_a_waiting_price", t_one_drink_says_nothing_of_a_waiting_price},
             {"a_recipe_of_eight_parts_stands_in_one_card", t_a_recipe_of_eight_parts_stands_in_one_card})

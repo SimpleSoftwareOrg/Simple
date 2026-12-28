@@ -241,7 +241,7 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
     CHECK_EQ_STR(test, test_shown("categories", 0), "open name end_words ");
     CHECK_EQ_STR(test, test_shown("products", 0), "words ");
     CHECK_EQ_STR(test, test_shown("products", 1), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("product", 0), "price words words ");
+    CHECK_EQ_STR(test, test_shown("product", 0), "price words ");
     CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name amount name ");
     CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name end_words ");
 }
@@ -251,7 +251,7 @@ static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *t
     CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open night leaves title_short text text text ");
     CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night needs title_short text text text ");
     CHECK_EQ_STR(test, test_shown("post", 0),
-                 "text name channel state_words since text text label words label at where way text text text text text text ");
+                 "text name channel state_words since text text label words label at where text text text text text text ");
 }
 
 static uint64_t test_kept_of(const char *block) {

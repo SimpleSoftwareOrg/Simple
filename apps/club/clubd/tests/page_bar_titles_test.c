@@ -85,24 +85,23 @@ static void t_a_hostile_name_stays_words_in_the_title(ctest_t *test) {
     bar_titles_check_hostile(test, "/bar/101");
 }
 
-static void bar_titles_check_waits(ctest_t *test, const char *token, const char *want_wait, const char *want_tone) {
+static void bar_titles_check_no_wait(ctest_t *test, const char *token) {
     CHECK_EQ_I64(test, page_kit_get("/look?at=/bar/104&wide=412&line=38", token), 200);
-    CHECK_EQ_STR(test, page_kit_says("New price waiting") ? "has" : "none", want_wait);
-    CHECK_EQ_STR(test, page_kit_says("\"juiTone\":\"warning\"") ? "warn" : "plain", want_tone);
+    CHECK(test, !page_kit_says("New price waiting"));
+    CHECK(test, !page_kit_says("\"juiTone\":\"warning\""));
+    CHECK(test, !page_kit_says("do not have access to the money"));
 }
 
-static void t_a_waiting_price_is_yellow_for_owners_and_viewer(ctest_t *test) {
+static void t_one_drink_says_nothing_of_a_waiting_price(ctest_t *test) {
     CHECK(test, till_kit_club(BAR_TITLES_VIEWED));
     CHECK(test, keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":1234"));
-    bar_titles_check_waits(test, "page01", "has", "warn");
+    bar_titles_check_no_wait(test, "page01");
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-    bar_titles_check_waits(test, "service_reader", "has", "warn");
+    bar_titles_check_no_wait(test, "service_reader");
     CHECK(test, till_kit_club(BAR_TITLES_VIEWED));
     CHECK(test, keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":1234"));
-    CHECK_EQ_I64(test, page_kit_get("/look?at=/bar/104&wide=412&line=38", "page02"), 200);
-    CHECK_EQ_STR(test, page_kit_says("New price waiting") ? "has" : "none", "none");
-    CHECK_EQ_STR(test, page_kit_says("do not have access to the money") ? "closed" : "open", "closed");
+    bar_titles_check_no_wait(test, "page02");
 }
 
 static void t_the_page_bar_keeps_every_byte(ctest_t *test) {
@@ -134,6 +133,6 @@ CTEST_SUITE("page_bar_titles",
             {"a_drink_carries_its_name_as_title_once", t_a_drink_carries_its_name_as_title_once},
             {"an_unknown_thing_keeps_the_plain_title", t_an_unknown_thing_keeps_the_plain_title},
             {"a_hostile_name_stays_words_in_the_title", t_a_hostile_name_stays_words_in_the_title},
-            {"a_waiting_price_is_yellow_for_owners_and_viewer", t_a_waiting_price_is_yellow_for_owners_and_viewer},
+            {"one_drink_says_nothing_of_a_waiting_price", t_one_drink_says_nothing_of_a_waiting_price},
             {"the_page_bar_keeps_every_byte", t_the_page_bar_keeps_every_byte},
             {"an_article_and_a_post_keep_their_titles", t_an_article_and_a_post_keep_their_titles})

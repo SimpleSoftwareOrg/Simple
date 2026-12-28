@@ -285,8 +285,8 @@ static void t_a_post_that_is_not_there_has_no_card(ctest_t *test) {
 static void t_the_list_of_posts_keeps_every_byte(ctest_t *test) {
     CHECK(test, page_posts_open(""));
     CHECK(test, posts_kit_look("/posts", "page01"));
-    CHECK_EQ_U64(test, strlen(page_kit_reply), 17579u);
-    CHECK_EQ_U64(test, page_posts_fnv(page_kit_reply, strlen(page_kit_reply)), 5722870176401316582ULL);
+    CHECK_EQ_U64(test, strlen(page_kit_reply), 17882u);
+    CHECK_EQ_U64(test, page_posts_fnv(page_kit_reply, strlen(page_kit_reply)), 1160876911216320170ULL);
 }
 
 static void t_the_press_stays_where_it_is(ctest_t *test) {

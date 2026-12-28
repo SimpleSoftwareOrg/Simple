@@ -179,8 +179,8 @@ static void t_a_warning_stands_above_the_text(ctest_t *test) {
     text_pos = posts_str_pos(lines, "\"id\":\"b1__k\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}");
     CHECK(test, warn_pos != UINT32_MAX && head_pos != UINT32_MAX && text_pos != UINT32_MAX);
     CHECK(test, warn_pos < head_pos && head_pos < text_pos);
-    CHECK(test, strstr(lines, "\"id\":\"b1__J\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"error\"") != NULL);
-    CHECK(test, strstr(lines, "\"id\":\"b1__K\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"weight\":1") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__aj\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"error\"") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__ak\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"weight\":1") != NULL);
 }
 
 static void posts_make_long_text(char out[4097]) {

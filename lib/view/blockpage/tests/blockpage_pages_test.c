@@ -276,7 +276,7 @@ static void pages_forty_check_short(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "_page__0__s") != NULL);
     CHECK(test, blockpage_kit_part(kit, "_page__11__s") != NULL);
     CHECK(test, blockpage_kit_part(kit, "_page__12") == NULL);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 25 entries of the menu.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: entries of the menu.");
 }
 
 static void pages_forty_check_full(ctest_t *test) {

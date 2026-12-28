@@ -12,7 +12,7 @@
   "icon": "info",
   "settings": [],
   "sources": [{"name": "groups", "read": "pos.list_categories", "also": ["id"]}],
-  "weight": [10, 1280, 15],
+  "weight": [10, 1408, 20],
   "document": [
     {"id": "root", "component": "Column", "children": ["calm", "groups"]},
     {"id": "calm", "component": "Column", "children": {"path": "/groups/none", "componentId": "calm_words"}},

@@ -13,7 +13,7 @@
   "settings": [],
   "sources": [{"name": "group", "read": "pos.list_categories", "arguments": {"group": {"param": "thing"}}, "rows": 1},
     {"name": "drinks", "read": "pos.list_products", "arguments": {"category": {"param": "thing"}}, "also": ["id"]}],
-  "weight": [15, 2112, 25],
+  "weight": [15, 2176, 25],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "group", "calm", "drinks"]},
     {"id": "lost", "component": "Column", "children": {"path": "/group/none", "componentId": "lost_words"}},

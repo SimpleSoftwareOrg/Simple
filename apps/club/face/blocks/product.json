@@ -12,7 +12,7 @@
   "settings": [],
   "sources": [{"name": "drink", "read": "pos.product", "arguments": {"product": {"param": "thing"}}, "rows": 1},
     {"name": "recipe", "read": "recipes.get", "arguments": {"product": {"param": "thing"}}, "rows": 1, "also": ["id", "parts/id", "plain/id"]}],
-  "weight": [30, 4160, 40],
+  "weight": [30, 3968, 40],
   "document": [
     {"id": "root", "component": "Column", "children": ["lost", "drink", "bare", "recipe"]},
     {"id": "lost", "component": "Column", "children": {"path": "/drink/none", "componentId": "lost_words"}},
