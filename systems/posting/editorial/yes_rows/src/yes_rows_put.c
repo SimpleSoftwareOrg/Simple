@@ -36,23 +36,22 @@ static void yes_rows_put_person(rows *builder, uint32_t person) {
     rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_PERSON, core_buf_str(&buffer));
 }
 
-static void yes_rows_write(rows *builder, const posts_entry *entry, const yes_rows_decision *decision) {
+static void yes_rows_write(rows *builder, const posts_entry *entry, const yes_rows_decision *decision, bool hides_person) {
     rows_begin(builder, POSTING_SHEETS_SHAPE_APPROVAL);
     rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_ID, core_str_from_cstr("approval"));
     rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_YES, core_str_from_cstr(yes_rows_word(decision->yes)));
-    if (decision->yes != YES_ROWS_NONE) yes_rows_put_person(builder, entry->yes_person);
+    if (decision->yes != YES_ROWS_NONE && !hides_person) yes_rows_put_person(builder, entry->yes_person);
     if (decision->yes != YES_ROWS_NONE) rows_signed(builder, POSTING_SHEETS_APPROVAL_KEY_AT, entry->yes_us);
     if (decision->why != NULL) rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_WHY, core_str_from_cstr(decision->why));
 }
 
-void yes_rows_put(rows *builder, const posts_state *posts, const posting_content_state *content,
-                  const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+void yes_rows_put(rows *builder, const yes_rows_ask *ask) {
     const posts_entry *entry;
     yes_rows_facts facts;
     yes_rows_decision decision;
-    if (builder == NULL || posts == NULL || post_id == NULL) return;
-    entry = posts_find(posts, post_id);
-    if (entry == NULL || !yes_rows_facts_of(entry, content, &facts)) return;
+    if (builder == NULL || ask->posts == NULL || ask->post_id == NULL) return;
+    entry = posts_find(ask->posts, ask->post_id);
+    if (entry == NULL || !yes_rows_facts_of(entry, ask->content, &facts)) return;
     decision = yes_rows_decide(&facts);
-    yes_rows_write(builder, entry, &decision);
+    yes_rows_write(builder, entry, &decision, ask->hides_person);
 }
