@@ -155,8 +155,7 @@ static core_str_t pageblocks_whole_box(const screenframe_letters *letters) {
     return core_str_from_cstr("?");
 }
 
-static void pageblocks_whole_drawn_browser(pageblocks *look, core_str_t piece, const drawnsigns_sign *sign,
-                                           pageblocks_whole_drawn_state *state) {
+static void pageblocks_whole_drawn_browser(pageblocks *look, core_str_t piece, const drawnsigns_sign *sign, pageblocks_whole_drawn_state *state) {
     const drawnsigns_bundle *drawn = look->own.asks.rules->drawn;
     if (look->drawn_used < drawn->places) {
         if (state->flags.cut || core_buf_len(state->out) + piece.len > PAGEBLOCKS_WHOLE_BYTES) {

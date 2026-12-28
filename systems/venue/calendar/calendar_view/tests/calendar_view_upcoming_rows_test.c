@@ -167,7 +167,7 @@ static void t_this_day_and_the_later_ones_come_apart(ctest_t *test) {
     CHECK(test, upcoming_days(CALENDAR_VIEW_EVERY_DAY, 1) && upcoming_left_out() == 1);
     CHECK(test, upcoming_days(CALENDAR_VIEW_FROM_THIS_DAY, 1) && upcoming_left_out() == 1);
     CHECK(test, strstr(upcoming_written(), "Spring social") != NULL);
-    CHECK(test, !upcoming_days(4, 1));
+    CHECK(test, !upcoming_days(5, 1));
 }
 
 typedef struct upcoming_case {

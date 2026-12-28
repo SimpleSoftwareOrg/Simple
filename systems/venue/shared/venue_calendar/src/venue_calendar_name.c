@@ -1,6 +1,6 @@
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { NAME_LETTER_MOST = 4 };
+enum { NAME_LETTER_MOST = 4, NAME_LEAST_BYTES = 20 };
 
 static bool name_blank(char byte) {
     return byte == ' ' || byte == '\t' || byte == '\n' || byte == '\r';
@@ -22,7 +22,7 @@ static size_t name_words(core_str_t name, size_t whole) {
     size_t place = whole;
     while (place > 0 && !name_blank(name.ptr[place - 1u])) place--;
     while (place > 0 && (name_blank(name.ptr[place - 1u]) || name.ptr[place - 1u] == ',')) place--;
-    return place > 0 ? place : whole;
+    return place >= NAME_LEAST_BYTES ? place : whole;
 }
 
 bool venue_calendar_name_cut(core_str_t name, size_t *kept) {
