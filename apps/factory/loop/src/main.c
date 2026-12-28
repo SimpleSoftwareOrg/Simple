@@ -19,6 +19,7 @@ int main(int count, char **words) {
     loopcli_words more = {0};
     loopcli_end end;
     loopsys_init(&loop_system, environ);
+    if (loopsys_is_beside(count, words)) return loopsys_clear_here(&loop_system, words);
     if (count < LOOP_FIRST_WORD) {
         (void)loopcli_usage(&loop_system.world);
         return LOOPCLI_USAGE;

@@ -27,6 +27,12 @@ static bool loopwork_question_waits(const loopwork *work, const looppick_old *ol
     return true;
 }
 
+static bool loopwork_is_cleared_now(const loopwork *work, const looppick_old *old) {
+    if (old->run->run != work->clean.clearing) return false;
+    old->run->later = work->state.now + 1;
+    return true;
+}
+
 static bool loopwork_is_closed(loopwork *work, loopbook_run *old, bool *closed) {
     loopwork_say_old(work, "asks whether it is closed: #", old->issue);
     old->later = work->state.now + LOOPWORK_OLD_ASKED_PAUSE;
@@ -66,7 +72,7 @@ bool loopwork_drop_run(loopwork *work) {
     while (looppick_old_run(&work->state, &work->book, &old)) {
         bool left = false;
         bool closed = true;
-        if (loopwork_question_waits(work, &old)) continue;
+        if (loopwork_is_cleared_now(work, &old) || loopwork_question_waits(work, &old)) continue;
         old.run->later = work->state.now + LOOPWORK_OLD_PAUSE;
         if (!loopwork_look_at(work, old.run->run) || !loopwork_forget_gone(work, old.run, &left)) return false;
         if (left || !loopwork_nobody_needs(work)) continue;

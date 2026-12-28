@@ -35,13 +35,11 @@ typedef struct loopworld_room {
     int64_t memory_gb;
 } loopworld_room;
 
-typedef enum loopworld_tree { LOOPWORLD_NOTHING = 0, LOOPWORLD_REFUSED, LOOPWORLD_PLAIN, LOOPWORLD_USED, LOOPWORLD_TAKEN, LOOPWORLD_BROKEN } loopworld_tree;
+typedef enum loopworld_tree { LOOPWORLD_NOTHING = 0, LOOPWORLD_REFUSED, LOOPWORLD_PLAIN, LOOPWORLD_USED, LOOPWORLD_TAKEN, LOOPWORLD_BROKEN, LOOPWORLD_GOES } loopworld_tree;
 
 typedef struct loopworld_output {
     core_str_t runs;
     int64_t run;
-    void (*beat)(void *context);
-    void *context;
 } loopworld_output;
 
 typedef struct loopworld_ops {
@@ -57,6 +55,7 @@ typedef struct loopworld_ops {
     bool (*real)(void *context, core_str_t path, core_buf_t *into);
     loopworld_tree (*look)(void *context, const loopworld_output *output);
     loopworld_tree (*clear)(void *context, const loopworld_output *output, uint64_t *bytes);
+    void (*leave)(void *context);
     bool (*say)(void *context, core_str_t text);
     bool (*rest)(void *context, int64_t milliseconds);
 } loopworld_ops;
