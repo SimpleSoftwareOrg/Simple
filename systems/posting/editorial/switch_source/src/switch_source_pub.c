@@ -48,9 +48,8 @@ static bool switch_source_pub_kind(const switch_source_facts *source, const post
     }
     if (!switch_source_pub_send_state(pub)) return false;
     *kind = pub->due_utc == 0 ? SWITCH_LIST_NEW_TEXT : SWITCH_LIST_NEW_POST;
-    if (*kind == SWITCH_LIST_NEW_POST && post != NULL &&
-        switch_source_event_begun(source->goes->content, post, source->goes->held.now_utc)) return false;
-    return true;
+    if (switch_source_is_under_way(pub) || *kind != SWITCH_LIST_NEW_POST || post == NULL) return true;
+    return !switch_source_event_begun(source->goes->content, post, source->goes->held.now_utc);
 }
 
 bool switch_source_pub_row(const switch_source_facts *source, uint32_t slot, switch_list_item *out) {

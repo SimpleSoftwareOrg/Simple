@@ -66,6 +66,9 @@ static void posting_switch_source_case_19(ctest_t *test) {
 static void posting_switch_source_case_20(ctest_t *test) {
     posting_switch_source_proof_case(test, 20u);
 }
+static void posting_switch_source_case_21(ctest_t *test) {
+    posting_switch_source_proof_case(test, 21u);
+}
 
 static void posting_switch_source_wait_disabled(ctest_t *test) {
     posting_switch_source_wait_cause(test, POSTING_SWITCH_WAIT_DISABLED);
@@ -124,6 +127,7 @@ CTEST_SUITE("posting_switch_source",
     {"case_18", posting_switch_source_case_18},
     {"case_19", posting_switch_source_case_19},
     {"case_20", posting_switch_source_case_20},
+    {"case_21", posting_switch_source_case_21},
     {"wait_disabled", posting_switch_source_wait_disabled},
     {"wait_quiet", posting_switch_source_wait_quiet},
     {"wait_long", posting_switch_source_wait_long},

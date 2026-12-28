@@ -161,12 +161,13 @@ static void switch_proof_note_started(const rawfile_record *record, channels_sta
     }
 }
 
-static uint32_t switch_proof_go_revision(const rawfile_record *record) {
+static uint32_t switch_proof_go_revision(const rawfile_record *record, channels_started *started) {
     outcall_go event;
     channels_call_arg arg;
     if (record->head.len != sizeof event) return 0u;
     memcpy(&event, record->payload, sizeof event);
     memcpy(&arg, event.arg, sizeof arg);
+    started->operation = event.operation;
     return arg.revision;
 }
 
@@ -174,7 +175,7 @@ static uint32_t switch_proof_track_started(const rawfile_record *record, channel
                                            bool *has_started, uint32_t revision) {
     switch_proof_note_started(record, started, has_started);
     if (record->head.kind == CHANNELS_STARTED || record->head.kind == CHANNELS_WATCH_STARTED) return 0u;
-    if (record->head.kind == CHANNELS_OUTCALL_GO) return switch_proof_go_revision(record);
+    if (record->head.kind == CHANNELS_OUTCALL_GO) return switch_proof_go_revision(record, started);
     return revision;
 }
 
@@ -302,7 +303,12 @@ static bool switch_proof_row_called(const switch_list_item *item, uint32_t switc
     return false;
 }
 
+static bool switch_proof_row_has_no_plan(const switch_list_item *item) {
+    return item->kind == SWITCH_LIST_NEW_POST && item->is_under_way == 0u && item->due_utc == 0;
+}
+
 static bool switch_proof_row_due(const switch_list_item *item) {
+    if (switch_proof_row_has_no_plan(item)) return false;
     return item->waits == SWITCH_LIST_WAITS_NOTHING && item->due_utc <= switch_proof_final_now;
 }
 
@@ -346,9 +352,13 @@ static bool switch_proof_post_withdrawn(const uint8_t *post_id) {
     return false;
 }
 
+static bool switch_proof_may_be_deleted(const uint8_t *post_id) {
+    if (walk_now()->is_withdrawn != 0u || walk_now()->status == WALK_CANCELLED) return true;
+    return switch_proof_post_withdrawn(post_id);
+}
+
 static bool switch_proof_call_follows_under_way(const switch_proof_call *call) {
-    if (call->kind != SWITCH_LIST_DELETION) return false;
-    if (!switch_proof_post_withdrawn(call->post_id) && walk_now()->is_withdrawn == 0u) return false;
+    if (call->kind != SWITCH_LIST_DELETION || !switch_proof_may_be_deleted(call->post_id)) return false;
     for (uint32_t index = 0u; index < switch_proof_row_count && index < SWITCH_PROOF_ROWS; index++) {
         const switch_list_item *item = &switch_proof_rows[index].item;
         if (item->is_under_way == 0u) continue;
