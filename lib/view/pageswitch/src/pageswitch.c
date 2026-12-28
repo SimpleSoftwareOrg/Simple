@@ -32,7 +32,6 @@ static bool pageswitch_printable(core_str_t entry) {
 
 static void pageswitch_set_bad(pageswitch_result *result, core_str_t text) {
     size_t shown = text.len < PAGESWITCH_BAD_BYTES ? text.len : PAGESWITCH_BAD_BYTES;
-    result->bits = 0;
     result->understood = false;
     result->bad_len = shown & UINT8_MAX;
     if (shown > 0) memcpy(result->bad, text.ptr, shown);
@@ -76,21 +75,25 @@ static bool pageswitch_step(core_str_t *rest, bool *saw_comma, core_str_t *entry
     return split;
 }
 
-bool pageswitch_read(core_str_t line, const char *const *names, size_t count, pageswitch_result *result) {
+bool pageswitch_read_known(core_str_t line, const char *const *names, size_t count, pageswitch_result *result) {
     core_str_t rest = line;
-    uint64_t collected = 0;
     bool saw_comma = false;
     bool more = true;
     if (!pageswitch_valid_args(line, names, count, result)) return false;
+    result->understood = true;
     while (more) {
         core_str_t entry = {NULL, 0};
         more = pageswitch_step(&rest, &saw_comma, &entry);
         if (entry.len == 0 && !saw_comma) break;
         size_t found = entry.len == 0 ? count : pageswitch_find(entry, names, count);
-        if (found == count) return pageswitch_fail(result, entry);
-        collected |= UINT64_C(1) << found;
+        if (found < count) result->bits |= UINT64_C(1) << found;
+        if (found == count && result->understood) (void)pageswitch_fail(result, entry);
     }
-    result->bits = collected;
-    result->understood = true;
-    return true;
+    return result->understood;
+}
+
+bool pageswitch_read(core_str_t line, const char *const *names, size_t count, pageswitch_result *result) {
+    if (pageswitch_read_known(line, names, count, result)) return true;
+    if (result != NULL) result->bits = 0;
+    return false;
 }

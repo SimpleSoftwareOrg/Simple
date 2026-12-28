@@ -7,7 +7,7 @@ static bool holds_test_parse(const char *text, blockpage_page *page) {
 }
 
 static void t_empty_and_one_entry_weights(ctest_t *test) {
-    blockpage_page page;
+    static blockpage_page page;
     CHECK(test, holds_test_parse("", &page));
     CHECK_EQ_U64(test, page.surface_count, 0);
     CHECK(test, holds_test_parse("p1.0123456789abcdef.10.20.30", &page));
@@ -23,7 +23,7 @@ static void t_empty_and_one_entry_weights(ctest_t *test) {
 }
 
 static void t_two_entries_and_three_rejected(ctest_t *test) {
-    blockpage_page page;
+    static blockpage_page page;
     CHECK(test, holds_test_parse("p1.0123456789abcdef.1.2.3.4,p2.fedcba9876543210.5.6.7.8", &page));
     CHECK_EQ_U64(test, page.surface_count, 2);
     CHECK_EQ_MEM(test, page.surfaces[1].ptr, page.surfaces[1].len, "p2", 2);
@@ -33,7 +33,7 @@ static void t_two_entries_and_three_rejected(ctest_t *test) {
 }
 
 static void t_bad_stamps_weights_and_delimiters(ctest_t *test) {
-    blockpage_page page;
+    static blockpage_page page;
     CHECK(test, !holds_test_parse("p1.0123456789abcde.1.2.3", &page));
     CHECK(test, !holds_test_parse("p1.0123456789abcdef0.1.2.3", &page));
     CHECK(test, !holds_test_parse("p1.0123456789abcdef.1.2", &page));

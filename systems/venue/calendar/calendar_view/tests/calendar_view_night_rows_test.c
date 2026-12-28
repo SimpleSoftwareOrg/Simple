@@ -322,6 +322,57 @@ static void calendar_view_night_rows_t_free_and_couple_tickets(ctest_t *test) {
     CHECK(test, calendar_view_kit_holds(shown, "\"name\":\"Pair\",\"price\":3000,\"price_words\":\"30.00\xC2\xA0\xE2\x82\xAC for two\""));
 }
 
+static bool calendar_view_night_rows_around(const char *date, calendar_view_night_page *page) {
+    calendar_view_night_read read = {.calendar = vb_staged(), .scratch = &night_scratch, .night = calendar_view_vb_day(date)};
+    return calendar_view_night_around_page(&read, page);
+}
+
+static void calendar_view_night_rows_check_page_side(ctest_t *test, const char *date, const char *before, const char *after) {
+    calendar_view_night_page page;
+    CHECK(test, calendar_view_night_rows_around(date, &page));
+    CHECK(test, page.earlier_found == (before != NULL));
+    CHECK(test, page.later_found == (after != NULL));
+    if (before != NULL) CHECK_EQ_U64(test, (uint64_t)page.earlier, (uint64_t)calendar_view_vb_day(before));
+    if (after != NULL) CHECK_EQ_U64(test, (uint64_t)page.later, (uint64_t)calendar_view_vb_day(after));
+}
+
+static void calendar_view_night_rows_t_around_page_matches_first_and_sides(ctest_t *test) {
+    calendar_view_night_page page;
+    CHECK(test, !calendar_view_night_around_page(NULL, &page) && vb_standard());
+    CHECK(test, !calendar_view_night_around_page(&(calendar_view_night_read){.calendar = vb_staged(), .scratch = &night_scratch}, NULL));
+    CHECK(test, calendar_view_night_rows_around("2026-12-04", &page));
+    CHECK(test, page.count == 0 && !page.earlier_found && !page.later_found);
+    night_event(1, "2026-12-03 22:00:00", "2026-12-04 04:00:00", "Before Night");
+    night_event(2, "2026-12-04 20:00:00", "2026-12-04 23:00:00", "Draft Early")->core.status = 0;
+    night_event(3, "2026-12-04 22:00:00", "2026-12-05 04:00:00", "Public Late");
+    night_event(4, "2026-12-06 22:00:00", "2026-12-07 04:00:00", "After Night");
+    CHECK(test, calendar_view_night_rows_around("2026-12-04", &page));
+    CHECK_EQ_U64(test, page.count, 2);
+    CHECK_EQ_MEM(test, page.title.bytes, page.title.len, "Public Late", 11);
+    calendar_view_night_rows_check_page_side(test, "2026-12-04", "2026-12-03", "2026-12-06");
+}
+
+static void calendar_view_night_rows_t_around_page_matches_sides(ctest_t *test) {
+    CHECK(test, vb_standard());
+    night_event(1, "2027-01-15 22:00:00", "2027-01-16 04:00:00", "First Night");
+    night_event(2, "2027-01-16 22:00:00", "2027-01-17 04:00:00", "Middle Night");
+    night_event(3, "2027-01-17 22:00:00", "2027-01-18 04:00:00", "Last Night");
+    calendar_view_night_rows_check_page_side(test, "2027-01-15", NULL, "2027-01-16");
+    calendar_view_night_rows_check_page_side(test, "2027-01-16", "2027-01-15", "2027-01-17");
+    calendar_view_night_rows_check_page_side(test, "2027-01-17", "2027-01-16", NULL);
+    calendar_view_night_rows_check_page_side(test, "2027-09-01", NULL, NULL);
+}
+
+static void calendar_view_night_rows_t_around_page_cancelled_first(ctest_t *test) {
+    calendar_view_night_page page;
+    CHECK(test, vb_standard());
+    night_event(1, "2026-12-04 20:00:00", "2026-12-04 23:00:00", "Called Off")->core.status = 3;
+    night_event(2, "2026-12-04 22:00:00", "2026-12-05 04:00:00", "Still On");
+    CHECK(test, calendar_view_night_rows_around("2026-12-04", &page));
+    CHECK_EQ_U64(test, page.count, 2);
+    CHECK_EQ_MEM(test, page.title.bytes, page.title.len, "Called Off", 10);
+}
+
 CTEST_SUITE("calendar_view_night_rows",
             {"a_night_is_offered_up_to_the_reach_of_the_search", t_a_night_is_offered_up_to_the_reach_of_the_search},
             {"a_cancelled_night_is_offered_and_a_draft_is_not", t_a_cancelled_night_is_offered_and_a_draft_is_not},
@@ -340,4 +391,7 @@ CTEST_SUITE("calendar_view_night_rows",
             {"the_change_of_clocks_moves_no_hour", t_the_change_of_clocks_moves_no_hour},
             {"a_question_that_is_not_whole_gives_nothing", t_a_question_that_is_not_whole_gives_nothing},
             {"table_pairs_price_words", calendar_view_night_rows_t_table_pairs_price_words},
-            {"free_and_couple_tickets", calendar_view_night_rows_t_free_and_couple_tickets})
+            {"free_and_couple_tickets", calendar_view_night_rows_t_free_and_couple_tickets},
+            {"around_page_matches_first_and_sides", calendar_view_night_rows_t_around_page_matches_first_and_sides},
+            {"around_page_matches_sides", calendar_view_night_rows_t_around_page_matches_sides},
+            {"around_page_cancelled_first", calendar_view_night_rows_t_around_page_cancelled_first})

@@ -116,19 +116,19 @@ static void t_a_column_belongs_to_a_row_the_table_knows(ctest_t *test) {
     CHECK(test, !columns_sound_with((rows_field){.name = "extra", .shape = 4, .key = 9, .kind = ROWS_COLUMN_WORDS}));
 }
 
-static void t_a_list_has_one_place_and_at_most_three_levels(ctest_t *test) {
+static void t_a_list_has_one_place_and_at_most_four_levels(ctest_t *test) {
     static const rows_list twice[] = {{.name = "posts", .shape = 2, .parent = 1}, {.name = "other", .shape = 2, .parent = 1}};
     static const rows_list same_name[] = {{.name = "posts", .shape = 2, .parent = 1}, {.name = "posts", .shape = 3, .parent = 1}};
     static const rows_list circle[] = {{.name = "one", .shape = 2, .parent = 3}, {.name = "two", .shape = 3, .parent = 2}};
     static const rows_list own_top[] = {{.name = "one", .shape = 1, .parent = 1}};
     static const rows_list deep[] = {{.name = "one", .shape = 2, .parent = 1}, {.name = "two", .shape = 3, .parent = 2},
-                                     {.name = "three", .shape = 4, .parent = 3}};
+                                     {.name = "three", .shape = 4, .parent = 3}, {.name = "four", .shape = 5, .parent = 4}};
     CHECK(test, !columns_lists_sound(twice, 2));
     CHECK(test, !columns_lists_sound(same_name, 2));
     CHECK(test, !columns_lists_sound(circle, 2));
     CHECK(test, !columns_lists_sound(own_top, 1));
-    CHECK(test, columns_lists_sound(deep, 2));
-    CHECK(test, !columns_lists_sound(deep, 3));
+    CHECK(test, columns_lists_sound(deep, 3));
+    CHECK(test, !columns_lists_sound(deep, 4));
 }
 
 static void t_no_table_or_a_count_without_entries_is_not_sound(ctest_t *test) {
@@ -164,6 +164,6 @@ CTEST_SUITE("rows_columns", {"a_table_with_names_and_inner_lists_is_sound", t_a_
             {"a_label_has_one_to_40_bytes_on_one_line", t_a_label_has_one_to_40_bytes_on_one_line},
             {"a_table_is_told_when_every_column_is", t_a_table_is_told_when_every_column_is},
             {"a_column_belongs_to_a_row_the_table_knows", t_a_column_belongs_to_a_row_the_table_knows},
-            {"a_list_has_one_place_and_at_most_three_levels", t_a_list_has_one_place_and_at_most_three_levels},
+            {"a_list_has_one_place_and_at_most_four_levels", t_a_list_has_one_place_and_at_most_four_levels},
             {"no_table_or_a_count_without_entries_is_not_sound", t_no_table_or_a_count_without_entries_is_not_sound},
             {"a_name_is_found_in_its_own_row_only", t_a_name_is_found_in_its_own_row_only})

@@ -190,13 +190,33 @@ static void t_off_never_opens(ctest_t *test) {
     }
 }
 
-static void t_not_understood_takes_nothing_away(ctest_t *test) {
-    CHECK(test, switch_start("PAGE_OFF=/bar,/psots\n"));
-    CHECK_EQ_U64(test, kit_said("clubd: PAGE_OFF is not understood: /psots"), 1u);
-    CHECK(test, switch_get("/bar", "page02"));
-    CHECK(test, !page_kit_says("There is no such page for you."));
-    CHECK(test, switch_get("/menu", "page02"));
-    CHECK(test, switch_has_go(page_kit_reply, "/bar"));
+static const char SWITCH_PARTLY[] = "clubd: PAGE_OFF is not understood in full, the pages known here stay off: ";
+static const char SWITCH_NONE[] = "clubd: PAGE_OFF is not understood, no page is off: ";
+
+static bool switch_said(const char *words, const char *entry) {
+    char line[SWITCH_TARGET];
+    int written = snprintf(line, sizeof line, "%s%s", words, entry);
+    return written > 0 && (size_t)written < sizeof line && kit_said(line) == 1u && kit_said("clubd: PAGE_OFF is") == 1u;
+}
+
+static void t_a_version_that_does_not_know_a_page_keeps_the_others_off(ctest_t *test) {
+    static const char *const lines[] = {"PAGE_OFF=/bar,/cellar/{shelf}\n", "PAGE_OFF=/cellar/{shelf},/bar\n"};
+    for (size_t index = 0; index < sizeof lines / sizeof lines[0]; index++) {
+        CHECK(test, switch_start(lines[index]) && switch_said(SWITCH_PARTLY, "/cellar/{shelf}"));
+        for (size_t person = 0; person < SWITCH_PEOPLE; person++) {
+            switch_check_closed(test, "/bar", switch_people[person]);
+            switch_check_closed(test, "/bar/101", switch_people[person]);
+            CHECK(test, switch_get("/menu", switch_people[person]) && !switch_has_go(page_kit_reply, "/bar"));
+            CHECK(test, switch_has_go(page_kit_reply, "/nights"));
+        }
+    }
+}
+
+static void t_a_line_with_no_known_page_closes_nothing_and_says_so(ctest_t *test) {
+    CHECK(test, switch_start("PAGE_OFF=/psots\n") && switch_said(SWITCH_NONE, "/psots"));
+    CHECK(test, switch_get("/bar", "page02") && !page_kit_says("There is no such page for you."));
+    CHECK(test, switch_start("PAGE_OFF=/bar;/nights\n") && switch_said(SWITCH_NONE, "/bar;/nights"));
+    CHECK(test, switch_get("/menu", "page02") && switch_has_go(page_kit_reply, "/bar"));
 }
 
 static void switch_check_no_press(ctest_t *test, const char *line, uint32_t expected_logs) {
@@ -221,5 +241,6 @@ CTEST_SUITE("clubd_page_switch",
             {"off_is_today", t_off_is_today},
             {"a_page_that_is_off_is_like_a_closed_one", t_a_page_that_is_off_is_like_a_closed_one},
             {"off_never_opens", t_off_never_opens},
-            {"not_understood_takes_nothing_away", t_not_understood_takes_nothing_away},
+            {"a_version_that_does_not_know_a_page_keeps_the_others_off", t_a_version_that_does_not_know_a_page_keeps_the_others_off},
+            {"a_line_with_no_known_page_closes_nothing_and_says_so", t_a_line_with_no_known_page_closes_nothing_and_says_so},
             {"no_press_unless_understood", t_no_press_unless_understood})

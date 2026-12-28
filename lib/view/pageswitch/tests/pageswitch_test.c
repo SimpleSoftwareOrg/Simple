@@ -120,7 +120,47 @@ static void t_many_valid_names_in_four_kilobytes_succeed(ctest_t *test) {
     CHECK(test, result.understood && result.bits == 1u);
 }
 
+typedef struct pageswitch_test_known {
+    const char *line;
+    uint64_t bits;
+    const char *bad;
+} pageswitch_test_known;
+
+static const pageswitch_test_known pageswitch_test_lines[] = {
+    {"/bar,/psots", 1u, "/psots"},        {"/psots,/bar", 1u, "/psots"},          {"/psots,/bar,/later,posting", 9u, "/psots"},
+    {"/bar,,posting", 9u, "(empty)"},     {",/bar", 1u, "(empty)"},               {"/bar,", 1u, "(empty)"},
+    {"/bar,\x01", 1u, "(not readable)"},   {"/bar,/night/{night}/money", 1u, "/night/{night}/money"},
+    {"/psots", 0u, "/psots"},             {",", 0u, "(empty)"},                   {"/BAR, /ba", 0u, "/BAR"},
+    {"/bar;posting", 0u, "/bar;posting"}, {"/bar,/bar", 1u, ""},                  {"", 0u, ""},
+    {" \t ", 0u, ""},                     {"posting , /bar/extra", 10u, ""},
+};
+
+static void t_the_known_names_stay_when_one_is_unknown(ctest_t *test) {
+    pageswitch_result result;
+    for (size_t index = 0; index < sizeof pageswitch_test_lines / sizeof pageswitch_test_lines[0]; index++) {
+        const pageswitch_test_known *one = &pageswitch_test_lines[index];
+        bool understood = one->bad[0] == '\0';
+        CHECK(test, pageswitch_read_known(core_str_from_cstr(one->line), pageswitch_test_table, PAGESWITCH_TEST_NAMES, &result) == understood);
+        CHECK(test, result.understood == understood);
+        CHECK_EQ_U64(test, result.bits, one->bits);
+        CHECK_EQ_STR(test, result.bad, one->bad);
+        CHECK(test, pageswitch_test_read(one->line, &result) == understood);
+        CHECK_EQ_U64(test, result.bits, understood ? one->bits : 0u);
+    }
+}
+
+static void t_known_names_need_a_sound_call(ctest_t *test) {
+    pageswitch_result result;
+    CHECK(test, !pageswitch_read_known(core_str_from_cstr("/bar"), pageswitch_test_table, PAGESWITCH_MAX_NAMES + 1, &result));
+    CHECK_EQ_U64(test, result.bits, 0);
+    CHECK(test, !pageswitch_read_known(core_str_from_cstr("/bar"), NULL, 1, &result) && result.bits == 0);
+    CHECK(test, !pageswitch_read_known((core_str_t){NULL, 4}, pageswitch_test_table, PAGESWITCH_TEST_NAMES, &result) && result.bits == 0);
+    CHECK(test, !pageswitch_read_known(core_str_from_cstr("/bar"), pageswitch_test_table, PAGESWITCH_TEST_NAMES, NULL));
+}
+
 CTEST_SUITE("pageswitch",
+            {"the_known_names_stay_when_one_is_unknown", t_the_known_names_stay_when_one_is_unknown},
+            {"known_names_need_a_sound_call", t_known_names_need_a_sound_call},
             {"empty_and_blanks_only_give_no_bits", t_empty_and_blanks_only_give_no_bits},
             {"one_all_twice_and_blanks_around_names", t_one_all_twice_and_blanks_around_names},
             {"commas_at_edges_or_doubled_are_not_understood", t_commas_at_edges_or_doubled_are_not_understood},
