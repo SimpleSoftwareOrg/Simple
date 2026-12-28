@@ -298,6 +298,17 @@ static void t_a_press_button_needs_jui_busy_on_press(ctest_t *test) {
     CHECK_EQ_STR(test, screendoc_busy_button("", "\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}"), "");
 }
 
+static void t_a_press_may_say_what_its_page_is_called(ctest_t *test) {
+    static const char head[] = "\"name\":\"_press\",\"context\":{\"tap\":{\"@path\":\"tap\"},\"thing\":{\"@path\":\"thing\"},\"seen\":{\"@path\":\"seen\"},";
+    static const char *const good[] = {"\"named\":true}", "\"kind\":\"The case you had open\"}"};
+    static const char *const bad[] = {"\"title\":true}", "\"called\":\"Closing\"}"};
+    for (size_t index = 0; index < 2; index++) {
+        CHECK_EQ_STR(test, screendoc_busy_button("\"juiBusyOnPress\":true,", screendoc_kit_joined(head, good[index], "")), "");
+        const char *said = screendoc_busy_button("\"juiBusyOnPress\":true,", screendoc_kit_joined(head, bad[index], ""));
+        CHECK(test, screendoc_kit_holds(said, "is not known. Possible: "));
+    }
+}
+
 static void t_jui_busy_on_press_is_refused_off_a_button(ctest_t *test) {
     const char *text_part = "{\"id\":\"root\",\"component\":\"Text\",\"text\":\"Read\",\"juiBusyOnPress\":true}";
     const char *said = screendoc_kit_judged(&screendoc_kit_address_rules, screendoc_kit_small("\"plan\":{\"read\":\"desk.plan\"}", text_part), "today");
@@ -308,6 +319,7 @@ CTEST_SUITE("screendoc_address", {"a_night_is_a_real_day_as_text", t_a_night_is_
             {"a_month_is_a_real_month_as_text", t_a_month_is_a_real_month_as_text},
             {"a_range_is_one_of_three_words", t_a_range_is_one_of_three_words},
             {"a_press_button_needs_jui_busy_on_press", t_a_press_button_needs_jui_busy_on_press},
+            {"a_press_may_say_what_its_page_is_called", t_a_press_may_say_what_its_page_is_called},
             {"jui_busy_on_press_is_refused_off_a_button", t_jui_busy_on_press_is_refused_off_a_button},
             {"a_choice_is_one_of_the_words_of_its_row", t_a_choice_is_one_of_the_words_of_its_row},
             {"a_pick_is_an_id_within_its_length", t_a_pick_is_an_id_within_its_length},

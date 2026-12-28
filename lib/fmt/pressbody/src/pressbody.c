@@ -13,6 +13,9 @@ enum {
     PRESSBODY_BIT_YES = 1u << 4,
     PRESSBODY_BIT_NO = 1u << 5,
     PRESSBODY_BIT_NEXT = 1u << 6,
+    PRESSBODY_BIT_WHO = 1u << 7,
+    PRESSBODY_MEMBERS_MAX = 5,
+    PRESSBODY_FORM_BITS = PRESSBODY_BIT_WHO - 1u,
     PRESSBODY_MASK_TAP = PRESSBODY_BIT_TAP | PRESSBODY_BIT_THING | PRESSBODY_BIT_SEEN | PRESSBODY_BIT_NUMBER,
     PRESSBODY_HEX_BASE = 16,
     PRESSBODY_HEX_BAD = 16
@@ -82,10 +85,10 @@ static bool pressbody_read_quoted(pressbody_cursor *cursor, pressbody_span *span
 }
 
 static uint8_t pressbody_key_bit(pressbody_span span) {
-    static const char *const names[] = {"tap", "thing", "seen", "number", "yes", "no", "next"};
+    static const char *const names[] = {"tap", "thing", "seen", "number", "yes", "no", "next", "who"};
     static const uint8_t bits[] = {PRESSBODY_BIT_TAP, PRESSBODY_BIT_THING, PRESSBODY_BIT_SEEN, PRESSBODY_BIT_NUMBER,
-                                   PRESSBODY_BIT_YES, PRESSBODY_BIT_NO,    PRESSBODY_BIT_NEXT};
-    for (uint8_t index = 0; index < 7u; index++) {
+                                   PRESSBODY_BIT_YES, PRESSBODY_BIT_NO,    PRESSBODY_BIT_NEXT,  PRESSBODY_BIT_WHO};
+    for (uint8_t index = 0; index < sizeof bits; index++) {
         size_t word_len = strlen(names[index]);
         if (span.len == word_len && memcmp(span.bytes, names[index], word_len) == 0) return bits[index];
     }
@@ -106,29 +109,35 @@ static bool pressbody_copy_text(pressbody_span span, char *dest, uint8_t *out_le
     return true;
 }
 
-static bool pressbody_read_number(pressbody_span span, uint8_t number[PRESSBODY_NUMBER_BYTES]) {
-    uint8_t combined = 0;
-    if (span.len != PRESSBODY_NUMBER_HEX) return false;
-    for (size_t index = 0; index < PRESSBODY_NUMBER_BYTES; index++) {
+static bool pressbody_read_hex(pressbody_span span, uint8_t *out, size_t bytes) {
+    if (span.len != bytes * 2u) return false;
+    for (size_t index = 0; index < bytes; index++) {
         uint8_t high = pressbody_hex_value(span.bytes[index * 2u]);
         uint8_t low = pressbody_hex_value(span.bytes[index * 2u + 1u]);
         uint32_t value;
         if (high == PRESSBODY_HEX_BAD || low == PRESSBODY_HEX_BAD) return false;
         value = (uint32_t)high * PRESSBODY_HEX_BASE + low;
-        number[index] = value & UINT8_MAX;
-        combined |= number[index];
+        out[index] = value & UINT8_MAX;
     }
-    return combined != 0;
+    return true;
+}
+
+static bool pressbody_read_number(pressbody_span span, uint8_t number[PRESSBODY_NUMBER_BYTES]) {
+    static const uint8_t none[PRESSBODY_NUMBER_BYTES];
+    return pressbody_read_hex(span, number, PRESSBODY_NUMBER_BYTES) && memcmp(number, none, sizeof none) != 0;
 }
 
 static bool pressbody_apply(pressbody *out, uint8_t bit, pressbody_span value) {
     if (bit == PRESSBODY_BIT_TAP) return pressbody_copy_text(value, out->tap, &out->tap_len, true);
     if (bit == PRESSBODY_BIT_THING) return pressbody_copy_text(value, out->thing, &out->thing_len, false);
     if (bit == PRESSBODY_BIT_SEEN) return pressbody_copy_text(value, out->seen, &out->seen_len, false);
-    return pressbody_read_number(value, out->number);
+    if (bit != PRESSBODY_BIT_WHO) return pressbody_read_number(value, out->number);
+    out->has_who = 1;
+    return pressbody_read_hex(value, out->who, PRESSBODY_WHO_BYTES);
 }
 
-static uint8_t pressbody_form_of(uint8_t seen_mask) {
+static uint8_t pressbody_form_of(uint8_t members) {
+    uint8_t seen_mask = members & PRESSBODY_FORM_BITS;
     if (seen_mask == PRESSBODY_MASK_TAP) return PRESSBODY_TAP;
     if (seen_mask == PRESSBODY_BIT_YES) return PRESSBODY_YES;
     if (seen_mask == PRESSBODY_BIT_NO) return PRESSBODY_NO;
@@ -151,10 +160,10 @@ static bool pressbody_read_pair(pressbody_cursor *cursor, pressbody *out, uint8_
 static bool pressbody_read_object(pressbody_cursor *cursor, pressbody *out) {
     uint8_t seen_mask = 0;
     if (!pressbody_take(cursor, '{')) return false;
-    for (uint32_t count = 0; count < 4u; count++) {
+    for (uint32_t count = 0; count < PRESSBODY_MEMBERS_MAX; count++) {
         if (!pressbody_read_pair(cursor, out, &seen_mask)) return false;
         if (pressbody_take(cursor, '}')) break;
-        if (count == 3u || !pressbody_take(cursor, ',')) return false;
+        if (count + 1u == PRESSBODY_MEMBERS_MAX || !pressbody_take(cursor, ',')) return false;
     }
     pressbody_skip_space(cursor);
     out->form = pressbody_form_of(seen_mask);

@@ -52,7 +52,7 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
 }
 
 static const char *const club_never[] = {"http:", "https:", "\"//", "url(", "@import", "<style", "style=", "onclick", "onload", "innerHTML",
-                                         "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "localStorage",
+                                         "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function",
                                          "sessionStorage", "indexedDB", "document.cookie", "serviceWorker", "caches", "clipboard", "console."};
 
 static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *test) {
@@ -62,6 +62,20 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
         CHECK_EQ_U64(test, club_count(club_emoji(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_css(), club_never[index]), 0);
     }
+    CHECK_EQ_U64(test, club_count(club_html(), "localStorage") + club_count(club_css(), "localStorage"), 0);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "localStorage"), 0);
+}
+
+static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
+                                         "localStorage.removeItem(`was.${number}`);", "if (!key.startsWith(\"was.\")) continue;",
+                                         "const note = { t: Date.now(), m: here.me ?? me ?? \"\", p: here.at, ",
+                                         "n: String((named === true ? here.title : kind) ?? \"\").slice(0, 80) };"};
+
+static void t_the_script_keeps_only_the_notes_of_presses(ctest_t *test) {
+    for (size_t index = 0; index < sizeof club_keeps / sizeof club_keeps[0]; index++) {
+        CHECK_EQ_U64(test, club_count(club_js(), club_keeps[index]), 1);
+    }
+    CHECK_EQ_U64(test, club_count(club_js(), "localStorage.setItem"), 1);
 }
 
 static void t_the_club_page_loads_only_its_own_script_and_style(ctest_t *test) {
@@ -166,8 +180,8 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
     }
 }
 
-static const char *const club_steps[] = {"  settled();\n  const mine = asking = new AbortController();\n",
-                                         "  const answer = await request(address(), mine);\n  if (mine !== asking) return;\n  settled();\n",
+static const char *const club_steps[] = {"  settled();\n  const stop = asking = new AbortController();\n",
+                                         "  const answer = await request(sent, stop);\n  if (stop !== asking) return;\n  settled();\n",
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};
 
 static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t *test) {
@@ -287,7 +301,7 @@ static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
     core_str_t script = club_js();
     core_str_t look = club_body(script, "async function look(next)");
     core_str_t pictured = club_body(script, "function pictured()");
-    size_t taken = club_next(look, "  try {\n    await take(answer.text);\n    probeEmoji();\n", 0);
+    size_t taken = club_next(look, "  try {\n    await take(answer.text, sent, began);\n    probeEmoji();\n", 0);
     CHECK(test, look.len > 0 && pictured.len > 0);
     CHECK_EQ_U64(test, club_count(club_emoji(), "const AGAIN_MS = 60000;"), 1);
     CHECK_EQ_U64(test, club_count(club_emoji(), "let tries = 0;\nlet last = 0;\n"), 1);
@@ -320,9 +334,10 @@ static void t_emoji_is_set_only_in_its_three_places(ctest_t *test) {
 static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     core_str_t look = club_body(club_js(), "async function look(next)");
     size_t claim = club_next(look, "  const claimed = emoji === true;\n", 0);
-    size_t ask = club_next(look, "  const answer = await request(address(), mine);\n", 0);
-    size_t drop = club_next(look, "  if (answer.status === 400 && claimed) {\n    emoji = false;\n    return look(goal);\n  }\n", 0);
-    size_t refuse = club_next(look, "  if (answer.status !== 200) return refused(answer.status);\n", 0);
+    size_t ask = club_next(look, "  const answer = await request(sent, stop);\n", 0);
+    size_t drop = club_next(look, "  if (answer.status === 400 && (claimed || sent.includes(\"&was=\"))) {\n    if (claimed) emoji = false;\n"
+                                  "    older ||= sent.includes(\"&was=\");\n    return look(goal);\n  }\n", 0);
+    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
@@ -346,17 +361,18 @@ static void t_the_page_stays_when_the_file_for_typing_does_not_come(ctest_t *tes
 static const char *const club_press_pieces[] = {
     "const NO_BUTTON = \"This button does not work now. Look at the page.\";",
     "crypto.getRandomValues(new Uint8Array(16))",
-    "if (busy || notes.cannot) return;",
-    "const { status, text } = await request(\"/press\", new AbortController(), 0, JSON.stringify(sent));",
+    "if (notes.cannot) return;",
+    "say(\"refused\", BUSY, \"OK\", calm);",
+    "const { status, text } = await request(\"/press\", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent));",
     "method: body ? \"POST\" : \"GET\", body, credentials: \"same-origin\", redirect: \"manual\",",
     "headers: body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
-    "if (top() !== here) return;",
-    "const done = status === 200 && data?.outcome === \"done\";",
-    "if (done) await look(goal);",
+    "if (!keep(sent.number, note) && sent.tap !== \"knowhow.read\") {",
+    "const end = status === 200 ? data?.outcome : shut && \"not_done\";",
+    "if (end === \"done\") await look(goal);",
     "else if ([401, 429].includes(status)) refused(status);",
-    "else if ([403, 404].includes(status)) say(\"refused\", NO_BUTTON, \"Load again\", reload);",
-    "else if (data?.words) say(\"refused\", String(data.words).slice(0, 200), \"Load again\", reload);",
-    "else say(\"refused\", \"Not known whether it was done. Look at the page.\", \"Try again\", () => press(sent));",
+    "const shut = [403, 404].includes(status);",
+    "else if (!end && words) say(\"refused\", words, \"OK\", calm);",
+    "return release(here, tag, end === \"done\");",
     "if (asking || notes.cannot || top()?.at !== here.at) return;",
     "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
     "if (tag) out.push(`{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`);",
@@ -365,16 +381,16 @@ static const char *const club_press_pieces[] = {
     "const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;",
     "const hit = /^([0-9a-f]{16})-([1-9]\\d{0,9})$/.exec(typeof raw === \"string\" ? raw : \"\");",
     "const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);",
-    "press({ tap, thing, seen, number: num || hex() }, num && raw);"};
+    "press({ tap, thing, seen, number: num || hex() }, num && raw, action.context);"};
 
 static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     core_str_t script = club_js();
-    core_str_t press = club_body(script, "async function press(sent, tag)");
+    core_str_t press = club_body(script, "async function press(sent, tag, { named, kind })");
     CHECK(test, press.len > 0);
     for (size_t index = 0; index < sizeof club_press_pieces / sizeof club_press_pieces[0]; index++) {
         CHECK_EQ_U64(test, club_count(script, club_press_pieces[index]), 1);
     }
-    CHECK_EQ_U64(test, club_count(press, "Done"), 0);
+    CHECK_EQ_U64(test, club_count(press, "Done."), 0);
     CHECK_EQ_U64(test, club_count(press, "body ? LONG_MS"), 0);
     CHECK_EQ_U64(test, club_count(club_body(script, "async function request("), "body ? LONG_MS : READ_MS"), 1);
 }
@@ -385,6 +401,7 @@ CTEST_SUITE("clubd_club_page",
             {"the_page_stays_when_the_file_for_typing_does_not_come", t_the_page_stays_when_the_file_for_typing_does_not_come},
             {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
             {"the_club_page_names_no_other_address_and_keeps_nothing", t_the_club_page_names_no_other_address_and_keeps_nothing},
+            {"the_script_keeps_only_the_notes_of_presses", t_the_script_keeps_only_the_notes_of_presses},
             {"the_club_page_loads_only_its_own_script_and_style", t_the_club_page_loads_only_its_own_script_and_style},
             {"the_version_of_the_renderer_stands_in_one_file", t_the_version_of_the_renderer_stands_in_one_file},
             {"the_signs_of_the_renderer_in_use_are_known", t_the_signs_of_the_renderer_in_use_are_known},

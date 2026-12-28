@@ -43,6 +43,7 @@ static const char SEAT_NO_QUESTION[] = "This question is no longer open. Look at
 static const char SEAT_NO_BUTTON[] = "This button does not work here. Load the page again.";
 static const char SEAT_OLD_PAGE[] = "This page is old. Load it again.";
 static const char SEAT_STILL[] = "Your last press is still at work. Wait a moment and look at the page.";
+static const char SEAT_OTHER[] = "Somebody else is signed in on this phone now. Load the page again.";
 static const char SEAT_EARLY[] = "Wait a moment before you press Approve.";
 static const char SEAT_UNKNOWN[] = "Not known whether it was done. Load the page again.";
 static const char SEAT_CLOSED[] = "{\"outcome\":\"closed\"}";
@@ -75,7 +76,7 @@ static void seat_clear(press_seat *seat) {
     seat->ready.len = 0;
 }
 
-static const press_book *seat_book(void) {
+const press_book *clubd_press_book(void) {
     uint32_t bytes = 0;
     uint16_t selector = seat_desk.host == NULL ? EVHOST_NONE : evhost_selector(seat_desk.host, CLUB_FRONT, SEAT_BOOK);
     const void *state = selector == EVHOST_NONE ? NULL : evhost_state(seat_desk.host, CLUB_FRONT, selector, &bytes);
@@ -158,9 +159,14 @@ static press_status seat_status(const press_seat *seat, const press_book *book) 
     return press_lookup(book, &wanted);
 }
 
+static bool seat_is_of_another(const pageserve_press *press) {
+    if (press->has_who == 0) return false;
+    return seat_desk.rules == NULL || !seat_desk.rules->is_marked_for(press);
+}
+
 static const char *seat_send(const press_seat *seat) {
     unsigned char event[sizeof(press_asked) + SEAT_ARGS_BYTES];
-    const press_book *book = seat_book();
+    const press_book *book = clubd_press_book();
     evhost_input input = {.system = CLUB_FRONT, .kind = MCP_PRESS_ASKED, .payload = event};
     if (book == NULL) return SEAT_NO_BUTTON;
     if (seat_status(seat, book) != PRESS_STATUS_UNKNOWN) return NULL;
@@ -226,7 +232,7 @@ static void seat_take_yes(press_seat *seat, const pageserve_press *press) {
 }
 
 static void seat_begin_yes(press_seat *seat, const pageserve_press *press) {
-    const press_book *book = seat_book();
+    const press_book *book = clubd_press_book();
     if (!seat_family_on(CLUBD_PRESS_POSTING) || press->person.number == 0 || book == NULL) {
         seat->closed = SEAT_NO_QUESTION;
         return;
@@ -277,7 +283,8 @@ bool clubd_press_begin(void *context, const pageserve_press *press) {
     seat_clear(seat);
     seat->handle = press->handle;
     seat->taken = true;
-    seat_dispatch(seat, press);
+    if (seat_is_of_another(press)) seat->closed = SEAT_OTHER;
+    else seat_dispatch(seat, press);
     return true;
 }
 
@@ -297,7 +304,7 @@ static pageserve_step seat_finish_step(const press_seat *seat, pageserve_press_a
         return PAGESERVE_DONE;
     }
     if (say.words == NULL) {
-        status = seat_status(seat, seat_book());
+        status = seat_status(seat, clubd_press_book());
         if (status == PRESS_STATUS_UNKNOWN || status == PRESS_STATUS_OPEN) return PAGESERVE_WAITS;
         say = seat_says[status];
     }

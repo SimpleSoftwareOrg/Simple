@@ -14,6 +14,7 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press/clubd_press.h"
+#include "apps/club/clubd/press_ends/press_ends_desk.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
@@ -38,6 +39,7 @@ typedef struct blocks_seat {
     uint32_t person;
     uint32_t homes;
     bool viewer;
+    press_ends_seat ends;
     char kept_bytes[BLOCKS_KEPT_BYTES];
 } blocks_seat;
 
@@ -58,7 +60,9 @@ static const char *const blocks_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "po
 static const char *const blocks_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL};
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
 
-static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on};
+static const clubd_press_rules blocks_press_rules = {.is_on = clubd_page_press_on, .is_marked_for = press_ends_marked};
+static const press_ends_host blocks_ends = {.state = clubd_page_state, .rights = clubd_page_rights, .is_off = clubd_plan_page_off,
+                                            .is_on = clubd_page_press_on};
 static blocks_desk blocks_place;
 
 static const pageserve_asks *blocks_first(void) {
@@ -76,6 +80,7 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     desk->facts = (clubd_plan_facts){.memory = facts->memory, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->press_bits = facts->press;
     clubd_press_told(facts->host, &blocks_press_rules);
+    press_ends_told(&blocks_ends, facts->memory, &desk->scratch);
     clubd_press_ports(world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
@@ -227,6 +232,7 @@ static bool blocks_wait_for_first(blocks_seat *seat, const pageserve_ask *ask) {
     seat->kept.holds = blocks_keep(&kept, ask->holds);
     seat->kept.email = blocks_keep(&kept, ask->email);
     seat->kept.from = (core_str_t){0};
+    seat->kept.was = (core_str_t){0};
     seat->turn = SEAT_WAITS;
     return !core_buf_overflow(&kept);
 }
@@ -276,6 +282,7 @@ static bool blocks_begin(void *context, const pageserve_ask *ask) {
     blocks_drop(desk);
     seat->slowest = (pageserve_read){0};
     seat->name = core_str_from_cstr("other");
+    press_ends_begin(&seat->ends, ask);
     if (blocks_draws(ask) ? blocks_begin_own(desk, ask) : blocks_wait_for_first(seat, ask)) return true;
     blocks_drop(desk);
     return false;
@@ -314,12 +321,17 @@ static pageserve_step blocks_step_own(blocks_seat *seat, core_buf_t *lines) {
     }
 }
 
-static pageserve_step blocks_step(void *context, core_buf_t *lines) {
+static pageserve_step blocks_step_any(void *context, core_buf_t *lines) {
     blocks_desk *desk = context;
     blocks_seat *seat = blocks_seat_of(desk);
     if (seat->turn == SEAT_BLOCKS) return blocks_step_own(seat, lines);
     if (seat->turn == SEAT_FIRST) return blocks_step_first(seat, lines);
     return seat->turn == SEAT_WAITS ? blocks_step_waiting(desk, seat) : PAGESERVE_FAILED;
+}
+
+static pageserve_step blocks_step(void *context, core_buf_t *lines) {
+    blocks_seat *seat = blocks_seat_of(context);
+    return press_ends_finish(&seat->ends, blocks_step_any(context, lines), lines);
 }
 
 static core_str_t blocks_name(void *context) {

@@ -301,9 +301,9 @@ jobs:
       - name: The git commands of a follow-up clone on the real git (apps/factory/clone_rows/tests/follow_git_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/clone_rows/tests/follow_git_test.sh
-      - name: The club's page script in node, its presses and the emoji file (apps/club/clubd/tests/club_js_*_test.mjs)
+      - name: The club's page script in node, its presses, their notes and the emoji file (apps/club/clubd/tests/club_js_*_test.mjs)
         if: env.TESTED != 'true'
-        run: for name in press emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done
+        run: for name in press was emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
