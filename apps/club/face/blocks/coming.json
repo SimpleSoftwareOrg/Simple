@@ -8,6 +8,7 @@
   "needs_place": "",
   "self_titled": false,
   "quiet": false,
+  "card": true,
   "icon": "calendarToday",
   "settings": [{"key": "rows", "title": "How many", "counts": "nights", "first": "5", "least": 3, "most": 40, "step": 1},
     {"key": "later", "title": "Begin after", "counts": "nights", "first": "0", "choices": ["0", "1"]}],

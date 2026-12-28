@@ -1,5 +1,8 @@
+#include "lib/view/blockpage/columns/blockpage_columns.h"
 #include "lib/view/blockpage/rest/blockpage_rest.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
+
+_Static_assert(BLOCKPAGE_COLUMNS_BLOCKS == BLOCKPAGE_BLOCKS, "a name for every block of a page");
 
 static const core_str_t own_none = {0};
 static const char own_shared[] =
@@ -30,39 +33,50 @@ static void own_root(blockpage_work *work) {
     frame_put(out, ",{'id':'_middle','component':'Row','weight':1,'children':['_scroll','_beside']}", own_none);
 }
 
-static uint32_t own_spare(const blockpage *build) {
+static blockpage_columns own_columns(const blockpage *build) {
+    blockpage_columns columns = {.count = build->has_body ? 0 : build->count, .asked = blockpage_pair_asked(build)};
+    for (uint32_t index = 0; index < columns.count; index++) {
+        const blockpage_piece *piece = &build->pieces[index];
+        columns.keys[index] = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
+        columns.beside |= (piece->beside ? 1U : 0U) << index;
+    }
+    return columns;
+}
+
+static uint32_t own_spare(const blockpage *build, uint32_t most) {
     uint32_t room = build->page.wide;
     if (build->has_body) return 0;
     if (blockpage_has_side(build)) room -= BLOCKPAGE_SIDE;
-    return room > BLOCKPAGE_ROOM_MOST ? (room - BLOCKPAGE_ROOM_MOST) / BLOCKPAGE_ROOM_STEP : 0;
+    return room > most ? (room - most) / BLOCKPAGE_ROOM_STEP : 0;
 }
 
-static void own_beside(blockpage_work *work) {
-    uint32_t spare = own_spare(work->build);
+static void own_beside(blockpage_work *work, uint32_t most) {
+    uint32_t spare = own_spare(work->build, most);
     frame_put(&work->parts, ",{'id':'_beside','component':'Column','children':[]", own_none);
     if (spare > 0) frame_put(&work->parts, ",'weight':", own_none);
     if (spare > 0) core_buf_put_u64(&work->parts, spare);
     core_buf_put_char(&work->parts, '}');
 }
 
-static void own_scroll(blockpage_work *work) {
+static void own_scroll(blockpage_work *work, const blockpage_columns *columns, uint32_t most) {
     const blockpage *build = work->build;
     core_buf_t *out = &work->parts;
     frame_put(out, ",{'id':'_scroll','component':'List','weight':", own_none);
-    core_buf_put_u64(out, own_spare(build) > 0 ? BLOCKPAGE_ROOM_MOST / BLOCKPAGE_ROOM_STEP : 1);
+    core_buf_put_u64(out, own_spare(build, most) > 0 ? most / BLOCKPAGE_ROOM_STEP : 1);
     frame_put(out, ",'children':['_head','_notes'", own_none);
     if (blockpage_lists_pages(build)) frame_put(out, ",'_pages'", own_none);
-    for (uint32_t index = 0; !build->has_body && index < build->count; index++) {
-        frame_put(out, ",'_~'", (core_str_t){.ptr = build->pieces[index].key, .len = build->pieces[index].key_bytes});
-    }
+    blockpage_columns_names(out, columns);
     if (build->has_body) frame_put(out, ",'c_body'", own_none);
     frame_put(out, blockpage_names_who(build) && !blockpage_has_side(build) ? ",'_quiet','_who','_answers']}" : ",'_quiet','_answers']}", own_none);
 }
 
 static void own_parts(blockpage_work *work) {
     own_root(work);
-    own_scroll(work);
-    own_beside(work);
+    blockpage_columns columns = own_columns(work->build);
+    uint32_t most = blockpage_columns_two(&columns) ? BLOCKPAGE_ROOM_PAIR : BLOCKPAGE_ROOM_MOST;
+    own_scroll(work, &columns, most);
+    blockpage_columns_parts(&work->parts, &columns);
+    own_beside(work, most);
     blockpage_head_parts(work);
     blockpage_notes_parts(work);
     if (!work->build->has_body) {
