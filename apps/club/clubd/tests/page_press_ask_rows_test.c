@@ -31,6 +31,13 @@ static const kinds_case kinds_shown[] = {
      "time, it is wrong now."},
     {"online: this post is live. After the approval the message online changes to the text below; until the change has gone out, it stays as "
      "it is. If the text online is right, do not approve this one.", NULL, NULL},
+    {"online: this post is live. After the approval the message online changes to the text below; the change goes out by itself at once. If "
+     "the text online is right, refuse this one. The text below is not online. It waits for a new yes: if it is right, approve it again; if it "
+     "is wrong, call edit, then approve.", NULL,
+     "online: this post is live. After the approval the message online changes to the text below; the change goes out by itself at once. If "
+     "the text online is right, do not approve this one. The text below is not online. It waits for a new yes."},
+    {"not sent: after this post was approved, an event of its week was changed. To post it after all, approve it again; `schedule` is not "
+     "needed.", NULL, "not sent: after this post was approved, an event of its week was changed."},
     {"plan lost, it was planned for 2027-01-17 10:30: a rule of the plan changed after the approval.", NULL, NULL},
     {"plan lost, it was planned for 2027-01-17 10:30: a person writes a new text.", NULL, NULL},
     {"hidden: the event is hidden in the calendar, but this post is still online. To take it down, call withdraw.", NULL,
@@ -46,6 +53,11 @@ static const kinds_case kinds_shown[] = {
     {"week: Last call party: was Friday at 22:00, now cancelled; To refuse: now called `Withdraw`", NULL, NULL},
     {"week: Red Thread: on Friday at 22:00, not watched any more: look at it in the calendar", NULL,
      "week: Red Thread: on Friday at 22:00, not watched any more"},
+    {"week: Simple follows the events from Wednesday, 20 January 2027 to Tuesday, 26 January 2027 for this post, no others.", NULL, NULL},
+    {"week: Simple follows the events from Wednesday, 20 January 2027 to Tuesday, 26 January 2027 for this post, no others. "
+     "It is planned for after these days: read its text again before it goes.", NULL,
+     "week: Simple follows the events from Wednesday, 20 January 2027 to Tuesday, 26 January 2027 for this post, no others. "
+     "It is planned for after these days."},
     {"after approve: nothing goes out while the old message of this post may still be online, `alerts` says what to do, and while no place is "
      "set for this post, `route_ids_set` sets one; when all of this has changed in time, it still has to be scheduled", NULL,
      "after approve: nothing goes out while the old message of this post may still be online, and while no place is set for this post; when all "
@@ -164,6 +176,26 @@ static void t_a_message_on_its_way_down_is_said(ctest_t *test) {
     CHECK(test, strstr(sheet_kit_lines, "being taken down. What you approve now goes out as a new post.|") != NULL);
 }
 
+static bool kinds_is_offered(const char *words) {
+    return strstr(sheet_kit_show, words) != NULL && strstr(sheet_kit_lines, "call ") == NULL && strstr(sheet_kit_lines, "approve it again") == NULL;
+}
+
+static void t_a_held_post_can_be_approved_again(ctest_t *test) {
+    CHECK(test, sheet_kit_start() && sheet_kit_event(kinds_post) && sheet_kit_compose("held", "Lanterns at seven.", kinds_post));
+    CHECK(test, kinds_plan(KINDS_DAY_S) && kinds_move("T19:30", "T20:30") && sheet_kit_ask(kinds_post));
+    CHECK(test, kinds_is_offered("To post it after all, approve it again, then call schedule."));
+    CHECK(test, strstr(sheet_kit_lines, "|In the week: Simple follows the events from Wednesday, 20 January 2027 to ") != NULL);
+    CHECK(test, strstr(sheet_kit_lines, "|Not sent: after this post was approved, an event of its week was changed.|") != NULL);
+}
+
+static void t_a_held_correction_can_be_approved_again(ctest_t *test) {
+    static const char off[] = "\"action\":\"switch_set\",\"channel\":1,\"enabled\":false,\"old_publisher_stopped\":true";
+    CHECK(test, sheet_kit_start() && sheet_kit_live_correction(kinds_post) && sheet_kit_call(off) && sheet_kit_approve(kinds_post));
+    CHECK(test, kinds_move("T19:30", "T20:30") && sheet_kit_ask(kinds_post));
+    CHECK(test, kinds_is_offered("It waits for a new yes: if it is right, approve it again; if it is wrong, call edit, then approve."));
+    CHECK(test, strstr(sheet_kit_lines, "The text below is not online. It waits for a new yes.|") != NULL);
+}
+
 static bool kinds_wanted_again(void) {
     if (!sheet_kit_start() || !sheet_kit_live_correction(kinds_post) || !kinds_channel("1")) return false;
     if (!sheet_kit_on_post("withdraw", kinds_post, "") || !kinds_edit(",\"text\":\"Doors open at eleven.\"")) return false;
@@ -186,5 +218,7 @@ CTEST_SUITE("clubd_page_press_ask_rows", {"what_is_so_is_shown_without_the_step"
             {"what_has_to_be_settled_opens_no_question", t_what_has_to_be_settled_opens_no_question},
             {"the_event_of_a_live_post_moved", t_the_event_of_a_live_post_moved}, {"a_lost_plan_is_said", t_a_lost_plan_is_said},
             {"a_message_on_its_way_down_is_said", t_a_message_on_its_way_down_is_said},
+            {"a_held_post_can_be_approved_again", t_a_held_post_can_be_approved_again},
+            {"a_held_correction_can_be_approved_again", t_a_held_correction_can_be_approved_again},
             {"a_post_wanted_again_is_said", t_a_post_wanted_again_is_said},
             {"a_late_post_says_that_no_time_is_left", t_a_late_post_says_that_no_time_is_left})

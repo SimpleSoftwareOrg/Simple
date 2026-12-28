@@ -21,11 +21,17 @@ static const press_ask_cut PRESS_ASK_CUTS[] = {
     {.row = "online: ", .words = " If the text online is right, refuse this one.", .instead = PRESS_ASK_KEEP_ONLINE},
     {.row = "online: ", .words = PRESS_ASK_KEEP_ONLINE, .instead = PRESS_ASK_KEEP_ONLINE},
     {.row = "online: ", .words = " To take it down after all, call withdraw.", .instead = ""},
+    {.row = "online: ", .words = ": if it is right, approve it again; if it is wrong, call edit, then approve.", .instead = "."},
+    {.row = "not sent: ", .words = " To post it after all, approve it again, then call schedule.", .instead = ""},
+    {.row = "not sent: ", .words = " To post it after all, approve it again; `schedule` is not needed.", .instead = ""},
     {.row = "hidden: ", .words = " To take it down, call withdraw.", .instead = ""},
     {.row = "picture: ", .words = " To replace the picture too, write a new post with compose.", .instead = ""},
     {.row = "picture: ", .words = " To replace the picture too, withdraw the post and send it as a new one.", .instead = ""},
     {.row = "proposed: ", .words = "; after the approval, call schedule with at \"now\"", .instead = ""},
     {.row = "week: ", .words = ", not watched any more: look at it in the calendar", .instead = ", not watched any more"},
+    {.row = "week: ",
+     .words = " It is planned for after these days: read its text again before it goes.",
+     .instead = " It is planned for after these days."},
     {.row = "after approve: ", .words = ", `alerts` says what to do", .instead = ""},
     {.row = "after approve: ", .words = ", `alerts` says why", .instead = ""},
     {.row = "after approve: ", .words = ", `route_ids_set` sets one", .instead = ""},
@@ -49,6 +55,8 @@ static const char *const PRESS_ASK_SAID[] = {
     "online: the post was withdrawn and its message is being taken down.",
     "online: this post was withdrawn and is wanted again ",
     "online: this post was to be taken down and is wanted again ",
+    "online: this post is live and stays online as it is. Changed since then: after this post was approved, an event of its week was changed.",
+    "not sent: after this post was approved, an event of its week was changed.",
 };
 
 static const char *const PRESS_ASK_STEPS[] = {
