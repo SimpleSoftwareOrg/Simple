@@ -12,6 +12,9 @@ Run it again when the pin of JUI changes. The present table is from
 - A2UI `1dec625a065ee1054d797fc96984462e84e77a51` (JUI's `conformance/a2ui.version`), `catalogs/basic/v1/catalog.json`
 - JUI `7a7b0b480807`, `catalogs/work/catalog.json` (only `PaceBar` comes from it)
 
+An empty `label` ("only a thin bar, not spoken") is described in the work catalog only since `7a7b0b480807`; a page that loads an older
+renderer must not use it.
+
 `own` in `parts.json` describes what the renderer adds and no schema carries (JUI's `docs/catalogs/basic.md`): `juiTone`, `juiStrong` and
 `juiRows`, each written like a line of a schema. A name that a schema has as well stops the tool: then it goes out of `own`.
 

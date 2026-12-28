@@ -234,6 +234,21 @@ static void t_face_list_a_share_is_no_column_of_a_list(ctest_t *test) {
     CHECK_EQ_U64(test, plan.count, 1);
 }
 
+static void t_face_list_a_share_leaves_its_figure_a_column(ctest_t *test) {
+    static const rows_field fields[] = {
+        {.name = "subject", .shape = TEST_SHAPE, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Subject"},
+        {.name = "used", .shape = TEST_SHAPE, .key = 2, .kind = ROWS_COLUMN_SHARE, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Used",
+         .words_of = 3},
+        {.name = "fee", .shape = TEST_SHAPE, .key = 3, .kind = ROWS_COLUMN_MONEY, .rank = ROWS_RANK_WIDE, .class = ROWS_CLASS_PAY, .label = "Fee"},
+    };
+    static const rows_table table = {.columns = fields, .shape = TEST_SHAPE, .column_count = 3};
+    face_list_ask ask = face_list_base_ask(&table, 1500);
+    face_list_plan plan;
+    CHECK_EQ_U64(test, face_list_planned(&ask, &plan), FACE_LIST_MADE);
+    CHECK_EQ_U64(test, plan.count, 2);
+    CHECK_EQ_STR(test, plan.columns[1].field->name, "fee");
+}
+
 static void t_face_list_state_order_and_two_states(ctest_t *test) {
     static const rows_field first_state[] = {
         {.name = "status", .shape = TEST_SHAPE, .key = 1, .kind = ROWS_COLUMN_STATE, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
@@ -439,6 +454,7 @@ static void t_face_list_plan_says_the_truth(ctest_t *test) {
 
 CTEST_SUITE("face_list_plan",
             {"a_share_is_no_column_of_a_list", t_face_list_a_share_is_no_column_of_a_list},
+            {"a_share_leaves_its_figure_a_column", t_face_list_a_share_leaves_its_figure_a_column},
             {"notices_at_key_rooms", t_face_list_notices_at_key_rooms},
             {"articles_at_key_rooms", t_face_list_articles_at_key_rooms},
             {"catalog_at_key_rooms", t_face_list_catalog_at_key_rooms},

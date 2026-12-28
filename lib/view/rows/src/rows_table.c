@@ -65,7 +65,8 @@ const rows_list *rows_table_list(const rows_table *table, uint32_t parent, core_
 static bool rows_words_of_unique(const rows_table *table, const rows_field *column) {
     for (uint32_t index = 0; index < table->column_count; index++) {
         const rows_field *other = &table->columns[index];
-        if (other != column && other->shape == column->shape && other->words_of == column->words_of) return false;
+        if (other == column || other->kind == ROWS_COLUMN_SHARE) continue;
+        if (other->shape == column->shape && other->words_of == column->words_of) return false;
     }
     return true;
 }
@@ -77,11 +78,17 @@ static bool rows_words_of_matches(const rows_field *column, const rows_field *ta
     return core_str_eq(core_str_from_cstr(column->label), core_str_from_cstr(target->label));
 }
 
+static bool rows_share_figure_good(const rows_field *column, const rows_field *figure) {
+    if (figure->kind != ROWS_COLUMN_NUMBER && figure->kind != ROWS_COLUMN_MONEY) return false;
+    return column->class == figure->class;
+}
+
 static bool rows_words_of_good(const rows_table *table, const rows_field *column) {
     if (column->words_of == 0) return true;
-    if (column->kind != ROWS_COLUMN_WORDS) return false;
     const rows_field *target = rows_column_of(table, column->shape, column->words_of);
     if (target == NULL || target == column) return false;
+    if (column->kind == ROWS_COLUMN_SHARE) return rows_share_figure_good(column, target);
+    if (column->kind != ROWS_COLUMN_WORDS) return false;
     if (!rows_words_of_matches(column, target)) return false;
     return rows_words_of_unique(table, column);
 }

@@ -180,9 +180,10 @@ static uint64_t rows_share_of(uint64_t part, uint64_t whole) {
     return share > 0 ? share : 1;
 }
 
-void rows_share(rows *builder, uint8_t key, uint64_t part, uint64_t whole) {
-    if (whole == 0) return;
-    rows_unsigned_data(builder, key, rows_share_of(part, whole));
+void rows_share(rows *builder, uint8_t key, int64_t part, int64_t whole) {
+    if (whole <= 0) return;
+    uint64_t share = part < 0 ? 0 : rows_share_of((uint64_t)part, (uint64_t)whole);
+    rows_unsigned_data(builder, key, share);
 }
 
 static void rows_number(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {

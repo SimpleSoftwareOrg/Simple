@@ -235,13 +235,17 @@ static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .pa
 | `ROWS_COLUMN_LINK` 11 | `<thing>:<id>`; the thing is a name as of a column, the id 1 to 64 plain bytes without `/`; anything else is the mark `broken`. With `led` in `rows_words` the JSON holds what the caller answers, an address; no answer is the mark |
 | `ROWS_COLUMN_SHARE` 12 | a part of a whole in thousandths, 0 to 1,000; written only by `rows_share`, a plain number in the JSON |
 
-**A share.** `rows_share(builder, key, part, whole)` is its one writer. A `whole` of 0 writes nothing: the share is not known, which is not 0.
-A `part` above the whole gives 1,000. Otherwise the thousandths are cut off, but a part above 0 never gives 0 and a part below the whole never
+**A share.** `rows_share(builder, key, part, whole)` is its one writer. Both are signed, as money is. A `whole` of 0 or less writes nothing: the share is not known, which is not 0.
+A `part` below 0 gives 0 and one above the whole gives 1,000. Otherwise the thousandths are cut off, but a part above 0 never gives 0 and a part below the whole never
 gives 1,000. It is a data cell (below), so no text reply holds it, and no tool's answer in words. Words of pages (`lib/view/face`) say nothing
 for it and lists and detail pages (`lib/view/facelist`) do not show it. The column takes an unsigned number up to 1,000 and no other cell.
 It is never the target of `words_of`, and `told` is never asked about it.
 
 **A share has the class of the figures it is worked out from** (a share of pay is `ROWS_CLASS_PAY`), because the figure can be worked out from it.
+On a share, `words_of` names that figure when it is a column of the same shape. The table is sound only when that column is there, is of kind
+`NUMBER` or `MONEY` and has the class of the share; no page is changed by it. With `words_of` 0 the figure is not in the row, nothing checks the
+class, and a person judges it by reading. A bar measured against the largest night gives away all nights to whoever knows one of the sums, so it
+is never shown to somebody who may see only some of them.
 
 Kinds 5 to 9 take number cells, 10 and 11 text cells; another cell fails the write. A number above 9,007,199,254,740,991 on either side of zero is
 the mark. **Words for numbers:** when the caller sets `told` in `rows_words`, it gets kind and value of every cell of kinds 5 to 9 and answers with the
@@ -254,8 +258,8 @@ window on, 3 only on the page of the thing) and who may see it (`class`: 1 open,
 9 signin). `account` is account numbers and nothing else; `signin` is a sign-in address. The three are told together or not at all, and kinds 5 to 12
 must tell them: otherwise the table is not sound. `rows_table_told` says whether every column of a table does. Nothing here hides a column by its
 class; that is the caller's work. A column of kind `WORDS` may set `words_of` to the key of another column in the same shape whose words for people
-it carries; `0` means none. `rows_table_sound` refuses a non-zero `words_of` unless the target is another column of the same shape of kind `NUMBER`
-to `STATE` with `words_of` 0, the same `label` and `class`, and no second column of that shape carries the same `words_of`.
+it carries; `0` means none (on a share it names the figure, see above). `rows_table_sound` refuses a non-zero `words_of` of words unless the target is another column of the same shape of kind `NUMBER`
+to `STATE` with `words_of` 0, the same `label` and `class`, and no second column of words of that shape carries the same `words_of`.
 
 - **Data cells.** `rows_text_data`, `rows_unsigned_data`, `rows_signed_data` and `rows_cents_data` write what a screen needs and the text does not show: an id, a hash, the
   address of a picture. They do nothing unless the builder has `data` set, and only `rows_collect` and a read for a page set it. So a text reply and its stored
@@ -387,7 +391,7 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_table_test.c` | the profit and loss table of today's `closetool` test, both columns and one, a figure wider than its field |
 | `rows_budget_test.c` | two crowded nights cut at the budget page by page, equal to today's algorithm written with `core_buf_t` on 192,452 bytes of text |
 | `rows_collect_test.c` | the reply's bytes with and without data cells in the fill are equal; the data cells' wire form; no width; refused by `rows_render`; capacity, the 65,488-byte end, no flat form |
-| `rows_share_test.c` | shares of small and the largest numbers, both ends, a whole of 0, other cells under a share, no share in a text reply, no words column for it |
+| `rows_share_test.c` | shares of small and the largest numbers, both ends, a loss, a whole of 0 or less, other cells under a share, no share in a text reply, no words column for it, the figure a share names and each refusal |
 | `rows_columns_test.c` | which tables are sound: names, keys, kinds, label, rank and class, one place for each shape, three levels, no circle |
 | `rows_words_of_test.c` | `words_of` pairs: valid targets, zero everywhere, each refusal reason alone, inner lists and separate shapes |
 | `rows_kinds_test.c` | kinds 5 to 11 there and back, negative cents, the bytes of signed and money cells, never in a text reply; a cell of the wrong form; the largest number; minutes of a clock; links; the caller's words for a number |

@@ -49,7 +49,7 @@ const rows_field *face_list_pair_words(const rows_table *table, const rows_field
     if (field->words_of != 0 || field->key == 0) return NULL;
     for (uint32_t index = 0; index < table->column_count; index++) {
         const rows_field *other = &table->columns[index];
-        if (other->shape == field->shape && other->words_of == field->key) return other;
+        if (other->shape == field->shape && other->words_of == field->key && other->kind != ROWS_COLUMN_SHARE) return other;
     }
     return NULL;
 }

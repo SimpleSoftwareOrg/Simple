@@ -235,7 +235,7 @@ void rows_text_data(rows *builder, uint8_t key, core_str_t text);
 void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value);
 void rows_signed_data(rows *builder, uint8_t key, int64_t value);
 void rows_cents_data(rows *builder, uint8_t key, int64_t cents);
-void rows_share(rows *builder, uint8_t key, uint64_t part, uint64_t whole);
+void rows_share(rows *builder, uint8_t key, int64_t part, int64_t whole);
 void rows_rest(rows *builder, uint16_t shape, uint64_t count);
 bool rows_collect(const rows_reply *reply, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 

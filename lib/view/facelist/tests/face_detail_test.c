@@ -211,6 +211,23 @@ static void t_face_detail_a_share_is_no_fact(ctest_t *test) {
     CHECK_EQ_STR(test, plan.facts[0]->name, "subject");
 }
 
+static void t_face_detail_a_share_hides_no_words_of_a_figure(ctest_t *test) {
+    static const rows_field fields[] = {
+        {.name = "subject", .shape = DETAIL_SHAPE, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Subject"},
+        {.name = "used", .shape = DETAIL_SHAPE, .key = 2, .kind = ROWS_COLUMN_SHARE, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Used",
+         .words_of = 3},
+        {.name = "fee", .shape = DETAIL_SHAPE, .key = 3, .kind = ROWS_COLUMN_MONEY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Fee"},
+        {.name = "fee_words", .shape = DETAIL_SHAPE, .key = 4, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Fee",
+         .words_of = 3},
+    };
+    static const rows_table table = {.columns = fields, .shape = DETAIL_SHAPE, .column_count = 4};
+    face_detail_plan plan;
+    face_detail_ask ask = detail_base_ask(&table, "desk.share");
+    CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_MADE);
+    CHECK_EQ_U64(test, plan.count, 2);
+    CHECK_EQ_STR(test, plan.facts[1]->name, "fee_words");
+}
+
 static void t_face_detail_three_and_four_lists(ctest_t *test) {
     static const face_detail_list specs[4] = {
         {.name = "list_one", .title = {.ptr = "One", .len = 3}},
@@ -296,6 +313,7 @@ static void t_face_detail_removed_thing_draws_sentence(ctest_t *test) {
 
 CTEST_SUITE("face_detail",
             {"a_share_is_no_fact", t_face_detail_a_share_is_no_fact},
+            {"a_share_hides_no_words_of_a_figure", t_face_detail_a_share_hides_no_words_of_a_figure},
             {"two_facts_literal", t_face_detail_two_facts_literal},
             {"headline_nine_facts_and_list", t_face_detail_headline_nine_facts_and_list},
             {"twelve_and_thirteen_facts", t_face_detail_twelve_and_thirteen_facts},
