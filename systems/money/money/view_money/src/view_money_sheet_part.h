@@ -25,7 +25,8 @@ enum {
     VIEW_MONEY_SHEET_KEY_AMOUNT = 3,
     VIEW_MONEY_SHEET_KEY_TEXT = 4,
     VIEW_MONEY_SHEET_KEY_NAME = 5,
-    VIEW_MONEY_SHEET_KEY_OPEN = 6
+    VIEW_MONEY_SHEET_KEY_OPEN = 6,
+    VIEW_MONEY_SHEET_KEY_WORDS = 7
 };
 
 typedef struct view_money_sheet_line {

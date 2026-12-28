@@ -7,6 +7,7 @@
 #include "systems/trade/mix/mix_views/tests/mix_views_bench.h"
 
 enum { STAGE_DRINKS = 101, STAGE_FOOD = 102, STAGE_DOOR = 103, STAGE_LAGER = 501, STAGE_RUM = 502, STAGE_ENTRY = 503 };
+enum { STAGE_HALF = 40, STAGE_MANY = 2 * STAGE_HALF + 1 };
 
 static const mix_kit_line stage_bar[] = {{"1001", 40000, 180000, 0}, {"1002", 10000, 90000, 0}};
 static const mix_kit_line stage_door[] = {{"2001", 60000, 90000, 0}, {"2002", 25000, 50550, 0}};
@@ -29,6 +30,29 @@ static void stage_menu(void) {
     kit_item_name(STAGE_RUM, "Rum");
     kit_item_name(STAGE_ENTRY, "Entry");
     kit_item_name(STAGE_ENTRY + 1, "Entry late");
+}
+
+void face_money_stage_longest(void) {
+    static char inventory[STAGE_MANY][8];
+    static char name[64];
+    static mix_kit_line lines[STAGE_MANY];
+    for (uint32_t index = 0; index < STAGE_MANY; index++) {
+        inventory[index][0] = index < STAGE_HALF ? '3' : '4';
+        inventory[index][1] = (char)('0' + index % STAGE_HALF / 10);
+        inventory[index][2] = (char)('0' + index % STAGE_HALF % 10);
+        inventory[index][3] = index == 2 * STAGE_HALF ? 'x' : 0;
+        memset(name, 0, sizeof name);
+        memcpy(name, "A very long invented name of a group 00", sizeof "A very long invented name of a group 00" - 1);
+        name[37] = inventory[index][1];
+        name[38] = inventory[index][2];
+        if (index < STAGE_HALF) kit_category(200 + index, name);
+        kit_item(inventory[index], 1000 + index, index < STAGE_HALF ? 200 + index : STAGE_DOOR);
+        kit_item_name(1000 + index, name);
+        lines[index] = (mix_kit_line){inventory[index], 1000, (int32_t)(1000 + index * 101), 0};
+        views_sell(&(views_receipt){.receipt = 100 + index, .night = SHEET_KIT_NIGHT, .minutes_after_noon = 660,
+                                    .reg = index < STAGE_HALF ? MIX_REG_BAR : MIX_REG_DOOR, .status = MIX_STATUS_NORMAL,
+                                    .count = 1, .lines = &lines[index]});
+    }
 }
 
 static void stage_sell(uint32_t receipt, uint8_t cash_register, const mix_kit_line *lines) {

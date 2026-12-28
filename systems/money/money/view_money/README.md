@@ -98,7 +98,7 @@ row, every column of the money class: `id` (the date), `day_words`, and the list
 | `paid` | at most one, receipt nights only: cash, card, and other ways when not 0, tips included |
 | `tips` | the tips at the till (receipt nights, 0 is a true 0) and on the card terminal ("so far" until the bank is past the night; 0 is a true 0); never added up |
 | `notes` | not begun, no income known, receipts still open, corrections refused as too late, tips not known |
-| `more` | at most one, only when the caller asks (`lead`): the way to the money page of this night (`open`), with the date as `id` |
+| `more` | at most one, only when the caller asks (`lead`): the way to the money page of this night (`open`) and what the way says (`words`), with the date as `id` |
 
 It holds nothing about costs or pay. Sums saturate.
 

@@ -25,6 +25,8 @@ static const rows_field night_columns[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_MONEY, .label = "Night"},
     {.name = "open", .shape = VIEW_MONEY_SHEET_ROW_MORE, .key = VIEW_MONEY_SHEET_KEY_OPEN, .kind = ROWS_COLUMN_LINK,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Open", .thing = "money_night"},
+    {.name = "words", .shape = VIEW_MONEY_SHEET_ROW_MORE, .key = VIEW_MONEY_SHEET_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Way"},
 };
 
 static const rows_list night_lists[] = {

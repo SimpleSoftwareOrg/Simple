@@ -6,8 +6,9 @@
 #include "apps/club/face/tests/face_money_stage.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/view/screenframe/screenframe.h"
 
-enum { MONEY_ARENA_BYTES = 4096 };
+enum { MONEY_ARENA_BYTES = 4096, MONEY_SPARE = 1400 };
 
 static face_day_kit *money_kit(uint8_t flags, uint32_t width) {
     face_day_kit *kit = face_day_kit_begin("night_money");
@@ -51,6 +52,28 @@ static void t_the_cards_of_what_was_sold_are_drawn(ctest_t *test) {
         for (size_t index = 0; index < sizeof bar / sizeof bar[0]; index++) {
             CHECK_EQ_STR(test, face_day_kit_says(bar[index]) ? "" : bar[index], "");
         }
+    }
+}
+
+static uint32_t weight_at(uint32_t place) {
+    const char *from = strstr(face_day_kit_lines(), "\"weight\":[");
+    uint32_t value = 0;
+    for (uint32_t comma = 0; from != NULL && comma < place; comma++) from = strchr(from + 1, ',');
+    if (from != NULL && place == 0) from = strchr(from, '[');
+    for (from = from == NULL ? "" : from + 1; *from >= '0' && *from <= '9'; from++) value = value * 10 + (uint32_t)(*from - '0');
+    return value;
+}
+
+static void t_the_money_page_of_the_fullest_night_fits(ctest_t *test) {
+    for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
+        face_day_kit *kit = money_kit(MAY_IS_ACTIVE | MAY_IS_OWNER, face_day_kit_widths[width]);
+        face_money_stage_longest();
+        face_day_kit_block(kit, "night_bar");
+        face_day_kit_block(kit, "night_door");
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_says("\"drop\":[]"));
+        CHECK(test, weight_at(1) > 0 && weight_at(1) <= SCREENFRAME_ROOM_VALUES);
+        CHECK(test, weight_at(2) > 0 && weight_at(2) <= SCREENFRAME_ROOM_BYTES);
+        CHECK(test, weight_at(3) > 0 && weight_at(3) + MONEY_SPARE <= SCREENFRAME_ROOM_KEPT);
     }
 }
 
@@ -126,7 +149,8 @@ static void t_the_way_to_the_money_page_is_in_the_data_of_an_owner(ctest_t *test
     collected_leads = false;
 }
 
-CTEST_SUITE("face_money_blocks", {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
+CTEST_SUITE("face_money_blocks", {"the_money_page_of_the_fullest_night_fits", t_the_money_page_of_the_fullest_night_fits},
+            {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
              t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
             {"what_was_sold_is_read_for_an_owner_alone", t_what_was_sold_is_read_for_an_owner_alone},
             {"the_cards_of_what_was_sold_are_drawn", t_the_cards_of_what_was_sold_are_drawn},

@@ -32,7 +32,7 @@ static void t_the_way_to_the_money_page_stands_only_when_asked_for(ctest_t *test
     view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
     CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"more\":[]}"));
     read.lead = true;
-    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"more\":[{\"id\":\"2027-01-16\",\"open\":\"money_night:2027-01-16\"}]}"));
+    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"more\":[{\"id\":\"2027-01-16\",\"open\":\"money_night:2027-01-16\",\"words\":\"Bar and tickets\"}]}"));
 }
 
 static void t_a_running_night_says_so_and_counts_what_is_open(ctest_t *test) {

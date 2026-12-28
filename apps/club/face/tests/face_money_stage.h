@@ -7,6 +7,7 @@
 #include "systems/money/money/view_money/tests/view_money_sheet_kit.h"
 
 void face_money_stage_begin(void);
+void face_money_stage_longest(void);
 uint32_t face_money_stage_asked(void);
 const void *face_money_stage_state(void *context, const char *name, size_t bytes);
 

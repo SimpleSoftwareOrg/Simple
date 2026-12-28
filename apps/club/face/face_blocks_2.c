@@ -95,7 +95,8 @@ static const char face_block_night_money_document[] =
     "te\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"more\","
     "\"component\":\"Column\",\"children\":{\"path\":\"more\",\"componentId\":\"lead_go\"}},{\"id\":\"lead_go\",\"component\""
     ":\"Button\",\"variant\":\"borderless\",\"child\":\"lead_words\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"t"
-    "o\":{\"@path\":\"open\"}}}}},{\"id\":\"lead_words\",\"component\":\"Text\",\"text\":\"Bar and tickets\"}]}";
+    "o\":{\"@path\":\"open\"}}}}},{\"id\":\"lead_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"wo"
+    "rds\"}}]}";
 static const face_source face_block_night_money_sources[] = {
     {.name = "money", .look = &club_look_money_night},
 };

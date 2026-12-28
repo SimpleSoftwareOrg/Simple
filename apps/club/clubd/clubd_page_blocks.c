@@ -11,6 +11,7 @@
 #include "apps/club/clubd/clubd_page.h"
 #include "apps/club/clubd/plan/clubd_page_need.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_ways.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press/clubd_press.h"
 #include "apps/club/face/face_collect_day.h"
@@ -128,7 +129,7 @@ static bool blocks_works_tonight(blocks_desk *desk, const pageblocks_ask *ask) {
 static face_day_ask blocks_asker(const pageblocks_ask *ask) {
     const may_person *person = clubd_plan_asker(ask->asking);
     if (person == NULL) return (face_day_ask){0};
-    return (face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .viewer = ask->asking->caller == MAY_CALLER_VIEWER};
+    return (face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .viewer = ask->asking->caller == MAY_CALLER_VIEWER, .lead = clubd_page_leads_money(ask->asking, ask->address)};
 }
 
 static bool blocks_lead_match(const venue_calendar_entry *entry, int32_t today, int64_t now_utc, bool want_running) {

@@ -1,4 +1,5 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_ways.h"
 
 #include <string.h>
 
@@ -53,7 +54,7 @@ const pageblocks_rules clubd_plan_rules = {.addresses = club_addresses, .documen
 static const may_person plan_viewer = {.flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
 static const char *const plan_viewer_pages[] = {"tonight", "nights", "night", "shifts", "bar", "group",
                                                 "product", "knowhow", "article", "posts", "post", "menu"};
-const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES] = {"/nights", "/shifts", "/bar", "/knowhow", "/posts"};
+const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES] = {"/nights", "/shifts", "/bar", "/knowhow", "/posts", "/night/{night}/money"};
 
 static plan_bound plan_blocks[FACE_BLOCKS_ALL];
 static plan_bound plan_narrow[FACE_BLOCKS_ALL];
@@ -275,7 +276,7 @@ uint32_t clubd_plan_homes_at(core_str_t address) {
 }
 
 static bool plan_is_night(const pageaddress_row *row) {
-    return plan_named(row->thing, "night");
+    return plan_named(row->thing, "night") || plan_named(row->thing, "money_night");
 }
 
 static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, int32_t *day) {
@@ -344,7 +345,7 @@ static void plan_head(const clubd_plan_facts *facts, const pageaddress *address,
     page->empty = core_str_from_cstr("No other pages are set here yet.");
     page->next_answered = true;
     page->lists_pages = plan_named(address->row->name, "menu");
-    if (above != NULL) page->back = (blockpage_way){.address = core_str_from_cstr(above->pattern), .says = core_str_from_cstr(above->title)};
+    if (above != NULL) page->back = (blockpage_way){.address = clubd_page_back(above, address), .says = core_str_from_cstr(above->title)};
 }
 
 static void plan_note(const clubd_plan_facts *facts, blockpage_page *page) {
