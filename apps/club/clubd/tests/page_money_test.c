@@ -1,8 +1,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
+#include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 
 enum { MONEY_PATH_BYTES = 128, MONEY_REPLY_MOST = 8192, MONEY_KEPT_MOST = 24576, MONEY_BUTTONS = 1000 };
 
@@ -10,12 +12,21 @@ static const char MONEY_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=012345
 static const char MONEY_NONE[] = "There is no such page for you.";
 static const char MONEY_WAY[] = "Bar and tickets";
 static const char MONEY_SUM[] = "980.00";
-static const char MONEY_ABOUT[] = "Only bar and door are known for this night.";
+static const char MONEY_ABOUT[] = "VAT included";
 static const char *const MONEY_ROW[] = {"Bar and tickets", "2027-01-13/money", "\"open\":\"", "\"words\":\"", "\"more\":[{\""};
 
-static bool money_stage(void) {
+static bool money_entered(void) {
     if (!page_kit_start(MONEY_VIEWED) || !page_kit_club()) return false;
     return keys_kit_call("caller01", "money", "\"action\":\"set_income\",\"date\":\"2027-01-13\",\"bar\":700,\"door\":280");
+}
+
+static bool money_stage(void) {
+    if (!money_entered()) return false;
+    money_sales_shared_sales *sales = (money_sales_shared_sales *)(uintptr_t)clubd_page_state(
+        &clubd_kit_sim.memory, "money.sales_shared", sizeof(money_sales_shared_sales));
+    if (sales == NULL || sales->n_nights != 1) return false;
+    sales->nights[0].source = MONEY_SOURCE_RECEIPTS;
+    return true;
 }
 
 static void money_admit_viewer(void) {
@@ -46,6 +57,14 @@ static void t_the_owner_goes_from_the_night_to_its_money(ctest_t *test) {
     CHECK(test, page_kit_says(MONEY_SUM) && page_kit_says(MONEY_ABOUT) && !page_kit_says(MONEY_WAY));
     CHECK(test, page_kit_says("What the bar sold") && page_kit_says("Tickets"));
     CHECK(test, page_kit_says("\"_back./night/2027-01-13\"") && !page_kit_says("_back./night/{night}"));
+}
+
+static void t_a_night_entered_by_hand_has_no_row(ctest_t *test) {
+    CHECK(test, money_entered());
+    CHECK_EQ_U64(test, money_get("/night/2027-01-13", "page01"), 200);
+    CHECK(test, page_kit_says(MONEY_SUM) && money_says_nothing_of_the_row());
+    CHECK_EQ_U64(test, money_get("/night/2027-01-13/money", "page01"), 200);
+    CHECK(test, page_kit_says(MONEY_SUM) && page_kit_says("What the bar sold") && !page_kit_says(MONEY_NONE));
 }
 
 static void t_only_an_owner_gets_the_row_and_its_data(ctest_t *test) {
@@ -141,6 +160,7 @@ static void t_both_pages_fit_with_room_for_the_buttons(ctest_t *test) {
 }
 
 CTEST_SUITE("page_money", {"the_owner_goes_from_the_night_to_its_money", t_the_owner_goes_from_the_night_to_its_money},
+            {"a_night_entered_by_hand_has_no_row", t_a_night_entered_by_hand_has_no_row},
             {"only_an_owner_gets_the_row_and_its_data", t_only_an_owner_gets_the_row_and_its_data},
             {"nobody_else_gets_the_page", t_nobody_else_gets_the_page_whether_the_night_is_there_or_not},
             {"an_unknown_and_a_former_person_get_one_sentence", t_an_unknown_and_a_former_person_get_one_sentence},

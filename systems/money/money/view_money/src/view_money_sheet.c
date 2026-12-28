@@ -182,11 +182,12 @@ static void put_notes(rows *builder, const income_night *night) {
     }
 }
 
-static void put_more(rows *builder, const view_money_sheet_read *read) {
+static void put_more(rows *builder, const income_night *night) {
+    const view_money_sheet_read *read = night->read;
     static const char thing[] = "money_night:";
     char link[sizeof thing + WORDS_DATE_BYTES];
     size_t length = sizeof thing - 1u;
-    if (!read->lead) return;
+    if (!read->lead || !from_receipts(night)) return;
     memcpy(link, thing, length);
     length += words_date_text(read->night, link + length, WORDS_DATE_BYTES);
     rows_begin(builder, VIEW_MONEY_SHEET_ROW_MORE);
@@ -208,7 +209,7 @@ static void fill_income(rows *builder, const void *subject) {
     if (from_receipts(&night)) put_paid(builder, &night);
     put_tips(builder, &night);
     put_notes(builder, &night);
-    put_more(builder, read);
+    put_more(builder, &night);
 }
 
 bool view_money_sheet_night_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
