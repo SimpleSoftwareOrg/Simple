@@ -262,8 +262,9 @@ static void t_waiting_golden_quiet_day(ctest_t *test) {
     posting_view_gold_row[buf.used] = '\0';
     CHECK_EQ_STR(test, posting_view_gold_row,
         "pub 30000000000000000000000000000001 post=10000000000000000000000000000001 rev=1 ch=1"
-        " state=waits, the channel is switched off action=switch_set channel=1"
-        " quiet_day=today became a quiet day, so this post does not go out unless that is taken back: withdraw it, or let it go another day"
+        " state=waits, the channel is switched off action=withdraw post_id=10000000000000000000000000000001"
+        " do=today became a quiet day, so it does not go out unless that is taken back: withdraw it;"
+        " to post it on another day, then call edit, approve and schedule"
         " channel=news date=2027-01-16 08:00 title=(event not known)\n");
 }
 

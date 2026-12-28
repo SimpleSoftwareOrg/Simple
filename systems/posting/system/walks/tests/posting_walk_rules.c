@@ -11,6 +11,7 @@ typedef struct walk_lists {
     walk_step steps[WALK_STEPS];
     uint32_t count;
     uint32_t looks;
+    uint32_t simple_deletes;
     uint32_t neighbours;
     uint32_t twins;
     uint32_t own;
@@ -19,6 +20,7 @@ typedef struct walk_lists {
 static walk_verdict verdict;
 static walk_lists lists;
 static bool walk_strict_mode;
+static char walk_alerts_reply[WALK_REPLY];
 
 static void walk_keep_anyway(uint32_t rule, const char *words, const char *more) {
     walk_finding *finding;
@@ -123,6 +125,7 @@ static void walk_read_own_row(const char *row, uint8_t is_alert) {
     const char *action = strstr(row, " action=");
     if (walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
     if (walk_is_a_row(row)) lists.own += 1u;
+    if (is_alert != 0 && walk_is_held_now() && walk_says(row, "then Simple deletes it by itself")) lists.simple_deletes += 1u;
     if (action != NULL) walk_read_action(row, action + 8, is_alert);
 }
 
@@ -164,7 +167,11 @@ static void walk_read_list(ctest_t *test, uint16_t tool, uint8_t is_alert) {
     const char *line;
     posting_kit_true(test, approval_kit_tool(test, tool, "{}"), __LINE__);
     walk_read_nothing_to_do(is_alert != 0 ? "alerts: " : "waiting: ");
-    if (is_alert == 0 && walk_strict_mode) walk_judge_settings_waiting(approval_kit_reply());
+    walk_hear_by_hand(is_alert != 0);
+    if (is_alert != 0 && walk_strict_mode) {
+        (void)snprintf(walk_alerts_reply, sizeof walk_alerts_reply, "%s", approval_kit_reply());
+    }
+    if (is_alert == 0 && walk_strict_mode) walk_judge_settings_waiting(approval_kit_reply(), walk_alerts_reply);
     if (walk_says(approval_kit_reply(), "looking") || walk_says(approval_kit_reply(), "asked once more")) lists.looks += 1u;
     for (line = approval_kit_reply(); *line != '\0'; line += strcspn(line, "\n") + (strchr(line, '\n') != NULL ? 1u : 0u)) {
         walk_read_row(line, strcspn(line, "\n"), is_alert);
@@ -175,6 +182,7 @@ static void walk_read_lists(ctest_t *test) {
     memset(&lists, 0, sizeof lists);
     walk_read_list(test, POSTING_TOOL_ALERTS, 1);
     walk_read_list(test, POSTING_TOOL_WAITING, 0);
+    if (walk_wrong_by_hand() != NULL) walk_keep(WALK_RULE_SHOWN, walk_wrong_by_hand(), "");
 }
 
 static bool walk_names_an_act(const walk_step *step) {
@@ -246,7 +254,7 @@ static bool walk_tells_how_to_end(void) {
         if (step->is_alert == 0 || walk_is_of_a_draft(step) || strcmp(step->name, "manual_posted") == 0) continue;
         if (strcmp(step->name, "withdraw") == 0 || strcmp(step->name, "resolve") == 0 || walk_says(step->row, "by hand")) return true;
     }
-    return lists.looks > 0;
+    return lists.looks > 0 || lists.simple_deletes > 0;
 }
 
 static void walk_judge_end(ctest_t *test, const char *when) {
@@ -274,7 +282,7 @@ static void walk_judge_rows_left(const char *first) {
         const walk_step *step = &lists.steps[index];
         if (step->is_alert == 0 || walk_notice_lasts(step->row) || walk_says(step->row, "the event has begun, nothing to do") ||
             walk_says(step->row, "alert kind=planned_key_unknown ") ||
-            walk_says(step->row, "publish the event in the calendar first")) continue;
+            walk_says(step->row, "publish the event in the calendar first") || walk_may_be_made_by_hand(step->row)) continue;
         walk_keep(WALK_RULE_NO_END, words, step->row);
     }
 }
@@ -417,30 +425,6 @@ bool walk_take_first(ctest_t *test) {
     return walk_take(test, &step);
 }
 
-static bool walk_names_the_place(ctest_t *test, uint16_t tool) {
-    posting_kit_true(test, approval_kit_tool(test, tool, "{}"), __LINE__);
-    return approval_kit_says("action=route_ids_set");
-}
-
-static bool walk_own_row_says(const char *words) {
-    static char row[WALK_ROW];
-    char own[WALK_HEX];
-    walk_name_post(own);
-    for (const char *line = approval_kit_reply(); line != NULL; line = strchr(line, '\n')) {
-        line += *line == '\n' ? 1 : 0;
-        (void)snprintf(row, sizeof row, "%.*s", posting_kit_int(strcspn(line, "\n")), line);
-        if (walk_says(row, own) && walk_says(row, words)) return true;
-    }
-    return false;
-}
-
-static bool walk_approval_has_ended(ctest_t *test) {
-    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"), __LINE__);
-    if (!walk_own_row_says("the place this post goes to was changed")) return false;
-    posting_kit_true(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"), __LINE__);
-    return walk_own_row_says("action=approve");
-}
-
 static void walk_judge_no_place(ctest_t *test) {
     const walk_world *world = walk_now();
     if (world->place != WALK_PLACE_NONE || world->call.is_open != 0 || walk_online() > 0 || !walk_is_wanted() || walk_answer_is_lost()) return;
@@ -479,6 +463,7 @@ static const walk_verdict *walk_judge_with_mode(ctest_t *test, const char *story
     if (is_strict) walk_keep_played();
     (void)walk_post_tool(test, POSTING_TOOL_SHOW, "");
     walk_read_nothing_to_do("show: ");
+    walk_check_reject_show();
     walk_try_steps(test, story);
     walk_try_withdraw(test, story, false);
     walk_try_withdraw(test, story, true);

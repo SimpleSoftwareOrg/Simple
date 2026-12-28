@@ -109,6 +109,9 @@ bool pageblocks_make_plan(pageblocks *look) {
     if (!plan_counts(plan)) return false;
     if (!pageblocks_own_plan(look)) return false;
     plan_page(look);
+    uint32_t beside = 0;
+    for (uint32_t index = 0; index < plan->block_count; index++) beside += plan->blocks[index].beside ? 1 : 0;
+    plan->page.pair = plan->page.wide >= BLOCKPAGE_PAIR_FROM && beside > 0 && beside < plan->block_count;
     plan_classes(look);
     for (uint32_t index = 0; index < plan->block_count; index++) plan_block(look, index);
     plan_slots(look);

@@ -230,7 +230,7 @@ static void t_a1_singles_02(ctest_t *test) { a1_check_slice_none(test, 80u); }
 static void t_a1_singles_03(ctest_t *test) { a1_check_slice_none(test, 120u); }
 static void t_a1_singles_04(ctest_t *test) { a1_check_slice_none(test, 160u); }
 static void t_a1_singles_05(ctest_t *test) { a1_check_slice_none(test, 200u); }
-static void t_a1_singles_06(ctest_t *test) { a1_check_slice_count(test, 240u, 12u); }
+static void t_a1_singles_06(ctest_t *test) { a1_check_slice_count(test, 240u, 13u); }
 static void t_a1_singles_07(ctest_t *test) { a1_check_slice_count(test, 280u, 5u); }
 static void t_a1_singles_08(ctest_t *test) { a1_check_slice_none(test, 320u); }
 static void t_a1_singles_09(ctest_t *test) { a1_check_slice_none(test, 360u); }

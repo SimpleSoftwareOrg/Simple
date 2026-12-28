@@ -65,6 +65,13 @@ static void disabled_planned(ctest_t *test, int way) {
     disabled_pass_to(disabled_due() + 60);
 }
 
+static void disabled_deletion_is_named(ctest_t *test) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 "));
+    CHECK(test, approval_kit_says(DISABLED_WHY) && approval_kit_says(DISABLED_STEP));
+    CHECK(test, approval_kit_says(": then Simple deletes it by itself"));
+    CHECK(test, disabled_waiting_says(test, DISABLED_WHY, DISABLED_STEP));
+}
+
 static void t_a_message_that_should_go_is_named(ctest_t *test) {
     static const char ACTS[] = {'w', 'k', 'z'};
     for (size_t index = 0; index < DISABLED_WAYS * sizeof ACTS; index++) {
@@ -73,9 +80,7 @@ static void t_a_message_that_should_go_is_named(ctest_t *test) {
         disabled_is(test, way, false);
         CHECK(test, walk_act(test, ACTS[index % sizeof ACTS]));
         walk_run();
-        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 "));
-        CHECK(test, approval_kit_says(DISABLED_WHY) && approval_kit_says(" action=resolve pub_id="));
-        CHECK(test, disabled_waiting_says(test, DISABLED_WHY, " action=resolve pub_id="));
+        disabled_deletion_is_named(test);
         disabled_is(test, way, true);
         walk_run();
         disabled_act(test, "l");

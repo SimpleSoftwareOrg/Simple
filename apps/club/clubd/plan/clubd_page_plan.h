@@ -1,0 +1,42 @@
+#ifndef APPS_CLUB_CLUBD_PLAN_CLUBD_PAGE_PLAN_H
+#define APPS_CLUB_CLUBD_PLAN_CLUBD_PAGE_PLAN_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/base/core/arena.h"
+#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/view/pageblocks/pageblocks.h"
+
+typedef struct clubd_plan_facts {
+    const root_memory *memory;
+    const root_page_link *links;
+    size_t link_count;
+    core_str_t note;
+    core_str_t lead_title;
+    bool viewer;
+    bool works_tonight;
+    uint8_t reserved[6];
+} clubd_plan_facts;
+
+enum { CLUBD_PLAN_OFF_NAMES = 5 };
+
+extern const pageblocks_rules clubd_plan_rules;
+extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];
+
+void clubd_plan_off_set(uint64_t off_bits);
+bool clubd_plan_page_off(const char *page);
+bool clubd_plan_bind(unsigned char *bytes, size_t capacity, bool knowhow_pressed);
+core_str_t clubd_plan_name(core_str_t address);
+
+const may_person *clubd_plan_asker(const may_asking *asking);
+bool clubd_plan_leads(const may_asking *asking, const pageaddress_row *page);
+pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
+bool clubd_plan_shows_tonight(core_str_t address);
+bool clubd_plan_shows_posts(core_str_t address);
+uint32_t clubd_plan_homes(const char *page);
+uint32_t clubd_plan_homes_at(core_str_t address);
+void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts);
+
+#endif

@@ -9,7 +9,7 @@
 
 enum {
     POSTING_WATCH_EDGE_BUF = 131072,
-    POSTING_WATCH_EDGE_READS = 12,
+    POSTING_WATCH_EDGE_READS = 13,
     POSTING_WATCH_EDGE_TEXT = 16384
 };
 
@@ -41,6 +41,7 @@ static pub_follow_state edge_follow;
 static posting_facts_state edge_messages;
 static posting_setup_state edge_owners;
 static schedule_state edge_schedule;
+static posting_ask_access edge_access;
 static _Alignas(16) unsigned char edge_scratch[sizeof(posting_watch_scratch)];
 static char edge_rendered[POSTING_WATCH_EDGE_TEXT];
 
@@ -89,6 +90,7 @@ static void posting_watch_edge_fill_reads(ev_view_read reads[POSTING_WATCH_EDGE_
     reads[9] = (ev_view_read){.state = &edge_messages, .bytes = sizeof edge_messages};
     reads[10] = (ev_view_read){.state = &edge_owners, .bytes = sizeof edge_owners};
     reads[11] = (ev_view_read){.state = &edge_schedule, .bytes = sizeof edge_schedule};
+    reads[12] = (ev_view_read){.state = &edge_access, .bytes = sizeof edge_access};
 }
 
 static void posting_watch_edge_reset_states(void) {
@@ -104,6 +106,7 @@ static void posting_watch_edge_reset_states(void) {
     memset(&edge_messages, 0, sizeof edge_messages);
     memset(&edge_owners, 0, sizeof edge_owners);
     schedule_init(&edge_schedule);
+    posting_ask_init(&edge_access);
 }
 
 static void posting_watch_edge_run(const ev_view_read reads[POSTING_WATCH_EDGE_READS],

@@ -89,6 +89,7 @@ const pub_follow_state *posting_watch_read_follow(const ev_view *view);
 const posting_facts_state *posting_watch_read_messages(const ev_view *view);
 const posting_setup_state *posting_watch_read_owners(const ev_view *view);
 const schedule_state *posting_watch_read_schedule(const ev_view *view);
+const posting_ask_access *posting_watch_read_access(const ev_view *view);
 
 unsigned char *posting_watch_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *posting_watch_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);

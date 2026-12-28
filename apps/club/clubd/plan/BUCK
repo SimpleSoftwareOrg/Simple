@@ -1,0 +1,34 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "plan",
+    srcs = ["clubd_page_need.c", "clubd_page_plan.c", "clubd_page_reads.c"],
+    headers = ["clubd_page_need.h", "clubd_page_plan.h", "clubd_page_reads.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/face:addresses",
+        "//apps/club/face:bar_words",
+        "//apps/club/face:blocks",
+        "//apps/club/face:collect_day",
+        "//apps/club/face:day_words",
+        "//apps/club/face:pages",
+        "//apps/club/face:screens_blocks",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/screenmerge:screenmerge",
+        "//lib/view/words:words",
+        "//systems/front/system:needs",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/view/may:may",
+        "//lib/view/pageblocks:pageblocks",
+        "//lib/view/pagelook:pagelook",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)

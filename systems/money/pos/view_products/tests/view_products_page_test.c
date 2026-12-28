@@ -120,6 +120,20 @@ static void vp_page_test_what_the_till_lacks_has_no_price(ctest_t *test) {
                  "\"notes\":[],\"waits\":[]}"), "");
 }
 
+static void vp_page_check_stock(ctest_t *test, int32_t cents, uint32_t group, const char *wanted) {
+    pos_put_item gin = vp_put_of(71, cents, group);
+    CHECK(test, vp_menu() && vp_group(60, "Stock: Spirits") && vp_group(61, "Stockings") && vp_put(&gin, "House gin"));
+    CHECK_EQ_STR(test, vp_page_parts(vp_key_of(71), true, wanted), "");
+}
+
+static void vp_page_test_a_stock_item_without_a_price_shows_none(ctest_t *test) {
+    vp_page_check_stock(test, 0, 60, "{\"id\":\"71\",\"open\":\"product:71\",\"name\":\"House gin\",\"notes\":[],\"waits\":[]}");
+    vp_page_check_stock(test, 450, 60, "{\"id\":\"71\",\"open\":\"product:71\",\"name\":\"House gin\",\"price\":450,"
+                        "\"end_words\":\"4.50 \xe2\x82\xac\",\"notes\":[],\"waits\":[]}");
+    vp_page_check_stock(test, 0, 61, "{\"id\":\"71\",\"open\":\"product:71\",\"name\":\"House gin\",\"price\":0,"
+                        "\"end_words\":\"0.00 \xe2\x82\xac\",\"notes\":[],\"waits\":[]}");
+}
+
 static void vp_page_test_a_name_that_waits_stands_with_a_note(ctest_t *test) {
     vp_change_spec named = {.change = 2, .rev = 1, .kind = POS_CHANGE_UPDATE,
                               .mask = POS_FIELD_NAME | POS_FIELD_PRICE, .price_cents = 777, .name = "New name"};
@@ -354,6 +368,7 @@ CTEST_SUITE("view_products_page",
             {"a_return_that_waits_says_the_till_does_not_sell_it", vp_page_test_a_return_that_waits_says_the_till_does_not_sell_it},
             {"a_price_that_waits_is_told_to_owners_only", vp_page_test_a_price_that_waits_is_told_to_owners_only},
             {"the_list_of_staff_stays_when_a_price_waits", vp_page_test_the_list_of_staff_stays_when_a_price_waits},
+            {"a_stock_item_without_a_price_shows_none", vp_page_test_a_stock_item_without_a_price_shows_none},
             {"what_the_till_lacks_has_no_price", vp_page_test_what_the_till_lacks_has_no_price},
             {"a_name_that_waits_stands_with_a_note", vp_page_test_a_name_that_waits_stands_with_a_note},
             {"what_is_off_sale_says_so", vp_page_test_what_is_off_sale_says_so},

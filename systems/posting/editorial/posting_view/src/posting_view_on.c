@@ -17,6 +17,7 @@ static void read_view_facts(const ev_view *view, posting_view_facts *facts) {
         .schedule = posting_view_read_schedule(view),
         .messages = posting_view_read_messages(view),
         .owners = posting_view_read_owners(view),
+        .access = posting_view_read_access(view),
     };
 }
 
@@ -38,7 +39,7 @@ static bool load_view_facts(const ev_view *view, ev_out *out, posting_view_ctx *
     if (raw == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     posting_approve_reset(&ctx->scratch->approve_ask);
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
-    return posting_facts_all_present(&ctx->facts);
+    return ctx->facts.access != NULL && posting_facts_all_present(&ctx->facts);
 }
 
 static bool carries_words(const posting_view_ctx *ctx) {
@@ -48,6 +49,7 @@ static bool carries_words(const posting_view_ctx *ctx) {
 static void send_words(const posting_view_ctx *ctx) {
     posting_view_buf buf = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
     posting_page_put_answer_words(&buf, ctx->tail);
+    posting_view_append_rights(ctx, &buf, posting_view_rights_refused_schedule(ctx));
     posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);
 }
 
@@ -66,6 +68,7 @@ static void send_table_refusal(const posting_view_ctx *ctx) {
     if (stale != NULL) posting_view_buf_cstr(&buf, stale);
     else answer_words_reason(&buf, ctx->answer->reason);
     posting_view_buf_raw(&buf, "\n", 1u);
+    posting_view_append_rights(ctx, &buf, posting_view_rights_refused_schedule(ctx));
     posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);
 }
 

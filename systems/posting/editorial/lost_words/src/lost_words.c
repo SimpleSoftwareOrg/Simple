@@ -4,6 +4,7 @@
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
+#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static const char *const STALE_WORDS[EDITORIAL_STALE_PERSON_EDITS + 1] = {
@@ -23,6 +24,15 @@ static bool words_known(const lost_words_plan *plan, posting_content_approval *f
     return found->earlier_why != POSTING_APPROVAL_EVENT_MOVED || found->event_start_utc != 0;
 }
 
+lost_words_step lost_words_with_number(lost_words_step step, core_str_t number) {
+    if (posting_values_narrow_u16(number.len, &step.typed_len)) step.typed = number.ptr;
+    return step;
+}
+
+core_str_t lost_words_number(const lost_words_step *step) {
+    return (core_str_t){.ptr = step->typed, .len = step->typed_len};
+}
+
 static const char *lost_words_rule_kind(uint8_t reason) {
     if (reason == POSTING_REASON_RESTRICTED_TERM) {
         return "\", a word that was added to the club's list after the approval";
@@ -30,12 +40,20 @@ static const char *lost_words_rule_kind(uint8_t reason) {
     return "\", and this channel takes no prices since then";
 }
 
-static const char *lost_words_rule_term_todo(bool in_name, bool is_online) {
+static const char *lost_words_rule_term_todo(bool in_name, bool is_online, bool all_quiet) {
     if (is_online) {
         return in_name ? "change the event name in the calendar, then call edit and approve it; or remove the word with"
-                         " posting_rule_set with kind term_remove, then call edit and approve it; or reject it, then the post that is online stays as it is"
+                         " posting_rule_set with kind term_remove, then call edit and approve it;"
+                         " or leave it as it is, then the post that is online stays as it is"
                        : "change the text with edit, then approve it; or remove the word with posting_rule_set with kind"
-                         " term_remove, then call edit and approve it; or reject it, then the post that is online stays as it is";
+                         " term_remove, then call edit and approve it; or leave it as it is, then the post that is online stays as it is";
+    }
+    if (all_quiet) {
+        return in_name ? "change the event name in the calendar, then call edit and approve it; or remove the word with"
+                         " posting_rule_set with kind term_remove, then call edit and approve it;"
+                         " every day left before the event is a quiet day; or withdraw it"
+                       : "change the text with edit, then approve it; or remove the word with posting_rule_set with kind"
+                         " term_remove, then call edit and approve it; every day left before the event is a quiet day; or withdraw it";
     }
     return in_name ? "change the event name in the calendar, then call edit and approve it; or remove the word with"
                      " posting_rule_set with kind term_remove, then call edit, approve it and schedule it again; or withdraw it"
@@ -43,12 +61,20 @@ static const char *lost_words_rule_term_todo(bool in_name, bool is_online) {
                      " term_remove, then call edit, approve it and schedule it again; or withdraw it";
 }
 
-static const char *lost_words_rule_price_todo(bool in_name, bool is_online) {
+static const char *lost_words_rule_price_todo(bool in_name, bool is_online, bool all_quiet) {
     if (is_online) {
         return in_name ? "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
-                         " posting_rule_set with kind cadence, then call edit and approve it; or reject it, then the post that is online stays as it is"
+                         " posting_rule_set with kind cadence, then call edit and approve it;"
+                         " or leave it as it is, then the post that is online stays as it is"
                        : "change the text with edit, then approve it; or turn forbid_prices off with posting_rule_set with kind"
-                         " cadence, then call edit and approve it; or reject it, then the post that is online stays as it is";
+                         " cadence, then call edit and approve it; or leave it as it is, then the post that is online stays as it is";
+    }
+    if (all_quiet) {
+        return in_name ? "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
+                         " posting_rule_set with kind cadence, then call edit and approve it;"
+                         " every day left before the event is a quiet day; or withdraw it"
+                       : "change the text with edit, then approve it; or turn forbid_prices off with posting_rule_set with kind"
+                         " cadence, then call edit and approve it; every day left before the event is a quiet day; or withdraw it";
     }
     return in_name ? "change the event name in the calendar, then call edit and approve it; or turn forbid_prices off with"
                      " posting_rule_set with kind cadence, then call edit, approve it and schedule it again; or withdraw it"
@@ -58,9 +84,9 @@ static const char *lost_words_rule_price_todo(bool in_name, bool is_online) {
 
 static const char *lost_words_rule_todo(const lost_words_rule *rule) {
     if (rule->reason == POSTING_REASON_RESTRICTED_TERM) {
-        return lost_words_rule_term_todo(rule->in_event_name != 0u, rule->is_online != 0u);
+        return lost_words_rule_term_todo(rule->in_event_name != 0u, rule->is_online != 0u, rule->all_quiet != 0u);
     }
-    return lost_words_rule_price_todo(rule->in_event_name != 0u, rule->is_online != 0u);
+    return lost_words_rule_price_todo(rule->in_event_name != 0u, rule->is_online != 0u, rule->all_quiet != 0u);
 }
 
 bool lost_words_rule_todo_of(const lost_words_rule *rule, const char **out_todo) {
@@ -153,6 +179,7 @@ lost_words_step lost_words_settle(const posting_content_state *content, const ui
     step.action = "resolve";
     step.todo = "look whether this post is online and call resolve; after that, call edit for the new text and approve it, and schedule it"
                 " only if it is not online";
+    step.names_a_day = 1u;
     return step;
 }
 
@@ -169,23 +196,23 @@ void lost_words_put_action(posting_view_buf *buf, const lost_words_step *step, c
 }
 
 static const lost_words_step STEPS[POST_MOVES_STEPS] = {
-    [POST_MOVES_EDIT] = {.action = "edit", .todo = "look at it with show, then call edit, approve it and schedule it again; or withdraw it"},
-    [POST_MOVES_APPROVE] = {.action = "approve", .todo = "look at it with show, then approve it and schedule it again; or withdraw it"},
-    [POST_MOVES_SCHEDULE] = {.action = "schedule", .todo = "schedule it again with at=now or a new time; or withdraw it"},
-    [POST_MOVES_WRITE_AGAIN] = {.action = "withdraw",
+    [POST_MOVES_EDIT] = {.action = "edit", .names_a_day = 1u, .todo = "look at it with show, then call edit, approve it and schedule it again; or withdraw it"},
+    [POST_MOVES_APPROVE] = {.action = "approve", .names_a_day = 1u, .todo = "look at it with show, then approve it and schedule it again; or withdraw it"},
+    [POST_MOVES_SCHEDULE] = {.action = "schedule", .names_a_day = 1u, .todo = "schedule it again with at=now or a new time; or withdraw it"},
+    [POST_MOVES_WRITE_AGAIN] = {.action = "withdraw", .names_a_day = 1u,
                                 .todo = "look at it with show, then withdraw it, call edit, approve it and schedule it again"},
     [POST_MOVES_COMPOSE] = {.action = "withdraw", .todo = "withdraw it; to post it all the same, write it with compose"},
     [POST_MOVES_PUBLISH_EVENT] = {.action = "show",
                                   .todo = "publish the event in the calendar first, then call show again; or withdraw it"},
     [POST_MOVES_WITHDRAW] = {.action = "withdraw", .todo = "nothing can go out for this event any more; call withdraw to close this post"},
     [POST_MOVES_REJECT] = {.action = "reject", .todo = "reject it"},
-    [POST_MOVES_REPLACE] = {.action = "withdraw", .todo = "withdraw it, then edit, approve and schedule it"},
+    [POST_MOVES_REPLACE] = {.action = "withdraw", .names_a_day = 1u, .todo = "withdraw it, then edit, approve and schedule it"},
     [POST_MOVES_LEAVE] = {.action = "show", .todo = "nothing can go out for this event any more"}
 };
 
 static const lost_words_step SET_THE_PLACE = {
     .action = "route_ids_set",
-    .todo = "set the channel's destination again with route_ids_set, then look at it with show, approve it and schedule it again; or withdraw it"};
+    .todo = "set the channel's destination again with route_ids_set, then look at it with show for the next step; or withdraw it"};
 
 static const char REPLACE[] = "this channel cannot change the post that is online; if its text is wrong, call withdraw (if an alert then says that the old"
                               " post is still online, do what it says first), then edit, approve and schedule it: it goes out as a new post";
@@ -225,6 +252,9 @@ lost_words_step lost_words_next(const posting_content_state *content, const uint
     if (named == POST_MOVES_APPROVE && posting_content_waits_for_its_place(content, post_id)) return SET_THE_PLACE;
     if (!post_moves_is_online(&found)) return step;
     step.todo = named == POST_MOVES_REPLACE && post_state == EDITORIAL_POST_DRAFT ? REPLACE_DRAFT : TODO_ONLINE[named];
-    if (changes_what_came(&found, named)) step.todo = CHANGE_WHAT_CAME;
+    if (changes_what_came(&found, named)) {
+        step.todo = CHANGE_WHAT_CAME;
+        step.names_a_day = 0u;
+    }
     return step;
 }

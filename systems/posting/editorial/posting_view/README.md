@@ -36,6 +36,12 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 function of the caller; nothing is sent. The list begins behind the row `after`, or at the first row if that row is not in the list any more. The answers of this module go the same way, so both show the same. What the caller gets lives only
 until its function returns: it points into the scratch. The room for a post is the memory of one `posting_view_scratch`. The time is the whole second in `facts->now_utc`.
 
+## The question before a yes
+
+`posting_view_question_of` (`posting_view_question.h`) is the one door for a caller outside posting that asks a person before an approval. It takes the 32 signs of a post, finds it, builds the sheet of `show` and hands out the sheet's rows, the text, the hash (bytes and signs, empty when the sheet has none), the channel's number and words, whether it can be approved and whether it was read whole. `false` means no such post, or signs in a wrong form. `rows`, `text` and `shown_hex` point into the scratch of the caller and live until its next use; `channel` may point into the answer itself, so a copy of the answer keeps reading the first one.
+
+A sheet is read whole when it did not overflow and no part but the prices and the day is unread (`posting_view_question_is_whole`). `posting_view_question_hex` writes bytes as signs, two for each, without an end byte.
+
 ## The reads of the posts pages
 
 `posting_view_sheets.h`, for the pages of the club and for nothing else; no tool of Claude calls it.
@@ -53,19 +59,16 @@ until its function returns: it points into the scratch. The room for a post is t
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
 Cost: a page of `posting_view_visit_waiting` (and `posting_view_collect_list`) uses `posting_order_page_init` and
-`posting_order_page_offer` in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
+`posting_order_page_offer`, called by `../posting_pick`, in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
 or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,144 places), and a page with a known
 `after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
 and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to
 `POSTING_ORDER_PAGE_MAX` (41) keys per pass. `posting_view_sheets_cost_test` checks both exact `looked_at` counts.
 Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
 (`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
-What the page of the waiting list knows of every post (`posting_view_left_init` in `src/posting_view_left.c`) stands in the 18,432 bytes of `scratch->list_buf` after that
-table: one pass over `POSTING_CONTENT_POSTS_CAP` (2,048), one over `POSTING_CONTENT_PUBS_CAP` (4,096) and one more over the posts; a look-up probes at most 4,096 slots.
-It gives two things. `posting_view_left_word` is the word that `posting_sheets` will write on a row: a sending or a deletion in doubt, or one under way, comes from the book and
-not from the group, so a draft can read "Not sure"; the rows that read "Not sure" or need help stand on top by this word. `posting_view_left_key` gives the posts that were
-taken back and are still online: they are rows of the list like all others, looked at in the same pass (2,048 more places in `looked_at` when there is one).
-`posting_view_left_match_test` holds the word against `posting_sheets_note_state` over every state of one message and of two; `posting_view_top_test` holds the order.
+What the page of the waiting list knows of every post stands in `scratch->list_buf` after that table; `../posting_left` fills it. A sending or a deletion in doubt, or one under way,
+can stand on a draft: the rows that read "Not sure" or need help stand on top by this word. The posts that were taken back and are still online are rows of the list like all others,
+looked at in the same pass (2,048 more places in `looked_at` when there is one). `posting_view_top_test` holds the order.
 
 ## Small answers and blob references
 
@@ -112,7 +115,7 @@ taken back and are still online: they are rows of the list like all others, look
   a deletion whose call has started and not left has no row.
   A planned post whose day became quiet after it got its time has a row with `reason=its day became a quiet day after its time was set`
   and `action=withdraw post_id=<hex>`; it does not go out on that day, but it may be scheduled for a day that is not quiet.
-  A post that was due already does not go out either. While it waits for another reason, its row ends with `quiet_day=today became a quiet day, ...`;
+  A post that was due already does not go out either. While it waits for another reason, its row says `do=today became a quiet day, ...` with `action=withdraw`, and `alerts` counts it as a post that does not go out;
   when its turn comes it ends as `failed`, with a `post_failed` alert.
   The message of a withdrawn post that Simple cannot delete now, because the channel is disabled, off, stopped or wants a pause, has its row too:
   `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A

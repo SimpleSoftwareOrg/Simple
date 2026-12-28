@@ -43,6 +43,8 @@ typedef struct schedule_choice_clock {
 bool schedule_choice_book_days(const schedule_choice_facts *facts, const posts_entry *entry,
                                 const schedule_choice_span *span);
 uint8_t schedule_choice_day_refusal(const rules_state *room, uint8_t channel, int32_t local_day);
+bool schedule_choice_all_days_quiet(const rules_state *rules, const posting_content_state *content, const posts_entry *entry,
+                                    int64_t now_utc);
 bool schedule_choice_nearest(const rules_state *room, const schedule_choice_span *span,
                               const schedule_choice_clock *wish, int64_t *out_utc);
 posting_when_moment schedule_choice_day(int32_t local_day);

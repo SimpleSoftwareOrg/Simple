@@ -7,6 +7,7 @@ c_library(
         "src/approval_nowhere.c",
         "src/approval_online.c",
         "src/approval_post.c",
+        "src/approval_quiet.c",
         "src/approval_setup.c",
         "src/approval_sheet.c",
         "src/approval_sheet_sum.c",

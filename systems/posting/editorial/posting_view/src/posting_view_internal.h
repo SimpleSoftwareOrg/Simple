@@ -13,7 +13,9 @@
 #include "lib/view/rows/rows.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/editorial/posting_left/posting_left.h"
 #include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/editorial/posting_pick/posting_pick.h"
 #include "systems/posting/editorial/posting_reply_pages/posting_reply_pages.h"
 #include "systems/posting/editorial/posting_sheets/posting_sheets.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
@@ -29,17 +31,6 @@ _Static_assert(sizeof(posting_view_show_scratch) <= POSTING_VIEW_LIST_CAP, "show
 _Static_assert(_Alignof(posting_view_show_scratch) <= _Alignof(posting_view_scratch), "show work may lie at the start of the scratch");
 _Static_assert(offsetof(posting_view_scratch, list_buf) == 0, "list_buf sits at start of scratch");
 
-typedef struct posting_view_left_index {
-    const posting_sheets_viewer *viewer;
-    const unsigned char *work;
-    uint32_t count;
-    uint32_t reserved;
-} posting_view_left_index;
-
-void posting_view_left_init(const posting_sheets_viewer *viewer, unsigned char *work, posting_view_left_index *left);
-uint8_t posting_view_left_word(const posting_view_left_index *left, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t state);
-bool posting_view_left_skip(const void *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool posting_view_left_key(const posting_view_left_index *left, uint32_t slot, posting_order_key *key);
 bool posting_view_own_pub_has_group(const posting_view_facts *facts, const posts_entry *entry);
 
 typedef struct posting_view_ctx {
@@ -77,6 +68,7 @@ const week_batch_state *posting_view_read_week_batch(const ev_view *view);
 const schedule_state *posting_view_read_schedule(const ev_view *view);
 const posting_facts_state *posting_view_read_messages(const ev_view *view);
 const posting_setup_state *posting_view_read_owners(const ev_view *view);
+const posting_ask_access *posting_view_read_access(const ev_view *view);
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 unsigned char *posting_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
@@ -114,5 +106,11 @@ void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entr
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
 void posting_view_wait_room(posting_view_scratch *scratch, posting_page_room *room);
 bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead);
+uint8_t posting_view_rights_action(const posting_view_ctx *ctx, const char *action);
+uint8_t posting_view_rights_buf(const posting_view_ctx *ctx, const posting_view_buf *buf);
+uint8_t posting_view_rights_wait_item(const posting_view_ctx *ctx, const posting_order_key *item, const posting_view_buf *row_buf);
+uint8_t posting_view_rights_show(const posting_view_ctx *ctx, const posts_entry *entry, const posting_view_buf *sheet);
+uint8_t posting_view_rights_refused_schedule(const posting_view_ctx *ctx);
+void posting_view_append_rights(const posting_view_ctx *ctx, posting_view_buf *buf, uint8_t missing);
 
 #endif

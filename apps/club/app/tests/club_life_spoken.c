@@ -130,11 +130,16 @@ static bool spoken_place(spoken_turn *turn) {
     return club_life_call("posting", arguments);
 }
 
+static bool spoken_switch(spoken_turn *turn) {
+    (void)turn;
+    return club_life_twins_switch(true) && club_life_pass(CLUB_LIFE_TWINS_SOON_S);
+}
+
 static const spoken_verb spoken_verbs[] = {
     {"show", spoken_show},         {"edit", spoken_edit},     {"approve", spoken_approve}, {"schedule", spoken_schedule},
     {"withdraw", spoken_withdraw}, {"delete", spoken_delete}, {"remove", spoken_delete}, {"resolve", spoken_resolve},
     {"correct", spoken_correct},   {"do what its answer says", spoken_do_the_answer},
-    {"route_ids_set", spoken_place}, {"reject", spoken_reject},
+    {"route_ids_set", spoken_place}, {"reject", spoken_reject}, {"switch_set", spoken_switch},
 };
 
 static bool spoken_is_word(const char *sentence, const char *place, size_t length) {
