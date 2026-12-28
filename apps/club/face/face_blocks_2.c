@@ -93,10 +93,11 @@ static const char face_block_night_money_document[] =
     "\":{\"@path\":\"name\"}},{\"id\":\"tip_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount"
     "\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"note\"}},{\"id\":\"no"
     "te\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"more\","
-    "\"component\":\"Column\",\"children\":{\"path\":\"more\",\"componentId\":\"lead_go\"}},{\"id\":\"lead_go\",\"component\""
-    ":\"Button\",\"variant\":\"borderless\",\"child\":\"lead_words\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"t"
-    "o\":{\"@path\":\"open\"}}}}},{\"id\":\"lead_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"wo"
-    "rds\"}}]}";
+    "\"component\":\"Column\",\"children\":{\"path\":\"more\",\"componentId\":\"lead\"}},{\"id\":\"lead\",\"component\":\"Col"
+    "umn\",\"juiRows\":true,\"children\":[\"lead_above\",\"lead_go\"]},{\"id\":\"lead_above\",\"component\":\"Column\",\"chil"
+    "dren\":[]},{\"id\":\"lead_go\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"lead_words\",\"action\":{"
+    "\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"lead_words\",\"component\":\"Text\","
+    "\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}}]}";
 static const face_source face_block_night_money_sources[] = {
     {.name = "money", .look = &club_look_money_night},
 };
@@ -110,15 +111,15 @@ static const char face_block_night_bar_document[] =
     "\":\"words\",\"componentId\":\"word\"}},{\"id\":\"word\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet"
     "\",\"text\":{\"@path\":\"text\"}},{\"id\":\"lines\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"l"
     "ines\",\"componentId\":\"item\"}},{\"id\":\"item\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center"
-    "\",\"children\":[\"item_words\",\"item_amount\"]},{\"id\":\"item_words\",\"component\":\"Column\",\"weight\":1,\"childre"
-    "n\":[\"item_name\",\"item_count\"]},{\"id\":\"item_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path"
-    "\":\"name\"}},{\"id\":\"item_count\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path"
-    "\":\"count_words\"}},{\"id\":\"item_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}"
-    "},{\"id\":\"totals\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"totals\",\"componentId\":\"sum\""
-    "}},{\"id\":\"sum\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center\",\"children\":[\"sum_words\","
-    "\"sum_amount\"]},{\"id\":\"sum_words\",\"component\":\"Column\",\"weight\":1,\"children\":[\"sum_name\"]},{\"id\":\"sum_"
-    "name\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"sum_amoun"
-    "t\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"amount\"}}]}";
+    "\",\"children\":[\"item_name\",\"item_count\",\"item_amount\"]},{\"id\":\"item_name\",\"component\":\"Text\",\"weight\":"
+    "1,\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"item_count\",\"component\":\"Text\",\"juiVerbatim\":true"
+    ",\"juiTone\":\"quiet\",\"text\":{\"@path\":\"count_words\"}},{\"id\":\"item_amount\",\"component\":\"Text\",\"juiVerbati"
+    "m\":true,\"text\":{\"@path\":\"amount\"}},{\"id\":\"totals\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"p"
+    "ath\":\"totals\",\"componentId\":\"sum\"}},{\"id\":\"sum\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":"
+    "\"center\",\"children\":[\"sum_words\",\"sum_amount\"]},{\"id\":\"sum_words\",\"component\":\"Column\",\"weight\":1,\"ch"
+    "ildren\":[\"sum_name\"]},{\"id\":\"sum_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{"
+    "\"@path\":\"name\"}},{\"id\":\"sum_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@"
+    "path\":\"amount\"}}]}";
 static const face_source face_block_night_bar_sources[] = {
     {.name = "sold", .look = &club_look_money_night_bar},
 };
@@ -132,15 +133,15 @@ static const char face_block_night_door_document[] =
     "\",\"componentId\":\"word\"}},{\"id\":\"word\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text"
     "\":{\"@path\":\"text\"}},{\"id\":\"lines\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"lines\",\""
     "componentId\":\"item\"}},{\"id\":\"item\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center\",\"chil"
-    "dren\":[\"item_words\",\"item_amount\"]},{\"id\":\"item_words\",\"component\":\"Column\",\"weight\":1,\"children\":[\"it"
-    "em_name\",\"item_count\"]},{\"id\":\"item_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name"
-    "\"}},{\"id\":\"item_count\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"coun"
-    "t_words\"}},{\"id\":\"item_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id\""
-    ":\"totals\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"totals\",\"componentId\":\"sum\"}},{\"id"
-    "\":\"sum\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center\",\"children\":[\"sum_words\",\"sum_amo"
-    "unt\"]},{\"id\":\"sum_words\",\"component\":\"Column\",\"weight\":1,\"children\":[\"sum_name\"]},{\"id\":\"sum_name\",\""
-    "component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"sum_amount\",\"com"
-    "ponent\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"amount\"}}]}";
+    "dren\":[\"item_name\",\"item_count\",\"item_amount\"]},{\"id\":\"item_name\",\"component\":\"Text\",\"weight\":1,\"juiVe"
+    "rbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"item_count\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTon"
+    "e\":\"quiet\",\"text\":{\"@path\":\"count_words\"}},{\"id\":\"item_amount\",\"component\":\"Text\",\"juiVerbatim\":true,"
+    "\"text\":{\"@path\":\"amount\"}},{\"id\":\"totals\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"t"
+    "otals\",\"componentId\":\"sum\"}},{\"id\":\"sum\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center"
+    "\",\"children\":[\"sum_words\",\"sum_amount\"]},{\"id\":\"sum_words\",\"component\":\"Column\",\"weight\":1,\"children\""
+    ":[\"sum_name\"]},{\"id\":\"sum_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\""
+    ":\"name\"}},{\"id\":\"sum_amount\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\""
+    "amount\"}}]}";
 static const face_source face_block_night_door_sources[] = {
     {.name = "sold", .look = &club_look_money_night_door},
 };
