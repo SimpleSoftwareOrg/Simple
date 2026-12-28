@@ -6,6 +6,8 @@
 
 enum { FIRST_NIGHT = 10957, LAST_NIGHT = 47481, NAME_BYTES = 80, QUANTITY_BYTES = 32, MILLI_PER_CENT = 10, MILLI_PER_UNIT = 1000, CENT_TAIL = 3 };
 
+static const char SOLD[] = " sold";
+
 typedef int (*sheet_name_order)(const mix_views_bar_read *read, uint32_t first, uint32_t second);
 
 static core_str_t bounded(const char *text, size_t capacity) {
@@ -52,10 +54,16 @@ static uint32_t sort_sums(const mix_views_bar_read *read, const mix_views_sum *s
     return found;
 }
 
-static void put_amount_row(rows *builder, uint16_t shape, core_str_t name, int64_t cents) {
-    rows_begin(builder, shape);
+static void put_line(rows *builder, core_str_t name, core_str_t count, int64_t cents) {
+    rows_begin(builder, MIX_VIEWS_SHEET_LINE);
     rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, name);
+    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_COUNT_WORDS, count);
     rows_cents_data(builder, MIX_VIEWS_SHEET_KEY_AMOUNT, cents);
+}
+
+static void put_note(rows *builder, const char *words) {
+    rows_begin(builder, MIX_VIEWS_SHEET_NOTE);
+    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_TEXT, core_str_from_cstr(words));
 }
 
 static void put_groups(rows *builder, const mix_views_bar_read *read) {
@@ -65,10 +73,10 @@ static void put_groups(rows *builder, const mix_views_bar_read *read) {
     for (uint32_t place = 0; place < found; place++) {
         uint32_t group = read->scratch->order[place];
         if (place >= read->groups_most) rest = mix_views_sheet_more(rest, sums[group].cents);
-        else put_amount_row(builder, MIX_VIEWS_SHEET_GROUP, group_name(read->book, group), sums[group].cents);
+        else put_line(builder, group_name(read->book, group), (core_str_t){0}, sums[group].cents);
     }
     if (found > read->groups_most) {
-        put_amount_row(builder, MIX_VIEWS_SHEET_GROUP, core_str_from_cstr("Other groups"), rest);
+        put_line(builder, core_str_from_cstr("Other groups"), (core_str_t){0}, rest);
     }
 }
 
@@ -83,24 +91,22 @@ static core_str_t product_name(const mix_sales_book *book, uint32_t item, char p
     return core_buf_str(&buffer);
 }
 
-static void put_quantity(rows *builder, int64_t quantity_milli) {
-    char place[QUANTITY_BYTES];
-    size_t length = words_cents_text(quantity_milli / MILLI_PER_CENT, place, sizeof place);
-    if (quantity_milli % MILLI_PER_UNIT == 0 && length > CENT_TAIL) length -= CENT_TAIL;
-    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_COUNT_WORDS, (core_str_t){.ptr = place, .len = length});
-}
-
 static void put_product_row(rows *builder, core_str_t name, const mix_views_sum *sum) {
-    rows_begin(builder, MIX_VIEWS_SHEET_PRODUCT);
-    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, name);
-    put_quantity(builder, sum->quantity_milli);
-    rows_cents_data(builder, MIX_VIEWS_SHEET_KEY_AMOUNT, sum->cents);
+    char place[QUANTITY_BYTES];
+    size_t length = words_cents_text(sum->quantity_milli / MILLI_PER_CENT, place, sizeof place);
+    if (sum->quantity_milli % MILLI_PER_UNIT == 0 && length > CENT_TAIL) length -= CENT_TAIL;
+    memcpy(place + length, SOLD, sizeof SOLD - 1u);
+    put_line(builder, name, (core_str_t){.ptr = place, .len = length + sizeof SOLD - 1u}, sum->cents);
 }
 
 static void put_products(rows *builder, const mix_views_bar_read *read) {
     const mix_views_sum *sums = read->scratch->items;
     uint32_t found = sort_sums(read, sums, MIX_SALES_ITEMS + 1, by_number);
     mix_views_sum rest = {0};
+    if (found > 0u) {
+        rows_begin(builder, MIX_VIEWS_SHEET_LINE);
+        rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, core_str_from_cstr("Best sellers"));
+    }
     for (uint32_t place = 0; place < found; place++) {
         char name[NAME_BYTES];
         uint32_t item = read->scratch->order[place];
@@ -116,7 +122,7 @@ static void put_products(rows *builder, const mix_views_bar_read *read) {
 
 static void put_gap(rows *builder, const char *name, int64_t cents) {
     if (cents == 0) return;
-    put_amount_row(builder, MIX_VIEWS_SHEET_GAP, core_str_from_cstr(name), cents);
+    put_line(builder, core_str_from_cstr(name), (core_str_t){0}, cents);
 }
 
 static void put_gaps(rows *builder, const mix_views_bar_read *read) {
@@ -127,18 +133,29 @@ static void put_gaps(rows *builder, const mix_views_bar_read *read) {
     put_gap(builder, remainder < 0 ? "More sold than Money has" : "Not broken down", remainder);
 }
 
-static void fill_bar(rows *builder, const void *subject) {
-    const mix_views_bar_read *read = subject;
-    char date[WORDS_DATE_BYTES + 1];
-    size_t length = words_date_text(read->night, date, sizeof date);
-    rows_begin(builder, MIX_VIEWS_SHEET_NIGHT);
-    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_ID, (core_str_t){.ptr = date, .len = length});
+static void put_sold(rows *builder, const mix_views_bar_read *read) {
+    if (read->open) put_note(builder, "So far");
     put_groups(builder, read);
     put_products(builder, read);
     put_gaps(builder, read);
-    if (read->scratch->receipts_with_lines > 0u) return;
-    rows_begin(builder, MIX_VIEWS_SHEET_NOTE);
-    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_TEXT, core_str_from_cstr("What was sold is not known for this night."));
+    rows_begin(builder, MIX_VIEWS_SHEET_TOTAL);
+    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_NAME, core_str_from_cstr("Together"));
+    rows_cents_data(builder, MIX_VIEWS_SHEET_KEY_AMOUNT, read->bar_cents);
+}
+
+static void fill_bar(rows *builder, const void *subject) {
+    const mix_views_bar_read *read = subject;
+    char date[WORDS_DATE_BYTES + 1];
+    char day[WORDS_DAY_BYTES];
+    size_t length = words_date_text(read->night, date, sizeof date);
+    rows_begin(builder, MIX_VIEWS_SHEET_NIGHT);
+    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_ID, (core_str_t){.ptr = date, .len = length});
+    rows_text_data(builder, MIX_VIEWS_SHEET_KEY_DAY, (core_str_t){.ptr = day, .len = words_day_text(read->night, day, sizeof day)});
+    if (!read->money_unknown && read->scratch->receipts_with_lines > 0u) {
+        put_sold(builder, read);
+        return;
+    }
+    put_note(builder, "What was sold is not known for this night.");
 }
 
 static bool asked_well(const mix_views_bar_read *read) {

@@ -23,6 +23,9 @@ static mix_views_bar_read asking(const mix_sales_book *book, int32_t night, uint
                                 .products_most = most};
 }
 
+#define LINE(name, count, amount) "{\"name\":\"" name "\",\"count_words\":\"" count "\",\"amount\":" amount "}"
+#define TOGETHER(amount) "{\"name\":\"Together\",\"amount\":" amount "}"
+
 static bool collect(const mix_views_bar_read *read, uint32_t *bytes) {
     return mix_views_bar_collect(read, place, sizeof place, bytes);
 }
@@ -65,29 +68,27 @@ static void t_the_table_is_sound_and_all_but_the_night_is_money(ctest_t *test) {
 
 static void t_the_bar_of_a_night_counts_only_normal_bar_receipts(ctest_t *test) {
     CHECK_EQ_STR(test, bar(stock_night(), 1750, 40),
-                 "{\"id\":\"2026-01-09\",\"groups\":[{\"name\":\"Beer\",\"amount\":900},{\"name\":\"Spirits\",\"amount\":600},"
-                 "{\"name\":\"No group\",\"amount\":250}],\"products\":[{\"name\":\"Lager\",\"count_words\":\"2\",\"amount\":900},"
-                 "{\"name\":\"Rum\",\"count_words\":\"1\",\"amount\":600},{\"name\":\"inventory 7777\",\"count_words\":\"1\","
-                 "\"amount\":250}],\"gaps\":[],\"notes\":[]}");
+                 "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":[],\"lines\":[" LINE("Beer", "", "900") ","
+                 LINE("Spirits", "", "600") "," LINE("No group", "", "250") ",{\"name\":\"Best sellers\"}," LINE("Lager", "2 sold", "900") ","
+                 LINE("Rum", "1 sold", "600") "," LINE("inventory 7777", "1 sold", "250") "],\"totals\":[" TOGETHER("1750") "]}");
 }
 
 static void t_what_money_has_more_or_less_is_not_broken_down(ctest_t *test) {
-    CHECK(test, strstr(bar(stock_night(), 2000, 40), "\"gaps\":[{\"name\":\"Not broken down\",\"amount\":250}]") != NULL);
-    CHECK(test, strstr(bar(stock_night(), 1700, 40), "\"gaps\":[{\"name\":\"More sold than Money has\",\"amount\":-50}]") != NULL);
+    CHECK(test, strstr(bar(stock_night(), 2000, 40), LINE("Not broken down", "", "250") "]") != NULL);
+    CHECK(test, strstr(bar(stock_night(), 1700, 40), LINE("More sold than Money has", "", "-50") "]") != NULL);
 }
 
 static void t_discounts_surcharges_refunds_and_lost_lines_are_gaps(ctest_t *test) {
     mix_sales_book *book = stock_night();
     row_of(book, 41)->total_cents = 850;
     row_of(book, 46)->total_cents = 300;
-    CHECK(test, strstr(bar(book, 1050, 40), "\"gaps\":[{\"name\":\"Discounts\",\"amount\":-750},"
-                                           "{\"name\":\"Receipts above their lines\",\"amount\":50}],\"notes\":[]") != NULL);
+    CHECK(test, strstr(bar(book, 1050, 40), LINE("Discounts", "", "-750") "," LINE("Receipts above their lines", "", "50")
+                                           "],\"totals\":[" TOGETHER("1050") "]}") != NULL);
     row_of(book, 46)->kind = MIX_KIND_REFUND;
     row_of(book, 46)->total_cents = 200;
-    CHECK(test, strstr(bar(book, 950, 40), "{\"name\":\"Receipts above their lines\",\"amount\":-50}]") != NULL);
+    CHECK(test, strstr(bar(book, 950, 40), LINE("Receipts above their lines", "", "-50") "]") != NULL);
     row_of(book, 41)->line_first = book->lines_written;
-    CHECK(test, strstr(bar(book, 950, 40), "\"gaps\":[{\"name\":\"Receipts above their lines\",\"amount\":-50},"
-                                          "{\"name\":\"Not broken down\",\"amount\":750}]") != NULL);
+    CHECK(test, strstr(bar(book, 950, 40), LINE("Receipts above their lines", "", "-50") "," LINE("Not broken down", "", "750") "]") != NULL);
 }
 
 static void t_a_void_receipt_and_a_void_line_count_nowhere(ctest_t *test) {
@@ -99,18 +100,29 @@ static void t_a_void_receipt_and_a_void_line_count_nowhere(ctest_t *test) {
                                 .count = 1, .lines = three_lagers});
     row_of(book, 7)->total_cents = 450;
     CHECK_EQ_STR(test, bar(book, 450, 40),
-                 "{\"id\":\"2026-01-09\",\"groups\":[{\"name\":\"Beer\",\"amount\":450}],\"products\":[{\"name\":\"Lager\","
-                 "\"count_words\":\"1\",\"amount\":450}],\"gaps\":[],\"notes\":[]}");
+                 "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":[],\"lines\":[" LINE("Beer", "", "450")
+                 ",{\"name\":\"Best sellers\"}," LINE("Lager", "1 sold", "450") "],\"totals\":[" TOGETHER("450") "]}");
 }
 
-static void t_a_night_with_no_lines_says_so_and_keeps_the_sum(ctest_t *test) {
-    static const char unknown[] = "\"notes\":[{\"text\":\"What was sold is not known for this night.\"}]}";
+static void t_a_night_with_no_lines_says_that_and_nothing_else(ctest_t *test) {
+    static const char only[] = "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":[{\"text\":\"What was sold is not known "
+                               "for this night.\"}],\"lines\":[],\"totals\":[]}";
     mix_sales_book *book = stock_menu();
-    CHECK(test, strstr(bar(book, 0, 40), "\"groups\":[],\"products\":[],\"gaps\":[],") != NULL && strstr(bar(book, 0, 40), unknown));
+    CHECK_EQ_STR(test, bar(book, 0, 40), only);
     kit_money(5, NIGHT, 1200, 0);
-    CHECK(test, strstr(bar(book, 1200, 40), "\"groups\":[],\"products\":[],\"gaps\":[{\"name\":\"Not broken down\","
-                                           "\"amount\":1200}],") != NULL);
-    CHECK(test, strstr(bar(book, 1200, 40), unknown) != NULL);
+    CHECK_EQ_STR(test, bar(book, 1200, 40), only);
+}
+
+static void t_an_open_night_says_so_far_and_no_record_is_unknown(ctest_t *test) {
+    uint32_t bytes = 0;
+    mix_views_bar_read read = asking(stock_night(), NIGHT, 40);
+    read.bar_cents = 1750;
+    read.open = true;
+    CHECK(test, collect(&read, &bytes));
+    CHECK(test, strstr(written(bytes), "\"words\":[{\"text\":\"So far\"}],\"lines\":[{") != NULL);
+    read.money_unknown = true;
+    CHECK(test, collect(&read, &bytes));
+    CHECK(test, strstr(written(bytes), "\"lines\":[],") != NULL && strstr(written(bytes), "is not known") != NULL);
 }
 
 static void sell_many(mix_sales_book **book) {
@@ -137,15 +149,12 @@ static void t_more_groups_than_asked_end_in_other_groups(ctest_t *test) {
     mix_sales_book *book = NULL;
     sell_many(&book);
     const char *text = bar(book, 4001, 40);
-    CHECK(test, strstr(text, "{\"name\":\"G39\",\"amount\":100},{\"name\":\"Other groups\",\"amount\":1}],") != NULL);
-    CHECK(test, strstr(text, "\"count_words\":\"1.50\"") != NULL && strstr(text, "\"gaps\":[],") != NULL);
-    CHECK(test, strstr(bar(book, 4001, 2), "{\"name\":\"G00\",\"amount\":100},{\"name\":\"G01\",\"amount\":100},"
-                                          "{\"name\":\"Other groups\",\"amount\":3801}]") != NULL);
+    CHECK(test, strstr(text, LINE("G39", "", "100") "," LINE("Other groups", "", "1") ",") != NULL);
+    CHECK(test, strstr(text, "\"count_words\":\"1.50 sold\"") != NULL && strstr(text, "Not broken down") == NULL);
+    CHECK(test, strstr(bar(book, 4001, 2), LINE("G00", "", "100") "," LINE("G01", "", "100") "," LINE("Other groups", "", "3801") ",") != NULL);
 }
 
-static int64_t sum_of_amounts(const char *text, const char *list) {
-    const char *from = strstr(text, list);
-    const char *end = from == NULL ? NULL : strchr(from, ']');
+static int64_t sum_of_amounts(const char *from, const char *end) {
     int64_t total = 0;
     while (from != NULL && (from = strstr(from, "\"amount\":")) != NULL && from < end) {
         int64_t value = 0;
@@ -159,9 +168,12 @@ static void t_more_products_than_asked_end_in_other_products(ctest_t *test) {
     mix_sales_book *book = NULL;
     sell_many(&book);
     const char *text = bar(book, 4001, 2);
-    CHECK(test, strstr(text, "{\"name\":\"Other products\",\"count_words\":\"58.50\",\"amount\":3801}],") != NULL);
-    CHECK_EQ_I64(test, sum_of_amounts(text, "\"groups\":["), 4001);
-    CHECK_EQ_I64(test, sum_of_amounts(text, "\"products\":["), 4001);
+    CHECK(test, strstr(text, LINE("Other products", "58.50 sold", "3801") "],") != NULL);
+    const char *lines = strstr(text, "\"lines\":[");
+    const char *best = strstr(text, "Best sellers");
+    CHECK(test, lines != NULL && best != NULL);
+    CHECK_EQ_I64(test, sum_of_amounts(lines, best), 4001);
+    CHECK_EQ_I64(test, sum_of_amounts(best, strstr(best, "\"totals\"")), 4001);
 }
 
 static void t_equal_amounts_go_by_name_and_groups_by_amount_first(ctest_t *test) {
@@ -169,8 +181,8 @@ static void t_equal_amounts_go_by_name_and_groups_by_amount_first(ctest_t *test)
     mix_sales_book *book = stock_menu();
     views_sell(&(views_receipt){.receipt = 1, .night = NIGHT, .reg = MIX_REG_BAR, .status = MIX_STATUS_NORMAL,
                                 .count = 2, .lines = both});
-    CHECK(test, strstr(bar(book, 1000, 40), "\"groups\":[{\"name\":\"Beer\",\"amount\":500},{\"name\":\"Spirits\",\"amount\":500}],"
-                                           "\"products\":[{\"name\":\"Lager\",") != NULL);
+    CHECK(test, strstr(bar(book, 1000, 40), "\"lines\":[" LINE("Beer", "", "500") "," LINE("Spirits", "", "500")
+                                           ",{\"name\":\"Best sellers\"},{\"name\":\"Lager\",") != NULL);
 }
 
 static bool taken(const mix_sales_book *book, int32_t night, uint32_t most) {
@@ -200,9 +212,10 @@ CTEST_SUITE("mix_views_sheet",
             {"what_money_has_more_or_less_is_not_broken_down", t_what_money_has_more_or_less_is_not_broken_down},
             {"discounts_surcharges_refunds_and_lost_lines_are_gaps", t_discounts_surcharges_refunds_and_lost_lines_are_gaps},
             {"a_void_receipt_and_a_void_line_count_nowhere", t_a_void_receipt_and_a_void_line_count_nowhere},
-            {"a_night_with_no_lines_says_so_and_keeps_the_sum", t_a_night_with_no_lines_says_so_and_keeps_the_sum},
+            {"a_night_with_no_lines_says_that_and_nothing_else", t_a_night_with_no_lines_says_that_and_nothing_else},
             {"more_groups_than_asked_end_in_other_groups", t_more_groups_than_asked_end_in_other_groups},
             {"more_products_than_asked_end_in_other_products", t_more_products_than_asked_end_in_other_products},
             {"equal_amounts_go_by_name_and_groups_by_amount_first", t_equal_amounts_go_by_name_and_groups_by_amount_first},
+            {"an_open_night_says_so_far", t_an_open_night_says_so_far_and_no_record_is_unknown},
             {"bad_asks_are_refused", t_bad_asks_are_refused},
             {"the_largest_figures_saturate", t_the_largest_figures_saturate})

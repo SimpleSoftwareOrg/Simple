@@ -5,10 +5,9 @@
 
 enum {
     MIX_ATTEND_SHEET_NIGHT = 1,
-    MIX_ATTEND_SHEET_TICKET = 2,
-    MIX_ATTEND_SHEET_GAP = 3,
-    MIX_ATTEND_SHEET_COUNT = 4,
-    MIX_ATTEND_SHEET_NOTE = 5
+    MIX_ATTEND_SHEET_LINE = 2,
+    MIX_ATTEND_SHEET_NOTE = 3,
+    MIX_ATTEND_SHEET_TOTAL = 4
 };
 
 enum {
@@ -16,7 +15,8 @@ enum {
     MIX_ATTEND_SHEET_KEY_NAME = 2,
     MIX_ATTEND_SHEET_KEY_COUNT_WORDS = 3,
     MIX_ATTEND_SHEET_KEY_AMOUNT = 4,
-    MIX_ATTEND_SHEET_KEY_TEXT = 5
+    MIX_ATTEND_SHEET_KEY_TEXT = 5,
+    MIX_ATTEND_SHEET_KEY_DAY = 6
 };
 
 void mix_attend_sheet_scan(const mix_attend_door_read *read);
