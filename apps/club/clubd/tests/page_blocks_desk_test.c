@@ -140,7 +140,7 @@ static void t_the_shift_of_tonight_stands_once_on_the_first_page(ctest_t *test) 
 static void t_who_does_not_work_tonight_reads_of_no_other_shift(ctest_t *test) {
     CHECK(test, desk_club() && desk_begin(0, &DESK_LOOKS[0]));
     CHECK_EQ_U64(test, desk_finish(0), PAGESERVE_DONE);
-    CHECK(test, strstr(desk_bytes[0], "No shift in the next 14 days.") != NULL && strstr(desk_bytes[0], "No other shift") == NULL);
+    CHECK(test, strstr(desk_bytes[0], "You do not work tonight.") != NULL && strstr(desk_bytes[0], "No other shift") == NULL);
 }
 
 static void t_without_an_owner_nobody_gets_a_page(ctest_t *test) {

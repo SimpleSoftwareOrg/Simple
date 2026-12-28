@@ -116,7 +116,8 @@ bool clubd_plan_page_off(const char *page) {
 
 static const pageblocks_words *plan_know_words_of(const char *block) {
     if (plan_named(block, "articles")) return face_words_articles;
-    if (plan_named(block, "must_read")) return face_words_must_read;
+    if (plan_named(block, "must_read") || plan_named(block, "waits")) return face_words_must_read;
+    if (plan_named(block, "next_shift")) return face_words_my_shifts;
     if (plan_named(block, "earlier_nights")) return face_words_earlier;
     if (face_money_words_of(block) != NULL) return face_money_words_of(block);
     return plan_named(block, "article") ? face_words_article : face_posts_words_of(block, false);
@@ -413,16 +414,6 @@ static bool clubd_plan_has_count(const char *name) {
     return false;
 }
 
-static const char *const plan_unnamed[] = {"posts_not_sent", "posts_planned", "till_changes"};
-
-static uint8_t plan_quiet(const screenblock_row *row) {
-    if (!row->quiet) return 0;
-    for (size_t index = 0; index < sizeof plan_unnamed / sizeof plan_unnamed[0]; index++) {
-        if (plan_named(row->name, plan_unnamed[index])) return BLOCKPAGE_QUIET_UNNAMED;
-    }
-    return BLOCKPAGE_QUIET_NAMED;
-}
-
 static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
@@ -433,7 +424,7 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     if (laid->row->leads[1] != NULL) block->leads[1] = core_str_from_cstr(laid->row->leads[1]);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
     block->counts = clubd_plan_has_count(laid->row->name);
-    block->quiet = plan_quiet(laid->row);
+    if (laid->row->quiet) block->quiet = BLOCKPAGE_QUIET_UNNAMED;
     for (uint32_t index = 0; index < laid->value_count && index < PAGEBLOCKS_SETTINGS; index++) {
         block->values[index] = (pageblocks_value){.name = core_str_from_cstr(laid->values[index].setting->key), .value = laid->values[index].text};
         block->value_count++;

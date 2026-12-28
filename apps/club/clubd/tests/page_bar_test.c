@@ -9,7 +9,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/look_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
-#include "apps/club/face/face_blocks.h"
+#include "apps/club/face/drawn/face_blocks.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/looks.h"
@@ -123,10 +123,11 @@ static void t_the_reads_of_the_posts_find_the_states_they_name(ctest_t *test) {
 }
 
 static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
-    static const char *const live[] = {"tonight", "nights", "shifts", "menu"};
+    static const char *const live[] = {"nights", "shifts", "menu"};
     const uint32_t venue = UINT32_C(1) << CLUB_VENUE;
     const uint32_t menu = venue | UINT32_C(1) << CLUB_MONEY;
     for (size_t index = 0; index < sizeof live / sizeof live[0]; index++) CHECK_EQ_U64(test, clubd_plan_homes(live[index]), venue);
+    CHECK_EQ_U64(test, clubd_plan_homes("tonight"), venue | UINT32_C(1) << CLUB_HOUSE);
     CHECK_EQ_U64(test, clubd_plan_homes("night"), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes("bar"), menu);
     CHECK_EQ_U64(test, clubd_plan_homes("group"), menu);

@@ -53,7 +53,8 @@ enum {
     NIGHT_KEY_FIRST = 18,
     NIGHT_KEY_SECOND = 19,
     NIGHT_KEY_WHEN = 20,
-    NIGHT_KEY_OPENS = 21
+    NIGHT_KEY_OPENS = 21,
+    NIGHT_KEY_LABEL = 22
 };
 
 enum {
@@ -260,5 +261,6 @@ void night_emit_over(rows *builder, const night_view *view);
 void night_emit_ways(rows *builder, const night_ctx *ctx);
 void night_emit_events(rows *builder, const night_view *view);
 void night_emit_cal_failed(rows *builder);
+void night_facts_emit(rows *builder, const night_ctx *ctx, night_slot slot);
 
 #endif
