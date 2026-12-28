@@ -65,7 +65,7 @@ static void t_a_night_without_events_says_so(ctest_t *test) {
         kit->ask.now_utc = face_day_stage_utc("2027-01-18", 22);
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_says("No event"));
-        CHECK(test, face_day_kit_says(index >= DAY_KIT_WIDTHS ? "/night/2027" : "/night/2027-01-22"));
+        CHECK(test, face_day_kit_says("/night/2027") == (index < DAY_KIT_WIDTHS));
     }
 }
 

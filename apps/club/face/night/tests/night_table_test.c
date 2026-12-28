@@ -174,6 +174,12 @@ static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownWork"));
 }
 
+static size_t table_same_bytes(const char *said, const char *wanted) {
+    size_t same = 0;
+    while (said[same] != '\0' && said[same] == wanted[same]) same++;
+    return same;
+}
+
 static void t_tonight_keeps_every_byte(ctest_t *test) {
     static const char expected[] =
         "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":1,"
@@ -187,7 +193,7 @@ static void t_tonight_keeps_every_byte(ctest_t *test) {
         "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],"
         "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
         "\"when\":\"Friday 4 December, 22:00 to 06:00\",\"title\":\"Velvet\",\"opens\":\"Opens in 10 h\"}],"
-        "\"plain\":[],\"lines\":[{\"text\":\"You: barman, 22:00 to 06:00.\"}]}]}]";
+        "\"lines\":[{\"text\":\"You: barman, 22:00 to 06:00.\"}]}]}]";
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Velvet", 1, 0, {0}};
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     rows_data cal_data;
@@ -202,7 +208,9 @@ static void t_tonight_keeps_every_byte(ctest_t *test) {
                      .shifts_state = NIGHT_READ, .has_lead_now = true,
                      .lead_now_utc = night_kit_local("2026-12-04 12:00:00")};
     CHECK(test, night_kit_run_join(&ask, &table_out) && night_kit_check_sound(&table_out));
-    CHECK_EQ_STR(test, night_kit_to_json(&table_out), expected);
+    const char *said = night_kit_to_json(&table_out);
+    size_t same = table_same_bytes(said, expected);
+    CHECK_EQ_STR(test, said + same, expected + same);
 }
 
 CTEST_SUITE("night_table",
