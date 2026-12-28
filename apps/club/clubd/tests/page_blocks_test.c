@@ -138,7 +138,7 @@ static void t_the_nights_that_are_over_can_be_reached(ctest_t *test) {
     CHECK(test, page_kit_says("Earlier nights") && page_kit_says("No night is over yet.") && !page_kit_says("Show earlier nights"));
     hostsim_wall_set(&clubd_kit_sim, four_nights_later);
     CHECK_EQ_U64(test, page_kit_get("/look?at=/nights&wide=412&line=38", "page02"), 200);
-    CHECK(test, page_kit_says("Show earlier nights") && page_kit_says("Velvet Saturday") && page_kit_says("Sat 16 Jan, "));
+    CHECK(test, page_kit_says("Show earlier nights") && page_kit_says("Velvet Saturday") && page_kit_says("\"day_short\":\"Sat 16 Jan\""));
     CHECK(test, !page_kit_says("No night is over yet."));
 }
 

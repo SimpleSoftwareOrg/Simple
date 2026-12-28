@@ -17,8 +17,7 @@ enum {
     NIGHT_LEAD_PRIO_EXTRA = 1,
     NIGHT_LEAD_PRIO_OVER = 2,
     NIGHT_LEAD_PRIO_BEFORE = 3,
-    NIGHT_LEAD_PRIO_RUNNING = 4,
-    NIGHT_LEAD_STATUS_COMPLETED = 2
+    NIGHT_LEAD_PRIO_RUNNING = 4
 };
 
 typedef struct night_lead_slot {
@@ -356,7 +355,7 @@ static bool night_lead_run(rows *builder, const night_ctx *ctx, const night_lead
 }
 
 static bool night_lead_takes_place(const venue_calendar_entry *entry) {
-    return entry->core.status == VENUE_CALENDAR_STATUS_PUBLISHED || entry->core.status == NIGHT_LEAD_STATUS_COMPLETED;
+    return entry->core.status == VENUE_CALENDAR_STATUS_PUBLISHED || entry->core.status == VENUE_CALENDAR_STATUS_COMPLETED;
 }
 
 static bool night_lead_title_is(const venue_calendar_entry *entry, int64_t now_utc, bool want_running) {

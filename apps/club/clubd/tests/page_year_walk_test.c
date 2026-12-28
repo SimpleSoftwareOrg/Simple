@@ -17,7 +17,7 @@ static const int64_t NEXT_04_00 = 1798855200;
 static const int64_t walk_running[] = {1798752600, 1798756200, 1798779540, 1798779600, 1798793940};
 
 static const char WALK_COMING[] = "\"day_short\":\"Tonight\",\"title_short\":\"Masks and Mirrors\"";
-static const char WALK_EARLIER[] = "\"day_words\":\"Thu 31 Dec 2026, 22:00\",\"title_short\":\"Masks and Mirrors\"";
+static const char WALK_EARLIER[] = "\"day_short\":\"Thu 31 Dec 2026\",\"end_words\":\"22:00\",\"title_short\":\"Masks and Mirrors\"";
 
 static bool walk_second;
 

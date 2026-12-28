@@ -191,6 +191,17 @@ static void calendar_view_put_day_of_past(core_buf_t *words, int32_t day, int32_
     core_buf_put_str(words, (core_str_t){date, UPCOMING_YEAR_BYTES});
 }
 
+static void calendar_view_data_past_short(rows *builder, int64_t now_utc, words_span span, core_str_t start) {
+    char place[UPCOMING_TEXT_BYTES];
+    core_buf_t words;
+    (void)core_buf_init(&words, place, sizeof place);
+    calendar_view_put_day_of_past(&words, words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S),
+                                  words_shown_day(now_utc, VENUE_CALENDAR_UTC_OFFSET_S));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_DAY_SHORT, core_buf_str(&words));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_START, start);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_END_WORDS, start);
+}
+
 static void calendar_view_put_first_day(core_buf_t *words, const calendar_view_upcoming_read *read, words_span span) {
     char day[WORDS_DAY_BYTES];
     int32_t first = words_shown_day(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
@@ -213,6 +224,10 @@ static void calendar_view_data_day(rows *builder, const calendar_view_upcoming_r
     core_str_t start = {clock, words_clock_text(span.start_utc, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)};
     core_buf_put_str(&words, start);
     rows_text_data(builder, CALENDAR_VIEW_KEY_DAY_WORDS, core_buf_str(&words));
+    if (read->days == CALENDAR_VIEW_PAST_DAYS) {
+        calendar_view_data_past_short(builder, read->now_utc, span, start);
+        return;
+    }
     calendar_view_data_start(builder, entry, read->now_utc, start);
     calendar_view_data_day_short(builder, read->now_utc, span);
 }
