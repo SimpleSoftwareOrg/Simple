@@ -28,17 +28,17 @@ static const char *rule_sum(uint32_t quiet, uint32_t empty) {
 
 static void t_a_first_block_that_stands_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, RULE_ALL_SHOWN), "97881a6e930f6382"); }
 
-static void t_a_first_block_that_stands_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, 0), "?1"); }
+static void t_a_first_block_that_stands_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, 0), "5cc69cba9a10588c"); }
 
-static void t_a_quiet_second_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, RULE_ALL_SHOWN), "?2"); }
+static void t_a_quiet_second_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, RULE_ALL_SHOWN), "240b63f85767a9fc"); }
 
-static void t_a_quiet_second_block_and_the_first_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, 1), "?3"); }
+static void t_a_quiet_second_block_and_the_first_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, 1), "74b8645b4c9f8ce9"); }
 
-static void t_two_quiet_blocks_and_the_second_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(6, 2), "?4"); }
+static void t_two_quiet_blocks_and_the_second_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(6, 2), "bbe0c149c4415c54"); }
 
 static void t_a_quiet_first_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, RULE_ALL_SHOWN), "1312085fdc2ac5d3"); }
 
-static void t_a_quiet_first_block_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, 0), "?5"); }
+static void t_a_quiet_first_block_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, 0), "6074d0b4da1e9090"); }
 
 static bool rule_lines(const blockpage_kit *kit, const char *path, size_t wanted) {
     const json_value_t *lines = blockpage_kit_at(kit, path);

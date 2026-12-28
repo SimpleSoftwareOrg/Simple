@@ -86,7 +86,7 @@ static void t_a_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test,
 
 static void t_a_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(0, 1280), "24aa68c393459821"); }
 
-static void t_a_second_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 390), "?"); }
+static void t_a_second_phone_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 390), "535592a6499c6bf4"); }
 
 static void t_a_second_wide_page_that_does_not_ask(ctest_t *test) { CHECK_EQ_STR(test, pages_not_asked(1, 1280), "4551d5ff83cc8528"); }
 
