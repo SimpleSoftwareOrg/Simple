@@ -174,6 +174,18 @@ static void stands_now_put_held_change(posting_view_buf *buf, goes_out_why why) 
     }
 }
 
+static void stands_now_put_change_not(posting_view_buf *buf, const goes_out_facts *facts,
+                                      const stands_now_ask *ask, const stands_now_answer *answer) {
+    const goes_out_why why = stands_now_why_of_change(facts, ask, answer);
+    int64_t end_utc = 0;
+    if (why == GOES_OUT_NO_YES && ask->is_new_yes && facts->held.alerts != NULL) end_utc = goes_out_pause_end(facts, ask->plan);
+    if (end_utc != 0) {
+        stands_now_put_pause(buf, facts->content, end_utc, true);
+        return;
+    }
+    stands_now_put_held_change(buf, why);
+}
+
 static void stands_now_put_not(posting_view_buf *buf, const goes_out_facts *facts,
                                const stands_now_ask *ask, const stands_now_answer *answer) {
     const uint8_t bit = stands_now_waits_bit(answer->why);
@@ -193,7 +205,7 @@ static void stands_now_put_not(posting_view_buf *buf, const goes_out_facts *fact
 static void stands_now_put_answer(posting_view_buf *buf, const goes_out_facts *facts,
                                   const stands_now_ask *ask, const stands_now_answer *answer) {
     if (ask->is_change && answer->promise == GOES_OUT_SAY_NOT) {
-        stands_now_put_held_change(buf, stands_now_why_of_change(facts, ask, answer));
+        stands_now_put_change_not(buf, facts, ask, answer);
     } else if (answer->promise == GOES_OUT_SAY_NOT) {
         stands_now_put_not(buf, facts, ask, answer);
     } else if (answer->promise == GOES_OUT_SAY_PLANNED) {
