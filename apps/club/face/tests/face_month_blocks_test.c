@@ -5,7 +5,7 @@
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/reach/face_blocks_at.h"
-#include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/screens/screens_blocks.h"
 #include "apps/club/face/tests/face_day_kit.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/eutime/eutime.h"

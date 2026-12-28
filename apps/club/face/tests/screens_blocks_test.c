@@ -1,7 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/screens/screens_blocks.h"
 #include "ctest/ctest.h"
 #include "lib/view/screenblock/screenblock_drawn.h"
 #include "lib/view/screenmerge/screenmerge.h"

@@ -145,9 +145,8 @@ core_str_t pageblocks_link_led(void *context, core_str_t link) {
     if (!link_page_open(look, page) || !core_buf_init(&out, look->words, sizeof look->words)) return (core_str_t){0};
     target.row = &rules->addresses[page];
     target.path_count = place_values(target.row->pattern) & UINT8_MAX;
-    if (target.path_count == 0 && !core_str_eq(target.path[0], core_str_from_cstr("all"))) return (core_str_t){0};
-    if (!pageaddress_write(rules->addresses, rules->address_count, &target, &out)) return (core_str_t){0};
-    return core_buf_str(&out);
+    bool whole = target.path_count > 0 || core_str_eq(target.path[0], core_str_from_cstr("all"));
+    return whole && pageaddress_write(rules->addresses, rules->address_count, &target, &out) ? core_buf_str(&out) : (core_str_t){0};
 }
 
 static const rows_field *link_column(const pageblocks_bound *bound, const screendoc_part *part) {
