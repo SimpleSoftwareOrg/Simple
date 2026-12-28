@@ -1,37 +1,16 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/view/pageblocks/moment/pageblocks_moment.h"
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
 
 _Static_assert((int)PAGEBLOCKS_MARK_BYTES == (int)SHA256_BYTES, "a mark of a recorded look is a whole sum");
-
-static bool moment_ended(const may_right *right, int64_t before_s, int64_t now_s) {
-    if (right->until_s == 0) return false;
-    bool held = before_s > 0 && before_s < right->until_s;
-    bool holds = now_s > 0 && now_s < right->until_s;
-    return held != holds;
-}
-
-static bool moment_same_right(const may_right *one, const may_right *other) {
-    return one->area == other->area && one->level == other->level && one->until_s == other->until_s;
-}
-
-static bool moment_same_person(const pageblocks_moment *before, const pageblocks_moment *now) {
-    const may_person *one = &before->person;
-    const may_person *other = &now->person;
-    if (one->person != other->person || one->flags != other->flags || one->count != other->count) return false;
-    for (uint32_t index = 0; index < one->count && index < MAY_RIGHTS_MAX; index++) {
-        if (!moment_same_right(&one->rights[index], &other->rights[index])) return false;
-        if (moment_ended(&one->rights[index], before->now_s, now->now_s)) return false;
-    }
-    return true;
-}
 
 pageblocks_time pageblocks_moment_take(pageblocks *look, bool planned) {
     pageblocks_moment now = {0};
     pageblocks_own *own = &look->own;
     if (!own->asks.now(own->asks.context, &own->ask, &now)) return PAGEBLOCKS_TIME_OVER;
-    bool rights = !planned || moment_same_person(&own->moment, &now);
+    bool rights = !planned || pageblocks_same_person(&own->moment.person, own->moment.now_s, &now.person, now.now_s);
     bool same = rights && (!planned || now.store == own->moment.store || own->anew >= PAGEBLOCKS_ANEW);
     own->moment = now;
     own->asking.now_s = now.now_s;

@@ -26,83 +26,10 @@ static void names_id(blockpage_work *work, core_str_t name) {
     core_buf_put_char(&work->parts, '"');
 }
 
-static void names_path(blockpage_work *work, core_str_t path) {
-    core_buf_truncate(&work->text, 0);
-    if (path.len > 0 && path.ptr[0] == '/') {
-        core_buf_put_char(&work->text, '/');
-        core_buf_put_str(&work->text, work->key);
-    }
-    core_buf_put_str(&work->text, path);
-    frame_put_string(&work->parts, core_buf_str(&work->text));
-}
-
-static void names_template(blockpage_work *work, core_str_t words) {
-    core_str_t mark = core_str_from_cstr("${/");
-    core_buf_truncate(&work->text, 0);
-    for (size_t place = 0; place < words.len; place++) {
-        core_str_t rest = {.ptr = words.ptr + place, .len = words.len - place};
-        if (core_str_starts_with(rest, mark)) {
-            core_buf_put_str(&work->text, mark);
-            core_buf_put_str(&work->text, work->key);
-            place += mark.len - 1;
-        }
-        core_buf_put_char(&work->text, words.ptr[place]);
-    }
-    frame_put_string(&work->parts, core_buf_str(&work->text));
-}
-
-static void names_open(blockpage_work *work, const json_value_t *value, bool args) {
-    if (work->depth == BLOCKPAGE_DEPTH) {
-        work->broken = true;
-        return;
-    }
-    core_buf_put_char(&work->parts, json_type(value) == JSON_OBJECT ? '{' : '[');
-    work->stops[work->depth] = (blockpage_stop){.value = value, .args = args};
-    work->depth++;
-}
-
-static void names_enter(blockpage_work *work, core_str_t key, const json_value_t *value, bool args) {
-    core_str_t text = {0};
-    if (json_type(value) == JSON_OBJECT || json_type(value) == JSON_ARRAY) {
-        names_open(work, value, core_str_eq(key, core_str_from_cstr("args")));
-    } else if (json_get_str(value, &text) && core_str_eq(key, core_str_from_cstr("@path"))) {
-        names_path(work, text);
-    } else if (args && json_get_str(value, &text)) {
-        names_template(work, text);
-    } else {
-        json_write(&work->parts, value);
-    }
-}
-
-static void names_step(blockpage_work *work) {
-    blockpage_stop *stop = &work->stops[work->depth - 1];
-    bool object = json_type(stop->value) == JSON_OBJECT;
-    size_t place = stop->next;
-    if (place == json_len(stop->value)) {
-        core_buf_put_char(&work->parts, object ? '}' : ']');
-        work->depth--;
-        return;
-    }
-    stop->next++;
-    if (place > 0) core_buf_put_char(&work->parts, ',');
-    core_str_t key = object ? json_key_at(stop->value, place) : (core_str_t){0};
-    if (object) {
-        frame_put_string(&work->parts, key);
-        core_buf_put_char(&work->parts, ':');
-    }
-    names_enter(work, key, json_at(stop->value, place), stop->args);
-}
-
-static void names_value(blockpage_work *work, const json_value_t *value) {
-    work->depth = 0;
-    names_enter(work, (core_str_t){0}, value, false);
-    while (work->depth > 0 && !work->broken) names_step(work);
-}
-
 static void names_list(blockpage_work *work, const json_value_t *children) {
     if (json_type(children) == JSON_OBJECT) {
         frame_put(&work->parts, "{'path':", (core_str_t){0});
-        names_path(work, frame_key(children, "path"));
+        blockpage_rename_path(&work->rename, frame_key(children, "path"));
         frame_put(&work->parts, ",'componentId':", (core_str_t){0});
         names_id(work, frame_key(children, "componentId"));
         core_buf_put_char(&work->parts, '}');
@@ -147,7 +74,7 @@ static void names_member(blockpage_work *work, core_str_t key, const json_value_
     } else if (names_child(key) && json_get_str(value, &name)) {
         names_id(work, name);
     } else if (!core_str_eq(key, core_str_from_cstr("action")) || !blockpage_link_put(work, value)) {
-        names_value(work, value);
+        if (!blockpage_rename_value(&work->rename, value)) work->broken = true;
     }
 }
 
@@ -217,6 +144,7 @@ static void names_nothing(blockpage_work *work, const screendoc_part *part) {
 
 void blockpage_document(blockpage_work *work) {
     const screendoc *doc = work->block->doc;
+    work->rename = (blockpage_rename){.out = &work->parts, .text = &work->text, .key = work->key, .broken = work->broken};
     for (uint32_t index = 0; index < doc->part_count && !work->broken; index++) {
         const screendoc_part *part = &doc->parts[index];
         uint32_t source = frame_list_of(doc, part->value);

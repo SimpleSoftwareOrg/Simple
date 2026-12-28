@@ -29,7 +29,7 @@ Other people's work goes on between two steps, so nothing of the caller's is loo
   most 24 entries of the menu and 12 notes, 98,304 bytes for the longest plan there can be. Their memory may be changed or freed right after. Only
   tables of the program stay where they are: `rules`, the bound blocks, the letters.
 - **Every step begins with `now`**: a number that changes with the store (`store`), a clock that only goes on (`now_ms`), the time for rights with an end
-  (`now_s`), and the list of rights of the person as it stands. When the store or the rights are not what they were, or a right has ended, all that was
+  (`now_s`), and the list of rights of the person as it stands (`lib/view/pageblocks/moment/`). When the store or the rights are not what they were, or a right has ended, all that was
   read is wiped and the page begins anew in the same step, with new rights. So nobody gets data read or written after the moment a right is taken.
 - A page begins anew twice at most. After that:
   - **The store changes again, the rights do not**: the look goes on. What was read stays, the rest is read as it is now, and the page goes out under its
@@ -133,7 +133,7 @@ address in a call of `openUrl`, which the renderer opens in a new tab without te
 ## The first line
 
 `{"at","title","how","surface","stamp","weight","drop"}`. The title is cleaned like the one on the page: 160 bytes, no hidden signs. `how` is `new`, `over` or `stay`. The browser gives `surface.stamp.weight` of each page back in
-`holds`, at most two, the lower one first. `weight` has **four** numbers: components, values, bytes, and the bytes of the settings. With three, the
+`holds` (`lib/view/pageblocks/holds/`), at most two, the lower one first. `weight` has **four** numbers: components, values, bytes, and the bytes of the settings. With three, the
 page counts as full in
 the fourth. What is not whole counts as nothing held.
 
@@ -187,4 +187,5 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_drawn_cut_test` | `whole` columns with `drawn`: whole-sign cuts on family/flag/skin-tone, `signs_lost` for box/no-room/ordinary, 150 emoji without letters |
 | `pageblocks_drawn_refund_test` | `whole` columns with `drawn`: dropped row and unreadable text return places; decomposed letters composed for display (with and without `drawn`, unchanged without `letters`), stress mark and two combining marks named |
 | `pageblocks_whole_edge_test` | `PAGEBLOCKS_TEXT_BYTES` and 12-source `PAGEBLOCKS_KEPT_BYTES` limits report failure or `cut` |
+| `pageblocks_write_test` | second try in `pageblocks_write_block` falls back to a line when the document fills the arena |
 | `pageblocks_fuzz` | any bytes as an answer, in `holds`, as an address, and in a `whole` column |

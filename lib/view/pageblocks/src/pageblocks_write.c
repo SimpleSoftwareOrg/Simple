@@ -120,27 +120,20 @@ static void write_shown_init(blockpage_block *shown, const pageblocks_block *blo
                                .counts = block->counts, .card = block->card, .beside = block->beside};
 }
 
-static bool write_put_line(pageblocks *look, uint32_t index, const pageblocks_block *block, const write_work *work) {
-    blockpage_block *shown = core_arena_alloc(&look->arena, sizeof *shown, _Alignof(blockpage_block));
-    if (shown == NULL) return false;
-    write_shown_init(shown, block);
-    write_folded(work, shown);
-    return blockpage_put(&look->page, index, shown, &look->arena);
-}
-
 bool pageblocks_write_block(pageblocks *look, uint32_t index) {
     const pageblocks_block *block = &look->plan.blocks[index];
     size_t mark = core_arena_mark(&look->arena);
     blockpage_block *shown = core_arena_alloc(&look->arena, sizeof *shown, _Alignof(blockpage_block));
-    if (shown == NULL) return false;
-    write_work work = {.look = look, .block = block, .bound = pageblocks_bound_of(look, index), .first = index * SCREENBLOCK_SOURCES};
+    blockpage_block *plain = core_arena_alloc(&look->arena, sizeof *plain, _Alignof(blockpage_block));
+    if (shown == NULL || plain == NULL) return false;
     write_shown_init(shown, block);
+    write_work work = {.look = look, .block = block, .bound = pageblocks_bound_of(look, index), .first = index * SCREENBLOCK_SOURCES};
     if (work.bound != NULL) work.count = pageblocks_shown(work.bound->part);
     write_folded(&work, shown);
+    *plain = *shown;
+    size_t body = core_arena_mark(&look->arena);
     (void)write_whole(&work, shown);
     bool good = blockpage_put(&look->page, index, shown, &look->arena);
-    if (!core_arena_reset_to(&look->arena, mark)) return false;
-    if (good) return true;
-    good = write_put_line(look, index, block, &work);
+    if (!good && core_arena_reset_to(&look->arena, body)) good = blockpage_put(&look->page, index, plain, &look->arena);
     return core_arena_reset_to(&look->arena, mark) && good;
 }

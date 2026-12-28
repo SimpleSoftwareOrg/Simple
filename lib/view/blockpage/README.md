@@ -23,12 +23,13 @@ After at most 4 times `SHORTER` and 12 times `FOLD` there is an answer. A caller
 
 `blockpage_finished(build, body, scratch)` stands in place of all blocks: a question or a form that somebody else has written. Its parts and
 everything they point to begin with `c_`; `c_body` is drawn in the middle and `c_foot`, when announced, where the menu would be. There is no menu.
-False means that this body is not sound or too long; `blockpage_close` still writes the page, with its head, its menu and one sentence.
+False means that this body is not sound or too long; `blockpage_close` still writes the page, with its head, its menu and one sentence. Validation and
+writing of the body live in `lib/view/blockpage/body/`.
 
 ## A block
 
 - **Key**: `b`, a number of 1 to 5 digits without a zero in front, and for a copy `x2` to `x9`. Everything a document names gets it in front: the part
-  `list` becomes `b12__list`, the path `/waiting/rows` becomes `/b12/waiting/rows`, also inside `${...}`. A path without a slash is one of the row and
+  `list` becomes `b12__list`, the path `/waiting/rows` becomes `/b12/waiting/rows`, also inside `${...}` (`lib/view/blockpage/rename/`). A path without a slash is one of the row and
   stays. Names of the frame begin with `_`, names of a document hold no `__`, so no two can be equal.
 - **A block that fails does not take the page with it.** No document or a wrong number of sources: in its place stands
   "Close the night: could not be shown just now." It keeps its name `_b12`. Only a key that is wrong or taken gives `_line__<place>`.
@@ -60,8 +61,8 @@ False means that this body is not sound or too long; `blockpage_close` still wri
   unknown rest), `_b12__calm_t` renders the first source's calm sentence verbatim when all sources are read and empty, and `_b12__card` is a `Card` whose
   `juiTone` is bound to `/b12/_tone` (`"warning"` when all sources are read with sum > 0, else `""`) holding `_b12__heads` (the title when a source failed,
   is unread, or was refused while another was not) plus states, document, and foot. `counts` is omitted for leading blocks. The parts never depend on data,
-  so changing from 4 to 3 or 0 keeps the stamp. Denied or folded leading blocks render exactly as cards do today. `blockpage_lead_tally` makes one bounded
-  pass over `source_count` (at most 3).
+  so changing from 4 to 3 or 0 keeps the stamp. Denied or folded leading blocks render exactly as cards do today. `blockpage_lead_tally`
+  (`lib/view/blockpage/lead/`) makes one bounded pass over `source_count` (at most 3).
 - A line (`Divider`) stands between two blocks that are both shown and both not cards. Behind a block that always stands it is a part of the page;
   while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays when one of them gets something to show. Where no line may stand
   there is neither.

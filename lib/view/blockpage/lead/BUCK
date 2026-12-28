@@ -1,0 +1,22 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "lead",
+    srcs = ["src/blockpage_lead.c"],
+    headers = ["blockpage_lead.h"],
+    deps = ["//lib/view/blockpage/words:words"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/view/screenframe:screenframe",
+    ],
+    visibility = ["//lib/view/blockpage/..."],
+)
+
+c_test(
+    name = "blockpage_lead_sum_test",
+    srcs = ["tests/blockpage_lead_sum_test.c"],
+    deps = [
+        ":lead",
+        "//lib/fmt/jdom:jdom",
+    ],
+)

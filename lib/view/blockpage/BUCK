@@ -5,7 +5,6 @@ c_library(
     srcs = [
         "src/blockpage.c",
         "src/blockpage_block.c",
-        "src/blockpage_body.c",
         "src/blockpage_data.c",
         "src/blockpage_head.c",
         "src/blockpage_lead.c",
@@ -27,7 +26,10 @@ c_library(
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/sha256:sha256",
         "//lib/fmt/url:url",
+        "//lib/view/blockpage/body:body",
         "//lib/view/blockpage/columns:columns",
+        "//lib/view/blockpage/lead:lead",
+        "//lib/view/blockpage/rename:rename",
         "//lib/view/blockpage/rest:rest",
         "//lib/view/screenweight:screenweight",
     ],
