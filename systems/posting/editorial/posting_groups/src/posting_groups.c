@@ -26,7 +26,9 @@ const posting_group_wait posting_groups_waiting[POSTING_VIEW_GROUPS - 1] = {
 };
 
 uint8_t posting_groups_on_page(uint8_t group, uint8_t post_state) {
-    return group == POSTING_VIEW_GROUP_LOST && post_state == EDITORIAL_POST_APPROVED_STATE ? POSTING_VIEW_GROUP_NO_TIME : group;
+    if (group != POSTING_VIEW_GROUP_LOST) return group;
+    if (post_state == EDITORIAL_POST_DRAFT) return POSTING_VIEW_GROUP_DRAFTS;
+    return post_state == EDITORIAL_POST_APPROVED_STATE ? POSTING_VIEW_GROUP_NO_TIME : group;
 }
 
 void posting_groups_note(posting_group *group, int64_t stamp_us, const uint8_t subject[EDITORIAL_ID_BYTES]) {

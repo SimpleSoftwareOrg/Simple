@@ -214,18 +214,22 @@ static bool claims_state_is_one_of(const char *const *states, uint32_t count) {
     return false;
 }
 
+static void claims_compare_none(ctest_t *test, const char *story) {
+    static const char *const out[] = {"being_sent", "posted"};
+    if (strcmp(claims_said.state, "needs_a_new_yes") == 0) claims_fault(test, story, "nobody approved it, and the page asks for a new yes");
+    if (!claims_said.approval_has_why && claims_state_is_one_of(out, sizeof out / sizeof out[0])) {
+        claims_fault(test, story, "nobody approved it, and the page does not say why something of it is out");
+    }
+}
+
 static void claims_compare_approval(ctest_t *test, const char *story) {
     static const char *const asks[] = {"needs_a_yes", "needs_a_new_yes", "text_is_old", "out_of_date"};
     static const char *const goes[] = {"planned", "waits_for_the_others", "no_time_yet"};
-    static const char *const out[] = {"being_sent", "posted"};
-    const bool is_none = strcmp(claims_said.approval, "none") == 0;
     const bool counts = strcmp(claims_said.approval, "counts") == 0;
     if (claims_said.approval[0] == '\0') claims_fault(test, story, "the page does not say whether somebody approved it");
     if (counts && claims_state_is_one_of(asks, sizeof asks / sizeof asks[0])) claims_fault(test, story, "the yes counts, and the page asks for one");
     if (!counts && claims_state_is_one_of(goes, sizeof goes / sizeof goes[0])) claims_fault(test, story, "no yes counts, and the page says it goes out");
-    if (is_none && !claims_said.approval_has_why && claims_state_is_one_of(out, sizeof out / sizeof out[0])) {
-        claims_fault(test, story, "nobody approved it, and the page does not say why something of it is out");
-    }
+    if (strcmp(claims_said.approval, "none") == 0) claims_compare_none(test, story);
 }
 
 static bool claims_is_in_the_air(void) {

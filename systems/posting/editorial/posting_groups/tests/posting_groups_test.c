@@ -53,18 +53,18 @@ static void t_groups_say_what_to_do_first(ctest_t *test) {
     CHECK_EQ_U64(test, kinds, (1u << POSTING_VIEW_GROUPS) - 2u);
 }
 
-static void t_groups_a_lost_plan_with_a_new_yes_lacks_a_time(ctest_t *test) {
+static void t_groups_a_lost_plan_says_what_its_text_needs(ctest_t *test) {
     for (uint32_t group = 0u; group < POSTING_VIEW_GROUPS; group++) {
         const uint8_t given = (uint8_t)group;
-        const uint8_t wanted = given == POSTING_VIEW_GROUP_LOST ? POSTING_VIEW_GROUP_NO_TIME : given;
-        CHECK_EQ_U64(test, posting_groups_on_page(given, EDITORIAL_POST_APPROVED_STATE), wanted);
+        const bool is_lost = given == POSTING_VIEW_GROUP_LOST;
+        CHECK_EQ_U64(test, posting_groups_on_page(given, EDITORIAL_POST_APPROVED_STATE), is_lost ? POSTING_VIEW_GROUP_NO_TIME : given);
         CHECK_EQ_U64(test, posting_groups_on_page(given, EDITORIAL_POST_STALE_STATE), given);
-        CHECK_EQ_U64(test, posting_groups_on_page(given, EDITORIAL_POST_DRAFT), given);
+        CHECK_EQ_U64(test, posting_groups_on_page(given, EDITORIAL_POST_DRAFT), is_lost ? POSTING_VIEW_GROUP_DRAFTS : given);
     }
 }
 
 CTEST_SUITE("posting_groups",
-            {"a_lost_plan_with_a_new_yes_lacks_a_time", t_groups_a_lost_plan_with_a_new_yes_lacks_a_time},
+            {"a_lost_plan_says_what_its_text_needs", t_groups_a_lost_plan_says_what_its_text_needs},
             {"say_what_to_do_first", t_groups_say_what_to_do_first},
             {"name_the_oldest_item", t_groups_name_the_oldest_item},
             {"name_a_site_and_nothing_when_empty", t_groups_name_a_site_and_nothing_when_empty})
