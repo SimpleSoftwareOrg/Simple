@@ -5,7 +5,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 parts=(window second_launch token stop title dying hung_fetch stop_at_start stop_at_refresh agy full_way_out scan_1_agy scan_2_agy
   scan_1_opencode scan_2_opencode plain_0_agy plain_0_opencode plain_1_agy plain_1_opencode plain_2_agy plain_2_opencode old_scan no_key made_up_files
   login_folder_mode login_file_mode login_empty no_login no_login_folder no_way_out other_way_out silent_way_out no_place old_place named_place no_key_file no_second_place
-  full_second_place same_certificate same_place two_places four_places other_engine zero_limit negative_limit word_limit plain_scan no_said no_disk_program
+  full_second_place same_certificate same_place two_places four_places full_third_place other_engine zero_limit negative_limit word_limit plain_scan no_said no_disk_program
   no_settings no_timeout five_runs four_runs_disk four_runs_memory fewer_runs little_disk little_memory unknown_memory one_run given_run no_number)
 real_parts=(call call_error login_start cut_login key_as_login key_in_quotes key_second_line key_empty_line key_comment key_blank key_json mirrors)
 part="${1:-all}"
@@ -614,6 +614,16 @@ four_places_part() {
   check "four ways out, each answering, start four runs" 1 "$(grep -c '^FACTORY_RUNS_AT_ONCE=4$' "$work/dir/credentials")"
   kill -TERM "$runner"
   ended
+}
+
+full_third_place_part() {
+  agy_ready_here
+  much_room "64000 50000 1000 100 9000 50000"
+  mv "$work/little/free" "$work/bin/free"
+  for place in 2 3 4; do make_way "$place"; done
+  printf 429 > "$work/answer.3"
+  agy_refused "the way out of place 3 has used up this hour's requests: four runs need all four ways out free" "${agy_ready[@]}" FACTORY_RUNS_AT_ONCE=4
+  check "only place 3 is named" 1 "$(grep -c "the way out of place" "$work/out")"
 }
 
 other_engine_part() {

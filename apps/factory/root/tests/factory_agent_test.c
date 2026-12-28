@@ -173,20 +173,42 @@ static void t_the_first_place_is_the_argument_list_of_main(ctest_t *test) {
     same_as(test, agy_at_main, sizeof agy_at_main / sizeof agy_at_main[0]);
 }
 
+static void same_limits(ctest_t *test, const container_spec *first, const container_spec *beside) {
+    CHECK_EQ_U64(test, beside->memory_bytes, first->memory_bytes);
+    CHECK_EQ_U64(test, beside->cpu_millis, first->cpu_millis);
+    CHECK_EQ_U64(test, beside->pids, first->pids);
+    CHECK(test, first->offline && beside->offline);
+    CHECK_EQ_STR(test, beside->image, first->image);
+}
+
+static void same_mounts(ctest_t *test, const container_spec *first, const container_spec *beside) {
+    CHECK_EQ_U64(test, beside->mount_count, first->mount_count);
+    for (uint32_t index = 0; index < first->mount_count; index++) {
+        CHECK_EQ_STR(test, beside->mounts[index].target, first->mounts[index].target);
+        CHECK(test, beside->mounts[index].read_only == first->mounts[index].read_only);
+        if (index + 2u < first->mount_count) CHECK_EQ_STR(test, beside->mounts[index].source, first->mounts[index].source);
+    }
+    CHECK(test, first->mounts[first->mount_count - 2u].read_only && first->mounts[first->mount_count - 1u].read_only);
+}
+
 static void t_every_place_has_its_own_way_out(ctest_t *test) {
     static const char *const outs[CONTAINER_BESIDE] = {"/data/out/2/box", "/data/out/3/box", "/data/out/4/box"};
     static const char *const hosts[CONTAINER_BESIDE] = {"/data/out/2/box/hosts", "/data/out/3/box/hosts", "/data/out/4/box/hosts"};
+    container_spec first;
     container_spec spec;
     CHECK(test, agy_refusal("/data/secrets/login", "gemini-helium-high") == NULL);
+    first = factory_agent_spec(&agent);
     for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) {
         spec = factory_agent_beside(&agent, index);
+        same_limits(test, &first, &spec);
+        same_mounts(test, &first, &spec);
         CHECK_EQ_U64(test, spec.place, CONTAINER_SECOND_PLACE + index);
         CHECK(test, container_run_list(&spec, &list));
         CHECK(test, container_render(&list, (container_fill){.run_id = 42u}, text, sizeof text) > 0u);
         CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 2u].source, outs[index]);
         CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 1u].source, hosts[index]);
     }
-    CHECK_EQ_STR(test, factory_agent_spec(&agent).mounts[spec.mount_count - 2u].source, "/data/out/1/box");
+    CHECK_EQ_STR(test, first.mounts[first.mount_count - 2u].source, "/data/out/1/box");
     CHECK(test, refusal_of(local_image, "/data/secrets/model.key", "") == NULL);
     spec = factory_agent_beside(&agent, CONTAINER_BESIDE - 1u);
     CHECK_EQ_STR(test, spec.mounts[spec.mount_count - 1u].source, "/data/secrets/model.key");

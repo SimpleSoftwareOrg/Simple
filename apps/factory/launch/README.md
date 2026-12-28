@@ -54,7 +54,11 @@ The launch needs 20 GB free, 30 GB with two runs at once, 42 with three, 54 with
 from 2 to 1 while two runs work, both go on to their end, and nothing new starts until fewer than one works. Each run
 may take 10 GiB of memory, and 2 GiB more are kept for a harvest container that is late to leave. With two runs the launch
 refuses a machine with less than 32 GiB in all (42 with three, 52 with four), and one whose memory `free` does not tell. With less than 22 GiB available (32, 42)
-it starts with as many runs as fit, says so, and writes that number into the settings.
+it starts with as many runs as fit, says so, and writes that number into the settings. Processors are not checked: each box may use six, so four may take
+4 x 6 = 24.
+
+A version that knows only two runs refuses `3` and `4` at its start. So raise the number only after the trial of the first version that knows them, and set
+it to 2 or less before going back.
 
 With `agy` and more than one run the launch also asks the way out of every place, and each must answer 403 (not 429, which says that this hour's requests are used up).
 No two may be one folder or have the same `ca.crt`. A setting that names the folder of one place (the old form, `DIR/box`) is refused by name.

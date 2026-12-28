@@ -77,6 +77,10 @@ static void little_memory_starts_as_many_as_fit(ctest_t *test) {
     CHECK(test, launchpart_passes("fewer_runs"));
 }
 
+static void a_full_way_out_of_four_is_refused(ctest_t *test) {
+    CHECK(test, launchpart_passes("full_third_place"));
+}
+
 static void four_places_are_four_ways_out(ctest_t *test) {
     CHECK(test, launchpart_passes("four_places"));
 }
@@ -125,6 +129,7 @@ CTEST_SUITE("launch_settings",
             {"three_and_four_runs_need_disk", three_and_four_runs_need_disk},
             {"four_runs_need_a_large_machine", four_runs_need_a_large_machine},
             {"little_memory_starts_as_many_as_fit", little_memory_starts_as_many_as_fit},
+            {"a_full_way_out_of_four_is_refused", a_full_way_out_of_four_is_refused},
             {"four_places_are_four_ways_out", four_places_are_four_ways_out},
             {"two_runs_need_disk", two_runs_need_disk},
             {"two_runs_need_a_large_machine", two_runs_need_a_large_machine},

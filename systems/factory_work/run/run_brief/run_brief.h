@@ -89,7 +89,7 @@ _Static_assert(RUN_BRIEF_TEXT_MAX == BRIEF_TEXT_MAX, "the catalog and the helper
 _Static_assert(RUN_BRIEF_TEXT_MAX <= IO_BLOB_PART_MAX, "a brief fits one blob part");
 _Static_assert(sizeof(run_brief_slot) == RUN_BRIEF_SLOT_BYTES, "a brief slot is 176 bytes");
 _Static_assert(sizeof(run_brief_note) == RUN_BRIEF_NOTE_BYTES, "a note place is 2,104 bytes");
-_Static_assert(sizeof(run_brief_table) == RUN_BRIEF_TABLE_BYTES, "the brief table is 5,640 bytes");
+_Static_assert(sizeof(run_brief_table) == RUN_BRIEF_TABLE_BYTES, "the brief table is 9,848 bytes");
 
 extern const ev_module run_brief_module;
 
