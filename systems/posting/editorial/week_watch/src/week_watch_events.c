@@ -134,11 +134,21 @@ void week_watch_event_name(week_watch_state *state, const posting_event_fact *fa
     seat->name_len = len;
 }
 
+static void week_watch_take_core(week_watch_state *state, const uint8_t *event_id) {
+    const uint32_t slot = week_watch_slot(state, event_id);
+    if (slot >= WEEK_WATCH_EVENTS) return;
+    const week_watch_event held = state->events[slot];
+    memset(&state->events[slot], 0, sizeof state->events[slot]);
+    if (!posting_event_times_holds(&state->times, event_id, POSTING_EVENT_NAME)) return;
+    memcpy(state->events[slot].event_id, held.event_id, sizeof held.event_id);
+    memcpy(state->events[slot].name, held.name, sizeof held.name);
+    state->events[slot].name_len = held.name_len;
+}
+
 void week_watch_event_removed(week_watch_state *state, const posting_event_fact *fact) {
     if (week_watch_id_zero(fact->event_id)) return;
     if (!posting_event_times_take(&state->times, fact)) return;
     if (posting_event_times_holds(&state->times, fact->event_id, POSTING_EVENT_CORE)) return;
-    uint32_t slot = week_watch_slot(state, fact->event_id);
-    if (slot < WEEK_WATCH_EVENTS) memset(&state->events[slot], 0, sizeof state->events[slot]);
+    week_watch_take_core(state, fact->event_id);
     week_watch_add_gone(state, fact->event_id);
 }

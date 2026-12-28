@@ -24,7 +24,7 @@ the post's own brand by `notices`.
 
 Each event fact carries its source number in a `posting_event_times` table; only the newest fact of each kind counts,
 whatever order it arrives in. A removal takes an event away only while the times hold no newer core, and a newer core
-brings it back. A core whose end is not after its start, a zero id and a name longer than 56 bytes are not taken.
+brings it back. A name newer than the removal stays. A core whose end is not after its start, a zero id and a name longer than 56 bytes are not taken.
 
 The 64 places evict first an event that is over (longest over first), then an event without a core, then the event with
 the farthest start; a new event farther than all held gets no place and increments `events_lost`.

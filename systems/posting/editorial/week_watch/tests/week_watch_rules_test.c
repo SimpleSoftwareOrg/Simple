@@ -126,6 +126,26 @@ static void t_a_newer_core_brings_a_removed_event_back(ctest_t *test) {
     if (held != NULL) CHECK(test, posting_event_times_holds(&week_rules_state.times, held->event_id, POSTING_EVENT_CORE));
 }
 
+static void t_a_late_removal_leaves_the_newer_name(ctest_t *test) {
+    week_rules_reset();
+    week_rules_core(1u, (int64_t)WEEK_RULES_NOW_S + WEEK_RULES_HOUR_S,
+                    (int64_t)WEEK_RULES_NOW_S + 2 * WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
+    week_rules_source = 7u;
+    week_rules_name(1u, "New Name", 8u);
+    week_rules_source = 4u;
+    week_rules_remove(1u);
+    CHECK(test, week_rules_gone(1u));
+    week_rules_source = 9u;
+    week_rules_core(1u, (int64_t)WEEK_RULES_NOW_S + 3 * WEEK_RULES_HOUR_S,
+                    (int64_t)WEEK_RULES_NOW_S + 4 * WEEK_RULES_HOUR_S, WEEK_RULES_PUBLISHED);
+    const week_watch_event *held = week_rules_find(1u);
+    CHECK(test, held != NULL);
+    if (held != NULL) CHECK_EQ_MEM(test, held->name, held->name_len, "New Name", 8u);
+    week_rules_source = 19u;
+    week_rules_remove(1u);
+    CHECK(test, week_rules_find(1u) == NULL);
+}
+
 static void t_a_bad_core_is_not_taken(ctest_t *test) {
     uint8_t bad_id[WEEK_WATCH_ID_BYTES];
     uint8_t zero_id[WEEK_WATCH_ID_BYTES] = {0};
@@ -229,6 +249,7 @@ CTEST_SUITE("week_watch_rules",
             {"a_removal_older_than_the_newest_core_leaves_the_event",
              t_a_removal_older_than_the_newest_core_leaves_the_event},
             {"a_newer_core_brings_a_removed_event_back", t_a_newer_core_brings_a_removed_event_back},
+            {"a_late_removal_leaves_the_newer_name", t_a_late_removal_leaves_the_newer_name},
             {"a_bad_core_is_not_taken", t_a_bad_core_is_not_taken},
             {"a_name_of_56_bytes_fits_and_57_does_not", t_a_name_of_56_bytes_fits_and_57_does_not},
             {"the_nearest_coming_event_survives_65_coming_events",
