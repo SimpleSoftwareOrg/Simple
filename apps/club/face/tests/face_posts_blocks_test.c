@@ -163,7 +163,7 @@ static void t_a_post_with_nothing_but_text_has_no_empty_card(ctest_t *test) {
     CHECK(test, strstr(lines, "\"id\":\"b1__a\",\"component\":\"Card\",\"child\":\"b1__c\"") != NULL);
     CHECK(test, strstr(lines, "\"id\":\"b1__b\",\"component\":\"Card\",\"child\":\"b1__z\"") != NULL);
     CHECK(test, strstr(lines, "\"id\":\"b1__c\",\"component\":\"Column\",\"children\":[\"b1__e\",\"b1__g\",\"b1__i\","
-                              "\"b1__s\",\"b1__x\",\"b1__w\",\"b1__u\",\"b1__f\"]") != NULL);
+                              "\"b1__s\",\"b1__x\",\"b1__w\",\"b1__u\",\"b1__f\",\"b1__h\"]") != NULL);
     CHECK(test, strstr(lines, "\"id\":\"b1__z\",\"component\":\"Column\",\"children\":[\"b1__j\",\"b1__k\"]") != NULL);
 }
 
