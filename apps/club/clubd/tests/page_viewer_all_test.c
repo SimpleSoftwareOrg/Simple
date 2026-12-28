@@ -153,10 +153,10 @@ static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.way "
      "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
      "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
-     "b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}, {"",
+     "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}, {"",
      "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.about.id "
      "b83.post.rows.about.text b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
-     "b83.post.rows.state_calm.id b83.post.rows.state_calm.text"}};
+     "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_calm.id b83.post.rows.state_calm.text"}};
 
 static void t_the_days_with_exactly_these_columns(ctest_t *test) {
     CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
