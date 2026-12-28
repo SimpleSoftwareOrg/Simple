@@ -538,6 +538,16 @@ c_test(
     ],
 )
 c_test(
+    name = "posting_two_answers_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_two_answers_test.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+c_test(
     name = "posting_correction_over_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_correction_over_test.c"],
     deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [

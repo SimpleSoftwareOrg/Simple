@@ -7,6 +7,7 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 |---|---|
 | `goes_out_as_things_stand` | The answer for one planned post. The caller gives its time, and `is_quiet` when it knows that the day was made quiet. A pause of the channel counts only when it is not over at that time: `GOES_OUT_LATER` when the post is still sent after it, `GOES_OUT_PAUSED` when the pause ends after the limit for late posts or after the start of the event. |
 | `goes_out_is_change` | Whether a call for this post would change a message that is online already, on a channel that can do it, not by a person. Such a change goes by itself without a time of its own. |
+| `goes_out_approval_is_stale` | Whether the approval of the post no longer covers the present text, from the approval's own cause, and whether the post is a change of a live message. |
 | `goes_out_pause_end` | When the pause ends that holds the post at its time, 0 when none does. |
 | `goes_out_text_fits` | Whether the request builder of the service takes this text. A test in `systems/posting/system` compares it with each builder at the limit and one over. |
 | `goes_out_key_of` | Whether the key needed for a channel is unknown, there, missing, or not needed (the channel is not posted to through an API). A service other than Telegram is always unknown: no key book holds its keys. A test-account channel asks the test key, any other the live key. |

@@ -95,6 +95,15 @@ static void put_quiet(posting_view_buf *buf, const stopped_words_case *item) {
                                                      : "; to post it on another day, then call edit, approve and schedule");
 }
 
+static void put_goes_no_more(posting_view_buf *buf, const stopped_words_case *item) {
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "show");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
+    posting_view_buf_hex(buf, item->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "leave the channel as it is: this text does not go out any more; `show` says why and what to do");
+}
+
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item) {
     if (item->is_change && item->is_for_a_person) {
         put_by_hand(buf, item);
@@ -103,6 +112,10 @@ void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *ite
     if (put_too_late(buf, item)) return;
     if (item->is_quiet) {
         put_quiet(buf, item);
+        return;
+    }
+    if (item->goes_no_more) {
+        put_goes_no_more(buf, item);
         return;
     }
     if (item->why == CHANGE_HELD_QUEUED) put_queued(buf, item);

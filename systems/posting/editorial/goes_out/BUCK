@@ -43,3 +43,13 @@ c_test(
         "//systems/posting/shared/posting_content:kit",
     ],
 )
+
+c_test(
+    name = "goes_out_stale_test",
+    srcs = ["tests/goes_out_stale_test.c"],
+    deps = [
+        ":goes_out",
+        "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/shared/posting_content:kit",
+    ],
+)

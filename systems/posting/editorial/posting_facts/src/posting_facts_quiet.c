@@ -55,13 +55,22 @@ bool posting_facts_breaks_a_rule(const posting_view_facts *facts, const publicat
     return entry != NULL && posting_facts_rule_check(facts, entry, &rule);
 }
 
-bool posting_facts_corrects_by_hand(const posting_view_facts *facts, const publications_record *rec) {
+static goes_out_why why_when_open(const posting_view_facts *facts, const publications_record *rec) {
     const goes_out_facts goes = {.content = facts->content, .held = {.alerts = facts->alerts,
         .channels = facts->pubs->channels, .now_utc = facts->now_utc}, .rules = facts->rules, .refuses = rules_refuse_text};
     const goes_out_plan plan = {.post_id = rec->post_id, .due_utc = rec->due_utc, .channel = rec->channel};
+    return facts->content == NULL ? GOES_OUT_BY_ITSELF : goes_out_when_open(&goes, &plan);
+}
+
+bool posting_facts_goes_no_more(const posting_view_facts *facts, const publications_record *rec) {
+    const goes_out_why why = why_when_open(facts, rec);
+    return why == GOES_OUT_NO_YES || why == GOES_OUT_HANDED_OVER;
+}
+
+bool posting_facts_corrects_by_hand(const posting_view_facts *facts, const publications_record *rec) {
     if (rec->due_utc != 0 || facts->content == NULL || posting_facts_breaks_a_rule(facts, rec)) return false;
     if (posting_facts_next_change(facts, rec->post_id, rec->channel).is_for_a_person != 0) return true;
-    return goes_out_when_open(&goes, &plan) == GOES_OUT_OLD_ONLINE;
+    return why_when_open(facts, rec) == GOES_OUT_OLD_ONLINE;
 }
 
 static stands_now_outcome put_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place) {

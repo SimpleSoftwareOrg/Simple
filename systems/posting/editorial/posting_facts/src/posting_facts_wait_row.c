@@ -149,11 +149,11 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
     const stopped_words_case item = {.post_id = rec->post_id,
                                      .limit_s = limit_s,
                                      .why = post_known_held_send(&books, rec, facts->now_utc),
-                                     .channel = rec->channel,
-                                     .is_change = rec->due_utc == 0,
+                                     .channel = rec->channel, .is_change = rec->due_utc == 0,
                                      .is_quiet = posting_facts_goes_out_on_a_quiet_day(facts, rec),
                                      .is_always_quiet = posting_facts_all_days_quiet(facts, posts_find(facts->posts, rec->post_id)),
                                      .is_for_a_person = posting_facts_corrects_by_hand(facts, rec),
+                                     .goes_no_more = posting_facts_goes_no_more(facts, rec),
                                      .has_begun = post_known_pub_has_begun(&books, rec, facts->now_utc),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
     buf->shut = posting_facts_send_gate(facts, rec->channel);

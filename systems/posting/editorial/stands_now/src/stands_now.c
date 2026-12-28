@@ -17,6 +17,10 @@ static const char STANDS_QUIET[] =
     "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day";
 static const char STANDS_HANDED[] =
     "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do";
+static const char STANDS_HANDED_STALE_CHANGE[] =
+    "nothing goes out: this channel was set to be worked by hand before it left, and this text is out of date; call `edit`, then `approve`";
+static const char STANDS_HANDED_STALE_OTHER[] =
+    "nothing goes out: this channel was set to be worked by hand before it left, and its yes does not hold any more";
 static const char STANDS_PAUSE_LATER[] =
     "it goes out later than planned: this channel asked for a pause until ";
 static const char STANDS_PAUSE_LATE[] =
@@ -85,6 +89,15 @@ static void stands_now_put_pause(posting_view_buf *buf, const posting_content_st
     if (!is_later) posting_view_buf_cstr(buf, STANDS_PAUSE_TAIL);
 }
 
+static void stands_now_put_handed(posting_view_buf *buf, const goes_out_facts *facts, const goes_out_plan *plan) {
+    bool is_change = false;
+    if (!goes_out_approval_is_stale(facts, plan, &is_change)) {
+        posting_view_buf_cstr(buf, STANDS_HANDED);
+        return;
+    }
+    posting_view_buf_cstr(buf, is_change ? STANDS_HANDED_STALE_CHANGE : STANDS_HANDED_STALE_OTHER);
+}
+
 static void stands_now_put_body(posting_view_buf *buf, const goes_out_facts *facts,
                                 const goes_out_plan *plan, goes_out_why why) {
     const uint8_t bit = stands_now_waits_bit(why);
@@ -101,7 +114,7 @@ static void stands_now_put_body(posting_view_buf *buf, const goes_out_facts *fac
     } else if (why == GOES_OUT_QUIET_DAY) {
         posting_view_buf_cstr(buf, STANDS_QUIET);
     } else if (why == GOES_OUT_HANDED_OVER) {
-        posting_view_buf_cstr(buf, STANDS_HANDED);
+        stands_now_put_handed(buf, facts, plan);
     }
 }
 
@@ -128,13 +141,20 @@ static void stands_now_put_planned(posting_view_buf *buf, const stands_now_ask *
     if (ask->for_schedule) posting_view_buf_cstr(buf, STANDS_KEY_UNKNOWN);
 }
 
-static void stands_now_put_held_change(posting_view_buf *buf, const stands_now_answer *answer) {
-    const uint8_t bit = stands_now_waits_bit(answer->why);
+static goes_out_why stands_now_why_of_change(const goes_out_facts *facts, const stands_now_ask *ask,
+                                             const stands_now_answer *answer) {
+    const goes_out_why open = goes_out_when_open(facts, ask->plan);
+    if (stands_now_waits_bit(answer->why) == APPROVAL_WORDS_WAITS_NOT || open == GOES_OUT_BY_ITSELF) return answer->why;
+    return open;
+}
+
+static void stands_now_put_held_change(posting_view_buf *buf, goes_out_why why) {
+    const uint8_t bit = stands_now_waits_bit(why);
     if (bit != APPROVAL_WORDS_WAITS_NOT) {
         approval_words_put_change_waits(buf, bit);
-    } else if (answer->why == GOES_OUT_TOO_LONG) {
+    } else if (why == GOES_OUT_TOO_LONG) {
         posting_view_buf_cstr(buf, STANDS_CHANGE_TOO_LONG);
-    } else if (answer->why == GOES_OUT_NOT_ALLOWED) {
+    } else if (why == GOES_OUT_NOT_ALLOWED) {
         posting_view_buf_cstr(buf, STANDS_CHANGE_NOT_ALLOWED);
     }
 }
@@ -158,7 +178,7 @@ static void stands_now_put_not(posting_view_buf *buf, const goes_out_facts *fact
 static void stands_now_put_answer(posting_view_buf *buf, const goes_out_facts *facts,
                                   const stands_now_ask *ask, const stands_now_answer *answer) {
     if (ask->is_change && answer->promise == GOES_OUT_SAY_NOT) {
-        stands_now_put_held_change(buf, answer);
+        stands_now_put_held_change(buf, stands_now_why_of_change(facts, ask, answer));
     } else if (answer->promise == GOES_OUT_SAY_NOT) {
         stands_now_put_not(buf, facts, ask, answer);
     } else if (answer->promise == GOES_OUT_SAY_PLANNED) {

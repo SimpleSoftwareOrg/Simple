@@ -40,7 +40,7 @@ static change_held_why held_call(const post_known_books *books, const publicatio
 static change_held_why held_send(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
     const change_held_facts held = held_facts(books, now_utc);
     const change_held_why why = change_held_by_channel(&held, rec->channel);
-    if (rec->state == EDITORIAL_PUB_DUE_STATE) return why;
+    if (rec->state == EDITORIAL_PUB_DUE_STATE) return rec->due_utc != 0 ? why : CHANGE_HELD_NOT;
     if (rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE || rec->due_utc == 0) return CHANGE_HELD_NOT;
     return held_call(books, rec, why);
 }
