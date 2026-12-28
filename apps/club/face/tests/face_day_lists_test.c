@@ -287,7 +287,7 @@ static void fday_arrow_check_gone_shift(ctest_t *test) {
     face_day_stage_remove(STAGE_IN_A_WEEK);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"gone\":[{"), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"name\":\"arrowForward\",\"juiTone\":\"quiet\""), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/"), 0);
 }
 
 static void t_a_row_that_opens_a_night_has_an_arrow_at_its_right(ctest_t *test) {

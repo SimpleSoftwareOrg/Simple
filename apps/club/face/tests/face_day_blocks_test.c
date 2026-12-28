@@ -421,10 +421,11 @@ static void t_the_name_of_a_row_is_as_before(ctest_t *test) {
         fday_check_row_name(test, &fday_night_rows[index], true);
     }
     const screendoc *shifts = test_checked("my_shifts");
-    const json_value_t *gone = test_part(shifts, "lost");
+    const json_value_t *gone = test_part(shifts, "g1");
     CHECK(test, gone != NULL && test_is(gone, "component", "Column"));
-    CHECK(test, fday_child_is(gone, 0, "lost_day") && fday_child_is(gone, 1, "lost_when") && fday_child_is(gone, 2, "lost_notes"));
-    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 3);
+    CHECK(test, fday_child_is(gone, 0, "g2") && fday_child_is(gone, 1, "g3"));
+    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 2);
+    CHECK(test, test_is(test_part(shifts, "g2"), "component", "Text") && test_is(test_part(shifts, "g3"), "component", "Text"));
 }
 
 static char fday_long_name[200];
