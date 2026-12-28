@@ -59,7 +59,7 @@
     {"id": "at", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
     {"id": "au", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
     {"id": "d", "component": "Column", "children": {"path": "about", "componentId": "av"}},
-    {"id": "av", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+    {"id": "av", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "text"}},
     {"id": "aw", "component": "Card", "child": "ax"},
     {"id": "ax", "component": "Column", "children": ["d", "v", "r", "n", "h"]},
     {"id": "h", "component": "Column", "children": {"path": "hints", "componentId": "au"}}

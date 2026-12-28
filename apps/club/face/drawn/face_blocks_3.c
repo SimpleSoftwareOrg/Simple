@@ -218,9 +218,9 @@ static const char face_block_post_document[] =
     "\"path\":\"unread\",\"componentId\":\"at\"}},{\"id\":\"at\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"qu"
     "iet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"au\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\""
     "text\":{\"@path\":\"text\"}},{\"id\":\"d\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\"componentId\":\"a"
-    "v\"}},{\"id\":\"av\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{"
-    "\"id\":\"aw\",\"component\":\"Card\",\"child\":\"ax\"},{\"id\":\"ax\",\"component\":\"Column\",\"children\":[\"d\",\"v\""
-    ",\"r\",\"n\",\"h\"]},{\"id\":\"h\",\"component\":\"Column\",\"children\":{\"path\":\"hints\",\"componentId\":\"au\"}}]}";
+    "v\"}},{\"id\":\"av\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"text\"}},{\"id"
+    "\":\"aw\",\"component\":\"Card\",\"child\":\"ax\"},{\"id\":\"ax\",\"component\":\"Column\",\"children\":[\"d\",\"v\",\"r"
+    "\",\"n\",\"h\"]},{\"id\":\"h\",\"component\":\"Column\",\"children\":{\"path\":\"hints\",\"componentId\":\"au\"}}]}";
 static const char *const face_block_post_post_also[] = {
     "id", "about/id", "warnings/id", "hints/id", "facts/id", "times/id", "pictures/id", "places/id", "notes/id", "unread/id", "state_bad/id", "state_asks/id",
     "state_calm/id",
@@ -288,11 +288,11 @@ static const char face_block_post_approval_document[] =
     "}},{\"id\":\"calm_text\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}"
     "},{\"id\":\"rows\",\"component\":\"Column\",\"children\":{\"path\":\"/approval/rows\",\"componentId\":\"inner\"}},{\"id"
     "\":\"inner\",\"component\":\"Column\",\"children\":[\"words\",\"who\",\"why\"]},{\"id\":\"words\",\"component\":\"Text\""
-    ",\"juiVerbatim\":true,\"text\":{\"@path\":\"yes_words\"}},{\"id\":\"who\",\"component\":\"Column\",\"children\":{\"path"
-    "\":\"who\",\"componentId\":\"who_text\"}},{\"id\":\"who_text\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":"
-    "\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"why\",\"component\":\"Column\",\"children\":{\"path\":\"why\",\"compo"
-    "nentId\":\"why_text\"}},{\"id\":\"why_text\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":"
-    "{\"@path\":\"text\"}}]}";
+    ",\"juiVerbatim\":true,\"text\":{\"@path\":\"yes_words\"},\"juiStrong\":true},{\"id\":\"who\",\"component\":\"Column\",\""
+    "children\":{\"path\":\"who\",\"componentId\":\"who_text\"}},{\"id\":\"who_text\",\"component\":\"Text\",\"juiVerbatim\":"
+    "true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"why\",\"component\":\"Column\",\"children\":{\"path"
+    "\":\"why\",\"componentId\":\"why_text\"}},{\"id\":\"why_text\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":"
+    "\"quiet\",\"text\":{\"@path\":\"text\"}}]}";
 static const face_given face_block_post_approval_yes_given[] = {{.argument = "post", .parameter = "thing"}};
 static const face_source face_block_post_approval_sources[] = {
     {.name = "yes", .look = &club_look_posting_one_yes, .given = face_block_post_approval_yes_given, .given_count = 1},

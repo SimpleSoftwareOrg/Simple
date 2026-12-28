@@ -89,7 +89,8 @@
       "juiVerbatim": true,
       "text": {
         "@path": "yes_words"
-      }
+      },
+      "juiStrong": true
     },
     {
       "id": "who",
