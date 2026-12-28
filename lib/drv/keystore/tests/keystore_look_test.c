@@ -174,6 +174,23 @@ static void t_a_look_never_waits_in_a_turn(ctest_t *test) {
     CHECK(test, kit_made.asked[MADE_SEAL] <= 2);
 }
 
+static void t_without_a_store_nothing_runs(ctest_t *test) {
+    CHECK(test, kit_start());
+    memset(&kit_keystore, 0, sizeof kit_keystore);
+    drv port = keystore_driver(&kit_keystore);
+    for (uint32_t round = 0; round < 10; round++) {
+        kit_turn();
+        simclock_advance(&kit_clock, 60000);
+    }
+    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK(test, !port.busy(port.self));
+    CHECK(test, !keystore_serves(&kit_keystore, core_str_from_cstr("MADE_UP_BOT")));
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_ABSENT);
+    CHECK_EQ_I64(test, keystore_state_of(&kit_keystore), KEYSTORE_NOT_KNOWN);
+    CHECK_EQ_U64(test, kit_made.asked[MADE_SEAL] + kit_made.asked[MADE_LOGIN], 0);
+    CHECK_EQ_U64(test, kit_folded.count, 0);
+}
+
 static void t_a_fetch_in_the_middle_of_a_look_gets_its_key(ctest_t *test) {
     CHECK(test, kit_start());
     kit_made.naps = 1;
@@ -199,4 +216,5 @@ CTEST_SUITE("keystore_look",
             {"whoever_got_no_key_hears_of_the_store_again", t_whoever_got_no_key_hears_of_the_store_again},
             {"a_good_fetch_is_no_news", t_a_good_fetch_is_no_news},
             {"a_look_never_waits_in_a_turn", t_a_look_never_waits_in_a_turn},
+            {"without_a_store_nothing_runs", t_without_a_store_nothing_runs},
             {"a_fetch_in_the_middle_of_a_look_gets_its_key", t_a_fetch_in_the_middle_of_a_look_gets_its_key})

@@ -77,7 +77,9 @@ static keystore_motion read_more(keystore *store) {
     const keystore_config *config = &store->config;
     keystore_wire *wire = &store->wire;
     while (!wire->ended) {
-        int64_t got = config->sys->recv(config->sys_context, wire->descriptor, wire->piece, sizeof wire->piece);
+        int64_t got;
+        if (keystore_now(store) >= store->job.deadline_ms) return KEYSTORE_WAITS_READ;
+        got = config->sys->recv(config->sys_context, wire->descriptor, wire->piece, sizeof wire->piece);
         if (only_waits(got)) return KEYSTORE_WAITS_READ;
         if (got == 0) return take_close(wire);
         if (got < 0 || (uint64_t)got > sizeof wire->piece) return KEYSTORE_BROKE;

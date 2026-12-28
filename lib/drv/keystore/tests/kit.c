@@ -210,8 +210,8 @@ void kit_run_ms(uint64_t ms) {
         kit_turn();
         now = kit_config().mono.ops->now_ms(&kit_clock);
         idle = port.idle_ms(port.self);
-        if (now >= end || idle > end - now) break;
-        simclock_advance(&kit_clock, idle);
+        if (now >= end) break;
+        simclock_advance(&kit_clock, idle > end - now ? end - now : idle);
     }
 }
 

@@ -123,7 +123,10 @@ static void after_value(keystore *store) {
         return;
     }
     if (read == KEYSTORE_OK && held != KEYSTORE_KEY_THERE) read = KEYSTORE_ABSENT;
-    if (read == KEYSTORE_OK) core_buf_put_str(store->job.value, baoread_text(&store->wire.body));
+    if (read == KEYSTORE_OK) {
+        core_buf_put_str(store->job.value, baoread_text(&store->wire.body));
+        if (core_buf_overflow(store->job.value)) read = KEYSTORE_BAD_ANSWER;
+    }
     keystore_job_end(store, read);
 }
 

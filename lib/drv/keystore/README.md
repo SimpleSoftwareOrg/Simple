@@ -27,6 +27,13 @@ One fetch is a sign-in and one read, together at most `KEYSTORE_LIMIT_MS`. After
 `KEYSTORE_UNREACHABLE` at once for `KEYSTORE_REST_MS`, so that a queue of requests does not hold the loop one limit after
 another. A locked store answers at once.
 
+Every answer but `KEYSTORE_OK` leaves the caller's buffer as it was, so a caller that knows only "a key" and "no key" is right with it. A
+buffer that is too small for the value gets nothing and `KEYSTORE_BAD_ANSWER`.
+
+**While a request has no outcome of its own for "locked" and "away" (#2112), all of these are "no such key" for it.** Then nothing is sent, the
+channel stops, its post stays queued, and a person switches the channel on again. A new number would be worse: today's
+channels read an outcome they do not know as "perhaps it was sent".
+
 ## The state, as an event
 
 `keystore_state_of` is for operator lines only. Everybody else learns the state from one stored event. The driver asks the store and
@@ -86,6 +93,12 @@ store does. After that silence costs nothing for a while, see above.
 All of it is in `keystore`, declared static by the root. The driver itself allocates nothing. The key, the token, the sign-in and the answer lie in
 `wire` and `token`; both are zeroed when a fetch or a look ends in any way, the ask as soon as it is sent and each piece of an answer
 as soon as it is read. The HTTP parser and the JSON reader lie in `wire` too.
+
+## Tests and a real store
+
+`tests/made_store.c` plays the store: good, locked, silent, cut, too long, not JSON, one byte at a time and more. `keystore_nothing_test` searches
+the driver, the stack and the log for eight bytes in a row of any key, token or sign-in after every one of these endings. `keystore_try` asks a real store
+(`keystore_try SOCKET`; role, secret and orders on the standard input) and is for made-up keys only.
 
 ## Limits
 

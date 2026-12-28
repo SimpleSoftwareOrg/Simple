@@ -26,6 +26,7 @@ typedef enum made_fault {
     MADE_ANSWERS_503,
     MADE_REFUSES_403,
     MADE_DRIPS,
+    MADE_TRICKLES,
     MADE_READ_BREAKS,
     MADE_FAULTS
 } made_fault;

@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 
 c_library(
     name = "keystore",
@@ -57,3 +57,12 @@ c_test(name = "keystore_fetch_test", srcs = ["tests/keystore_fetch_test.c"], dep
 c_test(name = "keystore_look_test", srcs = ["tests/keystore_look_test.c"], deps = [":keystore_kit"])
 
 c_test(name = "keystore_nothing_test", srcs = ["tests/keystore_nothing_test.c"], deps = [":keystore_kit"])
+
+c_binary(
+    name = "keystore_try",
+    srcs = ["tests/keystore_try_main.c"],
+    deps = [
+        ":keystore_kit",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+)

@@ -5,7 +5,7 @@
 
 #include "lib/base/core/buf.h"
 
-enum { MADE_DRIP_MS = 40, MADE_BODY_BYTES = 200000 };
+enum { MADE_DRIP_MS = 40, MADE_TRICKLE_MS = 5, MADE_BODY_BYTES = 200000 };
 
 const char made_role[] = "made-up-role-4711";
 const char made_secret[] = "made-up-sign-in-9f8e7d6c5b";
@@ -227,6 +227,10 @@ static int64_t made_recv(void *context, int descriptor, void *bytes, size_t cap)
             return -EAGAIN;
         }
         made->dripped = false;
+        part = 1;
+    }
+    if (made->now == MADE_TRICKLES) {
+        simclock_advance(made->clock, MADE_TRICKLE_MS);
         part = 1;
     }
     if (made->now == MADE_READ_BREAKS) part = part / 2u + 1u;

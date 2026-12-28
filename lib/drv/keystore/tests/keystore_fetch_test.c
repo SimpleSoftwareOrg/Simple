@@ -147,6 +147,26 @@ static void t_a_store_that_drips_is_cut_at_the_limit(ctest_t *test) {
     CHECK(test, now() - began >= KEYSTORE_LIMIT_MS && now() - began < KEYSTORE_LIMIT_MS + 50);
 }
 
+static void t_a_store_that_never_pauses_is_cut_at_the_limit(ctest_t *test) {
+    CHECK(test, kit_start());
+    uint64_t began = now();
+    kit_made.fault_at = MADE_LOGIN;
+    kit_made.fault = MADE_TRICKLES;
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_UNREACHABLE);
+    CHECK(test, now() - began >= KEYSTORE_LIMIT_MS && now() - began < KEYSTORE_LIMIT_MS + 50);
+    CHECK_EQ_U64(test, kit_made.open, 0);
+}
+
+static void t_a_buffer_that_is_too_small_gets_nothing(ctest_t *test) {
+    char bytes[16];
+    core_buf_t small;
+    keystore_ask ask = {.name = core_str_from_cstr(bot), .host = core_str_from_cstr(host_one)};
+    CHECK(test, kit_start());
+    CHECK(test, core_buf_init(&small, bytes, sizeof bytes));
+    CHECK_EQ_I64(test, keystore_fetch(&kit_keystore, &ask, &small), KEYSTORE_BAD_ANSWER);
+    CHECK_EQ_U64(test, core_buf_len(&small), 0);
+}
+
 static void t_after_silence_the_next_fetches_do_not_wait(ctest_t *test) {
     CHECK(test, kit_start());
     kit_made.fault_at = MADE_LOGIN;
@@ -176,4 +196,6 @@ CTEST_SUITE("keystore_fetch",
             {"an_answer_in_small_pieces_is_the_same", t_an_answer_in_small_pieces_is_the_same},
             {"a_silent_store_holds_the_loop_no_longer_than_the_limit", t_a_silent_store_holds_the_loop_no_longer_than_the_limit},
             {"a_store_that_drips_is_cut_at_the_limit", t_a_store_that_drips_is_cut_at_the_limit},
+            {"a_store_that_never_pauses_is_cut_at_the_limit", t_a_store_that_never_pauses_is_cut_at_the_limit},
+            {"a_buffer_that_is_too_small_gets_nothing", t_a_buffer_that_is_too_small_gets_nothing},
             {"after_silence_the_next_fetches_do_not_wait", t_after_silence_the_next_fetches_do_not_wait})

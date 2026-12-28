@@ -3,7 +3,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/keystore/tests/kit.h"
 
-enum { PROBE_BYTES = 384, PROBE_DEPTH = 24, RUN = 8 };
+enum { PROBE_BYTES = 384, PROBE_DEPTH = 24, RUN = 8, LOOK_ROUNDS = 20 };
 
 static const char *const secrets_made[] = {kit_value_one, kit_value_two, made_token, made_secret, made_role};
 enum { SECRETS = sizeof secrets_made / sizeof secrets_made[0] };
@@ -130,18 +130,39 @@ static void t_nothing_is_left_after_a_look(ctest_t *test) {
                 kit_turn();
                 simclock_advance(&kit_clock, 500);
             }
-            if (kit_keystore.job.stage == KEYSTORE_IDLE) check_nothing(test);
-            else CHECK(test, fault == MADE_SILENT || fault == MADE_DRIPS);
+            for (uint32_t round = 0; round < LOOK_ROUNDS && kit_keystore.job.stage != KEYSTORE_IDLE; round++) {
+                simclock_advance(&kit_clock, 500);
+                kit_turn();
+            }
+            CHECK_EQ_I64(test, kit_keystore.job.stage, KEYSTORE_IDLE);
+            check_nothing(test);
         }
     }
 }
 
+static bool piece_is_zero(void) {
+    for (size_t index = 0; index < sizeof kit_keystore.wire.piece; index++) {
+        if (kit_keystore.wire.piece[index] != 0) return false;
+    }
+    return true;
+}
+
+static void t_the_sign_in_is_gone_as_soon_as_it_is_sent(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_made.fault_at = MADE_LOGIN;
+    kit_made.fault = MADE_SILENT;
+    while (kit_made.asked[MADE_LOGIN] == 0) kit_turn();
+    CHECK_EQ_I64(test, kit_keystore.job.stage, KEYSTORE_ASK_TOKEN);
+    CHECK(test, !left_in_driver());
+}
+
 static void t_a_look_that_is_broken_off_leaves_nothing(ctest_t *test) {
     CHECK(test, kit_start());
-    kit_made.fault_at = MADE_VALUE;
-    kit_made.fault = MADE_DRIPS;
-    while (kit_made.asked[MADE_VALUE] == 0 || kit_made.answer_sent + 60u < kit_made.answer_len) kit_turn();
+    kit_made.piece = 1;
+    kit_made.naps = 1;
+    while (kit_made.asked[MADE_VALUE] == 0 || kit_made.answer_sent + 20u < kit_made.answer_len) kit_turn();
     CHECK(test, left_in_driver());
+    CHECK(test, piece_is_zero());
     kit_made.down = true;
     CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_UNREACHABLE);
     CHECK(test, !left_in_driver());
@@ -166,5 +187,6 @@ CTEST_SUITE("keystore_nothing",
             {"nothing_is_left", t_nothing_is_left},
             {"nothing_is_left_when_locked_absent_or_refused", t_nothing_is_left_when_locked_absent_or_refused},
             {"nothing_is_left_after_a_look", t_nothing_is_left_after_a_look},
+            {"the_sign_in_is_gone_as_soon_as_it_is_sent", t_the_sign_in_is_gone_as_soon_as_it_is_sent},
             {"a_look_that_is_broken_off_leaves_nothing", t_a_look_that_is_broken_off_leaves_nothing},
             {"a_wiped_driver_is_zero_and_closed", t_a_wiped_driver_is_zero_and_closed})
