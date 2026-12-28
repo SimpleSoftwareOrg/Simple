@@ -33,7 +33,7 @@ static const sbt_block sbt_blocks[] = {
     {.name = "links", .number = 5, .need = SCREENBLOCK_BASIC, .since = 5},
     {.name = "next_nights", .number = 6, .need = SCREENBLOCK_BASIC, .since = 18},
     {.name = "earlier_nights", .number = 7, .need = SCREENBLOCK_BASIC, .since = 19},
-    {.name = "month", .number = 8, .need = SCREENBLOCK_BASIC, .since = 22, .self_titled = true},
+    {.name = "month", .number = 8, .need = SCREENBLOCK_BASIC, .since = 25, .self_titled = true},
     {.name = "categories", .number = 21, .need = SCREENBLOCK_BASIC, .since = 6},
     {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .since = 7, .self_titled = true},
     {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .since = 8, .self_titled = true},
