@@ -108,7 +108,7 @@ static const screendoc_setting description_item_settings[] = {
 };
 
 const screendoc_kind screendoc_kinds[] = {
-    {.name = "Text", .settings = text_settings, .setting_count = 5},
+    {.name = "Text", .settings = text_settings, .setting_count = 6},
     {.name = "Image", .settings = image_settings, .setting_count = 5},
     {.name = "Icon", .settings = icon_settings, .setting_count = 3},
     {.name = "Row", .settings = row_settings, .setting_count = 4},
