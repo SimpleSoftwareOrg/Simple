@@ -110,6 +110,7 @@ typedef struct loopwork {
     bool rested;
     bool quiet;
     int64_t unknown_neighbour;
+    bool unknown[LOOPBOOK_TICKETS];
     uint32_t unchecked;
     int64_t said_stays;
     int64_t for_person[LOOPBOOK_TICKETS];
@@ -175,6 +176,7 @@ loopwork_stage loopwork_stage_of(const loopbook_ticket *ticket);
 loopwork_cause loopwork_cause_of_ticket(loopwork *work, int64_t issue);
 loopwork_cause loopwork_cause_of_pull(loopwork *work, const loopissue_pull *pull);
 bool loopwork_has_moved(loopwork *work, const loopwork_cause *cause);
+bool loopwork_is_unknown(loopwork *work, loopwork_cause *cause);
 bool loopwork_is_listed(const loopwork *work, const loopbook_ticket *ticket);
 void loopwork_compare_pulls(loopwork *work);
 bool loopwork_read_pull(loopwork *work, int64_t pull);

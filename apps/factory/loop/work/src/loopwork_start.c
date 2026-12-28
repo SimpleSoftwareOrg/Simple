@@ -119,12 +119,17 @@ static loopwork_turn loopwork_try_anew(loopwork *work, int64_t issue, loopwork_w
 }
 
 static loopwork_turn loopwork_try(loopwork *work, int64_t issue, loopwork_waits *waits) {
-    const loopwork_wait *wait = loopwork_waiting(work, issue);
+    loopwork_wait *wait = loopwork_waiting(work, issue);
     if (wait->issue == issue && wait->until > loopwork_now(work) && !loopwork_has_moved(work, &wait->cause)) {
         loopwork_add_wait(waits, issue, wait->why);
         return LOOPWORK_NEXT;
     }
-    return loopwork_read_pulls(work) ? loopwork_try_anew(work, issue, waits) : LOOPWORK_BROKEN;
+    if (!loopwork_read_pulls(work)) return LOOPWORK_BROKEN;
+    loopwork_read_neighbours(work);
+    if (wait->issue != issue || !loopwork_is_unknown(work, &wait->cause)) return loopwork_try_anew(work, issue, waits);
+    wait->until = loopwork_now(work) + LOOPWORK_SOON_SECONDS;
+    loopwork_add_wait(waits, issue, wait->why);
+    return LOOPWORK_NEXT;
 }
 
 static bool loopwork_say_waits(loopwork *work, loopwork_waits *waits) {

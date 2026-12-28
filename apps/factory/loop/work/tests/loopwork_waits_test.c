@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 
 enum { LOOPWORK_WAITS_ROUND_MS = 1000, LOOPWORK_WAITS_MANY = 40, LOOPWORK_WAITS_QUIET = 20, LOOPWORK_WAITS_TRIES = 12 };
-enum { LOOPWORK_WAITS_ALL_MS = 600000, LOOPWORK_WAITS_SOME_MS = 120000, LOOPWORK_WAITS_LISTED = 5 };
+enum { LOOPWORK_WAITS_ALL_MS = 600000, LOOPWORK_WAITS_SOME_MS = 120000, LOOPWORK_WAITS_LISTED = 5, LOOPWORK_WAITS_MINUTE_MS = 60000 };
 
 static const char loopwork_waits_body[] = "`tools/x.py`\\n## Done when\\n- [ ] it works\\n";
 static const char loopwork_waits_free[] = "`tools/free.py`\\n## Done when\\n- [ ] it works\\n";
@@ -271,6 +271,7 @@ static void a_no_holds_what_its_patch_touched_until_the_next_try(ctest_t *test) 
     loopwork_waits_stage.first_body = loopwork_waits_free;
     loopwork_waits_stage.again_refused = "busy: a run is at work";
     CHECK(test, loopwork_waits_no());
+    loopwork_waits_stage.now += LOOPWORK_WAITS_ALL_MS;
     loopwork_waits_rounds(LOOPWORK_WAITS_TRIES);
     CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
     CHECK(test, loopwork_waits_says("#8: the patch of #7 has to do with tools/x.py"));
@@ -393,6 +394,72 @@ static void a_restless_pull_request_is_looked_at_every_two_minutes(ctest_t *test
     CHECK_EQ_U64(test, loopwork_waits_after("[]", LOOPWORK_WAITS_LISTED + 1) > 0, 1);
 }
 
+static void a_no_holds_a_new_ticket_by_its_text(ctest_t *test) {
+    CHECK(test, loopwork_waits_begin(1));
+    loopwork_waits_stage.issue_body = "`tools/y.py`\\n## Done when\\n- [ ] it works\\n";
+    loopwork_waits_stage.again_refused = "busy: a run is at work";
+    loopwork_waits_rounds(2);
+    CHECK(test, loopwork_waits_no());
+    loopwork_waits_list(2);
+    loopwork_waits_rounds(LOOPWORK_WAITS_TRIES);
+    CHECK(test, loopwork_waits_says("#8: the run of #7 has to do with tools/y.py"));
+    CHECK_EQ_U64(test, loopwork_waits_stage.counts.starts, 1);
+}
+
+static void a_no_itself_ends_no_wait(ctest_t *test) {
+    uint32_t lists;
+    CHECK(test, loopwork_waits_run_waits(2));
+    lists = loopwork_waits_stage.counts.pull_lists;
+    loopwork_waits_stage.first_body = loopwork_waits_free;
+    loopwork_waits_stage.again_refused = "busy: a run is at work";
+    loopwork_waits_stage.end_state =
+        "ready\nnot finished: the agent was stopped\nstep limit: 150\noutcome: stopped before the end\ncause: the limit of 150 steps was reached";
+    loopwork_waits_stage.run[0].state = LOOPSTAGE_ENDED;
+    CHECK(test, loopwork_waits_until(LOOPBOOK_NO));
+    loopwork_waits_rounds(LOOPWORK_WAITS_TRIES);
+    CHECK_EQ_U64(test, loopwork_waits_stage.counts.pull_lists, lists);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
+    loopwork_waits_stage.again_refused = NULL;
+    CHECK(test, loopwork_waits_until(LOOPBOOK_WORKS));
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_WORKS);
+}
+
+static void loopwork_waits_unknown(ctest_t *test) {
+    const uint32_t lists = loopwork_waits_stage.counts.pull_lists;
+    loopwork_waits_stage.now += LOOPWORK_WAITS_ALL_MS;
+    loopwork_waits_rounds(1);
+    CHECK(test, loopwork_waits_says("the files are not known of #7"));
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
+    CHECK_EQ_U64(test, loopwork_waits_questions(LOOPWORK_WAITS_QUIET), 0);
+    CHECK_EQ_U64(test, loopwork_waits_stage.counts.pull_lists, lists + 1);
+    loopwork_waits_stage.now += LOOPWORK_WAITS_MINUTE_MS;
+    loopwork_waits_rounds(1);
+    CHECK_EQ_U64(test, loopwork_waits_stage.counts.pull_lists, lists + 2);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
+    loopwork_waits_stage.now += LOOPWORK_WAITS_MINUTE_MS;
+}
+
+static void a_patch_that_is_not_there_keeps_the_wait(ctest_t *test) {
+    const ports_kfs_t files = simfs_port(&loopwork_waits_stage.readings[0].files);
+    static const char other[] = "diff --git a/tools/y.py b/tools/y.py\n";
+    CHECK(test, loopwork_waits_run_waits(2) && loopwork_waits_read());
+    CHECK_EQ_I64(test, files.ops->remove(files.ctx, core_str_from_cstr("patch")), PORTS_KFS_OK);
+    loopwork_waits_unknown(test);
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, core_str_from_cstr("patch"), other, strlen(other), 0600), PORTS_KFS_OK);
+    loopwork_waits_rounds(1);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_WORKS);
+}
+
+static void a_run_whose_ticket_cannot_be_read_keeps_the_wait(ctest_t *test) {
+    CHECK(test, loopwork_waits_run_waits(2));
+    loopwork_waits_stage.lost_issue = "7";
+    loopwork_waits_unknown(test);
+    loopwork_waits_stage.lost_issue = NULL;
+    loopwork_waits_stage.first_body = loopwork_waits_free;
+    loopwork_waits_rounds(1);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_WORKS);
+}
+
 CTEST_SUITE("loopwork_waits", {"the_next_ticket_starts_in_the_round_after_the_run_is_gone", the_next_ticket_starts_in_the_round_after_the_run_is_gone},
             {"a_run_that_became_a_patch_is_looked_at_again", a_run_that_became_a_patch_is_looked_at_again},
             {"a_changed_text_is_read_when_the_run_became_a_patch", a_changed_text_is_read_when_the_run_became_a_patch},
@@ -411,4 +478,8 @@ CTEST_SUITE("loopwork_waits", {"the_next_ticket_starts_in_the_round_after_the_ru
             {"an_unlisted_pull_request_is_asked_for_after_ten_minutes", an_unlisted_pull_request_is_asked_for_after_ten_minutes},
             {"what_counts_as_a_change_of_a_pull_request", what_counts_as_a_change_of_a_pull_request},
             {"a_pull_request_missing_from_a_full_list_still_counts", a_pull_request_missing_from_a_full_list_still_counts},
-            {"a_restless_pull_request_is_looked_at_every_two_minutes", a_restless_pull_request_is_looked_at_every_two_minutes})
+            {"a_restless_pull_request_is_looked_at_every_two_minutes", a_restless_pull_request_is_looked_at_every_two_minutes},
+            {"a_no_holds_a_new_ticket_by_its_text", a_no_holds_a_new_ticket_by_its_text},
+            {"a_no_itself_ends_no_wait", a_no_itself_ends_no_wait},
+            {"a_patch_that_is_not_there_keeps_the_wait", a_patch_that_is_not_there_keeps_the_wait},
+            {"a_run_whose_ticket_cannot_be_read_keeps_the_wait", a_run_whose_ticket_cannot_be_read_keeps_the_wait})

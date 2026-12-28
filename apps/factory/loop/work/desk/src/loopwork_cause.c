@@ -64,10 +64,23 @@ loopwork_cause loopwork_cause_of_pull(loopwork *work, const loopissue_pull *pull
     return cause;
 }
 
+static bool loopwork_said_no(loopwork *work, const loopwork_cause *cause) {
+    const loopbook_ticket *ticket = loopwork_cause_ticket(work, cause);
+    return ticket != NULL && loopwork_stage_of(ticket) == LOOPWORK_SAID_NO && ticket->run == cause->run;
+}
+
 bool loopwork_has_moved(loopwork *work, const loopwork_cause *cause) {
     loopwork_cause now = *cause;
+    if (loopwork_said_no(work, cause)) return false;
     loopwork_meet_cause(work, &now);
     return now.stage != cause->stage || now.run != cause->run;
+}
+
+bool loopwork_is_unknown(loopwork *work, loopwork_cause *cause) {
+    const loopbook_ticket *ticket = loopwork_cause_ticket(work, cause);
+    if (ticket == NULL || !work->unknown[ticket - work->book.ticket]) return false;
+    loopwork_meet_cause(work, cause);
+    return true;
 }
 
 bool loopwork_is_listed(const loopwork *work, const loopbook_ticket *ticket) {
@@ -75,10 +88,10 @@ bool loopwork_is_listed(const loopwork *work, const loopbook_ticket *ticket) {
     return pull != NULL && pull->files > 0;
 }
 
-static void loopwork_compare_pull(const loopwork *work, loopwork_wait *wait) {
+static void loopwork_compare_pull(loopwork *work, loopwork_wait *wait) {
     const loopissue_pull *pull = loopwork_listed(work, wait->cause.pull);
     const int64_t now = loopwork_now(work);
-    if (wait->until <= now) return;
+    if (wait->until <= now || loopwork_said_no(work, &wait->cause)) return;
     if (pull == NULL) {
         if (work->pulls.count < LOOPISSUE_PULLS) wait->until = now;
         return;

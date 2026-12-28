@@ -21,6 +21,7 @@ static bool loopwork_add_patch(loopwork *work, const loopbook_ticket *ticket) {
     ports_kfs_t files;
     core_str_t text;
     if (!loopwork_open_reading(work, ticket->run, &files) || !loopwork_file(work, &files, "patch", &text)) return false;
+    if (text.ptr == NULL) return loopwork_fail(work, "no patch is laid", text);
     return loopwork_keep_neighbour(work, ticket, true, text);
 }
 
@@ -43,7 +44,8 @@ void loopwork_read_neighbours(loopwork *work) {
     if (work->neighbours_known) return;
     work->neighbours = 0;
     for (uint32_t index = 0; index < work->book.tickets; index++) {
-        if (!loopwork_add_neighbour(work, &work->book.ticket[index])) work->unknown_neighbour = work->book.ticket[index].issue;
+        work->unknown[index] = !loopwork_add_neighbour(work, &work->book.ticket[index]);
+        if (work->unknown[index]) work->unknown_neighbour = work->book.ticket[index].issue;
     }
     work->neighbours_known = true;
 }

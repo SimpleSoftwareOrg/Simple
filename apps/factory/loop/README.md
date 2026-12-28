@@ -167,11 +167,14 @@ that touches it is on its way, and while an open pull request changes it. Files 
 
 A ticket that waits is asked for again after 10 minutes, and at once when the one thing it waits for has changed: the run ended or is another one,
 became a patch or a pull request, or its ticket was finished or set aside. All of that stands in the journal, so a round in which nothing changed asks
-GitHub nothing for the tickets that wait. After a no, and after a run that ran out of steps, the text and the last patch of that ticket go on holding
-the others until its next try has begun or it is set aside. An own pull request that GitHub does not list, or lists without files, holds them by its
-patch. A pull request of others is compared (text, draft, files) whenever the list of open ones is read for any ticket. One that is gone ends the wait
-at once, one that changed does so at most every 2 minutes for each ticket; one without files, or missing from a full list of 100, ends no wait early.
-Nobody asks for the list only to compare, so its end or its new files can stay unseen for up to 10 minutes. So can a new text of a ticket that waits.
+GitHub nothing for the tickets that wait. After a no (of a reader, of a person, or of red checks before the reading) and after a run that ran out of
+steps, that ticket goes on holding the others by its text, and its patch if one was laid for reading, until its next try has begun or it is set aside;
+the no itself ends no wait early. When the files of the ticket it waits for are not known, because its issue cannot be read or its patch is not there,
+a ticket goes on waiting and is asked for again after a minute. An own pull request that GitHub does not list, or lists without files, holds them by
+its patch. A pull request of others is compared (text, draft, files) whenever the list of open ones is read for any ticket. One that is gone ends the
+wait at once, one that changed does so at most every 2 minutes for each ticket; one without files, or missing from a full list of 100, ends no wait
+early. Nobody asks for the list only to compare, so its end or its new files can stay unseen for up to 10 minutes. So can a new text of a ticket that
+waits.
 
 The factory works on several projects. The setting `project` (1 by itself) says whose tickets these are: runs of other projects are not looked at.
 
