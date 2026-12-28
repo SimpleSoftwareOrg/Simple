@@ -114,6 +114,7 @@ static void page_row_in(const posting_view_sheet_ask *ask, const posting_sheets_
         page->rows = rows > page->rows ? rows : page->rows;
         cell = words[ask->list] != NULL ? core_str_from_cstr(words[ask->list]) : rows_data_text(&data, place, core_str_from_cstr("state"), page_digits);
         (void)snprintf(page->row, sizeof page->row, "%.*s", (int)cell.len, cell.ptr);
+        if (ask->list == 0u && strcmp(page->row, "not_sent") == 0) page->waits_unsent = true;
         page_row_state(&data, tables[ask->list], place, page);
         page_row_reason(&data, tables[ask->list], place, page);
     }

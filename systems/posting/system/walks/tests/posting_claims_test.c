@@ -36,6 +36,7 @@ typedef struct claims_truth {
 static uint8_t claims_key;
 static uint32_t claims_changes;
 static uint32_t claims_seen;
+static uint32_t claims_waited_unsent;
 static uint32_t claims_excused[CLAIMS_EXCUSE_COUNT];
 static bool claims_by_person;
 static claims_page claims_said;
@@ -293,6 +294,7 @@ static bool claims_play(ctest_t *test, const char *base, const char *steps) {
     (void)snprintf(story, sizeof story, "%s %s", base, steps);
     CHECK(test, claims_read(&claims_said));
     claims_seen += 1u;
+    claims_waited_unsent += claims_said.waits_unsent ? 1u : 0u;
     claims_compare_now(test, story);
     claims_compare_then(test, story);
     CHECK(test, claims_read(&claims_said));
@@ -303,6 +305,7 @@ static bool claims_play(ctest_t *test, const char *base, const char *steps) {
 static void claims_after(ctest_t *test, const char *base, uint32_t part) {
     char steps[3] = {0};
     claims_seen = 0u;
+    claims_waited_unsent = 0u;
     if (part == 0u) CHECK(test, claims_play(test, base, ""));
     for (uint32_t first = part * CLAIMS_PART; first < (part + 1u) * CLAIMS_PART; first++) {
         steps[0] = CLAIMS_LETTERS[first];
@@ -316,12 +319,20 @@ static void claims_after(ctest_t *test, const char *base, uint32_t part) {
     CHECK(test, claims_seen >= 1u || part != 0u);
 }
 
-static void t_claims_after_a_post_of_an_event_0(ctest_t *test) { claims_after(test, "", 0u); }
+static void t_claims_after_a_post_of_an_event_0(ctest_t *test) {
+    claims_after(test, "", 0u);
+    CHECK(test, claims_waited_unsent > 0u);
+}
+
 static void t_claims_after_a_post_of_an_event_1(ctest_t *test) { claims_after(test, "", 1u); }
 static void t_claims_after_a_post_of_an_event_2(ctest_t *test) { claims_after(test, "", 2u); }
 static void t_claims_after_a_post_of_an_event_3(ctest_t *test) { claims_after(test, "", 3u); }
 static void t_claims_after_a_post_of_an_event_4(ctest_t *test) { claims_after(test, "", 4u); }
-static void t_claims_after_a_post_without_event_0(ctest_t *test) { claims_after(test, "n", 0u); }
+static void t_claims_after_a_post_without_event_0(ctest_t *test) {
+    claims_after(test, "n", 0u);
+    CHECK(test, claims_waited_unsent > 0u);
+}
+
 static void t_claims_after_a_post_without_event_1(ctest_t *test) { claims_after(test, "n", 1u); }
 static void t_claims_after_a_post_without_event_2(ctest_t *test) { claims_after(test, "n", 2u); }
 static void t_claims_after_a_post_without_event_3(ctest_t *test) { claims_after(test, "n", 3u); }
