@@ -107,7 +107,7 @@ the driver, the stack and the log for eight bytes in a row of any key, token or 
 
 ## Cost
 
-One fetch, a sign-in and one read against a real OpenBao 2.7.4 on a Unix socket: 200,650 instructions of the program (release, `instructions:u`,
+One fetch, a sign-in and one read against a real OpenBao 2.7.4 on a Unix socket: about 200,000 instructions of the program (release, `instructions:u`,
 the difference between 1,000 and 2,000 fetches), without what the kernel and the store do for it.
 
 ## Limits
