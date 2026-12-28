@@ -286,15 +286,17 @@ static bool night_emit_line_up_due(const night_ctx *ctx, night_slot slot) {
 static core_str_t night_emit_over_word(const night_ctx *ctx, night_slot slot, core_buf_t *out) {
     char digits[ROWS_DIGITS_BYTES];
     if (night_read_takes_place(ctx, slot)) return core_str_from_cstr(night_emit_over_suffix);
+    core_str_t words = night_read_cell(ctx, slot, "state_words", digits);
+    if (words.len == 0) return (core_str_t){NULL, 0};
     core_buf_put_str(out, core_str_from_cstr(night_emit_state_joint));
-    core_buf_put_str(out, night_read_cell(ctx, slot, "state_words", digits));
+    core_buf_put_str(out, words);
     return core_buf_str(out);
 }
 
 static void night_emit_over_head(rows *builder, const night_ctx *ctx, night_slot slot) {
     char digits[ROWS_DIGITS_BYTES];
     char title_digits[ROWS_DIGITS_BYTES];
-    char word[NIGHT_SIDE_BYTES];
+    char word[NIGHT_STATE_WORD_BYTES];
     core_buf_t out;
     core_str_t title = night_read_cell(ctx, slot, "title", title_digits);
     core_str_t time_words = night_read_cell(ctx, slot, "time_words", digits);

@@ -409,7 +409,11 @@ static void t_a_shift_at_an_event_that_does_not_take_place_is_not_the_top_line(c
     json = lead_tonight(both, 2, lead_noon, 1);
     CHECK(test, night_kit_json_has(json, "Tonight, 23:00 to 05:00.") && !night_kit_json_has(json, "You: "));
     CHECK(test, !night_kit_json_has(json, "You do not work tonight.") && night_kit_json_has(json, "This event is cancelled."));
-    json = lead_tonight(both, 2, lead_noon, 2);
+}
+
+static void t_a_shift_at_the_event_that_takes_place_is_the_top_line(ctest_t *test) {
+    const lead_spec both[] = {lead_early("Amber", LEAD_CANCELLED), lead_late("Moss", LEAD_OPEN)};
+    const char *json = lead_tonight(both, 2, lead_noon, 2);
     CHECK(test, night_kit_json_has(json, "You: barman, 23:00 to 05:00."));
     json = lead_tonight(both, 2, lead_noon, 0);
     CHECK(test, night_kit_json_has(json, "You do not work tonight."));
@@ -461,4 +465,5 @@ CTEST_SUITE("night_lead",
             {"a_cancelled_event_in_the_middle_of_a_night", t_a_cancelled_event_in_the_middle_of_a_night_is_not_counted},
             {"a_name_is_plain_data", t_a_name_is_plain_data},
             {"a_shift_at_an_event_that_does_not_take_place", t_a_shift_at_an_event_that_does_not_take_place_is_not_the_top_line},
+            {"a_shift_at_the_event_that_takes_place", t_a_shift_at_the_event_that_takes_place_is_the_top_line},
             {"the_title_and_the_headline_name_the_same_event", t_the_title_and_the_headline_name_the_same_event})

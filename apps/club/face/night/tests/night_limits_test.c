@@ -113,6 +113,17 @@ static void limits_fill_over_cal(rows *builder, const void *subject) {
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OVER, 1);
 }
 
+static void limits_fill_wordless_cal(rows *builder, const void *subject) {
+    (void)subject;
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("2026-12-04"));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, 20791);
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("ev-over"));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_SPAN, core_str_from_cstr("22:00 to 04:00"));
+    rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OVER, 1);
+}
+
 static void limits_fill_empty(rows *builder, const void *subject) {
     (void)builder;
     (void)subject;
@@ -155,6 +166,13 @@ static void t_utf8_border_suffix_383_384_385(ctest_t *test) {
         CHECK_EQ_MEM(test, got.len >= LIMITS_SUFFIX_LEN ? got.ptr + got.len - LIMITS_SUFFIX_LEN : NULL,
                      got.len >= LIMITS_SUFFIX_LEN ? LIMITS_SUFFIX_LEN : 0, ", over", LIMITS_SUFFIX_LEN);
     }
+}
+
+static void t_a_time_without_a_word_for_the_state_stands_alone(ctest_t *test) {
+    CHECK(test, limits_collect(limits_fill_wordless_cal, NULL, &limits_cal));
+    CHECK(test, limits_collect(limits_fill_empty, NULL, &limits_shifts));
+    CHECK(test, limits_join(NULL));
+    CHECK(test, night_kit_json_has(night_kit_to_json(&limits_out), "\"time_words\":\"22:00 to 04:00\""));
 }
 
 static void limits_fill_two_long_titles(rows *builder, const void *subject) {
@@ -350,6 +368,7 @@ static void t_bounded_work_on_65488_byte_events_and_shifts(ctest_t *test) {
 CTEST_SUITE("night_limits",
             {"utf8_border_prefix_383_384_385", t_utf8_border_prefix_383_384_385},
             {"utf8_border_suffix_383_384_385", t_utf8_border_suffix_383_384_385},
+            {"a_time_without_a_word_for_the_state_stands_alone", t_a_time_without_a_word_for_the_state_stands_alone},
             {"rule_five_compares_whole_title", t_rule_five_compares_whole_title},
             {"rule_four_masks_line_break", t_rule_four_masks_line_break_to_space},
             {"over_only_for_exact_one", t_over_only_for_exact_one},
