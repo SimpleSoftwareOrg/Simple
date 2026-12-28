@@ -88,7 +88,8 @@ A product that is neither on the menu nor in a recipe has no row. Every column i
 |---|---|---|
 | the product | `id`, `name` | its number; its name, or `not on the menu` |
 | `notes` | `words` | `No recipe yet.`, `Uses no stock.`, or for a stock item `Stock item, bottle 700 ml, used by 2 recipes.` |
-| `parts` | `id`, `open`, `amount`, `name` | as in `get`; the link leads to a product and is left out for a part that is not in the book; for a stock item without a recipe of its own that has parts, the drinks that use it stand here in book order (`amount` `40 ml in`, `1 piece in`, or `40 in`; `name` `(no name)` or `product <id>, not on the menu`; no `open` when not on the menu), at most 20, followed by one row `id` `more`, `amount` `and N`, `name` `more`, no `open` when more than 20 use it |
+| `parts` | `id`, `open`, `amount`, `name` | as in `get`; every row leads to a product; for a stock item without a recipe of its own that has parts, the drinks that use it stand here in book order (`amount` `40 ml in`, `1 piece in`, or `40 in`; `name` may be `(no name)`), at most 20 with those in `plain` |
+| `plain` | `id`, `amount`, `name` | the rows that lead nowhere, in the same order: a part that is not in the book, a drink off the menu (`product <id>, not on the menu`), and last, when more than 20 use the stock item, `id` `more`, `amount` `and N`, `name` `more` |
 
 Left out on purpose (no column): `item.status`, categories 2 to 4, and `link.eik`.
 

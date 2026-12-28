@@ -21,11 +21,18 @@ static const rows_field recipes_ask_page_columns[] = {
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "How much"},
     {.name = "name", .shape = RECIPES_ASK_SHAPE_PAGE_PART, .key = RECIPES_ASK_PART_KEY_NAME,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "What"},
+    {.name = "id", .shape = RECIPES_ASK_SHAPE_PAGE_PLAIN, .key = RECIPES_ASK_PART_KEY_ID,
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "amount", .shape = RECIPES_ASK_SHAPE_PAGE_PLAIN, .key = RECIPES_ASK_PART_KEY_AMOUNT,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "How much"},
+    {.name = "name", .shape = RECIPES_ASK_SHAPE_PAGE_PLAIN, .key = RECIPES_ASK_PART_KEY_NAME,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "What"},
 };
 
 static const rows_list recipes_ask_page_lists[] = {
     {.name = "notes", .shape = RECIPES_ASK_SHAPE_PAGE_NOTE, .parent = RECIPES_ASK_SHAPE_PAGE},
     {.name = "parts", .shape = RECIPES_ASK_SHAPE_PAGE_PART, .parent = RECIPES_ASK_SHAPE_PAGE},
+    {.name = "plain", .shape = RECIPES_ASK_SHAPE_PAGE_PLAIN, .parent = RECIPES_ASK_SHAPE_PAGE},
 };
 
 const rows_table recipes_ask_page_table = {.columns = recipes_ask_page_columns,
@@ -69,12 +76,17 @@ static void recipes_ask_page_notes(rows *builder, const recipes_ask_page *page) 
     if (page->recipe != NULL && page->recipe->count == 0u) recipes_ask_page_note(builder, core_str_from_cstr("Uses no stock."));
 }
 
+void recipes_ask_page_row(rows *builder, const recipes_book *book, uint32_t product) {
+    bool known = recipes_book_item(book, product) != NULL;
+    rows_begin(builder, known ? RECIPES_ASK_SHAPE_PAGE_PART : RECIPES_ASK_SHAPE_PAGE_PLAIN);
+    recipes_ask_data_id(builder, RECIPES_ASK_PART_KEY_ID, product);
+    recipes_ask_data_open(builder, book, product);
+}
+
 static void recipes_ask_page_part(rows *builder, const recipes_book *book, const trade_drain_part *part) {
     char text[RECIPES_ASK_PAGE_TEXT_BYTES];
     core_buf_t words;
-    rows_begin(builder, RECIPES_ASK_SHAPE_PAGE_PART);
-    recipes_ask_data_id(builder, RECIPES_ASK_PART_KEY_ID, part->stock);
-    recipes_ask_data_open(builder, book, part->stock);
+    recipes_ask_page_row(builder, book, part->stock);
     if (!core_buf_init(&words, text, sizeof text)) return;
     recipes_ask_data_put_amount(&words, part->amount_milli);
     recipes_ask_data_put_unit(&words, recipes_book_pack(book, part->stock).unit, part->amount_milli);
