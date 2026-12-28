@@ -11,10 +11,7 @@ bool switch_list_read_place(const switch_list_ask *ask, uint32_t place, switch_l
 }
 
 static uint32_t switch_list_rank(const switch_list_item *item) {
-    if (item->kind == SWITCH_LIST_DELETION) return 3u;
-    if (item->week == SWITCH_LIST_WEEK_CHANGED) return 0u;
-    if (item->week == SWITCH_LIST_WEEK_UNWATCHED) return 1u;
-    return 2u;
+    return item->kind == SWITCH_LIST_DELETION ? 3u : 2u;
 }
 
 static int32_t switch_list_compare_u32(uint32_t left, uint32_t right) {

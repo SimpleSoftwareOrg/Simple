@@ -63,15 +63,14 @@ static switch_list_item switch_list_fuzz_item(const uint8_t *data, size_t size, 
     }
     due_bits = switch_list_fuzz_number(data, size, base + 32u);
     memcpy(&item.due_utc, &due_bits, 8u);
-    item.week_sum = switch_list_fuzz_number(data, size, base + 40u);
-    revision_bits = switch_list_fuzz_number(data, size, base + 48u);
+    revision_bits = switch_list_fuzz_number(data, size, base + 40u);
     memcpy(&revision, &revision_bits, 4u);
     item.revision = revision;
     kind = switch_list_fuzz_choice(data, size, base + 56u, 3u) + 1u;
     memcpy(&item.kind, &kind, 1u);
-    item.week = switch_list_fuzz_choice(data, size, base + 57u, 3u);
-    item.waits = switch_list_fuzz_choice(data, size, base + 58u, 8u);
-    item.is_under_way = switch_list_fuzz_choice(data, size, base + 59u, 2u);
+
+    item.waits = switch_list_fuzz_choice(data, size, base + 57u, 8u);
+    item.is_under_way = switch_list_fuzz_choice(data, size, base + 58u, 2u);
     switch_list_fuzz_fill_text(data, size, index, &item);
     return item;
 }
@@ -122,7 +121,6 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     facts.is_reversed = 1u;
     switch_list_sum_of(&ask, &reverse);
     switch_list_fuzz_must(forward.count == reverse.count);
-    switch_list_fuzz_must(forward.changed == reverse.changed);
     switch_list_fuzz_must(memcmp(forward.code, reverse.code, SWITCH_LIST_CODE_CHARS) == 0);
     facts.is_reversed = 0;
     capacity = switch_list_fuzz_pick(data, size, 3);

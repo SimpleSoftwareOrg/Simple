@@ -13,15 +13,13 @@ static const char switch_list_wrong_head[] =
 static const char switch_list_kind_post[] = "a new post";
 static const char switch_list_kind_text[] = "a new text for the post that is online";
 static const char switch_list_kind_delete[] = "the deletion of the post that is online";
-static const char switch_list_wait_key[] = "; waits for the key";
 static const char switch_list_wait_enabled[] = "; waits until the channel is enabled";
 static const char switch_list_wait_switch[] = "; waits for the switch";
 static const char switch_list_wait_place[] = "; waits for its place";
 static const char switch_list_wait_quiet[] = "; waits, because its day is a quiet day";
 static const char switch_list_wait_long[] = "; waits, because the text is too long";
 static const char switch_list_wait_word[] = "; waits, because a word or a price in it is not allowed";
-static const char switch_list_week_changed[] = "; an event of its week changed after the yes: read it with show";
-static const char switch_list_week_unwatched[] = "; its week is not watched: read it with show";
+static const char switch_list_wait_key[] = "; waits for the key of the channel's bot";
 static const char switch_list_under_way[] = "; under way, may go out";
 static const char switch_list_more_head[] = "More follow: call ";
 static const char switch_list_more_from[] = " again with from=";
@@ -130,21 +128,13 @@ static bool switch_list_emit_kind(switch_list_out *out, uint8_t kind) {
 static bool switch_list_emit_waits(switch_list_out *out, uint8_t waits) {
     switch (waits) {
     case SWITCH_LIST_WAITS_NOTHING: return true;
-    case SWITCH_LIST_WAITS_KEY: return switch_list_emit(out, switch_list_wait_key, sizeof switch_list_wait_key - 1u);
     case SWITCH_LIST_WAITS_ENABLED: return switch_list_emit(out, switch_list_wait_enabled, sizeof switch_list_wait_enabled - 1u);
     case SWITCH_LIST_WAITS_SWITCH: return switch_list_emit(out, switch_list_wait_switch, sizeof switch_list_wait_switch - 1u);
     case SWITCH_LIST_WAITS_PLACE: return switch_list_emit(out, switch_list_wait_place, sizeof switch_list_wait_place - 1u);
     case SWITCH_LIST_WAITS_QUIET_DAY: return switch_list_emit(out, switch_list_wait_quiet, sizeof switch_list_wait_quiet - 1u);
     case SWITCH_LIST_WAITS_TOO_LONG: return switch_list_emit(out, switch_list_wait_long, sizeof switch_list_wait_long - 1u);
     case SWITCH_LIST_WAITS_WORD: return switch_list_emit(out, switch_list_wait_word, sizeof switch_list_wait_word - 1u);
-    default: return true;
-    }
-}
-
-static bool switch_list_emit_week(switch_list_out *out, uint8_t week) {
-    switch (week) {
-    case SWITCH_LIST_WEEK_CHANGED: return switch_list_emit(out, switch_list_week_changed, sizeof switch_list_week_changed - 1u);
-    case SWITCH_LIST_WEEK_UNWATCHED: return switch_list_emit(out, switch_list_week_unwatched, sizeof switch_list_week_unwatched - 1u);
+    case SWITCH_LIST_WAITS_KEY: return switch_list_emit(out, switch_list_wait_key, sizeof switch_list_wait_key - 1u);
     default: return true;
     }
 }
@@ -153,8 +143,7 @@ static bool switch_list_emit_flags(switch_list_out *out, const switch_list_item 
     if (item->is_under_way != 0) {
         if (!switch_list_emit(out, switch_list_under_way, sizeof switch_list_under_way - 1u)) return false;
     }
-    if (!switch_list_emit_waits(out, item->waits)) return false;
-    return switch_list_emit_week(out, item->week);
+    return switch_list_emit_waits(out, item->waits);
 }
 
 static bool switch_list_emit_date(switch_list_out *out, const post_local_date *local) {

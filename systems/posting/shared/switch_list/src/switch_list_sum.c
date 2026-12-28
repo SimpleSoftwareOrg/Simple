@@ -27,10 +27,8 @@ static void switch_list_pack(const switch_list_item *item, uint8_t out[SWITCH_LI
     memcpy(out + SWITCH_LIST_PACK_PUB, item->pub_id, SWITCH_LIST_ID_BYTES);
     memcpy(&due_bits, &item->due_utc, sizeof due_bits);
     switch_list_put_u64(out + SWITCH_LIST_PACK_DUE, due_bits);
-    switch_list_put_u64(out + SWITCH_LIST_PACK_WEEK_SUM, item->week_sum);
     switch_list_put_u32(out + SWITCH_LIST_PACK_REVISION, item->revision);
     out[SWITCH_LIST_PACK_KIND] = item->kind;
-    out[SWITCH_LIST_PACK_WEEK] = item->week;
     out[SWITCH_LIST_PACK_WAITS] = item->waits;
     out[SWITCH_LIST_PACK_UNDER_WAY] = item->is_under_way;
 }
@@ -58,7 +56,6 @@ static bool switch_list_sum_scan(const switch_list_ask *ask, switch_list_sum *ou
         if (!switch_list_read_place(ask, place, &item)) continue;
         if (!switch_list_digest_item(&item, xor_sum)) return false;
         out->count++;
-        if (item.week == SWITCH_LIST_WEEK_CHANGED) out->changed++;
     }
     return true;
 }

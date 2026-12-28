@@ -3,7 +3,7 @@
 Pure shared helper for `systems/posting`: what a channel would send by itself when it is switched on. The caller hands over
 every place through `read(facts, place, &item)`, in any stable order; nothing is stored, allocated or timed here.
 
-- `switch_list_sum_of` counts all things, counts those whose week changed, and builds the code over all of them.
+- `switch_list_sum_of` counts all things and builds the code over all of them.
 - `switch_list_write` writes one page of 16 lines in sorted order and the code on the last page, or nothing for an empty list.
 - `switch_list_code_fits` says whether a given text is exactly the code of a non-empty list.
 

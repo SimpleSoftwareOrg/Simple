@@ -13,14 +13,14 @@ typedef struct switch_list_order_atlas {
 } switch_list_order_atlas;
 
 static const posting_zone_setting switch_list_order_utc = {0, 0, 0, 0, 0, 0, {0}};
-static const char switch_list_order_code_one[] = "a0470ddfc66273b1";
+static const char switch_list_order_code_one[] = "47c12a5fc19069cb";
 static const char switch_list_order_code_empty[] = "61c3a516478dd4cd";
-static const char switch_list_order_code_seventeen[] = "008b63c36d4cd932";
+static const char switch_list_order_code_seventeen[] = "c7ffad814af8c498";
 static const char switch_list_order_one_answer[] =
     "Not switched on yet. This is what then goes out by itself on channel 1, 1 to 1 of 1:\n"
     "1. post 30000000000000000000000000000000 revision 3, a new post, 2027-01-16 10:00: \"Winter Show, doors at ten\"\n"
     "Show this list to the person who asked and wait for their yes. Only then call switch_set again with leaves=\""
-    "a0470ddfc66273b1\".\n";
+    "47c12a5fc19069cb\".\n";
 
 static switch_list_item switch_list_order_items[64];
 static uint32_t switch_list_order_places[64];
@@ -64,7 +64,6 @@ static switch_list_item switch_list_order_basic(uint8_t mark) {
     item.post_id[0] = mark;
     item.revision = 1;
     item.kind = SWITCH_LIST_NEW_POST;
-    item.week = SWITCH_LIST_WEEK_SAME;
     item.waits = SWITCH_LIST_WAITS_NOTHING;
     item.text = (core_str_t){NULL, 0};
     return item;
@@ -112,12 +111,10 @@ static void switch_list_order_build_forty(void) {
             item.pub_id[byte] = switch_list_order_low_byte(value);
             value = switch_list_order_next(&state);
         }
-        item.week_sum = switch_list_order_next(&state);
-        item.due_utc = (int64_t)(switch_list_order_next(&state) % 1000u);
+            item.due_utc = (int64_t)(switch_list_order_next(&state) % 1000u);
         item.revision = switch_list_order_next(&state);
         item.kind = switch_list_order_low_byte(switch_list_order_next(&state) % 3u + 1u);
-        item.week = switch_list_order_low_byte(switch_list_order_next(&state) % 3u);
-        item.waits = switch_list_order_low_byte(switch_list_order_next(&state) % 8u);
+            item.waits = switch_list_order_low_byte(switch_list_order_next(&state) % 8u);
         item.is_under_way = switch_list_order_low_byte(switch_list_order_next(&state) % 2u);
         item.text = (core_str_t){NULL, 0};
         switch_list_order_items[index] = item;
@@ -174,7 +171,6 @@ static void switch_list_order_test_nothing_waits_writes_nothing(ctest_t *test) {
     switch_list_sum_of(&ask, &sum);
     switch_list_write(&text, &ask, &sum);
     CHECK_EQ_U64(test, sum.count, 0);
-    CHECK_EQ_U64(test, sum.changed, 0);
     CHECK_EQ_STR(test, sum.code, switch_list_order_code_empty);
     CHECK_EQ_U64(test, text.used, 3);
     CHECK(test, !text.is_full);
@@ -186,10 +182,8 @@ static void switch_list_order_test_one_post_is_one_line(ctest_t *test) {
         .post_id = {0x30},
         .pub_id = {0},
         .due_utc = 1800093600,
-        .week_sum = 0,
         .revision = 3,
         .kind = SWITCH_LIST_NEW_POST,
-        .week = SWITCH_LIST_WEEK_SAME,
         .waits = SWITCH_LIST_WAITS_NOTHING,
         .is_under_way = 0,
         .text = {"Winter Show, doors at ten", 25}
@@ -201,30 +195,26 @@ static void switch_list_order_test_one_post_is_one_line(ctest_t *test) {
     CHECK_EQ_STR(test, switch_list_order_output, switch_list_order_one_answer);
     CHECK_EQ_STR(test, sum.code, switch_list_order_code_one);
     CHECK_EQ_U64(test, sum.count, 1);
-    CHECK_EQ_U64(test, sum.changed, 0);
 }
 
-static void switch_list_order_test_changed_weeks_come_first_and_deletions_last(ctest_t *test) {
+static void switch_list_order_test_deletions_come_last(ctest_t *test) {
     switch_list_order_items[0] = switch_list_order_basic(1u);
     switch_list_order_items[1] = switch_list_order_basic(2u);
-    switch_list_order_items[1].week = SWITCH_LIST_WEEK_CHANGED;
     switch_list_order_items[1].due_utc = 100;
     switch_list_order_items[2] = switch_list_order_basic(3u);
     switch_list_order_items[2].kind = SWITCH_LIST_DELETION;
-    switch_list_order_items[2].week = SWITCH_LIST_WEEK_CHANGED;
     switch_list_order_items[3] = switch_list_order_basic(4u);
     switch_list_order_items[3].kind = SWITCH_LIST_NEW_TEXT;
-    switch_list_order_items[3].week = SWITCH_LIST_WEEK_UNWATCHED;
     switch_list_order_items[3].due_utc = 50;
     switch_list_order_atlas atlas = {switch_list_order_items, NULL, 4, {0}};
     switch_list_ask ask = switch_list_order_make_ask(&atlas, 4u, 1u);
     switch_list_sum sum;
     switch_list_order_render(switch_list_order_output, sizeof switch_list_order_output - 1u, &ask, &sum);
-    CHECK(test, switch_list_order_before(switch_list_order_output, "02000000000000000000000000000000",
+    CHECK(test, switch_list_order_before(switch_list_order_output, "01000000000000000000000000000000",
                                          "04000000000000000000000000000000"));
     CHECK(test, switch_list_order_before(switch_list_order_output, "04000000000000000000000000000000",
-                                         "01000000000000000000000000000000"));
-    CHECK(test, switch_list_order_before(switch_list_order_output, "01000000000000000000000000000000",
+                                         "02000000000000000000000000000000"));
+    CHECK(test, switch_list_order_before(switch_list_order_output, "02000000000000000000000000000000",
                                          "03000000000000000000000000000000"));
     CHECK(test, strstr(switch_list_order_output, "1 to 4 of 4:") != NULL);
 }
@@ -287,7 +277,7 @@ static void switch_list_order_test_seventeen_things_are_two_pages_and_the_code_s
     CHECK(test, strstr(switch_list_order_other, "17 to 17 of 17:") != NULL);
     CHECK(test, strstr(switch_list_order_other, "More follow") == NULL);
     CHECK(test, strstr(switch_list_order_other, "17. post 11000000000000000000000000000000") != NULL);
-    CHECK(test, strstr(switch_list_order_other, "leaves=\"008b63c36d4cd932\".\n") != NULL);
+    CHECK(test, strstr(switch_list_order_other, "leaves=\"c7ffad814af8c498\".\n") != NULL);
 }
 
 static void switch_list_order_test_every_page_together_shows_each_thing_once(ctest_t *test) {
@@ -329,7 +319,7 @@ static void switch_list_order_test_from_in_the_middle_and_behind_the_end(ctest_t
 CTEST_SUITE("switch_list_order",
     {"nothing_waits_writes_nothing", switch_list_order_test_nothing_waits_writes_nothing},
     {"one_post_is_one_line", switch_list_order_test_one_post_is_one_line},
-    {"changed_weeks_come_first_and_deletions_last", switch_list_order_test_changed_weeks_come_first_and_deletions_last},
+    {"deletions_come_last", switch_list_order_test_deletions_come_last},
     {"equal_times_are_ordered_by_kind_then_id", switch_list_order_test_equal_times_are_ordered_by_kind_then_id},
     {"sixteen_things_are_one_page", switch_list_order_test_sixteen_things_are_one_page},
     {"seventeen_things_are_two_pages_and_the_code_stands_on_the_second",

@@ -22,7 +22,7 @@ static const char switch_list_words_one_answer[] =
     "Not switched on yet. This is what then goes out by itself on channel 1, 1 to 1 of 1:\n"
     "1. post 30000000000000000000000000000000 revision 3, a new post, 2027-01-16 10:00: \"Winter Show, doors at ten\"\n"
     "Show this list to the person who asked and wait for their yes. Only then call switch_set again with leaves=\""
-    "a0470ddfc66273b1\".\n";
+    "47c12a5fc19069cb\".\n";
 static const char switch_list_words_cut_expected[] =
     ": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ...\"\n";
 static const char switch_list_words_cut_two[] =
@@ -39,10 +39,8 @@ static const switch_list_item switch_list_words_one[1] = {{
     .post_id = {0x30},
     .pub_id = {0},
     .due_utc = 1800093600,
-    .week_sum = 0,
     .revision = 3,
     .kind = SWITCH_LIST_NEW_POST,
-    .week = SWITCH_LIST_WEEK_SAME,
     .waits = SWITCH_LIST_WAITS_NOTHING,
     .is_under_way = 0,
     .text = {"Winter Show, doors at ten", 25}
@@ -92,7 +90,6 @@ static switch_list_item switch_list_words_basic(uint8_t mark) {
     item.post_id[0] = mark;
     item.revision = 1;
     item.kind = SWITCH_LIST_NEW_POST;
-    item.week = SWITCH_LIST_WEEK_SAME;
     item.waits = SWITCH_LIST_WAITS_NOTHING;
     item.text = (core_str_t){NULL, 0};
     return item;
@@ -148,13 +145,13 @@ static void switch_list_words_test_every_kind(ctest_t *test) {
 static void switch_list_words_test_every_wait(ctest_t *test) {
     static const char *const lines[8] = {
         "1. post 01000000000000000000000000000000 revision 1, a new post, at once\n",
-        "2. post 02000000000000000000000000000000 revision 1, a new post, at once; waits for the key\n",
-        "3. post 03000000000000000000000000000000 revision 1, a new post, at once; waits until the channel is enabled\n",
-        "4. post 04000000000000000000000000000000 revision 1, a new post, at once; waits for the switch\n",
-        "5. post 05000000000000000000000000000000 revision 1, a new post, at once; waits for its place\n",
-        "6. post 06000000000000000000000000000000 revision 1, a new post, at once; waits, because its day is a quiet day\n",
-        "7. post 07000000000000000000000000000000 revision 1, a new post, at once; waits, because the text is too long\n",
-        "8. post 08000000000000000000000000000000 revision 1, a new post, at once; waits, because a word or a price in it is not allowed\n"
+        "2. post 02000000000000000000000000000000 revision 1, a new post, at once; waits until the channel is enabled\n",
+        "3. post 03000000000000000000000000000000 revision 1, a new post, at once; waits for the switch\n",
+        "4. post 04000000000000000000000000000000 revision 1, a new post, at once; waits for its place\n",
+        "5. post 05000000000000000000000000000000 revision 1, a new post, at once; waits, because its day is a quiet day\n",
+        "6. post 06000000000000000000000000000000 revision 1, a new post, at once; waits, because the text is too long\n",
+        "7. post 07000000000000000000000000000000 revision 1, a new post, at once; waits, because a word or a price in it is not allowed\n",
+        "8. post 08000000000000000000000000000000 revision 1, a new post, at once; waits for the key of the channel's bot\n"
     };
     switch_list_words_atlas atlas = {switch_list_words_items, 8, {0}};
     switch_list_sum sum;
@@ -167,25 +164,6 @@ static void switch_list_words_test_every_wait(ctest_t *test) {
     switch_list_words_render(switch_list_words_output, sizeof switch_list_words_output - 1u, &ask, &sum);
     CHECK(test, strstr(switch_list_words_output, "1 to 8 of 8:") != NULL);
     switch_list_words_has_lines(test, switch_list_words_output, lines, 8u);
-}
-
-static void switch_list_words_test_every_week(ctest_t *test) {
-    static const char *const lines[3] = {
-        "1. post 0c000000000000000000000000000000 revision 1, a new post, at once; an event of its week changed after the yes: read it with show\n",
-        "2. post 0b000000000000000000000000000000 revision 1, a new post, at once; its week is not watched: read it with show\n",
-        "3. post 0a000000000000000000000000000000 revision 1, a new post, at once\n"
-    };
-    switch_list_words_atlas atlas = {switch_list_words_items, 3, {0}};
-    switch_list_sum sum;
-    switch_list_words_items[0] = switch_list_words_basic(0x0cu);
-    switch_list_words_items[0].week = SWITCH_LIST_WEEK_CHANGED;
-    switch_list_words_items[1] = switch_list_words_basic(0x0bu);
-    switch_list_words_items[1].week = SWITCH_LIST_WEEK_UNWATCHED;
-    switch_list_words_items[2] = switch_list_words_basic(0x0au);
-    switch_list_ask ask = switch_list_words_make_ask(&atlas, 3u, &switch_list_words_utc);
-    switch_list_words_render(switch_list_words_output, sizeof switch_list_words_output - 1u, &ask, &sum);
-    CHECK(test, strstr(switch_list_words_output, "1 to 3 of 3:") != NULL);
-    switch_list_words_has_lines(test, switch_list_words_output, lines, 3u);
 }
 
 static void switch_list_words_test_a_long_text_is_cut_between_letters(ctest_t *test) {
@@ -274,7 +252,6 @@ static void switch_list_words_test_no_room_leaves_nothing_behind(ctest_t *test) 
 CTEST_SUITE("switch_list_words",
     {"every_kind", switch_list_words_test_every_kind},
     {"every_wait", switch_list_words_test_every_wait},
-    {"every_week", switch_list_words_test_every_week},
     {"a_long_text_is_cut_between_letters", switch_list_words_test_a_long_text_is_cut_between_letters},
     {"line_breaks_and_quotes_become_spaces", switch_list_words_test_line_breaks_and_quotes_become_spaces},
     {"without_a_zone_the_seconds_stand", switch_list_words_test_without_a_zone_the_seconds_stand},

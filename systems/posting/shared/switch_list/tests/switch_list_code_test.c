@@ -12,20 +12,18 @@ typedef struct switch_list_code_atlas {
     uint8_t reserved[4];
 } switch_list_code_atlas;
 
-static const char switch_list_code_known_text[] = "910baf525e50601f";
-static const char switch_list_code_known_upper[] = "910BAF525E50601F";
-static const char switch_list_code_one_text[] = "8d3bd2887292e449";
+static const char switch_list_code_known_text[] = "570684f0921024ff";
+static const char switch_list_code_known_upper[] = "570684F0921024FF";
+static const char switch_list_code_one_text[] = "67354ca0f371f432";
 
 static const switch_list_item switch_list_code_known[2] = {
     {
         .post_id = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16},
         .pub_id = {17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32},
         .due_utc = 1700000000,
-        .week_sum = 0x0102030405060708ULL,
         .revision = 3,
         .kind = SWITCH_LIST_NEW_POST,
-        .week = SWITCH_LIST_WEEK_CHANGED,
-        .waits = SWITCH_LIST_WAITS_KEY,
+        .waits = SWITCH_LIST_WAITS_ENABLED,
         .is_under_way = 1,
         .text = {"first", 5}
     },
@@ -33,10 +31,8 @@ static const switch_list_item switch_list_code_known[2] = {
         .post_id = {33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48},
         .pub_id = {49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64},
         .due_utc = 1800000000,
-        .week_sum = 0x1122334455667788ULL,
         .revision = 7,
         .kind = SWITCH_LIST_DELETION,
-        .week = SWITCH_LIST_WEEK_UNWATCHED,
         .waits = SWITCH_LIST_WAITS_NOTHING,
         .is_under_way = 0,
         .text = {"second", 6}
@@ -94,10 +90,9 @@ static switch_list_item switch_list_code_mutate_id(switch_list_item source, uint
 }
 
 static switch_list_item switch_list_code_mutate_scalar(switch_list_item source, uint32_t offset) {
-    if (offset == 52u) switch_list_code_flip_byte(&source.kind);
-    if (offset == 53u) switch_list_code_flip_byte(&source.week);
-    if (offset == 54u) switch_list_code_flip_byte(&source.waits);
-    if (offset == 55u) switch_list_code_flip_byte(&source.is_under_way);
+    if (offset == 44u) switch_list_code_flip_byte(&source.kind);
+    if (offset == 45u) switch_list_code_flip_byte(&source.waits);
+    if (offset == 46u) switch_list_code_flip_byte(&source.is_under_way);
     return source;
 }
 
@@ -107,12 +102,8 @@ static switch_list_item switch_list_code_mutated(switch_list_item source, uint32
         switch_list_code_flip_payload(&source.due_utc, offset - 32u, 8u);
         return source;
     }
-    if (offset < 48u) {
-        switch_list_code_flip_payload(&source.week_sum, offset - 40u, 8u);
-        return source;
-    }
-    if (offset < 52u) {
-        switch_list_code_flip_payload(&source.revision, offset - 48u, 4u);
+    if (offset < 44u) {
+        switch_list_code_flip_payload(&source.revision, offset - 40u, 4u);
         return source;
     }
     return switch_list_code_mutate_scalar(source, offset);
@@ -120,7 +111,7 @@ static switch_list_item switch_list_code_mutated(switch_list_item source, uint32
 
 static void switch_list_code_check_offsets(ctest_t *test, const switch_list_item *base, const char *base_code) {
     switch_list_code_atlas atlas = {&switch_list_code_mutable, NULL, 1, {0}};
-    for (uint32_t offset = 0; offset < 56u; offset++) {
+    for (uint32_t offset = 0; offset < 47u; offset++) {
         switch_list_sum sum;
         switch_list_code_mutable = switch_list_code_mutated(*base, offset);
         switch_list_code_compute(&atlas, 5u, 0, &sum);
@@ -130,7 +121,7 @@ static void switch_list_code_check_offsets(ctest_t *test, const switch_list_item
 
 static void switch_list_code_check_full_code(ctest_t *test, const switch_list_sum *sum) {
     CHECK(test, switch_list_code_fits(sum, (core_str_t){switch_list_code_known_text, 16}));
-    CHECK(test, !switch_list_code_fits(sum, (core_str_t){"910baf525e50601e", 16}));
+    CHECK(test, !switch_list_code_fits(sum, (core_str_t){"570684f0921024fe", 16}));
     CHECK(test, !switch_list_code_fits(sum, (core_str_t){switch_list_code_known_upper, 16}));
     CHECK(test, !switch_list_code_fits(sum, (core_str_t){switch_list_code_known_text, 15}));
     CHECK(test, !switch_list_code_fits(sum, (core_str_t){"910baf525e50601fa", 17}));
@@ -150,7 +141,6 @@ static void switch_list_code_test_the_code_is_known(ctest_t *test) {
     switch_list_code_compute(&atlas, 5u, 0, &sum);
     CHECK_EQ_STR(test, sum.code, switch_list_code_known_text);
     CHECK_EQ_U64(test, sum.count, 2);
-    CHECK_EQ_U64(test, sum.changed, 1);
 }
 
 static void switch_list_code_test_the_order_of_the_places_does_not_change_it(ctest_t *test) {
@@ -159,7 +149,6 @@ static void switch_list_code_test_the_order_of_the_places_does_not_change_it(cte
     switch_list_code_compute(&atlas, 5u, 0, &sum);
     CHECK_EQ_STR(test, sum.code, switch_list_code_known_text);
     CHECK_EQ_U64(test, sum.count, 2);
-    CHECK_EQ_U64(test, sum.changed, 1);
 }
 
 static void switch_list_code_test_every_field_changes_it(ctest_t *test) {
@@ -186,7 +175,6 @@ static void switch_list_code_test_the_text_and_the_clock_do_not_change_it(ctest_
     switch_list_code_compute(&atlas, 5u, INT64_MAX, &sum);
     CHECK_EQ_STR(test, sum.code, switch_list_code_known_text);
     CHECK_EQ_U64(test, sum.count, 2);
-    CHECK_EQ_U64(test, sum.changed, 1);
 }
 
 static void switch_list_code_test_only_the_exact_code_fits(ctest_t *test) {
