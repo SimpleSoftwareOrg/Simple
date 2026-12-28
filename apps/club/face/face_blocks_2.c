@@ -165,13 +165,13 @@ static const char face_block_night_costs_document[] =
     "es\",\"componentId\":\"c\"}},{\"id\":\"c\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center\",\"chi"
     "ldren\":[\"d\",\"g\"]},{\"id\":\"d\",\"component\":\"Column\",\"weight\":1,\"children\":[\"e\",\"f\"]},{\"id\":\"e\",\"c"
     "omponent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"f\",\"component\":\"Text\",\"juiVerbat"
-    "im\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"how\"}},{\"id\":\"g\",\"component\":\"Column\",\"children\":[\"h\""
-    ",\"i\"]},{\"id\":\"h\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{\"id\":\"i\",\"comp"
-    "onent\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"flag\"}},{\"id\":\"k\",\"component\":"
-    "\"Column\",\"juiRows\":true,\"children\":{\"path\":\"total\",\"componentId\":\"l\"}},{\"id\":\"l\",\"component\":\"Row\""
-    ",\"justify\":\"spaceBetween\",\"align\":\"center\",\"children\":[\"m\",\"n\"]},{\"id\":\"m\",\"component\":\"Text\",\"ju"
-    "iVerbatim\":true,\"weight\":1,\"juiStrong\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"n\",\"component\":\"Text\",\"j"
-    "uiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"amount\"}}]}";
+    "im\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"how\"}},{\"id\":\"g\",\"component\":\"Column\",\"align\":\"end\","
+    "\"children\":[\"h\",\"i\"]},{\"id\":\"h\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"amount\"}},{"
+    "\"id\":\"i\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"flag\"}},{\"id\":\""
+    "k\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"total\",\"componentId\":\"l\"}},{\"id\":\"l\",\"c"
+    "omponent\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center\",\"children\":[\"m\",\"n\"]},{\"id\":\"m\",\"compone"
+    "nt\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"juiStrong\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"n\",\"compon"
+    "ent\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"amount\"}}]}";
 static const face_source face_block_night_costs_sources[] = {
     {.name = "costs", .look = &club_look_money_night_costs},
 };
@@ -198,13 +198,13 @@ static const char face_block_night_left_document[] =
     "\"@path\":\"amount\"}},{\"id\":\"n\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"t\"}},{"
     "\"id\":\"t\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\""
     "q\",\"component\":\"Column\",\"children\":{\"path\":\"missing\",\"componentId\":\"u\"}},{\"id\":\"u\",\"component\":\"Co"
-    "lumn\",\"children\":[\"v\",\"w\"]},{\"id\":\"v\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\""
-    ":{\"@path\":\"head\"}},{\"id\":\"w\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"gaps\",\"compone"
-    "ntId\":\"x\"}},{\"id\":\"x\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"center\",\"children\":[\"y\""
-    ",\"z\"]},{\"id\":\"y\",\"component\":\"Column\",\"weight\":1,\"children\":[\"ya\",\"yb\"]},{\"id\":\"ya\",\"component\":"
-    "\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"yb\",\"component\":\"Text\",\"juiVerbatim\":true,"
-    "\"juiTone\":\"quiet\",\"text\":{\"@path\":\"about\"}},{\"id\":\"z\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTon"
-    "e\":\"warning\",\"text\":{\"@path\":\"why\"}}]}";
+    "lumn\",\"children\":[\"v\",\"w\"]},{\"id\":\"v\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"juiTon"
+    "e\":\"warning\",\"text\":{\"@path\":\"head\"}},{\"id\":\"w\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"p"
+    "ath\":\"gaps\",\"componentId\":\"x\"}},{\"id\":\"x\",\"component\":\"Row\",\"justify\":\"spaceBetween\",\"align\":\"cent"
+    "er\",\"children\":[\"y\",\"z\"]},{\"id\":\"y\",\"component\":\"Column\",\"weight\":1,\"children\":[\"ya\",\"yb\"]},{\"id"
+    "\":\"ya\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"yb\",\"component\":\"Text"
+    "\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"about\"}},{\"id\":\"z\",\"component\":\"Text\",\"jui"
+    "Verbatim\":true,\"juiTone\":\"warning\",\"text\":{\"@path\":\"why\"}}]}";
 static const face_source face_block_night_left_sources[] = {
     {.name = "costs", .look = &club_look_money_night_costs},
 };

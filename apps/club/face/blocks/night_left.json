@@ -36,7 +36,7 @@
     {"id": "t", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
     {"id": "q", "component": "Column", "children": {"path": "missing", "componentId": "u"}},
     {"id": "u", "component": "Column", "children": ["v", "w"]},
-    {"id": "v", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "head"}},
+    {"id": "v", "component": "Text", "juiVerbatim": true, "juiStrong": true, "juiTone": "warning", "text": {"@path": "head"}},
     {"id": "w", "component": "Column", "juiRows": true, "children": {"path": "gaps", "componentId": "x"}},
     {"id": "x", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["y", "z"]},
     {"id": "y", "component": "Column", "weight": 1, "children": ["ya", "yb"]},

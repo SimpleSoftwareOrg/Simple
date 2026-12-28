@@ -22,7 +22,7 @@
     {"id": "d", "component": "Column", "weight": 1, "children": ["e", "f"]},
     {"id": "e", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}},
     {"id": "f", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "how"}},
-    {"id": "g", "component": "Column", "children": ["h", "i"]},
+    {"id": "g", "component": "Column", "align": "end", "children": ["h", "i"]},
     {"id": "h", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
     {"id": "i", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "flag"}},
     {"id": "k", "component": "Column", "juiRows": true, "children": {"path": "total", "componentId": "l"}},
