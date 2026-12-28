@@ -124,9 +124,128 @@ static void t_nobody_else_reads_a_post(ctest_t *test) {
     }
 }
 
+static uint32_t posts_str_pos(const char *haystack, const char *needle) {
+    const char *found = strstr(haystack, needle);
+    if (found == NULL) return UINT32_MAX;
+    return (uint32_t)(found - haystack);
+}
+
+static uint32_t posts_doc_hits(const char *doc, const char *needle) {
+    uint32_t count = 0;
+    size_t length = strlen(needle);
+    for (const char *place = strstr(doc, needle); place != NULL; place = strstr(place + length, needle)) count++;
+    return count;
+}
+
+static void t_no_words_stand_twice(ctest_t *test) {
+    static const char *const lists[] = {"\"path\":\"state_bad\"", "\"path\":\"state_asks\"", "\"path\":\"state_calm\"",
+                                        "\"path\":\"times\"", "\"path\":\"warnings\"", "\"path\":\"pictures\"",
+                                        "\"path\":\"facts\"", "\"path\":\"places\"", "\"path\":\"notes\"",
+                                        "\"path\":\"unread\"", "\"path\":\"about\"", "\"path\":\"hints\"",
+                                        "### Text", "This page only shows."};
+    const char *doc = face_day_kit_drawn("post")->document;
+    for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
+        CHECK_EQ_U64(test, posts_doc_hits(doc, lists[index]), 1u);
+    }
+    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"@path\":\"way\""), 0u);
+    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"@path\":\"where\""), 1u);
+    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"component\":\"Card\""), 3u);
+    CHECK(test, strstr(doc, "### Pictures") == NULL);
+}
+
+static void t_a_post_with_nothing_but_text_has_no_empty_card(ctest_t *test) {
+    const char *lines = NULL;
+    CHECK(test, posts_shown_one(POSTING_ROLE_READER, NULL));
+    lines = face_day_kit_lines();
+    CHECK_EQ_U64(test, posts_doc_hits(lines, "\"id\":\"b1__a\",\"component\":\"Card\""), 1u);
+    CHECK_EQ_U64(test, posts_doc_hits(lines, "\"id\":\"b1__b\",\"component\":\"Card\""), 1u);
+    CHECK_EQ_U64(test, posts_doc_hits(lines, "\"component\":\"Card\""), 5u);
+    CHECK(test, strstr(lines, "\"id\":\"b1__a\",\"component\":\"Card\",\"child\":\"b1__c\"") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__b\",\"component\":\"Card\",\"child\":\"b1__z\"") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__c\",\"component\":\"Column\",\"children\":[\"b1__e\",\"b1__g\",\"b1__i\","
+                              "\"b1__s\",\"b1__x\",\"b1__w\",\"b1__u\",\"b1__f\"]") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__z\",\"component\":\"Column\",\"children\":[\"b1__j\",\"b1__k\"]") != NULL);
+}
+
+static void t_a_warning_stands_above_the_text(ctest_t *test) {
+    const char *lines = NULL;
+    uint32_t warn_pos = 0;
+    uint32_t head_pos = 0;
+    uint32_t text_pos = 0;
+    CHECK(test, posts_shown_one(POSTING_ROLE_READER, face_posts_stage_hex(0)));
+    lines = face_day_kit_lines();
+    warn_pos = posts_str_pos(lines, "\"path\":\"warnings\"");
+    head_pos = posts_str_pos(lines, "### Text");
+    text_pos = posts_str_pos(lines, "\"id\":\"b1__k\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}");
+    CHECK(test, warn_pos != UINT32_MAX && head_pos != UINT32_MAX && text_pos != UINT32_MAX);
+    CHECK(test, warn_pos < head_pos && head_pos < text_pos);
+    CHECK(test, strstr(lines, "\"id\":\"b1__J\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"error\"") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__K\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"weight\":1") != NULL);
+}
+
+static void posts_make_long_text(char out[4097]) {
+    static const char head[] = "# Heading\n\n*bold* _em_ `code`\nhttps://club.example/free/\n";
+    const size_t head_len = strlen(head);
+    memcpy(out, head, head_len);
+    memset(out + head_len, 'a', 300u);
+    out[head_len + 300u] = '\n';
+    memset(out + head_len + 301u, 'b', 4096u - head_len - 301u);
+    out[4096] = '\0';
+}
+
+static void posts_check_width(ctest_t *test, uint32_t wide, const char *body, const char *word) {
+    face_day_kit *kit = posts_kit("post", POSTING_ROLE_READER);
+    CHECK(test, kit != NULL);
+    if (kit == NULL) return;
+    kit->ask.wide = wide;
+    kit->thing = face_posts_stage_hex(0);
+    posting_view_bench_posts()->entries[0].text_bytes = 4096u;
+    memcpy(posting_view_bench_posts()->texts[0], body, 4096u);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says("# Heading\\u000a\\u000a*bold* _em_ `code`\\u000ahttps://club.example/free/\\u000a"));
+    CHECK(test, face_day_kit_says(word));
+}
+
+static void t_the_text_keeps_every_line(ctest_t *test) {
+    static char body[4097];
+    static char word[301];
+    const char *doc = face_day_kit_drawn("post")->document;
+    posts_make_long_text(body);
+    memset(word, 'a', 300u);
+    word[300] = '\0';
+    CHECK(test, strstr(doc, "\"id\":\"k\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}") != NULL);
+    posts_check_width(test, 390u, body, word);
+    posts_check_width(test, 195u, body, word);
+}
+
+static void t_the_state_is_read_before_the_text(ctest_t *test) {
+    const char *lines = NULL;
+    uint32_t card_state = 0;
+    uint32_t card_text = 0;
+    uint32_t state_bad = 0;
+    uint32_t state_asks = 0;
+    uint32_t state_calm = 0;
+    uint32_t text_head = 0;
+    CHECK(test, posts_shown_one(POSTING_ROLE_READER, face_posts_stage_hex(0)));
+    lines = face_day_kit_lines();
+    card_state = posts_str_pos(lines, "\"id\":\"b1__a\",\"component\":\"Card\"");
+    card_text = posts_str_pos(lines, "\"id\":\"b1__b\",\"component\":\"Card\"");
+    state_bad = posts_str_pos(lines, "\"path\":\"state_bad\"");
+    state_asks = posts_str_pos(lines, "\"path\":\"state_asks\"");
+    state_calm = posts_str_pos(lines, "\"path\":\"state_calm\"");
+    text_head = posts_str_pos(lines, "### Text");
+    CHECK(test, card_state < card_text && state_bad < text_head && state_asks < text_head && state_calm < text_head);
+    CHECK(test, strstr(lines, "\"id\":\"b1__q\",\"component\":\"Column\",\"children\":[\"b1__a\",\"b1__b\"") != NULL);
+}
+
 CTEST_SUITE("face_posts_blocks", {"every_block_of_the_table_binds", t_every_block_of_the_table_binds},
             {"the_lists_hold_their_posts", t_the_lists_hold_their_posts},
             {"a_post_that_was_not_sent_says_why_and_what_to_do", t_a_post_that_was_not_sent_says_why_and_what_to_do},
             {"an_owner_without_the_role_is_told_how", t_an_owner_without_the_role_is_told_how},
             {"empty_lists_say_so", t_empty_lists_say_so}, {"one_post_and_an_unknown_one", t_one_post_and_an_unknown_one},
-            {"nobody_else_reads_a_post", t_nobody_else_reads_a_post})
+            {"nobody_else_reads_a_post", t_nobody_else_reads_a_post},
+            {"no_words_stand_twice", t_no_words_stand_twice},
+            {"a_post_with_nothing_but_text_has_no_empty_card", t_a_post_with_nothing_but_text_has_no_empty_card},
+            {"a_warning_stands_above_the_text", t_a_warning_stands_above_the_text},
+            {"the_text_keeps_every_line", t_the_text_keeps_every_line},
+            {"the_state_is_read_before_the_text", t_the_state_is_read_before_the_text})

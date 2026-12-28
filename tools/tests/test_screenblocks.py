@@ -350,9 +350,14 @@ class ScreenblocksTest(unittest.TestCase):
         self.assertIn('\\\\\\"one\\\\\\"\\?', drawn)
         self.assertIn(".look = &club_look_library_books", drawn)
         self.club.block("books", document=TEXT * 61, weight=[61, 64, 61])
-        self.refused("61 parts, at most 4096 and 60")
+        self.refused("61 parts, at most 4095 and 60")
         self.club.block("books", document=[TEXT[0] | {"text": "x" * 4096}], weight=[1, 64, 1])
-        self.refused("at most 4096 and 60")
+        self.refused("at most 4095 and 60")
+
+    def test_a_part_with_a_name_the_page_refuses_is_refused(self):
+        for name in ("A", "a__b", "a_", "1a", "a" * 49, ""):
+            self.club.block("books", document=[TEXT[0] | {"id": name}], weight=[1, 64, 1])
+            self.refused("needs a name of small letters, digits and _")
 
     def test_a_long_list_of_an_answer_stands_on_lines_of_its_own(self):
         for count, own in ((1, True), (3, True), (4, False), (12, False)):
