@@ -26,7 +26,9 @@ enum {
     GBP_DRIVER_NO_SECRET = 6,
     GBP_DRIVER_BUSY = 7,
     GBP_DRIVER_NO_ROOM = 8,
-    GBP_DRIVER_AGAIN = 9
+    GBP_DRIVER_AGAIN = 9,
+    GBP_DRIVER_KEY_LOCKED = 12,
+    GBP_DRIVER_KEY_AWAY = 13
 };
 
 typedef enum gbp_error_kind {

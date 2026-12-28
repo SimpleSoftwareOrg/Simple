@@ -38,7 +38,9 @@ typedef enum {
     HTTPS_NO_ROOM,
     HTTPS_AGAIN,
     HTTPS_BAD_BLOB,
-    HTTPS_BAD_HEADER
+    HTTPS_BAD_HEADER,
+    HTTPS_KEY_LOCKED,
+    HTTPS_KEY_AWAY
 } https_outcome;
 
 typedef struct https_wire {

@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
-    srcs = ["posting_system.c", "src/posting_key_rows.c", "src/posting_system_tables.c"],
-    headers = ["posting_system.h", "src/posting_key_rows.h", "src/posting_system_tables.h"],
+    srcs = ["posting_system.c", "src/posting_key_look.c", "src/posting_key_rows.c", "src/posting_system_tables.c"],
+    headers = ["posting_system.h", "src/posting_key_look.h", "src/posting_key_rows.h", "src/posting_system_tables.h"],
     deps = [
         "//lib/mod/call:call",
         "//lib/mod/clock/catalog:catalog",
@@ -53,6 +53,7 @@ c_library(
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/keys_look:keys_look",
         "//systems/posting/shared/posting_keys:posting_keys",
+        "//systems/posting/shared/posting_route:posting_route",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -1438,6 +1439,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_key_look_test",
+    srcs = ["tests/posting_key_look_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + ["//systems/posting/shared/posting_keys:posting_keys"],
+)
+
+c_test(
     name = "posting_keys_system_test",
     srcs = ["tests/posting_keys_system_test.c"],
     deps = _TEST_DEPS + [
@@ -1667,6 +1674,18 @@ c_test(
 c_test(
     name = "posting_two_weeks_changes_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_two_weeks_changes_test.c"],
+    deps = [":two_weeks_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/rows:rows",
+        "//systems/venue/people/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "posting_switch_asks_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_switch_asks_test.c"],
     deps = [":two_weeks_kit"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",

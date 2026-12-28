@@ -16,7 +16,7 @@ enum {
     CHAN_KEYS_NOTE_BYTES = 256,
     CHAN_KEYS_REPLY_BYTES = 24576,
     CHAN_KEYS_ROW_BYTES = 40,
-    CHAN_KEYS_STATE_BYTES = 1544
+    CHAN_KEYS_STATE_BYTES = 1720
 };
 
 typedef struct chan_keys_row {
@@ -37,6 +37,7 @@ typedef struct chan_keys_state {
     char page[CHANNELS_KEY_PAGE_MAX];
     uint32_t page_bytes;
     uint32_t unapplied;
+    channels_store_seen store;
 } chan_keys_state;
 
 typedef struct chan_keys_scratch {
@@ -46,13 +47,15 @@ typedef struct chan_keys_scratch {
 } chan_keys_scratch;
 
 _Static_assert(sizeof(chan_keys_row) == CHAN_KEYS_ROW_BYTES, "chan_keys_row is 40 bytes");
-_Static_assert(sizeof(chan_keys_state) == CHAN_KEYS_STATE_BYTES, "chan_keys_state is 1544 bytes");
+_Static_assert(sizeof(chan_keys_state) == CHAN_KEYS_STATE_BYTES, "chan_keys_state is 1720 bytes");
 
 extern const ev_module chan_keys_module;
 
 const chan_keys_row *chan_keys_row_of(const chan_keys_state *state, uint32_t number);
 uint32_t chan_keys_change_of(const chan_keys_state *state, uint32_t number);
 core_str_t chan_keys_page_of(const chan_keys_state *state);
+uint8_t chan_keys_store_of(const chan_keys_state *state);
+uint8_t chan_keys_held_of(const chan_keys_state *state, uint32_t number);
 uint32_t chan_keys_unapplied_count(const chan_keys_state *state);
 uint32_t chan_keys_owner_of(const chan_setup_state *owners, core_str_t email);
 

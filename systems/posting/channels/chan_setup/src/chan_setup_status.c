@@ -140,7 +140,8 @@ static void chan_setup_status_append_missed(chan_setup_buf *buf, const chan_setu
 }
 
 static void chan_setup_status_append_waiting(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {
-    static const char DISABLED[] = " (waits, the channel is disabled) do=enable the channel with channel_set, or withdraw the posts";
+    static const char DISABLED[] = " (waits, the channel is disabled) do=enable the channel with channel_set, then switch it on with"
+                                   " switch_set, or withdraw the posts";
     chan_setup_status_append_missed(buf, facts, channel);
     if (chan_setup_is_disabled(facts, channel)) {
         chan_setup_status_put_held(buf, facts, channel, DISABLED);

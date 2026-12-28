@@ -1,0 +1,47 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "switch_list",
+    srcs = [
+        "src/switch_list_order.c",
+        "src/switch_list_sum.c",
+        "src/switch_list_write.c",
+    ],
+    headers = [
+        "switch_list.h",
+        "src/switch_list_internal.h",
+    ],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/posting/shared/posting_utf8:posting_utf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "switch_list_order_test",
+    srcs = ["tests/switch_list_order_test.c"],
+    deps = [":switch_list"],
+)
+
+c_test(
+    name = "switch_list_code_test",
+    srcs = ["tests/switch_list_code_test.c"],
+    deps = [":switch_list"],
+)
+
+c_test(
+    name = "switch_list_words_test",
+    srcs = ["tests/switch_list_words_test.c"],
+    deps = [":switch_list"],
+)
+
+c_fuzz(
+    name = "switch_list_fuzz",
+    srcs = ["tests/switch_list_fuzz.c"],
+    deps = [":switch_list"],
+)

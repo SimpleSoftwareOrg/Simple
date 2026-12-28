@@ -147,6 +147,7 @@ static void quiet_channel_is(ctest_t *test, uint8_t enabled) {
     memcpy(room, &channel, sizeof channel);
     memcpy(room + sizeof channel, "chan", 4);
     quiet_step(test, EDITORIAL_CHANNEL_SET, room, sizeof room);
+    if (enabled != 0u) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 1u), EVSTEP_DONE);
 }
 
 static void quiet_due_is_held(ctest_t *test, int way) {
