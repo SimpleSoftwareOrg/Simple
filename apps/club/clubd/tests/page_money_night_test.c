@@ -450,20 +450,6 @@ static void t_with_the_money_page_off_what_was_sold_is_off_too(ctest_t *test) {
     CHECK(test, !page_kit_says("What was sold") && !page_kit_says("Costs and what is left"));
 }
 
-static bool viewer_admitted(void) {
-    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
-    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-    return true;
-}
-
-static void t_with_the_money_page_off_what_was_sold_is_off_too(ctest_t *test) {
-    CHECK(test, night_stage_off("PAGE_OFF=/night/{night}/money\n") && costs_enter());
-    CHECK(test, night_closed("page01", "money"));
-    CHECK(test, night_closed("page01", "sold"));
-    CHECK_EQ_U64(test, night_get(""), 200);
-    CHECK(test, !page_kit_says("What was sold") && !page_kit_says("Costs and what is left"));
-}
-
 static void t_only_owners_learn_of_the_costs(ctest_t *test) {
     static const char *const others[] = {"page02", "page03"};
     night_lines_sign = "-";
