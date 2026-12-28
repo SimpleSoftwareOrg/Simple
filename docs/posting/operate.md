@@ -298,6 +298,14 @@ because the channel is switched off action=waiting do=look at waiting and withdr
 `posting_schedule` for it with a new time. The line goes when each of these posts is withdrawn or planned again; after switching on,
 `kind=posts_not_sent` stands in its place until then. A disabled channel has the same line with `because the channel is disabled`; once it is
 enabled again, each of its posts has a `post_missed` row.
+
+**What the rows of `alerts` say while a channel is closed** (disabled, switched off, or its key missing): the step stands first, and
+what is closed stands behind it: `do=<step>; at the end switch publishing on with switch_set, until then nothing goes out there`. Two
+closed things are joined with ` and `. While a post of the channel would leave by itself once it is opened and has an open
+`week_changed` row, no row names the switch. A row says `nothing goes out there yet, and post <id> has to be read before it does: see
+its row`, and a row whose point is the switch (also a row of `waiting`) says `first read post <id> with show: ...; then <what is
+closed>`. The `week_changed` row of an approved or planned post says `call withdraw, then edit, approve and schedule` if its text is now
+wrong: `edit` refuses an approved post.
 A call that has left finishes and settles normally (`live`, `failed`, or `unknown`). A new post whose call is started but still waits to leave does
 not leave: Simple looks at the switch once more at the last moment and puts the post back to the others that wait. A correction or a deletion whose
 call has started still goes, so a message that is online comes down.

@@ -71,17 +71,21 @@ static void t_unhalt_setup_plain_switch_answers_as_before(ctest_t *test) {
     CHECK(test, strstr(unhalt_setup_bench.reply_text, "was stopped") == NULL);
 }
 
+static const char unhalt_setup_first[] = "Before a channel goes on, look at `alerts` first.\n";
+
 static void t_unhalt_setup_status_names_the_step_and_the_held_posts(ctest_t *test) {
     for (uint8_t reason = 1u; reason <= 3u; reason++) {
         unhalt_setup_open(test, reason);
         CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
                      EVTEST_OK);
+        CHECK(test, strncmp(unhalt_setup_bench.reply_text, unhalt_setup_first, sizeof unhalt_setup_first - 1u) == 0);
         CHECK(test, unhalt_setup_said(" held=1 (waiting, the channel is stopped: ", unhalt_setup_whys[reason], ")"));
         CHECK(test, unhalt_setup_said(" do=", unhalt_setup_steps[reason], ", then switch the channel on again"));
         chan_setup_bench_sync()->channels[0].halted = 0u;
         CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
                      EVTEST_OK);
         CHECK(test, strstr(unhalt_setup_bench.reply_text, " do=") == NULL);
+        CHECK(test, strstr(unhalt_setup_bench.reply_text, unhalt_setup_first) == NULL);
         CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=") == NULL);
     }
 }
@@ -105,6 +109,7 @@ static void t_unhalt_setup_status_says_what_waits_for_the_switch(ctest_t *test) 
     chan_setup_bench_sync()->items[0].phase = 0u;
     CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"),
                  EVTEST_OK);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, unhalt_setup_first) != NULL);
     CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=") == NULL);
     CHECK(test, strstr(unhalt_setup_bench.reply_text, "destination") == NULL);
 }

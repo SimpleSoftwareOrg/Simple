@@ -80,6 +80,10 @@ const char *need_words_do(uint8_t need) {
     return STEPS[need <= NEED_WORDS_MAX ? need : NEED_WORDS_NOTHING];
 }
 
+uint8_t need_words_sends(uint8_t need) {
+    return need == NEED_WORDS_GONE || need == NEED_WORDS_REJECTED ? POSTING_SENDS : 0u;
+}
+
 const char *need_words_gone_core(bool has_begun) {
     return has_begun ? NEED_WORDS_GONE_BEGUN_CORE : NEED_WORDS_GONE_CORE;
 }

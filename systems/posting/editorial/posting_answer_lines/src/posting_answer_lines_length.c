@@ -19,9 +19,10 @@ lost_words_step posting_answer_lines_too_long_step(uint8_t state) {
         return (lost_words_step){.action = "edit", .todo = "call edit, then approve it (shorten the text first)"};
     }
     if (state == EDITORIAL_POST_STALE_STATE) {
-        return (lost_words_step){.action = "edit", .names_a_day = 1u, .todo = "call edit, then approve and schedule it (shorten the text first)"};
+        return (lost_words_step){.action = "edit", .names_a_day = 1u,
+         .sends = POSTING_SENDS, .todo = "call edit, then approve and schedule it (shorten the text first)"};
     }
-    return (lost_words_step){.action = "withdraw", .names_a_day = 1u,
+    return (lost_words_step){.action = "withdraw", .names_a_day = 1u, .sends = POSTING_SENDS,
                              .todo = "call withdraw, then edit with a shorter text, approve and schedule it"};
 }
 
@@ -73,10 +74,11 @@ lost_words_step posting_answer_lines_plan_step(const posting_content_state *cont
                                  .reason = entry->reason};
     if (approval_words_may_plan(&post, found)) return step;
     if (found->send_why == POSTING_APPROVAL_OLD_CAME) {
-        return (lost_words_step){.action = "show", .todo = "look at it with show, then approve it again for that message"};
+        return (lost_words_step){.action = "show", .sends = POSTING_SENDS, .todo = "look at it with show, then approve it again for that message"};
     }
     if (found->send_why == POSTING_APPROVAL_NO_TEXT) return posting_answer_lines_too_long_step(EDITORIAL_POST_DRAFT);
-    return (lost_words_step){.action = "withdraw", .names_a_day = 1u, .todo = "call withdraw, then edit, approve and schedule"};
+    return (lost_words_step){.action = "withdraw", .names_a_day = 1u, .sends = POSTING_SENDS,
+                             .todo = "call withdraw, then edit, approve and schedule"};
 }
 
 approval_words_will posting_answer_lines_refuse_will(uint8_t why, bool may, bool is_too_long) {
@@ -142,12 +144,14 @@ void posting_answer_lines_step_leaving(posting_view_buf *buf, const posting_answ
         posting_lines_put_leaving_step(buf, wait->pub_id, wait->asks_nothing != 0u);
         return;
     }
+    if (posting_view_buf_put_read_step(buf)) return;
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, leaving_action(wait->why));
     posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
     posting_view_buf_u64(buf, wait->channel);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_cstr(buf, leaving_todo(wait->why));
+    if ((buf->shut & (buf->shut - 1u)) != 0u) posting_view_buf_put_closed(buf);
+    else posting_view_buf_cstr(buf, leaving_todo(wait->why));
     posting_view_buf_cstr(buf, ": then Simple deletes it by itself, and all that waits goes out too");
     posting_view_buf_mark_step(buf, leaving_action(wait->why));
 }
