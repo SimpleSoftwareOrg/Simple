@@ -10,6 +10,24 @@ A step name is taken only from a sentence position that names a tool: behind
 `call`, inside back quotes, or in `action=`. A tool probe without a new answer
 does not read an older reply left by the replay setup.
 
+Every advice row is read for the post it belongs to. `post <id>`, `post=<id>`,
+`post_id=<id>` and `pub_id=<id>` (resolved through its publication record) name
+the post. A row of another post is not played on the story's own post: it is
+counted as "of another post" and is no finding. A row of the story's own post,
+or a row with no post id, keeps its findings. The same rule is used by the
+normal reply walk and the followed reply walk.
+
+Only rows whose advice is not a tool step of the kit stay unknown leads:
+"leave the channel as it is: this text does not go out any more, and in a
+moment this row says what to change" and "...; `show` says why and what to do"
+leave the channel alone; "check whether the key for this channel is set on the
+server" asks a person to check the server key; "switch publishing on with
+switch_set", its `: then Simple deletes it by itself...` form and its
+`, or withdraw it` form ask for the owner channel action `switch_set` outside
+the posting tools. The sentences "today became a quiet day...", "proposed: no
+free time..." and the `ch=... goes out:...` where row are read as leads because
+they name withdraw or schedule, steps the kit knows.
+
 The audit in `tests/posting_advice_kit_audit.c` has one table of kinds
 (`{answering tool, named step, reason code, why it is known}`) and one table
 of counts (`{program, case, answering tool, named step, reason code, count}`).
@@ -24,9 +42,19 @@ is red with the total and the limit, never cut in silence. A kind without a
 text is red, and the kinds table size is a static assertion. A case that uses
 the kit and does not call `advice_case_done` fails at process exit.
 
+The "of another post" counts live in `tests/posting_advice_kit_other.c`, one
+row per case with such rows (31 rows); a case absent from the table expects
+zero. `advice_case_done` fails red when the observed count differs, so a new
+row of another post cannot appear in silence. The per-program totals are 30
+(every), 15 (pairs), 66 (full pairs), 0 (triples), 1 (followed), 2 (stories)
+and 244 (weekly), and the test `other_program_totals_are_known` holds those
+numbers.
+
 `tests/posting_advice_kit_check_test.c` checks those red paths through the
 audit reporter, so the kit test itself stays green. The four program totals
-(29, 19, 25, 9 cases) are unchanged.
+(29, 19, 25, 9 cases) are unchanged. `tests/posting_advice_kit_other_test.c`
+checks the row ownership forms, the publication lookup, the own-post finding,
+the other-post count and the kept outside-tool leads.
 
 `tests/posting_advice_rights_test.c` expects exactly 4 `EDITOR_DENIED` calls.
 
@@ -44,11 +72,19 @@ audit reporter, so the kit test itself stays green. The four program totals
   at 8192 bytes; each line is clipped to 639 bytes before parsing.
 - The way pool and the current way hold at most 10 ways, each with at most
   10 steps (`ADVICE_MAX_STEPS`); `advice_push_step` drops extra steps.
-- The audit has 27 kinds and 122 count rows. `advice_case_done` scans at most
-  122 rows; each matching row scans at most 512 stored findings and at most 27
+- The audit has 25 kinds and 104 count rows. `advice_case_done` scans at most
+  104 rows; each matching row scans at most 512 stored findings and at most 25
   kinds. The unknown scan visits at most 512 findings; for each, the earlier
-  scan is bounded by its position (at most 512), the row scan by 122 rows, and
+  scan is bounded by its position (at most 512), the row scan by 104 rows, and
   the shortest-history scan by 512 findings. All are fixed kit bounds.
+- `advice_row_find_label` scans the row (at most 639 bytes) once per label
+  (`post `, `post_id=`, `post=`, `pub_id=`), moving past each hit and checking
+  at most 32 hex bytes; `advice_row_pub_is_own` does one hash lookup in the
+  publications book. Each call is bounded by one pass over the line cap.
+- `advice_other_expected`, `advice_other_program_total` and `advice_other_check`
+  scan at most the 31-row other-post table once per call.
 - The init and step loops in `advice_check_tool_range` and
   `advice_gather_reads` iterate the fixed 11-entry tool table, and the way
   loops iterate at most 10 ways with at most 10 steps each.
+- The followed-pair loops visit a fixed act list (17, 13 or 8 bytes) and at
+  most 10 ways; each inner loop advances by one byte.

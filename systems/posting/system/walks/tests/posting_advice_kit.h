@@ -87,6 +87,7 @@ typedef struct advice_stats {
     uint32_t unplayable;
     uint32_t findings;
     uint32_t unexpected;
+    uint32_t other_post;
 } advice_stats;
 
 typedef struct advice_context {
@@ -138,6 +139,13 @@ void advice_bump_ways(void);
 void advice_bump_calls(void);
 void advice_bump_unplayable(void);
 void advice_bump_histories(void);
+void advice_bump_other_post(void);
+bool advice_row_is_other_post(const char *row);
+bool advice_line_should_skip(const char *line);
+void advice_audit_fail(ctest_t *test, uint32_t observed, uint32_t expected, bool is_count);
+uint32_t advice_other_expected(uint8_t program, const char *case_name);
+uint32_t advice_other_program_total(uint8_t program);
+void advice_other_check(ctest_t *test, uint8_t program, const char *case_name, uint32_t observed);
 void advice_check_reply(ctest_t *test, advice_context *context, const char *reply);
 void advice_check_history(ctest_t *test, const char *history, uint32_t delay_s, uint8_t setup);
 void advice_check_core_history(ctest_t *test, const char *history, uint32_t delay_s);

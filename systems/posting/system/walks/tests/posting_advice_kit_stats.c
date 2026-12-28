@@ -38,6 +38,10 @@ void advice_bump_histories(void) {
     advice_counts.histories += 1u;
 }
 
+void advice_bump_other_post(void) {
+    advice_counts.other_post += 1u;
+}
+
 void advice_set_reporter(advice_report_fn reporter) {
     advice_case_mark();
     advice_reporter = reporter;
@@ -173,6 +177,10 @@ static void advice_check_followed_line(ctest_t *test, advice_context *context,
                                        const char *line, const char *post_hex) {
     const char *start = NULL;
     size_t count = 0u;
+    if (advice_needs_lead_check(line) && advice_row_is_other_post(line)) {
+        advice_bump_other_post();
+        return;
+    }
     if (!advice_is_followed_lead(line, post_hex, &start)) {
         return;
     }

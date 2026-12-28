@@ -86,7 +86,10 @@ static const char *const ADVICE_LEADS[] = {
     "its text",
     "plan lost",
     "as things stand:",
-    "cannot go out:"
+    "cannot go out:",
+    "today became a quiet day",
+    "proposed: no free time is left before the start",
+    "ch="
 };
 
 static const advice_unplay_row ADVICE_UNPLAYABLE[] = {

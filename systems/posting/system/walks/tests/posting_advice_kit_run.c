@@ -358,7 +358,7 @@ static void advice_follow_ways(ctest_t *test, advice_context *context,
 static void advice_check_line(ctest_t *test, advice_context *context, const char *line) {
     const char *marker;
     size_t way_count = 0u;
-    if (!advice_needs_lead_check(line)) {
+    if (advice_line_should_skip(line)) {
         return;
     }
     marker = strstr(line, " do=");
