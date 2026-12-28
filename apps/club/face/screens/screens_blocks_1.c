@@ -268,7 +268,7 @@ static const screenblock_page screens_blocks_pages[] = {
     {.name = "posts", .title = "Posts", .since = 16, .most = 12,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .sheet = "order posts_waiting posts_not_sent posts_planned"},
-    {.name = "post", .title = "Post", .since = 16, .most = 12,
+    {.name = "post", .title = "One post", .since = 16, .most = 12,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .sheet = "order post"},
     {.name = "menu", .title = "More", .since = 5, .most = 40,
