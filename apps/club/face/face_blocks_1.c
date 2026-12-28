@@ -225,6 +225,23 @@ static const face_source face_block_next_nights_sources[] = {
     {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_next_nights_nights_also, .also_count = 1},
 };
 
+static const char face_block_earlier_nights_document[] =
+    "{\"surfaceId\":\"earlier_nights\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"me"
+    "tadata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Earlier nights\",\"icon\":\"calendarToday\",\"sources\":{\"nigh"
+    "ts\":{\"read\":\"calendar.upcoming\",\"args\":{\"limit\":3,\"past\":1}}}}}},\"components\":[{\"id\":\"root\",\"component"
+    "\":\"Column\",\"children\":[\"calm\",\"nights\"]},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/ni"
+    "ghts/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\""
+    ":{\"@path\":\"text\"}},{\"id\":\"nights\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/nights/row"
+    "s\",\"componentId\":\"past\"}},{\"id\":\"past\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"past_lin"
+    "e\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"past_line\",\"component"
+    "\":\"Column\",\"children\":[\"past_title\",\"past_day\"]},{\"id\":\"past_title\",\"component\":\"Text\",\"juiVerbatim\":"
+    "true,\"text\":{\"@path\":\"title_short\"}},{\"id\":\"past_day\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":"
+    "\"quiet\",\"text\":{\"@path\":\"day_words\"}}]}";
+static const char *const face_block_earlier_nights_nights_also[] = {"id"};
+static const face_source face_block_earlier_nights_sources[] = {
+    {.name = "nights", .look = &club_look_calendar_upcoming, .also = face_block_earlier_nights_nights_also, .also_count = 1},
+};
+
 static const char face_block_categories_document[] =
     "{\"surfaceId\":\"categories\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
     "ta\":{\"extensions\":{\"simple_screen\":{\"title\":\"The menu\",\"icon\":\"info\",\"sources\":{\"groups\":{\"read\":\"po"
@@ -353,6 +370,7 @@ const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
      .source_count = 1},
     {.name = "links", .document = face_block_links_document, .sources = NULL, .number = 5, .source_count = 0},
     {.name = "next_nights", .document = face_block_next_nights_document, .sources = face_block_next_nights_sources, .number = 6, .source_count = 1},
+    {.name = "earlier_nights", .document = face_block_earlier_nights_document, .sources = face_block_earlier_nights_sources, .number = 7, .source_count = 1},
     {.name = "categories", .document = face_block_categories_document, .sources = face_block_categories_sources, .number = 21, .source_count = 1},
     {.name = "products", .document = face_block_products_document, .sources = face_block_products_sources, .number = 22, .source_count = 2},
     {.name = "product", .document = face_block_product_document, .sources = face_block_product_sources, .number = 23, .source_count = 2},

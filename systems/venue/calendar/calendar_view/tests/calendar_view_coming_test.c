@@ -216,6 +216,12 @@ static void t_night_page_and_coming_share_cut_name(ctest_t *test) {
     CHECK(test, calendar_view_kit_holds(calendar_view_kit_written(&coming_reply, &calendar_view_night_table), wanted));
 }
 
+static void t_a_name_whose_last_word_starts_early_is_cut_inside_that_word(ctest_t *test) {
+    static const char name[] = "DJ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    static const char wanted[] = "DJ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xE2\x80\xA6";
+    coming_check_name(test, name, sizeof name - 1u, wanted);
+}
+
 CTEST_SUITE("calendar_view_coming",
             {"a_name_cut_between_two_letters_gets_the_sign_too", t_a_name_cut_between_two_letters_gets_the_sign_too},
             {"groups_start_once_each_and_day_short_never_says_tomorrow",
@@ -231,4 +237,5 @@ CTEST_SUITE("calendar_view_coming",
             {"end_words_shows_state_or_start_hour", t_end_words_shows_state_or_start_hour},
             {"names_cut_at_blank_without_comma_or_broken_utf8", t_names_cut_at_blank_without_comma_or_broken_utf8},
             {"a_short_name_ends_after_a_word_at_forty_letters", t_a_short_name_ends_after_a_word_at_forty_letters},
-            {"night_page_and_coming_share_cut_name", t_night_page_and_coming_share_cut_name})
+            {"night_page_and_coming_share_cut_name", t_night_page_and_coming_share_cut_name},
+            {"a_name_whose_last_word_starts_early_is_cut_inside_it", t_a_name_whose_last_word_starts_early_is_cut_inside_that_word})
