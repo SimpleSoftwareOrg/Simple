@@ -32,7 +32,19 @@ typedef struct merge_entry_view {
     char text[64];
 } merge_entry_view;
 
+typedef struct merge_later_view {
+    char entry_id[48];
+    char text[64];
+    char day[16];
+    char time[32];
+    char link[32];
+} merge_later_view;
+
 typedef struct merge_month_view {
+    char after[48];
+    merge_later_view later[MERGE_ROW_CAP];
+    uint32_t after_count;
+    uint32_t later_count;
     char headline[80];
     char chosen[16];
     merge_entry_view entries[MERGE_ROW_CAP];
@@ -50,6 +62,21 @@ static const rows_field merge_entry_fields[] = {
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "night"},
 };
 static const rows_table merge_entry_table = {.columns = merge_entry_fields, .shape = 2, .column_count = 6};
+
+static const rows_field merge_after_fields[] = {
+    {.name = "id", .shape = 4, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "text", .shape = 4, .key = 7, .kind = ROWS_COLUMN_WORDS},
+};
+static const rows_table merge_after_table = {.columns = merge_after_fields, .shape = 4, .column_count = 2};
+static const rows_field merge_later_fields[] = {
+    {.name = "id", .shape = 5, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
+    {.name = "day", .shape = 5, .key = 6, .kind = ROWS_COLUMN_WORDS},
+    {.name = "text", .shape = 5, .key = 7, .kind = ROWS_COLUMN_WORDS},
+    {.name = "time", .shape = 5, .key = 8, .kind = ROWS_COLUMN_WORDS},
+    {.name = "to", .shape = 5, .key = 10, .kind = ROWS_COLUMN_LINK,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Open", .thing = "night"},
+};
+static const rows_table merge_later_table = {.columns = merge_later_fields, .shape = 5, .column_count = 5};
 
 static unsigned char merge_coming_buf[MERGE_PLACE_BYTES];
 static unsigned char merge_past_buf[MERGE_PLACE_BYTES];
@@ -74,6 +101,8 @@ static void merge_put_upcoming(rows *builder, const void *subject) {
         rows_text_data(builder, CALENDAR_VIEW_KEY_EVENT, core_str_from_cstr(item->event));
         rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(item->event));
         rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr(item->title));
+        rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE_SHORT, core_str_from_cstr(item->title));
+        rows_text_data(builder, CALENDAR_VIEW_KEY_END_WORDS, core_str_from_cstr(item->state_words[0] != '\0' ? item->state_words : item->start));
         rows_text_data(builder, CALENDAR_VIEW_KEY_START, core_str_from_cstr(item->start));
         rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr(item->state));
         rows_text_data(builder, CALENDAR_VIEW_KEY_STATE_WORDS, core_str_from_cstr(item->state_words));
@@ -98,6 +127,33 @@ static void merge_read_entries(const rows_data *outer, rows_place root) {
         merge_copy(entry->entry_id, sizeof entry->entry_id, rows_data_text(&inner, place, core_str_from_cstr("id"), digits));
         merge_copy(entry->day, sizeof entry->day, rows_data_text(&inner, place, core_str_from_cstr("day"), digits));
         merge_copy(entry->text, sizeof entry->text, rows_data_text(&inner, place, core_str_from_cstr("text"), digits));
+    }
+}
+
+static void merge_read_later(const rows_data *outer, rows_place root) {
+    rows_data inner;
+    rows_place place = {0};
+    char digits[ROWS_DIGITS_BYTES];
+    if (!rows_data_open(&inner, outer->tail + root.start, root.end - root.start, &merge_later_table)) return;
+    while (rows_data_next(&inner, &place) && merge_view.later_count < MERGE_ROW_CAP) {
+        merge_later_view *night = &merge_view.later[merge_view.later_count++];
+        merge_copy(night->entry_id, sizeof night->entry_id, rows_data_text(&inner, place, core_str_from_cstr("id"), digits));
+        merge_copy(night->text, sizeof night->text, rows_data_text(&inner, place, core_str_from_cstr("text"), digits));
+        merge_copy(night->day, sizeof night->day, rows_data_text(&inner, place, core_str_from_cstr("day"), digits));
+        merge_copy(night->time, sizeof night->time, rows_data_text(&inner, place, core_str_from_cstr("time"), digits));
+        merge_copy(night->link, sizeof night->link, rows_data_text(&inner, place, core_str_from_cstr("to"), digits));
+    }
+}
+
+static void merge_read_after(const rows_data *outer, rows_place root) {
+    rows_data inner;
+    rows_place place = {0};
+    char digits[ROWS_DIGITS_BYTES];
+    if (!rows_data_open(&inner, outer->tail + root.start, root.end - root.start, &merge_after_table)) return;
+    while (rows_data_next(&inner, &place)) {
+        merge_view.after_count += 1u;
+        merge_copy(merge_view.after, sizeof merge_view.after, rows_data_text(&inner, place, core_str_from_cstr("text"), digits));
+        merge_read_later(&inner, place);
     }
 }
 
@@ -128,6 +184,7 @@ static bool merge_run(const merge_src_spec *coming, const merge_src_spec *past, 
         merge_copy(merge_view.chosen, sizeof merge_view.chosen,
                    rows_data_text(&out_data, root, core_str_from_cstr("chosen"), digits));
         merge_read_entries(&out_data, root);
+        merge_read_after(&out_data, root);
     }
     return true;
 }
@@ -199,7 +256,39 @@ static void t_forty_and_twenty_on_the_same_day_stay_bounded(ctest_t *test) {
     CHECK_EQ_STR(test, merge_view.entries[59].entry_id, "sd60");
 }
 
+static void t_the_nights_after_the_month_stand_below_it(ctest_t *test) {
+    int64_t now = merge_utc("2026-12-28", 18, 0);
+    merge_row_spec rows[4] = {merge_make("c1", "Cedar Night", "2026-12-30", "open"), merge_make("c2", "Year End", "2026-12-31", "open"),
+                              merge_make("c3", "Harbour Sound", "2027-01-01", "open"), merge_make("c4", "Lantern Room", "2027-02-06", "completed")};
+    merge_src_spec coming = {.rows = rows, .count = 4};
+    merge_src_spec past = {0};
+    CHECK(test, merge_run(&coming, &past, now));
+    CHECK_EQ_U64(test, merge_view.entry_count, 4);
+    CHECK_EQ_U64(test, merge_view.after_count, 1);
+    CHECK_EQ_STR(test, merge_view.after, "After December");
+    CHECK_EQ_U64(test, merge_view.later_count, 2);
+    CHECK_EQ_STR(test, merge_view.later[0].entry_id, "c3");
+    CHECK_EQ_STR(test, merge_view.later[0].text, "Harbour Sound");
+    CHECK_EQ_STR(test, merge_view.later[0].day, "Fri 1 Jan");
+    CHECK_EQ_STR(test, merge_view.later[0].time, "22:00");
+    CHECK_EQ_STR(test, merge_view.later[0].link, "night:2027-01-01");
+    CHECK_EQ_STR(test, merge_view.later[1].day, "Sat 6 Feb");
+}
+
+static void t_the_month_is_that_of_the_chosen_day(ctest_t *test) {
+    int64_t now = merge_utc("2026-12-28", 18, 0);
+    merge_row_spec rows[2] = {merge_make("c1", "Harbour Sound", "2027-01-02", "open"), merge_make("c2", "Lantern Room", "2027-01-31", "open")};
+    merge_src_spec coming = {.rows = rows, .count = 2};
+    merge_src_spec past = {0};
+    CHECK(test, merge_run(&coming, &past, now));
+    CHECK_EQ_STR(test, merge_view.chosen, "2027-01-02");
+    CHECK_EQ_U64(test, merge_view.after_count, 0);
+    CHECK_EQ_U64(test, merge_view.later_count, 0);
+}
+
 CTEST_SUITE("month_merge",
             {"a_running_night_before_a_past_one_is_shown", t_a_running_night_before_a_past_one_is_shown},
             {"on_the_same_day_past_stands_before_coming", t_on_the_same_day_past_stands_before_coming},
-            {"forty_and_twenty_on_the_same_day_stay_bounded", t_forty_and_twenty_on_the_same_day_stay_bounded})
+            {"forty_and_twenty_on_the_same_day_stay_bounded", t_forty_and_twenty_on_the_same_day_stay_bounded},
+            {"the_nights_after_the_month_stand_below_it", t_the_nights_after_the_month_stand_below_it},
+            {"the_month_is_that_of_the_chosen_day", t_the_month_is_that_of_the_chosen_day})

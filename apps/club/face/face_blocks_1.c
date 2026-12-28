@@ -261,16 +261,28 @@ static const char face_block_month_document[] =
     "{\"surfaceId\":\"month\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":"
     "{\"extensions\":{\"simple_screen\":{\"title\":\"The month\",\"icon\":\"calendarToday\",\"sources\":{\"month\":{\"read\":"
     "\"club.month\",\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/month"
-    "/rows\",\"componentId\":\"m\"}},{\"id\":\"m\",\"component\":\"Column\",\"children\":[\"h\",\"t\",\"c\"]},{\"id\":\"h\","
-    "\"component\":\"Text\",\"juiSize\":\"title\",\"juiVerbatim\":true,\"text\":{\"@path\":\"headline\"}},{\"id\":\"t\",\"com"
-    "ponent\":\"Column\",\"children\":{\"path\":\"troubles\",\"componentId\":\"r\"}},{\"id\":\"r\",\"component\":\"Row\",\"al"
-    "ign\":\"start\",\"children\":[\"w\",\"x\"]},{\"id\":\"w\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"warn"
-    "ing\"},{\"id\":\"x\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"},\"weight\":1},{\"id\":\"c"
-    "\",\"component\":\"Calendar\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"value\":{\"@path\":\"chosen\""
-    "},\"today\":{\"@path\":\"today\"},\"emptyText\":{\"@path\":\"empty_words\"},\"children\":{\"path\":\"entries\",\"compone"
-    "ntId\":\"e\"}},{\"id\":\"e\",\"component\":\"CalendarEntry\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\","
-    "\"day\":{\"@path\":\"day\"},\"text\":{\"@path\":\"text\"},\"time\":{\"@path\":\"time\"},\"state\":{\"@path\":\"state\"},"
-    "\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}}]}";
+    "/rows\",\"componentId\":\"m\"}},{\"id\":\"m\",\"component\":\"Column\",\"children\":[\"h\",\"t\",\"c\",\"a\"]},{\"id\":"
+    "\"h\",\"component\":\"Text\",\"juiSize\":\"title\",\"juiVerbatim\":true,\"text\":{\"@path\":\"headline\"}},{\"id\":\"t\""
+    ",\"component\":\"Column\",\"children\":{\"path\":\"troubles\",\"componentId\":\"r\"}},{\"id\":\"r\",\"component\":\"Row"
+    "\",\"align\":\"start\",\"children\":[\"w\",\"x\"]},{\"id\":\"w\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\""
+    ":\"warning\"},{\"id\":\"x\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"},\"weight\":1},{\"i"
+    "d\":\"c\",\"component\":\"Calendar\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"value\":{\"@path\":\"c"
+    "hosen\"},\"today\":{\"@path\":\"today\"},\"emptyText\":{\"@path\":\"empty_words\"},\"children\":{\"path\":\"entries\",\""
+    "componentId\":\"e\"}},{\"id\":\"e\",\"component\":\"CalendarEntry\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.for"
+    "m.v1\",\"day\":{\"@path\":\"day\"},\"text\":{\"@path\":\"text\"},\"time\":{\"@path\":\"time\"},\"state\":{\"@path\":\"st"
+    "ate\"},\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"a\",\"component\":\""
+    "Column\",\"children\":{\"path\":\"after\",\"componentId\":\"ac\"}},{\"id\":\"ac\",\"component\":\"Card\",\"child\":\"ai"
+    "\"},{\"id\":\"ai\",\"component\":\"Column\",\"children\":[\"aw\",\"an\"]},{\"id\":\"aw\",\"component\":\"Text\",\"juiVer"
+    "batim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"an\",\"component\":\"Column\",\"juiRows\":true,"
+    "\"children\":{\"path\":\"nights\",\"componentId\":\"n\"}},{\"id\":\"n\",\"component\":\"Button\",\"variant\":\"borderles"
+    "s\",\"child\":\"nl\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"nl\","
+    "\"component\":\"Row\",\"align\":\"center\",\"children\":[\"nw\",\"ng\"]},{\"id\":\"nw\",\"component\":\"Column\",\"weigh"
+    "t\":1,\"children\":[\"nt\",\"nu\"]},{\"id\":\"nt\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"tex"
+    "t\"}},{\"id\":\"nu\",\"component\":\"Row\",\"children\":[\"nd\",\"no\",\"ns\"]},{\"id\":\"nd\",\"component\":\"Text\",\""
+    "juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"day\"}},{\"id\":\"no\",\"component\":\"Text\",\"juiTone\""
+    ":\"quiet\",\"@accessibility\":{\"hidden\":true},\"text\":\"\302\267\"},{\"id\":\"ns\",\"component\":\"Text\",\"juiVerbat"
+    "im\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"time\"}},{\"id\":\"ng\",\"component\":\"Icon\",\"name\":\"arrowFor"
+    "ward\",\"juiTone\":\"quiet\"}]}";
 static const face_given face_block_month_coming_given[] = {{.argument = "limit", .fixed = "40"}, {.argument = "later", .fixed = "0"}};
 static const face_given face_block_month_past_given[] = {{.argument = "limit", .fixed = "20"}, {.argument = "past", .fixed = "1"}};
 static const face_source face_block_month_sources[] = {
@@ -321,39 +333,6 @@ static const face_source face_block_products_sources[] = {
     {.name = "drinks", .look = &club_look_pos_list_products, .also = face_block_products_drinks_also, .also_count = 1},
 };
 
-static const char face_block_product_document[] =
-    "{\"surfaceId\":\"product\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata"
-    "\":{\"extensions\":{\"simple_screen\":{\"title\":\"One drink\",\"icon\":\"info\",\"sources\":{\"drink\":{\"read\":\"pos."
-    "product\",\"args\":{\"product\":{\"param\":\"thing\"}},\"rows\":1},\"recipe\":{\"read\":\"recipes.get\",\"args\":{\"prod"
-    "uct\":{\"param\":\"thing\"}},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"l"
-    "ost\",\"drink\",\"bare\",\"recipe\"]},{\"id\":\"lost\",\"component\":\"Column\",\"children\":{\"path\":\"/drink/none\","
-    "\"componentId\":\"lost_words\"}},{\"id\":\"lost_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":"
-    "\"text\"}},{\"id\":\"drink\",\"component\":\"Column\",\"children\":{\"path\":\"/drink/rows\",\"componentId\":\"drink_all"
-    "\"}},{\"id\":\"drink_all\",\"component\":\"Column\",\"children\":[\"drink_line\",\"notes\"]},{\"id\":\"drink_line\",\"co"
-    "mponent\":\"Row\",\"align\":\"center\",\"children\":[\"drink_name\",\"drink_price\"]},{\"id\":\"drink_name\",\"component"
-    "\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"drink_price\",\"component\":\"Tex"
-    "t\",\"juiVerbatim\":true,\"text\":{\"@path\":\"price\"}},{\"id\":\"notes\",\"component\":\"Column\",\"children\":{\"path"
-    "\":\"notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\""
-    ":\"words\"}},{\"id\":\"bare\",\"component\":\"Column\",\"children\":{\"path\":\"/recipe/none\",\"componentId\":\"bare_wo"
-    "rds\"}},{\"id\":\"bare_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"reci"
-    "pe\",\"component\":\"Column\",\"children\":{\"path\":\"/recipe/rows\",\"componentId\":\"recipe_all\"}},{\"id\":\"recipe_"
-    "all\",\"component\":\"Column\",\"children\":[\"recipe_notes\",\"parts\",\"plain\"]},{\"id\":\"recipe_notes\",\"component"
-    "\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"recipe_note\"}},{\"id\":\"recipe_note\",\"component\":"
-    "\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"parts\",\"component\":\"Column\",\"juiRows\":tru"
-    "e,\"children\":{\"path\":\"parts\",\"componentId\":\"part\"}},{\"id\":\"part\",\"component\":\"Button\",\"variant\":\"bo"
-    "rderless\",\"child\":\"part_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},"
-    "{\"id\":\"part_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"part_words\",\"part_go\"]},{\"id\":\"pa"
-    "rt_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@call\":\"formatString\",\"args\":{\"val"
-    "ue\":\"${amount} ${name}\"}}},{\"id\":\"part_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\""
-    "},{\"id\":\"plain\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"plain\",\"componentId\":\"plain_w"
-    "ords\"}},{\"id\":\"plain_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args"
-    "\":{\"value\":\"${amount} ${name}\"}}}]}";
-static const char *const face_block_product_recipe_also[] = {"id", "parts/id", "plain/id"};
-static const face_source face_block_product_sources[] = {
-    {.name = "drink", .look = &club_look_pos_product},
-    {.name = "recipe", .look = &club_look_recipes_get, .also = face_block_product_recipe_also, .also_count = 3},
-};
-
 const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
     {.name = "tonight", .document = face_block_tonight_document, .sources = face_block_tonight_sources, .join = face_join_tonight, .joined = &night_table,
      .number = 1, .source_count = 3},
@@ -371,5 +350,4 @@ const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
      .number = 8, .source_count = 2},
     {.name = "categories", .document = face_block_categories_document, .sources = face_block_categories_sources, .number = 21, .source_count = 1},
     {.name = "products", .document = face_block_products_document, .sources = face_block_products_sources, .number = 22, .source_count = 2},
-    {.name = "product", .document = face_block_product_document, .sources = face_block_product_sources, .number = 23, .source_count = 2},
 };

@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "month",
     srcs = [
+        "src/month_after.c",
         "src/month_emit.c",
         "src/month_join.c",
         "src/month_table.c",
@@ -13,6 +14,7 @@ c_library(
     ],
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/shared/venue_calendar:venue_calendar",

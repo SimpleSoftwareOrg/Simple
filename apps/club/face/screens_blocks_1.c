@@ -117,7 +117,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "The nights of the month, and what is on from the chosen day.",
      .number = 8, .since = 22, .reads = 2, .self_titled = true, .quiet = false,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 10, .kept = 1728, .drawn = 20}, .needs_place = "",
+     .weight = {.parts = 25, .kept = 3520, .drawn = 50}, .needs_place = "",
      .pages = screens_blocks_month_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "categories", .title = "The menu",
      .says = "The groups of the menu, and how much of each is on sale.",

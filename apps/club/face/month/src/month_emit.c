@@ -130,4 +130,5 @@ void month_emit_with_coming(rows *builder, const month_ask *ask, const month_lis
     month_finish_header(builder, ask, head, &base);
     month_merge_entries(builder, &past, coming);
     if (!month_read_ready(ask->past_state, ask->past)) month_emit_past_trouble(builder);
+    month_emit_after_month(builder, coming, head->chosen_day);
 }

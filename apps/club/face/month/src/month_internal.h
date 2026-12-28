@@ -6,7 +6,9 @@
 enum {
     MONTH_SHAPE_MONTH = 1,
     MONTH_SHAPE_ENTRY = 2,
-    MONTH_SHAPE_TROUBLE = 3
+    MONTH_SHAPE_TROUBLE = 3,
+    MONTH_SHAPE_AFTER = 4,
+    MONTH_SHAPE_LATER = 5
 };
 
 enum {
@@ -75,6 +77,7 @@ void month_collect_coming(const month_ask *ask, month_list *coming, bool *cut);
 void month_compute_head(const month_list *coming, int32_t today, month_coming_head *head);
 void month_collect_past(const month_ask *ask, const month_list *coming, month_list *past, bool *extra_cut);
 void month_merge_entries(rows *builder, const month_list *past, const month_list *coming);
+void month_emit_after_month(rows *builder, const month_list *coming, int32_t chosen);
 void month_emit_with_coming(rows *builder, const month_ask *ask, const month_list *coming, const month_coming_head *head);
 
 #endif

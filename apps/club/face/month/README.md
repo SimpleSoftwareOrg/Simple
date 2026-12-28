@@ -16,6 +16,8 @@ Outer shape: `MONTH` (always one row, `id = "month"`).
 | `MONTH`, outer | `id`, `headline`, `today`, `chosen`, `empty_words` | open |
 | `ENTRY`, `entries` | `id`, `day`, `text`, `time`, `state`, `to` (link, thing `night`) | open |
 | `TROUBLE`, `troubles` | `id`, `text` | open |
+| `AFTER`, `after` | `id`, `text`; no row or one | open |
+| `LATER`, `nights` in `after` | `id`, `text`, `day`, `time`, `to` (link, thing `night`) | open |
 
 ## Rules
 
@@ -28,6 +30,7 @@ Outer shape: `MONTH` (always one row, `id = "month"`).
 - `empty_words` is `"No event on this day."` when the past read is whole, else `"No event shown for this day. Older nights may be missing."`.
 - Failed `coming` sets `headline` to `"The coming nights could not be read just now."` and `chosen` to `today`.
 - Failed `past` adds one trouble row `"The earlier nights could not be read just now."`.
+- The grid names only the nights of the month it shows. `after` holds the `coming` nights after the month of `chosen`, under the words "After December"; without such a night there is no row.
 - Rows missing `event`, `title`, or `to`, or with `night` outside `1..WORDS_LAST_DAY`, are ignored.
 
 ## Bounds
