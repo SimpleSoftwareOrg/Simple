@@ -7,6 +7,15 @@
 
 enum { KIT_DAY = 20791, KIT_SINCE = 20700, KIT_BAR = 1, KIT_DOORMAN = 2, KIT_UNNAMED = 3, KIT_CLEANER = 4 };
 
+typedef struct kit_said {
+    uint32_t line;
+    int32_t day;
+    uint8_t event;
+    uint8_t part;
+    uint8_t state;
+    int64_t cents;
+} kit_said;
+
 extern costs_book kit_book;
 extern money_venue_venue kit_venue;
 extern money_sales_shared_sales kit_sales_state;
@@ -16,8 +25,8 @@ void kit_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number);
 uint32_t kit_line(uint8_t how, uint8_t result);
 uint32_t kit_rate(uint32_t line, int64_t cents, uint16_t vat);
 uint32_t kit_position(uint32_t line, uint8_t position);
-uint32_t kit_entry(uint32_t line, int32_t day, uint8_t event, uint8_t part, uint8_t state, int64_t cents);
-uint32_t kit_bill(uint32_t line, int32_t day, uint8_t event, uint8_t part, int64_t cents);
+uint32_t kit_entry(kit_said given);
+uint32_t kit_bill(kit_said given);
 uint32_t kit_vat(uint16_t bar, uint16_t door, uint8_t said);
 void kit_salaried(uint32_t person);
 void kit_sales(int32_t day, int64_t bar, int64_t door, int64_t other);

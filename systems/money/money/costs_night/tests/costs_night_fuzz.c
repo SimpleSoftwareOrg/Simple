@@ -36,22 +36,62 @@ static int32_t take_day(feed *from) {
     return KIT_DAY + take(from) % 3 - 1;
 }
 
+typedef struct drawn {
+    uint32_t line;
+    uint8_t event;
+    uint8_t part;
+    uint8_t position;
+} drawn;
+
+static void one_setting(feed *from, const drawn *at, uint8_t which) {
+    if (which == 0 && kit_book.n_lines < FUZZ_LINES) {
+        uint8_t how = take(from) % 6 + 1;
+        kit_line(how, take(from) % 4 + 1);
+    } else if (which == 1 && kit_book.n_rates < 24) {
+        int64_t cents = take(from) * 100;
+        kit_rate(at->line, cents, (take(from) * 40) & UINT16_MAX);
+    } else if (which == 2 && kit_book.n_positions < 8) kit_position(at->line, at->position);
+}
+
+static void one_said(feed *from, const drawn *at, uint8_t which) {
+    kit_said given = {.line = at->line, .event = at->event, .part = at->part};
+    given.day = take_day(from);
+    if (which == 3 && kit_book.n_entries < 24) {
+        given.state = take(from) % 3 + 1;
+        given.cents = take(from) * 7;
+        kit_entry(given);
+    } else if (which == 4 && kit_book.n_bills < 12) {
+        given.cents = take_wild(from);
+        kit_bill(given);
+    }
+}
+
+static void one_vat(feed *from) {
+    uint16_t bar = (take(from) * 40) & UINT16_MAX;
+    uint16_t door = (take(from) * 40) & UINT16_MAX;
+    if (kit_book.n_income < 8) kit_vat(bar, door, take(from) % 8);
+}
+
+static void one_change(feed *from, const drawn *at, uint8_t which) {
+    if (which == 5) one_vat(from);
+    else if (which == 6 && kit_book.n_salaried < 4) kit_salaried(take(from) % 5);
+    else if (which == 7) {
+        uint32_t person = take(from) % 6;
+        kit_shift(at->event + 1, at->position, person, take(from) * 100 - 100);
+    } else if (which == 8 && take(from) % 2 == 0) kit_cancel(at->event);
+    else if (which == 8) kit_drop(at->event);
+}
+
 static void one_fact(feed *from) {
     uint8_t which = take(from) % 9;
-    uint32_t line = kit_book.n_lines == 0 ? 1 : take(from) % kit_book.n_lines + 1;
-    uint8_t event = take(from) % 4;
-    uint8_t part = take(from) % 3;
-    uint8_t position = take(from) % 5;
-    if (which == 0 && kit_book.n_lines < FUZZ_LINES) kit_line(take(from) % 6 + 1, take(from) % 4 + 1);
-    else if (which == 1 && kit_book.n_rates < 24) kit_rate(line, take(from) * 100, (uint16_t)(take(from) * 40));
-    else if (which == 2 && kit_book.n_positions < 8) kit_position(line, position);
-    else if (which == 3 && kit_book.n_entries < 24) kit_entry(line, take_day(from), event, part, take(from) % 3 + 1, take(from) * 7);
-    else if (which == 4 && kit_book.n_bills < 12) kit_bill(line, take_day(from), event, part, take_wild(from));
-    else if (which == 5 && kit_book.n_income < 8) kit_vat(take(from) * 40, take(from) * 40, take(from) % 8);
-    else if (which == 6 && kit_book.n_salaried < 4) kit_salaried(take(from) % 5);
-    else if (which == 7) kit_shift(event + 1, position, take(from) % 6, (int32_t)take(from) * 100 - 100);
-    else if (which == 8 && take(from) % 2 == 0) kit_cancel(event);
-    else if (which == 8) kit_drop(event);
+    drawn at = {.line = 1};
+    if (kit_book.n_lines != 0) at.line = take(from) % kit_book.n_lines + 1;
+    at.event = take(from) % 4;
+    at.part = take(from) % 3;
+    at.position = take(from) % 5;
+    if (which < 3) one_setting(from, &at, which);
+    else if (which < 5) one_said(from, &at, which);
+    else one_change(from, &at, which);
 }
 
 static void build(feed *from) {
@@ -66,20 +106,24 @@ static void build(feed *from) {
     while (from->left != 0) one_fact(from);
 }
 
-static void require_sums(const costs_night *night) {
+static void require_rows(const costs_night *night) {
     int64_t sum = 0;
     int64_t below = 0;
     uint32_t unknown = 0;
     bool wrapped = false;
     for (uint32_t index = 0; index < night->n_rows; index++) {
         const costs_night_row *row = &night->row[index];
+        int64_t *into = row->below ? &below : &sum;
         require(index == 0 || row->line > night->row[index - 1].line);
         require(row->known == (row->why == COSTS_WHY_NONE));
-        wrapped |= __builtin_add_overflow(row->below ? below : sum, row->cents, row->below ? &below : &sum);
+        wrapped |= __builtin_add_overflow(*into, row->cents, into);
         if (!row->below && !row->known) unknown++;
     }
     require(night->n_unknown == unknown);
     if (!wrapped) require(night->cost_cents == sum && night->below_cents == below);
+}
+
+static void require_left(const costs_night *night) {
     require(night->left_known == (night->reasons == 0));
     if (!night->left_known) return;
     require(night->n_unknown == 0 && night->n_loose == 0 && night->income.state == COSTS_NIGHT_SALES_KNOWN);
@@ -92,7 +136,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static costs_night_place places[FUZZ_PLACES];
     build(&from);
     memcpy(&first, kit_reckon(KIT_DAY), sizeof first);
-    require_sums(&first);
+    require_rows(&first);
+    require_left(&first);
     require(memcmp(&first, kit_reckon(KIT_DAY), sizeof first) == 0);
     for (uint32_t line = 1; line <= kit_book.n_lines; line++) {
         size_t count = kit_places(KIT_DAY, line, places, FUZZ_PLACES);

@@ -6,8 +6,7 @@
 #include "systems/money/money/costs_night/src/costs_night_part.h"
 
 typedef struct places_taking {
-    costs_night_place *out;
-    size_t cap;
+    costs_night_list into;
     size_t count;
 } places_taking;
 
@@ -49,14 +48,15 @@ void costs_night_reckon(const costs_night_input *input, costs_night_scratch *scr
 
 static void keep_place(void *context, const costs_night_place *place) {
     places_taking *taking = context;
-    if (taking->count < taking->cap) taking->out[taking->count] = *place;
+    if (taking->count < taking->into.cap) taking->into.place[taking->count] = *place;
     taking->count++;
 }
 
-size_t costs_night_places(const costs_night_input *input, costs_night_scratch *scratch, uint32_t line, costs_night_place *out,
-                          size_t cap) {
-    places_taking taking = {.out = out, .cap = out == NULL ? 0 : cap};
+size_t costs_night_places(const costs_night_input *input, costs_night_scratch *scratch, uint32_t line,
+                          costs_night_list *list) {
+    places_taking taking = {.count = 0};
     costs_night_walk walk = {.input = input, .scratch = scratch, .line = line, .visit = keep_place, .context = &taking};
+    if (list != NULL && list->place != NULL) taking.into = *list;
     if (!costs_night_day_fits(input->day)) return 0;
     costs_night_gather(input, scratch);
     costs_night_walk_line(&walk);

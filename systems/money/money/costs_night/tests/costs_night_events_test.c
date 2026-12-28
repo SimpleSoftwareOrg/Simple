@@ -18,7 +18,7 @@ static uint32_t a_door_line(void) {
 
 static void t_a_moved_event_takes_its_entry_along(ctest_t *test) {
     uint32_t line = a_door_line();
-    kit_entry(line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_REAL, 6000);
+    kit_entry((kit_said){line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_REAL, 6000});
     CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY), line)->cents, 6000);
     kit_move(1, LATER);
     CHECK_EQ_I64(test, kit_row(kit_reckon(LATER), line)->cents, 6000);
@@ -27,7 +27,7 @@ static void t_a_moved_event_takes_its_entry_along(ctest_t *test) {
 
 static void t_a_moved_event_takes_its_share_along(ctest_t *test) {
     uint32_t line = a_door_line();
-    kit_bill(line, KIT_DAY, 1, 0, 2500);
+    kit_bill((kit_said){line, KIT_DAY, 1, 0, 0, 2500});
     kit_move(1, LATER);
     CHECK_EQ_I64(test, kit_row(kit_reckon(LATER), line)->cents, 2500);
     CHECK_EQ_U64(test, kit_reckon(KIT_DAY)->n_rows, 0);
@@ -36,7 +36,7 @@ static void t_a_moved_event_takes_its_share_along(ctest_t *test) {
 static void t_an_event_gone_from_the_calendar_keeps_the_stored_day(ctest_t *test) {
     uint32_t line = a_door_line();
     const costs_night_row *row;
-    kit_entry(line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_REAL, 6000);
+    kit_entry((kit_said){line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_REAL, 6000});
     kit_drop(1);
     row = kit_row(kit_reckon(KIT_DAY), line);
     CHECK_EQ_I64(test, row->cents, 6000);
@@ -50,7 +50,7 @@ static void t_two_events_are_two_places(ctest_t *test) {
     kit_event(2, KIT_DAY, 2);
     kit_shift(1, KIT_DOORMAN, 3, 4000);
     kit_shift(2, KIT_DOORMAN, 4, 4000);
-    kit_entry(line, KIT_DAY, 2, 0, MONEY_COSTS_ENTRY_REAL, 100);
+    kit_entry((kit_said){line, KIT_DAY, 2, 0, MONEY_COSTS_ENTRY_REAL, 100});
     CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY), line)->cents, 4100);
     CHECK_EQ_U64(test, kit_places(KIT_DAY, line, places, 4), 2);
     CHECK_EQ_U64(test, places[0].event[0], 1);
@@ -64,7 +64,7 @@ static void t_a_cancelled_event_counts_what_is_real_and_no_estimate(ctest_t *tes
     const costs_night *night;
     kit_shift(1, KIT_DOORMAN, 3, 4000);
     kit_shift(1, KIT_UNNAMED, 7, 4000);
-    kit_entry(night_line, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_ESTIMATED, 900);
+    kit_entry((kit_said){night_line, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_ESTIMATED, 900});
     kit_cancel(1);
     night = kit_reckon(KIT_DAY);
     CHECK_EQ_I64(test, kit_row(night, line)->cents, 0);
@@ -72,7 +72,7 @@ static void t_a_cancelled_event_counts_what_is_real_and_no_estimate(ctest_t *tes
     CHECK_EQ_I64(test, kit_row(night, night_line)->cents, 0);
     CHECK_EQ_U64(test, night->n_loose, 0);
     CHECK_EQ_I64(test, night->cost_cents, 0);
-    kit_entry(night_line, KIT_DAY, 0, 1, MONEY_COSTS_ENTRY_REAL, 250);
+    kit_entry((kit_said){night_line, KIT_DAY, 0, 1, MONEY_COSTS_ENTRY_REAL, 250});
     night = kit_reckon(KIT_DAY);
     CHECK_EQ_I64(test, kit_row(night, night_line)->cents, 250);
     CHECK(test, (kit_row(night, night_line)->flags & COSTS_FLAG_GONE) != 0);
@@ -99,7 +99,7 @@ static void t_a_frozen_event_without_calendar_is_on_its_night(ctest_t *test) {
     held->state = MONEY_VENUE_ENTRY_FROZEN;
     held->start_utc = kit_venue.calendar.events[0].core.start_utc;
     held->end_utc = kit_venue.calendar.events[0].core.end_utc;
-    kit_entry(line, LATER, 1, 0, MONEY_COSTS_ENTRY_REAL, 50);
+    kit_entry((kit_said){line, LATER, 1, 0, MONEY_COSTS_ENTRY_REAL, 50});
     kit_drop(1);
     CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY), line)->cents, 50);
     CHECK_EQ_U64(test, kit_reckon(LATER)->n_rows, 0);

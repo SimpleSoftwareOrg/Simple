@@ -18,7 +18,7 @@ static uint32_t a_bar_line(void) {
 static void t_an_entry_takes_the_place_of_the_shift_list(ctest_t *test) {
     uint32_t line = a_bar_line();
     const costs_night *night;
-    kit_entry(line, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_ESTIMATED, 7000);
+    kit_entry((kit_said){line, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_ESTIMATED, 7000});
     night = kit_reckon(KIT_DAY);
     CHECK_EQ_I64(test, kit_row(night, line)->cents, 7000);
     CHECK_EQ_U64(test, kit_row(night, line)->from, COSTS_FROM_ENTRY);
@@ -30,7 +30,7 @@ static void t_a_second_payee_alone_leaves_the_first_not_known(ctest_t *test) {
     uint32_t line = a_bar_line();
     const costs_night *night;
     costs_night_place places[4];
-    kit_entry(line, KIT_DAY, 0, 1, MONEY_COSTS_ENTRY_REAL, 900);
+    kit_entry((kit_said){line, KIT_DAY, 0, 1, MONEY_COSTS_ENTRY_REAL, 900});
     night = kit_reckon(KIT_DAY);
     CHECK(test, !kit_row(night, line)->known);
     CHECK_EQ_U64(test, kit_row(night, line)->why, COSTS_WHY_NOT_KNOWN);

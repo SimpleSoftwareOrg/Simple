@@ -54,31 +54,31 @@ static void walk_place(const costs_night_walk *walk, costs_place *place, const c
     for (uint32_t part = 0; part <= UINT8_MAX; part++) {
         costs_night_place found;
         if (!has_part(&parts, part)) continue;
-        place->part = (uint8_t)part;
+        place->part = part & UINT8_MAX;
         found = (costs_night_place){.part = place->part, .source = costs_source_of(walk->input->book, place, around)};
         memcpy(found.event, place->event, sizeof found.event);
         if (found.source.from != COSTS_FROM_NOTHING) walk->visit(walk->context, &found);
     }
 }
 
+static void know_the_door(const costs_night_input *input, costs_around *around) {
+    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, input->day);
+    costs_income vat = costs_income_vat(input->book, input->day);
+    costs_night_till door;
+    if (sales == NULL || sales->source == MONEY_SOURCE_NONE) return;
+    if (sales->door_cents > MONEY_COSTS_CENTS_MAX || sales->door_cents < -MONEY_COSTS_CENTS_MAX) return;
+    costs_night_take_till(&door, sales->door_cents, vat.door_vat, (vat.said & MONEY_COSTS_INCOME_DOOR) != 0);
+    around->door_known = door.net_known;
+    around->door_net_cents = door.net_cents;
+}
+
 static costs_around around_of(const costs_night_walk *walk) {
     const costs_night_scratch *scratch = walk->scratch;
-    const money_sales_shared_night *sales = money_sales_shared_night_of(walk->input->sales, walk->input->day);
-    costs_income vat = costs_income_vat(walk->input->book, walk->input->day);
     bool gone = scratch->n_live == 0 && scratch->n_events != 0;
     costs_around around = {.events = scratch->events, .shifts = scratch->shifts, .gone = gone, .picked = walk->input->picked,
                            .n_events = gone ? scratch->n_events : scratch->n_live,
                            .n_shifts = gone ? scratch->n_shifts : scratch->n_live_shifts};
-    if (sales == NULL || sales->source == MONEY_SOURCE_NONE) return around;
-    if (sales->door_cents > MONEY_COSTS_CENTS_MAX || sales->door_cents < -MONEY_COSTS_CENTS_MAX) return around;
-    if (sales->door_cents != 0 && (vat.said & MONEY_COSTS_INCOME_DOOR) == 0) return around;
-    around.door_known = true;
-    around.door_net_cents = sales->door_cents;
-    if (sales->door_cents != 0) {
-        int64_t whole = 10000 + (int64_t)vat.door_vat;
-        int64_t scaled = sales->door_cents * 10000;
-        around.door_net_cents = (scaled + (scaled < 0 ? -whole : whole) / 2) / whole;
-    }
+    know_the_door(walk->input, &around);
     return around;
 }
 
@@ -131,7 +131,8 @@ static void walk_left_event(const costs_night_walk *walk, left_events *seen, con
         walk->scratch->over = true;
         return;
     }
-    memcpy(seen->event[seen->count++], stored->event, MONEY_COSTS_ID_BYTES);
+    memcpy(seen->event[seen->count], stored->event, MONEY_COSTS_ID_BYTES);
+    seen->count++;
     memcpy(place.event, stored->event, sizeof place.event);
     around.n_events = 0;
     around.gone = true;

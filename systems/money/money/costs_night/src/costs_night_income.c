@@ -18,7 +18,7 @@ static int64_t without_vat(int64_t gross, uint16_t vat) {
     return (scaled + (scaled < 0 ? -whole : whole) / 2) / whole;
 }
 
-static void take_till(costs_night_till *till, int64_t gross, uint16_t vat, bool said) {
+void costs_night_take_till(costs_night_till *till, int64_t gross, uint16_t vat, bool said) {
     till->gross_cents = gross;
     till->vat = said ? vat : 0;
     till->net_known = said || gross == 0;
@@ -26,9 +26,9 @@ static void take_till(costs_night_till *till, int64_t gross, uint16_t vat, bool 
 }
 
 static void take_tills(const money_sales_shared_night *sales, const costs_income *vat, costs_night_income *income) {
-    take_till(&income->till[COSTS_NIGHT_BAR], sales->bar_cents, vat->bar_vat, (vat->said & MONEY_COSTS_INCOME_BAR) != 0);
-    take_till(&income->till[COSTS_NIGHT_DOOR], sales->door_cents, vat->door_vat, (vat->said & MONEY_COSTS_INCOME_DOOR) != 0);
-    take_till(&income->till[COSTS_NIGHT_OTHER], sales->other_reg_cents, vat->other_vat,
+    costs_night_take_till(&income->till[COSTS_NIGHT_BAR], sales->bar_cents, vat->bar_vat, (vat->said & MONEY_COSTS_INCOME_BAR) != 0);
+    costs_night_take_till(&income->till[COSTS_NIGHT_DOOR], sales->door_cents, vat->door_vat, (vat->said & MONEY_COSTS_INCOME_DOOR) != 0);
+    costs_night_take_till(&income->till[COSTS_NIGHT_OTHER], sales->other_reg_cents, vat->other_vat,
               (vat->said & MONEY_COSTS_INCOME_OTHER) != 0);
 }
 

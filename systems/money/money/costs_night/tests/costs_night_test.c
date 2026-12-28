@@ -25,11 +25,11 @@ static void twelve_lines(void) {
     kit_rate(line[4], 100000, 0);
     kit_rate(line[5], 1000, 0);
     kit_rate(line[6], 1200, 2000);
-    kit_entry(line[7], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 3000);
-    kit_bill(line[8], KIT_DAY, 0, 0, 4500);
-    kit_entry(line[9], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 700);
+    kit_entry((kit_said){line[7], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 3000});
+    kit_bill((kit_said){line[8], KIT_DAY, 0, 0, 0, 4500});
+    kit_entry((kit_said){line[9], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 700});
     kit_rate(line[10], 300, 0);
-    kit_entry(line[11], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 99000);
+    kit_entry((kit_said){line[11], KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 99000});
 }
 
 static void full_night(void) {
@@ -132,8 +132,8 @@ static void t_a_credit_note_and_a_loss_are_negative(ctest_t *test) {
     uint32_t line;
     kit_reset();
     line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
-    kit_bill(line, KIT_DAY, 0, 0, 5000);
-    kit_bill(line, KIT_DAY, 0, 1, -800);
+    kit_bill((kit_said){line, KIT_DAY, 0, 0, 0, 5000});
+    kit_bill((kit_said){line, KIT_DAY, 0, 1, 0, -800});
     kit_sales(KIT_DAY, 0, 0, 0);
     night = kit_reckon(KIT_DAY);
     CHECK_EQ_I64(test, kit_row(night, line)->cents, 4200);
@@ -170,8 +170,8 @@ static void t_one_night_and_the_whole_month_pick_the_same(ctest_t *test) {
     costs_night_input input = {&kit_book, &kit_venue, &kit_sales_state, &month, KIT_DAY};
     const costs_night *alone;
     full_night();
-    kit_entry(8, KIT_DAY + 1, 0, 0, MONEY_COSTS_ENTRY_REAL, 11);
-    kit_bill(9, KIT_DAY + 2, 0, 0, 12);
+    kit_entry((kit_said){8, KIT_DAY + 1, 0, 0, MONEY_COSTS_ENTRY_REAL, 11});
+    kit_bill((kit_said){9, KIT_DAY + 2, 0, 0, 0, 12});
     alone = kit_reckon(KIT_DAY);
     costs_pick(&kit_book, KIT_DAY - 20, KIT_DAY + 10, &month);
     costs_night_reckon(&input, &scratch, &answer);

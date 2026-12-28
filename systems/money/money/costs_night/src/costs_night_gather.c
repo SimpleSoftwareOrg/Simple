@@ -16,7 +16,7 @@ static uint32_t quarters_of(const money_venue_shifts_shift *shift) {
     int64_t seconds = 0;
     if (__builtin_sub_overflow(shift->end_utc, shift->start_utc, &seconds) || seconds <= 0) return 0;
     if (seconds > (int64_t)COSTS_NIGHT_QUARTER_SECONDS * MONEY_COSTS_NUMBER_MAX) return 0;
-    return (uint32_t)((seconds + COSTS_NIGHT_QUARTER_SECONDS / 2) / COSTS_NIGHT_QUARTER_SECONDS);
+    return ((seconds + COSTS_NIGHT_QUARTER_SECONDS / 2) / COSTS_NIGHT_QUARTER_SECONDS) & UINT32_MAX;
 }
 
 static void add_shift(costs_night_scratch *scratch, const money_venue_shifts_shift *seen) {
@@ -25,7 +25,8 @@ static void add_shift(costs_night_scratch *scratch, const money_venue_shifts_shi
         scratch->over = true;
         return;
     }
-    shift = &scratch->shifts[scratch->n_shifts++];
+    shift = &scratch->shifts[scratch->n_shifts];
+    scratch->n_shifts++;
     memset(shift, 0, sizeof *shift);
     memcpy(shift->event, scratch->held.identity, sizeof shift->event);
     shift->person = seen->person;
@@ -43,7 +44,8 @@ static void add_event(const costs_night_input *input, costs_night_scratch *scrat
         return;
     }
     scratch->cancelled[scratch->n_events] = cancelled;
-    event = &scratch->events[scratch->n_events++];
+    event = &scratch->events[scratch->n_events];
+    scratch->n_events++;
     memcpy(event->event, scratch->held.identity, sizeof event->event);
     memcpy(event->series, scratch->held.series, sizeof event->series);
     count = money_venue_shifts_view(input->venue, &scratch->held, scratch->view, MONEY_VENUE_PER_EVENT);

@@ -80,7 +80,8 @@ void costs_night_take_rows(const costs_night_input *input, costs_night_scratch *
         costs_night_walk walk = {.input = input, .scratch = scratch, .line = line, .visit = take_place, .context = &taking};
         costs_night_walk_line(&walk);
         if (taking.row.places == 0) continue;
-        out->row[out->n_rows++] = taking.row;
+        out->row[out->n_rows] = taking.row;
+        out->n_rows++;
         count_row(out, &taking.row);
     }
 }

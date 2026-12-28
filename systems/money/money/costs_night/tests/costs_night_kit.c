@@ -31,7 +31,8 @@ static uint32_t kit_fact(void) {
 }
 
 uint32_t kit_line(uint8_t how, uint8_t result) {
-    costs_line *line = &kit_book.line[kit_book.n_lines++];
+    costs_line *line = &kit_book.line[kit_book.n_lines];
+    kit_book.n_lines++;
     line->how = how;
     line->result = result;
     line->fact = kit_fact();
@@ -39,7 +40,8 @@ uint32_t kit_line(uint8_t how, uint8_t result) {
 }
 
 uint32_t kit_rate(uint32_t line, int64_t cents, uint16_t vat) {
-    money_costs_rate_set *said = &kit_book.rate[kit_book.n_rates++].said;
+    money_costs_rate_set *said = &kit_book.rate[kit_book.n_rates].said;
+    kit_book.n_rates++;
     said->fact = kit_fact();
     said->line = line;
     said->since_day = KIT_SINCE;
@@ -51,7 +53,8 @@ uint32_t kit_rate(uint32_t line, int64_t cents, uint16_t vat) {
 }
 
 uint32_t kit_position(uint32_t line, uint8_t position) {
-    costs_position *said = &kit_book.position[kit_book.n_positions++];
+    costs_position *said = &kit_book.position[kit_book.n_positions];
+    kit_book.n_positions++;
     said->fact = kit_fact();
     said->line = line;
     said->since_day = KIT_SINCE;
@@ -60,31 +63,34 @@ uint32_t kit_position(uint32_t line, uint8_t position) {
     return said->fact;
 }
 
-uint32_t kit_entry(uint32_t line, int32_t day, uint8_t event, uint8_t part, uint8_t state, int64_t cents) {
-    money_costs_entry_set *said = &kit_book.entry[kit_book.n_entries++].said;
+uint32_t kit_entry(kit_said given) {
+    money_costs_entry_set *said = &kit_book.entry[kit_book.n_entries].said;
+    kit_book.n_entries++;
     said->fact = kit_fact();
-    said->line = line;
-    said->day = day;
-    said->part = part;
-    said->state = state;
-    said->amount_cents = cents;
-    if (event != 0) kit_id(said->event, event);
+    said->line = given.line;
+    said->day = given.day;
+    said->part = given.part;
+    said->state = given.state != 0 ? given.state : MONEY_COSTS_ENTRY_REAL;
+    said->amount_cents = given.cents;
+    if (given.event != 0) kit_id(said->event, given.event);
     return said->fact;
 }
 
-uint32_t kit_bill(uint32_t line, int32_t day, uint8_t event, uint8_t part, int64_t cents) {
-    costs_bill *bill = &kit_book.bill[kit_book.n_bills++];
+uint32_t kit_bill(kit_said given) {
+    costs_bill *bill = &kit_book.bill[kit_book.n_bills];
+    kit_book.n_bills++;
     bill->said.fact = kit_fact();
-    bill->said.line = line;
+    bill->said.line = given.line;
     bill->said.count = 1;
-    bill->said.net_cents = cents;
-    bill->rows[0] = (money_costs_bill_row){.day = day, .part = part, .cents = cents};
-    if (event != 0) kit_id(bill->rows[0].event, event);
+    bill->said.net_cents = given.cents;
+    bill->rows[0] = (money_costs_bill_row){.day = given.day, .part = given.part, .cents = given.cents};
+    if (given.event != 0) kit_id(bill->rows[0].event, given.event);
     return bill->said.fact;
 }
 
 uint32_t kit_vat(uint16_t bar, uint16_t door, uint8_t said) {
-    money_costs_income_vat_set *fact = &kit_book.income[kit_book.n_income++];
+    money_costs_income_vat_set *fact = &kit_book.income[kit_book.n_income];
+    kit_book.n_income++;
     fact->fact = kit_fact();
     fact->since_day = KIT_SINCE;
     fact->bar_vat = bar;
@@ -95,7 +101,8 @@ uint32_t kit_vat(uint16_t bar, uint16_t door, uint8_t said) {
 }
 
 void kit_salaried(uint32_t person) {
-    money_costs_person_set *said = &kit_book.salaried[kit_book.n_salaried++];
+    money_costs_person_set *said = &kit_book.salaried[kit_book.n_salaried];
+    kit_book.n_salaried++;
     said->fact = kit_fact();
     said->since_day = KIT_SINCE;
     said->whom = person;
@@ -103,7 +110,8 @@ void kit_salaried(uint32_t person) {
 }
 
 void kit_sales(int32_t day, int64_t bar, int64_t door, int64_t other) {
-    money_sales_shared_night *night = &kit_sales_state.nights[kit_sales_state.n_nights++];
+    money_sales_shared_night *night = &kit_sales_state.nights[kit_sales_state.n_nights];
+    kit_sales_state.n_nights++;
     night->night = day;
     night->source = MONEY_SOURCE_TOTALS;
     night->bar_cents = bar;
@@ -126,7 +134,8 @@ static money_venue_event *kit_find(uint8_t number) {
 }
 
 void kit_event(uint8_t number, int32_t day, uint8_t series) {
-    money_venue_event *event = &kit_venue.calendar.events[kit_venue.calendar.n_events++];
+    money_venue_event *event = &kit_venue.calendar.events[kit_venue.calendar.n_events];
+    kit_venue.calendar.n_events++;
     event->used = 1;
     event->core.brand = 1;
     kit_id(event->core.event_id, number);
@@ -159,7 +168,8 @@ static money_venue_held *kit_held(uint8_t number) {
         if (memcmp(kit_venue.roster.event[index].identity, identity, sizeof identity) == 0)
             return &kit_venue.roster.event[index];
     }
-    held = &kit_venue.roster.event[kit_venue.roster.n_events++];
+    held = &kit_venue.roster.event[kit_venue.roster.n_events];
+    kit_venue.roster.n_events++;
     memcpy(held->identity, identity, sizeof identity);
     held->state = MONEY_VENUE_ENTRY_OPEN;
     return held;
@@ -169,7 +179,8 @@ void kit_shift(uint8_t event, uint8_t position, uint32_t person, int32_t pay_cen
     money_venue_held *held = kit_held(event);
     money_venue_row *row;
     if (held->n_rows >= MONEY_VENUE_PER_EVENT) return;
-    row = &held->row[held->n_rows++];
+    row = &held->row[held->n_rows];
+    held->n_rows++;
     row->position = position;
     row->slot = held->n_rows;
     row->flags = STAFF_ROW_ADDED | STAFF_ROW_PAY_FIXED;
@@ -194,5 +205,5 @@ const costs_night_row *kit_row(const costs_night *night, uint32_t line) {
 size_t kit_places(int32_t day, uint32_t line, costs_night_place *out, size_t cap) {
     costs_night_input input = {&kit_book, &kit_venue, &kit_sales_state, &kit_picked, day};
     costs_night_pick(&kit_book, day, &kit_picked);
-    return costs_night_places(&input, &kit_scratch, line, out, cap);
+    return costs_night_places(&input, &kit_scratch, line, &(costs_night_list){out, cap});
 }
