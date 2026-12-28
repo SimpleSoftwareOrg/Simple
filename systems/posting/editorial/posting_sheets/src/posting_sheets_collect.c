@@ -6,6 +6,7 @@ typedef struct sheet_subject {
     const posting_page_wait_source *list;
     const posting_page_show_source *post;
     const posting_sheets_viewer *viewer;
+    text_look_out *look_room;
 } sheet_subject;
 
 static void fill_waiting_page(rows *builder, const void *raw) {
@@ -25,7 +26,7 @@ static void fill_not_sent_page(rows *builder, const void *raw) {
 
 static void fill_post_page(rows *builder, const void *raw) {
     const sheet_subject *subject = raw;
-    posting_sheets_fill_post(builder, subject->post, subject->viewer);
+    posting_sheets_fill_post(builder, subject->post, subject->viewer, subject->look_room);
 }
 
 static uint32_t rows_above(size_t offset) {
@@ -70,6 +71,6 @@ void posting_sheets_collect_not_sent(const posting_page_wait_source *source, con
 
 void posting_sheets_collect_post(const posting_page_show_source *source, const void *user) {
     posting_sheets_page *const *page = user;
-    const sheet_subject subject = {.post = source, .viewer = (*page)->viewer};
+    const sheet_subject subject = {.post = source, .viewer = (*page)->viewer, .look_room = (*page)->look_room};
     collect_page(*page, fill_post_page, &subject);
 }

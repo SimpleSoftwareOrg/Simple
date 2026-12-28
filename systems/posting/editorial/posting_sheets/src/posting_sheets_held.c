@@ -17,19 +17,11 @@ static bool has_no_facts(const posting_columns_item *item, const posting_sheets_
 }
 
 goes_out_say posting_sheets_promise(const posting_columns_item *item, const posting_sheets_source *source) {
+    const shown_state_facts facts = posting_sheets_facts_of(source);
     const goes_out_key key = has_no_facts(item, source) ? GOES_OUT_KEY_UNKNOWN : goes_out_key_of(&source->viewer->goes, source->channel);
-    const goes_out_why why = posting_sheets_way_out(item, source);
+    const goes_out_why why = shown_state_way_out(item, &facts);
     if (why != GOES_OUT_BY_ITSELF && why != GOES_OUT_LATER) return GOES_OUT_SAY_NOT;
     return key == GOES_OUT_KEY_UNKNOWN ? GOES_OUT_SAY_PLANNED : GOES_OUT_SAY_GOES;
-}
-
-goes_out_why posting_sheets_way_out(const posting_columns_item *item, const posting_sheets_source *source) {
-    const goes_out_plan plan = plan_of(item, source);
-    goes_out_why why;
-    if (has_no_facts(item, source)) return GOES_OUT_BY_ITSELF;
-    why = goes_out_as_things_stand(&source->viewer->goes, &plan);
-    if (why != GOES_OUT_BY_ITSELF && why != GOES_OUT_LATER && why != GOES_OUT_PAUSED) return why;
-    return goes_out_key_of(&source->viewer->goes, source->channel) == GOES_OUT_KEY_MISSING ? GOES_OUT_NO_KEY : why;
 }
 
 static bool is_key_unknown(const posting_columns_item *item, const posting_sheets_source *source, goes_out_why why) {
@@ -43,7 +35,8 @@ static const char *lead_of(goes_out_why why) {
 }
 
 const char *posting_sheets_held_label(const posting_columns_item *item, const posting_sheets_source *source) {
-    const goes_out_why why = posting_sheets_way_out(item, source);
+    const shown_state_facts facts = posting_sheets_facts_of(source);
+    const goes_out_why why = shown_state_way_out(item, &facts);
     if (item->state == POSTING_COLUMNS_STATE_SENDING || is_key_unknown(item, source, why)) return "What is not known";
     return why == GOES_OUT_BY_ITSELF || why == GOES_OUT_BY_HAND || why == GOES_OUT_AT_THE_DESK || why == GOES_OUT_LATER ? "How it goes out" : "What holds it";
 }
@@ -71,14 +64,15 @@ static void put_pause_end(posting_view_buf *buf, const posting_columns_item *ite
 }
 
 core_str_t posting_sheets_held_words(const posting_columns_item *item, const posting_sheets_source *source, char room[POSTING_SHEETS_HELD_BYTES]) {
-    const goes_out_why why = posting_sheets_way_out(item, source);
+    const shown_state_facts facts = posting_sheets_facts_of(source);
+    const goes_out_why why = shown_state_way_out(item, &facts);
     posting_view_buf buf = {.data = room, .cap = POSTING_SHEETS_HELD_BYTES};
     if (item->state == POSTING_COLUMNS_STATE_SENDING) return core_str_from_cstr(HELD_IN_THE_AIR);
     if (is_key_unknown(item, source, why)) {
         put_named(&buf, core_str_from_cstr(HELD_KEY_NOT_KNOWN), item->channel);
         return (core_str_t){room, buf.used};
     }
-    if (why == GOES_OUT_BY_ITSELF) return posting_sheets_is_change(item, source) ? core_str_from_cstr(HELD_CHANGE) : (core_str_t){0};
+    if (why == GOES_OUT_BY_ITSELF) return shown_state_is_change(item, &facts) ? core_str_from_cstr(HELD_CHANGE) : (core_str_t){0};
     posting_view_buf_cstr(&buf, lead_of(why));
     if (why != GOES_OUT_BY_HAND && why != GOES_OUT_AT_THE_DESK) {
         put_named(&buf, core_str_from_cstr(goes_out_words(why)), item->channel);
