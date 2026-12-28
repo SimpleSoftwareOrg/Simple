@@ -8,6 +8,8 @@ enum { DISABLED_BY_SET = 0, DISABLED_BY_DESC = 1, DISABLED_WAYS = 2, DISABLED_LI
 
 static const char DISABLED_WHY[] = "the channel is disabled";
 static const char DISABLED_STEP[] = " action=channel_set channel=1 do=enable the channel again";
+static const char DISABLED_DELETION[] = " action=channel_set channel=1 do=switch the channel on in its settings with channel_set and switch publishing on "
+                                        "with switch_set: then Simple deletes it by itself";
 static const char DISABLED_LATE[] = " do=it is more than 30 min late, so it does not go out any more";
 
 static const char DISABLED_QUEUED[] = " action=none do=nothing: Simple sends the post by itself after the pause, if it is not more than 30 min late by "
@@ -36,6 +38,7 @@ static void disabled_set(ctest_t *test, int way, bool is_on) {
 
 static void disabled_is(ctest_t *test, int way, bool is_on) {
     disabled_set(test, way, is_on);
+    walk_now()->is_off = is_on ? 0 : 1;
     if (is_on) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1, 1), EVSTEP_DONE);
     walk_read_log();
 }
@@ -73,9 +76,8 @@ static void disabled_planned(ctest_t *test, int way) {
 
 static void disabled_deletion_is_named(ctest_t *test) {
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alerts: 1 "));
-    CHECK(test, approval_kit_says(DISABLED_WHY) && approval_kit_says(DISABLED_STEP));
-    CHECK(test, approval_kit_says(": then Simple deletes it by itself"));
-    CHECK(test, disabled_waiting_says(test, DISABLED_WHY, DISABLED_STEP));
+    CHECK(test, approval_kit_says(DISABLED_WHY) && approval_kit_says(DISABLED_DELETION));
+    CHECK(test, disabled_waiting_says(test, DISABLED_WHY, DISABLED_DELETION));
 }
 
 static void t_a_message_that_should_go_is_named(ctest_t *test) {

@@ -192,8 +192,8 @@ static void t_only_an_api_channel_is_used(ctest_t *test) {
 }
 
 static void t_a_setting_that_shuts_a_channel_is_known(ctest_t *test) {
-    const chan_sync_channel before = {.has_desc = 1, .enabled = 1, .mode = EDITORIAL_MODE_API, .service = 1};
-    const chan_sync_channel fresh = {0};
+    static const chan_sync_channel before = {.has_desc = 1, .enabled = 1, .mode = EDITORIAL_MODE_API, .service = 1};
+    static const chan_sync_channel fresh = {0};
     CHECK(test, !chan_sync_setting_shuts(&before, EDITORIAL_MODE_API, 1, 1));
     CHECK(test, !chan_sync_setting_shuts(&fresh, EDITORIAL_MODE_API, 1, 2));
     CHECK(test, chan_sync_setting_shuts(&before, EDITORIAL_MODE_API, 0, 1));
@@ -202,11 +202,17 @@ static void t_a_setting_that_shuts_a_channel_is_known(ctest_t *test) {
 }
 
 static void t_a_shut_channel_is_disabled_or_not_at_the_api(ctest_t *test) {
-    chan_sync_channel chan = {.has_desc = 1, .enabled = 1, .mode = EDITORIAL_MODE_API, .service = 1};
+    static chan_sync_channel chan;
+    chan.has_desc = 1;
+    chan.enabled = 1;
+    chan.mode = EDITORIAL_MODE_API;
+    chan.service = 1;
     CHECK(test, !chan_sync_is_shut(&chan) && !chan_sync_is_shut(NULL));
     chan.enabled = 0;
     CHECK(test, chan_sync_is_shut(&chan));
-    chan = (chan_sync_channel){.has_desc = 1, .enabled = 1, .mode = EDITORIAL_MODE_MANUAL};
+    chan.enabled = 1;
+    chan.mode = EDITORIAL_MODE_MANUAL;
+    chan.service = 0;
     CHECK(test, chan_sync_is_shut(&chan));
     chan.has_desc = 0;
     CHECK(test, !chan_sync_is_shut(&chan));

@@ -168,6 +168,10 @@ static bool walk_switch_has_arrived(void) {
     return (book->channels[world->channel - 1u].switch_on == 0) == (world->is_off != 0);
 }
 
+static bool walk_went_off_by_hand(void) {
+    return posting_bench_sync(approval_kit_bench())->channels[walk_now()->channel - 1u].switch_on == 0u;
+}
+
 static bool walk_desc_has_arrived(void) {
     const walk_world *world = walk_now();
     posting_content_channel channel;
@@ -184,7 +188,8 @@ bool walk_settings_have_arrived(char letter) {
     if (letter == 'F') return walk_rule_forbid_prices_is_set();
     if (letter == 'q') return walk_rule_word_is_set(walk_now()->draft_text == 0u ? WALK_TERM_DANCE : WALK_TERM_NUMBER);
     if (letter == '-') return true;
-    return walk_switch_has_arrived() && walk_desc_has_arrived();
+    if (letter == 'I') return walk_went_off_by_hand() && walk_desc_has_arrived();
+    return (walk_now()->is_by_hand != 0 || walk_switch_has_arrived()) && walk_desc_has_arrived();
 }
 
 static publications_channel_view walk_pub_views[WALK_MESSAGES];

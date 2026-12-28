@@ -123,6 +123,7 @@ static bool chan_setup_bench_plan(evtest_kit *kit) {
                                     .instances = kit->bench.instances, .instance_cap = EVTEST_MAX_INSTANCES}};
     if (evplan_build(&kit->bench.plan, &args, NULL) != EVPLAN_OK) return false;
     chan_setup_bench_seat(kit);
+    memset(chan_bench_area, 0, sizeof chan_bench_area);
     kit->bench.next_seq = 1u;
     return true;
 }
