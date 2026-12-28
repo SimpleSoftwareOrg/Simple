@@ -51,7 +51,7 @@ static const char *const posting_columns_state_longs[] = {
     "The event has begun",
     "Posted, but no longer wanted as it is",
     "No text could be made",
-    "Waits until the older message is settled",
+    "Is held back",
     "The channel is switched off",
     "Its day is a quiet day now",
     "The message is no longer on the channel",

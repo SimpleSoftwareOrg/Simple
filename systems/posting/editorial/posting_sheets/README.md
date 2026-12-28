@@ -40,7 +40,8 @@ so no label stands there without words.
 
 ## What is so, and what is not known
 
-A page is believed. So the state on it comes from the book of the publications (`posting_sheets_note_state`), not only from the columns that Claude reads:
+A page is believed. So the state on it comes from the book of the publications (`posting_sheets_note_state`), not only from the columns that Claude reads.
+The rules stand in `../shown_state`. A post that is held back says why under "Why it waits", in the words of `held_words`:
 
 - **In the air.** A post whose call is out is "Being sent", also when its channel was stopped or switched off meanwhile: the page says that the channel has not
   answered yet and that it is not known whether the post is online. It says neither stopped nor by hand.
