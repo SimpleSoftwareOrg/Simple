@@ -3,6 +3,8 @@
 #include "apps/club/clubd/tests/page_press_ask_sheet_kit.h"
 #include "ctest/ctest.h"
 
+enum { SHEET_EVENT, SHEET_ALONE, SHEET_CORRECTION, SHEET_SWITCHED_OFF, SHEET_BY_HAND, SHEET_CASES };
+
 typedef bool (*build_fn)(char out_id[POSTS_KIT_DIGITS + 1]);
 
 typedef struct sheet_case {
@@ -55,26 +57,26 @@ static bool build_by_hand(char out_id[POSTS_KIT_DIGITS + 1]) {
            sheet_kit_compose("hand", "Ask at the bar for the list.", out_id);
 }
 
-static const sheet_case sheet_cases[] = {
-    {build_event, "Channel: tg_main|Event: Paper Lanterns|After your yes: it still has to be scheduled|", sheet_usual_place,
+static const sheet_case sheet_cases[SHEET_CASES] = {
+    [SHEET_EVENT] = {build_event, "Channel: tg_main|Event: Paper Lanterns|After your yes: it still has to be scheduled|", sheet_usual_place,
      "Paper Lanterns|Language: en|Version: 2|State: draft|"
      "Proposed: Sunday, 17 January 2027 at 10:30, when it is approved and then scheduled|"
      "Button: https://club.example/events/paper-lanterns-01-18/|Starts: Monday, 18 January 2027 at 21:30|"
      "Ends: Tuesday, 19 January 2027 at 01:30|Event date: 2027-01-18 21:30|Picture: poster (mark BED9)|"
      "Picture: wide (mark 19D3)|"},
-    {build_alone, "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled|",
+    [SHEET_ALONE] = {build_alone, "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled|",
      sheet_usual_place,
      "A quiet word about Fridays.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
-    {build_correction, "Channel: tg_main|Event: (written by a person)|After your yes: the change goes out by itself at once|"
+    [SHEET_CORRECTION] = {build_correction, "Channel: tg_main|Event: (written by a person)|After your yes: the change goes out by itself at once|"
      "Online now: this post is live. After the approval the message online changes to the text below; until the change has gone out, "
      "it stays as it is. If the text online is right, do not approve this one.|",
      sheet_live_place,
      "Doors open at ten.|Language: en|Version: 2|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
-    {build_switched_off,
+    [SHEET_SWITCHED_OFF] = {build_switched_off,
      "Channel: tg_main|Event: (written by a person)|After your yes: nothing goes out while publishing is switched off; "
      "when it is switched on in time, it still has to be scheduled|", sheet_usual_place,
      "Cloakroom is free tonight.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
-    {build_by_hand,
+    [SHEET_BY_HAND] = {build_by_hand,
      "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled; this channel is not "
      "posted through its API, so somebody has to put it up there|", sheet_hand_place,
      "Ask at the bar for the list.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
@@ -108,14 +110,9 @@ static bool sheet_want(const char *says, const char *value, const char *tail) {
     return true;
 }
 
-static void t_every_line_of_five_posts(ctest_t *test) {
-    char post[POSTS_KIT_DIGITS + 1];
-    for (size_t index = 0; index < sizeof sheet_cases / sizeof sheet_cases[0]; index++) {
-        const sheet_case *one = &sheet_cases[index];
-        CHECK(test, one->build(post) && sheet_kit_ask(post));
-        CHECK(test, sheet_want(one->head, one->place, one->tail));
-        CHECK_EQ_STR(test, sheet_kit_lines, sheet_wanted);
-    }
+static void sheet_check_lines(ctest_t *test, const sheet_case *one) {
+    CHECK(test, sheet_want(one->head, one->place, one->tail));
+    CHECK_EQ_STR(test, sheet_kit_lines, sheet_wanted);
 }
 
 static bool sheet_is_left_out(const char *row) {
@@ -165,26 +162,44 @@ static uint32_t sheet_rows_lost(ctest_t *test) {
     return lost;
 }
 
-static void t_no_row_of_the_sheet_is_lost(ctest_t *test) {
-    char post[POSTS_KIT_DIGITS + 1];
-    for (size_t index = 0; index < sizeof sheet_cases / sizeof sheet_cases[0]; index++) {
-        CHECK(test, sheet_cases[index].build(post) && sheet_kit_ask(post));
-        CHECK_EQ_U64(test, sheet_rows_lost(test), 0);
-    }
-}
-
-static void t_lines_carry_no_number_hash_or_address(ctest_t *test) {
+static void sheet_check_never(ctest_t *test, const char *post) {
     static const char *const never[] = {"e1000000", "images.example", "-100999", "person 1"};
-    char post[POSTS_KIT_DIGITS + 1];
-    for (size_t index = 0; index < sizeof sheet_cases / sizeof sheet_cases[0]; index++) {
-        CHECK(test, sheet_cases[index].build(post) && sheet_kit_ask(post));
-        CHECK(test, strstr(sheet_kit_lines, post) == NULL && strstr(sheet_kit_lines, sheet_kit_hash) == NULL);
-        for (size_t word = 0; word < sizeof never / sizeof never[0]; word++) {
-            CHECK(test, strstr(sheet_kit_lines, never[word]) == NULL);
-        }
+    CHECK(test, strstr(sheet_kit_lines, post) == NULL && strstr(sheet_kit_lines, sheet_kit_hash) == NULL);
+    for (size_t word = 0; word < sizeof never / sizeof never[0]; word++) {
+        CHECK(test, strstr(sheet_kit_lines, never[word]) == NULL);
     }
 }
 
-CTEST_SUITE("clubd_page_press_ask_sheet", {"every_line_of_five_posts", t_every_line_of_five_posts},
-            {"no_row_of_the_sheet_is_lost", t_no_row_of_the_sheet_is_lost},
-            {"lines_carry_no_number_hash_or_address", t_lines_carry_no_number_hash_or_address})
+static void sheet_check(ctest_t *test, const sheet_case *one) {
+    char post[POSTS_KIT_DIGITS + 1];
+    CHECK(test, one->build(post) && sheet_kit_ask(post));
+    sheet_check_lines(test, one);
+    sheet_check_never(test, post);
+    CHECK_EQ_U64(test, sheet_rows_lost(test), 0);
+}
+
+static void t_an_event_post(ctest_t *test) {
+    sheet_check(test, &sheet_cases[SHEET_EVENT]);
+}
+
+static void t_a_post_without_an_event(ctest_t *test) {
+    sheet_check(test, &sheet_cases[SHEET_ALONE]);
+}
+
+static void t_a_correction_of_a_live_post(ctest_t *test) {
+    sheet_check(test, &sheet_cases[SHEET_CORRECTION]);
+}
+
+static void t_a_switched_off_channel(ctest_t *test) {
+    sheet_check(test, &sheet_cases[SHEET_SWITCHED_OFF]);
+}
+
+static void t_a_channel_posted_by_hand(ctest_t *test) {
+    sheet_check(test, &sheet_cases[SHEET_BY_HAND]);
+}
+
+CTEST_SUITE("clubd_page_press_ask_sheet", {"an_event_post", t_an_event_post},
+            {"a_post_without_an_event", t_a_post_without_an_event},
+            {"a_correction_of_a_live_post", t_a_correction_of_a_live_post},
+            {"a_switched_off_channel", t_a_switched_off_channel},
+            {"a_channel_posted_by_hand", t_a_channel_posted_by_hand})
