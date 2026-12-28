@@ -55,6 +55,8 @@ enum {
 
 enum {
     NIGHT_JOINED_BYTES = 384,
+    NIGHT_CANCELLED_LINES_MAX = 3,
+    NIGHT_SIDE_BYTES = 64,
     NIGHT_TROUBLE_ID_BYTES = 32,
     NIGHT_SHIFT_ROWS_MAX = 40,
     NIGHT_EVENT_ROWS_MAX = 40,
@@ -158,6 +160,7 @@ core_str_t night_read_cell(const night_ctx *ctx, night_slot slot, const char *na
                            char digits[ROWS_DIGITS_BYTES]);
 bool night_read_parse_i64(core_str_t text, int64_t *out);
 bool night_read_shift_meta(const night_ctx *ctx, night_slot slot, night_shift_meta *out);
+bool night_read_takes_place(const night_ctx *ctx, night_slot slot);
 bool night_read_event_is_over(const night_ctx *ctx, night_slot slot);
 size_t night_read_utf8_cut(core_str_t body, size_t room);
 void night_read_put_signed(rows *builder, uint8_t key, core_str_t text);
@@ -173,7 +176,7 @@ bool night_join_probed(const night_ask *ask, const night_target *target, const n
 
 struct lead_facts;
 bool night_lead_is_calm_same(core_str_t text);
-bool night_emit_lead_row(rows *builder, const struct lead_facts *facts, core_str_t link);
+bool night_emit_lead_row(rows *builder, const struct lead_facts *facts, core_str_t link, const night_ctx *none_takes_place);
 void night_lead_emit(rows *builder, const night_ctx *ctx, struct lead_facts *facts, night_lead_skip *skip);
 
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);

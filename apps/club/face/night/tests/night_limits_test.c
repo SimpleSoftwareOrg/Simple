@@ -109,6 +109,7 @@ static void limits_fill_over_cal(rows *builder, const void *subject) {
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("ev-over"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_SPAN, *span);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_STATE, core_str_from_cstr("open"));
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_OVER, 1);
 }
 
