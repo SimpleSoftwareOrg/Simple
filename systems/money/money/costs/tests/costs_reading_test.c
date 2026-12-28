@@ -90,46 +90,13 @@ static void t_hours_missing_and_no_rate_leave_the_written_pay(ctest_t *test) {
     CHECK_EQ_I64(test, source_on(line, KIT_FRIDAY).cents, 3000);
 }
 
-static void t_a_second_entry_must_name_the_one_it_follows(ctest_t *test) {
-    uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
-    uint32_t first = kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_THURSDAY, .cents = 100});
-    uint32_t second;
-    kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_THURSDAY, .cents = 200});
-    CHECK_EQ_I64(test, source_on(line, KIT_THURSDAY).cents, 100);
-    CHECK_EQ_U64(test, book.n_refused, 1);
-    second = kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_THURSDAY, .replaces = first, .cents = 200});
-    kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_FRIDAY, .replaces = second, .cents = 300});
-    CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).from, COSTS_FROM_NOTHING);
-    CHECK_EQ_I64(test, source_on(line, KIT_FRIDAY).cents, 300);
-}
-
-static void refused_bill(const money_costs_bill_row *rows, uint32_t line, int64_t net) {
-    money_costs_bill_set said = {.fact = book.last_fact + 1, .line = line, .count = 2, .net_cents = net};
-    ev_bytes tail = {.bytes = (const unsigned char *)rows, .len = 2 * MONEY_COSTS_ROW_BYTES};
-    costs_book_on_bill_set(&book, &kit_head, &said, tail);
-}
-
-static void t_a_bill_must_add_up_and_name_a_place_once(ctest_t *test) {
-    uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
-    money_costs_bill_row twice[2] = {kit_row(KIT_THURSDAY, 0, 0, 100), kit_row(KIT_THURSDAY, 0, 0, 900)};
-    money_costs_bill_row apart[2] = {kit_row(KIT_THURSDAY, 0, 0, 100), kit_row(KIT_FRIDAY, 0, 0, 900)};
-    refused_bill(twice, line, 1000);
-    refused_bill(apart, line, 5);
-    CHECK_EQ_U64(test, book.n_bills, 0);
-    CHECK_EQ_U64(test, book.n_refused, 2);
-    refused_bill(apart, line, 1000);
-    CHECK_EQ_U64(test, book.n_bills, 1);
-}
-
 static void t_a_credit_note_of_a_withdrawn_bill_is_named(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
     money_costs_bill_row row = kit_row(KIT_THURSDAY, 0, 0, 900);
     money_costs_bill_row back = kit_row(KIT_THURSDAY, 0, 1, -100);
     uint32_t bill = kit_bill(&book, line, &row, 1);
-    money_costs_bill_set credit = {
-        .fact = book.last_fact + 1, .line = line, .count = 1, .net_cents = -100, .credits = bill};
-    costs_book_on_bill_set(&book, &kit_head, &credit,
-                           (ev_bytes){.bytes = (const unsigned char *)&back, .len = MONEY_COSTS_ROW_BYTES});
+    (void)kit_bill(&book, line, &back, 1);
+    book.bill[book.n_bills - 1].said.credits = bill;
     CHECK_EQ_U64(test, kit_source(&book, &night, &(kit_spot){line, KIT_THURSDAY, 0, 1}).flags, 0);
     kit_withdraw(&book, line, bill);
     CHECK_EQ_U64(test, kit_source(&book, &night, &(kit_spot){line, KIT_THURSDAY, 0, 1}).flags, COSTS_FLAG_CREDIT_LOOSE);
@@ -228,8 +195,6 @@ CTEST_SUITE("costs_reading",
             {"a_rate_silent_on_a_weekday_leaves_the_written_pay", t_a_rate_silent_on_a_weekday_leaves_the_written_pay},
             {"a_position_of_an_ended_line_belongs_to_nobody", t_a_position_of_an_ended_line_belongs_to_nobody},
             {"hours_missing_and_no_rate_leave_the_written_pay", t_hours_missing_and_no_rate_leave_the_written_pay},
-            {"a_second_entry_must_name_the_one_it_follows", t_a_second_entry_must_name_the_one_it_follows},
-            {"a_bill_must_add_up_and_name_a_place_once", t_a_bill_must_add_up_and_name_a_place_once},
             {"a_credit_note_of_a_withdrawn_bill_is_named", t_a_credit_note_of_a_withdrawn_bill_is_named},
             {"the_crew_of_a_kind_goes_before_the_one_for_all", t_the_crew_of_a_kind_goes_before_the_one_for_all},
             {"a_picked_range_answers_like_the_whole_book", t_a_picked_range_answers_like_the_whole_book})

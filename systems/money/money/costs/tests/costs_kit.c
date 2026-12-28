@@ -69,26 +69,43 @@ uint32_t kit_income(costs_book *book, int32_t since, uint16_t door, uint32_t rep
     return said.fact;
 }
 
+static void kit_touch(costs_book *book, uint32_t line, uint32_t fact) {
+    if (line != 0 && line <= book->n_lines) book->line[line - 1].fact = fact;
+    book->last_fact = fact;
+}
+
 uint32_t kit_entry_said(costs_book *book, kit_entry said) {
     money_costs_entry_set fact = {.fact = book->last_fact + 1, .line = said.line, .day = said.day, .replaces = said.replaces,
                                   .amount_cents = said.cents, .part = said.part, .vat = said.vat,
                                   .state = said.state != 0 ? said.state : MONEY_COSTS_ENTRY_REAL};
     if (said.event != 0) kit_id(fact.event, said.event);
-    costs_book_on_entry_set(book, &kit_head, &fact, kit_no_text);
+    if (book->n_entries >= COSTS_ENTRIES_CAP) return fact.fact;
+    book->entry[book->n_entries++] = (costs_entry){.said = fact};
+    kit_touch(book, said.line, fact.fact);
     return fact.fact;
 }
 
 uint32_t kit_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count) {
     money_costs_bill_set said = {.fact = book->last_fact + 1, .line = line, .invoice = book->last_fact + 1, .count = count};
-    ev_bytes tail = {.bytes = (const unsigned char *)rows, .len = (uint32_t)count * MONEY_COSTS_ROW_BYTES};
+    costs_bill *bill;
+    if (book->n_bills >= COSTS_BILLS_CAP || count > MONEY_COSTS_ROWS_MAX) return said.fact;
+    bill = &book->bill[book->n_bills++];
+    memset(bill, 0, sizeof *bill);
     for (uint16_t index = 0; index < count; index++) said.net_cents += rows[index].cents;
-    costs_book_on_bill_set(book, &kit_head, &said, tail);
+    memcpy(bill->rows, rows, (size_t)count * sizeof *rows);
+    bill->said = said;
+    kit_touch(book, line, said.fact);
     return said.fact;
 }
 
 void kit_withdraw(costs_book *book, uint32_t line, uint32_t bill) {
-    money_costs_bill_withdrawn said = {.fact = book->last_fact + 1, .line = line, .bill = bill};
-    costs_book_on_bill_withdrawn(book, &kit_head, &said, kit_no_text);
+    for (uint32_t index = 0; index < book->n_bills; index++) {
+        costs_bill *standing = &book->bill[index];
+        if (standing->said.fact != bill || standing->said.line != line || standing->withdrawn_by != 0) continue;
+        standing->withdrawn_by = book->last_fact + 1;
+        kit_touch(book, line, standing->withdrawn_by);
+        return;
+    }
 }
 
 money_costs_bill_row kit_row(int32_t day, uint8_t event, uint8_t part, int64_t cents) {

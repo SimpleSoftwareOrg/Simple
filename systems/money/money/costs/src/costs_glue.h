@@ -15,8 +15,5 @@ void costs_book_on_rate_set(costs_book *book, const ev_head *head, const money_c
 void costs_book_on_person_set(costs_book *book, const ev_head *head, const money_costs_person_set *event);
 void costs_book_on_income_vat_set(costs_book *book, const ev_head *head, const money_costs_income_vat_set *event);
 void costs_book_on_usual_set(costs_book *book, const ev_head *head, const money_costs_usual_set *event);
-void costs_book_on_entry_set(costs_book *book, const ev_head *head, const money_costs_entry_set *event, ev_bytes tail);
-void costs_book_on_bill_set(costs_book *book, const ev_head *head, const money_costs_bill_set *event, ev_bytes tail);
-void costs_book_on_bill_withdrawn(costs_book *book, const ev_head *head, const money_costs_bill_withdrawn *event, ev_bytes tail);
 
 #endif

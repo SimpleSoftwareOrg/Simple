@@ -228,30 +228,4 @@ range field since_day 10957 47481
 range field whom 1 4294967295
 range field replaces 0 2147483647
 range field state 1 2
-38 money.costs_entry_set c8eaba31a62fe76a8093179ad54b35c82bcddeda7446091d299a755f91289225
-range field fact 1 2147483647
-range field line 1 65535
-range field day 10957 47481
-range field replaces 0 2147483647
-range field number 0 1000000
-range field amount_cents -1000000000 1000000000
-range field vat 0 10000
-range field reason_bytes 0 200
-range field state 1 3
-range field has_number 0 1
-range field paid 0 2
-39 money.costs_bill_set 63da99a21abb556a891dc9d0e6b32c44bf1fc601dc937e8db94fe5a89c620efe
-range field fact 1 2147483647
-range field line 1 65535
-range field net_cents -1000000000 1000000000
-range field count 1 62
-range field reason_bytes 0 200
-range field credits 0 2147483647
-range record day 10957 47481
-range record cents -1000000000 1000000000
-40 money.costs_bill_withdrawn 5a1cc73904b019264f309cb28325f81fda224d193a34c39c704117c6d0f5977b
-range field fact 1 2147483647
-range field line 1 65535
-range field bill 1 2147483647
-range field reason_bytes 0 200
-head 41 62fbd9c13e653792eb23ad48ccf65f674627217b27e70ca7604434949a7f0a76
+head 38 65b39fba3973c1c15ec030b4bb1c23001812348f9df6b81938b044725ef5cb5a

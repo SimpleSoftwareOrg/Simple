@@ -6,7 +6,7 @@
 
 #include "systems/money/money/costs/tests/costs_kit.h"
 
-enum { FUZZ_PAYLOAD = 2304, FUZZ_HEADER = 3, FUZZ_FOLDS = 10, FUZZ_LINES = 3, FUZZ_PARTS = 3, FUZZ_DAYS = 4 };
+enum { FUZZ_PAYLOAD = 2304, FUZZ_HEADER = 3, FUZZ_FOLDS = 7, FUZZ_LINES = 3, FUZZ_PARTS = 3, FUZZ_DAYS = 4 };
 
 static costs_book book;
 static unsigned char payload[FUZZ_PAYLOAD];

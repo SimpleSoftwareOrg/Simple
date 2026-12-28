@@ -34,21 +34,6 @@ static const char *income_change(const costs_book *book, uint32_t fact) {
     return NULL;
 }
 
-static const char *entry_change(const costs_book *book, uint32_t fact) {
-    for (uint32_t index = 0; index < stored(book->n_entries, COSTS_ENTRIES_CAP); index++) {
-        if (book->entry[index].said.fact == fact) return "a cost was entered";
-    }
-    return NULL;
-}
-
-static const char *bill_change(const costs_book *book, uint32_t fact) {
-    for (uint32_t index = 0; index < stored(book->n_bills, COSTS_BILLS_CAP); index++) {
-        if (book->bill[index].said.fact == fact) return "a bill was linked";
-        if (book->bill[index].withdrawn_by == fact) return "a bill was withdrawn";
-    }
-    return NULL;
-}
-
 static const char *person_change(const costs_book *book, uint32_t fact) {
     for (uint32_t index = 0; index < stored(book->n_salaried, COSTS_SALARIED_CAP); index++) {
         if (book->salaried[index].fact == fact) return "who is on a monthly pay was set";
@@ -61,8 +46,6 @@ static const char *named(const costs_book *book, uint32_t fact) {
     if (words == NULL) words = rate_change(book, fact);
     if (words == NULL) words = usual_change(book, fact);
     if (words == NULL) words = income_change(book, fact);
-    if (words == NULL) words = entry_change(book, fact);
-    if (words == NULL) words = bill_change(book, fact);
     if (words == NULL) words = person_change(book, fact);
     return words == NULL ? "a line was added or renamed" : words;
 }

@@ -51,7 +51,6 @@ enum {
     MONEY_COSTS_USUAL_SET_BYTES = 48,
     MONEY_COSTS_ENTRY_SET_BYTES = 56,
     MONEY_COSTS_BILL_SET_BYTES = 232,
-    MONEY_COSTS_BILL_WITHDRAWN_BYTES = 24,
     MONEY_COSTS_INCOME_VAT_SET_BYTES = 24,
     MONEY_COSTS_PERSON_SET_BYTES = 28
 };
@@ -151,15 +150,6 @@ typedef struct money_costs_bill_set {
     char reason[MONEY_COSTS_REASON_MAX];
 } money_costs_bill_set;
 
-typedef struct money_costs_bill_withdrawn {
-    uint32_t fact;
-    uint32_t line;
-    uint32_t person;
-    uint32_t bill;
-    uint16_t reason_bytes;
-    uint8_t reserved[6];
-} money_costs_bill_withdrawn;
-
 typedef struct money_costs_income_vat_set {
     uint32_t fact;
     uint32_t person;
@@ -205,8 +195,6 @@ _Static_assert(offsetof(money_costs_entry_set, paid) == 55, "money_costs_entry_s
 _Static_assert(sizeof(money_costs_bill_set) == MONEY_COSTS_BILL_SET_BYTES, "money.costs_bill_set is 232 bytes");
 _Static_assert(offsetof(money_costs_bill_set, net_cents) == 16, "money_costs_bill_set.net_cents is at 16");
 _Static_assert(offsetof(money_costs_bill_set, reason) == 32, "money_costs_bill_set.reason is at 32");
-_Static_assert(sizeof(money_costs_bill_withdrawn) == MONEY_COSTS_BILL_WITHDRAWN_BYTES, "money.costs_bill_withdrawn is 24 bytes");
-_Static_assert(offsetof(money_costs_bill_withdrawn, reason_bytes) == 16, "money_costs_bill_withdrawn.reason_bytes is at 16");
 _Static_assert(sizeof(money_costs_income_vat_set) == MONEY_COSTS_INCOME_VAT_SET_BYTES, "money.costs_income_vat_set is 24 bytes");
 _Static_assert(offsetof(money_costs_income_vat_set, bar_vat) == 16, "money_costs_income_vat_set.bar_vat is at 16");
 _Static_assert(offsetof(money_costs_income_vat_set, state) == 22, "money_costs_income_vat_set.state is at 22");
@@ -220,9 +208,6 @@ extern const ev_entry money_costs_line_renamed_entry;
 extern const ev_entry money_costs_position_set_entry;
 extern const ev_entry money_costs_rate_set_entry;
 extern const ev_entry money_costs_usual_set_entry;
-extern const ev_entry money_costs_entry_set_entry;
-extern const ev_entry money_costs_bill_set_entry;
-extern const ev_entry money_costs_bill_withdrawn_entry;
 extern const ev_entry money_costs_income_vat_set_entry;
 extern const ev_entry money_costs_person_set_entry;
 
