@@ -139,10 +139,10 @@ static void t_people_have_quarters(ctest_t *test) {
 }
 
 static void t_an_estimate_of_a_cancelled_event_is_left_out(ctest_t *test) {
-    uint32_t line = night_with_line(MONEY_COSTS_PER_NIGHT, 5000);
+    uint32_t line = night_with_line(MONEY_COSTS_PER_PERSON_EVENT, 5000);
     (void)kit_entry((kit_said){line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_ESTIMATED, 3000});
     kit_cancel(1);
-    CHECK_EQ_STR(test, sheet_written(KIT_DAY), "left out");
+    CHECK(test, says(sheet_written(KIT_DAY), "\"how\":\"left out: nothing took place that day\""));
     kit_event(2, KIT_DAY, 1);
     (void)kit_entry((kit_said){line, KIT_DAY, 2, 0, MONEY_COSTS_ENTRY_REAL, 700});
     CHECK(test, says(sheet_written(KIT_DAY), "entered by an owner, an estimate for a cancelled event is left out\""));

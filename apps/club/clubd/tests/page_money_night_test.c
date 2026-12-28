@@ -484,6 +484,7 @@ static void t_a_night_not_begun_has_no_card_on_its_page(ctest_t *test) {
     (void)snprintf(address, sizeof address, "/night/%s", date);
     CHECK_EQ_U64(test, night_ask(address, "page01"), 200);
     CHECK(test, !page_kit_says("The night has not begun."));
+    CHECK(test, page_kit_says("Nothing now: Money"));
     (void)snprintf(address, sizeof address, "/night/%s/money", date);
     CHECK_EQ_U64(test, night_ask(address, "page01"), 200);
     CHECK(test, page_kit_says("The night has not begun."));

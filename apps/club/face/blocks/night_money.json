@@ -7,7 +7,7 @@
   "pages": ["night", "money_night"],
   "needs_place": "night",
   "self_titled": false,
-  "quiet": false,
+  "quiet": true,
   "card": true,
   "icon": "info",
   "settings": [],
