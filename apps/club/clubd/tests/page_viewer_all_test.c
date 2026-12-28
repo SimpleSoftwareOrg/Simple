@@ -315,13 +315,13 @@ static bool all_open(const char *name) {
 static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words text id name price_words "
-     "text id text text id id id when title opens to id when title opens text; my_shifts: id id title "
+     "text id text text id id id when title opens to text; my_shifts: id id title "
      "day_words time_words position to text id day_words time_words position text; next_nights: id to day_short title_short end_words; "},
     {"/nights",
      "earlier_nights: id to day_short title_short end_words; coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id id; night_money: amount text name amount text name amount text open words; "},
+     "text id text text id id id; night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",

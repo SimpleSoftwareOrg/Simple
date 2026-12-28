@@ -23,7 +23,7 @@ static const char test_night[] =
     "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
     "]}]}}";
 static const char test_tonight[] =
-    "{\"night\":{\"none\":[],\"rows\":[{\"lead\":[{\"open_rows\":[{}],\"plain\":[{}]}],\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
+    "{\"night\":{\"none\":[],\"rows\":[{\"lead\":[{\"open_rows\":[{}]}],\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
     "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
     "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
     "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
@@ -208,7 +208,7 @@ static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("tonight", 0),
                  "text text title time_words text title time_words text name price_words text text text "
-                 "when title opens to when title opens text ");
+                 "when title opens to text ");
     CHECK_EQ_STR(test, test_shown("night_plan", 0),
                  "text text title time_words text text title time_words text text text name price_words text text text ");
 }

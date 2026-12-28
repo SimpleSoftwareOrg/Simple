@@ -20,10 +20,10 @@ typedef struct time_edge {
 static const time_edge TIME_EDGES[] = {
     {1800075540, "\"when\":\"The event of tonight is over. Next: Saturday 16 January", "As of 06:59"},
     {1800075600, "\"title\":\"Velvet Saturday\"", "As of 07:00"},
-    {1806206340, "\"when\":\"No event tonight.", "As of 06:59"},
-    {1806206400, "\"when\":\"No event tonight.", "As of 07:00"},
-    {1824958740, "\"when\":\"No event tonight.", "As of 06:59"},
-    {1824958800, "\"when\":\"No event tonight.", "As of 07:00"},
+    {1806206340, "\"text\":\"No event tonight.", "As of 06:59"},
+    {1806206400, "\"text\":\"No event tonight.", "As of 07:00"},
+    {1824958740, "\"text\":\"No event tonight.", "As of 06:59"},
+    {1824958800, "\"text\":\"No event tonight.", "As of 07:00"},
 };
 
 static char time_lines[PAGE_KIT_REPLY_BYTES];

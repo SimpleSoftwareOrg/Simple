@@ -63,18 +63,21 @@ static void night_emit_one_text(rows *builder, uint16_t shape, core_str_t text) 
     rows_text_data(builder, NIGHT_KEY_TEXT, text);
 }
 
+static void night_emit_lead_lines(rows *builder, const lead_facts *facts, char room[LEAD_LINE_BYTES]) {
+    core_str_t text = lead_put_when(facts, room);
+    night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
+    text = lead_put_name(facts, room);
+    if (text.len > 0) night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
+    text = lead_put_opens(facts, room);
+    if (text.len > 0) night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
+}
+
 static void night_emit_lead_card(rows *builder, const lead_facts *facts, core_str_t link, char room[LEAD_LINE_BYTES]) {
-    core_str_t text;
-    if (link.len > 0) {
-        rows_begin(builder, NIGHT_SHAPE_LEAD_OPEN);
-        rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("open"));
-        rows_text_data(builder, NIGHT_KEY_LINK, link);
-    } else {
-        rows_begin(builder, NIGHT_SHAPE_LEAD_PLAIN);
-        rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("plain"));
-    }
-    text = lead_put_when(facts, room);
-    if (text.len > 0) rows_text_data(builder, NIGHT_KEY_WHEN, text);
+    core_str_t text = lead_put_when(facts, room);
+    rows_begin(builder, NIGHT_SHAPE_LEAD_OPEN);
+    rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("open"));
+    rows_text_data(builder, NIGHT_KEY_LINK, link);
+    rows_text_data(builder, NIGHT_KEY_WHEN, text);
     text = lead_put_name(facts, room);
     if (text.len > 0) rows_text_data(builder, NIGHT_KEY_TITLE, text);
     text = lead_put_opens(facts, room);
@@ -114,7 +117,11 @@ bool night_emit_lead_row(rows *builder, const lead_facts *facts, core_str_t link
     if (text.len == 0) return false;
     rows_begin(builder, NIGHT_SHAPE_LEAD);
     rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("lead"));
-    night_emit_lead_card(builder, facts, link, room);
+    if (link.len > 0) {
+        night_emit_lead_card(builder, facts, link, room);
+    } else {
+        night_emit_lead_lines(builder, facts, room);
+    }
     if (none_takes_place != NULL) night_emit_lead_cancelled(builder, none_takes_place, facts->cancelled_name.len > 0, room);
     text = lead_put_second(facts, room);
     if (text.len > 0) night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
@@ -297,7 +304,7 @@ static void night_emit_over_head(rows *builder, const night_ctx *ctx, night_slot
     core_str_t title = night_read_cell(ctx, slot, "title", title_digits);
     core_str_t time_words = night_read_cell(ctx, slot, "time_words", digits);
     if ((title.len == 0 && time_words.len == 0) || !core_buf_init(&out, word, sizeof word)) return;
-    if (ctx->one_night) rows_begin(builder, NIGHT_SHAPE_BEFORE_HEAD);
+    rows_begin(builder, NIGHT_SHAPE_BEFORE_HEAD);
     night_emit_text(builder, NIGHT_KEY_TITLE, title);
     if (time_words.len > 0) {
         night_read_put_suffix_cut(builder, NIGHT_KEY_TIME_WORDS, time_words, night_emit_over_word(ctx, slot, &out));
@@ -418,7 +425,7 @@ static void night_emit_event_head(rows *builder, const night_ctx *ctx, night_slo
     core_str_t title = night_read_cell(ctx, slot, "title", title_digits);
     core_str_t time_words = night_read_cell(ctx, slot, "time_words", digits);
     if (title.len == 0 && time_words.len == 0) return;
-    if (ctx->one_night) rows_begin(builder, NIGHT_SHAPE_EVENT_HEAD);
+    rows_begin(builder, NIGHT_SHAPE_EVENT_HEAD);
     night_emit_text(builder, NIGHT_KEY_TITLE, title);
     night_emit_text(builder, NIGHT_KEY_TIME_WORDS, time_words);
 }

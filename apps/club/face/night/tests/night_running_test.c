@@ -12,14 +12,14 @@ static calendar_view_scratch running_scratch;
 
 static const char running_now[] = "2026-12-05 08:00:00";
 static const char running_lead[] =
-    "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-05\","
+    "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
     "\"when\":\"Since Friday 4 December, 22:00\",\"title\":\"Velvet\","
-    "\"opens\":\"Open until 09:05. One more event tonight.\"}],\"plain\":[],"
+    "\"opens\":\"Open until 09:05. One more event tonight.\"}],"
     "\"lines\":[{\"text\":\"You: barman, until 09:05.\"}]}]";
 static const char running_lead_unknown[] =
-    "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-05\","
+    "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
     "\"when\":\"Since Friday 4 December, 22:00\",\"title\":\"Velvet\","
-    "\"opens\":\"Open until 09:05. One more event tonight.\"}],\"plain\":[],\"lines\":[]}]";
+    "\"opens\":\"Open until 09:05. One more event tonight.\"}],\"lines\":[]}]";
 
 typedef struct running_case {
     uint8_t state;

@@ -3,8 +3,8 @@
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
 enum {
-    NIGHT_TABLE_COLUMNS = 50,
-    NIGHT_TABLE_LISTS = 21,
+    NIGHT_TABLE_COLUMNS = 46,
+    NIGHT_TABLE_LISTS = 20,
     NIGHT_CAL_ROOT_COLUMNS = 8,
     NIGHT_CAL_CALM_COLUMNS = 1,
     NIGHT_CAL_EVENT_COLUMNS = 11,
@@ -105,14 +105,6 @@ static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
      .label = "Opens", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "to", .shape = NIGHT_SHAPE_LEAD_OPEN, .key = NIGHT_KEY_LINK, .kind = ROWS_COLUMN_LINK,
      .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
-    {.name = "id", .shape = NIGHT_SHAPE_LEAD_PLAIN, .key = NIGHT_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
-     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
-    {.name = "when", .shape = NIGHT_SHAPE_LEAD_PLAIN, .key = NIGHT_KEY_WHEN, .kind = ROWS_COLUMN_WORDS,
-     .label = "When", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "title", .shape = NIGHT_SHAPE_LEAD_PLAIN, .key = NIGHT_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
-     .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
-    {.name = "opens", .shape = NIGHT_SHAPE_LEAD_PLAIN, .key = NIGHT_KEY_OPENS, .kind = ROWS_COLUMN_WORDS,
-     .label = "Opens", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "text", .shape = NIGHT_SHAPE_LEAD_LINE, .key = NIGHT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .label = "About", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
 };
@@ -137,7 +129,6 @@ static const rows_list night_table_lists[NIGHT_TABLE_LISTS] = {
     {.name = "ways", .shape = NIGHT_SHAPE_WAY, .parent = NIGHT_SHAPE_NIGHT},
     {.name = "lead", .shape = NIGHT_SHAPE_LEAD, .parent = NIGHT_SHAPE_NIGHT},
     {.name = "open_rows", .shape = NIGHT_SHAPE_LEAD_OPEN, .parent = NIGHT_SHAPE_LEAD},
-    {.name = "plain", .shape = NIGHT_SHAPE_LEAD_PLAIN, .parent = NIGHT_SHAPE_LEAD},
     {.name = "lines", .shape = NIGHT_SHAPE_LEAD_LINE, .parent = NIGHT_SHAPE_LEAD},
 };
 

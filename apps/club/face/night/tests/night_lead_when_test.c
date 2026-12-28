@@ -93,8 +93,17 @@ static void t_no_event_tonight_leads_with_the_next_one(ctest_t *test) {
     CHECK(test, night_kit_json_has(json, "\"when\":\"No event tonight. Next: Friday 22 January, 21:30 to 03:00\""));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Paper Lanterns\""));
     CHECK(test, night_kit_json_has(json, "\"to\":\"night:2027-01-22\""));
-    CHECK(test, !night_kit_json_has(json, "\"opens\":"));
+    CHECK(test, night_kit_json_has(json, "\"opens\":\"In 6 days\""));
     CHECK_EQ_U64(test, when_count_text(json, "Paper Lanterns"), 1);
+}
+
+static void t_the_days_until_the_next_event_are_those_of_the_calendar(ctest_t *test) {
+    night_kit_event_spec next = {2, "2027-01-17 21:30:00", "2027-01-18 03:00:00", "Paper Lanterns", 1, 0, {0}};
+    CHECK(test, when_seed_single(&next, "2027-01-16", "2027-01-16 23:59:59", false));
+    CHECK(test, night_kit_json_has(when_run(NIGHT_READ, "2027-01-16 23:59:59", true), "\"opens\":\"Tomorrow\""));
+    CHECK(test, when_seed_single(&next, "2027-01-16", "2027-01-17 06:59:59", false));
+    CHECK(test, night_kit_json_has(when_run(NIGHT_READ, "2027-01-17 06:59:59", true), "\"opens\":\"Today\""));
+    CHECK(test, !night_kit_json_has(when_run(NIGHT_READ, "2027-01-17 06:59:59", false), "\"opens\":"));
 }
 
 static void t_a_next_event_in_another_year_says_the_year(ctest_t *test) {
@@ -161,7 +170,7 @@ static void t_a_failed_calendar_is_said_and_nothing_is_large(ctest_t *test) {
                      .shifts_state = NIGHT_READ, .running_state = NIGHT_FAILED};
     CHECK(test, night_kit_run_join(&ask, &when_out) && night_kit_check_sound(&when_out));
     const char *json = night_kit_to_json(&when_out);
-    CHECK(test, night_kit_json_has(json, "\"when\":\"The events of tonight could not be read just now.\""));
+    CHECK(test, night_kit_json_has(json, "\"text\":\"The events of tonight could not be read just now.\""));
     CHECK(test, !night_kit_json_has(json, "\"title\":"));
 }
 
@@ -229,6 +238,7 @@ static void t_long_non_ascii_title_is_cut_between_letters(ctest_t *test) {
 CTEST_SUITE("night_lead_when",
             {"it_opens_in_two_hours_and_forty_minutes", t_it_opens_in_two_hours_and_forty_minutes},
             {"the_clock_change_does_not_change_the_wait", t_the_clock_change_does_not_change_the_wait},
+            {"the_days_until_the_next_event_are_those_of_the_calendar", t_the_days_until_the_next_event_are_those_of_the_calendar},
             {"no_event_tonight_leads_with_the_next_one", t_no_event_tonight_leads_with_the_next_one},
             {"a_next_event_in_another_year_says_the_year", t_a_next_event_in_another_year_says_the_year},
             {"the_next_event_stands_once", t_the_next_event_stands_once},

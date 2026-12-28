@@ -3,6 +3,7 @@
 #include "apps/club/face/lead/lead.h"
 #include "apps/club/face/night/src/night_internal.h"
 #include "lib/base/core/buf.h"
+#include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
@@ -175,6 +176,13 @@ static void night_lead_fill_event(const night_ctx *ctx, const night_lead_state *
     }
 }
 
+static void night_lead_fill_days(lead_next *next, int64_t night, int64_t now_utc) {
+    int64_t today = eutime_local_day(now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    if (night < today || night > WORDS_LAST_DAY) return;
+    next->in_days = (int32_t)(night - today);
+    next->has_days = true;
+}
+
 static void night_lead_fill_next(const night_ctx *ctx, const night_lead_state *state,
                                  lead_next *next, night_lead_bufs *bufs) {
     char digits[ROWS_DIGITS_BYTES];
@@ -188,6 +196,7 @@ static void night_lead_fill_next(const night_ctx *ctx, const night_lead_state *s
     }
     next->full_day = (core_str_t){bufs->day_text, night_lead_long_day(ctx, state->next_night, bufs->day_text)};
     next->has_full = next->full_day.len > 0 && next->name.len > 0;
+    if (ctx->has_lead_now) night_lead_fill_days(next, state->next_night, ctx->lead_now_utc);
 }
 
 static void night_lead_fill_shift(const night_ctx *ctx, const night_lead_state *state,
@@ -202,20 +211,25 @@ static void night_lead_fill_shift(const night_ctx *ctx, const night_lead_state *
     }
 }
 
+static bool night_lead_link_night(const night_ctx *ctx, const night_lead_state *state, int64_t *night) {
+    char digits[ROWS_DIGITS_BYTES];
+    if (state->lead_index >= state->shown) {
+        *night = state->next_night;
+        return state->has_next_row;
+    }
+    if (state->slots[state->lead_index].is_running) {
+        night_slot slot = {ctx->running, state->slots[state->lead_index].place};
+        return night_read_parse_i64(night_read_cell(ctx, slot, "night", digits), night);
+    }
+    return ctx->cal_has_night && ctx->event_first_bits != 0 && night_read_parse_i64(ctx->cal_night, night);
+}
+
 static core_str_t night_lead_link(const night_ctx *ctx, const night_lead_state *state,
                                   char place[24]) {
     char date[WORDS_DATE_BYTES];
     core_buf_t out;
     int64_t night = 0;
-    if (state->lead_index < state->shown) {
-        if (!ctx->cal_has_night || ctx->event_first_bits == 0) return (core_str_t){NULL, 0};
-        if (!night_read_parse_i64(ctx->cal_night, &night)) return (core_str_t){NULL, 0};
-    } else if (state->has_next_row) {
-        night = state->next_night;
-    } else {
-        return (core_str_t){NULL, 0};
-    }
-    if (!core_buf_init(&out, place, 24)) return (core_str_t){NULL, 0};
+    if (!night_lead_link_night(ctx, state, &night) || !core_buf_init(&out, place, 24)) return (core_str_t){NULL, 0};
     core_buf_put_str(&out, core_str_from_cstr("night:"));
     core_buf_put_str(&out, (core_str_t){date, words_date_text(night, date, sizeof date)});
     return core_buf_str(&out);

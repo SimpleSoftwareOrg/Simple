@@ -47,8 +47,10 @@ typedef struct lead_next {
     core_str_t from;
     core_str_t until;
     core_str_t full_day;
+    int32_t in_days;
     bool has_full;
-    uint8_t reserved[7];
+    bool has_days;
+    uint8_t reserved[2];
 } lead_next;
 
 typedef struct lead_facts {
