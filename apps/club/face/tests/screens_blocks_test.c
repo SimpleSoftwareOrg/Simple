@@ -204,7 +204,7 @@ static bool sbt_among(const char *name, const char *const *names, size_t count) 
 }
 
 static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
-    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "articles", "categories", "products",
+    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "articles", "categories", "products", "links",
                                           "till_changes", "night_money", "night_door", "night_costs", "night_tips",
                                           "posts_waiting", "posts_planned", "posts_not_sent"};
     static const char *const besides[] = {"my_shifts", "night_bar", "night_costs", "night_tips"};
