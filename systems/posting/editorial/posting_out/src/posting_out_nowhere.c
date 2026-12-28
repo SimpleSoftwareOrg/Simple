@@ -56,6 +56,25 @@ bool posting_content_would_go_nowhere(const posting_content_state *state, const 
     return is_to_go(placeless_in_any_mode(state, post_id, &found), &found);
 }
 
+static bool address_takes_the_yes(const posting_content_state *state, uint8_t channel, const posting_out_first *first) {
+    return first->has_address != 0 && state->channels[channel - 1u].desc.service == POSTING_CONTENT_SERVICE_WITH_EVENT;
+}
+
+static bool route_is_asked(const posting_content_state *state, const posting_content_post *post, const posting_out_first *first) {
+    const posting_route_subject subject = posting_event_book_subject(state->events, post);
+    const uint16_t now = posting_route_ids_for(&state->places, &subject)->route_id;
+    if (first->route_id == 0) return now == 0 && post->channel == first->channel;
+    if (first->route_id > POSTING_ROUTE_ROUTES || (now != 0 && now < first->route_id)) return false;
+    return posting_route_matches(&state->places.routes[first->route_id - 1u], &subject);
+}
+
+bool posting_out_gets_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_out_first *first) {
+    posting_content_approval found;
+    const posting_content_post *post = placeless(state, post_id, &found);
+    if (first->has_place == 0 || !is_to_go(post, &found) || address_takes_the_yes(state, post->channel, first)) return false;
+    return route_is_asked(state, post, first);
+}
+
 bool posting_content_change_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id) {
     posting_content_approval found;
     if (!posting_content_approval_of(state, post_id, &found) || found.older_live == 0 || found.route.has_place != 0) return false;

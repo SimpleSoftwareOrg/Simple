@@ -75,6 +75,11 @@ void channel_side_put_ahead(posting_view_buf *buf, bool has_place) {
     posting_view_buf_cstr(buf, "; if a person already posted one of them there, stop it, or it is online twice:\n");
 }
 
+void channel_side_put_first(posting_view_buf *buf, bool is_off) {
+    posting_view_buf_cstr(buf, is_off ? "These posts waited for a destination; they go out there once the channel is switched on with switch_set:\n"
+                                      : "These posts waited for a destination and go out there by themselves:\n");
+}
+
 void channel_side_put_due(posting_view_buf *buf, uint32_t due) {
     if (due == 0) {
         posting_view_buf_cstr(buf, "No post is due there now.\n");

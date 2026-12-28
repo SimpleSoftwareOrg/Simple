@@ -42,12 +42,6 @@ typedef struct chan_setup_bench {
     uint8_t reserved[1];
 } chan_setup_bench;
 
-enum {
-    CHAN_SETUP_BENCH_SWITCH_AGREED = POSTING_FOREIGN_SCOPE * EV_SCOPE_KINDS + POSTING_FOREIGN_COUNT,
-    CHAN_SETUP_BENCH_CHANNEL_SET,
-    CHAN_SETUP_BENCH_CHANNEL_DESC
-};
-
 bool chan_setup_bench_open(chan_setup_bench *bench);
 void chan_setup_bench_reset(chan_setup_bench *bench);
 chan_setup_state *chan_setup_bench_owners(void);

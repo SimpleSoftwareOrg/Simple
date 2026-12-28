@@ -3,12 +3,6 @@
 
 #include "systems/posting/channels/chan_setup/src/chan_setup_internal.h"
 
-enum {
-    CHAN_SETUP_SLOT_SWITCH_AGREED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0,
-    CHAN_SETUP_SLOT_CHANNEL_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1,
-    CHAN_SETUP_SLOT_CHANNEL_DESC = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2
-};
-
 static void chan_setup_owners_thunk_added(void *state, const ev_head *head, const unsigned char *payload) {
     people_added event;
     memcpy(&event, payload, sizeof event);
@@ -94,12 +88,12 @@ static const ev_handler chan_setup_handlers[] = {
     {.kind = CHANNELS_CALL_ASKED, .least = sizeof(call_request), .entry = &call_asked_entry,
      .handle = chan_setup_thunk_call_asked, .emits = chan_setup_call_asked_emits,
      .emit_count = sizeof chan_setup_call_asked_emits / sizeof chan_setup_call_asked_emits[0]},
-    {.kind = CHAN_SETUP_SLOT_SWITCH_AGREED, .least = sizeof(editorial_switch_agreed), .entry = &editorial_switch_agreed_entry,
+    {.kind = EDITORIAL_SWITCH_AGREED, .least = sizeof(editorial_switch_agreed), .entry = &editorial_switch_agreed_entry,
      .handle = chan_setup_thunk_switch_agreed, .emits = chan_setup_switch_agreed_emits,
      .emit_count = sizeof chan_setup_switch_agreed_emits / sizeof chan_setup_switch_agreed_emits[0]},
-    {.kind = CHAN_SETUP_SLOT_CHANNEL_SET, .least = sizeof(editorial_channel_set), .entry = &editorial_channel_set_entry,
+    {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set), .entry = &editorial_channel_set_entry,
      .handle = chan_setup_thunk_channel_set, .emits = chan_setup_switch_off_emits, .emit_count = 1},
-    {.kind = CHAN_SETUP_SLOT_CHANNEL_DESC, .least = sizeof(editorial_channel_desc), .entry = &editorial_channel_desc_entry,
+    {.kind = EDITORIAL_CHANNEL_DESC, .least = sizeof(editorial_channel_desc), .entry = &editorial_channel_desc_entry,
      .handle = chan_setup_thunk_channel_desc, .emits = chan_setup_switch_off_emits, .emit_count = 1},
 };
 

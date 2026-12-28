@@ -107,6 +107,30 @@ static void t_posting_setup_switch_says_that_publishing_is_off(ctest_t *test) {
     CHECK(test, strstr(back_answers(0u, EDITORIAL_MODE_API, 1u), off) == NULL);
 }
 
+static const char *back_first(const posting_out_first *first) {
+    posting_view_buf buf = {.data = back_text, .cap = sizeof back_text - 1u};
+    memset(back_text, 0, sizeof back_text);
+    posting_setup_switch_put_first(&buf, &BACK_FACTS, first);
+    return back_text;
+}
+
+static void t_posting_setup_first_place_names_only_its_own_posts(ctest_t *test) {
+    static const char line[] = "These posts waited for a destination and go out there by themselves:\n";
+    const posting_out_first of_channel = {.channel = BACK_CHANNEL, .has_place = 1u};
+    const posting_out_first of_rule = {.route_id = 1u, .channel = BACK_CHANNEL, .has_place = 1u};
+    const posting_out_first of_later_rule = {.route_id = 2u, .channel = BACK_CHANNEL, .has_place = 1u};
+    const posting_out_first of_other = {.channel = BACK_CHANNEL + 1u, .has_place = 1u};
+    const posting_out_first of_address = {.channel = BACK_CHANNEL, .has_address = 1u};
+    back_clear();
+    back_plan(test, BACK_CHANNEL, BACK_AHEAD);
+    back_hold_text(test, EDITORIAL_MODE_API);
+    CHECK(test, strstr(back_first(&of_channel), line) == back_text && strstr(back_text, "with post_id=01000000") != NULL);
+    CHECK(test, strstr(back_first(&of_rule), line) == back_text);
+    CHECK_EQ_STR(test, back_first(&of_later_rule), "");
+    CHECK_EQ_STR(test, back_first(&of_other), "");
+    CHECK_EQ_STR(test, back_first(&of_address), "");
+}
+
 static void t_posting_setup_switch_counts_what_has_no_room(ctest_t *test) {
     back_clear();
     for (uint32_t round = 0; round < 3u; round++) back_plan(test, BACK_CHANNEL, BACK_AHEAD);
@@ -148,4 +172,5 @@ CTEST_SUITE("posting_setup_switch",
             {"a_post_without_a_destination_goes_once_one_is_set", t_posting_setup_switch_a_post_without_a_destination_goes_once_one_is_set},
             {"a_day_made_quiet_later_is_named", t_posting_setup_switch_a_day_made_quiet_later_is_named},
             {"says_that_publishing_is_off", t_posting_setup_switch_says_that_publishing_is_off},
+            {"first_place_names_only_its_own_posts", t_posting_setup_first_place_names_only_its_own_posts},
             {"counts_what_has_no_room", t_posting_setup_switch_counts_what_has_no_room})

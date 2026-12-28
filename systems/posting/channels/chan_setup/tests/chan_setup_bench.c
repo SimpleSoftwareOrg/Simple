@@ -37,43 +37,35 @@ static const ev_instance chan_bench_shared[] = {
      .state_bytes = sizeof chan_bench_content_state},
 };
 
-static const ev_entry *const chan_bench_foreign_entries[] = {
-    &calendar_event_set_entry, &calendar_event_named_entry, &calendar_event_slugged_entry, &calendar_event_removed_entry,
-    &calendar_event_content_set_entry, &calendar_event_tickets_set_entry, &calendar_event_images_set_entry,
-    &call_request_7_entry, &endpoints_verdict_entry, &people_added_entry, &people_email_set_entry, &people_removed_entry,
-    &people_owners_seeded_entry, &mail_waiting_for_posting_entry,
-    &editorial_switch_agreed_entry, &editorial_channel_set_entry, &editorial_channel_desc_entry,
-};
-
-static const ev_catalog chan_bench_foreign = {
-    .name = "posting.foreign", .scope = EV_SCOPE_FOREIGN, .entries = chan_bench_foreign_entries,
-    .entry_count = sizeof chan_bench_foreign_entries / sizeof chan_bench_foreign_entries[0]};
-
-static const ev_bind chan_bench_binds[] = {
-    {0, CHAN_SETUP_BENCH_SWITCH_AGREED}, {1, CHAN_SETUP_BENCH_CHANNEL_SET}, {2, CHAN_SETUP_BENCH_CHANNEL_DESC}};
-
 static const ev_instance chan_bench_instances[] = {
     {.module = &chan_setup_module, .state = &chan_bench_owners_state,
-     .state_bytes = sizeof chan_bench_owners_state, .binds = chan_bench_binds, .bind_count = 3},
+     .state_bytes = sizeof chan_bench_owners_state},
     {.module = &chan_stub_sync, .state = &chan_bench_sync_state, .state_bytes = sizeof chan_bench_sync_state},
     {.module = &chan_stub_watch, .state = &chan_bench_watch_state, .state_bytes = sizeof chan_bench_watch_state},
 };
 
-static const ev_subsystem chan_bench_subsystem = {
-    .name = "channels", .catalog = &channels_catalog, .instances = chan_bench_instances,
-    .instance_count = sizeof chan_bench_instances / sizeof chan_bench_instances[0],
+static const ev_subsystem chan_bench_subsystems[] = {
+    {.name = "editorial", .catalog = &editorial_catalog, .instances = NULL, .instance_count = 0},
+    {.name = "channels", .catalog = &channels_catalog, .instances = chan_bench_instances,
+     .instance_count = sizeof chan_bench_instances / sizeof chan_bench_instances[0]},
 };
 
 static const ev_kind_ref chan_bench_inputs[] = {
     {CHANNELS_CALL_ASKED, &call_asked_entry},
     {CHANNELS_SETUP_AUDITED, &channels_setup_audited_entry},
-    {CHAN_SETUP_BENCH_SWITCH_AGREED, &editorial_switch_agreed_entry},
-    {CHAN_SETUP_BENCH_CHANNEL_SET, &editorial_channel_set_entry},
-    {CHAN_SETUP_BENCH_CHANNEL_DESC, &editorial_channel_desc_entry},
+    {EDITORIAL_SWITCH_AGREED, &editorial_switch_agreed_entry},
+    {EDITORIAL_CHANNEL_SET, &editorial_channel_set_entry},
+    {EDITORIAL_CHANNEL_DESC, &editorial_channel_desc_entry},
     {POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry},
     {POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
     {POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
     {POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
+};
+
+static const ev_system chan_bench_system = {
+    .name = "posting", .subsystems = chan_bench_subsystems, .subsystem_count = 2, .foreign = &posting_foreign,
+    .shared = chan_bench_shared, .shared_count = 1, .inputs = chan_bench_inputs,
+    .input_count = sizeof chan_bench_inputs / sizeof chan_bench_inputs[0], .step_bytes = CHAN_SETUP_BENCH_STEP,
 };
 
 static bool chan_setup_bench_u8(size_t value, uint8_t *out) {
@@ -111,20 +103,42 @@ void chan_setup_bench_reset(chan_setup_bench *bench) {
     memset(bench->reply_text, 0, sizeof bench->reply_text);
 }
 
+static void chan_setup_bench_seat(evtest_kit *kit) {
+    const uint16_t count = evplan_instance_count(&kit->bench.plan, 0u);
+    for (uint16_t number = 0u; number < count; number++) {
+        evplan_instance *found = evplan_instance_at(&kit->bench.plan, 0u, number);
+        found->view.system = kit->bench.config.system_number;
+        if (strcmp(found->module->name, "channels.chan_setup") == 0) kit->bench.instance = number;
+    }
+}
+
+static bool chan_setup_bench_plan(evtest_kit *kit) {
+    evplan_args args;
+    kit->bench.system = chan_bench_system;
+    kit->bench.systems[0] = &kit->bench.system;
+    kit->bench.application = (ev_application){.name = "chan_setup_bench", .systems = kit->bench.systems, .system_count = 1};
+    args = (evplan_args){.application = &kit->bench.application, .mode = EVWIRE_BENCH,
+                         .tables = {.kinds = kit->bench.kinds, .kind_cap = EVTEST_MAX_KINDS,
+                                    .refs = kit->bench.refs, .ref_cap = EVTEST_MAX_REFS,
+                                    .instances = kit->bench.instances, .instance_cap = EVTEST_MAX_INSTANCES}};
+    if (evplan_build(&kit->bench.plan, &args, NULL) != EVPLAN_OK) return false;
+    chan_setup_bench_seat(kit);
+    kit->bench.next_seq = 1u;
+    return true;
+}
+
 bool chan_setup_bench_open(chan_setup_bench *bench) {
-    evwire_report report;
-    evtest_config cfg = {.system_name = "posting", .subsystem = &chan_bench_subsystem,
-                         .shared = chan_bench_shared, .shared_count = 1u,
-                         .module = "channels.chan_setup", .area = chan_bench_area,
-                         .area_bytes = sizeof chan_bench_area, .scratch = chan_bench_scratch,
-                         .scratch_bytes = sizeof chan_bench_scratch, .system_number = 7u,
-                         .foreign = &chan_bench_foreign};
-    evtest_kit_config extra = {.journal = chan_bench_journal, .journal_bytes = sizeof chan_bench_journal,
-                               .step_bytes = CHAN_SETUP_BENCH_STEP, .inputs = chan_bench_inputs,
-                               .input_count = sizeof chan_bench_inputs / sizeof chan_bench_inputs[0]};
     memset(bench, 0, sizeof *bench);
     chan_setup_bench_reset(bench);
-    return evtest_kit_open(&bench->kit, &cfg, &extra, &report) == EVTEST_OK;
+    bench->kit.bench.config = (evtest_config){.system_name = "posting", .subsystem = &chan_bench_subsystems[1],
+                                              .module = "channels.chan_setup", .area = chan_bench_area,
+                                              .area_bytes = sizeof chan_bench_area, .scratch = chan_bench_scratch,
+                                              .scratch_bytes = sizeof chan_bench_scratch, .system_number = 7u,
+                                              .foreign = &posting_foreign};
+    bench->kit.extra = (evtest_kit_config){.journal = chan_bench_journal, .journal_bytes = sizeof chan_bench_journal,
+                                           .step_bytes = CHAN_SETUP_BENCH_STEP, .inputs = chan_bench_inputs,
+                                           .input_count = sizeof chan_bench_inputs / sizeof chan_bench_inputs[0]};
+    return chan_setup_bench_plan(&bench->kit);
 }
 
 chan_setup_state *chan_setup_bench_owners(void) { return &chan_bench_owners_state; }
@@ -232,7 +246,7 @@ static void chan_setup_bench_capture(chan_setup_bench *bench) {
 
 evtest_rc chan_setup_bench_agree(chan_setup_bench *bench, const channels_switch_asked *asked) {
     editorial_switch_agreed agreed = {.conn = asked->conn, .person = asked->person, .channel = asked->channel};
-    const chan_setup_bench_ev spec = {.kind = CHAN_SETUP_BENCH_SWITCH_AGREED, .len = sizeof agreed, .payload = &agreed,
+    const chan_setup_bench_ev spec = {.kind = EDITORIAL_SWITCH_AGREED, .len = sizeof agreed, .payload = &agreed,
                                       .time_us = (int64_t)CHAN_SETUP_BENCH_START_UTC * 1000000};
     return chan_setup_bench_step(bench, &spec);
 }

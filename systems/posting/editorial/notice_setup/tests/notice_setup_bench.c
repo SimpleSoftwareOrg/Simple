@@ -5,13 +5,8 @@
 
 #include "lib/view/rows/rows.h"
 
-enum { SETUP_STUBS = 11, SETUP_AREA = 131072, SETUP_JOURNAL = 262144, SETUP_SCRATCH = 65536, SETUP_STEP = 65536,
-       SETUP_SWITCH_ASKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS };
+enum { SETUP_STUBS = 11, SETUP_AREA = 131072, SETUP_JOURNAL = 262144, SETUP_SCRATCH = 65536, SETUP_STEP = 65536 };
 
-static const ev_entry *const setup_foreign_entries[] = {&channels_switch_asked_entry};
-static const ev_catalog setup_foreign = {.name = "posting.foreign", .scope = EV_SCOPE_FOREIGN, .entries = setup_foreign_entries,
-                                         .entry_count = 1};
-static const ev_bind setup_binds[] = {{0, SETUP_SWITCH_ASKED}};
 
 static posting_setup_state setup_owners;
 static _Alignas(16) unsigned char setup_area[SETUP_AREA];
@@ -22,10 +17,15 @@ static ev_module setup_modules[SETUP_STUBS];
 static ev_instance setup_instances[SETUP_STUBS];
 static ev_instance setup_shared[1];
 
-static ev_subsystem setup_subsystem = {.name = "editorial", .catalog = &editorial_catalog, .instances = setup_instances,
-                                       .instance_count = SETUP_STUBS};
+static const ev_subsystem setup_subsystems[] = {
+    {.name = "editorial", .catalog = &editorial_catalog, .instances = setup_instances, .instance_count = SETUP_STUBS},
+    {.name = "channels", .catalog = &channels_catalog, .instances = NULL, .instance_count = 0},
+};
 static const ev_kind_ref setup_inputs[] = {{EDITORIAL_CALL_ASKED, &call_asked_entry},
-                                           {SETUP_SWITCH_ASKED, &channels_switch_asked_entry}};
+                                           {CHANNELS_SWITCH_ASKED, &channels_switch_asked_entry}};
+
+static const ev_system setup_system = {.name = "posting", .subsystems = setup_subsystems, .subsystem_count = 2, .shared = setup_shared,
+                                       .shared_count = 1, .inputs = setup_inputs, .input_count = 2, .step_bytes = SETUP_STEP};
 
 static ev_instance setup_stub(uint32_t index, const char *name, void *state, uint32_t bytes) {
     setup_selectors[index] = (ev_selector){.name = name, .bytes = bytes};
@@ -34,7 +34,7 @@ static ev_instance setup_stub(uint32_t index, const char *name, void *state, uin
 }
 
 static void setup_wire(void) {
-    setup_instances[0] = (ev_instance){.module = &notice_setup_module, .binds = setup_binds, .bind_count = 1};
+    setup_instances[0] = (ev_instance){.module = &notice_setup_module};
     setup_instances[1] = setup_stub(0, "editorial.posting_alerts", posting_view_bench_alerts(), sizeof(posting_alerts_state));
     setup_instances[2] = setup_stub(1, "editorial.posts", posting_view_bench_posts(), sizeof(posts_state));
     setup_instances[3] = setup_stub(2, "editorial.publications", posting_view_bench_pubs(), sizeof(publications_book));
@@ -59,16 +59,40 @@ static void setup_owner(void) {
     setup_owners.owners_held = 1u;
 }
 
+static void setup_seat(evtest_kit *kit) {
+    const uint16_t count = evplan_instance_count(&kit->bench.plan, 0u);
+    for (uint16_t number = 0u; number < count; number++) {
+        evplan_instance *found = evplan_instance_at(&kit->bench.plan, 0u, number);
+        found->view.system = kit->bench.config.system_number;
+        if (strcmp(found->module->name, "editorial.notice_setup") == 0) kit->bench.instance = number;
+    }
+}
+
+static bool setup_plan(evtest_kit *kit) {
+    evplan_args args;
+    kit->bench.system = setup_system;
+    kit->bench.systems[0] = &kit->bench.system;
+    kit->bench.application = (ev_application){.name = "notice_setup_bench", .systems = kit->bench.systems, .system_count = 1};
+    args = (evplan_args){.application = &kit->bench.application, .mode = EVWIRE_BENCH,
+                         .tables = {.kinds = kit->bench.kinds, .kind_cap = EVTEST_MAX_KINDS,
+                                    .refs = kit->bench.refs, .ref_cap = EVTEST_MAX_REFS,
+                                    .instances = kit->bench.instances, .instance_cap = EVTEST_MAX_INSTANCES}};
+    if (evplan_build(&kit->bench.plan, &args, NULL) != EVPLAN_OK) return false;
+    setup_seat(kit);
+    kit->bench.next_seq = 1u;
+    return true;
+}
+
 void setup_bench_open(notice_setup_bench *bench) {
-    evwire_report report;
-    evtest_config cfg = {.system_name = "posting", .subsystem = &setup_subsystem, .shared = setup_shared, .shared_count = 1u,
-                         .module = "editorial.notice_setup", .area = setup_area, .area_bytes = sizeof setup_area,
-                         .scratch = setup_scratch, .scratch_bytes = sizeof setup_scratch, .system_number = 7u,
-                         .foreign = &setup_foreign};
-    evtest_kit_config extra = {.journal = setup_journal, .journal_bytes = sizeof setup_journal, .step_bytes = SETUP_STEP,
-                               .inputs = setup_inputs, .input_count = 2};
+    memset(&bench->kit, 0, sizeof bench->kit);
+    bench->kit.bench.config = (evtest_config){.system_name = "posting", .subsystem = &setup_subsystems[0], .shared = setup_shared,
+                                              .shared_count = 1u, .module = "editorial.notice_setup", .area = setup_area,
+                                              .area_bytes = sizeof setup_area, .scratch = setup_scratch,
+                                              .scratch_bytes = sizeof setup_scratch, .system_number = 7u};
+    bench->kit.extra = (evtest_kit_config){.journal = setup_journal, .journal_bytes = sizeof setup_journal, .step_bytes = SETUP_STEP,
+                                           .inputs = setup_inputs, .input_count = 2};
     setup_wire();
-    if (evtest_kit_open(&bench->kit, &cfg, &extra, &report) != EVTEST_OK) abort();
+    if (!setup_plan(&bench->kit)) abort();
     notices_bench_open(&bench->notices);
     memset(&setup_owners, 0, sizeof setup_owners);
     setup_owner();
@@ -131,7 +155,7 @@ void setup_bench_ask_as(notice_setup_bench *bench, uint8_t caller, const char *a
 }
 
 void setup_bench_ask_switch(notice_setup_bench *bench, const channels_switch_asked *asked) {
-    const evtest_event event = {.kind = SETUP_SWITCH_ASKED, .payload = asked, .len = sizeof *asked,
+    const evtest_event event = {.kind = CHANNELS_SWITCH_ASKED, .payload = asked, .len = sizeof *asked,
                                 .time_us = NOTICES_BENCH_NOON * INT64_C(1000000)};
     if (bench->kit.journal_used + SETUP_STEP > sizeof setup_journal) bench->kit.journal_used = 0u;
     if (evtest_kit_step(&bench->kit, &event) != EVTEST_OK) abort();

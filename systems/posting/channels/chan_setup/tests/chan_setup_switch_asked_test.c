@@ -115,19 +115,21 @@ static void t_agreed_switches_on_for_the_person_who_asked(ctest_t *test) {
     chan_setup_audit_expect_code(test, &asked_bench, 1u, 0u);
 }
 
+static uint32_t asked_step_named(ctest_t *test, uint16_t kind, const void *fixed, uint32_t bytes) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_channel_desc) + 1];
+    const chan_setup_bench_ev spec = {.kind = kind, .len = bytes + 1u, .payload = room, .time_us = 300};
+    memcpy(room, fixed, bytes);
+    room[bytes] = 'a';
+    CHECK_EQ_I64(test, chan_setup_bench_step(&asked_bench, &spec), EVTEST_OK);
+    return chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET);
+}
+
 static uint32_t asked_after_service(ctest_t *test, uint8_t mode, uint8_t enabled, uint8_t service) {
-    unsigned char set_room[sizeof(editorial_channel_set) + 1] = {0};
     const editorial_channel_set set = {.channel = 1u, .mode = mode, .enabled = enabled, .lang_count = 1u, .name_bytes = 1u};
-    const editorial_channel_desc desc = {.channel = 1u, .mode = mode, .enabled = enabled, .service = service};
-    chan_setup_bench_ev spec = {.kind = CHAN_SETUP_BENCH_CHANNEL_SET, .len = sizeof set_room, .payload = set_room, .time_us = 300};
-    uint32_t count;
-    memcpy(set_room, &set, sizeof set);
-    set_room[sizeof set] = 'a';
-    CHECK_EQ_I64(test, chan_setup_bench_step(&asked_bench, &spec), EVTEST_OK);
-    count = chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET);
-    spec = (chan_setup_bench_ev){.kind = CHAN_SETUP_BENCH_CHANNEL_DESC, .len = sizeof desc, .payload = &desc, .time_us = 300};
-    CHECK_EQ_I64(test, chan_setup_bench_step(&asked_bench, &spec), EVTEST_OK);
-    return count + chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET);
+    const editorial_channel_desc desc = {.channel = 1u, .mode = mode, .enabled = enabled, .service = service, .lang_count = 1u,
+                                         .name_bytes = 1u, .outcome_class = EDITORIAL_CLASS_MANUAL, .image_rule = EDITORIAL_IMAGE_NONE};
+    const uint32_t count = asked_step_named(test, EDITORIAL_CHANNEL_SET, &set, sizeof set);
+    return count + asked_step_named(test, EDITORIAL_CHANNEL_DESC, &desc, sizeof desc);
 }
 
 static uint32_t asked_after_settings(ctest_t *test, uint8_t mode, uint8_t enabled) {

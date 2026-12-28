@@ -2,8 +2,6 @@
 
 #include "systems/posting/editorial/notice_setup/src/notice_setup_internal.h"
 
-enum { NOTICE_SETUP_SLOT_SWITCH_ASKED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0 };
-
 static void notice_setup_thunk_call_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     call_request event;
     memcpy(&event, payload, sizeof event);
@@ -31,7 +29,7 @@ static const ev_handler notice_setup_handlers[] = {
     {.kind = EDITORIAL_CALL_ASKED, .least = sizeof(call_request), .entry = &call_asked_entry,
      .handle = notice_setup_thunk_call_asked, .emits = notice_setup_call_asked_emits,
      .emit_count = sizeof notice_setup_call_asked_emits / sizeof notice_setup_call_asked_emits[0]},
-    {.kind = NOTICE_SETUP_SLOT_SWITCH_ASKED, .least = sizeof(channels_switch_asked), .entry = &channels_switch_asked_entry,
+    {.kind = CHANNELS_SWITCH_ASKED, .least = sizeof(channels_switch_asked), .entry = &channels_switch_asked_entry,
      .handle = notice_setup_thunk_switch_asked, .emits = notice_setup_switch_asked_emits,
      .emit_count = sizeof notice_setup_switch_asked_emits / sizeof notice_setup_switch_asked_emits[0]},
 };

@@ -61,7 +61,8 @@ static void add_the_mode(const posting_setup_run *run, const drafting_outlook *l
     const uint8_t channel = look->channel != NULL ? look->channel->channel : look->desc->channel;
     const posting_content_channel *before = &run->facts.content->channels[channel - 1u];
     const uint8_t said = before->mode_said;
-    const posting_setup_switch facts = {.from = &run->facts, .now_us = run->now_us, .channel = channel, .is_shut = is_shut_by(run->facts.content, channel, look) ? 1u : 0u,
+    const uint8_t is_shut = is_shut_by(run->facts.content, channel, look) ? 1u : 0u;
+    const posting_setup_switch facts = {.from = &run->facts, .now_us = run->now_us, .channel = channel, .is_shut = is_shut,
                                         .said_before = said,
                                         .said_after = look->channel != NULL ? posting_channel_mode_by_setting(said, look->channel->mode)
                                                                              : posting_channel_mode_by_descriptor(said, look->desc->mode)};
@@ -83,6 +84,34 @@ void posting_setup_finish_ahead(posting_setup_run *run, const posting_setup_audi
     form_setup_ahead_words(&text, ahead.fresh, ahead.anew);
     told.text = core_buf_cstr(&text);
     if (look.channel != NULL || look.desc != NULL) add_the_mode(run, &look, core_buf_len(&text));
+    posting_setup_finish(run, &told);
+}
+
+static posting_out_first first_of(const editorial_route_ids_set *item) {
+    posting_out_first first = {.route_id = item->route_id, .channel = item->channel};
+    for (uint32_t index = 0u; index < item->id_count && index < EDITORIAL_ROUTE_IDS_MAX; index++) {
+        if (item->kinds[index] == EDITORIAL_ROUTE_ID_OTHER) first.has_address = 1u;
+        else first.has_place = 1u;
+    }
+    return first;
+}
+
+void posting_setup_finish_first(posting_setup_run *run, const posting_setup_audit_spec *spec, const editorial_route_ids_set *item) {
+    const posting_out_first first = first_of(item);
+    const posting_content_state *content = run->facts.content;
+    const uint16_t route = item->route_id;
+    const uint8_t channel = route != 0u ? content->places.routes[route - 1u].channel : item->channel;
+    posting_setup_switch facts = {.from = &run->facts, .now_us = run->now_us, .channel = channel};
+    posting_view_buf text = {.data = run->scratch->show_buf, .cap = sizeof run->scratch->show_buf - 1u};
+    posting_setup_audit_spec told = *spec;
+    posting_view_buf_cstr(&text, spec->text);
+    if (channel != 0u) {
+        const posting_last_look_channel *look = &content->last_look.channels[channel - 1u];
+        facts.is_shut = look->is_switched_off != 0u || look->is_disabled != 0u ? 1u : 0u;
+        posting_setup_switch_put_first(&text, &facts, &first);
+    }
+    text.data[text.used] = '\0';
+    told.text = text.data;
     posting_setup_finish(run, &told);
 }
 

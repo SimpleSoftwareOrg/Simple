@@ -5,7 +5,7 @@
 #include "systems/posting/channels/chan_sync/chan_sync.h"
 #include "systems/posting/system/tests/posting_two_weeks_kit.h"
 
-enum { ASKS_CODE = 16, ASKS_TOOL_CHANNEL_SET = 10 };
+enum { ASKS_CODE = 16, ASKS_TOOL_CHANNEL_SET = 10, ASKS_TOOL_ROUTE_IDS = 13 };
 
 static const char asks_plain[] = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}";
 static char asks_post[TWO_WEEKS_HEX_MAX];
@@ -123,9 +123,76 @@ static void t_a_descriptor_that_disables_is_heard_by_all(ctest_t *test) {
     CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
 }
 
+static void asks_post_waits_for_a_place(ctest_t *test) {
+    const two_weeks_draft_spec draft = {.key = "week-asks", .start_utc = two_weeks_local_utc(0, 0, 0),
+                                        .text = TWO_WEEKS_WEEK_ONE_TEXT, .pic = TWO_WEEKS_PIC_ONE};
+    two_weeks_open_sunday(test, true);
+    CHECK(test, two_weeks_call(test, EDITORIAL_SCOPE, ASKS_TOOL_ROUTE_IDS, "{\"route_id\":0,\"channel\":1,\"destinations\":[]}"));
+    two_weeks_advance_to(test, two_weeks_local_utc(0, 11, 0));
+    CHECK(test, two_weeks_compose(test, &draft));
+    memcpy(asks_post, two_weeks_state()->last_post, sizeof asks_post);
+    CHECK(test, two_weeks_approve(test, asks_post, TWO_WEEKS_TEST_CHAT, TWO_WEEKS_TEST_KEY));
+    CHECK(test, two_weeks_schedule_utc(test, asks_post, two_weeks_local_utc(1, 18, 0)));
+}
+
+static void asks_sent_once(ctest_t *test, uint32_t before) {
+    two_weeks_drain_now(test);
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 23, 0));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, before + 1u);
+}
+
+static void t_the_first_place_names_the_post_and_sends_it_once(ctest_t *test) {
+    asks_post_waits_for_a_place(test);
+    CHECK(test, two_weeks_set_dest(test, TWO_WEEKS_TEST_CHAT));
+    CHECK(test, asks_says("These posts waited for a destination and go out there by themselves:\n") && asks_says(asks_post));
+    CHECK(test, two_weeks_set_dest(test, TWO_WEEKS_TEST_CHAT) && !asks_says(asks_post));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+    asks_sent_once(test, 0u);
+}
+
+static void t_a_place_set_after_the_time_sends_at_once_and_says_so(ctest_t *test) {
+    asks_post_waits_for_a_place(test);
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 30));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+    CHECK(test, two_weeks_set_dest(test, TWO_WEEKS_TEST_CHAT) && asks_says(": at once, its time has come") && asks_says(asks_post));
+    asks_sent_once(test, 0u);
+}
+
+static void t_a_place_set_after_the_limit_names_no_post_and_sends_none(ctest_t *test) {
+    asks_post_waits_for_a_place(test);
+    two_weeks_advance_to(test, two_weeks_local_utc(2, 1, 0));
+    CHECK(test, two_weeks_set_dest(test, TWO_WEEKS_TEST_CHAT) && !asks_says(asks_post));
+    two_weeks_drain_now(test);
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+}
+
+static void t_the_first_place_of_a_channel_that_is_off_names_switch_set(ctest_t *test) {
+    asks_post_waits_for_a_place(test);
+    CHECK(test, two_weeks_switch(test, false) && two_weeks_set_dest(test, TWO_WEEKS_TEST_CHAT));
+    CHECK(test, asks_says("they go out there once the channel is switched on with switch_set:\n") && asks_says(asks_post));
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 30));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+}
+
+static void t_the_first_place_after_another_account_sends_nothing(ctest_t *test) {
+    const editorial_channel_account live = {.channel = 1u, .account = EDITORIAL_ACCOUNT_LIVE};
+    const editorial_channel_account again = {.channel = 1u, .account = EDITORIAL_ACCOUNT_TEST};
+    asks_post_waits_for_a_place(test);
+    CHECK_EQ_I64(test, posting_bench_step(two_weeks_state()->bench, EDITORIAL_CHANNEL_ACCOUNT, &live, sizeof live), EVSTEP_DONE);
+    CHECK(test, two_weeks_set_dest(test, TWO_WEEKS_TEST_CHAT) && !asks_says(asks_post));
+    CHECK_EQ_I64(test, posting_bench_step(two_weeks_state()->bench, EDITORIAL_CHANNEL_ACCOUNT, &again, sizeof again), EVSTEP_DONE);
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 30));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+}
+
 CTEST_SUITE("posting_switch_asks",
             {"a_channel_that_gets_another_place_sends_nothing", t_a_channel_that_gets_another_place_sends_nothing},
             {"a_descriptor_that_disables_is_heard_by_all", t_a_descriptor_that_disables_is_heard_by_all},
+            {"a_place_set_after_the_limit_names_no_post_and_sends_none", t_a_place_set_after_the_limit_names_no_post_and_sends_none},
+            {"a_place_set_after_the_time_sends_at_once_and_says_so", t_a_place_set_after_the_time_sends_at_once_and_says_so},
+            {"the_first_place_after_another_account_sends_nothing", t_the_first_place_after_another_account_sends_nothing},
+            {"the_first_place_names_the_post_and_sends_it_once", t_the_first_place_names_the_post_and_sends_it_once},
+            {"the_first_place_of_a_channel_that_is_off_names_switch_set", t_the_first_place_of_a_channel_that_is_off_names_switch_set},
             {"a_waiting_post_is_shown_before_it_can_go_out", t_a_waiting_post_is_shown_before_it_can_go_out},
             {"the_code_sends_it_also_after_a_restart", t_the_code_sends_it_also_after_a_restart},
             {"a_post_that_is_gone_asks_for_nothing", t_a_post_that_is_gone_asks_for_nothing},
