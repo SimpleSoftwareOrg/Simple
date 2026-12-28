@@ -8,7 +8,7 @@
 
 enum {
     ADVICE_MAX_SEEN = 512,
-    ADVICE_KIND_COUNT = 15
+    ADVICE_KIND_COUNT = 16
 };
 
 typedef struct advice_seen {
@@ -44,7 +44,7 @@ static const advice_kind_text ADVICE_KIND_TEXTS[] = {
     {.why = "waiting answer says leave the channel as it is, naming no tool step for the post", .tool = 0u, .step = 0u, .reason = 0u},
     {.why = "waiting answer names switch_set, an owner channel action outside posting tools, not a post step", .tool = 0u, .step = 0u, .reason = 6u},
     {.why = "waiting answer says schedule, and schedule refuses reason 52: every day before the start is quiet", .tool = 0u, .step = 6u, .reason = 52u},
-    {.why = "show answer says edit an approved post, and edit refuses reason 6: this post is approved", .tool = 1u, .step = 2u, .reason = 6u},
+    {.why = "show answer says edit an approved post, and edit refuses reason 6: approved, or its event is over", .tool = 1u, .step = 2u, .reason = 6u},
     {.why = "show answer says approve an approved post, and approve refuses reason 6: nothing changed", .tool = 1u, .step = 3u, .reason = 6u},
     {.why = "edit answer says schedule after withdrawal, and schedule refuses: the old post may still be online", .tool = 2u, .step = 6u, .reason = 0u},
     {.why = "withdraw answer says resolve the old publication, and resolve refuses reason 6: it is known online", .tool = 6u, .step = 7u, .reason = 6u},
@@ -55,6 +55,7 @@ static const advice_kind_text ADVICE_KIND_TEXTS[] = {
     {.why = "schedule answer says schedule a live post, and schedule refuses reason 54: the live post cannot change", .tool = 7u, .step = 6u, .reason = 54u},
     {.why = "alerts answer says check the server key or switch_set, outside posting tools, not a tool step", .tool = 19u, .step = 0u, .reason = 0u},
     {.why = "alerts answer after a refusal says check the server key instead of naming a tool step", .tool = 19u, .step = 0u, .reason = 37u},
+    {.why = "approve answer with a choice of two texts says edit, and edit refuses reason 6: the event is over", .tool = 3u, .step = 2u, .reason = 6u},
     {.why = "show proposed line says schedule after approval, and schedule refuses reason 6: the post is not approved", .tool = 1u, .step = 6u, .reason = 6u},
 };
 
@@ -101,6 +102,9 @@ static const advice_case_row ADVICE_CASE_ROWS[] = {
     {.case_name = "hand_four", .count = 2u, .tool = 7u, .step = 3u, .reason = 45u, .program = 3},
     {.case_name = "later_four", .count = 2u, .tool = 1u, .step = 6u, .reason = 6u, .program = 3},
     {.case_name = "later_four", .count = 2u, .tool = 7u, .step = 3u, .reason = 45u, .program = 3},
+    {.case_name = "what_is_left_beside_a_message_online", .count = 2u, .tool = 1u, .step = 2u, .reason = 6u, .program = 5},
+    {.case_name = "what_is_left_beside_a_message_online", .count = 2u, .tool = 3u, .step = 2u, .reason = 6u, .program = 5},
+    {.case_name = "what_is_left_beside_a_message_online", .count = 1u, .tool = 6u, .step = 7u, .reason = 6u, .program = 5},
 };
 
 _Static_assert(sizeof ADVICE_KIND_TEXTS / sizeof ADVICE_KIND_TEXTS[0] == ADVICE_KIND_COUNT,

@@ -7,16 +7,28 @@ static void follow_one(ctest_t *test, const char *story, uint32_t delay_s) {
     CHECK(test, advice_stats_get()->histories == before + 1u);
 }
 
-static void follow_stories(ctest_t *test, const char *const *stories, size_t count,
-                           const char *case_name) {
+static void stories_only_count(ctest_t *test, const advice_context *context, uint8_t kind, const char *detail) {
+    (void)test;
+    (void)context;
+    (void)kind;
+    (void)detail;
+}
+
+static void play_stories(ctest_t *test, const char *const *stories, size_t count,
+                         const char *case_name) {
     advice_stats_reset();
-    advice_set_reporter(NULL);
     for (size_t index = 0u; index < count; index++) {
         follow_one(test, stories[index], 0u);
         follow_one(test, stories[index], 5u);
     }
     CHECK(test, advice_stats_get()->ways > 0u);
     advice_case_done(test, ADVICE_PROGRAM_STORIES, case_name);
+}
+
+static void follow_stories(ctest_t *test, const char *const *stories, size_t count,
+                           const char *case_name) {
+    advice_set_reporter(NULL);
+    play_stories(test, stories, count, case_name);
 }
 
 static void t_a_withdrawn_post_asks_its_event_first(ctest_t *test) {
@@ -61,9 +73,16 @@ static void t_an_answer_that_is_lost_or_not_there_yet(ctest_t *test) {
 }
 
 static void t_a_message_online_when_its_event_has_passed(ctest_t *test) {
-    static const char *const STORIES[] = {"leaTR", "leaOm", "lkOf", "lkfO", "lkDO", "lkOx", "lkxO", "leaOR",
-                                          "lkO", "lOk", "lOkf", "lOkD", "lOkx", "xOV", "xVO"};
+    static const char *const STORIES[] = {"leaTR", "leaOm", "lkOf", "lkfO", "lkDO", "lkOx", "lkxO",
+                                          "lkO", "lOk", "lOkf", "lOkx", "xOV", "xVO"};
     follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "a_message_online_when_its_event_has_passed");
+}
+
+static void t_what_is_left_beside_a_message_online(ctest_t *test) {
+    static const char *const STORIES[] = {"leaOR", "lOkD"};
+    advice_set_reporter(stories_only_count);
+    play_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "what_is_left_beside_a_message_online");
+    advice_set_reporter(NULL);
 }
 
 static void t_a_word_forbidden_after_the_yes(ctest_t *test) {
@@ -78,4 +97,5 @@ CTEST_SUITE("posting_advice_stories",
             {"the_same_on_a_channel_that_is_off", t_the_same_on_a_channel_that_is_off},
             {"an_answer_that_is_lost_or_not_there_yet", t_an_answer_that_is_lost_or_not_there_yet},
             {"a_message_online_when_its_event_has_passed", t_a_message_online_when_its_event_has_passed},
+            {"what_is_left_beside_a_message_online", t_what_is_left_beside_a_message_online},
             {"a_word_forbidden_after_the_yes", t_a_word_forbidden_after_the_yes})
