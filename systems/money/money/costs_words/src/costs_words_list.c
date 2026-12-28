@@ -370,7 +370,7 @@ static void put_head(core_buf_t *text, const costs_words_from *from) {
 static void put_more(core_buf_t *text, const costs_words_from *from, uint32_t offset) {
     costs_words_text(text, "There is more: call list_costs again with ");
     if (from->line != 0) costs_words_text(text, "the same line and ");
-    costs_words_text(text, "offset ");
+    costs_words_text(text, "skip_rows ");
     costs_words_number(text, offset);
     costs_words_text(text, ".\n");
 }

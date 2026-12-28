@@ -176,10 +176,10 @@ static void t_a_crew_of_several_lines_is_all_or_none(ctest_t *test) {
 static void t_the_vat_of_the_income_is_said_per_till(ctest_t *test) {
     CHECK(test, ask_money_bench_reset());
     CHECK(test, turned_down(VAT, "\"from\":\"2026-01-01\"", MONEY_OUTCOME_BAD_ARGUMENTS, "at least one"));
-    CHECK(test, done(VAT, "\"from\":\"2026-01-01\",\"bar\":7", 0));
-    CHECK(test, turned_down(VAT, "\"from\":\"2026-02-01\",\"bar\":7", MONEY_OUTCOME_UNCHANGED, "Unchanged"));
+    CHECK(test, done(VAT, "\"from\":\"2026-01-01\",\"bar_vat\":7", 0));
+    CHECK(test, turned_down(VAT, "\"from\":\"2026-02-01\",\"bar_vat\":7", MONEY_OUTCOME_UNCHANGED, "Unchanged"));
     CHECK(test, call(LIST, "{}") && says("VAT in the income: bar 7.00 %, door not known, other tills not known."));
-    CHECK(test, turned_down(VAT, "\"from\":\"2026-02-01\",\"door\":3,\"confirm\":true,\"seen\":0",
+    CHECK(test, turned_down(VAT, "\"from\":\"2026-02-01\",\"door_vat\":3,\"confirm\":true,\"seen\":0",
                             MONEY_OUTCOME_REFUSED, "the VAT of the income was set"));
 }
 
@@ -207,7 +207,7 @@ static void t_the_longest_list_fits_and_says_what_it_leaves_out(ctest_t *test) {
         CHECK(test, done(ADD, arguments_of_line, index));
     }
     CHECK(test, turned_down(ADD, "\"name\":\"One more\",\"how\":\"per_night\"", MONEY_OUTCOME_REFUSED, "is full"));
-    CHECK(test, call(LIST, "{}") && says("There is more: call list_costs again with offset "));
+    CHECK(test, call(LIST, "{}") && says("There is more: call list_costs again with skip_rows "));
     CHECK(test, strlen(said) <= ASK_MONEY_TEXT_BYTES);
 }
 

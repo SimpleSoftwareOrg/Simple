@@ -72,7 +72,7 @@ static void apply(costs_ask_work *work, money_costs_income_vat_set said) {
 }
 
 void costs_ask_vat(costs_ask_work *work) {
-    static const char *const names[] = {"from", "bar", "door", "other", "confirm", "seen", "take_back"};
+    static const char *const names[] = {"from", "bar_vat", "door_vat", "other", "confirm", "seen", "take_back"};
     money_costs_income_vat_set said = {.state = MONEY_COSTS_INCOME_VAT_IS_SET};
     if (!costs_ask_known(work, names, 7)) return;
     if (work->back) {
@@ -80,12 +80,12 @@ void costs_ask_vat(costs_ask_work *work) {
         return;
     }
     (void)costs_ask_date(work, "from", &said.since_day);
-    read_part(work, "bar", MONEY_COSTS_INCOME_BAR, &said);
-    read_part(work, "door", MONEY_COSTS_INCOME_DOOR, &said);
+    read_part(work, "bar_vat", MONEY_COSTS_INCOME_BAR, &said);
+    read_part(work, "door_vat", MONEY_COSTS_INCOME_DOOR, &said);
     read_part(work, "other", MONEY_COSTS_INCOME_OTHER, &said);
     if (args_failing(work->input->reader)) return;
     if (said.said == 0) {
-        args_fail(work->input->reader, "give at least one of bar, door or other (percent contained, 0 for none).");
+        args_fail(work->input->reader, "give at least one of bar_vat, door_vat or other (percent contained, 0 for none).");
         return;
     }
     apply(work, said);

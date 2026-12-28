@@ -6,8 +6,8 @@
 enum { COSTS_ASK_OFFSET_MAX = 100000 };
 
 void costs_ask_list(costs_ask_work *work) {
-    static const char *const names[] = {"line", "offset"};
-    args_field field = {.name = "offset", .wrong = "offset: a whole number from 0.", .low = 0, .high = COSTS_ASK_OFFSET_MAX};
+    static const char *const names[] = {"line", "skip_rows"};
+    args_field field = {.name = "skip_rows", .wrong = "skip_rows: a whole number from 0.", .low = 0, .high = COSTS_ASK_OFFSET_MAX};
     costs_words_from from = {.book = work->input->book, .venue = work->input->venue, .day = work->input->today};
     int64_t offset = 0;
     if (!costs_ask_known(work, names, 2)) return;

@@ -188,12 +188,12 @@ static uint32_t read_all(const char *first, const char *row) {
     long offset = 0;
     for (uint32_t page = 0; page < PAGES_MOST; page++) {
         const char *more = NULL;
-        (void)snprintf(arguments, sizeof arguments, "%s\"offset\":%ld", first, offset);
+        (void)snprintf(arguments, sizeof arguments, "%s\"skip_rows\":%ld", first, offset);
         if (!call(LIST, arguments) || outcome != MONEY_OUTCOME_READ) return 0;
         count += counted_in(row);
-        more = strstr(said, "offset ");
+        more = strstr(said, "skip_rows ");
         if (more == NULL) return count;
-        offset = strtol(more + 7, NULL, 10);
+        offset = strtol(more + 10, NULL, 10);
     }
     return 0;
 }
@@ -258,25 +258,25 @@ static void t_a_day_far_ahead_is_refused_and_a_late_one_can_be_freed(ctest_t *te
 static void t_a_crew_and_a_vat_are_taken_back(ctest_t *test) {
     CHECK(test, venue() && yes(CREW, "\"from\":\"2026-11-01\",\"lines\":[{" "\"line\":\"Lamp crew\",\"number\":2}]"));
     CHECK(test, yes(CREW, "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"take_back\":true"));
-    CHECK(test, call(LIST, "\"line\":\"Lamp crew\",\"offset\":0") && !says("usual crew: "));
-    CHECK(test, yes(VAT, "\"from\":\"2026-11-01\",\"bar\":7,\"door\":3"));
-    CHECK(test, yes(VAT, "\"from\":\"2026-11-01\",\"bar\":7,\"take_back\":true"));
+    CHECK(test, call(LIST, "\"line\":\"Lamp crew\",\"skip_rows\":0") && !says("usual crew: "));
+    CHECK(test, yes(VAT, "\"from\":\"2026-11-01\",\"bar_vat\":7,\"door_vat\":3"));
+    CHECK(test, yes(VAT, "\"from\":\"2026-11-01\",\"bar_vat\":7,\"take_back\":true"));
     CHECK(test, call(LIST, "") && says("bar not known, door 3.00 %"));
 }
 
-static const char bar_back[] = "\"from\":\"2026-11-01\",\"bar\":0,\"take_back\":true";
+static const char bar_back[] = "\"from\":\"2026-11-01\",\"bar_vat\":0,\"take_back\":true";
 
 static void t_a_vat_question_names_only_the_part_taken_back(ctest_t *test) {
-    CHECK(test, venue() && yes(VAT, "\"from\":\"2026-11-01\",\"bar\":20,\"door\":9"));
+    CHECK(test, venue() && yes(VAT, "\"from\":\"2026-11-01\",\"bar_vat\":20,\"door_vat\":9"));
     CHECK(test, call(VAT, bar_back) && says(": bar 20.00 % (change "));
     CHECK(test, says("Afterwards, on that day: VAT in the income: bar not known, door 9.00 %"));
 }
 
 static void t_a_corrected_part_and_the_one_beside_it_are_named_alone(ctest_t *test) {
-    CHECK(test, venue() && yes(VAT, "\"from\":\"2026-11-01\",\"bar\":20,\"door\":9"));
-    CHECK(test, yes(VAT, "\"from\":\"2026-11-01\",\"bar\":0"));
+    CHECK(test, venue() && yes(VAT, "\"from\":\"2026-11-01\",\"bar_vat\":20,\"door_vat\":9"));
+    CHECK(test, yes(VAT, "\"from\":\"2026-11-01\",\"bar_vat\":0"));
     CHECK(test, call(VAT, bar_back) && says(": bar 0.00 % (change "));
-    CHECK(test, call(VAT, "\"from\":\"2026-11-01\",\"door\":0,\"take_back\":true") && says(": door 9.00 % (change "));
+    CHECK(test, call(VAT, "\"from\":\"2026-11-01\",\"door_vat\":0,\"take_back\":true") && says(": door 9.00 % (change "));
 }
 
 static const char end_day_back[] = "\"line\":\"Lamp crew\",\"from\":\"2026-11-20\",\"take_back\":true";

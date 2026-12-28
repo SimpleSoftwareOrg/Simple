@@ -327,8 +327,9 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                     "will be different and names seen; then call again with confirm true and that seen. Refused when s"
                     "omething newer was stored meanwhile.",
      .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"From which day it"
-               " holds, YYYY-MM-DD.\"},\"bar\":{\"type\":\"number\",\"description\":\"Percent contained in the bar tak"
-               "ings.\"},\"door\":{\"type\":\"number\",\"description\":\"Percent contained in the door takings.\"},\"o"
+               " holds, YYYY-MM-DD.\"},\"bar_vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"descripti"
+               "on\":\"Percent contained in the bar takings.\"},\"door_vat\":{\"type\":\"number\",\"minimum\":0,\"maxim"
+               "um\":100,\"description\":\"Percent contained in the door takings.\"},\"o"
                "ther\":{\"type\":\"number\",\"description\":\"Percent contained in the other tills.\"},\"take_back\":{"
                "\"type\":\"boolean\",\"description\":\"True: take back what was said with this from; give no new value"
                ".\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to look first.\"}"
@@ -339,10 +340,10 @@ const declare_tool money_rows[MONEY_TOOLS] = {
      .title = "List the cost lines",
      .description = "Lists the cost lines with the rates that hold today and the VAT of the income; with line, everyth"
                     "ing stored of that line: rates and usual crews with their days, shift positions. A long answer sa"
-                    "ys with which offset to go on. Reads only; changes nothing.",
+                    "ys with which skip_rows to go on. Reads only; changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"One line by its n"
-               "ame: all that is stored of it.\"},\"offset\":{\"type\":\"integer\",\"description\":\"Where to go on, a"
-               "s the answer before named it.\"}},\"additionalProperties\":false}",
+               "ame: all that is stored of it.\"},\"skip_rows\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100000,\"des"
+               "cription\":\"Rows already read: where to go on, as the answer before named it.\"}},\"additionalProperties\":false}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_salaried_person",
      .title = "Set who is on a monthly pay",

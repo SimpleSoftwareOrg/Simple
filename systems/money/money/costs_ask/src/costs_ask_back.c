@@ -253,7 +253,7 @@ static void list_vats(costs_ask_work *work, const costs_ask_vat_meant *meant) {
         costs_words_text(work->text, "\n");
         costs_words_vat_fact(work->text, said);
     }
-    end_many(work, "bar, door or other");
+    end_many(work, "bar_vat, door_vat or other");
 }
 
 static void withdraw_parts(const costs_ask_work *work, money_costs_income_vat_set *said, uint8_t bits) {
@@ -287,8 +287,8 @@ static void take_vat(costs_ask_work *work, const money_costs_income_vat_set *hel
 
 static uint8_t wanted_parts(const costs_ask_work *work) {
     uint8_t wanted = 0;
-    if (args_value(work->input->reader, "bar") != NULL) wanted |= MONEY_COSTS_INCOME_BAR;
-    if (args_value(work->input->reader, "door") != NULL) wanted |= MONEY_COSTS_INCOME_DOOR;
+    if (args_value(work->input->reader, "bar_vat") != NULL) wanted |= MONEY_COSTS_INCOME_BAR;
+    if (args_value(work->input->reader, "door_vat") != NULL) wanted |= MONEY_COSTS_INCOME_DOOR;
     if (args_value(work->input->reader, "other") != NULL) wanted |= MONEY_COSTS_INCOME_OTHER;
     return wanted != 0 ? wanted : MONEY_COSTS_INCOME_ALL;
 }
