@@ -49,9 +49,9 @@ ahead of the events of this night that are over, and the asker's own work there.
 ## Sentences
 
 - Calendar failed, `NIGHT_NOT_FOR_YOU`, invalid state, NULL pointer, or no `NIGHT` row:
-  `The events of this night could not be read just now.`
+  `The events of this night could not be read just now. Load the page again.`
 - Only shifts failed (or invalid state / NULL pointer):
-  `Your own shift could not be read just now.`
+  `Your own shift could not be read just now. Load the page again.` (without `Load the page again.` when it stands directly below the failed running-event sentence).
 - Missing event for a shift of this night (`state` is `gone`, or no event of this night without rest):
   `You have a shift on this night, but its event is no longer in the calendar.`
 - Missing event for a shift without a `night` (the event was removed before it began, and the roster does not know its times either), not with

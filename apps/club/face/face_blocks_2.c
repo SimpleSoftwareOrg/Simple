@@ -97,8 +97,8 @@ static const char face_block_must_read_document[] =
     "\"id\":\"article_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"title\"}},"
     "{\"id\":\"article_sub\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"line_wor"
     "ds\"}},{\"id\":\"article_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"foot\","
-    "\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"An article stays here until you tell Claude that you have read"
-    " it.\"}]}";
+    "\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"An article stays here until you have said that you read it.\"}"
+    "]}";
 static const char face_block_must_read_pressed[] =
     "{\"surfaceId\":\"must_read\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadat"
     "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Please read\",\"icon\":\"warning\",\"sources\":{\"reading\":{\"read"
