@@ -8,6 +8,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
 #include "systems/money/money/catalog/money_income.h"
+#include "systems/money/money/catalog/money_owners.h"
 
 enum {
     MONEY_SCOPE = 1,
@@ -41,10 +42,11 @@ enum {
     MONEY_CLOCK_WAKE = MONEY_SCOPE * EV_SCOPE_KINDS + 27,
     MONEY_SALES_PUT_NIGHT_INCOME = MONEY_SCOPE * EV_SCOPE_KINDS + 28,
     MONEY_SALES_NIGHT_VISITORS_SET = MONEY_SCOPE * EV_SCOPE_KINDS + 29,
-    MONEY_ANSWERED_INCOME = MONEY_SCOPE * EV_SCOPE_KINDS + 30
+    MONEY_ANSWERED_INCOME = MONEY_SCOPE * EV_SCOPE_KINDS + 30,
+    MONEY_OWNERS_SET = MONEY_SCOPE * EV_SCOPE_KINDS + 31
 };
 
-enum { MONEY_ENTRIES = 31, MONEY_OWN_ENTRIES = 23, MONEY_LIBRARIES = 3 };
+enum { MONEY_ENTRIES = 32, MONEY_OWN_ENTRIES = 23, MONEY_LIBRARIES = 3 };
 
 enum {
     MONEY_TOOL_GET_NIGHT_INCOME = 0,

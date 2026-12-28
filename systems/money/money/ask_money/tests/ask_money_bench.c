@@ -17,7 +17,10 @@ static _Alignas(8) unsigned char expected[EXPECTED_BYTES];
 static _Alignas(16) unsigned char direct_scratch_area[sizeof(ask_money_scratch)];
 static money_venue_state venue_state;
 static forecast_state forecast_instance_state;
-static const money_venue_venue empty_venue;
+static const money_venue_venue owned_venue = {
+    .people = {.person = {{.number = BENCH_OWNER, .active = 1, .name = "Olga Owner", .email = "owner@example.org"}},
+               .n_people = 1},
+    .owners = {.held = 1, .count = 1, .length = {17}, .email = {"owner@example.org"}}};
 static const forecast_nights empty_forecasts;
 static evtest_kit kit;
 
@@ -51,13 +54,11 @@ bool ask_money_bench_open(void) {
 
 bool ask_money_bench_reset(void) {
     static bool opened;
-    if (!opened || evtest_kit_spoiled(&kit)) {
-        opened = ask_money_bench_open();
-        return opened;
-    }
+    if (!opened || evtest_kit_spoiled(&kit)) opened = ask_money_bench_open();
+    if (!opened) return false;
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
-    if (evtest_kit_preset(&kit, "money.venue", &empty_venue, sizeof empty_venue) != EVTEST_OK) return false;
+    if (evtest_kit_preset(&kit, "money.venue", &owned_venue, sizeof owned_venue) != EVTEST_OK) return false;
     return evtest_kit_preset(&kit, "money.forecast", &empty_forecasts, sizeof empty_forecasts) == EVTEST_OK;
 }
 
@@ -79,7 +80,7 @@ evtest_rc ask_money_bench_fold(uint16_t kind, const void *bytes, uint32_t length
 }
 
 call_request ask_money_bench_call(uint16_t tool, uint32_t args_bytes) {
-    call_request call = {.ticket = {.conn = 0x1122334455667788u, .person = 0x01020304u, .tool = tool,
+    call_request call = {.ticket = {.conn = 0x1122334455667788u, .person = BENCH_OWNER, .tool = tool,
                                     .caller = CALL_CALLER_PERSON},
                          .starts = 0x0102030405060708u, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT},
                          .args_bytes = args_bytes};
@@ -204,8 +205,8 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 void ask_money_bench_direct(const bench_scene *scene, const call_request *call, bench_book *book) {
-    const ev_view_read reads[1] = {{.state = scene->venue == NULL ? &empty_venue : scene->venue,
-                                    .bytes = sizeof empty_venue}};
+    const ev_view_read reads[1] = {{.state = scene->venue == NULL ? &owned_venue : scene->venue,
+                                    .bytes = sizeof owned_venue}};
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 1u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};

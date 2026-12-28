@@ -39,6 +39,7 @@ The subsystem has three old event modules, so each family is the first word of t
 | 28 | `MONEY_SALES_PUT_NIGHT_INCOME` 4124 | `money.sales_put_night_income` | 56 (`money_sales_night_income`, call prefix) | none | internal |
 | 29 | `MONEY_SALES_NIGHT_VISITORS_SET` 4125 | `money.sales_night_visitors_set` | 8 (`money_sales_night_visitors`) | none | external |
 | 30 | `MONEY_ANSWERED_INCOME` 4126 | `money.answered_income` | 64 (`money_answered_income`, call prefix) | none | internal |
+| 31 | `MONEY_OWNERS_SET` 4127 | `money.owners_set` | 8 (`money_owners_set`) | up to 4 addresses, 256 | external (program start) |
 
 Layouts are the old payloads of the `sales`, `forecast` and `ledger` modules in the order of their fields. Ruling 4.10 removed the "when"
 fields that the head time now gives: the forecast's `made_utc`, the ledger's `recorded_utc`, `voided_utc` and `counted_utc`. The old
