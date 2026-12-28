@@ -9,7 +9,9 @@ enum { MADE_DRIP_MS = 40, MADE_TRICKLE_MS = 5, MADE_BODY_BYTES = 200000 };
 
 const char made_role[] = "made-up-role-4711";
 const char made_secret[] = "made-up-sign-in-9f8e7d6c5b";
-const char made_token[MADE_TOKEN_BYTES] = "b.made-up-token-AAECAwQFBgcICQ";
+const char made_token[MADE_TOKEN_BYTES] =
+    "b.made-up-token-AAECAwQFBgcICQR-DtrGmC2mqnXUEvX3NdjCRQMAAfPT8Pj82QPeMQcdoMtpahuY"
+    "saomq0Jxf6jJzBhGgFMb-UpHjFiIrl63bVDaf32dN3L37kKL5z8ScMm1uvoHOrj6qH0QJ7USGzOrnAE";
 
 static char made_body[MADE_BODY_BYTES * 2];
 

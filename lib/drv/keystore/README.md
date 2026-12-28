@@ -94,6 +94,11 @@ All of it is in `keystore`, declared static by the root. The driver itself alloc
 `wire` and `token`; both are zeroed when a fetch or a look ends in any way, the ask as soon as it is sent and each piece of an answer
 as soon as it is read. The HTTP parser and the JSON reader lie in `wire` too.
 
+**The program has to bind its library functions at its start** (`LD_BIND_NOW=1` in its unit, or linked with `-z now`). Otherwise the first
+call of a function that nobody called before goes through the loader, which saves the vector registers on the stack, and a copy of a
+key that was just moved can still be in them. A run against a real store found a token there; bound at the start it found none, in
+the whole memory of the process.
+
 ## Tests and a real store
 
 `tests/made_store.c` plays the store: good, locked, silent, cut, too long, not JSON, one byte at a time and more. `keystore_nothing_test` searches

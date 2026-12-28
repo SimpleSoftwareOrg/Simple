@@ -9,7 +9,7 @@
 #include "lib/io/posix_unix/posix_unix.h"
 #include "lib/sim/simclock/simclock.h"
 
-enum { MADE_ENTRIES = 3, MADE_ASK_BYTES = 4096, MADE_ANSWER_BYTES = 400000, MADE_NOTE_BYTES = 40000, MADE_TOKEN_BYTES = 32 };
+enum { MADE_ENTRIES = 3, MADE_ASK_BYTES = 4096, MADE_ANSWER_BYTES = 400000, MADE_NOTE_BYTES = 40000, MADE_TOKEN_BYTES = 160 };
 
 typedef enum made_kind { MADE_SEAL = 0, MADE_LOGIN, MADE_VERSION, MADE_VALUE, MADE_KINDS } made_kind;
 
