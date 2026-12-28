@@ -161,7 +161,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .pages = screens_blocks_article_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "night_money", .title = "Money",
      .says = "What came in on one night, how it was paid, and the tips.",
-     .number = 41, .since = 17, .reads = 1, .self_titled = false, .quiet = true, .card = true,
+     .number = 41, .since = 17, .reads = 1, .self_titled = false, .quiet = false, .card = true,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 25, .kept = 3392, .drawn = 40}, .needs_place = "night",
      .pages = screens_blocks_night_money_pages, .page_count = 2, .settings = NULL, .setting_count = 0},

@@ -476,22 +476,21 @@ static void t_only_owners_learn_of_the_costs(ctest_t *test) {
     CHECK(test, night_closed("service_reader", "sold"));
 }
 
-static void t_a_night_not_begun_has_no_card_on_its_page(ctest_t *test) {
+static void t_a_night_not_begun_says_so_on_both_pages(ctest_t *test) {
     char date[WORDS_DATE_BYTES + 1] = {0};
     char address[NIGHT_PATH_BYTES];
     CHECK(test, night_stage());
     (void)words_date_text(night_day + 30, date, WORDS_DATE_BYTES);
     (void)snprintf(address, sizeof address, "/night/%s", date);
     CHECK_EQ_U64(test, night_ask(address, "page01"), 200);
-    CHECK(test, !page_kit_says("The night has not begun."));
-    CHECK(test, page_kit_says("Nothing now: Money"));
+    CHECK(test, page_kit_says("The night has not begun."));
     (void)snprintf(address, sizeof address, "/night/%s/money", date);
     CHECK_EQ_U64(test, night_ask(address, "page01"), 200);
     CHECK(test, page_kit_says("The night has not begun."));
 }
 
 CTEST_SUITE("page_money_night", {"money_off_is_sold_off", t_with_the_money_page_off_what_was_sold_is_off_too},
-            {"a_night_not_begun_has_no_card", t_a_night_not_begun_has_no_card_on_its_page},
+            {"a_night_not_begun_says_so", t_a_night_not_begun_says_so_on_both_pages},
             {"word_off_is_as_no_line", t_with_the_word_off_the_pages_are_those_without_a_line},
             {"a_line_shows_what_is_left", t_with_a_cost_line_the_page_says_what_is_left},
             {"only_owners_learn_of_the_costs", t_only_owners_learn_of_the_costs},

@@ -230,7 +230,6 @@ static void put_came_in(rows *builder, const income_night *night) {
 static void fill_income(rows *builder, const void *subject) {
     const view_money_sheet_read *read = subject;
     income_night night = night_of(read);
-    if (read->on_night && night.record == NULL && read->now_utc < eutime_night_start_utc(read->night, MONEY_SALES_SHARED_UTC_OFFSET_S)) return;
     put_row(builder, read);
     put_came_in(builder, &night);
     if (from_receipts(&night) && !read->way_to_costs) put_paid(builder, &night);
