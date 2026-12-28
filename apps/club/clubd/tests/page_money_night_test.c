@@ -322,7 +322,13 @@ static void t_refund_lines_below_and_the_total_above(ctest_t *test) {
     night_play(test, "-", "");
 }
 
+static void viewer_admitted(void) {
+    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+}
+
 static uint16_t night_ask(const char *address, const char *token) {
+    if (strcmp(token, "service_reader") == 0) viewer_admitted();
     (void)snprintf(night_at, sizeof night_at, "/look?at=%s&wide=412&line=38", address);
     return page_kit_get(night_at, token);
 }
@@ -347,12 +353,6 @@ static bool night_closed(const char *token, const char *tail) {
     return strcmp(strchr(wanted, '\n'), strchr(none, '\n')) == 0;
 }
 
-static bool viewer_admitted(void) {
-    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
-    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-    return true;
-}
-
 static const char *night_page_address(int32_t day) {
     static char address[NIGHT_PATH_BYTES];
     char date[WORDS_DATE_BYTES + 1] = {0};
@@ -375,7 +375,7 @@ static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
     static const char *const others[] = {"page02", "page03", "service_reader"};
     night_lines_sign = "-";
     night_total_sign = "-";
-    CHECK(test, night_stage() && viewer_admitted());
+    CHECK(test, night_stage());
     CHECK(test, night_get("") == 200 && page_kit_says("\"words\":\"What was sold\"") && page_kit_says("/money\""));
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         const char *address = night_page_address(night_day);
@@ -469,7 +469,7 @@ static void t_only_owners_learn_of_the_costs(ctest_t *test) {
     static const char *const others[] = {"page02", "page03", "service_reader"};
     night_lines_sign = "-";
     night_total_sign = "-";
-    CHECK(test, night_stage() && costs_enter() && viewer_admitted());
+    CHECK(test, night_stage() && costs_enter());
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         CHECK_EQ_U64(test, night_ask(night_page_address(night_day), others[index]), 200);
         CHECK_EQ_U64(test, night_said(costs_words, sizeof costs_words / sizeof costs_words[0]), 0);
@@ -491,7 +491,9 @@ CTEST_SUITE("page_money_night", {"money_off_is_sold_off", t_with_the_money_page_
             {"a_night_not_begun_says_so", t_a_night_not_begun_says_so_on_both_pages},
             {"word_off_is_as_no_line", t_with_the_word_off_the_pages_are_those_without_a_line},
             {"a_line_shows_what_is_left", t_with_a_cost_line_the_page_says_what_is_left},
-            {"only_owners_learn_of_the_costs", t_only_owners_learn_of_the_costs}, {"only_owners_learn_of_it", t_only_owners_learn_of_the_money_of_this_night},
-            {"refunds_below_nothing", t_refunds_written_below_nothing}, {"refunds_above_nothing", t_refunds_written_above_nothing},
+            {"only_owners_learn_of_the_costs", t_only_owners_learn_of_the_costs},
+            {"only_owners_learn_of_it", t_only_owners_learn_of_the_money_of_this_night},
+            {"refunds_below_nothing", t_refunds_written_below_nothing},
+            {"refunds_above_nothing", t_refunds_written_above_nothing},
             {"lines_above_total_below", t_refund_lines_above_and_the_total_below},
             {"lines_below_total_above", t_refund_lines_below_and_the_total_above})
