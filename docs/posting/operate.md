@@ -281,10 +281,12 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
     only a correction or a withdrawal shows that they are missing.
     Example: `{"channel":1,"enabled":true,"old_publisher_stopped":true}`.
     **When something would go out by itself then, the call switches nothing on.** It answers with the list of these posts, corrections and
-    deletions, each with its time and what it still waits for, and with a code: `leaves="<code>"`. Show the list to the person who
+    deletions, each with its time and what it still waits for, and with a code: `leaves="<code>"`. What goes out `at once` stands first; `as soon as
+    it can` means that its time has passed and it only waits for what the line names. Show the list to the person who
     asked. After their yes make the same call again with `leaves` and that code. A list of more than 16 lines has pages: `from=17` shows
-    the next one, and the code stands on the last page only. When the list changed in between, the code does not fit any more and the
-    new list is the answer. When nothing would go out, one call is enough. A channel that is on already answers `Channel 1 is on already`.
+    the next one, and the code stands on the last page only. When the list changed in between (another post,
+    text, place or cause, or a time that has come), the code does not fit any more and the new list is the answer. The code of one owner serves
+    the other. When nothing would go out, one call is enough. A channel that is on already answers `Channel 1 is on already`.
     Refusals if a prerequisite is missing:
     - No descriptor: `Refused: channel descriptor is not set.`
     - Not API or service outside `1..8`: `Refused: publish switch requires an API channel with service 1..8.`
