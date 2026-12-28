@@ -9,7 +9,7 @@ enum { MADE_DRIP_MS = 40, MADE_BODY_BYTES = 200000 };
 
 const char made_role[] = "made-up-role-4711";
 const char made_secret[] = "made-up-sign-in-9f8e7d6c5b";
-const char made_token[] = "b.made-up-token-AAECAwQFBgcICQ";
+const char made_token[MADE_TOKEN_BYTES] = "b.made-up-token-AAECAwQFBgcICQ";
 
 static char made_body[MADE_BODY_BYTES * 2];
 
