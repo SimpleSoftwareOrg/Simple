@@ -39,6 +39,8 @@ const ev_route money_bench_routes[MONEY_BENCH_ROUTES] = {
      .into = MONEY_BENCH_MONEY, .into_kind = MONEY_FOREIGN_PEOPLE_EMAIL_SET, .entry = &people_email_set_entry},
     {.from = MONEY_BENCH_VENUE, .from_kind = PEOPLE_REMOVED,
      .into = MONEY_BENCH_MONEY, .into_kind = MONEY_FOREIGN_PEOPLE_REMOVED, .entry = &people_removed_entry},
+    {.from = MONEY_BENCH_VENUE, .from_kind = PEOPLE_OWNERS_SEEDED,
+     .into = MONEY_BENCH_MONEY, .into_kind = MONEY_FOREIGN_PEOPLE_OWNERS_SEEDED, .entry = &people_owners_seeded_entry},
     {.from = MONEY_BENCH_VENUE, .from_kind = STAFF_SHIFTS_POSITION_SET,
      .into = MONEY_BENCH_MONEY, .into_kind = MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, .entry = &staff_shifts_position_set_entry},
     {.from = MONEY_BENCH_VENUE, .from_kind = STAFF_SHIFTS_DEFAULTS_SET,

@@ -9,7 +9,7 @@
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/foreign/money_foreign_lock.h"
 
-enum { EXPECTED_ENTRIES = 19 };
+enum { EXPECTED_ENTRIES = 20 };
 
 static const ev_entry *const expected_entries[EXPECTED_ENTRIES] = {
     &call_request_2_entry,
@@ -31,6 +31,7 @@ static const ev_entry *const expected_entries[EXPECTED_ENTRIES] = {
     &notify_raise_entry,
     &notify_opened_entry,
     &notify_rejected_entry,
+    &people_owners_seeded_entry,
 };
 
 static const char *const expected_names[EXPECTED_ENTRIES] = {
@@ -53,6 +54,7 @@ static const char *const expected_names[EXPECTED_ENTRIES] = {
     "notify.raise",
     "notify.opened",
     "notify.rejected",
+    "people.owners_seeded",
 };
 
 static const char *const expected_hashes[EXPECTED_ENTRIES] = {
@@ -75,6 +77,7 @@ static const char *const expected_hashes[EXPECTED_ENTRIES] = {
     "9d45380a9051b7869f950d7071da261de74b271a58cf1d47c3594e29979c635b",
     "3ce54c0669c28e628dd17d288cc89130ca098e2f9bd50bf54df76c6d3359a3f6",
     "dce6002b17a354d26acb9715e91bd5d92ed666a384c9750d8aceb6dbf95c173b",
+    "e934b2a1991e7c0f9ad25ae87386596137f15855c9eadaef16e0a72beccc78b1",
 };
 
 static const uint16_t expected_kinds[EXPECTED_ENTRIES] = {
@@ -97,6 +100,7 @@ static const uint16_t expected_kinds[EXPECTED_ENTRIES] = {
     MONEY_FOREIGN_NOTIFY_RAISE,
     MONEY_FOREIGN_NOTIFY_OPENED,
     MONEY_FOREIGN_NOTIFY_REJECTED,
+    MONEY_FOREIGN_PEOPLE_OWNERS_SEEDED,
 };
 
 static size_t count_lines(const char *line) {
@@ -127,7 +131,7 @@ static bool owner_line_holds(size_t index) {
     return count_lines(line) == 1;
 }
 
-static void t_catalog_is_money_foreign_in_scope_fifteen_with_nineteen_entries(ctest_t *test) {
+static void t_catalog_is_money_foreign_in_scope_fifteen_with_twenty_entries(ctest_t *test) {
     CHECK_EQ_STR(test, money_foreign.name, "money.foreign");
     CHECK_EQ_U64(test, money_foreign.scope, 15);
     CHECK_EQ_U64(test, money_foreign.entry_count, EXPECTED_ENTRIES);
@@ -158,7 +162,7 @@ static void t_each_kind_resolves_to_its_entry(ctest_t *test) {
     for (size_t index = 0; index < EXPECTED_ENTRIES; index++) {
         CHECK(test, evcat_entry(&money_foreign, expected_kinds[index]) == expected_entries[index]);
     }
-    CHECK(test, evcat_entry(&money_foreign, MONEY_FOREIGN_NOTIFY_REJECTED + 1) == NULL);
+    CHECK(test, evcat_entry(&money_foreign, MONEY_FOREIGN_PEOPLE_OWNERS_SEEDED + 1) == NULL);
 }
 
 static void t_lists_venue_facts_and_notify_kinds(ctest_t *test) {
@@ -172,7 +176,7 @@ static void t_lists_venue_facts_and_notify_kinds(ctest_t *test) {
 static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     char line[EVCAT_LOCK_LINE_BYTES];
     CHECK_EQ_U64(test, count_lines("lock 1 money.foreign 15\n"), 1);
-    CHECK_EQ_U64(test, count_lines("head 19 "), 1);
+    CHECK_EQ_U64(test, count_lines("head 20 "), 1);
     for (size_t index = 0; index < EXPECTED_ENTRIES; index++) {
         snprintf(line, sizeof line, "%zu %s ", index, expected_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
@@ -200,8 +204,8 @@ static void t_lock_carries_the_owner_ranges(ctest_t *test) {
 }
 
 CTEST_SUITE("money_foreign_entries",
-            {"catalog_is_money_foreign_in_scope_fifteen_with_nineteen_entries",
-             t_catalog_is_money_foreign_in_scope_fifteen_with_nineteen_entries},
+            {"catalog_is_money_foreign_in_scope_fifteen_with_twenty_entries",
+             t_catalog_is_money_foreign_in_scope_fifteen_with_twenty_entries},
             {"lists_call_request_2_and_endpoints_verdict", t_lists_call_request_2_and_endpoints_verdict},
             {"lists_every_entry_by_pointer_in_order", t_lists_every_entry_by_pointer_in_order},
             {"kinds_are_numbered_from_the_foreign_scope_base", t_kinds_are_numbered_from_the_foreign_scope_base},

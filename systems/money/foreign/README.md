@@ -15,6 +15,7 @@ lists them. Money is system 2, so the envelope is `call.request_2`. `money.venue
 | 11 to 15 | `MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET`, `_DEFAULTS_SET`, `_ROW_SET`, `_ROW_DROPPED`, `_EVENT_FROZEN` | `staff.shifts_position_set`, `staff.shifts_defaults_set`, `staff.shifts_row_set`, `staff.shifts_row_dropped`, `staff.shifts_event_frozen` | the shifts facts (`shifts_events_between`, `shifts_view`; row 6): the rows, the freeze, and the positions and defaults that give a row its pay and default shifts |
 | 16 | `MONEY_FOREIGN_NOTIFY_RAISE` | `notify.raise` | the raise Money sends to Front's `notify`, listed so that the route out of Money has its kind |
 | 17, 18 | `MONEY_FOREIGN_NOTIFY_OPENED`, `MONEY_FOREIGN_NOTIFY_REJECTED` | `notify.opened`, `notify.rejected` | Front's answers to a raise, routed back to the raiser (BC1) |
+| 19 | `MONEY_FOREIGN_PEOPLE_OWNERS_SEEDED` | `people.owners_seeded` | the owners' list, for `money.venue`; the route takes the history (backfill) |
 
 Choices where section 2.2 and the shared-copy row of 2.1 are not exact. Money reads of the calendar only the event, its night, its
 series and its brand number, never a series record or a brand record, so `calendar.brand_set`, `calendar.series_set`,

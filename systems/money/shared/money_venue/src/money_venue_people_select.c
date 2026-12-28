@@ -40,6 +40,17 @@ uint32_t money_venue_person_by_email(const money_venue_venue *state, core_str_t 
     return 0;
 }
 
+bool money_venue_person_owner(const money_venue_venue *state, uint32_t person) {
+    if (!money_venue_person_active(state, person)) return false;
+    core_str_t email = money_venue_person_email(state, person);
+    for (uint32_t index = 0; index < PEOPLE_OWNERS_MAX && index < state->owners.count; index++) {
+        uint8_t length = state->owners.length[index];
+        if (length < PEOPLE_OWNER_EMAIL_MIN || length > PEOPLE_EMAIL_MAX) continue;
+        if (email_equal(email, (core_str_t){state->owners.email[index], length})) return true;
+    }
+    return false;
+}
+
 bool money_venue_person_exists(const money_venue_venue *state, uint32_t person) {
     return state != NULL && person >= 1 && person <= last_id(&state->people);
 }
