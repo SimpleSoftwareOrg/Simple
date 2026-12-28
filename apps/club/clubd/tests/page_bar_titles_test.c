@@ -128,7 +128,19 @@ static void t_an_article_and_a_post_keep_their_titles(ctest_t *test) {
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says("\"title\":\"Quiz night: bring"));
 }
 
+static bool bar_titles_list_has(const char *token, const char *words) {
+    return bar_titles_get("/bar", token) && page_kit_says(words);
+}
+
+static void t_a_group_with_nothing_on_sale_is_for_owners(ctest_t *test) {
+    CHECK(test, till_kit_club("PAGE_BLOCKS=on\n"));
+    CHECK(test, bar_titles_list_has("page01", "Stock: Spirits") && bar_titles_list_has("page01", "\"Beer\""));
+    CHECK(test, !bar_titles_list_has("page02", "Stock: Spirits") && bar_titles_list_has("page02", "\"Beer\""));
+    CHECK(test, !bar_titles_list_has("page03", "Stock: Spirits"));
+}
+
 CTEST_SUITE("page_bar_titles",
+            {"a_group_with_nothing_on_sale_is_for_owners", t_a_group_with_nothing_on_sale_is_for_owners},
             {"a_group_carries_its_name_as_title_once", t_a_group_carries_its_name_as_title_once},
             {"a_drink_carries_its_name_as_title_once", t_a_drink_carries_its_name_as_title_once},
             {"an_unknown_thing_keeps_the_plain_title", t_an_unknown_thing_keeps_the_plain_title},

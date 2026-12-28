@@ -53,18 +53,18 @@ static const char *const MENU_STAFF[MENU_TOKENS] = {"page02", "page04"};
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "ade37c9184512f51 1698476e5b25e5bc");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "74156a082445d3bd ffcbf0ba56c36377");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "1628302c3f02c964 cd05728e94726334");
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "5fdcb36781bdaaa1 f284daba8841e752");
-    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "2701678782d88073 93e239d72d02ce7e");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "72befbd918c5f154 e2634f261eb74592");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "0cf8a8317389b2a9 770c86c760644b39");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "fc88c20b3c7b63a2 3bb3f90785705a54");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "2c41e99691d5893b 2084fa6ecce561e7");
+    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "ce8470c2b2e04dee c0d56bdb42786240");
 }
 
 static void t_the_pages_of_an_owner_have_one_more_entry_when_wide(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "f6c63f3ecc7948f3 147a9637885f3f3c");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "de7150bf71f1ba2b 17eeb3a665f8f326");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "dd03554ba37b6434 5aee87ec0e0680fa");
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "10f19e8c03dd4968 c5fa4ec37078b83d");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "032479db2a36999b e4a9ad829bd7f841");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "6719e5745490f160 0600b50b18bf4bcd");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "df1c1f98d5457522 ae56bb729ed8cb12");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "aa71533018fa2c1c 58d33dd070ab6112");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
@@ -159,10 +159,10 @@ static void menu_check_says(ctest_t *test, const char *const *words, size_t coun
 
 static void t_every_page_of_the_list_says_what_is_there(ctest_t *test) {
     static const char *const phone[] = {
-        "\"title\":\"More\"", "\"# More\"", "\"label\":\"More\"",
+        "\"title\":\"More\"", "\"### More\"", "\"label\":\"More\"",
         "How we run the bar and the door", "What waits, what goes out, what did not",
         "Know-how, How we run the bar and the door", "Posts, What waits, what goes out, what did not"};
-    static const char *const desk[] = {"\"title\":\"All pages\"", "\"# All pages\"", "\"label\":\"All pages\""};
+    static const char *const desk[] = {"\"title\":\"All pages\"", "\"### All pages\"", "\"label\":\"All pages\""};
     CHECK_EQ_STR(test, menu_says_of("nights"), "The month and every night");
     CHECK_EQ_STR(test, menu_says_of("shifts"), "Your coming nights and times");
     CHECK_EQ_STR(test, menu_says_of("bar"), "The menu and its prices");

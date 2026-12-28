@@ -23,7 +23,8 @@ static uint8_t bar_rows(const face_day_ask *ask) {
 }
 
 static bool bar_categories(const bar_work *work) {
-    view_categories_read read = {.menu = work->menu, .scratch = &work->from->scratch->categories, .rows = bar_rows(work->ask)};
+    view_categories_read read = {.menu = work->menu, .scratch = &work->from->scratch->categories, .rows = bar_rows(work->ask),
+                                 .sold_only = !work->ask->owner && !work->ask->viewer};
     face_day_answer *answer = work->answer;
     core_str_t text = {0};
     bar_given given = bar_thing(work->ask, "group", &text);

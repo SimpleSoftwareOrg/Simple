@@ -33,6 +33,14 @@ static void t_the_block_is_drawn_wide_and_narrow(ctest_t *test) {
     }
 }
 
+static void t_a_failed_read_of_the_money_still_has_its_card(ctest_t *test) {
+    face_day_kit *kit = money_kit(MAY_IS_ACTIVE | MAY_IS_OWNER, 390);
+    kit->has_money = false;
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says("\"_seen\":[{}]") && !face_day_kit_says("\"_seen\":[]"));
+    CHECK(test, face_day_kit_says("could not be read just now. Load the page again."));
+}
+
 static void t_somebody_who_is_no_owner_sees_no_money(ctest_t *test) {
     face_day_kit *kit = money_kit(MAY_IS_ACTIVE, 390);
     CHECK(test, face_day_kit_run(kit));
@@ -192,7 +200,8 @@ static void t_the_row_and_the_cards_agree_on_what_is_known(ctest_t *test) {
     collected_leads = false;
 }
 
-CTEST_SUITE("face_money_blocks", {"the_row_and_the_cards_agree", t_the_row_and_the_cards_agree_on_what_is_known},
+CTEST_SUITE("face_money_blocks", {"a_failed_read_has_its_card", t_a_failed_read_of_the_money_still_has_its_card},
+            {"the_row_and_the_cards_agree", t_the_row_and_the_cards_agree_on_what_is_known},
             {"the_money_page_of_the_fullest_night_fits", t_the_money_page_of_the_fullest_night_fits},
             {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
              t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
