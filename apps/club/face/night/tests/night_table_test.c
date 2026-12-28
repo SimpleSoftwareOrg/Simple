@@ -14,7 +14,7 @@ typedef struct night_expected_col {
     const char *label;
 } night_expected_col;
 
-static const night_expected_col expected_cols[46] = {
+static const night_expected_col expected_cols[47] = {
     {1, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
     {1, ROWS_COLUMN_DAY, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "night", "Night"},
     {1, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "day_words", "Day"},
@@ -40,6 +40,7 @@ static const night_expected_col expected_cols[46] = {
     {5, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "time_words", "Time"},
     {16, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "title", "Event"},
     {16, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "time_words", "Time"},
+    {17, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "label", "Label"},
     {17, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "About"},
     {18, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "Line-up"},
     {19, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "About"},
@@ -84,9 +85,9 @@ static bool table_has_all_ids(void) {
 static void t_table_is_sound_told_and_matches_literals(ctest_t *test) {
     CHECK(test, rows_table_sound(&night_table));
     CHECK(test, rows_table_told(&night_table));
-    CHECK_EQ_U64(test, night_table.column_count, 46);
+    CHECK_EQ_U64(test, night_table.column_count, 47);
     CHECK_EQ_U64(test, night_table.list_count, 20);
-    for (uint32_t index = 0; index < 46; index++) {
+    for (uint32_t index = 0; index < 47; index++) {
         CHECK(test, table_col_matches(&night_table.columns[index], &expected_cols[index]));
     }
     CHECK(test, table_has_all_ids());
@@ -110,6 +111,7 @@ static void table_fill_marked_cal(rows *builder, const void *subject) {
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("tk-mark"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_NAME, core_str_from_cstr("ShownTicket"));
     rows_cents_data(builder, CALENDAR_VIEW_KEY_PRICE, 987654);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_PRICE_WORDS, core_str_from_cstr("ShownPrice"));
 }
 
 static void table_fill_marked_shifts(rows *builder, const void *subject) {
@@ -170,7 +172,7 @@ static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
         CHECK(test, !table_has_u64_le(&table_out, marks[index]));
     }
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownTitle"));
-    CHECK(test, night_kit_bytes_contain(&table_out, "ShownTicket"));
+    CHECK(test, night_kit_bytes_contain(&table_out, "ShownTicket") && night_kit_bytes_contain(&table_out, "ShownPrice"));
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownWork"));
 }
 

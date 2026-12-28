@@ -4,7 +4,7 @@
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
 enum {
-    NIGHT_TABLE_COLUMNS = 46,
+    NIGHT_TABLE_COLUMNS = 47,
     NIGHT_TABLE_LISTS = 20,
     NIGHT_CAL_ROOT_COLUMNS = 10,
     NIGHT_CAL_CALM_COLUMNS = 1,
@@ -66,6 +66,8 @@ static const rows_field night_table_columns[NIGHT_TABLE_COLUMNS] = {
      .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "time_words", .shape = NIGHT_SHAPE_EVENT_HEAD, .key = NIGHT_KEY_TIME_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Time", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "label", .shape = NIGHT_SHAPE_FACT, .key = NIGHT_KEY_LABEL, .kind = ROWS_COLUMN_WORDS,
+     .label = "Label", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "text", .shape = NIGHT_SHAPE_FACT, .key = NIGHT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .label = "About", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "text", .shape = NIGHT_SHAPE_LINE_UP_MISS, .key = NIGHT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,

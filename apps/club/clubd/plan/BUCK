@@ -8,7 +8,7 @@ c_library(
         "//apps/club/app:app",
         "//apps/club/face:addresses",
         "//apps/club/face:bar_words",
-        "//apps/club/face:blocks",
+        "//apps/club/face/drawn:blocks",
         "//apps/club/face/reach:reach",
         "//apps/club/face:collect_day",
         "//apps/club/face:day_words",

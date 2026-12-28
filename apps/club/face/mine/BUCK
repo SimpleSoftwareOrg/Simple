@@ -1,11 +1,13 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "mine",
-    srcs = ["src/mine.c"],
-    headers = ["mine.h"],
+    srcs = ["src/mine.c", "src/mine_lead.c", "src/mine_next.c"],
+    headers = ["mine.h", "src/mine_lead.h"],
     deps = [
         "//lib/base/core:core",
+        "//lib/view/words:words",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
     exported_deps = ["//lib/view/rows:rows"],
@@ -19,6 +21,29 @@ c_test(
         ":mine",
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+)
+
+c_test(
+    name = "mine_next_test",
+    srcs = ["tests/mine_next_test.c"],
+    deps = [
+        ":mine",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/staff/view_shifts:view_shifts",
+    ],
+)
+
+c_fuzz(
+    name = "mine_fuzz",
+    srcs = ["tests/mine_fuzz.c"],
+    deps = [
+        ":mine",
+        "//lib/base/core:core",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
 )
