@@ -17,7 +17,6 @@ tools/tests/test_evlock.py
 tools/tests/test_tagtypedefs.py
 tools/tests/test_wave5_check.py
 tools/wave5-check.sh
-docs/library-index.txt
 tools/librarysheet/librarysheet.sh
 tools/librarysheet/purpose.awk
 tools/librarysheet/signatures.awk

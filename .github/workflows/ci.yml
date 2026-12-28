@@ -292,11 +292,10 @@ jobs:
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
-      - name: The library sheet of lib/ is current, and its cases (docs/library-index.txt; tools/librarysheet)
+      - name: The cases of the library sheet, on a tree of its own (tools/librarysheet/tests/librarysheet_test.sh)
         if: env.TESTED != 'true'
         run: |
           sh tools/librarysheet/tests/librarysheet_test.sh
-          sh tools/librarysheet/librarysheet.sh check
       - name: The factory launcher and factory-call, with stand-ins and the real git (apps/factory/launch/tests/launch_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/launch/tests/launch_test.sh

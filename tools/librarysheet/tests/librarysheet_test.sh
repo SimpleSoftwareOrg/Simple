@@ -53,8 +53,9 @@ module mod/call
 printf '# call: the module that takes a call. It does more.\n' > "$tree/lib/mod/call/README.md"
 module mod/call/catalog catalog
 
-run write || fail "write failed: $(cat "$tree/err")"
-index=$tree/docs/library-index.txt
+run index || fail "index failed: $(cat "$tree/err")"
+cp "$tree/out" "$tree/index"
+index=$tree/index
 has "$index" "(5 modules)"
 has "$index" "pool A pool of things"
 has "$index" "bare reads bare things"
@@ -62,7 +63,30 @@ has "$index" "bundle [//lib/io/bundle:cacert] the certificate bundle"
 has "$index" "call the module that takes a call"
 has "$index" "mod/call"
 has "$index" "## Write this / not that"
-run check || fail "check is red on a fresh index"
+[ ! -e "$tree/docs" ] || fail "index wrote into the tree"
+
+run index ds mod || fail "index of two tiers failed: $(cat "$tree/err")"
+has "$tree/out" "(3 modules in ds mod)"
+has "$tree/out" "pool A pool of things"
+has "$tree/out" "mod/call"
+lacks "$tree/out" "bare reads bare things"
+lacks "$tree/out" "## Write this"
+run index nowhere
+[ "$?" = 2 ] || fail "an unknown tier did not end with 2"
+has "$tree/err" "no tier nowhere"
+
+module ds/late
+run index || fail "a module without a purpose is an error"
+has "$tree/out" "late (no purpose stated)"
+has "$tree/out" "(6 modules)"
+printf '# late: one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen\n' > "$tree/lib/ds/late/README.md"
+run index
+has "$tree/out" "late one two three four five six seven eight nine ten eleven twelve thirteen"
+lacks "$tree/out" "sixteen"
+rm "$tree/lib/ds/late/README.md" "$tree/lib/ds/late/BUCK"
+run index && fail "a folder without BUCK passed"
+has "$tree/err" "lib/ds/late has no BUCK file"
+rmdir "$tree/lib/ds/late"
 
 run show pool || fail "show failed: $(cat "$tree/err")"
 has "$tree/out" "== //lib/ds/pool:pool"
@@ -77,18 +101,6 @@ lacks "$tree/out" "POOL_SUM"
 run show lib/io/bundle || fail "show of a module without header failed"
 has "$tree/out" "no header in the module's folder"
 
-module ds/late
-printf '# late: a module added after the index was written\n' > "$tree/lib/ds/late/README.md"
-run check && fail "check is green on a stale index"
-has "$tree/err" "out of date"
-
-rm "$tree/lib/ds/late/README.md"
-run index && fail "a module without a purpose passed"
-has "$tree/err" "lib/ds/late: no README"
-rm "$tree/lib/ds/late/BUCK"
-run index && fail "a folder without BUCK passed"
-has "$tree/err" "lib/ds/late has no BUCK file"
-rmdir "$tree/lib/ds/late"
 
 printf 'void open_ended(void) {\n' > "$tree/lib/ds/pool/broken.h"
 run show pool && fail "a header that cannot be followed passed"
