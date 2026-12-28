@@ -47,6 +47,13 @@ bool night_read_shift_meta(const night_ctx *ctx, night_slot slot, night_shift_me
     return true;
 }
 
+bool night_read_takes_place(const night_ctx *ctx, night_slot slot) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t state = night_read_cell(ctx, slot, "state", digits);
+    return core_str_eq(state, core_str_from_cstr("open")) || core_str_eq(state, core_str_from_cstr("sold_out")) ||
+           core_str_eq(state, core_str_from_cstr("completed"));
+}
+
 bool night_read_event_is_over(const night_ctx *ctx, night_slot slot) {
     char digits[ROWS_DIGITS_BYTES];
     core_str_t over = night_read_cell(ctx, slot, "over", digits);

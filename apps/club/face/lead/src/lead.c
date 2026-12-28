@@ -328,6 +328,16 @@ core_str_t lead_put_first(const lead_facts *facts, char room[LEAD_LINE_BYTES]) {
     return lead_finish(&target);
 }
 
+core_str_t lead_put_cancelled(core_str_t name, char room[LEAD_LINE_BYTES]) {
+    core_buf_t target;
+    core_str_t said = core_str_from_cstr(" is cancelled.");
+    if (room == NULL || !core_buf_init(&target, room, LEAD_LINE_BYTES) || !lead_valid_utf8(name)) return (core_str_t){NULL, 0};
+    lead_put_clean(&target, name, LEAD_NAME_BYTES - 1u);
+    if (core_buf_len(&target) == 0) return (core_str_t){NULL, 0};
+    core_buf_put_str(&target, said);
+    return lead_finish(&target);
+}
+
 core_str_t lead_put_second(const lead_facts *facts, char room[LEAD_LINE_BYTES]) {
     core_buf_t target;
     uint8_t state = 0;

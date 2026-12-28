@@ -70,6 +70,7 @@ c_library(
         "//apps/club/app:app",
         "//apps/club/clubd/press_ends:press_ends",
         "//apps/club/face:collect_day",
+        "//apps/club/face/night:night",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/may:may",
         "//lib/view/pageswitch:pageswitch",
