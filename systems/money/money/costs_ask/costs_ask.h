@@ -17,6 +17,7 @@ typedef struct costs_ask_in {
     const money_sales_shared_sales *sales;
     money_venue_shifts_shift *shifts;
     uint32_t person;
+    int32_t today;
     uint16_t tool;
 } costs_ask_in;
 

@@ -5,7 +5,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
-enum { COSTS_ASK_HUNDREDTHS_MAX = 25000000 };
+enum { COSTS_ASK_HUNDREDTHS_MAX = 25000000, COSTS_ASK_CREW_LINES = 24, COSTS_ASK_MISSING_ROOM = 3600 };
 
 typedef struct costs_ask_crew {
     costs_ask_from from;
@@ -74,8 +74,12 @@ static bool read_one(costs_ask_work *work, costs_ask_crew *crew, const json_valu
 
 static bool read_lines(costs_ask_work *work, costs_ask_crew *crew) {
     const json_value_t *lines = args_value(work->input->reader, "lines");
-    if (json_type(lines) != JSON_ARRAY || json_len(lines) == 0 || json_len(lines) > COSTS_LINES_CAP) {
+    if (json_type(lines) != JSON_ARRAY || json_len(lines) == 0) {
         args_fail(work->input->reader, "lines: a list of {line, number}, at least one.");
+        return false;
+    }
+    if (json_len(lines) > COSTS_ASK_CREW_LINES) {
+        args_fail(work->input->reader, "lines: at most 24 in one sentence; say the others in a second one.");
         return false;
     }
     for (size_t index = 0; index < json_len(lines); index++) {
@@ -90,7 +94,7 @@ static bool line_as_said(const costs_ask_work *work, const money_costs_usual_set
         uint32_t number = 0;
         memcpy(when.series, said->series, sizeof when.series);
         if ((said->days & (1u << day)) == 0) continue;
-        if (!costs_usual_for(work->input->book, said->line, &when, &number) || number != said->number) return false;
+        if (!costs_usual_own(work->input->book, said->line, &when, &number) || number != said->number) return false;
     }
     return true;
 }
@@ -112,12 +116,21 @@ static bool without_number(const costs_ask_work *work, const costs_ask_crew *cre
 
 static void put_missing(costs_ask_work *work, const costs_ask_crew *crew) {
     const char *before = "\nStill without a number: ";
+    uint32_t left = 0;
     for (uint32_t line = 1; line <= work->input->book->n_lines && line <= COSTS_LINES_CAP; line++) {
         if (!without_number(work, crew, line)) continue;
+        if (core_buf_len(work->text) > COSTS_ASK_MISSING_ROOM) {
+            left++;
+            continue;
+        }
         costs_words_text(work->text, before);
         core_buf_put_str(work->text, costs_words_name(work->input->book, line));
         before = ", ";
     }
+    if (left == 0) return;
+    costs_words_text(work->text, " and ");
+    costs_words_number(work->text, left);
+    costs_words_text(work->text, " more");
 }
 
 static void describe(costs_ask_work *work, const costs_ask_crew *crew) {
@@ -133,8 +146,10 @@ static void describe(costs_ask_work *work, const costs_ask_crew *crew) {
         core_buf_put_str(work->text, costs_words_name(work->input->book, crew->said[index].line));
         costs_words_text(work->text, " ");
         costs_words_quarters(work->text, crew->said[index].number);
+        crew->said[index].fact = costs_ask_next(work) + index;
         costs_ask_usual_effect(work, &crew->said[index]);
     }
+    costs_words_text(work->text, "\nIn brackets: nights with income since then; their sums are not known here.");
     put_missing(work, crew);
 }
 
@@ -180,9 +195,13 @@ static void apply(costs_ask_work *work, costs_ask_crew *crew) {
 }
 
 void costs_ask_usual(costs_ask_work *work) {
-    static const char *const names[] = {"lines", "from", "days", "kind", "confirm", "seen"};
+    static const char *const names[] = {"lines", "from", "days", "kind", "confirm", "seen", "take_back", "line"};
     costs_ask_crew crew = {.said = work->plan->usual};
-    if (!costs_ask_known(work, names, 6)) return;
+    if (!costs_ask_known(work, names, work->back ? 8 : 7)) return;
+    if (work->back) {
+        costs_ask_usual_back(work);
+        return;
+    }
     (void)costs_ask_date(work, "from", &crew.from.since);
     (void)costs_ask_days(work, &crew.from.days);
     if (args_failing(work->input->reader) || !costs_ask_series(work, crew.from.series)) return;

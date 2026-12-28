@@ -141,6 +141,16 @@ void costs_words_kind(core_buf_t *text, const money_venue_venue *venue, const ui
     costs_words_text(text, "a kind of night no longer in the calendar");
 }
 
+void costs_words_kind_name(core_buf_t *text, const money_venue_venue *venue, const uint8_t series[MONEY_COSTS_ID_BYTES]) {
+    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
+        const money_venue_event *event = money_venue_event_at(venue, index);
+        if (event == NULL || !costs_same_id(event->series, series)) continue;
+        core_buf_put_str(text, costs_words_stored(event->name, MONEY_VENUE_TEXT));
+        return;
+    }
+    costs_words_kind(text, venue, series);
+}
+
 void costs_words_paid(core_buf_t *text, uint8_t paid) {
     if (paid == MONEY_COSTS_PAID_CASH) costs_words_text(text, ", paid in cash");
     else if (paid == MONEY_COSTS_PAID_BANK) costs_words_text(text, ", paid by bank");

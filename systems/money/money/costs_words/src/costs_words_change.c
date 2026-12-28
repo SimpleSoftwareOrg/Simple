@@ -15,21 +15,26 @@ static const char *position_change(const costs_book *book, uint32_t fact) {
 
 static const char *rate_change(const costs_book *book, uint32_t fact) {
     for (uint32_t index = 0; index < stored(book->n_rates, COSTS_RATES_CAP); index++) {
-        if (book->rate[index].said.fact == fact) return "a rate was set";
+        if (book->rate[index].said.fact != fact) continue;
+        return book->rate[index].said.state == MONEY_COSTS_RATE_IS_WITHDRAWN ? "a rate was taken back" : "a rate was set";
     }
     return NULL;
 }
 
 static const char *usual_change(const costs_book *book, uint32_t fact) {
     for (uint32_t index = 0; index < stored(book->n_usual, COSTS_USUAL_CAP); index++) {
-        if (book->usual[index].fact == fact) return "a usual crew was set";
+        if (book->usual[index].fact != fact) continue;
+        return book->usual[index].state == MONEY_COSTS_USUAL_IS_WITHDRAWN ? "a usual crew was taken back"
+                                                                          : "a usual crew was set";
     }
     return NULL;
 }
 
 static const char *income_change(const costs_book *book, uint32_t fact) {
     for (uint32_t index = 0; index < stored(book->n_income, COSTS_INCOME_CAP); index++) {
-        if (book->income[index].fact == fact) return "the VAT of the income was set";
+        if (book->income[index].fact != fact) continue;
+        return book->income[index].state == MONEY_COSTS_INCOME_VAT_IS_WITHDRAWN ? "a VAT of the income was taken back"
+                                                                                : "the VAT of the income was set";
     }
     return NULL;
 }

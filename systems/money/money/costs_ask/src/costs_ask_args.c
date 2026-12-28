@@ -6,6 +6,8 @@
 #include "lib/view/argtext/argtext.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
+enum { COSTS_ASK_DAYS_AHEAD = 400, COSTS_ASK_YEAR_DIGITS = 4 };
+
 bool costs_ask_known(costs_ask_work *work, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_KEEP_CONTROL, .before = "unknown argument: ",
                       .after = "."};
@@ -13,10 +15,26 @@ bool costs_ask_known(costs_ask_work *work, const char *const *names, uint8_t cou
     return !args_failing(work->input->reader);
 }
 
+static void refuse_far(costs_ask_work *work, int32_t day) {
+    char words[96];
+    core_buf_t far;
+    size_t year = 0;
+    (void)core_buf_init(&far, words, sizeof words);
+    costs_words_text(&far, "from: a day in ");
+    year = core_buf_len(&far) + COSTS_ASK_YEAR_DIGITS;
+    costs_words_day(&far, day);
+    core_buf_truncate(&far, year);
+    costs_words_text(&far, " is far ahead; is the year right?");
+    args_fail(work->input->reader, words);
+}
+
 bool costs_ask_date(costs_ask_work *work, const char *name, int32_t *day) {
     args_field field = {.name = name, .missing = "from: required.",
                         .wrong = "from: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31."};
-    return argday_day_2000(work->input->reader, &field, day) == ARGS_GIVEN;
+    if (argday_day_2000(work->input->reader, &field, day) != ARGS_GIVEN) return false;
+    if (work->back || (int64_t)*day - work->input->today <= COSTS_ASK_DAYS_AHEAD) return true;
+    refuse_far(work, *day);
+    return false;
 }
 
 bool costs_ask_string(costs_ask_work *work, const char *name, core_str_t *value, const char *missing) {
@@ -25,7 +43,7 @@ bool costs_ask_string(costs_ask_work *work, const char *name, core_str_t *value,
 }
 
 bool costs_ask_flag(costs_ask_work *work, const char *name) {
-    args_field field = {.name = name, .wrong = "confirm, about, none and ends are true or false."};
+    args_field field = {.name = name, .wrong = "confirm, take_back, about, none and ends are true or false."};
     bool value = false;
     return args_bool(work->input->reader, &field, &value) == ARGS_GIVEN && value;
 }

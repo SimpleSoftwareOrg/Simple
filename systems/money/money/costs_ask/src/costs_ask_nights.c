@@ -59,26 +59,71 @@ static void put_count(costs_ask_work *work, const costs_ask_from *from, const co
     costs_words_text(work->text, what);
 }
 
-static bool rate_wins(const costs_ask_work *work, const money_costs_rate_set *said, const costs_ask_night *night,
-                      costs_rate_answer *now) {
-    costs_when when = {.day = night->day, .weekday = night->weekday};
-    costs_rate_answer general = costs_rate_for(work->input->book, said->line, &when);
-    memcpy(when.series, night->series, sizeof when.series);
-    *now = costs_rate_for(work->input->book, said->line, &when);
-    if (costs_no_id(said->series) && now->fact != general.fact) return false;
-    if (!costs_no_id(said->series) && now->fact == general.fact) return true;
-    return now->kind == COSTS_RATE_SILENT || said->since_day >= now->since_day;
+typedef struct costs_ask_was {
+    int64_t value;
+    bool said;
+} costs_ask_was;
+
+typedef struct costs_ask_change {
+    const money_costs_rate_set *rate;
+    const money_costs_usual_set *usual;
+    costs_ask_was was;
+} costs_ask_change;
+
+static bool same_rate(const costs_rate_answer *left, const costs_rate_answer *right) {
+    return left->kind == right->kind && left->amount == right->amount && left->vat == right->vat &&
+           left->estimated == right->estimated;
 }
 
-static bool rate_differs(const money_costs_rate_set *said, const costs_ask_night *night, const costs_rate_answer *now) {
-    uint32_t bit = 1u << night->weekday;
-    if (said->state == MONEY_COSTS_RATE_IS_ENDED) return now->kind != COSTS_RATE_SILENT && now->kind != COSTS_RATE_END;
-    if ((said->none_days & bit) != 0) return now->kind != COSTS_RATE_NONE;
-    return now->kind != COSTS_RATE_AMOUNT || now->amount != said->amounts[night->weekday] || now->vat != said->vat ||
-           now->estimated != (said->estimated != 0);
+static bool rate_differs(const costs_ask_work *work, const money_costs_rate_set *said, const costs_when *when,
+                         costs_ask_was *was) {
+    costs_rate_answer now = costs_rate_for(work->input->book, said->line, when);
+    costs_rate_answer next = costs_rate_with(work->input->book, said, said->line, when);
+    *was = (costs_ask_was){.value = now.amount, .said = now.kind == COSTS_RATE_AMOUNT};
+    return !same_rate(&now, &next);
+}
+
+static bool usual_differs(const costs_ask_work *work, const money_costs_usual_set *said, const costs_when *when,
+                          costs_ask_was *was) {
+    costs_usual_answer now = costs_usual_with(work->input->book, NULL, said->line, when);
+    costs_usual_answer next = costs_usual_with(work->input->book, said, said->line, when);
+    *was = (costs_ask_was){.value = now.number, .said = now.said};
+    return now.said != next.said || now.number != next.number;
+}
+
+static bool differs_as(const costs_ask_work *work, costs_ask_change *change, const costs_ask_night *night,
+                       const uint8_t *series) {
+    costs_when when = {.day = night->day, .weekday = night->weekday};
+    memcpy(when.series, series, sizeof when.series);
+    if (change->rate != NULL) return rate_differs(work, change->rate, &when, &change->was);
+    return usual_differs(work, change->usual, &when, &change->was);
+}
+
+static bool night_changes(const costs_ask_work *work, costs_ask_change *change, const costs_ask_from *from,
+                          const costs_ask_night *night) {
+    const money_venue_event *event = NULL;
+    bool met = false;
+    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
+        if (!on_night(work, index, night->day, &event)) continue;
+        if (!costs_no_id(from->series) && !costs_same_id(from->series, event->series)) continue;
+        met = true;
+        if (differs_as(work, change, night, event->series)) return true;
+    }
+    return !met && differs_as(work, change, night, night->series);
+}
+
+static void count_changes(const costs_ask_work *work, costs_ask_change *change, const costs_ask_from *from,
+                          costs_ask_old *old) {
+    for (uint32_t index = 0; index < nights_held(work); index++) {
+        costs_ask_night night;
+        if (!night_at(work, from, index, &night)) continue;
+        old->since_nights++;
+        if (night_changes(work, change, from, &night)) old_add(old, change->was.said, change->was.value);
+    }
 }
 
 static void put_range(costs_ask_work *work, const costs_ask_old *old, bool percent) {
+    if (old->nights == 0) return;
     if (old->nights == old->none) {
         costs_words_text(work->text, " Until now none of them had one.");
         return;
@@ -94,71 +139,34 @@ static void put_range(costs_ask_work *work, const costs_ask_old *old, bool perce
     costs_words_text(work->text, ".");
 }
 
-void costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said) {
+uint32_t costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said) {
     costs_ask_from from = {.since = said->since_day,
-                           .days = said->state == MONEY_COSTS_RATE_IS_ENDED
-                                       ? MONEY_COSTS_WEEKDAYS_ALL
-                                       : (uint8_t)((said->amount_days | said->none_days) & MONEY_COSTS_WEEKDAYS_ALL)};
+                           .days = said->state == MONEY_COSTS_RATE_IS_SET
+                                       ? (uint8_t)((said->amount_days | said->none_days) & MONEY_COSTS_WEEKDAYS_ALL)
+                                       : MONEY_COSTS_WEEKDAYS_ALL};
+    costs_ask_change change = {.rate = said};
     costs_ask_old old = {0};
     memcpy(from.series, said->series, sizeof from.series);
-    for (uint32_t index = 0; index < nights_held(work); index++) {
-        costs_ask_night night;
-        costs_rate_answer now;
-        if (!night_at(work, &from, index, &night)) continue;
-        old.since_nights++;
-        if (rate_wins(work, said, &night, &now) && rate_differs(said, &night, &now)) {
-            old_add(&old, now.kind == COSTS_RATE_AMOUNT, now.amount);
-        }
-    }
+    count_changes(work, &change, &from, &old);
     put_count(work, &from, &old, " change.");
     put_range(work, &old, work->input->book->line[said->line - 1].how == MONEY_COSTS_SHARE_OF_DOOR);
     costs_words_text(work->text, " By how much the sums of those nights change is not known here.");
-}
-
-static bool usual_holds(const money_costs_usual_set *held, const money_costs_usual_set *said,
-                        const costs_ask_night *night) {
-    if (held->line != said->line || held->since_day > night->day || (held->days & (1u << night->weekday)) == 0) {
-        return false;
-    }
-    if (costs_same_id(held->series, said->series)) return held->since_day > said->since_day;
-    return costs_no_id(said->series) && !costs_no_id(night->series) && costs_same_id(held->series, night->series);
-}
-
-static bool usual_blocked(const costs_ask_work *work, const money_costs_usual_set *said, const costs_ask_night *night) {
-    for (uint32_t index = 0; index < work->input->book->n_usual && index < COSTS_USUAL_CAP; index++) {
-        if (usual_holds(&work->input->book->usual[index], said, night)) return true;
-    }
-    return false;
-}
-
-static void usual_night(costs_ask_work *work, const money_costs_usual_set *said, const costs_ask_night *night,
-                        costs_ask_old *old) {
-    costs_when when = {.day = night->day, .weekday = night->weekday};
-    uint32_t number = 0;
-    bool known = false;
-    memcpy(when.series, night->series, sizeof when.series);
-    known = costs_usual_for(work->input->book, said->line, &when, &number);
-    if (usual_blocked(work, said, night) || (known && number == said->number)) return;
-    old_add(old, known, number);
+    return old.nights;
 }
 
 void costs_ask_usual_effect(costs_ask_work *work, const money_costs_usual_set *said) {
     costs_ask_from from = {.since = said->since_day, .days = said->days};
+    costs_ask_change change = {.usual = said};
     costs_ask_old old = {0};
     memcpy(from.series, said->series, sizeof from.series);
-    for (uint32_t index = 0; index < nights_held(work); index++) {
-        costs_ask_night night;
-        if (!night_at(work, &from, index, &night)) continue;
-        old.since_nights++;
-        usual_night(work, said, &night, &old);
-    }
+    count_changes(work, &change, &from, &old);
     costs_words_text(work->text, " (");
     costs_words_number(work->text, old.nights);
     costs_words_text(work->text, " of ");
     costs_words_number(work->text, old.since_nights);
-    costs_words_text(work->text, " nights with income since then get another usual number, ");
+    costs_words_text(work->text, " nights change, ");
     costs_words_number(work->text, old.none);
-    costs_words_text(work->text, " of them had none; sums not known here)");
+    costs_words_text(work->text, " had none)");
 }
 
 typedef struct costs_ask_stood {
@@ -206,24 +214,11 @@ void costs_ask_position_effect(costs_ask_work *work, const money_costs_position_
     costs_words_text(work->text, " EUR. By how much the sums change is not known here.");
 }
 
-static bool vat_blocked(const costs_ask_work *work, const money_costs_income_vat_set *said, uint8_t bit, int32_t day) {
-    for (uint32_t index = 0; index < work->input->book->n_income && index < COSTS_INCOME_CAP; index++) {
-        const money_costs_income_vat_set *held = &work->input->book->income[index];
-        if ((held->said & bit) != 0 && held->since_day <= day && held->since_day > said->since_day) return true;
-    }
-    return false;
-}
-
 static bool vat_night(const costs_ask_work *work, const money_costs_income_vat_set *said, int32_t day) {
     costs_income now = costs_income_vat(work->input->book, day);
-    const uint16_t wanted[] = {said->bar_vat, said->door_vat, said->other_vat};
-    const uint16_t held[] = {now.bar_vat, now.door_vat, now.other_vat};
-    for (uint32_t part = 0; part < 3; part++) {
-        uint8_t bit = (uint8_t)((1u << part) & UINT8_MAX);
-        if ((said->said & bit) == 0 || vat_blocked(work, said, bit, day)) continue;
-        if ((now.said & bit) == 0 || held[part] != wanted[part]) return true;
-    }
-    return false;
+    costs_income next = costs_income_with(work->input->book, said, day);
+    return now.said != next.said || now.bar_vat != next.bar_vat || now.door_vat != next.door_vat ||
+           now.other_vat != next.other_vat;
 }
 
 void costs_ask_vat_effect(costs_ask_work *work, const money_costs_income_vat_set *said) {

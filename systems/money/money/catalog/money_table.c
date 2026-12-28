@@ -275,66 +275,74 @@ const declare_tool money_rows[MONEY_TOOLS] = {
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_cost_rate",
      .title = "Set the rate of a cost line",
-     .description = "Sets what a cost line costs from a day on: an amount, or no rate (none true), or the end of the "
-                    "line (ends true); give exactly one. For a share of the door the amount is a percent. A weekday o"
-                    "r kind not named keeps its older rate. Two steps: without confirm it changes nothing, says what "
-                    "will be different and names seen; then call again with confirm true and that seen. Refused when "
-                    "something newer was stored meanwhile. Line names and reasons are kept for ever, also when a call"
-                    " is refused: no names of people, nothing about health.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"The line, b"
-               "y its name.\"},\"from\":{\"type\":\"string\",\"description\":\"From which day it holds, YYYY-MM-"
-               "DD.\"},\"amount\":{\"type\":\"number\",\"description\":\"Euro, or percent for a share of the doo"
-               "r.\"},\"none\":{\"type\":\"boolean\",\"description\":\"True: there is no rate.\"},\"ends\":{\"ty"
-               "pe\":\"boolean\",\"description\":\"True: the line ends on that day.\"},\"about\":{\"type\":\"boo"
-               "lean\",\"description\":\"True: about, until the bill is here.\"},\"vat\":{\"type\":\"number\",\""
-               "description\":\"Percent of VAT contained in the amount, 0 for none; required with an amount.\"},"
-               "\"paid\":{\"type\":\"string\",\"enum\":[\"cash\",\"bank\"],\"description\":\"How it is paid.\"},"
-               "\"reason\":{\"type\":\"string\",\"description\":\"Why, at most 200 bytes.\"},\"days\":{\"type\":"
-               "\"string\",\"description\":\"all (default) or a list such as fri,sat.\"},\"kind\":{\"type\":\"st"
-               "ring\",\"description\":\"One kind of night, named by an event of its series or by the first 8 di"
-               "gits of the series id; all or left out: every kind.\"},\"confirm\":{\"type\":\"boolean\",\"descr"
-               "iption\":\"True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"descri"
-               "ption\":\"The number the look before gave.\"}},\"required\":[\"line\",\"from\"],\"additionalProp"
-               "erties\":false}",
+     .description = "Sets what a cost line costs from a day on: an amount, or no rate (none true), or the end of the l"
+                    "ine (ends true); give exactly one. For a share of the door the amount is a percent. A weekday or "
+                    "kind not named keeps its older rate. A line ends for every weekday and kind. take_back true takes"
+                    " back a rate said before. Two steps: without confirm it changes nothing, says what will be differ"
+                    "ent and names seen; then call again with confirm true and that seen. Refused when something newer"
+                    " was stored meanwhile. Line names and reasons are kept for ever, also when a call is refused: no "
+                    "names of people, nothing about health.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"The line, by its "
+               "name.\"},\"from\":{\"type\":\"string\",\"description\":\"From which day it holds, YYYY-MM-DD.\"},\"amo"
+               "unt\":{\"type\":\"number\",\"description\":\"Euro, or percent for a share of the door.\"},\"none\":{\""
+               "type\":\"boolean\",\"description\":\"True: there is no rate.\"},\"ends\":{\"type\":\"boolean\",\"descr"
+               "iption\":\"True: the line ends on that day.\"},\"about\":{\"type\":\"boolean\",\"description\":\"True:"
+               " about, until the bill is here.\"},\"vat\":{\"type\":\"number\",\"description\":\"Percent of VAT conta"
+               "ined in the amount, 0 for none; required with an amount.\"},\"paid\":{\"type\":\"string\",\"enum\":[\""
+               "cash\",\"bank\"],\"description\":\"How it is paid.\"},\"reason\":{\"type\":\"string\",\"description\":"
+               "\"Why, at most 200 bytes.\"},\"days\":{\"type\":\"string\",\"description\":\"all (default) or a list s"
+               "uch as fri,sat.\"},\"kind\":{\"type\":\"string\",\"description\":\"One kind of night, named by an even"
+               "t of its series or by the first 8 digits of the series id; all or left out: every kind.\"},\"take_back"
+               "\":{\"type\":\"boolean\",\"description\":\"True: take back what was said with this line, from and kind"
+               "; give no new value.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave ou"
+               "t to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave."
+               "\"}},\"required\":[\"line\",\"from\"],\"additionalProperties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_usual_crew",
      .title = "Set the usual crew",
-     .description = "Says how many people, or hours, a kind of night usually takes from a day on, without people on a"
-                    " monthly pay, for several lines in one sentence. It is a proposal until somebody stands in the s"
-                    "hift list or a cost is entered; 0 means nobody. Two steps: without confirm it changes nothing, s"
-                    "ays what will be different and names seen; then call again with confirm true and that seen. Refu"
-                    "sed when something newer was stored meanwhile.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"lines\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":4"
-               "8,\"items\":{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\"},\"number\":{\"ty"
-               "pe\":\"number\",\"minimum\":0}},\"required\":[\"line\",\"number\"],\"additionalProperties\":fals"
-               "e},\"description\":\"Each line and its usual number, in whole quarters.\"},\"from\":{\"type\":\""
-               "string\",\"description\":\"From which day it holds, YYYY-MM-DD.\"},\"days\":{\"type\":\"string\""
-               ",\"description\":\"all (default) or a list such as fri,sat.\"},\"kind\":{\"type\":\"string\",\"d"
-               "escription\":\"One kind of night, named by an event of its series or by the first 8 digits of th"
-               "e series id; all or left out: every kind.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\""
-               "True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"T"
-               "he number the look before gave.\"}},\"required\":[\"lines\",\"from\"],\"additionalProperties\":f"
-               "alse}",
+     .description = "Says how many people, or hours, a kind of night usually takes from a day on, without people on a "
+                    "monthly pay, for several lines in one sentence. It is a proposal until somebody stands in the shi"
+                    "ft list or a cost is entered; 0 means nobody. At most 24 lines at once. take_back true with line "
+                    "takes back a number said before. Two steps: without confirm it changes nothing, says what will be"
+                    " different and names seen; then call again with confirm true and that seen. Refused when somethin"
+                    "g newer was stored meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"lines\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":24,\"it"
+               "ems\":{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\"},\"number\":{\"type\":\"numbe"
+               "r\",\"minimum\":0}},\"required\":[\"line\",\"number\"],\"additionalProperties\":false},\"description\""
+               ":\"Each line and its usual number, in whole quarters.\"},\"from\":{\"type\":\"string\",\"description\""
+               ":\"From which day it holds, YYYY-MM-DD.\"},\"days\":{\"type\":\"string\",\"description\":\"all (defaul"
+               "t) or a list such as fri,sat.\"},\"kind\":{\"type\":\"string\",\"description\":\"One kind of night, na"
+               "med by an event of its series or by the first 8 digits of the series id; all or left out: every kind."
+               "\"},\"take_back\":{\"type\":\"boolean\",\"description\":\"True: take back what was said with this line"
+               ", from, days and kind; give no new value.\"},\"line\":{\"type\":\"string\",\"description\":\"The line,"
+               " only with take_back.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave o"
+               "ut to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave."
+               "\"}},\"required\":[\"from\"],\"additionalProperties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_income_vat",
      .title = "Set the VAT of the income",
-     .description = "Says which percent of VAT is contained in what came in from a day on, at the bar, the door and t"
-                    "he other tills; give at least one. A day without one counts as not known, never as 0. Two steps:"
-                    " without confirm it changes nothing, says what will be different and names seen; then call again"
-                    " with confirm true and that seen. Refused when something newer was stored meanwhile.",
-     .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"From which "
-               "day it holds, YYYY-MM-DD.\"},\"bar\":{\"type\":\"number\",\"description\":\"Percent contained in"
-               " the bar takings.\"},\"door\":{\"type\":\"number\",\"description\":\"Percent contained in the do"
-               "or takings.\"},\"other\":{\"type\":\"number\",\"description\":\"Percent contained in the other t"
-               "ills.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to look"
-               " first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}}"
-               ",\"required\":[\"from\"],\"additionalProperties\":false}",
+     .description = "Says which percent of VAT is contained in what came in from a day on, at the bar, the door and th"
+                    "e other tills; give at least one. A day without one counts as not known, never as 0. take_back tr"
+                    "ue takes back what was said from a day. Two steps: without confirm it changes nothing, says what "
+                    "will be different and names seen; then call again with confirm true and that seen. Refused when s"
+                    "omething newer was stored meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"From which day it"
+               " holds, YYYY-MM-DD.\"},\"bar\":{\"type\":\"number\",\"description\":\"Percent contained in the bar tak"
+               "ings.\"},\"door\":{\"type\":\"number\",\"description\":\"Percent contained in the door takings.\"},\"o"
+               "ther\":{\"type\":\"number\",\"description\":\"Percent contained in the other tills.\"},\"take_back\":{"
+               "\"type\":\"boolean\",\"description\":\"True: take back what was said with this from; give no new value"
+               ".\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to look first.\"}"
+               ",\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},\"required\":["
+               "\"from\"],\"additionalProperties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_costs",
      .title = "List the cost lines",
-     .description = "Lists the cost lines with the rates that hold today, usual crews, shift positions and the VAT of"
-                    " the income. A long answer says how many lines it leaves out. Reads only; changes nothing.",
-     .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
+     .description = "Lists the cost lines with the rates that hold today and the VAT of the income; with line, everyth"
+                    "ing stored of that line: rates and usual crews with their days, shift positions. A long answer sa"
+                    "ys with which offset to go on. Reads only; changes nothing.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"One line by its n"
+               "ame: all that is stored of it.\"},\"offset\":{\"type\":\"integer\",\"description\":\"Where to go on, a"
+               "s the answer before named it.\"}},\"additionalProperties\":false}",
      .annotations = DECLARE_READ_ONLY},
     {.name = "set_salaried_person",
      .title = "Set who is on a monthly pay",

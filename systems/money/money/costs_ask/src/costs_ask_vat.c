@@ -46,7 +46,7 @@ static void describe(costs_ask_work *work, const money_costs_income_vat_set *sai
     costs_words_text(work->text, ".");
 }
 
-static uint32_t newest_income(const costs_book *book) {
+uint32_t costs_ask_newest_income(const costs_book *book) {
     uint32_t newest = 0;
     for (uint32_t index = 0; index < book->n_income && index < COSTS_INCOME_CAP; index++) {
         if (book->income[index].fact > newest) newest = book->income[index].fact;
@@ -60,9 +60,10 @@ static void apply(costs_ask_work *work, money_costs_income_vat_set said) {
         return;
     }
     if (!costs_ask_room(work, work->input->book->n_income, COSTS_INCOME_CAP, 1)) return;
+    said.fact = costs_ask_next(work);
     describe(work, &said);
     costs_ask_vat_effect(work, &said);
-    if (!costs_ask_settle(work, newest_income(work->input->book))) return;
+    if (!costs_ask_settle(work, costs_ask_newest_income(work->input->book))) return;
     said.fact = costs_ask_next(work);
     said.person = work->input->person;
     work->plan->income = said;
@@ -71,9 +72,13 @@ static void apply(costs_ask_work *work, money_costs_income_vat_set said) {
 }
 
 void costs_ask_vat(costs_ask_work *work) {
-    static const char *const names[] = {"from", "bar", "door", "other", "confirm", "seen"};
+    static const char *const names[] = {"from", "bar", "door", "other", "confirm", "seen", "take_back"};
     money_costs_income_vat_set said = {.state = MONEY_COSTS_INCOME_VAT_IS_SET};
-    if (!costs_ask_known(work, names, 6)) return;
+    if (!costs_ask_known(work, names, 7)) return;
+    if (work->back) {
+        costs_ask_vat_back(work);
+        return;
+    }
     (void)costs_ask_date(work, "from", &said.since_day);
     read_part(work, "bar", MONEY_COSTS_INCOME_BAR, &said);
     read_part(work, "door", MONEY_COSTS_INCOME_DOOR, &said);

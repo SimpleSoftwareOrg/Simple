@@ -34,7 +34,8 @@ static void ask_money_facts(const ask_money_run *run, const costs_ask_plan *plan
 
 void ask_money_costs(const ask_money_run *run) {
     costs_ask_in input = {.reader = run->reader, .book = run->book, .venue = run->venue, .sales = run->sales,
-                       .person = run->call->ticket.person, .tool = run->call->ticket.tool};
+                       .person = run->call->ticket.person, .today = run->today,
+                       .tool = run->call->ticket.tool};
     costs_ask_plan *plan = core_arena_alloc(run->arena, sizeof *plan, _Alignof(costs_ask_plan));
     money_answered_money answered = {.call = *run->call};
     input.shifts = core_arena_alloc(run->arena, MONEY_VENUE_PER_EVENT * sizeof *input.shifts, _Alignof(money_venue_shifts_shift));
@@ -44,16 +45,4 @@ void ask_money_costs(const ask_money_run *run) {
     ask_money_facts(run, plan);
     answered.outcome = plan->outcome;
     ask_money_answer(&answered, core_buf_str(run->reader->text), run->out);
-}
-
-void ask_money_list_costs(const ask_money_run *run) {
-    money_answered_money answered = {.call = *run->call, .outcome = MONEY_OUTCOME_READ};
-    costs_words_from from = {.book = run->book, .venue = run->venue, .day = run->today};
-    char *room = core_arena_alloc(run->arena, COSTS_WORDS_LIST_ROOM, 1);
-    core_buf_t text;
-    ask_money_known(run, NULL, 0);
-    if (ask_money_refused(run) || room == NULL) return;
-    (void)core_buf_init(&text, room, COSTS_WORDS_LIST_ROOM);
-    costs_words_list(&text, &from);
-    ask_money_answer(&answered, core_buf_str(&text), run->out);
 }

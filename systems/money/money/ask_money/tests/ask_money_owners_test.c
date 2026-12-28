@@ -125,7 +125,7 @@ static void t_only_the_two_income_reads_are_open(ctest_t *test) {
     CHECK(test, venue());
     for (uint16_t tool = 0; tool < 64; tool++) {
         if (tool >= MONEY_TOOLS_OF_MONEY && tool < MONEY_CASH_TOOLS_END) continue;
-        CHECK_EQ_INT(test, open_to_staff(tool), tool == GET || tool == LIST);
+        CHECK(test, open_to_staff(tool) == (tool == GET || tool == LIST));
     }
 }
 

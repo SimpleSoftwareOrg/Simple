@@ -6,3 +6,8 @@ A call without `confirm` writes nothing and names `seen`, the newest change of w
 
 `set_salaried_person` says who is on a monthly pay. `kind` takes the name of an event of a series or, where two series
 have that name, the first 8 digits of the series id.
+
+A question counts the nights by asking the rules twice, with the stored facts and with the new fact beside them, so there
+is no second rule about which fact wins. `take_back` writes a fact in the state withdrawn that names the fact it takes
+back in `replaces`; where two stored facts fit, it names them and writes nothing. A `from` more than 400 days ahead is
+refused, except to take a fact back.

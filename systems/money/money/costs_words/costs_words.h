@@ -9,12 +9,14 @@
 #include "systems/money/money/costs_rules/costs_rules.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
-enum { COSTS_WORDS_ANSWER_MAX = 4096, COSTS_WORDS_LIST_ROOM = 8192, COSTS_WORDS_MATCHES_MAX = COSTS_LINES_CAP };
+enum { COSTS_WORDS_ANSWER_MAX = 4096, COSTS_WORDS_MATCHES_MAX = COSTS_LINES_CAP };
 
 typedef struct costs_words_from {
     const costs_book *book;
     const money_venue_venue *venue;
     int32_t day;
+    uint32_t line;
+    uint32_t offset;
 } costs_words_from;
 
 core_str_t costs_words_stored(const char *place, size_t room);
@@ -34,5 +36,12 @@ const char *costs_words_result(uint8_t result);
 void costs_words_kind(core_buf_t *text, const money_venue_venue *venue, const uint8_t series[MONEY_COSTS_ID_BYTES]);
 void costs_words_change(core_buf_t *text, const costs_book *book, uint32_t fact);
 void costs_words_list(core_buf_t *text, const costs_words_from *from);
+void costs_words_kind_name(core_buf_t *text, const money_venue_venue *venue, const uint8_t series[MONEY_COSTS_ID_BYTES]);
+void costs_words_rate_fact(core_buf_t *text, uint8_t how, const money_costs_rate_set *rate);
+void costs_words_usual_fact(core_buf_t *text, const money_costs_usual_set *usual);
+void costs_words_vat_fact(core_buf_t *text, const money_costs_income_vat_set *said);
+void costs_words_rate_afterwards(core_buf_t *text, const costs_words_from *from, const money_costs_rate_set *extra);
+void costs_words_usual_afterwards(core_buf_t *text, const costs_words_from *from, const money_costs_usual_set *extra);
+void costs_words_vat_afterwards(core_buf_t *text, const costs_words_from *from, const money_costs_income_vat_set *extra);
 
 #endif

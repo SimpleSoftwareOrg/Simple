@@ -155,6 +155,11 @@ typedef struct costs_rate_answer {
     bool estimated;
 } costs_rate_answer;
 
+typedef struct costs_usual_answer {
+    uint32_t number;
+    bool said;
+} costs_usual_answer;
+
 typedef struct costs_weight {
     int64_t cents;
     bool known;
@@ -182,6 +187,17 @@ bool costs_line_has_position(const costs_book *book, uint32_t line, int32_t day)
 uint32_t costs_position_owner(const costs_book *book, uint8_t position, int32_t day);
 uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t position, int32_t since_day);
 bool costs_usual_for(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number);
+
+costs_rate_answer costs_rate_with(const costs_book *book, const money_costs_rate_set *extra, uint32_t line,
+                                  const costs_when *when);
+costs_rate_answer costs_rate_own(const costs_book *book, uint32_t line, const costs_when *when);
+bool costs_rate_stands(const costs_book *book, const money_costs_rate_set *rate);
+costs_usual_answer costs_usual_with(const costs_book *book, const money_costs_usual_set *extra, uint32_t line,
+                                    const costs_when *when);
+bool costs_usual_own(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number);
+bool costs_usual_stands(const costs_book *book, const money_costs_usual_set *usual);
+costs_income costs_income_with(const costs_book *book, const money_costs_income_vat_set *extra, int32_t day);
+bool costs_income_stands(const costs_book *book, const money_costs_income_vat_set *said, uint8_t which);
 
 bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right[MONEY_COSTS_ID_BYTES]);
 bool costs_no_id(const uint8_t identity[MONEY_COSTS_ID_BYTES]);

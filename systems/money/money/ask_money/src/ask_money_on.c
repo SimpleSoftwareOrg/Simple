@@ -22,7 +22,6 @@ static bool ask_money_of_costs(uint16_t tool) {
 
 static ask_money_fn ask_money_tool_of(uint16_t tool) {
     if (tool == MONEY_TOOL_SET_NIGHT_INCOME) return ask_money_income;
-    if (tool == MONEY_TOOL_LIST_COSTS) return ask_money_list_costs;
     if (ask_money_of_costs(tool)) return ask_money_costs;
     return tool < MONEY_TOOLS_OF_MONEY ? ask_money_tools[tool] : NULL;
 }
@@ -115,6 +114,11 @@ static bool ask_money_open(ask_money_work *work, const call_request *call, const
                      &work->text);
 }
 
+static bool ask_money_readable(const ask_money_run *run) {
+    if (run->venue == NULL || run->book == NULL || run->sales == NULL) return false;
+    return ask_money_tool_of(run->call->ticket.tool) != NULL;
+}
+
 void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out) {
     uint32_t scratch_bytes = 0;
     ask_money_scratch *scratch = ev_scratch(out, &scratch_bytes);
@@ -124,7 +128,7 @@ void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const cal
                          .today = eutime_night(head->time_us / ASK_MONEY_MICROSECONDS, MONEY_VENUE_UTC_OFFSET_S),
                          .out = out};
     if (!ask_money_envelope_holds(event) || ask_money_for_cash(event)) return;
-    if (run.venue == NULL || run.book == NULL || run.sales == NULL || ask_money_tool_of(event->ticket.tool) == NULL) {
+    if (!ask_money_readable(&run)) {
         ask_money_broken(event, out);
     } else if (!ask_money_allowed(event, run.venue)) {
         ask_money_turn_away(event, out);

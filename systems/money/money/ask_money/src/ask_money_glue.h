@@ -37,7 +37,6 @@ void ask_money_list(const ask_money_run *run);
 void ask_money_set(const ask_money_run *run);
 void ask_money_income(const ask_money_run *run);
 void ask_money_costs(const ask_money_run *run);
-void ask_money_list_costs(const ask_money_run *run);
 void ask_money_answer(const money_answered_money *answered, core_str_t text, ev_out *out);
 unsigned char *ask_money_emit_money_costs_line_added(ev_out *out, const money_costs_line_added *event, uint32_t tail_bytes);
 unsigned char *ask_money_emit_money_costs_line_renamed(ev_out *out, const money_costs_line_renamed *event, uint32_t tail_bytes);

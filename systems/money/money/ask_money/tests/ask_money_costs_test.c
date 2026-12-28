@@ -189,14 +189,14 @@ static void t_the_list_reads_the_state(ctest_t *test) {
     CHECK(test, done(CREW, "\"from\":\"2026-01-01\",\"days\":\"fri\",\"lines\":[{\"line\":\"Lamp crew\",\"number\":3}]", 4));
     CHECK(test, call(LIST, "{}") && outcome == MONEY_OUTCOME_READ && facts == 0);
     CHECK(test, says("Lamp crew: per person and night, comes again. Rate, every kind of night: Fri,Sat 7.00 EUR (VAT 0.00 %), how it is paid: not known."));
-    CHECK(test, says("Usual crew, every kind of night: Fri 3."));
+    CHECK(test, call(LIST, "{\"line\":\"Lamp crew\"}") && says("Usual crew, every kind of night: Fri 3."));
 }
 
 static void t_the_list_names_every_line_and_takes_no_argument(ctest_t *test) {
     CHECK(test, three_lines() && call(LIST, "{}"));
     CHECK(test, says("Poster: per night, comes once."));
     CHECK(test, says("Newest change: 3."));
-    CHECK(test, turned_down(LIST, "\"line\":\"Hall\"", MONEY_OUTCOME_BAD_ARGUMENTS, "unknown argument: line."));
+    CHECK(test, turned_down(LIST, "\"name\":\"Hall\"", MONEY_OUTCOME_BAD_ARGUMENTS, "unknown argument: name."));
 }
 
 static void t_the_longest_list_fits_and_says_what_it_leaves_out(ctest_t *test) {
@@ -207,7 +207,7 @@ static void t_the_longest_list_fits_and_says_what_it_leaves_out(ctest_t *test) {
         CHECK(test, done(ADD, arguments_of_line, index));
     }
     CHECK(test, turned_down(ADD, "\"name\":\"One more\",\"how\":\"per_night\"", MONEY_OUTCOME_REFUSED, "is full"));
-    CHECK(test, call(LIST, "{}") && says("more lines do not fit this answer."));
+    CHECK(test, call(LIST, "{}") && says("There is more: call list_costs again with offset "));
     CHECK(test, strlen(said) <= ASK_MONEY_TEXT_BYTES);
 }
 

@@ -14,6 +14,7 @@ typedef struct costs_ask_work {
     core_buf_t *text;
     bool confirmed;
     bool has_seen;
+    bool back;
     int64_t seen;
 } costs_ask_work;
 
@@ -55,8 +56,13 @@ void costs_ask_rate(costs_ask_work *work);
 void costs_ask_usual(costs_ask_work *work);
 void costs_ask_vat(costs_ask_work *work);
 void costs_ask_person(costs_ask_work *work);
+void costs_ask_list(costs_ask_work *work);
+void costs_ask_rate_back(costs_ask_work *work);
+void costs_ask_usual_back(costs_ask_work *work);
+void costs_ask_vat_back(costs_ask_work *work);
+uint32_t costs_ask_newest_income(const costs_book *book);
 
-void costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said);
+uint32_t costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said);
 void costs_ask_usual_effect(costs_ask_work *work, const money_costs_usual_set *said);
 void costs_ask_position_effect(costs_ask_work *work, const money_costs_position_set *said);
 void costs_ask_person_effect(costs_ask_work *work, const money_costs_person_set *said);

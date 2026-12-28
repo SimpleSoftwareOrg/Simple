@@ -70,14 +70,27 @@ uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t pos
     return 0;
 }
 
+typedef struct crews {
+    const costs_book *book;
+    const money_costs_usual_set *extra;
+} crews;
+
 static uint32_t stored_usual(const costs_book *book) {
     return book->n_usual < COSTS_USUAL_CAP ? book->n_usual : COSTS_USUAL_CAP;
 }
 
-static bool usual_alive(const costs_book *book, const money_costs_usual_set *usual) {
+static uint32_t counted_usual(const crews *held) {
+    return stored_usual(held->book) + (held->extra != NULL ? 1u : 0u);
+}
+
+static const money_costs_usual_set *usual_at(const crews *held, uint32_t index) {
+    return index < stored_usual(held->book) ? &held->book->usual[index] : held->extra;
+}
+
+static bool usual_alive(const crews *held, const money_costs_usual_set *usual) {
     if (usual->state != MONEY_COSTS_USUAL_IS_SET) return false;
-    for (uint32_t index = 0; index < stored_usual(book); index++) {
-        const money_costs_usual_set *other = &book->usual[index];
+    for (uint32_t index = 0; index < counted_usual(held); index++) {
+        const money_costs_usual_set *other = usual_at(held, index);
         if (other->line == usual->line && other->replaces == usual->fact && other->fact > usual->fact) return false;
     }
     return true;
@@ -96,21 +109,40 @@ static bool usual_speaks(const money_costs_usual_set *usual, uint32_t line, cons
     return costs_same_id(usual->series, series);
 }
 
-static const money_costs_usual_set *usual_of(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES],
+static const money_costs_usual_set *usual_of(const crews *held, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES],
                                              const costs_when *when) {
     const money_costs_usual_set *best = NULL;
-    for (uint32_t index = 0; index < stored_usual(book); index++) {
-        const money_costs_usual_set *usual = &book->usual[index];
+    for (uint32_t index = 0; index < counted_usual(held); index++) {
+        const money_costs_usual_set *usual = usual_at(held, index);
         if (!usual_speaks(usual, line, series, when) || usual_older(usual, best)) continue;
-        if (usual_alive(book, usual)) best = usual;
+        if (usual_alive(held, usual)) best = usual;
     }
     return best;
 }
 
-bool costs_usual_for(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number) {
+costs_usual_answer costs_usual_with(const costs_book *book, const money_costs_usual_set *extra, uint32_t line,
+                                    const costs_when *when) {
     static const uint8_t every[MONEY_COSTS_ID_BYTES];
-    const money_costs_usual_set *usual = usual_of(book, line, when->series, when);
-    if (usual == NULL) usual = usual_of(book, line, every, when);
+    crews held = {.book = book, .extra = extra};
+    const money_costs_usual_set *usual = usual_of(&held, line, when->series, when);
+    if (usual == NULL) usual = usual_of(&held, line, every, when);
+    return (costs_usual_answer){.number = usual == NULL ? 0 : usual->number, .said = usual != NULL};
+}
+
+bool costs_usual_for(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number) {
+    costs_usual_answer answer = costs_usual_with(book, NULL, line, when);
+    *number = answer.number;
+    return answer.said;
+}
+
+bool costs_usual_own(const costs_book *book, uint32_t line, const costs_when *when, uint32_t *number) {
+    crews held = {.book = book};
+    const money_costs_usual_set *usual = usual_of(&held, line, when->series, when);
     *number = usual == NULL ? 0 : usual->number;
     return usual != NULL;
+}
+
+bool costs_usual_stands(const costs_book *book, const money_costs_usual_set *usual) {
+    crews held = {.book = book};
+    return usual_alive(&held, usual);
 }

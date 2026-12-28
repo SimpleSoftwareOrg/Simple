@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/jdom/jdom.h"
+
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
 enum { COSTS_ASK_CENTS_MAX = 100000000, COSTS_ASK_PERCENT_MAX = 10000 };
@@ -48,6 +50,13 @@ static bool one_of_three(const costs_ask_given *given) {
     return !two && (given->has_amount || given->none || given->ends);
 }
 
+static void whole_end(costs_ask_work *work, const costs_ask_given *given) {
+    args_reader *reader = work->input->reader;
+    if (!given->ends || (args_value(reader, "days") == NULL && args_value(reader, "kind") == NULL)) return;
+    args_fail(reader, "a line ends for every day and every kind of night; for one kind or one weekday say none true or "
+                      "amount 0.");
+}
+
 static void read_given(costs_ask_work *work, costs_ask_given *given) {
     (void)costs_ask_date(work, "from", &given->said.since_day);
     read_figures(work, given);
@@ -57,7 +66,9 @@ static void read_given(costs_ask_work *work, costs_ask_given *given) {
     if (args_failing(work->input->reader)) return;
     if (!one_of_three(given)) {
         args_fail(work->input->reader, "give exactly one of amount, none true or ends true.");
+        return;
     }
+    whole_end(work, given);
 }
 
 static bool month_holds(costs_ask_work *work, const costs_ask_given *given) {
@@ -102,15 +113,22 @@ static void fill(money_costs_rate_set *said, const costs_ask_given *given) {
     }
 }
 
+static uint8_t paid_of(const costs_book *book, uint32_t fact) {
+    for (uint32_t index = 0; index < book->n_rates && index < COSTS_RATES_CAP; index++) {
+        if (book->rate[index].said.fact == fact) return book->rate[index].said.paid;
+    }
+    return MONEY_COSTS_PAID_UNSAID;
+}
+
 static bool day_as_said(const costs_ask_work *work, const money_costs_rate_set *said, uint32_t day) {
     costs_when when = {.day = said->since_day, .weekday = (uint8_t)(day & UINT8_MAX)};
     costs_rate_answer now;
     memcpy(when.series, said->series, sizeof when.series);
-    now = costs_rate_for(work->input->book, said->line, &when);
+    now = costs_rate_own(work->input->book, said->line, &when);
     if (said->state == MONEY_COSTS_RATE_IS_ENDED) return now.kind == COSTS_RATE_END;
     if ((said->none_days & (1u << day)) != 0) return now.kind == COSTS_RATE_NONE;
     return now.kind == COSTS_RATE_AMOUNT && now.amount == said->amounts[day] && now.vat == said->vat &&
-           now.estimated == (said->estimated != 0);
+           now.estimated == (said->estimated != 0) && paid_of(work->input->book, now.fact) == said->paid;
 }
 
 static bool already(const costs_ask_work *work, const money_costs_rate_set *said, uint8_t days) {
@@ -152,6 +170,28 @@ static void describe(costs_ask_work *work, const costs_ask_given *given) {
     costs_words_text(work->text, ".");
 }
 
+static bool new_for_the_kind(const costs_ask_work *work, const costs_ask_given *given) {
+    if (costs_no_id(given->said.series) || given->ends) return false;
+    for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
+        costs_when when = {.day = given->said.since_day, .weekday = (uint8_t)(day & UINT8_MAX)};
+        memcpy(when.series, given->said.series, sizeof when.series);
+        if ((given->days & (1u << day)) == 0) continue;
+        if (costs_rate_own(work->input->book, given->said.line, &when).kind != COSTS_RATE_SILENT) return false;
+    }
+    return true;
+}
+
+static void put_keeps(costs_ask_work *work, const costs_ask_given *given) {
+    costs_words_text(work->text, "\nNo night changes now; ");
+    costs_words_kind_name(work->text, work->input->venue, given->said.series);
+    costs_words_text(work->text, " keeps ");
+    if (given->none) costs_words_text(work->text, "no rate");
+    else if (how_of(work, given->said.line) == MONEY_COSTS_SHARE_OF_DOOR)
+        costs_words_percent(work->text, (uint32_t)(given->amount & UINT32_MAX));
+    else costs_words_cents(work->text, given->amount);
+    costs_words_text(work->text, " also when the general rate changes.");
+}
+
 static void write_rate(costs_ask_work *work, const costs_ask_given *given) {
     money_costs_rate_set *said = &work->plan->rate;
     *said = given->said;
@@ -171,16 +211,21 @@ static void apply(costs_ask_work *work, costs_ask_given *given) {
         return;
     }
     if (!costs_ask_room(work, work->input->book->n_rates, COSTS_RATES_CAP, 1)) return;
+    given->said.fact = costs_ask_next(work);
     describe(work, given);
-    costs_ask_rate_effect(work, &given->said);
+    if (costs_ask_rate_effect(work, &given->said) == 0 && new_for_the_kind(work, given)) put_keeps(work, given);
     if (costs_ask_settle(work, work->input->book->line[line - 1].fact)) write_rate(work, given);
 }
 
 void costs_ask_rate(costs_ask_work *work) {
     static const char *const names[] = {"line", "from", "amount", "none", "ends", "about", "vat", "paid", "reason",
-                                        "days", "kind", "confirm", "seen"};
+                                        "days", "kind", "confirm", "seen", "take_back"};
     costs_ask_given given = {0};
-    if (!costs_ask_known(work, names, 13)) return;
+    if (!costs_ask_known(work, names, 14)) return;
+    if (work->back) {
+        costs_ask_rate_back(work);
+        return;
+    }
     given.said.line = costs_ask_line(work, "line");
     if (given.said.line == 0) return;
     read_given(work, &given);
