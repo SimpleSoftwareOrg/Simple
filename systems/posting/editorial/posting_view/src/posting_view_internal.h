@@ -15,6 +15,7 @@
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_left/posting_left.h"
 #include "systems/posting/editorial/posting_page/posting_page.h"
+#include "systems/posting/editorial/posting_pick/posting_pick.h"
 #include "systems/posting/editorial/posting_reply_pages/posting_reply_pages.h"
 #include "systems/posting/editorial/posting_sheets/posting_sheets.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
@@ -111,18 +112,5 @@ uint8_t posting_view_rights_wait_item(const posting_view_ctx *ctx, const posting
 uint8_t posting_view_rights_show(const posting_view_ctx *ctx, const posts_entry *entry, const posting_view_buf *sheet);
 uint8_t posting_view_rights_refused_schedule(const posting_view_ctx *ctx);
 void posting_view_append_rights(const posting_view_ctx *ctx, posting_view_buf *buf, uint8_t missing);
-uint32_t posting_view_waiting_batch(size_t left);
-uint32_t posting_view_waiting_fill(const posting_view_facts *facts, const posting_order_key *cursor, uint32_t wanted);
-bool posting_view_waiting_skip(const posting_view_facts *facts, size_t offset, posting_order_key *cursor);
-typedef struct posting_view_waiting_out {
-    const posting_left_index *left;
-    posting_order_key *chosen;
-    size_t offset;
-    size_t total;
-    uint32_t rows;
-    uint32_t first_rows;
-} posting_view_waiting_out;
-
-uint32_t posting_view_waiting_select(const posting_view_facts *facts, const uint8_t *after, posting_view_waiting_out *target);
 
 #endif

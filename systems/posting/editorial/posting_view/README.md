@@ -59,7 +59,7 @@ A sheet is read whole when it did not overflow and no part but the prices and th
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
 Cost: a page of `posting_view_visit_waiting` (and `posting_view_collect_list`) uses `posting_order_page_init` and
-`posting_order_page_offer` in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
+`posting_order_page_offer`, called by `../posting_pick`, in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
 or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,144 places), and a page with a known
 `after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
 and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to

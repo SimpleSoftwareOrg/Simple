@@ -30,8 +30,6 @@
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
-enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
-
 typedef struct posting_facts_state posting_facts_state;
 
 typedef enum posting_approve_verdict {

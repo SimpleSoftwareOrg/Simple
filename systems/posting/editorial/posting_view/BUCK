@@ -49,6 +49,7 @@ c_library(
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_left:posting_left",
         "//systems/posting/editorial/posting_page:posting_page",
+        "//systems/posting/editorial/posting_pick:posting_pick",
         "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_sheets:posting_sheets",
         "//systems/posting/editorial/posting_words:posting_words",
