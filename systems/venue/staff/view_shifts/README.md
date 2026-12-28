@@ -52,6 +52,10 @@ the old text of its reason (`shifttool_put_reason`); an unknown reason is `the c
 series, positions and notes are written as they are (`rows_text`), as `shifttool` wrote them; only the argument error text goes
 through the masked cell (`user_texts_are_written_as_shifttool_wrote_them`).
 
+In the rows of `shifts.mine`, not in the text, an event name that fills its field (and so may be cut) ends after its last whole word, with
+`…`; with no blank, after its last whole letter. A name that ends exactly at the length of the field cannot be told from a cut one and is
+shortened too. ` (cancelled)` stands behind it. The note about an overlap names the other event the same way.
+
 Budget: 24,000 bytes less 256 (`SHIFTTOOL_TRAILER_RESERVE`): an item whose lines bring the text above 23,744 bytes is dropped
 (`rows_restore`) and the closing line names how many are left and the offset to ask for.
 
