@@ -13,6 +13,8 @@
 enum {
     LIFE_TEXT_BYTES = 2048,
     LIFE_REPLY_BYTES = 16384,
+    LIFE_YES_BYTES = 256,
+    LIFE_CODE_CHARS = 16,
     LIFE_BLOBS_STORE = 201326592,
     LIFE_BLOBS_ROOM = 16777216,
     LIFE_DISK_BYTES = 67108864,
@@ -73,6 +75,7 @@ static const life_answer life_none_to_edit = {
 club_life_far club_life_telegram;
 static char life_text[LIFE_TEXT_BYTES];
 static char life_reply[LIFE_REPLY_BYTES];
+static char life_yes[LIFE_YES_BYTES];
 static _Alignas(16) unsigned char life_blobs[LIFE_BLOBS_STORE];
 
 static https_outcome life_give(const https_exchange *call, https_reply *reply, const life_answer *answer) {
@@ -305,7 +308,7 @@ void club_life_be(const char *caller) {
     life_caller = caller;
 }
 
-bool club_life_call(const char *tool, const char *arguments) {
+bool club_life_call_once(const char *tool, const char *arguments) {
     hostsim_request request = {.token = hostsim_token(life_caller)};
     uint32_t client;
     int written = snprintf(life_text, sizeof life_text,
@@ -320,6 +323,22 @@ bool club_life_call(const char *tool, const char *arguments) {
     if (client == 0u || hostsim_settle(&club_sim_host) != HOSTSIM_RUNNING) return false;
     life_keep(life_reply, sizeof life_reply, hostsim_body_of(&club_sim_host, client));
     return life_reply[0] != '\0' && strstr(life_reply, "\"isError\":true") == NULL;
+}
+
+static bool life_was_shown_a_list(const char *arguments) {
+    static const char hex[] = "0123456789abcdef";
+    const char *code = strstr(life_reply, "leaves=");
+    int written;
+    if (strstr(arguments, "\"switch_set\"") == NULL || code == NULL) return false;
+    code += strcspn(code, "\"") + 1u;
+    if (strspn(code, hex) != LIFE_CODE_CHARS) return false;
+    written = snprintf(life_yes, sizeof life_yes, "%s,\"leaves\":\"%.*s\"", arguments, LIFE_CODE_CHARS, code);
+    return written > 0 && (size_t)written < sizeof life_yes;
+}
+
+bool club_life_call(const char *tool, const char *arguments) {
+    if (club_life_call_once(tool, arguments)) return true;
+    return life_was_shown_a_list(arguments) && club_life_call_once(tool, life_yes);
 }
 
 bool club_life_told(const char *arguments, const char *words) {

@@ -204,12 +204,15 @@ static bool switch_source_kit_refuses(const void *rules, core_str_t text, uint8_
     return rules_refuse_text(&switch_source_kit_rules, text, channel);
 }
 
+goes_out_facts switch_source_kit_goes(int64_t now_utc) {
+    return (goes_out_facts){.content = &switch_source_kit_fixture, .rules = &switch_source_kit_rules,
+                            .refuses = switch_source_kit_refuses,
+                            .held = {.alerts = &switch_source_kit_alerts, .channels = switch_source_kit_channels, .now_utc = now_utc},
+                            .keys_gone = goes_out_keys_gone(&switch_source_kit_alerts)};
+}
+
 bool switch_source_kit_call(uint8_t channel, int64_t now_utc, uint32_t place, switch_list_item *out) {
-    const change_held_facts held = {.alerts = &switch_source_kit_alerts, .follow = NULL,
-                                    .channels = switch_source_kit_channels, .now_utc = now_utc};
-    const goes_out_facts goes = {.content = &switch_source_kit_fixture, .rules = &switch_source_kit_rules,
-                                 .refuses = switch_source_kit_refuses, .held = held,
-                                 .keys_gone = goes_out_keys_gone(&switch_source_kit_alerts)};
+    const goes_out_facts goes = switch_source_kit_goes(now_utc);
     const switch_source_facts facts = {.goes = &goes, .channel = channel};
     return switch_source_read(&facts, place, out);
 }

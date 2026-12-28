@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "systems/posting/editorial/goes_out/goes_out.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/switch_list/switch_list.h"
 
@@ -24,6 +25,7 @@ posting_content_post *switch_source_kit_post(uint8_t mark, uint8_t channel);
 posting_content_pub *switch_source_kit_pub(uint8_t mark, const posting_content_post *post);
 bool switch_source_kit_approve(posting_book_post *post, uint8_t form);
 void switch_source_kit_id(uint8_t out[POSTING_BOOK_ID_BYTES], uint8_t mark);
+goes_out_facts switch_source_kit_goes(int64_t now_utc);
 bool switch_source_kit_call(uint8_t channel, int64_t now_utc, uint32_t place, switch_list_item *out);
 
 #endif

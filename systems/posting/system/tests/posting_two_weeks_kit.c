@@ -129,6 +129,7 @@ static bool two_weeks_send_call(ctest_t *test, const two_weeks_call_spec *spec) 
     memcpy(two_weeks_wire + sizeof req, spec->args, alen);
     posting_kit_i64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_CALL_REQUEST_7, two_weeks_wire,
                          posting_kit_u32(sizeof req + alen)), EVSTEP_DONE, __LINE__);
+    if (posting_bench_first_kind(two_weeks_ctx.bench, reply_kind) == NULL) reply_kind = EDITORIAL_CALL_REPLY;
     return two_weeks_read_reply(reply_kind, two_weeks_ctx.reply, sizeof two_weeks_ctx.reply);
 }
 
@@ -158,7 +159,15 @@ void two_weeks_set_key(ctest_t *test, uint8_t key_num, uint8_t action) {
 
 bool two_weeks_switch(ctest_t *test, bool enabled) {
     const char *args = enabled ? "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}" : "{\"channel\":1,\"enabled\":false}";
-    return two_weeks_call(test, CHANNELS_SCOPE, TWO_WEEKS_TOOL_SWITCH, args);
+    const char *code;
+    int len;
+    if (two_weeks_call(test, CHANNELS_SCOPE, TWO_WEEKS_TOOL_SWITCH, args)) return true;
+    code = strstr(two_weeks_ctx.reply, "leaves=\"");
+    if (!enabled || code == NULL) return false;
+    len = snprintf(two_weeks_args_buf, sizeof two_weeks_args_buf,
+                   "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,\"leaves\":\"%.16s\"}", code + 8);
+    posting_kit_true(test, len > 0 && (size_t)len < sizeof two_weeks_args_buf, __LINE__);
+    return two_weeks_call(test, CHANNELS_SCOPE, TWO_WEEKS_TOOL_SWITCH, two_weeks_args_buf);
 }
 
 bool two_weeks_set_dest(ctest_t *test, const char *chat) {

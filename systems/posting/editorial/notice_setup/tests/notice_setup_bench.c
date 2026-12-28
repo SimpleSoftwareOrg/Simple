@@ -18,7 +18,8 @@ static ev_instance setup_shared[1];
 
 static ev_subsystem setup_subsystem = {.name = "editorial", .catalog = &editorial_catalog, .instances = setup_instances,
                                        .instance_count = SETUP_STUBS};
-static const ev_kind_ref setup_inputs[] = {{EDITORIAL_CALL_ASKED, &call_asked_entry}};
+static const ev_kind_ref setup_inputs[] = {{EDITORIAL_CALL_ASKED, &call_asked_entry},
+                                           {CHANNELS_SWITCH_ASKED, &channels_switch_asked_entry}};
 
 static ev_instance setup_stub(uint32_t index, const char *name, void *state, uint32_t bytes) {
     setup_selectors[index] = (ev_selector){.name = name, .bytes = bytes};
@@ -58,7 +59,7 @@ void setup_bench_open(notice_setup_bench *bench) {
                          .module = "editorial.notice_setup", .area = setup_area, .area_bytes = sizeof setup_area,
                          .scratch = setup_scratch, .scratch_bytes = sizeof setup_scratch, .system_number = 7u};
     evtest_kit_config extra = {.journal = setup_journal, .journal_bytes = sizeof setup_journal, .step_bytes = SETUP_STEP,
-                               .inputs = setup_inputs, .input_count = 1};
+                               .inputs = setup_inputs, .input_count = 2};
     setup_wire();
     if (evtest_kit_open(&bench->kit, &cfg, &extra, &report) != EVTEST_OK) abort();
     notices_bench_open(&bench->notices);
@@ -82,6 +83,8 @@ static void setup_take_one(notice_setup_bench *bench, const ev_head *head, const
     if (head->kind == EDITORIAL_CALL_REPLY) setup_reply(bench, head, payload);
     if (head->kind == EDITORIAL_NOTICES_SET) memcpy(&bench->set, payload, sizeof bench->set);
     if (head->kind == EDITORIAL_NOTICES_SET) bench->sets += 1u;
+    if (head->kind == EDITORIAL_SWITCH_AGREED) memcpy(&bench->agreed, payload, sizeof bench->agreed);
+    if (head->kind == EDITORIAL_SWITCH_AGREED) bench->agrees += 1u;
     if (head->kind != EDITORIAL_SETUP_AUDITED) return;
     memcpy(&audit, payload, sizeof audit);
     bench->outcome = audit.outcome;
@@ -93,6 +96,7 @@ static void setup_take(notice_setup_bench *bench) {
     bench->sets = 0u;
     bench->audits = 0u;
     bench->replies = 0u;
+    bench->agrees = 0u;
     for (uint32_t index = 0; index < count; index++) {
         const unsigned char *payload = NULL;
         ev_head head;
@@ -114,6 +118,14 @@ void setup_bench_ask_as(notice_setup_bench *bench, uint8_t caller, const char *a
     event.len = CALL_REQUEST_BYTES + len_u32;
     memcpy(payload, &request, sizeof request);
     memcpy(payload + sizeof request, args, len);
+    if (bench->kit.journal_used + SETUP_STEP > sizeof setup_journal) bench->kit.journal_used = 0u;
+    if (evtest_kit_step(&bench->kit, &event) != EVTEST_OK) abort();
+    setup_take(bench);
+}
+
+void setup_bench_ask_switch(notice_setup_bench *bench, const channels_switch_asked *asked) {
+    const evtest_event event = {.kind = CHANNELS_SWITCH_ASKED, .payload = asked, .len = sizeof *asked,
+                                .time_us = NOTICES_BENCH_NOON * INT64_C(1000000)};
     if (bench->kit.journal_used + SETUP_STEP > sizeof setup_journal) bench->kit.journal_used = 0u;
     if (evtest_kit_step(&bench->kit, &event) != EVTEST_OK) abort();
     setup_take(bench);
