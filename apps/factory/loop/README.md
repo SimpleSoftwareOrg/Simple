@@ -165,6 +165,12 @@ It ends with 0 when all went well, 1 when something was refused or cannot be rea
 wait for their reading, `open_at_once` by itself. A ticket that names a file waits while a run whose ticket names the same file is at work, while a patch
 that touches it is on its way, and while an open pull request changes it. Files below `docs/` and every `README.md` do not count.
 
+A ticket that waits is asked for again after 10 minutes, and at once when the one thing it waits for has changed: the run ended or is another one,
+became a patch or a pull request, or its ticket was finished or set aside. All of that stands in the journal, so a round in which nothing changed asks
+GitHub nothing for the tickets that wait. An own pull request that GitHub does not list yet, or lists without files, keeps the ticket waiting for the
+rest of its 10 minutes. A pull request of others is compared (text, draft, files) whenever the list of open ones is read for any ticket; nobody asks
+for it in between, so its end or its new files can stay unseen for up to 10 minutes. So can a new text of a ticket that waits.
+
 The factory works on several projects. The setting `project` (1 by itself) says whose tickets these are: runs of other projects are not looked at.
 
 Keys it does not know are ignored in every file. A last line of the journal without its end, left by a loss of power, is cut off at the next start. Any

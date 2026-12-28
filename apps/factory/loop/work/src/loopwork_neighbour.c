@@ -25,12 +25,9 @@ static bool loopwork_add_patch(loopwork *work, const loopbook_ticket *ticket) {
 }
 
 static bool loopwork_add_neighbour(loopwork *work, const loopbook_ticket *ticket) {
-    switch (ticket->state) {
-        case LOOPBOOK_ASKED:
-        case LOOPBOOK_WORKS: return loopwork_add_run(work, ticket);
-        case LOOPBOOK_READING:
-        case LOOPBOOK_YES:
-        case LOOPBOOK_PRESSED: return loopwork_add_patch(work, ticket);
+    switch (loopwork_stage_of(ticket)) {
+        case LOOPWORK_RUNS: return loopwork_add_run(work, ticket);
+        case LOOPWORK_PATCH_WAITS: return loopwork_add_patch(work, ticket);
         default: return true;
     }
 }

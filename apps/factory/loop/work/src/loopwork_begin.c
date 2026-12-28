@@ -21,6 +21,7 @@ void loopwork_set_wait(loopwork *work, int64_t issue, int64_t seconds, core_str_
     loopwork_wait *wait = loopwork_waiting(work, issue);
     wait->issue = issue;
     wait->until = loopwork_now(work) + seconds;
+    wait->cause = (loopwork_cause){0};
     looptext_fit(wait->why, sizeof wait->why, why);
 }
 

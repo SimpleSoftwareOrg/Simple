@@ -26,11 +26,15 @@ static loopstage_run *loopstage_pull(loopstage *stage, core_str_t number) {
     return loopstage_find(stage, (int64_t)pull - LOOPSTAGE_PULL_BASE);
 }
 
+static bool loopstage_is_closed(const loopstage *stage, const char *number) {
+    return stage->issue_closed && (stage->closed_issue[0] == '\0' || strcmp(stage->closed_issue, number) == 0);
+}
+
 static void loopstage_say_issue(const loopstage *stage, const char *number, core_buf_t *into) {
     looptext_put(into, "{\"number\":");
     looptext_put(into, number);
     looptext_put(into, ",\"state\":\"");
-    looptext_put(into, stage->issue_closed ? "CLOSED" : "OPEN");
+    looptext_put(into, loopstage_is_closed(stage, number) ? "CLOSED" : "OPEN");
     looptext_put(into, "\",\"labels\":[");
     if (stage->marked && strcmp(number, "7") == 0) looptext_put(into, "{\"name\":\"in progress\"}");
     looptext_put(into, "],\"author\":{\"login\":\"owner\"},\"title\":\"A\",\"body\":\"");
@@ -48,6 +52,7 @@ static void loopstage_issue(loopstage *stage, const loopcommand *command, core_b
     }
     if (loopstage_has_word(command, "close")) {
         stage->issue_closed = true;
+        looptext_fit(stage->closed_issue, sizeof stage->closed_issue, core_str_from_cstr(command->word[LOOPSTAGE_NUMBER]));
         stage->counts.closes++;
     }
 }
@@ -161,6 +166,11 @@ static void loopstage_say_left(const loopstage *stage, const loopcommand *comman
     if (loopstage_has_word(command, least)) looptext_put(into, stage->left != NULL ? stage->left : "4999\n");
 }
 
+static void loopstage_say_pulls(loopstage *stage, core_buf_t *into) {
+    looptext_put(into, stage->pulls != NULL ? stage->pulls : "[]");
+    stage->counts.pull_lists++;
+}
+
 static bool loopstage_reply(loopstage *stage, const loopcommand *command, core_buf_t *into) {
     if (loopstage_has_word(command, "graphql")) return loopstage_graph(stage, command, into);
     if (loopstage_has_word(command, "pr") && loopstage_has_word(command, "close")) return loopstage_close_pull(stage, command);
@@ -169,7 +179,7 @@ static bool loopstage_reply(loopstage *stage, const loopcommand *command, core_b
     else if (loopstage_has_word(command, "run")) loopstage_say_run(stage, command, into);
     else if (loopstage_base_question(command)) looptext_put(into, stage->base_red ? "not green\n" : "green\n");
     else if (loopstage_has_word(command, "rate_limit")) loopstage_say_left(stage, command, into);
-    else looptext_put(into, "[]");
+    else loopstage_say_pulls(stage, into);
     return true;
 }
 
@@ -177,6 +187,7 @@ bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_an
     core_buf_t into;
     bool good;
     (void)core_buf_init(&into, stage->out, sizeof stage->out);
+    stage->counts.questions++;
     if (loopstage_has_word(command, "issue") && loopstage_has_word(command, "view")) stage->counts.looks++;
     good = !loopstage_breaks(stage, command) && loopstage_reply(stage, command, &into);
     answer->code = good ? 0 : 1;
