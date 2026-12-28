@@ -32,6 +32,7 @@ static const sbt_block sbt_blocks[] = {
     {.name = "coming", .number = 4, .need = SCREENBLOCK_BASIC, .since = 4},
     {.name = "links", .number = 5, .need = SCREENBLOCK_BASIC, .since = 5},
     {.name = "next_nights", .number = 6, .need = SCREENBLOCK_BASIC, .since = 18},
+    {.name = "earlier_nights", .number = 7, .need = SCREENBLOCK_BASIC, .since = 19},
     {.name = "categories", .number = 21, .need = SCREENBLOCK_BASIC, .since = 6},
     {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .since = 7, .self_titled = true},
     {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .since = 8, .self_titled = true},
@@ -40,8 +41,8 @@ static const sbt_block sbt_blocks[] = {
     {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .since = 11, .quiet = true},
     {.name = "article", .number = 27, .need = SCREENBLOCK_OWN, .since = 12, .self_titled = true},
     {.name = "night_money", .number = 41, .need = SCREENBLOCK_OWNER, .since = 17},
-    {.name = "night_bar", .number = 42, .need = SCREENBLOCK_OWNER, .since = 19},
-    {.name = "night_door", .number = 43, .need = SCREENBLOCK_OWNER, .since = 20},
+    {.name = "night_bar", .number = 42, .need = SCREENBLOCK_OWNER, .since = 20},
+    {.name = "night_door", .number = 43, .need = SCREENBLOCK_OWNER, .since = 21},
     {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
     {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14},
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},
@@ -116,7 +117,7 @@ static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
 
 static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight my_shifts next_nights");
-    CHECK_EQ_STR(test, sbt_blocks_of("nights"), "coming");
+    CHECK_EQ_STR(test, sbt_blocks_of("nights"), "earlier_nights coming");
     CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan night_money");
     CHECK_EQ_STR(test, sbt_blocks_of("money_night"), "night_money night_bar night_door");
     CHECK_EQ_STR(test, sbt_blocks_of("shifts"), "my_shifts");
@@ -131,7 +132,7 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
 }
 
 static void t_a_page_of_its_own_shows_more_than_the_first_page(ctest_t *test) {
-    CHECK(test, sbt_first_value_is("nights", "rows", "40"));
+    CHECK(test, sbt_lay(sbt_page_named("nights")) && sbt_value_is(1, "rows", "40"));
     CHECK(test, sbt_first_value_is("shifts", "days", "31"));
     CHECK(test, sbt_lay(sbt_page_named("tonight")));
     CHECK(test, core_str_eq(g_sbt_page.blocks[1].values[0].text, core_str_from_cstr("14")));
@@ -139,7 +140,7 @@ static void t_a_page_of_its_own_shows_more_than_the_first_page(ctest_t *test) {
 }
 
 static void t_only_the_page_with_tonight_begins_its_nights_after_it(ctest_t *test) {
-    CHECK(test, sbt_first_value_is("nights", "later", "0"));
+    CHECK(test, sbt_lay(sbt_page_named("nights")) && sbt_value_is(1, "later", "0"));
     CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming\nadded coming") && sbt_value_is(3, "later", "1"));
 }
 
@@ -198,7 +199,7 @@ static bool sbt_among(const char *name, const char *const *names, size_t count) 
 }
 
 static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
-    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "night_money", "night_bar", "night_door"};
+    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "night_money", "night_bar", "night_door"};
     static const char *const besides[] = {"my_shifts", "night_bar"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];

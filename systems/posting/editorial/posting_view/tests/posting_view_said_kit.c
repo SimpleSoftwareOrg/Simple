@@ -242,6 +242,18 @@ static void view_said_kit_event_begun(void) {
     event->end_utc = POSTING_VIEW_SHOW_KIT_NOW + 3600;
 }
 
+static void view_said_kit_week_core(week_watch_state *week, const uint8_t *event_id,
+                                    const week_watch_event *core, uint64_t source) {
+    posting_event_fact fact = {.event_id = event_id, .source_seq = source, .time_us = 0,
+                               .end_utc = core->end_utc, .kind = POSTING_EVENT_CORE};
+    week_watch_event_core(week, &fact, core);
+}
+
+static void view_said_kit_week_name(week_watch_state *week, const uint8_t *event_id, const char *name, uint32_t len) {
+    posting_event_fact fact = {.event_id = event_id, .source_seq = 2u, .time_us = 0, .kind = POSTING_EVENT_NAME};
+    week_watch_event_name(week, &fact, name, len);
+}
+
 static void view_said_kit_week_cancelled(void) {
     week_watch_state *week = &posting_view_bench_alerts()->week;
     posts_entry *entry = &posting_view_bench_posts()->entries[0];
@@ -254,12 +266,12 @@ static void view_said_kit_week_cancelled(void) {
                                   .brand = 1u, .channel = entry->channel};
     posting_view_bench_id(named_event, 0x22u, 7u);
     memcpy(core.event_id, named_event, EDITORIAL_ID_BYTES);
-    week_watch_event_core(week, &core);
-    week_watch_event_name(week, named_event, "Cancelled Night", 15u);
+    view_said_kit_week_core(week, named_event, &core, 1u);
+    view_said_kit_week_name(week, named_event, "Cancelled Night", 15u);
     week_watch_text(week, &written);
     week_watch_online(week, entry->post_id);
     core.status = DRAFTING_STATUS_CANCELLED;
-    week_watch_event_core(week, &core);
+    view_said_kit_week_core(week, named_event, &core, 3u);
 }
 
 static void view_said_kit_follow_withdrawn(void) {

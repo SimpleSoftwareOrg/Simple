@@ -4,6 +4,7 @@
 static const face_argument calendar_upcoming_arguments[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = FACE_ARGUMENT_NUMBER},
     {.name = "later", .least = 0, .most = 1, .kind = FACE_ARGUMENT_NUMBER},
+    {.name = "past", .least = 1, .most = 1, .kind = FACE_ARGUMENT_NUMBER},
 };
 
 static const face_argument calendar_night_arguments[] = {

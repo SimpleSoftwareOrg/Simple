@@ -27,6 +27,7 @@ const club_area club_areas[CLUB_AREAS] = {
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
     {.name = "later", .least = 0, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER},
+    {.name = "past", .least = 1, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER},
 };
 static const screendoc_argument pages_night_asks[] = {{.name = "night", .kind = SCREENDOC_ARGUMENT_NIGHT}};
 static const screendoc_argument pages_mine_asks[] = {
@@ -44,7 +45,7 @@ static const screendoc_argument pages_posts_asks[] = {{.name = "limit", .least =
 static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 
 static const screendoc_read pages_reads[PAGES_READS] = {
-    {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = pages_upcoming_asks, .argument_count = 2},
+    {.name = "calendar.upcoming", .table = &calendar_view_upcoming_table, .says = "title", .arguments = pages_upcoming_asks, .argument_count = 3},
     {.name = "calendar.night", .table = &calendar_view_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "shifts.mine", .table = &view_shifts_mine_table, .says = "title", .arguments = pages_mine_asks, .argument_count = 2},
     {.name = "pos.list_categories", .table = &view_categories_page_table, .says = "name", .arguments = pages_group_asks, .argument_count = 1},

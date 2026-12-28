@@ -53,6 +53,7 @@ page posting 82 post
 block money 41 night_money
 source money 41 money.night
 block day 6 next_nights
+block day 7 earlier_nights
 block money 42 night_bar
 source money 42 money.night_bar
 block money 43 night_door

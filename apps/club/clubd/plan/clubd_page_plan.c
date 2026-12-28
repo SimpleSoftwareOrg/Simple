@@ -109,6 +109,7 @@ bool clubd_plan_page_off(const char *page) {
 static const pageblocks_words *plan_know_words_of(const char *block) {
     if (plan_named(block, "articles")) return face_words_articles;
     if (plan_named(block, "must_read")) return face_words_must_read;
+    if (plan_named(block, "earlier_nights")) return face_words_earlier;
     if (face_money_words_of(block) != NULL) return face_money_words_of(block);
     return plan_named(block, "article") ? face_words_article : face_posts_words_of(block, false);
 }

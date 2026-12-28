@@ -19,3 +19,16 @@ post, the public events its week held when its text was written, and says what d
 
 The rows are raised by `posting_alerts`, the words are written by `week_words`, and the chat is told of the changes of
 the post's own brand by `notices`.
+
+## Event facts and places
+
+Each event fact carries its source number in a `posting_event_times` table; only the newest fact of each kind counts,
+whatever order it arrives in. A removal takes an event away only while the times hold no newer core, and a newer core
+brings it back. A name newer than the removal stays. A core whose end is not after its start, a zero id and a name longer than 56 bytes are not taken.
+
+The 64 places evict first an event that is over (longest over first), then an event without a core, then the event with
+the farthest start; a new event farther than all held gets no place and increments `events_lost`.
+
+Each search is bounded: finding an event scans at most 64 places, finding or clearing a gone id scans at most 64 gone
+ids, checking a zero id scans 16 bytes, and the room scan visits 64 places. The event-time table holds 512 rows and
+1,024 gone ids, as its own README says.

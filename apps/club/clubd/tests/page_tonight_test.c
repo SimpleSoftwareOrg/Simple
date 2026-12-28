@@ -1,6 +1,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
@@ -13,6 +15,8 @@ static const int64_t SATURDAY_01_30_00 = 1800055800;
 static const int64_t SATURDAY_01_31_00 = 1800055860;
 static const int64_t SATURDAY_06_59_00 = 1800075540;
 static const int64_t SATURDAY_07_00_00 = 1800075600;
+static const uint64_t KEPT_LIMIT = 24576;
+static const uint64_t ONE_MENU_ENTRY_KEPT = 335;
 static const char LONG_SHEET[] = "https://sheet.example.org/"
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -73,11 +77,32 @@ static bool tonight_with_the_longest_address(void) {
     return page_kit_start(config) && page_kit_club();
 }
 
-static void t_the_owners_page_with_the_longest_address_folds_nothing(ctest_t *test) {
+static uint64_t tonight_kept(void) {
+    const char *place = strstr(page_kit_reply, "\"weight\":[");
+    for (int comma = 0; place != NULL && comma < 3; comma++) place = strchr(place + 1, ',');
+    return place == NULL ? 0 : strtoull(place + 1, NULL, 10);
+}
+
+static bool tonight_after_the_next_three(char *target, size_t room) {
+    static const char name[] = "\"after\":\"";
+    const char *place = strstr(page_kit_reply, name);
+    if (place == NULL) return false;
+    place += sizeof name - 1u;
+    int written = snprintf(target, room, "/look?at=/?after=b6.%.*s&wide=1600&line=80", (int)strcspn(place, "\""), place);
+    return written > 0 && (size_t)written < room;
+}
+
+static void t_the_owners_longest_first_page_has_room_for_one_more_menu_entry(ctest_t *test) {
+    static char longer[256];
     CHECK(test, tonight_with_the_longest_address());
     CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=1600&line=80", "page01"), 200);
+    uint64_t first = tonight_kept();
     CHECK(test, page_kit_says("Coming nights") && page_kit_says(LONG_SHEET));
+    CHECK(test, tonight_after_the_next_three(longer, sizeof longer));
+    CHECK_EQ_U64(test, page_kit_get(longer, "page01"), 200);
     CHECK(test, !page_kit_says("too long for this page now."));
+    CHECK(test, first > 0 && tonight_kept() >= first);
+    CHECK(test, tonight_kept() + ONE_MENU_ENTRY_KEPT <= KEPT_LIMIT);
 }
 
 CTEST_SUITE("clubd_page_tonight",
@@ -85,4 +110,4 @@ CTEST_SUITE("clubd_page_tonight",
             {"a_day_without_a_night_says_that_none_is_planned", t_a_day_without_a_night_says_that_none_is_planned},
             {"a_running_shift_is_your_shift", t_a_running_shift_is_your_shift},
             {"a_first_page_with_the_next_nights_is_answered", t_a_first_page_with_the_next_nights_is_answered},
-            {"the_longest_address_folds_nothing", t_the_owners_page_with_the_longest_address_folds_nothing})
+            {"the_longest_page_has_room_for_a_menu_entry", t_the_owners_longest_first_page_has_room_for_one_more_menu_entry})
