@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "lib/drv/rootserve/rootserve.h"
+#include "lib/drv/rootstore/rootstore.h"
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 
 const signin_store *root_keys_of(void *context) {
@@ -41,6 +42,7 @@ static void https_say(void *context, bool error, core_str_t text) {
 static bool init_calls(const root_crew *crew) {
     root_memory *memory = crew->memory;
     https_config config = {.host = &memory->host, .secrets = &memory->store, .blobs = &memory->stores,
+                           .keystore = root_store_of(memory),
                            .mono = crew->world->mono, .wall = crew->world->wall, .kinds = memory->wiring.calls,
                            .kind_count = memory->wiring.call_count,
                            .identifiers = memory->identifiers, .identifier_count = memory->identifier_count,
@@ -183,6 +185,10 @@ const root_driver_spec *root_active_drivers(const root_memory *memory, uint8_t *
     if (memory->pages.table_count > 0) {
         *count = memory->pages.table_count;
         return memory->pages.table;
+    }
+    if (memory->vault.table_count > 0) {
+        *count = memory->vault.table_count;
+        return memory->vault.table;
     }
     if (memory->keys.table_count > 0) {
         *count = memory->keys.table_count;

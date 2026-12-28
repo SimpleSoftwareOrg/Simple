@@ -13,6 +13,7 @@ c_library(
         "src/https_queue.c",
         "src/https_request.c",
         "src/https_serve.c",
+        "src/https_store.c",
     ],
     headers = [
         "https.h",
@@ -26,6 +27,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",
+        "//lib/drv/keystore:keystore",
         "//lib/drv/loop:loop",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/cred:cred",
@@ -96,6 +98,12 @@ c_test(name = "https_init_test", srcs = ["tests/https_init_test.c"], deps = _DEP
 c_test(name = "https_sink_test", srcs = ["tests/https_sink_test.c"], deps = _DEPS)
 
 c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS)
+
+c_test(
+    name = "https_store_test",
+    srcs = ["tests/https_store_test.c"],
+    deps = _DEPS + ["//lib/drv/keystore:keystore_made"],
+)
 
 c_test(
     name = "https_req_blobs_test",

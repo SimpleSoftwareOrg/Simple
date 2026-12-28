@@ -24,13 +24,14 @@ static void fail_fill(https_call *call, https_filled *filled, cred_rc filled_rc)
     bool header_failed = filled->header_rc != HTTPS_HEADER_OK;
     bool header_bad = header_failed && filled->header_rc != HTTPS_HEADER_NO_SECRET;
     bool blob_failed = filled->blob_rc != HTTPS_BLOB_OK;
-    uint8_t outcome = header_bad ? HTTPS_BAD_HEADER : blob_failed ? HTTPS_BAD_BLOB : HTTPS_NO_SECRET;
+    uint8_t outcome = header_bad ? HTTPS_BAD_HEADER : blob_failed ? HTTPS_BAD_BLOB : https_store_outcome(filled->store_rc);
     https_wipe(driver->work, sizeof driver->work);
     https_wipe(driver->answer, filled->body_len);
     https_wipe(&driver->index, sizeof driver->index);
     if (header_failed) https_line_headers(driver, call->request.host, filled->header_rc);
     else if (blob_failed) https_line_blob(driver, call->request.host, filled->blob_rc);
     else https_line_fill(driver, call->request.host, filled, filled_rc);
+    if (filled->store_rc != KEYSTORE_OK) https_line_store(driver, call->request.host, filled);
     https_wipe(filled, sizeof *filled);
     (void)https_push_fixed(call, outcome);
 }

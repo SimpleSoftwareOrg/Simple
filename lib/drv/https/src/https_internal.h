@@ -105,6 +105,7 @@ typedef struct https_filled {
     size_t body_len;
     https_blob_rc blob_rc;
     https_header_rc header_rc;
+    keystore_rc store_rc;
     uint8_t failed;
     uint8_t name_len;
     char name[SECRETS_NAME_MAX];
@@ -159,6 +160,11 @@ void https_answer_captured(https_call *call, size_t body_len);
 void https_refuse(https_call *call, size_t body_len);
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled);
+bool https_store_serves(const https *driver, core_str_t name);
+core_str_t https_store_value(https *driver, const keystore_ask *ask, keystore_rc *store_rc);
+secrets_held https_store_held_at(const https *driver, uint8_t position);
+void https_store_wipe(https *driver);
+uint8_t https_store_outcome(keystore_rc store_rc);
 cred_rc https_fill_chunk(https_fill_job *job, core_str_t template_bytes);
 cred_rc https_fill_one(https_fill_job *job, core_str_t template_bytes, size_t output);
 cred_rc https_headers_fill(https_fill_job *job, const https_request *request, https_filled *filled);
@@ -174,6 +180,7 @@ bool https_plain_finds(const https *driver, const cred_captured *captured);
 void https_wipe(void *bytes, size_t len);
 void https_line_refused(const https *driver, core_str_t host, size_t bytes);
 void https_line_fill(const https *driver, core_str_t host, const https_filled *filled, cred_rc code);
+void https_line_store(const https *driver, core_str_t host, const https_filled *filled);
 void https_line_blob(const https *driver, core_str_t host, https_blob_rc code);
 void https_line_headers(const https *driver, core_str_t host, https_header_rc code);
 void https_line_capture(const https *driver, core_str_t host, cred_rc code);

@@ -30,6 +30,10 @@ static core_str_t lookup_held(const void *context, core_str_t name, bool taken) 
     if (name.ptr != NULL) memcpy(filled->name, name.ptr, kept);
     filled->name_len = (uint8_t)(name.ptr != NULL ? kept : 0u);
     if (taken) return secrets_taken_for_host(lookup->store, name, lookup->host);
+    if (https_store_serves(lookup->driver, name)) {
+        const keystore_ask ask = {.name = name, .host = lookup->host};
+        return https_store_value(lookup->driver, &ask, &filled->store_rc);
+    }
     return secrets_for_host(lookup->store, name, lookup->host);
 }
 
@@ -98,12 +102,23 @@ static bool is_identifier(const https_config *config, const secrets_held *held) 
     return false;
 }
 
+static void add_one(https *driver, const secrets_held *held) {
+    if (is_identity(driver, held->value) || is_identifier(&driver->config, held)) return;
+    cred_index_add(&driver->index, held->value);
+}
+
+static void add_fetched(https *driver) {
+    for (uint8_t position = 0; position < driver->fetched_count; position++) {
+        const secrets_held held = https_store_held_at(driver, position);
+        add_one(driver, &held);
+    }
+}
+
 static void add_held(https *driver, core_str_t host) {
     for (uint16_t position = 0; position < UINT16_MAX; position++) {
         secrets_held held = secrets_held_at(driver->config.secrets, host, position);
         if (held.value.ptr == NULL || held.value.len == 0) return;
-        if (is_identity(driver, held.value) || is_identifier(&driver->config, &held)) continue;
-        cred_index_add(&driver->index, held.value);
+        add_one(driver, &held);
     }
 }
 
@@ -127,7 +142,7 @@ static cred_rc fill_output(https_fill_job *job, const https_request *request) {
     return https_fill_one(job, template_of(request, output), output);
 }
 
-cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
+static cred_rc fill_all(https *driver, const https_request *request, https_filled *filled) {
     https_lookup lookup = {.store = driver->config.secrets, .host = request->host, .filled = filled, .driver = driver};
     cred_source source = {.lookup = lookup_held, .context = &lookup, .identity = lookup_identity};
     https_fill_job job = {.driver = driver, .source = &source, .filled = filled};
@@ -142,9 +157,16 @@ cred_rc https_fill(https *driver, const https_request *request, https_filled *fi
         if (header_rc != CRED_OK || filled->header_rc != HTTPS_HEADER_OK) return header_rc;
     }
     add_held(driver, request->host);
+    add_fetched(driver);
     forget_identities(driver);
     cred_index_seal(&driver->index);
     return CRED_OK;
+}
+
+cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
+    cred_rc filled_rc = fill_all(driver, request, filled);
+    https_store_wipe(driver);
+    return filled_rc;
 }
 
 bool https_index_finds(const https *driver, core_str_t text) {

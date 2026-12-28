@@ -20,6 +20,7 @@ c_library(
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",
+        "//lib/io/posix_unix:posix_unix",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -31,6 +32,7 @@ c_library(
         "//lib/drv/media:media",
         "//lib/drv/mediaserve:mediaserve",
         "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootstore:rootstore",
         "//lib/drv/rootpages:rootpages",
         "//lib/drv/rootserve:rootserve",
         "//lib/drv/rootsetup:rootsetup",
@@ -163,6 +165,7 @@ c_test(
     deps = [
         ":root",
         "//lib/io/posix_rand:posix_rand",
+        "//lib/io/posix_unix:posix_unix",
     ],
 )
 c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])

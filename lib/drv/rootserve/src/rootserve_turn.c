@@ -5,6 +5,7 @@
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootserve/rootserve.h"
+#include "lib/drv/rootstore/rootstore.h"
 
 static const char APPEND_FAILED[] = "appending to the event log failed; stopping so that a restart replays the log";
 
@@ -161,6 +162,7 @@ int32_t root_exit(const root_crew *crew, int32_t code) {
     root_memory *memory = crew->memory;
     const root_world *world = crew->world;
     say_dropped(crew);
+    root_store_end(crew);
     secrets_forget(&memory->store);
     wipe(&memory->access, sizeof memory->access);
     wipe(memory->why, sizeof memory->why);
