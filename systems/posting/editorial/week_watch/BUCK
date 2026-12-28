@@ -39,3 +39,9 @@ c_test(
     srcs = ["tests/week_watch_rules_test.c"],
     deps = [":week_watch"],
 )
+
+c_test(
+    name = "week_watch_names_test",
+    srcs = ["tests/week_watch_names_test.c"],
+    deps = [":week_watch"],
+)

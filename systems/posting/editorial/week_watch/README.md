@@ -35,3 +35,7 @@ the farthest start; a new event farther than all held gets no place and incremen
 Each search is bounded: finding an event scans at most 64 places, finding or clearing a gone id scans at most 64 gone
 ids, checking a zero id scans 16 bytes, and the room scan visits 64 places. The event-time table holds 512 rows and
 1,024 gone ids, as its own README says.
+
+`week_watch_names_test` pins named nights in the mark, the 8 named and 16 week places, the week mark cut, expiry and
+full until the last named night, a later move, a new list with the same text, the sheet sum, and an empty list as none.
+

@@ -17,3 +17,15 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_test(
+    name = "named_nights_test",
+    srcs = ["tests/named_nights_test.c"],
+    deps = [":named_nights"],
+)
+
+c_fuzz(
+    name = "named_nights_fuzz",
+    srcs = ["tests/named_nights_fuzz.c"],
+    deps = [":named_nights"],
+)
