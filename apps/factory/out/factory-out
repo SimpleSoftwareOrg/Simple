@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export PATH=/usr/bin:/bin LC_ALL=C
-usage="usage: factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR] [--to ADDRESS:PORT --roots FILE] [--make]"
+usage="usage: factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR] [--login FILE] [--to ADDRESS:PORT --roots FILE] [--make]"
 here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 allowed="$here/allowed.txt"
 inside=/run/factory/out
 most_log=33554432
 look=10
-dir="" tree="" program=agy requests=1000 to="" roots=/etc/ssl/certs/ca-certificates.crt make=0
+dir="" tree="" program=agy requests=1000 login="" secret="" to="" roots=/etc/ssl/certs/ca-certificates.crt make=0
 die() {
   echo "factory-out: $*" >&2
   exit 2
@@ -25,6 +25,7 @@ words() {
       --haproxy) tree="$2" ;;
       --program) program="$2" ;;
       --requests) requests="$2" ;;
+      --login) login="$2" ;;
       --to) to="$2" ;;
       --roots) roots="$2" ;;
       *) die "$usage" ;;
@@ -35,7 +36,16 @@ words() {
   [[ "$program" =~ ^[a-z]{1,16}$ ]] || die "$usage"
   [[ "$requests" =~ ^[1-9][0-9]{0,6}$ ]] || die "--requests takes a number"
   [[ -z "$to" || "$to" =~ ^[0-9.]+:[0-9]+$ ]] || die "--to takes ADDRESS:PORT"
+  [ -z "$login" ] || [ "$program" = claude ] || die "--login is for --program claude"
   [ -x "$tree/usr/sbin/haproxy" ] && [ -r "$tree/lib/ld-linux-x86-64.so.2" ] || die "no HAProxy with its libraries in $tree"
+}
+takes_login() {
+  local more=""
+  [ -n "$login" ] || return 0
+  [[ "$login" =~ ^/[A-Za-z0-9._/-]+$ ]] && [ -f "$login" ] && [ -r "$login" ] || die "--login takes the plain absolute path of a file that can be read"
+  [[ "$(stat -L -c %a "$login")" = *00 ]] || die "the login file can be read by others: chmod 600 it"
+  { IFS= read -r secret || [ -n "$secret" ]; IFS= read -r more || true; } < "$login"
+  [[ -z "$more" && "$secret" =~ ^sk-ant-[A-Za-z0-9_-]{32,500}$ ]] || die "the login file does not hold one token of the known form"
 }
 listed() {
   [ -s "$allowed" ] && ! grep -qvE '^(agy|claude) (GET|POST) [a-z0-9-]+(\.[a-z0-9-]+)+ /[A-Za-z0-9/:._-]+$' "$allowed" || die "allowed.txt is missing, empty or has a wrong line"
@@ -143,6 +153,10 @@ C
   for name in $(names); do
     echo "backend to_$name"
     echo "  http-request set-header Host $name"
+    if [ -n "$login" ]; then
+      echo "  http-request del-header x-api-key"
+      echo '  http-request set-header Authorization "Bearer %[env(FACTORY_OUT_LOGIN)]"'
+    fi
     echo "  server one ${to:-$name:443} ssl verify required ca-file $roots sni str($name) verifyhost $name alpn http/1.1"
   done
 }
@@ -174,6 +188,15 @@ program() {
   place "$tree/usr/sbin/haproxy" "$dir/box/haproxy/haproxy"
   for file in "$tree"/lib/*; do place "$file" "$dir/box/haproxy/${file##*/}"; done
 }
+stand_in() {
+  if [ -n "$login" ]; then
+    printf 'sk-ant-stand-in-the-login-stays-outside-of-this-box\n' > "$dir/box/claude-token.new"
+    chmod 644 "$dir/box/claude-token.new"
+    mv -f "$dir/box/claude-token.new" "$dir/box/claude-token"
+  else
+    rm -f "$dir/box/claude-token"
+  fi
+}
 one_old_log() {
   [ "$(stat -c %s "$log" 2> /dev/null || echo 0)" -le "$most_log" ] || mv -f "$log" "$log.old"
 }
@@ -204,12 +227,14 @@ keep_log() {
   local self="$BASHPID"
   trap '' TERM INT HUP
   exec 9>&-
+  unset FACTORY_OUT_LOGIN
   count_lost "$self" < /dev/null &
   ! cat >> "$log" || return 0
   [ "$(awk '/^PPid:/ {print $2}' "/proc/$self/status")" != "$$" ] || kill -TERM "$$"
 }
 words "$@"
 listed
+takes_login
 umask 077
 mkdir -p "$dir/private" "$dir/box"
 chmod 700 "$dir" "$dir/private"
@@ -222,8 +247,10 @@ outside > "$dir/private/out.cfg"
 within > "$dir/box/bridge.cfg"
 program
 run=("$dir/box/haproxy/ld-linux-x86-64.so.2" --library-path "$dir/box/haproxy" "$dir/box/haproxy/haproxy")
-"${run[@]}" -c -f "$dir/private/out.cfg" > "$dir/private/check.log" 2>&1 || die "HAProxy refuses its configuration: $dir/private/check.log"
+FACTORY_OUT_LOGIN=none "${run[@]}" -c -f "$dir/private/out.cfg" > "$dir/private/check.log" 2>&1 || die "HAProxy refuses its configuration: $dir/private/check.log"
 [ "$make" = 0 ] || exit 0
 log="$dir/private/requests.log"
 one_old_log
+stand_in
+[ -z "$login" ] || { ulimit -c 0; export FACTORY_OUT_LOGIN="$secret"; }
 exec "${run[@]}" -db -f "$dir/private/out.cfg" > >(keep_log)

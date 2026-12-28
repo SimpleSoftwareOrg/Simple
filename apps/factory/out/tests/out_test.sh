@@ -328,6 +328,42 @@ ask "$vendor" /own-check > /dev/null
 settled_at
 check "and the log calls it our own there too" $((own + 1)) "$(grep -c '^[0-9]* refused 403 own-check ' "$log" || true)"
 stop "$out"
+check "without --login the box gets no stand-in" none "$(cat "$dir/box/claude-token" 2> /dev/null || echo none)"
+made=sk-ant-oat01-made_up_for_tests-0123456789-0123456789
+echo "$made" > "$work/login"
+no_login() {
+  local code=0
+  timeout 20 "$here/factory-out" --dir "$work/other" --haproxy "$tree" "${@:3}" > "$work/said" 2>&1 || code=$?
+  check "$1" "2 1 0" "$code $(grep -c "$2" "$work/said") $(grep -c made_up "$work/said" || true)"
+}
+chmod 644 "$work/login"
+no_login "a login that others can read: no start" "can be read by others" --program claude --login "$work/login"
+chmod 600 "$work/login"
+no_login "a login for agy: no start" "is for --program claude" --program agy --login "$work/login"
+printf '%s\n%s\n' "$made" "$made" > "$work/two"
+chmod 600 "$work/two"
+no_login "a login of two lines: no start" "does not hold one token" --program claude --login "$work/two"
+no_login "no login at the place: no start" "that can be read" --program claude --login "$work/none"
+way_out --program claude --login "$work/login"
+sent() { jq -r .head "$work/arrived" | tr -d '\r' | grep -i "^$1:" | tail -n "${2:-1}"; }
+shown="$(cat "$dir/box/claude-token")"
+check "the box gets a stand-in of the known form" 1 "$(grep -cE '^sk-ant-stand-in-[A-Za-z0-9_-]{32,500}$' <<< "$shown")"
+: > "$work/arrived"
+check "a request with the stand-in comes through" 200 "$(ask "$vendor" /v1/messages -d a=b -H "Authorization: Bearer $shown" -H 'x-api-key: other')"
+check "with the login in its place, once" "Authorization: Bearer $made" "$(sent authorization 9 | sed 's/^a/A/')"
+check "and no other key" "" "$(sent x-api-key || true)"
+check "two headers of the box become one" "200 Bearer $made" "$(ask "$vendor" /v1/messages -d a=b -H 'Authorization: Bearer one' -H 'authorization: Bearer two') $(tail -n 1 "$work/arrived" | jq -r .head | tr -d '\r' | sed -n 's/^[Aa]uthorization: //p')"
+refused "a closed path gets no login" 403 "$(ask "$vendor" /api/oauth/usage -d a=b)"
+check "our own question does not show it" 0 "$(curl -s -D - --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 "https://$vendor/own-check" | grep -c made_up || true)"
+check "no file holds the login" "" "$(grep -rl made_up "$dir" "$work/said-by-out" || true)"
+check "and no argument of a program" 0 "$(cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' '\n' | grep -cFf "$work/login" || true)"
+check "only the way out holds it" 1 "$(grep -l made_up /proc/[0-9]*/environ 2> /dev/null | wc -l)"
+check "it writes no core file" 0 "$(awk '/^Max core file size/ {print $6}' "/proc/$out/limits")"
+stop "$out"
+way_out --program claude
+check "the next start without --login takes the stand-in away" none "$(cat "$dir/box/claude-token" 2> /dev/null || echo none)"
+check "and passes on what the box says" "200 Bearer own" "$(ask "$vendor" /v1/messages -d a=b -H 'Authorization: Bearer own') $(sent authorization | sed 's/^[^:]*: //')"
+stop "$out"
 stop "$far"
 real_certificate "DNS:*.googleapis.com"
 way_out
