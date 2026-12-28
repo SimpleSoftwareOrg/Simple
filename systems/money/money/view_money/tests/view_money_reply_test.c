@@ -60,6 +60,10 @@ static void t_every_costs_tool_answers_with_its_own_text(ctest_t *test) {
         CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &changed));
         answered = vmb_answered(tool, MONEY_OUTCOME_REFUSED);
         CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &refused));
+        answered = vmb_answered(tool, 0);
+        CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &broken));
+        answered = vmb_answered(tool, MONEY_OUTCOME_BROKEN);
+        CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &broken));
     }
     CHECK(test, vmb_reply_is(&after, "Said by the tool.", &broken));
 }

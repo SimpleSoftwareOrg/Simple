@@ -45,7 +45,8 @@ static bool view_money_tool_known(uint16_t tool) {
 }
 
 static view_money_plan view_money_costs(const money_answered_money *event) {
-    if (event->text_bytes == 0u || event->outcome > MONEY_OUTCOME_REFUSED) return view_money_broken();
+    if (event->text_bytes == 0u || event->outcome < MONEY_OUTCOME_READ) return view_money_broken();
+    if (event->outcome > MONEY_OUTCOME_REFUSED) return view_money_broken();
     return (view_money_plan){.fill = view_money_fill_bad_arguments, .is_error = event->outcome == MONEY_OUTCOME_REFUSED};
 }
 

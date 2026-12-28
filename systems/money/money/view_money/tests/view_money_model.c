@@ -325,7 +325,7 @@ static bool costs_tool(uint16_t tool) {
 
 static bool costs_broken(const money_answered_money *answered) {
     if (answered->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) return false;
-    return answered->text_bytes == 0 || answered->outcome > MONEY_OUTCOME_REFUSED;
+    return answered->text_bytes == 0 || answered->outcome < MONEY_OUTCOME_READ || answered->outcome > MONEY_OUTCOME_REFUSED;
 }
 
 static bool unknown_tool(uint16_t tool) {
