@@ -22,26 +22,29 @@ static void gather(costs_enter_call *call, int32_t night, uint32_t without) {
     }
 }
 
+static costs_source source_among_places(costs_enter_call *call, const costs_place *place) {
+    const costs_ask_in *input = call->work.input;
+    costs_night_input night_input = {.book = input->book, .venue = input->venue, .sales = input->sales,
+                                     .picked = &call->room->picked, .day = place->day};
+    costs_night_list list = {.place = call->room->places, .cap = COSTS_ENTER_PLACES};
+    size_t count = costs_night_places(&night_input, &call->room->night, call->line, &list);
+    for (size_t index = 0; index < count && index < COSTS_ENTER_PLACES; index++) {
+        const costs_night_place *found = &call->room->places[index];
+        if (found->part == place->part && costs_same_id(found->event, place->event)) return found->source;
+    }
+    return (costs_source){.from = COSTS_FROM_NOTHING};
+}
+
 static costs_source source_at(costs_enter_call *call, int32_t night, uint8_t part, uint32_t without) {
     const costs_ask_in *input = call->work.input;
-    costs_source nothing = {.from = COSTS_FROM_NOTHING};
     costs_place place = {.line = call->line, .day = night, .part = part};
-    costs_night_input night_input = {.book = input->book, .venue = input->venue, .sales = input->sales,
-                                     .picked = &call->room->picked, .day = night};
-    costs_night_list list = {.place = call->room->places, .cap = COSTS_ENTER_PLACES};
-    size_t count;
     memcpy(place.event, event_of(call, night), sizeof place.event);
     gather(call, night, without);
     if (call->how == MONEY_COSTS_PER_MONTH) {
         costs_around around = {.picked = &call->room->picked};
         return costs_source_of(input->book, &place, &around);
     }
-    count = costs_night_places(&night_input, &call->room->night, call->line, &list);
-    for (size_t index = 0; index < count && index < COSTS_ENTER_PLACES; index++) {
-        const costs_night_place *found = &call->room->places[index];
-        if (found->part == part && costs_same_id(found->event, place.event)) return found->source;
-    }
-    return nothing;
+    return source_among_places(call, &place);
 }
 
 static bool gone_on(const costs_enter_call *call) {
@@ -121,9 +124,16 @@ static void put_night(core_buf_t *text, const costs_enter_call *call, int32_t ni
     costs_words_day(text, night);
 }
 
+static void put_event(core_buf_t *text, const costs_enter_call *call) {
+    const money_venue_event *event = money_venue_event_of(call->work.input->venue, call->said.event);
+    if (event == NULL || costs_no_id(call->said.event)) return;
+    costs_words_text(text, ", event \"");
+    core_buf_put_str(text, costs_words_stored(event->name, MONEY_VENUE_TEXT));
+    costs_words_text(text, "\"");
+}
+
 static void put_head(costs_enter_call *call) {
     core_buf_t *text = call->work.text;
-    const money_venue_event *event = money_venue_event_of(call->work.input->venue, call->said.event);
     costs_words_text(text, call->work.back ? "Take back " : "For ");
     if (call->work.back) {
         costs_enter_entry_name(text, call->old->said.fact);
@@ -133,11 +143,7 @@ static void put_head(costs_enter_call *call) {
     core_buf_put_str(text, costs_words_name(call->work.input->book, call->line));
     costs_words_text(text, "\", ");
     put_night(text, call, call->said.day);
-    if (event != NULL && !costs_no_id(call->said.event)) {
-        costs_words_text(text, ", event \"");
-        core_buf_put_str(text, costs_words_stored(event->name, MONEY_VENUE_TEXT));
-        costs_words_text(text, "\"");
-    }
+    put_event(text, call);
     if (call->said.part != 0) {
         costs_words_text(text, ", part ");
         costs_words_number(text, call->said.part);
@@ -197,6 +203,25 @@ static void put_quiet_night(costs_enter_call *call) {
     costs_words_text(call->work.text, "\nThat night has neither an event nor sales; it is entered all the same.");
 }
 
+static void put_stands(core_buf_t *text, const char *label, const costs_source *source) {
+    costs_words_text(text, label);
+    put_source(text, source);
+    costs_words_text(text, ".");
+}
+
+static costs_source put_after(costs_enter_call *call) {
+    costs_source after;
+    if (call->work.back) {
+        after = source_at(call, call->said.day, call->said.part, call->old->said.fact);
+        put_stands(call->work.text, "\nThen: ", &after);
+        return after;
+    }
+    after = costs_entry_source(&call->said);
+    after.counted = call->said.state == MONEY_COSTS_ENTRY_REAL || !gone_on(call);
+    put_new(call);
+    return after;
+}
+
 void costs_enter_describe(costs_enter_call *call) {
     core_buf_t *text = call->work.text;
     costs_source before;
@@ -204,19 +229,8 @@ void costs_enter_describe(costs_enter_call *call) {
     core_buf_truncate(text, 0);
     put_head(call);
     before = source_at(call, call->said.day, call->said.part, 0);
-    costs_words_text(text, "\nNow: ");
-    put_source(text, &before);
-    costs_words_text(text, ".");
-    if (call->work.back) {
-        after = source_at(call, call->said.day, call->said.part, call->old->said.fact);
-        costs_words_text(text, "\nThen: ");
-        put_source(text, &after);
-        costs_words_text(text, ".");
-    } else {
-        after = costs_entry_source(&call->said);
-        after.counted = call->said.state == MONEY_COSTS_ENTRY_REAL || !gone_on(call);
-        put_new(call);
-    }
+    put_stands(text, "\nNow: ", &before);
+    after = put_after(call);
     put_difference(text, &before, &after);
     put_quiet_night(call);
     if (call->moved) put_moved(call);

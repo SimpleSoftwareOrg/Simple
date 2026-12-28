@@ -49,12 +49,15 @@ uint32_t costs_entry_holder(const costs_book *book, const costs_place *place) {
     return holder;
 }
 
+static bool number_holds(const money_costs_entry_set *said) {
+    if (said->has_number > 1 || said->number > MONEY_COSTS_NUMBER_MAX) return false;
+    return said->has_number == 1 || said->number == 0;
+}
+
 static bool figures_hold(const money_costs_entry_set *said) {
     if (said->state < MONEY_COSTS_ENTRY_ESTIMATED || said->state > MONEY_COSTS_ENTRY_TAKEN_BACK) return false;
     if (said->paid > MONEY_COSTS_PAID_BANK || said->vat > MONEY_COSTS_VAT_MAX) return false;
-    if (said->has_number > 1 || said->number > MONEY_COSTS_NUMBER_MAX) return false;
-    if (said->has_number == 0 && said->number != 0) return false;
-    if (said->reason_bytes > MONEY_COSTS_REASON_MAX) return false;
+    if (!number_holds(said) || said->reason_bytes > MONEY_COSTS_REASON_MAX) return false;
     return said->amount_cents >= -MONEY_COSTS_CENTS_MAX && said->amount_cents <= MONEY_COSTS_CENTS_MAX;
 }
 
@@ -97,9 +100,13 @@ static uint8_t new_refused(const costs_book *book, const money_costs_entry_set *
     return costs_billed(book, &place, &bill) != NULL ? COSTS_ENTRY_BILLED : COSTS_ENTRY_STANDS;
 }
 
+static bool numbered(const costs_book *book, const money_costs_entry_set *said) {
+    return said->fact > costs_entry_last(book) && said->fact <= MONEY_COSTS_FACT_MAX;
+}
+
 uint8_t costs_entry_refused(const costs_book *book, const money_costs_entry_set *said) {
     uint8_t why;
-    if (said->fact <= costs_entry_last(book) || said->fact > MONEY_COSTS_FACT_MAX) return COSTS_ENTRY_NOT_NUMBERED;
+    if (!numbered(book, said)) return COSTS_ENTRY_NOT_NUMBERED;
     if (said->line == 0 || said->line > book->n_lines || said->line > COSTS_LINES_CAP) return COSTS_ENTRY_NO_LINE;
     if (!figures_hold(said)) return COSTS_ENTRY_BAD_FIGURES;
     why = place_refused(&book->line[said->line - 1], said);

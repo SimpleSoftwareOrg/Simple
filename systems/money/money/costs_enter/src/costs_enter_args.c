@@ -65,9 +65,9 @@ static bool read_texts(costs_enter_call *call) {
 static bool read_amount(costs_enter_call *call) {
     args_field field = {.name = "amount", .wrong = "amount: euro with at most two decimals, up to 10000000.",
                         .low = -MONEY_COSTS_CENTS_MAX, .high = MONEY_COSTS_CENTS_MAX};
-    args_rc rc = argnum_amount_12(call->work.input->reader, &field, &call->said.amount_cents);
-    call->has_amount = rc == ARGS_GIVEN;
-    return rc != ARGS_FAILED;
+    args_rc given_as = argnum_amount_12(call->work.input->reader, &field, &call->said.amount_cents);
+    call->has_amount = given_as == ARGS_GIVEN;
+    return given_as != ARGS_FAILED;
 }
 
 static bool read_number(costs_enter_call *call) {

@@ -80,13 +80,17 @@ static bool amount_shown_at_the_yes(costs_enter_call *call) {
     return false;
 }
 
+static bool same_figures(const money_costs_entry_set *old, const money_costs_entry_set *said) {
+    if (old->amount_cents != said->amount_cents || old->number != said->number || old->has_number != said->has_number)
+        return false;
+    return old->vat == said->vat && old->paid == said->paid && old->state == said->state;
+}
+
 static bool same_as_stored(const costs_enter_call *call) {
     const money_costs_entry_set *old = call->old == NULL ? NULL : &call->old->said;
     const money_costs_entry_set *said = &call->said;
     if (old == NULL || call->moved || call->work.back) return false;
-    if (old->amount_cents != said->amount_cents || old->number != said->number || old->has_number != said->has_number)
-        return false;
-    if (old->vat != said->vat || old->paid != said->paid || old->state != said->state) return false;
+    if (!same_figures(old, said)) return false;
     return core_str_eq(costs_words_stored(call->old->reason, MONEY_COSTS_REASON_MAX), call->reason);
 }
 
