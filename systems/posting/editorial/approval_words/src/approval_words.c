@@ -405,7 +405,7 @@ static const char *begun_words(const approval_words_case *item) {
 }
 
 static const char *waiting_advice(const char *advice, const approval_words_case *item) {
-    if (number_unknown_call(item) && may_send_again(advice)) return WAIT_FOR_SHOW;
+    if (may_send_again(advice) && number_unknown_call(item)) return WAIT_FOR_SHOW;
     if (item->found != NULL && item->found->without_number != 0) return NO_NUMBER_WAY;
     return !event_is_hidden(item) && event_has_begun(item) && may_send_again(advice) ? begun_words(item) : NULL;
 }
