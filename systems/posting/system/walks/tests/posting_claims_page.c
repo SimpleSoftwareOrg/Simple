@@ -110,6 +110,13 @@ static claims_kind page_kind(const claims_page *page) {
     return claims_words_in(CLAIMS_WORDS_LATER, page->held) ? CLAIMS_GOES_OUT_LATER : CLAIMS_NOTHING_BY_ITSELF;
 }
 
+static void page_approval(const posting_sheets_page *sheet, claims_page *page) {
+    static char why[CLAIMS_WORDS];
+    page_cell(sheet, POSTING_SHEETS_SHAPE_APPROVAL, (const char *const[2]){NULL, "yes"}, page->approval);
+    page_cell(sheet, POSTING_SHEETS_SHAPE_APPROVAL, (const char *const[2]){NULL, "why"}, why);
+    page->approval_has_why = why[0] != '\0';
+}
+
 static void page_words(const posting_sheets_page *sheet, claims_page *page) {
     char moment[32];
     page_cell(sheet, POSTING_SHEETS_SHAPE_POST, (const char *const[2]){NULL, "state"}, page->state);
@@ -118,7 +125,7 @@ static void page_words(const posting_sheets_page *sheet, claims_page *page) {
     page_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"held", "words"}, page->held);
     page_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"says", "words"}, page->says);
     page_cell(sheet, POSTING_SHEETS_SHAPE_WARNING, (const char *const[2]){NULL, "text"}, page->warning);
-    page_cell(sheet, POSTING_SHEETS_SHAPE_APPROVAL, (const char *const[2]){NULL, "yes"}, page->approval);
+    page_approval(sheet, page);
     page->at_utc = strtoll(moment, NULL, 10);
 }
 

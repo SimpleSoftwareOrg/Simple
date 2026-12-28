@@ -18,6 +18,7 @@ static bool yes_rows_has_a_yes_to_ask(const posts_entry *entry) {
 static bool yes_rows_facts_of(const posts_entry *entry, const posting_content_state *content, yes_rows_facts *facts) {
     posting_content_approval found;
     *facts = (yes_rows_facts){.yes_us = entry->yes_us, .yes_person = entry->yes_person, .state = entry->state, .reason = entry->reason};
+    facts->earlier_out = posting_content_out_of_post(content, entry->post_id).out != POSTING_BOOK_OUT_NONE ? 1u : 0u;
     if (!yes_rows_has_a_yes_to_ask(entry)) return true;
     if (content == NULL || !posting_content_approval_of(content, entry->post_id, &found)) return false;
     facts->approval_why = approval_words_why(&found, facts->state);
@@ -39,10 +40,9 @@ static void yes_rows_write(rows *builder, const posts_entry *entry, const yes_ro
     rows_begin(builder, POSTING_SHEETS_SHAPE_APPROVAL);
     rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_ID, core_str_from_cstr("approval"));
     rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_YES, core_str_from_cstr(yes_rows_word(decision->yes)));
-    if (decision->yes == YES_ROWS_NONE) return;
-    yes_rows_put_person(builder, entry->yes_person);
-    rows_signed(builder, POSTING_SHEETS_APPROVAL_KEY_AT, entry->yes_us);
-    if (decision->yes == YES_ROWS_ENDED) rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_WHY, core_str_from_cstr(decision->why));
+    if (decision->yes != YES_ROWS_NONE) yes_rows_put_person(builder, entry->yes_person);
+    if (decision->yes != YES_ROWS_NONE) rows_signed(builder, POSTING_SHEETS_APPROVAL_KEY_AT, entry->yes_us);
+    if (decision->why != NULL) rows_text(builder, POSTING_SHEETS_APPROVAL_KEY_WHY, core_str_from_cstr(decision->why));
 }
 
 void yes_rows_put(rows *builder, const posts_state *posts, const posting_content_state *content,

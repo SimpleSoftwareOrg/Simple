@@ -72,7 +72,7 @@ static void t_steps_message_and_refused_predicates(ctest_t *test) {
     CHECK(test, !posting_answer_lines_is_refused_change(&record));
 }
 
-static void t_steps_draft_text_and_changed_predicates(ctest_t *test) {
+static void t_steps_draft_text_predicates(ctest_t *test) {
     posting_alert_record record = {.kind = POSTING_ALERT_DRAFT_WAIT};
     posts_entry entry = {.state = EDITORIAL_POST_DRAFT};
     static const uint8_t text_kinds[5] = {
@@ -89,7 +89,10 @@ static void t_steps_draft_text_and_changed_predicates(ctest_t *test) {
         record.kind = text_kinds[idx];
         CHECK_EQ_I64(test, posting_answer_lines_about_text(&record, &entry) ? 1 : 0, text_want[idx] ? 1 : 0);
     }
-    record.kind = POSTING_ALERT_PUB_ATTENTION;
+}
+
+static void t_steps_changed_event_predicate(ctest_t *test) {
+    posting_alert_record record = {.kind = POSTING_ALERT_PUB_ATTENTION};
     record.reason = POSTING_ALERT_REASON_EVENT;
     CHECK(test, posting_answer_lines_tells_a_changed_event(&record));
     record.reason = POSTING_ALERT_REASON_ADDRESS;
@@ -227,7 +230,8 @@ static void t_steps_held_day_mark_matches_the_sentence(ctest_t *test) {
 CTEST_SUITE("posting_answer_lines_steps",
             {"put_step_and_missed_mark", t_steps_put_step_and_missed_mark},
             {"message_and_refused_predicates", t_steps_message_and_refused_predicates},
-            {"draft_text_and_changed_predicates", t_steps_draft_text_and_changed_predicates},
+            {"draft_text_predicates", t_steps_draft_text_predicates},
+            {"changed_event_predicate", t_steps_changed_event_predicate},
             {"put_proposed", t_steps_put_proposed},
             {"on_its_way_and_may_change", t_steps_on_its_way_and_may_change},
             {"can_go_out_beside_and_new_post", t_steps_can_go_out_beside_and_new_post},

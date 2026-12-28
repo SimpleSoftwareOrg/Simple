@@ -21,7 +21,8 @@ typedef struct yes_rows_facts {
     uint8_t approval_why;
     uint8_t approve_again;
     uint8_t online_approved;
-    uint8_t reserved[7];
+    uint8_t earlier_out;
+    uint8_t reserved[6];
 } yes_rows_facts;
 
 typedef struct yes_rows_decision {

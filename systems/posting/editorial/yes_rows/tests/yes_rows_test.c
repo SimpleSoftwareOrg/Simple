@@ -136,7 +136,16 @@ static void yes_rows_test_none_has_no_clause(ctest_t *test) {
     yes_rows_test_expect(test, &draft_decision, YES_ROWS_NONE);
 }
 
+static void yes_rows_test_none_names_an_earlier_text(ctest_t *test) {
+    const yes_rows_facts draft = {.state = EDITORIAL_POST_DRAFT, .earlier_out = 1u};
+    const yes_rows_facts ended = {.yes_person = YES_ROWS_TEST_PERSON, .state = EDITORIAL_POST_REJECTED_STATE, .earlier_out = 1u};
+    CHECK_EQ_U64(test, yes_rows_decide(&draft).yes, YES_ROWS_NONE);
+    CHECK_EQ_STR(test, yes_rows_decide(&draft).why, "an earlier text of it may be online");
+    CHECK_EQ_STR(test, yes_rows_decide(&ended).why, "the post was rejected after it");
+}
+
 CTEST_SUITE("yes_rows",
+            {"none_names_an_earlier_text", yes_rows_test_none_names_an_earlier_text},
             {"null_facts", yes_rows_test_null_facts},
             {"every_state_and_reason", yes_rows_test_every_state_and_reason},
             {"stale_clauses", yes_rows_test_stale_clauses},

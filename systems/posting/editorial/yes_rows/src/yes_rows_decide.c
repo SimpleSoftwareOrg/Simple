@@ -3,6 +3,7 @@
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 static const char YES_ROWS_CHANGED[] = "something about it changed after it";
+static const char YES_ROWS_EARLIER[] = "an earlier text of it may be online";
 static const char YES_ROWS_REJECTED[] = "the post was rejected after it";
 static const char YES_ROWS_WITHDRAWN[] = "the post was taken back after it";
 
@@ -52,8 +53,8 @@ static const char *yes_rows_approval_clause(uint8_t reason) {
     return YES_ROWS_APPROVAL_CLAUSES[reason];
 }
 
-static yes_rows_decision yes_rows_none_decision(void) {
-    return (yes_rows_decision){.why = NULL, .yes = YES_ROWS_NONE};
+static yes_rows_decision yes_rows_none_decision(const yes_rows_facts *facts) {
+    return (yes_rows_decision){.why = facts != NULL && facts->earlier_out != 0u ? YES_ROWS_EARLIER : NULL, .yes = YES_ROWS_NONE};
 }
 
 static yes_rows_decision yes_rows_counts_decision(void) {
@@ -71,10 +72,10 @@ static yes_rows_decision yes_rows_active(const yes_rows_facts *facts) {
 }
 
 yes_rows_decision yes_rows_decide(const yes_rows_facts *facts) {
-    if (facts == NULL || facts->yes_person == 0u) return yes_rows_none_decision();
+    if (facts == NULL || facts->yes_person == 0u) return yes_rows_none_decision(facts);
     if (facts->state == EDITORIAL_POST_STALE_STATE) return yes_rows_ended_decision(yes_rows_stale_clause(facts->reason));
     if (facts->state == EDITORIAL_POST_REJECTED_STATE) return yes_rows_ended_decision(YES_ROWS_REJECTED);
     if (facts->state == EDITORIAL_POST_WITHDRAWN_STATE) return yes_rows_ended_decision(YES_ROWS_WITHDRAWN);
     if (facts->state == EDITORIAL_POST_APPROVED_STATE || facts->state == EDITORIAL_POST_SCHEDULED_STATE) return yes_rows_active(facts);
-    return yes_rows_none_decision();
+    return yes_rows_none_decision(facts);
 }

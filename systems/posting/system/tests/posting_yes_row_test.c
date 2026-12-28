@@ -189,6 +189,19 @@ static void t_yes_row_moved_event_ends_with_clause(ctest_t *test) {
     yes_sys_expect_page(test, &(yes_sys_expected){"needs_a_new_yes", "ended", "20", "1800000000000000", "the event changed after it"});
 }
 
+static void t_yes_row_approved_again_after_a_lost_plan_lacks_a_time(ctest_t *test) {
+    char state[32];
+    t_yes_row_moved_event_ends_with_clause(test);
+    CHECK(test, yes_sys_waiting_state(state));
+    CHECK_EQ_STR(test, state, "needs_a_new_yes");
+    CHECK(test, approval_kit_approve(test));
+    yes_sys_read_page(test, &yes_sys_page_shown);
+    CHECK_EQ_STR(test, yes_sys_page_shown.state, "no_time_yet");
+    CHECK_EQ_STR(test, yes_sys_page_shown.yes, "counts");
+    CHECK(test, yes_sys_waiting_state(state));
+    CHECK_EQ_STR(test, state, "no_time_yet");
+}
+
 static void t_yes_row_new_text_is_none_again(ctest_t *test) {
     yes_sys_open_draft(test);
     CHECK(test, approval_kit_approve(test));
@@ -301,6 +314,7 @@ CTEST_SUITE("posting_yes_row",
             {"draft_is_none", t_yes_row_draft_is_none},
             {"approve_counts_with_person_and_moment", t_yes_row_approve_counts_with_person_and_moment},
             {"moved_event_ends_with_clause", t_yes_row_moved_event_ends_with_clause},
+            {"approved_again_after_a_lost_plan_lacks_a_time", t_yes_row_approved_again_after_a_lost_plan_lacks_a_time},
             {"new_text_is_none_again", t_yes_row_new_text_is_none_again},
             {"approve_again_by_another_person", t_yes_row_approve_again_by_another_person},
             {"live_after_event_over_counts", t_yes_row_live_after_event_over_counts},
