@@ -20,13 +20,17 @@ static bool asks_says(const char *words) {
     return strstr(two_weeks_state()->reply, words) != NULL;
 }
 
-static bool asks_call(ctest_t *test, const char *code) {
+static bool asks_call_as(ctest_t *test, uint32_t person, const char *code) {
     int length = snprintf(asks_args, sizeof asks_args, "%s", asks_plain);
     if (code[0] != '\0') {
         length = snprintf(asks_args, sizeof asks_args, "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,\"leaves\":\"%s\"}", code);
     }
     CHECK(test, length > 0 && (size_t)length < sizeof asks_args);
-    return two_weeks_call(test, CHANNELS_SCOPE, TWO_WEEKS_TOOL_SWITCH, asks_args);
+    return two_weeks_switch_as(test, person, asks_args);
+}
+
+static bool asks_call(ctest_t *test, const char *code) {
+    return asks_call_as(test, TWO_WEEKS_OWNER, code);
 }
 
 static void asks_is_shown_the_list(ctest_t *test, const char *code) {
@@ -78,6 +82,34 @@ static void t_the_code_sends_it_also_after_a_restart(ctest_t *test) {
     two_weeks_drain_now(test);
     CHECK_EQ_U64(test, two_weeks_state()->call_count, 1u);
     CHECK(test, asks_call(test, "") && asks_says("Channel 1 is on already"));
+}
+
+static bool asks_other_sees(ctest_t *test, const char *code, const char *seen) {
+    return !asks_call_as(test, TWO_WEEKS_APPROVER, code) && asks_says(seen) && !asks_is_on();
+}
+
+static void t_one_owner_sees_the_code_of_the_other(ctest_t *test) {
+    char first[ASKS_CODE + 1];
+    asks_post_waits(test);
+    two_weeks_make_the_approver_an_owner(test);
+    CHECK(test, two_weeks_switch(test, false));
+    asks_is_shown_the_list(test, "");
+    memcpy(first, asks_code, sizeof first);
+    CHECK(test, asks_other_sees(test, "", first));
+    CHECK(test, two_weeks_schedule_utc(test, asks_post, two_weeks_local_utc(1, 19, 0)));
+    CHECK(test, asks_other_sees(test, first, "leaves=") && !asks_says(first));
+}
+
+static void t_the_other_owner_switches_on_with_the_code(ctest_t *test) {
+    asks_post_waits(test);
+    two_weeks_make_the_approver_an_owner(test);
+    CHECK(test, two_weeks_switch(test, false));
+    asks_is_shown_the_list(test, "");
+    CHECK(test, asks_call_as(test, TWO_WEEKS_APPROVER, asks_code) && asks_is_on());
+    CHECK(test, asks_call(test, asks_code) && asks_says("Channel 1 is on already"));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 1));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 1u);
 }
 
 static void t_a_post_that_is_gone_asks_for_nothing(ctest_t *test) {
@@ -195,5 +227,7 @@ CTEST_SUITE("posting_switch_asks",
             {"the_first_place_of_a_channel_that_is_off_names_switch_set", t_the_first_place_of_a_channel_that_is_off_names_switch_set},
             {"a_waiting_post_is_shown_before_it_can_go_out", t_a_waiting_post_is_shown_before_it_can_go_out},
             {"the_code_sends_it_also_after_a_restart", t_the_code_sends_it_also_after_a_restart},
+            {"one_owner_sees_the_code_of_the_other", t_one_owner_sees_the_code_of_the_other},
+            {"the_other_owner_switches_on_with_the_code", t_the_other_owner_switches_on_with_the_code},
             {"a_post_that_is_gone_asks_for_nothing", t_a_post_that_is_gone_asks_for_nothing},
             {"enabling_a_channel_sends_nothing", t_enabling_a_channel_sends_nothing})

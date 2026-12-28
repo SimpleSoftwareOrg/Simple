@@ -95,15 +95,29 @@ static void two_weeks_seed_person(ctest_t *test, uint32_t person, const char *em
                          posting_kit_u32(sizeof added + elen)), EVSTEP_DONE, __LINE__);
 }
 
-static void two_weeks_seed_owner(ctest_t *test) {
-    size_t elen = sizeof TWO_WEEKS_OWNER_EMAIL - 1u;
+static void two_weeks_name_owners(ctest_t *test, bool is_approver_too) {
+    size_t used = sizeof(people_owners_seeded) + sizeof TWO_WEEKS_OWNER_EMAIL - 1u;
     people_owners_seeded seed = {.count = 1u, .email_1_bytes = sizeof TWO_WEEKS_OWNER_EMAIL - 1u};
+    memcpy(two_weeks_wire + sizeof seed, TWO_WEEKS_OWNER_EMAIL, sizeof TWO_WEEKS_OWNER_EMAIL - 1u);
+    if (is_approver_too) {
+        seed.count = 2u;
+        seed.email_2_bytes = sizeof TWO_WEEKS_APPROVER_EMAIL - 1u;
+        memcpy(two_weeks_wire + used, TWO_WEEKS_APPROVER_EMAIL, sizeof TWO_WEEKS_APPROVER_EMAIL - 1u);
+        used += sizeof TWO_WEEKS_APPROVER_EMAIL - 1u;
+    }
+    memcpy(two_weeks_wire, &seed, sizeof seed);
+    posting_kit_i64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, two_weeks_wire, posting_kit_u32(used)),
+                 EVSTEP_DONE, __LINE__);
+}
+
+static void two_weeks_seed_owner(ctest_t *test) {
     two_weeks_seed_person(test, TWO_WEEKS_OWNER, TWO_WEEKS_OWNER_EMAIL);
     two_weeks_seed_person(test, TWO_WEEKS_APPROVER, TWO_WEEKS_APPROVER_EMAIL);
-    memcpy(two_weeks_wire, &seed, sizeof seed);
-    memcpy(two_weeks_wire + sizeof seed, TWO_WEEKS_OWNER_EMAIL, elen);
-    posting_kit_i64(test, posting_bench_routed(two_weeks_ctx.bench, POSTING_FOREIGN_PEOPLE_OWNERS_SEEDED, two_weeks_wire, posting_kit_u32(sizeof seed + elen)),
-                 EVSTEP_DONE, __LINE__);
+    two_weeks_name_owners(test, false);
+}
+
+void two_weeks_make_the_approver_an_owner(ctest_t *test) {
+    two_weeks_name_owners(test, true);
 }
 
 static bool two_weeks_read_reply(uint16_t reply_kind, char *out, uint32_t cap) {
@@ -140,6 +154,11 @@ bool two_weeks_call(ctest_t *test, uint16_t slot, uint16_t tool, const char *arg
 
 bool two_weeks_call_as(ctest_t *test, uint32_t person, uint16_t tool, const char *args) {
     const two_weeks_call_spec spec = {.person = person, .slot = EDITORIAL_SCOPE, .tool = tool, .args = args};
+    return two_weeks_send_call(test, &spec);
+}
+
+bool two_weeks_switch_as(ctest_t *test, uint32_t person, const char *args) {
+    const two_weeks_call_spec spec = {.person = person, .slot = CHANNELS_SCOPE, .tool = TWO_WEEKS_TOOL_SWITCH, .args = args};
     return two_weeks_send_call(test, &spec);
 }
 
