@@ -18,5 +18,5 @@ const pageblocks_words face_words_article[1] = {
 };
 
 const pageblocks_words face_words_waits[1] = {
-    {.name = "What waits for you", .area = "the know-how", .calm = "Nothing waits for you.", .one = "article", .many = "articles"},
+    {.name = "What waits for you", .area = "the know-how", .calm = "You have read everything you must read.", .one = "article", .many = "articles"},
 };
