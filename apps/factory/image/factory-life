@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+looks=12
+least=50
+usage() {
+  echo "usage: factory-life LOOK-MS CPU-STAT PROGRAM [ARGUMENT]..." >&2
+  exit 64
+}
+[ "$#" -ge 3 ] && [[ "$1" =~ ^[1-9][0-9]{2,5}$ ]] || usage
+pace=$1
+printf -v rest '%d.%03d' "$((pace / 1000))" "$((pace % 1000))"
+stat=$2
+shift 2
+used() { awk '$1 == "usage_usec" { print $2 }' "$stat"; }
+passed() { awk '$1 == "rchar:" { print $2 }' "/proc/$copier/io"; }
+watch() {
+  local quiet=0 cpu bytes cpu_before bytes_before
+  cpu_before="$(used)" bytes_before="$(passed)"
+  while [ "$quiet" -lt "$looks" ]; do
+    sleep "$rest"
+    cpu="$(used)" bytes="$(passed)"
+    quiet=$((quiet + 1))
+    [ -n "$cpu" ] && [ "$bytes" = "$bytes_before" ] && [ "$((cpu - cpu_before))" -lt "$((pace * least))" ] || quiet=0
+    cpu_before=$cpu bytes_before=$bytes
+  done
+  trap '' TERM
+  kill -KILL "$agent"
+  exit 77
+}
+exec {told}> >(exec dd bs=64k status=none)
+copier=$!
+env --default-signal=INT,QUIT -- "$@" >&"$told" {told}>&- &
+agent=$!
+exec {told}>&-
+watch > /dev/null 2>&1 &
+watcher=$!
+code=0 seen=0
+{ wait "$agent" || code=$?; } 2> /dev/null
+kill "$watcher" 2> /dev/null || true
+wait "$watcher" || seen=$?
+if [ "$seen" = 77 ]; then
+  kill "$copier" 2> /dev/null || true
+  exit 77
+fi
+wait "$copier" || true
+[ "$code" != 77 ] || code=1
+exit "$code"

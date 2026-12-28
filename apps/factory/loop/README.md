@@ -15,6 +15,7 @@ This page is the contract, and `factory-loop` is the program that does it.
 | the network, the model's service or a program around the run failed | again after 5, 10, 20, 40 and 80 minutes; then the ticket is set aside | only the last time |
 | the run ended with 66 before its agent started: an empty patch, no tokens, no command (a part of the machine is missing) | all starts rest for 10 minutes, then the same ticket again; after three such runs, of whichever tickets and with no run between them that reached its agent, the whole loop stops and a person is told; the sixth of one ticket sets it aside, only `retry` begins that count again | no |
 | the factory was restarted under it | again at once, three times; then the ticket is set aside | only the last time |
+| the agent went silent (exit code 77) | again at once; the second time in a row the ticket is set aside | only the last time |
 | the agent failed, ran out of time, changed nothing, or its patch was refused | once more from the start, whichever of the four it was; then the ticket is set aside | yes |
 | the agent reached its limit of steps with a patch | once more from that patch, with the reason and the issue's points under `Done when`, each to be answered first; what a no had asked of that run goes on into the new one; it does not count as a reader's no. After the second one of a ticket, whatever lay between, it is set aside | only the last time |
 | a key is in the patch | the ticket is set aside | yes |

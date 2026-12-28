@@ -11,6 +11,7 @@ tools=$store/jui-tools
 token=antigravity-cli/antigravity-oauth-token-unified
 claude_login=/run/factory/claude-token
 answers=opencode.ai
+life=(factory-life 60000 /sys/fs/cgroup/cpu.stat)
 counted=""
 prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
 fail() {
@@ -22,6 +23,7 @@ ended() {
     69) echo "factory-agent: $engine ended with 69; that is passed on as 1, because 69 says here that there is no way out" >&2 ;;
     75) echo "factory-agent: $engine ended with 75; that is passed on as 1, because 75 says here that the hour's requests are used up" >&2 ;;
     76) echo "factory-agent: $engine ended with 76; that is passed on as 1, because 76 says here that the sign-in server gave no answer" >&2 ;;
+    77) fail 77 "$engine went silent: for 12 minutes it wrote nothing and its box did next to no work, so it was ended" ;;
     *) exit "$1" ;;
   esac
   exit 1
@@ -73,7 +75,7 @@ with_opencode() {
   bridge
   export TMPDIR="$temp" OPENCODE_CONFIG=/etc/factory/opencode.json NODE_EXTRA_CA_CERTS="$out/ca.crt"
   set +e
-  OPENCODE_API_KEY="$secret" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
+  OPENCODE_API_KEY="$secret" "${life[@]}" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
     | OPENCODE_API_KEY="$secret" factory-log
   codes=("${PIPESTATUS[@]}")
   ended "${codes[0]}"
@@ -135,7 +137,7 @@ with_agy() {
   (umask 077 && cp -R "$login" "$HOME/.gemini") || fail 66 "the login could not be copied"
   chmod -R u+w "$HOME/.gemini"
   set +e
-  SSL_CERT_FILE="$out/ca.crt" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
+  SSL_CERT_FILE="$out/ca.crt" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 "${life[@]}" agy -p "$prompt" --output-format stream-json --no-server --dangerously-skip-permissions \
     --settings /etc/factory/agy.json --model "$model" < /dev/null 2> "$held/stderr" | factory-log --agy-login "$login/$token"
   codes=("${PIPESTATUS[@]}")
   [ ! -s "$held/stderr" ] || echo "factory-agent: agy wrote to its error output; it is not shown, because it may hold a sign-in address" >&2
@@ -157,7 +159,7 @@ with_claude() {
   bridge
   export TMPDIR="$temp" CLAUDE_CONFIG_DIR="$HOME/.claude" NODE_EXTRA_CA_CERTS="$out/ca.crt"
   set +e
-  CLAUDE_CODE_OAUTH_TOKEN="$secret" claude -p "$prompt" --verbose --output-format stream-json --permission-mode dontAsk --model "$model" \
+  CLAUDE_CODE_OAUTH_TOKEN="$secret" "${life[@]}" claude -p "$prompt" --verbose --output-format stream-json --permission-mode dontAsk --model "$model" \
     --settings /etc/factory/claude.json < /dev/null 2> "$held/stderr" | factory-log --claude-login "$claude_login"
   codes=("${PIPESTATUS[@]}")
   sed -E 's/sk-ant-[A-Za-z0-9_-]+/[login]/g' "$held/stderr" | tail -n 5 | cut -c 1-400 >&2

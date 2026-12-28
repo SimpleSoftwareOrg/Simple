@@ -47,3 +47,15 @@ void face_join_reading(rows *builder, const void *subject) {
     const screenblock_joining *joining = subject;
     if (joining->read[0]) reading_fill(builder, &joining->sources[0], joining->cut[0]);
 }
+
+void face_join_waits(rows *builder, const void *subject) {
+    const screenblock_joining *joining = subject;
+    waits_ask ask = {.articles = &joining->sources[0], .articles_read = joining->read[0], .articles_cut = joining->cut[0]};
+    waits_fill(builder, &ask);
+}
+
+void face_join_next_shift(rows *builder, const void *subject) {
+    const screenblock_joining *joining = subject;
+    if (!joining->read[0]) return;
+    mine_next_fill(builder, &joining->sources[0], joining->now_utc);
+}

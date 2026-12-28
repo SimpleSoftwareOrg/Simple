@@ -342,6 +342,13 @@ class ScreenblocksTest(unittest.TestCase):
             self.club.block(f"book{place}")
         self.refused("lines, at most 400")
 
+    def test_the_name_of_a_part_is_one_the_page_server_takes(self):
+        for name in ("A", "1a", "a-b", "a__b", "a_", "a" * 49):
+            self.club.block("books", document=[TEXT[0] | {"id": "root"}, TEXT[0] | {"id": name}], weight=[2, 64, 2])
+            self.refused(f"the part '{name}' needs small letters")
+        self.club.block("books", document=[TEXT[0], TEXT[0] | {"id": "a" * 48}, TEXT[0] | {"id": "a_1"}], weight=[3, 64, 3])
+        self.written()
+
     def test_a_document_keeps_its_bytes_and_its_parts(self):
         self.club.block("books", document=TEXT, weight=[1, 64, 1])
         self.written()
@@ -350,9 +357,9 @@ class ScreenblocksTest(unittest.TestCase):
         self.assertIn('\\\\\\"one\\\\\\"\\?', drawn)
         self.assertIn(".look = &club_look_library_books", drawn)
         self.club.block("books", document=TEXT * 61, weight=[61, 64, 61])
-        self.refused("61 parts, at most 4096 and 60")
+        self.refused("61 parts, at most 4095 and 60")
         self.club.block("books", document=[TEXT[0] | {"text": "x" * 4096}], weight=[1, 64, 1])
-        self.refused("at most 4096 and 60")
+        self.refused("at most 4095 and 60")
 
     def test_a_long_list_of_an_answer_stands_on_lines_of_its_own(self):
         for count, own in ((1, True), (3, True), (4, False), (12, False)):

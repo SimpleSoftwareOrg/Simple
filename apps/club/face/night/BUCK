@@ -4,6 +4,7 @@ c_library(
     name = "night",
     srcs = [
         "src/night_emit.c",
+        "src/night_facts.c",
         "src/night_join.c",
         "src/night_lead.c",
         "src/night_lead_next.c",
