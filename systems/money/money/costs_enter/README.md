@@ -10,4 +10,4 @@ Whether an entry may stand is `costs_entry_refused` in `costs_rules`, the same f
 the log for ever.
 
 For the piece with the bills: a bill at the place wins over an entry, so `after` in `put_after` must then come from the
-rules, not from the entry; its test is `a_bill_at_the_place_wins_in_the_answer`. No tool writes bills yet.
+rules, not from the entry. That piece brings the test for it. No tool writes bills yet.
