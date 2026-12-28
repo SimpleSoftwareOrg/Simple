@@ -8,6 +8,8 @@
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 #include "systems/posting/shared/switch_list/switch_list.h"
 
+enum { SWITCH_LOOK_MOST = 128 };
+
 typedef struct switch_look_ask {
     const goes_out_facts *goes;
     const posting_zone_setting *zone;

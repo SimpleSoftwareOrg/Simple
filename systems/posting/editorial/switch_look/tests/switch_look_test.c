@@ -107,6 +107,31 @@ static void t_a_list_that_does_not_fit_agrees_to_nothing(ctest_t *test) {
     CHECK(test, false);
 }
 
+static void look_open_many(ctest_t *test, uint32_t posts) {
+    switch_source_kit_clear();
+    switch_source_kit_channel(LOOK_CHANNEL, POSTING_BOOK_MODE_API, 0u);
+    for (uint32_t index = 0u; index < posts; index++) {
+        posting_content_post *post = switch_source_kit_post(1u, LOOK_CHANNEL);
+        CHECK(test, post != NULL);
+        memcpy(post->post_id + 4u, &index, sizeof index);
+        CHECK(test, switch_source_kit_approve(post, PC_FORM_SEND));
+    }
+}
+
+static void t_more_than_anybody_reads_agrees_to_nothing(ctest_t *test) {
+    char code[SWITCH_LIST_CODE_CHARS + 1];
+    look_open_many(test, SWITCH_LOOK_MOST);
+    look_with("", 1u, LOOK_TEXT);
+    CHECK(test, !look_now.agreed && look_says("Not switched on yet."));
+    look_open_many(test, SWITCH_LOOK_MOST + 1u);
+    look_with("", 1u, LOOK_TEXT);
+    CHECK_EQ_U64(test, look_now.sum.count, SWITCH_LOOK_MOST + 1u);
+    CHECK(test, !look_now.agreed && look_says("more than 128 things wait") && !look_says("from="));
+    memcpy(code, look_now.sum.code, sizeof code);
+    look_with(code, 1u, LOOK_TEXT);
+    CHECK(test, !look_now.agreed && look_says("more than 128 things wait") && !look_says(code));
+}
+
 CTEST_SUITE("switch_look",
             {"nothing_waits_and_no_code_is_asked", t_nothing_waits_and_no_code_is_asked},
             {"a_post_is_shown_and_its_code_agrees", t_a_post_is_shown_and_its_code_agrees},
@@ -114,4 +139,5 @@ CTEST_SUITE("switch_look",
             {"a_changed_list_needs_a_new_yes", t_a_changed_list_needs_a_new_yes},
             {"the_code_stands_on_the_last_page_only", t_the_code_stands_on_the_last_page_only},
             {"a_line_after_the_end_shows_the_list_from_its_start", t_a_line_after_the_end_shows_the_list_from_its_start},
-            {"a_list_that_does_not_fit_agrees_to_nothing", t_a_list_that_does_not_fit_agrees_to_nothing})
+            {"a_list_that_does_not_fit_agrees_to_nothing", t_a_list_that_does_not_fit_agrees_to_nothing},
+            {"more_than_anybody_reads_agrees_to_nothing", t_more_than_anybody_reads_agrees_to_nothing})
