@@ -90,6 +90,9 @@ static void t_the_day_has_its_month_and_an_old_one_its_year(ctest_t *test) {
     CHECK(test, past_collect("2026-12-20 10:00:00", 0));
     CHECK_EQ_STR(test, past_column(0, "day_words"), "Sat 19 Dec, 22:00");
     CHECK_EQ_STR(test, past_column(1, "day_words"), "Sat 27 Dec 2025, 22:00");
+    CHECK_EQ_STR(test, past_column(0, "day_short"), "Sat 19 Dec");
+    CHECK_EQ_STR(test, past_column(1, "day_short"), "Sat 27 Dec 2025");
+    CHECK_EQ_STR(test, past_column(1, "end_words"), "22:00");
 }
 
 static void t_no_week_heads_stand_among_the_past(ctest_t *test) {
@@ -103,15 +106,47 @@ static void t_no_week_heads_stand_among_the_past(ctest_t *test) {
     CHECK(test, !found);
 }
 
-static bool past_book(void) {
+typedef struct past_night {
+    const char *start;
+    const char *end;
+    const char *title;
+    uint8_t status;
+} past_night;
+
+static bool past_in_state(unsigned number, past_night night) {
+    venue_calendar_entry *entry = vb_event(number, past_local(night.start), past_local(night.end), night.title);
+    if (entry == NULL) return false;
+    entry->core.status = night.status;
+    return true;
+}
+
+static bool past_book_of(uint8_t fourth_and_seventh) {
     static const char *const starts[PAST_NIGHTS] = {"2026-12-11 22:00:00", "2026-12-12 22:00:00", "2026-12-13 22:00:00",
                                                     "2026-12-14 22:00:00", "2026-12-15 22:00:00", "2026-12-16 22:00:00",
                                                     "2026-12-17 22:00:00", "2026-12-18 22:00:00"};
+    static const char *const ends[PAST_NIGHTS] = {"2026-12-11 23:00:00", "2026-12-12 23:00:00", "2026-12-13 23:00:00",
+                                                  "2026-12-14 23:00:00", "2026-12-15 23:00:00", "2026-12-16 23:00:00",
+                                                  "2026-12-17 23:00:00", "2026-12-18 23:00:00"};
     static const char *const titles[PAST_NIGHTS] = {"N1", "N2", "N3", "N4", "N5", "N6", "N7", "N8"};
     if (!vb_standard()) return false;
     for (unsigned index = 0; index < PAST_NIGHTS; index++) {
-        if (!vb_published(index + 1u, past_local(starts[index]), past_local(starts[index]) + 3600, titles[index])) return false;
+        uint8_t status = index == 3u || index == 6u ? fourth_and_seventh : VENUE_CALENDAR_STATUS_PUBLISHED;
+        if (!past_in_state(index + 1u, (past_night){starts[index], ends[index], titles[index], status})) return false;
     }
+    return true;
+}
+
+static bool past_book(void) {
+    return past_book_of(VENUE_CALENDAR_STATUS_PUBLISHED) && calendar_view_vb_publish() == EVTEST_OK;
+}
+
+static bool past_mixed_book(void) {
+    static const uint8_t gone[] = {0, 3, 4};
+    if (!past_book_of(VENUE_CALENDAR_STATUS_COMPLETED)) return false;
+    for (unsigned index = 0; index < sizeof gone; index++) {
+        if (!past_in_state(9u + index, (past_night){"2026-12-15 12:00:00", "2026-12-15 13:00:00", "Not listed", gone[index]})) return false;
+    }
+    if (!past_in_state(12u, (past_night){"2026-12-19 22:00:00", "2026-12-20 10:00:01", "Marked too soon", VENUE_CALENDAR_STATUS_COMPLETED})) return false;
     return calendar_view_vb_publish() == EVTEST_OK;
 }
 
@@ -126,6 +161,24 @@ static bool past_turns_to(uint32_t expected, const char *first) {
     uint32_t before = 0;
     if (!past_next(&before) || before != expected || !past_collect("2026-12-20 10:00:00", before)) return false;
     return strcmp(past_column(0, "title"), first) == 0;
+}
+
+static void t_a_completed_night_shows_its_time_like_the_others(ctest_t *test) {
+    CHECK(test, past_mixed_book() && past_collect("2026-12-20 10:00:00", 0));
+    CHECK_EQ_STR(test, past_column(1, "title"), "N7");
+    CHECK_EQ_STR(test, past_column(1, "state"), "completed");
+    CHECK_EQ_STR(test, past_column(1, "end_words"), "22:00");
+    CHECK_EQ_STR(test, past_column(1, "day_short"), "Thu 17 Dec");
+    CHECK_EQ_STR(test, past_column(1, "to"), "night:2026-12-17");
+}
+
+static void t_pages_over_mixed_states_lose_and_repeat_nothing(ctest_t *test) {
+    CHECK(test, past_mixed_book() && past_collect("2026-12-20 10:00:00", 0));
+    CHECK_EQ_STR(test, past_column(0, "title"), "N8");
+    CHECK_EQ_U64(test, past_left_out(), 5);
+    CHECK(test, past_turns_to(3, "N5") && past_turns_to(6, "N2"));
+    CHECK_EQ_U64(test, past_count(), 2);
+    CHECK_EQ_STR(test, past_column(1, "title"), "N1");
 }
 
 static void t_three_pages_and_the_last_one(ctest_t *test) {
@@ -144,4 +197,6 @@ CTEST_SUITE("calendar_view_past_rows",
             {"what_is_over_is_listed_and_nothing_else", t_what_is_over_is_listed_and_nothing_else},
             {"the_day_has_its_month_and_an_old_one_its_year", t_the_day_has_its_month_and_an_old_one_its_year},
             {"no_week_heads_stand_among_the_past", t_no_week_heads_stand_among_the_past},
-            {"three_pages_and_the_last_one", t_three_pages_and_the_last_one})
+            {"three_pages_and_the_last_one", t_three_pages_and_the_last_one},
+            {"a_completed_night_shows_its_time_like_the_others", t_a_completed_night_shows_its_time_like_the_others},
+            {"pages_over_mixed_states_lose_and_repeat_nothing", t_pages_over_mixed_states_lose_and_repeat_nothing})
