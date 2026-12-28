@@ -62,6 +62,7 @@ typedef struct goes_out_plan {
 } goes_out_plan;
 
 bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan);
+bool goes_out_approval_is_stale(const goes_out_facts *facts, const goes_out_plan *plan, bool *is_change);
 goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_out_plan *plan);
 goes_out_why goes_out_when_open(const goes_out_facts *facts, const goes_out_plan *plan);
 bool goes_out_is_handed_over(const goes_out_facts *facts, const goes_out_plan *plan);

@@ -86,7 +86,8 @@ typedef enum posting_alert_step {
     POSTING_ALERT_STEP_SHOW = 16,
     POSTING_ALERT_STEP_SWITCH_SET = 17,
     POSTING_ALERT_STEP_WITHDRAW = 18,
-    POSTING_ALERT_STEP_MAX = 18
+    POSTING_ALERT_STEP_MANUAL_SKIP = 19,
+    POSTING_ALERT_STEP_MAX = 19
 } posting_alert_step;
 
 typedef enum posting_alert_tool_kind {

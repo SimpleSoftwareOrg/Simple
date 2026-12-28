@@ -49,7 +49,7 @@ static bool loopwork_again(loopwork *work, const loopbook_ticket *ticket) {
     if (!loopwork_factory(work, "again", &wish)) return false;
     run = loopwork_started(work);
     if (run > 0) return loopwork_say_started(work, ticket, run, false);
-    if (looptext_begins(work->answer.out, "busy")) return true;
+    if (loopwork_is_full(work) || looptext_begins(work->answer.out, "busy")) return true;
     loopwork_begin_words(work, "no other try: ");
     core_buf_put_str(&work->words, looptext_cut(work->answer.out, LOOPWORK_STATE_SAID));
     return loopwork_no_more(work, ticket, core_buf_str(&work->words));

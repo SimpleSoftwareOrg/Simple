@@ -12,7 +12,9 @@ enum {
     NEVER_MINUTE_MS = 60000,
     NEVER_SOON_S = 120,
     NEVER_AHEAD_S = 432000,
-    NEVER_BROKEN = 99
+    NEVER_BROKEN = 99,
+    NEVER_ANSWERS_CUT = 3,
+    NEVER_HOLDS_CUT = 3
 };
 
 static uint32_t never_sent_in_hours(void) {
@@ -61,13 +63,21 @@ static bool never_of_the_post(const char *action) {
     return posts_kit_call(words);
 }
 
+static void never_answer_judged(ctest_t *test, const never_answer *answer) {
+    CHECK(test, never_answered(answer->sent));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(answer->stops ? "Stopped" : "Not sent"));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
+    CHECK(test, answer->stops ? page_kit_says("Waiting, the channel is stopped: ") : never_refused_page("Not sent"));
+    CHECK(test, never_seen(answer->seen));
+}
+
 static void t_a_rewritten_answer_never_stands_there(ctest_t *test) {
-    for (size_t index = 0; index < sizeof never_answers / sizeof *never_answers; index++) {
-        CHECK(test, never_answered(never_answers[index].sent));
-        CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says(never_answers[index].stops ? "Stopped" : "Not sent"));
-        CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
-        CHECK(test, never_answers[index].stops ? page_kit_says("Waiting, the channel is stopped: ") : never_refused_page("Not sent"));
-        CHECK(test, never_seen(never_answers[index].seen));
+    for (size_t index = 0; index < NEVER_ANSWERS_CUT; index++) never_answer_judged(test, &never_answers[index]);
+}
+
+static void t_a_strange_answer_never_stands_there(ctest_t *test) {
+    for (size_t index = NEVER_ANSWERS_CUT; index < sizeof never_answers / sizeof *never_answers; index++) {
+        never_answer_judged(test, &never_answers[index]);
     }
 }
 
@@ -98,11 +108,17 @@ static bool never_held(const never_hold *hold) {
     return posts_kit_open(hold->after_s) && posts_kit_call(hold->change) && posts_kit_run(hold->minutes, NEVER_MINUTE_MS);
 }
 
+static void never_hold_judged(ctest_t *test, const never_hold *hold) {
+    CHECK(test, never_held(hold));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && !page_kit_says("\"Goes out\""));
+}
+
 static void t_only_what_goes_out_says_so(ctest_t *test) {
-    for (size_t index = 0; index < sizeof never_holds / sizeof *never_holds; index++) {
-        CHECK(test, never_held(&never_holds[index]));
-        CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && !page_kit_says("\"Goes out\""));
-    }
+    for (size_t index = 0; index < NEVER_HOLDS_CUT; index++) never_hold_judged(test, &never_holds[index]);
+}
+
+static void t_what_a_person_sends_does_not_say_goes_out(ctest_t *test) {
+    for (size_t index = NEVER_HOLDS_CUT; index < sizeof never_holds / sizeof *never_holds; index++) never_hold_judged(test, &never_holds[index]);
 }
 
 static bool never_quiet(void) {
@@ -376,8 +392,10 @@ static void t_channel_that_can_delete_says_nothing(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page_posts_never", {"a_rewritten_answer_never_stands_there", t_a_rewritten_answer_never_stands_there},
+            {"a_strange_answer_never_stands_there", t_a_strange_answer_never_stands_there},
             {"what_becomes_of_a_refused_post_repeats_nothing", t_what_becomes_of_a_refused_post_repeats_nothing},
             {"only_what_goes_out_says_so", t_only_what_goes_out_says_so},
+            {"what_a_person_sends_does_not_say_goes_out", t_what_a_person_sends_does_not_say_goes_out},
             {"a_quiet_day_does_not_say_goes_out", t_a_quiet_day_does_not_say_goes_out},
             {"a_key_that_nobody_told_here_is_not_known", t_a_key_that_nobody_told_here_is_not_known},
             {"who_may_not_approve_is_not_told_to", t_who_may_not_approve_is_not_told_to},

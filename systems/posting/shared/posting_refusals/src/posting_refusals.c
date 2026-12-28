@@ -64,6 +64,7 @@ static const refusal_row ROWS[POSTING_REFUSALS] = {
     [POSTING_REFUSAL_SIMPLE_CHANGES_NOTHING_ONLINE] = {"Simple changes nothing online", NULL, BOTH, LED},
     [POSTING_REFUSAL_A_PERSON_POSTED_THIS] = {"a person posted this by hand", NULL, BOTH, LED},
     [POSTING_REFUSAL_SIMPLE_IS_STILL_LOOKING] = {"Simple is still looking", NULL, PLAN, LED},
+    [POSTING_REFUSAL_AN_OLDER_TEXT_WAITS] = {"an older text of this post still waits in its pack", NULL, BOTH, LED},
     [POSTING_REFUSAL_THE_NEW_TEXT_CAN] = {"the new text can not go out any more, because the event has begun", NULL, PLAN, LED},
     [POSTING_REFUSAL_THIS_CHANNEL_HAS_ANOTHER] = {"this channel has another destination", NULL, PLAN, LED},
     [POSTING_REFUSAL_THE_CHANGE_DID_NOT] = {"the change did not arrive", NULL, PLAN, LED},

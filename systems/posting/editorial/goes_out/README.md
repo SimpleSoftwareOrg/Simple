@@ -7,6 +7,7 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 |---|---|
 | `goes_out_as_things_stand` | The answer for one planned post. The caller gives its time, and `is_quiet` when it knows that the day was made quiet. A pause of the channel counts only when it is not over at that time: `GOES_OUT_LATER` when the post is still sent after it, `GOES_OUT_PAUSED` when the pause ends after the limit for late posts or after the start of the event. |
 | `goes_out_is_change` | Whether a call for this post would change a message that is online already, on a channel that can do it, not by a person. Such a change goes by itself without a time of its own. |
+| `goes_out_approval_is_stale` | Whether the approval of the post no longer covers the present text, from the approval's own cause, and whether the post is a change of a live message. |
 | `goes_out_pause_end` | When the pause ends that holds the post at its time, 0 when none does. |
 | `goes_out_text_fits` | Whether the request builder of the service takes this text. A test in `systems/posting/system` compares it with each builder at the limit and one over. |
 | `goes_out_key_of` | Whether the key needed for a channel is unknown, there, missing, or not needed (the channel is not posted to through an API). A service other than Telegram is always unknown: no key book holds its keys. A test-account channel asks the test key, any other the live key. |
@@ -18,8 +19,9 @@ one that holds is the answer. It holds no state. It is meant for the pages of th
 
 `GOES_OUT_NOT_ALLOWED`: a word or a price was forbidden after the yes. The post loses its yes at the next tick; until then only this says it.
 `refuses` asks it, with `rules` (`rules_refuse_text` and the state of `editorial.rules`); it may be `NULL`, then this is not asked.
-`GOES_OUT_HANDED_OVER`: the sending waited when its channel was set to be worked by hand. The next tick takes it out of the queue and tells a person,
-also when the channel is back at its API before that, so nothing promises that it goes out.
+`GOES_OUT_HANDED_OVER`: the sending waited when its channel was set to be worked by hand, or an older text of the post still has an open
+manual pack. The next tick takes it out of the queue and tells a person, also when the channel is back at its API before that, so nothing
+promises that it goes out; `show` names `manual_posted`, or says to do what `alerts` says.
 `GOES_OUT_BY_HAND` and `GOES_OUT_AT_THE_DESK` are no faults: Simple does not send such a post, somebody has to.
 
 ## Promise to the reader

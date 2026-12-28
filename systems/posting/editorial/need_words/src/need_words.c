@@ -118,6 +118,10 @@ const char *need_words_pack(bool event_ahead) {
     return "the event has begun or is over: call manual_posted if it was posted, else manual_skip";
 }
 
+const char *need_words_older_pack(void) {
+    return "the post has a newer text, do not post this one: call manual_skip, or manual_posted only if it is online already";
+}
+
 static void need_words_put_draft_counts(posting_view_buf *buf, const need_words_drafts *drafts) {
     posting_view_buf_u64(buf, drafts->count);
     posting_view_buf_cstr(buf, " drafts wait for approval");
