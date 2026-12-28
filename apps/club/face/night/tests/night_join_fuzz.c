@@ -125,12 +125,10 @@ static void fuzz_check_unique_troubles(const rows_data *data, rows_place root) {
 }
 
 static void fuzz_check_lead(const rows_data *data, rows_place root, bool one_night) {
-    static const rows_field lead_cols[3] = {
-        {.name = "title", .shape = 13, .key = 10, .kind = ROWS_COLUMN_WORDS},
-        {.name = "first", .shape = 13, .key = 18, .kind = ROWS_COLUMN_WORDS},
-        {.name = "second", .shape = 13, .key = 19, .kind = ROWS_COLUMN_WORDS},
+    static const rows_field lead_cols[1] = {
+        {.name = "id", .shape = 13, .key = 1, .kind = ROWS_COLUMN_IDENTITY},
     };
-    static const rows_table lead_tbl = {.columns = lead_cols, .shape = 13, .column_count = 3};
+    static const rows_table lead_tbl = {.columns = lead_cols, .shape = 13, .column_count = 1};
     rows_data inner;
     rows_place place = {0};
     uint32_t count = 0;
@@ -155,11 +153,20 @@ static void fuzz_verify_out(uint32_t bytes, bool one_night) {
     fuzz_require(outer == 1);
 }
 
+static int64_t fuzz_read_i64(fuzz_cursor *cursor) {
+    uint64_t value = 0;
+    for (uint32_t shift = 0; shift < 64u; shift += 8u) {
+        value |= (uint64_t)fuzz_byte(cursor) << shift;
+    }
+    return (int64_t)value;
+}
+
 static void fuzz_run_pair(uint32_t cal_bytes, uint32_t shift_bytes, uint32_t running_bytes, uint8_t flags) {
     rows_data cal_data;
     rows_data shift_data;
     rows_data run_data;
     uint32_t out_bytes = 0;
+    int64_t lead_now = fuzz_read_i64(&fuzz_state);
     bool cal_ok = rows_data_open(&cal_data, fuzz_cal, cal_bytes, &calendar_view_night_table);
     bool shift_ok = rows_data_open(&shift_data, fuzz_shifts, shift_bytes, &view_shifts_mine_table);
     bool run_ok = rows_data_open(&run_data, fuzz_running, running_bytes, &calendar_view_upcoming_table);
@@ -167,10 +174,12 @@ static void fuzz_run_pair(uint32_t cal_bytes, uint32_t shift_bytes, uint32_t run
         .calendar = cal_ok ? &cal_data : NULL,
         .shifts = shift_ok ? &shift_data : NULL,
         .running = run_ok ? &run_data : NULL,
+        .lead_now_utc = lead_now,
         .calendar_state = (uint8_t)(flags & 3u),
         .shifts_state = (uint8_t)((flags >> 2u) & 3u),
         .running_state = (uint8_t)((flags >> 5u) & 3u),
         .one_night = (flags & 16u) != 0,
+        .has_lead_now = (flags & 128u) != 0,
     };
     if (!night_join(&ask, fuzz_out, sizeof fuzz_out, &out_bytes)) {
         fuzz_require(out_bytes == 0);

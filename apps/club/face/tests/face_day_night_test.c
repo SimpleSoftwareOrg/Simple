@@ -13,7 +13,7 @@ static void t_tonight_shows_the_event_and_the_own_shift(ctest_t *test) {
         face_day_kit *kit = face_day_kit_begin("tonight");
         kit->ask.wide = face_day_kit_widths[index];
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, !face_day_kit_says("Lantern Night"));
+        CHECK_EQ_U64(test, face_day_kit_count("Lantern Night"), 1);
         CHECK(test, face_day_kit_says("You: Bar, 22:00 to 04:00."));
         CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-15\""));
         CHECK(test, !face_day_kit_says("Velvet Hour"));
@@ -26,8 +26,9 @@ static void t_a_party_that_still_runs_after_seven_has_its_own_part(ctest_t *test
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 8);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
-    CHECK(test, !face_day_kit_says("Paper Moon"));
+    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon"), 1);
     CHECK(test, face_day_kit_says("As of 08:00") && face_day_kit_says("Friday 15 January"));
+    CHECK(test, face_day_kit_says("Since Thursday 14 January, 22:00"));
     CHECK(test, face_day_kit_says("You: Bar, until 09:00."));
     CHECK(test, face_day_kit_says("Lantern Night"));
 }
@@ -55,9 +56,11 @@ static void t_a_night_without_events_says_so(ctest_t *test) {
         face_day_kit *kit = face_day_kit_begin(blocks[index / DAY_KIT_WIDTHS]);
         kit->ask.wide = face_day_kit_widths[index % DAY_KIT_WIDTHS];
         kit->night = core_str_from_cstr("2027-01-18");
+        kit->ask.now_utc = face_day_stage_utc("2027-01-18", 22);
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_says("No event"));
-        CHECK(test, !face_day_kit_says("/night/2027"));
+        if (index >= DAY_KIT_WIDTHS) CHECK(test, !face_day_kit_says("/night/2027"));
+        else CHECK(test, face_day_kit_says("/night/2027-01-22"));
     }
 }
 
@@ -91,7 +94,8 @@ static void t_without_the_right_to_the_team_one_sees_only_the_own_shift(ctest_t 
 static void test_check_shift_missing(ctest_t *test, face_day_kit *kit, bool is_tonight) {
     CHECK(test, face_day_kit_run(kit));
     CHECK(test, face_day_kit_says("Your own shift could not be read just now."));
-    CHECK(test, is_tonight ? !face_day_kit_says("Lantern Night") : face_day_kit_says("Lantern Night"));
+    CHECK_EQ_U64(test, face_day_kit_count("Lantern Night"), 1);
+    (void)is_tonight;
 }
 
 static void t_a_night_that_cannot_be_read_says_so(ctest_t *test) {
@@ -136,7 +140,29 @@ static void t_line_up_dress_and_prices_stand_under_the_event(ctest_t *test) {
     CHECK(test, !face_day_kit_says("Aster and Birch") && !face_day_kit_says("Early entry"));
 }
 
+static void test_tonight_role(ctest_t *test, uint32_t wide, const may_person *person, const char *shift_line) {
+    face_day_kit *kit = face_day_kit_begin("tonight");
+    kit->ask.wide = wide;
+    kit->person = *person;
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("Lantern Night"), 1);
+    CHECK(test, face_day_kit_says(shift_line));
+}
+
+static void t_tonight_shows_for_roles_at_both_widths(ctest_t *test) {
+    static const uint32_t widths[2] = {390, 1200};
+    static const may_person owner = {.person = STAGE_ANNA, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
+    static const may_person with_shift = {.person = STAGE_ANNA, .flags = MAY_IS_ACTIVE};
+    static const may_person without_shift = {.person = STAGE_BORIS, .flags = MAY_IS_ACTIVE};
+    for (uint32_t index = 0; index < 2u; index++) {
+        test_tonight_role(test, widths[index], &owner, "You: Bar, 22:00 to 04:00.");
+        test_tonight_role(test, widths[index], &with_shift, "You: Bar, 22:00 to 04:00.");
+        test_tonight_role(test, widths[index], &without_shift, "You do not work tonight.");
+    }
+}
+
 CTEST_SUITE("face_day_night", {"line_up_dress_and_prices_stand_under_the_event", t_line_up_dress_and_prices_stand_under_the_event},
+            {"tonight_shows_for_roles_at_both_widths", t_tonight_shows_for_roles_at_both_widths},
             {"tonight_shows_the_event_and_the_own_shift", t_tonight_shows_the_event_and_the_own_shift},
             {"a_party_that_still_runs_after_seven_has_its_own_part", t_a_party_that_still_runs_after_seven_has_its_own_part},
             {"a_running_party_that_is_removed_is_not_told", t_a_running_party_that_is_removed_is_not_told},

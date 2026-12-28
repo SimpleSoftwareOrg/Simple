@@ -6,6 +6,7 @@ c_library(
         "src/night_emit.c",
         "src/night_join.c",
         "src/night_lead.c",
+        "src/night_lead_next.c",
         "src/night_read.c",
         "src/night_running.c",
         "src/night_table.c",
@@ -82,6 +83,12 @@ c_test(
 c_test(
     name = "night_lead_test",
     srcs = ["tests/night_lead_test.c"],
+    deps = [":night_kit"],
+)
+
+c_test(
+    name = "night_lead_when_test",
+    srcs = ["tests/night_lead_when_test.c"],
     deps = [":night_kit"],
 )
 

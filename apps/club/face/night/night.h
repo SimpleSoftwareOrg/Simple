@@ -14,17 +14,18 @@ typedef struct night_ask {
     const rows_data *shifts;
     const rows_data *running;
     int64_t now_utc;
+    int64_t lead_now_utc;
     uint8_t calendar_state;
     uint8_t shifts_state;
     uint8_t running_state;
     bool one_night;
     bool has_now;
-    uint8_t reserved[3];
+    bool has_lead_now;
+    uint8_t reserved[2];
 } night_ask;
 
 extern const rows_table night_table;
 
-const venue_calendar_entry *night_title_pick(const venue_calendar_entry *const *events, size_t count, int64_t now_utc);
 void night_fill(rows *builder, const night_ask *ask);
 bool night_join(const night_ask *ask, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 

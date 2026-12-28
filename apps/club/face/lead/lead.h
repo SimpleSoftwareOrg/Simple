@@ -23,8 +23,13 @@ typedef struct lead_event {
     core_str_t name;
     core_str_t from;
     core_str_t until;
+    core_str_t day_words;
     bool is_running;
-    uint8_t reserved[7];
+    bool is_earlier;
+    bool has_clock;
+    uint8_t reserved[5];
+    int64_t start_utc;
+    int64_t now_utc;
 } lead_event;
 
 typedef struct lead_shift {
@@ -39,12 +44,18 @@ typedef struct lead_shift {
 typedef struct lead_next {
     core_str_t name;
     core_str_t day_words;
+    core_str_t from;
+    core_str_t until;
+    core_str_t full_day;
+    bool has_full;
+    uint8_t reserved[7];
 } lead_next;
 
 typedef struct lead_facts {
     lead_event event;
     lead_shift shift;
     lead_next next;
+    core_str_t cancelled_name;
     uint32_t more;
     uint32_t over;
     bool events_known;
@@ -52,6 +63,8 @@ typedef struct lead_facts {
 } lead_facts;
 
 core_str_t lead_put_name(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
+core_str_t lead_put_when(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
+core_str_t lead_put_opens(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
 core_str_t lead_put_first(const lead_facts *facts, char room[LEAD_LINE_BYTES]);
 core_str_t lead_put_cancelled(core_str_t name, char room[LEAD_LINE_BYTES]);
 core_str_t lead_put_second(const lead_facts *facts, char room[LEAD_LINE_BYTES]);

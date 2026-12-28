@@ -116,8 +116,9 @@ static void all_see(ctest_t *test, const all_page *page) {
 
 static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
-     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.text "
-     "b1.night.rows.lead.open_rows.to b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b6._title "
+     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.when "
+     "b1.night.rows.lead.open_rows.title b1.night.rows.lead.open_rows.opens "
+     "b1.night.rows.lead.open_rows.to b3._title b3.shifts.none.text b6._title "
      "b6.nights.rows.end_words b6.nights.rows.day_short b6.nights.rows.title_short b6.nights.rows.id b6.nights.rows.to "
      "b6.nights.more.id b6.nights.more.words b6.nights.more.next.id b6.nights.more.next.list "
      "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
