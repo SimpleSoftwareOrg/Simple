@@ -68,7 +68,7 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
 
 static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
                                          "localStorage.removeItem(`was.${number}`);", "if (!key.startsWith(\"was.\")) continue;",
-                                         "const note = { t: Date.now(), m: here.me ?? me ?? \"\", p: here.at, n: here.title };"};
+                                         "const note = { t: Date.now(), m: here.me ?? me ?? \"\", p: here.at, n: String((named === true ? here.title : kind) ?? \"\").slice(0, 80) };"};
 
 static void t_the_script_keeps_only_the_notes_of_presses(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_keeps / sizeof club_keeps[0]; index++) {

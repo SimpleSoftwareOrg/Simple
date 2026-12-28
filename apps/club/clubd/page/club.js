@@ -16,7 +16,7 @@ const FRAMES = 60;
 const AT_BYTES = 128;
 const ASK_MS = [5000, 15000, 30000, 60000, 125000];
 const SURE_MS = 120000;
-const KEPT_MS = 2592000000;
+const KEPT_MS = 604800000;
 const ADDRESS = /^(?:\/|\/nights|\/night\/20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])|\/shifts|\/bar|\/bar\/group\/(?:new-)?\d{1,10}|\/bar\/(?:new-)?\d{1,10}|\/knowhow|\/knowhow\/[1-9]\d{0,9}(?:\.[1-9]\d{0,9}){0,2}|\/posts|\/posts\/[0-9a-f]{32}|\/menu)(?:\?after=[a-z][a-z0-9_]{0,23}\.[A-Za-z0-9._-]{1,64})?$/;
 
 const LOADING = "Loading";
@@ -34,6 +34,7 @@ const MANY = "One moment. Too many at once.";
 const NO_BUTTON = "This button does not work now. Look at the page.";
 const UNSURE = "Not known whether it was done. Look at the page.";
 const ASKING = "Not known yet. Asking again.";
+const THERE = "The page you had open";
 const BUSY = "One moment. Your last press is still at work.";
 const NO_NOTE = "Not sent: this browser cannot note it. Nothing was changed.";
 
@@ -158,6 +159,7 @@ function wanted() {
 
 function learn(head) {
   if (typeof head.me === "string") me = head.me;
+  if (me) stored().forEach((note, number) => note.m !== me && forget(number));
   const all = new Map(mine());
   for (const one of head.was ?? []) {
     const note = all.get(one.number);
@@ -179,17 +181,17 @@ function tell() {
     if (note.o === "done" && drawn.has(number)) {
       if (!document.hidden) forget(number);
     } else if (note.o || vain.has(number)) due.push([number, note]);
-    else if (number !== busy && !eased.has(number) && things.get(number)?.outcome !== "open") open.push([number, note]);
+    else if (number !== busy && !eased.has(number)) open.push([number, note]);
   }
   const [number, note] = due[0] ?? open[0] ?? [];
   if (!note) return say("was", "");
   const thing = things.get(number) ?? {};
   const to = thing.address ?? plain(note.p);
   const there = to !== plain(top()?.at ?? "");
-  const title = thing.title ?? (there && note.n);
+  const title = thing.title ?? (there && (note.n || THERE));
   const name = title ? `${title}: ` : "";
   if (!due.length) {
-    return say("was", name + ASKING, "OK", () => {
+    return say("was", name + (thing.outcome === "open" ? thing.words : ASKING), "OK", () => {
       eased.add(number);
       tell();
     });
@@ -362,7 +364,10 @@ function away(words) {
 }
 
 function refused(status) {
-  if (status === 401) return say("over", OVER, "Sign in again", reload);
+  if (status === 401) {
+    stored().forEach((note, number) => keep(number, Object.assign(note, { n: "" })));
+    return say("over", OVER, "Sign in again", reload);
+  }
   if (status === 429) return many();
   if (status === 0 && !navigator.onLine) return away(`${OFFLINE}${seen()}`);
   if (status === 0 || status >= 500) return away(`${AWAY}${seen()}`);
@@ -512,7 +517,7 @@ function release(here, tag, done) {
   if (out.length) feed(out);
 }
 
-async function press(sent, tag) {
+async function press(sent, tag, { named, kind }) {
   if (notes.cannot) return;
   const here = top();
   const calm = () => say("refused", "");
@@ -520,7 +525,7 @@ async function press(sent, tag) {
     say("refused", BUSY, "OK", calm);
     return release(here, tag);
   }
-  const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at, n: here.title };
+  const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at, n: String((named === true ? here.title : kind) ?? "").slice(0, 80) };
   if (!keep(sent.number, note) && sent.tap !== "knowhow.read") {
     forget(sent.number);
     say("refused", NO_NOTE, "Load again", reload);
@@ -560,7 +565,7 @@ function acted({ action, error }) {
     const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;
     const hit = /^([0-9a-f]{16})-([1-9]\d{0,9})$/.exec(typeof raw === "string" ? raw : "");
     const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);
-    press({ tap, thing, seen, number: num || hex() }, num && raw);
+    press({ tap, thing, seen, number: num || hex() }, num && raw, action.context);
   }
   if (!error || error.code === "INVALID_ACTION") return;
   const kind = judged(error);

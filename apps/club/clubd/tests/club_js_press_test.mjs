@@ -197,7 +197,7 @@ export function makeHarness(source = scriptSource, given = {}) {
 }
 
 export function makePressAction(numberValue, mode = "with") {
-  const action = { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } };
+  const action = { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1", named: true } };
   if (mode === "with") action.metadata = { extensions: { org_simplesoftware_jui_press: numberValue } };
   if (mode === "no_extensions") action.metadata = {};
   if (mode === "null_metadata") action.metadata = null;

@@ -76,7 +76,7 @@ async function open(server, storage, clock = { now: 1000000 }) {
 }
 
 function note(storage, number, extra = {}) {
-  storage.setItem(`was.${number}`, JSON.stringify({ t: 1000000, m: ME, p: "/knowhow/7", ...extra }));
+  storage.setItem(`was.${number}`, JSON.stringify({ t: 1000000, m: ME, p: "/posts", ...extra }));
 }
 
 const numbered = (index) => String(index).padStart(32, "0");
@@ -244,7 +244,7 @@ async function anOpenPressIsNotUnknownByAge() {
   server.ends.set(NUMBER, { outcome: "open", words: "Still at work." });
   const clock = { now: 1000000 + 121000 };
   const page = await open(server, storage, clock);
-  assert.notEqual(page.words(), UNSURE);
+  assert.equal(page.words(), "Still at work.");
   server.ends.set(NUMBER, { outcome: "refused", words: "Not marked." });
   page.hide(true);
   page.hide(false);
@@ -410,7 +410,7 @@ async function aSecondPressIsToldToWait() {
 async function thePhoneLayInThePocket() {
   const server = makeServer();
   const storage = makeStorage();
-  note(storage, NUMBER);
+  note(storage, NUMBER, { p: "/knowhow/7" });
   const page = await open(server, storage);
   page.hide(true);
   const before = server.looks.length;
@@ -453,7 +453,7 @@ async function anotherPersonSignedIn() {
   note(storage, numbered(2), { t: -3000000000 });
   const page = await open(server, storage);
   assert.equal(page.words(), "");
-  assert.deepEqual([...storage.data.keys()], [`was.${NUMBER}`]);
+  assert.equal(storage.data.size, 0);
 }
 
 async function theLookOnlyLoginAsksNothing() {
@@ -519,7 +519,10 @@ async function whatIsKnownIsNotCalledUnknown() {
   assert.equal(page.words(), "");
   server.ends.set(NUMBER, { outcome: "open", words: "Still at work." });
   const other = await open(server, storage);
-  assert.equal(other.words(), "");
+  assert.equal(other.words(), "Still at work.");
+  server.ends.set(NUMBER, { outcome: "refused", words: "Not marked." });
+  await other.later(5000);
+  assert.equal(other.words(), "Not marked.");
 }
 
 async function aNoteWithoutAnAddressIsDropped() {
@@ -528,6 +531,51 @@ async function aNoteWithoutAnAddressIsDropped() {
   const page = await open(makeServer(), storage);
   assert.equal(page.words(), "");
   assert.equal(storage.data.size, 0);
+}
+
+async function theNameIsKeptOnlyWhenTheButtonSaysSo() {
+  for (const [context, held, told] of [
+    [{ named: true }, "Article", "Article: "],
+    [{ kind: "The case you had open" }, "The case you had open", "The case you had open: "],
+    [{}, "", "The page you had open: "],
+    [{ named: "true" }, "", "The page you had open: "],
+    [{ kind: "K".repeat(100) }, "K".repeat(80), `${"K".repeat(80)}: `],
+  ]) {
+    const server = makeServer();
+    const storage = makeStorage();
+    const page = await open(server, storage);
+    server.press = async () => okResponse(0, "");
+    page.sendAction({ name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1", ...context } });
+    await page.flush();
+    const [key] = storage.data.keys();
+    assert.equal(JSON.parse(storage.getItem(key)).n, held);
+    assert.equal(storage.getItem(key).includes("Article"), context.named === true);
+    page.sendAction({ name: "_go./nights", context: {} });
+    await page.flush();
+    assert.equal(page.words(), told + ASKING);
+  }
+}
+
+async function anEndedSignInTakesTheNamesAndLeavesTheNotes() {
+  const server = makeServer();
+  const storage = makeStorage();
+  note(storage, NUMBER, { n: "Closing the bar", p: "/knowhow/9" });
+  const page = await open(server, storage);
+  assert.equal(page.words(), `Closing the bar: ${ASKING}`);
+  server.lookStatus = 401;
+  page.sendAction({ name: "_again" });
+  await page.flush();
+  assert.equal(page.words(), "Your sign-in is over.");
+  assert.deepEqual(JSON.parse(storage.getItem(`was.${NUMBER}`)), { t: 1000000, m: ME, p: "/knowhow/9", n: "" });
+}
+
+async function aNoteIsKeptForSevenDays() {
+  for (const [age, kept] of [[604799000, 1], [604801000, 0]]) {
+    const storage = makeStorage();
+    note(storage, NUMBER);
+    await open(makeServer(), storage, { now: 1000000 + age });
+    assert.equal(storage.data.size, kept);
+  }
 }
 
 export async function runAll() {
@@ -561,9 +609,12 @@ export async function runAll() {
   await aPressThatNeverArrivedIsToldAtOnce();
   await whatIsKnownIsNotCalledUnknown();
   await aNoteWithoutAnAddressIsDropped();
+  await theNameIsKeptOnlyWhenTheButtonSaysSo();
+  await anEndedSignInTakesTheNamesAndLeavesTheNotes();
+  await aNoteIsKeptForSevenDays();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_was_test: all 30 checks passed");
+  console.log("club_js_was_test: all 33 checks passed");
 }
