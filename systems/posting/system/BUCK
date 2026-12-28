@@ -26,6 +26,7 @@ c_library(
         "//systems/posting/channels/gbp:gbp",
         "//systems/posting/channels/instagram:instagram",
         "//systems/posting/channels/notice_send:notice_send",
+        "//systems/posting/channels/chan_picture:chan_picture",
         "//systems/posting/channels/telegram:telegram",
         "//systems/posting/channels/viber:viber_parse",
         "//systems/posting/channels/viber:viber_request",
@@ -1014,6 +1015,43 @@ c_test(
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
         "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_test(
+    name = "posting_picture_ask_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_picture_ask_system_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+)
+
+c_library(
+    name = "since_kit",
+    srcs = ["tests/posting_since_kit.c"],
+    headers = ["tests/posting_since_kit.h"],
+    deps = [
+        "//lib/rt/rawfile:rawfile",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_picture_ask:posting_picture_ask",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
+    exported_deps = [":e2e_helpers"],
+)
+
+c_test(
+    name = "posting_picture_since_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_picture_since_system_test.c"],
+    deps = [":since_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/channels/chan_picture:chan_picture",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_picture_ask:posting_picture_ask",
         "//systems/posting/shared/posting_pictures:kit",
     ],
 )

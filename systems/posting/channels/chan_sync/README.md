@@ -241,6 +241,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | Carousel images | 2..4 | >4 refused as `BAD_ANSWER`; 1 uses the single path |
 | Quota reading age | 1 hour | re-read before the next publication |
 | Quota window / ring | 24 hours / 128 live times | wait clamped 1..3,600 s |
+| Question about a picture unanswered, or a "same" answer | 60 s | asked again |
+| Questions about one post's pictures without a "same" | 5 | `CONTENT_REFUSED` with words, not sent |
 
 ## Files
 
@@ -253,6 +255,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 | `src/chan_sync_fold_misc.c`, `src/chan_sync_follow.c` | event folds with bounds checks |
 | `src/chan_sync_tick.c`, `src/chan_sync_done.c`, `src/chan_sync_start.c` | event handlers |
 | `../chan_sync_base/src/chan_sync_token.c` | how long a fetched token counts and when the next is asked for |
+| `../chan_sync_base/src/chan_sync_picture.c` | the row and the gate of the question about a replaced picture |
 | `../chan_sync_base/src/chan_sync_places.c` | the places, the shares and who has room again |
 | `src/chan_sync_late.c` | refusal of a late post, room signal and its wake |
 | `src/chan_sync_quota.c` | quota reply, decision and start handling |
