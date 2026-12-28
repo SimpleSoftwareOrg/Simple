@@ -167,14 +167,15 @@ static bool plan_bind_narrow(uint32_t index, core_arena_t *arena) {
     return pageblocks_bind(&plan_narrow[index].bound, &plan_narrow[index].part, &club_documents, arena);
 }
 
-bool clubd_plan_bind(unsigned char *bytes, size_t capacity, bool knowhow_pressed) {
-    bool whole = true;
+const char *clubd_plan_unbound(unsigned char *bytes, size_t capacity, bool knowhow_pressed) {
+    const char *name = NULL;
     for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
         core_arena_t arena;
-        whole = core_arena_init(&arena, bytes, capacity) && plan_bind_one(index, plan_drawn_of(index, knowhow_pressed), &arena) && whole;
+        bool whole = core_arena_init(&arena, bytes, capacity) && plan_bind_one(index, plan_drawn_of(index, knowhow_pressed), &arena);
         whole = core_arena_init(&arena, bytes, capacity) && plan_bind_narrow(index, &arena) && whole;
+        if (!whole && name == NULL) name = face_block_at(index)->name;
     }
-    return whole;
+    return name;
 }
 
 static const pageblocks_bound *plan_bound_of(const char *block) {

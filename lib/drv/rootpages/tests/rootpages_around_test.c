@@ -34,6 +34,7 @@ static bool around_read_off(core_str_t line, uint64_t *bits, char *bad, size_t b
         *bits = 0u;
         return true;
     }
+    *bits = core_str_starts_with(line, core_str_from_cstr("/bar,")) ? 2u : 0u;
     memcpy(bad, "/psots", 7);
     return false;
 }
@@ -48,6 +49,7 @@ static bool around_read_press(core_str_t line, uint64_t *bits, char *bad, size_t
         *bits = 0u;
         return true;
     }
+    *bits = 1u;
     memcpy(bad, "typo", 5);
     return false;
 }
@@ -204,11 +206,14 @@ static void t_a_link_keeps_its_need_and_an_unknown_one_opens_no_page(ctest_t *te
     CHECK(test, !around_memory.pages.planned);
 }
 
-static void t_switches_parse_good_lines_and_leave_bad_lines_empty(ctest_t *test) {
+static void t_an_unknown_page_is_passed_over_and_an_unknown_press_is_not(ctest_t *test) {
     CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/bar,/posts\nPAGE_PRESS=knowhow,notifications\n", &around_other), "");
     CHECK_EQ_U64(test, around_memory.pages.off, 6u);
     CHECK_EQ_U64(test, around_memory.pages.press, 5u);
-    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/bar,/psots\n", &around_other), "demo: PAGE_OFF is not understood: /psots");
+    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/bar,/psots\n", &around_other),
+                 "demo: PAGE_OFF is not understood in full, the pages known here stay off: /psots");
+    CHECK_EQ_U64(test, around_memory.pages.off, 2u);
+    CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_OFF=/psots\n", &around_other), "demo: PAGE_OFF is not understood, no page is off: /psots");
     CHECK_EQ_U64(test, around_memory.pages.off, 0u);
     CHECK_EQ_STR(test, around_blocks("PAGE_BLOCKS=on\nPAGE_PRESS=knowhow,typo\n", &around_other), "demo: PAGE_PRESS is not understood: typo");
     CHECK_EQ_U64(test, around_memory.pages.press, 0u);
@@ -224,7 +229,7 @@ static void t_switches_are_empty_when_missing_or_without_tables(ctest_t *test) {
 }
 
 CTEST_SUITE("rootpages_around",
-            {"switches_parse_good_lines_and_leave_bad_lines_empty", t_switches_parse_good_lines_and_leave_bad_lines_empty},
+            {"an_unknown_page_is_passed_over_and_an_unknown_press_is_not", t_an_unknown_page_is_passed_over_and_an_unknown_press_is_not},
             {"switches_are_empty_when_missing_or_without_tables", t_switches_are_empty_when_missing_or_without_tables},
             {"one_setting_turns_the_pages_of_several_blocks_on", t_one_setting_turns_the_pages_of_several_blocks_on},
             {"an_unclear_setting_leaves_the_first_page", t_an_unclear_setting_leaves_the_first_page},
