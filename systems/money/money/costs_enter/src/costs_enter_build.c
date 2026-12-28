@@ -18,9 +18,9 @@ static void note_rate(rate_search *found, const costs_rate_answer *rate) {
 }
 
 static void rate_of_series(const costs_enter_call *call, const uint8_t series[MONEY_COSTS_ID_BYTES], rate_search *found) {
-    costs_when when = {.day = call->said.day};
+    costs_when when = {.day = call->night};
     costs_rate_answer rate;
-    when.weekday = call->how == MONEY_COSTS_PER_MONTH ? 0 : costs_weekday(call->said.day);
+    when.weekday = call->how == MONEY_COSTS_PER_MONTH ? 0 : costs_weekday(call->night);
     memcpy(when.series, series, sizeof when.series);
     rate = costs_rate_for(call->work.input->book, call->line, &when);
     note_rate(found, &rate);
@@ -30,10 +30,10 @@ static rate_search rate_of_night(costs_enter_call *call) {
     static const uint8_t every[MONEY_COSTS_ID_BYTES];
     const costs_ask_in *input = call->work.input;
     costs_night_input night = {.book = input->book, .venue = input->venue, .sales = input->sales,
-                               .picked = &call->room->picked, .day = call->said.day};
+                               .picked = &call->room->picked, .day = call->night};
     costs_night_list list = {.place = call->room->places, .cap = COSTS_ENTER_PLACES};
     rate_search found = {.met = 0};
-    costs_night_pick(input->book, call->said.day, &call->room->picked);
+    costs_night_pick(input->book, call->night, &call->room->picked);
     (void)costs_night_places(&night, &call->room->night, call->line, &list);
     for (uint32_t index = 0; index < call->room->night.n_events; index++) {
         const costs_event *event = &call->room->night.events[index];

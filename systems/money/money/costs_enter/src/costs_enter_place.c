@@ -41,20 +41,39 @@ static void ask_which(costs_enter_call *call) {
     costs_ask_refuse(&call->work, "more than one event fits. Give event, by name or by these 8 digits:");
 }
 
+static void gather(costs_enter_call *call, int32_t night) {
+    const costs_ask_in *input = call->work.input;
+    costs_night_input night_input = {.book = input->book, .venue = input->venue, .sales = input->sales,
+                                     .picked = &call->room->picked, .day = night};
+    costs_night_list list = {.place = call->room->places, .cap = COSTS_ENTER_PLACES};
+    costs_night_pick(input->book, night, &call->room->picked);
+    call->room->n_places = costs_night_places(&night_input, &call->room->night, call->line, &list);
+    if (call->room->n_places > COSTS_ENTER_PLACES) call->room->n_places = COSTS_ENTER_PLACES;
+}
+
 typedef struct entry_search {
     const costs_entry *found;
     uint32_t count;
-    int32_t night;
 } entry_search;
 
+static bool on_night(const costs_enter_call *call, const money_costs_entry_set *said, int32_t night) {
+    if (call->how != MONEY_COSTS_PER_PERSON_EVENT) return said->day == night;
+    for (size_t index = 0; index < call->room->n_places; index++) {
+        const costs_night_place *place = &call->room->places[index];
+        if (place->part == said->part && costs_same_id(place->event, said->event)) return true;
+    }
+    return false;
+}
+
 static bool stands_at(const costs_enter_call *call, const money_costs_entry_set *said, int32_t night) {
-    if (said->line != call->line || said->part != call->said.part || said->day != night) return false;
+    if (said->line != call->line || said->part != call->said.part || !on_night(call, said, night)) return false;
     return fits(call, said->event) && costs_entry_living(call->work.input->book, call->line, said->fact) != NULL;
 }
 
-static entry_search search(const costs_enter_call *call, int32_t night) {
+static entry_search search(costs_enter_call *call, int32_t night) {
     const costs_book *book = call->work.input->book;
-    entry_search found = {.night = night};
+    entry_search found = {.count = 0};
+    if (call->how == MONEY_COSTS_PER_PERSON_EVENT) gather(call, night);
     for (uint32_t index = 0; index < book->n_entries && index < COSTS_ENTRIES_CAP; index++) {
         if (!stands_at(call, &book->entry[index].said, night)) continue;
         found.found = &book->entry[index];
@@ -77,15 +96,6 @@ bool costs_enter_named(costs_enter_call *call, int32_t night, const costs_entry 
         if (stands_at(call, &book->entry[index].said, night)) put_choice(call, book->entry[index].said.event);
     }
     return false;
-}
-
-static void gather(costs_enter_call *call, int32_t night) {
-    const costs_ask_in *input = call->work.input;
-    costs_night_input night_input = {.book = input->book, .venue = input->venue, .sales = input->sales,
-                                     .picked = &call->room->picked, .day = night};
-    costs_night_list list = {.place = call->room->places, .cap = COSTS_ENTER_PLACES};
-    costs_night_pick(input->book, night, &call->room->picked);
-    (void)costs_night_places(&night_input, &call->room->night, call->line, &list);
 }
 
 static bool refuse_no_event(costs_enter_call *call) {
@@ -113,7 +123,7 @@ static uint32_t events_that_fit(const costs_enter_call *call, uint32_t upto, uin
 }
 
 static bool stored_event(costs_enter_call *call) {
-    entry_search found = search(call, call->said.day);
+    entry_search found = search(call, call->night);
     if (found.count != 1) return refuse_no_event(call);
     memcpy(call->said.event, found.found->said.event, MONEY_COSTS_ID_BYTES);
     return true;
@@ -122,7 +132,7 @@ static bool stored_event(costs_enter_call *call) {
 static bool choose_event(costs_enter_call *call) {
     uint32_t which = 0;
     uint32_t count;
-    gather(call, call->said.day);
+    gather(call, call->night);
     count = events_that_fit(call, call->room->night.n_live, &which);
     if (count == 0) count = events_that_fit(call, call->room->night.n_events, &which);
     if (count > 1) return refuse_events(call);
@@ -138,13 +148,14 @@ static bool take_place_of(costs_enter_call *call, int32_t night) {
 }
 
 static bool place_taken_back(costs_enter_call *call) {
-    if (!take_place_of(call, call->said.day)) return false;
+    if (!take_place_of(call, call->night)) return false;
     memcpy(call->said.event, call->old->said.event, MONEY_COSTS_ID_BYTES);
+    call->said.day = call->old->said.day;
     return true;
 }
 
 static uint32_t holder_there(const costs_enter_call *call) {
-    costs_place place = {.line = call->line, .day = call->said.day, .part = call->said.part};
+    costs_place place = {.line = call->line, .day = call->night, .part = call->said.part};
     memcpy(place.event, call->said.event, sizeof place.event);
     return costs_entry_holder(call->work.input->book, &place);
 }
@@ -156,7 +167,7 @@ static bool place_moved(costs_enter_call *call) {
     found = take_place_of(call, call->moved_from);
     call->event_given = wanted;
     if (!found) return false;
-    if (call->moved_from != call->said.day) return true;
+    if (call->moved_from != call->night) return true;
     costs_ask_refuse(&call->work, "moved_from is the same night as date. Nothing changed.");
     return false;
 }

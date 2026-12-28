@@ -2,6 +2,7 @@
 #define SYSTEMS_MONEY_MONEY_COSTS_ENTER_SRC_COSTS_ENTER_PART_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "systems/money/money/costs_enter/costs_enter.h"
@@ -14,6 +15,7 @@ typedef struct costs_enter_room {
     costs_picked picked;
     costs_night_scratch night;
     costs_night_place places[COSTS_ENTER_PLACES];
+    size_t n_places;
 } costs_enter_room;
 
 typedef struct costs_enter_call {
@@ -23,6 +25,7 @@ typedef struct costs_enter_call {
     money_costs_entry_set said;
     core_str_t reason;
     core_str_t event_given;
+    int32_t night;
     int32_t moved_from;
     uint32_t line;
     uint8_t how;
