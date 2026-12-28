@@ -51,16 +51,23 @@ static text_look_hit look_whole_hit(core_str_t text, const text_look_hit *found)
     return hit;
 }
 
-static bool look_same_ascii(core_str_t left, core_str_t right) {
+static char look_small(char sign) {
     static const char capitals[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     static const char smalls[] = "abcdefghijklmnopqrstuvwxyz";
+    const char *found = memchr(capitals, sign, sizeof capitals - 1u);
+    if (found == NULL) return sign;
+    return smalls[found - capitals];
+}
+
+static bool look_is_digit(char sign) {
+    static const char digits[] = "0123456789";
+    return memchr(digits, sign, sizeof digits - 1u) != NULL;
+}
+
+static bool look_same_ascii(core_str_t left, core_str_t right) {
     if (left.len != right.len) return false;
     for (size_t index = 0u; index < left.len; index++) {
-        const char *one = memchr(capitals, left.ptr[index], sizeof capitals - 1u);
-        const char *two = memchr(capitals, right.ptr[index], sizeof capitals - 1u);
-        const char first = one != NULL ? smalls[one - capitals] : left.ptr[index];
-        const char second = two != NULL ? smalls[two - capitals] : right.ptr[index];
-        if (first != second) return false;
+        if (look_small(left.ptr[index]) != look_small(right.ptr[index])) return false;
     }
     return true;
 }
@@ -90,7 +97,7 @@ static core_str_t look_host(core_str_t address) {
     }
     host = (core_str_t){host.ptr + start, end - start};
     end = host.len;
-    while (end > 0u && host.ptr[end - 1u] >= '0' && host.ptr[end - 1u] <= '9') end -= 1u;
+    while (end > 0u && look_is_digit(host.ptr[end - 1u])) end -= 1u;
     if (end > 0u && host.ptr[end - 1u] == ':') host.len = end - 1u;
     return host;
 }
