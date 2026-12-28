@@ -18,7 +18,7 @@ body {
 #stage.busy::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: var(--lineWidthFocus); background: var(--colorLink); }
 #screen { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
 #notice { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
-#notice-text { flex: 1 1 9rem; }
+#notice-text { flex: 1 1 12rem; }
 #notice.band { padding: 12px 16px; border: 1px solid var(--colorBorder); border-radius: 8px; background: var(--colorBgPopup); }
 #notice.band.over { position: fixed; z-index: 1; left: 16px; right: 16px; bottom: calc(8px + var(--menuHeight) + env(safe-area-inset-bottom)); box-shadow: 0 4px 16px #0009; }
 #notice.band.under { margin: 0 16px 16px; }
@@ -30,7 +30,7 @@ p { margin: 0; }
 button { min-height: 48px; padding: 0 16px; font: inherit; border: 1px solid var(--colorBorder); border-radius: 8px; background: none; color: var(--colorText); }
 [hidden] { display: none; }
 :focus-visible { outline: 2px solid var(--colorLink); outline-offset: 2px; }
-@media (min-width: 37.5em) and (min-height: 500px), (min-width: 37.5em) and (pointer: fine) {
+@media (min-width: 37.5em) and (min-height: 500px), (min-width: 37.5em) and (not (pointer: coarse)) {
   #notice.band.over { left: auto; right: max(16px, 100vw - 1440px + 16px); bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 30rem; }
 }
 @media (min-width: 37.5em) { body { padding-top: max(1rem, env(safe-area-inset-top)); } }
