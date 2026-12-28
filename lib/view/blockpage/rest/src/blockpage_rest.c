@@ -104,6 +104,10 @@ static void blockpage_rest_emit(const blockpage_rest_ask *ask, blockpage_rest_ou
     frame_put(out->data, "}]}]", (core_str_t){0});
 }
 
+static bool blockpage_rest_says_nothing(const blockpage_rest_ask *ask, core_str_t last) {
+    return ask->rows->many.len == 0 && !blockpage_rest_goes_on(ask, last);
+}
+
 uint64_t blockpage_rest_write(const blockpage_rest_ask *ask, blockpage_rest_out *out) {
     const screenframe_source *rows = ask->rows;
     if (ask->shown == 0 || (!rows->cut && json_len(rows->rows) <= ask->shown)) {
@@ -112,6 +116,10 @@ uint64_t blockpage_rest_write(const blockpage_rest_ask *ask, blockpage_rest_out 
     }
     const json_value_t *last_row = ask->shown <= json_len(rows->rows) ? json_at(rows->rows, ask->shown - 1) : NULL;
     core_str_t last = last_row != NULL ? blockpage_rest_last(out->text, last_row) : (core_str_t){0};
+    if (blockpage_rest_says_nothing(ask, last)) {
+        frame_put(out->data, ",'more':[]", (core_str_t){0});
+        return 0;
+    }
     blockpage_rest_emit(ask, out, last);
     return BLOCKPAGE_REST_DRAWN;
 }
