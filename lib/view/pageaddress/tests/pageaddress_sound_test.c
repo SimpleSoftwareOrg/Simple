@@ -13,7 +13,7 @@ static const char *const samples[SAMPLES] = {"2026-12-26", "2026-12", "7", "0", 
                                              "new-1", "123456789", "0123456789abcdef0123456789abcdef", "abc.1", "a__b", "105.17"};
 
 static pageaddress_row address_plain(const char *name, const char *pattern) {
-    return (pageaddress_row){name, pattern, NULL, "t", "h", 0, 0};
+    return (pageaddress_row){name, pattern, NULL, "t", "h", 0, 0, {0}, NULL};
 }
 
 static pageaddress_fault fault_of(const char *first, const char *second) {
@@ -97,8 +97,8 @@ static void t_a_pattern_of_another_form_is_refused(ctest_t *test) {
 static void t_every_parent_exists(ctest_t *test) {
     static pageaddress_row rows[2];
     uint16_t bad = 0;
-    rows[0] = (pageaddress_row){"top", "/a", NULL, "t", "h", 0, 0};
-    rows[1] = (pageaddress_row){"under", "/a/b", "top", "t", "h", 0, 0};
+    rows[0] = (pageaddress_row){"top", "/a", NULL, "t", "h", 0, 0, {0}, NULL};
+    rows[1] = (pageaddress_row){"under", "/a/b", "top", "t", "h", 0, 0, {0}, NULL};
     CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_SOUND);
     rows[1].parent = "other";
     CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
@@ -110,11 +110,11 @@ static void t_every_parent_exists(ctest_t *test) {
 static void t_rows_that_are_each_others_parent_are_a_circle(ctest_t *test) {
     static pageaddress_row rows[3];
     uint16_t bad = 0;
-    rows[0] = (pageaddress_row){"one", "/a", "two", "t", "h", 0, 0};
-    rows[1] = (pageaddress_row){"two", "/b", "one", "t", "h", 0, 0};
+    rows[0] = (pageaddress_row){"one", "/a", "two", "t", "h", 0, 0, {0}, NULL};
+    rows[1] = (pageaddress_row){"two", "/b", "one", "t", "h", 0, 0, {0}, NULL};
     CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_CIRCLE);
     rows[1].parent = "three";
-    rows[2] = (pageaddress_row){"three", "/c", "one", "t", "h", 0, 0};
+    rows[2] = (pageaddress_row){"three", "/c", "one", "t", "h", 0, 0, {0}, NULL};
     CHECK_EQ_I64(test, pageaddress_sound(rows, 3, &bad), PAGEADDRESS_CIRCLE);
     rows[2].parent = NULL;
     CHECK_EQ_I64(test, pageaddress_sound(rows, 3, &bad), PAGEADDRESS_SOUND);
@@ -124,15 +124,15 @@ static void t_rows_that_are_each_others_parent_are_a_circle(ctest_t *test) {
 static void t_the_row_at_fault_is_named(ctest_t *test) {
     static pageaddress_row rows[3];
     uint16_t bad = 9;
-    rows[0] = (pageaddress_row){"zero", "/a", "one", "t", "h", 0, 0};
-    rows[1] = (pageaddress_row){"one", "/b", "gone", "t", "h", 0, 0};
+    rows[0] = (pageaddress_row){"zero", "/a", "one", "t", "h", 0, 0, {0}, NULL};
+    rows[1] = (pageaddress_row){"one", "/b", "gone", "t", "h", 0, 0, {0}, NULL};
     CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_NO_PARENT);
     CHECK_EQ_U64(test, bad, 1);
     rows[1].parent = "one";
     CHECK_EQ_I64(test, pageaddress_sound(rows, 2, &bad), PAGEADDRESS_CIRCLE);
     CHECK_EQ_U64(test, bad, 1);
     rows[1].parent = "two";
-    rows[2] = (pageaddress_row){"two", "/c", "one", "t", "h", 0, 0};
+    rows[2] = (pageaddress_row){"two", "/c", "one", "t", "h", 0, 0, {0}, NULL};
     CHECK_EQ_I64(test, pageaddress_sound(rows, 3, &bad), PAGEADDRESS_CIRCLE);
     CHECK_EQ_U64(test, bad, 1);
 }

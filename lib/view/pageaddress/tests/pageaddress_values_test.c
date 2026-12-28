@@ -12,7 +12,7 @@ static bool address_taken(const char *pattern, const char *value) {
     pageaddress address;
     int shaped = snprintf(shape, sizeof shape, "/v/%s", pattern);
     int written = snprintf(full, sizeof full, "/v/%s", value);
-    row = (pageaddress_row){"v", shape, NULL, "t", "h", 0, 0};
+    row = (pageaddress_row){"v", shape, NULL, "t", "h", 0, 0, {0}, NULL};
     if (shaped < 0 || written < 0) return false;
     return pageaddress_read(&row, 1, core_str_from_cstr(full), &address);
 }

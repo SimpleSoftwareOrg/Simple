@@ -40,7 +40,7 @@ static void t_the_bar_has_room_for_the_width(ctest_t *test) {
         blockpage_kit *kit = menu_page(6, bars[index].wide);
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_menu"), bars[index].names);
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle _menu");
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_scroll _menu");
         CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_menu", "component"), menu_str("NavBar")));
         CHECK_EQ_STR(test, menu_label(kit, bars[index].wide < 360 ? "_go__3" : "_go__4"), "More");
     }
@@ -70,14 +70,31 @@ static void t_a_wide_page_is_one_column_of_840_beside_the_menu(ctest_t *test) {
         uint32_t wide;
         uint32_t column;
         uint32_t free;
-    } pages[] = {{4, 390, 1, 0}, {4, 768, 1, 0}, {4, 1135, 1, 0}, {4, 1136, 21, 1}, {4, 1440, 21, 8}, {1, 879, 1, 0}, {1, 880, 21, 1}, {1, 1280, 21, 11}};
+        uint32_t edges;
+    } pages[] = {{4, 390, 1, 0, 1},   {4, 768, 1, 0, 0}, {4, 1135, 1, 0, 0},  {4, 1136, 21, 1, 0},
+                 {4, 1440, 21, 8, 0}, {1, 879, 1, 0, 1}, {1, 880, 21, 1, 0}, {1, 1280, 21, 11, 0}};
     for (size_t index = 0; index < sizeof pages / sizeof *pages; index++) {
         blockpage_kit *kit = menu_page(pages[index].entries, pages[index].wide);
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_U64(test, menu_weight(kit, "_scroll"), pages[index].column);
         CHECK_EQ_U64(test, menu_weight(kit, "_beside"), pages[index].free);
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "_middle"), "_scroll _beside");
+        CHECK_EQ_U64(test, blockpage_kit_part(kit, "_middle") == NULL, pages[index].edges);
     }
+}
+
+static void t_the_list_of_a_phone_stands_alone_in_the_page(ctest_t *test) {
+    static const uint32_t widths[] = {320, 390, 599};
+    for (size_t index = 0; index < sizeof widths / sizeof *widths; index++) {
+        blockpage_kit *kit = menu_page(4, widths[index]);
+        CHECK(test, blockpage_kit_write(kit));
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_scroll _menu");
+        CHECK(test, blockpage_kit_part(kit, "_middle") == NULL && blockpage_kit_part(kit, "_beside") == NULL);
+        CHECK_EQ_U64(test, menu_weight(kit, "_scroll"), 1);
+    }
+    blockpage_kit *kit = menu_page(4, 600);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_side _middle");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_middle"), "_scroll _beside");
 }
 
 static void t_a_sixteenth_entry_is_left_out_with_a_word(ctest_t *test) {
@@ -88,7 +105,7 @@ static void t_a_sixteenth_entry_is_left_out_with_a_word(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, menu_label(kit, "_go__14"), "Nights");
     CHECK_EQ_STR(test, menu_label(kit, "_go__15"), "All pages");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 entry of the menu.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: entries of the menu.");
 }
 
 static const char *menu_lit(const char *route, const char *back, uint32_t wide) {
@@ -138,7 +155,8 @@ static void t_an_entry_that_is_not_sound_is_left_out(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_menu"), "_go__0 _go__1 _go__2");
     CHECK_EQ_STR(test, menu_label(kit, "_go__0"), "Nights and days");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/badge__1"), "7");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 2 entries of the menu, 1 way to another page.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"),
+                 "This page is too full to show everything. Left out: entries of the menu, ways to other pages.");
 }
 
 static void t_one_entry_makes_no_menu(ctest_t *test) {
@@ -146,7 +164,7 @@ static void t_one_entry_makes_no_menu(ctest_t *test) {
     for (size_t index = 0; index < sizeof widths / sizeof *widths; index++) {
         blockpage_kit *kit = menu_page(1, widths[index]);
         CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_menu") == NULL);
-        CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), "_middle");
+        CHECK_EQ_STR(test, blockpage_kit_children(kit, "root"), widths[index] == 360 ? "_scroll" : "_middle");
         kit = menu_page(2, widths[index]);
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_menu"), "_go__0 _go__1 _go__2");
@@ -204,7 +222,7 @@ static void t_a_page_without_ways_has_one_line_at_its_head(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title _again_row");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/as_of"), "As of 23:40");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/again"), "As of 23:40. Read again");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/again"), "As of 23:40. Load the page again");
     CHECK(test, blockpage_kit_shows(kit, "\"event\":{\"name\":\"_again\""));
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_again__t", "variant"), menu_str("caption")));
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_again__t", "juiTone"), menu_str("quiet")));
@@ -245,7 +263,7 @@ static void t_a_way_needs_an_address_and_a_word(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL && blockpage_kit_part(kit, "_ways") == NULL);
     kit->page.later = (blockpage_way){.says = menu_str("Sun 27 Dec")};
     CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL && blockpage_kit_part(kit, "_ways") == NULL);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 way to another page.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: ways to other pages.");
 }
 
 static void menu_check_way_tones(ctest_t *test, const blockpage_kit *kit) {
@@ -371,6 +389,7 @@ static void t_a_block_has_the_room_beside_the_menu(ctest_t *test) {
 CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_room_for_the_width},
             {"a_wide_page_has_its_menu_at_the_side", t_a_wide_page_has_its_menu_at_the_side},
             {"a_wide_page_is_one_column_of_840_beside_the_menu", t_a_wide_page_is_one_column_of_840_beside_the_menu},
+            {"the_list_of_a_phone_stands_alone_in_the_page", t_the_list_of_a_phone_stands_alone_in_the_page},
             {"a_sixteenth_entry_is_left_out_with_a_word", t_a_sixteenth_entry_is_left_out_with_a_word},
             {"a_page_outside_the_menu_lights_where_it_belongs", t_a_page_outside_the_menu_lights_where_it_belongs},
             {"an_entry_that_is_not_sound_is_left_out", t_an_entry_that_is_not_sound_is_left_out},

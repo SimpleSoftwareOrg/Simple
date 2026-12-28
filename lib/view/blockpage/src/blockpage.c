@@ -49,7 +49,7 @@ static bool put_one(blockpage_work *work) {
     if (sound && work->block->folded && !blockpage_block_denied(work)) return blockpage_line(work, NULL);
     if (sound && (work->build->folded >> work->index & 1) == 1) return blockpage_line(work, "too long for this page now.");
     if (sound && blockpage_block_whole(work)) return true;
-    return blockpage_line(work, work->full ? "too long for this page now." : "could not be shown just now.");
+    return blockpage_line(work, work->full ? "too long for this page now." : "could not be shown just now. Load the page again.");
 }
 
 bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch) {
@@ -98,7 +98,7 @@ bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena
         build->said = NULL;
     } else {
         build->body_members = 0;
-        build->said = work != NULL && work->full ? page_long : "This could not be shown just now.";
+        build->said = work != NULL && work->full ? page_long : "This could not be shown just now. Load the page again.";
     }
     return core_arena_reset_to(scratch, mark) && good;
 }

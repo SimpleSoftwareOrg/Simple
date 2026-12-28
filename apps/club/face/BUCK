@@ -278,9 +278,9 @@ c_test(name = "face_know_blocks_test", srcs = ["tests/face_know_blocks_test.c"],
 
 c_test(name = "face_collect_knowhow_test", srcs = ["tests/face_collect_knowhow_test.c"], deps = [":collect_day", ":know_stage", ":looks"])
 
-c_test(name = "face_bar_join_test", srcs = ["tests/face_bar_join_test.c"], deps = [":bar_stage", ":day_kit"])
+c_test(name = "face_bar_join_test", srcs = ["tests/face_bar_join_test.c"], deps = [":bar_stage", ":collect_day", ":day_kit"])
 
-c_test(name = "face_bar_blocks_test", srcs = ["tests/face_bar_blocks_test.c"], deps = [":bar_stage", ":day_kit"])
+c_test(name = "face_bar_blocks_test", srcs = ["tests/face_bar_blocks_test.c"], deps = [":bar_stage", ":collect_day", ":day_kit", ":looks"])
 
 c_test(name = "face_collect_bar_test", srcs = ["tests/face_collect_bar_test.c"], deps = [":bar_stage", ":collect_day", ":looks"])
 

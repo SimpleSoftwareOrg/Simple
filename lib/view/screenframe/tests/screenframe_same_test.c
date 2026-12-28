@@ -82,7 +82,7 @@ static void t_every_state_is_the_same(ctest_t *test) {
         same_page(kit);
     }
     CHECK_EQ_U64(test, same_missing, 0);
-    CHECK_EQ_STR(test, same_sum(), "fa5ab06c8da3815d");
+    CHECK_EQ_STR(test, same_sum(), "fa532e690e1fc135");
 }
 
 static void t_a_later_start_is_the_same(ctest_t *test) {
@@ -131,7 +131,7 @@ static void t_a_page_with_everything_around_it_is_the_same(ctest_t *test) {
         same_page(kit);
     }
     CHECK_EQ_U64(test, same_missing, 0);
-    CHECK_EQ_STR(test, same_sum(), "47517b8a85193011");
+    CHECK_EQ_STR(test, same_sum(), "144fd15da581b71f");
 }
 
 static const char *same_wide_row(void) {

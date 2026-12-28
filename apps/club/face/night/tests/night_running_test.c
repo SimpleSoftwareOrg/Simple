@@ -127,7 +127,7 @@ static void t_two_shifts_at_the_running_party_are_both_told(ctest_t *test) {
 static void t_not_read_is_a_trouble_and_not_asked_is_nothing(ctest_t *test) {
     CHECK(test, running_seed(1, "2026-12-05 09:05:00"));
     CHECK(test, night_kit_json_has(running_said((running_case){.state = NIGHT_FAILED}),
-                                    "Whether an earlier event is still running could not be read just now."));
+                                    "Whether an earlier event is still running could not be read just now. Load the page again."));
     CHECK(test, night_kit_json_has(running_said((running_case){.state = NIGHT_READ + 40}), "Whether an earlier event"));
     const char *said = running_said((running_case){.state = NIGHT_NOT_ASKED, .one_night = true});
     CHECK(test, !night_kit_json_has(said, "Still running") && night_kit_json_has(said, "\"before\":[]") && night_kit_json_has(said, "\"troubles\":[]"));

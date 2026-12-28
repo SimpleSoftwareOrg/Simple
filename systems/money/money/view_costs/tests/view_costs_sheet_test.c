@@ -158,7 +158,35 @@ static void t_a_share_of_an_unknown_door_says_so(ctest_t *test) {
     CHECK(test, says(sheet_written(KIT_DAY), "the door or its VAT is not known"));
 }
 
-CTEST_SUITE("view_costs_sheet", {"a_row_of_nothing_says_why", t_a_row_of_nothing_says_why},
+static bool costs_known(void) {
+    view_costs_sheet_read read = {.book = &kit_book, .venue = &kit_venue, .sales = &kit_sales_state,
+                                  .scratch = &sheet_scratch, .night = KIT_DAY};
+    return view_costs_sheet_known(&read);
+}
+
+static void t_a_rate_alone_is_not_a_known_cost(ctest_t *test) {
+    kit_reset();
+    CHECK(test, !costs_known() && !view_costs_sheet_known(NULL));
+    one_line_night(3000, 0, true);
+    CHECK(test, !costs_known());
+    (void)kit_entry((kit_said){1, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 700});
+    CHECK(test, costs_known());
+}
+
+static void t_a_shift_of_the_list_is_a_known_cost(ctest_t *test) {
+    (void)night_with_line(MONEY_COSTS_PER_PERSON_NIGHT, 5000);
+    CHECK(test, !costs_known());
+    kit_shift(1, KIT_BAR, 1, 5000);
+    CHECK(test, costs_known());
+    kit_reset();
+    kit_event(1, KIT_DAY, 1);
+    kit_shift(1, KIT_BAR, 1, 5000);
+    CHECK(test, !costs_known());
+}
+
+CTEST_SUITE("view_costs_sheet", {"a_rate_alone_is_not_known", t_a_rate_alone_is_not_a_known_cost},
+            {"a_shift_is_known", t_a_shift_of_the_list_is_a_known_cost},
+            {"a_row_of_nothing_says_why", t_a_row_of_nothing_says_why},
             {"another_pay_is_told", t_another_pay_at_the_shift_is_told}, {"people_have_quarters", t_people_have_quarters},
             {"a_cancelled_estimate", t_an_estimate_of_a_cancelled_event_is_left_out},
             {"a_share_of_an_unknown_door", t_a_share_of_an_unknown_door_says_so},

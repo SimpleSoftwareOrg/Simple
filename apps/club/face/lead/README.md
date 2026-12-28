@@ -30,7 +30,7 @@ Pure helper that writes the opening words for the "Tonight" page of the club fac
 | runs, `LEAD_SHIFT_UNKNOWN` (or 5..255) | Lantern Night | `Open until 05:00.` | empty |
 | before it | Lantern Night | `Tonight, 22:00 to 05:00.` | as above |
 | nothing tonight / all over | empty | `No event tonight.` / `The event of tonight is over.` / `The events of tonight are over.` | shift if `BEFORE`, `RUNNING`, or `OVER`; else `Next: Paper Boats, Fri 22 January.` or empty |
-| calendar not read | empty | `The events of tonight could not be read just now.` | shift if `BEFORE`, `RUNNING`, or `OVER`; else empty |
+| calendar not read | empty | `The events of tonight could not be read just now. Load the page again.` | shift if `BEFORE`, `RUNNING`, or `OVER`; else empty |
 
 - Missing parts are omitted with their connecting words (`Open now.`, `Tonight from 22:00.`, `Tonight until 05:00.`, `Tonight.`, `You work until 05:00.`, `You work 01:00 to 05:00.`, `You: Bar 2.`, `You work tonight.`).
 - `"You do not work tonight."` appears only for `LEAD_SHIFT_NONE`.

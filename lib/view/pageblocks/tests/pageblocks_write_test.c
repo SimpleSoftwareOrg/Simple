@@ -11,7 +11,7 @@ static void t_block_falls_back_to_line_when_arena_is_tight(ctest_t *test) {
     kit->reads[BLOCKS_LOANS].title_repeat = WRITE_TEST_REPEAT;
     kit->arena = WRITE_TEST_ARENA;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("could not be shown just now."));
+    CHECK(test, blocks_kit_says("could not be shown just now. Load the page again."));
     CHECK(test, !blocks_kit_says("abcdefghi "));
     CHECK(test, blocks_kit_sound());
 }

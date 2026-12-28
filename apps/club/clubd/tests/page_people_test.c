@@ -234,7 +234,7 @@ static bool people_says(const char *const *words, size_t count) {
 }
 
 static void t_a_page_has_its_title_and_the_way_back(ctest_t *test) {
-    static const char *const product[] = {"\"title\":\"Menu and prices\"", "House gin", "\"_back./bar\""};
+    static const char *const product[] = {"\"title\":\"Paper Moon\"", "House gin", "\"_back./bar\""};
     static const char *const article[] = {"\"title\":\"Closing the bar\"", "Wipe the counter.", "\"_back./knowhow\""};
     CHECK(test, people_club(PEOPLE_ON));
     CHECK(test, people_get(&people_pages[4], "page02") && people_says(product, 3));

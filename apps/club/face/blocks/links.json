@@ -8,6 +8,7 @@
   "needs_place": "",
   "self_titled": false,
   "quiet": false,
+  "card": true,
   "icon": "arrowForward",
   "settings": [],
   "sources": [],
