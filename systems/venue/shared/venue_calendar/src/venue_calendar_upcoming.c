@@ -33,7 +33,7 @@ size_t venue_calendar_past(const venue_calendar_calendar *calendar, const venue_
                            const venue_calendar_entry **out, size_t cap) {
     size_t count = 0;
     if (calendar == NULL || filter == NULL || out == NULL || cap == 0) return 0;
-    for (size_t index = 0; index < VENUE_CALENDAR_EVENTS_CAP; index++) {
+    for (size_t index = VENUE_CALENDAR_EVENTS_CAP; index-- > 0;) {
         if (is_over(&calendar->events[index], filter)) {
             count = venue_calendar_insert_newest(&calendar->events[index], out, count, cap);
         }
