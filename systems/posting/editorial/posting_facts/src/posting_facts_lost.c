@@ -231,8 +231,7 @@ static void note_rule_all_quiet(const posting_view_facts *facts, const posts_ent
         return;
     }
     if (!posting_facts_all_days_quiet(facts, entry)) return;
-    step->todo = posting_answer_lines_all_quiet_todo(step);
-    if (step->names_a_day != 0u) step->sends = 0u;
+    *step = lost_words_quiet_text(true, *step);
 }
 
 static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {

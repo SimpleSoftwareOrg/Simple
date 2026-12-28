@@ -60,6 +60,19 @@ static bool posting_ask_clear_withdrawn(const posting_ask_run *run, editorial_no
     return true;
 }
 
+static bool say_reject_stale(const posting_ask_run *run, const posts_entry *entry, bool is_withdraw) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    approval_words_post post;
+    bool all_quiet;
+    if (is_withdraw || entry->state != EDITORIAL_POST_STALE_STATE) return false;
+    post = posting_ask_judge(run, entry)->post;
+    all_quiet = schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000);
+    post.for_send = 0u;
+    if (!approval_words_refuse_stale_reject(&words, &post, &run->scratch->gate.approval, all_quiet)) return false;
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
+    return true;
+}
+
 static void submit_note_target(const posting_ask_run *run, editorial_note_wanted *event,
                                core_str_t note, bool is_withdraw) {
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
@@ -70,6 +83,7 @@ static void submit_note_target(const posting_ask_run *run, editorial_note_wanted
     if (is_withdraw && posting_ask_refuse_out_of_reach(run, entry, "Not withdrawn: ")) return;
     if (is_withdraw && posting_ask_clear_withdrawn(run, event, entry)) return;
     if (!posting_ask_note_state_ok(run, entry, is_withdraw)) {
+        if (say_reject_stale(run, entry, is_withdraw)) return;
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
         return;
     }

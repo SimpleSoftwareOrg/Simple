@@ -13,10 +13,12 @@ static advice_stats advice_counts;
 static advice_report_fn advice_reporter;
 
 void advice_stats_reset(void) {
+    advice_case_mark();
     memset(&advice_counts, 0, sizeof advice_counts);
 }
 
 const advice_stats *advice_stats_get(void) {
+    advice_case_mark();
     return &advice_counts;
 }
 
@@ -36,7 +38,12 @@ void advice_bump_histories(void) {
     advice_counts.histories += 1u;
 }
 
+void advice_bump_other_post(void) {
+    advice_counts.other_post += 1u;
+}
+
 void advice_set_reporter(advice_report_fn reporter) {
+    advice_case_mark();
     advice_reporter = reporter;
 }
 
@@ -65,6 +72,7 @@ static size_t advice_clip_way(const char *cursor, const char *split, char *out) 
 }
 
 bool advice_split_ways(const char *sentence, advice_way *ways, size_t *out_count) {
+    advice_case_mark();
     const char *cursor = sentence;
     size_t count = 0u;
     while (*cursor != '\0' && count < ADVICE_MAX_WAYS) {
@@ -82,8 +90,10 @@ bool advice_split_ways(const char *sentence, advice_way *ways, size_t *out_count
 }
 
 void advice_emit_finding(ctest_t *test, const advice_context *context, uint8_t kind, const char *detail) {
+    advice_case_mark();
     advice_counts.findings += 1u;
     advice_counts.unexpected += 1u;
+    advice_remember_finding(context, kind);
     if (advice_reporter != NULL) {
         advice_reporter(test, context, kind, detail);
         return;
@@ -167,6 +177,10 @@ static void advice_check_followed_line(ctest_t *test, advice_context *context,
                                        const char *line, const char *post_hex) {
     const char *start = NULL;
     size_t count = 0u;
+    if (advice_needs_lead_check(line) && advice_row_is_other_post(line)) {
+        advice_bump_other_post();
+        return;
+    }
     if (!advice_is_followed_lead(line, post_hex, &start)) {
         return;
     }
@@ -186,6 +200,7 @@ static void advice_check_followed_reply(ctest_t *test, advice_context *context,
         memcpy(advice_fol_row, cursor, copy);
         advice_fol_row[copy] = '\0';
         cursor += len + (cursor[len] == '\n' ? 1u : 0u);
+        advice_check_claims(test, context, advice_fol_row);
         advice_check_followed_line(test, context, advice_fol_row, post_hex);
     }
 }
@@ -210,6 +225,7 @@ static void advice_probe_followed(ctest_t *test, const char *post_hex) {
 }
 
 void advice_check_followed_history(ctest_t *test, const char *history, uint32_t delay_s) {
+    advice_case_mark();
     char post_hex[WALK_HEX];
     memset(&advice_fol_ctx, 0, sizeof advice_fol_ctx);
     (void)snprintf(advice_fol_ctx.history, sizeof advice_fol_ctx.history, "%s", history);
@@ -223,6 +239,7 @@ void advice_check_followed_history(ctest_t *test, const char *history, uint32_t 
 }
 
 void advice_check_followed_slice(ctest_t *test, const char *start, const char *firsts, const char *seconds) {
+    advice_case_mark();
     char history[ADVICE_MAX_HISTORY];
     for (const char *first = firsts; *first != '\0'; first++) {
         (void)snprintf(history, sizeof history, "%s%c", start, *first);
@@ -236,6 +253,7 @@ void advice_check_followed_slice(ctest_t *test, const char *start, const char *f
 }
 
 void advice_check_followed_stories(ctest_t *test, const char *const *stories, size_t count) {
+    advice_case_mark();
     for (size_t index = 0u; index < count; index++) {
         advice_check_followed_history(test, stories[index], 0u);
         advice_check_followed_history(test, stories[index], ADVICE_PAIR_DELAY_S);
@@ -243,6 +261,7 @@ void advice_check_followed_stories(ctest_t *test, const char *const *stories, si
 }
 
 void advice_check_pair_slice(ctest_t *test, const char *start, const char *firsts, const char *seconds) {
+    advice_case_mark();
     char history[ADVICE_MAX_HISTORY];
     for (const char *first = firsts; *first != '\0'; first++) {
         (void)snprintf(history, sizeof history, "%s%c", start, *first);
@@ -256,6 +275,7 @@ void advice_check_pair_slice(ctest_t *test, const char *start, const char *first
 }
 
 void advice_check_stories(ctest_t *test, const char *const *stories, size_t count) {
+    advice_case_mark();
     for (size_t index = 0u; index < count; index++) {
         advice_check_core_history(test, stories[index], 0u);
         advice_check_core_history(test, stories[index], ADVICE_PAIR_DELAY_S);
@@ -263,6 +283,7 @@ void advice_check_stories(ctest_t *test, const char *const *stories, size_t coun
 }
 
 void advice_run_followed_pairs(ctest_t *test, const char *start, const char *firsts) {
+    advice_case_mark();
     static const char SECONDS[] = "qmRHPVdUFwerSs~<";
     advice_stats_reset();
     advice_set_reporter(NULL);
