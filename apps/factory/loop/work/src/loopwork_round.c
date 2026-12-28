@@ -189,6 +189,18 @@ static bool loopwork_read_rows(loopwork *work) {
            || loopwork_fail(work, "runs", core_str_from_cstr("too many lines"));
 }
 
+static looppick_view loopwork_view(const loopwork *work) {
+    const uint32_t at_work = loopread_count_working(core_str_from_cstr(work->runs_text));
+    const int64_t full_until = at_work < work->state.at_work ? 0 : work->state.full_until;
+    return (looppick_view){.conf = &work->conf,
+                           .order = &work->order,
+                           .rows = &work->rows,
+                           .hold = core_str_from_cstr(work->hold),
+                           .now = loopwork_now(work),
+                           .full_until = full_until,
+                           .at_work = at_work};
+}
+
 static bool loopwork_look(loopwork *work) {
     loopworld_room room;
     core_str_t text;
@@ -200,8 +212,7 @@ static bool loopwork_look(loopwork *work) {
         return loopwork_fail(work, "the room is not known", work->conf.text[LOOPCONF_DISK]);
     }
     (void)loopwork_read_hold(work);
-    work->state = (looppick_view){.conf = &work->conf, .order = &work->order, .rows = &work->rows, .hold = core_str_from_cstr(work->hold)};
-    work->state.now = loopwork_now(work);
+    work->state = loopwork_view(work);
     work->state.disk_gb = room.disk_gb;
     work->state.memory_gb = room.memory_gb;
     return true;

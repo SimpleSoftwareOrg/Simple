@@ -91,15 +91,12 @@ calendar_view_title calendar_view_name(const venue_calendar_entry *entry) {
     core_str_t raw = calendar_view_padded(entry->name, sizeof entry->name);
     if (raw.len == 0u) return calendar_view_copy_title(empty, sizeof empty - 1u, false);
     size_t prefix = calendar_view_utf8_prefix(raw);
-    if (raw.len < VENUE_CALENDAR_TEXT) {
-        if (prefix < raw.len) return calendar_view_copy_title(broken, sizeof broken - 1u, false);
-        return calendar_view_copy_title(raw.ptr, raw.len, false);
-    }
     const unsigned char *bytes = (const unsigned char *)raw.ptr;
-    if (prefix < raw.len && !calendar_view_cut_tail(bytes + prefix, raw.len - prefix)) {
-        return calendar_view_copy_title(broken, sizeof broken - 1u, false);
-    }
-    return calendar_view_copy_title(raw.ptr, calendar_view_trim_end(raw.ptr, prefix), true);
+    bool torn = raw.len == VENUE_CALENDAR_TEXT && calendar_view_cut_tail(bytes + prefix, raw.len - prefix);
+    if (prefix < raw.len && !torn) return calendar_view_copy_title(broken, sizeof broken - 1u, false);
+    size_t kept = 0;
+    bool cut = venue_calendar_name_cut(raw, &kept);
+    return calendar_view_copy_title(raw.ptr, kept, cut);
 }
 
 void calendar_view_shorten(calendar_view_title *name) {
