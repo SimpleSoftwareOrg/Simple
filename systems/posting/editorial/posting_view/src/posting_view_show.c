@@ -56,7 +56,10 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
 }
 
 bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead) {
-    const week_words_ask ask = {.post_id = post_id, .now_utc = facts->now_utc, .lead = lead};
+    const posts_entry *entry = posts_find(facts->posts, post_id);
+    const bool has_days = entry != NULL && posting_approval_has_no_event(entry->event_id);
+    const week_words_ask ask = {.post_id = post_id, .now_utc = facts->now_utc, .lead = lead, .due_utc = entry == NULL ? 0 : entry->due_utc,
+                                .start_utc = has_days ? entry->event_start_utc : 0};
     return facts->alerts != NULL && week_words_put(buf, &facts->alerts->week, &ask);
 }
 

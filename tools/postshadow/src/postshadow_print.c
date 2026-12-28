@@ -148,6 +148,7 @@ static void append_diff_kinds(print_writer *writer, uint8_t mask) {
     if ((mask & POSTSHADOW_DIFF_MISSING) != 0) append_kind_word(writer, &first, "missing");
     if ((mask & POSTSHADOW_DIFF_EXTRA) != 0) append_kind_word(writer, &first, "extra");
     if ((mask & POSTSHADOW_DIFF_CLOSED) != 0) append_kind_word(writer, &first, "closed_here");
+    if ((mask & POSTSHADOW_DIFF_HELD) != 0) append_kind_word(writer, &first, "held_here");
 }
 
 typedef struct text_line_span {
@@ -217,6 +218,14 @@ static void postshadow_put_pair_closed(const postshadow_pair *pair, print_writer
     writer_put_bytes(writer, hex, sizeof hex);
 }
 
+static void postshadow_put_pair_held(const postshadow_pair *pair, print_writer *writer) {
+    char hex[EDITORIAL_ID_BYTES * 2];
+    if ((pair->diff_mask & POSTSHADOW_DIFF_HELD) == 0) return;
+    postshadow_hex_lower(pair->post_id, hex);
+    writer_put_cstr(writer, " held_post=");
+    writer_put_bytes(writer, hex, sizeof hex);
+}
+
 static void format_pair_header(const postshadow_print_ctx *ctx, const postshadow_pair *pair, print_writer *writer) {
     char chan_label[POSTSHADOW_CHANNEL_LABEL_MAX];
     postshadow_put_pair_id(pair, writer);
@@ -233,6 +242,7 @@ static void format_pair_header(const postshadow_print_ctx *ctx, const postshadow
     }
     postshadow_put_pair_off(pair, writer);
     postshadow_put_pair_closed(pair, writer);
+    postshadow_put_pair_held(pair, writer);
     postshadow_put_pair_day(ctx, pair, writer);
 }
 
@@ -284,6 +294,9 @@ static bool postshadow_emit_uncompared(const postshadow_print_ctx *ctx) {
     if (!postshadow_emit_number(ctx, report->left_here, " posts here have no published record and lie in no compared week, or have no time")) return false;
     if (!postshadow_emit_number(ctx, report->sent_but_closed,
                                 " published records are of posts that a person closed here: the other publisher sent them, Simple would not")) return false;
+    if (!postshadow_emit_number(ctx, report->held_here,
+                                " published records have a post here that was held, because its event changed or its yes ended: "
+                                "Simple would have sent nothing")) return false;
     return postshadow_emit_number(ctx, report->closed_here, " posts are closed here (stale, rejected or withdrawn) and not compared");
 }
 

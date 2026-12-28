@@ -130,7 +130,7 @@ static loopcli_end loopcli_tell_no(const loopcli *cli, const char *number) {
     for (uint32_t index = 0; index < cli->work->book.tickets; index++) {
         const loopbook_ticket *ticket = &cli->work->book.ticket[index];
         if (ticket->run != (int64_t)run) continue;
-        if (ticket->state == LOOPBOOK_READING || ticket->state == LOOPBOOK_YES) return LOOPCLI_DONE;
+        if (ticket->state == LOOPBOOK_READING || ticket->state == LOOPBOOK_YES || loopbook_is_open(ticket)) return LOOPCLI_DONE;
         if (loopcli_has_begun(ticket->state)) words = "too late, publishing has begun";
     }
     (void)loopcli_trouble(cli, words);

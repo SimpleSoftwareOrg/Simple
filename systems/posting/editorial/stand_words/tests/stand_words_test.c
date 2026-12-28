@@ -131,6 +131,20 @@ static void t_stand_words_a_week_that_changed(ctest_t *test) {
     CHECK(test, strstr(stand_words_of_week(&facts)->todo, "until the event is over") == NULL);
 }
 
+static void t_stand_words_a_week_that_changed_beside_a_waiting_change(ctest_t *test) {
+    post_step_facts facts = stand_words_facts(POST_STEP_TEXT_APPROVED, POST_STEP_PLACE_SAME);
+    facts.value[POST_STEP_RECORD] = POST_STEP_RECORD_WAITS;
+    CHECK(test, stand_words_of_week(&facts) == NULL);
+    facts.value[POST_STEP_CAN_EDIT] = POST_STEP_NO;
+    CHECK(test, strstr(stand_words_of_week(&facts)->todo, "correct it there by hand; this row ends with its week") != NULL);
+    facts.value[POST_STEP_CAN_EDIT] = POST_STEP_YES;
+    facts.value[POST_STEP_NUMBER] = POST_STEP_NUMBER_TYPED;
+    CHECK(test, strstr(stand_words_of_week(&facts)->todo, "correct it there by hand; this row ends with its week") != NULL);
+    facts.value[POST_STEP_NUMBER] = POST_STEP_NUMBER_KNOWN;
+    facts.value[POST_STEP_RECORD] = POST_STEP_RECORD_LOST;
+    CHECK(test, strstr(stand_words_of_week(&facts)->todo, "first settle the last change of this post") != NULL);
+}
+
 static void t_stand_words_the_rest_has_words_elsewhere(ctest_t *test) {
     const post_step_facts facts = stand_words_facts(POST_STEP_TEXT_CURRENT, POST_STEP_PLACE_SAME);
     CHECK(test, stand_words_of(&facts) == NULL);
@@ -146,4 +160,5 @@ CTEST_SUITE("stand_words", {"every_row_says_what_to_do", t_stand_words_every_row
             {"an_approved_text_that_cannot_go_out", t_stand_words_an_approved_text_that_cannot_go_out},
             {"promises_an_end_only_when_there_is_one", t_stand_words_promises_an_end_only_when_there_is_one},
             {"a_week_that_changed", t_stand_words_a_week_that_changed},
+            {"a_week_that_changed_beside_a_waiting_change", t_stand_words_a_week_that_changed_beside_a_waiting_change},
             {"the_rest_has_words_elsewhere", t_stand_words_the_rest_has_words_elsewhere})

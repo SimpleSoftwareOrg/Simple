@@ -14,15 +14,27 @@ enum {
                      CALENDAR_IMAGES_MAX * CALENDAR_IMAGE_ROW_BYTES
 };
 
+static post_week_change pc_week_change(posting_content_state *state, uint32_t slot) {
+    return (post_week_change){.posts = state->posts, .before = post_week_look(&state->events[slot]),
+                              .now_utc = posting_event_times_now(&state->times), .slot = slot};
+}
+
+static post_week_change pc_week_before(posting_content_state *state, const posting_content_event *event) {
+    return pc_week_change(state, posting_event_book_find(state->events, event->event_id));
+}
+
 static posting_content_event *reset_or_get_event(posting_content_state *state, const ev_head *head, posting_event_fact fact) {
     posting_event_book_seats seats = {.events = state->events, .times = &state->times, .posts = state->posts, .dropped = &state->events_dropped};
     uint8_t before[CALENDAR_ID_BYTES];
+    post_week_change change;
     uint32_t slot;
     fact.source_seq = ev_source_seq(head);
     fact.time_us = head->time_us;
     slot = posting_event_times_take(&state->times, &fact) ? posting_event_book_place(&seats, &fact) : PC_NO_SLOT;
     if (slot == PC_NO_SLOT) return NULL;
     memcpy(before, state->events[slot].event_id, sizeof before);
+    change = pc_week_change(state, slot);
+    if (memcmp(before, fact.event_id, sizeof before) != 0) post_week_gone(&change);
     posting_event_book_open(&state->events[slot], fact.event_id, pc_take_order(state));
     if (memcmp(before, fact.event_id, sizeof before) != 0) {
         pc_keep_hashes_of_event(state, before);
@@ -43,6 +55,7 @@ static void take_core(posting_content_event *dest, const calendar_event_set *eve
 void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar_event_set *event) {
     posting_content_state *state = raw;
     posting_content_event *dest;
+    post_week_change change;
     if (pc_all_zero(event->event_id, CALENDAR_ID_BYTES) || event->end_utc <= event->start_utc ||
         !pc_all_zero(event->reserved, sizeof event->reserved)) {
         pc_bump_unapplied(state);
@@ -51,7 +64,9 @@ void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .end_utc = event->end_utc,
                                                                   .kind = POSTING_EVENT_CORE});
     if (dest == NULL) return;
+    change = pc_week_before(state, dest);
     take_core(dest, event);
+    post_week_changed(&change, dest);
     pc_note_changes(state, head->time_us);
     pc_keep_hashes_of_event(state, event->event_id);
 }
@@ -72,11 +87,14 @@ void posting_content_book_on_ename(void *raw, const ev_head *head, const calenda
                                    ev_bytes tail) {
     posting_content_state *state = raw;
     posting_content_event *dest;
+    post_week_change change;
     if (!pc_short_text_valid(event, tail)) { pc_bump_unapplied(state); return; }
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_NAME});
     if (dest == NULL) return;
+    change = pc_week_before(state, dest);
     pc_store_short_text(dest->name, &dest->name_len, event, tail);
     dest->has_name = 1;
+    post_week_changed(&change, dest);
     pc_note_changes(state, head->time_us);
     pc_keep_hashes_of_event(state, event->event_id);
 }
@@ -150,8 +168,12 @@ void posting_content_book_on_edrop(void *raw, const ev_head *head, const calenda
     posting_event_fact fact = {.event_id = event->event_id, .source_seq = ev_source_seq(head), .time_us = head->time_us,
                                .kind = POSTING_EVENT_REMOVED};
     uint32_t slot = pc_find_event(state, event->event_id);
+    post_week_change change;
     if (!posting_event_times_take(&state->times, &fact) || slot == PC_NO_SLOT) return;
+    change = pc_week_change(state, slot);
     posting_event_book_forget(&state->events[slot], &state->times);
+    if (state->events[slot].has_core == 0) post_week_gone(&change);
+    else post_week_changed(&change, &state->events[slot]);
     pc_keep_hashes_of_event(state, event->event_id);
 }
 

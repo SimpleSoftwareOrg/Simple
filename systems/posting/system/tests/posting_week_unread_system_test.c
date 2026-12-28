@@ -119,7 +119,7 @@ static void unread_week(ctest_t *test, uint8_t is_batched) {
     unread_approve(test, 0u);
     unread_approve(test, 1u);
     CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
-    approval_kit_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
+    approval_kit_other_brand_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
 }
 
 static void t_an_approved_post_that_waits_for_its_week_is_unread(ctest_t *test) {
@@ -154,7 +154,7 @@ static void t_a_stopped_channel_asks_to_read_before_it_is_switched_on(ctest_t *t
     unread_compose(test, 1u);
     unread_approve(test, 1u);
     CHECK(test, unread_tool(test, POSTING_TOOL_SCHEDULE, 1u, ",\"at\":\"2027-01-16 10:00\""));
-    approval_kit_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
+    approval_kit_other_brand_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
     const char *row = unread_alert(test, "kind=channel_halted");
     const char *read = strstr(row, ", then first read post ");
     CHECK(test, strstr(row, " (and 1 more) with show") != NULL);
@@ -174,7 +174,7 @@ static void unread_correct(ctest_t *test) {
     CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
     CHECK(test, unread_tool(test, POSTING_TOOL_EDIT, 0u, ",\"text\":\"Week 0 corrected\""));
     unread_approve(test, 0u);
-    approval_kit_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
+    approval_kit_other_brand_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
 }
 
 static void t_the_overview_names_the_post_before_the_switch(ctest_t *test) {

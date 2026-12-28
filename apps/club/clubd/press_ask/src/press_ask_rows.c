@@ -28,6 +28,7 @@ static const press_ask_label PRESS_ASK_LABELS[] = {
     {.row = "state: ", .says = "State: "},       {.row = "needs: ", .says = "Needs: "},       {.row = "proposed: ", .says = "Proposed: "},
     {.row = "images: ", .says = "Picture: "},   {.row = "week: ", .says = "In the week: "},
     {.row = "picture: ", .says = "Picture online: "}, {.row = "plan lost", .says = "Plan lost"}, {.row = "hidden: ", .says = "Hidden: "},
+    {.row = "not sent: ", .says = "Not sent: "},
     {.row = "", .says = ""},
 };
 

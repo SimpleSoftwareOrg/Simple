@@ -45,12 +45,13 @@ static void posting_alerts_week_row(posting_alerts_state *state, const ev_head *
     const week_watch_since since = {.post = post, .mark = week_watch_row_mark(post),
                                     .now_utc = head->time_us / WEEK_WATCH_US_PER_S};
     uint32_t count = week_watch_changes(&state->week, &since, changes, WEEK_ROW_CHANGES);
+    const bool is_wanted = count > 0u || post->newest == WEEK_WATCH_NEWEST_HELD;
     bool is_open = posting_alerts_is_open(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
     req.limit_s = week_row_mark_of_own(changes, count, post->brand);
-    req.reason = req.limit_s != 0u ? WEEK_ROW_OWN_BRAND : WEEK_ROW_OTHER_BRANDS;
-    if (is_open && count > 0u && open != NULL && open->limit_s == req.limit_s) return;
+    req.reason = req.limit_s != 0u || count == 0u ? WEEK_ROW_OWN_BRAND : WEEK_ROW_OTHER_BRANDS;
+    if (is_open && is_wanted && open != NULL && open->limit_s == req.limit_s) return;
     if (is_open) posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
-    if (count > 0u) posting_alerts_raise(state, &req);
+    if (is_wanted) posting_alerts_raise(state, &req);
 }
 
 static void posting_alerts_week_left_out_row(posting_alerts_state *state, const ev_head *head) {
@@ -106,6 +107,10 @@ static void posting_alerts_week_dropped(posting_alerts_state *state, const uint8
     posting_alerts_close_subject(state, POSTING_ALERT_WEEK_CHANGED, post_id);
 }
 
+void posting_alerts_week_held(posting_alerts_state *state, const ev_head *head, const uint8_t *post_id) {
+    if (week_watch_held(&state->week, post_id)) posting_alerts_week_row_of(state, head, post_id);
+}
+
 void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_head *head,
                                          const editorial_post_drafted *event, ev_bytes tail) {
     posting_alerts_drafted_rows(state, head, event);
@@ -137,7 +142,7 @@ void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head 
     posting_alerts_live_rows(state, head, event);
     link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
     if (link == NULL) return;
-    week_watch_online(&state->week, link->post_id);
+    week_watch_online(&state->week, link->post_id, event->pub_id);
     posting_alerts_week_row_of(state, head, link->post_id);
 }
 

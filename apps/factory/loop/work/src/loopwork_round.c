@@ -120,6 +120,10 @@ static bool loopwork_is_untold(loopwork *work, const loopbook_ticket *ticket) {
     return work->seen && work->view.untold && loopwork_since_end(work, ticket) < LOOPWORK_UNTOLD_MS;
 }
 
+static bool loopwork_has_patch(looprules_kind kind) {
+    return kind == LOOPRULES_PUBLISHED || kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISH;
+}
+
 static bool loopwork_at_works(loopwork *work, loopbook_ticket *ticket) {
     looprules_kind kind;
     if (!loopwork_look_at(work, ticket->run)) return false;
@@ -127,8 +131,8 @@ static bool loopwork_at_works(loopwork *work, loopbook_ticket *ticket) {
     kind = loopwork_ending(work);
     if (kind == LOOPRULES_PERSON && ticket->stopping) kind = LOOPRULES_LOST;
     if (kind == LOOPRULES_WORKS) return true;
-    if (kind == LOOPRULES_PUBLISHED) return loopwork_ask_reading(work, ticket);
-    if (kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISH) return loopwork_check(work, ticket);
+    if (kind == LOOPRULES_PUBLISHED && !loopwork_checks_first(work, ticket)) return loopwork_ask_reading(work, ticket);
+    if (loopwork_has_patch(kind)) return loopwork_check(work, ticket);
     return loopwork_say_ended(work, ticket, kind);
 }
 
@@ -301,6 +305,7 @@ static void loopwork_watch(loopwork *work, uint32_t index, bool goes_on) {
 
 static bool loopwork_go_on(loopwork *work, loopbook_ticket *ticket) {
     loopwork_step step;
+    if (loopwork_steps[ticket->state] == NULL) return true;
     if (!loopwork_leave_pull(work, ticket)) return false;
     step = loopwork_steps[ticket->state];
     return step == NULL || step(work, ticket);
@@ -317,9 +322,10 @@ static void loopwork_walk(loopwork *work, core_buf_t *troubles) {
         work->rested = false;
         work->quiet = false;
         work->box.said[0] = '\0';
-        if (loopwork_steps[ticket->state] == NULL) continue;
+        if (loopwork_steps[ticket->state] == NULL && ticket->open_run == 0) continue;
         loopwork_say_looks(work, ticket->issue);
         goes_on = loopwork_go_on(work, ticket) || work->held;
+        goes_on = loopwork_withdraw(work, ticket) && goes_on;
         if (!goes_on) loopwork_add_trouble(work, troubles, ticket->issue);
         loopwork_watch(work, index, goes_on);
     }

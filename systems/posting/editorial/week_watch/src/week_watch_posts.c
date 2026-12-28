@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/week_watch/src/week_watch_internal.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 static uint32_t week_watch_post_slot(const week_watch_state *state, const uint8_t *post_id) {
     for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
@@ -110,6 +111,7 @@ void week_watch_text(week_watch_state *state, const week_watch_written *written)
     }
     week_watch_forget_left_out(state, written->post_id);
     post->revision = written->revision;
+    post->newest = WEEK_WATCH_NEWEST_WAITS;
     post->brand = written->brand;
     post->channel = written->channel;
     post->start_utc = written->start_utc;
@@ -120,12 +122,31 @@ void week_watch_text(week_watch_state *state, const week_watch_written *written)
 
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_post_slot(state, post_id);
-    if (slot < WEEK_WATCH_POSTS) state->posts[slot].sent = state->posts[slot].written;
+    if (slot >= WEEK_WATCH_POSTS) return;
+    week_watch_take_mark(state, state->posts[slot].start_utc, &state->posts[slot].written);
+    state->posts[slot].sent = state->posts[slot].written;
+    if (state->posts[slot].newest == WEEK_WATCH_NEWEST_HELD) state->posts[slot].newest = WEEK_WATCH_NEWEST_WAITS;
 }
 
-void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
+bool week_watch_held(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
     uint32_t slot = week_watch_post_slot(state, post_id);
-    if (slot < WEEK_WATCH_POSTS) state->posts[slot].online = state->posts[slot].sent;
+    if (slot >= WEEK_WATCH_POSTS || state->posts[slot].online.set == 0) return false;
+    if (state->posts[slot].newest == WEEK_WATCH_NEWEST_ONLINE) return false;
+    state->posts[slot].newest = WEEK_WATCH_NEWEST_HELD;
+    return true;
+}
+
+static void week_watch_came_online(week_watch_post *post, const uint8_t *pub_id) {
+    uint8_t newest_id[WEEK_WATCH_ID_BYTES];
+    post->online = post->sent;
+    if (!publications_key(post->post_id, post->revision, post->channel, newest_id)) return;
+    if (week_watch_same_id(newest_id, pub_id)) post->newest = WEEK_WATCH_NEWEST_ONLINE;
+}
+
+void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
+                       const uint8_t pub_id[WEEK_WATCH_ID_BYTES]) {
+    uint32_t slot = week_watch_post_slot(state, post_id);
+    if (slot < WEEK_WATCH_POSTS) week_watch_came_online(&state->posts[slot], pub_id);
 }
 
 void week_watch_editing(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
@@ -138,7 +159,7 @@ const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[W
     for (uint32_t index = 0; index < WEEK_WATCH_POSTS; index++) {
         week_watch_post *post = &state->posts[index];
         if (post->used == 0 || !week_watch_same_id(post->edit_pub, pub_id)) continue;
-        post->online = post->sent;
+        week_watch_came_online(post, pub_id);
         return post->post_id;
     }
     return NULL;
@@ -157,7 +178,15 @@ bool week_watch_rejected(week_watch_state *state, const uint8_t post_id[WEEK_WAT
         return false;
     }
     state->posts[slot].sent = state->posts[slot].online;
+    state->posts[slot].newest = WEEK_WATCH_NEWEST_ONLINE;
     return true;
+}
+
+bool week_watch_changed_after_yes(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc) {
+    const week_watch_post *post = week_watch_find(state, post_id);
+    week_watch_change first;
+    if (post == NULL) return false;
+    return week_watch_changes(state, &(week_watch_since){.post = post, .mark = &post->sent, .now_utc = now_utc}, &first, 1u) > 0u;
 }
 
 const week_watch_mark *week_watch_row_mark(const week_watch_post *post) {

@@ -138,7 +138,7 @@ static void club_trial_week_withdrawn_and_moved(ctest_t *test) {
     CHECK_EQ_U64(test, reply.report->total.match, 5u);
     CHECK_EQ_U64(test, reply.report->total.missing, 1u);
     CHECK_EQ_U64(test, reply.report->sent_but_closed, 0u);
-    CHECK(test, club_trial_has_text(reply.stdout_text, "missing,closed_here"));
+    CHECK(test, club_trial_has_text(reply.stdout_text, "missing,held_here"));
 }
 
 static void club_trial_week_weekly_other_channel(ctest_t *test) {

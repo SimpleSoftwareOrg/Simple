@@ -99,6 +99,7 @@ typedef struct loopwork {
     int64_t unknown_neighbour;
     uint32_t unchecked;
     int64_t said_stays;
+    int64_t for_person[LOOPBOOK_TICKETS];
     loopwork_wait wait[LOOPWORK_LATER];
     core_arena_t arena[LOOPWORK_STORES];
     core_arena_t large;
