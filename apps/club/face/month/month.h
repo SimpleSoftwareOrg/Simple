@@ -14,7 +14,9 @@ typedef struct month_ask {
     int64_t now_utc;
     uint8_t coming_state;
     uint8_t past_state;
-    uint8_t reserved[6];
+    bool coming_cut;
+    bool past_cut;
+    uint8_t reserved[4];
 } month_ask;
 
 extern const rows_table month_table;

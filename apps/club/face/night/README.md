@@ -31,9 +31,9 @@ Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
 | `MINE`, `mine` in `EVENT` | `id` (shift id), `text` (`work_words`): only the asker's own shift | open |
 | `MINE_NOTE`, `mine_notes` in `EVENT` | `text` (notes of matching shifts in order) | open |
 | `WAY`, `ways` | `id` (`night`), `to` (link to the night), when the night has an event | open |
-| `LEAD`, `lead` | `id`, `title` (0 or 1 row, omitted with `one_night` or when `lead` refuses) | open |
-| `LEAD_OPEN`, `open_rows` in `LEAD` | `id`, `text` (opening hours), `to` (link to the night when an event of this night exists) | open |
-| `LEAD_LINE`, `lines` in `LEAD` | `text` (plain opening line when no button, and optional own-work / next line) | open |
+| `LEAD`, `lead` | `id` (0 or 1 row, omitted with `one_night` or when `lead` refuses) | open |
+| `LEAD_OPEN`, `open_rows` in `LEAD` | `id`, `when`, `title`, `opens`, `to` (link to the night of the event that leads: a party of the night before leads to its own night) | open |
+| `LEAD_LINE`, `lines` in `LEAD` | `text`: the opening words when nothing can be opened, cancelled events, the asker's own work | open |
 
 Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or empty source cells are omitted. Any `CALENDAR_VIEW_SHAPE_NIGHT_EVENT` rest count is forwarded as `EVENT` rest, together with any calendar event rows beyond the first 40.
 

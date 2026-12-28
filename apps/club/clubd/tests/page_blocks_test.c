@@ -124,11 +124,14 @@ static void t_an_address_without_a_page_says_so(ctest_t *test) {
 }
 
 static void t_a_list_goes_on_behind_its_last_row(ctest_t *test) {
+    static const int64_t four_nights_later = 1800334800;
     CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
-    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights?after=b4.e1000000-0000-0000-0000-000000000003&wide=412&line=38", "page02"), 200);
-    CHECK(test, page_kit_says("Paper Lanterns") && page_kit_says("Red Thread") && !page_kit_says("Velvet Saturday"));
-    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights?after=b4.e1000000-0000-0000-0000-000000000099&wide=412&line=38", "page02"), 200);
-    CHECK(test, page_kit_says("Velvet Saturday") && page_kit_says("Red Thread"));
+    hostsim_wall_set(&clubd_kit_sim, four_nights_later);
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights?after=b7.e1000000-0000-0000-0000-000000000003&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("\"title_short\":\"Velvet Saturday\"") && page_kit_says("\"title_short\":\"Masks and Mirrors\""));
+    CHECK(test, !page_kit_says("\"title_short\":\"Paper Lanterns\""));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights?after=b7.e1000000-0000-0000-0000-000000000099&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("\"title_short\":\"Velvet Saturday\"") && page_kit_says("\"title_short\":\"Paper Lanterns\""));
 }
 
 static void t_the_nights_that_are_over_can_be_reached(ctest_t *test) {
@@ -172,7 +175,7 @@ static void t_tonight_leads_once_and_no_page_has_empty_text(ctest_t *test) {
     static const char *const extra[] = {"/look?at=/bar&wide=412&line=38", "/look?at=/knowhow&wide=412&line=38"};
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     blocks_check_no_empty(test, BLOCKS_PAGES[0]);
-    CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"# Tonight\""));
+    CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
     CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "Masks and Mirrors"), 1);

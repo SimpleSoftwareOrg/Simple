@@ -6,7 +6,9 @@
 enum {
     MONTH_SHAPE_MONTH = 1,
     MONTH_SHAPE_ENTRY = 2,
-    MONTH_SHAPE_TROUBLE = 3
+    MONTH_SHAPE_TROUBLE = 3,
+    MONTH_SHAPE_AFTER = 4,
+    MONTH_SHAPE_LATER = 5
 };
 
 enum {
@@ -34,6 +36,19 @@ typedef struct month_slot_info {
     int32_t day;
 } month_slot_info;
 
+typedef struct month_row_info {
+    core_str_t event_id;
+    int32_t day;
+    uint8_t reserved[4];
+} month_row_info;
+
+typedef struct month_list {
+    const rows_data *data;
+    month_slot_info *items;
+    uint32_t count;
+    uint32_t capacity;
+} month_list;
+
 typedef struct month_coming_head {
     uint32_t nights;
     int32_t chosen_day;
@@ -42,13 +57,27 @@ typedef struct month_coming_head {
     uint8_t reserved[2];
 } month_coming_head;
 
+typedef struct month_header_info {
+    core_str_t headline;
+    int32_t today;
+    int32_t chosen;
+    bool past_cut;
+    uint8_t reserved[7];
+} month_header_info;
+
 bool month_read_ready(uint8_t state, const rows_data *data);
-bool month_row_valid(const rows_data *data, rows_place place, int32_t *out_day);
+bool month_row_valid(const rows_data *data, rows_place place, month_row_info *out_info, char digits[ROWS_DIGITS_BYTES]);
+bool month_make_slot(rows_place place, int32_t day, month_slot_info *out_slot);
 rows_place month_place_of(month_slot_info info);
-bool month_event_in(const rows_data *data, const month_slot_info *items, uint32_t count, core_str_t event_id);
+bool month_event_in(const month_list *list, int32_t day, core_str_t event_id);
 void month_insert_sorted(month_slot_info *items, uint32_t count, month_slot_info added);
-void month_scan_coming_head(const month_ask *ask, int32_t today, month_coming_head *head);
-int32_t month_emit_past(rows *builder, const month_ask *ask, bool *extra_cut);
-void month_emit_coming(rows *builder, const month_ask *ask, int32_t min_day);
+void month_finish_header(rows *builder, const month_ask *ask, const month_coming_head *head, const month_header_info *base);
+void month_emit_past_trouble(rows *builder);
+void month_collect_coming(const month_ask *ask, month_list *coming, bool *cut);
+void month_compute_head(const month_list *coming, int32_t today, month_coming_head *head);
+void month_collect_past(const month_ask *ask, const month_list *coming, month_list *past, bool *extra_cut);
+void month_merge_entries(rows *builder, const month_list *past, const month_list *coming);
+void month_emit_after_month(rows *builder, const month_list *coming, int32_t chosen);
+void month_emit_with_coming(rows *builder, const month_ask *ask, const month_list *coming, const month_coming_head *head);
 
 #endif

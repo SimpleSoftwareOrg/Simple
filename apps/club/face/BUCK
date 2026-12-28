@@ -140,7 +140,9 @@ c_library(
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//apps/club/face/mine:mine",
+        "//apps/club/face/month:month",
         "//apps/club/face/night:night",
+        "//apps/club/face/reading:reading",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
@@ -233,6 +235,24 @@ c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], dep
 c_test(name = "face_day_running_test", srcs = ["tests/face_day_running_test.c"], deps = [":day_kit"])
 
 c_test(name = "face_day_gone_test", srcs = ["tests/face_day_gone_test.c"], deps = [":day_kit"])
+
+c_test(
+    name = "face_month_blocks_test",
+    srcs = ["tests/face_month_blocks_test.c"],
+    deps = [
+        ":collect_day",
+        ":day_kit",
+        ":day_words",
+        ":looks",
+        "//apps/club/face/screens:screens_blocks",
+        "//apps/club/face/reach:reach",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/screenmerge:screenmerge",
+        "//lib/view/words:words",
+        "//systems/front/system:needs",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+    ],
+)
 
 c_library(
     name = "bar_stage",

@@ -483,6 +483,7 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     if (!plan_lay((screenmerge_asker){.person = person, .sees = plan_sees}, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
     plan->page.title = plan_title(address, ask, day);
+    plan->page.small_title = address->row->parent == NULL;
     plan_now.alone = plan_alone(address->row->name);
     plan_put_blocks(facts, person, plan);
     plan_put_values(address, plan);

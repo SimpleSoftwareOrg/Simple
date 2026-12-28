@@ -103,9 +103,15 @@ static bool all_only_looks(void) {
     return count > 0;
 }
 
+static void all_same(ctest_t *test, const char *seen, const char *wanted) {
+    size_t same = 0;
+    while (seen[same] != '\0' && seen[same] == wanted[same]) same++;
+    CHECK_EQ_STR(test, seen + same, wanted + same);
+}
+
 static void all_see(ctest_t *test, const all_page *page) {
     CHECK_EQ_U64(test, all_get(page->address, "service_reader"), 200);
-    CHECK_EQ_STR(test, all_columns(), page->columns);
+    all_same(test, all_columns(), page->columns);
     CHECK(test, all_only_looks() && !page_kit_says("Not for this login"));
     CHECK(test, page_kit_says("Signed in as Viewer, look only") == (strcmp(page->address, "/menu") == 0));
     CHECK(test, !page_kit_says("There is no such page"));
@@ -116,14 +122,15 @@ static void all_see(ctest_t *test, const all_page *page) {
 
 static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
-     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.when "
-     "b1.night.rows.lead.open_rows.title b1.night.rows.lead.open_rows.opens "
-     "b1.night.rows.lead.open_rows.to b3._title b3.shifts.none.text b6._title "
+     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.to "
+     "b1.night.rows.lead.open_rows.when b1.night.rows.lead.open_rows.title "
+     "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b6._title "
      "b6.nights.rows.end_words b6.nights.rows.day_short b6.nights.rows.title_short b6.nights.rows.id b6.nights.rows.to "
      "b6.nights.more.id b6.nights.more.words b6.nights.more.next.id b6.nights.more.next.list "
      "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
-     "_.title _.as_of _.again nav.route b7._title b7.nights.none.text b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
-     "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
+     "_.title _.as_of _.again nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
+     "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
+     "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
      "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id "
      "b2.night.rows.events.head_first.time_words b2.night.rows.ways.id b41._title "
      "b41.money.rows.notes.text"}, {"/shifts",
@@ -141,10 +148,10 @@ static const all_page all_bar[] = {{"/bar",
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
      "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
-     "_.title _.as_of _.again _.quiet.text nav.route b26._title b26._count b26.unread.none.text b25._title b25.articles.rows.id "
-     "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.end_words"}};
+     "_.title _.as_of _.again _.quiet.text nav.route b26.reading.none.text b25._title b25.articles.rows.id "
+     "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.line_words"}};
 static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
-    "b27.article.rows.notes.words b27.article.rows.text.words";
+    "b27.article.rows.notes.words b27.article.rows.text_card.id b27.article.rows.text_card.text.words";
 static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
      "b81.posts.rows.title_short b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
@@ -308,11 +315,11 @@ static bool all_open(const char *name) {
 
 static const all_page all_drawn[] = {
     {"/",
-     "tonight: id text id text id title time_words id text id title time_words text text id name price_words text id text "
-     "text id id id text to text; my_shifts: id id title day_words time_words position to text id day_words time_words "
-     "position text; next_nights: id to day_short title_short end_words; "},
+     "tonight: id text id text id title time_words id text id title time_words text id name price_words "
+     "text id text text id id id when title opens to text; my_shifts: id id title "
+     "day_words time_words position to text id day_words time_words position text; next_nights: id to day_short title_short end_words; "},
     {"/nights",
-     "earlier_nights: id to day_short title_short end_words; coming: id to day_short title_short end_words text text text; "},
+     "month: id headline today chosen empty_words id day text time state to id text id text id text day time to; earlier_nights: id to day_short title_short end_words; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id time_words title time_words text heading text heading text heading name price_words text id; "
      "night_money: amount text name amount text name amount text open words; "},
@@ -325,9 +332,9 @@ static const all_page all_drawn[] = {
     {"/bar/101",
      "product: name price words: id words id open amount name id amount name; "},
     {"/knowhow",
-     "must_read: id open title; articles: id open title end_words; "},
+     "must_read: id headline id open title line_words; articles: id open title line_words; "},
     {"/knowhow/1",
-     "article: id tags words words words id words tap thing seen waits words open id title open id title; "},
+     "article: id tags words id words id words id words id words tap thing seen waits id words tap thing seen waits id words open id title open id title; "},
     {"/posts",
      "posts_waiting: id open night title_short id text id text id text id text id text; posts_not_sent: id open night needs "
      "title_short id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
@@ -375,7 +382,7 @@ static void t_the_blocks_can_draw_exactly_these_columns(ctest_t *test) {
         CHECK(test, core_buf_init(&out, drawn, sizeof drawn) && all_plan_drawn(&out, all_drawn[index].address));
         core_buf_put_char(&out, '\0');
         CHECK(test, !core_buf_overflow(&out));
-        CHECK_EQ_STR(test, drawn, all_drawn[index].columns);
+        all_same(test, drawn, all_drawn[index].columns);
     }
 }
 

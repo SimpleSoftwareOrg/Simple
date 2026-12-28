@@ -150,22 +150,38 @@ static void lead_opens_running(core_buf_t *target, core_str_t until) {
     core_buf_put_str(target, core_str_from_cstr("Opens now"));
 }
 
+static void lead_opens_next(core_buf_t *target, const lead_next *next) {
+    if (!lead_next_ready(next) || !next->has_days || next->in_days < 0) return;
+    if (next->in_days == 0) {
+        core_buf_put_str(target, core_str_from_cstr("Today"));
+    } else if (next->in_days == 1) {
+        core_buf_put_str(target, core_str_from_cstr("Tomorrow"));
+    } else {
+        core_buf_put_str(target, core_str_from_cstr("In "));
+        core_buf_put_u64(target, (uint64_t)next->in_days);
+        core_buf_put_str(target, core_str_from_cstr(" days"));
+    }
+}
+
+static void lead_opens_event(core_buf_t *target, const lead_facts *facts) {
+    char until_buf[LEAD_TIME_BYTES];
+    const lead_event *event = &facts->event;
+    if (event->is_running || (event->has_clock && event->now_utc >= event->start_utc)) {
+        lead_opens_running(target, lead_clean_into(event->until, until_buf, sizeof until_buf));
+    } else if (event->has_clock) {
+        lead_opens_countdown(target, (uint64_t)event->start_utc - (uint64_t)event->now_utc);
+    }
+    if (facts->more > 0 && core_buf_len(target) > 0) core_buf_put_char(target, '.');
+    lead_write_more(target, facts->more);
+}
+
 core_str_t lead_put_opens(const lead_facts *facts, char room[LEAD_LINE_BYTES]) {
     core_buf_t target;
-    char until_buf[LEAD_TIME_BYTES];
-    core_str_t until;
-    bool started = false;
-    if (!lead_prepare(facts, room, &target)) return (core_str_t){NULL, 0};
-    if (!facts->events_known || !lead_has_event(&facts->event)) return (core_str_t){NULL, 0};
-    until = lead_clean_into(facts->event.until, until_buf, sizeof until_buf);
-    started = facts->event.is_running || (facts->event.has_clock && facts->event.now_utc >= facts->event.start_utc);
-    if (started) {
-        lead_opens_running(&target, until);
-    } else if (facts->event.has_clock) {
-        uint64_t diff = (uint64_t)facts->event.start_utc - (uint64_t)facts->event.now_utc;
-        lead_opens_countdown(&target, diff);
+    if (!lead_prepare(facts, room, &target) || !facts->events_known) return (core_str_t){NULL, 0};
+    if (lead_has_event(&facts->event)) {
+        lead_opens_event(&target, facts);
+    } else {
+        lead_opens_next(&target, &facts->next);
     }
-    if (facts->more > 0 && core_buf_len(&target) > 0) core_buf_put_char(&target, '.');
-    lead_write_more(&target, facts->more);
     return lead_finish(&target);
 }

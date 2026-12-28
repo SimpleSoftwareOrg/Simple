@@ -137,7 +137,8 @@ typedef struct blockpage_page {
     bool next_answered;
     bool lists_pages;
     bool pair;
-    uint8_t reserved[5];
+    bool small_title;
+    uint8_t reserved[4];
 } blockpage_page;
 
 typedef struct blockpage_body {

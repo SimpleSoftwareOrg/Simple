@@ -103,7 +103,7 @@ static void head_way_data(blockpage_work *work, const char *name, const char *sa
 
 void blockpage_head_words(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
-    head_data(work, "title", "# ~", page->title);
+    head_data(work, "title", page->small_title ? "### ~" : "# ~", page->title);
     if (blockpage_names_who(work->build)) head_data(work, "who", "Signed in as ~", page->person);
     if (blockpage_has_ways(work->build)) {
         head_way_data(work, "earlier", "earlier_said", &page->earlier);

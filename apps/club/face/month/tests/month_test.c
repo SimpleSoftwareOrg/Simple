@@ -140,7 +140,9 @@ typedef struct test_run_ask {
     int64_t now_utc;
     uint8_t coming_state;
     uint8_t past_state;
-    uint8_t reserved[6];
+    bool coming_cut;
+    bool past_cut;
+    uint8_t reserved[4];
 } test_run_ask;
 
 static bool test_open_source(const test_src_spec *spec, unsigned char *buf, rows_data *out_data) {
@@ -176,7 +178,8 @@ static bool test_run(const test_run_ask *run_ask) {
     if (!test_open_source(run_ask->past, test_past_buf, &past_data)) return false;
     month_ask ask = {.coming = run_ask->coming != NULL ? &coming_data : NULL,
                      .past = run_ask->past != NULL ? &past_data : NULL,
-                     .now_utc = run_ask->now_utc, .coming_state = run_ask->coming_state, .past_state = run_ask->past_state};
+                     .now_utc = run_ask->now_utc, .coming_state = run_ask->coming_state, .past_state = run_ask->past_state,
+                     .coming_cut = run_ask->coming_cut, .past_cut = run_ask->past_cut};
     if (!month_join(&ask, test_out_buf, sizeof test_out_buf, &out_bytes)) return false;
     if (!rows_data_open(&out_data, test_out_buf, out_bytes, &month_table)) return false;
     test_read_outer(&out_data);
@@ -364,6 +367,22 @@ static void t_forty_and_more_say_more_than(ctest_t *test) {
     CHECK_EQ_U64(test, test_view.entry_count, 40);
 }
 
+static void t_a_read_that_was_cut_before_it_came_here_is_said(ctest_t *test) {
+    int64_t now = test_utc("2027-01-15", 19, 20);
+    test_row_spec row = test_make("ev1", "Night", "2027-01-16", "open");
+    test_src_spec coming = {.rows = &row, .count = 1};
+    test_src_spec past = {0};
+    test_run_ask ask = {.coming = &coming, .past = &past, .now_utc = now, .coming_state = MONTH_READ, .past_state = MONTH_READ, .coming_cut = true};
+    CHECK(test, test_run(&ask));
+    CHECK_EQ_STR(test, test_view.headline, "More than 1 night to come");
+    CHECK_EQ_STR(test, test_view.empty_words, "No event on this day.");
+    ask.coming_cut = false;
+    ask.past_cut = true;
+    CHECK(test, test_run(&ask));
+    CHECK_EQ_STR(test, test_view.headline, "1 night to come");
+    CHECK_EQ_STR(test, test_view.empty_words, "No event shown for this day. Older nights may be missing.");
+}
+
 static void test_fill_long_title(char out[200]) {
     size_t pos = 0;
     while (pos + 2u < 199u) {
@@ -440,6 +459,7 @@ CTEST_SUITE("month",
             {"a_cancelled_night_or_a_draft_is_shown_but_not_counted", t_a_cancelled_night_or_a_draft_is_shown_but_not_counted},
             {"before_seven_in_the_morning_it_is_still_yesterday", t_before_seven_in_the_morning_it_is_still_yesterday},
             {"an_event_in_both_reads_stands_once", t_an_event_in_both_reads_stands_once},
+            {"a_read_that_was_cut_before_it_came_here_is_said", t_a_read_that_was_cut_before_it_came_here_is_said},
             {"the_past_stands_oldest_first", t_the_past_stands_oldest_first},
             {"the_chosen_day_is_the_next_night_that_takes_place", t_the_chosen_day_is_the_next_night_that_takes_place},
             {"a_failed_read_is_said_and_never_looks_calm", t_a_failed_read_is_said_and_never_looks_calm},

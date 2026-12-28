@@ -66,6 +66,8 @@ static const char cal_document[] =
 
 static int64_t cal_seen_now;
 static uint32_t cal_join_calls;
+static uint32_t cal_more_rows;
+static bool cal_seen_cut;
 static pageblocks cal_look_state;
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char cal_arena[PAGEBLOCKS_ARENA_BYTES];
 static char cal_lines[PAGEBLOCKS_LINES_BYTES];
@@ -75,6 +77,7 @@ static void cal_fill_source(rows *builder, const void *subject) {
     rows_begin(builder, CAL_SHAPE_SOURCE);
     rows_text_data(builder, CAL_KEY_ID, core_str_from_cstr("ev-1"));
     rows_text_data(builder, CAL_KEY_TEXT, core_str_from_cstr("Harbour Sound"));
+    if (cal_more_rows > 0) rows_rest(builder, CAL_SHAPE_SOURCE, cal_more_rows);
 }
 
 typedef struct cal_entry_spec {
@@ -102,6 +105,7 @@ static void cal_fill_join(rows *builder, const void *subject) {
     };
     const screenblock_joining *joining = subject;
     cal_seen_now = joining->now_utc;
+    cal_seen_cut = joining->cut[0];
     cal_join_calls++;
     rows_begin(builder, CAL_SHAPE_OUTER);
     rows_text_data(builder, CAL_KEY_ID, core_str_from_cstr("month"));
@@ -215,6 +219,17 @@ static void t_a_join_is_told_the_time_of_the_page(ctest_t *test) {
     CHECK_EQ_I64(test, cal_seen_now, CAL_NOW);
 }
 
+static void t_a_join_is_told_that_its_read_had_more_rows(ctest_t *test) {
+    static cal_ctx ctx;
+    core_buf_t lines;
+    cal_more_rows = 0;
+    CHECK(test, cal_run(&ctx, CAL_NOW, &lines) && !cal_seen_cut);
+    cal_more_rows = 1;
+    CHECK(test, cal_run(&ctx, CAL_NOW, &lines) && cal_seen_cut);
+    cal_more_rows = 0;
+}
+
 CTEST_SUITE("pageblocks_calendar",
             {"a_calendar_block_binds_draws_and_leads_where_the_row_says", t_a_calendar_block_binds_draws_and_leads_where_the_row_says},
-            {"a_join_is_told_the_time_of_the_page", t_a_join_is_told_the_time_of_the_page})
+            {"a_join_is_told_the_time_of_the_page", t_a_join_is_told_the_time_of_the_page},
+            {"a_join_is_told_that_its_read_had_more_rows", t_a_join_is_told_that_its_read_had_more_rows})
