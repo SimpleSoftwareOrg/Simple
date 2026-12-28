@@ -179,7 +179,7 @@ static void night_lead_fill_event(const night_ctx *ctx, const night_lead_state *
 static void night_lead_fill_days(lead_next *next, int64_t night, int64_t now_utc) {
     int64_t today = eutime_local_day(now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     if (night < today || night > WORDS_LAST_DAY) return;
-    next->in_days = (int32_t)(night - today);
+    next->in_days = night - today;
     next->has_days = true;
 }
 
