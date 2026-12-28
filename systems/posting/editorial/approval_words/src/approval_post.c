@@ -163,6 +163,22 @@ bool approval_words_is_closed_event(const approval_words_post *post) {
     return look_up(post, &found) && approval_words_too_late(&found) != POSTING_APPROVAL_OK;
 }
 
+static bool is_about_the_event(uint8_t why) {
+    return why == POSTING_APPROVAL_EVENT_GONE || why == POSTING_APPROVAL_EVENT_CANCELLED || why == POSTING_APPROVAL_EVENT_NOT_PUBLIC ||
+           why == POSTING_APPROVAL_EVENT_OVER || why == APPROVAL_WORDS_BEGUN;
+}
+
+bool approval_words_refuse_withdrawn(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found) {
+    if (post->state != EDITORIAL_POST_WITHDRAWN_STATE || !look_up(post, found)) return false;
+    const uint8_t why = approval_words_why(found, EDITORIAL_POST_DRAFT);
+    if (!is_about_the_event(why)) return false;
+    approval_words_post draft = *post;
+    draft.state = EDITORIAL_POST_DRAFT;
+    (void)approval_words_refuse(buf, &draft, "Not approved: ", found);
+    if (why == POSTING_APPROVAL_EVENT_NOT_PUBLIC) posting_view_buf_cstr(buf, " To use it after all, call edit, then approve the new revision.");
+    return true;
+}
+
 int64_t approval_words_start(const approval_words_post *post) {
     const posting_content_event *event = posting_lines_event(post->content, post->event_id);
     return event != NULL && event->has_core != 0 ? event->start_utc : post->event_start_utc;

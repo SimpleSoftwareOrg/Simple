@@ -198,6 +198,8 @@ typedef struct posting_book_pub {
     posting_book_sent sent;
 } posting_book_pub;
 
+bool posting_book_is_looked_for(uint8_t pub_state, uint8_t mode);
+
 typedef struct posting_book_answer {
     const posting_book_pub *pub;
     posting_book_out out;

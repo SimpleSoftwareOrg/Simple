@@ -103,6 +103,7 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
                                   const posting_page_show_input *input, const posting_view_show_cbs *cbs);
 void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry);
 bool posting_view_say_scheduled(posting_view_buf *buf, const posting_view_ctx *ctx);
+bool posting_view_put_withdrawn_refusal(const posting_view_ctx *ctx, posting_view_buf *buf);
 void posting_view_wait_room(posting_view_scratch *scratch, posting_page_room *room);
 bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead);
 uint8_t posting_view_rights_action(const posting_view_ctx *ctx, const char *action);

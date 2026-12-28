@@ -331,7 +331,7 @@ static bool needs_wait_or_settle(posting_view_buf *buf, const approval_words_cas
         return true;
     }
     if (item->settle_pub != NULL) {
-        resolve_words_settle(buf, item->settle_pub);
+        resolve_words_settle(buf, item->settle_pub, posting_content_is_looked_for(item->content, item->settle_pub));
         return true;
     }
     return false;

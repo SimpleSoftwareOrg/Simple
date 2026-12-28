@@ -24,6 +24,17 @@ static void t_the_histories_a_reader_found(ctest_t *test) {
     CHECK(test, advice_stats_get()->ways > 20u);
 }
 
+static void t_the_refused_steps_a_new_person_meets(ctest_t *test) {
+    static const char *const STORIES[] = {"hk", "hz", "WH", "shk", "shz", "sWH", "3x", "4x", "s3x", "s4x"};
+    advice_stats_reset();
+    advice_set_reporter(NULL);
+    for (size_t index = 0u; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        advice_check_history(test, STORIES[index], 0u, ADVICE_SETUP_PLAIN);
+        advice_check_history(test, STORIES[index], 5u, ADVICE_SETUP_PLAIN);
+    }
+    CHECK(test, advice_stats_get()->ways > 5u);
+}
+
 static void t_planned_rules(ctest_t *test) { advice_followed_run_pairs(test, "h", "qJF"); }
 static void t_planned_event(ctest_t *test) { advice_followed_run_pairs(test, "h", "mRH"); }
 static void t_planned_ends(ctest_t *test) { advice_followed_run_pairs(test, "h", "EkzP"); }
@@ -47,6 +58,7 @@ static void t_weekly_batch_place(ctest_t *test) { advice_followed_run_pairs(test
 
 CTEST_SUITE("posting_advice_followed",
             {"the_histories_a_reader_found", t_the_histories_a_reader_found},
+            {"the_refused_steps_a_new_person_meets", t_the_refused_steps_a_new_person_meets},
             {"planned_rules", t_planned_rules},
             {"planned_event", t_planned_event},
             {"planned_ends", t_planned_ends},

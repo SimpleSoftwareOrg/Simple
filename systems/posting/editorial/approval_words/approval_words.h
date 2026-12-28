@@ -138,6 +138,7 @@ bool approval_words_may_plan(const approval_words_post *post, posting_content_ap
 bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
                            posting_content_approval *found);
 bool approval_words_event_hidden(const approval_words_post *post);
+bool approval_words_refuse_withdrawn(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found);
 bool approval_words_is_closed_event(const approval_words_post *post);
 int64_t approval_words_start(const approval_words_post *post);
 void approval_words_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason, bool all_quiet);

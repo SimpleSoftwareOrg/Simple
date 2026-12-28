@@ -18,7 +18,8 @@ static void put_withdraw_words(const posting_ask_run *run, const posts_entry *wi
     if (posting_ask_settle(run, withdrawn, words) == 0u && !posting_ask_tell_held(run, withdrawn, words)) {
         pub_follow_left_tell(words, &facts, withdrawn);
     }
-    if (unclear != NULL) resolve_words_blocked(words, words->used > 0 ? " Look at the channel: " : "Look at the channel: ", unclear);
+    const char *lead = words->used > 0 ? " Look at the channel: " : "Look at the channel: ";
+    if (unclear != NULL) resolve_words_blocked(words, lead, unclear, posting_content_is_looked_for(run->facts.content, unclear));
 }
 
 static void emit_note_and_reply(const posting_ask_run *run, const editorial_note_wanted *event,
