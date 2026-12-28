@@ -18,8 +18,8 @@ enum {
 
 static const char MANUAL_PACK_WHERE_ARGS[] = "{\"event_id\":\"20000000000000000000000000000029\"}";
 static const char MANUAL_PACK_DENIED[] =
-    "nothing goes out: this channel was set to be worked by hand before it left and its pack still waits; "
-    "call `manual_posted`, or do what `alerts` says";
+    "nothing goes out: this channel was set to be worked by hand before it left, and an older text still waits in its pack; "
+    "call `manual_skip` for it if nobody posted it, `manual_posted` only if it is online";
 static char manual_pack_where[WALK_REPLY];
 static char manual_pack_waiting[WALK_REPLY];
 static char manual_pack_alerts[WALK_REPLY];
@@ -130,14 +130,20 @@ static void manual_pack_check_answers(ctest_t *test, uint8_t variant) {
     CHECK(test, manual_pack_says(manual_pack_where, MANUAL_PACK_DENIED));
     CHECK(test, manual_pack_says(manual_pack_show, MANUAL_PACK_DENIED));
     CHECK(test, manual_pack_says(manual_pack_alerts, "alert kind=manual_pack "));
-    CHECK(test, manual_pack_says(manual_pack_alerts, "action=manual_posted pub_id="));
+    CHECK(test, manual_pack_says(manual_pack_alerts, "action=manual_skip pub_id="));
     manual_pack_check_no_promise(test);
+}
+
+static void manual_pack_check_no_old_step(ctest_t *test) {
+    CHECK(test, !manual_pack_says(manual_pack_alerts, "action=manual_posted"));
+    CHECK(test, !manual_pack_says(manual_pack_waiting, "action=manual_posted"));
 }
 
 static void manual_pack_case(ctest_t *test, uint8_t variant) {
     manual_pack_play(test, variant);
     manual_pack_capture_all(test);
     manual_pack_check_answers(test, variant);
+    manual_pack_check_no_old_step(test);
 }
 
 static void t_an_open_pack_under_a_newer_text_is_not_promised(ctest_t *test) {
@@ -166,6 +172,61 @@ static void t_every_setting_of_the_open_pack_agrees(ctest_t *test) {
     }
 }
 
+static void t_a_waiting_pack_is_never_called_a_lost_answer(ctest_t *test) {
+    CHECK(test, walk_play(test, "ZIBmAea"));
+    walk_settle(test);
+    manual_pack_capture_all(test);
+    CHECK(test, manual_pack_says(manual_pack_waiting, "action=manual_skip do=the post has a newer text, do not post this one"));
+    CHECK(test, manual_pack_says(manual_pack_waiting, "settle the older text first, its row in waiting says how; then plan this one"));
+    CHECK(test, manual_pack_says(manual_pack_show, "not settled: an older text of this post still waits in its pack"));
+    CHECK(test, !manual_pack_says(manual_pack_waiting, "still looking") && !manual_pack_says(manual_pack_show, "answer was lost"));
+    manual_pack_check_no_old_step(test);
+}
+
+static void t_the_older_pack_left_out_lets_the_new_text_go(ctest_t *test) {
+    CHECK(test, walk_play(test, "ZIBmAea"));
+    manual_pack_key_change(test, 1u, true);
+    walk_settle(test);
+    CHECK(test, !walk_act(test, 'p') && approval_kit_says("an older text of this post still waits in its pack"));
+    CHECK(test, walk_take_named(test, "manual_skip"));
+    walk_settle(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 0u);
+    CHECK(test, walk_act(test, 'p'));
+    walk_settle(test);
+    CHECK_EQ_U64(test, walk_online(), 1u);
+}
+
+static void t_a_yes_over_an_open_pack_says_it(ctest_t *test) {
+    CHECK(test, walk_play(test, "ZIBmAe"));
+    CHECK(test, walk_act(test, 'v') && walk_act(test, 'b'));
+    CHECK(test, approval_kit_says("as things stand, nothing goes out: ") && approval_kit_says("an older text still waits in its pack"));
+}
+
+static void t_after_the_event_only_the_pack_is_left(ctest_t *test) {
+    CHECK(test, walk_play(test, "ZIBmAeaO"));
+    manual_pack_capture_all(test);
+    CHECK(test, !manual_pack_says(manual_pack_where, "nothing to do") && !manual_pack_says(manual_pack_show, "nothing to do"));
+    CHECK(test, manual_pack_says(manual_pack_where, "do=only the older text in its pack is left"));
+}
+
+static void t_a_text_that_was_handed_over_is_not_promised_in_between(ctest_t *test) {
+    static const char *const STORIES[] = {"Is", "sI"};
+    static const uint32_t PASS_S[] = {0u, 5u, 5u, 5u};
+    for (size_t index = 0u; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        for (size_t look = 0u; look < sizeof PASS_S / sizeof PASS_S[0]; look++) {
+            walk_pass(PASS_S[look]);
+            manual_pack_capture_all(test);
+            CHECK(test, !manual_pack_says(manual_pack_waiting, "switch_set") && !manual_pack_says(manual_pack_alerts, "switch_set"));
+            CHECK(test, !manual_pack_says(manual_pack_waiting, "action=withdraw"));
+            manual_pack_check_no_promise(test);
+        }
+        walk_pass(60u);
+        manual_pack_capture_all(test);
+        CHECK(test, manual_pack_says(manual_pack_alerts, "do=post it there by hand, show has the text and the pictures"));
+    }
+}
+
 static void t_the_page_does_not_promise(ctest_t *test) {
     manual_pack_play(test, MANUAL_PACK_BASE);
     CHECK(test, claims_read(&manual_pack_page));
@@ -177,6 +238,11 @@ static void t_the_page_does_not_promise(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_manual_pack",
+            {"the_older_pack_left_out_lets_the_new_text_go", t_the_older_pack_left_out_lets_the_new_text_go},
+            {"a_waiting_pack_is_never_called_a_lost_answer", t_a_waiting_pack_is_never_called_a_lost_answer},
+            {"a_yes_over_an_open_pack_says_it", t_a_yes_over_an_open_pack_says_it},
+            {"after_the_event_only_the_pack_is_left", t_after_the_event_only_the_pack_is_left},
+            {"a_text_that_was_handed_over_is_not_promised_in_between", t_a_text_that_was_handed_over_is_not_promised_in_between},
             {"the_page_does_not_promise", t_the_page_does_not_promise},
             {"an_open_pack_under_a_newer_text_is_not_promised", t_an_open_pack_under_a_newer_text_is_not_promised},
             {"an_open_pack_while_publishing_is_off_is_not_promised", t_an_open_pack_while_publishing_is_off_is_not_promised},

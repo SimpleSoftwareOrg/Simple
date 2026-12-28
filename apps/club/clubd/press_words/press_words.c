@@ -144,6 +144,8 @@ static const char PLAN_BY_HAND[] = "Not planned: a person has to change the post
 static const char APPROVE_NOT_FOUND_ONLINE[] = "Not approved: the post was not found on the channel. Open the channel and look.";
 static const char PLAN_NOT_FOUND_ONLINE[] = "Not planned: the post was not found on the channel. Open the channel and look.";
 static const char APPROVE_LOOKING[] = "Not approved: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
+static const char APPROVE_OLDER_PACK[] = "Not approved: an older text of this post still waits to be posted by hand. Settle that one first.";
+static const char PLAN_OLDER_PACK[] = "Not planned: an older text of this post still waits to be posted by hand. Settle that one first.";
 static const char PLAN_LOOKING[] = "Not planned: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
 static const char PLAN_AWAY[] = "Not planned: this channel now posts to another place, so the old post cannot be changed. Look at the post.";
 static const char PLAN_NOT_ARRIVED[] = "Not planned: the change did not arrive; the post is online with its old text.";
@@ -216,6 +218,7 @@ static const press_words_row cause_rows[] = {
     {"nothing was sent: Simple has no room", NULL, {APPROVE_NO_ROOM, PLAN_NO_ROOM}},
     {"Simple changes nothing online", NULL, {APPROVE_BY_HAND, PLAN_BY_HAND}},
     {"a person posted this by hand", NULL, {APPROVE_BY_HAND, PLAN_BY_HAND}},
+    {"an older text of this post still waits in its pack", NULL, {APPROVE_OLDER_PACK, PLAN_OLDER_PACK}},
     {"Simple is still looking", NULL, {NULL, PLAN_LOOKING}},
     {"the new text can not go out any more, because the event has begun", NULL, {NULL, PLAN_STAYS_BEGUN}},
     {"this channel has another destination", NULL, {NULL, PLAN_AWAY}},

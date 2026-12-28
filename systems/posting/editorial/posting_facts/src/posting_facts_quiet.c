@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
+#include "systems/posting/editorial/stopped_words/stopped_words.h"
 
 bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const schedule_entry *plan = facts->schedule == NULL ? NULL : schedule_find(facts->schedule, post_id);
@@ -62,9 +63,9 @@ static goes_out_why why_when_open(const posting_view_facts *facts, const publica
     return facts->content == NULL ? GOES_OUT_BY_ITSELF : goes_out_when_open(&goes, &plan);
 }
 
-bool posting_facts_goes_no_more(const posting_view_facts *facts, const publications_record *rec) {
+uint8_t posting_facts_goes_no_more(const posting_view_facts *facts, const publications_record *rec) {
     const goes_out_why why = why_when_open(facts, rec);
-    return why == GOES_OUT_NO_YES || why == GOES_OUT_HANDED_OVER;
+    return why == GOES_OUT_HANDED_OVER ? STOPPED_WORDS_HANDED_OVER : why == GOES_OUT_NO_YES ? STOPPED_WORDS_NO_YES : 0u;
 }
 
 bool posting_facts_corrects_by_hand(const posting_view_facts *facts, const publications_record *rec) {
@@ -90,5 +91,6 @@ static stands_now_outcome put_stands(posting_view_buf *buf, const posting_view_f
 
 void posting_facts_stands(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, stands_now_place place) {
     if (buf == NULL || facts == NULL || entry == NULL || facts->pubs == NULL) return;
+    if (place == STANDS_NOW_APPROVED && stands_now_put_older_pack(buf, facts->content, entry->post_id)) return;
     if (put_stands(buf, facts, entry, place) == STANDS_NOW_NO_ROOM) buf->overflow = true;
 }

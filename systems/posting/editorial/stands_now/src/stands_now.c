@@ -19,7 +19,8 @@ static const char STANDS_QUIET[] =
 static const char STANDS_HANDED[] =
     "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do";
 static const char STANDS_OPEN_PACK[] =
-    "nothing goes out: this channel was set to be worked by hand before it left and its pack still waits; call `manual_posted`, or do what `alerts` says";
+    "nothing goes out: this channel was set to be worked by hand before it left, and an older text still waits in its pack; "
+    "call `manual_skip` for it if nobody posted it, `manual_posted` only if it is online";
 static const char STANDS_HANDED_STALE_CHANGE[] =
     "nothing goes out: this channel was set to be worked by hand before it left, and this text is out of date; call `edit`, then `approve`";
 static const char STANDS_HANDED_STALE_OTHER[] =
@@ -278,6 +279,13 @@ bool stands_now_promise_of(posting_view_buf *buf, const stands_now_ask *ask,
     *out = (posting_when_promise){0};
     if (stands_now_answer_of(buf, ask, &answer) == STANDS_NOW_NO_ROOM) return false;
     *out = stands_now_to_promise(&answer);
+    return true;
+}
+
+bool stands_now_put_older_pack(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    if (!posting_out_has_open_pack(content, post_id)) return false;
+    posting_view_buf_cstr(buf, "; as things stand, ");
+    posting_view_buf_cstr(buf, STANDS_OPEN_PACK);
     return true;
 }
 

@@ -34,7 +34,9 @@ typedef struct posting_out_text {
     uint8_t can_edit;
     uint8_t can_delete;
     uint8_t is_by_person;
-    uint8_t reserved[7];
+    uint8_t is_older_pack;
+    uint8_t is_turned_away;
+    uint8_t reserved[5];
 } posting_out_text;
 
 posting_content_busy posting_content_busy_of(const posting_content_state *state, uint8_t channel);
@@ -48,6 +50,7 @@ bool posting_out_is_online(const posting_content_state *state, const uint8_t pos
 bool posting_out_is_handed(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_out_way_is_free(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_out_has_open_pack(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_out_is_older_pack(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_out_may_drop_text(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 posting_out_text posting_out_text_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 

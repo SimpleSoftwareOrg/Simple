@@ -34,6 +34,12 @@ typedef struct post_known_books {
     const void *rule_context;
 } post_known_books;
 
+typedef struct post_known_wait {
+    int64_t now_utc;
+    uint8_t is_pack;
+    uint8_t reserved[7];
+} post_known_wait;
+
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost);
 bool post_known_put_rule_why(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
 bool post_known_put_rule_parts(const post_known_books *books, posting_view_buf *buf, const posts_entry *entry);
@@ -73,6 +79,10 @@ const char *post_known_unclear_words(const post_known_books *books, const uint8_
 bool post_known_settle_shows(const post_known_books *books, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool post_known_put_answer_reason(const post_known_books *books, posting_view_buf *buf,
                                   const posting_alert_record *record);
+bool post_known_put_older_pack(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *record);
+void post_known_put_wait_step(const post_known_books *books, posting_view_buf *buf, const publications_record *rec,
+                              const post_known_wait *wait);
+const char *post_known_over_words(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t phase);
 bool post_known_put_answer_step(const post_known_books *books, posting_view_buf *buf,
                                 const posting_alert_record *record);
 const posting_alert_record *post_known_stop_of_pub(const post_known_books *books, const publications_record *rec);

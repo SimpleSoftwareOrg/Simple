@@ -81,7 +81,7 @@ bool posting_facts_text_is_dropped(const posting_view_facts *facts, const postin
 static bool needs_a_person(const posting_view_facts *facts, const posts_entry *entry) {
     const held_words_row row = row_of(facts, entry);
     if (row == HELD_WORDS_FREE) return entry->state == EDITORIAL_POST_SCHEDULED_STATE;
-    return row != HELD_WORDS_LOOKS;
+    return row != HELD_WORDS_LOOKS && row != HELD_WORDS_OLDER_PACK;
 }
 
 bool posting_facts_alerts_held_back(const posting_view_facts *facts, const posts_entry *entry) {

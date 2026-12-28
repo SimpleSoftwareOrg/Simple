@@ -63,5 +63,6 @@ stands_now_outcome stands_now_put(posting_view_buf *buf, const goes_out_facts *f
                                   const goes_out_plan *plan, bool is_where);
 stands_now_outcome stands_now_put_change(posting_view_buf *buf, const goes_out_facts *facts,
                                          const goes_out_plan *plan, stands_now_place place);
+bool stands_now_put_older_pack(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 
 #endif

@@ -7,6 +7,8 @@
 #include "systems/posting/editorial/change_held/change_held.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 
+enum { STOPPED_WORDS_NO_YES = 1, STOPPED_WORDS_HANDED_OVER = 2 };
+
 typedef struct stopped_words_case {
     const uint8_t *post_id;
     uint32_t limit_s;
@@ -18,7 +20,7 @@ typedef struct stopped_words_case {
     bool is_for_a_person;
     bool is_quiet;
     bool is_always_quiet;
-    bool goes_no_more;
+    uint8_t goes_no_more;
 } stopped_words_case;
 
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item);

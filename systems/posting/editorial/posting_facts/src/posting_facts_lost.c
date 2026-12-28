@@ -207,7 +207,7 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
         put_left_action(buf, facts, record);
         return true;
     }
-    if (post_known_put_answer_step(&books, buf, record)) return true;
+    if (post_known_put_older_pack(&books, buf, record) || post_known_put_answer_step(&books, buf, record)) return true;
     if (put_message_action(buf, facts, record)) return true;
     if (put_known_step(buf, facts, record)) return true;
     if (post_known_put_waiting_deletion(&books, buf, record)) return true;

@@ -95,7 +95,18 @@ static void put_quiet(posting_view_buf *buf, const stopped_words_case *item) {
                                                      : "; to post it on another day, then call edit, approve and schedule");
 }
 
+static void put_handed_over(posting_view_buf *buf) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=",
+                               "leave the channel as it is: it was set to be worked by hand before this text left, so this text"
+                               " does not go out any more; alerts says soon what to do");
+}
+
 static void put_goes_no_more(posting_view_buf *buf, const stopped_words_case *item) {
+    if (item->goes_no_more == STOPPED_WORDS_HANDED_OVER) {
+        put_handed_over(buf);
+        return;
+    }
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, "show");
     posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
@@ -114,7 +125,7 @@ void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *ite
         put_quiet(buf, item);
         return;
     }
-    if (item->goes_no_more) {
+    if (item->goes_no_more != 0u) {
         put_goes_no_more(buf, item);
         return;
     }
