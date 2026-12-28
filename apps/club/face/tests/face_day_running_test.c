@@ -55,7 +55,7 @@ static void t_a_page_with_tonight_tells_the_running_shift_once(ctest_t *test) {
     face_day_kit_block(kit, "my_shifts");
     kit->tonight_drawn = true;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon"), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon"), 1);
     CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
     CHECK_EQ_U64(test, face_day_kit_count("You: Bar, until 09:00."), 1);
     CHECK(test, !face_day_kit_says("22:00 to 09:00"));
@@ -83,7 +83,8 @@ static void t_a_sold_out_party_that_still_runs_is_told(ctest_t *test) {
     face_day_stage_sell_out(STAGE_YESTERDAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
-    CHECK(test, !face_day_kit_says("Paper Moon") && face_day_kit_says("You: Bar, until 09:00."));
+    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon"), 1);
+    CHECK(test, face_day_kit_says("You: Bar, until 09:00."));
 }
 
 static face_day_kit *test_change(const char *block, const test_clock *change, int32_t hour) {
@@ -144,7 +145,7 @@ static void t_an_event_that_runs_over_two_nights_takes_the_calm_line_away(ctest_
     face_day_kit *kit = test_at_eight("tonight");
     face_day_stage_move(STAGE_YESTERDAY, "2027-01-13", 22, 37);
     face_day_stage_remove(STAGE_TODAY);
-    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Open until 11:00."));
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Open until 11:00"));
     CHECK(test, !face_day_kit_says(test_calm));
 }
 
@@ -154,6 +155,38 @@ static void t_events_that_are_not_shown_are_told_while_last_night_runs(ctest_t *
     for (uint32_t night = 0; night < TEST_MORE_NIGHTS; night++) face_day_stage_move(STAGE_EVENTS + night, "2027-01-15", 20, 2);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Open until 09:00."));
     CHECK(test, face_day_kit_says("not shown here"));
+}
+
+static void t_tonight_says_only_what_comes_next(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("tonight");
+    face_day_stage_remove(STAGE_TODAY);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("No event tonight. Next: Saturday 16 January, 20:00 to 00:00"));
+    CHECK_EQ_U64(test, face_day_kit_count("Velvet Hour"), 1);
+    CHECK(test, !face_day_kit_says(test_calm));
+    kit->night = core_str_from_cstr("2027-01-17");
+    kit->ask.now_utc = face_day_stage_utc("2027-01-17", 22);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("No event tonight. Next: Friday 22 January, 22:00 to 04:00"));
+    CHECK_EQ_U64(test, face_day_kit_count("Glass Harbour"), 1);
+}
+
+static void t_tonight_without_a_next_event_says_it_once(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("tonight");
+    for (uint32_t event = STAGE_TODAY; event < STAGE_EVENTS; event++) face_day_stage_remove(event);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("No event tonight."));
+    CHECK(test, !face_day_kit_says(test_calm) && !face_day_kit_says("Next: "));
+}
+
+static void t_the_page_of_an_empty_night_keeps_the_whole_sentence(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("night_plan");
+    face_day_stage_remove(STAGE_TODAY);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("No event on this night. Next: Velvet Hour, "));
+}
+
+static void t_a_cancelled_evening_reads_as_before(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("tonight");
+    face_day_stage_cancel(STAGE_TODAY);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Lantern Night is cancelled. Next: Saturday 16 January, 20:00 to 00:00"));
+    CHECK_EQ_U64(test, face_day_kit_count("Velvet Hour"), 1);
 }
 
 static void t_nobody_sees_the_running_shift_of_another(ctest_t *test) {
@@ -173,4 +206,8 @@ CTEST_SUITE("face_day_running", {"a_shift_that_still_runs_is_the_first_of_my_shi
             {"a_later_night_still_says_that_it_has_no_event", t_a_later_night_still_says_that_it_has_no_event},
             {"an_event_that_runs_over_two_nights_takes_the_calm_line_away", t_an_event_that_runs_over_two_nights_takes_the_calm_line_away},
             {"events_that_are_not_shown_are_told_while_last_night_runs", t_events_that_are_not_shown_are_told_while_last_night_runs},
+            {"tonight_says_only_what_comes_next", t_tonight_says_only_what_comes_next},
+            {"tonight_without_a_next_event_says_it_once", t_tonight_without_a_next_event_says_it_once},
+            {"the_page_of_an_empty_night_keeps_the_whole_sentence", t_the_page_of_an_empty_night_keeps_the_whole_sentence},
+            {"a_cancelled_evening_reads_as_before", t_a_cancelled_evening_reads_as_before},
             {"nobody_sees_the_running_shift_of_another", t_nobody_sees_the_running_shift_of_another})

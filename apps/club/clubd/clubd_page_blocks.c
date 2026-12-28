@@ -19,7 +19,6 @@
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
-#include "apps/club/face/night/night.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/view/pageswitch/pageswitch.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
@@ -139,20 +138,6 @@ static face_day_ask blocks_asker(const blocks_desk *desk, const pageblocks_ask *
                           .costs_page = core_str_eq(clubd_plan_name(ask->address), core_str_from_cstr("money_night"))};
 }
 
-static core_str_t blocks_tonight_title(blocks_desk *desk, const pageblocks_ask *ask) {
-    const venue_calendar_calendar *calendar = blocks_state(desk, "venue.calendar", sizeof(venue_calendar_calendar));
-    venue_calendar_span everything = {.from_utc = INT64_MIN, .to_utc = INT64_MAX};
-    const venue_calendar_entry *lead = NULL;
-    calendar_view_title raw;
-    if (calendar == NULL || !clubd_plan_shows_tonight(ask->address)) return (core_str_t){0};
-    size_t count = venue_calendar_events_between(calendar, &everything, desk->scratch.calendar.events, CALENDAR_VIEW_EVENTS_CAP);
-    lead = night_title_pick(desk->scratch.calendar.events, count, ask->now_utc);
-    if (lead == NULL) return (core_str_t){0};
-    raw = calendar_view_name(lead);
-    memcpy(desk->title, raw.bytes, raw.len);
-    return (core_str_t){.ptr = desk->title, .len = raw.len};
-}
-
 static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
     const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
     const face_day_ask asker = blocks_asker(desk, ask);
@@ -178,7 +163,6 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     blocks_desk *desk = context;
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
-    desk->facts.lead_title = blocks_tonight_title(desk, ask);
     desk->facts.costs = clubd_page_costs(desk->facts.memory);
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
     if (found != PAGEBLOCKS_PAGE) return found;

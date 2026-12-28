@@ -40,6 +40,16 @@ static const char *lead_test_call_name(void) {
     return text.len > 0 ? text.ptr : "";
 }
 
+static const char *lead_test_call_when(void) {
+    core_str_t text = lead_put_when(&lead_test_facts, lead_test_room);
+    return text.len > 0 ? text.ptr : "";
+}
+
+static const char *lead_test_call_opens(void) {
+    core_str_t text = lead_put_opens(&lead_test_facts, lead_test_room);
+    return text.len > 0 ? text.ptr : "";
+}
+
 static const char *lead_test_call_first(void) {
     core_str_t text = lead_put_first(&lead_test_facts, lead_test_room);
     return text.len > 0 ? text.ptr : "";
@@ -52,6 +62,10 @@ static const char *lead_test_call_second(void) {
 
 static void lead_test_expect_refused(ctest_t *test) {
     CHECK_EQ_U64(test, lead_put_name(&lead_test_facts, lead_test_room).len, 0);
+    CHECK_EQ_STR(test, lead_test_room, "");
+    CHECK_EQ_U64(test, lead_put_when(&lead_test_facts, lead_test_room).len, 0);
+    CHECK_EQ_STR(test, lead_test_room, "");
+    CHECK_EQ_U64(test, lead_put_opens(&lead_test_facts, lead_test_room).len, 0);
     CHECK_EQ_STR(test, lead_test_room, "");
     CHECK_EQ_U64(test, lead_put_first(&lead_test_facts, lead_test_room).len, 0);
     CHECK_EQ_STR(test, lead_test_room, "");
@@ -318,6 +332,79 @@ static void lead_test_t_long_line_never_cuts_other_cell(ctest_t *test) {
     CHECK_EQ_STR(test, second + strlen(second) - 4, "\xE2\x80\xA6.");
 }
 
+static void lead_test_t_when_and_opens_countdown(ctest_t *test) {
+    lead_test_reset();
+    lead_test_set_event("Velvet Saturday", "22:00", "05:00", false);
+    lead_test_facts.event.day_words = lead_test_str("Saturday 16 January");
+    lead_test_facts.event.has_clock = true;
+    lead_test_facts.event.start_utc = 1800129600;
+    lead_test_facts.event.now_utc = 1800120000;
+    CHECK_EQ_STR(test, lead_test_call_when(), "Saturday 16 January, 22:00 to 05:00");
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens in 2 h 40 min");
+    lead_test_facts.event.now_utc = 1800122400;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens in 2 h");
+    lead_test_facts.event.now_utc = 1800127200;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens in 40 min");
+    lead_test_facts.event.now_utc = 1800129540;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens in 1 min");
+    lead_test_facts.event.now_utc = 1800129541;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens now");
+}
+
+static void lead_test_t_opens_edges_and_more(ctest_t *test) {
+    lead_test_reset();
+    lead_test_set_event("Velvet Saturday", "22:00", "05:00", false);
+    lead_test_facts.event.day_words = lead_test_str("Saturday 16 January");
+    lead_test_facts.event.has_clock = true;
+    lead_test_facts.event.start_utc = 1800129600;
+    lead_test_facts.event.now_utc = 1800129600;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Open until 05:00");
+    lead_test_facts.event.until = lead_test_str("");
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens now");
+    lead_test_facts.event.now_utc = 1800129600 - 86400;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "");
+    lead_test_facts.event.now_utc = 1800129600 - 86399;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens in 23 h 59 min");
+    lead_test_facts.more = 1;
+    lead_test_facts.event.now_utc = 1800120000;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens in 2 h 40 min. One more event tonight.");
+    lead_test_facts.more = 2;
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Opens in 2 h 40 min. 2 more events tonight.");
+}
+
+static void lead_test_t_when_earlier_running(ctest_t *test) {
+    lead_test_reset();
+    lead_test_set_event("Paper Moon", "22:00", "09:00", true);
+    lead_test_facts.event.is_earlier = true;
+    lead_test_facts.event.day_words = lead_test_str("Saturday 16 January");
+    CHECK_EQ_STR(test, lead_test_call_when(), "Since Saturday 16 January, 22:00");
+    CHECK_EQ_STR(test, lead_test_call_opens(), "Open until 09:00");
+}
+
+static void lead_test_t_when_next_and_cancelled(ctest_t *test) {
+    lead_test_reset();
+    lead_test_facts.next.name = lead_test_str("Paper Lanterns");
+    lead_test_facts.next.full_day = lead_test_str("Friday 22 January");
+    lead_test_facts.next.from = lead_test_str("21:30");
+    lead_test_facts.next.until = lead_test_str("03:00");
+    lead_test_facts.next.has_full = true;
+    CHECK_EQ_STR(test, lead_test_call_name(), "Paper Lanterns");
+    CHECK_EQ_STR(test, lead_test_call_when(), "No event tonight. Next: Friday 22 January, 21:30 to 03:00");
+    CHECK_EQ_STR(test, lead_test_call_opens(), "");
+    CHECK_EQ_STR(test, lead_test_call_second(), "");
+    lead_test_facts.next.until = lead_test_str("");
+    CHECK_EQ_STR(test, lead_test_call_when(), "No event tonight. Next: Friday 22 January, 21:30");
+    lead_test_facts.cancelled_name = lead_test_str("Velvet Saturday");
+    CHECK_EQ_STR(test, lead_test_call_when(), "Velvet Saturday is cancelled. Next: Friday 22 January, 21:30");
+    lead_test_facts.over = 1;
+    CHECK_EQ_STR(test, lead_test_call_when(), "The event of tonight is over. Next: Friday 22 January, 21:30");
+    lead_test_facts.over = 2;
+    CHECK_EQ_STR(test, lead_test_call_when(), "The events of tonight are over. Next: Friday 22 January, 21:30");
+    lead_test_facts.events_known = false;
+    CHECK_EQ_STR(test, lead_test_call_when(), "The events of tonight could not be read just now.");
+    CHECK_EQ_STR(test, lead_test_call_name(), "");
+}
+
 static void lead_test_t_null_and_utf8_refusals(ctest_t *test) {
     CHECK_EQ_U64(test, lead_put_name(NULL, NULL).len, 0);
     CHECK_EQ_U64(test, lead_put_first(NULL, NULL).len, 0);
@@ -338,6 +425,14 @@ static void lead_test_t_null_and_utf8_refusals(ctest_t *test) {
     lead_test_reset();
     lead_test_facts.next.name = (core_str_t){NULL, 4};
     lead_test_expect_refused(test);
+
+    lead_test_reset();
+    lead_test_facts.next.full_day = lead_test_str("Bad\xFF" "Day");
+    lead_test_expect_refused(test);
+
+    lead_test_reset();
+    lead_test_facts.cancelled_name = lead_test_str("Bad\xFF" "Cancel");
+    lead_test_expect_refused(test);
 }
 
 CTEST_SUITE(
@@ -356,4 +451,8 @@ CTEST_SUITE(
     {"emoji_border", lead_test_t_emoji_border},
     {"long_names_keep_times_and_stop", lead_test_t_long_names_keep_times_and_stop},
     {"long_line_never_cuts_other_cell", lead_test_t_long_line_never_cuts_other_cell},
+    {"when_and_opens_countdown", lead_test_t_when_and_opens_countdown},
+    {"opens_edges_and_more", lead_test_t_opens_edges_and_more},
+    {"when_earlier_running", lead_test_t_when_earlier_running},
+    {"when_next_and_cancelled", lead_test_t_when_next_and_cancelled},
     {"null_and_utf8_refusals", lead_test_t_null_and_utf8_refusals})

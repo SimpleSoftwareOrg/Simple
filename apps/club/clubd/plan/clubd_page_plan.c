@@ -281,10 +281,9 @@ static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, in
     return words_date_text(*day, plan_now.night, sizeof plan_now.night) == sizeof plan_now.night;
 }
 
-static core_str_t plan_title(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
-    bool is_day = clubd_plan_shows_tonight(ask->address) || clubd_page_is_night(address->row);
-    if (clubd_plan_shows_tonight(ask->address) && facts->lead_title.len > 0) return facts->lead_title;
-    if (!is_day) return core_str_from_cstr(address->row->title);
+static core_str_t plan_title(const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
+    if (clubd_plan_shows_tonight(ask->address)) return core_str_from_cstr("Tonight");
+    if (!clubd_page_is_night(address->row)) return core_str_from_cstr(address->row->title);
     char year[WORDS_YEAR_BYTES];
     int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     core_buf_t title;
@@ -405,7 +404,7 @@ static const char *plan_alone(const char *page, bool costs) {
     return plan_named(page, "shifts") ? "my_shifts" : "";
 }
 
-static const char *const plan_counted[] = {"posts_waiting", "posts_not_sent", "must_read"};
+static const char *const plan_counted[] = {"posts_not_sent", "must_read"};
 
 static bool clubd_plan_has_count(const char *name) {
     for (size_t index = 0; index < sizeof plan_counted / sizeof plan_counted[0]; index++) {
@@ -414,15 +413,27 @@ static bool clubd_plan_has_count(const char *name) {
     return false;
 }
 
+static const char *const plan_unnamed[] = {"posts_not_sent", "posts_planned", "till_changes"};
+
+static uint8_t plan_quiet(const screenblock_row *row) {
+    if (!row->quiet) return 0;
+    for (size_t index = 0; index < sizeof plan_unnamed / sizeof plan_unnamed[0]; index++) {
+        if (plan_named(row->name, plan_unnamed[index])) return BLOCKPAGE_QUIET_UNNAMED;
+    }
+    return BLOCKPAGE_QUIET_NAMED;
+}
+
 static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
     *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .card = laid->row->card, .beside = laid->row->beside};
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(face_costs_title(plan_now.page, laid->row->name, laid->row->title, facts->costs));
+    if (laid->row->leads[0] != NULL) block->leads[0] = core_str_from_cstr(laid->row->leads[0]);
+    if (laid->row->leads[1] != NULL) block->leads[1] = core_str_from_cstr(laid->row->leads[1]);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
     block->counts = clubd_plan_has_count(laid->row->name);
-    if (laid->row->quiet) block->quiet = plan_named(laid->row->name, "posts_not_sent") ? BLOCKPAGE_QUIET_UNNAMED : BLOCKPAGE_QUIET_NAMED;
+    block->quiet = plan_quiet(laid->row);
     for (uint32_t index = 0; index < laid->value_count && index < PAGEBLOCKS_SETTINGS; index++) {
         block->values[index] = (pageblocks_value){.name = core_str_from_cstr(laid->values[index].setting->key), .value = laid->values[index].text};
         block->value_count++;
@@ -470,7 +481,8 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     if (!plan_night(address, ask, &day)) return PAGEBLOCKS_NO_PAGE;
     if (!plan_lay((screenmerge_asker){.person = person, .sees = plan_sees}, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
-    plan->page.title = plan_title(facts, address, ask, day);
+    plan->page.title = plan_title(address, ask, day);
+    plan->page.small_title = address->row->parent == NULL;
     plan_now.page = address->row->name;
     plan_now.alone = plan_alone(plan_now.page, facts->costs);
     plan_put_blocks(facts, person, plan);

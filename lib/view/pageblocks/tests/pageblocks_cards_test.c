@@ -47,6 +47,18 @@ static void t_without_the_block_beside_there_is_one_column(ctest_t *test) {
     CHECK(test, !blocks_kit_says("_pair"));
 }
 
+static void t_the_word_leads_comes_through_to_the_page(ctest_t *test) {
+    blocks_kit *kit = cards_page();
+    kit->blocks[0].card = true;
+    kit->blocks[0].leads[0] = core_str_from_cstr("loan waits");
+    kit->blocks[0].leads[1] = core_str_from_cstr("loans wait");
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("\"_b1__lead\""));
+    CHECK(test, blocks_kit_says("\"_tone\":\"warning\""));
+    CHECK(test, blocks_kit_says("loans wait") || blocks_kit_says("loan waits"));
+}
+
 CTEST_SUITE("pageblocks_cards", {"the_word_card_comes_through_to_the_page", t_the_word_card_comes_through_to_the_page},
+            {"the_word_leads_comes_through_to_the_page", t_the_word_leads_comes_through_to_the_page},
             {"two_columns_from_1200_and_not_at_1199", t_two_columns_from_1200_and_not_at_1199},
             {"without_the_block_beside_there_is_one_column", t_without_the_block_beside_there_is_one_column})

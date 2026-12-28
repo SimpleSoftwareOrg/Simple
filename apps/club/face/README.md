@@ -60,10 +60,11 @@ source.
 `tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
-  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside)
+  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside),
+  `leads` (two strings, one and many, 1 to 60 bytes each without digits, Markdown signs or full stops; only with `card` true and `self_titled` false),
   and `beside` (in a wide window it stands in the right column, see `lib/view/blockpage`); with a document
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
-  its values by `given` (`[["days", "days"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
+  its values by `given` (`[["days", "days"]]`: argument, name of the value), and fixed ones by `arguments`; any other block has only `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.
 - **`narrow`** beside `document` is for a window below 600 points: its parts take the place of those with the same `id`, or are new; a part that
   then stands nowhere is left out. It must show the same columns as `document`, so the rights and the reads of a block never depend on the
@@ -155,8 +156,10 @@ does not have yet shows no price. Whoever is no owner gets the same bytes whethe
 
 | Read | Arguments of a page | Means |
 |---|---|---|
-| `knowhow.list` | `to_read`, 0 or 1 | the articles in use for this person, the latest change first, 40 at most, and it goes on after a row; 1: only what this person must read and has not confirmed |
+| `knowhow.list` | `to_read`, 0, 1 or 2 | the articles in use for this person, the latest change first, 40 at most, and it goes on after a row; 1: only what this person must read and has not confirmed; 2: everything else (all of 0 without those of 1) |
 | `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17`; `105.17.2` when the reading began in version 2 |
+
+`reading/` shapes `knowhow.list` (`to_read = 1`) into `club.reading` (headline plus rows, omitted when empty) for `must_read`, and shapes `knowhow.get` into `club.article` (optional cards for text, asked-with-button, and links) for `article`.
 
 An article that is hidden from this person gives the same bytes as one that does not exist. An archived one is in no list, but its page still opens
 and says so. When `may_press` is off (or for the viewer), the page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say. When `may_press` is on for a person and the receipt book has room, the `article` block shows on the last page `I have read this` (with `_press`: `tap`, `thing`, `seen`) above the links, `You are asked to read this.` when required, or `You have read this version.` once marked read.
@@ -178,7 +181,7 @@ Posting has roles of its own. An owner without one gets an empty answer, never a
 so in one sentence. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
 is 343 KB, the largest one in `face_day_scratch`.
 
-The pages: `posts` has the blocks `posts_not_sent` (quiet, first), `posts_waiting` and `posts_planned`, each as one borderless `juiRows` line per row
+The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sent` (quiet card, title "Not sent") and `posts_planned` (quiet card), each as one borderless `juiRows` line per row
 (night and optional channel when more than one channel is present, `title_short`, toned state or planned time, plus warnings when present); `post` has
 the block `post` (state with icon and tone, warnings, what to do and hints, text, times, facts, places, notes, about and channel). They only show; nothing
 on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who

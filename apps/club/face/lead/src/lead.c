@@ -1,14 +1,10 @@
-#include "apps/club/face/lead/lead.h"
+#include "apps/club/face/lead/src/lead_internal.h"
 
 #include <string.h>
 
-#include "lib/base/core/buf.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
 enum {
-    LEAD_PLACE_BYTES = 96,
-    LEAD_TIME_BYTES = 48,
-    LEAD_DAY_BYTES = 80,
     LEAD_ELLIPSIS_BYTES = 3,
     LEAD_UTF8_WINDOW = 4,
     LEAD_EMOJI_BACK = 8,
@@ -78,12 +74,14 @@ static bool lead_valid_utf8(core_str_t text) {
 }
 
 static bool lead_all_utf8(const lead_facts *facts) {
-    core_str_t fields[9] = {
+    core_str_t fields[14] = {
         facts->event.name, facts->event.from, facts->event.until,
-        facts->shift.place, facts->shift.from, facts->shift.until,
-        facts->shift.other, facts->next.name, facts->next.day_words
+        facts->event.day_words, facts->shift.place, facts->shift.from,
+        facts->shift.until, facts->shift.other, facts->next.name,
+        facts->next.day_words, facts->next.from, facts->next.until,
+        facts->next.full_day, facts->cancelled_name
     };
-    for (size_t index = 0; index < 9u; index++) {
+    for (size_t index = 0; index < 14u; index++) {
         if (!lead_valid_utf8(fields[index])) return false;
     }
     return true;
@@ -158,7 +156,7 @@ static void lead_step_visible(lead_clean_state *state, const unsigned char bytes
     state->pending_space = false;
 }
 
-static void lead_put_clean(core_buf_t *target, core_str_t source, size_t room) {
+void lead_put_clean(core_buf_t *target, core_str_t source, size_t room) {
     unsigned char window[LEAD_UTF8_WINDOW];
     lead_clean_state state = {.target = target, .start_len = core_buf_len(target), .room = room};
     size_t place = 0;
@@ -177,23 +175,23 @@ static void lead_put_clean(core_buf_t *target, core_str_t source, size_t room) {
     }
 }
 
-static core_str_t lead_clean_into(core_str_t source, char *storage, size_t capacity) {
+core_str_t lead_clean_into(core_str_t source, char *storage, size_t capacity) {
     core_buf_t buffer;
     if (capacity == 0 || !core_buf_init(&buffer, storage, capacity)) return (core_str_t){NULL, 0};
     lead_put_clean(&buffer, source, capacity - 1u);
     return core_buf_str(&buffer);
 }
 
-static bool lead_prepare(const lead_facts *facts, char room[LEAD_LINE_BYTES], core_buf_t *target) {
+bool lead_prepare(const lead_facts *facts, char room[LEAD_LINE_BYTES], core_buf_t *target) {
     if (room == NULL || !core_buf_init(target, room, LEAD_LINE_BYTES)) return false;
     return facts != NULL && lead_all_utf8(facts);
 }
 
-static core_str_t lead_finish(core_buf_t *target) {
+core_str_t lead_finish(core_buf_t *target) {
     return core_buf_len(target) > 0 ? core_buf_str(target) : (core_str_t){NULL, 0};
 }
 
-static bool lead_has_event(const lead_event *event) {
+bool lead_has_event(const lead_event *event) {
     return event->name.len > 0 || event->from.len > 0 || event->until.len > 0 || event->is_running;
 }
 
@@ -278,19 +276,22 @@ static void lead_put_next_line(core_buf_t *target, const lead_next *next) {
 
 core_str_t lead_put_name(const lead_facts *facts, char room[LEAD_LINE_BYTES]) {
     core_buf_t target;
-    if (!lead_prepare(facts, room, &target)) return (core_str_t){NULL, 0};
-    if (!facts->events_known || !lead_has_event(&facts->event)) return (core_str_t){NULL, 0};
-    lead_put_clean(&target, facts->event.name, LEAD_NAME_BYTES - 1u);
+    core_str_t name = {NULL, 0};
+    if (!lead_prepare(facts, room, &target) || !facts->events_known) return (core_str_t){NULL, 0};
+    if (lead_has_event(&facts->event)) name = facts->event.name;
+    else if (lead_next_ready(&facts->next)) name = facts->next.name;
+    else return (core_str_t){NULL, 0};
+    lead_put_clean(&target, name, LEAD_NAME_BYTES - 1u);
     return lead_finish(&target);
 }
 
-static void lead_put_more(core_buf_t *target, uint32_t more) {
+void lead_write_more(core_buf_t *target, uint32_t more) {
     if (more == 0) return;
+    if (core_buf_len(target) > 0) core_buf_put_char(target, ' ');
     if (more == 1u) {
-        core_buf_put_str(target, core_str_from_cstr(" One more event tonight."));
+        core_buf_put_str(target, core_str_from_cstr("One more event tonight."));
         return;
     }
-    core_buf_put_char(target, ' ');
     core_buf_put_u64(target, (uint64_t)more);
     core_buf_put_str(target, core_str_from_cstr(" more events tonight."));
 }
@@ -310,7 +311,7 @@ static void lead_put_event_first(core_buf_t *target, const lead_facts *facts) {
         (void)lead_span(target, from, until, false);
     }
     core_buf_put_char(target, '.');
-    lead_put_more(target, facts->more);
+    lead_write_more(target, facts->more);
 }
 
 core_str_t lead_put_first(const lead_facts *facts, char room[LEAD_LINE_BYTES]) {
@@ -351,7 +352,7 @@ core_str_t lead_put_second(const lead_facts *facts, char room[LEAD_LINE_BYTES]) 
         return (core_str_t){NULL, 0};
     } else if (lead_has_event(&facts->event)) {
         if (state == LEAD_SHIFT_NONE) core_buf_put_str(&target, core_str_from_cstr("You do not work tonight."));
-    } else {
+    } else if (!lead_next_ready(&facts->next)) {
         lead_put_next_line(&target, &facts->next);
     }
     return lead_finish(&target);

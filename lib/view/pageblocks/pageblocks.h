@@ -94,6 +94,7 @@ typedef struct pageblocks_block {
     core_str_t foot;
     core_str_t line;
     core_str_t open;
+    core_str_t leads[2];
     pageblocks_value values[PAGEBLOCKS_SETTINGS];
     uint32_t value_count;
     bool folded;

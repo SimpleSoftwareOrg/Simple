@@ -1,5 +1,6 @@
 #include "ctest/ctest.h"
 #include "tools/screenparts/basic_small.h"
+#include "tools/screenparts/form_small.h"
 #include "tools/screenparts/screenparts.h"
 #include "tools/screenparts/table_small.h"
 
@@ -9,7 +10,7 @@ static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char screenparts_arena[SCREENPART
 static char screenparts_source[SCREENPARTS_TEXT_BYTES];
 static char screenparts_fault[SCREENPARTS_TEXT_BYTES];
 
-static const char *screenparts_from(const char *basic, const char *selection) {
+static const char *screenparts_from_all(const char *basic, const char *form, const char *selection) {
     core_arena_t arena;
     core_buf_t source;
     core_buf_t fault;
@@ -19,10 +20,15 @@ static const char *screenparts_from(const char *basic, const char *selection) {
     screenparts_input input = {
         .basic = core_str_from_cstr(basic),
         .extra = core_str_from_cstr((const char *)table_small),
+        .form = core_str_from_cstr(form),
         .selection = core_str_from_cstr(selection),
         .arena = &arena,
     };
     return screenparts_write(&input, &source, &fault) ? core_buf_cstr(&source) : core_buf_cstr(&fault);
+}
+
+static const char *screenparts_from(const char *basic, const char *selection) {
+    return screenparts_from_all(basic, (const char *)form_small, selection);
 }
 
 static const char *screenparts_of(const char *selection) {
@@ -32,9 +38,10 @@ static const char *screenparts_of(const char *selection) {
 static void t_the_table_holds_what_was_chosen_with_the_schema_s_types(ctest_t *test) {
     const char *source = screenparts_of(
         "{\"parts\":{\"Label\":{\"words\":true,\"look\":[\"large\",\"small\"],\"weight\":9},\"Press\":{\"child\":true,\"action\":true},"
-        "\"FactList\":{\"children\":true,\"columns\":4}},\"needed\":{\"Label\":[\"look\"]},\"icons\":[\"moon\"]}");
+        "\"FactList\":{\"children\":true,\"columns\":4},\"DayGrid\":{\"value\":true,\"children\":true}},"
+        "\"needed\":{\"Label\":[\"look\"]},\"icons\":[\"moon\"]}");
     CHECK_EQ_STR(test, source,
-                 "#include \"lib/view/screendoc/src/screendoc_internal.h\"\n\n"
+                 "#include \"lib/view/screendoc/kinds/screendoc_kinds.h\"\n\n"
                  "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
                  "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
                  "static const char *const label_look[] = {\"large\", \"small\"};\n"
@@ -48,17 +55,22 @@ static void t_the_table_holds_what_was_chosen_with_the_schema_s_types(ctest_t *t
                  "static const screendoc_setting fact_list_settings[] = {\n"
                  "    {.name = \"children\", .kind = SCREENDOC_CHILDREN, .needed = true},\n"
                  "    {.name = \"columns\", .kind = SCREENDOC_NUMBER, .least = 2, .most = 4},\n};\n\n"
+                 "static const screendoc_setting day_grid_settings[] = {\n"
+                 "    {.name = \"value\", .kind = SCREENDOC_WORDS, .needed = true},\n"
+                 "    {.name = \"children\", .kind = SCREENDOC_CHILDREN},\n};\n\n"
                  "const screendoc_kind screendoc_kinds[] = {\n"
                  "    {.name = \"Label\", .settings = label_settings, .setting_count = 3},\n"
                  "    {.name = \"Press\", .settings = press_settings, .setting_count = 2},\n"
                  "    {.name = \"FactList\", .catalog = \"example.table\", .settings = fact_list_settings, .setting_count = 2},\n"
-                 "};\nconst uint32_t screendoc_kind_count = 3;\n");
+                 "    {.name = \"DayGrid\", .catalog = \"example.form\", .settings = day_grid_settings, .setting_count = 2},\n"
+                 "};\nconst uint32_t screendoc_kind_count = 4;\n");
 }
 
 static void t_a_choice_the_schemas_do_not_carry_stops_the_tool(ctest_t *test) {
     static const char *const cases[][2] = {
         {"{\"parts\":{\"Lable\":{}},\"icons\":[\"moon\"]}", "Lable: no schema has this part\n"},
-        {"{\"parts\":{\"Photo\":{\"url\":true}},\"icons\":[\"moon\"]}", "Photo: both schemas have this part\n"},
+        {"{\"parts\":{\"Photo\":{\"url\":true}},\"icons\":[\"moon\"]}", "Photo: more than one schema has this part\n"},
+        {"{\"parts\":{\"Twin\":{}},\"icons\":[\"moon\"]}", "Twin: more than one schema has this part\n"},
         {"{\"parts\":{\"Label\":7},\"icons\":[\"moon\"]}", "Label: the selection is no object\n"},
         {"{\"parts\":{\"Label\":{\"word\":true}},\"icons\":[\"moon\"]}", "Label.word: the schema has no such setting\n"},
         {"{\"parts\":{\"Label\":{\"words\":false}},\"icons\":[\"moon\"]}", "Label.words: is chosen with true\n"},
@@ -79,6 +91,7 @@ static void t_a_choice_the_schemas_do_not_carry_stops_the_tool(ctest_t *test) {
     };
     for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) CHECK_EQ_STR(test, screenparts_of(cases[index][0]), cases[index][1]);
     CHECK_EQ_STR(test, screenparts_from("{", "{}"), "basic schema: is no JSON object, or is too long\n");
+    CHECK_EQ_STR(test, screenparts_from_all((const char *)basic_small, "{", "{}"), "form schema: is no JSON object, or is too long\n");
 }
 
 static void t_an_own_setting_that_does_not_fit_stops_the_tool(ctest_t *test) {
@@ -101,7 +114,7 @@ static void t_the_renderer_s_own_settings_stand_beside_the_schema_s(ctest_t *tes
         "{\"parts\":{\"Label\":{\"words\":true,\"tone\":[\"calm\"],\"strong\":true}},\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\",\"loud\"]},"
         "\"strong\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}");
     CHECK_EQ_STR(test, source,
-                 "#include \"lib/view/screendoc/src/screendoc_internal.h\"\n\n"
+                 "#include \"lib/view/screendoc/kinds/screendoc_kinds.h\"\n\n"
                  "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
                  "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
                  "static const char *const label_tone[] = {\"calm\"};\n"

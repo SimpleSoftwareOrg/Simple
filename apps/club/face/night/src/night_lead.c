@@ -6,55 +6,6 @@
 #include "lib/view/words/words.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum {
-    NIGHT_LEAD_EVENTS_MAX = 8,
-    NIGHT_LEAD_NONE = UINT8_MAX,
-    NIGHT_LEAD_DAY_MINUTES = 1440,
-    NIGHT_LEAD_HOUR_MINUTES = 60,
-    NIGHT_LEAD_TEN = 10,
-    NIGHT_LEAD_END_BYTES = 8,
-    NIGHT_LEAD_PRIO_NONE = 0,
-    NIGHT_LEAD_PRIO_EXTRA = 1,
-    NIGHT_LEAD_PRIO_OVER = 2,
-    NIGHT_LEAD_PRIO_BEFORE = 3,
-    NIGHT_LEAD_PRIO_RUNNING = 4
-};
-
-typedef struct night_lead_slot {
-    rows_place place;
-    bool is_running;
-    bool is_over;
-    bool is_off;
-    uint8_t reserved;
-} night_lead_slot;
-
-typedef struct night_lead_state {
-    night_lead_slot slots[NIGHT_LEAD_EVENTS_MAX];
-    rows_data events;
-    rows_place shift_place;
-    uint32_t shown;
-    uint32_t more;
-    uint32_t over;
-    uint32_t lead_index;
-    uint32_t shift_event;
-    uint8_t shift_state;
-    uint8_t shift_prio;
-    bool extra_running;
-    bool shift_cut_off;
-    bool earlier_seen;
-    bool shift_has_row;
-    bool shift_off;
-    uint8_t reserved;
-} night_lead_state;
-
-typedef struct night_lead_bufs {
-    char name_digits[ROWS_DIGITS_BYTES];
-    char time_digits[ROWS_DIGITS_BYTES];
-    char work_digits[ROWS_DIGITS_BYTES];
-    char other_digits[ROWS_DIGITS_BYTES];
-    char end_text[NIGHT_LEAD_END_BYTES];
-} night_lead_bufs;
-
 bool night_lead_is_calm_same(core_str_t text) {
     return core_str_eq(text, core_str_from_cstr("No event on this night."));
 }
@@ -82,7 +33,7 @@ static bool night_lead_running_ok(const night_ctx *ctx, rows_place place, int64_
            *end_out >= 0 && *end_out < NIGHT_LEAD_DAY_MINUTES;
 }
 
-static size_t night_lead_clock(int64_t minutes, char output[NIGHT_LEAD_END_BYTES]) {
+size_t night_lead_clock(int64_t minutes, char output[NIGHT_LEAD_END_BYTES]) {
     core_buf_t target;
     uint64_t hour = 0;
     uint64_t mins = 0;
@@ -107,7 +58,7 @@ static size_t night_lead_last_comma(core_str_t body) {
     return body.len;
 }
 
-static void night_lead_parse_work(core_str_t work, lead_shift *shift) {
+void night_lead_parse_work(core_str_t work, lead_shift *shift) {
     core_str_t head = core_str_from_cstr("You work: ");
     core_str_t body = core_str_starts_with(work, head)
                           ? (core_str_t){work.ptr + head.len, work.len - head.len}
@@ -133,19 +84,57 @@ static core_str_t night_lead_slot_cell(const night_ctx *ctx, const night_lead_st
     return night_read_cell(ctx, (night_slot){data, item->place}, item->is_running ? "event" : "id", digits);
 }
 
+static void night_lead_add_running(night_lead_state *state, rows_place place) {
+    if (state->shown < NIGHT_LEAD_EVENTS_MAX) {
+        state->slots[state->shown] = (night_lead_slot){.place = place, .is_running = true};
+        state->shown += 1u;
+        return;
+    }
+    state->extra_running = true;
+    night_lead_add_more(state, 1u);
+}
+
+static void night_lead_try_next(const night_ctx *ctx, night_lead_state *state, rows_place place) {
+    int64_t night = 0;
+    if (!night_lead_match_next(ctx, state, place, &night)) return;
+    if (!state->want_next && state->has_next_row && night >= state->next_night) return;
+    if (state->want_next && state->has_next_row) return;
+    state->next_place = place;
+    state->next_night = night;
+    state->has_next_row = true;
+}
+
 static void night_lead_scan_running(const night_ctx *ctx, night_lead_state *state) {
     rows_place place = {0};
     if (ctx->running_state != NIGHT_READ || ctx->running == NULL || !ctx->cal_has_night) return;
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(ctx->running, &place); index++) {
-        int64_t end_minutes = 0;
-        if (!night_lead_running_ok(ctx, place, &end_minutes)) continue;
-        if (state->shown < NIGHT_LEAD_EVENTS_MAX) {
-            state->slots[state->shown] = (night_lead_slot){.place = place, .is_running = true};
-            state->shown += 1u;
-        } else {
-            state->extra_running = true;
-            night_lead_add_more(state, 1u);
-        }
+        int64_t value = 0;
+        if (night_lead_running_ok(ctx, place, &value)) night_lead_add_running(state, place);
+        else night_lead_try_next(ctx, state, place);
+    }
+}
+
+static void night_lead_note_cancelled(const night_ctx *ctx, night_lead_state *state, rows_place place) {
+    char digits[ROWS_DIGITS_BYTES];
+    if (state->has_cancelled) return;
+    if (!core_str_eq(night_read_cell(ctx, (night_slot){&state->events, place}, "state", digits),
+                     core_str_from_cstr("cancelled"))) {
+        return;
+    }
+    state->cancel_place = place;
+    state->has_cancelled = true;
+}
+
+static void night_lead_scan_night_row(const night_ctx *ctx, night_lead_state *state, rows_place place) {
+    bool is_over = night_read_event_is_over(ctx, (night_slot){&state->events, place});
+    bool is_off = !night_read_takes_place(ctx, (night_slot){&state->events, place});
+    if (is_over && !is_off) state->over += 1u;
+    if (is_off) night_lead_note_cancelled(ctx, state, place);
+    if (state->shown < NIGHT_LEAD_EVENTS_MAX) {
+        state->slots[state->shown] = (night_lead_slot){.place = place, .is_over = is_over, .is_off = is_off};
+        state->shown += 1u;
+    } else if (!is_over && !is_off) {
+        night_lead_add_more(state, 1u);
     }
 }
 
@@ -155,17 +144,8 @@ static void night_lead_scan_night(const night_ctx *ctx, night_lead_state *state)
         return;
     }
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(&state->events, &place); index++) {
-        bool is_over = false;
         if (!night_join_bit(ctx->event_first_bits, index)) continue;
-        is_over = night_read_event_is_over(ctx, (night_slot){&state->events, place});
-        bool is_off = !night_read_takes_place(ctx, (night_slot){&state->events, place});
-        if (is_over && !is_off) state->over += 1u;
-        if (state->shown < NIGHT_LEAD_EVENTS_MAX) {
-            state->slots[state->shown] = (night_lead_slot){.place = place, .is_over = is_over, .is_off = is_off};
-            state->shown += 1u;
-        } else if (!is_over && !is_off) {
-            night_lead_add_more(state, 1u);
-        }
+        night_lead_scan_night_row(ctx, state, place);
     }
 }
 
@@ -279,35 +259,6 @@ static void night_lead_pick(night_lead_state *state) {
     }
 }
 
-static void night_lead_fill_event(const night_ctx *ctx, const night_lead_state *state,
-                                  lead_event *event, night_lead_bufs *bufs) {
-    const night_lead_slot *item = &state->slots[state->lead_index];
-    const rows_data *data = item->is_running ? ctx->running : &state->events;
-    event->name = night_read_cell(ctx, (night_slot){data, item->place}, "title", bufs->name_digits);
-    event->is_running = item->is_running;
-    if (item->is_running) {
-        char digits[ROWS_DIGITS_BYTES];
-        int64_t end_minutes = 0;
-        (void)night_read_parse_i64(night_read_cell(ctx, (night_slot){data, item->place}, "end", digits), &end_minutes);
-        event->until = (core_str_t){bufs->end_text, night_lead_clock(end_minutes, bufs->end_text)};
-        return;
-    }
-    (void)core_str_split_once(night_read_cell(ctx, (night_slot){data, item->place}, "time_words", bufs->time_digits),
-                              core_str_from_cstr(" to "), &event->from, &event->until);
-}
-
-static void night_lead_fill_shift(const night_ctx *ctx, const night_lead_state *state,
-                                  lead_shift *shift, night_lead_bufs *bufs) {
-    core_str_t work = night_read_cell(ctx, (night_slot){&ctx->shift_data, state->shift_place},
-                                      "work_words", bufs->work_digits);
-    night_lead_parse_work(work, shift);
-    if (state->shift_event < state->shown && state->shift_event != state->lead_index) {
-        const night_lead_slot *other = &state->slots[state->shift_event];
-        const rows_data *data = other->is_running ? ctx->running : &state->events;
-        shift->other = night_read_cell(ctx, (night_slot){data, other->place}, "title", bufs->other_digits);
-    }
-}
-
 static bool night_lead_shows_today(const night_ctx *ctx) {
     char digits[ROWS_DIGITS_BYTES];
     core_str_t day = night_read_cell(ctx, (night_slot){&ctx->cal_data, ctx->cal_root}, "day_words", digits);
@@ -317,6 +268,8 @@ static bool night_lead_shows_today(const night_ctx *ctx) {
 static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *state, night_lead_skip *skip) {
     *skip = (night_lead_skip){.active = true};
     skip->omit_calm = ctx->cal_state == NIGHT_READ && state->shown == 0u;
+    skip->omit_said = skip->omit_calm && night_lead_shows_today(ctx);
+    skip->omit_full_calm = state->lead_index >= state->shown && state->has_next_row;
     if (state->lead_index < state->shown) {
         skip->event_id = night_lead_slot_cell(ctx, state, state->lead_index, skip->event_id_buf);
         skip->has_event = skip->event_id.len > 0;
@@ -330,61 +283,17 @@ static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *s
     }
 }
 
-static core_str_t night_lead_link(const night_ctx *ctx, const night_lead_state *state,
-                                  char place[24]) {
-    char date[WORDS_DATE_BYTES];
-    core_buf_t out;
-    int64_t night = 0;
-    if (state->lead_index >= state->shown || !ctx->cal_has_night || ctx->event_first_bits == 0) return (core_str_t){NULL, 0};
-    if (!night_read_parse_i64(ctx->cal_night, &night)) return (core_str_t){NULL, 0};
-    if (!core_buf_init(&out, place, 24)) return (core_str_t){NULL, 0};
-    core_buf_put_str(&out, core_str_from_cstr("night:"));
-    core_buf_put_str(&out, (core_str_t){date, words_date_text(night, date, sizeof date)});
-    return core_buf_str(&out);
-}
-
-static bool night_lead_run(rows *builder, const night_ctx *ctx, const night_lead_state *state, lead_facts *facts) {
-    night_lead_bufs bufs = {0};
-    char link_buf[24];
-    *facts = (lead_facts){.more = state->more, .over = state->over, .events_known = ctx->cal_state == NIGHT_READ};
-    facts->shift.state = state->shift_state;
-    if (state->lead_index < state->shown) night_lead_fill_event(ctx, state, &facts->event, &bufs);
-    if (state->shift_has_row) night_lead_fill_shift(ctx, state, &facts->shift, &bufs);
-    bool none = ctx->cal_state == NIGHT_READ && state->lead_index >= state->shown && state->over == 0u;
-    return night_emit_lead_row(builder, facts, night_lead_link(ctx, state, link_buf), none ? ctx : NULL);
-}
-
-static bool night_lead_takes_place(const venue_calendar_entry *entry) {
-    return entry->core.status == VENUE_CALENDAR_STATUS_PUBLISHED || entry->core.status == VENUE_CALENDAR_STATUS_COMPLETED;
-}
-
-static bool night_lead_title_is(const venue_calendar_entry *entry, int64_t now_utc, bool want_running) {
-    int32_t today = words_shown_day(now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    if (entry->core.end_utc <= now_utc || !night_lead_takes_place(entry)) return false;
-    if (!want_running) return night == today;
-    return entry->core.status == VENUE_CALENDAR_STATUS_PUBLISHED && night < today && entry->core.start_utc <= now_utc;
-}
-
-const venue_calendar_entry *night_title_pick(const venue_calendar_entry *const *events, size_t count, int64_t now_utc) {
-    for (size_t index = 0; index < count; index++) {
-        if (night_lead_title_is(events[index], now_utc, true)) return events[index];
-    }
-    for (size_t index = 0; index < count; index++) {
-        if (night_lead_title_is(events[index], now_utc, false)) return events[index];
-    }
-    return NULL;
-}
-
 void night_lead_emit(rows *builder, const night_ctx *ctx, lead_facts *facts, night_lead_skip *skip) {
     night_lead_state state = {0};
     *skip = (night_lead_skip){0};
     if (ctx->cal_state == NIGHT_READ) {
+        state.want_next = night_lead_find_calm_next(ctx, &state.want_next_name, &state.want_next_day);
         night_lead_scan_running(ctx, &state);
         night_lead_scan_night(ctx, &state);
         night_lead_add_more(&state, ctx->cal_rest);
     }
     night_lead_scan_shifts(ctx, &state);
     night_lead_pick(&state);
-    if (night_lead_run(builder, ctx, &state, facts)) night_lead_fill_skip(ctx, &state, skip);
+    if (!state.want_next && ctx->event_first_bits == 0) state.has_next_row = false;
+    if (night_lead_run_emit(builder, ctx, &state, facts)) night_lead_fill_skip(ctx, &state, skip);
 }

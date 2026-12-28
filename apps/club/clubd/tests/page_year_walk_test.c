@@ -16,7 +16,8 @@ static const int64_t NEW_YEAR_22_00 = 1798833600;
 static const int64_t NEXT_04_00 = 1798855200;
 static const int64_t walk_running[] = {1798752600, 1798756200, 1798779540, 1798779600, 1798793940};
 
-static const char WALK_COMING[] = "\"day_short\":\"Tonight\",\"title_short\":\"Masks and Mirrors\"";
+static const char WALK_CHOSEN[] = "\"chosen\":\"2026-12-31\"";
+static const char WALK_COMING[] = "\"day\":\"2026-12-31\"";
 static const char WALK_EARLIER[] = "\"day_short\":\"Thu 31 Dec 2026\",\"end_words\":\"22:00\",\"title_short\":\"Masks and Mirrors\"";
 
 static bool walk_second;
@@ -61,9 +62,12 @@ static void walk_while_it_runs(ctest_t *test, int64_t moment) {
     CHECK(test, page_kit_says("You: Bar, 22:00 to 11:00.") || page_kit_says("You: Bar, until 11:00."));
 }
 
-static void walk_the_other_pages_while_it_runs(ctest_t *test, int64_t moment) {
+static void walk_the_nights_while_it_runs(ctest_t *test, int64_t moment) {
     CHECK(test, walk_shows(moment, "/look?at=/nights&wide=412&line=38") && page_kit_says(WALK_COMING));
-    CHECK(test, !page_kit_says(WALK_EARLIER));
+    CHECK(test, page_kit_says(WALK_CHOSEN) && !page_kit_says("No nights to come") && !page_kit_says(WALK_EARLIER));
+}
+
+static void walk_the_other_pages_while_it_runs(ctest_t *test, int64_t moment) {
     CHECK(test, walk_shows(moment, "/look?at=/night/2026-12-31&wide=412&line=38") && page_kit_says("Masks and Mirrors"));
     CHECK(test, page_kit_says("You work: Bar, 22:00 to 11:00"));
     CHECK(test, walk_shows(moment, "/look?at=/shifts&wide=412&line=38") && page_kit_says("22:00 to 11:00"));
@@ -71,20 +75,21 @@ static void walk_the_other_pages_while_it_runs(ctest_t *test, int64_t moment) {
 
 static void walk_when_it_is_over(ctest_t *test) {
     CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/nights&wide=412&line=38") && page_kit_says(WALK_EARLIER));
-    CHECK(test, !page_kit_says(WALK_COMING));
+    CHECK(test, !page_kit_says(WALK_CHOSEN));
     CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/shifts&wide=412&line=38") && !page_kit_says("22:00 to 11:00"));
 }
 
 static void walk_past_the_end(ctest_t *test) {
     CHECK(test, walk_shows(NEW_YEAR_11_00 + 1, page_kit_first) && !page_kit_says("Masks and Mirrors"));
     CHECK(test, !page_kit_says("Open until"));
-    CHECK(test, walk_second != page_kit_says("No event on this night. Next: "));
+    CHECK(test, walk_second != page_kit_says("No event tonight. Next: "));
     CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/night/2026-12-31&wide=412&line=38") && page_kit_says("22:00 to 11:00, over"));
 }
 
 static void walk_the_night(ctest_t *test) {
     for (size_t index = 0; index < sizeof walk_running / sizeof walk_running[0]; index++) {
         walk_while_it_runs(test, walk_running[index]);
+        walk_the_nights_while_it_runs(test, walk_running[index]);
         walk_the_other_pages_while_it_runs(test, walk_running[index]);
     }
     walk_when_it_is_over(test);

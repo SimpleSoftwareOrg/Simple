@@ -8,6 +8,8 @@
   "needs_place": "",
   "self_titled": false,
   "quiet": true,
+  "card": true,
+  "leads": ["change not in the till yet", "changes not in the till yet"],
   "icon": "refresh",
   "settings": [],
   "sources": [{"name": "groups", "read": "pos.waiting_groups", "also": ["id"]},
