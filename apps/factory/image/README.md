@@ -92,7 +92,7 @@ JUI's web tests look there for the bundled SwiftShader driver.
 ## factory-agent [opencode-go/MODEL]
 
 Runs OpenCode once on the brief (default model `opencode-go/deepseek-v4.1-flash`). Exit 64: bad arguments; 66: no brief or no key;
-otherwise OpenCode's exit code, but 1 when that is 69 or 75 (see below).
+77: it went silent; otherwise OpenCode's exit code, but 1 when that is 69, 75, 76 or 77 (see below).
 
 - stdout: the agent's JSON event stream, one event per line, unchanged.
 - stderr: one short line per event (`factory-log` reads both OpenCode `type` lines and agy `event` lines; step starts, `ACTIVE`
@@ -106,12 +106,23 @@ discard removes. That needs a container with a network: in a run of agy the two 
 
 The key is in OpenCode's environment, so the agent's own shell commands can read it, as they can read the mounted file.
 
+## factory-life LOOK-MS CPU-STAT PROGRAM [ARGUMENT]...
+
+`factory-agent` starts every engine through it, with one look a minute (60,000 ms). A sign of life is a byte
+from the agent, or at least a twentieth of one processor used by the whole box (`usage_usec` of `cpu.stat`) since the last look. After 12
+looks without one it ends the agent and exits with 77; every sign starts the count anew. So a command that prints nothing for long goes on
+while it works, and one that hangs is ended too. When `cpu.stat` cannot be read, nothing is ended. The clock is in the box, so nothing outside the
+box resets it. The agent's own end is passed on, but 77 as 1.
+
+Measured on the last 100 runs: up to 72 s without a line while no command was open, up to 964 s during one; a closing check used 0.6 to 6
+processors, a waiting box less than a hundredth of one.
+
 ## factory-agent agy gemini-MODEL
 
 Runs agy once on the same brief. `FACTORY_ENGINE=agy` starts it. Exit 64: bad arguments; 66: no brief or no
 login; 69: no way out; 70: the event stream could not be read; 75: the runs before used up this hour's
-requests; 76: agy failed and the sign-in server gave no answer; otherwise agy's exit code. 69 comes only from the check
-before the start, because the page tells what to do about it: when the agent itself ends with 69, 75 or 76, that is passed on as 1 and the log has the true one.
+requests; 76: agy failed and the sign-in server gave no answer; 77: it went silent; otherwise agy's exit code. 69 comes only from the check
+before the start, because the page tells what to do about it: when the agent itself ends with 69, 75, 76 or 77, that is passed on as 1 and the log has the true one.
 
 - **No answer is not a refused login.** agy says "authentication failed" also when its sign-in got a 502. So the start and a failed
   end ask the way out what it counted: sign-ins asked, waiting since the last answer, and refused. 76 means that between the two
@@ -149,8 +160,8 @@ whoever starts it.
 ## factory-agent claude claude-MODEL
 
 Runs Claude Code once on the same brief, with the words of `lib/fmt/agentrow`. Exit 64: bad arguments; 66: no brief, no login, or the vendor
-refused the login; 69 and 75: the way out, as for agy; 70: the event stream could not be read; otherwise the exit code of
-Claude Code, but 1 when that is 69, 75 or 76.
+refused the login; 69 and 75: the way out, as for agy; 70: the event stream could not be read; 77: it went silent; otherwise the
+exit code of Claude Code, but 1 when that is 69, 75, 76 or 77.
 
 - **The login** is one line in the mounted file `/run/factory/claude-token`, a token that `claude setup-token` makes. It reaches the program as an
   environment value, never as an argument. Claude Code does not pass it on to the commands it starts, but they can read the file.

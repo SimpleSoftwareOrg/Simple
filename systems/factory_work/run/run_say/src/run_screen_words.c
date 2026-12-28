@@ -200,9 +200,10 @@ void run_screen_say_facts(core_buf_t *into, const run_screen_sight *sight) {
 
 void run_screen_put_spent(core_buf_t *into, const run_ledger_row *row) {
     uint8_t ending = run_ledger_ending(row);
+    uint8_t cause = run_ledger_went_silent(row) ? RUN_AGENT_CAUSE_SILENT : row->cause;
     put_tokens(into, row);
     if (run_ledger_ran_out(row)) run_words_count(into, ", the limit of ", row->step_limit, " steps was reached");
-    else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, row->cause);
+    else if (ending != RUN_ENDING_LOST && ending != RUN_ENDING_STOPPED) run_words_agent(into, row->outcome, cause);
 }
 
 void run_screen_say_spent(core_buf_t *into, const run_screen_sight *sight) {
