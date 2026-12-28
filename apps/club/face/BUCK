@@ -133,9 +133,9 @@ c_test(
 
 c_library(
     name = "blocks",
-    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_3.c", "face_joins.c"],
-    headers = ["face_blocks.h", "face_joins.h"],
-    deps = [":looks", "//apps/club/face/mine:mine", "//apps/club/face/night:night", "//systems/front/system:needs"],
+    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_3.c"],
+    headers = ["face_blocks.h"],
+    deps = [":looks", "//apps/club/face/joins:joins", "//systems/front/system:needs"],
     exported_deps = ["//lib/view/screenblock:drawn"],
     visibility = ["PUBLIC"],
 )

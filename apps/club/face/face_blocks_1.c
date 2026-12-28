@@ -2,7 +2,7 @@
 
 #include <stddef.h>
 
-#include "apps/club/face/face_joins.h"
+#include "apps/club/face/joins/face_joins.h"
 #include "apps/club/face/looks.h"
 
 static const char face_block_tonight_document[] =
