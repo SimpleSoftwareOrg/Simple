@@ -37,7 +37,10 @@ sends `"Failed: the posting tool is not available; nothing was changed.\n"`.
 | `posting_watch_where.c` | formatting and inline-or-blob rendering of `where` |
 
 Search bounds:
-- `posting_watch_prepare` runs one linear pass each over `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), `POSTING_ALERTS_CAP` (512), and `POSTING_WATCH_PLANNED_GROUPS` (256), plus `draft_join` over at most `EDITORIAL_CHANNELS_MAX` (16) channels and a single-pass count fill over `POSTING_ALERTS_CAP` and `PUBLICATIONS_CAP`.
-- `posting_watch_walk_next` steps linearly through `POSTING_ALERTS_CAP` (512), `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), and `POSTING_WATCH_PLANNED_GROUPS` (256), recorded in `alert_steps`, `post_steps`, `pub_steps`, and `planned_steps`.
+- `posting_watch_prepare` runs one linear pass each over `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), `POSTING_ALERTS_CAP` (512), and `POSTING_WATCH_PLANNED_GROUPS` (272), plus `draft_join` over at most `EDITORIAL_CHANNELS_MAX` (16) channels and a single-pass count fill over `POSTING_ALERTS_CAP` and `PUBLICATIONS_CAP`.
+- `posting_watch_walk_next` steps linearly through `POSTING_ALERTS_CAP` (512), `POSTS_CAP` (2048), `PUBLICATIONS_CAP` (4096), and `POSTING_WATCH_PLANNED_GROUPS` (272), recorded in `alert_steps`, `post_steps`, `pub_steps`, and `planned_steps`.
+- `posting_watch_offer_alerts` runs one walk pass over those 6,928 places and offers each candidate to `posting_order_page_offer`; every pass is counted in `order.looked_at`.
+- `posting_watch_collect_alerts` and `posting_watch_scan_rights` fill pages of at most `POSTING_ORDER_PAGE_MAX` (41) keys with `posting_order_page_init` and the last key as the next cursor. Each page fill is one bounded `posting_watch_offer_alerts` pass of 6,928 places, and the number of pages is at most the rows divided by 41 plus one. Rows before `offset` are skipped while walking the keys of each page; no search restarts inside a page.
+- The key room is `posting_view_order.pages.keys`; formatting a row or scanning one alert does not fill a page again, so the room is not used at the same time by another pass.
 - Per-post deduplication in `posting_watch_needs_you` uses caller-provided `room->post_flags[POSTS_CAP]` in O(1) per post.
 - Channel rows (`drafts_wait`, `planned_not_going`, `planned_key_unknown`) count `row.count` without deduplicating against a single leader post.

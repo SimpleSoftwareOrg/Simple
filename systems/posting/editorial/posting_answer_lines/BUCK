@@ -76,3 +76,13 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
+
+c_test(
+    name = "posting_answer_lines_offer_test",
+    srcs = ["tests/posting_answer_lines_offer_test.c"],
+    deps = [
+        ":posting_answer_lines",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posts_book:posts_book",
+    ],
+)

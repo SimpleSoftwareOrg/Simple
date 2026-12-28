@@ -111,3 +111,15 @@ c_test(
         "//systems/posting/shared/posting_keys:posting_keys",
     ],
 )
+
+c_test(
+    name = "posting_watch_alerts_page_test",
+    srcs = ["tests/posting_watch_alerts_page_test.c"],
+    deps = [
+        ":posting_watch",
+        "//lib/base/core:core",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_view:bench",
+    ],
+)
