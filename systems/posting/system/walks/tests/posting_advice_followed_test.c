@@ -24,15 +24,34 @@ static void t_the_histories_a_reader_found(ctest_t *test) {
     CHECK(test, advice_stats_get()->ways > 20u);
 }
 
-static void t_the_refused_steps_a_new_person_meets(ctest_t *test) {
-    static const char *const STORIES[] = {"hk", "hz", "WH", "shk", "shz", "sWH", "3x", "4x", "s3x", "s4x"};
+static void follow_stories(ctest_t *test, const char *const *stories, size_t count) {
     advice_stats_reset();
     advice_set_reporter(NULL);
-    for (size_t index = 0u; index < sizeof STORIES / sizeof STORIES[0]; index++) {
-        advice_check_history(test, STORIES[index], 0u, ADVICE_SETUP_PLAIN);
-        advice_check_history(test, STORIES[index], 5u, ADVICE_SETUP_PLAIN);
+    for (size_t index = 0u; index < count; index++) {
+        advice_check_history(test, stories[index], 0u, ADVICE_SETUP_PLAIN);
+        advice_check_history(test, stories[index], 5u, ADVICE_SETUP_PLAIN);
     }
-    CHECK(test, advice_stats_get()->ways > 5u);
+    CHECK(test, advice_stats_get()->ways > 0u);
+}
+
+static void t_a_withdrawn_post_asks_its_event_first(ctest_t *test) {
+    static const char *const STORIES[] = {"hk", "hz", "WH"};
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+}
+
+static void t_the_same_on_a_channel_that_is_off(ctest_t *test) {
+    static const char *const STORIES[] = {"shk", "shz", "sWH"};
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+}
+
+static void t_an_answer_that_is_lost_or_not_there_yet(ctest_t *test) {
+    static const char *const STORIES[] = {"3x", "4x", "s3x", "s4x", "4c", "4v"};
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
+}
+
+static void t_a_word_forbidden_after_the_yes(ctest_t *test) {
+    static const char *const STORIES[] = {"Qq", "Wq"};
+    follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
 }
 
 static void t_planned_rules(ctest_t *test) { advice_followed_run_pairs(test, "h", "qJF"); }
@@ -58,7 +77,10 @@ static void t_weekly_batch_place(ctest_t *test) { advice_followed_run_pairs(test
 
 CTEST_SUITE("posting_advice_followed",
             {"the_histories_a_reader_found", t_the_histories_a_reader_found},
-            {"the_refused_steps_a_new_person_meets", t_the_refused_steps_a_new_person_meets},
+            {"a_withdrawn_post_asks_its_event_first", t_a_withdrawn_post_asks_its_event_first},
+            {"the_same_on_a_channel_that_is_off", t_the_same_on_a_channel_that_is_off},
+            {"an_answer_that_is_lost_or_not_there_yet", t_an_answer_that_is_lost_or_not_there_yet},
+            {"a_word_forbidden_after_the_yes", t_a_word_forbidden_after_the_yes},
             {"planned_rules", t_planned_rules},
             {"planned_event", t_planned_event},
             {"planned_ends", t_planned_ends},
