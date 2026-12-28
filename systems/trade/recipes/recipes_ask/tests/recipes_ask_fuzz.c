@@ -266,7 +266,9 @@ static void check_page_child(const rows_data *data, rows_place child, uint32_t s
         seen->notes++;
         return;
     }
-    if (shape != RECIPES_ASK_SHAPE_PAGE_PART) return;
+    if (shape != RECIPES_ASK_SHAPE_PAGE_PART && shape != RECIPES_ASK_SHAPE_PAGE_PLAIN) return;
+    core_str_t open = rows_data_text(data, child, core_str_from_cstr("open"), digits);
+    require((open.len > 0u) == (shape == RECIPES_ASK_SHAPE_PAGE_PART));
     part_id = rows_data_text(data, child, core_str_from_cstr("id"), digits);
     if (core_str_eq(part_id, core_str_from_cstr("more"))) {
         require(!seen->saw_more && seen->drinks == 20u);
