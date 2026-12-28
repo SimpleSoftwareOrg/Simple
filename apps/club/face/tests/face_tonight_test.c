@@ -297,12 +297,20 @@ static void t_a_missing_book_is_said_without_a_number(ctest_t *test) {
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_says("\"3 articles to read\"") && face_day_kit_says("\"posts\":[]"));
     CHECK(test, !face_day_kit_says("posts are waiting") && !face_day_kit_says("post is waiting"));
-    CHECK(test, !face_day_kit_says("0 post"));
-    CHECK(test, face_day_kit_says(tonight_partly_read));
-    kit = tonight_posts_begin(POSTING_ROLE_READER, true, 0u, 2u);
+    CHECK(test, !face_day_kit_says("0 post") && face_day_kit_says(tonight_partly_read));
+    face_posts_stage_without(NULL);
+}
+
+static void t_a_missing_book_and_nothing_else_is_a_failed_card(ctest_t *test) {
+    face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 0u, 2u);
     face_posts_stage_without("editorial.posts");
-    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("What waits for you could not be read just now. Load the page again."));
-    kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 2u);
+    CHECK(test, face_day_kit_run(kit));
+    CHECK(test, face_day_kit_says("What waits for you could not be read just now. Load the page again."));
+    face_posts_stage_without(NULL);
+}
+
+static void t_who_may_not_approve_hears_nothing_of_a_missing_book(ctest_t *test) {
+    face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 2u);
     face_posts_stage_no_approver();
     face_posts_stage_without("editorial.posts");
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
@@ -337,4 +345,6 @@ CTEST_SUITE("face_tonight",
             {"who_may_not_see_posts_sees_no_trace", t_who_may_not_see_posts_sees_no_trace},
             {"the_look_only_login", t_the_look_only_login},
             {"a_missing_book_is_said_without_a_number", t_a_missing_book_is_said_without_a_number},
+            {"a_missing_book_and_nothing_else_is_a_failed_card", t_a_missing_book_and_nothing_else_is_a_failed_card},
+            {"who_may_not_approve_hears_nothing_of_a_missing_book", t_who_may_not_approve_hears_nothing_of_a_missing_book},
             {"articles_failed_with_waiting_posts", t_articles_failed_with_waiting_posts})

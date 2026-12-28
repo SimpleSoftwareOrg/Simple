@@ -60,6 +60,7 @@ export function makeHarness(source = scriptSource, given = {}) {
     ["notice", makeElement("section")],
     ["notice-text", makeElement("p")],
     ["notice-link", makeElement("button")],
+    ["notice-ok", makeElement("button")],
   ]);
   const blobs = new Map();
   let blobCount = 0;
@@ -190,6 +191,7 @@ export function makeHarness(source = scriptSource, given = {}) {
       listeners.get("visibilitychange")?.();
     },
     clickNotice() { elements.get("notice-link").listeners.get("click")(); },
+    clickOk() { elements.get("notice-ok").listeners.get("click")(); },
     parsedLines() {
       return events.filter((entry) => entry.kind === "line").map((entry) => JSON.parse(entry.line));
     },

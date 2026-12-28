@@ -97,6 +97,7 @@ typedef struct blockpage_note {
 typedef struct blockpage_way {
     core_str_t address;
     core_str_t says;
+    core_str_t spoken;
 } blockpage_way;
 
 typedef struct blockpage_link {

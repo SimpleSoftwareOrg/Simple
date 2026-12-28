@@ -38,7 +38,7 @@ static bool limits_collect(rows_fill_fn fill, const void *subject, night_kit_buf
     return rows_collect(&reply, out->place, sizeof out->place, &out->bytes);
 }
 
-static bool limits_join(uint64_t *cells_read) {
+static bool limits_join_mode(uint64_t *cells_read, bool one_night) {
     rows_data cal_data;
     rows_data shift_data;
     if (!night_kit_open_cal(&limits_cal, &cal_data) || !night_kit_open_shifts(&limits_shifts, &shift_data)) {
@@ -49,10 +49,14 @@ static bool limits_join(uint64_t *cells_read) {
         .shifts = &shift_data,
         .calendar_state = NIGHT_READ,
         .shifts_state = NIGHT_READ,
-        .one_night = true,
+        .one_night = one_night,
     };
     if (cells_read == NULL) return night_kit_run_join(&ask, &limits_out);
     return night_kit_run_join_counted(&ask, &limits_out, cells_read);
+}
+
+static bool limits_join(uint64_t *cells_read) {
+    return limits_join_mode(cells_read, true);
 }
 
 static size_t limits_fill_cyrillic(char *dest, size_t total) {
@@ -70,18 +74,23 @@ static size_t limits_fill_cyrillic(char *dest, size_t total) {
     return offset;
 }
 
-static bool limits_read_first_inner(const rows_table *inner_tbl, const char *col_name, core_str_t *out) {
+static bool limits_read_first_inner_of(const rows_table *outer_tbl, const rows_table *inner_tbl,
+                                       const char *col_name, core_str_t *out) {
     rows_data outer;
     rows_data inner;
     rows_place root = {0};
     rows_place row = {0};
     char digits[ROWS_DIGITS_BYTES];
-    if (!rows_data_open(&outer, limits_out.place, limits_out.bytes, &night_plan_table)) return false;
+    if (!rows_data_open(&outer, limits_out.place, limits_out.bytes, outer_tbl)) return false;
     if (!rows_data_next(&outer, &root)) return false;
     if (!rows_data_open(&inner, outer.tail + root.start, root.end - root.start, inner_tbl)) return false;
     if (!rows_data_next(&inner, &row)) return false;
     *out = rows_data_text(&inner, row, core_str_from_cstr(col_name), digits);
     return out->ptr != NULL;
+}
+
+static bool limits_read_first_inner(const rows_table *inner_tbl, const char *col_name, core_str_t *out) {
+    return limits_read_first_inner_of(&night_plan_table, inner_tbl, col_name, out);
 }
 
 static void limits_fill_rest_cal(rows *builder, const void *subject) {
@@ -159,8 +168,8 @@ static void t_utf8_border_suffix_383_384_385(ctest_t *test) {
         core_str_t got = {NULL, 0};
         CHECK(test, limits_collect(limits_fill_over_cal, &span, &limits_cal));
         CHECK(test, limits_collect(limits_fill_empty, NULL, &limits_shifts));
-        CHECK(test, limits_join(NULL));
-        CHECK(test, limits_read_first_inner(&limits_over_tbl, "time_words", &got));
+        CHECK(test, limits_join_mode(NULL, false));
+        CHECK(test, limits_read_first_inner_of(&night_table, &limits_over_tbl, "time_words", &got));
         CHECK_EQ_U64(test, got.len, want_len[index]);
         CHECK(test, got.len >= LIMITS_SUFFIX_LEN && limits_ends_cyrillic(got, got.len - LIMITS_SUFFIX_LEN));
         CHECK_EQ_MEM(test, got.len >= LIMITS_SUFFIX_LEN ? got.ptr + got.len - LIMITS_SUFFIX_LEN : NULL,
@@ -171,7 +180,7 @@ static void t_utf8_border_suffix_383_384_385(ctest_t *test) {
 static void t_a_time_without_a_word_for_the_state_stands_alone(ctest_t *test) {
     CHECK(test, limits_collect(limits_fill_wordless_cal, NULL, &limits_cal));
     CHECK(test, limits_collect(limits_fill_empty, NULL, &limits_shifts));
-    CHECK(test, limits_join(NULL));
+    CHECK(test, limits_join_mode(NULL, false));
     CHECK(test, night_kit_json_has(night_kit_to_json(&limits_out), "\"time_words\":\"22:00 to 04:00\""));
 }
 
@@ -242,7 +251,8 @@ static void t_over_only_for_exact_one(ctest_t *test) {
     CHECK(test, limits_collect(limits_fill_empty, NULL, &limits_shifts));
     CHECK(test, limits_join(NULL));
     json = night_kit_to_json(&limits_out);
-    CHECK(test, night_kit_json_has(json, "\"before\":[{\"id\":\"ov-one\",\"head\":[],\"djs\":[],\"before_mine\":[]}]"));
+    CHECK(test, night_kit_json_has(json, "\"before\":[]"));
+    CHECK(test, night_kit_json_has(json, "\"id\":\"ov-one\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-zero\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-two\""));
     CHECK(test, night_kit_json_has(json, "\"id\":\"ov-padded\""));

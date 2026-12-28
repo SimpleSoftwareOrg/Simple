@@ -1,6 +1,9 @@
+#include "apps/club/face/evening/evening.h"
 #include "apps/club/face/lead/lead.h"
 #include "apps/club/face/night/src/night_internal.h"
+#include "lib/view/words/words.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 bool night_join_bit(uint64_t mask, uint32_t index) {
     return (mask & ((uint64_t)1 << index)) != 0;
@@ -145,6 +148,28 @@ bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_
     return false;
 }
 
+static void night_join_fill_one(rows *builder, const night_ctx *ctx) {
+    int32_t shown_night = 0;
+    bool has_night = ctx->cal_has_night && night_read_parse_range(ctx->cal_night, WORDS_FIRST_DAY, WORDS_LAST_DAY, &shown_night);
+    bool has_today = ctx->has_lead_now || ctx->has_now;
+    int32_t today = ctx->has_lead_now ? words_shown_day(ctx->lead_now_utc, VENUE_CALENDAR_UTC_OFFSET_S)
+                                      : (ctx->has_now ? words_shown_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S) : 0);
+    evening_events_ask ask = {.cal_data = &ctx->cal_data, .shift_data = ctx->shift_state == NIGHT_READ ? &ctx->shift_data : NULL,
+                              .cal_root = ctx->cal_root, .event_first_bits = ctx->event_first_bits, .shift_here_bits = ctx->shift_here_bits,
+                              .cal_rest = ctx->cal_rest, .shown_night = shown_night, .today = today, .has_night = has_night,
+                              .has_today = has_today, .has_shifts = ctx->shift_state == NIGHT_READ};
+    evening_emit_events(builder, &ask);
+}
+
+static void night_join_fill_rest(rows *builder, const night_view *view) {
+    if (view->ctx->one_night) {
+        night_join_fill_one(builder, view->ctx);
+        return;
+    }
+    night_emit_over(builder, view);
+    night_emit_events(builder, view);
+}
+
 static void night_join_fill(rows *builder, const void *subject) {
     const night_ctx *ctx = subject;
     night_lead_skip lead = {0};
@@ -161,8 +186,7 @@ static void night_join_fill(rows *builder, const void *subject) {
     night_emit_calm(builder, &view);
     night_emit_troubles(builder, ctx);
     night_emit_running(builder, &view);
-    night_emit_over(builder, &view);
-    night_emit_events(builder, &view);
+    night_join_fill_rest(builder, &view);
     night_emit_ways(builder, ctx);
 }
 

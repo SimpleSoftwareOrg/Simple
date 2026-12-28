@@ -164,6 +164,18 @@ typedef struct calendar_view_title {
 calendar_view_title calendar_view_name(const venue_calendar_entry *entry);
 void calendar_view_shorten(calendar_view_title *name);
 
+typedef struct calendar_view_night_page {
+    calendar_view_title title;
+    uint32_t count;
+    int32_t earlier;
+    int32_t later;
+    bool earlier_found;
+    bool later_found;
+    uint8_t reserved[2];
+} calendar_view_night_page;
+
+bool calendar_view_night_around_page(const calendar_view_night_read *read, calendar_view_night_page *page);
+
 extern const ev_module calendar_view_module;
 
 #endif
