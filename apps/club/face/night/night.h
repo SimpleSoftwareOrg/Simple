@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/view/rows/rows.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { NIGHT_READ = 1, NIGHT_FAILED = 2, NIGHT_NOT_FOR_YOU = 3, NIGHT_NOT_ASKED = 0 };
 
@@ -23,6 +24,7 @@ typedef struct night_ask {
 
 extern const rows_table night_table;
 
+const venue_calendar_entry *night_title_pick(const venue_calendar_entry *const *events, size_t count, int64_t now_utc);
 void night_fill(rows *builder, const night_ask *ask);
 bool night_join(const night_ask *ask, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
