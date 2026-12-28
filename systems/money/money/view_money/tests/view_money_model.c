@@ -317,13 +317,15 @@ static bool range_in(const money_answered_money *answered) {
            answered->offset <= 62;
 }
 
+_Static_assert(MONEY_TOOLS == 21, "the model knows the tools up to 20");
+
 static bool costs_tool(uint16_t tool) {
-    return tool >= 12 && tool <= 19;
+    return tool >= 12 && tool <= 20;
 }
 
 static bool costs_broken(const money_answered_money *answered) {
     if (answered->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) return false;
-    return answered->text_bytes == 0 || answered->outcome > MONEY_OUTCOME_REFUSED;
+    return answered->text_bytes == 0 || answered->outcome < MONEY_OUTCOME_READ || answered->outcome > MONEY_OUTCOME_REFUSED;
 }
 
 static bool unknown_tool(uint16_t tool) {
