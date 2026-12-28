@@ -171,20 +171,25 @@ static void blocks_check_no_empty(ctest_t *test, const char *target, uint32_t li
     CHECK(test, !page_kit_says("\"words\":\"\""));
 }
 
-static void t_tonight_leads_once_and_no_page_has_empty_text(ctest_t *test) {
-    static const char *const extra[] = {"/look?at=/bar&wide=412&line=38", "/look?at=/knowhow&wide=412&line=38"};
+static void t_tonight_leads_once(ctest_t *test) {
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     blocks_check_no_empty(test, BLOCKS_PAGES[0], 0);
     CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
     CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "Masks and Mirrors"), 1);
+}
+
+static void t_no_page_has_empty_text(ctest_t *test) {
+    static const char *const extra[] = {"/look?at=/bar&wide=412&line=38", "/look?at=/knowhow&wide=412&line=38"};
+    CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     for (size_t index = 1; index < BLOCKS_PAGE_COUNT; index++) blocks_check_no_empty(test, BLOCKS_PAGES[index], index == BLOCKS_NIGHT ? 1 : 0);
     for (size_t index = 0; index < sizeof extra / sizeof extra[0]; index++) blocks_check_no_empty(test, extra[index], 0);
 }
 
 CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
-            {"tonight_leads_once_and_no_page_has_empty_text", t_tonight_leads_once_and_no_page_has_empty_text},
+            {"tonight_leads_once", t_tonight_leads_once},
+            {"no_page_has_empty_text", t_no_page_has_empty_text},
             {"an_unknown_and_a_former_person_see_one_sentence", t_an_unknown_and_a_former_person_see_one_sentence},
             {"without_an_address_there_is_no_block_of_links", t_without_an_address_there_is_no_block_of_links},
             {"links_that_are_closed_leave_no_block", t_links_that_are_closed_leave_no_block},
