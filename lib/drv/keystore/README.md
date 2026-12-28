@@ -6,6 +6,11 @@ No event, line or answer of it holds a value, a part of one, or its length.
 
 Without a store configured nothing here runs.
 
+**`keystore_init` that answers false is a fault of the set-up, not "no store".** The driver is then all zero, `keystore_serves` says false for
+every name, and nothing runs, exactly as if no store were configured: a line of the same name in the credentials file would be used instead. It
+happens with a socket path that is not absolute or over 107 bytes, a role, secret or folder that is empty, too long or has another
+sign, or a rule table that is not valid. A root that has a store configured must refuse to start then.
+
 ## Asking for a key (`keystore_fetch`)
 
 Only `lib/drv/https` calls it, at the moment of a request (#2111). A name goes only to a host of its own row in the rule table
@@ -14,7 +19,7 @@ Only `lib/drv/https` calls it, at the moment of a request (#2111). A name goes o
 | Answer | Means | Request (`https_outcome`) |
 |---|---|---|
 | `KEYSTORE_OK` | the value is in the caller's buffer; the caller wipes it | goes out |
-| `KEYSTORE_ABSENT` | the store is open and has no such key, or what lies there has not the form of its rule | no such key |
+| `KEYSTORE_ABSENT` | the store is open and has no such key, or what lies there has not the form of its rule; or the name or its host is not in the table (the store is not asked) | no such key |
 | `KEYSTORE_LOCKED` | the store says that it is sealed | locked |
 | `KEYSTORE_REFUSED` | the store refuses our sign-in or our right to this name | away |
 | `KEYSTORE_UNREACHABLE` | no connection, or no whole answer within the limit | away |
@@ -23,12 +28,26 @@ Only `lib/drv/https` calls it, at the moment of a request (#2111). A name goes o
 `keystore_serves` says whether a name is a key of the store. Such a name comes from the store only: a line of the same name in
 the credentials file is not used while a store is configured.
 
-One fetch is a sign-in and one read, together at most `KEYSTORE_LIMIT_MS`. After a store that stayed silent, fetches answer
-`KEYSTORE_UNREACHABLE` at once for `KEYSTORE_REST_MS`, so that a queue of requests does not hold the loop one limit after
-another. A locked store answers at once.
+One fetch is a sign-in and one read, together at most `KEYSTORE_LIMIT_MS` (1 s). It holds the loop while it waits, so two rules bound that:
+
+- After a fetch or a look that ran into its limit, fetches answer `KEYSTORE_UNREACHABLE` at once for `KEYSTORE_REST_MS` (5 s), or until a look
+  finds the store open or locked.
+- **Fetches hold the loop for at most `KEYSTORE_HOLD_MOST_MS` (2.6 s) in any 5 s, whatever the store does.** Each millisecond waited is paid with
+  `KEYSTORE_HOLD_SHARE` (5) milliseconds of time. A fetch is asked as long as at most `KEYSTORE_HOLD_AHEAD_MS` (4 s) are still to be paid, else
+  it answers `KEYSTORE_UNREACHABLE` at once. In a window of 5 s the last fetch begins after at most 4 s and lasts at most 1 s; before it (4 + 4) / 5 s
+  were held.
+
+After a quiet time, one slow fetch that was answered is therefore always followed by one that is asked. A store that
+answers a fetch in 20 ms serves ten a second for ever and
+40 in a row; one that needs 900 ms serves two in a row, then about one in 4.5 s. A locked store answers at once.
+
+**One silent second costs up to 5 s.** All fetches in that time end as unreachable without being asked, also if the store is well again. Whoever stops
+for good after one "away" stops for this too: a caller should wait for the next picture and try again, not give up (#2111, #2112).
 
 Every answer but `KEYSTORE_OK` leaves the caller's buffer as it was, so a caller that knows only "a key" and "no key" is right with it. A
 buffer that is too small for the value gets nothing and `KEYSTORE_BAD_ANSWER`.
+
+So a request to a wrong host looks like a missing key. Who wonders why a key that the picture calls "there" is absent looks at the hosts of its row.
 
 **While a request has no outcome of its own for "locked" and "away" (#2112), all of these are "no such key" for it.** Then nothing is sent, the
 channel stops, its post stays queued, and a person switches the channel on again. A new number would be worse: today's
@@ -52,7 +71,9 @@ the rule table, `held` and `version`, at place `number - 1`.
 It is pushed
 
 1. once after each start, as soon as the state is known;
-2. when the state, a `held` or a `version` changes. Away is told only after two failed looks, so one slow answer is no news;
+2. when the state, a `held` or a `version` changes. Away is told when a look or a fetch got no answer (unreachable or a
+   bad one) and another one got none `KEYSTORE_AWAY_MS` (1 s) or more later, with no answer between them. So
+   one slow answer is no news, and requests that break off every look cannot hide that the store is away;
 3. after a fetch that ended other than `OK` or `ABSENT`: once more when the next look is done, also when nothing changed. So
    whoever began to wait because of a request always hears of the store again.
 
@@ -69,7 +90,9 @@ For a key the look asks for its version. Only for a version it has not judged ye
 form of its rule, and wipes it. So the store's own log shows, beside one read for each use, one read for each key after a start or an
 unlock and one after each change.
 
-A look never waits: it goes on in each turn of the loop as far as it can, for at most 5 s in all. A fetch breaks a look off.
+A look never waits: it goes on in each turn of the loop as far as it can, for at most `KEYSTORE_TURN_STEPS` (16) sends and reads
+of at most 4 KiB in one turn, and for at most 5 s in all. So a store that always has a next byte does not hold the loop
+either. A fetch that asks the store breaks a look off; one that is answered at once, without asking, leaves it alone.
 
 ## Decisions
 
@@ -83,7 +106,7 @@ each look, is kept only until that ends, and is made by the role to die by itsel
 nothing to its disk for it. So there is no token to renew, to revoke or to find in the memory between two requests.
 
 **A slow store.** A fetch waits, since the request it belongs to cannot go on without the key, but not longer than its limit, whatever the
-store does. After that silence costs nothing for a while, see above.
+store does, and all fetches together only for a share of the time, see above.
 
 **503.** OpenBao answers 503 when it is sealed, but not only then. So after a 503 the seal state is asked, and only a clear "sealed" is
 `KEYSTORE_LOCKED`. A store that was never set up counts as locked.
@@ -94,6 +117,9 @@ All of it is in `keystore`, declared static by the root. The driver itself alloc
 `wire` and `token`; both are zeroed when a fetch or a look ends in any way, the ask as soon as it is sent and each piece of an answer
 as soon as it is read. The HTTP parser and the JSON reader lie in `wire` too.
 
+**A look lives over many turns, and its token with it.** A program that stops in the middle of one still has the token in its memory. So the root calls
+`keystore_wipe` on every way out, also after an error; it closes the connection and zeroes the whole driver.
+
 **The program has to bind its library functions at its start** (`LD_BIND_NOW=1` in its unit, or linked with `-z now`). Otherwise the first
 call of a function that nobody called before goes through the loader, which saves the vector registers on the stack, and a copy of a
 key that was just moved can still be in them. A run against a real store found a token there; bound at the start it found none, in
@@ -101,8 +127,9 @@ the whole memory of the process.
 
 ## Tests and a real store
 
-`tests/made_store.c` plays the store: good, locked, silent, cut, too long, not JSON, one byte at a time and more. `keystore_nothing_test` searches
-the driver, the stack and the log for eight bytes in a row of any key, token or sign-in after every one of these endings. `keystore_try` asks a real store
+`tests/made_store.c` plays the store: good, locked, silent, slow, cut, too long, in chunks, not JSON, one byte at a time and more. `keystore_nothing_test`
+searches the driver, the stack and the log for eight bytes in a row of any key, token or sign-in after every one of these endings.
+`keystore_try` asks a real store
 (`keystore_try SOCKET`; role, secret and orders on the standard input) and is for made-up keys only.
 
 ## Cost

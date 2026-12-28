@@ -236,6 +236,35 @@ static void t_away_is_told_also_while_requests_come(ctest_t *test) {
     }
 }
 
+static void t_away_is_told_when_the_request_comes_before_every_turn(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_run_ms(1000);
+    kit_made.fault_at = MADE_LOGIN;
+    kit_made.fault = MADE_SILENT;
+    for (uint32_t round = 0; round < 1000; round++) {
+        (void)kit_fetch("MADE_UP_BOT", "one.example");
+        kit_turn();
+        simclock_advance(&kit_clock, 20);
+    }
+    CHECK_EQ_U64(test, kit_last()->state, KEYSTORE_IS_AWAY);
+    CHECK(test, kit_folded.count <= 5);
+}
+
+static void t_whoever_was_not_even_asked_for_hears_of_the_store_again(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_run_ms(1000);
+    kit_made.slow_ms = 490;
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_OK);
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_OK);
+    kit_made.slow_ms = 0;
+    kit_run_ms(1);
+    CHECK_EQ_U64(test, kit_folded.count, 1);
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_UNREACHABLE);
+    kit_run_ms(3000);
+    CHECK_EQ_U64(test, kit_folded.count, 2);
+    CHECK_EQ_U64(test, kit_last()->state, KEYSTORE_IS_OPEN);
+}
+
 static void t_one_bad_fetch_is_not_away(ctest_t *test) {
     CHECK(test, kit_start());
     kit_run_ms(1000);
@@ -314,4 +343,6 @@ CTEST_SUITE("keystore_look",
             {"a_long_answer_is_read_over_many_turns", t_a_long_answer_is_read_over_many_turns},
             {"away_is_told_also_while_requests_come", t_away_is_told_also_while_requests_come},
             {"one_bad_fetch_is_not_away", t_one_bad_fetch_is_not_away},
-            {"a_fetch_that_asks_nobody_leaves_the_look_alone", t_a_fetch_that_asks_nobody_leaves_the_look_alone})
+            {"a_fetch_that_asks_nobody_leaves_the_look_alone", t_a_fetch_that_asks_nobody_leaves_the_look_alone},
+            {"away_is_told_when_the_request_comes_before_every_turn", t_away_is_told_when_the_request_comes_before_every_turn},
+            {"whoever_was_not_even_asked_for_hears_of_the_store_again", t_whoever_was_not_even_asked_for_hears_of_the_store_again})
