@@ -128,6 +128,7 @@ static const refusals_case refusals_settings[] = {
     {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiSize\":\"huge\"", "part alert_why, juiSize: is chosen by name"},
     {"\"name\":\"warning\"", "\"name\":\"warning\",\"juiTone\":\"warning\"", ""},
     {"\"name\":\"warning\"", "\"name\":\"warning\",\"juiStrong\":true", "part alert_i, juiStrong: is not known here."},
+    {"\"name\":\"warning\"", "\"name\":\"warning\",\"juiSize\":\"figure\"", "part alert_i, juiSize: is not known here."},
     {"\"fit\":\"contain\",", "", "part post_image: needs \"fit\". Possible: contain, cover."},
     {"\"fit\":\"contain\"", "\"fit\":\"fill\"", "part post_image, fit: is chosen by name in the screen"},
     {"\"description\":{\"@path\":\"picture_words\"},", "", "part post_image: needs \"description\"."},

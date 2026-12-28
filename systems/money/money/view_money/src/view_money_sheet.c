@@ -180,9 +180,9 @@ static void put_tip_gaps(rows *builder, const income_night *night, bool terminal
 static void put_notes(rows *builder, const income_night *night) {
     int64_t start = eutime_night_start_utc(night->read->night, MONEY_SALES_SHARED_UTC_OFFSET_S);
     bool terminal_known = money_bank_night_of(night->read->bank, night->read->night) != NULL;
-    bool tips_here = !night->read->costs_page;
+    bool tips_here = !night->read->costs_page && !night->read->way_to_costs;
     if (tips_here && (from_receipts(night) || terminal_known)) view_money_sheet_put_note(builder, "For the staff, not in the income.");
-    if (!tips_here && night->record != NULL) {
+    if (night->read->costs_page && night->record != NULL) {
         view_money_sheet_put_note(builder, still_open(night) ? "So far: more can come in." : settled_short(night));
     }
     if (night->record == NULL) {
@@ -230,10 +230,11 @@ static void put_came_in(rows *builder, const income_night *night) {
 static void fill_income(rows *builder, const void *subject) {
     const view_money_sheet_read *read = subject;
     income_night night = night_of(read);
+    if (read->on_night && night.record == NULL && read->now_utc < eutime_night_start_utc(read->night, MONEY_SALES_SHARED_UTC_OFFSET_S)) return;
     put_row(builder, read);
     put_came_in(builder, &night);
-    if (from_receipts(&night)) put_paid(builder, &night);
-    if (!read->costs_page) put_tips(builder, &night);
+    if (from_receipts(&night) && !read->way_to_costs) put_paid(builder, &night);
+    if (!read->costs_page && !read->way_to_costs) put_tips(builder, &night);
     put_notes(builder, &night);
     put_more(builder, &night);
 }

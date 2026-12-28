@@ -396,8 +396,12 @@ static bool costs_enter(void) {
 }
 
 static const char *night_blocks_of(char *kept, size_t capacity, const char *tail) {
+    static const char when[] = "As of ";
     if (night_get(tail) != 200 || strchr(page_kit_reply, '\n') == NULL) return "no page";
     (void)snprintf(kept, capacity, "%s", strchr(page_kit_reply, '\n'));
+    for (char *at = strstr(kept, when); at != NULL && strlen(at) >= sizeof when + 4u; at = strstr(at + 1, when)) {
+        memcpy(at + sizeof when - 1u, "xx:xx", 5);
+    }
     return kept;
 }
 
@@ -429,7 +433,7 @@ static void t_with_a_cost_line_the_page_says_what_is_left(ctest_t *test) {
     CHECK(test, page_kit_says(night_early.bar) && page_kit_says(night_early.tickets) && !page_kit_says("Cloakroom"));
     CHECK_EQ_U64(test, night_get(""), 200);
     CHECK(test, page_kit_says("Costs and what is left") && page_kit_says("\"words\":\"What was sold\""));
-    CHECK(test, !page_kit_says("Cloakroom"));
+    CHECK(test, !page_kit_says("Cloakroom") && !page_kit_says("Paid in cash") && !page_kit_says("Tips at the till"));
 }
 
 static void t_only_owners_learn_of_the_costs(ctest_t *test) {
@@ -449,7 +453,21 @@ static void t_only_owners_learn_of_the_costs(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("page_money_night", {"word_off_is_as_no_line", t_with_the_word_off_the_pages_are_those_without_a_line},
+static void t_a_night_not_begun_has_no_card_on_its_page(ctest_t *test) {
+    char date[WORDS_DATE_BYTES + 1] = {0};
+    char address[NIGHT_PATH_BYTES];
+    CHECK(test, night_stage());
+    (void)words_date_text(night_day + 30, date, WORDS_DATE_BYTES);
+    (void)snprintf(address, sizeof address, "/night/%s", date);
+    CHECK_EQ_U64(test, night_ask(address, "page01"), 200);
+    CHECK(test, !page_kit_says("The night has not begun.") && !page_kit_says("### Money"));
+    (void)snprintf(address, sizeof address, "/night/%s/money", date);
+    CHECK_EQ_U64(test, night_ask(address, "page01"), 200);
+    CHECK(test, page_kit_says("The night has not begun."));
+}
+
+CTEST_SUITE("page_money_night", {"a_night_not_begun_has_no_card", t_a_night_not_begun_has_no_card_on_its_page},
+            {"word_off_is_as_no_line", t_with_the_word_off_the_pages_are_those_without_a_line},
             {"a_line_shows_what_is_left", t_with_a_cost_line_the_page_says_what_is_left},
             {"only_owners_learn_of_the_costs", t_only_owners_learn_of_the_costs},
             {"only_owners_learn_of_it", t_only_owners_learn_of_the_money_of_this_night},

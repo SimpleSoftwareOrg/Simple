@@ -97,7 +97,16 @@ static void t_every_column_is_about_pay(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("view_costs_sheet", {"left_and_loss", t_what_is_left_is_good_and_a_loss_is_not},
+static void t_the_module_reads_handles_and_stores_nothing(ctest_t *test) {
+    CHECK_EQ_U64(test, view_costs_module.handler_count, 0);
+    CHECK_EQ_U64(test, view_costs_module.read_count, 0);
+    CHECK_EQ_U64(test, view_costs_module.selector_count, 0);
+    CHECK_EQ_U64(test, view_costs_module.slot_count, 0);
+    CHECK_EQ_U64(test, view_costs_module.state_bytes, 0);
+}
+
+CTEST_SUITE("view_costs_sheet", {"a_module_that_does_nothing", t_the_module_reads_handles_and_stores_nothing},
+            {"left_and_loss", t_what_is_left_is_good_and_a_loss_is_not},
             {"missing_count", t_the_count_of_missing_costs_is_the_rows_of_them},
             {"vat_is_not_a_cost", t_a_vat_that_is_not_entered_is_not_counted_as_a_cost},
             {"out_of_range", t_a_night_out_of_range_is_refused},
