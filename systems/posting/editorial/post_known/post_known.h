@@ -41,7 +41,8 @@ typedef struct post_known_wait {
 } post_known_wait;
 
 bool post_known_new_text_is_held(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
-bool post_known_put_held_change(const post_known_books *books, posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+const lost_words_step *post_known_held_step(const post_known_books *books, const posts_entry *entry);
+const lost_words_step *post_known_refused_yes(const post_known_books *books, const posts_entry *entry);
 const lost_words_step *post_known_week_step(const post_known_books *books, const posts_entry *entry);
 bool post_known_week_took_the_yes(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost);

@@ -52,16 +52,25 @@ bool post_known_new_text_is_held(const post_known_books *books, const uint8_t po
     const posts_entry *entry = books->posts == NULL ? NULL : posts_find(books->posts, post_id);
     posting_content_approval found;
     if (entry == NULL || entry->state == EDITORIAL_POST_DRAFT || books->content == NULL) return false;
-    return posting_content_approval_of(books->content, post_id, &found) && posting_content_new_text_is_held(&found);
+    if (!posting_content_approval_of(books->content, post_id, &found)) return false;
+    if (entry->state == EDITORIAL_POST_STALE_STATE) return found.is_live == 0 && posting_content_stays_online(&found);
+    return posting_content_new_text_is_held(&found);
 }
 
-bool post_known_put_held_change(const post_known_books *books, posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+const lost_words_step *post_known_held_step(const post_known_books *books, const posts_entry *entry) {
     static const lost_words_step HELD = {.action = "show", .sends = POSTING_SENDS,
                                          .todo = "the new text waits for a new yes: look at it with show; if it is right, approve it again;"
                                                  " if it is wrong, call edit, then approve"};
-    if (!post_known_new_text_is_held(books, post_id)) return false;
-    posting_answer_lines_put_step(buf, posts_find(books->posts, post_id)->state == EDITORIAL_POST_STALE_STATE ? &HELD : &YES_ENDS, post_id);
-    return true;
+    if (!post_known_new_text_is_held(books, entry->post_id)) return NULL;
+    return entry->state == EDITORIAL_POST_STALE_STATE ? &HELD : &YES_ENDS;
+}
+
+const lost_words_step *post_known_refused_yes(const post_known_books *books, const posts_entry *entry) {
+    static const lost_words_step WRITE = {.action = "show", .sends = POSTING_SENDS,
+                                          .todo = "it needs a new yes, but `approve` refuses its text now, and show says why: call edit, then approve"};
+    static const lost_words_step LOOK = {.action = "show", .sends = POSTING_SENDS,
+                                         .todo = "it needs a new yes, but `approve` refuses it now, and show says why"};
+    return post_known_rule_refuses(books, entry) || post_known_is_too_long(books, entry) ? &WRITE : &LOOK;
 }
 
 const lost_words_step *post_known_week_step(const post_known_books *books, const posts_entry *entry) {

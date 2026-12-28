@@ -81,11 +81,11 @@ static core_str_t number_of(const posting_view_facts *facts, const post_stand *s
     return stand->message == NULL ? (core_str_t){NULL, 0} : post_known_typed_number(&books, stand->message->pub_id);
 }
 
-static bool put_week_of_a_waiting_post(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+static bool put_step_to_a_yes(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const lost_words_step *step) {
     const post_known_books books = posting_facts_books(facts);
-    const lost_words_step *step = post_known_week_step(&books, entry);
-    if (step == NULL || posting_facts_is_online(facts, entry->post_id)) return false;
-    posting_answer_lines_put_step(buf, step, entry->post_id);
+    const bool is_refused = entry->state == EDITORIAL_POST_STALE_STATE && posting_facts_may_approve(facts, entry) == POSTING_APPROVE_REFUSES;
+    if (step == NULL) return false;
+    posting_answer_lines_put_step(buf, is_refused ? post_known_refused_yes(&books, entry) : step, entry->post_id);
     return true;
 }
 
@@ -95,10 +95,10 @@ bool posting_facts_put_week_action(posting_view_buf *buf, const posting_view_fac
     const stand_words_step *words;
     post_stand stand;
     if (entry == NULL || facts->follow == NULL || record->kind != POSTING_ALERT_WEEK_CHANGED) return false;
-    if (put_week_of_a_waiting_post(buf, facts, entry)) return true;
+    if (!posting_facts_is_online(facts, entry->post_id) && put_step_to_a_yes(buf, facts, entry, post_known_week_step(&books, entry))) return true;
     stand = posting_facts_stand(facts, entry);
     words = stand.message == NULL ? NULL : stand_words_of_week(&stand.facts);
-    if (words == NULL) return post_known_put_held_change(&books, buf, entry->post_id);
+    if (words == NULL) return put_step_to_a_yes(buf, facts, entry, post_known_held_step(&books, entry));
     posting_answer_lines_put_step_of(buf, &stand, words->action, entry->post_id);
     posting_answer_lines_put_stand_step(buf, &stand, words, number_of(facts, &stand));
     return true;

@@ -24,6 +24,7 @@ static const press_ask_cut PRESS_ASK_CUTS[] = {
     {.row = "online: ", .words = ": if it is right, approve it again; if it is wrong, call edit, then approve.", .instead = "."},
     {.row = "not sent: ", .words = " To post it after all, approve it again, then call schedule.", .instead = ""},
     {.row = "not sent: ", .words = " To post it after all, approve it again; `schedule` is not needed.", .instead = ""},
+    {.row = "not sent: ", .words = " To post it after all, approve it again; every day", .instead = " Every day"},
     {.row = "hidden: ", .words = " To take it down, call withdraw.", .instead = ""},
     {.row = "picture: ", .words = " To replace the picture too, write a new post with compose.", .instead = ""},
     {.row = "picture: ", .words = " To replace the picture too, withdraw the post and send it as a new one.", .instead = ""},
@@ -60,7 +61,7 @@ static const char *const PRESS_ASK_SAID[] = {
 };
 
 static const char *const PRESS_ASK_STEPS[] = {
-    "`",       "call",   "withdraw", "reject", "refuse", "look at", "look first", "approve this", "compose",
+    "`",       "call",   "withdraw", "reject", "refuse", "look at", "look first", "approve this", "approve it", "change it by", "compose",
     "edit",    "resolve", "settle",  "check",  "Check",  "Change",  "Publish",    "Take",         "Give",
     "Tell",    "delete it",
 };

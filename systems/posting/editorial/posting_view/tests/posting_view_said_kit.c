@@ -269,7 +269,7 @@ static void view_said_kit_week_cancelled(void) {
     view_said_kit_week_core(week, named_event, &core, 1u);
     view_said_kit_week_name(week, named_event, "Cancelled Night", 15u);
     week_watch_text(week, &written);
-    week_watch_online(week, entry->post_id);
+    week_watch_online(week, entry->post_id, entry->post_id);
     core.status = DRAFTING_STATUS_CANCELLED;
     view_said_kit_week_core(week, named_event, &core, 3u);
 }

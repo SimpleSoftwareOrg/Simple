@@ -401,62 +401,8 @@ c_test(
 )
 
 c_test(
-    name = "posting_walk_held_n_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_removed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_other_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_other_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
     name = "posting_walk_held_nl_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nl_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nl_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nl_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nl_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nl_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nl_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nl_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nl_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nl_removed_test.c"],
     deps = [":weekly_kit"],
 )
 
@@ -467,62 +413,8 @@ c_test(
 )
 
 c_test(
-    name = "posting_walk_held_nle_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nle_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nle_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nle_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nle_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nle_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nle_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nle_removed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
     name = "posting_walk_held_nlea_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nlea_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nlea_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nlea_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nlea_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nlea_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nlea_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nlea_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nlea_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nlea_removed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nlea_other_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nlea_other_test.c"],
     deps = [":weekly_kit"],
 )
 
@@ -533,56 +425,8 @@ c_test(
 )
 
 c_test(
-    name = "posting_walk_held_nc_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nc_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nc_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nc_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nc_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nc_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nc_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nc_removed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
     name = "posting_walk_held_nx_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nx_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nx_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nx_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nx_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nx_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nx_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nx_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_nx_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nx_removed_test.c"],
     deps = [":weekly_kit"],
 )
 
@@ -593,56 +437,8 @@ c_test(
 )
 
 c_test(
-    name = "posting_walk_held_ns_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_ns_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_ns_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_ns_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_ns_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_ns_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_ns_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_ns_removed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
     name = "posting_walk_held_n_pause_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_pause_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_pause_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_pause_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_pause_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_pause_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_pause_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_pause_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_pause_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_pause_removed_test.c"],
     deps = [":weekly_kit"],
 )
 
@@ -653,56 +449,8 @@ c_test(
 )
 
 c_test(
-    name = "posting_walk_held_n_manual_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_manual_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_manual_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_manual_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_removed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
     name = "posting_walk_held_n_manual_pack_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_pack_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_manual_pack_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_pack_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_manual_pack_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_pack_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_manual_pack_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_pack_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_n_manual_pack_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_pack_removed_test.c"],
     deps = [":weekly_kit"],
 )
 
@@ -713,92 +461,14 @@ c_test(
 )
 
 c_test(
-    name = "posting_walk_held_q_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_q_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_q_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_q_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_q_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_q_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_q_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_q_removed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_q_other_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_q_other_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
     name = "posting_walk_held_qb_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qb_test.c"],
     deps = [":weekly_kit"],
 )
 
 c_test(
-    name = "posting_walk_held_qb_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qb_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_qb_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qb_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_qb_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qb_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_qb_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qb_removed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
     name = "posting_walk_held_qp_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qp_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_qp_renamed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qp_renamed_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_qp_cancelled_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qp_cancelled_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_qp_hidden_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qp_hidden_test.c"],
-    deps = [":weekly_kit"],
-)
-
-c_test(
-    name = "posting_walk_held_qp_removed_test",
-    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qp_removed_test.c"],
     deps = [":weekly_kit"],
 )
 

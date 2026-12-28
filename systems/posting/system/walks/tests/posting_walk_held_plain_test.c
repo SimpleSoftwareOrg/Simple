@@ -148,6 +148,35 @@ static void t_an_old_view_is_refused_when_a_running_event_changed(ctest_t *test)
     CHECK(test, walk_act(test, 'a'));
 }
 
+static void t_a_correction_that_lost_its_yes_by_a_rule_names_no_event(ctest_t *test) {
+    CHECK(test, walk_play(test, "nleaq"));
+    walk_pass(5u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("reason=the yes for its new text has ended; the old text is still online, the new one is not"));
+    CHECK(test, !approval_kit_says("an event of its week") && !approval_kit_says("approve it again"));
+}
+
+static void t_a_text_that_approve_refuses_is_to_be_edited(ctest_t *test) {
+    static const char *const STORIES[] = {"nleaq7", "nlea<7"};
+    for (size_t index = 0u; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_pass(5u);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+        CHECK(test, approval_kit_says("do=it needs a new yes, but `approve` refuses its text now, and show says why: call edit, then approve"));
+        CHECK(test, !approval_kit_says("approve it again"));
+    }
+}
+
+static void t_a_text_with_a_new_banned_word_is_never_to_be_approved_again(ctest_t *test) {
+    static const char *const STORIES[] = {"nq7", "n7q"};
+    for (size_t index = 0u; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        walk_pass(5u);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+        CHECK(test, approval_kit_says("do=change the text with edit, then approve it") && !approval_kit_says("approve it again"));
+    }
+}
+
 static void t_the_weekly_message_is_held_like_any_other(ctest_t *test) {
     CHECK(test, walk_play(test, "Q5B"));
     posting_walk_held_plain_no_new_call(test, 0u);
@@ -213,6 +242,9 @@ CTEST_SUITE("posting_walk_held_plain",
             {"a_held_correction_is_said_also_when_the_event_is_back", t_a_held_correction_is_said_also_when_the_event_is_back},
             {"a_running_event_is_still_named", t_a_running_event_is_still_named},
             {"an_old_view_is_refused_when_a_running_event_changed", t_an_old_view_is_refused_when_a_running_event_changed},
+            {"a_correction_that_lost_its_yes_by_a_rule_names_no_event", t_a_correction_that_lost_its_yes_by_a_rule_names_no_event},
+            {"a_text_that_approve_refuses_is_to_be_edited", t_a_text_that_approve_refuses_is_to_be_edited},
+            {"a_text_with_a_new_banned_word_is_never_to_be_approved_again", t_a_text_with_a_new_banned_word_is_never_to_be_approved_again},
             {"the_weekly_message_is_held_like_any_other", t_the_weekly_message_is_held_like_any_other},
             {"a_restart_changes_nothing", t_a_restart_changes_nothing},
             {"the_new_letters_are_refused_for_a_post_with_an_event", t_the_new_letters_are_refused_for_a_post_with_an_event},

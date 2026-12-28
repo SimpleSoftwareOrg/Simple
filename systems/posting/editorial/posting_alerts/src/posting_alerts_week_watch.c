@@ -45,7 +45,7 @@ static void posting_alerts_week_row(posting_alerts_state *state, const ev_head *
     const week_watch_since since = {.post = post, .mark = week_watch_row_mark(post),
                                     .now_utc = head->time_us / WEEK_WATCH_US_PER_S};
     uint32_t count = week_watch_changes(&state->week, &since, changes, WEEK_ROW_CHANGES);
-    const bool is_wanted = count > 0u || post->is_held != 0;
+    const bool is_wanted = count > 0u || post->newest == WEEK_WATCH_NEWEST_HELD;
     bool is_open = posting_alerts_is_open(state, POSTING_ALERT_WEEK_CHANGED, post->post_id);
     req.limit_s = week_row_mark_of_own(changes, count, post->brand);
     req.reason = req.limit_s != 0u || count == 0u ? WEEK_ROW_OWN_BRAND : WEEK_ROW_OTHER_BRANDS;
@@ -142,7 +142,7 @@ void posting_alerts_list_on_pub_live(posting_alerts_state *state, const ev_head 
     posting_alerts_live_rows(state, head, event);
     link = posting_alerts_link_find(state, POSTING_ALERT_LINK_PUB, event->pub_id);
     if (link == NULL) return;
-    week_watch_online(&state->week, link->post_id);
+    week_watch_online(&state->week, link->post_id, event->pub_id);
     posting_alerts_week_row_of(state, head, link->post_id);
 }
 
