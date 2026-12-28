@@ -1,5 +1,7 @@
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/switch_source/switch_source.h"
 #include "posting_switch_source_proof.h"
+#include "posting_switch_source_wait.h"
 
 static void posting_switch_source_case_0(ctest_t *test) {
     posting_switch_source_proof_case(test, 0u);
@@ -65,6 +67,41 @@ static void posting_switch_source_case_20(ctest_t *test) {
     posting_switch_source_proof_case(test, 20u);
 }
 
+static void posting_switch_source_wait_disabled(ctest_t *test) {
+    posting_switch_source_wait_cause(test, POSTING_SWITCH_WAIT_DISABLED);
+}
+
+static void posting_switch_source_wait_quiet(ctest_t *test) {
+    posting_switch_source_wait_cause(test, POSTING_SWITCH_WAIT_QUIET);
+}
+
+static void posting_switch_source_wait_long(ctest_t *test) {
+    posting_switch_source_wait_cause(test, POSTING_SWITCH_WAIT_TOO_LONG);
+}
+
+static void posting_switch_source_wait_key(ctest_t *test) {
+    posting_switch_source_wait_cause(test, POSTING_SWITCH_WAIT_KEY);
+}
+
+static void posting_switch_source_rows_limit(ctest_t *test) {
+    CHECK_EQ_U64(test, posting_switch_source_proof_row_page(64u), 0u);
+    CHECK_EQ_U64(test, posting_switch_source_proof_row_page(65u), 1u);
+}
+
+static void posting_switch_source_calls_limit(ctest_t *test) {
+    CHECK_EQ_U64(test, posting_switch_source_proof_call_page(128u), 0u);
+    CHECK_EQ_U64(test, posting_switch_source_proof_call_page(129u), 1u);
+}
+
+static void posting_switch_source_match_rule(ctest_t *test) {
+    CHECK(test, posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_POST, 1u, SWITCH_LIST_NEW_POST, 1u));
+    CHECK(test, !posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_POST, 1u, SWITCH_LIST_NEW_POST, 2u));
+    CHECK(test, posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_TEXT, 3u, SWITCH_LIST_NEW_TEXT, 3u));
+    CHECK(test, !posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_TEXT, 3u, SWITCH_LIST_NEW_TEXT, 4u));
+    CHECK(test, posting_switch_source_proof_call_matches_case(SWITCH_LIST_DELETION, 3u, SWITCH_LIST_DELETION, 4u));
+    CHECK(test, !posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_POST, 1u, SWITCH_LIST_NEW_TEXT, 1u));
+}
+
 CTEST_SUITE("posting_switch_source",
     {"case_0", posting_switch_source_case_0},
     {"case_1", posting_switch_source_case_1},
@@ -86,4 +123,11 @@ CTEST_SUITE("posting_switch_source",
     {"case_17", posting_switch_source_case_17},
     {"case_18", posting_switch_source_case_18},
     {"case_19", posting_switch_source_case_19},
-    {"case_20", posting_switch_source_case_20})
+    {"case_20", posting_switch_source_case_20},
+    {"wait_disabled", posting_switch_source_wait_disabled},
+    {"wait_quiet", posting_switch_source_wait_quiet},
+    {"wait_long", posting_switch_source_wait_long},
+    {"wait_key", posting_switch_source_wait_key},
+    {"rows_limit", posting_switch_source_rows_limit},
+    {"calls_limit", posting_switch_source_calls_limit},
+    {"match_rule", posting_switch_source_match_rule})

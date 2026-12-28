@@ -10,13 +10,14 @@ static bool switch_source_pub_belongs(const posting_content_pub *pub, uint8_t ch
 static bool switch_source_is_under_way(const posting_content_pub *pub) {
     if (pub->state == POSTING_BOOK_PUB_IN_FLIGHT || pub->state == POSTING_BOOK_PUB_UNKNOWN) return true;
     if (pub->is_call_out != 0u || pub->is_lost != 0u) return true;
+    if (pub->deletion == POSTING_BOOK_DELETION_RUNS) return true;
     return pub->change == POSTING_BOOK_CHANGE_CALL_OUT;
 }
 
 static bool switch_source_pub_send_state(const posting_content_pub *pub) {
     if (pub->is_final != 0u) return false;
-    return pub->state == POSTING_BOOK_PUB_DUE || pub->state == POSTING_BOOK_PUB_IN_FLIGHT ||
-           pub->state == POSTING_BOOK_PUB_UNKNOWN;
+    if (switch_source_is_under_way(pub)) return true;
+    return pub->state == POSTING_BOOK_PUB_DUE;
 }
 
 static const posting_book_post *switch_source_pub_post(const posting_content_state *content, const posting_content_pub *pub) {
@@ -36,7 +37,7 @@ static void switch_source_pub_thing(const switch_source_facts *source, uint32_t 
     thing->order = pub->order;
     thing->revision = pub->revision;
     thing->kind = kind;
-    if (kind != SWITCH_LIST_DELETION && switch_source_is_under_way(pub)) thing->is_under_way = 1u;
+    if (switch_source_is_under_way(pub)) thing->is_under_way = 1u;
 }
 
 static bool switch_source_pub_kind(const switch_source_facts *source, const posting_content_pub *pub,

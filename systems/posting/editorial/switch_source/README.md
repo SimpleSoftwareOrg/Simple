@@ -18,3 +18,20 @@ Bounds of each search: a read touches at most one post slot or one publication s
 most 4096 publications twice (its kind and a publication row), and a publication row finds its post in at most 2048
 slots. A quiet check reads at most 64 quiet dates and 7 weekdays. A full read walks at most 6144 places, so every
 loop inside a loop is bounded by these fixed capacities. No recursion, allocation or writable static data.
+
+## Strict proof and wait proofs
+
+`posting_switch_source_test` checks the list against the call log of each story. A row with
+`SWITCH_LIST_WAITS_NOTHING` whose time has come needs a call after the switch of the same post, kind and,
+for a new post or new text, revision. Only a row marked under way may be met by a call from before the
+switch. A call without a row is allowed only when it is a deletion and the story has withdrawn the post.
+
+The proof keeps a page of at most `SWITCH_PROOF_ROWS` (64) rows and `SWITCH_PROOF_CALLS` (128) calls; a
+story that brings more makes its case red. Each case plays at most `SWITCH_PROOF_PER_CASE` (32) of the
+generated stories, refuses at most the fixed base list's strings, and prints the refused letters sorted.
+Its loops are bounded by `SWITCH_SOURCE_PLACES` (6144), `SWITCH_PROOF_ROWS`, `SWITCH_PROOF_CALLS`, the
+fixed story table `SWITCH_PROOF_MAX_STORIES` (768), and the two-day run `SWITCH_PROOF_STEPS` (288) of
+600 seconds. The wait proofs play three stories for each cause, run the same two days of
+`SWITCH_WAIT_DAY_STEPS` (288) passes, and stop at `SWITCH_WAIT_UNTIL_STEPS` (64) passes of 1800 seconds;
+each search reads at most `SWITCH_SOURCE_PLACES` places. The quiet compare test checks all
+`POSTING_LAST_LOOK_WEEKDAYS` (7) weekdays and one date with an older and a newer order.

@@ -9,6 +9,8 @@ typedef struct switch_source_verdict {
     uint8_t reserved[6];
 } switch_source_verdict;
 
+_Static_assert(GOES_OUT_WHYS == 16, "every reason of goes_out has its verdict here");
+
 static const switch_source_verdict switch_source_verdicts[GOES_OUT_WHYS] = {
     [GOES_OUT_BY_ITSELF] = {1u, SWITCH_LIST_WAITS_NOTHING, {0}},
     [GOES_OUT_DISABLED] = {1u, SWITCH_LIST_WAITS_NOTHING, {0}},
@@ -27,8 +29,6 @@ static const switch_source_verdict switch_source_verdicts[GOES_OUT_WHYS] = {
     [GOES_OUT_NOT_ALLOWED] = {1u, SWITCH_LIST_WAITS_WORD, {0}},
     [GOES_OUT_HANDED_OVER] = {0u, SWITCH_LIST_WAITS_NOTHING, {0}}
 };
-
-bool switch_source_is_quiet(const switch_source_thing *thing);
 
 static bool switch_source_channel_disabled(const switch_source_facts *source) {
     const publications_channel *held = posting_pub_channel_of(source->goes->held.channels, source->channel);

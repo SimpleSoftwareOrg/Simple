@@ -40,6 +40,17 @@ c_library(
 )
 
 c_test(
+    name = "switch_source_quiet_test",
+    srcs = ["tests/switch_source_quiet_test.c"],
+    deps = [
+        ":switch_source",
+        ":switch_source_kit",
+        "//systems/posting/shared/posting_last_look:posting_last_look",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
+)
+
+c_test(
     name = "switch_source_table_test",
     srcs = ["tests/switch_source_table_test.c"],
     deps = [":switch_source", ":switch_source_kit"],
@@ -67,4 +78,10 @@ c_fuzz(
     name = "switch_source_fuzz",
     srcs = ["tests/switch_source_fuzz.c"],
     deps = [":switch_source"],
+)
+
+c_test(
+    name = "switch_source_strict_test",
+    srcs = ["tests/switch_source_strict_test.c"],
+    deps = [":switch_source", ":switch_source_kit"],
 )
