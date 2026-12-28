@@ -200,7 +200,7 @@ static void put_way(rows *builder, int32_t night, core_str_t thing, const char *
     memcpy(link, thing.ptr, length);
     length += words_date_text(night, link + length, WORDS_DATE_BYTES);
     rows_begin(builder, VIEW_MONEY_SHEET_ROW_MORE);
-    rows_text(builder, VIEW_MONEY_SHEET_KEY_ID, (core_str_t){link, length});
+    rows_text(builder, VIEW_MONEY_SHEET_KEY_ID, (core_str_t){link + thing.len, length - thing.len});
     rows_text(builder, VIEW_MONEY_SHEET_KEY_OPEN, (core_str_t){link, length});
     view_money_sheet_put_words(builder, VIEW_MONEY_SHEET_KEY_WORDS, words);
 }

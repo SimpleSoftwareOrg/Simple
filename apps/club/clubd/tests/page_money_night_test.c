@@ -213,18 +213,23 @@ static core_str_t night_till(core_str_t path, core_str_t form) {
     return core_buf_overflow(&out) ? (core_str_t){NULL, 0} : core_buf_str(&out);
 }
 
-static bool night_stage(void) {
+static bool night_stage_off(const char *off) {
     core_buf_t text;
     memset(night_setting, 0, sizeof night_setting);
     if (!core_buf_init(&text, night_setting, sizeof night_setting - 1u)) return false;
     night_put(&text, "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\nICASH_DOOR_REGISTERS=1\nICASH_BAR_REGISTERS=2\n"
                      "ICASH_CASH_PAY_TYPES=1\nICASH_CARD_PAY_TYPES=2\nICASH_TIP_ITEMS=TIP\n");
     night_put(&text, till_kit_lines);
+    night_put(&text, off);
     night_late_arrived = false;
     if (!page_kit_start(night_setting)) return false;
     night_day = eutime_local_day((int64_t)(hostsim_wall_ms(&clubd_kit_sim) / 1000), 7200) - 3;
     keys_kit_sent.till_form = night_till;
     return page_kit_club() && hostsim_run_for(&clubd_kit_sim, NIGHT_RUN_MS) == HOSTSIM_RUNNING;
+}
+
+static bool night_stage(void) {
+    return night_stage_off("");
 }
 
 static uint16_t night_get(const char *tail) {
@@ -322,7 +327,7 @@ static uint16_t night_ask(const char *address, const char *token) {
     return page_kit_get(night_at, token);
 }
 
-static bool night_closed(const char *token) {
+static bool night_closed(const char *token, const char *tail) {
     static char none[PAGE_KIT_REPLY_BYTES];
     static char wanted[PAGE_KIT_REPLY_BYTES];
     char date[WORDS_DATE_BYTES + 1] = {0};
@@ -330,7 +335,7 @@ static bool night_closed(const char *token) {
     char route[NIGHT_PATH_BYTES + 16];
     const char *found;
     (void)words_date_text(night_day, date, WORDS_DATE_BYTES);
-    (void)snprintf(address, sizeof address, "/night/%s/money", date);
+    (void)snprintf(address, sizeof address, "/night/%s/%s", date, tail);
     if (night_ask("/cases/12", token) != 200) return false;
     memcpy(none, page_kit_reply, sizeof none);
     if (night_ask(address, token) != 200 || strchr(page_kit_reply, '\n') == NULL) return false;
@@ -360,11 +365,94 @@ static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
         CHECK_EQ_U64(test, night_ask(address, others[index]), 200);
         (void)snprintf(address, sizeof address, "%s/money", date);
         CHECK(test, !page_kit_says("\"words\":\"What was sold\"") && !page_kit_says(address));
-        CHECK(test, night_closed(others[index]));
+        CHECK(test, night_closed(others[index], "money"));
+        CHECK(test, night_closed(others[index], "sold"));
     }
 }
 
-CTEST_SUITE("page_money_night", {"only_owners_learn_of_it", t_only_owners_learn_of_the_money_of_this_night},
+static bool costs_call(const char *arguments) {
+    static char full[1024];
+    bool fine = keys_kit_call("caller01", "money", arguments);
+    const char *seen = strstr(keys_kit_reply, "seen ");
+    unsigned number = 0;
+    if (seen != NULL && strstr(keys_kit_reply, "confirm true") != NULL && sscanf(seen, "seen %u", &number) == 1) {
+        (void)snprintf(full, sizeof full, "%s,\"confirm\":true,\"seen\":%u", arguments, number);
+        fine = keys_kit_call("caller01", "money", full);
+    }
+    return fine;
+}
+
+static bool costs_enter(void) {
+    static const char *const calls[] = {
+        "\"action\":\"add_cost_line\",\"name\":\"Cloakroom\",\"how\":\"per_night\",\"result\":\"cost\"",
+        "\"action\":\"set_cost_rate\",\"line\":\"Cloakroom\",\"from\":\"2026-03-01\",\"amount\":30,\"vat\":0",
+        "\"action\":\"add_cost_line\",\"name\":\"New sound desk\",\"how\":\"per_night\",\"result\":\"investment\"",
+        "\"action\":\"set_cost_rate\",\"line\":\"New sound desk\",\"from\":\"2026-03-01\",\"amount\":500,\"vat\":0",
+        "\"action\":\"set_income_vat\",\"from\":\"2026-01-01\",\"bar_vat\":20,\"door_vat\":9"};
+    for (size_t index = 0; index < sizeof calls / sizeof calls[0]; index++) {
+        if (!costs_call(calls[index])) return false;
+    }
+    return true;
+}
+
+static const char *night_blocks_of(char *kept, size_t capacity, const char *tail) {
+    if (night_get(tail) != 200 || strchr(page_kit_reply, '\n') == NULL) return "no page";
+    (void)snprintf(kept, capacity, "%s", strchr(page_kit_reply, '\n'));
+    return kept;
+}
+
+static void t_with_the_word_off_the_pages_are_those_without_a_line(ctest_t *test) {
+    static char money[PAGE_KIT_REPLY_BYTES];
+    static char night[PAGE_KIT_REPLY_BYTES];
+    static char again[PAGE_KIT_REPLY_BYTES];
+    night_lines_sign = "-";
+    night_total_sign = "-";
+    CHECK(test, night_stage());
+    CHECK(test, strcmp(night_blocks_of(money, sizeof money, "/money"), "no page") != 0);
+    CHECK(test, strcmp(night_blocks_of(night, sizeof night, ""), "no page") != 0);
+    CHECK(test, night_stage_off("PAGE_OFF=costs\n") && costs_enter());
+    CHECK_EQ_STR(test, night_blocks_of(again, sizeof again, "/money"), money);
+    CHECK_EQ_STR(test, night_blocks_of(again, sizeof again, ""), night);
+}
+
+static void t_with_a_cost_line_the_page_says_what_is_left(ctest_t *test) {
+    night_lines_sign = "-";
+    night_total_sign = "-";
+    CHECK(test, night_stage() && costs_enter());
+    CHECK_EQ_U64(test, night_get("/money"), 200);
+    CHECK(test, page_kit_says("\"amount\":\"about 70.05\xc2\xa0\xe2\x82\xac\",\"text\":\"is left of this night so far.\""));
+    CHECK(test, page_kit_says("\"name\":\"Cloakroom\",\"how\":\"estimate: rate for each night\""));
+    CHECK(test, page_kit_says("\"how\":\"not in the result\""));
+    CHECK(test, page_kit_says("\"notes\":[{\"text\":\"So far: more can come in.\"}]"));
+    CHECK(test, page_kit_says("\"words\":\"What was sold\"") && !page_kit_says("\"sellers\""));
+    CHECK_EQ_U64(test, night_get("/sold"), 200);
+    CHECK(test, page_kit_says(night_early.bar) && page_kit_says(night_early.tickets) && !page_kit_says("Cloakroom"));
+    CHECK_EQ_U64(test, night_get(""), 200);
+    CHECK(test, page_kit_says("Costs and what is left") && page_kit_says("\"words\":\"What was sold\""));
+    CHECK(test, !page_kit_says("Cloakroom"));
+}
+
+static void t_only_owners_learn_of_the_costs(ctest_t *test) {
+    static const char *const others[] = {"page02", "page03"};
+    night_lines_sign = "-";
+    night_total_sign = "-";
+    CHECK(test, night_stage() && costs_enter());
+    for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
+        char date[WORDS_DATE_BYTES + 1] = {0};
+        char address[NIGHT_PATH_BYTES];
+        (void)words_date_text(night_day, date, WORDS_DATE_BYTES);
+        (void)snprintf(address, sizeof address, "/night/%s", date);
+        CHECK_EQ_U64(test, night_ask(address, others[index]), 200);
+        CHECK(test, !page_kit_says("Costs and what is left") && !page_kit_says("Cloakroom"));
+        CHECK(test, night_closed(others[index], "money"));
+        CHECK(test, night_closed(others[index], "sold"));
+    }
+}
+
+CTEST_SUITE("page_money_night", {"word_off_is_as_no_line", t_with_the_word_off_the_pages_are_those_without_a_line},
+            {"a_line_shows_what_is_left", t_with_a_cost_line_the_page_says_what_is_left},
+            {"only_owners_learn_of_the_costs", t_only_owners_learn_of_the_costs},
+            {"only_owners_learn_of_it", t_only_owners_learn_of_the_money_of_this_night},
             {"refunds_below_nothing", t_refunds_written_below_nothing},
             {"refunds_above_nothing", t_refunds_written_above_nothing},
             {"lines_above_total_below", t_refund_lines_above_and_the_total_below},

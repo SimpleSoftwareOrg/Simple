@@ -22,7 +22,7 @@ typedef struct switch_case {
 static const char SWITCH_BASE[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
                                   "PAGE_NOTE=Practice run\nPAGE_LINKS=keys=https://keys.example.org;site=https://www.example.org\n";
 
-static const switch_case switch_cases[CLUBD_PLAN_OFF_NAMES] = {
+static const switch_case switch_cases[CLUBD_PLAN_OFF_NAMES - 1] = {
     {.pattern = "/nights", .sample = "/nights", .child = "/night/2027-01-16", .second_child = NULL},
     {.pattern = "/shifts", .sample = "/shifts", .child = NULL, .second_child = NULL},
     {.pattern = "/bar", .sample = "/bar", .child = "/bar/group/10", .second_child = "/bar/101"},
@@ -176,7 +176,8 @@ static void t_a_page_that_is_off_is_like_a_closed_one(ctest_t *test) {
         allowed++;
     }
     CHECK_EQ_U64(test, allowed, 5u);
-    for (size_t index = 0; index < CLUBD_PLAN_OFF_NAMES; index++) switch_check_case(test, &switch_cases[index]);
+    CHECK_EQ_STR(test, clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES - 1], "costs");
+    for (size_t index = 0; index < CLUBD_PLAN_OFF_NAMES - 1; index++) switch_check_case(test, &switch_cases[index]);
 }
 
 static void t_off_never_opens(ctest_t *test) {

@@ -215,7 +215,8 @@ static void t_no_page_is_for_somebody_who_is_not_active(ctest_t *test) {
     static const may_person former_owner = {.person = 5, .flags = MAY_IS_OWNER};
     for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
         const pageaddress_row *row = &club_addresses[index];
-        const bool is_owners = strcmp(row->name, "posts") == 0 || strcmp(row->name, "post") == 0 || strcmp(row->name, "money_night") == 0;
+        const bool is_owners = strcmp(row->name, "posts") == 0 || strcmp(row->name, "post") == 0 || strcmp(row->name, "money_night") == 0 ||
+                               strcmp(row->name, "sold_night") == 0;
         CHECK_EQ_STR(test, people_led(&owner, row) ? row->name : "", row->name);
         CHECK_EQ_STR(test, people_led(&active, row) ? row->name : "", is_owners ? "" : row->name);
         CHECK(test, !people_led(&former, row) && !people_led(&former_owner, row) && !people_led(NULL, row));
