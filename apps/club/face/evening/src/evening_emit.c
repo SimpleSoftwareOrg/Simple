@@ -51,13 +51,20 @@ void evening_put_masked_text(core_buf_t *out, core_str_t body, size_t limit) {
     }
 }
 
+void evening_put_two(core_buf_t *out, core_str_t first, const char *between, core_str_t second) {
+    core_str_t middle = core_str_from_cstr(between);
+    size_t used = core_buf_len(out);
+    size_t bytes = first.len + middle.len + second.len;
+    size_t edge = used > 0 ? 1u : 0u;
+    if (bytes == 0 || used + edge + bytes >= EVENING_JOINED_BYTES) return;
+    if (edge > 0) core_buf_put_char(out, '\n');
+    evening_put_masked_text(out, first, EVENING_JOINED_BYTES);
+    evening_put_masked_text(out, middle, EVENING_JOINED_BYTES);
+    evening_put_masked_text(out, second, EVENING_JOINED_BYTES);
+}
+
 void evening_put_line(core_buf_t *out, core_str_t body) {
-    if (body.len == 0) return;
-    if (core_buf_len(out) > 0) {
-        if (core_buf_len(out) + 1u >= EVENING_JOINED_BYTES) return;
-        core_buf_put_char(out, '\n');
-    }
-    evening_put_masked_text(out, body, EVENING_JOINED_BYTES);
+    evening_put_two(out, body, "", (core_str_t){0});
 }
 
 static bool evening_takes_place(evening_slot slot) {

@@ -20,7 +20,7 @@ static const char golden_simple[] =
     "\"head_more\":[],\"state_rows\":[],"
     "\"work\":[{\"heading\":\"You work\",\"text\":\"barman, 22:00 to 06:00\"}],"
     "\"line_up\":[{\"text\":\"DJ Alpha\"}],"
-    "\"door\":[{\"text\":\"Single  15.00\xC2\xA0\xE2\x82\xAC\\u000aCouple  25.00\xC2\xA0\xE2\x82\xAC for two\",\"dress\":\"Dress: Black\"}],"
+    "\"door\":[{\"text\":\"Single, 15.00\xC2\xA0\xE2\x82\xAC\\u000aCouple, 25.00\xC2\xA0\xE2\x82\xAC for two\\u000aDress: Black\"}],"
     "\"about\":[{\"text\":\"Short EN\"}]}],"
     "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}]}]";
 
@@ -266,7 +266,7 @@ static void t_cancelled_event_puts_state_and_shift_note(ctest_t *test) {
     CHECK(test, join_run(true));
     json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, "\"state_rows\":[{\"text\":\"Cancelled\"}]"));
-    CHECK(test, night_kit_json_has(json, "\"notes\":\"This event is cancelled.\""));
+    CHECK(test, night_kit_json_has(json, "\\u000aThis event is cancelled.\"}]"));
 }
 
 static void t_nine_events_forward_rest_and_report_ninth_shift(ctest_t *test) {

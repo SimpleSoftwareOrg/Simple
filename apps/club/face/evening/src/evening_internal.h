@@ -26,6 +26,7 @@ bool evening_open_inner(evening_slot parent, const rows_table *table, rows_data 
 core_str_t evening_cell(evening_slot slot, const char *name, char digits[ROWS_DIGITS_BYTES]);
 bool evening_is_known(core_str_t text, const char *unknown);
 void evening_put_masked_text(core_buf_t *out, core_str_t body, size_t limit);
+void evening_put_two(core_buf_t *out, core_str_t first, const char *between, core_str_t second);
 void evening_put_line(core_buf_t *out, core_str_t body);
 void evening_emit_one_event(const evening_work *work, evening_slot slot, uint32_t position);
 void evening_emit_work(const evening_work *work, core_str_t event_id);

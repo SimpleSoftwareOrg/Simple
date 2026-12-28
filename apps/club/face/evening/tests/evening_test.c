@@ -151,7 +151,7 @@ static const char *evening_test_run(const test_run_ask *spec) {
 static void evening_test_t_table_is_sound(ctest_t *test) {
     CHECK(test, rows_table_sound(&evening_plan_table));
     CHECK(test, rows_table_told(&evening_plan_table));
-    CHECK_EQ_U64(test, evening_plan_table.column_count, 33);
+    CHECK_EQ_U64(test, evening_plan_table.column_count, 31);
     CHECK_EQ_U64(test, evening_plan_table.list_count, 15);
     CHECK(test, rows_table_list(&evening_plan_table, EVENING_SHAPE_NIGHT, core_str_from_cstr("sides")) == NULL);
     CHECK(test, rows_table_list(&evening_plan_table, EVENING_SHAPE_EVENT, core_str_from_cstr("miss")) == NULL);
@@ -173,9 +173,9 @@ static void evening_test_t_cards_and_heads(ctest_t *test) {
     CHECK(test, strstr(json, "\"time_words\":\"Saturday 16 January, 21:30 to 01:30\"") != NULL);
     CHECK(test, strstr(json, "Velvet Saturday") == NULL);
     CHECK(test, strstr(json, "\"title\":\"Late Room\",\"time_words\":\"00:00 to 04:00, over\"") != NULL);
-    CHECK(test, strstr(json, "\"work\":[{\"heading\":\"You work\",\"text\":\"Bar, 20:30 to 02:30\",\"notes\":\"Help set up the back counter.\"}]") != NULL);
+    CHECK(test, strstr(json, "\"work\":[{\"heading\":\"You work\",\"text\":\"Bar, 20:30 to 02:30\\u000aHelp set up the back counter.\"}]") != NULL);
     CHECK(test, strstr(json, "\"line_up\":[{\"text\":\"DJ Mira Sol\"}]") != NULL);
-    CHECK(test, strstr(json, "\"door\":[{\"text\":\"Regular  15.00 EUR\",\"dress\":\"Dress: no sportswear\"}]") != NULL);
+    CHECK(test, strstr(json, "\"door\":[{\"text\":\"Regular, 15.00 EUR\\u000aDress: no sportswear\"}]") != NULL);
     CHECK(test, strstr(json, "\"about\":[{\"text\":\"Two rooms open.\"}]") != NULL);
     CHECK(test, strstr(json, "\"head_first\":[],\"head_more\":[{\"title\":\"Late Room\"") != NULL);
     evening_test_check_unknown_absent(test, json);
@@ -189,7 +189,21 @@ static void evening_test_t_year_and_dress_alone(ctest_t *test) {
     CHECK(test, strstr(json, "\"time_words\":\"Sunday 16 January 2028, 21:00 to 02:00\"") != NULL);
     CHECK(test, strstr(json, "\"state_rows\":[{\"text\":\"Cancelled\"}]") != NULL);
     CHECK(test, strstr(json, "\"work\":[]") != NULL && strstr(json, "\"line_up\":[]") != NULL && strstr(json, "\"about\":[]") != NULL);
-    CHECK(test, strstr(json, "\"door\":[{\"dress\":\"Dress: dark coat\"}]") != NULL);
+    CHECK(test, strstr(json, "\"door\":[{\"text\":\"Dress: dark coat\"}]") != NULL);
+}
+
+static void evening_test_t_a_line_stands_whole_or_not_at_all(ctest_t *test) {
+    static char longest[EVENING_JOINED_BYTES];
+    memset(longest, 'x', sizeof longest - 1u);
+    for (size_t bytes = EVENING_JOINED_BYTES - 32u; bytes < EVENING_JOINED_BYTES; bytes++) {
+        const test_event_spec event = {"ev1", "Quiet", "21:00 to 02:00", "open", NULL, "Not in the calendar yet", "dark coat", "No text yet",
+                                       longest + (sizeof longest - 1u - bytes), "15.00 EUR", false, {0}};
+        const test_run_ask spec = {.events = &event, .count = 1, .shown = 20834, .today = 20834, .with_shift = false};
+        const char *json = evening_test_run(&spec);
+        CHECK(test, (strstr(json, "xxx") != NULL) == (strstr(json, "x, 15.00 EUR") != NULL));
+        CHECK(test, (strstr(json, "Dress: ") != NULL) == (strstr(json, "Dress: dark coat\"}]") != NULL));
+        CHECK(test, strstr(json, "xxx") != NULL || strstr(json, "Dress: dark coat") != NULL);
+    }
 }
 
 static void evening_test_t_empty_event_has_no_cards(ctest_t *test) {
@@ -205,4 +219,5 @@ CTEST_SUITE("evening",
             {"table_is_sound", evening_test_t_table_is_sound},
             {"cards_and_heads", evening_test_t_cards_and_heads},
             {"year_and_dress_alone", evening_test_t_year_and_dress_alone},
+            {"a_line_stands_whole_or_not_at_all", evening_test_t_a_line_stands_whole_or_not_at_all},
             {"empty_event_has_no_cards", evening_test_t_empty_event_has_no_cards})

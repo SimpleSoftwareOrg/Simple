@@ -83,20 +83,18 @@ static const char face_block_night_plan_document[] =
     ":{\"path\":\"state_rows\",\"componentId\":\"g1\"}},{\"id\":\"g1\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{"
     "\"@path\":\"text\"}},{\"id\":\"w\",\"component\":\"Column\",\"children\":{\"path\":\"work\",\"componentId\":\"w1\"}},{\""
     "id\":\"w1\",\"component\":\"Card\",\"child\":\"w2\"},{\"id\":\"w2\",\"component\":\"Column\",\"children\":[\"w3\",\"w4\""
-    ",\"w5\"]},{\"id\":\"w3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"heading\"}"
-    "},{\"id\":\"w4\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"text\"}},{\"id\":"
-    "\"w5\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"notes\"}},{\"id\":\"u\","
-    "\"component\":\"Column\",\"children\":{\"path\":\"line_up\",\"componentId\":\"u1\"}},{\"id\":\"u1\",\"component\":\"Card"
-    "\",\"child\":\"u2\"},{\"id\":\"u2\",\"component\":\"Column\",\"children\":[\"u3\",\"u4\"]},{\"id\":\"u3\",\"component\":"
-    "\"Text\",\"juiStrong\":true,\"text\":\"Line-up\"},{\"id\":\"u4\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{"
-    "\"@path\":\"text\"}},{\"id\":\"r\",\"component\":\"Column\",\"children\":{\"path\":\"door\",\"componentId\":\"r1\"}},{\""
-    "id\":\"r1\",\"component\":\"Card\",\"child\":\"r2\"},{\"id\":\"r2\",\"component\":\"Column\",\"children\":[\"r3\",\"r4\""
-    ",\"r5\"]},{\"id\":\"r3\",\"component\":\"Text\",\"juiStrong\":true,\"text\":\"At the door\"},{\"id\":\"r4\",\"component"
-    "\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"r5\",\"component\":\"Text\",\"juiVerbatim\":tr"
-    "ue,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"dress\"}},{\"id\":\"o\",\"component\":\"Column\",\"children\":{\"path\":"
-    "\"about\",\"componentId\":\"o1\"}},{\"id\":\"o1\",\"component\":\"Card\",\"child\":\"o2\"},{\"id\":\"o2\",\"component\":"
-    "\"Column\",\"children\":[\"o3\",\"o4\"]},{\"id\":\"o3\",\"component\":\"Text\",\"juiStrong\":true,\"text\":\"About\"},{"
-    "\"id\":\"o4\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}}]}";
+    "]},{\"id\":\"w3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"heading\"}},{\"id"
+    "\":\"w4\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"u\",\"component\":\"Colum"
+    "n\",\"children\":{\"path\":\"line_up\",\"componentId\":\"u1\"}},{\"id\":\"u1\",\"component\":\"Card\",\"child\":\"u2\"},"
+    "{\"id\":\"u2\",\"component\":\"Column\",\"children\":[\"u3\",\"u4\"]},{\"id\":\"u3\",\"component\":\"Text\",\"juiStrong"
+    "\":true,\"text\":\"Line-up\"},{\"id\":\"u4\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},"
+    "{\"id\":\"r\",\"component\":\"Column\",\"children\":{\"path\":\"door\",\"componentId\":\"r1\"}},{\"id\":\"r1\",\"compone"
+    "nt\":\"Card\",\"child\":\"r2\"},{\"id\":\"r2\",\"component\":\"Column\",\"children\":[\"r3\",\"r4\"]},{\"id\":\"r3\",\"c"
+    "omponent\":\"Text\",\"juiStrong\":true,\"text\":\"At the door\"},{\"id\":\"r4\",\"component\":\"Text\",\"juiVerbatim\":t"
+    "rue,\"text\":{\"@path\":\"text\"}},{\"id\":\"o\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\"componentId"
+    "\":\"o1\"}},{\"id\":\"o1\",\"component\":\"Card\",\"child\":\"o2\"},{\"id\":\"o2\",\"component\":\"Column\",\"children\""
+    ":[\"o3\",\"o4\"]},{\"id\":\"o3\",\"component\":\"Text\",\"juiStrong\":true,\"text\":\"About\"},{\"id\":\"o4\",\"componen"
+    "t\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}}]}";
 static const face_given face_block_night_plan_night_given[] = {{.argument = "night", .parameter = "night"}};
 static const face_given face_block_night_plan_mine_given[] = {{.argument = "night", .parameter = "night"}};
 static const face_source face_block_night_plan_sources[] = {
