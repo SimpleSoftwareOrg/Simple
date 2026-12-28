@@ -98,7 +98,34 @@ static void t_enabling_a_channel_sends_nothing(ctest_t *test) {
     CHECK(test, asks_call(test, asks_code) && asks_is_on());
 }
 
+static void asks_nothing_leaves_after_the_place_moved(ctest_t *test) {
+    CHECK(test, asks_is_on());
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 30));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+    CHECK(test, two_weeks_call(test, EDITORIAL_SCOPE, POSTING_TOOL_WAITING, "{}") && asks_says(asks_post) && asks_says("action=approve"));
+}
+
+static void t_a_channel_that_gets_another_place_sends_nothing(ctest_t *test) {
+    asks_post_waits(test);
+    CHECK(test, two_weeks_set_dest(test, TWO_WEEKS_REAL_CHAT));
+    asks_nothing_leaves_after_the_place_moved(test);
+}
+
+static void t_a_descriptor_that_disables_is_heard_by_all(ctest_t *test) {
+    const e2e_chan_spec desc = {.channel = TWO_WEEKS_CHANNEL, .mode = EDITORIAL_MODE_API, .service = 1u, .flags = 3u, .image_max = 1u,
+                                .outcome_class = 2u, .is_off = 1u};
+    asks_post_waits(test);
+    CHECK_EQ_I64(test, e2e_set_channel(two_weeks_state()->bench, &desc), EVSTEP_DONE);
+    CHECK(test, !asks_is_on() && !asks_call(test, "") && asks_says("channel must be enabled"));
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 30));
+    CHECK(test, asks_set_enabled(test, true) && asks_says("Publishing is switched off on this channel now."));
+    two_weeks_drain_now(test);
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+}
+
 CTEST_SUITE("posting_switch_asks",
+            {"a_channel_that_gets_another_place_sends_nothing", t_a_channel_that_gets_another_place_sends_nothing},
+            {"a_descriptor_that_disables_is_heard_by_all", t_a_descriptor_that_disables_is_heard_by_all},
             {"a_waiting_post_is_shown_before_it_can_go_out", t_a_waiting_post_is_shown_before_it_can_go_out},
             {"the_code_sends_it_also_after_a_restart", t_the_code_sends_it_also_after_a_restart},
             {"a_post_that_is_gone_asks_for_nothing", t_a_post_that_is_gone_asks_for_nothing},

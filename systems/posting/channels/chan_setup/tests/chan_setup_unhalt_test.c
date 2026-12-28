@@ -120,8 +120,8 @@ static void t_unhalt_setup_status_says_disabled_before_a_stop(ctest_t *test) {
     chan_setup_bench_sync()->channels[0].has_desc = 1u;
     chan_setup_bench_sync()->channels[0].enabled = 0u;
     CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"), EVTEST_OK);
-    CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=1 (waits, the channel is disabled) do=enable the channel with channel_set,"
-                                                      " or withdraw the posts\n") != NULL);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, " held=1 (waits, the channel is disabled) do=enable the channel with channel_set, then"
+                                                      " switch it on with switch_set, or withdraw the posts\n") != NULL);
     CHECK(test, strstr(unhalt_setup_bench.reply_text, "then switch the channel on again") == NULL);
     chan_setup_bench_sync()->channels[0].enabled = 1u;
     CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"), EVTEST_OK);

@@ -283,7 +283,9 @@ static bool walk_worked_by_hand(ctest_t *test) {
 static bool walk_back_at_the_api(ctest_t *test) {
     if (walk_now()->is_by_hand == 0) return false;
     walk_set_descriptor(test, 0);
-    return walk_switch_back(test);
+    if (!walk_switch_back(test)) return false;
+    if (walk_now()->is_off == 0) posting_kit_i64(test, e2e_set_switch(approval_kit_bench(), walk_now()->channel, 1u), EVSTEP_DONE, __LINE__);
+    return true;
 }
 
 static bool walk_loses_its_edit(ctest_t *test) {

@@ -52,7 +52,7 @@ static bool chan_setup_check_desc(chan_setup_run *run, uint8_t channel) {
                                "Refused: publish switch requires an API channel with service 1..8.\n");
         return false;
     }
-    if (slot->enabled == 0u) {
+    if (slot->enabled == 0u || chan_sync_is_shut(chan_sync_channel_of(run->facts.sync, channel))) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_REFUSED, CHAN_SETUP_REASON_DISABLED,
                                "Refused: channel must be enabled before turning the publish switch on.\n");
         return false;

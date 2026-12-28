@@ -178,6 +178,7 @@ void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, c
     if (!valid_channel(event->channel) || event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return;
     if (event->service > CHANNELS_SERVICES_MAX || event->outcome_class > EDITORIAL_CLASS_DESK) return;
     chan_sync_channel *chan = &book->channels[event->channel - 1];
+    if (chan_sync_setting_shuts(chan, event->mode, event->enabled, event->service)) chan->switch_on = 0;
     chan->channel = event->channel;
     chan->has_desc = 1;
     set_mode(book, event->channel, posting_channel_mode_by_descriptor(chan->mode_said, event->mode));
@@ -197,6 +198,7 @@ void chan_sync_book_on_channel_set(chan_sync_book *book, const ev_head *head, co
     (void)head;
     if (!valid_channel(event->channel) || event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return;
     chan_sync_channel *chan = &book->channels[event->channel - 1];
+    if (chan_sync_setting_shuts(chan, event->mode, event->enabled, chan->service)) chan->switch_on = 0;
     chan->channel = event->channel;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     set_mode(book, event->channel, posting_channel_mode_by_setting(chan->mode_said, event->mode));

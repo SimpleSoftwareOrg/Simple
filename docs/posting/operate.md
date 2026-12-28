@@ -294,8 +294,9 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 
 **Switching off:** call `posting_switch_set` with `{"channel":1,"enabled":false}`.
 Active owners may always switch off.
-A channel that is disabled, or set to be worked by hand or by the desk (`posting_channel_set`, `posting_channel_desc_set`), is switched off
-with it. So `posting_switch_set` is the only call after which a channel sends, and it shows the list first.
+A channel that is disabled, set to be worked by hand or by the desk, or given another service (`posting_channel_set`,
+`posting_channel_desc_set`) is switched off with it, and the answer says so. A new destination does not switch off, but every post that waits
+needs a new approval then. So `posting_switch_set` is the only call after which a channel sends, and it shows the list first.
 Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
 counted by `posting_status` (`held=N (waits, the channel is switched off)`). There is no alert at first, because a person did it.
 Once a post has waited longer than `missed_limit_s` after its time, or its event has begun, it does not go out any more, and `posting_alerts`

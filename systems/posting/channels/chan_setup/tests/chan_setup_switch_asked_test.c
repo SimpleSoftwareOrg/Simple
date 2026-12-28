@@ -115,10 +115,10 @@ static void t_agreed_switches_on_for_the_person_who_asked(ctest_t *test) {
     chan_setup_audit_expect_code(test, &asked_bench, 1u, 0u);
 }
 
-static uint32_t asked_after_settings(ctest_t *test, uint8_t mode, uint8_t enabled) {
+static uint32_t asked_after_service(ctest_t *test, uint8_t mode, uint8_t enabled, uint8_t service) {
     unsigned char set_room[sizeof(editorial_channel_set) + 1] = {0};
     const editorial_channel_set set = {.channel = 1u, .mode = mode, .enabled = enabled, .lang_count = 1u, .name_bytes = 1u};
-    const editorial_channel_desc desc = {.channel = 1u, .mode = mode, .enabled = enabled};
+    const editorial_channel_desc desc = {.channel = 1u, .mode = mode, .enabled = enabled, .service = service};
     chan_setup_bench_ev spec = {.kind = EDITORIAL_CHANNEL_SET, .len = sizeof set_room, .payload = set_room, .time_us = 300};
     uint32_t count;
     memcpy(set_room, &set, sizeof set);
@@ -128,6 +128,38 @@ static uint32_t asked_after_settings(ctest_t *test, uint8_t mode, uint8_t enable
     spec = (chan_setup_bench_ev){.kind = EDITORIAL_CHANNEL_DESC, .len = sizeof desc, .payload = &desc, .time_us = 300};
     CHECK_EQ_I64(test, chan_setup_bench_step(&asked_bench, &spec), EVTEST_OK);
     return count + chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET);
+}
+
+static uint32_t asked_after_settings(ctest_t *test, uint8_t mode, uint8_t enabled) {
+    return asked_after_service(test, mode, enabled, 1u);
+}
+
+static void t_a_channel_that_was_shut_with_its_switch_on_is_switched_off(ctest_t *test) {
+    chan_sync_channel *channel;
+    asked_open(test);
+    channel = &chan_setup_bench_sync()->channels[0];
+    *channel = (chan_sync_channel){.channel = 1u, .has_desc = 1u, .mode = EDITORIAL_MODE_API, .service = 1u};
+    CHECK_EQ_U64(test, asked_after_settings(test, EDITORIAL_MODE_API, 1u), 2u);
+    chan_setup_bench_content()->last_look.channels[0].is_switched_off = 1u;
+    CHECK_EQ_U64(test, asked_after_settings(test, EDITORIAL_MODE_API, 1u), 0u);
+}
+
+static void t_another_service_switches_the_channel_off(ctest_t *test) {
+    asked_open(test);
+    chan_setup_bench_sync()->channels[0].service = 1u;
+    chan_setup_bench_sync()->channels[0].switch_on = 1u;
+    CHECK_EQ_U64(test, asked_after_service(test, EDITORIAL_MODE_API, 1u, 1u), 0u);
+    CHECK_EQ_U64(test, asked_after_service(test, EDITORIAL_MODE_API, 1u, 2u), 1u);
+}
+
+static void t_what_the_sender_holds_as_disabled_is_not_switched_on(ctest_t *test) {
+    chan_sync_channel *channel;
+    asked_open(test);
+    channel = &chan_setup_bench_sync()->channels[0];
+    *channel = (chan_sync_channel){.channel = 1u, .has_desc = 1u, .mode = EDITORIAL_MODE_API, .service = 1u};
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&asked_bench, ASKED_SWITCH, asked_on), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_ASKED), 0u);
+    chan_setup_audit_expect_code(test, &asked_bench, 2u, 9u);
 }
 
 static void t_a_channel_that_is_disabled_is_switched_off_too(ctest_t *test) {
@@ -147,4 +179,7 @@ CTEST_SUITE("chan_setup_switch_asked",
             {"agreed_looks_at_the_channel_again", t_agreed_looks_at_the_channel_again},
             {"agreed_looks_at_the_right_again", t_agreed_looks_at_the_right_again},
             {"agreed_switches_on_for_the_person_who_asked", t_agreed_switches_on_for_the_person_who_asked},
+            {"a_channel_that_was_shut_with_its_switch_on_is_switched_off", t_a_channel_that_was_shut_with_its_switch_on_is_switched_off},
+            {"another_service_switches_the_channel_off", t_another_service_switches_the_channel_off},
+            {"what_the_sender_holds_as_disabled_is_not_switched_on", t_what_the_sender_holds_as_disabled_is_not_switched_on},
             {"a_channel_that_is_disabled_is_switched_off_too", t_a_channel_that_is_disabled_is_switched_off_too})

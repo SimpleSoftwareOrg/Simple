@@ -27,7 +27,7 @@ typedef struct posting_setup_facts {
 typedef struct posting_setup_switch {
     const posting_setup_facts *from;
     int64_t now_us;
-    uint8_t channel, is_off, said_before, said_after, reserved[4];
+    uint8_t channel, is_shut, said_before, said_after, reserved[4];
 } posting_setup_switch;
 
 uint32_t posting_setup_switch_posts(const posting_setup_switch *facts);

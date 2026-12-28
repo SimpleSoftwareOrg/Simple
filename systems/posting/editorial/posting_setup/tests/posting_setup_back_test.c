@@ -81,17 +81,30 @@ static void t_posting_setup_switch_names_only_what_is_ahead_on_this_channel(ctes
     CHECK_EQ_STR(test, back_says(&BACK_FACTS, sizeof back_text - 1u), "");
     back_plan(test, BACK_CHANNEL, BACK_AHEAD);
     CHECK_EQ_STR(test, back_says(&BACK_FACTS, sizeof back_text - 1u),
-                 "These posts go out by themselves again; if a person already posted one of them there,"
+                 "These posts go out by themselves once the channel is switched on; if a person already posted one of them there,"
                  " stop it, or it is online twice:\n(written by a person): on 2026-12-11 15:40Z; to stop it call withdraw"
                  " with post_id=03000000000000000000000000000000\n");
 }
 
-static void t_posting_setup_switch_says_that_the_channel_is_off(ctest_t *test) {
+static const char *back_answers(uint8_t before, uint8_t after, uint8_t is_shut) {
     posting_setup_switch facts = BACK_FACTS;
-    facts.is_off = 1u;
+    posting_view_buf buf = {.data = back_text, .cap = sizeof back_text - 1u};
+    facts.said_before = posting_channel_mode_by_setting(0u, before);
+    facts.said_after = posting_channel_mode_by_setting(facts.said_before, after);
+    facts.is_shut = is_shut;
+    memset(back_text, 0, sizeof back_text);
+    posting_setup_switch_put_answer(&buf, &facts);
+    return back_text;
+}
+
+static void t_posting_setup_switch_says_that_publishing_is_off(ctest_t *test) {
+    static const char off[] = "Publishing is switched off on this channel now. To switch it on call switch_set: it shows first what goes out.\n";
     back_clear();
-    back_plan(test, BACK_CHANNEL, BACK_AHEAD);
-    CHECK(test, strstr(back_says(&facts, sizeof back_text - 1u), "by themselves once the channel is switched on; if a person already") != NULL);
+    CHECK(test, strstr(back_answers(EDITORIAL_MODE_API, EDITORIAL_MODE_API, 1u), off) != NULL);
+    CHECK(test, strstr(back_answers(EDITORIAL_MODE_MANUAL, EDITORIAL_MODE_API, 0u), off) != NULL);
+    CHECK(test, strstr(back_answers(EDITORIAL_MODE_API, EDITORIAL_MODE_API, 0u), off) == NULL);
+    CHECK(test, strstr(back_answers(EDITORIAL_MODE_API, EDITORIAL_MODE_MANUAL, 1u), off) == NULL);
+    CHECK(test, strstr(back_answers(0u, EDITORIAL_MODE_API, 1u), off) == NULL);
 }
 
 static void t_posting_setup_switch_counts_what_has_no_room(ctest_t *test) {
@@ -107,12 +120,12 @@ static void t_posting_setup_switch_a_post_without_a_destination_goes_once_one_is
         back_plan(test, BACK_CHANNEL, BACK_AHEAD);
         back_hold_text(test, mode);
         CHECK_EQ_STR(test, back_says(&BACK_FACTS, sizeof back_text - 1u),
-                     "These posts have no destination and go out by themselves once one is set (alerts names the call);"
+                     "These posts have no destination and go out by themselves once one is set (alerts names the call) and the channel is switched on;"
                      " if a person already posted one of them there, stop it, or it is online twice:\n"
                      "(written by a person): on 2026-12-11 15:40Z; to stop it call withdraw with post_id=01000000000000000000000000000000\n");
         CHECK(test, strstr(back_says(&BACK_FACTS, POSTING_SETUP_SWITCH_ROOM), "and 1 more; alerts names them\n") != NULL);
         back_set_place();
-        CHECK(test, strstr(back_says(&BACK_FACTS, sizeof back_text - 1u), "These posts go out by themselves again") != NULL);
+        CHECK(test, strstr(back_says(&BACK_FACTS, sizeof back_text - 1u), "These posts go out by themselves once the channel is switched on") != NULL);
         CHECK(test, strstr(back_text, "no destination") == NULL);
     }
 }
@@ -134,5 +147,5 @@ CTEST_SUITE("posting_setup_switch",
             {"names_only_what_is_ahead_on_this_channel", t_posting_setup_switch_names_only_what_is_ahead_on_this_channel},
             {"a_post_without_a_destination_goes_once_one_is_set", t_posting_setup_switch_a_post_without_a_destination_goes_once_one_is_set},
             {"a_day_made_quiet_later_is_named", t_posting_setup_switch_a_day_made_quiet_later_is_named},
-            {"says_that_the_channel_is_off", t_posting_setup_switch_says_that_the_channel_is_off},
+            {"says_that_publishing_is_off", t_posting_setup_switch_says_that_publishing_is_off},
             {"counts_what_has_no_room", t_posting_setup_switch_counts_what_has_no_room})

@@ -189,6 +189,7 @@ static void stands_sys_repair_switch(ctest_t *test) {
 
 static void stands_sys_repair_enabled(ctest_t *test) {
     stands_sys_channel(test, EDITORIAL_MODE_API, 1u, 0u);
+    stands_sys_repair_switch(test);
 }
 
 static void stands_sys_repair_place(ctest_t *test) {

@@ -89,7 +89,7 @@ static void posts_held_check_stop(ctest_t *test, uint32_t which) {
     const posts_held_stop *stop = &posts_held_stops[which];
     CHECK(test, posts_held_open() && posts_kit_plan(POSTS_KIT_WAITING, POSTS_HELD_SOON_S) && posts_held_goes());
     CHECK(test, posts_held_call(stop->off) && posts_held_held(stop->words));
-    CHECK(test, posts_held_call(stop->again) && posts_held_goes());
+    CHECK(test, posts_held_call(stop->again) && posts_held_call(posts_held_stops[0].again) && posts_held_goes());
     CHECK_EQ_U64(test, posts_held_sent_in(POSTS_HELD_HOURS), 1u);
 }
 

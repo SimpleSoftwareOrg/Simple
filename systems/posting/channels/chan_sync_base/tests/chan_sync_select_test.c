@@ -191,7 +191,55 @@ static void t_only_an_api_channel_is_used(ctest_t *test) {
     }
 }
 
+static void t_a_setting_that_shuts_a_channel_is_known(ctest_t *test) {
+    const chan_sync_channel before = {.has_desc = 1, .enabled = 1, .mode = EDITORIAL_MODE_API, .service = 1};
+    const chan_sync_channel fresh = {0};
+    CHECK(test, !chan_sync_setting_shuts(&before, EDITORIAL_MODE_API, 1, 1));
+    CHECK(test, !chan_sync_setting_shuts(&fresh, EDITORIAL_MODE_API, 1, 2));
+    CHECK(test, chan_sync_setting_shuts(&before, EDITORIAL_MODE_API, 0, 1));
+    CHECK(test, chan_sync_setting_shuts(&before, EDITORIAL_MODE_DESK, 1, 0));
+    CHECK(test, chan_sync_setting_shuts(&before, EDITORIAL_MODE_API, 1, 2));
+}
+
+static void t_a_shut_channel_is_disabled_or_not_at_the_api(ctest_t *test) {
+    chan_sync_channel chan = {.has_desc = 1, .enabled = 1, .mode = EDITORIAL_MODE_API, .service = 1};
+    CHECK(test, !chan_sync_is_shut(&chan) && !chan_sync_is_shut(NULL));
+    chan.enabled = 0;
+    CHECK(test, chan_sync_is_shut(&chan));
+    chan = (chan_sync_channel){.has_desc = 1, .enabled = 1, .mode = EDITORIAL_MODE_MANUAL};
+    CHECK(test, chan_sync_is_shut(&chan));
+    chan.has_desc = 0;
+    CHECK(test, !chan_sync_is_shut(&chan));
+}
+
+static bool select_a_call_is_wanted(void) {
+    outcall_want want;
+    return bench_find_output(CHANNELS_OUTCALL_WANT, 0, &want, sizeof want);
+}
+
+static void select_shut_a_channel_that_is_on(ctest_t *test) {
+    CHECK(test, chan_sync_bench_open());
+    CHECK(test, bench_add_channel(1, 1, EDITORIAL_CLASS_RECORD_ONLY, 0));
+    CHECK(test, bench_set_switch(1, 1));
+    CHECK(test, bench_set_channel_enabled(1, 0));
+    CHECK(test, !chan_sync_switch_is_on(bench_book(), 1));
+}
+
+static void t_a_channel_that_was_shut_comes_back_switched_off(ctest_t *test) {
+    select_shut_a_channel_that_is_on(test);
+    CHECK(test, bench_queue_pub(1, 1, EDITORIAL_MODE_API));
+    CHECK(test, bench_set_channel_enabled(1, 1));
+    CHECK(test, !select_a_call_is_wanted());
+    CHECK(test, bench_tick(0));
+    CHECK(test, !select_a_call_is_wanted());
+    CHECK(test, bench_set_switch(1, 1));
+    CHECK(test, select_a_call_is_wanted());
+}
+
 CTEST_SUITE("chan_sync_select",
+            {"a_setting_that_shuts_a_channel_is_known", t_a_setting_that_shuts_a_channel_is_known},
+            {"a_shut_channel_is_disabled_or_not_at_the_api", t_a_shut_channel_is_disabled_or_not_at_the_api},
+            {"a_channel_that_was_shut_comes_back_switched_off", t_a_channel_that_was_shut_comes_back_switched_off},
             {"only_an_api_channel_is_used", t_only_an_api_channel_is_used},
             {"only_google_fetches_its_token", t_only_google_fetches_its_token},
             {"token_life_is_counted_with_a_margin", t_token_life_is_counted_with_a_margin},

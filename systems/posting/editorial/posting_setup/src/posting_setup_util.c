@@ -50,11 +50,17 @@ void posting_setup_finish(posting_setup_run *run, const posting_setup_audit_spec
     posting_setup_send_reply(run->out, run->call->ticket.conn, core_str_from_cstr(spec->text), spec->is_error);
 }
 
+static bool is_shut_by(const posting_content_channel *before, const drafting_outlook *look) {
+    const uint8_t enabled = look->channel != NULL ? look->channel->enabled : look->desc->enabled;
+    if (enabled == 0 || before->enabled == 0) return true;
+    return look->desc != NULL && before->has_desc != 0 && look->desc->service != before->desc.service;
+}
+
 static void add_the_mode(const posting_setup_run *run, const drafting_outlook *look, size_t used) {
     const uint8_t channel = look->channel != NULL ? look->channel->channel : look->desc->channel;
-    const uint8_t enabled = look->channel != NULL ? look->channel->enabled : look->desc->enabled;
-    const uint8_t said = run->facts.content->channels[channel - 1u].mode_said;
-    const posting_setup_switch facts = {.from = &run->facts, .now_us = run->now_us, .channel = channel, .is_off = enabled == 0 ? 1u : 0u,
+    const posting_content_channel *before = &run->facts.content->channels[channel - 1u];
+    const uint8_t said = before->mode_said;
+    const posting_setup_switch facts = {.from = &run->facts, .now_us = run->now_us, .channel = channel, .is_shut = is_shut_by(before, look) ? 1u : 0u,
                                         .said_before = said,
                                         .said_after = look->channel != NULL ? posting_channel_mode_by_setting(said, look->channel->mode)
                                                                              : posting_channel_mode_by_descriptor(said, look->desc->mode)};

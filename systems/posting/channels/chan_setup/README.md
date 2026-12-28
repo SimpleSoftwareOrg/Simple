@@ -56,8 +56,11 @@ answer is then `Channel N was stopped (<why>) and runs again now; it stops again
 there.`
 
 Turning a channel switch OFF is always allowed for an active owner and stops sends on the next tick.
-A `channel_set` or `channel_desc` that disables the channel, or sets another mode than API, turns its switch OFF as well
-(person `CHANNELS_SWITCH_BY_THE_SETTINGS`), so enabling a channel never sends anything by itself.
+A `channel_set` or `channel_desc` that disables the channel, or sets another mode than API or another service, turns its switch OFF as
+well, so enabling a channel never sends anything by itself. `channels.chan_sync` does that in the very fold of the setting; this module
+writes the `channels.switch_set` (person `CHANNELS_SWITCH_BY_THE_SETTINGS`) from which everybody else hears it, also when a channel is
+opened again that an older build or a cut cascade left on. A channel that the sender holds as disabled is not switched on, whichever of the
+two calls said so last. Another destination does not turn the switch off: it takes the approval from every post that waits.
 
 ## Credentials
 
