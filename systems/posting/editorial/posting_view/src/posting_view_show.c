@@ -28,8 +28,7 @@ static void append_pub_step(posting_view_buf *buf, const posting_view_facts *fac
     }
 }
 
-static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,
-                           const publications_channel_view *item) {
+static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
     const post_known_books books = posting_facts_books(facts);
     const pub_marks_books mark_books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     const posting_answer_lines_pub_row row = {.pub_id = item->pub_id, .revision = item->revision, .channel = item->channel};
@@ -117,8 +116,7 @@ static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *byt
     else (void)sha256_of(bytes, text_len, ctx->scratch->blob_hash);
 }
 
-static void append_show_tail(const posting_view_ctx *ctx, const posts_entry *entry,
-                             posting_view_buf *reply, core_str_t text) {
+static void append_show_tail(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply, core_str_t text) {
     uint32_t text_len = 0;
     if (!posting_view_narrow_u32(text.len, &text_len)) return;
     posting_names_append_show(reply, &ctx->facts, entry);
@@ -158,8 +156,7 @@ bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scrat
     return true;
 }
 
-void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry,
-                                 posting_view_buf *sheet, uint8_t *deed_kind) {
+void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *sheet, uint8_t *deed_kind) {
     posting_view_ctx sheet_ctx = *ctx;
     sheet_ctx.out = NULL;
     sheet_ctx.for_page = 1u;

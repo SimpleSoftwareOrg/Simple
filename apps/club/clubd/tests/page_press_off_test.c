@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/posts_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
 #include "ctest/ctest.h"
@@ -45,8 +45,15 @@ static bool off_ask(const char *address, const char *width, const char *person) 
     return hostsim_client_end(&clubd_kit_sim, client, hostsim_now(&clubd_kit_sim)) && page_kit_wait();
 }
 
+static void off_without_mark(void) {
+    char *mark = strstr(page_kit_reply, ",\"me\":\"");
+    const char *end = mark == NULL ? NULL : strchr(mark + strlen(",\"me\":\""), '"');
+    if (end != NULL) memmove(mark, end + 1, strlen(end + 1) + 1);
+}
+
 static bool off_one(const char *address, size_t part) {
     if (!off_ask(address, off_widths[part % OFF_WIDTHS], off_people[part / OFF_WIDTHS])) return false;
+    off_without_mark();
     return sha256_of(page_kit_reply, strlen(page_kit_reply), off_parts[part]);
 }
 

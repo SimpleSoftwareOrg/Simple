@@ -18,7 +18,8 @@ enum {
     VENUE_CALENDAR_BRAND_NAME = 28,
     VENUE_CALENDAR_BRAND_URL = 40,
     VENUE_CALENDAR_UTC_OFFSET_S = 7200,
-    VENUE_CALENDAR_STATUS_PUBLISHED = 1
+    VENUE_CALENDAR_STATUS_PUBLISHED = 1,
+    VENUE_CALENDAR_STATUS_COMPLETED = 2
 };
 
 typedef struct venue_calendar_entry {
@@ -86,6 +87,8 @@ size_t venue_calendar_events_on_night(const venue_calendar_calendar *calendar, i
 int32_t venue_calendar_event_night(const venue_calendar_entry *entry);
 size_t venue_calendar_upcoming(const venue_calendar_calendar *calendar, const venue_calendar_filter *filter,
                                const venue_calendar_entry **out, size_t cap);
+size_t venue_calendar_past(const venue_calendar_calendar *calendar, const venue_calendar_filter *filter,
+                           const venue_calendar_entry **out, size_t cap);
 bool venue_calendar_event_series(const venue_calendar_calendar *calendar, const uint8_t identity[16], uint8_t series[16]);
 const venue_calendar_series_entry *venue_calendar_series(const venue_calendar_calendar *calendar,
                                                          const uint8_t series[16]);
@@ -96,5 +99,7 @@ size_t venue_calendar_series_list(const venue_calendar_calendar *calendar, const
 size_t venue_calendar_series_upcoming(const venue_calendar_calendar *calendar, const uint8_t series[16],
                                       int64_t now_utc);
 const venue_calendar_brand *venue_calendar_brand_of(const venue_calendar_calendar *calendar, uint8_t brand);
+
+bool venue_calendar_name_cut(core_str_t name, size_t *kept);
 
 #endif

@@ -40,7 +40,7 @@ static core_str_t loopissue_shared_file(core_str_t body, const loopissue_neighbo
     return best;
 }
 
-bool loopissue_waits_for_neighbour(const loopissue *issue, const loopissue_neighbours *neighbours, core_buf_t *why) {
+const loopissue_neighbour *loopissue_waits_for_neighbour(const loopissue *issue, const loopissue_neighbours *neighbours, core_buf_t *why) {
     for (uint32_t index = 0; index < neighbours->count; index++) {
         const loopissue_neighbour *neighbour = &neighbours->one[index];
         core_str_t file;
@@ -51,7 +51,7 @@ bool loopissue_waits_for_neighbour(const loopissue *issue, const loopissue_neigh
         core_buf_put_u64(why, (uint64_t)neighbour->issue);
         looptext_put(why, " has to do with ");
         core_buf_put_str(why, file);
-        return true;
+        return neighbour;
     }
-    return false;
+    return NULL;
 }

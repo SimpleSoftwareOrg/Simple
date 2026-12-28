@@ -8,6 +8,7 @@ c_library(
         "src/night_lead.c",
         "src/night_read.c",
         "src/night_running.c",
+        "src/night_side.c",
         "src/night_table.c",
     ],
     headers = [
@@ -20,11 +21,11 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     visibility = ["PUBLIC"],
 )

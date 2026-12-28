@@ -40,16 +40,45 @@ static void loopread_pull(core_str_t rest, loopread_row *row) {
     row->pull = 0;
 }
 
+static bool loopread_state_works(core_str_t rest) {
+    return loopread_working(loopread_until(loopread_until(rest, ","), " "));
+}
+
+static bool loopread_project(core_str_t *line, loopread_row *row) {
+    core_str_t rest;
+    if (!looptext_take(line, " of project ")) return true;
+    if (!looptext_take_number(line, &row->project)) return false;
+    if (!looptext_take(line, " (")) return true;
+    if (!core_str_split_once(*line, core_str_from_cstr("), "), NULL, &rest)) return false;
+    *line = looptext_rest(*line, line->len - rest.len - strlen(", "));
+    return true;
+}
+
 static bool loopread_line(core_str_t line, loopread_row *row) {
     *row = (loopread_row){.project = LOOPREAD_FIRST_PROJECT};
     if (!looptext_take(&line, "run ") || !looptext_take_number(&line, &row->run)) return false;
     if (!looptext_take(&line, ": issue ") || !looptext_take_number(&line, &row->issue)) return false;
-    if (looptext_take(&line, " of project ") && !looptext_take_number(&line, &row->project)) return false;
-    if (!looptext_take(&line, ", ")) return false;
+    if (!loopread_project(&line, row) || !looptext_take(&line, ", ")) return false;
     loopread_pull(line, row);
     row->conflict = looptext_has(line, "conflicts with main");
-    row->works = loopread_working(loopread_until(loopread_until(line, ","), " "));
+    row->works = loopread_state_works(line);
     return true;
+}
+
+uint32_t loopread_count_working(core_str_t text) {
+    core_str_t line;
+    core_str_t rest;
+    loopread_row row;
+    uint32_t count = 0;
+    while (looptext_line(&text, &line)) {
+        if (loopread_line(line, &row)) {
+            count += row.works ? 1u : 0u;
+            continue;
+        }
+        if (!looptext_begins(line, "run ") || !core_str_split_once(line, core_str_from_cstr(", "), NULL, &rest)) continue;
+        count += loopread_state_works(rest) ? 1u : 0u;
+    }
+    return count;
 }
 
 bool loopread_runs(core_str_t text, uint64_t project, loopread_rows *rows) {

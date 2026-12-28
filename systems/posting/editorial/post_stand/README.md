@@ -22,3 +22,6 @@ look did not find the message, whether a part is missing. A missing part counts 
 message leaves it out (`posting_facts_stand_of_a_message`); the question for the part asks for the old message first, and would come back here.
 
 `../../system/walks/tests/posting_stand_system_test.c` plays stories through the whole system and names the row each one must meet.
+
+Its loops over the publication list compare the first eight bytes of the wanted id before the rest and are bounded by the list's count
+(at most `PUBLICATIONS_CAP`, 4,096).

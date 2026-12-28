@@ -18,6 +18,11 @@ The part holds 512 event entries (the old cap), 8 brand records, 64 series recor
 (`n_events`, `n_series`, `n_rejected`). The mirror inputs `calendar.put_*` and the drops are the handler's
 (T611a) and are not folded here.
 
+`venue_calendar_name_cut` says whether a name in its field of 56 bytes was cut and how much of it to show before `…`. The writer cuts at a whole
+letter and keeps no mark, so a name is taken as cut when one more letter like its last would not fit, or when it ends with a blank that near the end.
+It ends after its last whole word, or after its last whole letter when it has no blank or that word would leave fewer than 20 bytes. A whole name of just that length cannot be told from a cut one
+and is shortened too. `calendar.view` and `staff.view_shifts` use it for the words they show; no event and no state changes.
+
 ## Fold rules
 
 The folds are the old `cal_fold`, with the new catalog's layouts: an event id is `event_id`, a text is a tail whose
@@ -54,6 +59,7 @@ caller arrays with a cap and keep the first `cap` entries in order.
 | `venue_calendar_upcoming` | `cal_upcoming` | published entries ending at or after a time, brand and co-organisers, by start then id |
 | `venue_calendar_event_series` | `cal_event_series` | the series id of an event; false and zeroed when it has none |
 | `venue_calendar_series`, `venue_calendar_series_name`, `venue_calendar_series_list` | `cal_series`, `cal_series_name`, `cal_series_list` | a record, its name up to the first NUL, the records by name bytes then id |
+| `venue_calendar_past` | | published entries ended at or before a time, newest first; over the cap the newest stay |
 | `venue_calendar_series_upcoming` | `cal_series_upcoming` | the number of published, unfinished events of a series |
 | `venue_calendar_brand_of` | (new) | the record of a brand 1 to 8, NULL when never set |
 

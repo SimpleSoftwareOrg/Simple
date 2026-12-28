@@ -214,6 +214,23 @@ static void t_ask_sched_held_post_waits_without_a_time(ctest_t *test) {
     ask_sched_expect_due(test, "", ASK_SCHED_RHYTHM_S);
 }
 
+static void t_ask_sched_a_day_given_by_hand_is_not_called_quiet(ctest_t *test) {
+    static const uint8_t no_event[EDITORIAL_ID_BYTES] = {'N', 'O', 'E', 'V', 'N', 'T', 0, 0};
+    ask_sched_setup(test, ASK_SCHED_EVENT_S);
+    memcpy(posting_ask_bench_posts()->entries[0].event_id, no_event, EDITORIAL_ID_BYTES);
+    memcpy(posting_ask_bench_content()->posts[0].event_id, no_event, EDITORIAL_ID_BYTES);
+    CHECK(test, posting_ask_bench_mark_approved(0u));
+    ask_sched_expect_due(test, ",\"due_utc\":1800216000", ASK_SCHED_EVENT_S);
+    CHECK(test, strstr(ask_sched_words, "is a quiet day") == NULL);
+    {
+        const rules_cadence_set rhythm = {.lead_s = 86400, .max_per_day = 1, .channel = 1, .pref_hour = 18, .quiet_weekdays = 127u};
+        CHECK_EQ_U64(test, rules_apply_cadence(posting_ask_bench_rules(), &rhythm), RULES_OK);
+    }
+    ask_sched_expect_due(test, ",\"due_utc\":1800216000", ASK_SCHED_EVENT_S);
+    CHECK(test, strstr(ask_sched_words, "is a quiet day") == NULL);
+    CHECK(test, strstr(ask_sched_words, "call schedule with at") != NULL);
+}
+
 CTEST_SUITE("posting_ask_schedule",
             {"held_post_waits_without_a_time", t_ask_sched_held_post_waits_without_a_time},
             {"each_form_plans_its_time", t_ask_sched_each_form_plans_its_time},
@@ -226,4 +243,5 @@ CTEST_SUITE("posting_ask_schedule",
             {"closed_posts_say_why", t_ask_sched_closed_posts_say_why},
             {"sent_post_stays_and_a_missed_one_goes_again", t_ask_sched_sent_post_stays_and_a_missed_one_goes_again},
             {"late_approval_waits_for_a_person", t_ask_sched_late_approval_waits_for_a_person},
-            {"approving_plans_nothing", t_ask_sched_approving_plans_nothing})
+            {"approving_plans_nothing", t_ask_sched_approving_plans_nothing},
+            {"a_day_given_by_hand_is_not_called_quiet", t_ask_sched_a_day_given_by_hand_is_not_called_quiet})

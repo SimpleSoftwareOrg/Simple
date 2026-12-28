@@ -407,6 +407,21 @@ static void t_event_over_names_no_call(ctest_t *test) {
     CHECK(test, strstr(words_room, "schedule") == NULL);
 }
 
+static void t_quiet_days_cover_pictures_and_edit(ctest_t *test) {
+    static const uint8_t post_id[EDITORIAL_ID_BYTES] = {5};
+    const approval_words_post post = {.content = &words_content, .post_id = post_id, .channel = 1,
+                                      .state = EDITORIAL_POST_SCHEDULED_STATE};
+    posting_view_buf buf = {.data = words_room, .cap = sizeof words_room - 1u};
+    CHECK(test, words_quiet_says(EDITORIAL_POST_DRAFT, POSTING_APPROVAL_PICTURES_OVER, 1u,
+                                 "; every day left before the event is a quiet day."));
+    words_open_one();
+    words_content.posts[0].state = EDITORIAL_POST_SCHEDULED_STATE;
+    memset(words_room, 0, sizeof words_room);
+    CHECK(test, approval_words_closed_for_edit_quiet(&buf, &post, true));
+    CHECK_EQ_STR(test, words_room, "Not changed: this post is approved. To change it, call withdraw, then edit, approve;"
+                                   " every day left before the event is a quiet day.");
+}
+
 CTEST_SUITE("approval_words",
             {"withdrawn_hidden_event_names_publish_first", t_withdrawn_hidden_event_names_publish_first},
             {"event_over_names_no_call", t_event_over_names_no_call},
@@ -430,4 +445,5 @@ CTEST_SUITE("approval_words",
             {"a_format_nobody_documents_names_the_picture_form", t_a_format_nobody_documents_names_the_picture_form},
             {"the_form_is_asked_for_the_address_that_goes_out", t_the_form_is_asked_for_the_address_that_goes_out},
             {"pictures_come_after_every_other_cause", t_pictures_come_after_every_other_cause},
-            {"the_button_line_says_why_there_is_none", t_the_button_line_says_why_there_is_none})
+            {"the_button_line_says_why_there_is_none", t_the_button_line_says_why_there_is_none},
+            {"quiet_days_cover_pictures_and_edit", t_quiet_days_cover_pictures_and_edit})

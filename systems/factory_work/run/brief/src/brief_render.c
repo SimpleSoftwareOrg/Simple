@@ -88,7 +88,8 @@ static const char render_checks[] =
     "- done_when: one entry for each item under \"Done when\", in that order, at most the first 20. answer is \"met\", \"not met\" or\n"
     "  \"not checked\"; note says in one line how you know.\n"
     "- open_questions: what you could not decide and what you could not run, or an empty list.\n"
-    "- Keep the file to at most 16384 bytes. A larger one is not read at all.\n";
+    "- Keep the file to at most 16384 bytes. A larger one is not read at all.\n"
+    "- Last, run `jq -e type /work/repo/.git/factory/result.json`: one JSON object with nothing behind it prints \"object\" once and no error.\n";
 
 static void put_head(brief_writer *writer, const brief_input *input) {
     brief_put_text(writer, render_head);

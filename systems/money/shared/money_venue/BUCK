@@ -12,6 +12,7 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
+        "//systems/money/money/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
@@ -29,6 +30,12 @@ c_library(
         "//systems/money/foreign:foreign",
         "//systems/money/money/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "money_venue_owners_test",
+    srcs = ["tests/money_venue_owners_test.c"],
+    deps = [":money_venue", "//systems/money/foreign:foreign", "//systems/money/money/catalog:catalog"],
 )
 
 c_test(

@@ -56,6 +56,7 @@ const schedule_state *posting_ask_read_schedule(const ev_view *view);
 const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
 const pub_follow_state *posting_ask_read_follow(const ev_view *view);
 
+bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
@@ -91,7 +92,6 @@ uint8_t posting_ask_check_pair(const posting_ask_run *run, const posting_request
 answer_words_refusal posting_ask_refused_text(const posting_ask_run *run, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 uint8_t posting_ask_gates(const posting_ask_run *run, const posts_entry *entry);
 bool posting_ask_refuse_out_of_reach(const posting_ask_run *run, const posts_entry *entry, const char *lead);
-bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
 const pub_marks_state *posting_ask_read_marks(const ev_view *view);
 const posting_alerts_state *posting_ask_read_alerts(const ev_view *view);
 change_held_facts posting_ask_held_facts(const posting_ask_run *run);

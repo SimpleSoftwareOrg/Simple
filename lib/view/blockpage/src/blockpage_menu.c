@@ -61,7 +61,8 @@ core_str_t blockpage_menu_lit(const blockpage *build) {
     core_str_t rest = {0};
     if (!blockpage_has_menu(build) || menu_shows(page, page->route)) return page->route;
     (void)core_str_split_once(page->back.address, core_str_from_cstr("?"), &from, &rest);
-    return menu_shows(page, from) ? from : core_str_from_cstr("/menu");
+    if (menu_shows(page, from)) return from;
+    return page->under.len > 0 && menu_shows(page, page->under) ? page->under : core_str_from_cstr("/menu");
 }
 
 static void menu_id(core_buf_t *out, uint32_t index) {

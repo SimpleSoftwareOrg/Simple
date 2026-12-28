@@ -89,6 +89,8 @@ static void loopstage_say_run(loopstage *stage, const loopstage_run *run, core_b
     looptext_put(into, run->state == LOOPSTAGE_GONE ? "\npossible now: retry" : "\npossible now: discard, retry");
 }
 
+static const char loopstage_busy[] = "busy: run 6 is working on issue 5 of project 2 (o/other), and no more runs start at once";
+
 static uint32_t loopstage_at_work(const loopstage *stage) {
     uint32_t count = 0;
     for (uint32_t index = 0; index < stage->runs; index++) count += stage->run[index].state == LOOPSTAGE_RUNNING ? 1u : 0u;
@@ -98,7 +100,7 @@ static uint32_t loopstage_at_work(const loopstage *stage) {
 static int32_t loopstage_begin(loopstage *stage, int64_t issue, core_buf_t *into) {
     if (stage->refuses) looptext_put(into, "refused: no place");
     if (stage->refuses) return 1;
-    if (loopstage_at_work(stage) >= stage->places) looptext_put(into, "busy");
+    if (loopstage_at_work(stage) >= stage->places) looptext_put(into, loopstage_busy);
     if (loopstage_at_work(stage) >= stage->places || stage->runs == LOOPSTAGE_RUNS) return 1;
     stage->run[stage->runs] = (loopstage_run){.run = LOOPSTAGE_FIRST_RUN + LOOPSTAGE_TEN * stage->runs, .issue = issue, .tree = true};
     looptext_put(into, "run ");
@@ -111,6 +113,7 @@ static int32_t loopstage_begin(loopstage *stage, int64_t issue, core_buf_t *into
 
 static int32_t loopstage_begin_wish(loopstage *stage, const loopcommand *command, core_buf_t *into) {
     const int32_t code = loopstage_begin(stage, loopstage_wish(command, "issue"), into);
+    stage->counts.asks++;
     if (code == 0) stage->run[stage->runs - 1u].project = loopstage_wish(command, "project");
     return code;
 }

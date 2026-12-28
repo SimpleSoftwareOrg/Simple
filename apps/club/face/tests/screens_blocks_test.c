@@ -27,10 +27,12 @@ typedef struct sbt_block {
 
 static const sbt_block sbt_blocks[] = {
     {.name = "tonight", .number = 1, .need = SCREENBLOCK_BASIC, .since = 1, .self_titled = true},
-    {.name = "night_plan", .number = 2, .need = SCREENBLOCK_BASIC, .since = 2},
+    {.name = "night_plan", .number = 2, .need = SCREENBLOCK_BASIC, .since = 2, .self_titled = true},
     {.name = "my_shifts", .number = 3, .need = SCREENBLOCK_BASIC, .since = 3},
     {.name = "coming", .number = 4, .need = SCREENBLOCK_BASIC, .since = 4},
     {.name = "links", .number = 5, .need = SCREENBLOCK_BASIC, .since = 5},
+    {.name = "next_nights", .number = 6, .need = SCREENBLOCK_BASIC, .since = 18},
+    {.name = "earlier_nights", .number = 7, .need = SCREENBLOCK_BASIC, .since = 19},
     {.name = "categories", .number = 21, .need = SCREENBLOCK_BASIC, .since = 6},
     {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .since = 7, .self_titled = true},
     {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .since = 8, .self_titled = true},
@@ -39,6 +41,8 @@ static const sbt_block sbt_blocks[] = {
     {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .since = 11, .quiet = true},
     {.name = "article", .number = 27, .need = SCREENBLOCK_OWN, .since = 12, .self_titled = true},
     {.name = "night_money", .number = 41, .need = SCREENBLOCK_OWNER, .since = 17},
+    {.name = "night_bar", .number = 42, .need = SCREENBLOCK_OWNER, .self_titled = true, .since = 20},
+    {.name = "night_door", .number = 43, .need = SCREENBLOCK_OWNER, .since = 21},
     {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
     {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14},
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},
@@ -64,14 +68,24 @@ static bool sbt_lay(const screenblock_page *page) {
     return page != NULL && screenmerge_lay(&g_sbt_page, &input, &g_sbt_room);
 }
 
-static const char *sbt_blocks_of(const char *page) {
+static bool sbt_lay_saved(const char *page, const char *sheet) {
+    screenmerge_input input = {.table = &screens_blocks, .page = sbt_page_named(page), .club_sheet = core_str_from_cstr(sheet),
+                               .sheet_max = SBT_SHEET_BYTES, .asker = {NULL, sbt_everybody}};
+    return input.page != NULL && screenmerge_lay(&g_sbt_page, &input, &g_sbt_room);
+}
+
+static const char *sbt_laid_names(void) {
     core_buf_t text;
-    if (!sbt_lay(sbt_page_named(page)) || !core_buf_init(&text, g_sbt_text, sizeof g_sbt_text)) return "no page";
+    if (!core_buf_init(&text, g_sbt_text, sizeof g_sbt_text)) return "no room";
     for (uint8_t index = 0; index < g_sbt_page.count; index++) {
         if (index > 0) core_buf_put_char(&text, ' ');
         core_buf_put_str(&text, screensheet_name_text(&g_sbt_page.blocks[index].name));
     }
     return core_buf_cstr(&text);
+}
+
+static const char *sbt_blocks_of(const char *page) {
+    return sbt_lay(sbt_page_named(page)) ? sbt_laid_names() : "no page";
 }
 
 static bool sbt_value_is(size_t block, const char *key, const char *value) {
@@ -97,14 +111,15 @@ static bool sbt_normal(const char *sheet) {
 }
 
 static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
-    CHECK_EQ_U64(test, screens_blocks.page_count, 12);
+    CHECK_EQ_U64(test, screens_blocks.page_count, 13);
     for (size_t index = 0; index < screens_blocks.page_count; index++) CHECK(test, sbt_normal(screens_blocks.pages[index].sheet));
 }
 
 static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
-    CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight my_shifts coming");
-    CHECK_EQ_STR(test, sbt_blocks_of("nights"), "coming");
+    CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight my_shifts next_nights");
+    CHECK_EQ_STR(test, sbt_blocks_of("nights"), "earlier_nights coming");
     CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan night_money");
+    CHECK_EQ_STR(test, sbt_blocks_of("money_night"), "night_money night_bar night_door");
     CHECK_EQ_STR(test, sbt_blocks_of("shifts"), "my_shifts");
     CHECK_EQ_STR(test, sbt_blocks_of("menu"), "links");
     CHECK_EQ_STR(test, sbt_blocks_of("bar"), "till_changes categories");
@@ -117,16 +132,27 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
 }
 
 static void t_a_page_of_its_own_shows_more_than_the_first_page(ctest_t *test) {
-    CHECK(test, sbt_first_value_is("nights", "rows", "40"));
+    CHECK(test, sbt_lay(sbt_page_named("nights")) && sbt_value_is(1, "rows", "40"));
     CHECK(test, sbt_first_value_is("shifts", "days", "31"));
     CHECK(test, sbt_lay(sbt_page_named("tonight")));
     CHECK(test, core_str_eq(g_sbt_page.blocks[1].values[0].text, core_str_from_cstr("14")));
-    CHECK(test, core_str_eq(g_sbt_page.blocks[2].values[0].text, core_str_from_cstr("5")));
+    CHECK_EQ_U64(test, g_sbt_page.blocks[2].value_count, 0);
 }
 
 static void t_only_the_page_with_tonight_begins_its_nights_after_it(ctest_t *test) {
-    CHECK(test, sbt_first_value_is("nights", "later", "0"));
-    CHECK(test, sbt_lay(sbt_page_named("tonight")) && sbt_value_is(2, "later", "1"));
+    CHECK(test, sbt_lay(sbt_page_named("nights")) && sbt_value_is(1, "later", "0"));
+    CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming\nadded coming") && sbt_value_is(3, "later", "1"));
+}
+
+static void t_a_saved_page_that_added_the_long_list_keeps_it(ctest_t *test) {
+    CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming\nadded coming"));
+    CHECK_EQ_STR(test, sbt_laid_names(), "tonight my_shifts next_nights coming");
+    CHECK(test, sbt_value_is(3, "rows", "5"));
+}
+
+static void t_a_saved_order_alone_gets_the_next_nights(ctest_t *test) {
+    CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming"));
+    CHECK_EQ_STR(test, sbt_laid_names(), "tonight my_shifts next_nights");
 }
 
 static void t_no_page_has_more_than_twelve_blocks_and_twelve_reads(ctest_t *test) {
@@ -172,9 +198,9 @@ static bool sbt_among(const char *name, const char *const *names, size_t count) 
     return false;
 }
 
-static void t_these_blocks_are_cards_and_only_the_shifts_stand_beside(ctest_t *test) {
-    static const char *const cards[] = {"tonight", "my_shifts", "coming"};
-    static const char *const besides[] = {"my_shifts"};
+static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
+    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "night_money", "night_door"};
+    static const char *const besides[] = {"my_shifts", "night_bar"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];
         CHECK(test, row->card == sbt_among(row->name, cards, sizeof cards / sizeof cards[0]));
@@ -201,9 +227,12 @@ CTEST_SUITE("screens_blocks", {"every_sheet_is_in_its_normal_form", t_every_shee
             {"each_page_laid_alone_has_its_own_blocks_in_order", t_each_page_laid_alone_has_its_own_blocks_in_order},
             {"a_page_of_its_own_shows_more_than_the_first_page", t_a_page_of_its_own_shows_more_than_the_first_page},
             {"only_the_page_with_tonight_begins_its_nights_after_it", t_only_the_page_with_tonight_begins_its_nights_after_it},
+            {"a_saved_page_that_added_the_long_list_keeps_it", t_a_saved_page_that_added_the_long_list_keeps_it},
+            {"a_saved_order_alone_gets_the_next_nights",
+             t_a_saved_order_alone_gets_the_next_nights},
             {"no_page_has_more_than_twelve_blocks_and_twelve_reads", t_no_page_has_more_than_twelve_blocks_and_twelve_reads},
             {"every_block_is_sound_and_has_no_page_s_title", t_every_block_is_sound_and_has_no_page_s_title},
             {"who_sees_a_block_and_how_it_stands_is_the_approved_table", t_who_sees_a_block_and_how_it_stands_is_the_approved_table},
-            {"these_blocks_are_cards_and_only_the_shifts_stand_beside", t_these_blocks_are_cards_and_only_the_shifts_stand_beside},
+            {"these_are_cards_and_these_stand_beside", t_these_are_cards_and_these_stand_beside},
             {"the_numbers_of_the_blocks_never_change", t_the_numbers_of_the_blocks_never_change},
             {"a_page_holds_what_the_renderer_holds", t_a_page_holds_what_the_renderer_holds})

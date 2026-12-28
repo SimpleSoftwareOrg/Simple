@@ -26,6 +26,7 @@ typedef struct pageblocks_words {
     const char *calm;
     const char *one;
     const char *many;
+    const char *more;
 } pageblocks_words;
 
 typedef struct pageblocks_part {

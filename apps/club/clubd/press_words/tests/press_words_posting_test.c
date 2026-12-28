@@ -114,7 +114,11 @@ static const char P_ANY[] = "Not planned. Look at the post to see why.";
 static const char A_RELOAD[] = "Not approved. Load the page again.";
 static const char P_RELOAD[] = "Not planned. Load the page again.";
 static const char A_SENDING[] = "Not approved now: this post is being sent, with the text approved before. Wait a minute, then look at the post.";
-static const char P_SENDING[] = "Not planned: this post is being sent right now. Wait a minute, then look at the post.";
+static const char P_SENDING[] = "Not planned now: this post is being sent, with the text approved before. Wait a minute, then look at the post.";
+static const char A_NOT_YET[] = "Not approved: nobody has approved this post yet. Look at the post and approve it.";
+static const char P_NOT_YET[] = "Not planned: this post is not approved yet. Approve it first.";
+static const char A_OLD_CAME[] = "Not approved: an older post turned out to be online. Look at the post and approve it again: the text then changes that one.";
+static const char P_OLD_CAME[] = "Not planned: an older post turned out to be online. Look at the post and approve it again: the text then changes that one.";
 static const char A_ALREADY[] = "This post is approved already. Look at the post to see with which text.";
 static const char A_LOOKING[] = "Not approved: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
 static const char A_OLDER_PACK[] = "Not approved: an older text of this post still waits to be posted by hand. Settle that one first.";
@@ -142,7 +146,7 @@ static const char P_BAD_TIME[] = "Not planned: the date or time is not right.";
 static const char P_NO_CLOCK[] = "Not planned now. Try again in a minute.";
 
 static const words_pair causes[APPROVAL_WORDS_WHYS] = {
-    [1] = {A_CHANGED, P_CHANGED},
+    [1] = {A_NOT_YET, P_NOT_YET},
     [2] = {A_CHANGED, P_CHANGED},
     [3] = {A_EVENT_GONE, P_EVENT_GONE},
     [4] = {A_CANCELLED, P_CANCELLED},
@@ -165,7 +169,7 @@ static const words_pair causes[APPROVAL_WORDS_WHYS] = {
     [21] = {A_SETTLE, P_SETTLE},
     [22] = {A_NO_TEXT, P_NO_TEXT},
     [23] = {A_OLD_ONLINE, P_OLD_ONLINE},
-    [24] = {A_CHANGED, P_CHANGED},
+    [24] = {A_OLD_CAME, P_OLD_CAME},
     [25] = {A_FULL, P_FULL},
     [26] = {A_FORM, P_FORM},
     [27] = {A_BEGUN, P_BEGUN},
@@ -389,7 +393,7 @@ static void t_posting_the_sheet_and_the_text(ctest_t *test) {
 
 static void t_schedule_every_state_and_closed_way(ctest_t *test) {
     static const char *const states[EDITORIAL_POST_WITHDRAWN_STATE + 1] = {
-        [EDITORIAL_POST_DRAFT] = P_CHANGED, [EDITORIAL_POST_STALE_STATE] = P_STALE, [EDITORIAL_POST_APPROVED_STATE] = P_CHANGED,
+        [EDITORIAL_POST_DRAFT] = P_NOT_YET, [EDITORIAL_POST_STALE_STATE] = P_STALE, [EDITORIAL_POST_APPROVED_STATE] = P_CHANGED,
         [EDITORIAL_POST_SCHEDULED_STATE] = P_CHANGED, [EDITORIAL_POST_REJECTED_STATE] = P_REJECTED,
         [EDITORIAL_POST_WITHDRAWN_STATE] = P_WITHDRAWN};
     static const char *const ways[] = {[POSTING_WHEN_CLOSED_UNKNOWN] = P_STATE, [POSTING_WHEN_CLOSED_SENT] = P_HANDED,

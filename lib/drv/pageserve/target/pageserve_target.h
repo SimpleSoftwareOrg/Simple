@@ -10,13 +10,17 @@
 enum {
     PAGESERVE_AT_BYTES = 128,
     PAGESERVE_HOLDS_BYTES = 128,
-    PAGESERVE_TROUBLES = 8
+    PAGESERVE_TROUBLES = 8,
+    PAGESERVE_WAS_MOST = 8,
+    PAGESERVE_WAS_SIGNS = 32,
+    PAGESERVE_WAS_BYTES = PAGESERVE_WAS_MOST * (PAGESERVE_WAS_SIGNS + 1)
 };
 
 typedef struct pageserve_target {
     size_t address_len;
     size_t from_len;
     size_t holds_len;
+    size_t was_len;
     uint16_t wide;
     uint8_t line;
     bool ground;
@@ -26,6 +30,7 @@ typedef struct pageserve_target {
     char address[PAGESERVE_AT_BYTES];
     char from[PAGESERVE_AT_BYTES];
     char holds[PAGESERVE_HOLDS_BYTES];
+    char was[PAGESERVE_WAS_BYTES];
 } pageserve_target;
 
 __attribute__((warn_unused_result)) bool pageserve_target_read(webhead_bytes query, pageserve_target *target);

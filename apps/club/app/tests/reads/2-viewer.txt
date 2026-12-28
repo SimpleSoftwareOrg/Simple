@@ -117,7 +117,7 @@ answer error
 call inbox "action":"waiting"
 answer shown
 > waiting=1
-> <thread-b> | ch=1 | count=1 | newest=1800000065 | window=none | approval=no | linked=no
+> <thread-b> | ch=1 | count=1 | newest=1800000066 | window=none | approval=no | linked=no
 call inbox "action":"waiting","offset":1
 answer shown
 > waiting=1
@@ -130,7 +130,7 @@ answer error
 call inbox "action":"get","thread_id":"<thread-b>"
 answer shown
 > thread=<thread-b> | ch=1 | person_id=0 | window=none
-> msg=8b97e0b03568743b27371ccf406a65ce | state=new | received=1800000065 | closed=none | person=0 | window=none | fate=present | blob=4343434343434343434343434343434343434343434343434343434343434343:24
+> msg=8b97e0b03568743b27371ccf406a65ce | state=new | received=1800000066 | closed=none | person=0 | window=none | fate=present | blob=4343434343434343434343434343434343434343434343434343434343434343:24
 call inbox "action":"get","thread_id":"<thread-b>","offset":1
 answer shown
 > thread=<thread-b> | ch=1 | person_id=0 | window=none

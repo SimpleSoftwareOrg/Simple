@@ -107,6 +107,17 @@ static void t_cout_a_due_message_counts_from_its_call_on(ctest_t *test) {
     CHECK_EQ_U64(test, cout_ask().out, POSTING_BOOK_OUT_ONLINE);
 }
 
+static void t_cout_any_message_counts_that_of_the_present_text_too(ctest_t *test) {
+    cout_open(test);
+    CHECK_EQ_U64(test, posting_content_out_of_any(&cout_state, cout_post).out, POSTING_BOOK_OUT_NONE);
+    cout_started(COUT_OLD, CHANNELS_OP_SEND);
+    CHECK_EQ_U64(test, posting_content_out_of_any(&cout_state, cout_post).out, POSTING_BOOK_OUT_MAYBE);
+    cout_live(COUT_OLD);
+    CHECK_EQ_U64(test, cout_ask().out, POSTING_BOOK_OUT_NONE);
+    CHECK_EQ_U64(test, posting_content_out_of_any(&cout_state, cout_post).out, POSTING_BOOK_OUT_ONLINE);
+    CHECK_EQ_U64(test, posting_content_out_of_any(&cout_state, NULL).out, POSTING_BOOK_OUT_NONE);
+}
+
 static void cout_no_second_one(ctest_t *test) {
     static const uint8_t next_pub[EDITORIAL_ID_BYTES] = {COUT_NEW};
     CHECK_EQ_U64(test, posting_content_out_of_pub(&cout_state, next_pub).out, POSTING_BOOK_OUT_MAYBE);
@@ -310,6 +321,7 @@ static void t_cout_the_sender_asks_for_its_own_message(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_content_out",
+            {"any_message_counts_that_of_the_present_text_too", t_cout_any_message_counts_that_of_the_present_text_too},
             {"a_due_message_counts_from_its_call_on", t_cout_a_due_message_counts_from_its_call_on},
             {"in_both_orders_of_a_tick_no_second_one_goes_out", t_cout_in_both_orders_of_a_tick_no_second_one_goes_out},
             {"a_call_that_left_nothing_frees_the_post", t_cout_a_call_that_left_nothing_frees_the_post},

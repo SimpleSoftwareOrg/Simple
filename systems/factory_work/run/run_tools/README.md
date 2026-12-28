@@ -27,8 +27,8 @@ A run that ended without a usable patch is never `ready`: its state says how it 
 `crashed: the factory was restarted`, `stopped` or `ended without changes`. With a good patch the state word stays `ready`,
 and `not finished: the agent ...` stands beside it. A run whose agent was cut off (`run_ledger_cut_off`) cannot be published.
 
-No `run` means the newest run. While two runs work, `factory_stop`, `factory_discard` and `factory_retry` need the number
-(`two runs are working: name the run`). `factory_publish`, `factory_patch`, `factory_said` and `factory_again` always refuse a call without `run`: what becomes public is always named, and
+No `run` means the newest run. While more than one run works, `factory_stop`, `factory_discard` and `factory_retry` need the number
+(`two runs are working: name the run`, or three, or four). `factory_publish`, `factory_patch`, `factory_said` and `factory_again` always refuse a call without `run`: what becomes public is always named, and
 a run that ends in between is never the one published. Rows 0, 3, 4, 5, 9, 10 and 11 are read-only, row 7 is destructive. A row's index is its number in `call.asked`, so
 the table only grows.
 

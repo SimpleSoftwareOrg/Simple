@@ -32,6 +32,8 @@ _Static_assert(_Alignof(posting_view_show_scratch) <= _Alignof(posting_view_scra
 _Static_assert(offsetof(posting_view_scratch, list_buf) == 0, "list_buf sits at start of scratch");
 
 bool posting_view_own_pub_has_group(const posting_view_facts *facts, const posts_entry *entry);
+uint8_t posting_view_group_of_pub(const posting_view_facts *facts, const publications_record *rec);
+uint8_t posting_view_group_of_post(const posting_view_facts *facts, const posts_entry *entry);
 
 typedef struct posting_view_ctx {
     const editorial_posting_answered *answer;
@@ -49,12 +51,9 @@ typedef struct posting_view_ctx {
     uint8_t reserved[6];
 } posting_view_ctx;
 
-void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
-                                      const editorial_posting_answered *event, ev_out *out);
+void posting_view_on_posting_answered(const ev_view *view, const ev_head *head, const editorial_posting_answered *event, ev_out *out);
 void posting_view_send_reply(const posting_reply_io *reply_io, const rows_reply *reply);
-void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
-                                    const io_blob_stored *event, ev_out *out);
-
+void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head, const io_blob_stored *event, ev_out *out);
 
 const posts_state *posting_view_read_posts(const ev_view *view);
 const publications_book *posting_view_read_pubs(const ev_view *view);
@@ -98,8 +97,7 @@ typedef struct posting_view_show_cbs {
     const void *user;
 } posting_view_show_cbs;
 
-void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry,
-                                 posting_view_buf *sheet, uint8_t *deed_kind);
+void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *sheet, uint8_t *deed_kind);
 void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf *sheet,
                                   const posting_page_show_input *input, const posting_view_show_cbs *cbs);
 void posting_view_render_show_page(const posting_view_ctx *ctx, const posts_entry *entry);

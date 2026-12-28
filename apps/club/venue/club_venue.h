@@ -12,7 +12,7 @@
 #include "systems/outside/viva/catalog/viva_catalog.h"
 #include "systems/venue/people/people/people.h"
 
-enum { CLUB_SETTINGS = 7, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1, CLUB_IDENTIFIERS = 6 };
+enum { CLUB_SETTINGS = 8, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1, CLUB_IDENTIFIERS = 6 };
 
 typedef enum {
     VENUE_KEY_DOOR = 0,

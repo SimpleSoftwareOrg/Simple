@@ -31,8 +31,8 @@ static const char agent_bad_model[] =
 static const char agent_no_login[] =
     "factory: FACTORY_ENGINE=agy needs FACTORY_AGY_LOGIN_DIR, the plain absolute path of the folder with agy's login\n";
 static const char agent_no_out[] =
-    "factory: FACTORY_ENGINE=agy needs FACTORY_AGY_OUT_DIR, the plain absolute path of the folder that holds 1/box and "
-    "2/box, made by two factory-out\n";
+    "factory: FACTORY_ENGINE=agy needs FACTORY_AGY_OUT_DIR, the plain absolute path of the folder that holds 1/box, and "
+    "2/box to 4/box for more runs, each made by a factory-out of its own\n";
 static const char agent_no_scan[] = "factory: FACTORY_AGENT_IMAGE needs FACTORY_SCAN_FILE, the absolute path of factory-scan\n";
 static const char agent_bad_path[] =
     "factory: the data directory, the key file and the toolchains must be plain absolute paths outside the system's and the "
@@ -57,7 +57,7 @@ static const char agent_engine_opencode[] = "opencode";
 static const char agent_engine_agy[] = "agy";
 static const char agent_hosts_file[] = "/hosts";
 static const char agent_first_box[] = "/1/box";
-static const char agent_second_box[] = "/2/box";
+static const char *const agent_beside_boxes[CONTAINER_BESIDE] = {"/2/box", "/3/box", "/4/box"};
 static const char agent_login_file[] = "/antigravity-cli/antigravity-oauth-token-unified";
 static const char *const factory_placeholder_command[FACTORY_COMMAND_WORDS] = {
     "awk", "BEGIN{while(n<600){print(\"line\",++n)>\"/dev/stderr\";fflush();system(\"sleep\\0401\")}}"};
@@ -121,7 +121,10 @@ static bool way_of(char *out, char *hosts, core_str_t folder, const char *box) {
 
 static const char *agent_out(factory_agent *agent, core_str_t folder) {
     if (folder.len == 0u || !way_of(agent->out, agent->hosts, folder, agent_first_box)) return agent_no_out;
-    return way_of(agent->second_out, agent->second_hosts, folder, agent_second_box) ? NULL : agent_no_out;
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) {
+        if (!way_of(agent->beside_out[index], agent->beside_hosts[index], folder, agent_beside_boxes[index])) return agent_no_out;
+    }
+    return NULL;
 }
 
 static const char *agent_agy(factory_agent *agent, const factory_agent_settings *given) {
@@ -176,11 +179,12 @@ static const char *agent_values(factory_agent *agent, const factory_agent_settin
     return refusal == NULL ? agent_paths(agent, given) : refusal;
 }
 
-static void second_mounts(factory_agent *agent) {
-    memcpy(agent->second_mounts, agent->mounts, sizeof agent->second_mounts);
+static void beside_mounts(factory_agent *agent, uint32_t beside) {
+    container_mount *mounts = agent->beside_mounts[beside];
+    memcpy(mounts, agent->mounts, sizeof agent->mounts);
     for (uint32_t index = 0; index < agent->mount_count; index++) {
-        if (agent->mounts[index].source == agent->out) agent->second_mounts[index].source = agent->second_out;
-        if (agent->mounts[index].source == agent->hosts) agent->second_mounts[index].source = agent->second_hosts;
+        if (agent->mounts[index].source == agent->out) mounts[index].source = agent->beside_out[beside];
+        if (agent->mounts[index].source == agent->hosts) mounts[index].source = agent->beside_hosts[beside];
     }
 }
 
@@ -193,11 +197,14 @@ const char *factory_agent_refusal(factory_agent *agent, const factory_agent_sett
     refusal = agent_values(agent, given);
     if (refusal != NULL) return refusal;
     agent_mounts(agent, places);
-    second_mounts(agent);
     spec = factory_agent_spec(agent);
     if (!container_run_list(&spec, &list)) return agent_bad_path;
-    spec = factory_agent_second(agent);
-    return container_run_list(&spec, &list) ? NULL : agent_bad_path;
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) {
+        beside_mounts(agent, index);
+        spec = factory_agent_beside(agent, index);
+        if (!container_run_list(&spec, &list)) return agent_bad_path;
+    }
+    return NULL;
 }
 
 container_spec factory_agent_spec(const factory_agent *agent) {
@@ -211,16 +218,28 @@ container_spec factory_agent_spec(const factory_agent *agent) {
     return spec;
 }
 
-container_spec factory_agent_second(const factory_agent *agent) {
+static uint8_t beside_place(uint32_t index) {
+    return (CONTAINER_SECOND_PLACE + index) & UINT8_MAX;
+}
+
+container_spec factory_agent_beside(const factory_agent *agent, uint32_t index) {
     container_spec spec = factory_agent_spec(agent);
-    spec.mounts = agent->second_mounts;
-    spec.place = CONTAINER_SECOND_PLACE;
+    spec.mounts = agent->beside_mounts[index];
+    spec.place = beside_place(index);
     return spec;
 }
 
-static void box_mount(factory_agent_box *box, const container_mount *first, const container_mount *second) {
-    box->mounts[box->mount_count] = *first;
-    box->second_mounts[box->mount_count] = *second;
+static void box_tools(factory_agent_box *box, const container_mount *tools) {
+    box->mounts[box->mount_count] = *tools;
+    for (uint32_t beside = 0; beside < CONTAINER_BESIDE; beside++) box->beside_mounts[beside][box->mount_count] = *tools;
+    box->mount_count++;
+}
+
+static void box_mount(factory_agent_box *box, const factory_agent *agent, uint32_t index) {
+    box->mounts[box->mount_count] = agent->mounts[index];
+    for (uint32_t beside = 0; beside < CONTAINER_BESIDE; beside++) {
+        box->beside_mounts[beside][box->mount_count] = agent->beside_mounts[beside][index];
+    }
     box->mount_count++;
 }
 
@@ -229,9 +248,9 @@ void factory_agent_box_of(const factory_agent *agent, const char *image, const c
     memset(box, 0, sizeof *box);
     box->image = agent->real ? image : agent->image;
     for (uint32_t index = 0; index < agent->mount_count; index++) {
-        if (index == FACTORY_RUN_MOUNTS && tools[0] != 0) box_mount(box, &prefetched, &prefetched);
+        if (index == FACTORY_RUN_MOUNTS && tools[0] != 0) box_tools(box, &prefetched);
         if (agent->mounts[index].source == agent->toolchains) continue;
-        box_mount(box, &agent->mounts[index], &agent->second_mounts[index]);
+        box_mount(box, agent, index);
     }
 }
 
@@ -243,10 +262,10 @@ container_spec factory_agent_box_spec(const factory_agent *agent, const factory_
     return spec;
 }
 
-container_spec factory_agent_box_second(const factory_agent *agent, const factory_agent_box *box) {
+container_spec factory_agent_box_beside(const factory_agent *agent, const factory_agent_box *box, uint32_t index) {
     container_spec spec = factory_agent_box_spec(agent, box);
-    spec.mounts = box->second_mounts;
-    spec.place = CONTAINER_SECOND_PLACE;
+    spec.mounts = box->beside_mounts[index];
+    spec.place = beside_place(index);
     return spec;
 }
 

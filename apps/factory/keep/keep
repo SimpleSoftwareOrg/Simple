@@ -95,11 +95,12 @@ out_answers() {
 }
 
 start_outs() {
-  local place end=$((SECONDS + 60))
+  local place runs end=$((SECONDS + 60))
   [ -n "$haproxy" ] && [ "$(setting FACTORY_ENGINE)" = agy ] || return 0
   [ -n "$(setting FACTORY_AGY_OUT_DIR)" ] || die "FACTORY_AGY_OUT_DIR is missing in $settings"
-  start_out 1
-  [ "$(setting FACTORY_RUNS_AT_ONCE)" != 2 ] || start_out 2
+  runs="$(setting FACTORY_RUNS_AT_ONCE)"
+  [[ "$runs" = [2-4] ]] || runs=1
+  for ((place = 1; place <= runs; place++)); do start_out "$place"; done
   for place in "${!outs[@]}"; do
     until out_answers "$place"; do
       [ "$stop" = 0 ] || return 0
