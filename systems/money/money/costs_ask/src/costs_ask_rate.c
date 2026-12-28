@@ -1,0 +1,183 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/money/money/costs_ask/src/costs_ask_part.h"
+
+enum { COSTS_ASK_CENTS_MAX = 100000000, COSTS_ASK_PERCENT_MAX = 10000 };
+
+typedef struct costs_ask_given {
+    money_costs_rate_set said;
+    core_str_t reason;
+    int64_t amount;
+    bool has_amount;
+    bool none;
+    bool ends;
+    uint8_t days;
+} costs_ask_given;
+
+static uint8_t how_of(const costs_ask_work *work, uint32_t line) {
+    return work->in->book->line[line - 1].how;
+}
+
+static void read_paid(costs_ask_work *work, costs_ask_given *given) {
+    core_str_t paid = {0};
+    if (!costs_ask_string(work, "paid", &paid, NULL)) return;
+    if (costs_words_same(paid, core_str_from_cstr("cash"))) given->said.paid = MONEY_COSTS_PAID_CASH;
+    else if (costs_words_same(paid, core_str_from_cstr("bank"))) given->said.paid = MONEY_COSTS_PAID_BANK;
+    else args_fail(work->in->reader, "paid: cash or bank.");
+}
+
+static void read_figures(costs_ask_work *work, costs_ask_given *given) {
+    uint8_t how = how_of(work, given->said.line);
+    int64_t high = how == MONEY_COSTS_SHARE_OF_DOOR ? COSTS_ASK_PERCENT_MAX : COSTS_ASK_CENTS_MAX;
+    int64_t vat = 0;
+    given->has_amount = costs_ask_hundredths(work, "amount", high, &given->amount);
+    given->none = costs_ask_flag(work, "none");
+    given->ends = costs_ask_flag(work, "ends");
+    given->said.estimated = costs_ask_flag(work, "about") ? 1 : 0;
+    if (costs_ask_hundredths(work, "vat", COSTS_ASK_PERCENT_MAX, &vat)) {
+        given->said.vat = (uint16_t)vat;
+    } else if (given->has_amount && !args_failing(work->in->reader)) {
+        args_fail(work->in->reader, "vat: required with an amount (the percent contained in it, 0 for none).");
+    }
+}
+
+static void read_given(costs_ask_work *work, costs_ask_given *given) {
+    (void)costs_ask_date(work, "from", &given->said.since_day);
+    read_figures(work, given);
+    read_paid(work, given);
+    (void)costs_ask_words(work, "reason", MONEY_COSTS_REASON_MAX, &given->reason);
+    (void)costs_ask_days(work, &given->days);
+    if (args_failing(work->in->reader)) return;
+    if ((int)given->has_amount + (int)given->none + (int)given->ends != 1) {
+        args_fail(work->in->reader, "give exactly one of amount, none true or ends true.");
+    }
+}
+
+static bool month_holds(costs_ask_work *work, const costs_ask_given *given) {
+    if (how_of(work, given->said.line) != MONEY_COSTS_PER_MONTH) return true;
+    if (!costs_month_start(given->said.since_day)) {
+        costs_ask_refuse(work, "a line per month starts and ends on the first of a month. Nothing changed.");
+        return false;
+    }
+    if (given->days != MONEY_COSTS_WEEKDAYS_ALL || !costs_no_id(given->said.series)) {
+        costs_ask_refuse(work, "a line per month has no weekdays and no kind of night. Nothing changed.");
+        return false;
+    }
+    return true;
+}
+
+static bool may_rate(costs_ask_work *work, const costs_ask_given *given) {
+    int32_t later = 0;
+    if (costs_comes_once(work->in->book, given->said.line)) {
+        costs_ask_refuse(work, "a cost that comes once has no rate. Nothing changed.");
+        return false;
+    }
+    if (!month_holds(work, given)) return false;
+    if (given->ends) later = costs_rate_later_than(work->in->book, given->said.line, given->said.series,
+                                                   given->said.since_day);
+    if (later == 0) return true;
+    costs_ask_refuse(work, "a rate from ");
+    costs_words_day(work->text, later);
+    costs_words_text(work->text, " is stored, later than this end. Nothing changed.");
+    return false;
+}
+
+static void fill(money_costs_rate_set *said, const costs_ask_given *given) {
+    said->state = given->ends ? MONEY_COSTS_RATE_IS_ENDED : MONEY_COSTS_RATE_IS_SET;
+    said->amount_days = given->has_amount ? given->days : 0;
+    said->none_days = given->none ? given->days : 0;
+    for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
+        said->amounts[day] = given->has_amount && (given->days & (1u << day)) != 0 ? given->amount : 0;
+    }
+    if (!given->has_amount) {
+        said->vat = 0;
+        said->estimated = 0;
+    }
+}
+
+static bool day_as_said(const costs_ask_work *work, const money_costs_rate_set *said, uint32_t day) {
+    costs_when when = {.day = said->since_day, .weekday = (uint8_t)day};
+    costs_rate_answer now;
+    memcpy(when.series, said->series, sizeof when.series);
+    now = costs_rate_for(work->in->book, said->line, &when);
+    if (said->state == MONEY_COSTS_RATE_IS_ENDED) return now.kind == COSTS_RATE_END;
+    if ((said->none_days & (1u << day)) != 0) return now.kind == COSTS_RATE_NONE;
+    return now.kind == COSTS_RATE_AMOUNT && now.amount == said->amounts[day] && now.vat == said->vat &&
+           now.estimated == (said->estimated != 0);
+}
+
+static bool already(const costs_ask_work *work, const money_costs_rate_set *said, uint8_t days) {
+    for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
+        if ((days & (1u << day)) != 0 && !day_as_said(work, said, day)) return false;
+    }
+    return true;
+}
+
+static void put_value(costs_ask_work *work, const costs_ask_given *given) {
+    if (given->none) {
+        costs_words_text(work->text, "no rate");
+        return;
+    }
+    if (how_of(work, given->said.line) == MONEY_COSTS_SHARE_OF_DOOR) {
+        costs_words_percent(work->text, (uint32_t)given->amount);
+    } else {
+        costs_words_cents(work->text, given->amount);
+        costs_words_text(work->text, " EUR");
+    }
+    costs_words_text(work->text, " (VAT ");
+    costs_words_percent(work->text, given->said.vat);
+    costs_words_text(work->text, given->said.estimated != 0 ? ", about)" : ")");
+}
+
+static void describe(costs_ask_work *work, const costs_ask_given *given) {
+    costs_words_text(work->text, "\"");
+    core_buf_put_str(work->text, costs_words_name(work->in->book, given->said.line));
+    costs_words_text(work->text, "\" from ");
+    costs_words_day(work->text, given->said.since_day);
+    costs_words_text(work->text, ", ");
+    costs_words_weekdays(work->text, given->days);
+    costs_words_text(work->text, ", ");
+    costs_words_kind(work->text, work->in->venue, given->said.series);
+    costs_words_text(work->text, ": ");
+    if (given->ends) costs_words_text(work->text, "the line ends, no cost and not named");
+    else put_value(work, given);
+    costs_words_text(work->text, ".");
+}
+
+static void write_rate(costs_ask_work *work, const costs_ask_given *given) {
+    money_costs_rate_set *said = &work->plan->rate;
+    *said = given->said;
+    said->fact = costs_ask_next(work);
+    said->person = work->in->person;
+    said->reason_bytes = (uint16_t)given->reason.len;
+    work->plan->tail = given->reason;
+    work->plan->kind = MONEY_COSTS_RATE_SET;
+    work->plan->count = 1;
+}
+
+static void apply(costs_ask_work *work, costs_ask_given *given) {
+    uint32_t line = given->said.line;
+    fill(&given->said, given);
+    if (already(work, &given->said, given->days)) {
+        costs_ask_unchanged(work);
+        return;
+    }
+    if (!costs_ask_room(work, work->in->book->n_rates, COSTS_RATES_CAP, 1)) return;
+    describe(work, given);
+    costs_ask_rate_effect(work, &given->said);
+    if (costs_ask_settle(work, work->in->book->line[line - 1].fact)) write_rate(work, given);
+}
+
+void costs_ask_rate(costs_ask_work *work) {
+    static const char *const names[] = {"line", "from", "amount", "none", "ends", "about", "vat", "paid", "reason",
+                                        "days", "kind", "confirm", "seen"};
+    costs_ask_given given = {0};
+    if (!costs_ask_known(work, names, 13)) return;
+    given.said.line = costs_ask_line(work, "line");
+    if (given.said.line == 0) return;
+    read_given(work, &given);
+    if (args_failing(work->in->reader) || !costs_ask_series(work, given.said.series)) return;
+    if (may_rate(work, &given)) apply(work, &given);
+}

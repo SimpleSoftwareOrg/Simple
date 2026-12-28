@@ -61,7 +61,7 @@ static void need_in_words(char *text, const char *action) {
 }
 
 static void t_the_needs_are_the_ones_written_here(ctest_t *test) {
-    CHECK_EQ_U64(test, PINNED_ROWS, 230);
+    CHECK_EQ_U64(test, PINNED_ROWS, 237);
     for (size_t index = 0; index < PINNED_ROWS; index++) {
         char text[NEED_TEXT_BYTES];
         char wanted[NEED_TEXT_BYTES];
@@ -124,7 +124,7 @@ static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *t
     all.viewer_count = PINNED_ROWS;
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_PAGE), looks);
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_CLAUDE), 0);
-    CHECK_EQ_U64(test, looks, 94);
+    CHECK_EQ_U64(test, looks, 95);
 }
 
 static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *test) {

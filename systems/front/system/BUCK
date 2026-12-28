@@ -42,6 +42,7 @@ c_library(
         "front_actions_f537.h",
         "front_actions_f538.h",
         "front_actions_house.h",
+        "front_actions_costs.h",
         "front_actions_inbox.h",
         "front_actions_restock.h",
         "front_actions_scheme.h",

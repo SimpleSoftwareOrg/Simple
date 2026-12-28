@@ -11,6 +11,12 @@ static void ask_money_thunk_call_asked(const ev_view *view, const ev_head *head,
 }
 
 static const ev_emit ask_money_call_asked_emits[] = {
+    {.kind = MONEY_COSTS_LINE_ADDED, .most = 1, .entry = &money_costs_line_added_entry},
+    {.kind = MONEY_COSTS_LINE_RENAMED, .most = 1, .entry = &money_costs_line_renamed_entry},
+    {.kind = MONEY_COSTS_POSITION_SET, .most = 1, .entry = &money_costs_position_set_entry},
+    {.kind = MONEY_COSTS_RATE_SET, .most = 1, .entry = &money_costs_rate_set_entry},
+    {.kind = MONEY_COSTS_USUAL_SET, .most = COSTS_LINES_CAP, .entry = &money_costs_usual_set_entry},
+    {.kind = MONEY_COSTS_INCOME_VAT_SET, .most = 1, .entry = &money_costs_income_vat_set_entry},
     {.kind = MONEY_FORECAST_PUT, .most = 1, .entry = &money_forecast_put_entry},
     {.kind = MONEY_SALES_PUT_NIGHT_INCOME, .most = 1, .entry = &money_sales_put_night_income_entry},
     {.kind = MONEY_ANSWERED_MONEY, .most = 1, .entry = &money_answered_money_entry},
@@ -24,6 +30,8 @@ static const ev_handler ask_money_handlers[] = {
 
 static const ev_read ask_money_reads[] = {
     {.selector = "money.venue", .bytes = sizeof(money_venue_venue)},
+    {.selector = "money.costs", .bytes = sizeof(costs_book)},
+    {.selector = "money.sales_shared", .bytes = sizeof(money_sales_shared_sales)},
 };
 
 const ev_module ask_money_module = {
@@ -59,6 +67,23 @@ bool ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_
     return true;
 }
 
+bool ask_money_emit_costs(ev_out *out, uint16_t kind, ev_bytes fixed, core_str_t tail) {
+    unsigned char *payload = ev_reserve(out, kind, fixed.len + (uint32_t)tail.len);
+    if (payload == NULL) return false;
+    memcpy(payload, fixed.bytes, fixed.len);
+    if (tail.len > 0u) memcpy(payload + fixed.len, tail.ptr, tail.len);
+    ev_commit(out);
+    return true;
+}
+
 const money_venue_venue *ask_money_read_venue(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(money_venue_venue));
+}
+
+const costs_book *ask_money_read_costs(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(costs_book));
+}
+
+const money_sales_shared_sales *ask_money_read_sales(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(money_sales_shared_sales));
 }

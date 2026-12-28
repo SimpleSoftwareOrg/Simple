@@ -8,7 +8,9 @@
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/money/ask_money/ask_money.h"
 #include "systems/money/money/catalog/money_catalog.h"
+#include "systems/money/money/costs/costs.h"
 #include "systems/money/money/forecast/forecast.h"
+#include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
 enum {

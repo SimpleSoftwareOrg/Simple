@@ -168,9 +168,13 @@ static void t_the_module_reads_the_venue_copy_and_keeps_no_state(ctest_t *test) 
     CHECK(test, strcmp(ask_money_module.name, "money.ask_money") == 0);
     CHECK_EQ_U64(test, ask_money_module.handler_count, 1);
     CHECK_EQ_U64(test, handler->kind, MONEY_CALL_ASKED);
-    CHECK_EQ_U64(test, handler->emit_count, 3);
-    CHECK_EQ_U64(test, handler->emits[0].most + handler->emits[1].most + handler->emits[2].most, 3);
-    CHECK_EQ_U64(test, ask_money_module.read_count, 1);
+    CHECK_EQ_U64(test, handler->emit_count, 9);
+    CHECK_EQ_U64(test, handler->emits[4].kind, MONEY_COSTS_USUAL_SET);
+    CHECK_EQ_U64(test, handler->emits[4].most, COSTS_LINES_CAP);
+    for (uint32_t index = 0; index < 9; index++) CHECK(test, index == 4u || handler->emits[index].most == 1u);
+    CHECK_EQ_U64(test, ask_money_module.read_count, 3);
+    CHECK_EQ_STR(test, ask_money_module.reads[1].selector, "money.costs");
+    CHECK_EQ_STR(test, ask_money_module.reads[2].selector, "money.sales_shared");
     CHECK(test, strcmp(ask_money_module.reads[0].selector, "money.venue") == 0);
     CHECK_EQ_U64(test, ask_money_module.reads[0].bytes, sizeof(money_venue_venue));
     CHECK_EQ_U64(test, ask_money_module.state_bytes, 0);

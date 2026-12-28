@@ -40,7 +40,13 @@ static view_money_plan view_money_write(const money_answered_money *event) {
 }
 
 static bool view_money_tool_known(uint16_t tool) {
+    if (tool >= MONEY_TOOL_ADD_COST_LINE && tool <= MONEY_TOOL_LIST_COSTS) return true;
     return tool < MONEY_TOOLS_OF_MONEY || tool == MONEY_TOOL_SET_NIGHT_INCOME;
+}
+
+static view_money_plan view_money_costs(const money_answered_money *event) {
+    if (event->text_bytes == 0u || event->outcome > MONEY_OUTCOME_REFUSED) return view_money_broken();
+    return (view_money_plan){.fill = view_money_fill_bad_arguments, .is_error = event->outcome == MONEY_OUTCOME_REFUSED};
 }
 
 view_money_plan view_money_plan_for(const view_money_subject *subject, uint32_t tail_bytes) {
@@ -50,6 +56,7 @@ view_money_plan view_money_plan_for(const view_money_subject *subject, uint32_t 
     if (event->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) {
         return (view_money_plan){.fill = view_money_fill_bad_arguments, .is_error = 1};
     }
+    if (event->call.ticket.tool >= MONEY_TOOL_ADD_COST_LINE) return view_money_costs(event);
     if (event->outcome == MONEY_OUTCOME_READ) return view_money_read(event);
     return view_money_write(event);
 }

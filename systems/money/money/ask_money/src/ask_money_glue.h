@@ -8,12 +8,18 @@
 #include "lib/view/args/args.h"
 #include "systems/money/money/ask_money/ask_money.h"
 #include "systems/money/money/catalog/money_catalog.h"
+#include "systems/money/money/costs_rules/costs_rules.h"
+#include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
 typedef struct ask_money_run {
     const call_request *call;
     args_reader *reader;
     const money_venue_venue *venue;
+    const costs_book *book;
+    const money_sales_shared_sales *sales;
+    core_arena_t *arena;
+    int32_t today;
     ev_out *out;
 } ask_money_run;
 
@@ -21,6 +27,8 @@ unsigned char *ask_money_emit_money_answered_money(ev_out *out, const money_answ
 bool ask_money_emit_money_forecast_put(ev_out *out, const money_forecast_put *event);
 bool ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_night_income *event);
 const money_venue_venue *ask_money_read_venue(const ev_view *view);
+const costs_book *ask_money_read_costs(const ev_view *view);
+const money_sales_shared_sales *ask_money_read_sales(const ev_view *view);
 
 void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
 
@@ -28,6 +36,10 @@ void ask_money_get(const ask_money_run *run);
 void ask_money_list(const ask_money_run *run);
 void ask_money_set(const ask_money_run *run);
 void ask_money_income(const ask_money_run *run);
+void ask_money_costs(const ask_money_run *run);
+void ask_money_list_costs(const ask_money_run *run);
+void ask_money_answer(const money_answered_money *answered, core_str_t text, ev_out *out);
+bool ask_money_emit_costs(ev_out *out, uint16_t kind, ev_bytes fixed, core_str_t tail);
 
 void ask_money_close(const ask_money_run *run, money_answered_money *answered);
 bool ask_money_refused(const ask_money_run *run);

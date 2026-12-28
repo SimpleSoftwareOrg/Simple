@@ -2,7 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
+
+enum { ASK_MONEY_MICROSECONDS = 1000000 };
 
 typedef void (*ask_money_fn)(const ask_money_run *run);
 
@@ -10,6 +13,8 @@ static const ask_money_fn ask_money_tools[MONEY_TOOLS_OF_MONEY] = {ask_money_get
 
 static ask_money_fn ask_money_tool_of(uint16_t tool) {
     if (tool == MONEY_TOOL_SET_NIGHT_INCOME) return ask_money_income;
+    if (tool >= MONEY_TOOL_ADD_COST_LINE && tool < MONEY_TOOL_LIST_COSTS) return ask_money_costs;
+    if (tool == MONEY_TOOL_LIST_COSTS) return ask_money_list_costs;
     return tool < MONEY_TOOLS_OF_MONEY ? ask_money_tools[tool] : NULL;
 }
 
@@ -21,7 +26,7 @@ typedef struct ask_money_work {
     args_reader reader;
 } ask_money_work;
 
-static void ask_money_answer(const money_answered_money *answered, core_str_t text, ev_out *out) {
+void ask_money_answer(const money_answered_money *answered, core_str_t text, ev_out *out) {
     money_answered_money fixed = *answered;
     unsigned char *tail = NULL;
     fixed.text_bytes = (uint16_t)text.len;
@@ -86,10 +91,12 @@ void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const cal
     uint32_t scratch_bytes = 0;
     ask_money_scratch *scratch = ev_scratch(out, &scratch_bytes);
     ask_money_work work;
-    ask_money_run run = {.call = event, .reader = &work.reader, .venue = ask_money_read_venue(view), .out = out};
-    (void)head;
+    ask_money_run run = {.call = event, .reader = &work.reader, .venue = ask_money_read_venue(view),
+                         .book = ask_money_read_costs(view), .sales = ask_money_read_sales(view), .arena = &work.arena,
+                         .today = eutime_night(head->time_us / ASK_MONEY_MICROSECONDS, MONEY_VENUE_UTC_OFFSET_S),
+                         .out = out};
     if (!ask_money_envelope_holds(event) || ask_money_for_cash(event)) return;
-    if (run.venue == NULL || scratch == NULL || scratch_bytes < sizeof *scratch ||
+    if (run.venue == NULL || run.book == NULL || run.sales == NULL || scratch == NULL || scratch_bytes < sizeof *scratch ||
         !ask_money_open(&work, event, view, scratch)) {
         ask_money_broken(event, out);
         return;
