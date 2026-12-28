@@ -69,3 +69,4 @@ block day 8 month
 block day 9 next_shift
 block day 10 waits
 source day 4 calendar.line_up_due
+source day 5 posting.waiting_count

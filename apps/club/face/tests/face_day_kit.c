@@ -31,8 +31,8 @@ static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
     {.name = "knowhow", .pattern = "/knowhow", .title = "Know-how", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/knowhow/{line}", .pattern = "/knowhow/{line}", .parent = "/knowhow", .title = "Know-how", .thing = "article",
      .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/posts", .pattern = "/posts", .title = "Posts", .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/posts/{form}", .pattern = "/posts/{form}", .parent = "/posts", .title = "Post", .thing = "post", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "posts", .pattern = "/posts", .title = "Posts", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/posts/{form}", .pattern = "/posts/{form}", .parent = "posts", .title = "Post", .thing = "post", .takes = 1 << PAGEADDRESS_AFTER},
 };
 static face_day_kit kit_one;
 static pageblocks kit_look;

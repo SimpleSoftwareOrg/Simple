@@ -187,7 +187,99 @@ static void t_a_wrong_number_is_no_post(ctest_t *test) {
     CHECK(test, posts_collect(ask, "{\"post\":\"no\"}") && posts_answer.bytes == 0);
 }
 
-CTEST_SUITE("face_collect_posts", {"the_looks_are_sound_and_quiet", t_the_looks_are_sound_and_quiet},
+static uint32_t posts_parse_u32(core_str_t text) {
+    uint32_t value = 0u;
+    for (size_t index = 0u; index < text.len; index++) {
+        value = value * 10u + (uint32_t)((unsigned char)text.ptr[index] - '0');
+    }
+    return value;
+}
+
+static uint32_t posts_count_waiting(core_str_t *words) {
+    rows_data data;
+    rows_place place = {0};
+    core_str_t text;
+    *words = (core_str_t){0};
+    if (!posts_collect((face_day_ask){.look = &club_look_posting_waiting_count, .person = POSTS_STAGE_OWNER, .owner = true}, "{}")) {
+        return UINT32_MAX;
+    }
+    if (posts_answer.bytes == 0u) return 0u;
+    if (!rows_data_open(&data, posts_answer.place, posts_answer.bytes, &posting_waiting_count_table)) return UINT32_MAX;
+    if (!rows_data_next(&data, &place)) return UINT32_MAX;
+    *words = rows_data_text(&data, place, core_str_from_cstr("text"), posts_digits);
+    text = rows_data_text(&data, place, core_str_from_cstr("count"), posts_digits);
+    return posts_parse_u32(text);
+}
+
+static uint32_t posts_seed_drafts(uint32_t total) {
+    uint32_t seen = 0u;
+    char after[EDITORIAL_ID_BYTES * 2 + 1] = {0};
+    uint32_t after_len = 0u;
+    memset(posting_view_bench_posts(), 0, sizeof(posts_state));
+    memset(posting_view_bench_pubs(), 0, sizeof(publications_book));
+    for (uint32_t number = 1u; number <= total; number++) {
+        posting_view_wait_kit_post(number, 1u, EDITORIAL_POST_DRAFT, POSTING_VIEW_WAIT_KIT_DAY + (int64_t)number * 60);
+    }
+    while (true) {
+        rows_data data;
+        rows_place place = {0};
+        uint32_t page = 0u;
+        const face_day_ask ask = {.look = &club_look_posting_waiting_posts, .after = {after, after_len},
+                                  .person = POSTS_STAGE_OWNER, .rows = 40u, .owner = true};
+        if (!posts_collect(ask, "{}") || posts_answer.bytes == 0u) break;
+        if (!rows_data_open(&data, posts_answer.place, posts_answer.bytes, &posting_sheets_waiting_table)) return UINT32_MAX;
+        while (rows_data_next(&data, &place)) {
+            core_str_t ident = rows_data_text(&data, place, core_str_from_cstr("id"), posts_digits);
+            if (ident.len == 32u) memcpy(after, ident.ptr, 32u);
+            page++;
+        }
+        seen += page;
+        if (page < 40u) break;
+        after_len = 32u;
+    }
+    return seen;
+}
+
+static void t_the_number_is_the_number_of_rows_on_the_page_posts(ctest_t *test) {
+    static const uint32_t counts[5] = {0u, 1u, 2u, 17u, 41u};
+    static const char *const texts[5] = {"", "1 post is waiting", "2 posts are waiting",
+                                         "17 posts are waiting", "41 posts are waiting"};
+    CHECK(test, face_posts_stage_begin(POSTING_ROLE_READER));
+    CHECK_EQ_U64(test, face_look_check(&club_look_posting_waiting_count), FACE_SOUND);
+    CHECK_EQ_U64(test, club_look_posting_waiting_count.class, FACE_QUIET);
+    for (size_t index = 0; index < sizeof counts / sizeof counts[0]; index++) {
+        core_str_t words = {0};
+        CHECK_EQ_U64(test, posts_seed_drafts(counts[index]), counts[index]);
+        CHECK_EQ_U64(test, posts_count_waiting(&words), counts[index]);
+        CHECK(test, core_str_eq(words, core_str_from_cstr(texts[index])));
+    }
+}
+
+static void t_waiting_count_missing_book_or_no_role_is_empty_ok(ctest_t *test) {
+    const char *const *names = NULL;
+    uint32_t state_count = face_states_of(&club_look_posting_waiting_count, &names);
+    CHECK(test, face_posts_stage_begin(POSTING_ROLE_READER));
+    CHECK_EQ_U64(test, state_count, POSTS_STAGE_STATES);
+    for (uint32_t index = 0u; index < state_count; index++) {
+        face_posts_stage_without(names[index]);
+        CHECK(test, posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0u);
+    }
+    face_posts_stage_without(NULL);
+    CHECK(test, !posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, false) && posts_answer.bytes == 0u);
+    CHECK(test, face_posts_stage_begin(POSTING_ROLE_NONE));
+    CHECK(test, posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0u);
+}
+
+static void t_who_may_not_approve_gets_no_count(ctest_t *test) {
+    CHECK(test, face_posts_stage_begin(POSTING_ROLE_EDITOR));
+    CHECK(test, posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes > 0u);
+    face_posts_stage_no_approver();
+    CHECK(test, posts_asked(&club_look_posting_waiting_posts, POSTS_STAGE_OWNER, true) && posts_answer.bytes > 0u);
+    CHECK(test, posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0u);
+}
+
+CTEST_SUITE("face_collect_posts", {"who_may_not_approve_gets_no_count", t_who_may_not_approve_gets_no_count},
+            {"the_looks_are_sound_and_quiet", t_the_looks_are_sound_and_quiet},
             {"only_an_owner_with_a_role_reads", t_only_an_owner_with_a_role_reads},
             {"a_role_alone_does_not_make_a_reader", t_a_role_alone_does_not_make_a_reader},
             {"only_a_reader_gets_the_title_of_a_post", t_only_a_reader_gets_the_title_of_a_post},
@@ -195,4 +287,6 @@ CTEST_SUITE("face_collect_posts", {"the_looks_are_sound_and_quiet", t_the_looks_
             {"each_look_reads_its_own_list", t_each_look_reads_its_own_list},
             {"a_list_goes_on_after_a_row", t_a_list_goes_on_after_a_row},
             {"a_limit_leaves_the_rest_for_later", t_a_limit_leaves_the_rest_for_later},
-            {"a_wrong_number_is_no_post", t_a_wrong_number_is_no_post})
+            {"a_wrong_number_is_no_post", t_a_wrong_number_is_no_post},
+            {"the_number_is_the_number_of_rows_on_the_page_posts", t_the_number_is_the_number_of_rows_on_the_page_posts},
+            {"waiting_count_missing_book_or_no_role_is_empty_ok", t_waiting_count_missing_book_or_no_role_is_empty_ok})

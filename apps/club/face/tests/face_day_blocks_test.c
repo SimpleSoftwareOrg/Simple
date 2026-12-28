@@ -54,7 +54,7 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"money\":{\"rows\":[{\"total\":[{}],\"parts\":[{},{},{}],\"paid\":[{}],\"tips\":[{},{}],\"notes\":[{},{},{}]}]}}",
     "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"month\":{\"rows\":[{\"need\":[{}],\"troubles\":[{},{},{}],\"entries\":[{},{},{}],\"after\":[{\"nights\":[{},{},{}]}]}]}}",
-    "{\"waits\":{\"none\":[],\"rows\":[{\"rows\":[{}]}]}}",
+    "{\"waits\":{\"none\":[],\"rows\":[{\"posts\":[{}],\"rows\":[{}]}]}}",
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}"};
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char test_bytes[TEST_ARENA_BYTES];
@@ -226,7 +226,7 @@ static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("waits", 0), "text to ");
+    CHECK_EQ_STR(test, test_shown("waits", 0), "text to text to ");
     CHECK_EQ_STR(test, test_shown("next_shift", 0), "title day_words time_words position to text day_words time_words position text ");
 }
 

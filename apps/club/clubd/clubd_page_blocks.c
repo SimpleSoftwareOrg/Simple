@@ -184,8 +184,11 @@ static void blocks_timed(blocks_desk *desk, const char *read, uint64_t since) {
     seat->slowest.micros = micros < UINT32_MAX ? micros & UINT32_MAX : UINT32_MAX;
 }
 
-static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
-    blocks_desk *desk = context;
+static bool blocks_posts_closed(const pageblocks_source *source) {
+    return strcmp(source->look->read, "posting.waiting_count") == 0 && clubd_plan_page_off("posts");
+}
+
+static pageblocks_state blocks_read_open(blocks_desk *desk, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
     face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
     face_day_ask day = blocks_asker(desk, ask);
     face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
@@ -203,6 +206,16 @@ static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, co
     answer->before = read.before;
     answer->gone = read.gone;
     return whole ? PAGEBLOCKS_READ : PAGEBLOCKS_FAILED;
+}
+
+static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
+    if (blocks_posts_closed(source)) {
+        answer->bytes = 0;
+        answer->before = 0;
+        answer->gone = false;
+        return PAGEBLOCKS_READ;
+    }
+    return blocks_read_open(context, ask, source, answer);
 }
 
 static core_str_t blocks_keep(core_buf_t *kept, core_str_t text) {

@@ -348,14 +348,21 @@ static const char face_block_waits_document[] =
     "{\"extensions\":{\"simple_screen\":{\"title\":\"Waits for you\",\"icon\":\"warning\",\"sources\":{\"waits\":{\"read\":\""
     "club.waits\",\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/waits/r"
     "ows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\"warning\",\"child\":\"list\"},{\""
-    "id\":\"list\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"rows\",\"componentId\":\"row\"}},{\"id"
-    "\":\"row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"line\",\"action\":{\"event\":{\"name\":\"_go"
-    "\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"line\",\"component\":\"Row\",\"align\":\"center\",\"children\":["
-    "\"words\",\"go\"]},{\"id\":\"words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text"
-    "\"}},{\"id\":\"go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
+    "id\":\"list\",\"component\":\"Column\",\"juiRows\":true,\"children\":[\"posts_list\",\"articles_list\"]},{\"id\":\"posts"
+    "_list\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"posts\",\"componentId\":\"post_row\"}},{\"id"
+    "\":\"post_row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"post_line\",\"action\":{\"event\":{\"nam"
+    "e\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"post_line\",\"component\":\"Row\",\"align\":\"center\","
+    "\"children\":[\"post_words\",\"post_go\"]},{\"id\":\"post_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\""
+    ":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"post_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"qui"
+    "et\"},{\"id\":\"articles_list\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"rows\",\"componentId"
+    "\":\"row\"}},{\"id\":\"row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"line\",\"action\":{\"event"
+    "\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"line\",\"component\":\"Row\",\"align\":\"cente"
+    "r\",\"children\":[\"words\",\"go\"]},{\"id\":\"words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\""
+    ":{\"@path\":\"text\"}},{\"id\":\"go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
 static const face_given face_block_waits_articles_given[] = {{.argument = "to_read", .fixed = "1"}};
 static const face_source face_block_waits_sources[] = {
     {.name = "articles", .look = &club_look_knowhow_list, .given = face_block_waits_articles_given, .given_count = 1},
+    {.name = "posts", .look = &club_look_posting_waiting_count, .extra = true},
 };
 
 const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
@@ -376,5 +383,5 @@ const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
     {.name = "next_shift", .document = face_block_next_shift_document, .sources = face_block_next_shift_sources, .join = face_join_next_shift,
      .joined = &mine_next_table, .number = 9, .source_count = 1},
     {.name = "waits", .document = face_block_waits_document, .sources = face_block_waits_sources, .join = face_join_waits, .joined = &waits_table,
-     .number = 10, .source_count = 1},
+     .number = 10, .source_count = 2},
 };

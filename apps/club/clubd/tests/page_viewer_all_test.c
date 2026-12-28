@@ -315,7 +315,7 @@ static bool all_open(const char *name) {
 static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words label text "
-     "id text id text text id id id when title opens to text; waits: id id text to; "
+     "id text id text text id id id when title opens to text; waits: id id text to id text to; "
      "next_shift: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/nights",
      "month: id headline today chosen empty_words id day text time state tone to id text id text id text "

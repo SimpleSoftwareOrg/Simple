@@ -1,7 +1,22 @@
 #include "apps/club/face/looks.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
 
-enum { POSTS_THING_BYTES = 32 };
+enum { POSTS_THING_BYTES = 32, POSTS_COUNT_COLUMNS = 3 };
+
+static const rows_field posts_waiting_count_columns[POSTS_COUNT_COLUMNS] = {
+    {.name = "id", .shape = POSTING_WAITING_COUNT_SHAPE, .key = POSTING_WAITING_COUNT_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "count", .shape = POSTING_WAITING_COUNT_SHAPE, .key = POSTING_WAITING_COUNT_KEY_COUNT, .kind = ROWS_COLUMN_NUMBER,
+     .label = "Count", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "text", .shape = POSTING_WAITING_COUNT_SHAPE, .key = POSTING_WAITING_COUNT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Waiting", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+};
+
+const rows_table posting_waiting_count_table = {
+    .columns = posts_waiting_count_columns,
+    .shape = POSTING_WAITING_COUNT_SHAPE,
+    .column_count = POSTS_COUNT_COLUMNS,
+};
 
 static const face_argument posts_list_arguments[] = {{.name = "limit", .least = 1, .most = ROWS_PAGE_ROWS, .kind = FACE_ARGUMENT_NUMBER}};
 static const face_argument posts_one_arguments[] = {{.name = "post", .byte_limit = POSTS_THING_BYTES, .kind = FACE_ARGUMENT_PICK, .required = true}};
@@ -20,6 +35,13 @@ const face_look club_look_posting_waiting_posts = {
     .thing = &posting_sheets_waiting_table,
     .arguments = posts_list_arguments,
     .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_posting_waiting_count = {
+    .read = "posting.waiting_count",
+    .thing = &posting_waiting_count_table,
     .way = FACE_COLLECT,
     .class = FACE_QUIET,
 };
