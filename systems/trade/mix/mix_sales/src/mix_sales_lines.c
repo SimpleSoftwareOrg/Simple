@@ -12,7 +12,7 @@ static uint8_t row_flags(const mix_put_receipt_lines *event) {
 }
 
 static int32_t turned(int32_t value) {
-    return (int32_t)-(int64_t)value;
+    return value == INT32_MIN ? INT32_MAX : -value;
 }
 
 static mix_receipt_line line_of(const mix_put_receipt_lines *event, ev_bytes tail, uint32_t index) {

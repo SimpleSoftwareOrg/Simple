@@ -1,5 +1,6 @@
 #include "apps/club/face/tests/face_money_stage.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "systems/trade/mix/mix_attend/mix_attend.h"
@@ -32,19 +33,18 @@ static void stage_menu(void) {
     kit_item_name(STAGE_ENTRY + 1, "Entry late");
 }
 
+static void stage_long_names(uint32_t index, char inventory[8], char name[64]) {
+    uint32_t place = index % STAGE_HALF;
+    (void)snprintf(inventory, 8, "%c%02u%s", index < STAGE_HALF ? '3' : '4', place, index == 2 * STAGE_HALF ? "x" : "");
+    (void)snprintf(name, 64, "A very long invented name of a group %02u", place);
+}
+
 void face_money_stage_longest(void) {
     static char inventory[STAGE_MANY][8];
     static char name[64];
     static mix_kit_line lines[STAGE_MANY];
     for (uint32_t index = 0; index < STAGE_MANY; index++) {
-        inventory[index][0] = index < STAGE_HALF ? '3' : '4';
-        inventory[index][1] = (char)('0' + index % STAGE_HALF / 10);
-        inventory[index][2] = (char)('0' + index % STAGE_HALF % 10);
-        inventory[index][3] = index == 2 * STAGE_HALF ? 'x' : 0;
-        memset(name, 0, sizeof name);
-        memcpy(name, "A very long invented name of a group 00", sizeof "A very long invented name of a group 00" - 1);
-        name[37] = inventory[index][1];
-        name[38] = inventory[index][2];
+        stage_long_names(index, inventory[index], name);
         if (index < STAGE_HALF) kit_category(200 + index, name);
         kit_item(inventory[index], 1000 + index, index < STAGE_HALF ? 200 + index : STAGE_DOOR);
         kit_item_name(1000 + index, name);
