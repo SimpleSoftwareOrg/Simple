@@ -241,7 +241,7 @@ static bool says_no_more(core_str_t needs, uint8_t state) {
 
 static void put_reason_of_not_sent(rows *builder, const posting_columns_item *item) {
     const core_str_t reason = posting_sheets_told(item->needs, POSTING_COLUMNS_STATE_NOT_SENT);
-    if (reason.len == 0u) return;
+    if (reason.len == 0u || says_no_more(item->needs, POSTING_COLUMNS_STATE_NOT_SENT)) return;
     rows_begin(builder, POSTING_SHEETS_SHAPE_REASON);
     rows_text(builder, POSTING_SHEETS_LINE_KEY_ID, core_str_from_cstr("reason"));
     posting_sheets_put_sentence(builder, POSTING_SHEETS_LINE_KEY_TEXT, reason);
