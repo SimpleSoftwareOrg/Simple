@@ -1,4 +1,5 @@
 #include "apps/club/face/looks.h"
+#include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_views/mix_views_sheets.h"
@@ -26,6 +27,24 @@ const face_look club_look_money_night_bar = {
 const face_look club_look_money_night_door = {
     .read = "money.night_door",
     .thing = &mix_attend_door_table,
+    .arguments = money_night_arguments,
+    .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_money_night_costs = {
+    .read = "money.night_costs",
+    .thing = &view_costs_sheet_night_table,
+    .arguments = money_night_arguments,
+    .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_money_night_tips = {
+    .read = "money.night_tips",
+    .thing = &view_money_sheet_tips_table,
     .arguments = money_night_arguments,
     .argument_count = 1,
     .way = FACE_COLLECT,
