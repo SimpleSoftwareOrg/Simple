@@ -177,14 +177,17 @@ static void put_tip_gaps(rows *builder, const income_night *night, bool terminal
     }
 }
 
+static void put_settled(rows *builder, const income_night *night) {
+    if (!night->read->costs_page || night->record == NULL) return;
+    view_money_sheet_put_note(builder, still_open(night) ? "So far: more can come in." : settled_short(night));
+}
+
 static void put_notes(rows *builder, const income_night *night) {
     int64_t start = eutime_night_start_utc(night->read->night, MONEY_SALES_SHARED_UTC_OFFSET_S);
     bool terminal_known = money_bank_night_of(night->read->bank, night->read->night) != NULL;
     bool tips_here = !night->read->costs_page && !night->read->way_to_costs;
     if (tips_here && (from_receipts(night) || terminal_known)) view_money_sheet_put_note(builder, "For the staff, not in the income.");
-    if (night->read->costs_page && night->record != NULL) {
-        view_money_sheet_put_note(builder, still_open(night) ? "So far: more can come in." : settled_short(night));
-    }
+    put_settled(builder, night);
     if (night->record == NULL) {
         view_money_sheet_put_note(builder, night->read->now_utc < start ? "The night has not begun."
                                                                    : "No income is known for this night.");

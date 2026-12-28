@@ -347,6 +347,32 @@ static bool night_closed(const char *token, const char *tail) {
     return strcmp(strchr(wanted, '\n'), strchr(none, '\n')) == 0;
 }
 
+static bool viewer_admitted(void) {
+    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    return true;
+}
+
+static const char *night_page_address(int32_t day) {
+    static char address[NIGHT_PATH_BYTES];
+    char date[WORDS_DATE_BYTES + 1] = {0};
+    (void)words_date_text(day, date, WORDS_DATE_BYTES);
+    (void)snprintf(address, sizeof address, "/night/%s", date);
+    return address;
+}
+
+static bool night_shut(const char *token) {
+    return night_closed(token, "money") && night_closed(token, "sold");
+}
+
+static size_t night_said(const char *const *words, size_t count) {
+    size_t said = 0;
+    for (size_t index = 0; index < count; index++) said += page_kit_says(words[index]) ? 1u : 0u;
+    return said;
+}
+
+#define NIGHT_SAID(words) night_said(words, sizeof words / sizeof words[0])
+
 static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
     static const char *const others[] = {"page02", "page03", "service_reader"};
     night_lines_sign = "-";
@@ -354,19 +380,13 @@ static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
     CHECK(test, night_stage());
     CHECK(test, night_get("") == 200 && page_kit_says("\"words\":\"What was sold\"") && page_kit_says("/money\""));
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
-        char date[WORDS_DATE_BYTES + 1] = {0};
-        char address[NIGHT_PATH_BYTES];
-        (void)words_date_text(night_day, date, WORDS_DATE_BYTES);
-        (void)snprintf(address, sizeof address, "/night/%s", date);
-        if (strcmp(others[index], "service_reader") == 0) {
-            clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
-            clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-        }
+        const char *address = night_page_address(night_day);
+        char money[NIGHT_PATH_BYTES];
+        (void)snprintf(money, sizeof money, "%s/money", address + sizeof "/night/" - 1u);
+        if (strcmp(others[index], "service_reader") == 0) CHECK(test, viewer_admitted());
         CHECK_EQ_U64(test, night_ask(address, others[index]), 200);
-        (void)snprintf(address, sizeof address, "%s/money", date);
-        CHECK(test, !page_kit_says("\"words\":\"What was sold\"") && !page_kit_says(address));
-        CHECK(test, night_closed(others[index], "money"));
-        CHECK(test, night_closed(others[index], "sold"));
+        CHECK(test, !page_kit_says("\"words\":\"What was sold\"") && !page_kit_says(money));
+        CHECK(test, night_shut(others[index]));
     }
 }
 
@@ -399,8 +419,8 @@ static const char *night_blocks_of(char *kept, size_t capacity, const char *tail
     static const char when[] = "As of ";
     if (night_get(tail) != 200 || strchr(page_kit_reply, '\n') == NULL) return "no page";
     (void)snprintf(kept, capacity, "%s", strchr(page_kit_reply, '\n'));
-    for (char *at = strstr(kept, when); at != NULL && strlen(at) >= sizeof when + 4u; at = strstr(at + 1, when)) {
-        memcpy(at + sizeof when - 1u, "xx:xx", 5);
+    for (char *stamp = strstr(kept, when); stamp != NULL && strlen(stamp) >= sizeof when + 4u; stamp = strstr(stamp + 1, when)) {
+        memcpy(stamp + sizeof when - 1u, "xx:xx", 5);
     }
     return kept;
 }
@@ -419,73 +439,55 @@ static void t_with_the_word_off_the_pages_are_those_without_a_line(ctest_t *test
     CHECK_EQ_STR(test, night_blocks_of(again, sizeof again, ""), night);
 }
 
+static const char *const costs_words[] = {"Costs and what is left", "What was sold", "Cloakroom"};
+
 static void t_with_a_cost_line_the_page_says_what_is_left(ctest_t *test) {
+    static const char *const money[] = {"\"amount\":\"about 70.05\xc2\xa0\xe2\x82\xac\",\"text\":\"is left of this night so far.\"",
+                                        "\"name\":\"Cloakroom\",\"how\":\"estimate: rate for each night\"",
+                                        "\"how\":\"not in the result\"",
+                                        "\"notes\":[{\"text\":\"So far: more can come in.\"}]",
+                                        "\"words\":\"What was sold\""};
+    static const char *const hidden[] = {"Cloakroom", "Paid in cash", "Tips at the till"};
     night_lines_sign = "-";
     night_total_sign = "-";
     CHECK(test, night_stage() && costs_enter());
     CHECK_EQ_U64(test, night_get("/money"), 200);
-    CHECK(test, page_kit_says("\"amount\":\"about 70.05\xc2\xa0\xe2\x82\xac\",\"text\":\"is left of this night so far.\""));
-    CHECK(test, page_kit_says("\"name\":\"Cloakroom\",\"how\":\"estimate: rate for each night\""));
-    CHECK(test, page_kit_says("\"how\":\"not in the result\""));
-    CHECK(test, page_kit_says("\"notes\":[{\"text\":\"So far: more can come in.\"}]"));
-    CHECK(test, page_kit_says("\"words\":\"What was sold\"") && !page_kit_says("\"sellers\""));
+    CHECK_EQ_U64(test, NIGHT_SAID(money), 5);
+    CHECK(test, !page_kit_says("\"sellers\""));
     CHECK_EQ_U64(test, night_get("/sold"), 200);
     CHECK(test, page_kit_says(night_early.bar) && page_kit_says(night_early.tickets) && !page_kit_says("Cloakroom"));
     CHECK_EQ_U64(test, night_get(""), 200);
-    CHECK(test, page_kit_says("Costs and what is left") && page_kit_says("\"words\":\"What was sold\""));
-    CHECK(test, !page_kit_says("Cloakroom") && !page_kit_says("Paid in cash") && !page_kit_says("Tips at the till"));
-}
-
-static bool viewer_admitted(void) {
-    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
-    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-    return true;
+    CHECK_EQ_U64(test, NIGHT_SAID(costs_words), 2);
+    CHECK_EQ_U64(test, NIGHT_SAID(hidden), 0);
 }
 
 static void t_with_the_money_page_off_what_was_sold_is_off_too(ctest_t *test) {
     CHECK(test, night_stage_off("PAGE_OFF=/night/{night}/money\n") && costs_enter());
-    CHECK(test, night_closed("page01", "money"));
-    CHECK(test, night_closed("page01", "sold"));
+    CHECK(test, night_shut("page01"));
     CHECK_EQ_U64(test, night_get(""), 200);
-    CHECK(test, !page_kit_says("What was sold") && !page_kit_says("Costs and what is left"));
+    CHECK_EQ_U64(test, NIGHT_SAID(costs_words), 0);
 }
 
 static void t_only_owners_learn_of_the_costs(ctest_t *test) {
-    static const char *const others[] = {"page02", "page03"};
+    static const char *const others[] = {"page02", "page03", "service_reader"};
     night_lines_sign = "-";
     night_total_sign = "-";
     CHECK(test, night_stage() && costs_enter());
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
-        char date[WORDS_DATE_BYTES + 1] = {0};
-        char address[NIGHT_PATH_BYTES];
-        (void)words_date_text(night_day, date, WORDS_DATE_BYTES);
-        (void)snprintf(address, sizeof address, "/night/%s", date);
-        CHECK_EQ_U64(test, night_ask(address, others[index]), 200);
-        CHECK(test, !page_kit_says("Costs and what is left") && !page_kit_says("Cloakroom"));
-        CHECK(test, night_closed(others[index], "money"));
-        CHECK(test, night_closed(others[index], "sold"));
+        if (strcmp(others[index], "service_reader") == 0) CHECK(test, viewer_admitted());
+        CHECK_EQ_U64(test, night_ask(night_page_address(night_day), others[index]), 200);
+        CHECK_EQ_U64(test, NIGHT_SAID(costs_words), 0);
+        CHECK(test, night_shut(others[index]));
     }
-    char date[WORDS_DATE_BYTES + 1] = {0};
-    char address[NIGHT_PATH_BYTES];
-    (void)words_date_text(night_day, date, WORDS_DATE_BYTES);
-    (void)snprintf(address, sizeof address, "/night/%s", date);
-    CHECK(test, viewer_admitted());
-    CHECK_EQ_U64(test, night_ask(address, "service_reader"), 200);
-    CHECK(test, !page_kit_says("Costs and what is left") && !page_kit_says("What was sold") && !page_kit_says("Cloakroom"));
-    CHECK(test, night_closed("service_reader", "money"));
-    CHECK(test, night_closed("service_reader", "sold"));
 }
 
 static void t_a_night_not_begun_says_so_on_both_pages(ctest_t *test) {
-    char date[WORDS_DATE_BYTES + 1] = {0};
-    char address[NIGHT_PATH_BYTES];
+    char money[NIGHT_PATH_BYTES + 8];
     CHECK(test, night_stage());
-    (void)words_date_text(night_day + 30, date, WORDS_DATE_BYTES);
-    (void)snprintf(address, sizeof address, "/night/%s", date);
-    CHECK_EQ_U64(test, night_ask(address, "page01"), 200);
+    CHECK_EQ_U64(test, night_ask(night_page_address(night_day + 30), "page01"), 200);
     CHECK(test, page_kit_says("The night has not begun."));
-    (void)snprintf(address, sizeof address, "/night/%s/money", date);
-    CHECK_EQ_U64(test, night_ask(address, "page01"), 200);
+    (void)snprintf(money, sizeof money, "%s/money", night_page_address(night_day + 30));
+    CHECK_EQ_U64(test, night_ask(money, "page01"), 200);
     CHECK(test, page_kit_says("The night has not begun."));
 }
 
