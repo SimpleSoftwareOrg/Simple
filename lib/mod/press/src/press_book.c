@@ -145,7 +145,7 @@ bool press_person_waits(const press_book *book, uint32_t person) {
     return false;
 }
 
-static press_status press_status_of_outcome(uint8_t outcome) {
+press_status press_status_of_outcome(uint8_t outcome) {
     switch (outcome) {
     case 0u: return PRESS_STATUS_OPEN;
     case PRESS_OUTCOME_DONE: return PRESS_STATUS_DONE;

@@ -42,6 +42,14 @@ static void press_book_thunk_answered(void *state, const ev_head *head, const un
     press_book_on_answered(state, head, &event);
 }
 
+static void press_book_thunk_reply(void *state, const ev_head *head, const unsigned char *payload) {
+    call_reply event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    press_book_on_reply(state, head, &event, tail);
+}
+
 static void press_book_thunk_tick(void *state, const ev_head *head, const unsigned char *payload) {
     clock_tick event;
     memcpy(&event, payload, sizeof event);
@@ -134,6 +142,7 @@ static const ev_fold press_book_folds[] = {
     {.kind = PRESS_SLOT_ASKED, .least = sizeof(press_asked), .entry = &press_asked_entry, .fold = press_book_thunk_asked},
     {.kind = PRESS_SLOT_ANSWERED, .least = sizeof(press_answered), .entry = &press_answered_entry,
      .fold = press_book_thunk_answered},
+    {.kind = PRESS_SLOT_REPLY, .least = sizeof(call_reply), .entry = &call_reply_entry, .fold = press_book_thunk_reply},
     {.kind = PRESS_SLOT_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = press_book_thunk_tick},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = press_book_thunk_started},
     {.kind = PRESS_SLOT_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = press_book_thunk_wake},

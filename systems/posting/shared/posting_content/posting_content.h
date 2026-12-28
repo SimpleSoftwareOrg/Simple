@@ -189,6 +189,7 @@ bool posting_content_goes_bare(const posting_content_state *state, const uint8_t
 posting_content_counts posting_content_counts_of(const posting_content_state *state);
 core_str_t posting_content_image_base(const posting_content_state *state);
 posting_pictures_list posting_content_pictures_of(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
+int64_t posting_content_since(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_content_picture_count(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                    posting_content_pictures *dest);
 posting_pictures_why posting_content_pictures_check(const posting_content_state *state, const editorial_post_images_set *event,

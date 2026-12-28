@@ -150,7 +150,7 @@ void posting_answer_lines_step_leaving(posting_view_buf *buf, const posting_answ
     posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
     posting_view_buf_u64(buf, wait->channel);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    if ((buf->shut & (uint8_t)(buf->shut - 1u)) != 0u) posting_view_buf_put_closed(buf);
+    if ((buf->shut & (buf->shut - 1u)) != 0u) posting_view_buf_put_closed(buf);
     else posting_view_buf_cstr(buf, leaving_todo(wait->why));
     posting_view_buf_cstr(buf, ": then Simple deletes it by itself, and all that waits goes out too");
     posting_view_buf_mark_step(buf, leaving_action(wait->why));

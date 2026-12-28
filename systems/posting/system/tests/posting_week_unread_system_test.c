@@ -77,6 +77,34 @@ static const char *unread_alert(ctest_t *test, const char *needle) {
     return "";
 }
 
+static bool unread_names_the_post(const char *row) {
+    static char wanted[96];
+    for (uint32_t number = 0u; number < 2u; number++) {
+        (void)snprintf(wanted, sizeof wanted, " action=show post_id=%s", unread_hex[number]);
+        if (strstr(row, wanted) != NULL) return true;
+    }
+    return false;
+}
+
+static void unread_overview(ctest_t *test, const char *label) {
+    static char row[512];
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING_ALL, "{}"));
+    const char *found = strstr(approval_kit_reply(), label);
+    CHECK(test, found != NULL);
+    if (found == NULL) return;
+    (void)snprintf(row, sizeof row, "%.*s", (int)strcspn(found, "\n"), found);
+    CHECK(test, unread_names_the_post(row));
+    CHECK(test, strstr(row, "_set") == NULL);
+}
+
+static void unread_enable(ctest_t *test, uint8_t enabled) {
+    static _Alignas(8) unsigned char room[sizeof(editorial_channel_set) + 4u];
+    const editorial_channel_set item = {.channel = 1u, .mode = EDITORIAL_MODE_API, .enabled = enabled, .lang_count = 1u, .name_bytes = 4u};
+    memcpy(room, &item, sizeof item);
+    memcpy(room + sizeof item, "chan", 4u);
+    CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+}
+
 static void unread_week(ctest_t *test, uint8_t is_batched) {
     const editorial_rule_zone_set zone = {.std_offset_s = 0, .dst_offset_s = 0};
     const editorial_rule_week_batch rule = {.channel = 1, .enabled = 1};
@@ -132,9 +160,41 @@ static void t_a_stopped_channel_asks_to_read_before_it_is_switched_on(ctest_t *t
     CHECK(test, strstr(row, " (and 1 more) with show") != NULL);
     const char *again = strstr(row, "; then switch the channel on again");
     CHECK(test, read != NULL && again != NULL && read < again);
+    CHECK(test, unread_names_the_post(row) && strstr(row, "action=switch_set") == NULL);
+    unread_overview(test, "channels_halted count=1");
+}
+
+static void unread_correct(ctest_t *test) {
+    unread_open(test);
+    unread_compose(test, 0u);
+    unread_approve(test, 0u);
+    CHECK(test, unread_tool(test, POSTING_TOOL_SCHEDULE, 0u, ",\"at\":\"now\""));
+    approval_kit_run_to_call(test);
+    approval_kit_answer(test, "{\"ok\":true,\"result\":{\"message_id\":42}}");
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
+    CHECK(test, unread_tool(test, POSTING_TOOL_EDIT, 0u, ",\"text\":\"Week 0 corrected\""));
+    unread_approve(test, 0u);
+    approval_kit_event(test, UNREAD_LATER, UNREAD_PUBLISHED);
+}
+
+static void t_the_overview_names_the_post_before_the_switch(ctest_t *test) {
+    unread_correct(test);
+    unread_overview(test, "posts_stopped count=1");
+    unread_enable(test, 0u);
+    unread_overview(test, "channels_disabled count=1");
+}
+
+static void t_a_correction_that_waits_is_edited_and_approved(ctest_t *test) {
+    static const char STEP[] = "if its text is now wrong, call edit, then approve; then switch publishing on with switch_set";
+    unread_correct(test);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, approval_kit_says(STEP));
+    CHECK(test, !approval_kit_says("call withdraw, then edit, approve and schedule"));
 }
 
 CTEST_SUITE("posting_week_unread_system",
+            {"the_overview_names_the_post_before_the_switch", t_the_overview_names_the_post_before_the_switch},
+            {"a_correction_that_waits_is_edited_and_approved", t_a_correction_that_waits_is_edited_and_approved},
             {"an_approved_post_that_waits_for_its_week_is_unread", t_an_approved_post_that_waits_for_its_week_is_unread},
             {"an_approved_post_nothing_plans_is_not_waited_for", t_an_approved_post_nothing_plans_is_not_waited_for},
             {"a_stopped_channel_asks_to_read_before_it_is_switched_on", t_a_stopped_channel_asks_to_read_before_it_is_switched_on})

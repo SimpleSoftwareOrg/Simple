@@ -65,7 +65,13 @@ static void put_renew_advice(posting_view_buf *buf, const posting_alert_record *
 static void put_named_action(posting_view_buf *buf, const posting_alert_record *record) {
     posting_alert_action action = posting_alerts_action(record->kind, record->reason,
                                                          posting_alerts_has_post(record));
+    const uint8_t *unread = action.arg == POSTING_ALERT_ARG_CHANNEL ? posting_view_buf_unread(buf) : NULL;
     posting_group group = group_of(record, action.arg);
+    if (unread != NULL) {
+        action.name = "show";
+        action.arg = POSTING_ALERT_ARG_POST;
+        memcpy(group.subject, unread, EDITORIAL_ID_BYTES);
+    }
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, action.name);
     posting_groups_put_arg(buf, action.arg, &group);

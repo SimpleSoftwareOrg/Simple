@@ -59,7 +59,7 @@ state front signin.pace 62c55c92657421b2
 state front outcall.calls 06204e8413c4e221
 state front outcall.blobs 4b78063b9c224da3
 state front press.settings 40242e48f97330cb
-state front press.book 843ad58c874a3de9
+state front press.book 36cf0e1880d836cc
 state front notify.list 3e88bcc88036ac67
 state trade mix.book ea8721cd5215cfa4
 state trade mix.tally 1919c892cf10178d
@@ -88,7 +88,7 @@ state house cases.media ca0dd4cfd12c8afe
 state house cases.desk a01cd2deb3623a42
 state house cases.audit c135d9cc440fffb8
 state house cases.due 8b29d86614158c7a
-state posting posting.content d2856c77f608f8af
+state posting posting.content fdee033b266e81fd
 state posting editorial.posts 3af0a1356d7af9e0
 state posting editorial.publications f4602288e17cd8f9
 state posting editorial.schedule f2d7d5a6b8e7941a
@@ -102,7 +102,7 @@ state posting editorial.pub_follow b0700ff143bba0d9
 state posting editorial.week_batch fe0a87de3d96b843
 state posting editorial.posting_view_messages 374708fff7719dd5
 state posting editorial.notices ddb779dfeaae9aba
-state posting channels.sync d7967a6f7d2dd320
+state posting channels.sync b66254dcd05db9c0
 state posting channels.watch 31be58ae6f4a09df
 state posting outcall.calls 38736be1108e40fc
 state posting outcall.blobs f5411ec7e51e4615
@@ -115,6 +115,7 @@ state posting channels.setup_owners 3bcbc8868d9e11eb
 state posting channels.keys 3bb37955629333a7
 state posting channels.sends 4f2cfec1c5dc3827
 state posting channels.notice_send 2c253d268f274610
+state posting channels.picture 934ee56ad6539fb9
 state posting assist.desk_jobs a5ce524d74929af9
 state posting assist.manual 542d8396d5bb9e66
 state posting assist.desk_ask 7884c3612310f2eb

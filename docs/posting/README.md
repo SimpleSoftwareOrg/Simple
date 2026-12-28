@@ -68,7 +68,8 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/editorial/editorial_follow` | header-only live-post follow event vocabulary, layouts, and limits |
 | `systems/posting/editorial/editorial_inputs` | header-only editorial entry structs, sizes, and shared scope/identity constants |
 | `systems/posting/editorial/posting_content_shape` | formatter adapter picking images, title, and text from `posting.content` views with `lib/fmt/post` |
-| `systems/posting/channels/catalog` | 36-entry `posting.channels` catalog (kinds 8192..8227), lock file, codec contract, and tests |
+| `systems/posting/channels/catalog` | 38-entry `posting.channels` catalog (kinds 8192..8229), lock file, codec contract, and tests |
+| `systems/posting/channels/chan_picture` | `channels.picture`: asks the picture store whether a file was replaced since the yes |
 | `systems/posting/channels/chan_sends` | `channels.sends`: when the last send of a publication began |
 | `systems/posting/channels/chan_sync` | `channels.sync` reactor, cutover switch, retries, refresh, carousels, quota, and follow ops |
 | `systems/posting/channels/chan_sync_base` | stateless `channels.sync` queue, backoff, and lookup helpers |
@@ -94,6 +95,7 @@ The notes below cover the design and operation; the posting, desk, inbox, desk-a
 | `systems/posting/shared/posting_halt` | the words for a stopped channel and the step that puts it right |
 | `systems/posting/shared/posting_keys` | constant table of the outside-service keys: number, name, form, allowed hosts, test or live |
 | `systems/posting/shared/posting_media` | carousel state, quota helpers, outcall outcome classification, and parsing helpers |
+| `systems/posting/shared/posting_picture_ask` | the address, the date and the judge of the question about a replaced picture |
 | `systems/posting/shared/posting_picture_form` | which picture a service takes, judged by the address: the ending (Viber) and the formats each service documents |
 | `systems/posting/shared/posting_last_look` | whether a post that was handed over may still leave: the switch, the late limit, a day made quiet |
 | `systems/posting/shared/posting_missed` | how late a new post may still be sent: one limit, one default, one comparison |
