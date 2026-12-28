@@ -5,12 +5,30 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["week_watch.h"] + glob(["src/*.h"]),
     deps = ["//lib/fmt/sha256:sha256"],
-    exported_deps = ["//systems/posting/shared/posting_zone:posting_zone"],
+    exported_deps = [
+        "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_zone:posting_zone",
+    ],
     visibility = ["PUBLIC"],
 )
 
 c_test(
     name = "week_watch_test",
     srcs = ["tests/week_watch_test.c"],
+    deps = [":week_watch"],
+)
+
+c_test(
+    name = "week_watch_order_test",
+    srcs = ["tests/week_watch_order_test.c"],
+    deps = [
+        ":week_watch",
+        "//systems/posting/shared/posting_event_times:order_kit",
+    ],
+)
+
+c_test(
+    name = "week_watch_rules_test",
+    srcs = ["tests/week_watch_rules_test.c"],
     deps = [":week_watch"],
 )

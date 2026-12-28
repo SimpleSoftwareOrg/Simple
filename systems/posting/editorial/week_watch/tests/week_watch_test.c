@@ -5,14 +5,34 @@
 
 enum { KIT_MONDAY = 1800230400, KIT_NOW = KIT_MONDAY, KIT_FRIDAY = KIT_MONDAY + 4 * 86400, KIT_HOUR = 3600 };
 
+static const int64_t KIT_NOW_US = INT64_C(1800230400) * 1000000;
+
 static week_watch_state kit_state;
 static week_watch_change kit_changes[8];
 static const uint8_t kit_post[WEEK_WATCH_ID_BYTES] = {9};
+static uint64_t kit_source;
 
 static void kit_event(uint8_t num, int64_t start_utc, uint8_t status) {
     week_watch_event core = {.start_utc = start_utc, .end_utc = start_utc + KIT_HOUR, .status = status, .brand = 1u};
     core.event_id[0] = num;
-    week_watch_event_core(&kit_state, &core);
+    kit_source += 1u;
+    posting_event_fact fact = {.event_id = core.event_id, .source_seq = kit_source, .time_us = KIT_NOW_US,
+                               .end_utc = core.end_utc, .kind = POSTING_EVENT_CORE};
+    week_watch_event_core(&kit_state, &fact, &core);
+}
+
+static void kit_name(const uint8_t *event_id, const char *name, uint32_t len) {
+    kit_source += 1u;
+    posting_event_fact fact = {.event_id = event_id, .source_seq = kit_source, .time_us = KIT_NOW_US,
+                               .kind = POSTING_EVENT_NAME};
+    week_watch_event_name(&kit_state, &fact, name, len);
+}
+
+static void kit_remove(const uint8_t *event_id) {
+    kit_source += 1u;
+    posting_event_fact fact = {.event_id = event_id, .source_seq = kit_source, .time_us = KIT_NOW_US,
+                               .kind = POSTING_EVENT_REMOVED};
+    week_watch_event_removed(&kit_state, &fact);
 }
 
 static void kit_write(uint8_t text) {
@@ -26,7 +46,7 @@ static void kit_open(void) {
     static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
     memset(&kit_state, 0, sizeof kit_state);
     kit_event(1u, KIT_FRIDAY, WEEK_WATCH_PUBLISHED);
-    week_watch_event_name(&kit_state, first, "Lantern Supper", 14u);
+    kit_name(first, "Lantern Supper", 14u);
     kit_write(1u);
     week_watch_approved(&kit_state, kit_post);
 }
@@ -141,7 +161,7 @@ static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *te
     kit_event(1u, KIT_FRIDAY + KIT_HOUR, WEEK_WATCH_PUBLISHED);
     kit_write(1u);
     CHECK_EQ_U64(test, kit_row(), 1u);
-    week_watch_event_removed(&kit_state, first);
+    kit_remove(first);
     CHECK_EQ_U64(test, kit_row(), 1u);
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_REMOVED);
     week_watch_drop(&kit_state, kit_post);
@@ -151,10 +171,12 @@ static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *te
 static void t_an_event_pushed_out_is_never_removed(ctest_t *test) {
     static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
     kit_open();
-    for (uint8_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) kit_event(num, KIT_FRIDAY + 30 * 86400, WEEK_WATCH_PUBLISHED);
+    for (uint8_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) {
+        kit_event(num, KIT_MONDAY - KIT_HOUR, WEEK_WATCH_PUBLISHED);
+    }
     CHECK_EQ_U64(test, kit_row(), 1u);
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_UNWATCHED);
-    week_watch_event_removed(&kit_state, first);
+    kit_remove(first);
     CHECK_EQ_U64(test, kit_row(), 1u);
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_REMOVED);
 }
