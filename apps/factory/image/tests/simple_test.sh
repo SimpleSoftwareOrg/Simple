@@ -9,7 +9,16 @@ cp -R "$tree" "$work/repo"
 mkdir -p "$work/repo/gate/toolchains/prefetched"
 base="$(git -C "$tree" rev-parse HEAD)"
 printf '# task\n\nBase: %s\n' "$base" > "$work/brief/brief.md"
-printf '%s\n' fake-key-for-tests > "$work/key"
+printf '%s\n' stand-in-for-tests > "$work/key"
+mkdir -p "$work/way/haproxy"
+cp "$(dirname "$(readlink -f "$0")")/stub_way.py" "$work/way/haproxy/ld-linux-x86-64.so.2"
+chmod 755 "$work/way/haproxy/ld-linux-x86-64.so.2"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=made-up -addext subjectAltName=DNS:opencode.ai \
+  -keyout "$work/way/made.key" -out "$work/way/ca.crt" 2> /dev/null
+chmod 644 "$work/way/made.key"
+printf '127.0.0.1 localhost opencode.ai\n' > "$work/way/hosts"
+touch "$work/way/bridge.cfg"
+(cd "$work/way" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("out.sock")')
 cat > "$work/opencode" << 'S'
 #!/usr/bin/env bash
 set -uo pipefail
@@ -38,6 +47,8 @@ check() {
   echo "simple_test: $1 ok"
 }
 inside --env=STUB_PACKAGES="simple//lib/fmt/sha256: simple//apps/factory/app:" --volume="$work/key:/run/factory/model.key:ro" \
+  --volume="$work/way:/run/factory/out:ro" --volume="$work/way/hosts:/etc/hosts:ro" \
+  --tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777 \
   --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent > "$work/out" 2> "$work/err" || { cat "$work/err" >&2; exit 1; }
 told() { jq -r .part.text "$work/out" | sed -n "s/^$1 //p"; }
 check "the clone looks untouched to the agent" 0 "$(told state)"

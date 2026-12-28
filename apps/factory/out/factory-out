@@ -2,7 +2,7 @@
 set -euo pipefail
 set +x
 export PATH=/usr/bin:/bin LC_ALL=C
-usage="usage: factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR] [--login FILE] [--to ADDRESS:PORT --roots FILE] [--make]"
+usage="usage: factory-out --dir DIR --haproxy TREE [--program agy|claude|opencode] [--requests PER_HOUR] [--login FILE] [--to ADDRESS:PORT --roots FILE] [--make]"
 here="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 allowed="$here/allowed.txt"
 inside=/run/factory/out
@@ -38,19 +38,21 @@ words() {
   [[ "$program" =~ ^[a-z]{1,16}$ ]] || die "$usage"
   [[ "$requests" =~ ^[1-9][0-9]{0,6}$ ]] || die "--requests takes a number"
   [[ -z "$to" || "$to" =~ ^[0-9.]+:[0-9]+$ ]] || die "--to takes ADDRESS:PORT"
-  [ -z "$login" ] || [ "$program" = claude ] || die "--login is for --program claude"
+  [ -z "$login" ] || [ "$program" != agy ] || die "--login is for --program claude and --program opencode"
+  [ -n "$login" ] || [ "$program" != opencode ] || die "--program opencode needs --login: the model key stays outside of the box"
   [ -x "$tree/usr/sbin/haproxy" ] && [ -r "$tree/lib/ld-linux-x86-64.so.2" ] || die "no HAProxy with its libraries in $tree"
 }
 takes_login() {
-  local more=""
+  local more="" form='^sk-ant-[A-Za-z0-9_-]{32,500}$'
   [ -n "$login" ] || return 0
   [[ "$login" =~ ^/[A-Za-z0-9._/-]+$ ]] && [ -f "$login" ] && [ -r "$login" ] || die "--login takes the plain absolute path of a file that can be read"
   [[ "$(stat -L -c %a "$login")" = *00 ]] || die "the login file can be read by others: chmod 600 it"
   { IFS= read -r secret || [ -n "$secret" ]; IFS= read -r more || true; } < "$login"
-  [[ -z "$more" && "$secret" =~ ^sk-ant-[A-Za-z0-9_-]{32,500}$ ]] || die "the login file does not hold one token of the known form"
+  [ "$program" != opencode ] || form='^[A-Za-z0-9_-]{16,500}$' secret="${secret#OPENCODE_API_KEY=}"
+  [[ -z "$more" && "$secret" =~ $form ]] || die "the login file does not hold one token of the known form"
 }
 listed() {
-  [ -s "$allowed" ] && ! grep -qvE '^(agy|claude) (GET|POST) [a-z0-9-]+(\.[a-z0-9-]+)+ /[A-Za-z0-9/:._-]+$' "$allowed" || die "allowed.txt is missing, empty or has a wrong line"
+  [ -s "$allowed" ] && ! grep -qvE '^(agy|claude|opencode) (GET|POST) [a-z0-9-]+(\.[a-z0-9-]+)+ /[A-Za-z0-9/:._-]+$' "$allowed" || die "allowed.txt is missing, empty or has a wrong line"
   [ -n "$(rows)" ] || die "allowed.txt has no line for $program"
 }
 rows() {
@@ -191,13 +193,13 @@ program() {
   for file in "$tree"/lib/*; do place "$file" "$dir/box/haproxy/${file##*/}"; done
 }
 stand_in() {
-  if [ -n "$login" ]; then
-    printf 'sk-ant-stand-in-the-login-stays-outside-of-this-box\n' > "$dir/box/claude-token.new"
-    chmod 644 "$dir/box/claude-token.new"
-    mv -f "$dir/box/claude-token.new" "$dir/box/claude-token"
-  else
-    rm -f "$dir/box/claude-token"
-  fi
+  local name=claude-token other=model.key text=sk-ant-stand-in-the-login-stays-outside-of-this-box
+  [ "$program" != opencode ] || name=model.key other=claude-token text=stand-in-the-model-key-stays-outside-of-this-box
+  rm -f "$dir/box/$other"
+  [ -n "$login" ] || { rm -f "$dir/box/$name"; return 0; }
+  printf '%s\n' "$text" > "$dir/box/$name.new"
+  chmod 644 "$dir/box/$name.new"
+  mv -f "$dir/box/$name.new" "$dir/box/$name"
 }
 one_old_log() {
   [ "$(stat -c %s "$log" 2> /dev/null || echo 0)" -le "$most_log" ] || mv -f "$log" "$log.old"

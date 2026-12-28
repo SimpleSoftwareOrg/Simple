@@ -176,7 +176,7 @@ static void add_guards(container_writer *writer, bool offline) {
 
 static void add_login_disk(container_writer *writer, const container_spec *spec) {
     bool login = false;
-    for (uint32_t index = 0; index < spec->mount_count; index++) login = login || container_place_login(spec->mounts[index].target);
+    for (uint32_t index = 0; index < spec->mount_count; index++) login = login || container_place_private(spec->mounts[index].target);
     if (login) add_fixed(writer, container_login_disk, NULL);
 }
 
