@@ -11,9 +11,9 @@ static uint32_t new_line(uint8_t how) {
     kit_fresh(&book);
     kit_night_clear(&night);
     kit_night_event(&night, 1, 5);
-    line = kit_line(&book, how);
+    line = kit_book_line(&book, how);
     kit_rate_said(&book, (kit_rate){.line = line, .since = KIT_NOVEMBER_FIRST, .days = KIT_EVERY_DAY, .cents = 1000});
-    kit_position(&book, line, KIT_NOVEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
     return line;
 }
 

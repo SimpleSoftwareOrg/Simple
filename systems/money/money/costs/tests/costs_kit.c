@@ -11,7 +11,7 @@ void kit_fresh(costs_book *book) {
     memset(book, 0, sizeof *book);
 }
 
-void kit_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number) {
+void kit_book_id(uint8_t identity[MONEY_COSTS_ID_BYTES], uint8_t number) {
     memset(identity, number, MONEY_COSTS_ID_BYTES);
 }
 
@@ -25,7 +25,7 @@ uint32_t kit_line_of(costs_book *book, uint8_t how, uint8_t result) {
     return said.line;
 }
 
-uint32_t kit_line(costs_book *book, uint8_t how) {
+uint32_t kit_book_line(costs_book *book, uint8_t how) {
     return kit_line_of(book, how, MONEY_COSTS_IS_COST);
 }
 
@@ -34,13 +34,13 @@ uint32_t kit_rate_said(costs_book *book, kit_rate said) {
                                  .replaces = said.replaces, .amount_days = said.days, .none_days = said.none_days,
                                  .state = said.state != 0 ? said.state : MONEY_COSTS_RATE_IS_SET,
                                  .vat = said.vat, .estimated = said.estimated};
-    if (said.series != 0) kit_id(fact.series, said.series);
+    if (said.series != 0) kit_book_id(fact.series, said.series);
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) fact.amounts[day] = said.cents;
     costs_book_on_rate_set(book, &kit_head, &fact, kit_no_text);
     return fact.fact;
 }
 
-uint32_t kit_position(costs_book *book, uint32_t line, int32_t since, uint8_t state) {
+uint32_t kit_book_position(costs_book *book, uint32_t line, int32_t since, uint8_t state) {
     money_costs_position_set said = {
         .fact = book->last_fact + 1, .line = line, .since_day = since, .position = KIT_POSITION, .state = state};
     costs_book_on_position_set(book, &kit_head, &said);
@@ -51,7 +51,7 @@ uint32_t kit_usual_on(costs_book *book, uint32_t line, const kit_crew *crew) {
     money_costs_usual_set said = {.fact = book->last_fact + 1, .line = line, .since_day = KIT_NOVEMBER_THURSDAY,
                                   .number = crew->people * MONEY_COSTS_QUARTERS, .days = crew->days,
                                   .state = MONEY_COSTS_USUAL_IS_SET};
-    if (crew->series != 0) kit_id(said.series, crew->series);
+    if (crew->series != 0) kit_book_id(said.series, crew->series);
     costs_book_on_usual_set(book, &kit_head, &said);
     return said.fact;
 }
@@ -78,7 +78,7 @@ uint32_t kit_entry_said(costs_book *book, kit_entry said) {
     money_costs_entry_set fact = {.fact = book->last_fact + 1, .line = said.line, .day = said.day, .replaces = said.replaces,
                                   .amount_cents = said.cents, .part = said.part, .vat = said.vat,
                                   .state = said.state != 0 ? said.state : MONEY_COSTS_ENTRY_REAL};
-    if (said.event != 0) kit_id(fact.event, said.event);
+    if (said.event != 0) kit_book_id(fact.event, said.event);
     if (book->n_entries >= COSTS_ENTRIES_CAP) return fact.fact;
     book->entry[book->n_entries] = (costs_entry){.said = fact};
     book->n_entries++;
@@ -86,7 +86,7 @@ uint32_t kit_entry_said(costs_book *book, kit_entry said) {
     return fact.fact;
 }
 
-uint32_t kit_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count) {
+uint32_t kit_book_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count) {
     money_costs_bill_set said = {.fact = book->last_fact + 1, .line = line, .invoice = book->last_fact + 1, .count = count};
     costs_bill *bill;
     if (book->n_bills >= COSTS_BILLS_CAP || count > MONEY_COSTS_ROWS_MAX) return said.fact;
@@ -110,9 +110,9 @@ void kit_withdraw(costs_book *book, uint32_t line, uint32_t bill) {
     }
 }
 
-money_costs_bill_row kit_row(int32_t day, uint8_t event, uint8_t part, int64_t cents) {
+money_costs_bill_row kit_book_row(int32_t day, uint8_t event, uint8_t part, int64_t cents) {
     money_costs_bill_row row = {.day = day, .part = part, .cents = cents};
-    if (event != 0) kit_id(row.event, event);
+    if (event != 0) kit_book_id(row.event, event);
     return row;
 }
 
@@ -127,8 +127,8 @@ void kit_night_event(kit_night *night, uint8_t event, uint8_t series) {
     if (night->around.n_events >= 2) return;
     added = &night->events[night->around.n_events];
     night->around.n_events++;
-    kit_id(added->event, event);
-    if (series != 0) kit_id(added->series, series);
+    kit_book_id(added->event, event);
+    if (series != 0) kit_book_id(added->series, series);
 }
 
 void kit_night_shift(kit_night *night, uint8_t event, uint32_t person, int64_t pay_cents) {
@@ -136,7 +136,7 @@ void kit_night_shift(kit_night *night, uint8_t event, uint32_t person, int64_t p
     if (night->around.n_shifts >= 4) return;
     added = &night->shifts[night->around.n_shifts];
     night->around.n_shifts++;
-    kit_id(added->event, event);
+    kit_book_id(added->event, event);
     added->person = person;
     added->pay_cents = pay_cents;
     added->has_pay = pay_cents >= 0;
@@ -146,6 +146,6 @@ void kit_night_shift(kit_night *night, uint8_t event, uint32_t person, int64_t p
 
 costs_source kit_source(const costs_book *book, const kit_night *night, const kit_spot *spot) {
     costs_place place = {.line = spot->line, .day = spot->day, .part = spot->part};
-    if (spot->event != 0) kit_id(place.event, spot->event);
+    if (spot->event != 0) kit_book_id(place.event, spot->event);
     return costs_source_of(book, &place, &night->around);
 }

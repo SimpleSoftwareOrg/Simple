@@ -48,9 +48,9 @@ static bool refused_as(const money_costs_entry_set *said, uint8_t why) {
 
 static void three_lines(void) {
     kit_fresh(&book);
-    (void)kit_line(&book, MONEY_COSTS_PER_NIGHT);
-    (void)kit_line(&book, MONEY_COSTS_PER_PERSON_EVENT);
-    (void)kit_line(&book, MONEY_COSTS_PER_MONTH);
+    (void)kit_book_line(&book, MONEY_COSTS_PER_NIGHT);
+    (void)kit_book_line(&book, MONEY_COSTS_PER_PERSON_EVENT);
+    (void)kit_book_line(&book, MONEY_COSTS_PER_MONTH);
 }
 
 static void t_the_figures_are_bounded(ctest_t *test) {
@@ -83,7 +83,7 @@ static void t_the_place_fits_the_line(ctest_t *test) {
     said = entry_of(1, 2, NIGHT, 1);
     CHECK(test, refused_as(&said, COSTS_ENTRY_EVENT_MISSING));
     said = entry_of(1, 1, NIGHT, 1);
-    kit_id(said.event, 7);
+    kit_book_id(said.event, 7);
     CHECK(test, refused_as(&said, COSTS_ENTRY_EVENT_UNWANTED));
     said = entry_of(1, 3, MONTH + 1, 1);
     CHECK(test, refused_as(&said, COSTS_ENTRY_NOT_MONTH_START));
@@ -143,10 +143,10 @@ static void t_a_taking_back_stands_where_its_entry_stands(ctest_t *test) {
 }
 
 static void t_a_bill_and_a_full_book_refuse(ctest_t *test) {
-    money_costs_bill_row row = kit_row(NIGHT, 0, 0, 100);
+    money_costs_bill_row row = kit_book_row(NIGHT, 0, 0, 100);
     money_costs_entry_set said = entry_of(1, 1, NIGHT, 5);
     three_lines();
-    (void)kit_bill(&book, 1, &row, 1);
+    (void)kit_book_bill(&book, 1, &row, 1);
     CHECK(test, refused_as(&said, COSTS_ENTRY_BILLED));
     three_lines();
     book.n_entries = COSTS_ENTRIES_CAP;

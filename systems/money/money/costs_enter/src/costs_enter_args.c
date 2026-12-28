@@ -52,7 +52,7 @@ static bool read_part(costs_enter_call *call) {
     args_field field = {.name = "part", .wrong = "part: a whole number from 0 to 255.", .low = 0, .high = UINT8_MAX};
     int64_t part = 0;
     (void)args_i64(call->work.input->reader, &field, &part);
-    call->said.part = (uint8_t)(part & UINT8_MAX);
+    call->said.part = (part & UINT8_MAX);
     return !failing(call);
 }
 
@@ -77,7 +77,7 @@ static bool read_number(costs_enter_call *call) {
                               (int64_t)(MONEY_COSTS_NUMBER_MAX / MONEY_COSTS_QUARTERS) * 100, &hundredths))
         return false;
     if (hundredths % COSTS_ENTER_HUNDREDTHS_PER_QUARTER != 0) return fail(call, "number: whole quarters, such as 2.5.");
-    call->said.number = (uint32_t)(hundredths / COSTS_ENTER_HUNDREDTHS_PER_QUARTER);
+    call->said.number = ((hundredths / COSTS_ENTER_HUNDREDTHS_PER_QUARTER) & UINT32_MAX);
     call->said.has_number = 1;
     return true;
 }
@@ -86,7 +86,7 @@ static bool read_vat(costs_enter_call *call) {
     int64_t vat = 0;
     if (!given(call, "vat")) return fail(call, "vat: required, the percent contained in the amount, 0 for none.");
     if (!costs_ask_hundredths(&call->work, "vat", MONEY_COSTS_VAT_MAX, &vat)) return false;
-    call->said.vat = (uint16_t)vat;
+    call->said.vat = (vat & UINT16_MAX);
     return true;
 }
 

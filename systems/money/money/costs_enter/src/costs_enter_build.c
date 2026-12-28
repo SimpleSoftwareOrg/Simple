@@ -101,7 +101,7 @@ bool costs_enter_build(costs_enter_call *call) {
     if (!call->work.back && !amount_shown_at_the_yes(call)) return false;
     call->said.fact = costs_entry_last(book) + 1u;
     call->said.person = call->work.input->person;
-    call->said.reason_bytes = (uint16_t)(call->reason.len & UINT16_MAX);
+    call->said.reason_bytes = (call->reason.len & UINT16_MAX);
     if (same_as_stored(call)) {
         costs_ask_unchanged(&call->work);
         return false;
