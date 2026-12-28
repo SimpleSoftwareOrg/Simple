@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "keystore",
+    srcs = [],
+    headers = ["keystore.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/drv/loop:loop",
+        "//lib/fmt/keybook:keybook",
+        "//lib/io/posix_unix:posix_unix",
+    ],
+    visibility = ["PUBLIC"],
+)
