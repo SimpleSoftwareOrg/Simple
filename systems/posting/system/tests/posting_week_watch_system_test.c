@@ -40,7 +40,8 @@ static void weekly_compose(ctest_t *test, uint16_t flags, uint8_t draft_first) {
     (void)snprintf(args, sizeof args, "{\"key\":\"week\",\"channel\":1,\"lang\":\"en\",\"brand\":1,\"start_utc\":%lld,"
                    "\"text\":\"Winter Show on Friday\"}", (long long)WEEKLY_MONDAY);
     CHECK(test, approval_kit_tool(test, WEEKLY_COMPOSE, args));
-    CHECK(test, approval_kit_says("watched: a change to an event of 2027-01-14 to 2027-01-20 is listed in alerts"));
+    CHECK(test, approval_kit_says("followed: a change to an event of 2027-01-14 to 2027-01-20 holds this post until it is approved again,"
+                                  " and is listed in alerts"));
     post = weekly_post();
     CHECK(test, post != NULL);
     if (post == NULL) return;
@@ -69,9 +70,12 @@ static void t_a_move_between_writing_and_approval_is_named(ctest_t *test) {
     approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
     CHECK(test, weekly_tool(test, POSTING_TOOL_SHOW, ""));
     CHECK(test, approval_kit_says("Winter Show: was Friday, 15 January 2027 at 12:00, now Friday, 15 January 2027 at 13:00"));
+    CHECK(test, approval_kit_says("week: Simple follows the events from Thursday, 14 January 2027 to Wednesday, 20 January 2027 for this post, no others."
+                                  " Changed since this text was written or approved: Winter Show: was "));
     weekly_approve(test);
-    CHECK(test, approval_kit_says("Changed in its week since this text was written: Winter Show: was "));
-    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
+    CHECK(test, approval_kit_says("Simple follows the events from Thursday, 14 January 2027 to Wednesday, 20 January 2027 for this post, no others."));
+    CHECK(test, approval_kit_says(" Changed since this text was written or approved: Winter Show: was "));
+    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") == NULL);
 }
 
 static bool weekly_alert_says(ctest_t *test, const char *needle) {
@@ -94,15 +98,15 @@ static void weekly_more(ctest_t *test, uint32_t number, int64_t start_utc) {
 static void t_a_thirty_third_post_is_never_silent_and_a_passed_week_makes_room(ctest_t *test) {
     weekly_compose(test, 0u, 0u);
     for (uint32_t number = 1u; number < 32u; number++) weekly_more(test, number, WEEKLY_MONDAY + 86400);
-    CHECK(test, approval_kit_says("watched: a change to an event of "));
+    CHECK(test, approval_kit_says("followed: a change to an event of "));
     CHECK(test, !weekly_alert_says(test, "events are not watched for"));
     weekly_more(test, 32u, WEEKLY_MONDAY + 86400);
-    CHECK(test, approval_kit_says("events of these days are not watched for this post: "));
+    CHECK(test, approval_kit_says("holds this post until it is approved again (alerts cannot name the event: 32 other posts are listed)"));
     CHECK(test, weekly_alert_says(test, "events are not watched for 1 hand-written post(s)"));
     CHECK_EQ_I64(test, posting_bench_tick(approval_kit_bench(), 7 * 86400), EVSTEP_DONE);
     approval_kit_event(test, WEEKLY_NEXT_MONTH, WEEKLY_PUBLISHED);
     weekly_more(test, 33u, WEEKLY_NEXT_MONTH);
-    CHECK(test, approval_kit_says("watched: a change to an event of "));
+    CHECK(test, approval_kit_says("followed: a change to an event of "));
 }
 
 static void weekly_publish(ctest_t *test);
@@ -119,7 +123,7 @@ static void t_a_planned_text_is_not_let_out_before_it_is_read(ctest_t *test) {
     weekly_approve(test);
     CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
     CHECK(test, weekly_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
-    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    approval_kit_other_brand_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
     CHECK(test, !weekly_row_opens_first(test));
     weekly_publish(test);
     CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), 1u, 0u), EVSTEP_DONE);
@@ -128,8 +132,7 @@ static void t_a_planned_text_is_not_let_out_before_it_is_read(ctest_t *test) {
 }
 
 static void t_a_move_and_back_closes_the_row(ctest_t *test) {
-    weekly_compose(test, 0u, 0u);
-    weekly_approve(test);
+    weekly_publish(test);
     approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
     approval_kit_event(test, APPROVAL_KIT_START, WEEKLY_PUBLISHED);
@@ -308,17 +311,20 @@ static void t_the_line_names_a_new_end_and_a_new_name(ctest_t *test) {
     CHECK(test, approval_kit_says(", and now called Lantern Supper"));
 }
 
-static void t_a_move_after_the_approval_holds_nothing(ctest_t *test) {
+static void t_a_move_after_the_approval_takes_the_yes(ctest_t *test) {
     weekly_compose(test, 0u, 0u);
     weekly_read(test, 0u);
     CHECK(test, weekly_give(test, 0u));
     CHECK(test, weekly_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
     approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
-    CHECK(test, !weekly_give(test, 0u));
-    CHECK(test, approval_kit_says("approved already"));
     approval_kit_run_to_call(test);
-    CHECK_EQ_U64(test, approval_kit_calls(), 1);
-    CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
+    CHECK_EQ_U64(test, approval_kit_calls(), 0);
+    CHECK(test, strstr(weekly_alerts(test), "kind=approval_lost") != NULL);
+    CHECK(test, approval_kit_says("Winter Show: was Friday, 15 January 2027 at 12:00, now ") && !approval_kit_says("kind=week_changed"));
+    CHECK(test, !weekly_give(test, 0u));
+    weekly_read(test, 1u);
+    CHECK(test, weekly_give(test, 1u));
+    CHECK(test, strstr(weekly_alerts(test), "kind=approval_lost") == NULL);
 }
 
 static void t_a_change_of_another_brand_is_listed_with_its_brand(ctest_t *test) {
@@ -427,7 +433,7 @@ static void weekly_two_posts(ctest_t *test, weekly_shut how, const char *when) {
     if (how != WEEKLY_DISABLED) weekly_close(test, how);
     weekly_second(test, when);
     if (how == WEEKLY_DISABLED) weekly_close(test, how);
-    approval_kit_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
+    approval_kit_other_brand_event(test, WEEKLY_LATER, WEEKLY_PUBLISHED);
 }
 
 static void weekly_nothing_leaves_unread(ctest_t *test, weekly_shut how, const char *when) {
@@ -483,7 +489,7 @@ CTEST_SUITE("posting_week_watch_system",
             {"without_the_line_the_sheet_is_the_one_from_before", t_without_the_line_the_sheet_is_the_one_from_before},
             {"a_second_move_ends_the_sheet_that_already_had_a_line", t_a_second_move_ends_the_sheet_that_already_had_a_line},
             {"time_alone_changes_neither_line_nor_hash", t_time_alone_changes_neither_line_nor_hash},
-            {"a_move_after_the_approval_holds_nothing", t_a_move_after_the_approval_holds_nothing},
+            {"a_move_after_the_approval_takes_the_yes", t_a_move_after_the_approval_takes_the_yes},
             {"approve_period_takes_the_same_sheet_only", t_approve_period_takes_the_same_sheet_only},
             {"the_line_names_a_new_end_and_a_new_name", t_the_line_names_a_new_end_and_a_new_name},
             {"a_thirty_third_post_is_never_silent_and_a_passed_week_makes_room",

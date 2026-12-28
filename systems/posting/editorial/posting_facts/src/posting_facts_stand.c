@@ -82,12 +82,10 @@ static core_str_t number_of(const posting_view_facts *facts, const post_stand *s
 }
 
 static bool put_week_of_a_waiting_post(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    static const lost_words_step READ = {.action = "show", .sends = POSTING_SENDS,
-                                         .todo = "read the post: if its text is now wrong, call withdraw, then edit, approve and schedule;"
-                                                 " if it is still right, leave it as it is"};
-    const bool is_waiting = entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE;
-    if (!is_waiting || posting_facts_is_online(facts, entry->post_id)) return false;
-    posting_answer_lines_put_step(buf, &READ, entry->post_id);
+    const post_known_books books = posting_facts_books(facts);
+    const lost_words_step *step = post_known_week_step(&books, entry);
+    if (step == NULL || posting_facts_is_online(facts, entry->post_id)) return false;
+    posting_answer_lines_put_step(buf, step, entry->post_id);
     return true;
 }
 
