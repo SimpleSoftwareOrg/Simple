@@ -60,6 +60,7 @@ lost_words_step posting_facts_next(const posting_view_facts *facts, const posts_
     if (!need_words_lacks_part(need)) return posting_facts_text_next(facts, entry);
     step.action = need_words_action(need);
     step.todo = need_words_do(need);
+    step.sends = need_words_sends(need);
     return step;
 }
 

@@ -125,6 +125,7 @@ void advice_check_pair_slice(ctest_t *test, const char *start, const char *first
 void advice_check_stories(ctest_t *test, const char *const *stories, size_t count);
 void advice_check_followed_history(ctest_t *test, const char *history, uint32_t delay_s);
 void advice_check_followed_slice(ctest_t *test, const char *start, const char *firsts, const char *seconds);
+void advice_run_followed_pairs(ctest_t *test, const char *start, const char *firsts);
 void advice_check_followed_stories(ctest_t *test, const char *const *stories, size_t count);
 void advice_run_followed_way(ctest_t *test, advice_context *context, const advice_way *way);
 
