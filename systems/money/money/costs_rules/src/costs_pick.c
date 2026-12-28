@@ -80,11 +80,11 @@ static void pick_entries(const costs_book *book, const pick_days *days, costs_pi
     count_entries(book, days, picked);
     starts_from_counts(picked->entry_from);
     memcpy(next, picked->entry_from, sizeof next);
-    for (uint32_t index = 0; index < stored_entries(book); index++) {
+    for (uint16_t index = 0; index < stored_entries(book); index++) {
         uint32_t line;
         if (picked->skipped[index] != 0) continue;
         line = book->entry[index].said.line;
-        picked->entry[next[line]] = (uint16_t)index;
+        picked->entry[next[line]] = index;
         next[line]++;
     }
 }
@@ -97,11 +97,11 @@ static void pick_bills(const costs_book *book, const pick_days *days, costs_pick
     }
     starts_from_counts(picked->bill_from);
     memcpy(next, picked->bill_from, sizeof next);
-    for (uint32_t index = 0; index < stored_bills(book); index++) {
+    for (uint16_t index = 0; index < stored_bills(book); index++) {
         uint32_t line;
         if (picked->wanted[index] == 0) continue;
         line = book->bill[index].said.line;
-        picked->bill[next[line]] = (uint16_t)index;
+        picked->bill[next[line]] = index;
         next[line]++;
     }
 }
