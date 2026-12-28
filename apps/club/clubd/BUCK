@@ -16,6 +16,8 @@ c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", 
 
 c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 24576)
 
+c_embed(name = "club_emoji", src = "page/emoji.js", symbol = "clubd_club_emoji", max_bytes = 4096)
+
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 
 c_embed(name = "club_style_wide", src = "page/club_wide.css", symbol = "clubd_club_style_wide", max_bytes = 8192)
@@ -58,6 +60,7 @@ c_library(
     ],
     deps = [
         "//apps/club/clubd/plan:plan",
+        ":club_emoji",
         ":club_script",
         ":club_page",
         ":club_style",
@@ -619,13 +622,14 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/view/drawnsigns:drawnsigns"],
+    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/view/drawnsigns:drawnsigns"],
 )
 
 c_test(
     name = "page_test",
     srcs = ["tests/page_test.c"],
     deps = [
+        ":club_emoji",
         ":club_page",
         ":club_script",
         ":club_style",
