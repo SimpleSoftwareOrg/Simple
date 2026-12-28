@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { CONTAINER_FIRST_PLACE = 1, CONTAINER_SECOND_PLACE = 2 };
+enum { CONTAINER_FIRST_PLACE = 1, CONTAINER_SECOND_PLACE = 2, CONTAINER_LAST_PLACE = 4, CONTAINER_BESIDE = 3 };
 
 enum {
     CONTAINER_MOUNTS_MAX = 7,
@@ -69,7 +69,6 @@ typedef struct container_fill {
 } container_fill;
 
 extern const char container_run_program[];
-extern const char container_second_program[];
 extern const char container_kill_program[];
 
 const char *container_program_of(uint8_t place);

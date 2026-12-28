@@ -69,7 +69,7 @@ bool loopissue_is_decision(core_str_t comment);
 void loopissue_put_text(const loopissue *issue, const loopconf *conf, core_buf_t *into);
 void loopissue_read_needs(core_str_t body, core_str_t repo, loopissue_needs *needs);
 loopissue_fit loopissue_judge(const loopissue *issue, const loopconf *conf, bool ours, core_buf_t *why);
-bool loopissue_waits_for_pull(const loopissue *issue, const loopissue_pulls *pulls, core_buf_t *why);
-bool loopissue_waits_for_neighbour(const loopissue *issue, const loopissue_neighbours *neighbours, core_buf_t *why);
+const loopissue_pull *loopissue_waits_for_pull(const loopissue *issue, const loopissue_pulls *pulls, core_buf_t *why);
+const loopissue_neighbour *loopissue_waits_for_neighbour(const loopissue *issue, const loopissue_neighbours *neighbours, core_buf_t *why);
 
 #endif

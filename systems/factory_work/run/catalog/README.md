@@ -290,8 +290,8 @@ not bounded, because the refusal is an answer to a person. A start in `run.asked
 before it has none, and its runs have no step limit. `run.limits.reached {run_id, most, limit}` says that a run was stopped
 because of a limit; limit 1 is the steps. The types are in `run/catalog_records/run_limit_records.h`.
 
-`run.place.set {run_id, place}` says which of the two places (1 or 2) a run takes, in the step that takes its start,
-beside `run.limits.set`. `run.order` sends it only for place 2: a run without one has place 1, so also every run of a log
+`run.place.set {run_id, place}` says which of the four places (1 to 4) a run takes, in the step that takes its start,
+beside `run.limits.set`. `run.order` sends it only for places 2 to 4: a run without one has place 1, so also every run of a log
 from before it, and with one run at a time the log never holds the kind.
 
 ### The disk entries

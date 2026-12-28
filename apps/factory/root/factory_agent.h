@@ -37,8 +37,8 @@ typedef struct factory_agent {
     char login[CLONE_ROWS_PATH_MAX + 1];
     char out[CLONE_ROWS_PATH_MAX + 1];
     char hosts[CLONE_ROWS_PATH_MAX + 1];
-    char second_out[CLONE_ROWS_PATH_MAX + 1];
-    char second_hosts[CLONE_ROWS_PATH_MAX + 1];
+    char beside_out[CONTAINER_BESIDE][CLONE_ROWS_PATH_MAX + 1];
+    char beside_hosts[CONTAINER_BESIDE][CLONE_ROWS_PATH_MAX + 1];
     char toolchains[CONTAINER_PATH_MAX + 1];
     char scan[CLONE_ROWS_PATH_MAX + 1];
     char said[CLONE_ROWS_PATH_MAX + 1];
@@ -46,7 +46,7 @@ typedef struct factory_agent {
     char model[FACTORY_AGENT_MODEL_BYTES];
     const char *command[FACTORY_AGENT_WORDS];
     container_mount mounts[CONTAINER_MOUNTS_MAX];
-    container_mount second_mounts[CONTAINER_MOUNTS_MAX];
+    container_mount beside_mounts[CONTAINER_BESIDE][CONTAINER_MOUNTS_MAX];
     uint32_t mount_count;
     bool real;
     bool agy;
@@ -55,7 +55,7 @@ typedef struct factory_agent {
 typedef struct factory_agent_box {
     const char *image;
     container_mount mounts[CONTAINER_MOUNTS_MAX];
-    container_mount second_mounts[CONTAINER_MOUNTS_MAX];
+    container_mount beside_mounts[CONTAINER_BESIDE][CONTAINER_MOUNTS_MAX];
     uint32_t mount_count;
     uint32_t reserved;
 } factory_agent_box;
@@ -72,10 +72,10 @@ extern const char factory_agent_model_setting[];
 const char *factory_agent_refusal(factory_agent *agent, const factory_agent_settings *given,
                                   const factory_agent_places *places);
 container_spec factory_agent_spec(const factory_agent *agent);
-container_spec factory_agent_second(const factory_agent *agent);
+container_spec factory_agent_beside(const factory_agent *agent, uint32_t index);
 void factory_agent_box_of(const factory_agent *agent, const char *image, const char *tools, factory_agent_box *box);
 container_spec factory_agent_box_spec(const factory_agent *agent, const factory_agent_box *box);
-container_spec factory_agent_box_second(const factory_agent *agent, const factory_agent_box *box);
+container_spec factory_agent_box_beside(const factory_agent *agent, const factory_agent_box *box, uint32_t index);
 scan_rows_spec factory_agent_scan(const factory_agent *agent, const char *blobs);
 said_rows_spec factory_agent_said(const factory_agent *agent, const char *blobs);
 disk_rows_spec factory_agent_disk(const factory_agent *agent, const char *work, const char *roots);

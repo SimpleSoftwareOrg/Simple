@@ -32,9 +32,6 @@ static const char run_screen_again[] = " Retry starts the issue again, Discard r
 static const char *const run_screen_stages[] = {"the run", "writing the brief", "cloning", "the run", "collecting the result",
                                                 "publishing", "discarding"};
 
-static const char run_screen_busy_one[] = "One run is at work. The form and the open issues come back here when it has ended.";
-static const char run_screen_busy_two[] = "Two runs are at work. The form and the open issues come back here when one has ended.";
-
 static const char *const run_screen_whys[] = {
     "",
     "",
@@ -61,7 +58,7 @@ bool run_screen_full(const run_screen_sight *sight) {
 uint32_t run_screen_earlier(const run_screen_sight *sight) {
     const run_ledger_row *newest = run_screen_row(sight);
     uint32_t others = newest == NULL ? 0u : sight->ledger->used - 1u;
-    if (newest != NULL && run_ledger_second(sight->ledger) != NULL) others--;
+    if (newest != NULL) others -= run_ledger_others_at_work(sight->ledger);
     return others < RUN_SCREEN_EARLIER_MAX ? others : RUN_SCREEN_EARLIER_MAX;
 }
 
@@ -354,7 +351,7 @@ void run_screen_say_listing(core_buf_t *into, const run_screen_sight *sight) {
     const run_issues_book *book = sight == NULL ? NULL : sight->issues;
     if (book == NULL) return;
     if (run_screen_full(sight)) {
-        run_words_put(into, run_ledger_working(sight->ledger) > 1u ? run_screen_busy_two : run_screen_busy_one);
+        run_say_busy(into, run_ledger_working(sight->ledger));
         return;
     }
     if (run_screen_row(sight) == NULL) run_words_put(into, "No run yet: choose an issue and press Start. ");

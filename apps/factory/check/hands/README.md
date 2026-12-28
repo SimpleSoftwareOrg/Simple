@@ -27,8 +27,8 @@ factory-hands compare OLD NEW
 First line `factory-hands 1`, last line `end BLOCKS`. Without the last line a list is cut off
 and refused. `list` emits blocks for two invented neutral setting sets: `least` and `all`. Both
 sets set `.repository` to `owner/repo`. `all` enables `offline`, `env_file`, toolchains mount,
-login/out/hosts mounts (7 mounts: `/data/out/1/box` for `docker`, `/data/out/2/box` for
-`docker-2`, each with `hosts` beside it), extra disk roots, and `bare`.
+login/out/hosts mounts (7 mounts: `/data/out/1/box` for `docker`, `/data/out/2/box` to `/data/out/4/box` for
+`docker-2` to `docker-4`, each with `hosts` beside it), extra disk roots, and `bare`.
 
 ```
 program NAME set SET seq SEQ times TIMES arguments ARGS environment ENVS credential no limits MEM CPU NPROC UNTRUSTED

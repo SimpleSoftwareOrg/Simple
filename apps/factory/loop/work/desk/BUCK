@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_library")
 c_library(
     name = "desk",
     srcs = [
+        "src/loopwork_cause.c",
         "src/loopwork_factory.c",
         "src/loopwork_github.c",
         "src/loopwork_say.c",

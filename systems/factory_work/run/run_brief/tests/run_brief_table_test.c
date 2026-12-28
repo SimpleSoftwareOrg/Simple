@@ -152,8 +152,8 @@ static void t_a_run_without_a_place_for_its_note_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, run_brief_note_room(&table, RUN), 1u);
     CHECK_EQ_U64(test, run_brief_note_room(&table, OTHER), 0u);
     CHECK_EQ_U64(test, run_brief_note_room(&table, 0u), RUN_BRIEF_NOTES);
-    table.notes[0].run_id = OTHER;
-    CHECK_EQ_U64(test, run_brief_note_room(&table, OTHER + 1u), RUN_BRIEF_NOTES);
+    for (uint32_t index = 0; index < RUN_BRIEF_NOTES; index++) table.notes[index].run_id = OTHER + index;
+    CHECK_EQ_U64(test, run_brief_note_room(&table, OTHER + RUN_BRIEF_NOTES), RUN_BRIEF_NOTES);
 }
 
 CTEST_SUITE("run_brief_table",

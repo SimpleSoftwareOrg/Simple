@@ -16,11 +16,15 @@ typedef struct view_money_sheet_read {
     int64_t now_utc;
     int32_t night;
     bool lead;
-    uint8_t reserved[3];
+    bool way_to_costs;
+    bool costs_page;
+    uint8_t reserved[1];
 } view_money_sheet_read;
 
 extern const rows_table view_money_sheet_night_table;
+extern const rows_table view_money_sheet_tips_table;
 
 bool view_money_sheet_night_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
+bool view_money_sheet_tips_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 
 #endif

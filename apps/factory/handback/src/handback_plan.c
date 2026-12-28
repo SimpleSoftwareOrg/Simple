@@ -32,7 +32,7 @@ static const clock_tick plan_tick = {.at_s = 1, .asked_s = 1};
 static const ui_opened plan_opened = {.conn = PLAN_CONN};
 static const ui_viewer plan_viewer = {.conn = PLAN_VIEWER_CONN, .person = 1, .way = UI_WAY_LOCAL, .how = UI_HOW_SETTINGS};
 static const ui_closed plan_closed = {.conn = PLAN_CONN, .reason = UI_CLOSED_PEER_GONE};
-static const run_limit plan_limit = {.runs = RUN_RUNS_DEFAULT};
+static const run_limit plan_limit = {.runs = RUN_RUNS_MAX};
 static const plan_start plan_starts = {.action = {.conn = PLAN_CONN, .bytes = PLAN_START_BYTES},
                                   .line = "{\"version\":\"1.0\",\"action\":{\"name\":\"start\",\"surfaceId\":\"run\","
                                           "\"sourceComponentId\":\"run_start\",\"timestamp\":\"1970-01-01T00:00:01.000Z\",\"context\":{\"issue\":\"576\"}}}"};

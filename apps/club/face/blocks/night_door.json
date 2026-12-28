@@ -4,7 +4,7 @@
   "says": "The tickets of one night by price, and the visitors.",
   "family": "money",
   "need": ["owner"],
-  "pages": ["money_night"],
+  "pages": ["money_night", "sold_night"],
   "needs_place": "night",
   "self_titled": false,
   "quiet": false,

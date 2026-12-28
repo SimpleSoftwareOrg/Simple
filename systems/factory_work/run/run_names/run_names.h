@@ -12,10 +12,10 @@ enum {
 };
 
 extern const char run_names_docker[];
-extern const char run_names_docker_second[];
 extern const char run_names_docker_kill[];
 extern const char run_names_work_dir[];
 
+const char *run_names_docker_of(uint8_t place);
 size_t run_names_decimal(uint64_t value, char *out);
 
 #endif

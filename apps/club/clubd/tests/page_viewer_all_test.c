@@ -123,8 +123,9 @@ static const all_page all_day[] = {{"/",
      "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
      "_.title _.as_of _.again nav.route b7._title b7.nights.none.text b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
      "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
-     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
-     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b41._title "
+     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
+     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b2.night.rows.sides.id b2.night.rows.sides.to "
+     "b2.night.rows.sides.text b41._title "
      "b41.money.rows.notes.text"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
@@ -168,7 +169,8 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.calm.text b41._title "
+     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.calm.text b2.night.rows.sides.id "
+     "b2.night.rows.sides.to b2.night.rows.sides.text b41._title "
      "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
 
 static bool all_says_no_pay(void) {
@@ -311,10 +313,10 @@ static const all_page all_drawn[] = {
      "text id id id text to text; my_shifts: id id title day_words time_words position to text id day_words time_words "
      "position text; next_nights: id to day_short title_short end_words; "},
     {"/nights",
-     "earlier_nights: day_words id to title_short; coming: id to day_short title_short end_words text text text; "},
+     "earlier_nights: id to day_short title_short end_words; coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id; night_money: amount text name amount text name amount text open words; "},
+     "text id text text id id id id to text; night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",

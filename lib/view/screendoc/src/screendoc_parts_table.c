@@ -31,12 +31,14 @@ const uint32_t screendoc_icon_count = 23;
 
 static const char *const text_variant[] = {"body", "caption"};
 static const char *const text_jui_tone[] = {"quiet", "accent", "success", "warning", "error"};
+static const char *const text_jui_size[] = {"title", "figure"};
 static const screendoc_setting text_settings[] = {
     {.name = "text", .kind = SCREENDOC_WORDS, .needed = true},
     {.name = "variant", .kind = SCREENDOC_CHOICE, .choices = text_variant, .choice_count = 2},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
     {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = text_jui_tone, .choice_count = 5},
     {.name = "juiStrong", .kind = SCREENDOC_FLAG},
+    {.name = "juiSize", .kind = SCREENDOC_CHOICE, .choices = text_jui_size, .choice_count = 2},
 };
 
 static const char *const image_fit[] = {"contain", "cover"};
@@ -106,7 +108,7 @@ static const screendoc_setting description_item_settings[] = {
 };
 
 const screendoc_kind screendoc_kinds[] = {
-    {.name = "Text", .settings = text_settings, .setting_count = 5},
+    {.name = "Text", .settings = text_settings, .setting_count = 6},
     {.name = "Image", .settings = image_settings, .setting_count = 5},
     {.name = "Icon", .settings = icon_settings, .setting_count = 3},
     {.name = "Row", .settings = row_settings, .setting_count = 4},

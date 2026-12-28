@@ -4,6 +4,57 @@
 
 #include "apps/club/face/looks.h"
 
+static const char face_block_post_document[] =
+    "{\"surfaceId\":\"post\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{"
+    "\"extensions\":{\"simple_screen\":{\"title\":\"One post\",\"icon\":\"info\",\"sources\":{\"post\":{\"read\":\"posting.on"
+    "e_post\",\"args\":{\"post\":{\"param\":\"thing\"}},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Colu"
+    "mn\",\"children\":[\"l\",\"p\"]},{\"id\":\"l\",\"component\":\"Column\",\"children\":{\"path\":\"/post/none\",\"componen"
+    "tId\":\"m\"}},{\"id\":\"m\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"p\",\"c"
+    "omponent\":\"Column\",\"children\":{\"path\":\"/post/rows\",\"componentId\":\"q\"}},{\"id\":\"q\",\"component\":\"Column"
+    "\",\"children\":[\"a\",\"e\",\"i\",\"w\",\"o\",\"h\",\"j\",\"k\",\"u\",\"v\",\"x\",\"f\",\"r\",\"n\",\"b\",\"c\",\"foot"
+    "\"]},{\"id\":\"a\",\"component\":\"Column\",\"children\":{\"path\":\"state_bad\",\"componentId\":\"d\"}},{\"id\":\"d\","
+    "\"component\":\"Row\",\"children\":[\"a2\",\"a3\"]},{\"id\":\"a2\",\"component\":\"Icon\",\"name\":\"error\",\"juiTone\""
+    ":\"error\"},{\"id\":\"a3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"text\":{\"@path\":\"text"
+    "\"}},{\"id\":\"e\",\"component\":\"Column\",\"children\":{\"path\":\"state_asks\",\"componentId\":\"g\"}},{\"id\":\"g\","
+    "\"component\":\"Row\",\"children\":[\"e2\",\"e3\"]},{\"id\":\"e2\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone"
+    "\":\"warning\"},{\"id\":\"e3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"warning\",\"text\":{\"@path\":"
+    "\"text\"}},{\"id\":\"i\",\"component\":\"Column\",\"children\":{\"path\":\"state_calm\",\"componentId\":\"s\"}},{\"id\":"
+    "\"s\",\"component\":\"Row\",\"children\":[\"i2\",\"i3\"]},{\"id\":\"i2\",\"component\":\"Icon\",\"name\":\"info\",\"juiT"
+    "one\":\"quiet\"},{\"id\":\"i3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\""
+    "text\"}},{\"id\":\"w\",\"component\":\"Column\",\"children\":{\"path\":\"warnings\",\"componentId\":\"t\"}},{\"id\":\"t"
+    "\",\"component\":\"Row\",\"children\":[\"w2\",\"w3\"]},{\"id\":\"w2\",\"component\":\"Icon\",\"name\":\"warning\",\"juiT"
+    "one\":\"error\"},{\"id\":\"w3\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\",\"weight\":1,\"text\":"
+    "{\"@path\":\"text\"}},{\"id\":\"o\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"way\"}},{\"id\":\""
+    "h\",\"component\":\"Column\",\"children\":{\"path\":\"hints\",\"componentId\":\"h1\"}},{\"id\":\"h1\",\"component\":\"Te"
+    "xt\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"j\",\"component\":\"Text\",\"ju"
+    "iTone\":\"quiet\",\"text\":\"The text of the post\"},{\"id\":\"k\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":"
+    "{\"@path\":\"text\"}},{\"id\":\"u\",\"component\":\"Column\",\"children\":{\"path\":\"unread\",\"componentId\":\"u1\"}},"
+    "{\"id\":\"u1\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":"
+    "\"v\",\"component\":\"Column\",\"children\":{\"path\":\"pictures\",\"componentId\":\"v1\"}},{\"id\":\"v1\",\"component\""
+    ":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"x\",\"component\":\"Column\",\"children\":{\"pat"
+    "h\":\"times\",\"componentId\":\"y\"}},{\"id\":\"y\",\"component\":\"Row\",\"children\":[\"x2\",\"x3\"]},{\"id\":\"x2\","
+    "\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"label\"}},{\"id\":\"x3\",\"compo"
+    "nent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"at\"}},{\"id\":\"f\",\"component\":\"Column\",\"children\":{"
+    "\"path\":\"facts\",\"componentId\":\"z\"}},{\"id\":\"z\",\"component\":\"Column\",\"children\":[\"f2\",\"f3\"]},{\"id\":"
+    "\"f2\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"label\"}},{\"id\":\"f3\","
+    "\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"r\",\"component\":\"Column\",\"chi"
+    "ldren\":{\"path\":\"places\",\"componentId\":\"r1\"}},{\"id\":\"r1\",\"component\":\"Row\",\"children\":[\"r2\",\"r3\","
+    "\"r4\"]},{\"id\":\"r2\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"channel\"}},{\"id\":\"r3\",\"c"
+    "omponent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"state_words\"}},{\"id\":\"r4\",\"component\":\"Text\",\"j"
+    "uiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"since\"}},{\"id\":\"n\",\"component\":\"Column\",\"childre"
+    "n\":{\"path\":\"notes\",\"componentId\":\"n1\"}},{\"id\":\"n1\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\""
+    "@path\":\"text\"}},{\"id\":\"b\",\"component\":\"Column\",\"children\":{\"path\":\"about\",\"componentId\":\"b1\"}},{\"i"
+    "d\":\"b1\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"text\"}},{\"id\":\"c"
+    "\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"where\"}},{\"id\":\"foot\",\""
+    "component\":\"Text\",\"variant\":\"caption\",\"text\":\"This page only shows.\"}]}";
+static const char *const face_block_post_post_also[] = {
+    "id", "about/id", "warnings/id", "hints/id", "facts/id", "times/id", "pictures/id", "places/id", "notes/id", "unread/id", "state_bad/id", "state_asks/id",
+    "state_calm/id",
+};
+static const face_source face_block_post_sources[] = {
+    {.name = "post", .look = &club_look_posting_one_post, .also = face_block_post_post_also, .also_count = 13},
+};
+
 static const char face_block_posts_not_sent_document[] =
     "{\"surfaceId\":\"posts_not_sent\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"me"
     "tadata\":{\"extensions\":{\"simple_screen\":{\"title\":\"Posts not sent\",\"icon\":\"warning\",\"sources\":{\"posts\":{"
@@ -52,6 +103,7 @@ static const face_source face_block_posts_not_sent_sources[] = {
 };
 
 const screenblock_drawn face_blocks_3[FACE_BLOCKS_3] = {
+    {.name = "post", .document = face_block_post_document, .sources = face_block_post_sources, .number = 83, .source_count = 1},
     {.name = "posts_not_sent", .document = face_block_posts_not_sent_document, .narrow = face_block_posts_not_sent_narrow,
      .sources = face_block_posts_not_sent_sources, .number = 84, .source_count = 1},
 };

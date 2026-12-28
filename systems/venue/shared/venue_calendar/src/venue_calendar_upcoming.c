@@ -24,9 +24,13 @@ size_t venue_calendar_upcoming(const venue_calendar_calendar *calendar, const ve
     return count;
 }
 
+static bool took_place(uint8_t status) {
+    return status == VENUE_CALENDAR_STATUS_PUBLISHED || status == VENUE_CALENDAR_STATUS_COMPLETED;
+}
+
 static bool is_over(const venue_calendar_entry *entry, const venue_calendar_filter *filter) {
-    return entry->used != 0 && entry->core.status == VENUE_CALENDAR_STATUS_PUBLISHED &&
-           entry->core.end_utc <= filter->now_utc && brand_takes_part(&entry->core, filter->brand);
+    return entry->used != 0 && took_place(entry->core.status) && entry->core.end_utc <= filter->now_utc &&
+           brand_takes_part(&entry->core, filter->brand);
 }
 
 size_t venue_calendar_past(const venue_calendar_calendar *calendar, const venue_calendar_filter *filter,

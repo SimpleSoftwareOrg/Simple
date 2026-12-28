@@ -231,7 +231,7 @@ static void mut_mounts(factory_programs_spec *spec, procd_program *row) {
 
 static void mut_second_docker(factory_programs_spec *spec, procd_program *row) {
     (void)row;
-    spec->second.docker = "/tools/docker-alt";
+    spec->beside[0].docker = "/tools/docker-alt";
 }
 
 static void mut_clone_gate(factory_programs_spec *spec, procd_program *row) {

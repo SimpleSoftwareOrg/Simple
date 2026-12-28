@@ -192,3 +192,12 @@ c_test(
         ":work",
     ],
 )
+
+c_test(
+    name = "loopwork_waits_test",
+    srcs = ["tests/loopwork_waits_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)

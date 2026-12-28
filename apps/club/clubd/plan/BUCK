@@ -2,7 +2,7 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "plan",
-    srcs = ["clubd_page_need.c", "clubd_page_plan.c", "clubd_page_reads.c", "clubd_page_ways.c"],
+    srcs = ["clubd_page_need.c", "clubd_page_plan.c", "clubd_page_plan_posts.c", "clubd_page_reads.c", "clubd_page_ways.c"],
     headers = ["clubd_page_need.h", "clubd_page_plan.h", "clubd_page_reads.h", "clubd_page_ways.h"],
     deps = [
         "//apps/club/app:app",
@@ -13,7 +13,7 @@ c_library(
         "//apps/club/face:collect_day",
         "//apps/club/face:day_words",
         "//apps/club/face:pages",
-        "//apps/club/face:screens_blocks",
+        "//apps/club/face/screens:screens_blocks",
         "//lib/fmt/eutime:eutime",
         "//lib/view/screenmerge:screenmerge",
         "//lib/view/words:words",
