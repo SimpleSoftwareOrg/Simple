@@ -5,6 +5,14 @@
 #include "systems/posting/editorial/post_names/post_names.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 
+_Static_assert(POSTING_ORDER_PAGE_MAX == ROWS_PAGE_ROWS + 1, "page buffer fits one rows page plus one");
+
+static posting_pick_lists lists_of(const posting_view_facts *facts) {
+    posting_view_order *order = facts->order;
+    return (posting_pick_lists){.posts = facts->posts, .pubs = facts->pubs, .post_rank = order->post_rank, .pub_rank = order->pub_rank,
+                                .post_waits = order->post_waits, .pages = &order->pages, .looked_at = &order->looked_at};
+}
+
 static void order_waiting(const posting_view_facts *facts, int64_t now_utc) {
     const post_known_books books = posting_facts_books(facts);
     for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
@@ -111,12 +119,13 @@ static bool posting_view_waiting_append_batch(const posting_view_ctx *ctx, uint3
 
 static size_t collect_waiting_rows(const void *raw_ctx, size_t offset, size_t cap, posting_view_buf *buf) {
     const posting_view_ctx *ctx = raw_ctx;
+    const posting_pick_lists lists = lists_of(&ctx->facts);
     posting_order_key cursor = {0};
     size_t emitted = 0u;
-    if (!posting_view_waiting_skip(&ctx->facts, offset, &cursor)) return 0u;
+    if (!posting_pick_skip(&lists, offset, &cursor)) return 0u;
     while (emitted < cap) {
-        uint32_t batch = posting_view_waiting_batch(cap - emitted);
-        uint32_t count = posting_view_waiting_fill(&ctx->facts, &cursor, batch);
+        uint32_t batch = posting_pick_batch(cap - emitted);
+        uint32_t count = posting_pick_fill(&lists, &cursor, batch);
         if (!posting_view_waiting_append_batch(ctx, count, buf, &emitted)) break;
         if (count < batch) break;
         cursor = ctx->facts.order->pages.keys[count - 1u];
@@ -248,10 +257,11 @@ static void send_waiting_page(const posting_page_wait_source *source, const void
 }
 
 static void render_waiting_page(const posting_view_ctx *ctx, size_t total) {
+    const posting_pick_lists lists = lists_of(&ctx->facts);
     posting_page_wait_source source = {.chosen = ctx->scratch->wait_chosen, .offset = ctx->answer->revision, .total = total};
     posting_order_key cursor = {0};
-    if (posting_view_waiting_skip(&ctx->facts, source.offset, &cursor)) {
-        uint32_t count = posting_view_waiting_fill(&ctx->facts, &cursor, ROWS_PAGE_ROWS);
+    if (posting_pick_skip(&lists, source.offset, &cursor)) {
+        uint32_t count = posting_pick_fill(&lists, &cursor, ROWS_PAGE_ROWS);
         if (count > 0u) memcpy(ctx->scratch->wait_chosen, ctx->facts.order->pages.keys, (size_t)count * sizeof(posting_order_key));
         source.chosen_count = count;
     }
@@ -272,15 +282,16 @@ static uint32_t rows_with_left(uint32_t rows, uint32_t left_count) {
 }
 
 __attribute__((noinline)) static void choose_waiting(const posting_view_ctx *ctx, const posting_view_waiting_ask *ask, posting_page_wait_source *source) {
+    const posting_pick_lists lists = lists_of(&ctx->facts);
     posting_left_index left = {0};
-    posting_view_waiting_out target = {.left = &left, .chosen = ctx->scratch->wait_chosen};
+    posting_pick_target target = {.left = &left, .chosen = ctx->scratch->wait_chosen};
     if (ask->with_left != 0u) posting_left_init(ask->skip_ctx, ctx->scratch->list_buf + POSTING_PAGE_DEDUP_BYTES, &left);
     order_list(&ctx->facts, ask->list, &left);
     dedup_waiting(ctx, ask, &left);
     target.total = count_listed(&ctx->facts) + left.count;
     target.rows = rows_with_left(ask->rows, 0u);
     target.first_rows = rows_with_left(ask->rows, left.count);
-    source->chosen_count = posting_view_waiting_select(&ctx->facts, ask->after, &target);
+    source->chosen_count = posting_pick_select(&lists, ask->after, &target);
     source->offset = target.offset;
     source->total = target.total;
 }
@@ -306,14 +317,15 @@ static void append_waiting_head(posting_view_buf *buf, const void *raw_ctx, size
 }
 
 static uint8_t scan_waiting_rights(const posting_view_ctx *ctx, size_t offset, size_t cap) {
+    const posting_pick_lists lists = lists_of(&ctx->facts);
     posting_order_key cursor = {0};
     size_t left = cap;
     uint8_t missing = 0u;
     posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_VIEW_LIST_CAP};
-    if (!posting_view_waiting_skip(&ctx->facts, offset, &cursor)) return 0u;
+    if (!posting_pick_skip(&lists, offset, &cursor)) return 0u;
     while (left > 0u) {
-        const uint32_t batch = posting_view_waiting_batch(left);
-        const uint32_t count = posting_view_waiting_fill(&ctx->facts, &cursor, batch);
+        const uint32_t batch = posting_pick_batch(left);
+        const uint32_t count = posting_pick_fill(&lists, &cursor, batch);
         for (uint32_t slot = 0u; slot < count && !list.overflow; slot++) {
             missing |= posting_view_wait_scan_row(ctx, &ctx->facts.order->pages.keys[slot], &list);
         }

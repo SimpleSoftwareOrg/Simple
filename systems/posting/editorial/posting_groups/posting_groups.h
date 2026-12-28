@@ -37,6 +37,8 @@ typedef struct posting_group_line {
     uint8_t reserved[7];
 } posting_group_line;
 
+enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
+
 enum {
     POSTING_VIEW_GROUP_NONE = 0,
     POSTING_VIEW_GROUP_PICTURES = 1,
