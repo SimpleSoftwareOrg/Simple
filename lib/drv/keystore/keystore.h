@@ -9,6 +9,8 @@
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
+#include "lib/fmt/baoread/baoread.h"
+#include "lib/fmt/httpresp/httpresp.h"
 #include "lib/fmt/keybook/keybook.h"
 #include "lib/io/posix_unix/posix_unix.h"
 
@@ -18,19 +20,21 @@ enum {
     KEYSTORE_SOCKET_MAX = 107,
     KEYSTORE_FOLDER_MAX = 64,
     KEYSTORE_LOGIN_MAX = 64,
-    KEYSTORE_TOKEN_MAX = 1024,
+    KEYSTORE_TOKEN_MAX = BAOREAD_TEXT_MAX,
     KEYSTORE_ASK_BYTES = 2048,
-    KEYSTORE_ANSWER_BYTES = 16384,
+    KEYSTORE_PIECE_BYTES = 4096,
+    KEYSTORE_ANSWER_MOST = 262144,
     KEYSTORE_EVENT_BYTES = 512
 };
 
 enum {
     KEYSTORE_LIMIT_MS = 1000,
     KEYSTORE_REST_MS = 5000,
+    KEYSTORE_SOON_MS = 1000,
     KEYSTORE_OPEN_EVERY_MS = 10000,
     KEYSTORE_SHUT_EVERY_MS = 5000,
     KEYSTORE_KEYS_EVERY_MS = 300000,
-    KEYSTORE_EAGER_MS = 600000
+    KEYSTORE_WANTED_EVERY_MS = 30000
 };
 
 typedef enum keystore_rc {
@@ -54,7 +58,8 @@ typedef enum keystore_held {
     KEYSTORE_KEY_NOT_KNOWN = 0,
     KEYSTORE_KEY_THERE = 1,
     KEYSTORE_KEY_MISSING = 2,
-    KEYSTORE_KEY_UNUSABLE = 3
+    KEYSTORE_KEY_UNUSABLE = 3,
+    KEYSTORE_KEY_REFUSED = 4
 } keystore_held;
 
 typedef struct keystore_key {
@@ -96,7 +101,71 @@ typedef struct keystore_config {
     keystore_events events;
 } keystore_config;
 
-typedef struct keystore keystore;
+typedef enum keystore_stage {
+    KEYSTORE_IDLE = 0,
+    KEYSTORE_ASK_SEAL,
+    KEYSTORE_ASK_TOKEN,
+    KEYSTORE_ASK_VERSION,
+    KEYSTORE_ASK_VALUE
+} keystore_stage;
+
+typedef struct keystore_wire {
+    int32_t descriptor;
+    bool open;
+    bool sending;
+    bool ended;
+    uint8_t reserved;
+    uint16_t status;
+    uint16_t reserved_more;
+    uint32_t received;
+    size_t ask_len;
+    size_t ask_sent;
+    char ask[KEYSTORE_ASK_BYTES];
+    char piece[KEYSTORE_PIECE_BYTES];
+    http_parser_t head;
+    baoread body;
+} keystore_wire;
+
+typedef struct keystore_job {
+    keystore_stage stage;
+    keystore_rc ended;
+    uint32_t row;
+    uint32_t version;
+    uint64_t deadline_ms;
+    core_buf_t *value;
+    bool looks;
+    bool with_keys;
+    bool doubts;
+    uint8_t reserved[5];
+} keystore_job;
+
+typedef struct keystore_clockwork {
+    uint64_t look_ms;
+    uint64_t keys_ms;
+    uint64_t rest_ms;
+    uint32_t pause_ms;
+    uint32_t failed;
+    bool owed;
+    bool keys_due;
+    bool dirty;
+    uint8_t reserved[5];
+} keystore_clockwork;
+
+typedef struct keystore {
+    keystore_config config;
+    keystore_wire wire;
+    keystore_job job;
+    keystore_clockwork clockwork;
+    keystore_news now;
+    keystore_news told;
+    keystore_key seen[KEYSTORE_KEYS];
+    drv_inlet inlet;
+    size_t token_len;
+    char token[KEYSTORE_TOKEN_MAX];
+    char socket[KEYSTORE_SOCKET_MAX + 1];
+    unsigned char held[KEYSTORE_EVENT_BYTES];
+    unsigned char event[KEYSTORE_EVENT_BYTES];
+} keystore;
 
 bool keystore_init(keystore *store, const keystore_config *config);
 bool keystore_serves(const keystore *store, core_str_t name);

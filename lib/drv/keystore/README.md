@@ -4,7 +4,7 @@
 tells the log when the state of the store changes. It cannot write, list or delete a key, and it cannot unlock the store.
 No event, line or answer of it holds a value, a part of one, or its length.
 
-**State of this package: the header is fixed, the code follows (#2110).** Without a store configured nothing here runs.
+Without a store configured nothing here runs.
 
 ## Asking for a key (`keystore_fetch`)
 
@@ -37,9 +37,10 @@ the rule table, `held` and `version`, at place `number - 1`.
 
 - `KEYSTORE_IS_OPEN`, `KEYSTORE_IS_LOCKED`, `KEYSTORE_IS_AWAY` (not reachable, or it answers nonsense), `KEYSTORE_REFUSES_US`
   (open, but our sign-in does not count: a fault of the set-up, not of an owner; whoever waits may treat it as away).
-- `held` is 0 (not known) for every key unless the state is open. While it is open: there, missing, or unusable (there, but at the
-  last use it had not the form of its rule). A row without a rule is always 0.
-- `version` counts up when a person replaces the key; 0 when there is none.
+- `held`, while the store is open: 1 there, 2 missing (no entry, an empty one, or its newest version was deleted), 3 unusable (there, but
+  not in the form of its rule: it must be entered again), 4 refused (the store refuses our right to this one name, a gap in the
+  set-up). It is 0, not known, for every key while the store is not open, and always for a number without a rule.
+- `version` goes up when a person replaces the key. Nothing else that a person typed into the store is read.
 
 It is pushed
 
@@ -51,10 +52,45 @@ It is pushed
 The application gives the event: `keystore_events` has the system, the kind and a function that writes the picture into the
 application's own payload. No name of a key, no address and no value is in the picture.
 
-## How often it looks
+## How it looks
 
-The seal state needs no key and is asked every 10 s, every 5 s while the store is not open. The keys are looked at when the store
-opens, after rule 3 and every 5 minutes. An application may bind one outlet to this driver: such an event means "somebody
-is changing keys now", and for 10 minutes the keys are looked at every 10 s. Its payload is not read.
-A look reads what the store says about a key (its version), never the value.
-A look never waits: it goes one step in each turn of the loop.
+A look asks the seal state, which needs no key: every 10 s, and every 5 s while the store is not open. The keys are part of the look when
+the store opens, after rule 3, every 5 minutes, and every 30 s as long as a key of the table is not there, so that an owner who
+comes back from the store sees the new key soon.
+
+For a key the look asks for its version. Only for a version it has not judged yet it reads the value once, checks that it is there and has the
+form of its rule, and wipes it. So the store's own log shows, beside one read for each use, one read for each key after a start or an
+unlock and one after each change.
+
+A look never waits: it goes on in each turn of the loop as far as it can, for at most 5 s in all. A fetch breaks a look off.
+
+## Decisions
+
+**A Unix socket, not a loopback port.** Its folder can be written by the store's user only. So nobody else on the machine can stand in for
+the store while it is down and catch our sign-in, and the rights of the file say who may connect at all. On loopback every local
+program could do both, or we would need certificates for a way that never leaves the machine.
+
+**The sign-in.** AppRole: a role and a secret, from the credentials file that systemd hands to the program (`role`, `secret`: views, kept there
+and nowhere here). They open nothing but the named keys, and only from this machine. The token is asked for anew for each fetch and
+each look, is kept only until that ends, and is made by the role to die by itself after 60 s. A batch token, so the store writes
+nothing to its disk for it. So there is no token to renew, to revoke or to find in the memory between two requests.
+
+**A slow store.** A fetch waits, since the request it belongs to cannot go on without the key, but not longer than its limit, whatever the
+store does. After that silence costs nothing for a while, see above.
+
+**503.** OpenBao answers 503 when it is sealed, but not only then. So after a 503 the seal state is asked, and only a clear "sealed" is
+`KEYSTORE_LOCKED`. A store that was never set up counts as locked.
+
+## Memory
+
+All of it is in `keystore`, declared static by the root. The driver itself allocates nothing. The key, the token, the sign-in and the answer lie in
+`wire` and `token`; both are zeroed when a fetch or a look ends in any way, the ask as soon as it is sent and each piece of an answer
+as soon as it is read. The HTTP parser and the JSON reader lie in `wire` too.
+
+## Limits
+
+- A value of at most 1,024 bytes, a token of at most 1,024, an answer of at most 256 KiB (custom metadata can be long; it is passed over).
+- `role`, `secret` and the folder are letters, digits and `-`, at most 64. An entry has the name of its rule in lower case, with `-` for `_`.
+- While the log is full an answer to a request and the picture can come in the other order. Who waits for the picture keeps a slow try of
+  its own as a net.
+- A version with a deletion time in the future counts as deleted.
