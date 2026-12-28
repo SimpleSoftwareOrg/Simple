@@ -42,6 +42,7 @@ c_library(
     name = "loopstage",
     srcs = [
         "tests/loopstage.c",
+        "tests/loopstage_box.c",
         "tests/loopstage_factory.c",
         "tests/loopstage_github.c",
     ],
