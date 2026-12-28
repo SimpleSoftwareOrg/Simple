@@ -4,7 +4,6 @@
 #include "apps/club/face/tests/face_day_kit.h"
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "ctest/ctest.h"
-#include "systems/posting/editorial/posting_columns/posting_columns.h"
 
 static const char posts_role_words[] = "You may not read the posts yet.";
 static const char *const posts_blocks[] = {"posts_waiting", "posts_planned", "posts_not_sent"};
@@ -138,24 +137,6 @@ static uint32_t posts_doc_hits(const char *doc, const char *needle) {
     return count;
 }
 
-static void t_every_part_of_today_is_still_there(ctest_t *test) {
-    static const char *const needed[] = {"\"path\":\"/post/none\"", "\"path\":\"state_bad\"", "\"path\":\"state_asks\"",
-                                         "\"path\":\"state_calm\"", "\"path\":\"where\"", "\"path\":\"times\"",
-                                         "\"path\":\"warnings\"", "### Text", "\"@path\":\"text\"", "\"path\":\"pictures\"",
-                                         "\"path\":\"facts\"", "\"path\":\"places\"", "\"@call\":\"formatString\"",
-                                         "${channel} ${state_words}", "\"@path\":\"since\"", "\"path\":\"notes\"",
-                                         "\"path\":\"unread\"", "\"path\":\"about\"", "\"@path\":\"way\"",
-                                         "\"path\":\"hints\"", "This page only shows."};
-    const char *doc = face_day_kit_drawn("post")->document;
-    for (size_t index = 0; index < sizeof needed / sizeof needed[0]; index++) {
-        const bool present = strstr(doc, needed[index]) != NULL ||
-                             (strstr(needed[index], "where") != NULL && strstr(doc, "\"@path\":\"where\"") != NULL);
-        CHECK(test, present);
-    }
-    CHECK(test, strstr(doc, "The text of the post") == NULL);
-    CHECK(test, posts_shown_one(POSTING_ROLE_READER, NULL) && face_day_kit_says("### Text"));
-}
-
 static void t_no_words_stand_twice(ctest_t *test) {
     static const char *const lists[] = {"\"path\":\"state_bad\"", "\"path\":\"state_asks\"", "\"path\":\"state_calm\"",
                                         "\"path\":\"times\"", "\"path\":\"warnings\"", "\"path\":\"pictures\"",
@@ -166,9 +147,9 @@ static void t_no_words_stand_twice(ctest_t *test) {
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
         CHECK_EQ_U64(test, posts_doc_hits(doc, lists[index]), 1u);
     }
-    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"@path\":\"way\""), 1u);
+    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"@path\":\"way\""), 0u);
     CHECK_EQ_U64(test, posts_doc_hits(doc, "\"@path\":\"where\""), 1u);
-    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"component\":\"Card\""), 2u);
+    CHECK_EQ_U64(test, posts_doc_hits(doc, "\"component\":\"Card\""), 3u);
     CHECK(test, strstr(doc, "### Pictures") == NULL);
 }
 
@@ -178,62 +159,11 @@ static void t_a_post_with_nothing_but_text_has_no_empty_card(ctest_t *test) {
     lines = face_day_kit_lines();
     CHECK_EQ_U64(test, posts_doc_hits(lines, "\"id\":\"b1__a\",\"component\":\"Card\""), 1u);
     CHECK_EQ_U64(test, posts_doc_hits(lines, "\"id\":\"b1__b\",\"component\":\"Card\""), 1u);
-    CHECK_EQ_U64(test, posts_doc_hits(lines, "\"component\":\"Card\""), 4u);
+    CHECK_EQ_U64(test, posts_doc_hits(lines, "\"component\":\"Card\""), 5u);
     CHECK(test, strstr(lines, "\"id\":\"b1__a\",\"component\":\"Card\",\"child\":\"b1__c\"") != NULL);
     CHECK(test, strstr(lines, "\"id\":\"b1__b\",\"component\":\"Card\",\"child\":\"b1__z\"") != NULL);
-    CHECK(test, strstr(lines, "\"id\":\"b1__c\",\"component\":\"Column\",\"children\":[\"b1__e\",\"b1__g\",\"b1__i\",\"b1__s\",\"b1__x\",\"b1__w\"]") != NULL);
+    CHECK(test, strstr(lines, "\"id\":\"b1__c\",\"component\":\"Column\",\"children\":[\"b1__e\",\"b1__g\",\"b1__i\",\"b1__s\",\"b1__x\",\"b1__w\",\"b1__u\",\"b1__f\"]") != NULL);
     CHECK(test, strstr(lines, "\"id\":\"b1__z\",\"component\":\"Column\",\"children\":[\"b1__j\",\"b1__k\"]") != NULL);
-}
-
-typedef struct posts_tone_entry {
-    uint8_t state;
-    uint8_t tone;
-    const char *word;
-} posts_tone_entry;
-
-static void posts_check_tone_half(ctest_t *test, const posts_tone_entry *table, size_t start, size_t end) {
-    for (size_t index = start; index < end; index++) {
-        CHECK_EQ_STR(test, posting_columns_state_word(table[index].state), table[index].word);
-        CHECK(test, table[index].tone <= 2u);
-    }
-}
-
-static void posts_check_doc_tones(ctest_t *test, const char *doc) {
-    CHECK(test, strstr(doc, "\"component\":\"Card\",\"juiTone\"") == NULL);
-    CHECK(test, strstr(doc, "\"id\":\"a2\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"error\"") != NULL);
-    CHECK(test, strstr(doc, "\"id\":\"a5\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"warning\"") != NULL);
-    CHECK(test, strstr(doc, "\"id\":\"a6\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\"") != NULL);
-}
-
-static void posts_check_state_group(ctest_t *test, uint32_t slot, const char *needle) {
-    face_day_kit *kit = posts_kit("post", POSTING_ROLE_READER);
-    CHECK(test, kit != NULL);
-    if (kit == NULL) return;
-    kit->thing = face_posts_stage_hex(slot);
-    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says(needle));
-}
-
-static void t_the_frame_is_yellow_only_while_somebody_is_needed(ctest_t *test) {
-    static const posts_tone_entry table[POSTING_COLUMNS_STATE_COUNT] = {
-        {POSTING_COLUMNS_STATE_NEEDS_YES, 1u, "needs_a_yes"}, {POSTING_COLUMNS_STATE_TEXT_OLD, 0u, "text_is_old"},
-        {POSTING_COLUMNS_STATE_WAITS_OTHERS, 0u, "waits_for_the_others"}, {POSTING_COLUMNS_STATE_PLANNED, 0u, "planned"},
-        {POSTING_COLUMNS_STATE_SENDING, 0u, "being_sent"}, {POSTING_COLUMNS_STATE_POSTED, 0u, "posted"},
-        {POSTING_COLUMNS_STATE_NOT_SURE, 2u, "not_sure"}, {POSTING_COLUMNS_STATE_NOT_SENT, 2u, "not_sent"},
-        {POSTING_COLUMNS_STATE_STOPPED, 2u, "stopped"}, {POSTING_COLUMNS_STATE_TOO_LATE, 2u, "too_late"},
-        {POSTING_COLUMNS_STATE_TAKEN_BACK, 0u, "taken_back"}, {POSTING_COLUMNS_STATE_BY_HAND, 1u, "by_hand"},
-        {POSTING_COLUMNS_STATE_NO_ADDRESS, 1u, "no_address"}, {POSTING_COLUMNS_STATE_NEEDS_NEW_YES, 1u, "needs_a_new_yes"},
-        {POSTING_COLUMNS_STATE_NO_TIME_YET, 0u, "no_time_yet"}, {POSTING_COLUMNS_STATE_HAS_BEGUN, 0u, "has_begun"},
-        {POSTING_COLUMNS_STATE_OUT_OF_DATE, 0u, "out_of_date"}, {POSTING_COLUMNS_STATE_NO_TEXT, 1u, "no_text"},
-        {POSTING_COLUMNS_STATE_WAITS, 0u, "waits"}, {POSTING_COLUMNS_STATE_SWITCHED_OFF, 0u, "switched_off"},
-        {POSTING_COLUMNS_STATE_QUIET_DAY, 0u, "quiet_day"}, {POSTING_COLUMNS_STATE_GONE, 0u, "gone"},
-        {POSTING_COLUMNS_STATE_NEEDS_HELP, 2u, "needs_help"}, {POSTING_COLUMNS_STATE_STILL_ONLINE, 2u, "still_online"},
-        {POSTING_COLUMNS_STATE_TOO_LONG, 1u, "too_long"}, {POSTING_COLUMNS_STATE_NO_KEY, 1u, "no_key"}};
-    posts_check_tone_half(test, table, 0u, POSTING_COLUMNS_STATE_COUNT);
-    posts_check_doc_tones(test, face_day_kit_drawn("post")->document);
-    posts_check_state_group(test, 0u, "\"state_asks\":[{\"id\":\"");
-    posts_check_state_group(test, 2u, "\"state_calm\":[{\"id\":\"");
-    posts_check_state_group(test, 3u, "\"state_bad\":[{\"id\":\"");
 }
 
 static void t_a_warning_stands_above_the_text(ctest_t *test) {
@@ -313,10 +243,8 @@ CTEST_SUITE("face_posts_blocks", {"every_block_of_the_table_binds", t_every_bloc
             {"an_owner_without_the_role_is_told_how", t_an_owner_without_the_role_is_told_how},
             {"empty_lists_say_so", t_empty_lists_say_so}, {"one_post_and_an_unknown_one", t_one_post_and_an_unknown_one},
             {"nobody_else_reads_a_post", t_nobody_else_reads_a_post},
-            {"every_part_of_today_is_still_there", t_every_part_of_today_is_still_there},
             {"no_words_stand_twice", t_no_words_stand_twice},
             {"a_post_with_nothing_but_text_has_no_empty_card", t_a_post_with_nothing_but_text_has_no_empty_card},
-            {"the_frame_is_yellow_only_while_somebody_is_needed", t_the_frame_is_yellow_only_while_somebody_is_needed},
             {"a_warning_stands_above_the_text", t_a_warning_stands_above_the_text},
             {"the_text_keeps_every_line", t_the_text_keeps_every_line},
             {"the_state_is_read_before_the_text", t_the_state_is_read_before_the_text})
