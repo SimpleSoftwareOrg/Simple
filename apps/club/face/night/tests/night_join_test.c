@@ -25,7 +25,7 @@ static const char golden_simple[] =
     "\"price_words\":\"25.00\xC2\xA0\xE2\x82\xAC for two\"}],"
     "\"notes\":[],\"state_rows\":[],"
     "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\","
-    "\"text\":\"You work: barman, 22:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],\"lead\":[]}]";
+    "\"text\":\"You work: barman, 22:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],\"lead\":[],\"sides\":[]}]";
 
 static const char golden_two[] =
     "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":2,"
@@ -45,11 +45,11 @@ static const char golden_two[] =
     "\"miss\":[],\"about\":[],\"tickets\":[],\"notes\":[],"
     "\"state_rows\":[],"
     "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000002.2.1\","
-    "\"text\":\"You work: host, 23:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],\"lead\":[]}]";
+    "\"text\":\"You work: host, 23:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],\"lead\":[],\"sides\":[]}]";
 
 static const char golden_failed[] =
     "[{\"id\":\"night\",\"calm\":[],\"troubles\":[{\"id\":\"trouble-1\","
-    "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[],\"lead\":[]}]";
+    "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[],\"lead\":[],\"sides\":[]}]";
 
 static const char join_undated[] = "You have a shift whose event is no longer in the calendar. Its day is not known here.";
 
@@ -295,7 +295,7 @@ static void t_nine_events_forward_rest_and_report_ninth_shift(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 10:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 10:00:00", &join_shifts));
     CHECK(test, join_run(true));
-    CHECK(test, rows_data_open(&out_data, join_out.place, join_out.bytes, &night_table));
+    CHECK(test, rows_data_open(&out_data, join_out.place, join_out.bytes, &night_plan_table));
     CHECK(test, rows_data_next(&out_data, &out_root));
     CHECK_EQ_U64(test, rows_data_rest(&out_data, out_root, 5), 1);
     CHECK(test, night_kit_json_has(night_kit_to_json(&join_out),
