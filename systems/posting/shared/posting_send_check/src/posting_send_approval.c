@@ -26,7 +26,9 @@ bool posting_send_take_approval(const posting_send_facts *facts, posting_book_po
     memcpy(post->approved_around, found.around, sizeof post->approved_around);
     post->approved_button = found.current;
     post->button_known = 1;
-    post->setup = (posting_route_setup){.route = found.route, .counts = facts->counts};
+    memset(&post->setup, 0, sizeof post->setup);
+    post->setup.route = found.route;
+    post->setup.counts = facts->counts;
     post->week_events = post_week_agreed(&week, post);
     return posting_send_replaces_live(&found);
 }

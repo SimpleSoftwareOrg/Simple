@@ -52,7 +52,7 @@ static void desk_cap_tick(void) {
 static void t_pending_hash_failures_release_slots_for_next_job(ctest_t *test) {
     editorial_pub_due due;
     ev_head head = {.kind = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, .len = sizeof due, .seq = 1u};
-    desk_open_req valid;
+    static desk_open_req valid;
     desk_jobs_init(&state);
     memset(&desk_pc_state, 0, sizeof desk_pc_state);
     desk_cap_rejects = 0u;

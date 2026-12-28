@@ -86,8 +86,9 @@ static uint32_t top_read_page(ctest_t *test, const posting_sheets_page *page, ui
     return on_page;
 }
 
-static uint32_t top_walk_all(ctest_t *test, uint32_t expected_total, uint32_t rows_want) {
-    const posting_view_facts facts = top_facts();
+__attribute__((noinline)) static uint32_t top_walk_all(ctest_t *test, uint32_t expected_total, uint32_t rows_want) {
+    static posting_view_facts facts;
+    facts = top_facts();
     const posting_sheets_viewer viewer = top_viewer(&facts);
     char after_buf[EDITORIAL_ID_BYTES * 2 + 1] = {0};
     core_str_t after = {0};
@@ -109,18 +110,19 @@ static uint32_t top_walk_all(ctest_t *test, uint32_t expected_total, uint32_t ro
     return collected;
 }
 
+__attribute__((noinline)) static void left_counts_reach(ctest_t *test, uint32_t want) {
+    uint32_t got;
+    CHECK(test, posting_view_wait_kit_open(&top_bench));
+    posting_view_wait_kit_channel(1u, "news", 1u, 0u);
+    for (uint32_t num = 1u; num <= want; num++) top_seed_left(num);
+    got = top_walk_all(test, want, TOP_PAGE);
+    CHECK_EQ_U64(test, got, want);
+    for (uint32_t num = 0u; num < want; num++) CHECK_EQ_U64(test, top_seen[num], 1u);
+}
+
 static void left_counts_all_reachable_no_doubles(ctest_t *test) {
     static const uint32_t counts[TOP_COUNTS] = {0u, 1u, 5u, 6u, 8u, TOP_MAX_LEFT};
-    for (uint32_t idx = 0u; idx < TOP_COUNTS; idx++) {
-        const uint32_t want = counts[idx];
-        uint32_t got;
-        CHECK(test, posting_view_wait_kit_open(&top_bench));
-        posting_view_wait_kit_channel(1u, "news", 1u, 0u);
-        for (uint32_t num = 1u; num <= want; num++) top_seed_left(num);
-        got = top_walk_all(test, want, TOP_PAGE);
-        CHECK_EQ_U64(test, got, want);
-        for (uint32_t num = 0u; num < want; num++) CHECK_EQ_U64(test, top_seen[num], 1u);
-    }
+    for (uint32_t idx = 0u; idx < TOP_COUNTS; idx++) left_counts_reach(test, counts[idx]);
 }
 
 static void top_seed_pub_row(uint32_t number, uint8_t state, uint8_t reason, int64_t day_off) {

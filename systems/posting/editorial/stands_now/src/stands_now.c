@@ -260,9 +260,19 @@ static stands_now_outcome stands_now_finish(posting_view_buf *buf, stands_now_an
     return STANDS_NOW_WRITTEN;
 }
 
+__attribute__((noinline)) static size_t stands_now_decide_and_put(posting_view_buf *buf, const stands_now_ask *ask,
+                                                         stands_now_answer *out) {
+    goes_out_facts local = *ask->facts;
+    size_t mark;
+    local.keys_gone |= goes_out_keys_gone(local.held.alerts);
+    stands_now_decide(&local, ask->plan, out);
+    mark = buf->used;
+    stands_now_put_answer(buf, &local, ask, out);
+    return mark;
+}
+
 stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_ask *ask,
                                         stands_now_answer *out) {
-    goes_out_facts local;
     size_t mark;
     if (out == NULL) return STANDS_NOW_NONE;
     *out = (stands_now_answer){.promise = GOES_OUT_SAY_UNCHECKED};
@@ -271,11 +281,7 @@ stands_now_outcome stands_now_answer_of(posting_view_buf *buf, const stands_now_
         return buf != NULL ? STANDS_NOW_NO_ROOM : STANDS_NOW_NONE;
     }
     if (!stands_now_may_write(ask)) return STANDS_NOW_NONE;
-    local = *ask->facts;
-    local.keys_gone |= goes_out_keys_gone(local.held.alerts);
-    stands_now_decide(&local, ask->plan, out);
-    mark = buf->used;
-    stands_now_put_answer(buf, &local, ask, out);
+    mark = stands_now_decide_and_put(buf, ask, out);
     return stands_now_finish(buf, out, mark);
 }
 
