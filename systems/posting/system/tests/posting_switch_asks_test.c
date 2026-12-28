@@ -1,0 +1,105 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/chan_sync/chan_sync.h"
+#include "systems/posting/system/tests/posting_two_weeks_kit.h"
+
+enum { ASKS_CODE = 16, ASKS_TOOL_CHANNEL_SET = 10 };
+
+static const char asks_plain[] = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}";
+static char asks_post[TWO_WEEKS_HEX_MAX];
+static char asks_code[ASKS_CODE + 1];
+static char asks_args[256];
+
+static bool asks_is_on(void) {
+    return posting_bench_sync(two_weeks_state()->bench)->channels[TWO_WEEKS_CHANNEL - 1].switch_on != 0u;
+}
+
+static bool asks_says(const char *words) {
+    return strstr(two_weeks_state()->reply, words) != NULL;
+}
+
+static bool asks_call(ctest_t *test, const char *code) {
+    int length = snprintf(asks_args, sizeof asks_args, "%s", asks_plain);
+    if (code[0] != '\0') {
+        length = snprintf(asks_args, sizeof asks_args, "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,\"leaves\":\"%s\"}", code);
+    }
+    CHECK(test, length > 0 && (size_t)length < sizeof asks_args);
+    return two_weeks_call(test, CHANNELS_SCOPE, TWO_WEEKS_TOOL_SWITCH, asks_args);
+}
+
+static void asks_is_shown_the_list(ctest_t *test, const char *code) {
+    const char *found;
+    CHECK(test, !asks_call(test, code));
+    found = strstr(two_weeks_state()->reply, "leaves=\"");
+    CHECK(test, found != NULL && asks_says(asks_post) && !asks_is_on());
+    asks_code[0] = '\0';
+    if (found != NULL) (void)snprintf(asks_code, sizeof asks_code, "%.16s", found + strlen("leaves=\""));
+}
+
+static void asks_post_waits(ctest_t *test) {
+    const two_weeks_draft_spec draft = {.key = "week-asks", .start_utc = two_weeks_local_utc(0, 0, 0),
+                                        .text = TWO_WEEKS_WEEK_ONE_TEXT, .pic = TWO_WEEKS_PIC_ONE};
+    two_weeks_open_sunday(test, true);
+    CHECK(test, asks_is_on() && !asks_says("leaves="));
+    two_weeks_advance_to(test, two_weeks_local_utc(0, 11, 0));
+    CHECK(test, two_weeks_compose(test, &draft));
+    memcpy(asks_post, two_weeks_state()->last_post, sizeof asks_post);
+    CHECK(test, two_weeks_approve(test, asks_post, TWO_WEEKS_TEST_CHAT, TWO_WEEKS_TEST_KEY));
+    CHECK(test, two_weeks_schedule_utc(test, asks_post, two_weeks_local_utc(1, 18, 0)));
+}
+
+static bool asks_set_enabled(ctest_t *test, bool enabled) {
+    return two_weeks_call(test, EDITORIAL_SCOPE, ASKS_TOOL_CHANNEL_SET,
+                          enabled ? "{\"channel\":1,\"mode\":1,\"enabled\":true,\"lang_count\":1,\"name\":\"weekly_bot\"}"
+                                  : "{\"channel\":1,\"mode\":1,\"enabled\":false,\"lang_count\":1,\"name\":\"weekly_bot\"}");
+}
+
+static void t_a_waiting_post_is_shown_before_it_can_go_out(ctest_t *test) {
+    asks_post_waits(test);
+    CHECK(test, two_weeks_switch(test, false) && !asks_is_on());
+    asks_is_shown_the_list(test, "");
+    asks_is_shown_the_list(test, "0123456789abcdef");
+    CHECK(test, asks_says("the code is not the one of this list"));
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 30));
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+}
+
+static void t_the_code_sends_it_also_after_a_restart(ctest_t *test) {
+    asks_post_waits(test);
+    CHECK(test, two_weeks_switch(test, false));
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 30));
+    asks_is_shown_the_list(test, "");
+    two_weeks_restart(test);
+    CHECK(test, !asks_is_on());
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+    CHECK(test, asks_call(test, asks_code) && asks_is_on());
+    two_weeks_drain_now(test);
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 1u);
+    CHECK(test, asks_call(test, "") && asks_says("Channel 1 is on already"));
+}
+
+static void t_a_post_that_is_gone_asks_for_nothing(ctest_t *test) {
+    asks_post_waits(test);
+    CHECK(test, two_weeks_switch(test, false));
+    CHECK(test, two_weeks_withdraw(test, asks_post));
+    CHECK(test, asks_call(test, "") && asks_is_on() && asks_says("Updated publish switch."));
+}
+
+static void t_enabling_a_channel_sends_nothing(ctest_t *test) {
+    asks_post_waits(test);
+    CHECK(test, asks_set_enabled(test, false) && !asks_is_on());
+    two_weeks_advance_to(test, two_weeks_local_utc(1, 18, 30));
+    CHECK(test, asks_set_enabled(test, true) && !asks_is_on());
+    two_weeks_drain_now(test);
+    CHECK_EQ_U64(test, two_weeks_state()->call_count, 0u);
+    asks_is_shown_the_list(test, "");
+    CHECK(test, asks_call(test, asks_code) && asks_is_on());
+}
+
+CTEST_SUITE("posting_switch_asks",
+            {"a_waiting_post_is_shown_before_it_can_go_out", t_a_waiting_post_is_shown_before_it_can_go_out},
+            {"the_code_sends_it_also_after_a_restart", t_the_code_sends_it_also_after_a_restart},
+            {"a_post_that_is_gone_asks_for_nothing", t_a_post_that_is_gone_asks_for_nothing},
+            {"enabling_a_channel_sends_nothing", t_enabling_a_channel_sends_nothing})
