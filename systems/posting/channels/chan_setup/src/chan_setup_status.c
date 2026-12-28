@@ -183,6 +183,21 @@ void chan_setup_put_no_channel(chan_setup_buf *buf) {
     chan_setup_buf_cstr(buf, "No channel is set up yet. An owner starts with posting_channel_set, then posting_channel_desc_set.\n");
 }
 
+static bool chan_setup_is_closed(const chan_setup_facts *facts, uint8_t channel) {
+    const chan_sync_channel *sync = chan_sync_channel_of(facts->sync, channel);
+    if (sync == NULL || !chan_setup_status_present(facts, channel)) return false;
+    return sync->halted != 0u || sync->switch_on == 0u || chan_setup_is_disabled(facts, channel);
+}
+
+static void chan_setup_status_put_first(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t filter) {
+    static const char FIRST[] = "Before a channel goes on, look at `alerts` first.\n";
+    bool is_closed = false;
+    for (uint8_t channel = 1u; channel <= CHANNELS_CHANNELS_MAX; channel++) {
+        if (filter == 0u || filter == channel) is_closed |= chan_setup_is_closed(facts, channel);
+    }
+    if (is_closed) chan_setup_buf_cstr(buf, FIRST);
+}
+
 static void chan_setup_status_all(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t filter) {
     size_t before = buf->used;
     if (filter > 0u) {
@@ -209,6 +224,7 @@ void chan_setup_do_status(chan_setup_run *run) {
                                "Refused: channel must be between 1 and 16.\n");
         return;
     }
+    chan_setup_status_put_first(&buf, &run->facts, filter);
     chan_setup_status_all(&buf, &run->facts, filter);
     buf.data[buf.used] = '\0';
     chan_setup_finish(run, &spec);

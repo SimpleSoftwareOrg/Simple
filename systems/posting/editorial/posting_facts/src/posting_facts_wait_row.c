@@ -81,14 +81,16 @@ static bool put_rule_wait(const posting_view_facts *facts, posting_view_buf *buf
         buf->used = mark;
         return false;
     }
-    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", step->todo);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, step->todo);
+    posting_view_buf_put_shut(buf, step->sends);
     return true;
 }
 
 static bool put_what_it_waits_for(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const lost_words_step kept = posting_facts_kept_step(facts, entry);
     if (kept.action == NULL) return false;
-    posting_lines_put_todo(buf, lost_words_number(&kept), kept.todo);
+    posting_lines_put_todo(buf, lost_words_number(&kept), kept.todo, kept.sends);
     posting_view_buf_mark_step(buf, kept.action);
     return true;
 }
@@ -154,7 +156,11 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
                                      .is_for_a_person = posting_facts_corrects_by_hand(facts, rec),
                                      .has_begun = post_known_pub_has_begun(&books, rec, facts->now_utc),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
+    buf->shut = posting_facts_send_gate(facts, rec->channel);
+    posting_facts_mark_unread(buf, facts, rec->channel);
     stopped_words_put_step(buf, &item);
+    buf->shut = 0u;
+    posting_view_buf_drop_unread(buf);
     posting_view_buf_mark_step(buf, "none");
 }
 

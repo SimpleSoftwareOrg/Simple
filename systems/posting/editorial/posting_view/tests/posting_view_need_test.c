@@ -5,6 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/editorial/posting_view/tests/posting_view_bench.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 enum { NEED_NOW = 1800000000, NEED_DAY = 86400, NEED_CHANNEL = 1, NEED_SHOW = 1, NEED_GROUPS = 14, NEED_MANY = 9 };
 
@@ -347,9 +348,12 @@ static void t_view_need_a_post_gone_or_taken_down_names_the_way_back(ctest_t *te
     need_open(test);
     need_post(1u, EDITORIAL_POST_SCHEDULED_STATE, NEED_DAY);
     need_pub(1u, EDITORIAL_PUB_LIVE_STATE, 0u);
+    publications_record *online = &posting_view_bench_pubs()->records[0];
+    CHECK(test, publications_key(online->post_id, posting_view_bench_posts()->entries[0].revision, NEED_CHANNEL, online->pub_id));
     need_alert(1u, POSTING_ALERT_POST_GONE);
     CHECK(test, need_says(test, NEED_SHOW, 1u, "\ndo: open the channel and look; only if the post is really gone: withdraw it, call edit"));
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, " action=show post_id=10000000000000000000000000000001 do=open the channel"));
+    CHECK(test, strstr(need_bench.rendered, "; at the end switch publishing on with switch_set, until then nothing goes out there") != NULL);
     CHECK(test, strstr(need_bench.rendered, "approve it and schedule it again") != NULL);
     need_alert(1u, POSTING_ALERT_REJECTED_AFTER);
     CHECK(test, need_says(test, POSTING_TOOL_ALERTS, 0u, "approve it and schedule it again; or only withdraw it"));

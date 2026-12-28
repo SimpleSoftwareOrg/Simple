@@ -10,19 +10,17 @@ After a pause of the service the judge waits 900 seconds more, because the pause
 ## Known faults
 
 A list in a test file names each story that is still wrong, with the fault. A story that turns right turns its test red until its row is taken out,
-so a list only becomes shorter. 73 rows stand:
+so a list only becomes shorter. 5 rows stand:
 
 | File | Rows |
 | --- | --- |
-| `due` | 10 |
-| `edit` | 12 |
-| `restart` | 8 |
-| `pairs_due_off` | 22 |
-| `pairs_edit_off` | 21 |
+| `due` | 2 |
+| `edit` | 2 |
+| `restart` | 0 |
+| `pairs_due_off` | 1 |
+| `pairs_edit_off` | 0 |
 | `planned` | 0 |
 
-- 68 of them have one cause: publishing is switched off (with some, the channel is disabled too), the channel went by hand and back, and the alert says
-  "withdraw, then edit, approve and schedule" without naming the switch first. Who follows it finds the post waiting for the switch.
 - `due_429/pause_429/never` and `edit_429/pause_429/never`: the service refuses again after the pause it named itself.
 - `due_429/key_gone/never` and `edit_429/key_gone/never`: after a restart without the key nobody knows that it is missing until a send fails.
 - `due_off/switch_off+key_gone` in pairs, nested: the alert says that the message can still go out by itself once publishing is on. The channel is

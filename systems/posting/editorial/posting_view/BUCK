@@ -255,6 +255,7 @@ c_test(
     deps = [
         ":bench",
         "//systems/posting/editorial/approval_words:approval_words",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
 )
 

@@ -56,6 +56,8 @@ typedef struct held_words_step {
     const char *reason;
     const char *action;
     const char *todo;
+    uint8_t sends;
+    uint8_t reserved[7];
 } held_words_step;
 
 held_words_row held_words_row_of(const held_words_case *item);

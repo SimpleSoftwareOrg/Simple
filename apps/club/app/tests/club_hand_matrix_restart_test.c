@@ -1,17 +1,6 @@
 #include "apps/club/app/tests/club_hand_matrix.h"
 #include "ctest/ctest.h"
 
-static const hand_matrix_known restart_known[] = {
-    {HAND_WAIT_DUE_OFF, HAND_WAY_MANUAL, 0, HAND_BACK_AFTER_TICK, HAND_RESTART_WHILE_AWAY, HAND_FAULT_ALERT_STEP_FAILED, 0u, 0u, {0}},
-    {HAND_WAIT_DUE_OFF, HAND_WAY_DESK, 0, HAND_BACK_AFTER_TICK, HAND_RESTART_WHILE_AWAY, HAND_FAULT_ALERT_STEP_FAILED, 0u, 0u, {0}},
-    {HAND_WAIT_DUE_OFF, HAND_WAY_MANUAL, 0, HAND_BACK_AFTER_TICK, HAND_RESTART_AFTER_BACK, HAND_FAULT_ALERT_STEP_FAILED, 0u, 0u, {0}},
-    {HAND_WAIT_DUE_OFF, HAND_WAY_DESK, 0, HAND_BACK_AFTER_TICK, HAND_RESTART_AFTER_BACK, HAND_FAULT_ALERT_STEP_FAILED, 0u, 0u, {0}},
-    {HAND_WAIT_EDIT_OFF, HAND_WAY_MANUAL, 0, HAND_BACK_AFTER_TICK, HAND_RESTART_WHILE_AWAY, HAND_FAULT_ALERT_STEP_FAILED, 0u, 0u, {0}},
-    {HAND_WAIT_EDIT_OFF, HAND_WAY_DESK, 0, HAND_BACK_AFTER_TICK, HAND_RESTART_WHILE_AWAY, HAND_FAULT_ALERT_STEP_FAILED, 0u, 0u, {0}},
-    {HAND_WAIT_EDIT_OFF, HAND_WAY_MANUAL, 0, HAND_BACK_AFTER_TICK, HAND_RESTART_AFTER_BACK, HAND_FAULT_ALERT_STEP_FAILED, 0u, 0u, {0}},
-    {HAND_WAIT_EDIT_OFF, HAND_WAY_DESK, 0, HAND_BACK_AFTER_TICK, HAND_RESTART_AFTER_BACK, HAND_FAULT_ALERT_STEP_FAILED, 0u, 0u, {0}}
-};
-
 static void hand_matrix_restart_run(ctest_t *test, hand_matrix_wait wait_kind, hand_matrix_restart when) {
     hand_matrix_tally local = {0};
     for (uint32_t way = 0u; way < HAND_WAYS_COUNT; way++) {
@@ -21,8 +10,7 @@ static void hand_matrix_restart_run(ctest_t *test, hand_matrix_wait wait_kind, h
             .back_when = HAND_BACK_AFTER_TICK,
             .restart_when = when
         };
-        CHECK_EQ_U64(test, hand_matrix_run_cell(&cell, &local, restart_known,
-                                                sizeof restart_known / sizeof restart_known[0]), 0u);
+        CHECK_EQ_U64(test, hand_matrix_run_cell(&cell, &local, NULL, 0u), 0u);
     }
     hand_matrix_print_summary(hand_matrix_wait_name(wait_kind), &local);
 }
