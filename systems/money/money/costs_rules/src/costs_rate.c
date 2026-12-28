@@ -136,9 +136,20 @@ bool costs_rate_reaches(const costs_book *book, uint32_t line, const costs_when 
     return false;
 }
 
+static bool started_again(const costs_book *book, uint32_t line, int32_t day) {
+    const money_costs_rate_set *cut = end_for(book, line, day);
+    for (uint32_t index = 0; index < stored_rates(book); index++) {
+        const money_costs_rate_set *rate = &book->rate[index].said;
+        if (rate->line != line || rate->state != MONEY_COSTS_RATE_IS_SET || rate->since_day > day) continue;
+        if ((rate->amount_days | rate->none_days) == 0 || ordered_before(rate, cut)) continue;
+        if (rate_alive(book, rate)) return true;
+    }
+    return false;
+}
+
 bool costs_line_ended(const costs_book *book, uint32_t line, int32_t day) {
     costs_when when = {.day = day, .weekday = costs_weekday(day)};
-    return costs_rate_for(book, line, &when).kind == COSTS_RATE_END;
+    return costs_rate_for(book, line, &when).kind == COSTS_RATE_END && !started_again(book, line, day);
 }
 
 int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day) {

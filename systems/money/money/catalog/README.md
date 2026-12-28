@@ -51,6 +51,7 @@ The subsystem has three old event modules, so each family is the first word of t
 
 Entries 31 to 38 are the facts of the costs (`money_costs.h`), folded by `money.costs`. A kind has one tail, so the reason of a bill
 stands in its fixed part (`reason_bytes` and `reason`), the bytes behind `reason_bytes` 0; the rows are the tail.
+`how` 2 is decided for each event, every other `how` for each night (5: for each month); `event` is set only for `how` 2.
 
 Layouts are the old payloads of the `sales`, `forecast` and `ledger` modules in the order of their fields. Ruling 4.10 removed the "when"
 fields that the head time now gives: the forecast's `made_utc`, the ledger's `recorded_utc`, `voided_utc` and `counted_utc`. The old

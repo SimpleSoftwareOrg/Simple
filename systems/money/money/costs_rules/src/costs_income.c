@@ -8,11 +8,11 @@ static uint32_t stored_income(const costs_book *book) {
     return book->n_income < COSTS_INCOME_CAP ? book->n_income : COSTS_INCOME_CAP;
 }
 
-static bool income_alive(const costs_book *book, const money_costs_income_vat_set *said) {
+static bool income_alive(const costs_book *book, const money_costs_income_vat_set *said, uint8_t which) {
     if (said->state != MONEY_COSTS_INCOME_VAT_IS_SET) return false;
     for (uint32_t index = 0; index < stored_income(book); index++) {
         const money_costs_income_vat_set *other = &book->income[index];
-        if (other->replaces == said->fact && other->fact > said->fact) return false;
+        if (other->replaces == said->fact && other->fact > said->fact && (other->said & which) != 0) return false;
     }
     return true;
 }
@@ -28,7 +28,7 @@ static const money_costs_income_vat_set *income_for(const costs_book *book, int3
     for (uint32_t index = 0; index < stored_income(book); index++) {
         const money_costs_income_vat_set *said = &book->income[index];
         if ((said->said & which) == 0 || said->since_day > day || income_older(said, best)) continue;
-        if (income_alive(book, said)) best = said;
+        if (income_alive(book, said, which)) best = said;
     }
     return best;
 }
