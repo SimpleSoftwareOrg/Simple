@@ -1,6 +1,6 @@
 # money.costs_ask
 
-The checks of the tools that change the costs: the arguments, the refusals, what will be different (the look before the yes) and
+The tools that change the costs: what will be different (the look before the yes), the refusals and
 the facts to write. Pure functions; `money.ask_money` calls `costs_ask_plan_tool`, emits the facts first and then the answer.
 A call without `confirm` writes nothing and names `seen`, the newest change of what it would change; the yes carries it back.
 

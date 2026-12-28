@@ -2,6 +2,7 @@
 #define SYSTEMS_MONEY_MONEY_COSTS_RULES_COSTS_RULES_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "systems/money/money/catalog/money_costs.h"
@@ -18,11 +19,39 @@ enum {
     COSTS_SALARIED_CAP = 64
 };
 
+enum { MONEY_COSTS_ROW_BYTES = 32, MONEY_COSTS_BILL_SET_BYTES = 232 };
 enum { COSTS_FROM_NOTHING = 0, COSTS_FROM_BILL, COSTS_FROM_ENTRY, COSTS_FROM_SHIFTS, COSTS_FROM_USUAL, COSTS_FROM_RATE, COSTS_FROM_UNKNOWN };
 enum { COSTS_WHY_NONE = 0, COSTS_WHY_NOT_KNOWN, COSTS_WHY_NO_RATE, COSTS_WHY_TWO_RATES };
 enum { COSTS_FLAG_GONE = 1, COSTS_FLAG_AFTER_END = 2, COSTS_FLAG_PAY_DIFFERS = 4, COSTS_FLAG_CREDIT_LOOSE = 8 };
 enum { COSTS_RATE_SILENT = 0, COSTS_RATE_AMOUNT, COSTS_RATE_NONE, COSTS_RATE_END };
 enum { COSTS_SHARES_DONE = 0, COSTS_SHARES_UNKNOWN_WEIGHT, COSTS_SHARES_BAD };
+
+typedef struct money_costs_bill_row {
+    int32_t day;
+    uint8_t part;
+    uint8_t reserved[3];
+    uint8_t event[MONEY_COSTS_ID_BYTES];
+    int64_t cents;
+} money_costs_bill_row;
+
+typedef struct money_costs_bill_set {
+    uint32_t fact;
+    uint32_t line;
+    uint32_t person;
+    uint32_t invoice;
+    int64_t net_cents;
+    uint16_t count;
+    uint16_t reason_bytes;
+    uint32_t credits;
+    char reason[MONEY_COSTS_REASON_MAX];
+} money_costs_bill_set;
+
+_Static_assert(sizeof(money_costs_bill_row) == MONEY_COSTS_ROW_BYTES, "a row of a bill is 32 bytes");
+_Static_assert(offsetof(money_costs_bill_row, event) == 8, "money_costs_bill_row.event is at 8");
+_Static_assert(offsetof(money_costs_bill_row, cents) == 24, "money_costs_bill_row.cents is at 24");
+_Static_assert(sizeof(money_costs_bill_set) == MONEY_COSTS_BILL_SET_BYTES, "money.costs_bill_set is 232 bytes");
+_Static_assert(offsetof(money_costs_bill_set, net_cents) == 16, "money_costs_bill_set.net_cents is at 16");
+_Static_assert(offsetof(money_costs_bill_set, reason) == 32, "money_costs_bill_set.reason is at 32");
 
 typedef struct costs_line {
     uint32_t fact;
