@@ -184,6 +184,7 @@ void night_lead_emit(rows *builder, const night_ctx *ctx, struct lead_facts *fac
 
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);
 void night_emit_root(rows *builder, const night_ctx *ctx);
+void night_emit_sides(rows *builder, const night_ctx *ctx, night_slot slot);
 void night_emit_running(rows *builder, const night_view *view);
 void night_emit_work(rows *builder, const night_view *view, core_str_t event_id, uint64_t bits);
 void night_emit_calm(rows *builder, const night_view *view);
