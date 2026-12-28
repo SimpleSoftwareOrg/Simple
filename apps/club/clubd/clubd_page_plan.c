@@ -413,8 +413,7 @@ static bool clubd_plan_has_count(const char *name) {
 static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
-    memset(block, 0, sizeof *block);
-    block->bound = plan_bound_of(laid->row->name);
+    *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .card = laid->row->card, .beside = laid->row->beside};
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(laid->row->title);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
