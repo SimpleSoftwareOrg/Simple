@@ -58,6 +58,7 @@ typedef struct loopstage_counts {
     uint32_t checks;
     uint32_t bases;
     uint32_t drops;
+    uint32_t asks;
     uint32_t agains;
     uint32_t leaves;
     uint32_t logs;
