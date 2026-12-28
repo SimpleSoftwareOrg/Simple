@@ -167,11 +167,9 @@ static void t_lock_head_is_the_chain_of_its_39_hashes(ctest_t *test) {
 }
 
 CTEST_SUITE("money_catalog",
-            {"catalog_is_money_money_in_scope_one_with_32_entries",
-             t_catalog_is_money_money_in_scope_one_with_32_entries},
+            {"catalog_is_money_money_in_scope_one_with_39_entries",
+             t_catalog_is_money_money_in_scope_one_with_39_entries},
             {"the_owners_fact_is_external_and_numbered_31", t_the_owners_fact_is_external_and_numbered_31},
-            {"catalog_is_money_money_in_scope_one_with_38_entries",
-             t_catalog_is_money_money_in_scope_one_with_38_entries},
             {"lists_clock_call_and_declare", t_lists_clock_call_and_declare},
             {"lists_no_caller_request_verdict_or_notify_entry", t_lists_no_caller_request_verdict_or_notify_entry},
             {"kinds_are_numbered_from_the_scope_base_in_entry_order",

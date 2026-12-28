@@ -140,7 +140,7 @@ kind venue people.named 8196 1 d1c7b143769a91b4
 kind venue people.seed_next 8201 1 6671162803ebbdc9
 kind venue people.update 8193 1 b41fb3791bb4c44c
 kind venue rt.started 0001 1 ddbf34fbcf0ec05d
-open 1 05d8e9db4c150a29
+open 1 63e21dad68d86b84
 row 01.1 tool 0000 list_upcoming_events 2 ec5d76d5ba27af08
 row 01.1 tool 0001 find_events 2 54f26c924fe73a4c
 row 01.1 tool 0002 list_series 2 dc0693c6e3cb6055
@@ -195,10 +195,10 @@ row 02.1 tool 0011 set_night_income 2 66f283d55581fb65
 row 02.1 tool 0012 add_cost_line 2 b6056437c25f85ce
 row 02.1 tool 0013 rename_cost_line 2 bd0b5a3ab513687d
 row 02.1 tool 0014 set_cost_position 2 8b1405e0b43cba47
-row 02.1 tool 0015 set_cost_rate 2 e0bef98da0af65f2
-row 02.1 tool 0016 set_usual_crew 2 3ab03c34bd87d0bc
-row 02.1 tool 0017 set_income_vat 2 bef836dc420f5497
-row 02.1 tool 0018 list_costs 2 81350fc901fdac91
+row 02.1 tool 0015 set_cost_rate 2 84448e480fd2bdbe
+row 02.1 tool 0016 set_usual_crew 2 9318e749cfdb7799
+row 02.1 tool 0017 set_income_vat 2 d5d3df6d4463d6b1
+row 02.1 tool 0018 list_costs 2 1d5ed62a3991e4f6
 row 02.1 tool 0019 set_salaried_person 2 c614cf5ca749b0ab
 row 02.2 tool 0000 list_products 2 15d1f4bfe9f6f3c0
 row 02.2 tool 0001 list_categories 2 14da4129b03b2174
