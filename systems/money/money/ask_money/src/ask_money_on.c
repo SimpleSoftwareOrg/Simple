@@ -8,22 +8,18 @@ typedef void (*ask_money_fn)(const ask_money_run *run);
 
 typedef enum ask_money_caller { ASK_MONEY_ANYBODY, ASK_MONEY_OWNER_IN_PERSON } ask_money_caller;
 
-typedef struct ask_money_row {
-    ask_money_fn run;
-    ask_money_caller caller;
-} ask_money_row;
+static const ask_money_fn ask_money_tools[MONEY_TOOLS_OF_MONEY] = {ask_money_get, ask_money_list, ask_money_set};
 
-static const ask_money_row ask_money_rows[MONEY_TOOLS_OF_MONEY] = {
-    {ask_money_get, ASK_MONEY_ANYBODY},
-    {ask_money_list, ASK_MONEY_ANYBODY},
-    {ask_money_set, ASK_MONEY_OWNER_IN_PERSON},
-};
+static const ask_money_caller ask_money_callers[MONEY_TOOLS_OF_MONEY] = {ASK_MONEY_ANYBODY, ASK_MONEY_ANYBODY,
+                                                                         ASK_MONEY_OWNER_IN_PERSON};
 
-static const ask_money_row ask_money_income_row = {ask_money_income, ASK_MONEY_OWNER_IN_PERSON};
+static ask_money_fn ask_money_tool_of(uint16_t tool) {
+    if (tool == MONEY_TOOL_SET_NIGHT_INCOME) return ask_money_income;
+    return tool < MONEY_TOOLS_OF_MONEY ? ask_money_tools[tool] : NULL;
+}
 
-static const ask_money_row *ask_money_row_of(uint16_t tool) {
-    if (tool == MONEY_TOOL_SET_NIGHT_INCOME) return &ask_money_income_row;
-    return tool < MONEY_TOOLS_OF_MONEY ? &ask_money_rows[tool] : NULL;
+static ask_money_caller ask_money_caller_of(uint16_t tool) {
+    return tool < MONEY_TOOLS_OF_MONEY ? ask_money_callers[tool] : ASK_MONEY_OWNER_IN_PERSON;
 }
 
 static const char ask_money_internal_failure[] = "the money data is not available.";
@@ -85,8 +81,8 @@ static bool ask_money_for_cash(const call_request *call) {
     return call->ticket.tool >= MONEY_TOOLS_OF_MONEY && call->ticket.tool < MONEY_CASH_TOOLS_END;
 }
 
-static bool ask_money_allowed(const ask_money_row *row, const call_request *call, const money_venue_venue *venue) {
-    if (row->caller == ASK_MONEY_ANYBODY) return true;
+static bool ask_money_allowed(const call_request *call, const money_venue_venue *venue) {
+    if (ask_money_caller_of(call->ticket.tool) == ASK_MONEY_ANYBODY) return true;
     return call->ticket.caller == CALL_CALLER_PERSON && money_venue_person_owner(venue, call->ticket.person);
 }
 
@@ -113,14 +109,13 @@ void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const cal
     ask_money_run run = {.call = event, .reader = &work.reader, .venue = ask_money_read_venue(view), .out = out};
     (void)head;
     if (!ask_money_envelope_holds(event) || ask_money_for_cash(event)) return;
-    const ask_money_row *row = ask_money_row_of(event->ticket.tool);
-    if (run.venue == NULL || row == NULL) {
+    if (run.venue == NULL || ask_money_tool_of(event->ticket.tool) == NULL) {
         ask_money_broken(event, out);
-    } else if (!ask_money_allowed(row, event, run.venue)) {
+    } else if (!ask_money_allowed(event, run.venue)) {
         ask_money_turn_away(event, out);
     } else if (scratch == NULL || scratch_bytes < sizeof *scratch || !ask_money_open(&work, event, view, scratch)) {
         ask_money_broken(event, out);
     } else {
-        row->run(&run);
+        ask_money_tool_of(event->ticket.tool)(&run);
     }
 }
