@@ -26,6 +26,9 @@ loop inside a loop is bounded by these fixed capacities. No recursion, allocatio
 for a new post or new text, revision. Only a row marked under way may be met by a call from before the
 switch. A call without a row is allowed only when it is a deletion and the story has withdrawn the post.
 
+A channel that stopped itself for a missing key does not go on when the key is back: a person switches it on again, and the list says
+what leaves then. The key story does the same.
+
 The proof keeps a page of at most `SWITCH_PROOF_ROWS` (64) rows and `SWITCH_PROOF_CALLS` (128) calls; a
 story that brings more makes its case red. Each case plays at most `SWITCH_PROOF_PER_CASE` (32) of the
 generated stories, refuses at most the fixed base list's strings, and prints the refused letters sorted.

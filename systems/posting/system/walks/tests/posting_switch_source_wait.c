@@ -137,11 +137,20 @@ static bool switch_source_wait_key(ctest_t *test, bool is_missing) {
     return true;
 }
 
+static bool switch_source_wait_key_back(ctest_t *test) {
+    const chan_sync_channel *channel = &posting_bench_sync(approval_kit_bench())->channels[walk_now()->channel - 1u];
+    if (!switch_source_wait_key(test, false)) return false;
+    CHECK(test, channel->halted != 0u);
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), walk_now()->channel, 1u), EVSTEP_DONE);
+    walk_read_log();
+    return true;
+}
+
 static bool switch_source_wait_apply(ctest_t *test, uint8_t cause, bool is_on) {
     if (cause == POSTING_SWITCH_WAIT_DISABLED) return switch_source_wait_channel(test, is_on ? 0u : 1u);
     if (cause == POSTING_SWITCH_WAIT_QUIET) return is_on ? walk_act(test, '~') : switch_source_wait_quiet_off(test);
     if (cause == POSTING_SWITCH_WAIT_TOO_LONG) return is_on ? walk_act(test, '<') : false;
-    if (cause == POSTING_SWITCH_WAIT_KEY) return switch_source_wait_key(test, is_on);
+    if (cause == POSTING_SWITCH_WAIT_KEY) return is_on ? switch_source_wait_key(test, true) : switch_source_wait_key_back(test);
     return false;
 }
 
