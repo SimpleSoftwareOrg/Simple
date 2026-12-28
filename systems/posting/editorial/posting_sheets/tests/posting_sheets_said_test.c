@@ -368,7 +368,7 @@ static void a_reason_says_more_than_the_state(ctest_t *test) {
     CHECK(test, said_reason(POSTING_COLUMNS_STATE_NEEDS_YES, "Needs a look", "") && said_reason(POSTING_COLUMNS_STATE_BY_HAND, "To be posted by hand", ""));
     CHECK(test, said_reason(POSTING_COLUMNS_STATE_NEEDS_YES, "a picture", "A picture"));
     CHECK(test, said_reason(POSTING_COLUMNS_STATE_TEXT_OLD, "The event has changed, the text is old", "The event has changed, the text is old"));
-    CHECK(test, said_reason(POSTING_COLUMNS_STATE_TEXT_OLD, "Waits for a yes", "Waits for a yes"));
+    CHECK(test, said_reason(POSTING_COLUMNS_STATE_TEXT_OLD, "Needs a yes", "Needs a yes"));
     CHECK(test, said_reason(POSTING_COLUMNS_STATE_NEEDS_YES, "", "Ask Claude what to do with this post."));
 }
 

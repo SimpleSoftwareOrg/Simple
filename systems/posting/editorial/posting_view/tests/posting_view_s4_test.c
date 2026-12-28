@@ -66,7 +66,7 @@ static void s4_check_wait_rows(ctest_t *test) {
         core_str_t wait_needs = rows_data_text(&wait_data, wait_place,
                                                core_str_from_cstr("needs"), s4_digits);
         CHECK(test, wait_can.ptr == NULL);
-        CHECK(test, !core_str_eq(wait_needs, core_str_from_cstr("Waits for a yes")));
+        CHECK(test, !core_str_eq(wait_needs, core_str_from_cstr("Needs a yes")));
     }
 }
 
@@ -84,7 +84,7 @@ static void s4_check_one(ctest_t *test) {
     if (core_str_eq(show_can, core_str_from_cstr("1"))) CHECK(test, s4_is_valid_hash(show_hash));
     if (core_str_eq(show_can, core_str_from_cstr("0"))) {
         core_str_t show_needs = rows_data_text(&show_data, show_place, core_str_from_cstr("needs"), s4_digits);
-        CHECK(test, !core_str_eq(show_needs, core_str_from_cstr("Waits for a yes")));
+        CHECK(test, !core_str_eq(show_needs, core_str_from_cstr("Needs a yes")));
     }
     s4_check_wait_rows(test);
 }
