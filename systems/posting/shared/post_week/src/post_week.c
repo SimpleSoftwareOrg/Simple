@@ -101,7 +101,8 @@ post_week_named post_week_named_why(const post_week_source *source, const uint8_
     const post_nights_row *names = post_week_names(source, post_id);
     const int64_t now_utc = posting_event_times_now(source->times);
     for (uint32_t index = 0; names != NULL && index < names->count; index++) {
-        const uint8_t why = names->end_utc[index] < now_utc ? (uint8_t)POSTING_APPROVAL_OK : post_week_name_why(source, names->event_ids[index]);
+        uint8_t why = POSTING_APPROVAL_OK;
+        if (names->end_utc[index] >= now_utc) why = post_week_name_why(source, names->event_ids[index]);
         if (why != POSTING_APPROVAL_OK) return (post_week_named){.event_id = names->event_ids[index], .why = why};
     }
     return (post_week_named){.event_id = NULL};

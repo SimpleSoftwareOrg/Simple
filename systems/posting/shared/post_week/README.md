@@ -19,3 +19,9 @@ one bit for each seat. When the event in such a seat changes (start, end, name, 
 - When the 512 rows of `posting_event_times` were full once (`refused` above 0), no post without an event can be approved any more.
 
 The caller feeds only facts that the event book took, so a fact that arrives late or out of order changes nothing.
+
+`tests/post_week_names_test.c` (suite `post_week_names`) checks the named nights: an outside night is agreed by
+name and an inside one counts once, hidden or ended nights are skipped, later, longer, renamed, cancelled or hidden
+named nights mark `POSTING_ROUTE_WEEK_CHANGED`, a named night without a seat is not followed, `post_week_named_why`
+names the first off night, a missing names book names nothing and an event post agrees to nothing. Its loops scan at
+most 64 seats and 8 names once.

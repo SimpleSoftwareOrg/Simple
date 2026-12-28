@@ -186,3 +186,12 @@ lost with its seat. Every loop is bounded by the fixed caps: 16 seeds per case f
 450 facts per calendar, and 6 late places; the delivery schedule is a counting sort linear in the facts, the model remembers
 at most 90 events per approval, each fact checks one event, and each product fold scans at most the fixed 512 time rows or
 64 book seats once, so no search restarts at every sign or row.
+
+`posting_content_names_test` tells `editorial.post_names_set` with 1 to 8 events of each random calendar before the
+approval, remembers at the approval the public, not-over events in the week or named, and checks every change of a
+remembered event and every miss against the same model as `posting_content_week_test`: 200 calendars of 30 events in
+25-seed cases and 60 of 90 events in 10-seed cases, each case under the two-second san bound. At least a quarter of
+the holds caused by named nights come from a night outside the week; an empty list equals no list and a list after
+the approval waits for the next approval. As in the product no approval is given while an event has no seat. Every loop is bounded by the fixed caps: 90 events, 4 action rounds, 450
+facts, 6 late places, 8 names picked by scanning at most 90 events per name, 25 or 10 seeds per case, and each fold
+scans at most the fixed 512 time rows or 64 book seats once.

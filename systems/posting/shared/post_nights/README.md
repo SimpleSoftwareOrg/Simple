@@ -33,3 +33,7 @@ an over row scans at most 32 rows. `post_nights_event_end` scans 32 rows and at 
 ids in each. `post_nights_place`, `post_nights_is_over`, `post_nights_last_end` and
 `post_nights_same` scan at most 8 ids. List validation checks at most 8 ids against at most 7
 earlier ids, 28 comparisons. No loop restarts a search from earlier input.
+
+`tests/post_nights_fold_test.c` (suite `post_nights_fold`) checks `post_nights_take` and `post_nights_note_end`:
+the ends come from the calendar, an empty list frees the row, a list over 8 changes nothing, a later end reaches
+every row and an unknown event changes nothing. Its loops scan the fixed tables of at most 32 rows and 8 ids once.

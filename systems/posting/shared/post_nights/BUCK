@@ -9,6 +9,12 @@ c_library(
 )
 
 c_test(
+    name = "post_nights_fold_test",
+    srcs = ["tests/post_nights_fold_test.c"],
+    deps = [":post_nights"],
+)
+
+c_test(
     name = "post_nights_test",
     srcs = ["tests/post_nights_test.c"],
     deps = [":post_nights"],

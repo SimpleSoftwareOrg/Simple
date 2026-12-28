@@ -23,3 +23,12 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
+
+c_test(
+    name = "post_week_names_test",
+    srcs = ["tests/post_week_names_test.c"],
+    deps = [
+        ":post_week",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
