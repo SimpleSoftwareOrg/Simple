@@ -68,6 +68,14 @@ static void money_venue_venue_thunk_people_removed(void *state, const ev_head *h
     money_venue_venue_on_people_removed(state, head, &event);
 }
 
+static void money_venue_venue_thunk_people_owners_seeded(void *state, const ev_head *head, const unsigned char *payload) {
+    people_owners_seeded event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    money_venue_venue_on_people_owners_seeded(state, head, &event, tail);
+}
+
 static void money_venue_venue_thunk_shifts_position_set(void *state, const ev_head *head, const unsigned char *payload) {
     staff_position event;
     memcpy(&event, payload, sizeof event);
@@ -129,6 +137,8 @@ static const ev_fold money_venue_venue_folds[] = {
      .entry = &staff_shifts_row_dropped_entry, .fold = money_venue_venue_thunk_shifts_row_dropped},
     {.kind = MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN, .least = sizeof(staff_frozen),
      .entry = &staff_shifts_event_frozen_entry, .fold = money_venue_venue_thunk_shifts_event_frozen},
+    {.kind = MONEY_FOREIGN_PEOPLE_OWNERS_SEEDED, .least = sizeof(people_owners_seeded),
+     .entry = &people_owners_seeded_entry, .fold = money_venue_venue_thunk_people_owners_seeded},
 };
 
 static const ev_selector money_venue_selectors[] = {

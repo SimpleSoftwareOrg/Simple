@@ -68,10 +68,11 @@ static void check_answer(uint32_t facts_before) {
 }
 
 static void take_on(void) {
-    unsigned char bytes[sizeof(people_added) + 12];
-    people_added added = {.person = 1, .name_bytes = 12};
+    static const char texts[] = "Alex Exampleowner@example.org";
+    unsigned char bytes[sizeof(people_added) + sizeof texts - 1u];
+    people_added added = {.person = BENCH_OWNER, .name_bytes = 12, .email_bytes = sizeof texts - 13u};
     memcpy(bytes, &added, sizeof added);
-    memcpy(bytes + sizeof added, "Alex Example", 12);
+    memcpy(bytes + sizeof added, texts, sizeof texts - 1u);
     require(ask_money_bench_fold(MONEY_FOREIGN_PEOPLE_ADDED, bytes, sizeof bytes, true) == EVTEST_OK);
 }
 

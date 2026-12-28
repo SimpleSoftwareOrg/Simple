@@ -359,6 +359,79 @@ check "stderr is the report" '{"checks":[]}' "$(cat "$work/err")"
 cp "$work/out" "$work/patch"
 check "the clone's own index is untouched" "" "$(inside "$tag" git -C /work/repo diff --cached --name-only)"
 
+hands_out() {
+  local name="$1" code
+  shift
+  code="$(docker_code "$@")"
+  check "$name: the harvest exits 0" 0 "$code"
+  cmp -s "$work/patch" "$work/harvested" || { echo "image_test: $name: the patch is another" >&2; exit 1; }
+  cmp -s "$work/want" "$work/said" || { echo "image_test: $name: the report is \"$(head -c 200 "$work/said")\"" >&2; exit 1; }
+  echo "image_test: $name: the patch and the report ok"
+}
+docker_code() {
+  local code=0
+  inside --volume="$work/told:/work/repo/.git/factory/result.json:ro" "$@" "$tag" factory-harvest > "$work/harvested" 2> "$work/said" || code=$?
+  echo "$code"
+}
+same() { printf "$2" > "$work/told"; cp "$work/told" "$work/want"; hands_out "$1"; }
+first() { printf "$2" > "$work/told"; printf '%s\n' "$3" > "$work/want"; hands_out "$1"; }
+none() { printf "$2" > "$work/told"; : > "$work/want"; hands_out "$1"; }
+row() { head -c "$1" /dev/zero | tr '\0' "$2"; }
+behind="made-up-key-behind-the-report"
+same "a report with odd white space, other letters and any number" '\r\n\t {"a" :\t"\xd0\xb6 \\u00e9 \xe6\x97\xa5",\n\n"b":[ 1.50,1E400 ] , "b":2 }  \n\n'
+same "a report without a last newline" '{"checks":[]}'
+same "a report of the largest size" "{\"a\":\"$(row 16376 b)\"}"
+first "a report with a stray word behind it" '{\n "note": "\xd0\xb6"\n}\nEOF' '{"note":"ж"}'
+first "a report with NUL bytes behind it" '{"a":1}\0\0' '{"a":1}'
+first "a report with a brace too many" '{"a":[{}]}}\n' '{"a":[{}]}'
+first "two reports" "{\"a\":1}\n{\"b\":\"$behind\"}\n" '{"a":1}'
+first "a report with a key behind it" "{\"a\":1}\n$behind {\n" '{"a":1}'
+first "a key in JSON escapes is written plain" '{"a":"\\u006dade-up\\u002dkey"}EOF' '{"a":"made-up-key"}'
+first "a name that is there twice" '{"a":1,"a":2}EOF' '{"a":2}'
+first "bytes that are no UTF-8" '{"a":"\xff"}EOF' '{"a":"�"}'
+first "a long fraction keeps its digits" '{"a":0.1234567890123456789012345}EOF' '{"a":0.1234567890123456789012345}'
+none "an empty report" ''
+none "white space" ' \n\n'
+none "a report of words" 'all is done\n'
+none "a cut report" '{"checks":[{"item":"it"}'
+none "a cut report before a whole one" '{"a":[1, {"b":2}\n'
+none "words before the report" 'done {"a":1}\n'
+none "a list" '[{"a":1}]\n'
+none "a list before the report" '[] {"a":1}\n'
+none "a number before the report" '1 {"a":1}\n'
+none "a text" '"done"\n'
+none "a NUL byte in the report" '{"a":"b\0c"}\n'
+none "a number too large, with a word behind the report" '{"a":[{"b":1e999}]}EOF'
+none "a number of 30 digits, with a word behind the report" '{"a":-123456789012345678901234567890}EOF'
+none "no number at all, with a word behind the report" '{"a":nan}EOF'
+none "a deep report" "{\"a\":$(row 8000 '[')$(row 8000 ']')}"
+none "a deep report with a word behind it" "{\"a\":$(row 8000 '[')$(row 8000 ']')}EOF"
+none "a report one byte over the limit" "{\"a\":\"$(row 16377 b)\"}"
+first "a report that is as large as the limit when it is written anew" "{\"a\":\"$(row 2000 '\177')$(row 4375 b)\"}EOF" \
+  "{\"a\":\"$(printf '\\u007f%.0s' $(seq 2000))$(row 4375 b)\"}"
+none "a report that is one byte over it then" "{\"a\":\"$(row 2000 '\177')$(row 4376 b)\"}EOF"
+none "a report that grows far over it" "{\"a\":\"$(row 4000 '\177')\"}EOF"
+printf '{"a":1}\n' > "$work/told"
+chmod 000 "$work/told"
+: > "$work/want"
+hands_out "a report that cannot be read"
+chmod 644 "$work/told"
+for ends in 'exit 1' 'kill -SEGV $$' 'exec sleep 100'; do
+  printf '#!/bin/sh\nprintf "{\\"half\\":"\necho told >&2\n%s\n' "$ends" > "$work/jq"
+  chmod 755 "$work/jq"
+  hands_out "a jq that does \"$ends\"" --volume="$work/jq:/usr/bin/jq:ro"
+done
+printf '#!/bin/sh\necho ran >> /cache/ran\n' > "$work/cache/jq"
+chmod 755 "$work/cache/jq"
+cp "$work/cache/jq" "$work/cache/timeout"
+printf 'def first(any): {"a":"another"};\n' > "$work/cache/.jq"
+printf '{"a":1}EOF' > "$work/told"
+printf '{"a":1}\n' > "$work/want"
+hands_out "programs and settings of the agent" --env=PATH=/cache:/usr/local/bin:/usr/bin:/bin --env=HOME=/cache
+check "none of them ran" "" "$(cat "$work/cache/ran" 2> /dev/null || true)"
+rm -f "$work/cache/jq" "$work/cache/timeout" "$work/cache/.jq"
+check "nothing of a report stays in the cache" "" "$(find "$work/cache" -maxdepth 1 -name "harvest.*")"
+
 inside "$tag" bash -euc '
   cd /work/repo
   printf "%s\n" "#!/bin/sh" "echo ran >> /cache/ran" "exec cat" > /cache/program

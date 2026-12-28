@@ -116,6 +116,8 @@ static const ev_route club_routes[CLUB_ROUTES] = {
      .entry = &people_email_set_entry},
     {.from = CLUB_VENUE, .from_kind = PEOPLE_REMOVED, .into = CLUB_MONEY, .into_kind = MONEY_FOREIGN_PEOPLE_REMOVED,
      .entry = &people_removed_entry},
+    {.from = CLUB_VENUE, .from_kind = PEOPLE_OWNERS_SEEDED, .into = CLUB_MONEY, .into_kind = MONEY_FOREIGN_PEOPLE_OWNERS_SEEDED,
+     .entry = &people_owners_seeded_entry, .backfill = true},
     {.from = CLUB_VENUE, .from_kind = STAFF_SHIFTS_POSITION_SET, .into = CLUB_MONEY, .into_kind = MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET,
      .entry = &staff_shifts_position_set_entry},
     {.from = CLUB_VENUE, .from_kind = STAFF_SHIFTS_DEFAULTS_SET, .into = CLUB_MONEY, .into_kind = MONEY_FOREIGN_STAFF_SHIFTS_DEFAULTS_SET,

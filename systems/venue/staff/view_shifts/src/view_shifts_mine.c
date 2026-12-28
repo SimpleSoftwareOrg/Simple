@@ -60,6 +60,14 @@ static core_str_t view_shifts_padded(const char *field, size_t capacity) {
     return (core_str_t){field, length};
 }
 
+static void view_shifts_put_name(core_buf_t *out, const char *field, size_t capacity) {
+    core_str_t name = view_shifts_padded(field, capacity);
+    size_t kept = 0;
+    bool cut = venue_calendar_name_cut(name, &kept);
+    core_buf_put_str(out, (core_str_t){name.ptr, kept});
+    if (cut) core_buf_put_str(out, core_str_from_cstr("\xE2\x80\xA6"));
+}
+
 static void view_shifts_data_title(rows *builder, const shifts_event *event) {
     char place[MINE_TEXT_BYTES];
     core_buf_t title;
@@ -67,8 +75,8 @@ static void view_shifts_data_title(rows *builder, const shifts_event *event) {
     if (event->calendar == NULL) {
         core_buf_put_str(&title, core_str_from_cstr("(removed from the calendar)"));
     } else {
-        core_str_t name = view_shifts_padded(event->calendar->name, sizeof event->calendar->name);
-        core_buf_put_str(&title, name.len == 0 ? core_str_from_cstr("(no name)") : name);
+        view_shifts_put_name(&title, event->calendar->name, sizeof event->calendar->name);
+        if (core_buf_len(&title) == 0) core_buf_put_str(&title, core_str_from_cstr("(no name)"));
         if (event->calendar->core.status == VIEW_SHIFTS_CANCELLED) core_buf_put_str(&title, core_str_from_cstr(" (cancelled)"));
     }
     view_shifts_data(builder, VIEW_SHIFTS_KEY_TITLE, &title);
@@ -254,25 +262,25 @@ static void view_shifts_data_note(rows *builder, const char *words) {
     rows_text_data(builder, VIEW_SHIFTS_KEY_NOTE_TEXT, core_str_from_cstr(words));
 }
 
-static core_str_t view_shifts_other_name(const shifts_person_shift *item, const shifts_person_shift *other) {
-    if (memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) == 0 || other->event.calendar == NULL) return (core_str_t){0};
-    return view_shifts_padded(other->event.calendar->name, sizeof other->event.calendar->name);
+static void view_shifts_put_other_name(core_buf_t *out, const shifts_person_shift *item, const shifts_person_shift *other) {
+    if (memcmp(other->event.identity, item->event.identity, STAFF_ID_BYTES) == 0 || other->event.calendar == NULL) return;
+    view_shifts_put_name(out, other->event.calendar->name, sizeof other->event.calendar->name);
 }
 
-static void view_shifts_data_overlap(rows *builder, const shifts_person_shift *item, const shifts_person_shift *other) {
+__attribute__((noinline)) static void view_shifts_data_overlap(rows *builder, const shifts_person_shift *item, const shifts_person_shift *other) {
     char place[MINE_TEXT_BYTES];
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t words;
     bool earlier = other->shift.start_utc <= item->shift.start_utc;
     int64_t moment = earlier ? other->shift.end_utc : other->shift.start_utc;
-    core_str_t name = view_shifts_other_name(item, other);
-    if (name.len == 0) {
+    (void)core_buf_init(&words, place, sizeof place);
+    core_buf_put_str(&words, core_str_from_cstr("Overlaps "));
+    size_t before = core_buf_len(&words);
+    view_shifts_put_other_name(&words, item, other);
+    if (core_buf_len(&words) == before) {
         view_shifts_data_note(builder, "This shift overlaps another one of yours.");
         return;
     }
-    (void)core_buf_init(&words, place, sizeof place);
-    core_buf_put_str(&words, core_str_from_cstr("Overlaps "));
-    core_buf_put_str(&words, name);
     core_buf_put_str(&words, core_str_from_cstr(earlier ? ", until " : ", from "));
     core_buf_put_str(&words, (core_str_t){clock, words_clock_text(moment, VENUE_CALENDAR_UTC_OFFSET_S, clock, sizeof clock)});
     core_buf_put_char(&words, '.');

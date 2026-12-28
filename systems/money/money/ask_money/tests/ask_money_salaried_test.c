@@ -60,10 +60,13 @@ static bool done(uint16_t tool, const char *arguments, uint32_t seen) {
 
 static bool person(uint32_t number, const char *name) {
     unsigned char bytes[ROW_BYTES] = {0};
-    people_added added = {.person = number, .name_bytes = (uint16_t)strlen(name)};
+    const char *email = number == BENCH_OWNER ? "owner@example.org" : "";
+    people_added added = {.person = number, .name_bytes = (uint16_t)strlen(name), .email_bytes = (uint16_t)strlen(email)};
+    size_t used = sizeof added + strlen(name);
     memcpy(bytes, &added, sizeof added);
     memcpy(bytes + sizeof added, name, strlen(name));
-    return ask_money_bench_fold(MONEY_FOREIGN_PEOPLE_ADDED, bytes, (uint32_t)(sizeof added + strlen(name)), true) == EVTEST_OK;
+    memcpy(bytes + used, email, strlen(email));
+    return ask_money_bench_fold(MONEY_FOREIGN_PEOPLE_ADDED, bytes, (uint32_t)(used + strlen(email)), true) == EVTEST_OK;
 }
 
 static bool series_of(const char *uuid, uint8_t digit) {

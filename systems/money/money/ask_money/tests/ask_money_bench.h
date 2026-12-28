@@ -19,7 +19,8 @@ enum {
     BENCH_TAIL_MAX = 65472,
     BENCH_BOOK_BYTES = 8192,
     BENCH_UTC_OFFSET_S = 7200,
-    BENCH_HOUR_S = 3600
+    BENCH_HOUR_S = 3600,
+    BENCH_OWNER = 1
 };
 
 typedef struct bench_book {

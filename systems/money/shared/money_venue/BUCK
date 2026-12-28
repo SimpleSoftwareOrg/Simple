@@ -32,6 +32,12 @@ c_library(
 )
 
 c_test(
+    name = "money_venue_owners_test",
+    srcs = ["tests/money_venue_owners_test.c"],
+    deps = [":money_venue", "//systems/money/foreign:foreign"],
+)
+
+c_test(
     name = "money_venue_module_test",
     srcs = ["tests/money_venue_module_test.c"],
     deps = [":bench"],

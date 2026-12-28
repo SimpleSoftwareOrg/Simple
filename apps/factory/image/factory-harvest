@@ -57,11 +57,25 @@ print_patch() {
     --ignore-submodules=none "$base" -- \
     | { head -c "$((patch_max + 1))"; cat > /dev/null; } > /tmp/patch
 }
+own_jq() { env -i LC_ALL=C PATH=/usr/bin:/bin HOME=/nonexistent /usr/bin/timeout -k 2 10 /usr/bin/jq "$@"; }
+one_object() { own_jq -es 'length == 1 and (.[0] | type == "object")' < "$1" > /dev/null; }
+first_object() {
+  own_jq -nc 'first(inputs) | select(all(.. | numbers; . >= -9007199254740991 and . <= 9007199254740991))' < "$1" \
+    | head -c "$((report_max + 1))"
+}
+take_report() {
+  cp "$report" "$own/told" || return 1
+  if one_object "$own/told"; then
+    mv "$own/told" "$own/said"
+  else
+    first_object "$own/told" > "$own/said" && plain_file "$own/said" "$report_max" && one_object "$own/said"
+  fi
+}
 if ! { prepare && hide_absent && take_files && print_patch; }; then
   tail -n 5 /tmp/git.err >&2
   fail 70 "git failed"
 fi
 dd if=/tmp/patch bs="$((patch_max + 1))" iflag=fullblock status=none
-if [ ! -L "${report%/*}" ] && plain_file "$report" "$report_max"; then
-  cat "$report" >&2
+if [ ! -L "${report%/*}" ] && plain_file "$report" "$report_max" && take_report 2> /dev/null; then
+  cat "$own/said" >&2
 fi

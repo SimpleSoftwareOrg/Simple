@@ -9,17 +9,33 @@ enum { ASK_MONEY_MICROSECONDS = 1000000 };
 
 typedef void (*ask_money_fn)(const ask_money_run *run);
 
+typedef enum ask_money_caller { ASK_MONEY_OWNER_IN_PERSON, ASK_MONEY_ANYBODY, ASK_MONEY_OWNER_AT_COSTS } ask_money_caller;
+
 static const ask_money_fn ask_money_tools[MONEY_TOOLS_OF_MONEY] = {ask_money_get, ask_money_list, ask_money_set};
+
+static const ask_money_caller ask_money_callers[MONEY_TOOLS_OF_MONEY] = {ASK_MONEY_ANYBODY, ASK_MONEY_ANYBODY,
+                                                                         ASK_MONEY_OWNER_IN_PERSON};
+
+static bool ask_money_of_costs(uint16_t tool) {
+    return tool >= MONEY_TOOL_ADD_COST_LINE && tool <= MONEY_TOOL_SET_SALARIED_PERSON;
+}
 
 static ask_money_fn ask_money_tool_of(uint16_t tool) {
     if (tool == MONEY_TOOL_SET_NIGHT_INCOME) return ask_money_income;
-    if (tool >= MONEY_TOOL_ADD_COST_LINE && tool < MONEY_TOOL_LIST_COSTS) return ask_money_costs;
-    if (tool == MONEY_TOOL_SET_SALARIED_PERSON) return ask_money_costs;
     if (tool == MONEY_TOOL_LIST_COSTS) return ask_money_list_costs;
+    if (ask_money_of_costs(tool)) return ask_money_costs;
     return tool < MONEY_TOOLS_OF_MONEY ? ask_money_tools[tool] : NULL;
 }
 
+static ask_money_caller ask_money_caller_of(uint16_t tool) {
+    if (ask_money_of_costs(tool)) return ASK_MONEY_OWNER_AT_COSTS;
+    return tool < MONEY_TOOLS_OF_MONEY ? ask_money_callers[tool] : ASK_MONEY_OWNER_IN_PERSON;
+}
+
 static const char ask_money_internal_failure[] = "the money data is not available.";
+static const char ask_money_owners_only[] = "Refused: only an owner signed in as a person can change this.";
+static const char ask_money_costs_only[] =
+    "Refused: only owners signed in as a person can see or change costs; nothing was changed.";
 
 typedef struct ask_money_work {
     core_arena_t arena;
@@ -77,11 +93,22 @@ static bool ask_money_for_cash(const call_request *call) {
     return call->ticket.tool >= MONEY_TOOLS_OF_MONEY && call->ticket.tool < MONEY_CASH_TOOLS_END;
 }
 
+static bool ask_money_allowed(const call_request *call, const money_venue_venue *venue) {
+    if (ask_money_caller_of(call->ticket.tool) == ASK_MONEY_ANYBODY) return true;
+    return call->ticket.caller == CALL_CALLER_PERSON && money_venue_person_owner(venue, call->ticket.person);
+}
+
+static void ask_money_turn_away(const call_request *call, ev_out *out) {
+    bool costs = ask_money_caller_of(call->ticket.tool) == ASK_MONEY_OWNER_AT_COSTS;
+    money_answered_money answered = {.call = *call, .outcome = MONEY_OUTCOME_BAD_ARGUMENTS};
+    ask_money_answer(&answered, core_str_from_cstr(costs ? ask_money_costs_only : ask_money_owners_only), out);
+}
+
 static bool ask_money_open(ask_money_work *work, const call_request *call, const ev_view *view,
                            ask_money_scratch *scratch) {
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    if (ask_money_tool_of(call->ticket.tool) == NULL || tail_bytes != call->args_bytes) return false;
+    if (tail_bytes != call->args_bytes) return false;
     (void)core_arena_init(&work->arena, scratch->arena, sizeof scratch->arena);
     (void)core_buf_init(&work->text, scratch->text, sizeof scratch->text);
     return args_open(&work->reader, &work->arena, (core_str_t){.ptr = (const char *)tail, .len = tail_bytes},
@@ -97,10 +124,13 @@ void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const cal
                          .today = eutime_night(head->time_us / ASK_MONEY_MICROSECONDS, MONEY_VENUE_UTC_OFFSET_S),
                          .out = out};
     if (!ask_money_envelope_holds(event) || ask_money_for_cash(event)) return;
-    if (run.venue == NULL || run.book == NULL || run.sales == NULL || scratch == NULL || scratch_bytes < sizeof *scratch ||
-        !ask_money_open(&work, event, view, scratch)) {
+    if (run.venue == NULL || run.book == NULL || run.sales == NULL || ask_money_tool_of(event->ticket.tool) == NULL) {
         ask_money_broken(event, out);
-        return;
+    } else if (!ask_money_allowed(event, run.venue)) {
+        ask_money_turn_away(event, out);
+    } else if (scratch == NULL || scratch_bytes < sizeof *scratch || !ask_money_open(&work, event, view, scratch)) {
+        ask_money_broken(event, out);
+    } else {
+        ask_money_tool_of(event->ticket.tool)(&run);
     }
-    ask_money_tool_of(event->ticket.tool)(&run);
 }
