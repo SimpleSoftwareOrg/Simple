@@ -164,8 +164,8 @@ static void claims_fault(ctest_t *test, const char *story, const char *fault) {
         claims_excused[index] += CLAIMS_EXCUSES[index].reason[0] != '\0' ? 1u : 0u;
         return;
     }
-    (void)snprintf(claims_words, sizeof claims_words, "%s: %s [%s|%s|%s|%s|row %s] sent %u", story, fault, claims_said.state, claims_said.label,
-                   claims_said.held, claims_said.warning, claims_said.row, (unsigned)claims_done.sent);
+    (void)snprintf(claims_words, sizeof claims_words, "%s: %s [%s|yes %s|%s|%s|%s|row %s] sent %u", story, fault, claims_said.state,
+                   claims_said.approval, claims_said.label, claims_said.held, claims_said.warning, claims_said.row, (unsigned)claims_done.sent);
     CHECK_EQ_STR(test, claims_words, "");
     (void)fprintf(stderr, "CLAIM %s\n", claims_words);
 }
@@ -207,6 +207,31 @@ static void claims_compare_sense(ctest_t *test, const char *story) {
     }
 }
 
+static bool claims_state_is_one_of(const char *const *states, uint32_t count) {
+    for (uint32_t index = 0u; index < count; index++) {
+        if (strcmp(states[index], claims_said.state) == 0) return true;
+    }
+    return false;
+}
+
+static void claims_compare_none(ctest_t *test, const char *story) {
+    static const char *const out[] = {"being_sent", "posted"};
+    if (strcmp(claims_said.state, "needs_a_new_yes") == 0) claims_fault(test, story, "nobody approved it, and the page asks for a new yes");
+    if (!claims_said.approval_has_why && claims_state_is_one_of(out, sizeof out / sizeof out[0])) {
+        claims_fault(test, story, "nobody approved it, and the page does not say why something of it is out");
+    }
+}
+
+static void claims_compare_approval(ctest_t *test, const char *story) {
+    static const char *const asks[] = {"needs_a_yes", "needs_a_new_yes", "text_is_old", "out_of_date"};
+    static const char *const goes[] = {"planned", "waits_for_the_others", "no_time_yet"};
+    const bool counts = strcmp(claims_said.approval, "counts") == 0;
+    if (claims_said.approval[0] == '\0') claims_fault(test, story, "the page does not say whether somebody approved it");
+    if (counts && claims_state_is_one_of(asks, sizeof asks / sizeof asks[0])) claims_fault(test, story, "the yes counts, and the page asks for one");
+    if (!counts && claims_state_is_one_of(goes, sizeof goes / sizeof goes[0])) claims_fault(test, story, "no yes counts, and the page says it goes out");
+    if (strcmp(claims_said.approval, "none") == 0) claims_compare_none(test, story);
+}
+
 static bool claims_is_in_the_air(void) {
     return walk_now()->call.is_open != 0 && walk_now()->call.method != WALK_DELETE;
 }
@@ -216,6 +241,7 @@ static void claims_compare_now(ctest_t *test, const char *story) {
     claims_compare_state(test, story);
     claims_compare_message(test, story, is_gone);
     claims_compare_sense(test, story);
+    claims_compare_approval(test, story);
     if (claims_is_in_the_air() && claims_said.kind != CLAIMS_IS_BEING_SENT && !is_gone) {
         claims_fault(test, story, "in the air, and the page does not say so");
     }

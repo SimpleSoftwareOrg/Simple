@@ -24,7 +24,7 @@ typedef struct posting_sheets_kit_twin {
     uint16_t claude_shape;
 } posting_sheets_kit_twin;
 
-extern const posting_sheets_viewer posting_sheets_kit_viewer;
+extern posting_sheets_viewer posting_sheets_kit_viewer;
 extern const posting_sheets_kit_twin posting_sheets_kit_list_twin;
 extern const posting_sheets_kit_twin posting_sheets_kit_planned_twin;
 extern const posting_sheets_kit_twin posting_sheets_kit_not_sent_twin;
