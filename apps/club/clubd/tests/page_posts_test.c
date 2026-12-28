@@ -245,6 +245,58 @@ static void t_every_post_stands_once(ctest_t *test) {
     }
 }
 
+static uint64_t page_posts_fnv(const char *text, size_t length) {
+    uint64_t hash = 14695981039346656037ULL;
+    for (size_t index = 0; index < length; index++) {
+        hash ^= (unsigned char)text[index];
+        hash *= 1099511628211ULL;
+    }
+    return hash;
+}
+
+static void page_posts_check_no_card(ctest_t *test) {
+    const char *none_part = strstr(page_kit_reply, "\"id\":\"b83__l\"");
+    const char *card_one = strstr(page_kit_reply, "\"id\":\"b83__a\",\"component\":\"Card\"");
+    CHECK(test, page_kit_says("\"rows\":[]"));
+    CHECK(test, page_kit_says("\"none\":[{\"text\":"));
+    CHECK(test, none_part != NULL && card_one != NULL && none_part < card_one);
+    CHECK(test, !page_kit_says("\"children\":[\"b83__l\",\"b83__a\"]"));
+    CHECK(test, !page_kit_says("\"children\":[\"b83__a\",\"b83__l\"]"));
+    CHECK_EQ_U64(test, page_posts_hits("\"id\":\"b83__a\",\"component\":\"Card\""), 1u);
+    CHECK_EQ_U64(test, page_posts_hits("\"id\":\"b83__b\",\"component\":\"Card\""), 1u);
+}
+
+static void t_a_stranger_sees_the_sentence_and_no_card(ctest_t *test) {
+    CHECK(test, page_posts_open("") && posts_kit_role("0"));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
+    CHECK(test, page_kit_says(page_posts_role));
+    CHECK(test, !page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
+    page_posts_check_no_card(test);
+}
+
+static void t_a_post_that_is_not_there_has_no_card(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look("/posts/ffffffffffffffffffffffffffffffff", "page01"));
+    CHECK(test, page_kit_says("This post is not here."));
+    CHECK(test, page_kit_says("\"title\":\"Post\""));
+    page_posts_check_no_card(test);
+}
+
+static void t_the_list_of_posts_keeps_every_byte(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look("/posts", "page01"));
+    CHECK_EQ_U64(test, strlen(page_kit_reply), 17579u);
+    CHECK_EQ_U64(test, page_posts_fnv(page_kit_reply, strlen(page_kit_reply)), 5722870176401316582ULL);
+}
+
+static void t_the_press_stays_where_it_is(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
+    CHECK(test, !page_kit_says("\"_press\""));
+    CHECK(test, !page_kit_says("\"Approve\""));
+    CHECK(test, page_kit_says("I want to approve it."));
+}
+
 CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_an_owner_with_a_role_sees_the_three_lists},
             {"each_post_has_its_page_and_the_way_back", t_each_post_has_its_page_and_the_way_back},
             {"nobody_else_learns_that_the_page_is_there", t_nobody_else_learns_that_the_page_is_there},
@@ -258,4 +310,8 @@ CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_
             {"who_is_no_owner_any_more_finds_no_page_with_the_role", t_who_is_no_owner_any_more_finds_no_page_with_the_role},
             {"the_role_taken_between_two_looks_closes_a_post", t_the_role_taken_between_two_looks_closes_a_post},
             {"a_person_without_the_role_sees_the_sentence_and_no_card", t_a_person_without_the_role_sees_the_sentence_and_no_card},
-            {"every_post_stands_once", t_every_post_stands_once})
+            {"every_post_stands_once", t_every_post_stands_once},
+            {"a_stranger_sees_the_sentence_and_no_card", t_a_stranger_sees_the_sentence_and_no_card},
+            {"a_post_that_is_not_there_has_no_card", t_a_post_that_is_not_there_has_no_card},
+            {"the_list_of_posts_keeps_every_byte", t_the_list_of_posts_keeps_every_byte},
+            {"the_press_stays_where_it_is", t_the_press_stays_where_it_is})

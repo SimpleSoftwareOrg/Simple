@@ -197,7 +197,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "One post as it goes out, with its text and its places.",
      .number = 83, .since = 15, .reads = 1, .self_titled = true, .quiet = false,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 50, .kept = 5952, .drawn = 60}, .needs_place = "post",
+     .weight = {.parts = 50, .kept = 6080, .drawn = 65}, .needs_place = "post",
      .pages = screens_blocks_post_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "posts_not_sent", .title = "Not sent",
      .says = "Posts that were not sent although their event is still ahead.",

@@ -183,7 +183,9 @@ is 343 KB, the largest one in `face_day_scratch`.
 
 The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sent` (quiet card, title "Not sent") and `posts_planned` (quiet card), each as one borderless `juiRows` line per row
 (night and optional channel when more than one channel is present, `title_short`, toned state or planned time, plus warnings when present); `post` has
-the block `post` (state with icon and tone, warnings, what to do and hints, text, times, facts, places, notes, about and channel). They only show; nothing
+the block `post` (two plain cards: first state with icon/tone, channel, times and warnings, then `Text` with `juiVerbatim`; below them pictures, facts,
+places, notes, unread, about, what to do and hints outside cards so no card stands empty and nothing duplicates; the card itself stays plain because
+`screendoc` does not accept `juiTone` on `Card`). They only show; nothing
 on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
 reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which. For
 that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).
