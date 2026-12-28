@@ -62,22 +62,22 @@ static size_t text_look_sep_run(const text_look_ctx *ctx, size_t cur, bool space
     return last == ' ' ? width + more : width;
 }
 
-static uint32_t text_look_cap_group_len(size_t len) {
-    return len < 5u ? (uint32_t)len : 5u;
+static uint32_t text_look_cap_group_len(uint32_t len) {
+    return len < 5u ? len : 5u;
 }
 
-static void text_look_phone_note(text_look_phone_state *state, size_t len, uint32_t val) {
+static void text_look_phone_note(text_look_phone_state *state, uint32_t len, uint32_t val) {
     if (state->groups == 0u) state->first_len = len;
     if (state->groups < 4u) {
         state->group_lens[state->groups] = text_look_cap_group_len(len);
         state->group_vals[state->groups] = val;
     }
     state->groups += 1u;
-    state->digits += (uint32_t)len;
+    state->digits += len;
 }
 
 static bool text_look_phone_group(text_look_ctx *ctx, text_look_phone_state *state) {
-    size_t len = 0u;
+    uint32_t len = 0u;
     uint32_t val = 0u;
     while (text_look_digit_at(ctx, state->cur)) {
         ctx->out->looks += 1u;
