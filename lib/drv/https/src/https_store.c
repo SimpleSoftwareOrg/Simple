@@ -12,8 +12,8 @@ static const uint8_t OUTCOME_WITHOUT_KEY[] = {
 };
 
 uint8_t https_store_outcome(keystore_rc store_rc) {
-    size_t place = (size_t)store_rc;
-    return place < sizeof OUTCOME_WITHOUT_KEY ? OUTCOME_WITHOUT_KEY[place] : (uint8_t)HTTPS_NO_SECRET;
+    const size_t place = (size_t)store_rc;
+    return OUTCOME_WITHOUT_KEY[place < sizeof OUTCOME_WITHOUT_KEY ? place : KEYSTORE_OK];
 }
 
 bool https_store_serves(const https *driver, core_str_t name) {

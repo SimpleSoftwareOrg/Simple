@@ -13,6 +13,10 @@ static const char ROLE[] = "KEYSTORE_ROLE=";
 static const char SECRET[] = "KEYSTORE_SECRET=";
 static const char REFUSED[] = "clubd: cannot start: the key store is not set up: the credentials file needs KEYSTORE_SOCKET, ";
 
+static const char ALL_WITH_HOSTS[] = "KEYSTORE_SOCKET=/zzfake/store.sock\nKEYSTORE_ROLE=zzfake\nKEYSTORE_SECRET=zzfake\n"
+                                     "KEYSTORE_SOCKET_HOSTS=zzfake.example\nKEYSTORE_ROLE_HOSTS=zzfake.example\n"
+                                     "KEYSTORE_SECRET_HOSTS=zzfake.example\n";
+
 static const char *const BAD_LINES[BAD_SETS] = {
     "KEYSTORE_SOCKET=/zzfake/store.sock\n",
     "KEYSTORE_ROLE=zzfake\n",
@@ -20,8 +24,7 @@ static const char *const BAD_LINES[BAD_SETS] = {
     "KEYSTORE_SOCKET=zzfake/store.sock\nKEYSTORE_ROLE=zzfake\nKEYSTORE_SECRET=zzfake\n",
     "KEYSTORE_SOCKET=/zzfake/store.sock\nKEYSTORE_ROLE=zzfake zzfake\nKEYSTORE_SECRET=zzfake\n",
     "KEYSTORE_SOCKET=/zzfake/store.sock\nKEYSTORE_ROLE=zzfake\nKEYSTORE_SECRET=zzfake_zzfake\n",
-    "KEYSTORE_SOCKET=/zzfake/store.sock\nKEYSTORE_ROLE=zzfake\nKEYSTORE_SECRET=zzfake\nKEYSTORE_SOCKET_HOSTS=zzfake.example\n"
-    "KEYSTORE_ROLE_HOSTS=zzfake.example\nKEYSTORE_SECRET_HOSTS=zzfake.example\n"};
+    ALL_WITH_HOSTS};
 
 static made_store made;
 static char text_bytes[TEXT_BYTES];

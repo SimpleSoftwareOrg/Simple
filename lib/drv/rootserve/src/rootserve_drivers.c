@@ -181,7 +181,7 @@ const root_driver_spec *root_default_drivers(uint8_t *count) {
     return DEFAULT_DRIVERS;
 }
 
-const root_driver_spec *root_active_drivers(const root_memory *memory, uint8_t *count) {
+static const root_driver_spec *seated_drivers(const root_memory *memory, uint8_t *count) {
     if (memory->pages.table_count > 0) {
         *count = memory->pages.table_count;
         return memory->pages.table;
@@ -194,6 +194,12 @@ const root_driver_spec *root_active_drivers(const root_memory *memory, uint8_t *
         *count = memory->keys.table_count;
         return memory->keys.table;
     }
+    return NULL;
+}
+
+const root_driver_spec *root_active_drivers(const root_memory *memory, uint8_t *count) {
+    const root_driver_spec *seated = seated_drivers(memory, count);
+    if (seated != NULL) return seated;
     if (memory->driver_count > 0 && memory->drivers != NULL) {
         *count = memory->driver_count;
         return memory->drivers;
