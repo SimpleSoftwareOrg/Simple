@@ -120,18 +120,16 @@ static bool nights_make_the_month(const supply_goods_books *books, int32_t first
     uint64_t incomplete = 0;
     uint64_t older = 0;
     uint32_t lines = 0;
-    bool known = true;
     for (int32_t day = first; day <= last; day++) {
         supply_goods_night(books, day, &scratch, &night);
-        known = known && night.known != 0u;
-        if (known && month->known != 0u) net += night.net_cents;
+        if (month->known != 0u) net += night.net_cents;
         held |= night.held_nights << (uint32_t)(day - first);
         incomplete |= night.incomplete_nights << (uint32_t)(day - first);
         older |= night.older_nights << (uint32_t)(day - first);
         lines += night.uncosted_lines;
     }
     if (held != month->held_nights || incomplete != month->incomplete_nights || older != month->older_nights) return false;
-    return !known || month->known == 0u || (net == month->net_cents && lines == month->uncosted_lines);
+    return month->known == 0u || (net == month->net_cents && lines == month->uncosted_lines);
 }
 
 bool goods_random_holds(const uint8_t *data, size_t size) {
