@@ -24,7 +24,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 26, FRONT_NEED_VIEWER = 16 };
+enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 28, FRONT_NEED_VIEWER = 16 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -153,12 +153,15 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "money.night", .argument = "night"},
     {.action = "money.night_bar", .argument = "night"},
     {.action = "money.night_door", .argument = "night"},
+    {.action = "money.night_costs", .argument = "night"},
+    {.action = "money.night_tips", .argument = "night"},
 };
 
 const char *const front_page_reads[FRONT_PAGE_READS] = {
     "calendar.night",        "pos.product",           "pos.waiting_groups", "posting.not_sent_posts",
     "posting.waiting_posts", "posting.planned_posts", "posting.one_post",
     "money.night",           "money.night_bar",       "money.night_door",
+    "money.night_costs",     "money.night_tips",
 };
 
 const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
@@ -176,6 +179,8 @@ const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"money.night", "night"},
     {"money.night_bar", "night"},
     {"money.night_door", "night"},
+    {"money.night_costs", "night"},
+    {"money.night_tips", "night"},
 };
 
 static const char *const front_need_viewer[FRONT_NEED_VIEWER] = {

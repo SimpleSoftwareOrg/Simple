@@ -5,6 +5,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/view/may/may.h"
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/pageblocks/pageblocks.h"
@@ -41,6 +42,8 @@ core_str_t clubd_page_day_title(const pageaddress_row *row, int32_t day, bool na
 bool clubd_page_is_night(const pageaddress_row *row);
 core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address);
 bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
+bool clubd_page_costs(const root_memory *memory);
+bool clubd_page_closes(const char *name, const pageaddress_row *row);
 void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan *plan, clubd_page_night_fill *room);
 
 #endif

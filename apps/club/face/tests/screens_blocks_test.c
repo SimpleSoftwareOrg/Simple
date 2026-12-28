@@ -33,7 +33,7 @@ static const sbt_block sbt_blocks[] = {
     {.name = "links", .number = 5, .need = SCREENBLOCK_BASIC, .since = 5},
     {.name = "next_nights", .number = 6, .need = SCREENBLOCK_BASIC, .since = 18},
     {.name = "earlier_nights", .number = 7, .need = SCREENBLOCK_BASIC, .since = 19},
-    {.name = "month", .number = 8, .need = SCREENBLOCK_BASIC, .since = 22, .self_titled = true},
+    {.name = "month", .number = 8, .need = SCREENBLOCK_BASIC, .since = 25, .self_titled = true},
     {.name = "categories", .number = 21, .need = SCREENBLOCK_BASIC, .since = 6},
     {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .since = 7, .self_titled = true},
     {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .since = 8, .self_titled = true},
@@ -44,6 +44,9 @@ static const sbt_block sbt_blocks[] = {
     {.name = "night_money", .number = 41, .need = SCREENBLOCK_OWNER, .since = 17},
     {.name = "night_bar", .number = 42, .need = SCREENBLOCK_OWNER, .self_titled = true, .since = 20},
     {.name = "night_door", .number = 43, .need = SCREENBLOCK_OWNER, .since = 21},
+    {.name = "night_costs", .number = 44, .need = SCREENBLOCK_OWNER, .since = 22},
+    {.name = "night_left", .number = 45, .need = SCREENBLOCK_OWNER, .self_titled = true, .since = 23},
+    {.name = "night_tips", .number = 46, .need = SCREENBLOCK_OWNER, .since = 24},
     {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
     {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14, .quiet = true},
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},
@@ -112,7 +115,7 @@ static bool sbt_normal(const char *sheet) {
 }
 
 static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
-    CHECK_EQ_U64(test, screens_blocks.page_count, 13);
+    CHECK_EQ_U64(test, screens_blocks.page_count, 14);
     for (size_t index = 0; index < screens_blocks.page_count; index++) CHECK(test, sbt_normal(screens_blocks.pages[index].sheet));
 }
 
@@ -120,7 +123,8 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight my_shifts next_nights");
     CHECK_EQ_STR(test, sbt_blocks_of("nights"), "month earlier_nights");
     CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan night_money");
-    CHECK_EQ_STR(test, sbt_blocks_of("money_night"), "night_money night_bar night_door");
+    CHECK_EQ_STR(test, sbt_blocks_of("money_night"), "night_left night_money night_costs night_tips night_bar night_door");
+    CHECK_EQ_STR(test, sbt_blocks_of("sold_night"), "night_bar night_door");
     CHECK_EQ_STR(test, sbt_blocks_of("shifts"), "my_shifts");
     CHECK_EQ_STR(test, sbt_blocks_of("menu"), "links");
     CHECK_EQ_STR(test, sbt_blocks_of("bar"), "till_changes categories");
@@ -200,9 +204,9 @@ static bool sbt_among(const char *name, const char *const *names, size_t count) 
 }
 
 static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
-    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "articles", "categories",
-                                          "till_changes", "night_money", "night_door", "posts_waiting", "posts_planned", "posts_not_sent"};
-    static const char *const besides[] = {"my_shifts", "night_bar"};
+    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "articles", "categories", "till_changes",
+                                          "night_money", "night_door", "night_costs", "night_tips", "posts_waiting", "posts_planned", "posts_not_sent"};
+    static const char *const besides[] = {"my_shifts", "night_bar", "night_costs", "night_tips"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];
         CHECK(test, row->card == sbt_among(row->name, cards, sizeof cards / sizeof cards[0]));

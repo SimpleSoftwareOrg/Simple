@@ -5,6 +5,7 @@
 #include "apps/club/face/night/night.h"
 #include "apps/club/face/reading/reading.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_views/mix_views_sheets.h"
@@ -65,6 +66,8 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.night", .table = &view_money_sheet_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_bar", .table = &mix_views_bar_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_door", .table = &mix_attend_door_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
+    {.name = "money.night_costs", .table = &view_costs_sheet_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
+    {.name = "money.night_tips", .table = &view_money_sheet_tips_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "club.night", .table = &night_table, .says = "day_words"},
     {.name = "club.night_plan", .table = &night_plan_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
