@@ -26,6 +26,7 @@ typedef struct yes_sheets_case {
 static posting_view_bench yes_sheets_bench;
 static posting_sheets_kit_pair yes_sheets_pair;
 static posting_view_scratch yes_sheets_scratch;
+static text_look_out yes_sheets_look;
 static const posting_sheets_viewer *yes_sheets_custom_viewer;
 
 static posting_view_facts yes_sheets_facts(void) {
@@ -38,7 +39,7 @@ static posting_view_facts yes_sheets_facts(void) {
 }
 
 static void yes_sheets_fill_custom(rows *builder, const void *subject) {
-    posting_sheets_fill_post(builder, subject, yes_sheets_custom_viewer);
+    posting_sheets_fill_post(builder, subject, yes_sheets_custom_viewer, &yes_sheets_look);
 }
 
 static void yes_sheets_visit_custom(const posting_page_show_source *source, const void *user) {
