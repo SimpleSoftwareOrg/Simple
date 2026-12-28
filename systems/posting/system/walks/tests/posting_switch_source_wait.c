@@ -23,7 +23,8 @@ enum {
     SWITCH_WAIT_UNTIL_STEPS = 64,
     SWITCH_WAIT_UNTIL_S = 1800,
     SWITCH_WAIT_LATER_S = 7200,
-    SWITCH_WAIT_MISSED_LIMIT_S = 604800
+    SWITCH_WAIT_MISSED_LIMIT_S = 604800,
+    SWITCH_WAIT_DRIVER_NO_SECRET = 6
 };
 
 typedef struct switch_wait_case {
@@ -186,7 +187,7 @@ static uint32_t switch_source_wait_leaving_calls(void) {
 }
 
 static void switch_source_wait_answer(ctest_t *test, uint8_t cause) {
-    const e2e_answer_spec no_key = {.status = 0u, .outcome = OUTCALL_OUTCOME_NOT_CONFIGURED, .exchanged = 0u, .body = ""};
+    const e2e_answer_spec no_key = {.status = 0u, .outcome = SWITCH_WAIT_DRIVER_NO_SECRET, .exchanged = 0u, .body = ""};
     const uint64_t go_seq = walk_now()->call.go_seq;
     if (cause != POSTING_SWITCH_WAIT_KEY) {
         (void)walk_answer_call(test, WALK_OK);
