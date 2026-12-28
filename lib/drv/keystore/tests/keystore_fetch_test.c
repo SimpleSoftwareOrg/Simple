@@ -230,16 +230,16 @@ static void t_an_answer_in_chunks_is_the_same(ctest_t *test) {
 static keystore_rc fetch_and_mark(void) {
     uint64_t began = now();
     keystore_rc result = kit_fetch(bot, host_one);
-    for (uint64_t at = began; at < now() && at < RUN_MS; at++) held[at] = 1;
+    for (uint64_t moment = began; moment < now() && moment < RUN_MS; moment++) held[moment] = 1;
     return result;
 }
 
 static uint32_t held_most(void) {
     uint32_t most = 0;
     uint32_t sum = 0;
-    for (size_t at = 0; at < RUN_MS; at++) {
-        sum += held[at];
-        if (at >= KEYSTORE_HOLD_WINDOW_MS) sum -= held[at - KEYSTORE_HOLD_WINDOW_MS];
+    for (size_t moment = 0; moment < RUN_MS; moment++) {
+        sum += held[moment];
+        if (moment >= KEYSTORE_HOLD_WINDOW_MS) sum -= held[moment - KEYSTORE_HOLD_WINDOW_MS];
         if (sum > most) most = sum;
     }
     return most;

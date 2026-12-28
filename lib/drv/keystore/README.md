@@ -38,8 +38,8 @@ One fetch is a sign-in and one read, together at most `KEYSTORE_LIMIT_MS` (1 s).
   were held.
 
 After a quiet time, one slow fetch that was answered is therefore always followed by one that is asked. A store that
-answers a fetch in 20 ms serves ten a second for ever and
-40 in a row; one that needs 900 ms serves two in a row, then about one in 4.5 s. A locked store answers at once.
+answers a fetch in 20 ms serves ten a second for ever and 40 in a row; one that needs 900 ms serves two in a row, then about one in
+4.5 s. A locked store answers at once.
 
 **One silent second costs up to 5 s.** All fetches in that time end as unreachable without being asked, also if the store is well again. Whoever stops
 for good after one "away" stops for this too: a caller should wait for the next picture and try again, not give up (#2111, #2112).

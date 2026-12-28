@@ -272,13 +272,10 @@ static size_t part_of(const made_store *made, size_t cap) {
     return part < made->piece ? part : made->piece;
 }
 
-static int64_t made_recv(void *context, int descriptor, void *bytes, size_t cap) {
-    made_store *made = context;
+static bool is_quiet(made_store *made) { return made->now == MADE_SILENT || made_now(made) < made->ready_ms || nap(made); }
+
+static int64_t recv_part(made_store *made, void *bytes, size_t cap) {
     size_t part;
-    made->steps++;
-    if (interrupted(made, &made->cut_recv)) return -EINTR;
-    if (descriptor != 7 || !made->answers) return -ENOTCONN;
-    if (made->now == MADE_SILENT || made_now(made) < made->ready_ms || nap(made)) return -EAGAIN;
     if (made->answer_sent == made->answer_len) return 0;
     if (made->now == MADE_READ_BREAKS && made->answer_sent > 0) return -ECONNRESET;
     if (drips(made)) return -EAGAIN;
@@ -287,6 +284,14 @@ static int64_t made_recv(void *context, int descriptor, void *bytes, size_t cap)
     memcpy(bytes, made->answer + made->answer_sent, part);
     made->answer_sent += part;
     return (int64_t)part;
+}
+
+static int64_t made_recv(void *context, int descriptor, void *bytes, size_t cap) {
+    made_store *made = context;
+    made->steps++;
+    if (interrupted(made, &made->cut_recv)) return -EINTR;
+    if (descriptor != 7 || !made->answers) return -ENOTCONN;
+    return is_quiet(made) ? -EAGAIN : recv_part(made, bytes, cap);
 }
 
 static int64_t made_close(void *context, int descriptor) {
