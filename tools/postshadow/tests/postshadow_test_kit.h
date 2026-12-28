@@ -19,6 +19,7 @@ enum {
 typedef struct postshadow_kit_draft {
     uint8_t event_tag;
     uint8_t channel;
+    uint8_t post_id_tag;
     char lang[EDITORIAL_LANG_BYTES];
     int64_t event_start_utc;
     const char *text;
@@ -45,13 +46,16 @@ typedef struct postshadow_kit_lines {
 typedef struct postshadow_kit_weekly {
     uint8_t event_tag;
     uint8_t channel;
+    uint8_t post_id_tag;
     char lang[EDITORIAL_LANG_BYTES];
     const char *text;
     const char *images[EDITORIAL_IMAGES_MAX];
     uint8_t image_count;
     bool approve;
     bool schedule;
+    bool mark_stale;
     int64_t due_utc;
+    int64_t event_start_utc;
 } postshadow_kit_weekly;
 
 bool postshadow_kit_open(void);
