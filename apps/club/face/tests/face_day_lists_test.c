@@ -86,7 +86,7 @@ static void t_a_shift_of_a_removed_event_is_said_without_a_way(ctest_t *test) {
     CHECK(test, face_day_kit_says("This event is no longer in the calendar. Ask who plans the shifts."));
     CHECK(test, !face_day_kit_says("/night/2027-01-22"));
     CHECK_EQ_U64(test, face_day_kit_count("\"open\":[]") + face_day_kit_count("\"gone\":[{"), 2);
-    CHECK_EQ_U64(test, face_day_kit_count("\"gone\":[]"), 3);
+    CHECK_EQ_U64(test, face_day_kit_count("\"gone\":[]"), 2);
     CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/"), 3);
 }
 
@@ -145,7 +145,7 @@ static void t_many_nights_fit_on_every_width_and_the_rest_is_counted(ctest_t *te
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_count("Open Table") >= 14);
         CHECK_EQ_U64(test, face_day_kit_count(test_sheet), 1);
-        CHECK(test, face_day_kit_count("Open Table") >= TEST_FAR_NIGHTS || face_day_kit_says("more shift"));
+        CHECK(test, face_day_kit_count("Open Table") >= TEST_FAR_NIGHTS || face_day_kit_says("Show 11 more"));
     }
 }
 

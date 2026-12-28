@@ -12,7 +12,7 @@
   "icon": "event",
   "settings": [],
   "sources": [{"name": "shifts", "read": "shifts.mine", "arguments": {"days": 31}}],
-  "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_next_shift", "table": "mine_table", "name": "shifts", "read": "club.shifts", "rows": 1},
+  "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_next_shift", "table": "mine_next_table", "name": "shifts", "read": "club.next_shift", "rows": 1},
   "weight": [25, 3392, 25],
   "document": [
     {"id": "root", "component": "Column", "juiRows": true, "children": {"path": "/shifts/rows", "componentId": "turn"}},

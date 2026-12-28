@@ -17,7 +17,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 24, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 25, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -72,6 +72,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "club.night", .table = &night_table, .says = "day_words"},
     {.name = "club.night_plan", .table = &night_plan_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
+    {.name = "club.next_shift", .table = &mine_next_table, .says = "position"},
     {.name = "club.month", .table = &month_table, .says = "headline"},
     {.name = "club.reading", .table = &reading_table, .says = "headline"},
     {.name = "club.waits", .table = &waits_table, .says = "title"},

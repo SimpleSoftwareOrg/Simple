@@ -324,7 +324,8 @@ static const all_page all_drawn[] = {
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
      "text id text text id id id id to text; night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
-     "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
+     "my_shifts: id id title day_words time_words position to text id id id title day_words "
+     "time_words position to id day_words time_words position text text; "},
     {"/bar",
      "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",

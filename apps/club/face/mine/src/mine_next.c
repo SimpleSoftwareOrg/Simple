@@ -7,6 +7,8 @@
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
 enum {
+    MINE_NEXT_COLUMNS = 14,
+    MINE_NEXT_LISTS = 4,
     MINE_NEXT_WORDS = 4,
     MINE_NEXT_ROWS_MAX = 40,
     MINE_NEXT_SHAPE_SHIFT = 1,
@@ -33,6 +35,52 @@ typedef struct mine_next_cell {
     uint8_t key;
     uint8_t reserved[7];
 } mine_next_cell;
+
+static const rows_field mine_next_columns[MINE_NEXT_COLUMNS] = {
+    {.name = "id", .shape = MINE_NEXT_SHAPE_SHIFT, .key = MINE_NEXT_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "position", .shape = MINE_NEXT_SHAPE_SHIFT, .key = MINE_NEXT_KEY_POSITION, .kind = ROWS_COLUMN_WORDS,
+     .label = "Position", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "id", .shape = MINE_NEXT_SHAPE_OPEN, .key = MINE_NEXT_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "title", .shape = MINE_NEXT_SHAPE_OPEN, .key = MINE_NEXT_KEY_TITLE, .kind = ROWS_COLUMN_WORDS,
+     .label = "Event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "day_words", .shape = MINE_NEXT_SHAPE_OPEN, .key = MINE_NEXT_KEY_DAY_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .label = "Day", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "time_words", .shape = MINE_NEXT_SHAPE_OPEN, .key = MINE_NEXT_KEY_TIME_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .label = "Time", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "position", .shape = MINE_NEXT_SHAPE_OPEN, .key = MINE_NEXT_KEY_POSITION, .kind = ROWS_COLUMN_WORDS,
+     .label = "Position", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "to", .shape = MINE_NEXT_SHAPE_OPEN, .key = MINE_NEXT_KEY_TO, .kind = ROWS_COLUMN_LINK,
+     .label = "Open", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .thing = "night"},
+    {.name = "text", .shape = MINE_NEXT_SHAPE_OPEN_NOTE, .key = MINE_NEXT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Note", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "id", .shape = MINE_NEXT_SHAPE_GONE, .key = MINE_NEXT_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
+     .label = "Number", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "day_words", .shape = MINE_NEXT_SHAPE_GONE, .key = MINE_NEXT_KEY_DAY_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .label = "Day", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "time_words", .shape = MINE_NEXT_SHAPE_GONE, .key = MINE_NEXT_KEY_TIME_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .label = "Time", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "position", .shape = MINE_NEXT_SHAPE_GONE, .key = MINE_NEXT_KEY_POSITION, .kind = ROWS_COLUMN_WORDS,
+     .label = "Position", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+    {.name = "text", .shape = MINE_NEXT_SHAPE_GONE_NOTE, .key = MINE_NEXT_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .label = "Note", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
+};
+
+static const rows_list mine_next_lists[MINE_NEXT_LISTS] = {
+    {.name = "open", .shape = MINE_NEXT_SHAPE_OPEN, .parent = MINE_NEXT_SHAPE_SHIFT},
+    {.name = "open_notes", .shape = MINE_NEXT_SHAPE_OPEN_NOTE, .parent = MINE_NEXT_SHAPE_OPEN},
+    {.name = "gone", .shape = MINE_NEXT_SHAPE_GONE, .parent = MINE_NEXT_SHAPE_SHIFT},
+    {.name = "gone_notes", .shape = MINE_NEXT_SHAPE_GONE_NOTE, .parent = MINE_NEXT_SHAPE_GONE},
+};
+
+const rows_table mine_next_table = {
+    .columns = mine_next_columns,
+    .lists = mine_next_lists,
+    .shape = MINE_NEXT_SHAPE_SHIFT,
+    .column_count = MINE_NEXT_COLUMNS,
+    .list_count = MINE_NEXT_LISTS,
+};
 
 static const mine_next_cell mine_next_words[MINE_NEXT_WORDS] = {
     {.name = "id", .key = MINE_NEXT_KEY_ROW},

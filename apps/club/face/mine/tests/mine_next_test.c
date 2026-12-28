@@ -90,7 +90,7 @@ static const char *mine_next_test_write_json(void) {
     core_buf_t out;
     json_writer_t writer;
     memset(mine_next_test_json, 0, sizeof mine_next_test_json);
-    if (!rows_data_open(&data, mine_next_test_out, mine_next_test_out_bytes, &mine_table)) return "bad open";
+    if (!rows_data_open(&data, mine_next_test_out, mine_next_test_out_bytes, &mine_next_table)) return "bad open";
     if (!core_buf_init(&out, mine_next_test_json, sizeof mine_next_test_json - 1u) || !json_w_init(&writer, &out)) return "bad buf";
     json_w_begin_array(&writer);
     while (rows_data_next(&data, &place)) (void)rows_data_write(&data, place, &words, &writer);
@@ -108,6 +108,11 @@ static const char *mine_next_test_run(const mine_next_test_spec *spec) {
     if (!rows_data_open(&source, mine_next_test_src, src_bytes, &view_shifts_mine_table)) return "bad read";
     if (!rows_collect(&out_reply, mine_next_test_out, sizeof mine_next_test_out, &mine_next_test_out_bytes)) return "bad out";
     return mine_next_test_write_json();
+}
+
+static void t_next_table_is_sound_and_every_row_has_its_number(ctest_t *test) {
+    CHECK(test, rows_table_sound(&mine_next_table) && rows_table_told(&mine_next_table));
+    CHECK(test, rows_table_ids(&mine_next_table, 2) && rows_table_ids(&mine_next_table, 4));
 }
 
 static void t_the_next_shift_is_the_one_after_tonight(ctest_t *test) {
@@ -162,6 +167,7 @@ static void t_unordered_shifts_pick_earliest_after_tonight(ctest_t *test) {
 }
 
 CTEST_SUITE("mine_next",
+            {"next_table_is_sound_and_every_row_has_its_number", t_next_table_is_sound_and_every_row_has_its_number},
             {"the_next_shift_is_the_one_after_tonight", t_the_next_shift_is_the_one_after_tonight},
             {"only_tonight_gives_no_next_shift", t_only_tonight_gives_no_next_shift},
             {"cancelled_and_removed_follow_mine_rules", t_cancelled_and_removed_follow_mine_rules},

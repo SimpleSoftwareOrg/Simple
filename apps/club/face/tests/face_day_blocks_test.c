@@ -32,8 +32,11 @@ static const char test_tonight[] =
     "]}]}}";
 static const char *const test_three[TEST_BLOCKS] = {
     test_tonight, test_night,
-    "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},"
-    "{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]},{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
+    "{\"shifts\":{\"none\":[],\"rows\":[{\"lead\":[{\"notes\":[{},{},{}]}],\"head\":[],\"later\":[]},"
+    "{\"lead\":[],\"head\":[{}],\"later\":["
+    "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]},"
+    "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]},"
+    "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]}]}]}}",
     "{\"nights\":{\"none\":[],\"rows\":["
     "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
     "{\"begins_this\":[{},{},{}],\"begins_next\":[{},{},{}],\"begins_later\":[{},{},{}]},"
@@ -210,7 +213,8 @@ static void t_a_narrow_row_has_its_name_above_and_a_dot_nobody_reads_aloud(ctest
 }
 
 static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("my_shifts", 0), "title day_words time_words position to text day_words time_words position text ");
+    CHECK_EQ_STR(test, test_shown("my_shifts", 0),
+                 "title day_words time_words position to text title day_words time_words position to day_words time_words position text text ");
 }
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {

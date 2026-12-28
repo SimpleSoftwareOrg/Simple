@@ -58,7 +58,7 @@
     {"id": "i3", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "weight": 1},
     {"id": "k0", "component": "Column", "children": {"path": "facts", "componentId": "k1"}},
     {"id": "k1", "component": "Row", "align": "start", "children": ["k2", "k3"]},
-    {"id": "k2", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@path": "label"}},
-    {"id": "k3", "component": "Text", "juiVerbatim": true, "weight": 5, "text": {"@path": "text"}}
+    {"id": "k2", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 1, "text": {"@path": "label"}},
+    {"id": "k3", "component": "Text", "juiVerbatim": true, "weight": 2, "text": {"@path": "text"}}
   ]
 }

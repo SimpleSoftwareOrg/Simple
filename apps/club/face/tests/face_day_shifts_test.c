@@ -1,0 +1,206 @@
+#include <string.h>
+
+#include "apps/club/face/tests/face_day_kit.h"
+#include "ctest/ctest.h"
+
+enum { SHIFTS_NOW_OFFSET = 20 * 60, SHIFTS_MANY = 24, SHIFTS_EXTRA = 28, SHIFTS_THIRTY_EXTRA = 27, SHIFTS_CUT_EXTRA = 42 };
+
+static face_day_kit *shifts_kit_now(const char *block) {
+    face_day_kit *kit = face_day_kit_begin(block);
+    kit->ask.now_utc = face_day_stage_utc("2027-01-16", 19) + SHIFTS_NOW_OFFSET;
+    kit->night = core_str_from_cstr("2027-01-16");
+    return kit;
+}
+
+static void shifts_clear_event(face_day_kit *kit, uint32_t event) {
+    memset(&kit->stage->roster.event[event], 0, sizeof kit->stage->roster.event[event]);
+}
+
+static void shifts_keep_only(face_day_kit *kit, uint32_t first, uint32_t second) {
+    for (uint32_t event = 0; event < STAGE_EVENTS; event++) {
+        if (event != first && event != second) shifts_clear_event(kit, event);
+    }
+}
+
+static bool shifts_before(const char *first, const char *second) {
+    const char *left = strstr(face_day_kit_lines(), first);
+    const char *right = strstr(face_day_kit_lines(), second);
+    return left != NULL && right != NULL && left < right;
+}
+
+static void t_the_next_shift_leads_and_stands_once(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    kit->nights = 31;
+    face_day_stage_nights(2);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Velvet Hour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Quiet Garden\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Glass Harbour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Open Table\""), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("\"Next shift\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("### Later shifts"), 1);
+    CHECK(test, shifts_before("\"id\":\"lead\"", "\"id\":\"later\""));
+    CHECK(test, shifts_before("\"title\":\"Velvet Hour\"", "\"title\":\"Quiet Garden\""));
+}
+
+static void t_one_shift_has_no_later_card(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    shifts_keep_only(kit, STAGE_IN_A_WEEK, STAGE_IN_A_WEEK);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"lead\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"later\""), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("\"head\":[{\"id\":\"head\"}]"), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Glass Harbour\""), 1);
+}
+
+static void t_a_cancelled_first_shift_does_not_lead(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    shifts_keep_only(kit, STAGE_TODAY, STAGE_TOMORROW);
+    face_day_stage_move(STAGE_TODAY, "2027-01-21", 21, 6);
+    face_day_stage_cancel(STAGE_TODAY);
+    face_day_stage_move(STAGE_TOMORROW, "2027-01-22", 21, 6);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, shifts_before("\"title\":\"Velvet Hour\"", "\"title\":\"Lantern Night (cancelled)\""));
+    CHECK_EQ_U64(test, face_day_kit_count("\"err\":[{\"text\":\"This event is cancelled.\"}]"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"juiTone\":\"error\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"lead\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"later\""), 1);
+}
+
+static void t_a_shift_without_its_event_is_a_row_without_a_press(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    shifts_keep_only(kit, STAGE_TOMORROW, STAGE_IN_A_WEEK);
+    face_day_stage_remove(STAGE_TOMORROW);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Glass Harbour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"gone\":[{"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"open\":[]"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/"), 1);
+    CHECK(test, face_day_kit_says("This event is no longer in the calendar. Ask who plans the shifts."));
+}
+
+static void t_only_cancelled_shifts_have_no_lead(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    shifts_keep_only(kit, STAGE_TOMORROW, STAGE_IN_A_WEEK);
+    face_day_stage_cancel(STAGE_TOMORROW);
+    face_day_stage_cancel(STAGE_IN_A_WEEK);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"lead\""), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"later\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"err\":[{\"text\":\"This event is cancelled.\"}]"), 2);
+}
+
+static void t_no_shift_is_said_once(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    memset(kit->stage->roster.event, 0, sizeof kit->stage->roster.event);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("No shift in the next 14 days."), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"lead\""), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"later\""), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("juiSize"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing here."), 1);
+}
+
+static void t_a_failed_read_is_not_no_shift(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    kit->stage->without = "staff.roster";
+    CHECK(test, face_day_kit_run(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("Your shifts could not be read just now."), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("No shift in"), 0);
+}
+
+static void t_more_than_the_read_gave_is_said(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    kit->nights = 31;
+    face_day_stage_nights(SHIFTS_EXTRA);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_count("Open Table") >= 14 && face_day_kit_count("Open Table") <= SHIFTS_MANY);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show 10 more\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing here."), 1);
+}
+
+static void t_thirty_shifts_in_thirty_one_days_on_phone_shows_more(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    kit->ask.wide = 390;
+    kit->nights = 31;
+    face_day_stage_nights(SHIFTS_THIRTY_EXTRA);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Velvet Hour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Quiet Garden\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Glass Harbour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Open Table\""), 18);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show 9 more\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing here."), 1);
+}
+
+static void t_a_cut_source_does_not_look_whole(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    kit->ask.wide = 390;
+    kit->nights = 31;
+    face_day_stage_nights(SHIFTS_CUT_EXTRA);
+    for (uint32_t extra = 30; extra < SHIFTS_CUT_EXTRA; extra++) {
+        face_day_stage_move(STAGE_EVENTS + extra, "2027-02-01", 22, 6);
+    }
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"more\":[]"), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show the next ones\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing here."), 1);
+}
+
+static void t_tonight_still_shows_its_shift(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("tonight");
+    face_day_kit_block(kit, "my_shifts");
+    kit->tonight_drawn = true;
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Velvet Hour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Glass Harbour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"lead\""), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"later\""), 0);
+    kit = shifts_kit_now("my_shifts");
+    kit->nights = 7;
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Velvet Hour\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Glass Harbour\""), 1);
+}
+
+typedef struct shifts_role_case {
+    may_person person;
+    const char *wants;
+    const char *hides;
+} shifts_role_case;
+
+static void shifts_check_role(ctest_t *test, uint32_t wide, const shifts_role_case *role) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    kit->ask.wide = wide;
+    kit->person = role->person;
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says(role->wants));
+    CHECK(test, role->hides == NULL || !face_day_kit_says(role->hides));
+}
+
+static void t_roles_at_both_widths_see_no_more_than_today(ctest_t *test) {
+    static const uint32_t widths[2] = {390, 1200};
+    static const shifts_role_case cases[4] = {
+        {{.person = STAGE_ANNA, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER}, "\"position\":\"Bar\"", "\"position\":\"Door\""},
+        {{.person = STAGE_ANNA, .flags = MAY_IS_ACTIVE}, "\"position\":\"Bar\"", "\"position\":\"Door\""},
+        {{.person = STAGE_BORIS, .flags = MAY_IS_ACTIVE}, "\"position\":\"Door\"", "\"position\":\"Bar\""},
+        {{.person = STAGE_BORIS + 1, .flags = MAY_IS_ACTIVE}, "No shift in the next 14 days.", "\"position\":"},
+    };
+    for (uint32_t index = 0; index < 2; index++) {
+        for (uint32_t item = 0; item < 4; item++) shifts_check_role(test, widths[index], &cases[item]);
+    }
+}
+
+CTEST_SUITE("face_day_shifts",
+            {"the_next_shift_leads_and_stands_once", t_the_next_shift_leads_and_stands_once},
+            {"one_shift_has_no_later_card", t_one_shift_has_no_later_card},
+            {"a_cancelled_first_shift_does_not_lead", t_a_cancelled_first_shift_does_not_lead},
+            {"a_shift_without_its_event_is_a_row_without_a_press", t_a_shift_without_its_event_is_a_row_without_a_press},
+            {"only_cancelled_shifts_have_no_lead", t_only_cancelled_shifts_have_no_lead},
+            {"no_shift_is_said_once", t_no_shift_is_said_once},
+            {"a_failed_read_is_not_no_shift", t_a_failed_read_is_not_no_shift},
+            {"more_than_the_read_gave_is_said", t_more_than_the_read_gave_is_said},
+            {"thirty_shifts_in_thirty_one_days_on_phone_shows_more", t_thirty_shifts_in_thirty_one_days_on_phone_shows_more},
+            {"a_cut_source_does_not_look_whole", t_a_cut_source_does_not_look_whole},
+            {"tonight_still_shows_its_shift", t_tonight_still_shows_its_shift},
+            {"roles_at_both_widths_see_no_more_than_today", t_roles_at_both_widths_see_no_more_than_today})
