@@ -16,7 +16,7 @@ picture that is not a picture column; a path of the top inside a row (it would b
 columns of the same names, or are not identities or switches; a part with no place or two; written addresses, telephone numbers and marks
 nobody sees; more than two empty lines in a row or 12 lines in one text; more than the limits in `screendoc.h`.
 
-A Text and an Icon may have a colour by its meaning, `juiTone`, and a Text may be `juiStrong`: both stand written in the screen. A row whose
+A Text and an Icon may have a colour by its meaning, `juiTone`, and a Text may be `juiStrong`, and may have a size, `juiSize` (`title` or `figure`): all stand written in the screen. A row whose
 colour depends on its state is a short list for each state.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around

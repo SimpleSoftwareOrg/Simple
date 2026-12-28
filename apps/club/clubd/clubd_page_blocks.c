@@ -130,16 +130,17 @@ static bool blocks_works_tonight(blocks_desk *desk, const pageblocks_ask *ask) {
     return face_day_works_tonight(&from, &(face_day_ask){.now_utc = ask->now_utc, .person = person->person});
 }
 
-static face_day_ask blocks_asker(const pageblocks_ask *ask) {
+static face_day_ask blocks_asker(const blocks_desk *desk, const pageblocks_ask *ask) {
     const may_person *person = clubd_plan_asker(ask->asking);
     if (person == NULL) return (face_day_ask){0};
     return (face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .viewer = ask->asking->caller == MAY_CALLER_VIEWER,
-                          .lead = clubd_page_leads_money(ask->asking, ask->address)};
+                          .lead = clubd_page_leads_money(ask->asking, ask->address), .costs = clubd_page_costs(desk->facts.memory),
+                          .costs_page = core_str_eq(clubd_plan_name(ask->address), core_str_from_cstr("money_night"))};
 }
 
 static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
     const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
-    const face_day_ask asker = blocks_asker(ask);
+    const face_day_ask asker = blocks_asker(desk, ask);
     return face_reads_posts(&from, &asker);
 }
 
@@ -149,7 +150,7 @@ static bool blocks_is_article(const pageaddress *address) {
 
 static void blocks_name_thing(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
-    face_day_ask asker = blocks_asker(ask);
+    face_day_ask asker = blocks_asker(desk, ask);
     core_str_t title;
     bool is_article = blocks_is_article(address);
     if (address->path_count != 1 || (!is_article && !clubd_plan_shows_posts(ask->address))) return;
@@ -162,6 +163,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     blocks_desk *desk = context;
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
+    desk->facts.costs = clubd_page_costs(desk->facts.memory);
     pageblocks_found found = clubd_plan_page(&desk->facts, address, ask, plan);
     if (found != PAGEBLOCKS_PAGE) return found;
     if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
@@ -185,7 +187,7 @@ static void blocks_timed(blocks_desk *desk, const char *read, uint64_t since) {
 static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
     blocks_desk *desk = context;
     face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
-    face_day_ask day = blocks_asker(ask);
+    face_day_ask day = blocks_asker(desk, ask);
     face_day_answer read = {.place = answer->place, .capacity = answer->capacity};
     uint64_t since = blocks_clock(desk);
     day.look = source->look;

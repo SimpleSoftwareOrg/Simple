@@ -1,0 +1,27 @@
+{
+  "name": "night_tips",
+  "title": "Tips, for the staff",
+  "says": "Tips of one night at the till and on the card terminal.",
+  "family": "money",
+  "need": ["owner"],
+  "pages": ["money_night"],
+  "needs_place": "night",
+  "self_titled": false,
+  "quiet": false,
+  "card": true,
+  "icon": "info",
+  "settings": [],
+  "sources": [{"name": "money", "read": "money.night_tips", "arguments": {"night": {"param": "night"}}, "rows": 1}],
+  "weight": [10, 1152, 20],
+  "beside": true,
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/money/rows", "componentId": "a"}},
+    {"id": "a", "component": "Column", "children": ["b", "f"]},
+    {"id": "b", "component": "Column", "juiRows": true, "children": {"path": "tips", "componentId": "c"}},
+    {"id": "c", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["d", "e"]},
+    {"id": "d", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
+    {"id": "e", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
+    {"id": "f", "component": "Column", "children": {"path": "notes", "componentId": "g"}},
+    {"id": "g", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}}
+  ]
+}

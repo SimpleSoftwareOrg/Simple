@@ -25,21 +25,41 @@ static bool money_night_sold(const face_day_from *from, const face_day_ask *ask,
     return face_sold_door(&sold, &from->scratch->door_sold);
 }
 
+static bool money_night_costs(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    view_costs_sheet_read read = {.book = from->state(from->context, "money.costs", sizeof(costs_book)),
+                                  .venue = from->state(from->context, "money.venue", sizeof(money_venue_venue)),
+                                  .sales = from->state(from->context, "money.sales_shared", sizeof(money_sales_shared_sales)),
+                                  .scratch = &from->scratch->costs};
+    if (!money_night(ask, &read.night)) return false;
+    return view_costs_sheet_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
+static bool money_night_tips(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    view_money_sheet_read read = money_states(from, ask->now_utc);
+    if (!money_night(ask, &read.night)) return false;
+    return view_money_sheet_tips_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
 static bool money_night_sum(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     view_money_sheet_read read = money_states(from, ask->now_utc);
     if (!money_night(ask, &read.night)) return false;
     face_sold_ask sold = {.context = from->context, .state = from->state, .night = read.night};
-    read.lead = ask->lead && !ask->viewer && face_sold_known(&sold);
+    read.costs_page = ask->costs && ask->costs_page && !ask->viewer;
+    read.way_to_costs = ask->costs && !ask->costs_page && ask->lead && !ask->viewer;
+    read.lead = (read.costs_page || (ask->lead && !ask->viewer)) && face_sold_known(&sold);
     return view_money_sheet_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
 bool face_is_money(const face_look *look) {
-    return look == &club_look_money_night || look == &club_look_money_night_bar || look == &club_look_money_night_door;
+    return look == &club_look_money_night || look == &club_look_money_night_bar || look == &club_look_money_night_door ||
+           look == &club_look_money_night_costs || look == &club_look_money_night_tips;
 }
 
 bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     if (!ask->owner) return false;
     if (ask->look == &club_look_money_night) return money_night_sum(from, ask, answer);
     if (ask->viewer) return false;
+    if (ask->look == &club_look_money_night_costs) return money_night_costs(from, ask, answer);
+    if (ask->look == &club_look_money_night_tips) return money_night_tips(from, ask, answer);
     return money_night_sold(from, ask, answer);
 }
