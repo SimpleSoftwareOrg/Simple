@@ -1,4 +1,4 @@
-#include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
+#include "systems/posting/editorial/posting_shapes/posting_shapes.h"
 
 static const rows_field sheet_waiting_fields[] = {
     {.name = "id", .shape = POSTING_SHEETS_SHAPE_WAITING, .key = POSTING_SHEETS_WAITING_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
