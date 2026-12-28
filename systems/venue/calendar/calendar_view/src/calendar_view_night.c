@@ -276,11 +276,65 @@ static void calendar_view_night_put_more(rows *builder, const calendar_view_nigh
     rows_text_data(builder, CALENDAR_VIEW_KEY_TEXT, core_buf_str(&out));
 }
 
+static bool calendar_view_night_read_sound(const calendar_view_night_read *read) {
+    if (read == NULL || read->calendar == NULL || read->scratch == NULL) return false;
+    return read->night >= WORDS_FIRST_DAY && read->night <= WORDS_LAST_DAY;
+}
+
+static size_t calendar_view_night_collect_all(const calendar_view_night_read *read) {
+    venue_calendar_span everything = {.from_utc = INT64_MIN, .to_utc = INT64_MAX};
+    return venue_calendar_events_between(read->calendar, &everything, read->scratch->events, CALENDAR_VIEW_EVENTS_CAP);
+}
+
+static void calendar_view_night_note_event(const venue_calendar_entry *event, bool is_public,
+                                           const venue_calendar_entry **first_public,
+                                           const venue_calendar_entry **first_other) {
+    if (is_public) {
+        if (*first_public == NULL) *first_public = event;
+    } else if (*first_other == NULL) {
+        *first_other = event;
+    }
+}
+
+static void calendar_view_night_copy_around(const calendar_view_night_around *around,
+                                            calendar_view_night_page *page) {
+    page->earlier = around->earlier;
+    page->later = around->later;
+    page->earlier_found = around->earlier_found;
+    page->later_found = around->later_found;
+}
+
+static void calendar_view_night_walk_page(const calendar_view_night_read *read, size_t total,
+                                          calendar_view_night_page *page) {
+    calendar_view_night_around around = {.earlier = read->night > WORDS_FIRST_DAY ? read->night - 1 : read->night,
+                                         .later = read->night < WORDS_LAST_DAY ? read->night + 1 : read->night};
+    const venue_calendar_entry *first_public = NULL;
+    const venue_calendar_entry *first_other = NULL;
+    for (size_t index = 0; index < total; index++) {
+        const venue_calendar_entry *event = read->scratch->events[index];
+        int32_t day = calendar_view_night_of(event);
+        bool is_public = calendar_view_night_is_public(event);
+        if (is_public) calendar_view_night_take_side(&around, read->night, day);
+        if (day != read->night) continue;
+        page->count++;
+        calendar_view_night_note_event(event, is_public, &first_public, &first_other);
+    }
+    const venue_calendar_entry *first = first_public != NULL ? first_public : first_other;
+    if (first != NULL) page->title = calendar_view_night_title(first);
+    calendar_view_night_copy_around(&around, page);
+}
+
+bool calendar_view_night_around_page(const calendar_view_night_read *read, calendar_view_night_page *page) {
+    if (page == NULL) return false;
+    *page = (calendar_view_night_page){0};
+    if (!calendar_view_night_read_sound(read)) return false;
+    calendar_view_night_walk_page(read, calendar_view_night_collect_all(read), page);
+    return true;
+}
+
 static void calendar_view_night_fill(rows *builder, const void *asked) {
     const calendar_view_night_read *read = asked;
-    venue_calendar_span everything = {.from_utc = INT64_MIN, .to_utc = INT64_MAX};
-    size_t total = venue_calendar_events_between(read->calendar, &everything, read->scratch->events,
-                                                 CALENDAR_VIEW_EVENTS_CAP);
+    size_t total = calendar_view_night_collect_all(read);
     calendar_view_night_around around = calendar_view_night_look_around(read, total);
     calendar_view_night_events events = {.count = calendar_view_night_keep(read, total)};
     calendar_view_night_put_root(builder, read, &around, events.count);
@@ -296,8 +350,7 @@ static void calendar_view_night_fill(rows *builder, const void *asked) {
 bool calendar_view_night_collect(const calendar_view_night_read *read, unsigned char *place, uint32_t capacity,
                                  uint32_t *bytes) {
     if (bytes != NULL) *bytes = 0;
-    if (read == NULL || read->calendar == NULL || read->scratch == NULL) return false;
-    if (read->night < WORDS_FIRST_DAY || read->night > WORDS_LAST_DAY) return false;
+    if (!calendar_view_night_read_sound(read)) return false;
     rows_reply reply = {.fill = calendar_view_night_fill, .subject = read};
     return rows_collect(&reply, place, capacity, bytes);
 }

@@ -24,7 +24,8 @@ enum {
     CALENDAR_VIEW_SHAPE_NIGHT_CALM = 10,
     CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK = 11,
     CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK = 12,
-    CALENDAR_VIEW_SHAPE_UPCOMING_LATER = 13
+    CALENDAR_VIEW_SHAPE_UPCOMING_LATER = 13,
+    CALENDAR_VIEW_SHAPE_LINE_UP_DUE = 14
 };
 
 enum {
@@ -135,6 +136,23 @@ extern const rows_table calendar_view_night_table;
 bool calendar_view_night_collect(const calendar_view_night_read *read, unsigned char *place, uint32_t capacity,
                                  uint32_t *bytes);
 
+enum {
+    CALENDAR_VIEW_LINE_UP_DUE_MAX = 40,
+    CALENDAR_VIEW_LINE_UP_WAIT_S = 7 * 86400
+};
+
+typedef struct calendar_view_line_up_due_read {
+    const venue_calendar_calendar *calendar;
+    const venue_calendar_content *content;
+    calendar_view_scratch *scratch;
+    int64_t now_utc;
+} calendar_view_line_up_due_read;
+
+extern const rows_table calendar_view_line_up_due_table;
+
+bool calendar_view_line_up_due_collect(const calendar_view_line_up_due_read *read, unsigned char *place,
+                                       uint32_t capacity, uint32_t *bytes);
+
 enum { CALENDAR_VIEW_NAME_BYTES = VENUE_CALENDAR_TEXT + 3 };
 
 typedef struct calendar_view_title {
@@ -145,6 +163,18 @@ typedef struct calendar_view_title {
 
 calendar_view_title calendar_view_name(const venue_calendar_entry *entry);
 void calendar_view_shorten(calendar_view_title *name);
+
+typedef struct calendar_view_night_page {
+    calendar_view_title title;
+    uint32_t count;
+    int32_t earlier;
+    int32_t later;
+    bool earlier_found;
+    bool later_found;
+    uint8_t reserved[2];
+} calendar_view_night_page;
+
+bool calendar_view_night_around_page(const calendar_view_night_read *read, calendar_view_night_page *page);
 
 extern const ev_module calendar_view_module;
 

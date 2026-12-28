@@ -91,6 +91,10 @@ static void every_word_has_a_rule(ctest_t *test) {
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_NETWORK, 1).wait, 600);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_NETWORK, 2).wait, 1200);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LOGIN, 3).then, LOOPRULES_STOP);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_SILENT, 0).then, LOOPRULES_AGAIN);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_SILENT, 0).wait, 0);
+    CHECK(test, !looprules_rule(LOOPRULES_SILENT, 0).bad);
+    CHECK_EQ_I64(test, looprules_rule(LOOPRULES_SILENT, 1).then, LOOPRULES_ASIDE);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_LIMIT, 39).then, LOOPRULES_AGAIN);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_STEPS, 0).then, LOOPRULES_ON);
     CHECK_EQ_I64(test, looprules_rule(LOOPRULES_STEPS, 1).then, LOOPRULES_ASIDE);
@@ -113,6 +117,8 @@ static void each_state_has_its_ending(ctest_t *test) {
         {"state: agent failed\ncause: sign-in failed", LOOPRULES_LOGIN},
         {"state: agent failed\ncause: limit reached", LOOPRULES_LIMIT},
         {"state: agent failed\ncause: none", LOOPRULES_FAILED},
+        {"state: crashed\ncause: the agent went silent\nexit code: 77", LOOPRULES_SILENT},
+        {"state: ready\nnot finished: crashed\ncause: the agent went silent\npatch: 1 file, 9 bytes, hash 0123abcd", LOOPRULES_SILENT},
         {"state: ended without changes\ncause: none", LOOPRULES_EMPTY},
         {"state: discarded\noutcome: success", LOOPRULES_PERSON},
         {"state: ready\noutcome: success\npatch: none", LOOPRULES_UNKNOWN},

@@ -230,6 +230,7 @@ static bool factory_procs_agent(const root_crew *crew) {
                                     .engine = factory_procs_setting(crew, factory_agent_engine_setting),
                                     .login = factory_procs_setting(crew, factory_agent_login_setting),
                                     .out = factory_procs_setting(crew, factory_agent_out_setting),
+                                    .opencode_out = factory_procs_setting(crew, factory_agent_opencode_out_setting),
                                     .model = factory_procs_setting(crew, factory_agent_model_setting)};
     factory_agent_places places = {.runs = factory_procs.places[FACTORY_PLACE_RUNS],
                                    .caches = factory_procs.places[FACTORY_PLACE_CACHES],

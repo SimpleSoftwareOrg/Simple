@@ -66,3 +66,7 @@ block money 46 night_tips
 source money 45 money.night_tips
 page money 42 sold_night
 block day 8 month
+block day 9 next_shift
+block day 10 waits
+source day 4 calendar.line_up_due
+source day 5 posting.waiting_count

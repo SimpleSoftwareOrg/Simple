@@ -342,6 +342,13 @@ class ScreenblocksTest(unittest.TestCase):
             self.club.block(f"book{place}")
         self.refused("lines, at most 400")
 
+    def test_the_name_of_a_part_is_one_the_page_server_takes(self):
+        for name in ("A", "1a", "a-b", "a__b", "a_", "a" * 49):
+            self.club.block("books", document=[TEXT[0] | {"id": "root"}, TEXT[0] | {"id": name}], weight=[2, 64, 2])
+            self.refused(f"the part '{name}' needs small letters")
+        self.club.block("books", document=[TEXT[0], TEXT[0] | {"id": "a" * 48}, TEXT[0] | {"id": "a_1"}], weight=[3, 64, 3])
+        self.written()
+
     def test_a_document_keeps_its_bytes_and_its_parts(self):
         self.club.block("books", document=TEXT, weight=[1, 64, 1])
         self.written()
@@ -350,9 +357,9 @@ class ScreenblocksTest(unittest.TestCase):
         self.assertIn('\\\\\\"one\\\\\\"\\?', drawn)
         self.assertIn(".look = &club_look_library_books", drawn)
         self.club.block("books", document=TEXT * 61, weight=[61, 64, 61])
-        self.refused("61 parts, at most 4096 and 60")
+        self.refused("61 parts, at most 4095 and 60")
         self.club.block("books", document=[TEXT[0] | {"text": "x" * 4096}], weight=[1, 64, 1])
-        self.refused("at most 4096 and 60")
+        self.refused("at most 4095 and 60")
 
     def test_a_long_list_of_an_answer_stands_on_lines_of_its_own(self):
         for count, own in ((1, True), (3, True), (4, False), (12, False)):
@@ -417,6 +424,18 @@ class ScreenblocksTest(unittest.TestCase):
         for told in ({"named": False}, {"named": {"@path": "named"}}, {"named": 1}, {"named": True, "kind": "The article"}):
             self.pressed_block("knowhow.get", **told)
             self.refused("'named': true or a 'kind', not both")
+
+    def test_an_extra_source_stands_in_a_joined_block_and_nothing_hangs_on_it(self):
+        join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
+        first, extra = {"name": "one", "read": "library.books"}, {"name": "two", "read": "library.loans", "extra": True}
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[first, extra])
+        self.written()
+        self.assertIn('{.name = "two", .look = &club_look_library_loans, .extra = true}', self.club.read(screenblocks.DRAWN.format(1)))
+        for sources in ([extra, first], [first, extra, {"name": "three", "read": "library.loans", "from": [["book", "two", "id"]]}]):
+            self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=sources)
+            self.refused("stands in a joined block, not first")
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], sources=[first, extra])
+        self.refused("stands in a joined block, not first")
 
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}

@@ -237,6 +237,11 @@ static const face_source parts_given_sources[] = {
     {.name = "loans", .look = &parts_looks[BLOCKS_LOANS], .given = parts_given, .given_count = 2},
     {.name = "days", .look = &parts_looks[BLOCKS_DAYS]},
 };
+static const face_given parts_extra_given[] = {{.argument = "night", .fixed = "2027-01-16"}};
+static const face_source parts_extra_sources[] = {
+    {.name = "day", .look = &parts_looks[BLOCKS_DAYS]},
+    {.name = "duty", .look = &parts_looks[BLOCKS_DUTY], .given = parts_extra_given, .given_count = 1, .extra = true},
+};
 static const screenblock_setting parts_settings[] = {
     {.key = "many", .title = "How many", .counting_word = "books", .first = "3", .least = 1, .most = PARTS_BRAND_MOST, .step = 1,
      .kind = SCREENBLOCK_NUMBER}};
@@ -269,6 +274,8 @@ static const screenblock_drawn parts_drawn[PART_COUNT] = {
     {.name = "all", .document = parts_all_document, .sources = parts_given_sources, .join = parts_join, .joined = &parts_joined, .number = 11,
      .source_count = 2},
     {.name = "links", .document = parts_links_document, .number = 12},
+    {.name = "all", .document = parts_all_document, .sources = parts_extra_sources, .join = parts_join, .joined = &parts_joined, .number = 13,
+     .source_count = 2},
 };
 static const pageblocks_part parts_all[PART_COUNT] = {
     {.drawn = &parts_drawn[PART_NEXT], .words = parts_next_words},   {.drawn = &parts_drawn[PART_LOANS], .words = parts_loans_words},
@@ -278,7 +285,7 @@ static const pageblocks_part parts_all[PART_COUNT] = {
     {.drawn = &parts_drawn[PART_BOTH], .words = parts_both_words},
     {.drawn = &parts_drawn[PART_SET], .words = parts_loans_words, .settings = parts_settings, .setting_count = 1},
     {.drawn = &parts_drawn[PART_GIVEN], .words = parts_all_words, .settings = parts_settings, .setting_count = 1},
-    {.drawn = &parts_drawn[PART_LINKS]},
+    {.drawn = &parts_drawn[PART_LINKS]},                            {.drawn = &parts_drawn[PART_EXTRA], .words = parts_all_words},
 };
 
 const pageblocks_part *blocks_kit_part(uint32_t part) {

@@ -66,6 +66,8 @@ c_test(name = "pageblocks_test", srcs = ["tests/pageblocks_test.c"], deps = [":k
 
 c_test(name = "pageblocks_rights_test", srcs = ["tests/pageblocks_rights_test.c"], deps = [":kit"])
 
+c_test(name = "pageblocks_extra_test", srcs = ["tests/pageblocks_extra_test.c"], deps = [":kit"])
+
 c_test(name = "pageblocks_read_test", srcs = ["tests/pageblocks_read_test.c"], deps = [":kit"])
 
 c_test(name = "pageblocks_send_test", srcs = ["tests/pageblocks_send_test.c"], deps = [":kit"])

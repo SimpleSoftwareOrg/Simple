@@ -115,6 +115,7 @@ const run_ledger_row *run_ledger_working_on(const run_ledger_book *book, uint32_
 uint32_t run_ledger_project(const run_ledger_row *row);
 bool run_ledger_can(const run_ledger_row *row, uint8_t verb);
 bool run_ledger_never_started(const run_ledger_row *row);
+bool run_ledger_went_silent(const run_ledger_row *row);
 
 bool run_ledger_cut_off(const run_ledger_row *row);
 bool run_ledger_worth_a_look(const run_ledger_row *row);

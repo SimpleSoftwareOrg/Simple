@@ -28,3 +28,10 @@ const face_look club_look_calendar_night = {
     .way = FACE_COLLECT,
     .class = FACE_QUIET,
 };
+
+const face_look club_look_calendar_line_up_due = {
+    .read = "calendar.line_up_due",
+    .thing = &calendar_view_line_up_due_table,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};

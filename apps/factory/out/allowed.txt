@@ -10,3 +10,4 @@ agy POST daily-cloudcode-pa.googleapis.com /v1internal:countTokens
 agy POST daily-cloudcode-pa.googleapis.com /v1internal:generateContent
 agy POST daily-cloudcode-pa.googleapis.com /v1internal:streamGenerateContent
 claude POST api.anthropic.com /v1/messages
+opencode POST opencode.ai /inference/go/openai/v1/chat/completions

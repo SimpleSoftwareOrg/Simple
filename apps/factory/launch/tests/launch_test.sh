@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# launch_test.sh [PART]: one part, or all of them; the three launch_*_test.c run those of `parts`, the `real_parts` need the machine's jq (mirrors: git too)
+# launch_test.sh [PART]: one part, or all of them; the launch_*_test.c run those of `parts`, the `real_parts` need the machine's jq (mirrors: git too)
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 parts=(window second_launch token stop title dying hung_fetch stop_at_start stop_at_refresh agy full_way_out scan_1_agy scan_2_agy
   scan_1_opencode scan_2_opencode plain_0_agy plain_0_opencode plain_1_agy plain_1_opencode plain_2_agy plain_2_opencode old_scan no_key made_up_files
-  login_folder_mode login_file_mode login_empty no_login no_login_folder no_way_out other_way_out silent_way_out no_place old_place named_place no_key_file no_second_place
+  login_folder_mode login_file_mode login_empty no_login no_login_folder no_way_out other_way_out silent_way_out no_place old_place named_place no_key_file opencode_no_folder opencode_no_place opencode_real_key opencode_silent opencode_full_place no_second_place
   full_second_place same_certificate same_place two_places four_places full_third_place other_engine zero_limit negative_limit word_limit plain_scan no_said no_disk_program
   no_settings no_timeout five_runs four_runs_disk four_runs_memory fewer_runs little_disk little_memory unknown_memory one_run given_run no_number)
 real_parts=(call call_error login_start cut_login key_as_login key_in_quotes key_second_line key_empty_line key_comment key_blank key_json mirrors)
@@ -55,8 +55,15 @@ FACTORY_TOOLCHAINS=$work/toolchains
 FACTORY_GH_CONFIG_DIR=$work/gh
 FACTORY_JUI_URL=https://example.invalid/jui a b "quoted" \$(touch $work/injected)
 FACTORY_GATE_URL=https://example.invalid/gate
+FACTORY_OPENCODE_OUT_DIR=$work/go/way
 SETTINGS
 cp "$work/settings" "$work/good"
+for place in 1 2 3 4; do
+  mkdir -p "$work/go/way/$place/box"
+  touch "$work/go/way/$place/box/hosts" "$work/go/way/$place/box/bridge.cfg"
+  echo "certificate of opencode $place" > "$work/go/way/$place/box/ca.crt"
+  echo stand-in-for-a-key > "$work/go/way/$place/box/model.key"
+done
 
 fail() {
   echo "launch_test: $*" >&2
@@ -555,6 +562,43 @@ no_key_file_part() {
   agy_refused "FACTORY_MODEL_KEY_FILE is missing" FACTORY_ENGINE=opencode
 }
 
+opencode_refused() {
+  run --no-window
+  await stopped
+  ended
+  check "refused: $1" 2 "$code"
+  grep -q -F "$1" "$work/out" || fail "it does not say: $1"
+  ! grep -q planted "$work/out" || fail "the key was printed"
+}
+
+opencode_no_folder_part() {
+  sed -i '/^FACTORY_OPENCODE_OUT_DIR=/d' "$work/settings"
+  opencode_refused "FACTORY_OPENCODE_OUT_DIR is missing: FACTORY_ENGINE=opencode needs"
+}
+
+opencode_no_place_part() {
+  rm "$work/go/way/1/box/model.key"
+  opencode_refused "start apps/factory/out/factory-out --dir FACTORY_OPENCODE_OUT_DIR/1 --program opencode --login FACTORY_MODEL_KEY_FILE"
+}
+
+opencode_real_key_part() {
+  cp "$work/key" "$work/go/way/1/box/model.key"
+  opencode_refused "no way out of place 1 in the folder of FACTORY_OPENCODE_OUT_DIR"
+}
+
+opencode_silent_part() {
+  : > "$work/go-answer.1"
+  opencode_refused "the way out of place 1 in FACTORY_OPENCODE_OUT_DIR does not answer"
+}
+
+opencode_full_place_part() {
+  much_room "64000 50000 1000 100 9000 50000"
+  mv "$work/little/free" "$work/bin/free"
+  echo FACTORY_RUNS_AT_ONCE=2 >> "$work/settings"
+  printf 429 > "$work/go-answer.2"
+  opencode_refused "the way out of place 2 has used up this hour's requests"
+}
+
 no_second_place_part() {
   agy_ready_here
   two=("${agy_ready[@]}" FACTORY_RUNS_AT_ONCE=2)
@@ -682,7 +726,7 @@ no_settings_part() {
   run
   ended
   check "missing settings are refused" 2 "$code"
-  for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL; do
+  for name in FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR FACTORY_JUI_URL FACTORY_GATE_URL FACTORY_OPENCODE_OUT_DIR; do
     grep -q "$name is missing" "$work/out" || fail "$name is not named"
   done
 }
@@ -809,6 +853,7 @@ mirrors_part() {
   cat > "$work/settings" <<SETTINGS
 FACTORY_AGENT_IMAGE=factory-run@$digest
 FACTORY_MODEL_KEY_FILE=$work/key
+FACTORY_OPENCODE_OUT_DIR=$work/go/way
 FACTORY_SCAN_FILE=$work/bin/stand_in
 FACTORY_TOOLCHAINS=$work/toolchains
 FACTORY_GH_CONFIG_DIR=$work/gh

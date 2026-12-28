@@ -25,19 +25,20 @@ GONE = "apps/club/face/gone.json"
 LOCK = "apps/club/face/screens.list"
 HELD = "apps/club/face/tests/screens.list.held"
 WORDS = "apps/club/face/screens/screens_blocks_{}.c"
-DRAWN = "apps/club/face/face_blocks_{}.c"
-DRAWN_HEADER = "apps/club/face/face_blocks.h"
+DRAWN = "apps/club/face/drawn/face_blocks_{}.c"
+DRAWN_HEADER = "apps/club/face/drawn/face_blocks.h"
 CATALOG = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 SHARED_FAMILY = "screens"
 MARKS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
 WAY_OUT = f"take the lock of main, then run write again (git checkout origin/main -- {LOCK} {HELD})"
 KINDS = ("block", "page", "setting", "source")
 FILE_LINES, LITERAL, LINE_BYTES = 400, 120, 160
-DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
+DOCUMENT_BYTES, DOCUMENT_PARTS = 4095, 60
 NAMED_FAMILIES, KIND_BYTES = {"knowhow"}, 40
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
 HEADER = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)*\.h")
+PART = re.compile(r"[a-z][a-z0-9_]{0,47}")
 SIGN = re.compile(r"[a-z][a-z0-9_]{0,62}")
 NUMBER_MOST, ROWS_MOST, LEADS_BYTES = 65535, 100, 60
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
@@ -50,7 +51,7 @@ PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
 SOURCE_KEYS = {"name": str, "read": str}
-SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "given": list, "also": list, "only": bool}
+SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "given": list, "also": list, "only": bool, "extra": bool}
 JOIN_KEYS = {"header": str, "fill": str, "table": str, "name": str, "read": str}
 JOIN_MAY = {"rows": int}
 
@@ -126,6 +127,15 @@ def check_setting(setting, where):
     words_only(setting.get("choices", []), f"{where}: 'choices'")
     numbers = [setting[name] for name in ("least", "most", "step") if name in setting]
     whole_numbers(numbers, [NUMBER_MOST] * len(numbers), f"{where}: 'least', 'most' and 'step'")
+
+
+def check_extras(block, where):
+    """An extra source is left out in silence for whoever may not read it, so nothing may hang on it."""
+    extras = [source["name"] for source in block["sources"] if source.get("extra")]
+    first = extras and block["sources"][0]["name"] in extras
+    asked = {entry[1] for source in block["sources"] for entry in source.get("from", [])}
+    if extras and ("join" not in block or first or asked & set(extras)):
+        raise InputError(f"{where}: an 'extra' source stands in a joined block, not first, and no other source asks by it")
 
 
 def check_source(source, joined, where):
@@ -215,6 +225,7 @@ def check_block(block, pages):
     if set(block["pages"]) - set(pages):
         raise InputError(f"{where}: a page of 'pages' has no file in {PAGES}")
     check_leads(block, where)
+    check_extras(block, f"{where}: sources")
     check_drawing(block, where)
 
 
@@ -507,7 +518,15 @@ def other_parts(block, key):
     return kept
 
 
+def part_names_sound(block, components):
+    for part in components:
+        name = part["id"]
+        if not PART.fullmatch(name) or "__" in name or name.endswith("_"):
+            raise InputError(f"{BLOCKS}/{block['name']}.json: the part '{name}' needs small letters, digits and '_', a letter first, at most 48")
+
+
 def document_of(block, components):
+    part_names_sound(block, components)
     sources = {}
     for source in [block["join"]] if "join" in block else block["sources"]:
         sources[source["name"]] = {"read": source["read"]}
@@ -575,6 +594,8 @@ def source_lines(block, name):
             parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
         if source.get("only"):
             parts.append(".only = true")
+        if source.get("extra"):
+            parts.append(".extra = true")
         rows += laid_out(parts)
     return before + ([f"static const face_source {name}_sources[] = {{"] + rows + ["};"] if rows else [])
 
@@ -622,7 +643,7 @@ def drawn_file(part, number, lock):
 
 
 def drawn_header(parts):
-    guard = "APPS_CLUB_FACE_FACE_BLOCKS_H"
+    guard = "APPS_CLUB_FACE_DRAWN_FACE_BLOCKS_H"
     counts = [f"FACE_BLOCKS_{number} = {len(part)}" for number, part in enumerate(parts, 1)]
     counts.append("FACE_BLOCKS_ALL = " + " + ".join(f"FACE_BLOCKS_{number}" for number in range(1, len(parts) + 1)))
     lines = [f"#ifndef {guard}", f"#define {guard}", "", '#include "lib/view/screenblock/screenblock_drawn.h"', "", "enum {"]
@@ -657,7 +678,8 @@ def outputs(root):
     lock = grown_lock(root, blocks, pages, names)
     parts = drawn_parts(blocks, lock)
     folder, form = os.path.split(DRAWN)
-    old = [name for name in os.listdir(os.path.join(root, folder)) if re.fullmatch(form.replace("{}", "[0-9]+").replace(".", "\\."), name)]
+    there = os.path.join(root, folder)
+    old = [name for name in (os.listdir(there) if os.path.isdir(there) else []) if re.fullmatch(form.replace("{}", "[0-9]+").replace(".", "\\."), name)]
     files = {f"{folder}/{name}": None for name in old}
     files |= {LOCK: lock.text(), HELD: lock.text(), WORDS.format(1): words_file(blocks, pages, gone, lock)}
     files[DRAWN_HEADER] = drawn_header(parts) if parts else None

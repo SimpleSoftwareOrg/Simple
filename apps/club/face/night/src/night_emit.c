@@ -147,7 +147,6 @@ void night_emit_root(rows *builder, const night_ctx *ctx) {
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LATER, {0}, "later"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_EARLIER_WORDS, {0}, "earlier_words"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LATER_WORDS, {0}, "later_words"});
-    if (ctx->one_night) night_emit_sides(builder, ctx, slot);
 }
 
 static bool night_emit_skip_calm(const night_view *view, core_str_t text) {
@@ -438,11 +437,22 @@ static void night_emit_event_fields(rows *builder, const night_view *view, night
     rows_text_data(builder, NIGHT_KEY_ROW, row_id);
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LINK, {0}, "to"});
     if (!night_emit_skip_event(view, row_id)) night_emit_event_head(builder, ctx, slot);
+    if (!ctx->one_night) return;
     night_emit_event_line_up(builder, ctx, slot);
-    if (ctx->one_night) {
-        core_str_t dress = night_read_cell(ctx, slot, "dress", digits);
-        if (night_emit_is_known(dress, night_emit_no_dress)) night_emit_known_prefixed(builder, NIGHT_SHAPE_FACT, dress, "Dress: ");
-        night_emit_known_text(builder, NIGHT_SHAPE_BEGINNING, night_read_cell(ctx, slot, "beginning", digits), night_emit_no_text);
+    core_str_t dress = night_read_cell(ctx, slot, "dress", digits);
+    if (night_emit_is_known(dress, night_emit_no_dress)) night_emit_known_prefixed(builder, NIGHT_SHAPE_FACT, dress, "Dress: ");
+    night_emit_known_text(builder, NIGHT_SHAPE_BEGINNING, night_read_cell(ctx, slot, "beginning", digits), night_emit_no_text);
+}
+
+static void night_emit_event_facts(rows *builder, const night_view *view, night_slot slot) {
+    rows_data notes;
+    if (!view->ctx->one_night) {
+        night_facts_emit(builder, view->ctx, slot);
+        return;
+    }
+    night_emit_tickets(builder, view->ctx, slot);
+    if (night_join_open_inner(slot, &night_cal_note_table, &notes)) {
+        night_emit_text_list(builder, view, &notes, NIGHT_SHAPE_FACT);
     }
 }
 
@@ -452,12 +462,8 @@ static void night_emit_event_body(rows *builder, const night_view *view, night_s
     char state_digits[ROWS_DIGITS_BYTES];
     core_str_t row_id = night_read_cell(ctx, slot, "id", id_digits);
     core_str_t state_words;
-    rows_data notes;
     night_emit_event_fields(builder, view, slot, row_id);
-    night_emit_tickets(builder, ctx, slot);
-    if (ctx->one_night && night_join_open_inner(slot, &night_cal_note_table, &notes)) {
-        night_emit_text_list(builder, view, &notes, NIGHT_SHAPE_FACT);
-    }
+    night_emit_event_facts(builder, view, slot);
     state_words = night_read_cell(ctx, slot, "state_words", state_digits);
     if (state_words.len > 0) {
         rows_begin(builder, NIGHT_SHAPE_STATE);

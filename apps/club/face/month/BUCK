@@ -6,6 +6,7 @@ c_library(
         "src/month_after.c",
         "src/month_emit.c",
         "src/month_join.c",
+        "src/month_needs.c",
         "src/month_table.c",
     ],
     headers = [
@@ -41,6 +42,19 @@ c_test(
 c_test(
     name = "month_merge_test",
     srcs = ["tests/month_merge_test.c"],
+    deps = [
+        ":month",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/words:words",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
+c_test(
+    name = "month_needs_test",
+    srcs = ["tests/month_needs_test.c"],
     deps = [
         ":month",
         "//lib/base/core:core",

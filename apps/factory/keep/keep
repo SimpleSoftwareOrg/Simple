@@ -75,29 +75,34 @@ wait_for_docker() {
   done
 }
 
-out_place() { echo "$(setting FACTORY_AGY_OUT_DIR)/$1"; }
+opencode() { [ "$(setting FACTORY_ENGINE)" != agy ]; }
+out_setting() { if opencode; then echo FACTORY_OPENCODE_OUT_DIR; else echo FACTORY_AGY_OUT_DIR; fi; }
+out_place() { echo "$(setting "$(out_setting)")/$1"; }
 
 start_out() {
+  local more=()
+  ! opencode || more=(--program opencode --login "$(setting FACTORY_MODEL_KEY_FILE)")
   conf_before["$1"]="$(stamp "$(out_place "$1")/private/out.cfg")"
-  "$here/out/factory-out" --dir "$(out_place "$1")" --haproxy "$haproxy" 3>&- &
+  "$here/out/factory-out" --dir "$(out_place "$1")" --haproxy "$haproxy" "${more[@]}" 3>&- &
   outs["$1"]=$!
   again_at["$1"]=$((SECONDS + 60))
 }
 
 out_answers() {
-  local box code conf
+  local box code conf name=oauth2.googleapis.com
+  ! opencode || name=opencode.ai
   conf="$(stamp "$(out_place "$1")/private/out.cfg")"
   [ -n "$conf" ] && [ "$conf" != "${conf_before[$1]}" ] || return 1
   box="$(out_place "$1")/box"
   code="$(curl -q -s -m 5 -o /dev/null -w '%{http_code}' --unix-socket "$box/out.sock" --cacert "$box/ca.crt" \
-    https://oauth2.googleapis.com/own-check 3>&- 2> /dev/null)" || true
+    "https://$name/own-check" 3>&- 2> /dev/null)" || true
   [ "$code" = 403 ] || [ "$code" = 429 ]
 }
 
 start_outs() {
   local place runs end=$((SECONDS + 60))
-  [ -n "$haproxy" ] && [ "$(setting FACTORY_ENGINE)" = agy ] || return 0
-  [ -n "$(setting FACTORY_AGY_OUT_DIR)" ] || die "FACTORY_AGY_OUT_DIR is missing in $settings"
+  [ -n "$haproxy" ] || return 0
+  [ -n "$(setting "$(out_setting)")" ] || die "$(out_setting) is missing in $settings"
   runs="$(setting FACTORY_RUNS_AT_ONCE)"
   [[ "$runs" = [2-4] ]] || runs=1
   for ((place = 1; place <= runs; place++)); do start_out "$place"; done

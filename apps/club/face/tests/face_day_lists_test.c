@@ -6,7 +6,7 @@
 
 enum { TEST_FAR_NIGHTS = 28, TEST_COMING = 22 };
 
-static const char test_sheet[] = "Some shifts may be missing here. The shift sheet is the one that counts.";
+static const char test_sheet[] = "Some shifts may be missing. The shift sheet is the one that counts.";
 
 static void t_the_next_shifts_stand_with_day_time_place_and_event(ctest_t *test) {
     for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
@@ -86,7 +86,7 @@ static void t_a_shift_of_a_removed_event_is_said_without_a_way(ctest_t *test) {
     CHECK(test, face_day_kit_says("This event is no longer in the calendar. Ask who plans the shifts."));
     CHECK(test, !face_day_kit_says("/night/2027-01-22"));
     CHECK_EQ_U64(test, face_day_kit_count("\"open\":[]") + face_day_kit_count("\"gone\":[{"), 2);
-    CHECK_EQ_U64(test, face_day_kit_count("\"gone\":[]"), 3);
+    CHECK_EQ_U64(test, face_day_kit_count("\"gone\":[]"), 2);
     CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/"), 3);
 }
 
@@ -145,7 +145,7 @@ static void t_many_nights_fit_on_every_width_and_the_rest_is_counted(ctest_t *te
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_count("Open Table") >= 14);
         CHECK_EQ_U64(test, face_day_kit_count(test_sheet), 1);
-        CHECK(test, face_day_kit_count("Open Table") >= TEST_FAR_NIGHTS || face_day_kit_says("more shift"));
+        CHECK(test, face_day_kit_count("Open Table") >= TEST_FAR_NIGHTS || face_day_kit_says("Show 11 more"));
     }
 }
 
@@ -264,7 +264,59 @@ static void t_the_other_pages_are_the_ones_this_person_gets(ctest_t *test) {
     CHECK(test, !face_day_kit_says("Our website"));
 }
 
+static void fday_arrow_check_block(ctest_t *test, const char *block, uint32_t width) {
+    face_day_kit *kit = face_day_kit_begin(block);
+    kit->ask.wide = width;
+    if (strcmp(block, "earlier_nights") == 0) kit->ask.now_utc = face_day_stage_utc("2027-01-16", 12);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"name\":\"arrowForward\",\"juiTone\":\"quiet\""), 1);
+    CHECK(test, face_day_kit_count("\"to\":\"/night/") >= 1);
+    CHECK(test, face_day_kit_says("\"align\":\"center\""));
+}
+
+static void fday_arrow_check_empty(ctest_t *test, const char *block, uint32_t width) {
+    face_day_kit *kit = face_day_kit_begin(block);
+    kit->ask.wide = width;
+    for (uint32_t event = 0; event < STAGE_EVENTS; event++) face_day_stage_remove(event);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/"), 0);
+}
+
+static void fday_arrow_check_gone_shift(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("my_shifts");
+    face_day_stage_remove(STAGE_IN_A_WEEK);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"gone\":[{"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"to\":\"/night/2027-01-22"), 0);
+}
+
+static void t_a_row_that_opens_a_night_has_an_arrow_at_its_right(ctest_t *test) {
+    static const char *const blocks[] = {"coming", "next_nights", "earlier_nights"};
+    static const uint32_t widths[] = {390, 1280};
+    for (uint32_t idx = 0; idx < 3; idx++) {
+        for (uint32_t pos = 0; pos < 2; pos++) {
+            fday_arrow_check_block(test, blocks[idx], widths[pos]);
+            fday_arrow_check_empty(test, blocks[idx], widths[pos]);
+        }
+    }
+    fday_arrow_check_gone_shift(test);
+}
+
+static void t_a_night_without_an_end_has_no_empty_line(ctest_t *test) {
+    static const char *const blocks[] = {"coming", "next_nights", "earlier_nights"};
+    for (uint32_t idx = 0; idx < 3; idx++) {
+        face_day_kit *kit = face_day_kit_begin(blocks[idx]);
+        face_day_stage_move(STAGE_TOMORROW, "2027-01-16", 22, 0);
+        if (strcmp(blocks[idx], "earlier_nights") == 0) kit->ask.now_utc = face_day_stage_utc("2027-01-17", 12);
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        CHECK(test, !face_day_kit_says("\"end_words\":\"\""));
+        CHECK(test, face_day_kit_says("\"end_words\":\"22:00\""));
+    }
+}
+
 CTEST_SUITE("face_day_lists", {"a_shift_of_a_removed_event_is_said_without_a_way", t_a_shift_of_a_removed_event_is_said_without_a_way},
+            {"a_row_that_opens_a_night_has_an_arrow_at_its_right", t_a_row_that_opens_a_night_has_an_arrow_at_its_right},
+            {"a_night_without_an_end_has_no_empty_line", t_a_night_without_an_end_has_no_empty_line},
             {"a_party_that_still_runs_stays_until_it_ends", t_a_party_that_still_runs_stays_until_it_ends},
             {"a_page_without_tonight_has_tonight_as_its_first_night", t_a_page_without_tonight_has_tonight_as_its_first_night},
             {"an_event_of_today_that_ended_is_no_coming_night", t_an_event_of_today_that_ended_is_no_coming_night},
