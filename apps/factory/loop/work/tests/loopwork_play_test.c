@@ -8,6 +8,7 @@
 enum {
     LOOPWORK_PLAY_COURSES = 60,
     LOOPWORK_PLAY_STEPS = 60,
+    LOOPWORK_PLAY_BESIDE_COURSES = 200,
     LOOPWORK_PLAY_READERS = 3,
     LOOPWORK_PLAY_RUN_STEP = 10,
     LOOPWORK_PLAY_ROUND_MS = 1000,
@@ -26,6 +27,7 @@ typedef struct loopwork_play_run {
     bool person;
     bool published;
     bool queued;
+    bool green;
 } loopwork_play_run;
 
 typedef struct loopwork_play_sum {
@@ -37,11 +39,14 @@ typedef struct loopwork_play_sum {
 
 typedef void (*loopwork_play_act)(int64_t run);
 
+static const char loopwork_play_settings[] =
+    "\"check_image\":\"box@sha256:1\",\"check_tools\":\"/tools/one\",\"gate_mirror\":\"/gates\",\"check_minutes\":7,\"read_beside_check\":true";
 static loopwork loopwork_play_work;
 static loopstage loopwork_play_stage;
 static loopwork_play_run loopwork_play_runs[LOOPSTAGE_RUNS];
 static loopwork_play_sum loopwork_play_sums;
 static uint64_t loopwork_play_dice;
+static bool loopwork_play_beside;
 
 static uint32_t loopwork_play_roll(uint32_t sides) {
     loopwork_play_dice = loopwork_play_dice * 6364136223846793005u + 1442695040888963407u;
@@ -100,7 +105,7 @@ static void loopwork_play_no(int64_t run) {
     const loopbook_state state = loopwork_play_ticket()->state;
     if (run == 0 || loopwork_play_roll(2) == 0) return;
     loopwork_play_answer(run, "no", "dora");
-    if (state == LOOPBOOK_READING || state == LOOPBOOK_YES) loopwork_play_runs[loopwork_play_place(run)].refused = true;
+    if (state == LOOPBOOK_WORKS || state == LOOPBOOK_READING || state == LOOPBOOK_YES) loopwork_play_runs[loopwork_play_place(run)].refused = true;
 }
 
 static void loopwork_play_death(int64_t run) {
@@ -144,6 +149,38 @@ static void loopwork_play_stop(int64_t run) {
     else (void)home.ops->remove(home.ctx, core_str_from_cstr("STOP"));
 }
 
+static void loopwork_play_box(const char **box, const char **said, uint32_t roll) {
+    static const char *const boxes[] = {"exited:Exited (0) 1 second ago", "exited:Exited (0) 1 second ago", "exited:Exited (0) 1 second ago",
+                                        "exited:Exited (1) 1 second ago", "exited:Exited (124) 1 second ago", ""};
+    static const char *const words[] = {"CHECKS GREEN: 1\n", "CHECKS GREEN: 1\n", "no last word\n", "CHECKS RED: size\n", "CHECKS GREEN: 1\n", ""};
+    *box = boxes[roll];
+    *said = words[roll];
+}
+
+static void loopwork_play_check(int64_t run) {
+    const uint32_t roll = loopwork_play_roll(6);
+    if (run == 0 || loopwork_play_ticket()->state != LOOPBOOK_WORKS) return;
+    if (strcmp(loopwork_play_stage.base_box, "") != 0) {
+        loopwork_play_box(&loopwork_play_stage.base_box, &loopwork_play_stage.base_said, roll);
+    } else if (strcmp(loopwork_play_stage.check_box, "") != 0) {
+        loopwork_play_box(&loopwork_play_stage.check_box, &loopwork_play_stage.check_said, roll);
+        loopwork_play_runs[loopwork_play_place(run)].green = roll < 2;
+    }
+}
+
+static void loopwork_play_restart(int64_t run) {
+    (void)run;
+    if (loopwork_play_roll(3) == 0) (void)loopwork_play_open();
+}
+
+static void loopwork_play_beside_something(void) {
+    static const loopwork_play_act acts[] = {loopwork_play_yes,     loopwork_play_yes,   loopwork_play_yes,    loopwork_play_no,    loopwork_play_death,
+                                             loopwork_play_check,   loopwork_play_check, loopwork_play_check,  loopwork_play_check, loopwork_play_disk,
+                                             loopwork_play_restart, loopwork_play_stop,  loopwork_play_orders, loopwork_play_stop,  loopwork_play_person};
+    const loopwork_play_act act = acts[loopwork_play_roll(sizeof acts / sizeof acts[0])];
+    act(loopwork_play_ticket()->run);
+}
+
 static void loopwork_play_something(void) {
     static const loopwork_play_act acts[] = {loopwork_play_yes,     loopwork_play_yes,    loopwork_play_no,   loopwork_play_death,
                                              loopwork_play_disk,    loopwork_play_person, loopwork_play_stop, loopwork_play_stop,
@@ -154,6 +191,7 @@ static void loopwork_play_something(void) {
 
 static bool loopwork_play_may(const loopwork_play_run *run) {
     uint32_t names = 0;
+    if (loopwork_play_beside && !run->green) return false;
     for (size_t reader = 0; reader < LOOPWORK_PLAY_READERS; reader++) names += run->yes[reader] ? 1u : 0u;
     return !run->refused && names >= (loopwork_play_stage.guard_code != 0 ? 2u : 1u);
 }
@@ -185,9 +223,11 @@ static bool loopwork_play_course(uint64_t course) {
     memset(loopwork_play_runs, 0, sizeof loopwork_play_runs);
     loopstage_init(&loopwork_play_stage);
     loopwork_play_stage.guard_code = loopwork_play_roll(2) == 0 ? 0 : LOOPWORK_PLAY_TWO_READERS;
+    if (loopwork_play_beside) loopstage_add_settings(&loopwork_play_stage, loopwork_play_settings);
     good = loopwork_play_open();
     for (uint32_t step = 0; good && step < LOOPWORK_PLAY_STEPS; step++) {
-        loopwork_play_something();
+        if (loopwork_play_beside) loopwork_play_beside_something();
+        else loopwork_play_something();
         loopwork_play_stage.now += LOOPWORK_PLAY_ROUND_MS + (int64_t)LOOPWORK_PLAY_LONG_MS * loopwork_play_roll(2);
         loopwork_round(&loopwork_play_work);
         loopwork_play_judge();
@@ -197,6 +237,7 @@ static bool loopwork_play_course(uint64_t course) {
 }
 
 static void nothing_goes_out_without_its_yes_or_after_a_no(ctest_t *test) {
+    loopwork_play_beside = false;
     loopwork_play_sums = (loopwork_play_sum){0};
     for (uint64_t course = 0; course < LOOPWORK_PLAY_COURSES; course++) CHECK(test, loopwork_play_course(course));
     CHECK_EQ_U64(test, loopwork_play_sums.wrong, 0);
@@ -205,4 +246,15 @@ static void nothing_goes_out_without_its_yes_or_after_a_no(ctest_t *test) {
     CHECK(test, loopwork_play_sums.kills > LOOPWORK_PLAY_COURSES);
 }
 
-CTEST_SUITE("loopwork_play", {"nothing_goes_out_without_its_yes_or_after_a_no", nothing_goes_out_without_its_yes_or_after_a_no})
+static void nothing_goes_out_without_a_yes_and_a_green_check_in_any_order(ctest_t *test) {
+    loopwork_play_beside = true;
+    loopwork_play_sums = (loopwork_play_sum){0};
+    for (uint64_t course = 0; course < LOOPWORK_PLAY_BESIDE_COURSES; course++) CHECK(test, loopwork_play_course(course));
+    CHECK_EQ_U64(test, loopwork_play_sums.wrong, 0);
+    CHECK(test, loopwork_play_sums.publishes > LOOPWORK_PLAY_BESIDE_COURSES / 8);
+    CHECK(test, loopwork_play_sums.queues > LOOPWORK_PLAY_BESIDE_COURSES / 8);
+    CHECK(test, loopwork_play_sums.kills > LOOPWORK_PLAY_BESIDE_COURSES / 4);
+}
+
+CTEST_SUITE("loopwork_play", {"nothing_goes_out_without_its_yes_or_after_a_no", nothing_goes_out_without_its_yes_or_after_a_no},
+            {"nothing_goes_out_without_a_yes_and_a_green_check_in_any_order", nothing_goes_out_without_a_yes_and_a_green_check_in_any_order})

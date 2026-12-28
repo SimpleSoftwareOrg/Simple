@@ -18,6 +18,7 @@
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_order/posting_order.h"
+#include "systems/posting/editorial/posting_sent/posting_sent.h"
 #include "systems/posting/editorial/posting_setup/posting_setup.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
@@ -56,6 +57,7 @@ typedef struct posting_view_order {
     uint8_t draft_member[POSTING_ALERTS_CAP];
     posting_order_pages pages;
     posting_order_key page_keys[POSTING_ORDER_PAGE_MAX];
+    posting_sent_room sent;
 } posting_view_order;
 
 typedef struct posting_view_facts {
@@ -103,10 +105,8 @@ void posting_facts_put_name_tail(posting_view_buf *buf, const posting_view_facts
 void posting_approve_reset(posting_approve_ask *ask);
 uint8_t posting_facts_may_approve(const posting_view_facts *facts, const posts_entry *entry);
 
-void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
-                               const char *channel_label);
-bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc,
-                               const char *label);
+void posting_names_append_tail(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const char *channel_label);
+bool posting_names_append_time(posting_view_buf *buf, const posting_view_facts *facts, int64_t utc, const char *label);
 void posting_names_append_show(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry);
 
 bool posting_rows_can_be_corrected(const posting_view_facts *facts, const posts_entry *entry);
@@ -138,6 +138,7 @@ bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8
 bool posting_facts_is_too_long(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_long_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec);
 bool posting_facts_breaks_a_rule(const posting_view_facts *facts, const publications_record *rec);
+uint8_t posting_facts_goes_no_more(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_corrects_by_hand(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry);

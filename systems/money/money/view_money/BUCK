@@ -125,7 +125,7 @@ c_library(
 c_test(
     name = "view_money_sheet_test",
     srcs = ["tests/view_money_sheet_test.c"],
-    deps = [":sheet_kit"],
+    deps = [":sheet_kit", "//lib/fmt/eutime:eutime"],
 )
 
 c_fuzz(

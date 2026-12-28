@@ -7,7 +7,7 @@ static const char *const press_event[] = {"name", "context"};
 static const char *const press_binding[] = {"@path"};
 
 static const char *const press_goes_to[] = {"to"};
-static const char *const press_tap_takes[] = {"tap", "thing", "seen"};
+static const char *const press_tap_takes[] = {"tap", "thing", "seen", "named", "kind"};
 
 const screendoc_press screendoc_moves[] = {
     {.name = "_go", .takes = press_goes_to, .take_count = 1},
@@ -15,7 +15,7 @@ const screendoc_press screendoc_moves[] = {
     {.name = "_again"},
     {.name = "_next"},
     {.name = "_first"},
-    {.name = "_press", .takes = press_tap_takes, .take_count = 3},
+    {.name = "_press", .takes = press_tap_takes, .take_count = 3, .may_count = 2},
 };
 const uint32_t screendoc_move_count = sizeof screendoc_moves / sizeof screendoc_moves[0];
 
@@ -118,7 +118,8 @@ void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given
         screendoc_refuse(spot->judge, spot->where, &reason);
         return;
     }
-    if (context != NULL && !screendoc_only(spot->judge, spot->where, context, screendoc_names_text(press->takes, press->take_count))) return;
+    screendoc_names known = screendoc_names_text(press->takes, (uint32_t)press->take_count + press->may_count);
+    if (context != NULL && !screendoc_only(spot->judge, spot->where, context, known)) return;
     press_context(spot, press, context);
 }
 

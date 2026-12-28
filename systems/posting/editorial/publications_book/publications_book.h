@@ -104,6 +104,7 @@ uint32_t publications_count(const publications_book *book);
 uint32_t publications_free(const publications_book *book);
 const publications_record *publications_by_id(const publications_book *book, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 const publications_record *publications_at(const publications_book *book, size_t index);
+uint32_t publications_next_of(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t from);
 core_str_t publications_remote_id(const publications_book *book, const publications_record *record);
 core_str_t publications_url(const publications_book *book, const publications_record *record);
 core_str_t publications_text(const publications_book *book, const publications_record *record);

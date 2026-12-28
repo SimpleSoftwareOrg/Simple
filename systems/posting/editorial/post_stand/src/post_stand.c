@@ -7,9 +7,16 @@
 #include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 
-static bool is_message_of(const post_stand_source *source, const publications_record *record) {
-    if (record == NULL || record->state != EDITORIAL_PUB_LIVE_STATE || record->channel != source->entry->channel) return false;
+static uint64_t post_stand_prefix_of(const uint8_t ident[EDITORIAL_ID_BYTES]) {
+    uint64_t prefix = 0;
+    memcpy(&prefix, ident, sizeof prefix);
+    return prefix;
+}
+
+static bool is_message_of(const post_stand_source *source, const publications_record *record, uint64_t post_prefix) {
+    if (record == NULL || post_stand_prefix_of(record->post_id) != post_prefix) return false;
     if (memcmp(record->post_id, source->entry->post_id, EDITORIAL_ID_BYTES) != 0) return false;
+    if (record->state != EDITORIAL_PUB_LIVE_STATE || record->channel != source->entry->channel) return false;
     return pub_follow_mark_for(source->follow, record->pub_id, record->channel) == NULL;
 }
 
@@ -65,9 +72,10 @@ static void note_message(const post_stand_source *source, const publications_rec
 
 static const publications_record *message_of(const post_stand_source *source, const posting_content_approval *found) {
     const publications_record *newest = NULL;
+    const uint64_t post_prefix = post_stand_prefix_of(source->entry->post_id);
     for (uint32_t index = 0; index < source->pubs.count; index++) {
         const publications_record *record = pub_follow_list_at(&source->pubs, index);
-        if (!is_message_of(source, record)) continue;
+        if (!is_message_of(source, record, post_prefix)) continue;
         if (wanted_of(source, record, found) != POST_STEP_WANTED_THIS) return record;
         if (newest == NULL || record->revision > newest->revision) newest = record;
     }

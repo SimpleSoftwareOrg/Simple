@@ -92,7 +92,8 @@ bool approval_watch_has_approved(const posting_content_state *content, const uin
     for (uint32_t index = 0; content != NULL && index < POSTING_CONTENT_POSTS_CAP; index++) {
         const posting_content_post *post = &content->posts[index];
         if (!watched_state(post)) continue;
-        if (event_id == NULL || memcmp(post->event_id, event_id, EDITORIAL_ID_BYTES) == 0) return true;
+        if (event_id == NULL || posting_approval_has_no_event(post->event_id)) return true;
+        if (memcmp(post->event_id, event_id, EDITORIAL_ID_BYTES) == 0) return true;
     }
     return false;
 }

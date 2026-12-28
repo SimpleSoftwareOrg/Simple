@@ -53,7 +53,7 @@ static const factory_programs_spec others_plain = {
 static void first_rows(void) {
     whole = others_plain;
     whole.container = factory_agent_spec(&agent);
-    whole.second = factory_agent_second(&agent);
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) whole.beside[index] = factory_agent_beside(&agent, index);
     whole.scan = factory_agent_scan(&agent, "/srv/blobs");
     whole.said = factory_agent_said(&agent, "/srv/blobs");
     whole.disk = factory_agent_disk(&agent, "/srv/work", "");
@@ -111,7 +111,7 @@ static bool all_say(const others_word *words, size_t count, bool said) {
 }
 
 static void t_another_project_gets_its_own_image_tools_and_mirrors(ctest_t *test) {
-    static const others_word own[] = {{"docker-p2", box_image}, {"docker-2-p2", box_image}, {"docker-p2", "/srv/clock-tools"},
+    static const others_word own[] = {{"docker-p2", box_image}, {"docker-2-p2", box_image}, {"docker-4-p2", box_image}, {"docker-p2", "/srv/clock-tools"},
                                       {"docker-p2", "/work/repo/gate/toolchains/prefetched"},
                                       {"docker-p2", "/srv/secrets/model.key"}, {"docker-p2", "/srv/work/runs"},
                                       {"git-clone-p2", "/srv/work/mirror-p2"}, {"git-gate-p2", "/srv/work/gate-mirror-p2"},
@@ -121,7 +121,8 @@ static void t_another_project_gets_its_own_image_tools_and_mirrors(ctest_t *test
                                       {"git-push-p2", "someone/clock"}, {"git-fetch-p2", "someone/clock"},
                                       {"gh-pull-find-p2", "someone/clock"}, {"gh-pull-make-p2", "someone/clock"},
                                       {"gh-pull-p2", "someone/clock"}, {"docker", "/srv/first-tools"}};
-    static const others_word foreign[] = {{"docker-p2", "first"}, {"gh-issue-p2", "firstman"}, {"docker-2-p2", "first"}, {"docker", "clock"}};
+    static const others_word foreign[] = {{"docker-p2", "first"}, {"gh-issue-p2", "firstman"}, {"docker-2-p2", "first"},
+                                         {"docker-3-p2", "first"}, {"docker", "clock"}};
     (void)clock_project(2);
     CHECK(test, built_with(first_image, "/srv/first-tools"));
     CHECK(test, all_say(own, sizeof own / sizeof own[0], true));

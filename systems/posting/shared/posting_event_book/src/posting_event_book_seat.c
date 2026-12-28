@@ -18,12 +18,19 @@ typedef struct pinned_events {
     uint8_t is_pinned[POSTING_EVENT_BOOK_ROWS];
 } pinned_events;
 
+static void pin_the_week(pinned_events *pins, uint64_t week_events) {
+    for (uint32_t slot = 0; slot < POSTING_EVENT_BOOK_ROWS; slot++) {
+        if (((week_events >> slot) & 1u) != 0) pins->is_pinned[slot] = 1;
+    }
+}
+
 static pinned_events pins_of(const posting_event_book_seats *seats) {
     pinned_events pins = {.events = seats->events};
     for (uint32_t index = 0; index < POSTING_BOOK_POSTS; index++) {
         const posting_book_post *post = &seats->posts[index];
         uint32_t slot = post->used != 0 ? posting_event_book_find(seats->events, post->event_id) : EVENT_NONE;
         if (slot != EVENT_NONE) pins.is_pinned[slot] = 1;
+        if (post->used != 0 && post->week_events != 0) pin_the_week(&pins, post->week_events);
     }
     return pins;
 }

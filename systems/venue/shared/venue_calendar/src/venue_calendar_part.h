@@ -14,6 +14,8 @@ uint32_t venue_calendar_find_series(const venue_calendar_calendar *calendar, con
 bool venue_calendar_id_is_zero(const uint8_t *identity);
 bool venue_calendar_has_core(const venue_calendar_entry *entry);
 void venue_calendar_count_unapplied(venue_calendar_calendar *calendar);
+size_t venue_calendar_insert_newest(const venue_calendar_entry *entry, const venue_calendar_entry **out, size_t count,
+                                    size_t cap);
 size_t venue_calendar_insert_by_start(const venue_calendar_entry *entry, const venue_calendar_entry **out, size_t count,
                                       size_t cap);
 venue_calendar_entry *venue_calendar_entry_or_new(venue_calendar_calendar *calendar, const uint8_t *identity);

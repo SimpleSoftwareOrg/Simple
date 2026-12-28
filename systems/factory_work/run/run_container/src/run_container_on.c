@@ -74,8 +74,7 @@ static bool stoppable(const run_slot *slot) {
 
 static const char *program_of(const ev_view *view, uint64_t run_id) {
     const run_ledger_row *row = run_ledger_find(run_container_read_ledger(view), run_id);
-    if (row != NULL && row->place == RUN_PLACE_SECOND) return run_names_docker_second;
-    return run_names_docker;
+    return row == NULL ? run_names_docker : run_names_docker_of(row->place);
 }
 
 void run_container_on_wanted(const ev_view *view, const ev_head *head, const run_container_wanted *event, ev_out *out) {

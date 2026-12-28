@@ -23,6 +23,27 @@ const publications_record *publications_at(const publications_book *book, size_t
     return &book->records[index];
 }
 
+static uint64_t publications_book_prefix_of(const uint8_t ident[EDITORIAL_ID_BYTES]) {
+    uint64_t prefix = 0;
+    memcpy(&prefix, ident, sizeof prefix);
+    return prefix;
+}
+
+uint32_t publications_next_of(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t from) {
+    uint32_t count;
+    uint64_t wanted;
+    if (book == NULL || post_id == NULL) return PUBLICATIONS_CAP;
+    count = publications_safe_count(book);
+    wanted = publications_book_prefix_of(post_id);
+    for (uint32_t slot = from; slot < count; slot++) {
+        const publications_record *record = &book->records[slot];
+        if (publications_book_prefix_of(record->post_id) != wanted) continue;
+        if (record->state < EDITORIAL_PUB_DUE_STATE || record->state > EDITORIAL_PUB_WAITS_PERSON_STATE) continue;
+        if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return slot;
+    }
+    return PUBLICATIONS_CAP;
+}
+
 static size_t publications_book_slot_of_record(const publications_book *book, const publications_record *record) {
     uint32_t count = publications_safe_count(book);
     if (book == NULL || record == NULL) return PUBLICATIONS_NO_SLOT;
@@ -59,14 +80,11 @@ static publications_channel_view publications_book_build_channel_view(const publ
 
 size_t publications_by_post(const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES],
                             publications_channel_view *out, size_t cap) {
-    uint32_t count = publications_safe_count(book);
     size_t matched = 0;
     size_t written = 0;
     if (book == NULL || post_id == NULL) return 0;
-    for (uint32_t slot = 0; slot < count; slot++) {
-        if (!publications_slot_valid(book, slot) || memcmp(book->records[slot].post_id, post_id, EDITORIAL_ID_BYTES) != 0) {
-            continue;
-        }
+    for (uint32_t slot = publications_next_of(book, post_id, 0u); slot < PUBLICATIONS_CAP;
+         slot = publications_next_of(book, post_id, slot + 1u)) {
         matched++;
         if (out != NULL) {
             publications_channel_view item = publications_book_build_channel_view(book, slot);

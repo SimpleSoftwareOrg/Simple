@@ -6,6 +6,7 @@ c_library(
         "src/postshadow_channel.c",
         "src/postshadow_compare.c",
         "src/postshadow_export.c",
+        "src/postshadow_held.c",
         "src/postshadow_print.c",
         "src/postshadow_run.c",
         "src/postshadow_scope.c",
@@ -151,6 +152,12 @@ c_test(
 c_test(
     name = "postshadow_weekly_cli_test",
     srcs = ["tests/postshadow_weekly_cli_test.c"],
+    deps = [":test_kit"],
+)
+
+c_test(
+    name = "postshadow_held_test",
+    srcs = ["tests/postshadow_held_test.c"],
     deps = [":test_kit"],
 )
 

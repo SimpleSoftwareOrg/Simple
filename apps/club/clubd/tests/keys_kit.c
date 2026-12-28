@@ -104,6 +104,7 @@ static bool kit_has(core_str_t text, const char *part) {
 
 static https_outcome kit_till(const keys_kit_net *net, const https_exchange *call, https_reply *reply) {
     core_str_t said = net->till == NULL ? (core_str_t){NULL, 0} : net->till(call->wire->path);
+    if (net->till_form != NULL) said = net->till_form(call->wire->path, call->wire->body);
     return said.len == 0 ? HTTPS_UNREACHABLE : kit_answer(call, reply, said);
 }
 

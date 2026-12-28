@@ -16,6 +16,7 @@ static const char night_emit_lost_running_text[] = "You have a shift that still 
 static const char night_emit_other_text[] = "You also work at another event of this night: ";
 static const char night_emit_running_failed_text[] = "Whether an earlier event is still running could not be read just now.";
 static const char night_emit_over_suffix[] = ", over";
+static const char night_emit_state_joint[] = " \xc2\xb7 ";
 static const char night_emit_no_line_up[] = "Not in the calendar yet";
 static const char night_emit_no_dress[] = "Not said";
 static const char night_emit_no_text[] = "No text yet";
@@ -73,7 +74,24 @@ static void night_emit_lead_first(rows *builder, core_str_t first, core_str_t li
     night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, first);
 }
 
-bool night_emit_lead_row(rows *builder, const lead_facts *facts, core_str_t link) {
+static void night_emit_lead_cancelled(rows *builder, const night_ctx *ctx, char room[LEAD_LINE_BYTES]) {
+    rows_data events;
+    rows_place place = {0};
+    uint32_t said = 0;
+    if (!night_join_open_inner((night_slot){&ctx->cal_data, ctx->cal_root}, &night_cal_event_table, &events)) return;
+    for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(&events, &place); index++) {
+        char digits[ROWS_DIGITS_BYTES];
+        night_slot slot = {&events, place};
+        if (said >= NIGHT_CANCELLED_LINES_MAX || !night_join_bit(ctx->event_first_bits, index)) continue;
+        if (!core_str_eq(night_read_cell(ctx, slot, "state", digits), core_str_from_cstr("cancelled"))) continue;
+        core_str_t line = lead_put_cancelled(night_read_cell(ctx, slot, "title", digits), room);
+        if (line.len == 0) continue;
+        night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, line);
+        said++;
+    }
+}
+
+bool night_emit_lead_row(rows *builder, const lead_facts *facts, core_str_t link, const night_ctx *none_takes_place) {
     char room[LEAD_LINE_BYTES];
     core_str_t text = lead_put_first(facts, room);
     if (text.len == 0) return false;
@@ -83,6 +101,7 @@ bool night_emit_lead_row(rows *builder, const lead_facts *facts, core_str_t link
     if (text.len > 0) rows_text_data(builder, NIGHT_KEY_TITLE, text);
     text = lead_put_first(facts, room);
     night_emit_lead_first(builder, text, link);
+    if (none_takes_place != NULL) night_emit_lead_cancelled(builder, none_takes_place, room);
     text = lead_put_second(facts, room);
     if (text.len > 0) night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
     return true;
@@ -107,10 +126,13 @@ void night_emit_root(rows *builder, const night_ctx *ctx) {
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LATER, {0}, "later"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_EARLIER_WORDS, {0}, "earlier_words"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LATER_WORDS, {0}, "later_words"});
+    if (ctx->one_night) night_emit_sides(builder, ctx, slot);
 }
 
 static bool night_emit_skip_calm(const night_view *view, core_str_t text) {
-    return view->lead != NULL && view->lead->active && view->lead->omit_calm && night_lead_is_calm_same(text);
+    if (view->lead == NULL || !view->lead->active) return false;
+    if (view->lead->omit_next && core_str_starts_with(text, core_str_from_cstr("No event on this night."))) return true;
+    return view->lead->omit_calm && night_lead_is_calm_same(text);
 }
 
 static bool night_emit_skip_shift(const night_view *view, core_str_t shift_id) {
@@ -264,16 +286,28 @@ static bool night_emit_line_up_due(const night_ctx *ctx, night_slot slot) {
     return start_utc <= ctx->now_utc || (start_utc - ctx->now_utc) <= NIGHT_LINE_UP_WAIT_SECONDS;
 }
 
+static core_str_t night_emit_over_word(const night_ctx *ctx, night_slot slot, core_buf_t *out) {
+    char digits[ROWS_DIGITS_BYTES];
+    if (night_read_takes_place(ctx, slot)) return core_str_from_cstr(night_emit_over_suffix);
+    core_str_t words = night_read_cell(ctx, slot, "state_words", digits);
+    if (words.len == 0) return (core_str_t){NULL, 0};
+    core_buf_put_str(out, core_str_from_cstr(night_emit_state_joint));
+    core_buf_put_str(out, words);
+    return core_buf_str(out);
+}
+
 static void night_emit_over_head(rows *builder, const night_ctx *ctx, night_slot slot) {
     char digits[ROWS_DIGITS_BYTES];
     char title_digits[ROWS_DIGITS_BYTES];
+    char word[NIGHT_STATE_WORD_BYTES];
+    core_buf_t out;
     core_str_t title = night_read_cell(ctx, slot, "title", title_digits);
     core_str_t time_words = night_read_cell(ctx, slot, "time_words", digits);
-    if (title.len == 0 && time_words.len == 0) return;
+    if ((title.len == 0 && time_words.len == 0) || !core_buf_init(&out, word, sizeof word)) return;
     rows_begin(builder, NIGHT_SHAPE_BEFORE_HEAD);
     night_emit_text(builder, NIGHT_KEY_TITLE, title);
     if (time_words.len > 0) {
-        night_read_put_suffix_cut(builder, NIGHT_KEY_TIME_WORDS, time_words, core_str_from_cstr(night_emit_over_suffix));
+        night_read_put_suffix_cut(builder, NIGHT_KEY_TIME_WORDS, time_words, night_emit_over_word(ctx, slot, &out));
     }
 }
 

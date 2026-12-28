@@ -7,6 +7,8 @@
 #include "lib/base/core/buf.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
+#include "systems/money/money/catalog/money_catalog.h"
+#include "systems/money/shared/money_venue/money_venue.h"
 #include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
@@ -117,6 +119,37 @@ static uint8_t make_owners(root_setting_job *job) {
                   job->state != NULL && memcmp(&owners, job->state, sizeof owners) == 0);
 }
 
+_Static_assert(MONEY_OWNERS_MAX == PEOPLE_OWNERS_MAX && MONEY_OWNER_EMAIL_MAX == PEOPLE_EMAIL_MAX &&
+                   MONEY_OWNER_EMAIL_MIN == PEOPLE_OWNER_EMAIL_MIN,
+               "Money takes the list Venue takes");
+
+static uint32_t money_owners_event(const people_owners *owners, unsigned char *event) {
+    money_owners_set fixed = {.count = owners->count, .email_1_bytes = owners->email_bytes[0],
+                              .email_2_bytes = owners->email_bytes[1], .email_3_bytes = owners->email_bytes[2],
+                              .email_4_bytes = owners->email_bytes[3]};
+    uint32_t used = MONEY_OWNERS_SET_BYTES;
+    memcpy(event, &fixed, sizeof fixed);
+    for (uint32_t index = 0; index < owners->count && index < MONEY_OWNERS_MAX; index++) {
+        memcpy(event + used, owners->email[index], owners->email_bytes[index]);
+        used += owners->email_bytes[index];
+    }
+    return used;
+}
+
+static bool money_holds(const money_venue_venue *venue, const people_owners *owners) {
+    const money_venue_owners *held = &venue->owners;
+    return held->count == owners->count && memcmp(held->length, owners->email_bytes, sizeof held->length) == 0 &&
+           memcmp(held->email, owners->email, sizeof held->email) == 0;
+}
+
+static uint8_t make_money_owners(root_setting_job *job) {
+    static people_owners owners;
+    static unsigned char event[MONEY_OWNERS_SET_BYTES + MONEY_OWNERS_TAIL_MAX];
+    club_venue_refusal refusal = club_venue_owners(value_of(job, VENUE_KEY_OWNERS), &owners);
+    if (refusal.rule != VENUE_OK) return refused(job, refusal);
+    return posted(job, event, money_owners_event(&owners, event), job->state != NULL && money_holds(job->state, &owners));
+}
+
 static uint8_t make_image_base(root_setting_job *job) {
     static club_venue_image image;
     static d1_content_base mapped;
@@ -142,4 +175,6 @@ const root_setting club_settings[CLUB_SETTINGS] = {
      .system = CLUB_VENUE, .kind = PEOPLE_OWNERS_SEEDED},
     {.make = make_image_base, .selector = "d1.image_base", .state_bytes = sizeof(d1_content_base),
      .system = CLUB_OUTSIDE, .kind = D1_IMAGE_BASE_SET},
+    {.make = make_money_owners, .selector = "money.venue", .state_bytes = sizeof(money_venue_venue),
+     .system = CLUB_MONEY, .kind = MONEY_OWNERS_SET},
 };

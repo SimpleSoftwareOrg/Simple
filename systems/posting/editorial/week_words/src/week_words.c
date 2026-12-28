@@ -5,15 +5,38 @@
 
 enum { WEEK_LINES_CHANGES = 8 };
 
-static void week_put_time(posting_view_buf *buf, const week_watch_state *week, int64_t utc) {
-    posting_when_moment moment = {.utc = utc};
+static posting_when_moment week_moment(const week_watch_state *week, int64_t utc) {
     post_local_date local;
-    if (posting_zone_local_date(&week->zone, utc, &local)) {
-        moment = (posting_when_moment){.utc = utc, .year = local.year, .month = local.month, .day = local.day,
-                                       .hour = local.hour, .minute = local.minute, .weekday = local.weekday,
-                                       .is_local = 1u};
-    }
+    if (!posting_zone_local_date(&week->zone, utc, &local)) return (posting_when_moment){.utc = utc};
+    return (posting_when_moment){.utc = utc, .year = local.year, .month = local.month, .day = local.day, .hour = local.hour,
+                                 .minute = local.minute, .weekday = local.weekday, .is_local = 1u};
+}
+
+static void week_put_time(posting_view_buf *buf, const week_watch_state *week, int64_t utc) {
+    const posting_when_moment moment = week_moment(week, utc);
     posting_when_put_time(buf, &moment);
+}
+
+static int64_t week_day(const week_watch_state *week, int64_t utc) {
+    return posting_zone_floor_div(utc + posting_zone_offset_s(&week->zone, utc), POSTING_ZONE_SECONDS_PER_DAY);
+}
+
+static int64_t week_noon(const week_watch_state *week, int64_t day) {
+    const int64_t noon = day * POSTING_ZONE_SECONDS_PER_DAY + POSTING_ZONE_SECONDS_PER_DAY / 2;
+    return noon - posting_zone_offset_s(&week->zone, noon);
+}
+
+static void week_put_days(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
+    const int64_t last_day = week_day(week, ask->start_utc) + WEEK_WATCH_DAYS - 1;
+    const posting_when_moment first = week_moment(week, ask->start_utc);
+    const posting_when_moment last = week_moment(week, week_noon(week, last_day));
+    posting_view_buf_cstr(buf, "Simple follows the events from ");
+    posting_when_put_day(buf, &first);
+    posting_view_buf_cstr(buf, " to ");
+    posting_when_put_day(buf, &last);
+    posting_view_buf_cstr(buf, " for this post, no others.");
+    if (ask->due_utc == 0 || week_day(week, ask->due_utc) <= last_day) return;
+    posting_view_buf_cstr(buf, " It is planned for after these days: read its text again before it goes.");
 }
 
 static void week_put_name(posting_view_buf *buf, const week_watch_event *event) {
@@ -78,7 +101,8 @@ void week_words_put_left_out(posting_view_buf *buf, const week_watch_state *week
     uint32_t count = week == NULL ? 0u : week_watch_left_out_count(week, first);
     posting_view_buf_cstr(buf, "events are not watched for ");
     posting_view_buf_u64(buf, count);
-    posting_view_buf_cstr(buf, " hand-written post(s), this one among them: 32 others are watched already");
+    posting_view_buf_cstr(buf, " hand-written post(s), this one among them: 32 others are watched already."
+                               " A change still holds such a post, but its name is not said");
 }
 
 static bool week_put_changes(posting_view_buf *buf, const week_watch_state *week, const week_watch_since *since,
@@ -94,16 +118,21 @@ static bool week_put_changes(posting_view_buf *buf, const week_watch_state *week
     return count > 0;
 }
 
+static bool week_put_known(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask, const char *lead) {
+    const week_watch_post *post = week_watch_find(week, ask->post_id);
+    const week_watch_since since = {.post = post, .mark = post == NULL ? NULL : week_watch_sheet_mark(post), .now_utc = ask->now_utc};
+    if (post != NULL) return week_put_changes(buf, week, &since, lead);
+    if (!week_watch_is_left_out(week, ask->post_id)) return false;
+    posting_view_buf_cstr(buf, lead);
+    posting_view_buf_cstr(buf, "not known by name, because 32 other hand-written posts are watched");
+    return true;
+}
+
 bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
-    const week_watch_post *post;
     if (week == NULL) return false;
-    if (week_watch_is_left_out(week, ask->post_id)) {
-        posting_view_buf_cstr(buf, ask->lead);
-        posting_view_buf_cstr(buf, "events of these days are not watched for this post: 32 hand-written posts are watched");
-        return true;
-    }
-    post = week_watch_find(week, ask->post_id);
-    if (post == NULL) return false;
-    const week_watch_since since = {.post = post, .mark = week_watch_sheet_mark(post), .now_utc = ask->now_utc};
-    return week_put_changes(buf, week, &since, ask->lead);
+    if (ask->start_utc == 0) return week_put_known(buf, week, ask, ask->lead);
+    posting_view_buf_cstr(buf, ask->lead);
+    week_put_days(buf, week, ask);
+    (void)week_put_known(buf, week, ask, " Changed since this text was written or approved: ");
+    return true;
 }

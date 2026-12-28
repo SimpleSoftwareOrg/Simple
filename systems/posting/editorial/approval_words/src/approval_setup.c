@@ -31,6 +31,11 @@ static void say_prefix(posting_view_buf *buf, const approval_words_case *item) {
     posting_view_buf_cstr(buf, "the prefix of this channel's picture addresses was changed");
 }
 
+static void say_week(posting_view_buf *buf, const approval_words_case *item) {
+    (void)item;
+    posting_view_buf_cstr(buf, "an event of its week was changed");
+}
+
 typedef struct setup_word {
     void (*say)(posting_view_buf *buf, const approval_words_case *item);
     uint8_t mark;
@@ -42,7 +47,8 @@ static const setup_word SETUP_WORDS[] = {
     {.say = say_form, .mark = POSTING_ROUTE_FORM_CHANGED},
     {.say = say_base, .mark = POSTING_ROUTE_BASE_CHANGED},
     {.say = say_prefix, .mark = POSTING_ROUTE_PREFIX_CHANGED},
-    {.say = say_zone, .mark = POSTING_ROUTE_ZONE_CHANGED}
+    {.say = say_zone, .mark = POSTING_ROUTE_ZONE_CHANGED},
+    {.say = say_week, .mark = POSTING_ROUTE_WEEK_CHANGED}
 };
 
 void approval_words_setup(posting_view_buf *buf, const approval_words_case *item) {
@@ -60,7 +66,7 @@ void approval_words_setup(posting_view_buf *buf, const approval_words_case *item
 
 bool approval_words_on_its_own(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     posting_content_approval found;
-    approval_words_case item = {.content = content, .found = &found};
+    approval_words_case item = {.post_id = post_id, .content = content, .found = &found};
     if (!posting_content_approval_of(content, post_id, &found) || found.approve_again == 0) return false;
     item.why = approval_words_why(&found, EDITORIAL_POST_STALE_STATE);
     if (item.why != POSTING_APPROVAL_SETUP_CHANGED && item.why != POSTING_APPROVAL_OLD_CAME) return false;

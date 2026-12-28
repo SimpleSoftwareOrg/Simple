@@ -64,20 +64,24 @@ static const sheet_case sheet_cases[] = {
      "Picture: wide (mark 19D3)|"},
     {build_alone, "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled|",
      sheet_usual_place,
-     "A quiet word about Fridays.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
+     "A quiet word about Fridays.|Language: en|Version: 1|State: draft|In the week: Simple follows the events from Wednesday, "
+     "20 January 2027 to Tuesday, 26 January 2027 for this post, no others.|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_correction, "Channel: tg_main|Event: (written by a person)|After your yes: the change goes out by itself at once|"
      "Online now: this post is live. After the approval the message online changes to the text below; until the change has gone out, "
      "it stays as it is. If the text online is right, do not approve this one.|",
      sheet_live_place,
-     "Doors open at ten.|Language: en|Version: 2|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
+     "Doors open at ten.|Language: en|Version: 2|State: draft|In the week: Simple follows the events from Wednesday, "
+     "20 January 2027 to Tuesday, 26 January 2027 for this post, no others.|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_switched_off,
      "Channel: tg_main|Event: (written by a person)|After your yes: nothing goes out while publishing is switched off; "
      "when it is switched on in time, it still has to be scheduled|", sheet_usual_place,
-     "Cloakroom is free tonight.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
+     "Cloakroom is free tonight.|Language: en|Version: 1|State: draft|In the week: Simple follows the events from Wednesday, "
+     "20 January 2027 to Tuesday, 26 January 2027 for this post, no others.|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
     {build_by_hand,
      "Channel: tg_main|Event: (written by a person)|After your yes: it still has to be scheduled; this channel is not "
      "posted through its API, so somebody has to put it up there|", sheet_hand_place,
-     "Ask at the bar for the list.|Language: en|Version: 1|State: draft|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
+     "Ask at the bar for the list.|Language: en|Version: 1|State: draft|In the week: Simple follows the events from Wednesday, "
+     "20 January 2027 to Tuesday, 26 January 2027 for this post, no others.|Button: none|Event date: 2027-01-20 10:25|Picture: none|"},
 };
 
 static const char *const sheet_left_out[] = {
@@ -90,6 +94,7 @@ static const sheet_label sheet_labels[] = {
     {"button: ", "Button: "},        {"starts: ", "Starts: "}, {"ends: ", "Ends: "},
     {"date: ", "Event date: "},      {"lang: ", "Language: "}, {"revision: ", "Version: "},
     {"state: ", "State: "},          {"needs: ", "Needs: "},   {"proposed: ", "Proposed: "},
+    {"week: ", "In the week: "},
     {"place: ", ", "},               {"image: ", "|Picture: "}, {"images: ", "|Picture: "},
 };
 

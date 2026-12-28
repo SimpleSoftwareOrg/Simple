@@ -26,6 +26,7 @@ typedef struct keys_kit_net {
     const char *const *nights;
     bool (*before_due)(void);
     core_str_t (*till)(core_str_t path);
+    core_str_t (*till_form)(core_str_t path, core_str_t form);
 } keys_kit_net;
 
 typedef struct keys_kit_ask {

@@ -161,6 +161,7 @@ typedef struct screenframe_source {
     core_str_t calm;
     core_str_t one;
     core_str_t many;
+    core_str_t more;
     uint32_t before;
     uint32_t rest;
     uint8_t state;

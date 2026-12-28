@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/club/clubd/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/jdom/jdom.h"
@@ -37,7 +37,7 @@ static bool page_ask_check_card_fields(ctest_t *test, const json_value_t *root) 
     CHECK(test, json_get_str(json_obj_get(root, core_str_from_cstr("no")), &no_word) && core_str_eq(no_word, core_str_from_cstr("Not now")));
     CHECK(test, json_get_i64(json_obj_get(root, core_str_from_cstr("wait_ms")), &wait_ms) && wait_ms == 1500);
     return lines != NULL && json_type(lines) == JSON_ARRAY && json_len(lines) == 6 &&
-           json_len(json_obj_get(root, core_str_from_cstr("more"))) == 6;
+           json_len(json_obj_get(root, core_str_from_cstr("more"))) == 7;
 }
 
 static void t_off_answers_as_today_and_writes_nothing(ctest_t *test) {

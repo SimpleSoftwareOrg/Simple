@@ -108,17 +108,22 @@ static void name_missing(const posting_view_facts *facts, posting_group *group, 
 }
 
 static bool is_named_only_when_used(uint8_t kind) {
-    return kind == POSTING_VIEW_GROUP_HELD_BACK || kind == POSTING_VIEW_GROUP_DISABLED ||
-           kind == POSTING_VIEW_GROUP_QUIET;
+    return kind == POSTING_VIEW_GROUP_HELD_BACK || kind == POSTING_VIEW_GROUP_DISABLED || kind == POSTING_VIEW_GROUP_QUIET;
 }
 
 static bool waits_has_seen_not_found(const posting_view_facts *facts) {
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
-        if (rec->state != EDITORIAL_PUB_LIVE_STATE) continue;
-        if (resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) return true;
+        if (rec->state == EDITORIAL_PUB_LIVE_STATE && resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) return true;
     }
     return false;
+}
+
+static void name_waits_step(const posting_view_facts *facts, const posting_group *group, uint8_t kind, posting_group_line *line) {
+    if (kind == POSTING_VIEW_GROUP_PACKS && group->count > 0u) line->action = post_known_pack_action(facts->content, group->subject);
+    if (line->action != NULL) return;
+    line->action = kind == POSTING_VIEW_GROUP_WAITS && waits_has_seen_not_found(facts)
+                       ? "resolve" : posting_alerts_action(POSTING_ALERT_PUB_WAIT, group->reason, false).name;
 }
 
 static uint8_t append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_group_wait *wanted) {
@@ -127,11 +132,7 @@ static uint8_t append_wait_group(posting_view_buf *buf, const posting_view_ctx *
     scan_posts(&ctx->facts, wanted->kind, &group);
     scan_pubs(&ctx->facts, wanted->kind, &group);
     if (group.count == 0 && is_named_only_when_used(wanted->kind)) return 0u;
-    if (line.action == NULL) {
-        line.action = wanted->kind == POSTING_VIEW_GROUP_WAITS && waits_has_seen_not_found(&ctx->facts)
-                          ? "resolve"
-                          : posting_alerts_action(POSTING_ALERT_PUB_WAIT, group.reason, false).name;
-    }
+    name_waits_step(&ctx->facts, &group, wanted->kind, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);
     return put_group(buf, ctx, &group, line);

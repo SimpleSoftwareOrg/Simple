@@ -37,6 +37,7 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/trade/mix/mix_sales:kit",
     ],
+    visibility = ["//apps/club/face/...", "//systems/trade/mix/..."],
 )
 
 c_test(

@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
@@ -5,11 +6,12 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
-enum { PAGE_ASK_EDGE_ARENA = 131072, PAGE_ASK_LONG_ROOM = 8200, PAGE_ASK_OUT_BYTES = 1024 };
+enum { PAGE_ASK_EDGE_ARENA = 131072, PAGE_ASK_LONG_ROOM = 8200, PAGE_ASK_OUT_BYTES = 1024, PAGE_ASK_MARK_HEX = 16 };
 
 static unsigned char page_ask_edge_arena[PAGE_ASK_EDGE_ARENA];
 static char page_ask_long_text[PAGE_ASK_LONG_ROOM];
 static char page_ask_out[PAGE_ASK_OUT_BYTES];
+static char page_ask_mark[PAGE_ASK_MARK_HEX + 1];
 
 static void page_ask_fill_ascii(size_t count) {
     memset(page_ask_long_text, 'a', count);
@@ -62,7 +64,7 @@ static void t_special_signs_and_cyrillic_roundtrip_as_sound_json(ctest_t *test) 
     CHECK_EQ_I64(test, json_parse(&arena, core_str_from_cstr(page_kit_reply), NULL, &root, NULL), JSON_OK);
     lines = json_obj_get(root, core_str_from_cstr("lines"));
     CHECK(test, lines != NULL && json_type(lines) == JSON_ARRAY && json_len(lines) == 6);
-    CHECK_EQ_U64(test, json_len(json_obj_get(root, core_str_from_cstr("more"))), 6);
+    CHECK_EQ_U64(test, json_len(json_obj_get(root, core_str_from_cstr("more"))), 7);
     const json_value_t *text = json_obj_get(root, core_str_from_cstr("text"));
     CHECK(test, json_get_str(json_obj_get(text, core_str_from_cstr("words")), &body_text));
     CHECK_EQ_MEM(test, body_text.ptr, body_text.len, want, strlen(want));
@@ -156,6 +158,52 @@ static void t_push_failure_after_yes_reports_unknown_and_consumes_question(ctest
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);
 }
 
+static bool page_ask_with_mark(const char *form, const char *mark) {
+    static char body[PAGE_ASK_BODY_MAX];
+    int written = snprintf(body, sizeof body, "{%s,\"who\":\"%s\"}", form, mark);
+    return written > 0 && (size_t)written < sizeof body && page_ask_send(body, "page01") == 200;
+}
+
+static bool page_ask_keep_mark(const char *token_name) {
+    const char *place;
+    if (page_kit_get("/look?at=/posts&wide=412&line=38", token_name) != 200) return false;
+    place = strstr(page_kit_reply, "\"me\":\"");
+    if (place == NULL || strspn(place + 6, "0123456789abcdef") != PAGE_ASK_MARK_HEX) return false;
+    memcpy(page_ask_mark, place + 6, PAGE_ASK_MARK_HEX);
+    page_ask_mark[PAGE_ASK_MARK_HEX] = '\0';
+    return true;
+}
+
+static bool page_ask_tap_with_mark(const char *mark) {
+    int written = snprintf(page_ask_out, sizeof page_ask_out, "\"tap\":\"posting.approve\",\"thing\":\"%s\",\"seen\":\"%s\",\"number\":\"%032x\"",
+                           posts_kit_numbers[POSTS_KIT_WAITING], page_ask_hash, 7u);
+    return written > 0 && page_ask_with_mark(page_ask_out, mark);
+}
+
+static bool page_ask_yes_with_mark(const char *mark) {
+    int written = snprintf(page_ask_out, sizeof page_ask_out, "\"yes\":\"%s\"", page_ask_number);
+    return written > 0 && page_ask_with_mark(page_ask_out, mark);
+}
+
+static void t_a_page_of_another_person_neither_asks_nor_says_yes(ctest_t *test) {
+    static const char other[] = "{\"outcome\":\"not_done\",\"words\":\"Somebody else is signed in on this phone now. Load the page again.\"}";
+    CHECK(test, page_ask_start(page_ask_on_lines));
+    CHECK(test, page_ask_compute_hash(posts_kit_numbers[POSTS_KIT_WAITING], page_ask_hash));
+    CHECK(test, page_ask_keep_mark("page02"));
+    CHECK(test, page_ask_tap_with_mark(page_ask_mark));
+    CHECK_EQ_STR(test, page_kit_reply, other);
+    CHECK_EQ_U64(test, page_ask_tap_post(posts_kit_numbers[POSTS_KIT_WAITING], page_ask_hash, "page01"), 200);
+    CHECK(test, page_ask_read_number(page_ask_number));
+    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    CHECK(test, page_ask_yes_with_mark(page_ask_mark));
+    CHECK_EQ_STR(test, page_kit_reply, other);
+    CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);
+    CHECK(test, page_ask_keep_mark("page01"));
+    CHECK(test, page_ask_yes_with_mark(page_ask_mark));
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
+    CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 1);
+}
+
 CTEST_SUITE("clubd_page_press_ask_edge",
             {"person_waiting_keeps_question_open", t_person_waiting_keeps_question_open},
             {"full_book_keeps_question_open", t_full_book_keeps_question_open},
@@ -164,4 +212,5 @@ CTEST_SUITE("clubd_page_press_ask_edge",
             {"a_bad_hash_and_a_planned_post_are_refused", t_a_bad_hash_and_a_planned_post_are_refused},
             {"a_text_the_channel_takes_is_asked_whole", t_a_text_the_channel_takes_is_asked_whole},
             {"random_failure_refuses_without_opening_question", t_random_failure_refuses_without_opening_question},
-            {"push_failure_after_yes_reports_unknown_and_consumes_question", t_push_failure_after_yes_reports_unknown_and_consumes_question})
+            {"push_failure_after_yes_reports_unknown_and_consumes_question", t_push_failure_after_yes_reports_unknown_and_consumes_question},
+            {"a_page_of_another_person_neither_asks_nor_says_yes", t_a_page_of_another_person_neither_asks_nor_says_yes})

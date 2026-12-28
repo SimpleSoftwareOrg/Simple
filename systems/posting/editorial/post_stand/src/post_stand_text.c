@@ -59,20 +59,30 @@ static bool is_open(const publications_record *record) {
     return record->state != EDITORIAL_PUB_LIVE_STATE && record->state != EDITORIAL_PUB_FAILED_STATE;
 }
 
+static uint64_t post_stand_text_prefix_of(const uint8_t ident[EDITORIAL_ID_BYTES]) {
+    uint64_t prefix = 0;
+    memcpy(&prefix, ident, sizeof prefix);
+    return prefix;
+}
+
 static const publications_record *earlier_call(const post_stand_source *source) {
+    const uint64_t post_prefix = post_stand_text_prefix_of(source->entry->post_id);
     for (uint32_t index = 0; index < source->pubs.count; index++) {
         const publications_record *record = pub_follow_list_at(&source->pubs, index);
-        if (record == NULL || !is_open(record) || record->channel != source->entry->channel) continue;
+        if (record == NULL || post_stand_text_prefix_of(record->post_id) != post_prefix) continue;
         if (memcmp(record->post_id, source->entry->post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if (!is_open(record) || record->channel != source->entry->channel) continue;
         if ((open_state(source, record) & (POST_STEP_RECORD_OUT | POST_STEP_RECORD_LOST)) != 0) return record;
     }
     return NULL;
 }
 
 static const publications_record *record_named(const post_stand_source *source, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    const uint64_t id_prefix = post_stand_text_prefix_of(pub_id);
     for (uint32_t index = 0; index < source->pubs.count; index++) {
         const publications_record *record = pub_follow_list_at(&source->pubs, index);
-        if (record != NULL && memcmp(record->pub_id, pub_id, EDITORIAL_ID_BYTES) == 0) return record;
+        if (record == NULL || post_stand_text_prefix_of(record->pub_id) != id_prefix) continue;
+        if (memcmp(record->pub_id, pub_id, EDITORIAL_ID_BYTES) == 0) return record;
     }
     return NULL;
 }

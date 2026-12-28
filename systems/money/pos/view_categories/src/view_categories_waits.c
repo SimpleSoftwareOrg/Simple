@@ -172,11 +172,21 @@ static const char *view_categories_waits_state_end(uint8_t state) {
     return words[state];
 }
 
+static const char *groups_retry_words(bool for_end, bool added) {
+    if (added) return "Ask for it again or drop it";
+    return for_end ? "Ask again or ask for the old value"
+                   : "Ask for the change again, or ask for the old value to leave it as it is";
+}
+
 static void groups_state(rows *builder, const items_category_info *info, view_categories_end *end) {
+    bool refused = info->state == POS_STATE_FAILED;
     const char *words = end != NULL ? view_categories_waits_state_end(info->state)
-                                    : (info->state == POS_STATE_FAILED ? "Refused by the till" : "Not in the till yet");
+                                    : (refused ? "Refused by the till" : "Not in the till yet");
+    const char *action = refused ? groups_retry_words(end != NULL, info->kind == POS_CHANGE_ADD) : NULL;
     if (words != NULL) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_NOTE, core_str_from_cstr(words), end);
+    if (end != NULL && action != NULL) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_NOTE, core_str_from_cstr(action), end);
     if (info->reason.len > 0) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_NOTE, info->reason, end);
+    if (end == NULL && action != NULL) groups_line(builder, VIEW_CATEGORIES_SHAPE_WAITING_NOTE, core_str_from_cstr(action), NULL);
 }
 
 static void groups_put_end(rows *builder, const items_category_info *info, const items_category_wish *wish, const core_str_t *old) {

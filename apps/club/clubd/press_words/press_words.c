@@ -70,6 +70,12 @@ static const char APPROVE_GONE[] = "Not approved: the post is not there any more
 static const char PLAN_GONE[] = "Not planned: the post is not there any more.";
 static const char APPROVE_CHANGED[] = "Not approved: something changed. Look at the post and approve it again.";
 static const char PLAN_CHANGED[] = "Not planned: something changed. Look at the post and approve it again.";
+static const char APPROVE_NOT_YET[] = "Not approved: nobody has approved this post yet. Look at the post and approve it.";
+static const char PLAN_NOT_YET[] = "Not planned: this post is not approved yet. Approve it first.";
+static const char APPROVE_OLD_CAME[] = "Not approved: an older post turned out to be online. Look at the post and approve it again: "
+                                       "the text then changes that one.";
+static const char PLAN_OLD_CAME[] = "Not planned: an older post turned out to be online. Look at the post and approve it again: "
+                                    "the text then changes that one.";
 static const char APPROVE_WHERE[] = "Not approved: where or how it goes out has changed. Look at the post again.";
 static const char PLAN_WHERE[] = "Not planned: where or how it goes out has changed. Look at the post again.";
 static const char APPROVE_DAY[] = "Not approved: the day it would go out has changed. Look at the post again.";
@@ -136,7 +142,8 @@ static const char APPROVE_OLD_UNSURE[] = "Not approved: it is not certain yet th
 static const char PLAN_OLD_UNSURE[] = "Not planned: it is not certain yet that the old post is gone. Look at the post.";
 static const char APPROVE_BEING_SENT[] = "Not approved now: this post is being sent, with the text approved before. Wait a minute, "
     "then look at the post.";
-static const char PLAN_BEING_SENT[] = "Not planned: this post is being sent right now. Wait a minute, then look at the post.";
+static const char PLAN_BEING_SENT[] = "Not planned now: this post is being sent, with the text approved before. Wait a minute, "
+                                      "then look at the post.";
 static const char APPROVE_NO_ROOM[] = "Not approved: there is no room for another message. Tell an owner.";
 static const char PLAN_NO_ROOM[] = "Not planned: there is no room for another message. Tell an owner.";
 static const char APPROVE_BY_HAND[] = "Not approved: a person has to change the post where it is online.";
@@ -144,6 +151,8 @@ static const char PLAN_BY_HAND[] = "Not planned: a person has to change the post
 static const char APPROVE_NOT_FOUND_ONLINE[] = "Not approved: the post was not found on the channel. Open the channel and look.";
 static const char PLAN_NOT_FOUND_ONLINE[] = "Not planned: the post was not found on the channel. Open the channel and look.";
 static const char APPROVE_LOOKING[] = "Not approved: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
+static const char APPROVE_OLDER_PACK[] = "Not approved: an older text of this post still waits to be posted by hand. Settle that one first.";
+static const char PLAN_OLDER_PACK[] = "Not planned: an older text of this post still waits to be posted by hand. Settle that one first.";
 static const char PLAN_LOOKING[] = "Not planned: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
 static const char PLAN_AWAY[] = "Not planned: this channel now posts to another place, so the old post cannot be changed. Look at the post.";
 static const char PLAN_NOT_ARRIVED[] = "Not planned: the change did not arrive; the post is online with its old text.";
@@ -167,13 +176,14 @@ static const char PLAN_NO_ZONE[] = "Not planned: the venue's time zone is not se
 static const char PLAN_BAD_TIME[] = "Not planned: the date or time is not right.";
 
 static const press_words_row cause_rows[] = {
-    {"nobody has approved", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
+    {"nobody has approved", NULL, {APPROVE_NOT_YET, PLAN_NOT_YET}},
     {"this post was approved before", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
     {"a picture, the event's title", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
     {"this approval was given to change", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
     {"this text was approved as a new post, and an older message", NULL, {NULL, PLAN_OLDER_ONLINE}},
+    {"this text was approved as a new post, and then an older message", NULL, {APPROVE_OLD_CAME, PLAN_OLD_CAME}},
     {"this text was approved as a new post", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
-    {"this post is not approved yet", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
+    {"this post is not approved yet", NULL, {APPROVE_NOT_YET, PLAN_NOT_YET}},
     {"the text or the pictures are not the ones", NULL, {APPROVE_CHANGED, PLAN_CHANGED}},
     {"the event or the channel changed after this post was written", NULL, {APPROVE_STALE, PLAN_STALE}},
     {"after this post was approved, ", NULL, {APPROVE_WHERE, PLAN_WHERE}},
@@ -186,7 +196,7 @@ static const press_words_row cause_rows[] = {
     {"the event has begun", NULL, {APPROVE_BEGUN, PLAN_BEGUN}},
     {"not sent: the event has begun", NULL, {APPROVE_BEGUN, PLAN_BEGUN}},
     {"the event was moved", NULL, {APPROVE_MOVED, PLAN_MOVED}},
-    {"the event is in the calendar, but", NULL, {APPROVE_NOT_KNOWN_EVENT, PLAN_NOT_KNOWN_EVENT}},
+    {"an event of this post is in the calendar, but", NULL, {APPROVE_NOT_KNOWN_EVENT, PLAN_NOT_KNOWN_EVENT}},
     {"posting does not hold this event", NULL, {APPROVE_NOT_KNOWN_EVENT, PLAN_NOT_KNOWN_EVENT}},
     {"the button's address changed", NULL, {APPROVE_BUTTON_NEW, PLAN_BUTTON_NEW}},
     {"the button", NULL, {APPROVE_BUTTON, PLAN_BUTTON}},
@@ -216,6 +226,7 @@ static const press_words_row cause_rows[] = {
     {"nothing was sent: Simple has no room", NULL, {APPROVE_NO_ROOM, PLAN_NO_ROOM}},
     {"Simple changes nothing online", NULL, {APPROVE_BY_HAND, PLAN_BY_HAND}},
     {"a person posted this by hand", NULL, {APPROVE_BY_HAND, PLAN_BY_HAND}},
+    {"an older text of this post still waits in its pack", NULL, {APPROVE_OLDER_PACK, PLAN_OLDER_PACK}},
     {"Simple is still looking", NULL, {NULL, PLAN_LOOKING}},
     {"the new text can not go out any more, because the event has begun", NULL, {NULL, PLAN_STAYS_BEGUN}},
     {"this channel has another destination", NULL, {NULL, PLAN_AWAY}},
@@ -351,6 +362,16 @@ static const char *press_words_refused(const press_words_action *found, core_str
     }
     words = press_words_find(table, told, found->column);
     return words == NULL ? found->refused : words;
+}
+
+bool press_words_row_at(uint32_t table, uint32_t index, const char **start, const char **part) {
+    const press_words_table tables[] = {{read_rows, sizeof read_rows / sizeof read_rows[0]},
+                                        {cause_rows, sizeof cause_rows / sizeof cause_rows[0]},
+                                        {text_rows, sizeof text_rows / sizeof text_rows[0]}};
+    if (table >= sizeof tables / sizeof tables[0] || index >= tables[table].count) return false;
+    *start = tables[table].rows[index].start;
+    *part = tables[table].rows[index].then;
+    return true;
 }
 
 const char *press_words(uint16_t family, uint16_t action, press_status status, core_str_t told) {

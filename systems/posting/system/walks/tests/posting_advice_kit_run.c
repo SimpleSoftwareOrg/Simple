@@ -42,6 +42,18 @@ static char advice_note_buf[ADVICE_MAX_NOTE];
 static char advice_pub_buf[WALK_HEX];
 static walk_step advice_walk_step;
 static advice_context advice_hist_ctx;
+static uint8_t advice_reads_reason[5];
+
+uint8_t advice_last_reason(void) {
+    advice_case_mark();
+    const posting_bench_record *record = posting_bench_first_kind(approval_kit_bench(), EDITORIAL_POSTING_ANSWERED);
+    editorial_posting_answered answer;
+    if (record == NULL || record->head.len < sizeof answer) {
+        return 0u;
+    }
+    memcpy(&answer, record->payload, sizeof answer);
+    return answer.reason;
+}
 
 static bool advice_setup_name_term(ctest_t *test, unsigned char *room) {
     editorial_rule_term term = {.term_bytes = 6u};
@@ -69,6 +81,7 @@ static bool advice_apply_setup(ctest_t *test, uint8_t setup) {
 }
 
 bool advice_replay(ctest_t *test, const advice_context *context) {
+    advice_case_mark();
     if (!walk_play(test, context->history)) {
         return false;
     }
@@ -232,6 +245,7 @@ static bool advice_do_route_ids(ctest_t *test) {
 }
 
 bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step) {
+    advice_case_mark();
     static const char LETTERS[] = "earwp";
     advice_bump_calls();
     if (step->kind == ADVICE_STEP_WITHDRAW) {
@@ -249,54 +263,6 @@ bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *
     return step->kind == ADVICE_STEP_COMPOSE ? advice_do_compose(test, context) : advice_run_other(test, step);
 }
 
-static bool advice_has_quiet_day(void) {
-    const rules_state *rules = posting_bench_rules(approval_kit_bench());
-    return rules != NULL && rules->quiet_count > 0u;
-}
-
-static bool advice_end_expects_one(const advice_way *way, uint8_t last) {
-    const walk_world *world = walk_now();
-    bool open_ok = world->status == WALK_PUBLISHED && !walk_event_is_over() && world->is_by_hand == 0u;
-    if (!open_ok || world->place == WALK_PLACE_NONE || world->is_off != 0u || walk_is_paused_now()) {
-        return false;
-    }
-    if (advice_has_quiet_day()) {
-        return false;
-    }
-    return last == ADVICE_STEP_SCHEDULE || (last == ADVICE_STEP_APPROVE && way->schedule_not_needed != 0u);
-}
-
-static uint8_t advice_last_mutating(const advice_way *way) {
-    uint8_t last = ADVICE_STEP_NONE;
-    for (uint32_t index = 0u; index < way->count; index++) {
-        if (advice_is_mutating(way->steps[index].kind)) {
-            last = way->steps[index].kind;
-        }
-    }
-    return last;
-}
-
-static void advice_check_end(ctest_t *test, const advice_context *context, const advice_way *way) {
-    uint8_t last = advice_last_mutating(way);
-    const walk_world *world = walk_now();
-    bool can_del = (world->flags & EDITORIAL_CHAN_CAN_DELETE) != 0u && world->is_by_hand == 0u;
-    if (last == ADVICE_STEP_WITHDRAW) {
-        walk_settle(test);
-        if (can_del && world->place == WALK_PLACE_USUAL && world->is_off == 0u &&
-            !walk_is_paused_now() && walk_online() > 0u) {
-            advice_emit_finding(test, context, ADVICE_FIND_BAD_END, "after withdraw, still online");
-        }
-        return;
-    }
-    if (!advice_end_expects_one(way, last)) {
-        return;
-    }
-    walk_settle(test);
-    if (walk_online() != 1u) {
-        advice_emit_finding(test, context, ADVICE_FIND_BAD_END, "after schedule/approve, not one online");
-    }
-}
-
 static bool advice_skip_conditional(const advice_way *way, const advice_step *step) {
     return step->kind == ADVICE_STEP_WITHDRAW &&
            strstr(way->text, "If a post is still live") != NULL && walk_online() == 0u;
@@ -309,7 +275,10 @@ static bool advice_step_updates_reply(uint8_t kind) {
 
 static bool advice_report_step(ctest_t *test, advice_context *context,
                                const advice_way *way, const advice_step *step) {
-    if (!advice_run_step(test, context, step)) {
+    bool accepted = advice_run_step(test, context, step);
+    context->reason = advice_last_reason();
+    context->step = step->kind;
+    if (!accepted) {
         (void)snprintf(advice_note_buf, sizeof advice_note_buf, "%s refused (%.90s) from %.90s",
                        advice_step_name(step->kind), approval_kit_reply(), way->text);
         advice_emit_finding(test, context, ADVICE_FIND_REFUSED, advice_note_buf);
@@ -335,6 +304,7 @@ static bool advice_follow_steps(ctest_t *test, advice_context *context, const ad
 }
 
 void advice_run_followed_way(ctest_t *test, advice_context *context, const advice_way *way) {
+    advice_case_mark();
     if (advice_follow_steps(test, context, way)) {
         advice_check_end(test, context, way);
     }
@@ -376,6 +346,8 @@ static void advice_follow_ways(ctest_t *test, advice_context *context,
                                const char *line, size_t way_count) {
     for (size_t index = 0u; index < way_count; index++) {
         if (!advice_parse_way(advice_way_pool[index].text, line, &advice_curr_way)) {
+            context->step = ADVICE_STEP_NONE;
+            context->reason = advice_last_reason();
             advice_emit_finding(test, context, ADVICE_FIND_UNHANDLED, advice_way_pool[index].text);
             continue;
         }
@@ -386,12 +358,14 @@ static void advice_follow_ways(ctest_t *test, advice_context *context,
 static void advice_check_line(ctest_t *test, advice_context *context, const char *line) {
     const char *marker;
     size_t way_count = 0u;
-    if (!advice_needs_lead_check(line)) {
+    if (advice_line_should_skip(line)) {
         return;
     }
     marker = strstr(line, " do=");
     marker = marker != NULL ? advice_trim_do_tail(marker + 4) : line;
     if (!advice_leads_match(marker)) {
+        context->step = ADVICE_STEP_NONE;
+        context->reason = advice_last_reason();
         advice_emit_finding(test, context, ADVICE_FIND_UNKNOWN_LEAD, marker);
         return;
     }
@@ -399,7 +373,36 @@ static void advice_check_line(ctest_t *test, advice_context *context, const char
     advice_follow_ways(test, context, line, way_count);
 }
 
+static void advice_check_quiet_line(ctest_t *test, advice_context *context, const char *line) {
+    if (strstr(line, "is a quiet day") == NULL) {
+        return;
+    }
+    if (advice_quiet_claim_right(line)) {
+        return;
+    }
+    (void)snprintf(advice_note_buf, sizeof advice_note_buf, "quiet day without every day quiet: %.150s", line);
+    advice_emit_finding(test, context, ADVICE_FIND_QUIET_CLAIM, advice_note_buf);
+}
+
+static bool advice_says_all_is_done(const char *line) {
+    return strstr(line, "The event is over, nothing to do.") != NULL || strstr(line, "The event has begun, so nothing can go out for it any more.") != NULL;
+}
+
+static void advice_check_online_line(ctest_t *test, advice_context *context, const char *line) {
+    if (!advice_says_all_is_done(line) || (walk_online() == 0u && walk_open_loss(NULL) == NULL)) {
+        return;
+    }
+    (void)snprintf(advice_note_buf, sizeof advice_note_buf, "nothing to do, and a message may be online: %.150s", line);
+    advice_emit_finding(test, context, ADVICE_FIND_ONLINE_CLAIM, advice_note_buf);
+}
+
+void advice_check_claims(ctest_t *test, advice_context *context, const char *line) {
+    advice_check_quiet_line(test, context, line);
+    advice_check_online_line(test, context, line);
+}
+
 void advice_check_reply(ctest_t *test, advice_context *context, const char *reply) {
+    advice_case_mark();
     const char *cursor = reply;
     while (*cursor != '\0') {
         size_t len = strcspn(cursor, "\n");
@@ -407,25 +410,37 @@ void advice_check_reply(ctest_t *test, advice_context *context, const char *repl
         memcpy(advice_line_buf, cursor, copy);
         advice_line_buf[copy] = '\0';
         cursor += len + (cursor[len] == '\n' ? 1u : 0u);
+        advice_check_claims(test, context, advice_line_buf);
         advice_check_line(test, context, advice_line_buf);
     }
 }
 
-static void advice_check_tool_range(ctest_t *test, advice_context *context, size_t start, size_t end) {
+static bool advice_probe_check(ctest_t *test, advice_context *context, size_t index) {
     advice_step probe = {.outcome = ADVICE_OUTCOME_AUTO};
+    uint32_t used_before;
+    bool accepted;
+    context->tool = ADVICE_TOOLS[index].tool;
+    probe.kind = ADVICE_TOOLS[index].step;
+    if (!advice_replay(test, context)) {
+        return false;
+    }
+    used_before = approval_kit_bench()->area.used;
+    accepted = advice_run_step(test, context, &probe);
+    if ((context->tool == POSTING_TOOL_RESOLVE && accepted) || approval_kit_bench()->area.used == used_before) {
+        return true;
+    }
+    context->reason = advice_last_reason();
+    context->step = ADVICE_STEP_NONE;
+    (void)snprintf(advice_reply_snap, sizeof advice_reply_snap, "%s", approval_kit_reply());
+    advice_check_reply(test, context, advice_reply_snap);
+    return true;
+}
+
+static void advice_check_tool_range(ctest_t *test, advice_context *context, size_t start, size_t end) {
     for (size_t index = start; index < end; index++) {
-        bool accepted;
-        context->tool = ADVICE_TOOLS[index].tool;
-        probe.kind = ADVICE_TOOLS[index].step;
-        if (!advice_replay(test, context)) {
+        if (!advice_probe_check(test, context, index)) {
             return;
         }
-        accepted = advice_run_step(test, context, &probe);
-        if (context->tool == POSTING_TOOL_RESOLVE && accepted) {
-            continue;
-        }
-        (void)snprintf(advice_reply_snap, sizeof advice_reply_snap, "%s", approval_kit_reply());
-        advice_check_reply(test, context, advice_reply_snap);
     }
 }
 
@@ -434,10 +449,13 @@ static void advice_gather_reads(ctest_t *test, advice_context *context, size_t r
     for (size_t index = 0u; index < read_count; index++) {
         probe.kind = ADVICE_TOOLS[index].step;
         (void)advice_run_step(test, context, &probe);
+        advice_reads_reason[index] = advice_last_reason();
         (void)snprintf(advice_reads_buf[index], WALK_REPLY, "%s", approval_kit_reply());
     }
     for (size_t index = 0u; index < read_count; index++) {
         context->tool = ADVICE_TOOLS[index].tool;
+        context->step = ADVICE_STEP_NONE;
+        context->reason = advice_reads_reason[index];
         advice_check_reply(test, context, advice_reads_buf[index]);
     }
 }
@@ -450,6 +468,7 @@ static void advice_init_ctx(const char *history, uint32_t delay_s, uint8_t setup
 }
 
 void advice_check_history(ctest_t *test, const char *history, uint32_t delay_s, uint8_t setup) {
+    advice_case_mark();
     size_t total = sizeof ADVICE_TOOLS / sizeof ADVICE_TOOLS[0];
     advice_init_ctx(history, delay_s, setup);
     if (!advice_replay(test, &advice_hist_ctx)) {
@@ -461,6 +480,7 @@ void advice_check_history(ctest_t *test, const char *history, uint32_t delay_s, 
 }
 
 void advice_check_core_history(ctest_t *test, const char *history, uint32_t delay_s) {
+    advice_case_mark();
     advice_init_ctx(history, delay_s, ADVICE_SETUP_PLAIN);
     if (!advice_replay(test, &advice_hist_ctx)) {
         return;

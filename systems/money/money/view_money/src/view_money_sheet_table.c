@@ -21,6 +21,12 @@ static const rows_field night_columns[] = {
      .kind = ROWS_COLUMN_MONEY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Amount"},
     {.name = "text", .shape = VIEW_MONEY_SHEET_ROW_NOTE, .key = VIEW_MONEY_SHEET_KEY_TEXT,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Note"},
+    {.name = "id", .shape = VIEW_MONEY_SHEET_ROW_MORE, .key = VIEW_MONEY_SHEET_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_MONEY, .label = "Night"},
+    {.name = "open", .shape = VIEW_MONEY_SHEET_ROW_MORE, .key = VIEW_MONEY_SHEET_KEY_OPEN, .kind = ROWS_COLUMN_LINK,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Open", .thing = "money_night"},
+    {.name = "words", .shape = VIEW_MONEY_SHEET_ROW_MORE, .key = VIEW_MONEY_SHEET_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_MONEY, .label = "Way"},
 };
 
 static const rows_list night_lists[] = {
@@ -29,6 +35,7 @@ static const rows_list night_lists[] = {
     {.name = "paid", .shape = VIEW_MONEY_SHEET_ROW_PAID, .parent = VIEW_MONEY_SHEET_ROW_NIGHT},
     {.name = "tips", .shape = VIEW_MONEY_SHEET_ROW_TIP, .parent = VIEW_MONEY_SHEET_ROW_NIGHT},
     {.name = "notes", .shape = VIEW_MONEY_SHEET_ROW_NOTE, .parent = VIEW_MONEY_SHEET_ROW_NIGHT},
+    {.name = "more", .shape = VIEW_MONEY_SHEET_ROW_MORE, .parent = VIEW_MONEY_SHEET_ROW_NIGHT},
 };
 
 const rows_table view_money_sheet_night_table = {

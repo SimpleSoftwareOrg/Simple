@@ -8,9 +8,11 @@ static void pc_begin_approval(posting_book_post *post) {
     post->approval_form = PC_FORM_OLD;
     post->button_known = 0;
     post->lost_why = 0;
+    post->week_events = 0;
 }
 
 bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post, const uint8_t hash[POSTING_BOOK_HASH_BYTES]) {
+    const post_week_source week = {.events = facts->events, .times = facts->times, .zone = facts->zone};
     posting_content_approval found;
     posting_send_judge(facts, post, &found);
     pc_begin_approval(post);
@@ -25,6 +27,7 @@ bool posting_send_take_approval(const posting_send_facts *facts, posting_book_po
     post->approved_button = found.current;
     post->button_known = 1;
     post->setup = (posting_route_setup){.route = found.route, .counts = facts->counts};
+    post->week_events = post_week_agreed(&week, post);
     return posting_send_replaces_live(&found);
 }
 
@@ -41,6 +44,7 @@ void posting_send_drop_approval(const posting_send_facts *facts, posting_book_po
     post->lost_why = pc_lost_why(facts, post, &found, new_state);
     post->earlier_why = post->lost_why;
     post->has_approval = 0;
+    post->week_events = 0;
     post->approval_form = PC_FORM_OLD;
     memset(post->approved_hash, 0, POSTING_BOOK_HASH_BYTES);
     posting_send_keep_hash(facts, post);

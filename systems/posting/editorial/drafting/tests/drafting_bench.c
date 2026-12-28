@@ -40,6 +40,7 @@ static bench_taken taken_list[DRAFTING_BENCH_TAKEN_MAX];
 static uint32_t taken_count;
 static uint32_t log_used;
 static int64_t bench_clock_us;
+static bool bench_fold_only;
 
 static uint32_t bench_posts_slot(posts_state *posts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     for (uint32_t idx = 0u; idx < POSTS_CAP; idx++) {
@@ -189,6 +190,7 @@ bool drafting_bench_open(void) {
     if (!opened) return false;
     drafting_bench_set_source(0);
     kit.journal_used = 0;
+    bench_fold_only = false;
     drafting_bench_forget();
     bench_clock_us = (int64_t)DRAFTING_BENCH_START_UTC * DRAFTING_BENCH_SECOND;
     return evtest_kit_refold(&kit) == EVTEST_OK;
@@ -265,10 +267,16 @@ evtest_rc drafting_bench_fold(uint16_t kind, const void *payload, uint32_t len, 
     return evtest_kit_fold(&kit, &event);
 }
 
+void drafting_bench_set_fold_only(bool fold_only) {
+    bench_fold_only = fold_only;
+}
+
 evtest_rc drafting_bench_step(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_clock_us,
                           .stored = false};
-    evtest_rc result = evtest_kit_step(&kit, &event);
+    evtest_rc result;
+    if (bench_fold_only) return drafting_bench_fold(kind, payload, len, false);
+    result = evtest_kit_step(&kit, &event);
     if (result == EVTEST_OK) record_outputs();
     return result;
 }
@@ -276,7 +284,9 @@ evtest_rc drafting_bench_step(uint16_t kind, const void *payload, uint32_t len) 
 evtest_rc drafting_bench_deliver(uint16_t kind, const void *payload, uint32_t len) {
     evtest_event event = {.kind = kind, .len = len, .payload = payload, .time_us = bench_clock_us,
                           .stored = true};
-    evtest_rc result = evtest_kit_deliver(&kit, &event);
+    evtest_rc result;
+    if (bench_fold_only) return drafting_bench_fold(kind, payload, len, true);
+    result = evtest_kit_deliver(&kit, &event);
     if (result != EVTEST_OK) return result;
     record_outputs();
     return evtest_kit_fold_delivery(&kit, &event);

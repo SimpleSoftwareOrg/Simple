@@ -3,8 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "apps/club/clubd/clubd_page_plan.h"
-#include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/posts_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
 #include "ctest/ctest.h"
@@ -117,15 +117,15 @@ static void all_see(ctest_t *test, const all_page *page) {
 static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
      "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.text "
-     "b1.night.rows.lead.open_rows.to b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b4._title "
-     "b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short b4.nights.rows.id b4.nights.rows.to "
-     "b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text b4.nights.more.id b4.nights.more.words "
-     "b4.nights.more.next.id b4.nights.more.next.list "
-     "b4.nights.more.next.after b4.nights.more.next.words"}, {"/nights",
-     "_.title _.as_of _.again nav.route b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
+     "b1.night.rows.lead.open_rows.to b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b6._title "
+     "b6.nights.rows.end_words b6.nights.rows.day_short b6.nights.rows.title_short b6.nights.rows.id b6.nights.rows.to "
+     "b6.nights.more.id b6.nights.more.words b6.nights.more.next.id b6.nights.more.next.list "
+     "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
+     "_.title _.as_of _.again nav.route b7._title b7.nights.none.text b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
      "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
-     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
-     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b41._title "
+     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
+     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b2.night.rows.sides.id b2.night.rows.sides.to "
+     "b2.night.rows.sides.text b41._title "
      "b41.money.rows.notes.text"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
@@ -155,10 +155,10 @@ static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.way "
      "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
      "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
-     "b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}, {"",
+     "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}, {"",
      "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.about.id "
      "b83.post.rows.about.text b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
-     "b83.post.rows.state_calm.id b83.post.rows.state_calm.text"}};
+     "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_calm.id b83.post.rows.state_calm.text"}};
 
 static void t_the_days_with_exactly_these_columns(ctest_t *test) {
     CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
@@ -169,7 +169,8 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.calm.text b41._title "
+     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.calm.text b2.night.rows.sides.id "
+     "b2.night.rows.sides.to b2.night.rows.sides.text b41._title "
      "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
 
 static bool all_says_no_pay(void) {
@@ -285,7 +286,7 @@ static const char *all_columns_of(const rows_table *table) {
 static void t_the_money_of_a_night_names_what_the_login_may_not_read(ctest_t *test) {
     CHECK_EQ_STR(test, all_columns_of(&view_money_sheet_night_table),
                  "id:money day_words:money amount:money text:money name:money amount:money text:money "
-                 "name:money amount:money text:money");
+                 "name:money amount:money text:money id:money open:money words:money");
 }
 
 static void t_what_no_page_shows_yet_stays_closed(ctest_t *test) {
@@ -310,12 +311,12 @@ static const all_page all_drawn[] = {
     {"/",
      "tonight: id text id text id title time_words id text id title time_words text text id name price_words text id text "
      "text id id id text to text; my_shifts: id id title day_words time_words position to text id day_words time_words "
-     "position text; coming: id to day_short title_short end_words text text text; "},
+     "position text; next_nights: id to day_short title_short end_words; "},
     {"/nights",
-     "coming: id to day_short title_short end_words text text text; "},
+     "earlier_nights: id to day_short title_short end_words; coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id; night_money: amount text name amount text name amount text; "},
+     "text id text text id id id id to text; night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",

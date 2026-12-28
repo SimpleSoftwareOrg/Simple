@@ -13,8 +13,9 @@ state money money.sales_shared 48ec06e9c947d8ce
 state money money.ledger_shared adb03264fa824b80
 state money money.bank 0abfa13ef8b9f929
 state money money.invoices 4333df9bd0de0f89
-state money money.venue f0fc7bdde6fbe21e
+state money money.venue 09f3ed3bb2e0e0b8
 state money money.forecast a359e6ddcc49ad5d
+state money money.costs 7f7b93ad05cbbb66
 state money pos.menu dc615d3ddd6a5b3e
 state money bank.wallet 4f1ca1a184232c04
 state money bank.payreq_raises ac5a326dc26580e7
@@ -88,14 +89,14 @@ state house cases.media ca0dd4cfd12c8afe
 state house cases.desk a01cd2deb3623a42
 state house cases.audit c135d9cc440fffb8
 state house cases.due 8b29d86614158c7a
-state posting posting.content fdee033b266e81fd
+state posting posting.content dd75851e7cae82bb
 state posting editorial.posts 3af0a1356d7af9e0
 state posting editorial.publications f4602288e17cd8f9
 state posting editorial.schedule f2d7d5a6b8e7941a
 state posting editorial.rules 704246a744b99d7c
 state posting editorial.drafting 9b195d9934a5b71e
 state posting editorial.posting_access 57ad9ed0b75c4a91
-state posting editorial.posting_alerts b739be52df42a82e
+state posting editorial.posting_alerts 3290417b9728968e
 state posting editorial.setup_owners 31ba956a56c04294
 state posting editorial.pub_marks 546955bc34f3779a
 state posting editorial.pub_follow b0700ff143bba0d9

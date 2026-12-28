@@ -19,6 +19,8 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/mod/signin/catalog:catalog",
         "//systems/front/mcp/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/shared/money_venue:money_venue",
         "//systems/outside/d1/d1_parse:d1_parse",
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
         "//apps/club/app:app",
@@ -65,7 +67,13 @@ c_fuzz(name = "club_venue_fuzz", srcs = ["tests/club_venue_fuzz.c"], deps = [":v
 c_test(
     name = "club_venue_owners_test",
     srcs = ["tests/club_venue_owners_test.c"],
-    deps = [":venue", "//lib/sim/simfs:simfs"],
+    deps = [
+        ":venue",
+        "//apps/club/app:app",
+        "//lib/sim/simfs:simfs",
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
 )
 
 c_fuzz(name = "club_venue_owners_fuzz", srcs = ["tests/club_venue_owners_fuzz.c"], deps = [":venue"])

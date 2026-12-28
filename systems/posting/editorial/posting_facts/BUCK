@@ -46,6 +46,7 @@ c_library(
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_sent:posting_sent",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/posting_words:posting_words",

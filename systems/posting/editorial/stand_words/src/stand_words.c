@@ -38,7 +38,12 @@ static const char WEEK_AFTER_PLACE[] = "read the post: if its text is now wrong,
                                        " its week";
 static const char WEEK_BY_HAND[] = "read the post: if its text is now wrong, correct it there by hand; this row ends with its week";
 
-static const stand_words_step WEEK_ROWS[] = {{.row = POST_STEP_ROW_PLACE_MOVED_STAYS, .action = "show", .todo = WEEK_AFTER_PLACE, .sends = POSTING_SENDS},
+static const char WEEK_AFTER_ANSWER[] = "first settle the last change of this post, as the row with resolve says; then this row says what to do";
+
+static const stand_words_step WEEK_ROWS[] = {{.row = POST_STEP_ROW_ANSWER_LOST, .action = "show", .todo = WEEK_AFTER_ANSWER},
+                                             {.row = POST_STEP_ROW_PLACE_MOVED_STAYS, .action = "show", .todo = WEEK_AFTER_PLACE, .sends = POSTING_SENDS},
+                                             {.row = POST_STEP_ROW_NEW_VERSION, .when = {[POST_STEP_NUMBER] = POST_STEP_NUMBER_TYPED}, .action = "show",
+                                              .todo = WEEK_BY_HAND},
                                              {.row = POST_STEP_ROW_STAYS, .action = "show", .todo = WEEK_BY_HAND}};
 
 static const stand_words_step ROWS[] = {
@@ -119,9 +124,10 @@ const stand_words_step *stand_words_of_week(const post_step_facts *facts) {
     post_step_facts outdated = *facts;
     const post_step_row *row;
     outdated.value[POST_STEP_TEXT] = POST_STEP_TEXT_OUTDATED;
+    if (facts->value[POST_STEP_RECORD] == POST_STEP_RECORD_WAITS) outdated.value[POST_STEP_RECORD] = POST_STEP_RECORD_NONE;
     row = post_step_of(&outdated);
     for (size_t index = 0; row != NULL && index < sizeof WEEK_ROWS / sizeof WEEK_ROWS[0]; index++) {
-        if (WEEK_ROWS[index].row == row->number) return &WEEK_ROWS[index];
+        if (WEEK_ROWS[index].row == row->number && post_step_fits(WEEK_ROWS[index].when, outdated.value)) return &WEEK_ROWS[index];
     }
     return NULL;
 }

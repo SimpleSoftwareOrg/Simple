@@ -146,9 +146,9 @@ static void front_posting_rows_resolve_follows_keys(ctest_t *test) {
     CHECK_EQ_STR(test, action->summary, "Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online.");
 }
 
-static void front_posting_rows_money_set_income_is_the_last_row(ctest_t *test) {
+static void front_posting_rows_money_set_income_follows_resolve(ctest_t *test) {
     const declare_action *action = &front_table.actions[POSTING_KEYS_INDEX + 2u];
-    CHECK_EQ_U64(test, front_table.action_count, POSTING_KEYS_INDEX + 3u);
+    CHECK_EQ_U64(test, front_table.action_count, POSTING_KEYS_INDEX + 11u);
     CHECK_EQ_STR(test, action->family, "money");
     CHECK_EQ_STR(test, action->name, "set_income");
     CHECK_EQ_STR(test, action->tool, "set_night_income");
@@ -166,7 +166,7 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, 22);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 229);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 237);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }
@@ -177,6 +177,6 @@ CTEST_SUITE("front_posting_rows",
             {"compose_follows_the_inbox", front_posting_rows_compose_follows_the_inbox},
             {"keys_follows_compose", front_posting_rows_keys_follows_compose},
             {"resolve_follows_keys", front_posting_rows_resolve_follows_keys},
-            {"money_set_income_is_the_last_row", front_posting_rows_money_set_income_is_the_last_row},
+            {"money_set_income_follows_resolve", front_posting_rows_money_set_income_follows_resolve},
             {"bind_pinned", front_posting_rows_bind_pinned},
             {"totals_pinned", front_posting_rows_totals_pinned})

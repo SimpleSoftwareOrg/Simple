@@ -163,7 +163,11 @@ state first when not waiting, then wishes without colons joined with ", "; "Not 
 in the till, each new price, name or group carries ` (now ...)` with `(no name)` for an empty old name and `no group` for none, and if
 `end_words` would exceed 120 bytes with the brackets all brackets are left out there; cut in one forward UTF-8 pass at a blank before
 byte 117 with `…`), `asked` (one sentence for each part of the change, a price with its currency, always carrying ` (now ...)` for
-an update) and `notes` (where it stands at the till, and the reason of a refusal, when there is one). The tools keep
+an update) and `notes` (where it stands at the till, the reason of a refusal when there is one, and for a refusal one
+sentence saying what a person can do: `Ask for it again or drop it` for a new product, `Ask for the change again, or ask for the old value to leave it as it is`
+for a change of an existing product, `Ask for the group again or choose another` when its group was refused). In `end_words`
+the sentence stands right behind the state and before the reason, with the short form `Ask again or ask for the old value`
+for a change of an existing product. The tools keep
 `view_products_changes_table`.
 
 | On a page | Why |
