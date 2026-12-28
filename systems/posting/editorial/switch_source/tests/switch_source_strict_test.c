@@ -42,6 +42,28 @@ static void switch_source_strict_test_lost_waiting_pub_is_under_way(ctest_t *tes
     CHECK(test, !switch_source_kit_call(1u, 0, 0u, &item));
 }
 
+static void switch_source_strict_test_begun_event_keeps_a_call_that_is_out(ctest_t *test) {
+    switch_list_item item;
+    posting_content_post *post;
+    posting_content_pub *pub;
+    switch_source_kit_clear();
+    switch_source_kit_channel(1u, POSTING_BOOK_MODE_API, 0u);
+    post = switch_source_kit_post(1u, 1u);
+    memset(post->event_id, 0x20, POSTING_BOOK_ID_BYTES);
+    post->event_start_utc = 1000;
+    pub = switch_source_kit_pub(2u, post);
+    pub->due_utc = 900;
+    pub->state = POSTING_BOOK_PUB_IN_FLIGHT;
+    CHECK(test, switch_source_kit_call(1u, 1000, switch_source_strict_pub_place(0u), &item));
+    CHECK_EQ_U64(test, item.is_under_way, 1u);
+    post->state = POSTING_BOOK_POST_WITHDRAWN;
+    CHECK(test, switch_source_kit_call(1u, 1000, switch_source_strict_pub_place(0u), &item));
+    CHECK_EQ_U64(test, item.waits, SWITCH_LIST_WAITS_NOTHING);
+    pub->state = POSTING_BOOK_PUB_DUE;
+    CHECK(test, !switch_source_kit_call(1u, 1000, switch_source_strict_pub_place(0u), &item));
+}
+
 CTEST_SUITE("switch_source_strict",
     {"deletion_runs_under_way", switch_source_strict_test_deletion_runs_under_way},
-    {"lost_waiting_pub_is_under_way", switch_source_strict_test_lost_waiting_pub_is_under_way})
+    {"lost_waiting_pub_is_under_way", switch_source_strict_test_lost_waiting_pub_is_under_way},
+    {"begun_event_keeps_a_call_that_is_out", switch_source_strict_test_begun_event_keeps_a_call_that_is_out})

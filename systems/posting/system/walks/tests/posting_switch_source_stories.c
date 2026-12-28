@@ -18,7 +18,8 @@ static const char *const switch_story_bases[] = {
     "QB", "QBq", "QBd", "QBV", "hsVm", "l", "nI", "lw", "lwq", "lwd", "lwV", "lwm", "lwk", "lw^", "lew",
     "lewq", "lewd", "lewV", "lewm", "lewk", "lew^", "leaw", "leawq", "leawd", "leawV", "leawm", "leawk", "leaw^",
     "hsVm", "hsVmq", "hsVmd", "hsVmV", "hsVmm", "hsVmk", "nIv5", "hC", "hCq", "hCd", "hCV", "hCm", "hCk", "hC^",
-    "hS", "hSq", "hSd", "hSV", "hSm", "hSk", "hS^", "WN", "WL", "E", "W", "C", "S", "WX"
+    "hS", "hSq", "hSd", "hSV", "hSm", "hSk", "hS^", "WN", "WL", "E", "W", "C", "S", "WX",
+    "cwT", "3ywT", "hcRke", "W~L", "Q~+", "3l~JaRqS"
 };
 
 static char switch_stories[SWITCH_STORIES_MAX][SWITCH_STORY_BYTES];
