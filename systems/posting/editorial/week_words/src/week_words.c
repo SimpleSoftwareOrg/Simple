@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/unnamed_days/unnamed_days.h"
 #include "systems/posting/editorial/week_words/week_words.h"
 
 enum { WEEK_LINES_CHANGES = 8 };
@@ -63,6 +64,13 @@ static void week_put_named(posting_view_buf *buf, const week_watch_state *week, 
     }
 }
 
+static void week_ask_days(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
+    const post_nights_row *row = post_nights_find(&week->names, ask->post_id);
+    const unnamed_days_ask days = {.week = week, .event_ids = row == NULL ? NULL : row->event_ids[0], .count = row == NULL ? 0u : row->count,
+                                   .text = ask->text, .start_utc = ask->start_utc, .now_utc = ask->now_utc, .lead = " "};
+    (void)unnamed_days_put(buf, &days);
+}
+
 static void week_put_days(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
     const int64_t last_day = week_day(week, ask->start_utc) + WEEK_WATCH_DAYS - 1;
     const posting_when_moment first = week_moment(week, ask->start_utc);
@@ -74,6 +82,7 @@ static void week_put_days(posting_view_buf *buf, const week_watch_state *week, c
     posting_view_buf_cstr(buf, " for this post, ");
     week_put_named(buf, week, ask);
     posting_view_buf_cstr(buf, "no others.");
+    week_ask_days(buf, week, ask);
     if (ask->due_utc == 0 || week_day(week, ask->due_utc) <= last_day) return;
     posting_view_buf_cstr(buf, " It is planned for after these days: read its text again before it goes.");
 }

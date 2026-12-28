@@ -182,6 +182,25 @@ static bool posts_accept(const posting_compose_run *run) {
 _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_drafted),
                "editorial_draft_wanted starts with editorial_post_drafted");
 
+static named_nights_ask names_ask_of(const posting_compose_run *run) {
+    const editorial_post_drafted *fact = &run->scratch->draft_fact;
+    return (named_nights_ask){.content = run->content, .week = &run->alerts->week, .post_id = fact->post_id, .event_id = fact->event_id,
+                              .now_utc = run->now_utc, .start_utc = fact->event_start_utc};
+}
+
+static core_str_t ask_about_days(const posting_compose_run *run, const posting_compose_input *input, posting_view_buf *words) {
+    const named_nights_ask ask = names_ask_of(run);
+    const size_t start = words->used;
+    if (!named_nights_put_days(words, &ask, input->names, input->text)) return (core_str_t){0};
+    return (core_str_t){words->data + start, words->used - start};
+}
+
+static core_str_t changed_signs(const posting_compose_run *run, posting_view_buf *words) {
+    if (run->scratch->signs.tabs + run->scratch->signs.breaks == 0u) return (core_str_t){0};
+    text_signs_say_changed(words, &run->scratch->signs);
+    return (core_str_t){words->data, words->used};
+}
+
 static void answer_created(const posting_compose_run *run, const posting_compose_input *input, int64_t now_utc) {
     posting_compose_answer answer = {.post_id = run->scratch->draft_fact.post_id, .created = true,
                                      .named = input->names->fact.count, .watch_start_utc = input->start_utc, .zone = &run->rules->zone,
@@ -195,20 +214,16 @@ static void answer_created(const posting_compose_run *run, const posting_compose
         answer.next = core_str_from_cstr("next: open this address once and look at the picture before you approve; "
                                          "then show the post and approve it with the content hash shown\n");
     }
-    if (run->scratch->signs.tabs + run->scratch->signs.breaks > 0u) {
-        text_signs_say_changed(&changed, &run->scratch->signs);
-        answer.words = (core_str_t){changed.data, changed.used};
-        answer.stored = input->text;
-    }
+    answer.words = changed_signs(run, &changed);
+    if (answer.words.len > 0) answer.stored = input->text;
+    answer.asks = ask_about_days(run, input, &changed);
     posting_compose_answer_call(run, &answer);
 }
 
 static bool names_are_refused(const posting_compose_run *run, const posting_compose_input *input) {
-    const editorial_post_drafted *fact = &run->scratch->draft_fact;
     posting_view_buf words = {.data = run->scratch->words, .cap = sizeof run->scratch->words};
     posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_BAD_ARGS};
-    const named_nights_ask ask = {.content = run->content, .week = &run->alerts->week, .post_id = fact->post_id, .event_id = fact->event_id,
-                                  .now_utc = run->now_utc};
+    const named_nights_ask ask = names_ask_of(run);
     if (!named_nights_refused(&words, &ask, input->names)) return false;
     posting_view_buf_raw(&words, "\n", 1u);
     answer.words = (core_str_t){words.data, words.used};

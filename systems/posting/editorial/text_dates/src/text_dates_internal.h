@@ -1,0 +1,111 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_TEXT_DATES_SRC_TEXT_DATES_INTERNAL_H
+#define SYSTEMS_POSTING_EDITORIAL_TEXT_DATES_SRC_TEXT_DATES_INTERNAL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "systems/posting/editorial/text_dates/text_dates.h"
+
+enum {
+    TEXT_DATES_YEAR_MIN = 1970,
+    TEXT_DATES_YEAR_MAX = 2199,
+    TEXT_DATES_ROW_MOST = 4,
+    TEXT_DATES_DAY_MAX = 31,
+    TEXT_DATES_MONTH_MAX = 12,
+    TEXT_DATES_YEAR_LETTER = 0x0433
+};
+
+typedef enum text_dates_month_kind {
+    TEXT_DATES_MONTH_FULL = 0,
+    TEXT_DATES_MONTH_EN_SHORT = 1
+} text_dates_month_kind;
+
+typedef enum text_dates_year_status {
+    TEXT_DATES_YEAR_NONE = 0,
+    TEXT_DATES_YEAR_OK = 1,
+    TEXT_DATES_YEAR_BAD = 2
+} text_dates_year_status;
+
+typedef struct text_dates_ctx {
+    core_str_t text;
+    int32_t near_day;
+    int32_t near_year;
+    text_dates_out *out;
+} text_dates_ctx;
+
+typedef struct text_dates_scan {
+    size_t end;
+    uint32_t value;
+    uint32_t count;
+} text_dates_scan;
+
+typedef struct text_dates_piece {
+    uint32_t day;
+    uint32_t month;
+    uint32_t year;
+    uint8_t has_year;
+    uint8_t reserved[3];
+} text_dates_piece;
+
+typedef struct text_dates_year_pick {
+    size_t end;
+    uint32_t year;
+    uint8_t has_year;
+    uint8_t reserved[3];
+} text_dates_year_pick;
+
+typedef struct text_dates_row {
+    size_t start[TEXT_DATES_ROW_MOST];
+    size_t token_end[TEXT_DATES_ROW_MOST];
+    uint32_t days[TEXT_DATES_ROW_MOST];
+    uint32_t count;
+    uint8_t reserved[4];
+} text_dates_row;
+
+typedef struct text_dates_month_row {
+    const char *name;
+    uint32_t first;
+    uint16_t length;
+    uint8_t month;
+    uint8_t kind;
+} text_dates_month_row;
+
+uint8_t text_dates_byte(text_dates_ctx *ctx, size_t pos);
+uint8_t text_dates_u8(uint32_t value);
+bool text_dates_is_digit(uint8_t byte);
+bool text_dates_is_ascii_alpha(uint8_t byte);
+bool text_dates_point_is_digit(uint32_t point);
+bool text_dates_point_is_ascii_alpha(uint32_t point);
+bool text_dates_can_start_month(uint8_t byte);
+size_t text_dates_skip_space(text_dates_ctx *ctx, size_t pos);
+bool text_dates_decode(text_dates_ctx *ctx, size_t pos, uint32_t *point, size_t *width);
+bool text_dates_decode_raw(core_str_t text, size_t pos, uint32_t *point, size_t *width);
+uint32_t text_dates_fold_point(uint32_t point);
+bool text_dates_is_letter_point(uint32_t point);
+bool text_dates_is_currency_point(uint32_t point);
+bool text_dates_left_ok(text_dates_ctx *ctx, size_t pos);
+bool text_dates_right_ok(text_dates_ctx *ctx, size_t pos);
+bool text_dates_year_right_ok(text_dates_ctx *ctx, size_t pos);
+bool text_dates_match_prefix(text_dates_ctx *ctx, size_t pos, core_str_t word, size_t *end);
+bool text_dates_match_word(text_dates_ctx *ctx, size_t pos, const char *word, size_t *end);
+size_t text_dates_link_end(text_dates_ctx *ctx, size_t pos, uint8_t first);
+text_dates_scan text_dates_read_digits(text_dates_ctx *ctx, size_t pos, uint32_t limit);
+bool text_dates_num_ok(text_dates_ctx *ctx, const text_dates_scan *scan, uint32_t low, uint32_t high);
+bool text_dates_year_accept(const text_dates_scan *scan, uint32_t *year);
+bool text_dates_month_at(text_dates_ctx *ctx, size_t pos, uint32_t *month, size_t *end);
+int32_t text_dates_clamp_near(int32_t near_day);
+int32_t text_dates_near_year(int32_t near_day);
+int32_t text_dates_nearest(text_dates_ctx *ctx, uint32_t month, uint32_t day);
+int32_t text_dates_piece_day(text_dates_ctx *ctx, const text_dates_piece *piece);
+void text_dates_emit(text_dates_ctx *ctx, int32_t local_day, size_t start, size_t end);
+bool text_dates_refused_after(text_dates_ctx *ctx, size_t pos);
+size_t text_dates_parse_day_token(text_dates_ctx *ctx, size_t pos, uint32_t *day);
+text_dates_year_status text_dates_parse_year(text_dates_ctx *ctx, size_t pos, uint32_t *year, size_t *end);
+bool text_dates_month_year(text_dates_ctx *ctx, size_t day_end, text_dates_year_pick *pick);
+bool text_dates_word_year(text_dates_ctx *ctx, size_t month_end, text_dates_year_pick *pick);
+size_t text_dates_try_numeric(text_dates_ctx *ctx, size_t pos);
+size_t text_dates_word_row(text_dates_ctx *ctx, size_t pos);
+size_t text_dates_month_first(text_dates_ctx *ctx, size_t pos);
+
+#endif

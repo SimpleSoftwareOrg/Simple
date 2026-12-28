@@ -135,6 +135,7 @@ typedef struct posting_compose_answer {
     core_str_t next;
     core_str_t stored;
     core_str_t week_text;
+    core_str_t asks;
     const posting_compose_shared *shared;
     const uint8_t *post_id;
     uint64_t units;

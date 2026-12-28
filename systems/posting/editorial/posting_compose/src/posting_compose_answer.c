@@ -114,6 +114,7 @@ static void put_watched(rows *builder, const posting_compose_answer *answer) {
 static void put_extra(rows *builder, const posting_compose_answer *answer) {
     if (answer->next.len > 0) rows_text(builder, 0, answer->next);
     if (answer->zone != NULL) put_watched(builder, answer);
+    if (answer->asks.len > 0) rows_text(builder, 0, answer->asks);
     if (answer->stored.len > 0) put_stored(builder, answer->stored);
     if (answer->week_text.len > 0) rows_text(builder, 0, answer->week_text);
 }
