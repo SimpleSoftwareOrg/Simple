@@ -677,6 +677,7 @@ c_test(
         "//systems/posting/editorial/live_words:live_words",
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/need_words:need_words",
+        "//systems/posting/editorial/post_known:post_known",
         "//systems/posting/editorial/post_moves:post_moves",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_words:posting_words",
