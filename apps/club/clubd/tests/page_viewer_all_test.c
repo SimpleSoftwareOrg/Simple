@@ -334,7 +334,7 @@ static const all_page all_drawn[] = {
     {"/knowhow",
      "must_read: id headline id open title line_words; articles: id open title line_words; "},
     {"/knowhow/1",
-     "article: id tags words id words id words id words tap thing seen waits id words id words tap thing seen waits open id title id words open id title; "},
+     "article: id tags words id words id words id words id words tap thing seen waits id words tap thing seen waits id words open id title open id title; "},
     {"/posts",
      "posts_not_sent: id open night title_short id text id text id text; posts_waiting: id open night title_short id "
      "text id text id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
