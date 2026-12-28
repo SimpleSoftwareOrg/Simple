@@ -30,6 +30,13 @@ static bool plain_of(const char *address, const char *holds) {
     return true;
 }
 
+static bool plain_cards_of(const char *address, const char *holds) {
+    for (uint32_t width = 0; width < PLAIN_WIDTHS; width++) {
+        if (!plain_look(address, width, holds) || !page_kit_says(PLAIN_CARD) || page_kit_says(PLAIN_PAIR)) return false;
+    }
+    return true;
+}
+
 static bool plain_bar(void) {
     return till_kit_club("PAGE_BLOCKS=on\n") &&
            keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":1234");
@@ -67,7 +74,7 @@ static bool plain_article(char address[PLAIN_TARGET_BYTES]) {
 static void t_the_know_how_pages(ctest_t *test) {
     static char address[PLAIN_TARGET_BYTES];
     CHECK(test, plain_article(address));
-    CHECK(test, plain_of("/knowhow", "Closing the bar"));
+    CHECK(test, plain_cards_of("/knowhow", "Closing the bar"));
     CHECK(test, plain_of(address, "Wipe the counter."));
 }
 

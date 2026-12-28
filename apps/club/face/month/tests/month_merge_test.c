@@ -215,8 +215,8 @@ static void t_a_running_night_before_a_past_one_is_shown(ctest_t *test) {
     CHECK_EQ_STR(test, merge_view.entries[0].text, "Still Running");
     CHECK_EQ_STR(test, merge_view.entries[1].day, "2027-01-15");
     CHECK_EQ_STR(test, merge_view.entries[1].text, "Past Fifteenth");
-    CHECK_EQ_STR(test, merge_view.headline, "No nights to come");
-    CHECK_EQ_STR(test, merge_view.chosen, "2027-01-16");
+    CHECK_EQ_STR(test, merge_view.headline, "1 night to come");
+    CHECK_EQ_STR(test, merge_view.chosen, "2027-01-14");
 }
 
 static void t_on_the_same_day_past_stands_before_coming(ctest_t *test) {

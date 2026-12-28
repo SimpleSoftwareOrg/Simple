@@ -15,8 +15,7 @@ enum {
     COUNT_EXTRA_POSTS = 7,
     COUNT_DAY_S = 86400,
     COUNT_WAIT_KEY = 81,
-    COUNT_UNSENT_KEY = 84,
-    COUNT_MUST_KEY = 26
+    COUNT_UNSENT_KEY = 84
 };
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char count_arena_bytes[COUNT_ARENA];
@@ -228,14 +227,16 @@ static bool count_setup_must_read(void) {
     return keys_kit_call("caller02", "knowhow", count_args);
 }
 
+static const char COUNT_ONE_TO_READ[] = "\"headline\":\"1 to read\"";
+
 static void t_two_people_keep_no_count_from_the_first(ctest_t *test) {
     CHECK(test, count_setup_must_read());
     CHECK(test, posts_kit_look("/knowhow", "page01"));
-    CHECK_EQ_STR(test, count_block_text(COUNT_MUST_KEY), "1");
+    CHECK(test, page_kit_says(COUNT_ONE_TO_READ));
     CHECK(test, posts_kit_look("/knowhow", "page02"));
-    CHECK_EQ_STR(test, count_block_text(COUNT_MUST_KEY), "");
+    CHECK(test, !page_kit_says(" to read\""));
     CHECK(test, posts_kit_look("/knowhow", "page01"));
-    CHECK_EQ_STR(test, count_block_text(COUNT_MUST_KEY), "1");
+    CHECK(test, page_kit_says(COUNT_ONE_TO_READ));
 }
 
 static bool count_compose_three(void) {

@@ -25,8 +25,8 @@ Outer shape: `MONTH` (always one row, `id = "month"`).
 - Coming rows are collected once into a sorted array of up to 40 `(place, day)` slots (8 bytes each); headline, chosen day, duplicate checks and merging all use that array.
 - Past rows are collected once into a sorted array of up to 20 `(place, day)` slots. Duplicate checks compare `event` words only when two rows share the same `day`; duplicates keep the `coming` row.
 - Output entries are produced by merging the two sorted arrays in ascending `day` order; on the same day the `past` entry is emitted first. A running coming event dated before the latest past event is never dropped.
-- `headline` counts distinct nights (today or later) in `coming` whose state is not `cancelled`, `draft`, or `hidden`.
-- `chosen` is the day of the first non-cancelled coming event from today on, else `today`.
+- `headline` counts distinct nights, one that still runs from the day before included, in `coming` whose state is not `cancelled`, `draft`, or `hidden`.
+- `chosen` is the day of the first non-cancelled coming event, one that still runs from the day before included, else `today`.
 - `empty_words` is `"No event on this day."` when the past read is whole, else `"No event shown for this day. Older nights may be missing."`.
 - Failed `coming` sets `headline` to `"The coming nights could not be read just now."` and `chosen` to `today`.
 - Failed `past` adds one trouble row `"The earlier nights could not be read just now."`.

@@ -32,7 +32,6 @@ void month_compute_head(const month_list *coming, int32_t today, month_coming_he
     head->has_chosen = false;
     head->nights = 0;
     for (uint32_t index = 0; index < coming->count; index++) {
-        if (coming->items[index].day < today) continue;
         month_note_coming_item(coming, index, head, &last_day);
     }
 }
