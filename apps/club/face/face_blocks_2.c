@@ -115,8 +115,8 @@ static const char face_block_must_read_pressed[] =
     "\"id\":\"article_title\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"title\"}},"
     "{\"id\":\"article_sub\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"line_wor"
     "ds\"}},{\"id\":\"article_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"foot\","
-    "\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"An article stays here until you have said that you have read i"
-    "t.\"}]}";
+    "\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"An article stays here until you press \\\"I have read this\\\""
+    ".\"}]}";
 static const face_given face_block_must_read_unread_given[] = {{.argument = "to_read", .fixed = "1"}};
 static const char *const face_block_must_read_unread_also[] = {"id"};
 static const face_source face_block_must_read_sources[] = {

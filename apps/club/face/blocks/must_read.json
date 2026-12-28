@@ -31,6 +31,6 @@
     {"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you tell Claude that you have read it."}
   ],
   "pressed": [
-    {"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you have said that you have read it."}
+    {"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you press \"I have read this\"."}
   ]
 }
