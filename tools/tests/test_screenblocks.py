@@ -94,6 +94,40 @@ class ScreenblocksTest(unittest.TestCase):
         self.written()
         self.assertEqual(self.club.read(screenblocks.WORDS.format(1)), before)
 
+    def test_leads_is_written_and_no_other_row_changes(self):
+        self.club.block("atlas")
+        self.written()
+        before = self.club.read(screenblocks.WORDS.format(1))
+        self.assertNotIn(".leads", before)
+        self.club.block("books", card=True, leads=["item waits", "items wait"])
+        self.written()
+        after = self.club.read(screenblocks.WORDS.format(1))
+        self.assertIn('.leads = {"item waits", "items wait"},', after)
+        self.assertEqual(after.count(".leads"), 1)
+        atlas_before = next(row for row in before.split("    {.name = ") if row.startswith('"atlas"'))
+        atlas_after = next(row for row in after.split("    {.name = ") if row.startswith('"atlas"'))
+        self.assertEqual(atlas_after, atlas_before)
+
+    def test_leads_refused_without_card_or_with_self_titled(self):
+        self.club.block("books", leads=["item waits", "items wait"])
+        self.refused("books")
+        self.club.block("books", card=False, leads=["item waits", "items wait"])
+        self.refused("'leads'")
+        self.club.block("books", card=True, self_titled=True, leads=["item waits", "items wait"])
+        self.refused("'leads'")
+
+    def test_leads_refused_for_bad_count_digit_markdown_full_stop_or_length(self):
+        bad = [["item waits"], ["a", "b", "c"], ["1 waits", "items wait"], ["item waits", "items."],
+               ["*item* waits", "items wait"], ["item_waits", "items wait"], ["# item", "items wait"],
+               ["", "items wait"], ["x" * 61, "items wait"], [1, "items wait"]]
+        for leads in bad:
+            with self.subTest(leads=leads):
+                self.club.block("books", card=True, leads=leads)
+                self.refused("books")
+        self.club.block("books", card=True, leads=["a" * 60, "b" * 60])
+        self.written()
+        self.assertIn(f'.leads = {{"{"a" * 60}", "{"b" * 60}"}},', self.club.read(screenblocks.WORDS.format(1)))
+
     def test_written_twice_gives_the_same_bytes(self):
         self.club.block("days", settings=[{"key": "rows", "title": "How many", "counts": "days", "first": "5", "least": 3, "most": 40}])
         self.written()
@@ -232,6 +266,8 @@ class ScreenblocksTest(unittest.TestCase):
         wrong += [{"sources": [source | more]} for more in ({"also": [1]}, {"rows": 0}, {"rows": 1000}, {"from": [1]}, {"from": [["a", "b", 1]]})]
         wrong += [{"join": join | more} for more in ({"header": "a b.h"}, {"fill": "x; int y"}, {"table": "1a"}, {"name": "a b"}, {"read": "A"}, {"rows": -1})]
         wrong += [{"join": join, "sources": [source | {"given": given}]} for given in ([1], [["a"]], [["a", 1]])]
+        wrong += [{"join": join, "sources": [source | {"arguments": {"past": past}}]} for past in (True, 1.5, "", None, [1])]
+        wrong += [{"sources": [source | {"given": [["day", "night"]]}]}]
         for more in wrong:
             with self.subTest(more=more):
                 self.club.block("books", **more)
@@ -385,19 +421,21 @@ class ScreenblocksTest(unittest.TestCase):
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},
-                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "given": [["day", "night"]], "only": True}]
+                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "given": [["day", "night"]], "arguments": {"past": 1, "kind": "old"},
+                    "only": True}]
         self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=sources)
         self.written()
         drawn = self.club.read(screenblocks.DRAWN.format(1))
         for part in ('#include "apps/club/face/pair/pair.h"', ".join = pair_fill, .joined = &pair_table,", '{{"book", "one", "id"}}',
-                     ".from_count = 1, .given = face_block_books_two_given, .given_count = 1, .only = true}",
-                     'static const face_given face_block_books_two_given[] = {{"day", "night"}};'):
+                     ".from_count = 1, .given = face_block_books_two_given, .given_count = 3, .only = true}",
+                     'static const face_given face_block_books_two_given[] = {\n    {.argument = "day", .parameter = "night"}, '
+                     '{.argument = "past", .fixed = "1"}, {.argument = "kind", .fixed = "old"},\n};'):
             self.assertIn(part, drawn.replace(",\n     ", ", "))
         self.assertLessEqual(max(len(line) for line in drawn.split("\n")), 160)
         document = "".join(line.strip().strip(";").strip('"') for line in drawn.split("_document[] =")[1].split(";")[0].split("\n")).replace('\\"', '"')
         self.assertIn('"sources":{"pair":{"read":"library.pair","rows":1}}', document)
-        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"arguments": {"day": "2027-01-15"}}])
-        self.refused("a source of a joined block takes its values by 'given'")
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"arguments": {"past": 1.5}}])
+        self.refused("'arguments' of a joined block are whole numbers or words")
         self.club.block("books", document=TEXT, weight=[1, 64, 1], sources=[sources[1]])
         self.refused("any other one by 'arguments'")
         self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"given": [["day"]]}])

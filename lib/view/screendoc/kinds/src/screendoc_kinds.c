@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/kinds/screendoc_kinds.h"
 
 const char screendoc_catalog[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
 
@@ -77,9 +77,11 @@ static const screendoc_setting column_settings[] = {
     {.name = "juiRows", .kind = SCREENDOC_FLAG},
 };
 
+static const char *const card_jui_tone[] = {"warning"};
 static const screendoc_setting card_settings[] = {
     {.name = "child", .kind = SCREENDOC_CHILD, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = card_jui_tone, .choice_count = 1},
 };
 
 static const screendoc_setting divider_settings[] = {
@@ -107,16 +109,35 @@ static const screendoc_setting description_item_settings[] = {
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
 
+static const screendoc_setting calendar_settings[] = {
+    {.name = "value", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "today", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "emptyText", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "children", .kind = SCREENDOC_CHILDREN, .needed = true},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
+static const screendoc_setting calendar_entry_settings[] = {
+    {.name = "day", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "text", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "time", .kind = SCREENDOC_WORDS},
+    {.name = "state", .kind = SCREENDOC_WORDS},
+    {.name = "action", .kind = SCREENDOC_PRESS, .needed = true},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
 const screendoc_kind screendoc_kinds[] = {
     {.name = "Text", .settings = text_settings, .setting_count = 6},
     {.name = "Image", .settings = image_settings, .setting_count = 5},
     {.name = "Icon", .settings = icon_settings, .setting_count = 3},
     {.name = "Row", .settings = row_settings, .setting_count = 4},
     {.name = "Column", .settings = column_settings, .setting_count = 5},
-    {.name = "Card", .settings = card_settings, .setting_count = 2},
+    {.name = "Card", .settings = card_settings, .setting_count = 3},
     {.name = "Divider", .settings = divider_settings, .setting_count = 1},
     {.name = "Button", .settings = button_settings, .setting_count = 4},
     {.name = "Descriptions", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = descriptions_settings, .setting_count = 4},
     {.name = "DescriptionItem", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = description_item_settings, .setting_count = 3},
+    {.name = "Calendar", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_settings, .setting_count = 5},
+    {.name = "CalendarEntry", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_entry_settings, .setting_count = 6},
 };
-const uint32_t screendoc_kind_count = 10;
+const uint32_t screendoc_kind_count = 12;

@@ -41,11 +41,24 @@ static uint32_t setting_number_of(const screendoc *doc, const screendoc_part *pa
     return screendoc_part_named(doc, part->name) + 1;
 }
 
+static bool setting_calendar_entry(const screendoc_spot *spot, core_str_t name, uint32_t index) {
+    const screendoc *doc = spot->judge->doc;
+    bool parent_calendar = screendoc_is(spot->part->value, "Calendar");
+    bool child_entry = screendoc_is(doc->parts[index].value, "CalendarEntry");
+    if (parent_calendar && !child_entry) {
+        return setting_refused(spot, name, " is not a CalendarEntry. Calendar.children only holds CalendarEntry parts.");
+    }
+    if (!parent_calendar && child_entry) {
+        return setting_refused(spot, name, " is a CalendarEntry. A CalendarEntry stands only in the children of a Calendar.");
+    }
+    return true;
+}
+
 void screendoc_place(const screendoc_spot *spot, const json_value_t *given, const screendoc_column *under) {
     screendoc_judge *judge = spot->judge;
     core_str_t name = screendoc_text(given);
     uint32_t index = screendoc_part_named(judge->doc, name);
-    if (!setting_free(spot, name, index)) return;
+    if (!setting_free(spot, name, index) || !setting_calendar_entry(spot, name, index)) return;
     screendoc_part *part = &judge->doc->parts[index];
     part->placed = true;
     part->depth = spot->part->depth + 1;
@@ -74,6 +87,10 @@ static void setting_children(const screendoc_spot *spot, const json_value_t *giv
         setting_from_data(spot, given);
         return;
     }
+    if (screendoc_is(spot->part->value, "Calendar")) {
+        screendoc_say(spot->judge, spot->where, "must be {\"path\":\"...\",\"componentId\":\"...\"} of a list of CalendarEntry parts.");
+        return;
+    }
     if (json_type(given) != JSON_ARRAY || json_len(given) > SCREENDOC_LISTED_MAX) {
         screendoc_say(spot->judge, spot->where, "is a list of at most 24 ids, or {\"path\":\"...\",\"componentId\":\"...\"}.");
         return;
@@ -96,21 +113,30 @@ static void setting_child(const screendoc_spot *spot, const json_value_t *given)
     screendoc_place(spot, given, NULL);
 }
 
+static void (*const setting_judges[])(const screendoc_spot *, const json_value_t *) = {
+    [SCREENDOC_WORDS] = screendoc_words,
+    [SCREENDOC_PICTURE] = screendoc_picture,
+    [SCREENDOC_ICON] = setting_icon,
+    [SCREENDOC_CHILD] = setting_child,
+    [SCREENDOC_CHILDREN] = setting_children,
+    [SCREENDOC_PRESS] = screendoc_press_judge,
+    [SCREENDOC_FLAG] = setting_flag,
+};
+
+static bool setting_calendar_path(const screendoc_spot *spot) {
+    if (!screendoc_is(spot->part->value, "Calendar")) return false;
+    return core_str_eq(spot->where.setting, core_str_from_cstr("value")) ||
+           core_str_eq(spot->where.setting, core_str_from_cstr("today"));
+}
+
 void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting *setting, const json_value_t *given) {
-    static void (*const judges[])(const screendoc_spot *, const json_value_t *) = {
-        [SCREENDOC_WORDS] = screendoc_words,
-        [SCREENDOC_PICTURE] = screendoc_picture,
-        [SCREENDOC_ICON] = setting_icon,
-        [SCREENDOC_CHILD] = setting_child,
-        [SCREENDOC_CHILDREN] = setting_children,
-        [SCREENDOC_PRESS] = screendoc_press_judge,
-        [SCREENDOC_FLAG] = setting_flag,
-    };
-    if (setting->kind == SCREENDOC_CHOICE) {
+    if (setting_calendar_path(spot)) {
+        screendoc_path_only(spot, given);
+    } else if (setting->kind == SCREENDOC_CHOICE) {
         setting_choice(spot, setting, given);
     } else if (setting->kind == SCREENDOC_NUMBER) {
         setting_number(spot, setting, given);
     } else {
-        judges[setting->kind](spot, given);
+        setting_judges[setting->kind](spot, given);
     }
 }

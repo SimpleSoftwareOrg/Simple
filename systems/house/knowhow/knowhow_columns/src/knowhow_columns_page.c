@@ -30,6 +30,8 @@ typedef struct knowhow_columns_reading {
     uint32_t next;
     uint32_t seen;
     bool is_same;
+    bool has_text;
+    uint8_t reserved[2];
 } knowhow_columns_reading;
 
 static void knowhow_columns_page_line(knowhow_columns_lines *lines, core_str_t line) {
@@ -71,7 +73,7 @@ static void knowhow_columns_page_walk(const knowhow_columns_page *page, knowhow_
     }
 }
 
-static uint32_t knowhow_columns_page_first(const knowhow_columns_page *page, uint32_t *next) {
+static uint32_t knowhow_columns_page_first(const knowhow_columns_page *page, uint32_t *next, bool *has_text) {
     knowhow_columns_lines lines = {.first = page->line};
     knowhow_columns_page_walk(page, &lines);
     if (lines.first >= lines.index) {
@@ -79,6 +81,7 @@ static uint32_t knowhow_columns_page_first(const knowhow_columns_page *page, uin
         knowhow_columns_page_walk(page, &lines);
     }
     *next = lines.next;
+    *has_text = lines.shown > 0u;
     return lines.first;
 }
 
@@ -204,12 +207,17 @@ void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *
     if (builder == NULL || article == NULL) return;
     knowhow_columns_page_cells(builder, article);
     knowhow_columns_page_end(builder, article, to_read);
+    knowhow_columns_put_line_words(builder, article, to_read);
     knowhow_columns_page_notes(builder, article);
     if (!to_read && knowhow_columns_page_unread(article)) knowhow_columns_page_note(builder, "Must read");
 }
 
 static void knowhow_columns_page_line_row(rows *builder, uint16_t shape, const char *words) {
+    const char *label = shape == KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED_WARN ? "asked_warn" : "asked";
     rows_begin(builder, shape);
+    if (shape == KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED || shape == KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED_WARN) {
+        rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_str_from_cstr(label));
+    }
     rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_str_from_cstr(words));
 }
 
@@ -221,14 +229,14 @@ static void knowhow_columns_page_number(rows *builder, uint8_t key, uint32_t val
     rows_text(builder, key, core_buf_str(&buffer));
 }
 
-static void knowhow_columns_page_mine(rows *builder, const knowhow_columns_article *article, bool has_read) {
+static void knowhow_columns_page_mine(rows *builder, const knowhow_columns_article *article, bool has_read, uint16_t shape) {
     char identity[KNOWHOW_COLUMNS_IDENTITY_ROOM];
     core_buf_t buffer;
     if (!core_buf_init(&buffer, identity, sizeof identity)) return;
     core_buf_put_u64(&buffer, article->article);
     core_buf_put_char(&buffer, '.');
     core_buf_put_u64(&buffer, article->version);
-    rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_MINE);
+    rows_begin(builder, shape);
     rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_buf_str(&buffer));
     rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_str_from_cstr(has_read ? "Done" : "I have read this"));
     rows_unsigned_data(builder, KNOWHOW_COLUMNS_KEY_WAITS, has_read ? 0u : 1u);
@@ -240,9 +248,12 @@ static void knowhow_columns_page_mine(rows *builder, const knowhow_columns_artic
 static void knowhow_columns_page_press(rows *builder, const knowhow_columns_page *page) {
     bool has_read = page->has_read != 0u;
     bool asked = page->archived == 0u && page->article->asked != 0u;
+    bool warn = asked && !has_read;
     const char *unread = asked ? "You are asked to read this." : "You have not marked this as read.";
-    knowhow_columns_page_line_row(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED, has_read ? "You have read this version." : unread);
-    knowhow_columns_page_mine(builder, page->article, has_read);
+    uint16_t asked_shape = warn ? KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED_WARN : KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED;
+    uint16_t mine_shape = warn ? KNOWHOW_COLUMNS_SHAPE_PAGE_MINE_WARN : KNOWHOW_COLUMNS_SHAPE_PAGE_MINE;
+    knowhow_columns_page_line_row(builder, asked_shape, has_read ? "You have read this version." : unread);
+    knowhow_columns_page_mine(builder, page->article, has_read, mine_shape);
 }
 
 static bool knowhow_columns_page_presses(const knowhow_columns_page *page) {
@@ -251,7 +262,7 @@ static bool knowhow_columns_page_presses(const knowhow_columns_page *page) {
 
 static knowhow_columns_reading knowhow_columns_page_reading(const knowhow_columns_page *page) {
     knowhow_columns_reading reading = {0};
-    reading.first = knowhow_columns_page_first(page, &reading.next);
+    reading.first = knowhow_columns_page_first(page, &reading.next, &reading.has_text);
     reading.seen = reading.first == 0u ? page->article->version : page->begun;
     reading.is_same = reading.seen == page->article->version || page->has_read != 0u;
     return reading;
@@ -282,13 +293,18 @@ void knowhow_columns_put_page(rows *builder, const knowhow_columns_page *page) {
     knowhow_columns_lines lines = {.builder = builder, .first = reading.first};
     knowhow_columns_page_cells(builder, page->article);
     knowhow_columns_page_top(builder, page, &reading);
-    knowhow_columns_page_walk(page, &lines);
+    if (reading.has_text) {
+        rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_TEXT);
+        rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_str_from_cstr("text"));
+        knowhow_columns_page_walk(page, &lines);
+    }
     knowhow_columns_page_tail(builder, page, &reading);
 }
 
 void knowhow_columns_put_page_also(rows *builder) {
     if (builder == NULL) return;
     rows_begin(builder, KNOWHOW_COLUMNS_SHAPE_PAGE_ALSO);
+    rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_str_from_cstr("also"));
     rows_text(builder, KNOWHOW_COLUMNS_KEY_WORDS, core_str_from_cstr("See also"));
 }
 

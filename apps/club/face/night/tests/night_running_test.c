@@ -12,11 +12,14 @@ static calendar_view_scratch running_scratch;
 
 static const char running_now[] = "2026-12-05 08:00:00";
 static const char running_lead[] =
-    "\"lead\":[{\"id\":\"lead\",\"title\":\"Velvet\",\"open_rows\":[{\"id\":\"open\",\"text\":\"Open until 09:05. One more event tonight.\","
-    "\"to\":\"night:2026-12-05\"}],\"lines\":[{\"text\":\"You: barman, until 09:05.\"}]}]";
+    "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
+    "\"when\":\"Since Friday 4 December, 22:00\",\"title\":\"Velvet\","
+    "\"opens\":\"Open until 09:05. One more event tonight.\"}],"
+    "\"lines\":[{\"text\":\"You: barman, until 09:05.\"}]}]";
 static const char running_lead_unknown[] =
-    "\"lead\":[{\"id\":\"lead\",\"title\":\"Velvet\",\"open_rows\":[{\"id\":\"open\",\"text\":\"Open until 09:05. One more event tonight.\","
-    "\"to\":\"night:2026-12-05\"}],\"lines\":[]}]";
+    "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
+    "\"when\":\"Since Friday 4 December, 22:00\",\"title\":\"Velvet\","
+    "\"opens\":\"Open until 09:05. One more event tonight.\"}],\"lines\":[]}]";
 
 typedef struct running_case {
     uint8_t state;
@@ -67,8 +70,8 @@ static void t_a_running_party_leads_while_tonight_s_is_cancelled(ctest_t *test) 
     (void)night_kit_add_event(&gone);
     CHECK(test, night_kit_collect_cal("2026-12-05", running_now, &running_cal));
     const char *said = running_said((running_case){.state = NIGHT_READ});
-    CHECK(test, night_kit_json_has(said, "\"title\":\"Velvet\",\"open_rows\""));
-    CHECK(test, night_kit_json_has(said, "Open until 09:05.\""));
+    CHECK(test, night_kit_json_has(said, "\"title\":\"Velvet\""));
+    CHECK(test, night_kit_json_has(said, "\"opens\":\"Open until 09:05\""));
     CHECK(test, !night_kit_json_has(said, "is cancelled.") && !night_kit_json_has(said, "more event"));
 }
 

@@ -2,6 +2,11 @@
 
 #include "apps/club/face/night/src/night_internal.h"
 #include "lib/base/core/parse.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/view/words/words.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
+
+enum { NIGHT_READ_DAY_MINUTES = 1440, NIGHT_READ_MINUTE_SECONDS = 60 };
 
 core_str_t night_read_cell(const night_ctx *ctx, night_slot slot, const char *name,
                            char digits[ROWS_DIGITS_BYTES]) {
@@ -25,6 +30,33 @@ bool night_read_parse_i64(core_str_t text, int64_t *out) {
     }
     if (!core_parse_u64(text, &magnitude) || magnitude > (uint64_t)INT64_MAX) return false;
     *out = (int64_t)magnitude;
+    return true;
+}
+
+bool night_read_parse_range(core_str_t text, int32_t low, int32_t high, int32_t *out) {
+    int32_t value = 0;
+    if (text.len == 0) return false;
+    for (size_t index = 0; index < text.len; index++) {
+        unsigned char byte = (unsigned char)text.ptr[index];
+        if (byte < '0' || byte > '9') return false;
+        int32_t digit = byte - '0';
+        if (digit > high || value > (high - digit) / 10) return false;
+        value = value * 10 + digit;
+    }
+    if (value < low) return false;
+    *out = value;
+    return true;
+}
+
+bool night_read_start_utc(const night_ctx *ctx, night_slot slot, int32_t shown_night, int64_t *out) {
+    char digits[ROWS_DIGITS_BYTES];
+    int32_t start_minutes = 0;
+    int32_t seconds = 0;
+    int32_t local_day = 0;
+    if (!night_read_parse_range(night_read_cell(ctx, slot, "start", digits), 0, NIGHT_READ_DAY_MINUTES - 1, &start_minutes)) return false;
+    seconds = start_minutes * NIGHT_READ_MINUTE_SECONDS;
+    local_day = shown_night + (seconds < WORDS_NIGHT_OVER_S ? 1 : 0);
+    *out = eutime_local_to_utc(local_day, seconds, VENUE_CALENDAR_UTC_OFFSET_S);
     return true;
 }
 

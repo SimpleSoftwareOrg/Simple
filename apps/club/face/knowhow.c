@@ -3,7 +3,7 @@
 
 enum { KNOWHOW_THING_BYTES = 32 };
 
-static const face_argument knowhow_list_arguments[] = {{.name = "to_read", .least = 0, .most = 1, .kind = FACE_ARGUMENT_NUMBER}};
+static const face_argument knowhow_list_arguments[] = {{.name = "to_read", .least = 0, .most = 2, .kind = FACE_ARGUMENT_NUMBER}};
 static const face_argument knowhow_get_arguments[] = {
     {.name = "article", .byte_limit = KNOWHOW_THING_BYTES, .kind = FACE_ARGUMENT_PICK, .required = true}};
 

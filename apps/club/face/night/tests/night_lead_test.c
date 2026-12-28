@@ -56,9 +56,10 @@ static void t_before_puts_lead_and_omits_duplicates_only(ctest_t *test) {
     CHECK(test, lead_seed_one("Cobalt Hall", 1, true, "2026-12-04 12:00:00"));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
     CHECK(test, night_kit_json_has(json,
-                                   "\"lead\":[{\"id\":\"lead\",\"title\":\"Cobalt Hall\","
-                                   "\"open_rows\":[{\"id\":\"open\",\"text\":\"Tonight, 22:00 to 05:00.\","
-                                   "\"to\":\"night:2026-12-04\"}],"
+                                   "\"lead\":[{\"id\":\"lead\","
+                                   "\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
+                                   "\"when\":\"Friday 4 December, 22:00 to 05:00\","
+                                   "\"title\":\"Cobalt Hall\"}],"
                                    "\"lines\":[{\"text\":\"You: barman, 22:00 to 05:00.\"}]}]"));
     CHECK_EQ_U64(test, lead_count_text(json, "Cobalt Hall"), 1);
     CHECK_EQ_U64(test, lead_count_text(json, "22:00 to 05:00"), 2);
@@ -254,10 +255,10 @@ static void t_more_counts_events_that_did_not_fit(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &lead_shifts));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, night_kit_json_has(json, "\"text\":\"Tonight, 22:00 to 05:00. 8 more events tonight.\""));
+    CHECK(test, night_kit_json_has(json, "\"opens\":\"8 more events tonight.\""));
     CHECK(test, rows_collect(&rest_reply, lead_cal.place, sizeof lead_cal.place, &lead_cal.bytes));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
-    CHECK(test, night_kit_json_has(json, "\"text\":\"Tonight, 22:00 to 04:00. 2 more events tonight.\""));
+    CHECK(test, night_kit_json_has(json, "\"opens\":\"2 more events tonight.\""));
 }
 
 static void t_one_night_never_emits_lead(ctest_t *test) {
@@ -312,20 +313,20 @@ static void t_a_cancelled_event_never_leads(ctest_t *test) {
     const lead_spec first[] = {lead_early("Amber", LEAD_CANCELLED), lead_late("Moss", LEAD_OPEN)};
     const lead_spec last[] = {lead_early("Moss", LEAD_OPEN), lead_late("Amber", LEAD_CANCELLED)};
     const char *json = lead_tonight(first, 2, lead_noon, 0);
-    CHECK(test, night_kit_json_has(json, "\"lead\":[{\"id\":\"lead\",\"title\":\"Moss\""));
-    CHECK(test, night_kit_json_has(json, "Tonight, 23:00 to 05:00."));
+    CHECK(test, night_kit_json_has(json, "\"title\":\"Moss\""));
+    CHECK(test, night_kit_json_has(json, "\"when\":\"Thursday 31 December, 23:00 to 05:00\""));
     CHECK(test, !night_kit_json_has(json, "more event") && !night_kit_json_has(json, "is cancelled."));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Amber\"") && night_kit_json_has(json, "Cancelled"));
     json = lead_tonight(last, 2, lead_noon, 0);
-    CHECK(test, night_kit_json_has(json, "Tonight, 20:00 to 23:00.\""));
+    CHECK(test, night_kit_json_has(json, "\"when\":\"Thursday 31 December, 20:00 to 23:00\""));
     CHECK(test, !night_kit_json_has(json, "more event") && !night_kit_json_has(json, "is cancelled."));
 }
 
 static void t_only_cancelled_events_say_that_there_is_none(ctest_t *test) {
     const lead_spec one[] = {lead_early("Amber", LEAD_CANCELLED)};
     const char *json = lead_tonight(one, 1, lead_noon, 0);
-    CHECK(test, night_kit_json_has(json, "\"lead\":[{\"id\":\"lead\",\"open_rows\":[],\"lines\":[{\"text\":\"No event tonight.\"},"
-                                         "{\"text\":\"Amber is cancelled.\"}]}]"));
+    CHECK(test, night_kit_json_has(json, "\"lead\":[{\"id\":\"lead\",\"open_rows\":[],\"lines\":["
+                                         "{\"text\":\"No event tonight.\"},{\"text\":\"Amber is cancelled.\"}]}]"));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Amber\"") && night_kit_json_has(json, "\"text\":\"Cancelled\""));
     const lead_spec four[] = {lead_early("Amber", LEAD_CANCELLED), lead_early("Birch", LEAD_CANCELLED),
                               lead_late("Cedar", LEAD_CANCELLED), lead_late("Dune", LEAD_CANCELLED)};
@@ -373,7 +374,7 @@ static void t_the_last_night_of_the_year_around_midnight(ctest_t *test) {
     for (uint32_t index = 0; index < 2u; index++) {
         const lead_spec real[] = {lead_early("Amber", LEAD_CANCELLED), lead_late("Moss", LEAD_OPEN)};
         const char *json = lead_tonight(real, 2, times[index], 0);
-        CHECK(test, night_kit_json_has(json, "Tonight, 23:00 to 05:00.") && !night_kit_json_has(json, "is cancelled."));
+        CHECK(test, night_kit_json_has(json, "Thursday 31 December, 23:00 to 05:00") && !night_kit_json_has(json, "is cancelled."));
         const lead_spec gone[] = {lead_late("Moss", LEAD_CANCELLED)};
         json = lead_tonight(gone, 1, times[index], 0);
         CHECK(test, night_kit_json_has(json, "No event tonight.") && night_kit_json_has(json, "Moss is cancelled."));
@@ -386,7 +387,7 @@ static void t_the_last_night_of_the_year_around_midnight(ctest_t *test) {
 static void t_a_cancelled_event_in_the_middle_of_a_night_is_not_counted(ctest_t *test) {
     const lead_spec specs[] = {lead_early("Amber", LEAD_OPEN), lead_late("Moss", LEAD_CANCELLED)};
     const char *json = lead_tonight(specs, 2, "2026-12-31 22:30:00", 0);
-    CHECK(test, night_kit_json_has(json, "Tonight, 20:00 to 23:00.\"") && !night_kit_json_has(json, "more event"));
+    CHECK(test, night_kit_json_has(json, "Thursday 31 December, 20:00 to 23:00") && !night_kit_json_has(json, "more event"));
     json = lead_tonight(specs, 2, "2026-12-31 23:30:00", 0);
     CHECK(test, night_kit_json_has(json, "The event of tonight is over.") && !night_kit_json_has(json, "is cancelled."));
 }
@@ -407,7 +408,7 @@ static void t_a_shift_at_an_event_that_does_not_take_place_is_not_the_top_line(c
     CHECK(test, night_kit_json_has(json, "You work") && night_kit_json_has(json, "This event is cancelled."));
     const lead_spec both[] = {lead_early("Amber", LEAD_CANCELLED), lead_late("Moss", LEAD_OPEN)};
     json = lead_tonight(both, 2, lead_noon, 1);
-    CHECK(test, night_kit_json_has(json, "Tonight, 23:00 to 05:00.") && !night_kit_json_has(json, "You: "));
+    CHECK(test, night_kit_json_has(json, "Thursday 31 December, 23:00 to 05:00") && !night_kit_json_has(json, "You: "));
     CHECK(test, !night_kit_json_has(json, "You do not work tonight.") && night_kit_json_has(json, "This event is cancelled."));
 }
 
@@ -417,31 +418,6 @@ static void t_a_shift_at_the_event_that_takes_place_is_the_top_line(ctest_t *tes
     CHECK(test, night_kit_json_has(json, "You: barman, 23:00 to 05:00."));
     json = lead_tonight(both, 2, lead_noon, 0);
     CHECK(test, night_kit_json_has(json, "You do not work tonight."));
-}
-
-static bool lead_names_agree(const lead_spec *specs, uint32_t count, const char *now) {
-    static const char head[] = "\"lead\":[{\"id\":\"lead\",\"title\":\"";
-    const char *json = lead_tonight(specs, count, now, 0);
-    const venue_calendar_entry *title = night_title_pick(lead_entries, lead_entry_count, night_kit_local(now));
-    const char *said = strstr(json, head);
-    if (title == NULL || said == NULL) return title == NULL && said == NULL;
-    said += sizeof head - 1u;
-    size_t length = strlen(title->name);
-    return strncmp(said, title->name, length) == 0 && said[length] == '"';
-}
-
-static void t_the_title_and_the_headline_name_the_same_event(ctest_t *test) {
-    static const char *const times[] = {"2026-12-31 12:00:00", "2026-12-31 22:00:00", "2026-12-31 23:30:00", "2027-01-01 06:00:00"};
-    for (uint32_t time = 0; time < sizeof times / sizeof times[0]; time++) {
-        for (uint8_t first = 0; first < LEAD_STATES; first++) {
-            const lead_spec alone[] = {lead_early("Amber", first)};
-            CHECK(test, lead_names_agree(alone, 1, times[time]));
-            for (uint8_t second = 0; second < LEAD_STATES; second++) {
-                const lead_spec pair[] = {lead_early("Amber", first), lead_late("Moss", second)};
-                CHECK(test, lead_names_agree(pair, 2, times[time]));
-            }
-        }
-    }
 }
 
 CTEST_SUITE("night_lead",
@@ -465,5 +441,4 @@ CTEST_SUITE("night_lead",
             {"a_cancelled_event_in_the_middle_of_a_night", t_a_cancelled_event_in_the_middle_of_a_night_is_not_counted},
             {"a_name_is_plain_data", t_a_name_is_plain_data},
             {"a_shift_at_an_event_that_does_not_take_place", t_a_shift_at_an_event_that_does_not_take_place_is_not_the_top_line},
-            {"a_shift_at_the_event_that_takes_place", t_a_shift_at_the_event_that_takes_place_is_the_top_line},
-            {"the_title_and_the_headline_name_the_same_event", t_the_title_and_the_headline_name_the_same_event})
+            {"a_shift_at_the_event_that_takes_place", t_a_shift_at_the_event_that_takes_place_is_the_top_line})

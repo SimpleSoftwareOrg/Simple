@@ -5,7 +5,7 @@
 #include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { NIGHT_DAY_MINUTES = 1440, NIGHT_MINUTE_SECONDS = 60, NIGHT_LINE_UP_WAIT_SECONDS = 7 * 86400 };
+enum { NIGHT_LINE_UP_WAIT_SECONDS = 7 * 86400 };
 
 static const char night_emit_cal_failed_text[] = "The events of this night could not be read just now.";
 static const char night_emit_shift_failed_text[] = "Your own shift could not be read just now.";
@@ -63,45 +63,66 @@ static void night_emit_one_text(rows *builder, uint16_t shape, core_str_t text) 
     rows_text_data(builder, NIGHT_KEY_TEXT, text);
 }
 
-static void night_emit_lead_first(rows *builder, core_str_t first, core_str_t link) {
-    if (link.len > 0) {
-        rows_begin(builder, NIGHT_SHAPE_LEAD_OPEN);
-        rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("open"));
-        rows_text_data(builder, NIGHT_KEY_TEXT, first);
-        rows_text_data(builder, NIGHT_KEY_LINK, link);
-        return;
-    }
-    night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, first);
+static void night_emit_lead_lines(rows *builder, const lead_facts *facts, char room[LEAD_LINE_BYTES]) {
+    core_str_t text = lead_put_when(facts, room);
+    night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
+    text = lead_put_name(facts, room);
+    if (text.len > 0) night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
+    text = lead_put_opens(facts, room);
+    if (text.len > 0) night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
 }
 
-static void night_emit_lead_cancelled(rows *builder, const night_ctx *ctx, char room[LEAD_LINE_BYTES]) {
+static void night_emit_lead_card(rows *builder, const lead_facts *facts, core_str_t link, char room[LEAD_LINE_BYTES]) {
+    core_str_t text = lead_put_when(facts, room);
+    rows_begin(builder, NIGHT_SHAPE_LEAD_OPEN);
+    rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("open"));
+    rows_text_data(builder, NIGHT_KEY_LINK, link);
+    rows_text_data(builder, NIGHT_KEY_WHEN, text);
+    text = lead_put_name(facts, room);
+    if (text.len > 0) rows_text_data(builder, NIGHT_KEY_TITLE, text);
+    text = lead_put_opens(facts, room);
+    if (text.len > 0) rows_text_data(builder, NIGHT_KEY_OPENS, text);
+}
+
+static bool night_emit_cancelled_one(rows *builder, const night_ctx *ctx, night_slot slot, char room[LEAD_LINE_BYTES]) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t line = lead_put_cancelled(night_read_cell(ctx, slot, "title", digits), room);
+    if (line.len == 0) return false;
+    night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, line);
+    return true;
+}
+
+static void night_emit_lead_cancelled(rows *builder, const night_ctx *ctx, bool skip_first, char room[LEAD_LINE_BYTES]) {
     rows_data events;
     rows_place place = {0};
     uint32_t said = 0;
+    bool skipped = false;
     if (!night_join_open_inner((night_slot){&ctx->cal_data, ctx->cal_root}, &night_cal_event_table, &events)) return;
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(&events, &place); index++) {
         char digits[ROWS_DIGITS_BYTES];
         night_slot slot = {&events, place};
         if (said >= NIGHT_CANCELLED_LINES_MAX || !night_join_bit(ctx->event_first_bits, index)) continue;
         if (!core_str_eq(night_read_cell(ctx, slot, "state", digits), core_str_from_cstr("cancelled"))) continue;
-        core_str_t line = lead_put_cancelled(night_read_cell(ctx, slot, "title", digits), room);
-        if (line.len == 0) continue;
-        night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, line);
-        said++;
+        if (skip_first && !skipped) {
+            skipped = true;
+            continue;
+        }
+        if (night_emit_cancelled_one(builder, ctx, slot, room)) said++;
     }
 }
 
 bool night_emit_lead_row(rows *builder, const lead_facts *facts, core_str_t link, const night_ctx *none_takes_place) {
     char room[LEAD_LINE_BYTES];
-    core_str_t text = lead_put_first(facts, room);
+    core_str_t text = lead_put_when(facts, room);
     if (text.len == 0) return false;
     rows_begin(builder, NIGHT_SHAPE_LEAD);
     rows_text_data(builder, NIGHT_KEY_ROW, core_str_from_cstr("lead"));
-    text = lead_put_name(facts, room);
-    if (text.len > 0) rows_text_data(builder, NIGHT_KEY_TITLE, text);
-    text = lead_put_first(facts, room);
-    night_emit_lead_first(builder, text, link);
-    if (none_takes_place != NULL) night_emit_lead_cancelled(builder, none_takes_place, room);
+    if (link.len > 0) {
+        night_emit_lead_card(builder, facts, link, room);
+    } else {
+        night_emit_lead_lines(builder, facts, room);
+    }
+    if (none_takes_place != NULL) night_emit_lead_cancelled(builder, none_takes_place, facts->cancelled_name.len > 0, room);
     text = lead_put_second(facts, room);
     if (text.len > 0) night_emit_one_text(builder, NIGHT_SHAPE_LEAD_LINE, text);
     return true;
@@ -131,8 +152,15 @@ void night_emit_root(rows *builder, const night_ctx *ctx) {
 
 static bool night_emit_skip_calm(const night_view *view, core_str_t text) {
     if (view->lead == NULL || !view->lead->active) return false;
+    if (view->lead->omit_full_calm && core_str_starts_with(text, core_str_from_cstr("No event on this night. Next: "))) return true;
     if (view->lead->omit_next && core_str_starts_with(text, core_str_from_cstr("No event on this night."))) return true;
     return view->lead->omit_calm && night_lead_is_calm_same(text);
+}
+
+static core_str_t night_emit_calm_rest(const night_view *view, core_str_t text) {
+    core_str_t said = core_str_from_cstr("No event on this night. ");
+    if (view->lead == NULL || !view->lead->omit_said || !core_str_starts_with(text, said)) return text;
+    return (core_str_t){text.ptr + said.len, text.len - said.len};
 }
 
 static bool night_emit_skip_shift(const night_view *view, core_str_t shift_id) {
@@ -153,7 +181,7 @@ static void night_emit_text_list(rows *builder, const night_view *view, const ro
         if (text.len == 0) continue;
         if (shape == NIGHT_SHAPE_CALM && night_emit_skip_calm(view, text)) continue;
         rows_begin(builder, shape);
-        rows_text_data(builder, NIGHT_KEY_TEXT, text);
+        rows_text_data(builder, NIGHT_KEY_TEXT, shape == NIGHT_SHAPE_CALM ? night_emit_calm_rest(view, text) : text);
     }
 }
 
@@ -249,40 +277,13 @@ static bool night_emit_is_known(core_str_t text, const char *unknown) {
     return text.len > 0 && !core_str_eq(text, core_str_from_cstr(unknown));
 }
 
-static bool night_emit_parse_range(core_str_t text, int32_t low, int32_t high, int32_t *out) {
-    int32_t value = 0;
-    if (text.len == 0) return false;
-    for (size_t index = 0; index < text.len; index++) {
-        unsigned char byte = (unsigned char)text.ptr[index];
-        if (byte < '0' || byte > '9') return false;
-        int32_t digit = byte - '0';
-        if (digit > high || value > (high - digit) / 10) return false;
-        value = value * 10 + digit;
-    }
-    if (value < low) return false;
-    *out = value;
-    return true;
-}
-
-static bool night_emit_start_utc(const night_ctx *ctx, night_slot slot, int32_t shown_night, int64_t *out) {
-    char digits[ROWS_DIGITS_BYTES];
-    int32_t start_minutes = 0;
-    int32_t seconds = 0;
-    int32_t local_day = 0;
-    if (!night_emit_parse_range(night_read_cell(ctx, slot, "start", digits), 0, NIGHT_DAY_MINUTES - 1, &start_minutes)) return false;
-    seconds = start_minutes * NIGHT_MINUTE_SECONDS;
-    local_day = shown_night + (seconds < WORDS_NIGHT_OVER_S ? 1 : 0);
-    *out = eutime_local_to_utc(local_day, seconds, VENUE_CALENDAR_UTC_OFFSET_S);
-    return true;
-}
-
 static bool night_emit_line_up_due(const night_ctx *ctx, night_slot slot) {
     int32_t shown_night = 0;
     int64_t start_utc = 0;
     if (!ctx->has_now || !ctx->cal_has_night || night_read_event_is_over(ctx, slot)) return false;
-    if (!night_emit_parse_range(ctx->cal_night, WORDS_FIRST_DAY, WORDS_LAST_DAY, &shown_night)) return false;
+    if (!night_read_parse_range(ctx->cal_night, WORDS_FIRST_DAY, WORDS_LAST_DAY, &shown_night)) return false;
     if (shown_night < words_shown_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S)) return false;
-    if (!night_emit_start_utc(ctx, slot, shown_night, &start_utc)) return false;
+    if (!night_read_start_utc(ctx, slot, shown_night, &start_utc)) return false;
     return start_utc <= ctx->now_utc || (start_utc - ctx->now_utc) <= NIGHT_LINE_UP_WAIT_SECONDS;
 }
 

@@ -29,7 +29,7 @@ Other people's work goes on between two steps, so nothing of the caller's is loo
   most 24 entries of the menu and 12 notes, 98,304 bytes for the longest plan there can be. Their memory may be changed or freed right after. Only
   tables of the program stay where they are: `rules`, the bound blocks, the letters.
 - **Every step begins with `now`**: a number that changes with the store (`store`), a clock that only goes on (`now_ms`), the time for rights with an end
-  (`now_s`), and the list of rights of the person as it stands. When the store or the rights are not what they were, or a right has ended, all that was
+  (`now_s`), and the list of rights of the person as it stands (`lib/view/pageblocks/moment/`). When the store or the rights are not what they were, or a right has ended, all that was
   read is wiped and the page begins anew in the same step, with new rights. So nobody gets data read or written after the moment a right is taken.
 - A page begins anew twice at most. After that:
   - **The store changes again, the rights do not**: the look goes on. What was read stays, the rest is read as it is now, and the page goes out under its
@@ -103,6 +103,7 @@ A column of the kind link holds `<thing>:<id>` and names in the table the one th
 - `leads(context, ask, page)` says whether this person may open that page. It is asked **once for each page a block links to**, never for a row, in the
   look's own steps; when the page begins anew it is asked again. Without `leads` nothing is a link.
 - Open: the cell becomes the address of the page row with that `thing`, whose pattern has exactly one value.
+- A page that takes no value has the thing `page_` and its name, and the cell is `page_knowhow:all`.
 - Closed, or no page has that thing, or the class of the column is closed: the button is its words alone, the column is not in the data, and nothing
   stands beside it.
 - One cell that names another thing, or an id the address does not take, is the mark "(not readable)", and the browser does not follow it. So a view
@@ -118,7 +119,7 @@ A column of the kind link holds `<thing>:<id>` and names in the table the one th
   A value the setting does not take (`screenblock_setting_takes`), or none, is the setting's `first`. So a copy of a block has values of its own, and no
   value from outside reaches a read unchecked. Values without a setting of that name are not looked at. A block binds only if everything its setting takes
   is taken by the argument too. A choice of whole numbers with a counting word (7, 14 or 31 days) fills a number.
-- `given` of a joined block: `{argument, parameter}`, because its document cannot name the arguments of its reads. The same values, the same rights.
+- `given` of a joined block: `{argument, parameter}` or `{argument, fixed}`, because its document cannot name the arguments of its reads. The same values, the same rights.
 - `only`: the one row whose `id` is `plan->thing`. Not found, but rows were left out: could not be read.
 - `join`: the answers are kept as they came, cut at whole rows, and joined after the last one. One missing: the rows of the others and "Some of this could
   not be read just now." No rows then: could not be read, never "nothing".
@@ -133,7 +134,7 @@ address in a call of `openUrl`, which the renderer opens in a new tab without te
 ## The first line
 
 `{"at","title","how","surface","stamp","weight","drop"}`. The title is cleaned like the one on the page: 160 bytes, no hidden signs. `how` is `new`, `over` or `stay`. The browser gives `surface.stamp.weight` of each page back in
-`holds`, at most two, the lower one first. `weight` has **four** numbers: components, values, bytes, and the bytes of the settings. With three, the
+`holds` (`lib/view/pageblocks/holds/`), at most two, the lower one first. `weight` has **four** numbers: components, values, bytes, and the bytes of the settings. With three, the
 page counts as full in
 the fourth. What is not whole counts as nothing held.
 
@@ -163,7 +164,7 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 
 `PAGEBLOCKS_TEXT_BYTES` (16,384 encoded JSON bytes per source) and `PAGEBLOCKS_KEPT_BYTES / open` (8,192 at 12 sources) bound the JSON-encoded kept rows; a row that does not fit is reported by `cut` or a failed block. `PAGEBLOCKS_MASKED_BYTES` (4,096) similarly fails a spaced/masked cell longer than 4,096 bytes.
 
-Not served yet: `hide`. `pageblocks_block.counts` passes through to `blockpage_block.counts`, so the block's heading shows the count from its own first source read without a second read.
+Not served yet: `hide`. `pageblocks_block.counts` passes through to `blockpage_block.counts`, so the block's heading shows the count from its own first source read without a second read. `pageblocks_block.leads` copies and cleans its two strings into the look's buffer and passes them to `blockpage_block.leads`.
 
 Twelve blocks of long lists need less than 400,000 bytes of the arena.
 
@@ -187,4 +188,5 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_drawn_cut_test` | `whole` columns with `drawn`: whole-sign cuts on family/flag/skin-tone, `signs_lost` for box/no-room/ordinary, 150 emoji without letters |
 | `pageblocks_drawn_refund_test` | `whole` columns with `drawn`: dropped row and unreadable text return places; decomposed letters composed for display (with and without `drawn`, unchanged without `letters`), stress mark and two combining marks named |
 | `pageblocks_whole_edge_test` | `PAGEBLOCKS_TEXT_BYTES` and 12-source `PAGEBLOCKS_KEPT_BYTES` limits report failure or `cut` |
+| `pageblocks_write_test` | second try in `pageblocks_write_block` falls back to a line when the document fills the arena |
 | `pageblocks_fuzz` | any bytes as an answer, in `holds`, as an address, and in a `whole` column |

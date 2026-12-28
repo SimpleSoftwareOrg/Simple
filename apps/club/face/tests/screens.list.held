@@ -65,3 +65,4 @@ block money 45 night_left
 block money 46 night_tips
 source money 45 money.night_tips
 page money 42 sold_night
+block day 8 month
