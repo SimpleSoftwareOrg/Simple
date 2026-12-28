@@ -59,6 +59,7 @@ caller arrays with a cap and keep the first `cap` entries in order.
 | `venue_calendar_upcoming` | `cal_upcoming` | published entries ending at or after a time, brand and co-organisers, by start then id |
 | `venue_calendar_event_series` | `cal_event_series` | the series id of an event; false and zeroed when it has none |
 | `venue_calendar_series`, `venue_calendar_series_name`, `venue_calendar_series_list` | `cal_series`, `cal_series_name`, `cal_series_list` | a record, its name up to the first NUL, the records by name bytes then id |
+| `venue_calendar_past` | | published entries ended at or before a time, newest first; over the cap the newest stay |
 | `venue_calendar_series_upcoming` | `cal_series_upcoming` | the number of published, unfinished events of a series |
 | `venue_calendar_brand_of` | (new) | the record of a brand 1 to 8, NULL when never set |
 

@@ -18,6 +18,11 @@ const pageblocks_words face_words_coming_later[1] = {
     {.name = "The coming nights", .area = "the calendar", .calm = "No event after tonight in the calendar.", .one = "event", .many = "events"},
 };
 
+const pageblocks_words face_words_earlier[1] = {
+    {.name = "Earlier nights", .area = "the calendar", .calm = "No night is over yet.", .one = "night", .many = "nights",
+     .more = "Show earlier nights"},
+};
+
 bool face_day_no_shift(uint32_t days, bool works_tonight, core_buf_t *out) {
     if (days < 2) return false;
     core_buf_put_str(out, core_str_from_cstr(works_tonight ? "No other shift in the next " : "No shift in the next "));

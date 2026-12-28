@@ -32,13 +32,16 @@ static bool day_number(const json_value_t *given, int64_t least, int64_t most, i
 static bool day_upcoming_asked(const face_day_ask *ask, calendar_view_upcoming_read *read) {
     const json_value_t *limit = day_given(ask, "limit");
     const json_value_t *later = day_given(ask, "later");
+    const json_value_t *past = day_given(ask, "past");
     int64_t most = CALENDAR_VIEW_LIMIT_MAX;
     int64_t days = 0;
     if (limit != NULL && !day_number(limit, 1, CALENDAR_VIEW_LIMIT_MAX, &most)) return false;
     if (later != NULL && !day_number(later, 0, 1, &days)) return false;
+    if (past != NULL && (later != NULL || !day_number(past, 1, 1, &days))) return false;
     read->rows = (ask->rows < most ? ask->rows : most) & UINT8_MAX;
     read->days = CALENDAR_VIEW_EVERY_DAY;
     if (later != NULL) read->days = days == 0 ? CALENDAR_VIEW_FROM_THIS_DAY : CALENDAR_VIEW_LATER_DAYS;
+    if (past != NULL) read->days = CALENDAR_VIEW_PAST_DAYS;
     return true;
 }
 

@@ -143,6 +143,7 @@ static const pageblocks_words *kit_words_of(const char *block) {
     if (strcmp(block, "till_changes") == 0) return face_words_till_changes;
     if (strcmp(block, "coming") == 0) return face_words_coming;
     if (strcmp(block, "next_nights") == 0) return face_words_coming_later;
+    if (strcmp(block, "earlier_nights") == 0) return face_words_earlier;
     return strcmp(block, "my_shifts") == 0 ? face_words_my_shifts : face_words_night;
 }
 
