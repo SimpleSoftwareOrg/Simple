@@ -396,6 +396,7 @@ static const ev_entry *const channels_entries[] = {
     &channels_notice_ended_entry,
     &channels_picture_wanted_entry,
     &channels_picture_said_entry,
+    &channels_switch_asked_entry,
 };
 
 static const ev_catalog *const channels_libraries[] = {

@@ -9,6 +9,15 @@ const chan_sync_channel *chan_sync_channel_of(const chan_sync_book *book, uint8_
     return &book->channels[channel - 1];
 }
 
+bool chan_sync_is_shut(const chan_sync_channel *chan) {
+    return chan != NULL && chan->has_desc != 0 && (chan->enabled == 0 || chan->mode != CHAN_SYNC_MODE_API);
+}
+
+bool chan_sync_setting_shuts(const chan_sync_channel *before, uint8_t mode, uint8_t enabled, uint8_t service) {
+    if (enabled == 0 || mode != CHAN_SYNC_MODE_API) return true;
+    return before != NULL && before->service != 0 && service != 0 && service != before->service;
+}
+
 bool chan_sync_switch_is_on(const chan_sync_book *book, uint8_t channel) {
     const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
     return chan != NULL && chan->switch_on != 0;

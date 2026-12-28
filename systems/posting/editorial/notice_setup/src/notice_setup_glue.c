@@ -8,9 +8,20 @@ static void notice_setup_thunk_call_asked(const ev_view *view, const ev_head *he
     notice_setup_on_call_asked(view, head, &event, out);
 }
 
+static void notice_setup_thunk_switch_asked(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    channels_switch_asked event;
+    memcpy(&event, payload, sizeof event);
+    notice_setup_on_switch_asked(view, head, &event, out);
+}
+
 static const ev_emit notice_setup_call_asked_emits[] = {
     {.kind = EDITORIAL_NOTICES_SET, .most = 1, .entry = &editorial_notices_set_entry},
     {.kind = EDITORIAL_SETUP_AUDITED, .most = 1, .entry = &editorial_setup_audited_entry},
+    {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+};
+
+static const ev_emit notice_setup_switch_asked_emits[] = {
+    {.kind = EDITORIAL_SWITCH_AGREED, .most = 1, .entry = &editorial_switch_agreed_entry},
     {.kind = EDITORIAL_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };
 
@@ -18,6 +29,9 @@ static const ev_handler notice_setup_handlers[] = {
     {.kind = EDITORIAL_CALL_ASKED, .least = sizeof(call_request), .entry = &call_asked_entry,
      .handle = notice_setup_thunk_call_asked, .emits = notice_setup_call_asked_emits,
      .emit_count = sizeof notice_setup_call_asked_emits / sizeof notice_setup_call_asked_emits[0]},
+    {.kind = CHANNELS_SWITCH_ASKED, .least = sizeof(channels_switch_asked), .entry = &channels_switch_asked_entry,
+     .handle = notice_setup_thunk_switch_asked, .emits = notice_setup_switch_asked_emits,
+     .emit_count = sizeof notice_setup_switch_asked_emits / sizeof notice_setup_switch_asked_emits[0]},
 };
 
 static const ev_read notice_setup_reads[] = {
@@ -89,6 +103,14 @@ bool notice_setup_emit_notices_set(ev_out *out, const editorial_notices_set *eve
 
 bool notice_setup_emit_setup_audited(ev_out *out, const editorial_setup_audited *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_SETUP_AUDITED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool notice_setup_emit_switch_agreed(ev_out *out, const editorial_switch_agreed *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_SWITCH_AGREED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

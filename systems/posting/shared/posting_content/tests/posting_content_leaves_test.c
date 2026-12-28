@@ -106,6 +106,21 @@ static void t_leaves_when_it_was_handed_over_after_the_day_became_quiet(ctest_t 
     CHECK_EQ_U64(test, leaves_why(0, CHANNELS_OP_SEND), POSTING_STAY_NOT);
 }
 
+static void t_leaves_a_plan_made_after_the_quiet_day_is_younger_than_it(ctest_t *test) {
+    static const unsigned char text[] = "Text";
+    const editorial_post_drafted draft = {.post_id = {8}, .revision = 1, .text_bytes = 4, .channel = LEAVES_CHANNEL, .brand = 1, .lang = {'e', 'n'},
+                                          .origin = EDITORIAL_ORIGIN_PERSON};
+    const editorial_post_scheduled plan = {.post_id = {8}, .due_utc = LEAVES_LATE_EVENING, .revision = 1};
+    const posting_last_look_date *date = &leaves_state.last_look.dates[0];
+    memset(&leaves_state, 0, sizeof leaves_state);
+    posting_content_book_on_draft(&leaves_state, &leaves_head, &draft, (ev_bytes){.bytes = text, .len = 4});
+    posting_content_book_on_sched(&leaves_state, &leaves_head, &plan);
+    leaves_quiet(LEAVES_DAY, true);
+    CHECK(test, date->order > leaves_state.posts[0].order);
+    posting_content_book_on_sched(&leaves_state, &leaves_head, &plan);
+    CHECK(test, date->order < leaves_state.posts[0].order);
+}
+
 static void leaves_live(void) {
     const editorial_pub_live live = {.pub_id = {7}, .live_utc = LEAVES_LATE_EVENING, .person = 3, .channel = LEAVES_CHANNEL,
                                      .actor = EDITORIAL_PUB_ACTOR_PERSON};
@@ -158,6 +173,7 @@ CTEST_SUITE("posting_content_leaves",
             {"while_the_channel_is_enabled_the_last_word_counts", t_leaves_while_the_channel_is_enabled_the_last_word_counts},
             {"unless_its_day_at_the_venue_became_quiet", t_leaves_unless_its_day_at_the_venue_became_quiet},
             {"when_it_was_handed_over_after_the_day_became_quiet", t_leaves_when_it_was_handed_over_after_the_day_became_quiet},
+            {"a_plan_made_after_the_quiet_day_is_younger_than_it", t_leaves_a_plan_made_after_the_quiet_day_is_younger_than_it},
             {"never_again_while_it_is_online", t_leaves_never_again_while_it_is_online},
             {"at_the_ends_of_time", t_leaves_at_the_ends_of_time},
             {"nothing_is_said_about_an_unknown_post", t_leaves_nothing_is_said_about_an_unknown_post})

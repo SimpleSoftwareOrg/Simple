@@ -32,6 +32,7 @@ static void again_desc(ctest_t *test, uint8_t mode) {
     const e2e_chan_spec spec = {.channel = AGAIN_BOT, .mode = mode, .outcome_class = EDITORIAL_CLASS_RECORD_ONLY,
                                 .service = mode == EDITORIAL_MODE_API ? 1 : 0, .flags = AGAIN_CAN_BOTH, .image_max = 4, .name = "chan"};
     CHECK_EQ_I64(test, e2e_set_channel(approval_kit_bench(), &spec), EVSTEP_DONE);
+    if (mode == EDITORIAL_MODE_API) CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), AGAIN_BOT, 1u), EVSTEP_DONE);
 }
 
 static void again_by_hand(ctest_t *test) {

@@ -60,7 +60,7 @@ typedef struct prom_sys_step {
     goes_out_why want;
 } prom_sys_step;
 
-static void prom_sys_channel(ctest_t *test, const prom_sys_chan_spec *spec) {
+static void prom_sys_channel_set(ctest_t *test, const prom_sys_chan_spec *spec) {
     static _Alignas(8) unsigned char room[sizeof(editorial_channel_desc) + 4u];
     const editorial_channel_set item = {.channel = spec->channel, .mode = spec->mode, .enabled = spec->enabled,
                                         .lang_count = 1u, .name_bytes = 4u};
@@ -76,6 +76,12 @@ static void prom_sys_channel(ctest_t *test, const prom_sys_chan_spec *spec) {
     memcpy(room + sizeof item, "chan", 4u);
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room,
                                           (uint32_t)(sizeof item + 4u)), EVSTEP_DONE);
+}
+
+static void prom_sys_channel(ctest_t *test, const prom_sys_chan_spec *spec) {
+    prom_sys_channel_set(test, spec);
+    if (spec->enabled == 0u || spec->mode != EDITORIAL_MODE_API) return;
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), spec->channel, 1u), EVSTEP_DONE);
 }
 
 static void prom_sys_set_limit(ctest_t *test, uint32_t limit_s) {

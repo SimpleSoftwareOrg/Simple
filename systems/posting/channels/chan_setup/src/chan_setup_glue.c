@@ -46,18 +46,55 @@ static void chan_setup_thunk_call_asked(const ev_view *view, const ev_head *head
     chan_setup_on_call_asked(view, head, &event, out);
 }
 
+static void chan_setup_thunk_channel_set(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_channel_set event;
+    memcpy(&event, payload, sizeof event);
+    chan_setup_on_channel_set(view, head, &event, out);
+}
+
+static void chan_setup_thunk_channel_desc(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    editorial_channel_desc event;
+    memcpy(&event, payload, sizeof event);
+    chan_setup_on_channel_desc(view, head, &event, out);
+}
+
+static void chan_setup_thunk_switch_agreed(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                           ev_out *out) {
+    editorial_switch_agreed event;
+    memcpy(&event, payload, sizeof event);
+    chan_setup_on_switch_agreed(view, head, &event, out);
+}
+
 static const ev_emit chan_setup_call_asked_emits[] = {
     {.kind = CHANNELS_SWITCH_SET, .most = 1, .entry = &channels_switch_set_entry},
+    {.kind = CHANNELS_SWITCH_ASKED, .most = 1, .entry = &channels_switch_asked_entry},
     {.kind = CHANNELS_WATCH_CONFIG, .most = 1, .entry = &channels_watch_config_entry},
     {.kind = CHANNELS_WATCH_UNTIL_SET, .most = 1, .entry = &channels_watch_until_set_entry},
     {.kind = CHANNELS_SETUP_AUDITED, .most = 1, .entry = &channels_setup_audited_entry},
     {.kind = CHANNELS_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };
 
+static const ev_emit chan_setup_switch_agreed_emits[] = {
+    {.kind = CHANNELS_SWITCH_SET, .most = 1, .entry = &channels_switch_set_entry},
+    {.kind = CHANNELS_SETUP_AUDITED, .most = 1, .entry = &channels_setup_audited_entry},
+    {.kind = CHANNELS_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
+};
+
+static const ev_emit chan_setup_switch_off_emits[] = {
+    {.kind = CHANNELS_SWITCH_SET, .most = 1, .entry = &channels_switch_set_entry},
+};
+
 static const ev_handler chan_setup_handlers[] = {
     {.kind = CHANNELS_CALL_ASKED, .least = sizeof(call_request), .entry = &call_asked_entry,
      .handle = chan_setup_thunk_call_asked, .emits = chan_setup_call_asked_emits,
      .emit_count = sizeof chan_setup_call_asked_emits / sizeof chan_setup_call_asked_emits[0]},
+    {.kind = EDITORIAL_SWITCH_AGREED, .least = sizeof(editorial_switch_agreed), .entry = &editorial_switch_agreed_entry,
+     .handle = chan_setup_thunk_switch_agreed, .emits = chan_setup_switch_agreed_emits,
+     .emit_count = sizeof chan_setup_switch_agreed_emits / sizeof chan_setup_switch_agreed_emits[0]},
+    {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set), .entry = &editorial_channel_set_entry,
+     .handle = chan_setup_thunk_channel_set, .emits = chan_setup_switch_off_emits, .emit_count = 1},
+    {.kind = EDITORIAL_CHANNEL_DESC, .least = sizeof(editorial_channel_desc), .entry = &editorial_channel_desc_entry,
+     .handle = chan_setup_thunk_channel_desc, .emits = chan_setup_switch_off_emits, .emit_count = 1},
 };
 
 static const ev_fold chan_setup_owners_folds[] = {
@@ -116,6 +153,14 @@ const posting_content_state *chan_setup_read_content(const ev_view *view) {
 
 bool chan_setup_emit_switch_set(ev_out *out, const channels_switch_set *event) {
     unsigned char *payload = ev_reserve(out, CHANNELS_SWITCH_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool chan_setup_emit_switch_asked(ev_out *out, const channels_switch_asked *event) {
+    unsigned char *payload = ev_reserve(out, CHANNELS_SWITCH_ASKED, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);

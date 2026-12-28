@@ -148,7 +148,7 @@ static bool kinds_channel(const char *flags) {
     const int written = snprintf(words, sizeof words,
                                  "\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,\"enabled\":true,"
                                  "\"text_max_chars\":8192,\"image_rule\":1,\"flags\":%s,\"langs\":[\"en\"],\"name\":\"tg_main\"", flags);
-    return written > 0 && (size_t)written < sizeof words && sheet_kit_call(words);
+    return written > 0 && (size_t)written < sizeof words && sheet_kit_call(words) && sheet_kit_switch_on();
 }
 
 static bool kinds_live_event(void) {
