@@ -13,12 +13,13 @@ enum {
     COSTS_USUAL_CAP = 512,
     COSTS_ENTRIES_CAP = 8192,
     COSTS_BILLS_CAP = 1024,
+    COSTS_INCOME_CAP = 64,
     COSTS_PERSONS_CAP = 64
 };
 
 enum { COSTS_FROM_NOTHING = 0, COSTS_FROM_BILL, COSTS_FROM_ENTRY, COSTS_FROM_SHIFTS, COSTS_FROM_USUAL, COSTS_FROM_RATE, COSTS_FROM_UNKNOWN };
 enum { COSTS_WHY_NONE = 0, COSTS_WHY_NOT_KNOWN, COSTS_WHY_NO_RATE, COSTS_WHY_TWO_RATES };
-enum { COSTS_FLAG_GONE = 1, COSTS_FLAG_AFTER_END = 2, COSTS_FLAG_PAY_DIFFERS = 4 };
+enum { COSTS_FLAG_GONE = 1, COSTS_FLAG_AFTER_END = 2, COSTS_FLAG_PAY_DIFFERS = 4, COSTS_FLAG_CREDIT_LOOSE = 8 };
 enum { COSTS_RATE_SILENT = 0, COSTS_RATE_AMOUNT, COSTS_RATE_NONE, COSTS_RATE_END };
 enum { COSTS_SHARES_DONE = 0, COSTS_SHARES_UNKNOWN_WEIGHT, COSTS_SHARES_BAD };
 
@@ -64,6 +65,7 @@ typedef struct costs_book {
     uint32_t n_usual;
     uint32_t n_entries;
     uint32_t n_bills;
+    uint32_t n_income;
     uint32_t n_refused;
     costs_line line[COSTS_LINES_CAP];
     costs_position position[COSTS_POSITIONS_CAP];
@@ -71,6 +73,7 @@ typedef struct costs_book {
     money_costs_usual_set usual[COSTS_USUAL_CAP];
     costs_entry entry[COSTS_ENTRIES_CAP];
     costs_bill bill[COSTS_BILLS_CAP];
+    money_costs_income_vat_set income[COSTS_INCOME_CAP];
 } costs_book;
 
 typedef struct costs_event {
@@ -87,6 +90,22 @@ typedef struct costs_shift {
     bool has_pay;
 } costs_shift;
 
+typedef struct costs_picked {
+    uint32_t entry_from[COSTS_LINES_CAP + 2];
+    uint32_t bill_from[COSTS_LINES_CAP + 2];
+    uint16_t entry[COSTS_ENTRIES_CAP];
+    uint16_t bill[COSTS_BILLS_CAP];
+    uint8_t skipped[COSTS_ENTRIES_CAP];
+    uint8_t wanted[COSTS_BILLS_CAP];
+} costs_picked;
+
+typedef struct costs_income {
+    uint16_t bar_vat;
+    uint16_t door_vat;
+    uint16_t other_vat;
+    uint8_t said;
+} costs_income;
+
 typedef struct costs_around {
     const costs_event *events;
     const costs_shift *shifts;
@@ -95,6 +114,7 @@ typedef struct costs_around {
     int64_t door_net_cents;
     bool door_known;
     bool gone;
+    const costs_picked *picked;
 } costs_around;
 
 typedef struct costs_place {
@@ -138,11 +158,20 @@ typedef struct costs_weight {
 
 uint8_t costs_weekday(int32_t day);
 costs_rate_answer costs_rate_for(const costs_book *book, uint32_t line, const costs_when *when);
-bool costs_rate_reaches(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
+bool costs_rate_reaches(const costs_book *book, uint32_t line, const costs_when *when);
+uint32_t costs_ended_by(const costs_book *book, uint32_t line, int32_t day);
+bool costs_line_ended(const costs_book *book, uint32_t line, int32_t day);
 int32_t costs_rate_later_than(const costs_book *book, uint32_t line, const uint8_t series[MONEY_COSTS_ID_BYTES], int32_t day);
 bool costs_comes_once(const costs_book *book, uint32_t line);
 bool costs_below_result(const costs_line *line);
 bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day);
+costs_income costs_income_vat(const costs_book *book, int32_t day);
+void costs_pick(const costs_book *book, int32_t first_day, int32_t last_day, costs_picked *picked);
+const money_costs_bill_row *costs_billed_in(const costs_book *book, const costs_picked *picked, const costs_place *place,
+                                            uint32_t *fact);
+const costs_entry *costs_entered_in(const costs_book *book, const costs_picked *picked, const costs_place *place);
+bool costs_other_part_in(const costs_book *book, const costs_picked *picked, const costs_place *place);
+bool costs_credit_loose(const costs_book *book, uint32_t fact);
 bool costs_line_has_position(const costs_book *book, uint32_t line, int32_t day);
 uint32_t costs_position_owner(const costs_book *book, uint8_t position, int32_t day);
 uint32_t costs_position_taken(const costs_book *book, uint32_t line, uint8_t position, int32_t since_day);

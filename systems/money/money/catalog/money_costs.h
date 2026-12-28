@@ -18,7 +18,11 @@ enum {
     MONEY_COSTS_CENTS_MAX = 1000000000,
     MONEY_COSTS_NUMBER_MAX = 1000000,
     MONEY_COSTS_VAT_MAX = 10000,
-    MONEY_COSTS_QUARTERS = 4
+    MONEY_COSTS_QUARTERS = 4,
+    MONEY_COSTS_INCOME_BAR = 1,
+    MONEY_COSTS_INCOME_DOOR = 2,
+    MONEY_COSTS_INCOME_OTHER = 4,
+    MONEY_COSTS_INCOME_ALL = 7
 };
 
 enum {
@@ -32,6 +36,7 @@ enum {
 enum { MONEY_COSTS_IS_COST = 1, MONEY_COSTS_IS_SET_ASIDE = 2, MONEY_COSTS_IS_INVESTMENT = 3, MONEY_COSTS_IS_ONCE = 4 };
 enum { MONEY_COSTS_POSITION_IS_SET = 1, MONEY_COSTS_POSITION_IS_ENDED = 2 };
 enum { MONEY_COSTS_RATE_IS_SET = 1, MONEY_COSTS_RATE_IS_WITHDRAWN = 2, MONEY_COSTS_RATE_IS_ENDED = 3 };
+enum { MONEY_COSTS_INCOME_VAT_IS_SET = 1, MONEY_COSTS_INCOME_VAT_IS_WITHDRAWN = 2 };
 enum { MONEY_COSTS_USUAL_IS_SET = 1, MONEY_COSTS_USUAL_IS_WITHDRAWN = 2 };
 enum { MONEY_COSTS_ENTRY_ESTIMATED = 1, MONEY_COSTS_ENTRY_REAL = 2, MONEY_COSTS_ENTRY_TAKEN_BACK = 3 };
 enum { MONEY_COSTS_PAID_UNSAID = 0, MONEY_COSTS_PAID_CASH = 1, MONEY_COSTS_PAID_BANK = 2 };
@@ -45,7 +50,8 @@ enum {
     MONEY_COSTS_USUAL_SET_BYTES = 48,
     MONEY_COSTS_ENTRY_SET_BYTES = 56,
     MONEY_COSTS_BILL_SET_BYTES = 232,
-    MONEY_COSTS_BILL_WITHDRAWN_BYTES = 24
+    MONEY_COSTS_BILL_WITHDRAWN_BYTES = 24,
+    MONEY_COSTS_INCOME_VAT_SET_BYTES = 24
 };
 
 typedef struct money_costs_bill_row {
@@ -139,7 +145,7 @@ typedef struct money_costs_bill_set {
     int64_t net_cents;
     uint16_t count;
     uint16_t reason_bytes;
-    uint32_t reserved;
+    uint32_t credits;
     char reason[MONEY_COSTS_REASON_MAX];
 } money_costs_bill_set;
 
@@ -151,6 +157,18 @@ typedef struct money_costs_bill_withdrawn {
     uint16_t reason_bytes;
     uint8_t reserved[6];
 } money_costs_bill_withdrawn;
+
+typedef struct money_costs_income_vat_set {
+    uint32_t fact;
+    uint32_t person;
+    int32_t since_day;
+    uint32_t replaces;
+    uint16_t bar_vat;
+    uint16_t door_vat;
+    uint16_t other_vat;
+    uint8_t state;
+    uint8_t said;
+} money_costs_income_vat_set;
 
 _Static_assert(sizeof(money_costs_bill_row) == MONEY_COSTS_ROW_BYTES, "a row of a bill is 32 bytes");
 _Static_assert(offsetof(money_costs_bill_row, event) == 8, "money_costs_bill_row.event is at 8");
@@ -176,6 +194,9 @@ _Static_assert(offsetof(money_costs_bill_set, net_cents) == 16, "money_costs_bil
 _Static_assert(offsetof(money_costs_bill_set, reason) == 32, "money_costs_bill_set.reason is at 32");
 _Static_assert(sizeof(money_costs_bill_withdrawn) == MONEY_COSTS_BILL_WITHDRAWN_BYTES, "money.costs_bill_withdrawn is 24 bytes");
 _Static_assert(offsetof(money_costs_bill_withdrawn, reason_bytes) == 16, "money_costs_bill_withdrawn.reason_bytes is at 16");
+_Static_assert(sizeof(money_costs_income_vat_set) == MONEY_COSTS_INCOME_VAT_SET_BYTES, "money.costs_income_vat_set is 24 bytes");
+_Static_assert(offsetof(money_costs_income_vat_set, bar_vat) == 16, "money_costs_income_vat_set.bar_vat is at 16");
+_Static_assert(offsetof(money_costs_income_vat_set, state) == 22, "money_costs_income_vat_set.state is at 22");
 
 extern const ev_entry money_costs_line_added_entry;
 extern const ev_entry money_costs_line_renamed_entry;
@@ -185,5 +206,6 @@ extern const ev_entry money_costs_usual_set_entry;
 extern const ev_entry money_costs_entry_set_entry;
 extern const ev_entry money_costs_bill_set_entry;
 extern const ev_entry money_costs_bill_withdrawn_entry;
+extern const ev_entry money_costs_income_vat_set_entry;
 
 #endif

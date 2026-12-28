@@ -207,9 +207,10 @@ static void t_a_gone_night_counts_what_is_real_and_no_estimate(ctest_t *test) {
 static void t_taken_back_and_replaced_entries_do_not_return(ctest_t *test) {
     uint32_t line = rated_line(MONEY_COSTS_PER_NIGHT, 1100);
     uint32_t first = kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_THURSDAY, .cents = 700});
-    kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_FRIDAY, .replaces = first, .cents = 800});
+    uint32_t second = kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_FRIDAY, .replaces = first, .cents = 800});
     CHECK_EQ_U64(test, on_night(line, KIT_THURSDAY).from, COSTS_FROM_RATE);
-    kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_FRIDAY, .state = MONEY_COSTS_ENTRY_TAKEN_BACK});
+    kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_FRIDAY, .replaces = second,
+                                      .state = MONEY_COSTS_ENTRY_TAKEN_BACK});
     CHECK_EQ_U64(test, on_night(line, KIT_FRIDAY).from, COSTS_FROM_RATE);
 }
 

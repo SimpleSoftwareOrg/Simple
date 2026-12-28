@@ -29,9 +29,38 @@ static const money_costs_bill_row *row_for(const costs_bill *bill, const costs_p
     return NULL;
 }
 
-const money_costs_bill_row *costs_billed(const costs_book *book, const costs_place *place, uint32_t *fact) {
-    for (uint32_t index = stored_bills(book); index > 0; index--) {
-        const costs_bill *bill = &book->bill[index - 1];
+typedef struct said_span {
+    uint32_t from;
+    uint32_t upto;
+} said_span;
+
+static said_span span_of(const uint32_t *starts, uint32_t line, uint32_t stored) {
+    if (starts == NULL) return (said_span){.from = 0, .upto = stored};
+    if (line > COSTS_LINES_CAP) return (said_span){.from = 0, .upto = 0};
+    return (said_span){.from = starts[line], .upto = starts[line + 1]};
+}
+
+static const costs_bill *bill_at(const costs_book *book, const costs_picked *picked, uint32_t index) {
+    return &book->bill[picked == NULL ? index : picked->bill[index]];
+}
+
+static const costs_entry *entry_at(const costs_book *book, const costs_picked *picked, uint32_t index) {
+    return &book->entry[picked == NULL ? index : picked->entry[index]];
+}
+
+static said_span bills_of(const costs_book *book, const costs_picked *picked, uint32_t line) {
+    return span_of(picked == NULL ? NULL : picked->bill_from, line, stored_bills(book));
+}
+
+static said_span entries_of(const costs_book *book, const costs_picked *picked, uint32_t line) {
+    return span_of(picked == NULL ? NULL : picked->entry_from, line, stored_entries(book));
+}
+
+const money_costs_bill_row *costs_billed_in(const costs_book *book, const costs_picked *picked, const costs_place *place,
+                                            uint32_t *fact) {
+    said_span span = bills_of(book, picked, place->line);
+    for (uint32_t index = span.upto; index > span.from; index--) {
+        const costs_bill *bill = bill_at(book, picked, index - 1);
         const money_costs_bill_row *row;
         if (bill->said.line != place->line || bill->withdrawn_by != 0) continue;
         row = row_for(bill, place);
@@ -42,6 +71,10 @@ const money_costs_bill_row *costs_billed(const costs_book *book, const costs_pla
     return NULL;
 }
 
+const money_costs_bill_row *costs_billed(const costs_book *book, const costs_place *place, uint32_t *fact) {
+    return costs_billed_in(book, NULL, place, fact);
+}
+
 static bool entry_replaced(const costs_book *book, const money_costs_entry_set *entry) {
     for (uint32_t index = 0; index < stored_entries(book); index++) {
         const money_costs_entry_set *other = &book->entry[index].said;
@@ -50,39 +83,73 @@ static bool entry_replaced(const costs_book *book, const money_costs_entry_set *
     return false;
 }
 
-const costs_entry *costs_entered(const costs_book *book, const costs_place *place) {
-    for (uint32_t index = stored_entries(book); index > 0; index--) {
-        const money_costs_entry_set *entry = &book->entry[index - 1].said;
-        if (entry->line != place->line || entry->part != place->part) continue;
-        if (!covers(place->event, place->day, entry->event, entry->day)) continue;
-        if (entry_replaced(book, entry)) continue;
-        return entry->state == MONEY_COSTS_ENTRY_TAKEN_BACK ? NULL : &book->entry[index - 1];
+static bool entry_at_place(const money_costs_entry_set *entry, const costs_place *place) {
+    if (entry->line != place->line || entry->part != place->part) return false;
+    return covers(place->event, place->day, entry->event, entry->day);
+}
+
+const costs_entry *costs_entered_in(const costs_book *book, const costs_picked *picked, const costs_place *place) {
+    said_span span = entries_of(book, picked, place->line);
+    for (uint32_t index = span.upto; index > span.from; index--) {
+        const costs_entry *entry = entry_at(book, picked, index - 1);
+        if (!entry_at_place(&entry->said, place)) continue;
+        if (picked == NULL && entry_replaced(book, &entry->said)) continue;
+        return entry->said.state == MONEY_COSTS_ENTRY_TAKEN_BACK ? NULL : entry;
     }
     return NULL;
 }
 
-static bool other_bill(const costs_book *book, const costs_place *place) {
-    for (uint32_t index = 0; index < stored_bills(book); index++) {
-        const costs_bill *bill = &book->bill[index];
-        if (bill->said.line != place->line || bill->withdrawn_by != 0) continue;
-        for (uint32_t row_at = 0; row_at < rows_of(bill); row_at++) {
-            const money_costs_bill_row *row = &bill->rows[row_at];
-            if (row->part != 0 && covers(place->event, place->day, row->event, row->day)) return true;
-        }
+const costs_entry *costs_entered(const costs_book *book, const costs_place *place) {
+    return costs_entered_in(book, NULL, place);
+}
+
+static bool bill_names_another_part(const costs_bill *bill, const costs_place *place) {
+    for (uint32_t index = 0; index < rows_of(bill); index++) {
+        const money_costs_bill_row *row = &bill->rows[index];
+        if (row->part != 0 && covers(place->event, place->day, row->event, row->day)) return true;
     }
     return false;
 }
 
-bool costs_other_part(const costs_book *book, const costs_place *place) {
+static bool other_bill(const costs_book *book, const costs_picked *picked, const costs_place *place) {
+    said_span span = bills_of(book, picked, place->line);
+    for (uint32_t index = span.from; index < span.upto; index++) {
+        const costs_bill *bill = bill_at(book, picked, index);
+        if (bill->said.line != place->line || bill->withdrawn_by != 0) continue;
+        if (bill_names_another_part(bill, place)) return true;
+    }
+    return false;
+}
+
+bool costs_other_part_in(const costs_book *book, const costs_picked *picked, const costs_place *place) {
+    said_span span = entries_of(book, picked, place->line);
     costs_place other = *place;
-    for (uint32_t index = 0; index < stored_entries(book); index++) {
-        const money_costs_entry_set *entry = &book->entry[index].said;
+    for (uint32_t index = span.from; index < span.upto; index++) {
+        const money_costs_entry_set *entry = &entry_at(book, picked, index)->said;
         if (entry->line != place->line || entry->part == 0) continue;
         if (!covers(place->event, place->day, entry->event, entry->day)) continue;
         other.part = entry->part;
-        if (costs_entered(book, &other) != NULL) return true;
+        if (costs_entered_in(book, picked, &other) != NULL) return true;
     }
-    return other_bill(book, place);
+    return other_bill(book, picked, place);
+}
+
+bool costs_other_part(const costs_book *book, const costs_place *place) {
+    return costs_other_part_in(book, NULL, place);
+}
+
+static const costs_bill *bill_of_fact(const costs_book *book, uint32_t fact) {
+    for (uint32_t index = 0; index < stored_bills(book); index++)
+        if (book->bill[index].said.fact == fact) return &book->bill[index];
+    return NULL;
+}
+
+bool costs_credit_loose(const costs_book *book, uint32_t fact) {
+    const costs_bill *credit = bill_of_fact(book, fact);
+    const costs_bill *bill;
+    if (credit == NULL || credit->said.credits == 0) return false;
+    bill = bill_of_fact(book, credit->said.credits);
+    return bill != NULL && bill->withdrawn_by != 0;
 }
 
 uint32_t costs_bill_twice(const money_costs_bill_row *rows, uint32_t count) {

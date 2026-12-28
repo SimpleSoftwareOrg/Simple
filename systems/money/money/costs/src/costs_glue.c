@@ -63,6 +63,12 @@ static void costs_book_thunk_bill_withdrawn(void *state, const ev_head *head, co
     costs_book_on_bill_withdrawn(state, head, &event, tail);
 }
 
+static void costs_book_thunk_income_vat_set(void *state, const ev_head *head, const unsigned char *payload) {
+    money_costs_income_vat_set event;
+    memcpy(&event, payload, sizeof event);
+    costs_book_on_income_vat_set(state, head, &event);
+}
+
 static const ev_fold costs_book_folds[] = {
     {.kind = MONEY_COSTS_LINE_ADDED, .least = sizeof(money_costs_line_added), .entry = &money_costs_line_added_entry,
      .fold = costs_book_thunk_line_added},
@@ -80,6 +86,8 @@ static const ev_fold costs_book_folds[] = {
      .fold = costs_book_thunk_bill_set},
     {.kind = MONEY_COSTS_BILL_WITHDRAWN, .least = sizeof(money_costs_bill_withdrawn), .entry = &money_costs_bill_withdrawn_entry,
      .fold = costs_book_thunk_bill_withdrawn},
+    {.kind = MONEY_COSTS_INCOME_VAT_SET, .least = sizeof(money_costs_income_vat_set),
+     .entry = &money_costs_income_vat_set_entry, .fold = costs_book_thunk_income_vat_set},
 };
 
 static const ev_selector costs_selectors[] = {

@@ -76,6 +76,7 @@ uint32_t kit_rate_said(costs_book *book, kit_rate said);
 uint32_t kit_position(costs_book *book, uint32_t line, int32_t since, uint8_t state);
 uint32_t kit_usual(costs_book *book, uint32_t line, uint8_t series, uint32_t people);
 uint32_t kit_usual_on(costs_book *book, uint32_t line, const kit_crew *crew);
+uint32_t kit_income(costs_book *book, int32_t since, uint16_t door, uint32_t replaces);
 uint32_t kit_entry_said(costs_book *book, kit_entry said);
 uint32_t kit_bill(costs_book *book, uint32_t line, const money_costs_bill_row *rows, uint16_t count);
 void kit_withdraw(costs_book *book, uint32_t line, uint32_t bill);

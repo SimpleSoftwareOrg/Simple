@@ -119,6 +119,31 @@ void costs_book_on_rate_set(costs_book *book, const ev_head *head, const money_c
     touch(book, said->line, said->fact);
 }
 
+static bool income_said_holds(const money_costs_income_vat_set *said) {
+    if (said->said == 0 || said->said > MONEY_COSTS_INCOME_ALL) return false;
+    if ((said->said & MONEY_COSTS_INCOME_BAR) == 0 && said->bar_vat != 0) return false;
+    if ((said->said & MONEY_COSTS_INCOME_DOOR) == 0 && said->door_vat != 0) return false;
+    return (said->said & MONEY_COSTS_INCOME_OTHER) != 0 || said->other_vat == 0;
+}
+
+static bool income_holds(const money_costs_income_vat_set *said) {
+    bool state = said->state == MONEY_COSTS_INCOME_VAT_IS_SET || said->state == MONEY_COSTS_INCOME_VAT_IS_WITHDRAWN;
+    bool bar = said->bar_vat <= MONEY_COSTS_VAT_MAX && said->door_vat <= MONEY_COSTS_VAT_MAX;
+    bool sized = bar && said->other_vat <= MONEY_COSTS_VAT_MAX;
+    return state && sized && income_said_holds(said) && day_holds(said->since_day);
+}
+
+void costs_book_on_income_vat_set(costs_book *book, const ev_head *head, const money_costs_income_vat_set *said) {
+    (void)head;
+    if (!numbered(book, said->fact) || !income_holds(said) || book->n_income >= COSTS_INCOME_CAP) {
+        refuse(book);
+        return;
+    }
+    book->income[book->n_income] = *said;
+    book->n_income++;
+    book->last_fact = said->fact;
+}
+
 void costs_book_on_usual_set(costs_book *book, const ev_head *head, const money_costs_usual_set *said) {
     (void)head;
     bool state = said->state == MONEY_COSTS_USUAL_IS_SET || said->state == MONEY_COSTS_USUAL_IS_WITHDRAWN;
@@ -140,11 +165,19 @@ static bool entry_holds(const money_costs_entry_set *said) {
            said->paid <= MONEY_COSTS_PAID_BANK;
 }
 
+static bool names_the_one_it_follows(const costs_book *book, const money_costs_entry_set *said) {
+    costs_place place = {.line = said->line, .day = said->day, .part = said->part};
+    const costs_entry *standing;
+    memcpy(place.event, said->event, sizeof place.event);
+    standing = costs_entered(book, &place);
+    return standing == NULL || standing->said.fact == said->replaces;
+}
+
 void costs_book_on_entry_set(costs_book *book, const ev_head *head, const money_costs_entry_set *said, ev_bytes reason) {
     (void)head;
     costs_entry *entry;
     if (!fits(book, said->fact, said->line) || !entry_holds(said) || !reason_holds(said->reason_bytes, reason) ||
-        book->n_entries >= COSTS_ENTRIES_CAP) {
+        !names_the_one_it_follows(book, said) || book->n_entries >= COSTS_ENTRIES_CAP) {
         refuse(book);
         return;
     }
@@ -174,20 +207,30 @@ static bool bill_rows_hold(const money_costs_bill_set *said, ev_bytes rows) {
     return true;
 }
 
+static bool shares_hold(const money_costs_bill_set *said, const money_costs_bill_row *rows) {
+    int64_t sum = 0;
+    for (uint32_t index = 0; index < said->count; index++) sum += rows[index].cents;
+    return sum == said->net_cents && costs_bill_twice(rows, said->count) == said->count;
+}
+
 void costs_book_on_bill_set(costs_book *book, const ev_head *head, const money_costs_bill_set *said, ev_bytes rows) {
     (void)head;
     costs_bill *bill;
     if (!fits(book, said->fact, said->line) || !cents_hold(said->net_cents) || !bill_reason_holds(said) ||
-        !bill_rows_hold(said, rows) || book->n_bills >= COSTS_BILLS_CAP) {
+        !bill_rows_hold(said, rows) || said->credits > MONEY_COSTS_FACT_MAX || book->n_bills >= COSTS_BILLS_CAP) {
         refuse(book);
         return;
     }
     bill = &book->bill[book->n_bills];
+    memset(bill->rows, 0, sizeof bill->rows);
+    memcpy(bill->rows, rows.bytes, rows.len);
+    if (!shares_hold(said, bill->rows)) {
+        refuse(book);
+        return;
+    }
     book->n_bills++;
     bill->said = *said;
     bill->withdrawn_by = 0;
-    memset(bill->rows, 0, sizeof bill->rows);
-    memcpy(bill->rows, rows.bytes, rows.len);
     touch(book, said->line, said->fact);
 }
 

@@ -6,7 +6,7 @@
 
 #include "systems/money/money/costs/tests/costs_kit.h"
 
-enum { FUZZ_PAYLOAD = 2304, FUZZ_HEADER = 3, FUZZ_FOLDS = 8, FUZZ_LINES = 3, FUZZ_PARTS = 3, FUZZ_DAYS = 4 };
+enum { FUZZ_PAYLOAD = 2304, FUZZ_HEADER = 3, FUZZ_FOLDS = 9, FUZZ_LINES = 3, FUZZ_PARTS = 3, FUZZ_DAYS = 4 };
 
 static costs_book book;
 static unsigned char payload[FUZZ_PAYLOAD];
@@ -42,6 +42,7 @@ static size_t apply_one(const uint8_t *data, size_t size) {
 
 static void require_counts(void) {
     require(book.n_lines <= COSTS_LINES_CAP && book.n_positions <= COSTS_POSITIONS_CAP && book.n_rates <= COSTS_RATES_CAP);
+    require(book.n_income <= COSTS_INCOME_CAP);
     require(book.n_usual <= COSTS_USUAL_CAP && book.n_entries <= COSTS_ENTRIES_CAP && book.n_bills <= COSTS_BILLS_CAP);
 }
 
@@ -55,7 +56,7 @@ static bool month_has_a_sum(const costs_place *place, const costs_around *around
     costs_when when = {.day = place->day};
     if (place->part != 0 || around->gone || place->line == 0 || place->line > book.n_lines) return false;
     if (book.line[place->line - 1].how != MONEY_COSTS_PER_MONTH || costs_comes_once(&book, place->line)) return false;
-    if (costs_other_part(&book, place) || !costs_rate_reaches(&book, place->line, when.series, place->day)) return false;
+    if (costs_other_part(&book, place) || !costs_rate_reaches(&book, place->line, &when)) return false;
     return costs_rate_for(&book, place->line, &when).kind == COSTS_RATE_AMOUNT;
 }
 
@@ -79,6 +80,18 @@ static void require_answer(const costs_place *place, const costs_around *around,
     require(!month_has_a_sum(place, around) || said_from(source->from) || source->from == COSTS_FROM_RATE);
 }
 
+static void require_picked(const costs_place *place, const costs_around *around, const costs_source *source) {
+    static costs_picked picked;
+    static costs_around with;
+    costs_source again;
+    with = *around;
+    costs_pick(&book, place->day, place->day, &picked);
+    with.picked = &picked;
+    again = costs_source_of(&book, place, &with);
+    require(again.from == source->from && again.cents == source->cents && again.why == source->why);
+    require(again.flags == source->flags && again.counted == source->counted);
+}
+
 static void require_source(const costs_place *place, const costs_around *around) {
     costs_source first = costs_source_of(&book, place, around);
     costs_source second = costs_source_of(&book, place, around);
@@ -86,12 +99,13 @@ static void require_source(const costs_place *place, const costs_around *around)
     require((first.cents >= 0 || first.vat_cents <= 0) && (first.cents <= 0 || first.vat_cents >= 0));
     require_shape(place, &first);
     require_said(place, &first);
+    require_picked(place, around, &first);
     require_answer(place, around, &first);
 }
 
 static void require_places(void) {
     static const int32_t days[FUZZ_DAYS] = {MONEY_NIGHT_MIN, KIT_THURSDAY, KIT_FRIDAY, MONEY_NIGHT_MAX};
-    kit_night night;
+    static kit_night night;
     kit_night_clear(&night);
     kit_night_event(&night, 1, 2);
     kit_night_shift(&night, 1, 9, INT64_MAX);

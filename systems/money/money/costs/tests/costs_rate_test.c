@@ -74,13 +74,14 @@ static void t_friday_and_saturday_have_their_own_crew(ctest_t *test) {
     CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).why, COSTS_WHY_NOT_KNOWN);
 }
 
-static void t_two_events_need_both_usual_numbers(ctest_t *test) {
+static void t_an_unsaid_event_counts_the_rate_once(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
     rate_from(line, KIT_DECEMBER_FIRST, 1100);
     kit_night_event(&night, 1, 5);
     kit_night_event(&night, 2, 6);
     kit_usual(&book, line, 5, 1);
-    CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).why, COSTS_WHY_NOT_KNOWN);
+    CHECK_EQ_U64(test, source_on(line, KIT_THURSDAY).from, COSTS_FROM_RATE);
+    CHECK_EQ_I64(test, source_on(line, KIT_THURSDAY).cents, 1100);
     kit_usual(&book, line, 6, 0);
     CHECK_EQ_I64(test, source_on(line, KIT_THURSDAY).cents, 1100);
 }
@@ -179,13 +180,30 @@ static void t_a_cost_that_comes_once_is_never_proposed(ctest_t *test) {
     CHECK(test, !costs_below_result(&book.line[line - 1]));
 }
 
+static void t_the_vat_of_the_income_holds_from_its_day_until_replaced(ctest_t *test) {
+    uint32_t first;
+    kit_fresh(&book);
+    CHECK(test, costs_income_vat(&book, KIT_THURSDAY).said == 0);
+    first = kit_income(&book, KIT_DECEMBER_FIRST, 1900, 0);
+    CHECK(test, costs_income_vat(&book, KIT_NOVEMBER_THURSDAY).said == 0);
+    CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).door_vat, 1900);
+    CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).bar_vat, 900);
+    kit_income(&book, KIT_FRIDAY, 700, 0);
+    CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).door_vat, 1900);
+    CHECK_EQ_U64(test, costs_income_vat(&book, KIT_SATURDAY).door_vat, 700);
+    CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).said, MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR);
+    kit_income(&book, KIT_DECEMBER_FIRST, 500, first);
+    CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).door_vat, 500);
+}
+
 CTEST_SUITE("costs_rate",
+            {"the_vat_of_the_income_holds_from_its_day_until_replaced", t_the_vat_of_the_income_holds_from_its_day_until_replaced},
             {"a_month_has_its_rate_from_the_start_day_until_the_end", t_a_month_has_its_rate_from_the_start_day_until_the_end},
             {"a_month_about_gives_way_to_bill_and_entry", t_a_month_about_gives_way_to_bill_and_entry},
             {"nobody_costs_nothing_with_and_without_a_rate", t_nobody_costs_nothing_with_and_without_a_rate},
             {"a_number_without_a_rate_has_no_rate", t_a_number_without_a_rate_has_no_rate},
             {"friday_and_saturday_have_their_own_crew", t_friday_and_saturday_have_their_own_crew},
-            {"two_events_need_both_usual_numbers", t_two_events_need_both_usual_numbers},
+            {"an_unsaid_event_counts_the_rate_once", t_an_unsaid_event_counts_the_rate_once},
             {"a_rate_alone_counts_a_night_once_unless_nobody", t_a_rate_alone_counts_a_night_once_unless_nobody},
             {"a_share_of_the_door_is_rounded_and_needs_the_door", t_a_share_of_the_door_is_rounded_and_needs_the_door},
             {"what_was_paid_replaces_a_share_also_above_the_door", t_what_was_paid_replaces_a_share_also_above_the_door},

@@ -30,7 +30,7 @@ bool costs_below_result(const costs_line *line) {
 
 bool costs_position_holds(const costs_book *book, uint32_t line, uint8_t position, int32_t day) {
     const costs_position *said = position_said(book, line, position, day);
-    if (costs_comes_once(book, line)) return false;
+    if (costs_comes_once(book, line) || costs_line_ended(book, line, day)) return false;
     return said != NULL && said->state == MONEY_COSTS_POSITION_IS_SET;
 }
 

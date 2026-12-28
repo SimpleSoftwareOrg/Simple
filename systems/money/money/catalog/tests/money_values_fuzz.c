@@ -9,14 +9,14 @@
 #include "systems/money/money/catalog/money_catalog.h"
 
 enum {
-    OWN_ENTRIES = 34,
+    OWN_ENTRIES = 35,
     FIRST_OWN = 23,
     LIBRARY_ENTRIES = 5,
     PAYLOAD_CAP = 4300,
     HEADER_BYTES = 2,
     SPAN_MAX = 2,
     MODEL_ROWS_MAX = 64,
-    RANGE_ROWS = 184,
+    RANGE_ROWS = 193,
     FIGURES_ENTRY = 7,
     HOURS_OFFSET = 6,
     HOUR_BYTES = 8,
@@ -72,8 +72,9 @@ static const shape shapes[OWN_ENTRIES] = {
     {104, 200, {{45, 3}, {0, 0}}, {{22, 2}, {0, 0}}},
     {48, 0, {{42, 6}, {0, 0}}, {{0, 0}, {0, 0}}},
     {56, 200, {{0, 0}, {0, 0}}, {{50, 2}, {0, 0}}},
-    {232, 1984, {{28, 4}, {0, 0}}, {{0, 0}, {0, 0}}},
-    {24, 200, {{18, 6}, {0, 0}}, {{16, 2}, {0, 0}}}
+    {232, 1984, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}},
+    {24, 200, {{18, 6}, {0, 0}}, {{16, 2}, {0, 0}}},
+    {24, 0, {{0, 0}, {0, 0}}, {{0, 0}, {0, 0}}}
 };
 
 static const range_row ranges[RANGE_ROWS] = {
@@ -170,10 +171,19 @@ static const range_row ranges[RANGE_ROWS] = {
     {32, 16, 8, 1, true, -1000000000, 1000000000},
     {32, 24, 2, 1, false, 1, 62},
     {32, 26, 2, 1, false, 0, 200},
+    {32, 28, 4, 1, false, 0, 2147483647},
     {33, 0, 4, 1, false, 1, 2147483647},
     {33, 4, 4, 1, false, 1, 65535},
     {33, 12, 4, 1, false, 1, 2147483647},
-    {33, 16, 2, 1, false, 0, 200}
+    {33, 16, 2, 1, false, 0, 200},
+    {34, 0, 4, 1, false, 1, 2147483647},
+    {34, 8, 4, 1, true, 10957, 47481},
+    {34, 12, 4, 1, false, 0, 2147483647},
+    {34, 16, 2, 1, false, 0, 10000},
+    {34, 18, 2, 1, false, 0, 10000},
+    {34, 20, 2, 1, false, 0, 10000},
+    {34, 22, 1, 1, false, 1, 2},
+    {34, 23, 1, 1, false, 1, 7}
 };
 
 static unsigned char buffer[PAYLOAD_CAP];

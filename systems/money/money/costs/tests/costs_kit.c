@@ -60,6 +60,15 @@ uint32_t kit_usual(costs_book *book, uint32_t line, uint8_t series, uint32_t peo
     return kit_usual_on(book, line, &(kit_crew){series, KIT_EVERY_DAY, people});
 }
 
+uint32_t kit_income(costs_book *book, int32_t since, uint16_t door, uint32_t replaces) {
+    money_costs_income_vat_set said = {.fact = book->last_fact + 1, .since_day = since, .replaces = replaces,
+                                       .bar_vat = 900, .door_vat = door,
+                                       .said = MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR,
+                                       .state = MONEY_COSTS_INCOME_VAT_IS_SET};
+    costs_book_on_income_vat_set(book, &kit_head, &said);
+    return said.fact;
+}
+
 uint32_t kit_entry_said(costs_book *book, kit_entry said) {
     money_costs_entry_set fact = {.fact = book->last_fact + 1, .line = said.line, .day = said.day, .replaces = said.replaces,
                                   .amount_cents = said.cents, .part = said.part, .vat = said.vat,

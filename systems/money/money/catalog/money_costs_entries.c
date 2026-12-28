@@ -168,7 +168,8 @@ static const ev_field money_costs_bill_set_fields[] = {
      .bounded = true, .low = 1, .high = MONEY_COSTS_ROWS_MAX},
     {.name = "reason_bytes", .scalar = EV_U16, .offset = offsetof(money_costs_bill_set, reason_bytes), .count = 1,
      .bounded = true, .low = 0, .high = MONEY_COSTS_REASON_MAX},
-    {.name = "reserved", .scalar = EV_U32, .role = EV_RESERVED, .offset = offsetof(money_costs_bill_set, reserved), .count = 1},
+    {.name = "credits", .scalar = EV_U32, .offset = offsetof(money_costs_bill_set, credits), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_FACT_MAX},
     {.name = "reason", .scalar = EV_CHAR, .offset = offsetof(money_costs_bill_set, reason), .count = MONEY_COSTS_REASON_MAX},
 };
 
@@ -196,3 +197,27 @@ const ev_entry money_costs_bill_withdrawn_entry = {
     .name = "money.costs_bill_withdrawn", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(money_costs_bill_withdrawn),
     .fields = money_costs_bill_withdrawn_fields, .field_count = sizeof money_costs_bill_withdrawn_fields / sizeof money_costs_bill_withdrawn_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = MONEY_COSTS_REASON_MAX};
+
+static const ev_field money_costs_income_vat_set_fields[] = {
+    {.name = "fact", .scalar = EV_U32, .offset = offsetof(money_costs_income_vat_set, fact), .count = 1,
+     .bounded = true, .low = 1, .high = MONEY_COSTS_FACT_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(money_costs_income_vat_set, person), .count = 1},
+    {.name = "since_day", .scalar = EV_I32, .offset = offsetof(money_costs_income_vat_set, since_day), .count = 1,
+     .bounded = true, .low = MONEY_NIGHT_MIN, .high = MONEY_NIGHT_MAX},
+    {.name = "replaces", .scalar = EV_U32, .offset = offsetof(money_costs_income_vat_set, replaces), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_FACT_MAX},
+    {.name = "bar_vat", .scalar = EV_U16, .offset = offsetof(money_costs_income_vat_set, bar_vat), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_VAT_MAX},
+    {.name = "door_vat", .scalar = EV_U16, .offset = offsetof(money_costs_income_vat_set, door_vat), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_VAT_MAX},
+    {.name = "other_vat", .scalar = EV_U16, .offset = offsetof(money_costs_income_vat_set, other_vat), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_VAT_MAX},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(money_costs_income_vat_set, state), .count = 1,
+     .bounded = true, .low = MONEY_COSTS_INCOME_VAT_IS_SET, .high = MONEY_COSTS_INCOME_VAT_IS_WITHDRAWN},
+    {.name = "said", .scalar = EV_U8, .offset = offsetof(money_costs_income_vat_set, said), .count = 1,
+     .bounded = true, .low = 1, .high = MONEY_COSTS_INCOME_ALL},
+};
+
+const ev_entry money_costs_income_vat_set_entry = {
+    .name = "money.costs_income_vat_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(money_costs_income_vat_set),
+    .fields = money_costs_income_vat_set_fields, .field_count = sizeof money_costs_income_vat_set_fields / sizeof money_costs_income_vat_set_fields[0]};
