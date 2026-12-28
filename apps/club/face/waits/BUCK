@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "waits",
+    srcs = ["src/waits.c"],
+    headers = ["waits.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//lib/view/rows:rows"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "waits_test",
+    srcs = ["tests/waits_test.c"],
+    deps = [
+        ":waits",
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+    ],
+)
+
+c_fuzz(
+    name = "waits_fuzz",
+    srcs = ["tests/waits_fuzz.c"],
+    deps = [
+        ":waits",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+    ],
+)

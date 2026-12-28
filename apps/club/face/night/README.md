@@ -22,7 +22,7 @@ Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
 | `BEFORE_MINE`, `before_mine` in `BEFORE` | `id` (shift id), `text` (`work_words`) | open |
 | `EVENT`, `events` | `id`, `to` (link) | open |
 | `EVENT_HEAD`, `head` in `EVENT` | `title`, `time_words` (0 or 1 row; omitted for the leading event) | open |
-| `FACT`, `facts` in `EVENT` | `text` (known `Line-up: ...`; on `one_night`, also known `Dress: ...` and notes) | open |
+| `FACT`, `facts` in `EVENT` | `label`, `text` (on `tonight`: only known `Line-up`, tickets, `Dress`, `Notes`; on `one_night`: `text` only, unchanged) | open |
 | `LINE_UP_MISS`, `miss` in `EVENT` | `text` (`Line-up missing`, 0 or 1 row when `has_now`, not over, not before today, and starting within 7 days) | open |
 | `BEGINNING`, `about` in `EVENT` | `text` (known `beginning`, 0 or 1 row on `one_night`) | open |
 | `TICKET`, `tickets` in `EVENT` | `id`, `name`, `price_words` | open |
