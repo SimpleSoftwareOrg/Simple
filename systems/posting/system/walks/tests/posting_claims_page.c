@@ -80,6 +80,24 @@ static void page_row_state(const rows_data *data, const rows_table *table, rows_
     }
 }
 
+static void page_row_reason(const rows_data *data, const rows_table *table, rows_place row, claims_page *page) {
+    static const uint16_t shapes[2] = {POSTING_SHEETS_SHAPE_MORE, POSTING_SHEETS_SHAPE_REASON};
+    rows_table inner = *table;
+    rows_data lines = *data;
+    lines.table = &inner;
+    page->reason[0] = '\0';
+    for (uint32_t index = 0u; index < 2u; index++) {
+        rows_place line = {row.start, row.start};
+        inner.shape = shapes[index];
+        while (rows_data_next(&lines, &line) && line.start < row.end) {
+            core_str_t cell = rows_data_text(&lines, line, core_str_from_cstr("id"), page_digits);
+            if (!core_str_eq(cell, core_str_from_cstr("reason"))) continue;
+            cell = rows_data_text(&lines, line, core_str_from_cstr("text"), page_digits);
+            (void)snprintf(page->reason, sizeof page->reason, "%.*s", (int)cell.len, cell.ptr == NULL ? "" : cell.ptr);
+        }
+    }
+}
+
 static void page_row_in(const posting_view_sheet_ask *ask, const posting_sheets_page *sheet, claims_page *page) {
     static const rows_table *const tables[PAGE_LISTS] = {&posting_sheets_waiting_table, &posting_sheets_planned_table, &posting_sheets_not_sent_table};
     static const char *const words[PAGE_LISTS] = {NULL, "planned", "not_sent"};
@@ -96,7 +114,9 @@ static void page_row_in(const posting_view_sheet_ask *ask, const posting_sheets_
         page->rows = rows > page->rows ? rows : page->rows;
         cell = words[ask->list] != NULL ? core_str_from_cstr(words[ask->list]) : rows_data_text(&data, place, core_str_from_cstr("state"), page_digits);
         (void)snprintf(page->row, sizeof page->row, "%.*s", (int)cell.len, cell.ptr);
+        if (ask->list == 0u && strcmp(page->row, "not_sent") == 0) page->waits_unsent = true;
         page_row_state(&data, tables[ask->list], place, page);
+        page_row_reason(&data, tables[ask->list], place, page);
     }
 }
 

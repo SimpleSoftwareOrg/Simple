@@ -270,6 +270,29 @@ static void words_of_a_service_never_stand_there(ctest_t *test) {
     CHECK(test, !viewer_hides(item));
 }
 
+static void viewer_fill_not_sent(rows *builder, const void *subject) {
+    const posting_sheets_source source = viewer_source(subject);
+    posting_sheets_put_not_sent(builder, &viewer_row);
+    posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_NOT_SENT, &viewer_row, &source);
+}
+
+static bool viewer_not_sent_says(uint8_t number, const char *needs, uint32_t reasons) {
+    viewer_open(POSTING_COLUMNS_STATE_NOT_SENT, "");
+    viewer_row.item.needs = core_str_from_cstr(needs);
+    viewer_row.item.post_id[0] = number;
+    posting_sheets_hide_row(&viewer_row.item, &viewer_person);
+    posting_sheets_kit_write(&viewer_pair, &viewer_person, viewer_fill_not_sent, viewer_fill_not_sent);
+    return posting_sheets_kit_count(&viewer_pair, &posting_sheets_not_sent_table, POSTING_SHEETS_SHAPE_REASON) == reasons;
+}
+
+static void posts_not_sent_say_why_in_no_words_of_a_service(ctest_t *test) {
+    CHECK(test, viewer_not_sent_says(viewer_number[0], "Bad Request: these are words of the service", 1u));
+    CHECK(test, posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, viewer_refused));
+    CHECK(test, !posting_sheets_kit_holds(viewer_pair.sheet, viewer_pair.sheet_bytes, "words of the service"));
+    CHECK(test, viewer_not_sent_says(8u, "The picture is missing", 1u));
+    CHECK(test, viewer_not_sent_says(8u, posting_columns_state_waiting(POSTING_COLUMNS_STATE_NOT_SENT), 0u));
+}
+
 static void every_place_of_the_page_hides_the_answer(ctest_t *test) {
     static posting_page_show_work work;
     const posting_page_fill_plan plan = {.places_fit = 2u, .notes_fit = 2u};
@@ -320,6 +343,7 @@ CTEST_SUITE("posting_sheets_viewer", {"a_key_nobody_reported_is_not_called_missi
                                      {"who_may_not_approve_is_told_how_to_get_the_right", who_may_not_approve_is_told_how_to_get_the_right},
             {"sending_after_all_names_every_right_that_is_missing", sending_after_all_names_every_right_that_is_missing},
             {"words_for_claude_name_no_step_that_is_refused", words_for_claude_name_no_step_that_is_refused},
+            {"posts_not_sent_say_why_in_no_words_of_a_service", posts_not_sent_say_why_in_no_words_of_a_service},
             {"a_planned_post_says_what_holds_it", a_planned_post_says_what_holds_it},
             {"a_pause_says_until_when", a_pause_says_until_when},
             {"a_pause_that_ends_after_midnight_names_the_new_day", a_pause_that_ends_after_midnight_names_the_new_day},
