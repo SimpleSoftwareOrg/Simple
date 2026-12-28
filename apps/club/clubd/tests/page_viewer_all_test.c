@@ -284,7 +284,7 @@ static const char *all_columns_of(const rows_table *table) {
 static void t_the_money_of_a_night_names_what_the_login_may_not_read(ctest_t *test) {
     CHECK_EQ_STR(test, all_columns_of(&view_money_sheet_night_table),
                  "id:money day_words:money amount:money text:money name:money amount:money text:money "
-                 "name:money amount:money text:money");
+                 "name:money amount:money text:money id:money open:money words:money");
 }
 
 static void t_what_no_page_shows_yet_stays_closed(ctest_t *test) {
@@ -314,7 +314,7 @@ static const all_page all_drawn[] = {
      "earlier_nights: id to day_short title_short end_words; coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id; night_money: amount text name amount text name amount text; "},
+     "text id text text id id id; night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",

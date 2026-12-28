@@ -41,6 +41,8 @@ static const sbt_block sbt_blocks[] = {
     {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .since = 11, .quiet = true},
     {.name = "article", .number = 27, .need = SCREENBLOCK_OWN, .since = 12, .self_titled = true},
     {.name = "night_money", .number = 41, .need = SCREENBLOCK_OWNER, .since = 17},
+    {.name = "night_bar", .number = 42, .need = SCREENBLOCK_OWNER, .self_titled = true, .since = 20},
+    {.name = "night_door", .number = 43, .need = SCREENBLOCK_OWNER, .since = 21},
     {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
     {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14},
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},
@@ -109,7 +111,7 @@ static bool sbt_normal(const char *sheet) {
 }
 
 static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
-    CHECK_EQ_U64(test, screens_blocks.page_count, 12);
+    CHECK_EQ_U64(test, screens_blocks.page_count, 13);
     for (size_t index = 0; index < screens_blocks.page_count; index++) CHECK(test, sbt_normal(screens_blocks.pages[index].sheet));
 }
 
@@ -117,6 +119,7 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight my_shifts next_nights");
     CHECK_EQ_STR(test, sbt_blocks_of("nights"), "earlier_nights coming");
     CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan night_money");
+    CHECK_EQ_STR(test, sbt_blocks_of("money_night"), "night_money night_bar night_door");
     CHECK_EQ_STR(test, sbt_blocks_of("shifts"), "my_shifts");
     CHECK_EQ_STR(test, sbt_blocks_of("menu"), "links");
     CHECK_EQ_STR(test, sbt_blocks_of("bar"), "till_changes categories");
@@ -195,9 +198,9 @@ static bool sbt_among(const char *name, const char *const *names, size_t count) 
     return false;
 }
 
-static void t_these_blocks_are_cards_and_only_the_shifts_stand_beside(ctest_t *test) {
-    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights"};
-    static const char *const besides[] = {"my_shifts"};
+static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
+    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "night_money", "night_door"};
+    static const char *const besides[] = {"my_shifts", "night_bar"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];
         CHECK(test, row->card == sbt_among(row->name, cards, sizeof cards / sizeof cards[0]));
@@ -230,6 +233,6 @@ CTEST_SUITE("screens_blocks", {"every_sheet_is_in_its_normal_form", t_every_shee
             {"no_page_has_more_than_twelve_blocks_and_twelve_reads", t_no_page_has_more_than_twelve_blocks_and_twelve_reads},
             {"every_block_is_sound_and_has_no_page_s_title", t_every_block_is_sound_and_has_no_page_s_title},
             {"who_sees_a_block_and_how_it_stands_is_the_approved_table", t_who_sees_a_block_and_how_it_stands_is_the_approved_table},
-            {"these_blocks_are_cards_and_only_the_shifts_stand_beside", t_these_blocks_are_cards_and_only_the_shifts_stand_beside},
+            {"these_are_cards_and_these_stand_beside", t_these_are_cards_and_these_stand_beside},
             {"the_numbers_of_the_blocks_never_change", t_the_numbers_of_the_blocks_never_change},
             {"a_page_holds_what_the_renderer_holds", t_a_page_holds_what_the_renderer_holds})

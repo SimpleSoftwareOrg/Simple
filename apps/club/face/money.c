@@ -1,11 +1,31 @@
 #include "apps/club/face/looks.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
+#include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
+#include "systems/trade/mix/mix_views/mix_views_sheets.h"
 
 static const face_argument money_night_arguments[] = {{.name = "night", .kind = FACE_ARGUMENT_NIGHT, .required = true}};
 
 const face_look club_look_money_night = {
     .read = "money.night",
     .thing = &view_money_sheet_night_table,
+    .arguments = money_night_arguments,
+    .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_money_night_bar = {
+    .read = "money.night_bar",
+    .thing = &mix_views_bar_table,
+    .arguments = money_night_arguments,
+    .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_money_night_door = {
+    .read = "money.night_door",
+    .thing = &mix_attend_door_table,
     .arguments = money_night_arguments,
     .argument_count = 1,
     .way = FACE_COLLECT,

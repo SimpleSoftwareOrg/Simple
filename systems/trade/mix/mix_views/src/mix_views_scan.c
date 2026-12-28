@@ -39,14 +39,15 @@ static void take_line(const mix_views_run *run, const mix_sales_row *row, const 
     if (row->reg == MIX_REG_DOOR && line->line_cents == 0) add(&totals->comps, line);
 }
 
+static int64_t size_of(int64_t cents) {
+    return cents < 0 ? -cents : cents;
+}
+
 static void take_pair(mix_views_totals *totals, const mix_sales_row *row, int64_t total_cents) {
     if (row->reg != MIX_REG_BAR || (row->flags & MIX_ROW_MONEY) == 0u) return;
     totals->paired_total_cents += total_cents;
-    totals->paired_money_cents += (int64_t)row->cash_cents + row->card_cents + row->other_cents;
-}
-
-static int64_t size_of(int64_t cents) {
-    return cents < 0 ? -cents : cents;
+    int64_t money = (int64_t)row->cash_cents + row->card_cents + row->other_cents;
+    totals->paired_money_cents += row->kind == MIX_KIND_REFUND ? -size_of(money) : money;
 }
 
 static uint32_t rate_of(const mix_sales_amounts *amounts) {

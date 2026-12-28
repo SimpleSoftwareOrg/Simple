@@ -42,21 +42,24 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 ## The door table of one night (`mix_attend_sheets.h`)
 
 `mix_attend_door_collect` writes `mix_attend_door_table` for a page: one row (`id` is the night) with the lists
-`tickets`, `gaps`, `counts` and `notes`. Every column but `id` is of the money class. The caller gives a scratch of its
-own and the figure Money has for the door (`door_cents`). Entry products and visitors follow the rules below, from the
-same code. `tickets` and `gaps` are of door-till receipts only.
+`words`, `lines` and `totals`. Every column but `id` is of the money class. The caller gives a scratch of its own, the
+figure Money has for the door (`door_cents`), `open` (the night can still grow) and `money_unknown`. Entry products and
+visitors follow the rules below, from the same code. Ticket and difference lines are of door-till receipts only.
 
-- `tickets` per product and unit price, most money first, at most 40; the others are one row, `Other tickets`. Past 256
-  different product-price pairs, a further pair goes to that row whatever its sum.
-- `gaps`, each only when not 0: `Not from tickets`, `Discounts`, `Receipts above their lines`, and `Not broken down` (below 0: `More sold than Money has`).
-  **All `tickets` plus all `gaps` equal `door_cents`** (but for a figure within 2^56 of the ends of int64).
-- `counts`: `Free entries` and `Visitors`, the same figures `list_sales_attendance` gives for the night, so over every
-  till (free entries are of the door till, as there); a range as `120 to 124` where the price scheme leaves it open.
-  Entry tickets sold at the bar or another till are in `Visitors`; `notes` gives their number and sum, whose money is
-  under Bar or Other tills. Where receipts of any till have no lines (gone from the ring, or a payment only), a note says
-  how many and that the visitors can be more.
-- A night with no door lines known has empty `tickets`, a note, and the whole figure in `gaps`; `counts` is empty too
-  unless another till sold an entry product.
+- `lines` in this order: the tickets per product and unit price, most money first, at most 40, each with `count_words`;
+  the others are one line, `Other tickets` (past 256 different product-price pairs a further pair goes there whatever its
+  sum). Then `Free entries` and `Visitors`, without a figure; then the differences.
+- `Free entries` and `Visitors` are the figures `list_sales_attendance` gives for the night, so over every till (free
+  entries are of the door till, as there); a range reads `120 to 124` where the price scheme leaves it open.
+- A difference stands only when not 0: `Not from tickets`, `Discounts`, `Receipts above their lines`, and `Not broken
+  down` (below 0: `More sold than Money has`). **All tickets plus all differences equal `door_cents`**, the one line of
+  `totals` (but for a figure within 2^56 of the ends of int64). `totals` is empty when there is neither a ticket nor money.
+- `words` says `So far` for an open night, then what the lines do not: that the figures are not known, that there is no
+  price scheme, receipts without lines (so the visitors can be more), entry tickets sold at the bar or another till
+  (their money is under Bar or Other tills).
+- `No tickets were sold.` stands only where receipts of the night have lines, none is missing them and Money has 0 for the
+  door. With `money_unknown`, or with neither counted visitors nor that, `words` says only that what was sold is not
+  known.
 
 ## Files
 

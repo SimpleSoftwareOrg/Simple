@@ -113,6 +113,13 @@ static core_str_t plain(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
+static void check_door_sums(const json_value_t *night, int64_t door_cents) {
+    bool summed = json_len(json_obj_get(night, core_str_from_cstr("totals"))) > 0;
+    if (summed && total_of(night, "totals") != door_cents) abort();
+    if (door_cents != 0 && summed != (sheet_scratch.sums.receipts_with_lines > 0u || sheet_scratch.sums.entry_lines > 0u)) abort();
+    if (total_of(night, "lines") != (summed ? door_cents : 0)) abort();
+}
+
 static void check_sum(uint32_t bytes, int64_t door_cents) {
     rows_words words = {.place = word, .capacity = sizeof word, .shown = plain, .broken = core_str_from_cstr("x")};
     json_writer_t writer;
@@ -126,7 +133,7 @@ static void check_sum(uint32_t bytes, int64_t door_cents) {
     if (!rows_data_write(&data, row, &words, &writer)) abort();
     core_arena_init(&arena, arena_bytes, sizeof arena_bytes);
     if (json_parse(&arena, core_buf_str(&buffer), NULL, &night, NULL) != JSON_OK) abort();
-    if (total_of(night, "tickets") + total_of(night, "gaps") != door_cents) abort();
+    check_door_sums(night, door_cents);
 }
 
 static void check_against_the_tool(bool door_and_bar) {

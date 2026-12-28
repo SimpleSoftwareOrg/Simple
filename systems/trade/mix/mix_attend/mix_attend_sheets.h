@@ -25,7 +25,7 @@ typedef struct mix_attend_door_sums {
     uint32_t entry_lines;
     uint32_t lines_gone;
     uint32_t paid_only;
-    uint32_t reserved;
+    uint32_t night_receipts;
     mix_attend_sums visitors;
 } mix_attend_door_sums;
 
@@ -45,7 +45,9 @@ typedef struct mix_attend_door_read {
     mix_attend_door_scratch *scratch;
     int64_t door_cents;
     int32_t night;
-    uint32_t reserved;
+    bool open;
+    bool money_unknown;
+    uint8_t reserved[2];
 } mix_attend_door_read;
 
 extern const rows_table mix_attend_door_table;
