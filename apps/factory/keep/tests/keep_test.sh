@@ -36,10 +36,10 @@ set_up() {
   mkdir -p "$version" "$dir" "$work/bin" "$work/way"
   cp "$here/../keep" "$version/keep"
   export WORK="$work" PATH="$work/bin:$PATH"
-  printf 'FACTORY_ENGINE=agy\nFACTORY_AGY_OUT_DIR=%s\nFACTORY_RUNS_AT_ONCE=2\n' "$work/way" > "$work/settings"
+  printf 'FACTORY_ENGINE=agy\nFACTORY_AGY_OUT_DIR=%s\nFACTORY_RUNS_AT_ONCE=4\n' "$work/way" > "$work/settings"
   stand_in "$work/bin/docker" <<< '[ ! -e "$WORK/docker-hangs" ] || exec sleep 9; [ ! -e "$WORK/no-docker" ]'
   stand_in "$work/bin/curl" << 'SCRIPT'
-[[ "$*" =~ /way/([12])/box/out.sock ]] || exit 7
+[[ "$*" =~ /way/([1-4])/box/out.sock ]] || exit 7
 [ -e "$WORK/out.${BASH_REMATCH[1]}" ] || exit 7
 printf 403
 SCRIPT
@@ -95,7 +95,7 @@ test_ready() {
   await grep -qx ready "$work/pipe"
   sleep 1.2
   [ "$(cat "$work/pipe")" = ready ] || fail "ready is not said once"
-  [ "$(tail -n 1 "$work/order")" = launch ] && [ "$(wc -l < "$work/order")" = 3 ] || fail "the ways out are not there before the factory"
+  [ "$(tail -n 1 "$work/order")" = launch ] && [ "$(wc -l < "$work/order")" = 5 ] || fail "the ways out are not there before the factory"
   [ "$(tr '\n' ' ' < "$work/launch.words")" = "--dir $dir --settings $work/settings --no-window " ] || fail "launch has other words"
   [ ! -e "$work/pipe-leaks" ] || fail "somebody else holds the pipe of the starter"
 }
@@ -110,7 +110,7 @@ test_end() {
   ended
   [ "$(cat "$work/code")" = 0 ] || fail "asked to end, but the code is $(cat "$work/code")"
   await gone "$work/out.1"
-  await gone "$work/out.2"
+  for place in 2 3 4; do await gone "$work/out.$place"; done
   await gone "$work/launch.pid"
 }
 
@@ -164,7 +164,7 @@ test_halt_in_between() {
 test_foreign_out() {
   touch "$work/out-ends"
   begin
-  touch "$work/out.1" "$work/out.2"
+  touch "$work/out.1" "$work/out.2" "$work/out.3" "$work/out.4"
   ended
   [ "$(cat "$work/code")" = 2 ] && [ ! -e "$work/launch.pid" ] || fail "somebody else's way out is taken for ours"
   rm "$work/out-ends"

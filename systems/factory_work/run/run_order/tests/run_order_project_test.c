@@ -11,7 +11,7 @@ static run_answered answer;
 static run_project_set set;
 
 static bool two_at_once(void) {
-    run_limit limit = {.runs = RUN_RUNS_MAX};
+    run_limit limit = {.runs = 2u};
     return order_bench_step(RUN_LIMIT, &limit, sizeof limit) == EVTEST_OK;
 }
 

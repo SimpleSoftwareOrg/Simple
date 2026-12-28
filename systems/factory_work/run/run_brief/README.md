@@ -40,7 +40,7 @@ A follow-up run whose base is not 40 hex digits fails at step 1 with reason 7.
 
 ## State
 
-`run.brief` (5,640 bytes): eight slots of 176 bytes and two places of 2,104 bytes for the notes of follow-up runs, one for each run that
+`run.brief` (9,848 bytes): eight slots of 176 bytes and four places of 2,104 bytes for the notes of follow-up runs, one for each run that
 can prepare at once. A slot keeps the step, the hashes of `gh`'s JSON and of
 the rules as git gave them (both files together), the base and the stored brief's hash and size. A done or failed slot is reused, oldest first. The
 place of a note is taken by `run.follows` and never given to another run: when none is free, the run that came too late is refused with
