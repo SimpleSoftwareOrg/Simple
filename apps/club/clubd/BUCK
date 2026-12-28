@@ -66,6 +66,7 @@ c_library(
         ":page_first_narrow",
         "//apps/club/app:app",
         "//apps/club/face:collect_day",
+        "//apps/club/face/night:night",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/may:may",
         "//lib/view/pageswitch:pageswitch",
