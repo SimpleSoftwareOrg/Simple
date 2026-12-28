@@ -17,8 +17,10 @@ static bool put_row(const factory_more *more, project_rows_own place, const proc
     return true;
 }
 
-static bool put_box(const factory_more *more, project_rows_own place, const container_spec *spec) {
-    uint32_t index = place == PROJECT_ROWS_DOCKER ? 0u : 1u;
+static bool put_box(const factory_more *more, uint32_t index, const container_spec *spec) {
+    static const project_rows_own boxes[FACTORY_LIVE_RUNS] = {PROJECT_ROWS_DOCKER, PROJECT_ROWS_DOCKER_SECOND,
+                                                              PROJECT_ROWS_DOCKER_THIRD, PROJECT_ROWS_DOCKER_FOURTH};
+    project_rows_own place = boxes[index];
     container_list *list = &more->own->boxes[index];
     procd_program row;
     if (!container_run_list(spec, list)) return false;
@@ -64,8 +66,10 @@ static bool put_publish(const factory_more *more) {
 
 static bool put_project(const factory_more *more) {
     if (more->spec->number <= PROJECT_ROWS_FIRST) return false;
-    if (!put_box(more, PROJECT_ROWS_DOCKER, &more->spec->container)) return false;
-    if (!put_box(more, PROJECT_ROWS_DOCKER_SECOND, &more->spec->second)) return false;
+    if (!factory_beside_ok(more->spec->beside) || !put_box(more, 0u, &more->spec->container)) return false;
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) {
+        if (!put_box(more, index + 1u, &more->spec->beside[index])) return false;
+    }
     return put_harvest(more) && put_clone(more) && put_issues(more) && put_publish(more);
 }
 

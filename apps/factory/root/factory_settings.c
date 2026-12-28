@@ -14,9 +14,9 @@
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 
 static const char factory_runs_setting[] = "FACTORY_RUNS_AT_ONCE";
-static const char factory_runs_refused[] = "FACTORY_RUNS_AT_ONCE must be 1 or 2";
+static const char factory_runs_refused[] = "FACTORY_RUNS_AT_ONCE must be 1, 2, 3 or 4";
 static const char factory_disk_unset_refused[] = "factory disk watch state was not checked before start";
-static const char runs_digits[] = "012";
+static const char runs_digits[] = "01234";
 _Static_assert(PROJECTS_MOST == 5, "a setting for every project");
 _Static_assert(sizeof runs_digits == RUN_RUNS_MAX + 2, "a digit for every number of runs");
 

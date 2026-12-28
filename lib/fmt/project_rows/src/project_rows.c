@@ -19,6 +19,8 @@ const char *const project_rows_programs[PROJECT_ROWS_OWN] = {
     [PROJECT_ROWS_FIND] = "gh-pull-find",
     [PROJECT_ROWS_MAKE] = "gh-pull-make",
     [PROJECT_ROWS_PULL] = "gh-pull",
+    [PROJECT_ROWS_DOCKER_THIRD] = "docker-3",
+    [PROJECT_ROWS_DOCKER_FOURTH] = "docker-4",
 };
 
 static const char project_rows_mark[] = "-p";

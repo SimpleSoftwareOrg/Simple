@@ -6,8 +6,8 @@ driver takes no bindings, see `apps/factory/root`), the declare-table check (`fa
 template (`factory_host`).
 `factory_programs` turns the app's container settings (`container_spec`, `apps/factory/container`) into
 the rows of the process driver the factory may start, among them `docker` (`docker run ...`, one per run),
-`docker-kill` (`docker kill`, started by a stop) and `docker-2` (the run in the second place; with a login it mounts the way out of
-the second place). The rows point into the `factory_programs` object, which the
+`docker-kill` (`docker kill`, started by a stop) and `docker-2`, `docker-3` and `docker-4` (the runs in the other places; with a login each mounts the way out of
+its own place). The rows point into the `factory_programs` object, which the
 caller keeps in place. Wiring the driver into the app is not done yet.
 
 The first project has the 41 rows of `enum factory_program`, always the same. For each further project (`more`, at most four) `factory_more.c`

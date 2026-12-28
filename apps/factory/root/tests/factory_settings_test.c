@@ -84,7 +84,7 @@ static uint8_t verdict_of(const char *file, uint32_t held) {
 
 static void t_the_number_of_runs_is_posted_when_it_differs(ctest_t *test) {
     CHECK_EQ_U64(test, verdict_of("FACTORY_RUNS_AT_ONCE=2\n", 0u), ROOT_SETTING_POST);
-    CHECK_EQ_U64(test, payload[0], RUN_RUNS_MAX);
+    CHECK_EQ_U64(test, payload[0], 2u);
     CHECK_EQ_U64(test, verdict_of("FACTORY_RUNS_AT_ONCE=2\n", 2u), ROOT_SETTING_SAME);
     CHECK_EQ_U64(test, verdict_of("FACTORY_RUNS_AT_ONCE=1\n", 2u), ROOT_SETTING_POST);
     CHECK_EQ_U64(test, payload[0], RUN_RUNS_DEFAULT);
@@ -97,7 +97,7 @@ static void t_one_run_is_the_default_and_posts_nothing(ctest_t *test) {
 }
 
 static void t_another_value_is_refused_by_name(ctest_t *test) {
-    static const char *const files[] = {"FACTORY_RUNS_AT_ONCE=0\n", "FACTORY_RUNS_AT_ONCE=3\n",
+    static const char *const files[] = {"FACTORY_RUNS_AT_ONCE=0\n", "FACTORY_RUNS_AT_ONCE=5\n",
                                         "FACTORY_RUNS_AT_ONCE=22\n", "FACTORY_RUNS_AT_ONCE=two\n"};
     for (uint32_t index = 0; index < sizeof files / sizeof files[0]; index++) {
         CHECK_EQ_U64(test, verdict_of(files[index], 0u), ROOT_SETTING_REFUSED);
@@ -107,7 +107,7 @@ static void t_another_value_is_refused_by_name(ctest_t *test) {
 
 static void t_agy_works_on_two_runs_as_opencode_does(ctest_t *test) {
     CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=2\n", 0u), ROOT_SETTING_POST);
-    CHECK_EQ_U64(test, payload[0], RUN_RUNS_MAX);
+    CHECK_EQ_U64(test, payload[0], 2u);
     CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=2\n", 2u), ROOT_SETTING_SAME);
 }
 

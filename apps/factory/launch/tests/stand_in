@@ -58,7 +58,9 @@ case "${0##*/}" in
   curl)
     printf '%s\n' "$*" > "$STAND_IN/curl.words"
     cat > "$STAND_IN/curl.config"
-    cat "$STAND_IN/answer" 2> /dev/null || exit 7
+    place="$*"
+    place="${place##*/way/}"
+    cat "$STAND_IN/answer.${place%%/*}" 2> /dev/null || cat "$STAND_IN/answer" 2> /dev/null || exit 7
     ;;
   factory)
     echo "$$" > "$STAND_IN/factory.pid"

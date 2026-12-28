@@ -41,10 +41,9 @@ static void keep(run_screen_picks *picks, const run_ledger_book *ledger, const r
 
 static void pick(run_screen_picks *picks, const run_screen_sight *sight, bool ready) {
     const run_ledger_book *ledger = sight->ledger;
-    const run_ledger_row *above = run_ledger_second(sight->ledger);
     for (uint32_t place = ledger->used - 1u; place > 0u; place--) {
         const run_ledger_row *row = &ledger->rows[place - 1u];
-        if (row == above || run_ledger_worth_a_look(row) != ready) continue;
+        if (run_ledger_works(row) || run_ledger_worth_a_look(row) != ready) continue;
         keep(picks, ledger, row, ready);
     }
 }
