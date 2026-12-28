@@ -95,7 +95,7 @@ static uint32_t top_walk_all(ctest_t *test, uint32_t expected_total, uint32_t ro
     memset(top_seen, 0, sizeof top_seen);
     for (uint32_t turn = 0u; turn <= expected_total + 1u; turn++) {
         posting_sheets_page page = {.viewer = &viewer};
-        rows_data data;
+        static rows_data data;
         uint64_t rest;
         CHECK(test, top_page_run(&facts, after, rows_want, &page));
         if (page.bytes == 0u) break;
