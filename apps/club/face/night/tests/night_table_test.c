@@ -174,10 +174,10 @@ static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownWork"));
 }
 
-static size_t table_same_bytes(const char *said, const char *wanted) {
+static void table_check_bytes(ctest_t *test, const char *said, const char *wanted) {
     size_t same = 0;
     while (said[same] != '\0' && said[same] == wanted[same]) same++;
-    return same;
+    CHECK_EQ_STR(test, said + same, wanted + same);
 }
 
 static void t_tonight_keeps_every_byte(ctest_t *test) {
@@ -208,9 +208,7 @@ static void t_tonight_keeps_every_byte(ctest_t *test) {
                      .shifts_state = NIGHT_READ, .has_lead_now = true,
                      .lead_now_utc = night_kit_local("2026-12-04 12:00:00")};
     CHECK(test, night_kit_run_join(&ask, &table_out) && night_kit_check_sound(&table_out));
-    const char *said = night_kit_to_json(&table_out);
-    size_t same = table_same_bytes(said, expected);
-    CHECK_EQ_STR(test, said + same, expected + same);
+    table_check_bytes(test, night_kit_to_json(&table_out), expected);
 }
 
 CTEST_SUITE("night_table",
