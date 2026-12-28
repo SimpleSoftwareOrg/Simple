@@ -111,6 +111,8 @@ typedef struct month_blk_fake_spec {
     uint8_t reserved[7];
 } month_blk_fake_spec;
 
+static uint32_t month_blk_more;
+
 static void month_blk_emit_fake(rows *builder, const void *subject) {
     const month_blk_fake_spec *spec = subject;
     char event_id[16];
@@ -132,6 +134,7 @@ static void month_blk_emit_fake(rows *builder, const void *subject) {
         rows_text_data(builder, CALENDAR_VIEW_KEY_TO, core_str_from_cstr(link));
         rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)day);
     }
+    if (month_blk_more > 0) rows_rest(builder, CALENDAR_VIEW_SHAPE_UPCOMING, month_blk_more);
 }
 
 static bool month_blk_now_cb(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
@@ -358,6 +361,22 @@ static void t_sixty_entries_fit_the_page(ctest_t *test) {
     CHECK(test, strstr(month_blk_lines, month_blk_long_title) != NULL || strstr(month_blk_lines, "cut") != NULL);
 }
 
+static void t_more_nights_than_the_reads_gave_are_said(ctest_t *test) {
+    month_blk_fill_long_title();
+    month_blk_more = 1;
+    month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
+    month_blk_one.use_sixty = true;
+    CHECK(test, month_blk_add_block(&month_blk_one, "month") && month_blk_run());
+    CHECK(test, strstr(month_blk_lines, "\"headline\":\"More than 40 nights to come\"") != NULL);
+    CHECK(test, strstr(month_blk_lines, "Older nights may be missing.") != NULL);
+    month_blk_more = 0;
+    month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
+    month_blk_one.use_sixty = true;
+    CHECK(test, month_blk_add_block(&month_blk_one, "month") && month_blk_run());
+    CHECK(test, strstr(month_blk_lines, "\"headline\":\"40 nights to come\"") != NULL);
+    CHECK(test, strstr(month_blk_lines, "Older nights may be missing.") == NULL);
+}
+
 static void t_nothing_at_all(ctest_t *test) {
     month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     for (uint32_t event = 0; event < STAGE_EVENTS; event++) face_day_stage_remove(event);
@@ -388,5 +407,6 @@ CTEST_SUITE("face_month_blocks",
             {"a_press_on_a_night_of_the_month_opens_it", t_a_press_on_a_night_of_the_month_opens_it},
             {"a_failed_read_of_either_is_said", t_a_failed_read_of_either_is_said},
             {"sixty_entries_fit_the_page", t_sixty_entries_fit_the_page},
+            {"more_nights_than_the_reads_gave_are_said", t_more_nights_than_the_reads_gave_are_said},
             {"nothing_at_all", t_nothing_at_all},
             {"a_login_without_the_right_sees_no_month", t_a_login_without_the_right_sees_no_month})

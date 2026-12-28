@@ -42,7 +42,7 @@ void month_collect_coming(const month_ask *ask, month_list *coming, bool *cut) {
     char digits[ROWS_DIGITS_BYTES];
     *cut = false;
     if (!month_read_ready(ask->coming_state, ask->coming)) return;
-    *cut = rows_data_rest(ask->coming, (rows_place){.end = ask->coming->bytes}, calendar_view_upcoming_table.shape) > 0;
+    *cut = ask->coming_cut || rows_data_rest(ask->coming, (rows_place){.end = ask->coming->bytes}, calendar_view_upcoming_table.shape) > 0;
     while (rows_data_next(ask->coming, &place)) {
         month_row_info info = {0};
         month_slot_info slot = {0};
@@ -117,7 +117,7 @@ void month_merge_entries(rows *builder, const month_list *past, const month_list
 
 static bool month_past_rest_cut(const month_ask *ask) {
     if (!month_read_ready(ask->past_state, ask->past)) return true;
-    return rows_data_rest(ask->past, (rows_place){.end = ask->past->bytes}, calendar_view_upcoming_table.shape) > 0;
+    return ask->past_cut || rows_data_rest(ask->past, (rows_place){.end = ask->past->bytes}, calendar_view_upcoming_table.shape) > 0;
 }
 
 void month_emit_with_coming(rows *builder, const month_ask *ask, const month_list *coming, const month_coming_head *head) {

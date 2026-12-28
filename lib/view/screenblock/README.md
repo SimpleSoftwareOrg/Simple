@@ -28,7 +28,7 @@ with the columns it writes (`joined`). It is pure.
 | `screenblock_need_derive` | the need that follows from the reads and the columns |
 | `screenblock_need_check` | the need written in the words half is the derived one; nobody writes a need by hand and gets away with it |
 | `screenblock_setting_takes` | whether a setting takes a value; if not, one sentence: `"How many" takes 3 to 40 books.` |
-| `screenblock_join_run` | runs `join` over the sources that were read, as data of a page: at most 40 rows, the rest counted; `now_utc` of the asker goes with the sources |
+| `screenblock_join_run` | runs `join` over the sources that were read, as data of a page: at most 40 rows, the rest counted; `now_utc` of the asker goes with the sources, and `cut` says of each one whether its read had more rows than are here |
 
 **The derived need** is all of: the need of each read, and the need of the class of each column that the document shows, that `also` sends beside
 it, or whose value goes on as an argument of a later source (`from`). The application hands in both tables (`screenblock_rights`; one need for each of the nine classes of `lib/view/rows`).

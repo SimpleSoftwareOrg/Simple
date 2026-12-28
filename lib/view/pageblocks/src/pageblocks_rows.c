@@ -199,6 +199,7 @@ static void join_sources(const pageblocks *look, join_work *work) {
         bool read = slot->state == SCREENFRAME_ROWS || slot->state == SCREENFRAME_NONE;
         if (read) read = rows_data_open(source, look->kept + slot->from, slot->bytes, drawn->sources[place].look->thing);
         work->joining.read[place] = read;
+        work->joining.cut[place] = slot->cut;
         work->failed = work->failed || !read;
         work->any = work->any || read;
         work->cut = work->cut || slot->cut;
