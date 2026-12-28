@@ -593,7 +593,7 @@ async function anUnsureHarmlessPressSaysWhatToDoHere() {
   for (const [extra, words, label] of [
     [{ p: "/posts", s: "7" }, UNSURE_HERE, "OK"], [{ p: "/posts" }, UNSURE, "OK"], [{ p: "/posts", s: "" }, UNSURE, "OK"],
     [{ p: "/knowhow/7", s: "7", n: "Closing the bar" }, `Closing the bar: ${UNSURE}`, "Open"],
-    [{ p: "/posts", s: "7", o: "refused", w: "Not marked." }, "Not marked.", "OK"],
+    [{ p: "/posts", s: "7", o: "refused", w: "Not marked." }, "Not marked.", "OK"], [{ p: "/posts", s: "7", o: "refused", w: undefined }, UNSURE, "OK"],
   ]) {
     const storage = makeStorage();
     note(storage, NUMBER, { o: "unknown", w: UNSURE, ...extra });
@@ -601,6 +601,8 @@ async function anUnsureHarmlessPressSaysWhatToDoHere() {
     assert.equal(page.words(), words);
     assert.equal(page.label(), label);
     assert.equal(page.elements.get("notice-ok").hidden, label !== "Open");
+    await drawn(page);
+    assert.equal(page.elements.get("notice").className, words === UNSURE_HERE ? "band under" : "band over");
   }
 }
 

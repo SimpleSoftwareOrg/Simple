@@ -89,7 +89,7 @@ function paint() {
   const note = notes[kind];
   const alone = !shown || Boolean(notes.cannot);
   const stage = byId("stage");
-  byId("notice").className = note ? (alone ? "alone" : `band ${["away", "wait"].includes(kind) ? "under" : "over"}`) : "gone";
+  byId("notice").className = note ? (alone ? "alone" : `band ${note.low || ["away", "wait"].includes(kind) ? "under" : "over"}`) : "gone";
   byId("notice-text").textContent = note?.words ?? "";
   byId("notice-link").textContent = note?.label ?? "";
   byId("notice-link").hidden = !note?.label;
@@ -98,8 +98,8 @@ function paint() {
   stage.ariaHidden = alone ? "true" : null;
 }
 
-function say(kind, words, label, press) {
-  notes[kind] = words && { words, label, press };
+function say(kind, words, label, press, low) {
+  notes[kind] = words && { words, label, press, low };
   paint();
 }
 
@@ -203,8 +203,8 @@ function tell() {
     });
   }
   if (notes.refused?.label === "OK") say("refused", "");
-  const unsure = !there && note.s ? UNSURE_HERE : UNSURE;
-  const words = `${name}${[undefined, "unknown"].includes(note.o) ? unsure : note.w}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
+  const here = !there && note.s && [undefined, "unknown"].includes(note.o);
+  const words = `${name}${here ? UNSURE_HERE : note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
   return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), (stay) => {
     forget(number);
     tell();
@@ -212,7 +212,7 @@ function tell() {
     if (there) go(to);
     else if (note.o === "not_done") reload();
     else look(goal);
-  });
+  }, here);
 }
 
 function plan() {
