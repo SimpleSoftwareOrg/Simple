@@ -4,11 +4,13 @@ c_library(
     name = "book",
     srcs = [
         "src/loopbook.c",
+        "src/loopbook_ask.c",
         "src/looppick.c",
     ],
     headers = [
         "loopbook.h",
         "looppick.h",
+        "src/loopbook_ask.h",
     ],
     exported_deps = [
         "//apps/factory/loop/issue:issue",
