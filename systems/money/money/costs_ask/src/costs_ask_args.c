@@ -37,11 +37,10 @@ bool costs_ask_hundredths(costs_ask_work *work, const char *name, int64_t high, 
 }
 
 bool costs_ask_words(costs_ask_work *work, const char *name, uint32_t most, core_str_t *value) {
-    args_field field = {.name = name, .wrong = "name and reason: plain text in one line."};
-    if (argtext_printable(work->in->reader, &field, value) != ARGS_GIVEN) return false;
-    if (value->len != 0 && value->len <= most) return true;
-    args_fail_named(work->in->reader, name, ": too long or empty (a name has 48 bytes, a reason 200).");
-    return false;
+    args_field field = {.name = name, .wrong = "name and reason: plain text in one line, a name of 1 to 48 bytes, "
+                                               "a reason of 1 to 200.",
+                        .low = 1, .high = most};
+    return argtext_printable(work->in->reader, &field, value) == ARGS_GIVEN;
 }
 
 static uint32_t day_bit(const char *word) {

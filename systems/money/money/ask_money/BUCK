@@ -84,6 +84,12 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
+c_test(
+    name = "ask_money_costs_test",
+    srcs = ["tests/ask_money_costs_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
 c_library(
     name = "model",
     srcs = ["tests/ask_money_model.c", "tests/ask_money_model_json.c"],

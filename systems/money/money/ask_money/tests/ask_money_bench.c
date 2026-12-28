@@ -77,6 +77,17 @@ const money_venue_venue *ask_money_bench_venue(void) {
     return &venue_state.venue;
 }
 
+const costs_book *ask_money_bench_costs(void) {
+    return &costs_instance_state.book;
+}
+
+void ask_money_bench_took(const char *date) {
+    money_sales_shared_sales *sales = &sales_state.sales;
+    if (sales->n_nights >= MONEY_SALES_SHARED_NIGHTS_CAP) return;
+    sales->nights[sales->n_nights].night = ask_money_bench_night(date);
+    sales->n_nights++;
+}
+
 const forecast_nights *bench_forecasts(void) {
     return &forecast_instance_state.nights;
 }
