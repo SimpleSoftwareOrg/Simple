@@ -268,9 +268,9 @@ static void t_place_values_hold(ctest_t *test) {
     run_place_set place = {.run_id = 7u, .place = RUN_PLACE_FIRST};
     CHECK(test, factory_run_catalog.entries[RUN_PLACE_SET - RUN_SCOPE * EV_SCOPE_KINDS] == &run_place_set_entry);
     CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_VALID);
-    place.place = RUN_PLACE_SECOND;
+    place.place = RUN_PLACE_LAST;
     CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_VALID);
-    place.place = RUN_PLACE_SECOND + 1u;
+    place.place = RUN_PLACE_LAST + 1u;
     CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_OUT_OF_RANGE);
     place.place = 0u;
     CHECK_EQ_I64(test, agent_values(&run_place_set_entry, &place, sizeof place), EVCAT_OUT_OF_RANGE);

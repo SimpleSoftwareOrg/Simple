@@ -256,7 +256,7 @@ static bool factory_procs_login(const root_crew *crew) {
 static void factory_procs_code_rows(factory_programs_spec *spec) {
     char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
     spec->container = factory_agent_spec(&factory_procs.agent);
-    spec->second = factory_agent_second(&factory_procs.agent);
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) spec->beside[index] = factory_agent_beside(&factory_procs.agent, index);
     spec->clone = (clone_rows_spec){.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
                                     .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE],
                                     .blobs = places[FACTORY_PLACE_BLOBS]};

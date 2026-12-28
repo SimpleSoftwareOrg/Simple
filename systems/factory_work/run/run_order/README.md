@@ -26,10 +26,10 @@ future, because the clock was set back, counts as over. Else a press would be re
 caught up. Without a time (0 or below: the clock could not be read) there is no second to judge, so Publish and "Discard for good" are refused.
 
 `run_id` 0 means the newest row for a tool, and the answer names the real one. A press must name its run: with `run_id` 0 it is
-refused as an unknown run, because the newest run may have changed since the screen was drawn. While two runs are working a
+refused as an unknown run, because the newest run may have changed since the screen was drawn. While more than one run is working a
 tool call with `run_id` 0 is refused too (the tools say "name the run"). Which phase allows what is `run_ledger_can`.
 A run is working while it prepares, runs or harvests; one whose container could not be removed stays harvesting. A start or
-retry is busy when a working run has the same project and issue, or when `run_ledger_limit` runs are working (1 or 2,
+retry is busy when a working run has the same project and issue, or when `run_ledger_limit` runs are working (1 to 4,
 `FACTORY_RUNS_AT_ONCE`); then the newest working run is named. A lowered limit stops nothing. A start in the old
 `run.asked` and one in `run.start.asked` become the same question (`run_order_of_asked`, `run_order_of_start`), and one
 function gives both the defaults: one hour, 150 steps. In `run.asked` a wall limit of 0 means that none was given. A stop
@@ -49,8 +49,8 @@ still empty, as in a log of before the projects, nothing is held back.
 
 ## The place
 
-A run that is taken gets the lowest place, 1 or 2, that no working run holds; so a place is free again only when the
-run that had it has collected its patch, which is after its container is removed. For place 2 `run.place.set` follows
+A run that is taken gets the lowest place, 1 to 4, that no working run holds; so a place is free again only when the
+run that had it has collected its patch, which is after its container is removed. For places 2 to 4 `run.place.set` follows
 `run.limits.set` in the same step; place 1 has no event. `run.ledger` keeps it in the row (0 reads as 1).
 
 ## The step limit

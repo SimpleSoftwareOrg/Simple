@@ -9,7 +9,7 @@ apps/factory/out/factory-out --dir DIR --haproxy TREE [--program agy|claude] [--
 apps/factory/out/tests/out_test.sh TREE                                       # in a container without network; ends with "out_test: ok"
 ```
 
-`FACTORY_AGY_OUT_DIR` is the folder above two such folders: `FACTORY_AGY_OUT_DIR/1` and `FACTORY_AGY_OUT_DIR/2` are each the `DIR` of one `factory-out`, and a run sees only the `box` of its place. `DIR/private` holds the certificate's key and is never mounted. `TREE` is an unpacked HAProxy (tried with
+`FACTORY_AGY_OUT_DIR` is the folder above up to four such folders: `FACTORY_AGY_OUT_DIR/1` to `FACTORY_AGY_OUT_DIR/4` are each the `DIR` of one `factory-out`, and a run sees only the `box` of its place. `DIR/private` holds the certificate's key and is never mounted. `TREE` is an unpacked HAProxy (tried with
 3.2.25) with `usr/sbin/haproxy`, the libraries it needs and its loader in `lib`.
 
 ## What passes
@@ -34,7 +34,7 @@ certificate is made again when it has under 30 days left or the names change. A 
 - **A POST that states no length, HTTP/2 inside the connection:** 411 and 400. In HTTP/2 a body needs neither a length nor chunks.
 - **A stated length over 16 MiB:** 413.
 - **Another protocol asked for (`Upgrade`):** 400. A server that changes it unasked (101): 502. After a change HAProxy would read nothing more.
-- **More than PER_HOUR requests in an hour (1,000 if not said):** 429, in the log. The count belongs to one `factory-out`, not to a run: with two
+- **More than PER_HOUR requests in an hour (1,000 if not said):** 429, in the log. The count belongs to one `factory-out`, not to a run: with more
   runs, each has its own `factory-out`, its own socket and its own count, so one run cannot use up the other's. Refused requests count too: after a run
   that floods, the next start in that place is told so for up to an hour: our own question gets 429 instead of 403, and
   `factory-agent` ends with 75 before it copies the login. The count is in memory, so a restart of the way out begins the hour anew.

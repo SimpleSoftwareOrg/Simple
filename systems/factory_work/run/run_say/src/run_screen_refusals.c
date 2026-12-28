@@ -77,6 +77,7 @@ static const run_ledger_row *held_in_the_way(const run_screen_sight *sight) {
 }
 
 static void say_issue_busy(core_buf_t *into, const run_screen_sight *sight) {
+    static const char *const going[RUN_RUNS_MAX + 1] = {"", "", "two runs are going", "three runs are going", "four runs are going"};
     const run_ledger_row *held = held_in_the_way(sight);
     const run_ledger_row *same = same_issue(sight);
     if (held != NULL) run_words_count(into, "run ", held->run_id, "'s container is stuck");
@@ -84,8 +85,10 @@ static void say_issue_busy(core_buf_t *into, const run_screen_sight *sight) {
         run_words_count(into, "issue #", same->issue, "");
         run_screen_put_project(into, sight, same);
         run_words_put(into, " is being worked on already");
-    } else if (run_ledger_working(sight->ledger) >= RUN_RUNS_MAX) run_words_put(into, "two runs are going");
-    else if (!run_tools_say_only_one(into, "", sight->ledger, sight->screen->refused_run)) {
+    } else if (run_ledger_working(sight->ledger) > 1u && run_screen_full(sight)) {
+        uint32_t working = run_ledger_working(sight->ledger);
+        run_words_put(into, going[working < RUN_RUNS_MAX ? working : RUN_RUNS_MAX]);
+    } else if (!run_tools_say_only_one(into, "", sight->ledger, sight->screen->refused_run)) {
         run_words_put(into, reason_of(sight->screen, sight->ledger));
     }
 }
@@ -132,4 +135,13 @@ void run_screen_say_answer(core_buf_t *into, const run_screen_sight *sight) {
     run_words_put(into, " was refused: ");
     say_refusal(into, sight);
     run_words_put(into, ".");
+}
+
+static const char run_screen_busy_one[] = "One run is at work. The form and the open issues come back here when it has ended.";
+static const char run_screen_busy_more[] = " runs are at work. The form and the open issues come back here when one has ended.";
+static const char *const run_screen_counts[RUN_RUNS_MAX + 1] = {"No", "One", "Two", "Three", "Four"};
+
+void run_say_busy(core_buf_t *into, uint32_t working) {
+    if (working > 1u && working <= RUN_RUNS_MAX) run_words_put(into, run_screen_counts[working]);
+    run_words_put(into, working > 1u ? run_screen_busy_more : run_screen_busy_one);
 }

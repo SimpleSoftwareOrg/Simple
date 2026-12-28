@@ -211,12 +211,12 @@ static void t_a_start_in_another_project_names_it(ctest_t *test) {
     CHECK_EQ_U64(test, run_tools_bench_waits()->open[0].call_seq, want.call_seq);
 }
 
-static void t_the_texts_know_of_two_runs(ctest_t *test) {
+static void t_the_texts_know_of_more_than_one_run(ctest_t *test) {
     CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].description, "One run works at a time") == NULL);
-    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].description, "two when the factory is set so") != NULL);
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].description, "up to four when the factory is set so") != NULL);
     CHECK(test, strstr(run_tools_rows[RUN_TOOLS_START].schema,
                        "\"project\":{\"type\":[\"string\",\"integer\"],\"maxLength\":48,\"minimum\":1,\"maximum\":999,") != NULL);
-    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_STOP].schema, "While two runs work, 'stop', 'discard' and 'retry' need it.") != NULL);
+    CHECK(test, strstr(run_tools_rows[RUN_TOOLS_STOP].schema, "While more than one run works, 'stop', 'discard' and 'retry' need it.") != NULL);
 }
 
 static void t_the_table_is_well_formed(ctest_t *test) {
@@ -255,5 +255,5 @@ CTEST_SUITE("run_tools_args",
             {"hold_and_open_are_left_to_the_projects", t_hold_and_open_are_left_to_the_projects},
             {"a_start_in_another_project_names_it", t_a_start_in_another_project_names_it},
             {"the_table_is_well_formed", t_the_table_is_well_formed},
-            {"the_texts_know_of_two_runs", t_the_texts_know_of_two_runs},
+            {"the_texts_know_of_more_than_one_run", t_the_texts_know_of_more_than_one_run},
             {"a_worker_gets_no_answer", t_a_worker_gets_no_answer})

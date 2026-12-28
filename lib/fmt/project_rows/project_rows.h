@@ -22,6 +22,8 @@ typedef enum project_rows_own {
     PROJECT_ROWS_FIND,
     PROJECT_ROWS_MAKE,
     PROJECT_ROWS_PULL,
+    PROJECT_ROWS_DOCKER_THIRD,
+    PROJECT_ROWS_DOCKER_FOURTH,
     PROJECT_ROWS_OWN
 } project_rows_own;
 

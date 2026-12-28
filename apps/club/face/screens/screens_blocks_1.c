@@ -1,4 +1,4 @@
-#include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/screens/screens_blocks.h"
 
 #include <stddef.h>
 
