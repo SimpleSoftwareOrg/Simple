@@ -111,6 +111,7 @@ static void table_fill_marked_cal(rows *builder, const void *subject) {
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("tk-mark"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_NAME, core_str_from_cstr("ShownTicket"));
     rows_cents_data(builder, CALENDAR_VIEW_KEY_PRICE, 987654);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_PRICE_WORDS, core_str_from_cstr("ShownPrice"));
 }
 
 static void table_fill_marked_shifts(rows *builder, const void *subject) {
@@ -171,7 +172,7 @@ static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
         CHECK(test, !table_has_u64_le(&table_out, marks[index]));
     }
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownTitle"));
-    CHECK(test, night_kit_bytes_contain(&table_out, "ShownTicket"));
+    CHECK(test, night_kit_bytes_contain(&table_out, "ShownTicket") && night_kit_bytes_contain(&table_out, "ShownPrice"));
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownWork"));
 }
 
