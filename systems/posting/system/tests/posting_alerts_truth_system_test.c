@@ -230,7 +230,7 @@ static void truth_prepare_rule_post(ctest_t *test, bool is_price, bool is_live) 
 static void truth_check_rule_open(ctest_t *test, bool is_price, bool is_live) {
     const char *needle = is_price ? "the text contains \"20 EUR\"" : "the text contains \"free drinks\"";
     truth_expect_tool(test, POSTING_TOOL_WAITING, needle);
-    if (is_live) CHECK(test, approval_kit_says("or reject it") && !approval_kit_says("or withdraw it"));
+    if (is_live) CHECK(test, approval_kit_says("or leave it as it is") && !approval_kit_says("or withdraw it"));
     CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_SHOW, ""));
     if (!is_live) CHECK(test, approval_kit_says(needle));
 }

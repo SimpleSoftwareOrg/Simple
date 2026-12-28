@@ -85,22 +85,22 @@ static void posting_columns_meta_show_table(ctest_t *test) {
                                      posting_columns_meta_show_specs, 50u);
 }
 
-static const char *const posting_columns_meta_words[24] = {
+static const char *const posting_columns_meta_words[POSTING_COLUMNS_STATE_COUNT] = {
     "needs_a_yes", "text_is_old", "waits_for_the_others", "planned", "being_sent", "posted",
     "not_sure", "not_sent", "stopped", "too_late", "taken_back", "by_hand", "no_address",
     "needs_a_new_yes", "no_time_yet", "has_begun", "out_of_date", "no_text", "waits",
-    "switched_off", "quiet_day", "gone", "needs_help", "still_online",
+    "switched_off", "quiet_day", "gone", "needs_help", "still_online", "too_long", "no_key",
 };
 
-static const char *const posting_columns_meta_shorts[24] = {
+static const char *const posting_columns_meta_shorts[POSTING_COLUMNS_STATE_COUNT] = {
     "Needs a yes", "Text is old", "Waits for the others", "Planned", "Being sent", "Posted",
     "Not sure", "Not sent", "Stopped", "Too late", "Taken back", "By hand", "No address",
     "Needs a new yes", "No time yet", "Has begun", "Out of date", "No text", "Waits",
     "Switched off", "Quiet day", "Gone", "Needs help",
-    "Taken back, but still online",
+    "Taken back, but still online", "Too long", "No key",
 };
 
-static const char *const posting_columns_meta_longs[24] = {
+static const char *const posting_columns_meta_longs[POSTING_COLUMNS_STATE_COUNT] = {
     "Waits for a yes", "The event has changed, the text is old",
     "Approved, waits for the others of the week", "Planned", "Is being sent", "Posted",
     "Not known whether it is online. Look at the channel first.", "Was not sent", "The channel is stopped", "Missed its time",
@@ -111,16 +111,17 @@ static const char *const posting_columns_meta_longs[24] = {
     "Its day is a quiet day now", "The message is no longer on the channel",
     "The sending stopped and waits for help",
     "Taken back, but still online. Somebody has to delete it on the channel.",
+    "Its text is longer than the channel takes", "The key for the channel is missing",
 };
 
-static const uint8_t posting_columns_meta_tones[24] = {
-    2, 2, 2, 1, 1, 1, 3, 3, 3, 3, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 2, 3, 3, 3,
+static const uint8_t posting_columns_meta_tones[POSTING_COLUMNS_STATE_COUNT] = {
+    2, 2, 2, 1, 1, 1, 3, 3, 3, 3, 1, 2, 3, 3, 2, 1, 2, 3, 2, 2, 2, 3, 3, 3, 3, 3,
 };
 
 static void posting_columns_meta_all_states(ctest_t *test) {
-    CHECK_EQ_U64(test, posting_columns_states.count, 24);
+    CHECK_EQ_U64(test, posting_columns_states.count, POSTING_COLUMNS_STATE_COUNT);
     CHECK_EQ_STR(test, posting_columns_state_waiting(1u), "Needs a look");
-    for (uint8_t state = 1u; state <= 24u; state++) {
+    for (uint8_t state = 1u; state <= POSTING_COLUMNS_STATE_COUNT; state++) {
         CHECK_EQ_STR(test, posting_columns_state_word(state), posting_columns_meta_words[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_state_short(state), posting_columns_meta_shorts[state - 1u]);
         CHECK_EQ_STR(test, posting_columns_state_long(state), posting_columns_meta_longs[state - 1u]);
@@ -133,12 +134,12 @@ static void posting_columns_meta_all_states(ctest_t *test) {
         CHECK_EQ_U64(test, posting_columns_states.rows[state - 1u].tone, posting_columns_meta_tones[state - 1u]);
     }
     CHECK(test, posting_columns_state_word(0u) == NULL);
-    CHECK(test, posting_columns_state_short(25u) == NULL);
+    CHECK(test, posting_columns_state_short(POSTING_COLUMNS_STATE_COUNT + 1u) == NULL);
     CHECK(test, posting_columns_state_long(255u) == NULL);
     CHECK(test, posting_columns_state_waiting(0u) == NULL);
-    CHECK(test, posting_columns_state_waiting(25u) == NULL);
+    CHECK(test, posting_columns_state_waiting(POSTING_COLUMNS_STATE_COUNT + 1u) == NULL);
     CHECK_EQ_U64(test, posting_columns_state_tone(0u), 0u);
-    CHECK_EQ_U64(test, posting_columns_state_tone(25u), 0u);
+    CHECK_EQ_U64(test, posting_columns_state_tone(POSTING_COLUMNS_STATE_COUNT + 1u), 0u);
 }
 
 static void posting_columns_meta_check_channel_states(ctest_t *test) {

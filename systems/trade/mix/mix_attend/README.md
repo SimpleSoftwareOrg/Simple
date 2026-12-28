@@ -39,6 +39,25 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 - The fold leaves out a stored list whose count is above 8 or that holds a zero or repeated number in its first `count`
   places.
 
+## The door table of one night (`mix_attend_sheets.h`)
+
+`mix_attend_door_collect` writes `mix_attend_door_table` for a page: one row (`id` is the night) with the lists
+`tickets`, `gaps`, `counts` and `notes`. Every column but `id` is of the money class. The caller gives a scratch of its
+own and the figure Money has for the door (`door_cents`). Entry products and visitors follow the rules below, from the
+same code. `tickets` and `gaps` are of door-till receipts only.
+
+- `tickets` per product and unit price, most money first, at most 40; the others are one row, `Other tickets`. Past 256
+  different product-price pairs, a further pair goes to that row whatever its sum.
+- `gaps`, each only when not 0: `Not from tickets`, `Discounts`, `Receipts above their lines`, and `Not broken down` (below 0: `More sold than Money has`).
+  **All `tickets` plus all `gaps` equal `door_cents`** (but for a figure within 2^56 of the ends of int64).
+- `counts`: `Free entries` and `Visitors`, the same figures `list_sales_attendance` gives for the night, so over every
+  till (free entries are of the door till, as there); a range as `120 to 124` where the price scheme leaves it open.
+  Entry tickets sold at the bar or another till are in `Visitors`; `notes` gives their number and sum, whose money is
+  under Bar or Other tills. Where receipts of any till have no lines (gone from the ring, or a payment only), a note says
+  how many and that the visitors can be more.
+- A night with no door lines known has empty `tickets`, a note, and the whole figure in `gaps`; `counts` is empty too
+  unless another till sold an entry product.
+
 ## Files
 
 | File | Content |
@@ -57,3 +76,5 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 | `tests/mix_attend_set_test.c` | the book layout, a set sent, named and folded, the fold driving the next answer, an empty list, callers, refusals, malformed lists left out |
 | `tests/mix_attend_scheme_test.c` | visitors per ticket from a night's and a series' scheme, the night winning, a range, two events, a returned ticket, a comp, the range view |
 | `tests/mix_attend_args_test.c` | every refusal of the two views with its text; other tools not answered; readers may read |
+| `mix_attend_sheets.h`, `src/mix_attend_sheet*.c` | the door table of one night: the columns, the sums, the rows |
+| `tests/mix_attend_door_test.c`, `tests/mix_attend_door_fuzz.c` | the door table by value; the sum rule over wild books |

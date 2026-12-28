@@ -31,6 +31,7 @@ typedef struct reads_home {
 static const reads_home reads_homes[] = {
     {"venue.people", CLUB_VENUE},           {"people.owners", CLUB_VENUE}, {"venue.calendar", CLUB_VENUE},
     {"venue.calendar_content", CLUB_VENUE}, {"staff.roster", CLUB_VENUE},  {"pos.menu", CLUB_MONEY},
+    {"money.sales_shared", CLUB_MONEY}, {"money.bank", CLUB_MONEY},
     {"recipes.book", CLUB_TRADE},           {"house.roles", CLUB_HOUSE},   {"knowhow.book", CLUB_HOUSE},
     {"knowhow.text", CLUB_HOUSE},           {"knowhow.receipts", CLUB_HOUSE},
     {"editorial.posts", CLUB_POSTING},

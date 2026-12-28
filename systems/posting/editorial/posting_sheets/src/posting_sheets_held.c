@@ -28,7 +28,7 @@ goes_out_why posting_sheets_way_out(const posting_columns_item *item, const post
     goes_out_why why;
     if (has_no_facts(item, source)) return GOES_OUT_BY_ITSELF;
     why = goes_out_as_things_stand(&source->viewer->goes, &plan);
-    if (why != GOES_OUT_BY_ITSELF && why != GOES_OUT_LATER) return why;
+    if (why != GOES_OUT_BY_ITSELF && why != GOES_OUT_LATER && why != GOES_OUT_PAUSED) return why;
     return goes_out_key_of(&source->viewer->goes, source->channel) == GOES_OUT_KEY_MISSING ? GOES_OUT_NO_KEY : why;
 }
 

@@ -101,6 +101,19 @@ static uint8_t service_method(void) {
     return operation == CHANNELS_OP_CHECK ? WALK_LOOK : WALK_NO_CALL;
 }
 
+static uint32_t service_text_number(const char *bytes, size_t length) {
+    static const char *const PLAIN[] = {"Text number ", "Ok "};
+    static const char *const FACEBOOK[] = {"Text+number+", "Text%20number%20", "Ok+", "Ok%20"};
+    const bool is_facebook = walk_now()->channel == WALK_FACEBOOK;
+    const char *const *labels = is_facebook ? FACEBOOK : PLAIN;
+    const size_t total = is_facebook ? sizeof FACEBOOK / sizeof FACEBOOK[0] : sizeof PLAIN / sizeof PLAIN[0];
+    for (size_t index = 0; index < total; index++) {
+        const uint32_t found = service_digits(bytes, length, labels[index]);
+        if (found != 0u) return found;
+    }
+    return 0u;
+}
+
 void walk_read_call(walk_call *call, const char *bytes, size_t length) {
     outcall_request head;
     if (length < sizeof head) return;
@@ -108,8 +121,7 @@ void walk_read_call(walk_call *call, const char *bytes, size_t length) {
     call->go_seq = head.go_seq;
     call->method = service_method();
     call->number = service_digits(bytes, length, SERVICE_NUMBERS[service_place()]);
-    call->text = service_digits(bytes, length, walk_now()->channel == WALK_FACEBOOK ? "Text+number+" : "Text number ");
-    if (walk_now()->channel == WALK_FACEBOOK && call->text == 0) call->text = service_digits(bytes, length, "Text%20number%20");
+    call->text = service_text_number(bytes, length);
     call->is_photo = service_find(bytes, length, "/photos") != NULL ? 1 : 0;
     if (walk_now()->channel == WALK_GOOGLE) service_event(call->said, bytes, length);
     if (walk_now()->channel == WALK_FACEBOOK) service_message(call->said, bytes, length);
