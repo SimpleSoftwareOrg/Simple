@@ -23,6 +23,7 @@ typedef struct night_ask {
 } night_ask;
 
 extern const rows_table night_table;
+extern const rows_table night_plan_table;
 
 const venue_calendar_entry *night_title_pick(const venue_calendar_entry *const *events, size_t count, int64_t now_utc);
 void night_fill(rows *builder, const night_ask *ask);

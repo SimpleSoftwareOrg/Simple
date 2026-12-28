@@ -126,6 +126,7 @@ void night_emit_root(rows *builder, const night_ctx *ctx) {
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LATER, {0}, "later"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_EARLIER_WORDS, {0}, "earlier_words"});
     night_emit_copy(builder, ctx, slot, (night_emit_copy_pair){NIGHT_KEY_LATER_WORDS, {0}, "later_words"});
+    if (ctx->one_night) night_emit_sides(builder, ctx, slot);
 }
 
 static bool night_emit_skip_calm(const night_view *view, core_str_t text) {
