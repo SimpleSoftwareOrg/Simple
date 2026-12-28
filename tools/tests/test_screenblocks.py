@@ -94,6 +94,40 @@ class ScreenblocksTest(unittest.TestCase):
         self.written()
         self.assertEqual(self.club.read(screenblocks.WORDS.format(1)), before)
 
+    def test_leads_is_written_and_no_other_row_changes(self):
+        self.club.block("atlas")
+        self.written()
+        before = self.club.read(screenblocks.WORDS.format(1))
+        self.assertNotIn(".leads", before)
+        self.club.block("books", card=True, leads=["item waits", "items wait"])
+        self.written()
+        after = self.club.read(screenblocks.WORDS.format(1))
+        self.assertIn('.leads = {"item waits", "items wait"},', after)
+        self.assertEqual(after.count(".leads"), 1)
+        atlas_before = next(row for row in before.split("    {.name = ") if row.startswith('"atlas"'))
+        atlas_after = next(row for row in after.split("    {.name = ") if row.startswith('"atlas"'))
+        self.assertEqual(atlas_after, atlas_before)
+
+    def test_leads_refused_without_card_or_with_self_titled(self):
+        self.club.block("books", leads=["item waits", "items wait"])
+        self.refused("books")
+        self.club.block("books", card=False, leads=["item waits", "items wait"])
+        self.refused("'leads'")
+        self.club.block("books", card=True, self_titled=True, leads=["item waits", "items wait"])
+        self.refused("'leads'")
+
+    def test_leads_refused_for_bad_count_digit_markdown_full_stop_or_length(self):
+        bad = [["item waits"], ["a", "b", "c"], ["1 waits", "items wait"], ["item waits", "items."],
+               ["*item* waits", "items wait"], ["item_waits", "items wait"], ["# item", "items wait"],
+               ["", "items wait"], ["x" * 61, "items wait"], [1, "items wait"]]
+        for leads in bad:
+            with self.subTest(leads=leads):
+                self.club.block("books", card=True, leads=leads)
+                self.refused("books")
+        self.club.block("books", card=True, leads=["a" * 60, "b" * 60])
+        self.written()
+        self.assertIn(f'.leads = {{"{"a" * 60}", "{"b" * 60}"}},', self.club.read(screenblocks.WORDS.format(1)))
+
     def test_written_twice_gives_the_same_bytes(self):
         self.club.block("days", settings=[{"key": "rows", "title": "How many", "counts": "days", "first": "5", "least": 3, "most": 40}])
         self.written()

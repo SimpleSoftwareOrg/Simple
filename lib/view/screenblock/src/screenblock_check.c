@@ -20,10 +20,17 @@ static bool screenblock_settings_sound(const screenblock_row *row) {
     return true;
 }
 
+static bool screenblock_leads_sound(const screenblock_row *row) {
+    if (row->leads[0] == NULL && row->leads[1] == NULL) return true;
+    if (!row->card || row->self_titled) return false;
+    return screenblock_words_there(row->leads[0], SCREENBLOCK_LEADS_BYTES) && screenblock_words_there(row->leads[1], SCREENBLOCK_LEADS_BYTES);
+}
+
 screenblock_fault screenblock_words_check(const screenblock_row *row) {
     if (row == NULL || row->number == 0 || !screenline_is_name(core_str_from_cstr(row->name))) return SCREENBLOCK_WORDS_BROKEN;
     if (!screenblock_words_there(row->title, SCREENBLOCK_TITLE_BYTES)) return SCREENBLOCK_WORDS_BROKEN;
     if (!screenblock_words_there(row->says, SCREENBLOCK_SAYS_BYTES)) return SCREENBLOCK_WORDS_BROKEN;
+    if (!screenblock_leads_sound(row)) return SCREENBLOCK_WORDS_BROKEN;
     if (row->reads > SCREENBLOCK_SOURCES || !screenblock_need_sound(&row->need)) return SCREENBLOCK_WORDS_BROKEN;
     return screenblock_settings_sound(row) ? SCREENBLOCK_SOUND : SCREENBLOCK_SETTING_BROKEN;
 }

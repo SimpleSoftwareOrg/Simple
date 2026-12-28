@@ -407,7 +407,7 @@ static const char *plan_alone(const char *page) {
     return plan_named(page, "shifts") ? "my_shifts" : "";
 }
 
-static const char *const plan_counted[] = {"posts_waiting", "posts_not_sent", "must_read"};
+static const char *const plan_counted[] = {"posts_not_sent", "must_read"};
 
 static bool clubd_plan_has_count(const char *name) {
     for (size_t index = 0; index < sizeof plan_counted / sizeof plan_counted[0]; index++) {
@@ -422,6 +422,8 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .card = laid->row->card, .beside = laid->row->beside};
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(laid->row->title);
+    if (laid->row->leads[0] != NULL) block->leads[0] = core_str_from_cstr(laid->row->leads[0]);
+    if (laid->row->leads[1] != NULL) block->leads[1] = core_str_from_cstr(laid->row->leads[1]);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
     block->counts = clubd_plan_has_count(laid->row->name);
     if (laid->row->quiet) block->quiet = plan_named(laid->row->name, "posts_not_sent") ? BLOCKPAGE_QUIET_UNNAMED : BLOCKPAGE_QUIET_NAMED;

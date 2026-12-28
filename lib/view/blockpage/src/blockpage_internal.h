@@ -81,6 +81,9 @@ bool blockpage_line(blockpage_work *work, const char *why);
 bool blockpage_rule_waits(const blockpage_work *work);
 bool blockpage_ruled(const blockpage_work *work);
 bool blockpage_pair_asked(const blockpage *build);
+bool blockpage_lead_active(const blockpage_block *block);
+void blockpage_lead_box(blockpage_work *work, bool quiet);
+void blockpage_lead_data(blockpage_work *work);
 void blockpage_block_data(blockpage_work *work);
 void blockpage_line_data(blockpage_work *work, core_str_t line, bool open);
 

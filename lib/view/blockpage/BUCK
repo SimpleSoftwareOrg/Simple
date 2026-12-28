@@ -8,6 +8,7 @@ c_library(
         "src/blockpage_body.c",
         "src/blockpage_data.c",
         "src/blockpage_head.c",
+        "src/blockpage_lead.c",
         "src/blockpage_link.c",
         "src/blockpage_menu.c",
         "src/blockpage_names.c",
@@ -55,6 +56,8 @@ c_test(name = "blockpage_count_test", srcs = ["tests/blockpage_count_test.c"], d
 c_test(name = "blockpage_rule_test", srcs = ["tests/blockpage_rule_test.c"], deps = [":kit", "//lib/fmt/sha256:sha256"])
 
 c_test(name = "blockpage_card_test", srcs = ["tests/blockpage_card_test.c"], deps = [":kit", "//lib/view/screendoc:kit"])
+
+c_test(name = "blockpage_lead_test", srcs = ["tests/blockpage_lead_test.c"], deps = [":kit", "//lib/view/screendoc:kit", "//lib/view/screenframe:page_kit"])
 
 c_test(name = "blockpage_pair_test", srcs = ["tests/blockpage_pair_test.c"], deps = [":kit"])
 

@@ -44,7 +44,7 @@ static const sbt_block sbt_blocks[] = {
     {.name = "night_bar", .number = 42, .need = SCREENBLOCK_OWNER, .self_titled = true, .since = 20},
     {.name = "night_door", .number = 43, .need = SCREENBLOCK_OWNER, .since = 21},
     {.name = "posts_waiting", .number = 81, .need = SCREENBLOCK_OWNER, .since = 13},
-    {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14},
+    {.name = "posts_planned", .number = 82, .need = SCREENBLOCK_OWNER, .since = 14, .quiet = true},
     {.name = "post", .number = 83, .need = SCREENBLOCK_OWNER, .since = 15, .self_titled = true},
     {.name = "posts_not_sent", .number = 84, .need = SCREENBLOCK_OWNER, .since = 16, .quiet = true},
 };
@@ -127,7 +127,7 @@ static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("product"), "product");
     CHECK_EQ_STR(test, sbt_blocks_of("knowhow"), "must_read articles");
     CHECK_EQ_STR(test, sbt_blocks_of("article"), "article");
-    CHECK_EQ_STR(test, sbt_blocks_of("posts"), "posts_not_sent posts_waiting posts_planned");
+    CHECK_EQ_STR(test, sbt_blocks_of("posts"), "posts_waiting posts_not_sent posts_planned");
     CHECK_EQ_STR(test, sbt_blocks_of("post"), "post");
 }
 
@@ -199,7 +199,8 @@ static bool sbt_among(const char *name, const char *const *names, size_t count) 
 }
 
 static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
-    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "night_money", "night_door"};
+    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "categories", "till_changes",
+                                          "night_money", "night_door", "posts_waiting", "posts_planned", "posts_not_sent"};
     static const char *const besides[] = {"my_shifts", "night_bar"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];
