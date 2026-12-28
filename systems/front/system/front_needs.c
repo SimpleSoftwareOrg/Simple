@@ -24,7 +24,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 26, FRONT_NEED_VIEWER = 16 };
+enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 28, FRONT_NEED_VIEWER = 16 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
