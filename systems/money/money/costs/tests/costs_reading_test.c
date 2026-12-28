@@ -170,7 +170,7 @@ static void t_a_picked_range_answers_like_the_whole_book(ctest_t *test) {
     CHECK_EQ_U64(test, picked.bill_from[line + 1] - picked.bill_from[line], 0);
 }
 
-static void t_a_rate_of_a_kind_dated_before_an_end_is_cut_however_late_it_was_stored(ctest_t *test) {
+static void t_a_kind_rate_dated_before_an_end_is_cut_though_stored_later(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
     end_from(line, KIT_DECEMBER_FIRST);
     rate(line, 5, KIT_NOVEMBER_THURSDAY, 5000);
@@ -181,7 +181,7 @@ static void t_a_rate_of_a_kind_dated_before_an_end_is_cut_however_late_it_was_st
     CHECK_EQ_I64(test, source_on(line, KIT_NOVEMBER_THURSDAY).cents, 5000);
 }
 
-static void t_a_rate_of_a_kind_dated_on_the_day_of_an_end_and_stored_after_speaks(ctest_t *test) {
+static void t_a_kind_rate_dated_on_an_end_and_stored_after_it_speaks(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
     end_from(line, KIT_DECEMBER_FIRST);
     rate(line, 5, KIT_DECEMBER_FIRST, 5000);
@@ -216,10 +216,10 @@ static void t_a_position_two_lines_claim_names_neither(ctest_t *test) {
 
 CTEST_SUITE("costs_reading",
             {"an_end_cuts_the_rate_of_a_kind_for_good", t_an_end_cuts_the_rate_of_a_kind_for_good},
-            {"a_rate_of_a_kind_dated_before_an_end_is_cut_however_late_it_was_stored",
-             t_a_rate_of_a_kind_dated_before_an_end_is_cut_however_late_it_was_stored},
-            {"a_rate_of_a_kind_dated_on_the_day_of_an_end_and_stored_after_speaks",
-             t_a_rate_of_a_kind_dated_on_the_day_of_an_end_and_stored_after_speaks},
+            {"a_kind_rate_dated_before_an_end_is_cut_though_stored_later",
+             t_a_kind_rate_dated_before_an_end_is_cut_though_stored_later},
+            {"a_kind_rate_dated_on_an_end_and_stored_after_it_speaks",
+             t_a_kind_rate_dated_on_an_end_and_stored_after_it_speaks},
             {"two_ends_stored_in_the_wrong_order_go_by_their_days", t_two_ends_stored_in_the_wrong_order_go_by_their_days},
             {"a_position_two_lines_claim_names_neither", t_a_position_two_lines_claim_names_neither},
             {"nobody_of_one_kind_and_nothing_said_of_another_count_once",
