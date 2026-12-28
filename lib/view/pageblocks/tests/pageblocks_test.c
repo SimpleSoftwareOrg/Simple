@@ -87,7 +87,7 @@ static void t_a_block_that_is_no_block_of_the_program_is_a_line(ctest_t *test) {
     kit->blocks[1].bound = NULL;
     kit->bounds[PART_TEAM].part = NULL;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK_EQ_U64(test, blocks_kit_count("could not be shown just now."), 2);
+    CHECK_EQ_U64(test, blocks_kit_count("could not be shown just now. Load the page again."), 2);
     CHECK(test, blocks_kit_says("Lantern Book") && blocks_kit_says("Fern"));
 }
 

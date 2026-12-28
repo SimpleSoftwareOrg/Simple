@@ -344,7 +344,27 @@ static void vc_read_test_end_words_class_and_states(ctest_t *test) {
     CHECK(test, strstr(vc_read_page_says(VC_COCKTAILS), "\"end_words\":\"2 on sale\"") != NULL);
 }
 
+static void vc_read_test_sold_only(ctest_t *test) {
+    view_categories_read read;
+    rows_data data;
+    uint32_t bytes = 0;
+    CHECK(test, vc_listed_menu());
+    read = vc_read_make(0, 0, 40);
+    CHECK(test, view_categories_list_collect(&read, vc_read_place, sizeof vc_read_place, &bytes));
+    CHECK(test, rows_data_open(&data, vc_read_place, bytes, &view_categories_page_table));
+    CHECK_EQ_U64(test, vc_data_row_count(&data), 5);
+    read.sold_only = true;
+    CHECK(test, view_categories_list_collect(&read, vc_read_place, sizeof vc_read_place, &bytes));
+    CHECK(test, rows_data_open(&data, vc_read_place, bytes, &view_categories_page_table));
+    CHECK_EQ_U64(test, vc_data_row_count(&data), 4);
+    CHECK(test, !view_categories_list_before(&read, core_str_from_cstr("15"), &read.before));
+    read = vc_read_make(VC_SPECIALS, 0, 1);
+    read.sold_only = true;
+    CHECK(test, view_categories_list_collect(&read, vc_read_place, sizeof vc_read_place, &bytes) && bytes > 0);
+}
+
 CTEST_SUITE("view_categories_read",
+            {"sold_only", vc_read_test_sold_only},
             {"end_words_class_and_states", vc_read_test_end_words_class_and_states},
             {"groups_with_nothing_on_sale_stand_last", vc_read_test_groups_with_nothing_on_sale_stand_last},
             {"link_thing", vc_read_test_link_thing},

@@ -318,7 +318,7 @@ core_str_t lead_put_first(const lead_facts *facts, char room[LEAD_LINE_BYTES]) {
     core_buf_t target;
     if (!lead_prepare(facts, room, &target)) return (core_str_t){NULL, 0};
     if (!facts->events_known) {
-        core_buf_put_str(&target, core_str_from_cstr("The events of tonight could not be read just now."));
+        core_buf_put_str(&target, core_str_from_cstr("The events of tonight could not be read just now. Load the page again."));
     } else if (!lead_has_event(&facts->event)) {
         const char *text = facts->over == 0 ? "No event tonight."
                            : (facts->over == 1u ? "The event of tonight is over." : "The events of tonight are over.");
