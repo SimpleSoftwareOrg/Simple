@@ -1,10 +1,10 @@
 :root {
   color-scheme: dark;
-  --colorBgLayout: #101113;
-  --colorBgPopup: #25272c;
-  --colorBorder: #3c4047;
-  --colorText: #e4e6ea;
-  --colorLink: #82b1ff;
+  --colorBgLayout: #121117;
+  --colorBgPopup: #2a2933;
+  --colorBorder: #464354;
+  --colorText: #f3f2f7;
+  --colorLink: #b3a4ff;
   --lineWidthFocus: 2px;
   --columnMax: 1440px;
   --menuHeight: calc(63px + clamp(0px, (1rem - 19.9px) * 999, 15px) + clamp(0px, (1rem - 27.9px) * 999, 15px));

@@ -8,7 +8,8 @@ enum {
     MONTH_SHAPE_ENTRY = 2,
     MONTH_SHAPE_TROUBLE = 3,
     MONTH_SHAPE_AFTER = 4,
-    MONTH_SHAPE_LATER = 5
+    MONTH_SHAPE_LATER = 5,
+    MONTH_SHAPE_NEED = 6
 };
 
 enum {
@@ -21,7 +22,9 @@ enum {
     MONTH_KEY_TEXT = 7,
     MONTH_KEY_TIME = 8,
     MONTH_KEY_STATE = 9,
-    MONTH_KEY_TO = 10
+    MONTH_KEY_TO = 10,
+    MONTH_KEY_TONE = 11,
+    MONTH_KEY_MISS = 12
 };
 
 enum {
@@ -50,7 +53,9 @@ typedef struct month_list {
 } month_list;
 
 typedef struct month_coming_head {
+    uint64_t due_bits;
     uint32_t nights;
+    uint32_t due_nights;
     int32_t chosen_day;
     bool has_chosen;
     bool cut;
@@ -76,8 +81,13 @@ void month_emit_past_trouble(rows *builder);
 void month_collect_coming(const month_ask *ask, month_list *coming, bool *cut);
 void month_compute_head(const month_list *coming, int32_t today, month_coming_head *head);
 void month_collect_past(const month_ask *ask, const month_list *coming, month_list *past, bool *extra_cut);
-void month_merge_entries(rows *builder, const month_list *past, const month_list *coming);
-void month_emit_after_month(rows *builder, const month_list *coming, int32_t chosen);
+void month_merge_entries(rows *builder, const month_list *past, const month_list *coming, uint64_t due_bits);
+void month_emit_after_month(rows *builder, const month_list *coming, int32_t chosen, uint64_t due_bits);
 void month_emit_with_coming(rows *builder, const month_ask *ask, const month_list *coming, const month_coming_head *head);
+void month_mark_due(const month_ask *ask, const month_list *coming, month_coming_head *head);
+bool month_due_is_marked(uint64_t due_bits, uint32_t index);
+void month_emit_need(rows *builder, uint32_t due_nights);
+void month_emit_entry_state(rows *builder, core_str_t state_words, bool is_due);
+void month_emit_later_miss(rows *builder, bool is_due);
 
 #endif

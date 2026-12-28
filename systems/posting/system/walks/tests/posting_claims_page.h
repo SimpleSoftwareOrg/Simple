@@ -25,9 +25,11 @@ typedef struct claims_page {
     bool says_still_online;
     bool is_doubted;
     bool approval_has_why;
+    bool waits_unsent;
     char state[32];
     char label[32];
     char row[32];
+    char reason[CLAIMS_WORDS];
     char approval[32];
     char says[CLAIMS_WORDS];
     char held[CLAIMS_WORDS];

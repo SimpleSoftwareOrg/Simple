@@ -12,7 +12,14 @@
 
 extern char *mkdtemp(char *form);
 
-enum { LOOPSYS_TEST_PATH = 256, LOOPSYS_TEST_LONG = 200000 };
+enum {
+    LOOPSYS_TEST_PATH = 256,
+    LOOPSYS_TEST_LONG = 200000,
+    LOOPSYS_TEST_RUN = 20,
+    LOOPSYS_TEST_SECONDS = 9,
+    LOOPSYS_TEST_TURNS = 400,
+    LOOPSYS_TEST_TURN_MS = 10
+};
 
 static loopsys loopsys_test_system;
 static loopsys loopsys_test_second;
@@ -20,7 +27,7 @@ static loopcommand loopsys_test_command;
 static char loopsys_test_long[LOOPSYS_TEST_LONG];
 static char loopsys_test_path[LOOPSYS_TEST_PATH];
 static char loopsys_test_place[LOOPSYS_TEST_PATH];
-static char loopsys_test_text[LOOPSYS_TEST_PATH];
+static char loopsys_test_text[2 * LOOPSYS_TEST_PATH];
 
 static bool loopsys_test_open(void) {
     static char path[] = "PATH=/usr/bin:/bin";
@@ -106,6 +113,103 @@ static void a_build_output_with_an_open_file_is_used(ctest_t *test) {
     CHECK_EQ_I64(test, world->ops->look(world->context, &output), LOOPWORLD_PLAIN);
 }
 
+static bool loopsys_test_does(const char *words) {
+    const core_str_t none = {NULL, 0};
+    loopworld_answer answer;
+    (void)snprintf(loopsys_test_text, sizeof loopsys_test_text, "cd %.200s && %.200s", loopsys_test_path, words);
+    return loopsys_test_shell(loopsys_test_text, LOOPSYS_TEST_SECONDS, none, &answer) && answer.code == 0;
+}
+
+static bool loopsys_test_beside(const char *script) {
+    int32_t file;
+    bool good;
+    if (!loopsys_test_open()) return false;
+    (void)snprintf(loopsys_test_place, sizeof loopsys_test_place, "%.200s/own", loopsys_test_path);
+    file = open(loopsys_test_place, O_WRONLY | O_CREAT | O_EXCL, 0700);
+    good = file >= 0 && write(file, script, strlen(script)) == (ssize_t)strlen(script);
+    if (file >= 0) (void)close(file);
+    loopsys_test_system.own = loopsys_test_place;
+    return good;
+}
+
+static loopworld_tree loopsys_test_hear(uint64_t *bytes) {
+    const loopworld *world = &loopsys_test_system.world;
+    const loopworld_output output = {.runs = core_str_from_cstr(loopsys_test_path), .run = LOOPSYS_TEST_RUN};
+    return world->ops->clear(world->context, &output, bytes);
+}
+
+static loopworld_tree loopsys_test_end(uint64_t *bytes) {
+    const loopworld *world = &loopsys_test_system.world;
+    loopworld_tree tree = loopsys_test_hear(bytes);
+    for (uint32_t turn = 0; turn < LOOPSYS_TEST_TURNS && tree == LOOPWORLD_GOES; turn++) {
+        (void)world->ops->rest(world->context, LOOPSYS_TEST_TURN_MS);
+        tree = loopsys_test_hear(bytes);
+    }
+    return tree;
+}
+
+static void a_clearing_goes_beside_and_is_heard(ctest_t *test) {
+    uint64_t bytes = 1;
+    CHECK(test, loopsys_test_beside("#!/bin/sh\n[ \"$2 $3\" = 'clears-for-the-loop 20' ] || exit 1\n"
+                                    "until [ -e \"$1/go\" ]; do sleep 0.02; done\nprintf 77\nexit 24\n"));
+    CHECK_EQ_I64(test, loopsys_test_hear(&bytes), LOOPWORLD_GOES);
+    CHECK_EQ_I64(test, loopsys_test_hear(&bytes), LOOPWORLD_GOES);
+    CHECK_EQ_U64(test, bytes, 0);
+    CHECK(test, loopsys_test_does("touch go"));
+    CHECK_EQ_I64(test, loopsys_test_end(&bytes), LOOPWORLD_TAKEN);
+    CHECK_EQ_U64(test, bytes, 77);
+}
+
+static void a_clearing_that_was_left_ends_before_the_next(ctest_t *test) {
+    const loopworld *world = &loopsys_test_system.world;
+    loopworld_tree tree = LOOPWORLD_USED;
+    uint64_t bytes;
+    CHECK(test, loopsys_test_beside("#!/bin/sh\ntrap '' TERM\nmkdir \"$1/one\" || exit 24\nwhile :; do sleep 0.02; done\n"));
+    CHECK_EQ_I64(test, loopsys_test_hear(&bytes), LOOPWORLD_GOES);
+    for (uint32_t turn = 0; turn < LOOPSYS_TEST_TURNS && !loopsys_test_does("test -d one"); turn++) (void)world->ops->rest(world->context, 1);
+    world->ops->leave(world->context);
+    CHECK_EQ_I64(test, loopsys_test_hear(&bytes), LOOPWORLD_USED);
+    for (uint32_t turn = 0; turn < LOOPSYS_TEST_TURNS && tree == LOOPWORLD_USED; turn++) {
+        (void)world->ops->rest(world->context, LOOPSYS_TEST_TURN_MS);
+        tree = loopsys_test_end(&bytes);
+    }
+    CHECK_EQ_I64(test, tree, LOOPWORLD_TAKEN);
+    world->ops->leave(world->context);
+}
+
+static void a_clearing_that_ends_in_another_way_is_no_success(ctest_t *test) {
+    uint64_t bytes;
+    CHECK(test, loopsys_test_beside("#!/bin/sh\nkill -KILL $$\n"));
+    CHECK_EQ_I64(test, loopsys_test_end(&bytes), LOOPWORLD_BROKEN);
+    CHECK(test, loopsys_test_beside("#!/bin/sh\nkill -TERM $$\n"));
+    CHECK_EQ_I64(test, loopsys_test_end(&bytes), LOOPWORLD_USED);
+    CHECK(test, loopsys_test_beside("#!/bin/sh\nexit 0\n"));
+    CHECK_EQ_I64(test, loopsys_test_end(&bytes), LOOPWORLD_BROKEN);
+    loopsys_test_system.own = "/no/such/program";
+    CHECK_EQ_I64(test, loopsys_test_end(&bytes), LOOPWORLD_BROKEN);
+}
+
+static void the_program_beside_clears_one_run_and_no_other(ctest_t *test) {
+    enum { ENDED_WITH = 20, WORDS = 4 };
+    static char program[] = "factory-loop";
+    static char clears[] = "clears-for-the-loop";
+    static char run[] = "20";
+    static char wrong[] = "20x";
+    char *words[] = {program, loopsys_test_path, clears, run, NULL};
+    CHECK(test, loopsys_test_open());
+    CHECK(test, loopsys_is_beside(WORDS, words));
+    CHECK(test, !loopsys_is_beside(WORDS - 1, words));
+    CHECK(test, loopsys_test_does("mkdir -p 20/buck-out/a 20/kept 30/buck-out && echo one > 20/buck-out/a/one"));
+    CHECK_EQ_I64(test, loopsys_clear_here(&loopsys_test_system, words), ENDED_WITH + LOOPWORLD_TAKEN);
+    CHECK(test, loopsys_test_does("test ! -e 20/buck-out && test -d 20/kept && test -d 30/buck-out"));
+    CHECK_EQ_I64(test, loopsys_clear_here(&loopsys_test_system, words), ENDED_WITH + LOOPWORLD_NOTHING);
+    CHECK(test, loopsys_test_does("ln -s ../30/buck-out 20/buck-out"));
+    CHECK_EQ_I64(test, loopsys_clear_here(&loopsys_test_system, words), ENDED_WITH + LOOPWORLD_REFUSED);
+    words[WORDS - 1] = wrong;
+    CHECK_EQ_I64(test, loopsys_clear_here(&loopsys_test_system, words), ENDED_WITH + LOOPWORLD_BROKEN);
+    CHECK(test, loopsys_test_does("test -d 30/buck-out"));
+}
+
 static void only_the_settings_given_are_seen(ctest_t *test) {
     const core_str_t none = {NULL, 0};
     loopworld_answer answer;
@@ -174,6 +278,10 @@ CTEST_SUITE("loopsys", {"a_command_gives_code_and_both_texts", a_command_gives_c
             {"no_answer_in_time_or_no_program_is_said", no_answer_in_time_or_no_program_is_said},
             {"an_answer_that_is_too_long_is_said", an_answer_that_is_too_long_is_said},
             {"a_build_output_with_an_open_file_is_used", a_build_output_with_an_open_file_is_used},
+            {"a_clearing_goes_beside_and_is_heard", a_clearing_goes_beside_and_is_heard},
+            {"a_clearing_that_was_left_ends_before_the_next", a_clearing_that_was_left_ends_before_the_next},
+            {"a_clearing_that_ends_in_another_way_is_no_success", a_clearing_that_ends_in_another_way_is_no_success},
+            {"the_program_beside_clears_one_run_and_no_other", the_program_beside_clears_one_run_and_no_other},
             {"only_the_settings_given_are_seen", only_the_settings_given_are_seen}, {"one_folder_has_one_lock", one_folder_has_one_lock},
             {"files_are_laid_read_and_moved", files_are_laid_read_and_moved},
             {"a_signal_ends_the_rest_each_time", a_signal_ends_the_rest_each_time},

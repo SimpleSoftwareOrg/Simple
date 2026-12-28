@@ -51,7 +51,7 @@ PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
 SOURCE_KEYS = {"name": str, "read": str}
-SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "given": list, "also": list, "only": bool}
+SOURCE_MAY = {"arguments": dict, "rows": int, "from": list, "given": list, "also": list, "only": bool, "extra": bool}
 JOIN_KEYS = {"header": str, "fill": str, "table": str, "name": str, "read": str}
 JOIN_MAY = {"rows": int}
 
@@ -127,6 +127,15 @@ def check_setting(setting, where):
     words_only(setting.get("choices", []), f"{where}: 'choices'")
     numbers = [setting[name] for name in ("least", "most", "step") if name in setting]
     whole_numbers(numbers, [NUMBER_MOST] * len(numbers), f"{where}: 'least', 'most' and 'step'")
+
+
+def check_extras(block, where):
+    """An extra source is left out in silence for whoever may not read it, so nothing may hang on it."""
+    extras = [source["name"] for source in block["sources"] if source.get("extra")]
+    first = extras and block["sources"][0]["name"] in extras
+    asked = {entry[1] for source in block["sources"] for entry in source.get("from", [])}
+    if extras and ("join" not in block or first or asked & set(extras)):
+        raise InputError(f"{where}: an 'extra' source stands in a joined block, not first, and no other source asks by it")
 
 
 def check_source(source, joined, where):
@@ -216,6 +225,7 @@ def check_block(block, pages):
     if set(block["pages"]) - set(pages):
         raise InputError(f"{where}: a page of 'pages' has no file in {PAGES}")
     check_leads(block, where)
+    check_extras(block, f"{where}: sources")
     check_drawing(block, where)
 
 
@@ -584,6 +594,8 @@ def source_lines(block, name):
             parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
         if source.get("only"):
             parts.append(".only = true")
+        if source.get("extra"):
+            parts.append(".extra = true")
         rows += laid_out(parts)
     return before + ([f"static const face_source {name}_sources[] = {{"] + rows + ["};"] if rows else [])
 

@@ -176,6 +176,15 @@ c_test(
 )
 
 c_test(
+    name = "loopwork_clear_test",
+    srcs = ["tests/loopwork_clear_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
     name = "loopwork_play_test",
     srcs = ["tests/loopwork_play_test.c"],
     deps = [

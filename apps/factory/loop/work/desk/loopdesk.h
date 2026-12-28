@@ -113,6 +113,8 @@ typedef struct loopwork {
     bool unknown[LOOPBOOK_TICKETS];
     uint32_t unchecked;
     int64_t said_stays;
+    uint32_t uncleared;
+    int64_t said_uncleared[LOOPBOOK_TREES];
     int64_t for_person[LOOPBOOK_TICKETS];
     loopwork_cause cause;
     loopwork_wait wait[LOOPWORK_LATER];
