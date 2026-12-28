@@ -150,7 +150,7 @@ static void table_walk_older_pack(ctest_t *test) {
     table_content.pubs[0].due_utc = 1800800000;
     record.kind = POSTING_ALERT_MANUAL_PACK;
     memcpy(record.subject, table_pub_id, EDITORIAL_ID_BYTES);
-    CHECK(test, post_known_put_older_pack(&books, &buf, &record));
+    CHECK(test, post_known_put_left_pack(&books, &buf, &record, 1800000000));
     const core_str_t action = posting_view_buf_part_of(&buf, POSTING_PART_ACTION);
     CHECK(test, core_str_eq(action, core_str_from_cstr("manual_skip")));
     table_note(test, "manual_skip");

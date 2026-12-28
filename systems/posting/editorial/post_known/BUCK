@@ -21,6 +21,7 @@ c_library(
         "//systems/posting/editorial/resolve_case:resolve_case",
         "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/editorial/week_words:week_words",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_utf8:posting_utf8",

@@ -188,7 +188,7 @@ static const press_words_row cause_rows[] = {
     {"the event has begun", NULL, {APPROVE_BEGUN, PLAN_BEGUN}},
     {"not sent: the event has begun", NULL, {APPROVE_BEGUN, PLAN_BEGUN}},
     {"the event was moved", NULL, {APPROVE_MOVED, PLAN_MOVED}},
-    {"the event is in the calendar, but", NULL, {APPROVE_NOT_KNOWN_EVENT, PLAN_NOT_KNOWN_EVENT}},
+    {"an event of this post is in the calendar, but", NULL, {APPROVE_NOT_KNOWN_EVENT, PLAN_NOT_KNOWN_EVENT}},
     {"posting does not hold this event", NULL, {APPROVE_NOT_KNOWN_EVENT, PLAN_NOT_KNOWN_EVENT}},
     {"the button's address changed", NULL, {APPROVE_BUTTON_NEW, PLAN_BUTTON_NEW}},
     {"the button", NULL, {APPROVE_BUTTON, PLAN_BUTTON}},

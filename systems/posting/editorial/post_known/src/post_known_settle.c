@@ -189,7 +189,9 @@ bool post_known_event_has_changed(const post_known_books *books, const posting_a
 }
 
 bool post_known_is_no_news(const post_known_books *books, const posting_alert_record *record) {
-    if (books == NULL || record == NULL || record->kind != POSTING_ALERT_PUB_ATTENTION) return false;
+    if (books == NULL || record == NULL) return false;
+    if (record->kind == POSTING_ALERT_WEEK_CHANGED) return post_known_week_took_the_yes(books, record->post_id);
+    if (record->kind != POSTING_ALERT_PUB_ATTENTION) return false;
     if (record->reason == POSTING_ALERT_REASON_EVENT_HIDDEN) return post_known_event_is_shown(books, record);
     return record->reason == POSTING_ALERT_REASON_EVENT && post_known_event_is_back(books, record);
 }

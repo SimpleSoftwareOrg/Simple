@@ -130,11 +130,16 @@ static bool postshadow_a_person_closed_it(const postshadow_closed_ask *ask, cons
     return entry->state != EDITORIAL_POST_STALE_STATE && postshadow_closed_says_the_same(ask, entry, pair);
 }
 
+static bool postshadow_closed_may_name(const postshadow_closed_ask *ask, const posts_entry *entry, const postshadow_pair *pair) {
+    if (ask->is_by_a_person) return postshadow_a_person_closed_it(ask, entry, pair);
+    return entry->state != EDITORIAL_POST_STALE_STATE;
+}
+
 static void postshadow_name_closed_of(const postshadow_closed_ask *ask, postshadow_pair *pair) {
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &ask->log_view->posts->entries[slot];
         if (ask->work->named_closed[slot] || !postshadow_closed_is_of(ask, entry, pair)) continue;
-        if (ask->is_by_a_person && !postshadow_a_person_closed_it(ask, entry, pair)) continue;
+        if (!postshadow_closed_may_name(ask, entry, pair)) continue;
         ask->work->named_closed[slot] = true;
         if (ask->is_by_a_person) ask->work->report.sent_but_closed += 1u;
         pair->diff_mask |= POSTSHADOW_DIFF_CLOSED;
@@ -143,17 +148,33 @@ static void postshadow_name_closed_of(const postshadow_closed_ask *ask, postshad
     }
 }
 
-void postshadow_name_closed(const postshadow_log_view *log_view, const postshadow_options *options, postshadow_work *work) {
+static bool postshadow_has_person_closed(const posts_state *posts) {
+    for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
+        uint8_t state = posts->entries[slot].state;
+        if (state == EDITORIAL_POST_REJECTED_STATE || state == EDITORIAL_POST_WITHDRAWN_STATE) return true;
+    }
+    return false;
+}
+
+static void postshadow_closed_pass(const postshadow_closed_ask *ask) {
+    for (uint32_t index = 0; index < ask->work->report.pair_count; index++) {
+        postshadow_pair *pair = &ask->work->report.pairs[index];
+        if (pair->diff_mask == POSTSHADOW_DIFF_MISSING) postshadow_name_closed_of(ask, pair);
+    }
+}
+
+void postshadow_name_closed(const postshadow_log_view *log_view, const postshadow_options *options,
+                            const postshadow_scope_range *range, postshadow_work *work) {
     postshadow_closed_ask ask = {.log_view = log_view, .options = options, .work = work};
+    bool has_closed;
     memset(work->named_closed, 0, sizeof work->named_closed);
     if (log_view->posts == NULL) return;
-    for (uint32_t turn = 0; turn < 2u; turn++) {
-        ask.is_by_a_person = turn == 0u;
-        for (uint32_t index = 0; index < work->report.pair_count; index++) {
-            postshadow_pair *pair = &work->report.pairs[index];
-            if (pair->diff_mask == POSTSHADOW_DIFF_MISSING) postshadow_name_closed_of(&ask, pair);
-        }
-    }
+    has_closed = postshadow_has_person_closed(log_view->posts);
+    ask.is_by_a_person = true;
+    if (has_closed) postshadow_closed_pass(&ask);
+    postshadow_name_held(log_view, options, range, work);
+    ask.is_by_a_person = false;
+    if (has_closed) postshadow_closed_pass(&ask);
 }
 
 postshadow_status postshadow_status_of(const postshadow_report *report) {

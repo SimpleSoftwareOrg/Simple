@@ -177,3 +177,12 @@ needed), and a message of one account is neither edited nor deleted with the oth
 
 - Invalid stored fields, reserved bytes, tail length sums, non-`https://` image bases, or non-printable route ids are ignored and increment `unapplied`.
 - No allocation, no writable static data, no I/O, no secrets stored.
+
+`posting_content_week_test` plays random calendars of 20, 60, 68 and 90 events, in order and with a quarter of the facts
+delayed by at most 6 places, against a model that keeps only the highest source number for each event's core, name and
+removal; it approves one post without an event at random facts and checks every change of a remembered public, not ended
+event of the seven days, the reverse holds with no remembered change, and the one accepted late removal of a name the book
+lost with its seat. Every loop is bounded by the fixed caps: 16 seeds per case from 251 to 266, 90 events, 4 action rounds,
+450 facts per calendar, and 6 late places; the delivery schedule is a counting sort linear in the facts, the model remembers
+at most 90 events per approval, each fact checks one event, and each product fold scans at most the fixed 512 time rows or
+64 book seats once, so no search restarts at every sign or row.

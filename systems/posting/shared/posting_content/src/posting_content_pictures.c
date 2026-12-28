@@ -22,12 +22,6 @@ posting_pictures_list posting_content_pictures_of(const posting_content_state *s
     return posting_send_pictures_of(&facts, event_id);
 }
 
-bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
-                                 posting_route_address *dest) {
-    const posting_send_facts facts = pc_facts_of(state, picture->channel);
-    return posting_send_picture_out(&facts, picture, dest);
-}
-
 bool posting_content_picture_count(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                    posting_content_pictures *dest) {
     uint32_t slot = pc_find_post(state, post_id);

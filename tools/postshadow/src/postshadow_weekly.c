@@ -446,6 +446,6 @@ void postshadow_compare_view(const postshadow_log_view *log_view, const postshad
     postshadow_compare_weekly_all(&range, options, work);
     postshadow_collect_extras_view(&range, work);
     postshadow_count_left_here(options, work);
-    postshadow_name_closed(log_view, options, work);
+    postshadow_name_closed(log_view, options, &range, work);
     postshadow_sort_report_pairs(&work->report);
 }

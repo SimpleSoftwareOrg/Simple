@@ -102,12 +102,12 @@ static void put_day(rows *builder, int32_t local_day) {
 
 static void put_watched(rows *builder, const posting_compose_answer *answer) {
     const int32_t first = rules_local_day(answer->zone, answer->watch_start_utc);
-    rows_literal(builder, answer->watch_full ? "events of these days are not watched for this post: "
-                                              : "watched: a change to an event of ");
+    rows_literal(builder, "followed: a change to an event of ");
     put_day(builder, first);
     rows_literal(builder, " to ");
     put_day(builder, first + POSTING_COMPOSE_WATCHED_DAYS - 1);
-    rows_literal(builder, answer->watch_full ? "; 32 hand-written posts are watched already\n" : " is listed in alerts\n");
+    rows_literal(builder, answer->watch_full ? " holds this post until it is approved again (alerts cannot name the event: 32 other posts are listed)\n"
+                                              : " holds this post until it is approved again, and is listed in alerts\n");
 }
 
 static void put_extra(rows *builder, const posting_compose_answer *answer) {
