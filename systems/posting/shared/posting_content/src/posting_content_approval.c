@@ -77,6 +77,11 @@ const uint8_t *posting_content_unclear_pub(const posting_content_state *state, c
     return state == NULL || post_id == NULL ? NULL : posting_book_other_send(state->pubs, &send);
 }
 
+bool posting_content_is_looked_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    uint32_t pub = state == NULL || pub_id == NULL ? PC_NO_SLOT : posting_book_find_pub(state->pubs, pub_id);
+    return pub != PC_NO_SLOT && posting_book_is_looked_for(state->pubs[pub].state, state->pubs[pub].mode);
+}
+
 const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     uint32_t pub = state == NULL || pub_id == NULL ? PC_NO_SLOT : posting_book_find_pub(state->pubs, pub_id);
     return pub == PC_NO_SLOT ? NULL : posting_book_sent_place(&state->pubs[pub]);

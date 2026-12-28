@@ -36,6 +36,12 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 function of the caller; nothing is sent. The list begins behind the row `after`, or at the first row if that row is not in the list any more. The answers of this module go the same way, so both show the same. What the caller gets lives only
 until its function returns: it points into the scratch. The room for a post is the memory of one `posting_view_scratch`. The time is the whole second in `facts->now_utc`.
 
+## The question before a yes
+
+`posting_view_question_of` (`posting_view_question.h`) is the one door for a caller outside posting that asks a person before an approval. It takes the 32 signs of a post, finds it, builds the sheet of `show` and hands out the sheet's rows, the text, the hash (bytes and signs, empty when the sheet has none), the channel's number and words, whether it can be approved and whether it was read whole. `false` means no such post, or signs in a wrong form. `rows`, `text` and `shown_hex` point into the scratch of the caller and live until its next use; `channel` may point into the answer itself, so a copy of the answer keeps reading the first one.
+
+A sheet is read whole when it did not overflow and no part but the prices and the day is unread (`posting_view_question_is_whole`). `posting_view_question_hex` writes bytes as signs, two for each, without an end byte.
+
 ## The reads of the posts pages
 
 `posting_view_sheets.h`, for the pages of the club and for nothing else; no tool of Claude calls it.
@@ -53,7 +59,7 @@ until its function returns: it points into the scratch. The room for a post is t
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
 Cost: a page of `posting_view_visit_waiting` (and `posting_view_collect_list`) uses `posting_order_page_init` and
-`posting_order_page_offer` in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
+`posting_order_page_offer`, called by `../posting_pick`, in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
 or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,144 places), and a page with a known
 `after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
 and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to

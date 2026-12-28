@@ -81,6 +81,19 @@ class ScreenblocksTest(unittest.TestCase):
         self.assertIn(part, said)
         self.assertEqual(self.club.everything(), before)
 
+    def test_a_card_beside_the_others_is_written_and_no_other_row_changes(self):
+        self.written()
+        before = self.club.read(screenblocks.WORDS.format(1))
+        self.assertNotIn(".card", before)
+        self.assertNotIn(".beside", before)
+        self.club.block("books", card=True, beside=True)
+        self.written()
+        after = self.club.read(screenblocks.WORDS.format(1))
+        self.assertEqual(after, before.replace(".quiet = false,", ".quiet = false, .card = true, .beside = true,"))
+        self.club.block("books", card=False, beside=False)
+        self.written()
+        self.assertEqual(self.club.read(screenblocks.WORDS.format(1)), before)
+
     def test_written_twice_gives_the_same_bytes(self):
         self.club.block("days", settings=[{"key": "rows", "title": "How many", "counts": "days", "first": "5", "least": 3, "most": 40}])
         self.written()

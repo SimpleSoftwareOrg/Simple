@@ -226,7 +226,7 @@ static void t_resolve_words_every_refusal_has_its_own_words(ctest_t *test) {
 
 static void t_resolve_words_the_block_names_the_call(ctest_t *test) {
     posting_view_buf buf = {.data = resolve_words_room, .cap = sizeof resolve_words_room - 1u};
-    resolve_words_blocked(&buf, "Not changed: ", RESOLVE_WORDS_PUB);
+    resolve_words_blocked(&buf, "Not changed: ", RESOLVE_WORDS_PUB, false);
     resolve_words_give_up(&buf);
     resolve_words_room[buf.used] = '\0';
     CHECK_EQ_STR(test, resolve_words_room,

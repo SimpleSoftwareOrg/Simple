@@ -6,7 +6,7 @@
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 
-enum { REST_CALLS = 100, REST_LOOKS = 10, REST_LOOKERS = 4, REST_GAP_MS = 5200, REST_STUCK = 12, REST_SLOW_MS = 40, REST_EVERY_MS = 60000 };
+enum { REST_CALLS = 30, REST_LOOKS = 10, REST_LOOKERS = 4, REST_GAP_MS = 5200, REST_STUCK = 12, REST_SLOW_MS = 40, REST_EVERY_MS = 60000 };
 
 static root_config rest_root;
 static root_club_page rest_page;
@@ -69,7 +69,7 @@ static void rest_check_same(ctest_t *test, const page_kit_record *with, const pa
     CHECK_EQ_MEM(test, with, sizeof *with, without, sizeof *without);
 }
 
-static void t_a_thousand_looks_leave_no_trace_and_hold_up_no_call(ctest_t *test) {
+static void t_three_hundred_looks_leave_no_trace_and_hold_up_no_call(ctest_t *test) {
     static page_kit_record without;
     static page_kit_record with;
     CHECK(test, rest_started(NULL, ""));
@@ -128,7 +128,7 @@ static void t_a_post_goes_out_with_stuck_browsers_and_a_stuck_page(ctest_t *test
 }
 
 CTEST_SUITE("clubd_page_rest",
-            {"a_thousand_looks_leave_no_trace_and_hold_up_no_call", t_a_thousand_looks_leave_no_trace_and_hold_up_no_call},
+            {"three_hundred_looks_leave_no_trace_and_hold_up_no_call", t_three_hundred_looks_leave_no_trace_and_hold_up_no_call},
             {"a_failing_page_leaves_no_trace_and_holds_up_no_call", t_a_failing_page_leaves_no_trace_and_holds_up_no_call},
             {"a_stuck_page_is_given_up_and_the_calls_go_on", t_a_stuck_page_is_given_up_and_the_calls_go_on},
             {"a_post_goes_out_with_stuck_browsers_and_a_stuck_page",

@@ -161,7 +161,7 @@ static void data_around(blockpage_work *work) {
 
 static void data_rule(blockpage_work *work) {
     bool stands = false;
-    if (!blockpage_rule_waits(work)) return;
+    if (!blockpage_ruled(work) || !blockpage_rule_waits(work)) return;
     for (uint32_t index = 0; index < work->index; index++) stands = stands || work->build->pieces[index].nothing == 0;
     frame_put(&work->data, stands ? ",'_rule':[{}]" : ",'_rule':[]", work->key);
 }
