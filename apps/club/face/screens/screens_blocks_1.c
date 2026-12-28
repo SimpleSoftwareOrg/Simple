@@ -251,7 +251,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "Who approved the text, and whether that approval still counts.",
      .number = 85, .since = 28, .reads = 1, .self_titled = true, .quiet = true, .card = true,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 15, .kept = 1408, .drawn = 15}, .needs_place = "post",
+     .weight = {.parts = 10, .kept = 1408, .drawn = 15}, .needs_place = "post",
      .pages = screens_blocks_post_approval_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
 };
 
