@@ -284,18 +284,21 @@ static const char face_block_product_document[] =
     ":\"words\"}},{\"id\":\"bare\",\"component\":\"Column\",\"children\":{\"path\":\"/recipe/none\",\"componentId\":\"bare_wo"
     "rds\"}},{\"id\":\"bare_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"reci"
     "pe\",\"component\":\"Column\",\"children\":{\"path\":\"/recipe/rows\",\"componentId\":\"recipe_all\"}},{\"id\":\"recipe_"
-    "all\",\"component\":\"Column\",\"children\":[\"recipe_notes\",\"parts\"]},{\"id\":\"recipe_notes\",\"component\":\"Colum"
-    "n\",\"children\":{\"path\":\"notes\",\"componentId\":\"recipe_note\"}},{\"id\":\"recipe_note\",\"component\":\"Text\",\""
-    "juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"parts\",\"component\":\"Column\",\"children\":{\"path\":\"p"
-    "arts\",\"componentId\":\"part\"}},{\"id\":\"part\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"part_"
-    "line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"part_line\",\"comp"
-    "onent\":\"Row\",\"align\":\"center\",\"children\":[\"part_words\",\"part_go\"]},{\"id\":\"part_words\",\"component\":\"T"
-    "ext\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${amount} ${name}\"}}"
-    "},{\"id\":\"part_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
-static const char *const face_block_product_recipe_also[] = {"id", "parts/id"};
+    "all\",\"component\":\"Column\",\"children\":[\"recipe_notes\",\"parts\",\"plain\"]},{\"id\":\"recipe_notes\",\"component"
+    "\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"recipe_note\"}},{\"id\":\"recipe_note\",\"component\":"
+    "\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"words\"}},{\"id\":\"parts\",\"component\":\"Column\",\"juiRows\":tru"
+    "e,\"children\":{\"path\":\"parts\",\"componentId\":\"part\"}},{\"id\":\"part\",\"component\":\"Button\",\"variant\":\"bo"
+    "rderless\",\"child\":\"part_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},"
+    "{\"id\":\"part_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"part_words\",\"part_go\"]},{\"id\":\"pa"
+    "rt_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@call\":\"formatString\",\"args\":{\"val"
+    "ue\":\"${amount} ${name}\"}}},{\"id\":\"part_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\""
+    "},{\"id\":\"plain\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"plain\",\"componentId\":\"plain_w"
+    "ords\"}},{\"id\":\"plain_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"formatString\",\"args"
+    "\":{\"value\":\"${amount} ${name}\"}}}]}";
+static const char *const face_block_product_recipe_also[] = {"id", "parts/id", "plain/id"};
 static const face_source face_block_product_sources[] = {
     {.name = "drink", .look = &club_look_pos_product},
-    {.name = "recipe", .look = &club_look_recipes_get, .also = face_block_product_recipe_also, .also_count = 2},
+    {.name = "recipe", .look = &club_look_recipes_get, .also = face_block_product_recipe_also, .also_count = 3},
 };
 
 static const char face_block_till_changes_document[] =

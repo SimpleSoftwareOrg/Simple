@@ -115,7 +115,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "Its price in the till, and what goes into it.",
      .number = 23, .since = 8, .reads = 2, .self_titled = true, .quiet = false,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 25, .kept = 3072, .drawn = 35}, .needs_place = "product",
+     .weight = {.parts = 25, .kept = 3648, .drawn = 35}, .needs_place = "product",
      .pages = screens_blocks_product_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "till_changes", .title = "Waiting for the till",
      .says = "Changes of the menu the till does not have yet, or refused.",

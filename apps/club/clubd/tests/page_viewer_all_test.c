@@ -135,7 +135,7 @@ static const all_page all_bar[] = {{"/bar",
      "b22.drinks.rows.end_words"}, {"/bar/101",
      "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
      "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.drink.rows.notes.words "
+     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.notes.words "
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
      "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
@@ -286,7 +286,7 @@ static const all_page all_drawn[] = {
     {"/bar/group/10",
      "products: name words: id open name end_words; "},
     {"/bar/101",
-     "product: name price words: id words id open amount name; "},
+     "product: name price words: id words id open amount name id amount name; "},
     {"/knowhow",
      "must_read: id open title; articles: id open title end_words; "},
     {"/knowhow/1",
