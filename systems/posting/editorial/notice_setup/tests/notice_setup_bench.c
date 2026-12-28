@@ -5,7 +5,13 @@
 
 #include "lib/view/rows/rows.h"
 
-enum { SETUP_STUBS = 11, SETUP_AREA = 131072, SETUP_JOURNAL = 262144, SETUP_SCRATCH = 65536, SETUP_STEP = 65536 };
+enum { SETUP_STUBS = 11, SETUP_AREA = 131072, SETUP_JOURNAL = 262144, SETUP_SCRATCH = 65536, SETUP_STEP = 65536,
+       SETUP_SWITCH_ASKED = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS };
+
+static const ev_entry *const setup_foreign_entries[] = {&channels_switch_asked_entry};
+static const ev_catalog setup_foreign = {.name = "posting.foreign", .scope = EV_SCOPE_FOREIGN, .entries = setup_foreign_entries,
+                                         .entry_count = 1};
+static const ev_bind setup_binds[] = {{0, SETUP_SWITCH_ASKED}};
 
 static posting_setup_state setup_owners;
 static _Alignas(16) unsigned char setup_area[SETUP_AREA];
@@ -19,7 +25,7 @@ static ev_instance setup_shared[1];
 static ev_subsystem setup_subsystem = {.name = "editorial", .catalog = &editorial_catalog, .instances = setup_instances,
                                        .instance_count = SETUP_STUBS};
 static const ev_kind_ref setup_inputs[] = {{EDITORIAL_CALL_ASKED, &call_asked_entry},
-                                           {CHANNELS_SWITCH_ASKED, &channels_switch_asked_entry}};
+                                           {SETUP_SWITCH_ASKED, &channels_switch_asked_entry}};
 
 static ev_instance setup_stub(uint32_t index, const char *name, void *state, uint32_t bytes) {
     setup_selectors[index] = (ev_selector){.name = name, .bytes = bytes};
@@ -28,7 +34,7 @@ static ev_instance setup_stub(uint32_t index, const char *name, void *state, uin
 }
 
 static void setup_wire(void) {
-    setup_instances[0] = (ev_instance){.module = &notice_setup_module};
+    setup_instances[0] = (ev_instance){.module = &notice_setup_module, .binds = setup_binds, .bind_count = 1};
     setup_instances[1] = setup_stub(0, "editorial.posting_alerts", posting_view_bench_alerts(), sizeof(posting_alerts_state));
     setup_instances[2] = setup_stub(1, "editorial.posts", posting_view_bench_posts(), sizeof(posts_state));
     setup_instances[3] = setup_stub(2, "editorial.publications", posting_view_bench_pubs(), sizeof(publications_book));
@@ -57,7 +63,8 @@ void setup_bench_open(notice_setup_bench *bench) {
     evwire_report report;
     evtest_config cfg = {.system_name = "posting", .subsystem = &setup_subsystem, .shared = setup_shared, .shared_count = 1u,
                          .module = "editorial.notice_setup", .area = setup_area, .area_bytes = sizeof setup_area,
-                         .scratch = setup_scratch, .scratch_bytes = sizeof setup_scratch, .system_number = 7u};
+                         .scratch = setup_scratch, .scratch_bytes = sizeof setup_scratch, .system_number = 7u,
+                         .foreign = &setup_foreign};
     evtest_kit_config extra = {.journal = setup_journal, .journal_bytes = sizeof setup_journal, .step_bytes = SETUP_STEP,
                                .inputs = setup_inputs, .input_count = 2};
     setup_wire();
@@ -124,7 +131,7 @@ void setup_bench_ask_as(notice_setup_bench *bench, uint8_t caller, const char *a
 }
 
 void setup_bench_ask_switch(notice_setup_bench *bench, const channels_switch_asked *asked) {
-    const evtest_event event = {.kind = CHANNELS_SWITCH_ASKED, .payload = asked, .len = sizeof *asked,
+    const evtest_event event = {.kind = SETUP_SWITCH_ASKED, .payload = asked, .len = sizeof *asked,
                                 .time_us = NOTICES_BENCH_NOON * INT64_C(1000000)};
     if (bench->kit.journal_used + SETUP_STEP > sizeof setup_journal) bench->kit.journal_used = 0u;
     if (evtest_kit_step(&bench->kit, &event) != EVTEST_OK) abort();

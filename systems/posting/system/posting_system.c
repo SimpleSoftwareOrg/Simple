@@ -128,6 +128,10 @@ static const ev_bind posting_sync_binds[] = {
     {3, EDITORIAL_PUB_FOLLOW_OP}, {4, EDITORIAL_MISSED_LIMIT_SET}, {5, EDITORIAL_PUB_FOLLOW_ALERT},
 };
 
+static const ev_bind posting_chan_setup_binds[] = {
+    {0, EDITORIAL_SWITCH_AGREED}, {1, EDITORIAL_CHANNEL_SET}, {2, EDITORIAL_CHANNEL_DESC},
+};
+
 static const ev_bind posting_watch_binds[] = {
     {0, EDITORIAL_PUB_LIVE}, {1, EDITORIAL_PUB_FAILED}, {2, EDITORIAL_POST_WITHDRAWN},
     {3, EDITORIAL_PUB_DUE}, {4, EDITORIAL_CHANNEL_DESC}, {5, EDITORIAL_CHANNEL_SET},
@@ -154,6 +158,8 @@ static const ev_bind posting_notices_binds[] = {
     {0, CHANNELS_ALERT}, {1, CHANNELS_ENDED}, {2, CHANNELS_STORY_REFUSED}, {3, ASSIST_MANUAL_ALERTED},
     {4, ASSIST_JOB_REPORTED}, {5, CHANNELS_NOTICE_ENDED},
 };
+
+static const ev_bind posting_notice_setup_binds[] = {{0, CHANNELS_SWITCH_ASKED}};
 
 static const ev_bind posting_notice_send_binds[] = {{0, EDITORIAL_NOTICES_SET}, {1, EDITORIAL_NOTICE_WANTED}};
 
@@ -191,7 +197,7 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
      .state_bytes = sizeof posting_facts_instance_state},
     {.module = &notices_module, .state = &posting_notices_state, .state_bytes = sizeof posting_notices_state,
      .binds = posting_notices_binds, .bind_count = 6},
-    {.module = &notice_setup_module},
+    {.module = &notice_setup_module, .binds = posting_notice_setup_binds, .bind_count = 1},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
@@ -209,7 +215,7 @@ static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] 
     {.module = &instagram_2_module, .state = &posting_instagram_state, .state_bytes = sizeof posting_instagram_state},
     {.module = &gbp_module, .state = &posting_gbp_state, .state_bytes = sizeof posting_gbp_state},
     {.module = &chan_setup_module, .state = &posting_channels_setup_state,
-     .state_bytes = sizeof posting_channels_setup_state},
+     .state_bytes = sizeof posting_channels_setup_state, .binds = posting_chan_setup_binds, .bind_count = 3},
     {.module = &declare_module, .state = &posting_channels_declare_state,
      .initial = &posting_channels_declare_initial, .state_bytes = sizeof posting_channels_declare_state},
     {.module = &call_7_module, .state = &posting_channels_call_state, .state_bytes = sizeof posting_channels_call_state},

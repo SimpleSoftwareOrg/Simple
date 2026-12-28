@@ -92,7 +92,7 @@ static void t_kinds_numbered_from_scope_two_base(ctest_t *test) {
         CHECK_EQ_U64(test, expected[index].kind, 8192 + index);
         CHECK(test, evcat_entry(&channels_catalog, expected[index].kind) == expected[index].entry);
     }
-    CHECK(test, evcat_entry(&channels_catalog, 8230) == NULL);
+    CHECK(test, evcat_entry(&channels_catalog, 8231) == NULL);
     CHECK(test, evcat_entry(&channels_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&channels_catalog, 12288) == NULL);
 }

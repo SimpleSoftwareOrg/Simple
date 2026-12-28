@@ -119,13 +119,13 @@ static uint32_t asked_after_service(ctest_t *test, uint8_t mode, uint8_t enabled
     unsigned char set_room[sizeof(editorial_channel_set) + 1] = {0};
     const editorial_channel_set set = {.channel = 1u, .mode = mode, .enabled = enabled, .lang_count = 1u, .name_bytes = 1u};
     const editorial_channel_desc desc = {.channel = 1u, .mode = mode, .enabled = enabled, .service = service};
-    chan_setup_bench_ev spec = {.kind = EDITORIAL_CHANNEL_SET, .len = sizeof set_room, .payload = set_room, .time_us = 300};
+    chan_setup_bench_ev spec = {.kind = CHAN_SETUP_BENCH_CHANNEL_SET, .len = sizeof set_room, .payload = set_room, .time_us = 300};
     uint32_t count;
     memcpy(set_room, &set, sizeof set);
     set_room[sizeof set] = 'a';
     CHECK_EQ_I64(test, chan_setup_bench_step(&asked_bench, &spec), EVTEST_OK);
     count = chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET);
-    spec = (chan_setup_bench_ev){.kind = EDITORIAL_CHANNEL_DESC, .len = sizeof desc, .payload = &desc, .time_us = 300};
+    spec = (chan_setup_bench_ev){.kind = CHAN_SETUP_BENCH_CHANNEL_DESC, .len = sizeof desc, .payload = &desc, .time_us = 300};
     CHECK_EQ_I64(test, chan_setup_bench_step(&asked_bench, &spec), EVTEST_OK);
     return count + chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET);
 }
