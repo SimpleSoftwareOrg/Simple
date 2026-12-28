@@ -209,7 +209,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .number = 81, .since = 13, .reads = 1, .self_titled = false, .quiet = false, .card = true,
      .leads = {"post waits", "posts wait"},
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 25, .kept = 3392, .drawn = 45}, .needs_place = "",
+     .weight = {.parts = 30, .kept = 3904, .drawn = 50}, .needs_place = "",
      .pages = screens_blocks_posts_waiting_pages, .page_count = 1, .settings = screens_blocks_posts_waiting_settings, .setting_count = 1},
     {.name = "posts_planned", .title = "Planned",
      .says = "Posts with a time, the next one first.",
