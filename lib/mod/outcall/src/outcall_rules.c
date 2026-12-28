@@ -114,7 +114,7 @@ static uint8_t attempts_allowed(uint8_t asked) {
 }
 
 static uint8_t known_outcome(uint8_t outcome) {
-    return outcome > OUTCALL_OUTCOME_MAX ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
+    return outcome > OUTCALL_OUTCOME_STORED_MAX ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
 }
 
 bool outcall_repeats(const outcall_slot *slot, const outcall_result *result) {

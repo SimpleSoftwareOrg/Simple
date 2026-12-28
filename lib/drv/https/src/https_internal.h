@@ -50,6 +50,7 @@ _Static_assert(HTTPS_BUDGET_MAX_MS == OUTCALL_BUDGET_MAX_MS, "the budget caps ag
 _Static_assert(HTTPS_AGAIN == OUTCALL_DRIVER_OUTCOME_MAX, "the driver's outcomes are those of the record");
 _Static_assert(HTTPS_BAD_BLOB == OUTCALL_BLOBS_OUTCOME_MAX, "blob refusal outcome matches the catalog");
 _Static_assert(HTTPS_BAD_HEADER == OUTCALL_HEADERS_OUTCOME_MAX, "header refusal outcome matches the catalog");
+_Static_assert(HTTPS_KEY_AWAY == OUTCALL_ANSWERED_OUTCOME_MAX, "the outcomes of a key store close the range of the record");
 _Static_assert(HTTPS_SYSTEMS < HTTPS_NO_ROW, "a row index fits a byte");
 
 typedef enum { HTTPS_OUT_PATH = 0, HTTPS_OUT_AUTH, HTTPS_OUT_BODY, HTTPS_OUTPUTS } https_output_kind;
