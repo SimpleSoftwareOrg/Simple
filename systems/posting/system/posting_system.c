@@ -2,6 +2,7 @@
 
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/posting_system.h"
+#include "systems/posting/system/src/posting_key_look.h"
 #include "systems/posting/system/src/posting_key_rows.h"
 #include "systems/posting/system/src/posting_system_tables.h"
 
@@ -304,6 +305,7 @@ static const ev_kind_ref posting_inputs[] = {
     {CHANNELS_OUTCALL_ANSWERED_HEADERS, &outcall_answered_headers_entry},
     {CHANNELS_KEY_CHANGED, &channels_key_changed_entry},
     {CHANNELS_KEY_PAGE, &channels_key_page_entry},
+    {CHANNELS_STORE_SEEN, &channels_store_seen_entry},
 };
 
 static const ev_kind_ref posting_outlets[] = {
@@ -347,6 +349,16 @@ uint32_t posting_key_change(const void *context, uint32_t number) {
 core_str_t posting_key_page(const void *context) {
     (void)context;
     return chan_keys_page_of(&posting_channels_keys_state);
+}
+
+_Static_assert((uint32_t)POSTING_KEY_STORE_REFUSES == CHANNELS_STORE_REFUSES, "the page counts the states of the store as the event does");
+_Static_assert((uint32_t)POSTING_KEY_HELD_REFUSED == CHANNELS_STORE_KEY_REFUSED, "and those of a key as well");
+
+bool posting_key_look_of(const void *context, uint32_t number, posting_key_look *look) {
+    const posting_key_sources sources = {.keys = &posting_channels_keys_state, .book = &posting_chan_sync_state.book,
+                                         .content = &posting_content_shared_state};
+    (void)context;
+    return posting_key_look_from(&sources, number, look);
 }
 
 const keybook_rule *posting_key_rules(size_t *count) {

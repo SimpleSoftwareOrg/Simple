@@ -56,8 +56,8 @@ static void check_unknown_outcome(ctest_t *test, uint8_t outcome, uint8_t exchan
 }
 
 static void t_an_outcome_it_does_not_know_is_unknown(ctest_t *test) {
-    check_unknown_outcome(test, 11, 1);
-    check_unknown_outcome(test, 11, 0);
+    check_unknown_outcome(test, 13, 1);
+    check_unknown_outcome(test, 13, 0);
     check_unknown_outcome(test, UINT8_MAX, 0);
 }
 
