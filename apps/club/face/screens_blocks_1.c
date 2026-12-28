@@ -28,6 +28,8 @@ static const char *const screens_blocks_next_nights_pages[] = {"tonight"};
 
 static const char *const screens_blocks_earlier_nights_pages[] = {"nights"};
 
+static const char *const screens_blocks_month_pages[] = {"nights"};
+
 static const char *const screens_blocks_categories_pages[] = {"bar"};
 
 static const char *const screens_blocks_products_pages[] = {"group"};
@@ -111,6 +113,12 @@ static const screenblock_row screens_blocks_rows[] = {
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 15, .kept = 1600, .drawn = 25}, .needs_place = "",
      .pages = screens_blocks_earlier_nights_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "month", .title = "The month",
+     .says = "The nights of the month, and what is on from the chosen day.",
+     .number = 8, .since = 22, .reads = 2, .self_titled = true, .quiet = false, .card = true,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 10, .kept = 1728, .drawn = 20}, .needs_place = "",
+     .pages = screens_blocks_month_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "categories", .title = "The menu",
      .says = "The groups of the menu, and how much of each is on sale.",
      .number = 21, .since = 6, .reads = 1, .self_titled = false, .quiet = false,
@@ -209,7 +217,7 @@ static const screenblock_page screens_blocks_pages[] = {
      .sheet = "order my_shifts\nset my_shifts days 31"},
     {.name = "nights", .title = "Nights", .since = 4, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .sheet = "order earlier_nights coming\nset coming rows 40"},
+     .sheet = "order month earlier_nights"},
     {.name = "bar", .title = "Bar", .since = 7, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order till_changes categories"},
@@ -241,7 +249,7 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 21,
+    .row_count = 22,
     .pages = screens_blocks_pages,
     .page_count = 13,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},

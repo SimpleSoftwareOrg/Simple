@@ -20,7 +20,9 @@ Outer shape: `MONTH` (always one row, `id = "month"`).
 ## Rules
 
 - Club day rolls over at 07:00 local time via `words_shown_day(now_utc, VENUE_CALENDAR_UTC_OFFSET_S)`.
-- Past events are emitted oldest first (sorted ascending by `day`), followed by coming events in ascending day order; duplicates by `event` keep the `coming` row.
+- Coming rows are collected once into a sorted array of up to 40 `(place, day)` slots (8 bytes each); headline, chosen day, duplicate checks and merging all use that array.
+- Past rows are collected once into a sorted array of up to 20 `(place, day)` slots. Duplicate checks compare `event` words only when two rows share the same `day`; duplicates keep the `coming` row.
+- Output entries are produced by merging the two sorted arrays in ascending `day` order; on the same day the `past` entry is emitted first. A running coming event dated before the latest past event is never dropped.
 - `headline` counts distinct nights (today or later) in `coming` whose state is not `cancelled`, `draft`, or `hidden`.
 - `chosen` is the day of the first non-cancelled coming event from today on, else `today`.
 - `empty_words` is `"No event on this day."` when the past read is whole, else `"No event shown for this day. Older nights may be missing."`.
@@ -31,5 +33,7 @@ Outer shape: `MONTH` (always one row, `id = "month"`).
 ## Bounds
 
 - `MONTH_COMING_MAX` (40) caps coming rows; `MONTH_PAST_MAX` (20) caps past rows.
-- Every dedup and sort operates strictly inside those 40/20 caps (no unbounded look-ahead or look-back).
-- Stack frames stay well below 512 bytes by separating `month_coming_summary` and the 20-entry past buffer.
+- `month_collect_coming` scans `ask->coming` once; `month_compute_head` scans the collected array once.
+- `month_event_in` stops once `items[index].day > day` and reads the `event` cell only when `items[index].day == day` (at most 40 checks within `coming`, 20 within `past`, and 40 against `coming` per past row).
+- `month_merge_entries` emits at most 60 entries in a single linear merge pass.
+- Stack frames stay below 512 bytes: the 40-slot coming array lives in `month_fill_present`, the 20-slot past array lives in `month_emit_with_coming`, and the 64-byte headline buffer lives in `month_finish_header`.

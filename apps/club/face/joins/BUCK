@@ -7,6 +7,7 @@ c_library(
     deps = ["//lib/view/screenblock:drawn"],
     exported_deps = [
         "//apps/club/face/mine:mine",
+        "//apps/club/face/month:month",
         "//apps/club/face/night:night",
         "//lib/view/rows:rows",
     ],

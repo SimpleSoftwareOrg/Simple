@@ -36,6 +36,19 @@ c_test(
     ],
 )
 
+c_test(
+    name = "month_merge_test",
+    srcs = ["tests/month_merge_test.c"],
+    deps = [
+        ":month",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/words:words",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)
+
 c_fuzz(
     name = "month_fuzz",
     srcs = ["tests/month_fuzz.c"],

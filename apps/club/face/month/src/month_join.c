@@ -25,23 +25,32 @@ static bool month_read_day(const rows_data *data, rows_place place, int32_t *out
     return true;
 }
 
-bool month_row_valid(const rows_data *data, rows_place place, int32_t *out_day) {
-    char digits[ROWS_DIGITS_BYTES];
+bool month_row_valid(const rows_data *data, rows_place place, month_row_info *out_info, char digits[ROWS_DIGITS_BYTES]) {
     if (place.end <= place.start || place.start > UINT16_MAX || place.end > UINT16_MAX) return false;
-    if (rows_data_text(data, place, core_str_from_cstr("event"), digits).len == 0) return false;
+    core_str_t event_id = rows_data_text(data, place, core_str_from_cstr("event"), digits);
+    if (event_id.len == 0) return false;
     if (rows_data_text(data, place, core_str_from_cstr("title"), digits).len == 0) return false;
     if (rows_data_text(data, place, core_str_from_cstr("to"), digits).len == 0) return false;
-    return month_read_day(data, place, out_day);
+    if (!month_read_day(data, place, &out_info->day)) return false;
+    out_info->event_id = event_id;
+    return true;
+}
+
+bool month_make_slot(rows_place place, int32_t day, month_slot_info *out_slot) {
+    if (place.end <= place.start || place.start > UINT16_MAX || place.end > UINT16_MAX) return false;
+    *out_slot = (month_slot_info){.start = place.start & UINT16_MAX, .end = place.end & UINT16_MAX, .day = day};
+    return true;
 }
 
 rows_place month_place_of(month_slot_info info) {
     return (rows_place){.start = info.start, .end = info.end};
 }
 
-bool month_event_in(const rows_data *data, const month_slot_info *items, uint32_t count, core_str_t event_id) {
+bool month_event_in(const month_list *list, int32_t day, core_str_t event_id) {
     char digits[ROWS_DIGITS_BYTES];
-    for (uint32_t index = 0; index < count; index++) {
-        core_str_t other = rows_data_text(data, month_place_of(items[index]), core_str_from_cstr("event"), digits);
+    for (uint32_t index = 0; index < list->count && list->items[index].day <= day; index++) {
+        if (list->items[index].day != day) continue;
+        core_str_t other = rows_data_text(list->data, month_place_of(list->items[index]), core_str_from_cstr("event"), digits);
         if (core_str_eq(other, event_id)) return true;
     }
     return false;
@@ -54,11 +63,6 @@ void month_insert_sorted(month_slot_info *items, uint32_t count, month_slot_info
         pos -= 1u;
     }
     items[pos] = added;
-}
-
-static bool month_past_cut(const month_ask *ask) {
-    if (!month_read_ready(ask->past_state, ask->past)) return true;
-    return rows_data_rest(ask->past, (rows_place){.end = ask->past->bytes}, calendar_view_upcoming_table.shape) > 0;
 }
 
 static void month_format_headline(const month_coming_head *head, bool coming_ready, char place[MONTH_HEADLINE_BYTES], core_str_t *out) {
@@ -85,14 +89,6 @@ static void month_put_date_col(rows *builder, uint8_t key, int32_t day) {
     rows_text_data(builder, key, (core_str_t){.ptr = date, .len = length});
 }
 
-typedef struct month_header_info {
-    core_str_t headline;
-    int32_t today;
-    int32_t chosen;
-    bool past_cut;
-    uint8_t reserved[7];
-} month_header_info;
-
 static void month_emit_header(rows *builder, const month_header_info *info) {
     rows_begin(builder, MONTH_SHAPE_MONTH);
     rows_text_data(builder, MONTH_KEY_ROW, core_str_from_cstr("month"));
@@ -103,25 +99,28 @@ static void month_emit_header(rows *builder, const month_header_info *info) {
                    core_str_from_cstr(info->past_cut ? "No event shown for this day. Older nights may be missing." : "No event on this day."));
 }
 
-static void month_emit_past_trouble(rows *builder) {
+void month_emit_past_trouble(rows *builder) {
     rows_begin(builder, MONTH_SHAPE_TROUBLE);
     rows_text_data(builder, MONTH_KEY_ROW, core_str_from_cstr("past_failed"));
     rows_text_data(builder, MONTH_KEY_TEXT, core_str_from_cstr("The earlier nights could not be read just now."));
 }
 
-static void month_fill_present(rows *builder, const month_ask *ask) {
+void month_finish_header(rows *builder, const month_ask *ask, const month_coming_head *head, const month_header_info *base) {
     char headline_buf[MONTH_HEADLINE_BYTES];
-    month_coming_head head = {0};
     core_str_t headline = {0};
-    bool past_cut = month_past_cut(ask);
-    int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
-    month_scan_coming_head(ask, today, &head);
-    month_format_headline(&head, month_read_ready(ask->coming_state, ask->coming), headline_buf, &headline);
-    month_header_info info = {.headline = headline, .today = today, .chosen = head.chosen_day, .past_cut = past_cut};
+    month_format_headline(head, month_read_ready(ask->coming_state, ask->coming), headline_buf, &headline);
+    month_header_info info = {.headline = headline, .today = base->today, .chosen = base->chosen, .past_cut = base->past_cut};
     month_emit_header(builder, &info);
-    int32_t last_day = month_emit_past(builder, ask, &past_cut);
-    month_emit_coming(builder, ask, last_day);
-    if (!month_read_ready(ask->past_state, ask->past)) month_emit_past_trouble(builder);
+}
+
+static void month_fill_present(rows *builder, const month_ask *ask) {
+    month_slot_info coming_items[MONTH_COMING_MAX];
+    month_list coming = {.data = ask->coming, .items = coming_items, .capacity = MONTH_COMING_MAX};
+    month_coming_head head = {0};
+    int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    month_collect_coming(ask, &coming, &head.cut);
+    month_compute_head(&coming, today, &head);
+    month_emit_with_coming(builder, ask, &coming, &head);
 }
 
 void month_fill(rows *builder, const month_ask *ask) {

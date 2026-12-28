@@ -1,6 +1,7 @@
 #include "apps/club/face/pages.h"
 
 #include "apps/club/face/mine/mine.h"
+#include "apps/club/face/month/month.h"
 #include "apps/club/face/night/night.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
@@ -13,7 +14,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 20, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 21, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -65,6 +66,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.night_door", .table = &mix_attend_door_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "club.night", .table = &night_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
+    {.name = "club.month", .table = &month_table, .says = "headline"},
 };
 
 static const screendoc_parameter pages_parameters[PAGES_PARAMETERS] = {

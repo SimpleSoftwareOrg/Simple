@@ -1,0 +1,38 @@
+{
+  "name": "month",
+  "title": "The month",
+  "says": "The nights of the month, and what is on from the chosen day.",
+  "family": "day",
+  "need": ["basic"],
+  "pages": ["nights"],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": false,
+  "card": true,
+  "icon": "calendarToday",
+  "settings": [],
+  "sources": [
+    {"name": "coming", "read": "calendar.upcoming", "arguments": {"limit": 40, "later": 0}},
+    {"name": "past", "read": "calendar.upcoming", "arguments": {"limit": 20, "past": 1}}
+  ],
+  "join": {
+    "header": "apps/club/face/joins/face_joins.h",
+    "fill": "face_join_month",
+    "table": "month_table",
+    "name": "month",
+    "read": "club.month",
+    "rows": 1
+  },
+  "weight": [10, 1728, 20],
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/month/rows", "componentId": "m"}},
+    {"id": "m", "component": "Column", "children": ["h", "t", "c"]},
+    {"id": "h", "component": "Text", "juiSize": "title", "juiVerbatim": true, "text": {"@path": "headline"}},
+    {"id": "t", "component": "Column", "children": {"path": "troubles", "componentId": "r"}},
+    {"id": "r", "component": "Row", "align": "start", "children": ["w", "x"]},
+    {"id": "w", "component": "Icon", "name": "warning", "juiTone": "warning"},
+    {"id": "x", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "weight": 1},
+    {"id": "c", "component": "Calendar", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "value": {"@path": "chosen"}, "today": {"@path": "today"}, "emptyText": {"@path": "empty_words"}, "children": {"path": "entries", "componentId": "e"}},
+    {"id": "e", "component": "CalendarEntry", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "day": {"@path": "day"}, "text": {"@path": "text"}, "time": {"@path": "time"}, "state": {"@path": "state"}, "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}}
+  ]
+}
