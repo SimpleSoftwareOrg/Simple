@@ -149,30 +149,38 @@ static void waits_changed(view_products_waits_out out, const items_menu *menu, c
     waits_asked(out, change->forbid != 0u ? "Take it off sale" : "Put it on sale", (core_str_t){NULL, 0});
 }
 
-static void waits_refused(view_products_waits_out out, const char *words, core_str_t reason) {
+static const char *waits_retry_words(bool for_end, bool added) {
+    if (added) return "Ask for it again or drop it";
+    return for_end ? "Ask again or ask for the old value"
+                   : "Ask for the change again, or ask for the old value to leave it as it is";
+}
+
+static void waits_refused(view_products_waits_out out, const char *words, const char *action, core_str_t reason) {
     if (words != NULL) waits_line(out, VIEW_PRODUCTS_SHAPE_WAITING_NOTE, core_str_from_cstr(words));
+    if (out.end != NULL && action != NULL) waits_line(out, VIEW_PRODUCTS_SHAPE_WAITING_NOTE, core_str_from_cstr(action));
     if (reason.len > 0u) waits_line(out, VIEW_PRODUCTS_SHAPE_WAITING_NOTE, reason);
+    if (out.end == NULL && action != NULL) waits_line(out, VIEW_PRODUCTS_SHAPE_WAITING_NOTE, core_str_from_cstr(action));
 }
 
 static void waits_state(view_products_waits_out out, const items_menu *menu, const items_change_info *change) {
     items_category_info category;
     if (change->state == POS_STATE_FAILED) {
-        waits_refused(out, "Refused by the till", change->reason);
+        waits_refused(out, "Refused by the till", waits_retry_words(out.end != NULL, change->kind == POS_CHANGE_ADD), change->reason);
         return;
     }
     if (out.end != NULL && change->state != POS_STATE_WAITING) {
-        waits_refused(out, "Not understood", (core_str_t){NULL, 0});
+        waits_refused(out, "Not understood", NULL, (core_str_t){NULL, 0});
         return;
     }
     if (!view_products_waits_for_category(change)) {
-        waits_refused(out, out.end != NULL ? NULL : "Not in the till yet", (core_str_t){NULL, 0});
+        waits_refused(out, out.end != NULL ? NULL : "Not in the till yet", NULL, (core_str_t){NULL, 0});
         return;
     }
     if (items_category_describe(menu, change->group, &category) && category.state == POS_STATE_FAILED) {
-        waits_refused(out, "Its group was refused by the till", category.reason);
+        waits_refused(out, "Its group was refused by the till", "Ask for the group again or choose another", category.reason);
         return;
     }
-    waits_refused(out, "Waiting for its group", (core_str_t){NULL, 0});
+    waits_refused(out, "Waiting for its group", NULL, (core_str_t){NULL, 0});
 }
 
 static bool view_products_end_blank(unsigned char byte) {
