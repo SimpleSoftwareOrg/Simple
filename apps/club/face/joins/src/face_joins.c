@@ -1,4 +1,4 @@
-#include "apps/club/face/face_joins.h"
+#include "apps/club/face/joins/face_joins.h"
 
 #include "lib/view/screenblock/screenblock_drawn.h"
 
