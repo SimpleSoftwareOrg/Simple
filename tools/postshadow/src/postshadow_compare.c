@@ -86,6 +86,9 @@ void postshadow_record_pair_result(postshadow_report *report, const postshadow_p
     if (report->pair_count < POSTSHADOW_MAX_PAIRS) {
         report->pairs[report->pair_count] = *pair;
         report->pair_count += 1u;
+        if (pair->has_export != 0u && pair->export_index < POSTSHADOW_MAX_RECORDS) {
+            report->pair_of_export[pair->export_index] = report->pair_count;
+        }
     }
 }
 

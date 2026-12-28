@@ -20,7 +20,8 @@ static const char *const entry_names[MONEY_ENTRIES] = {
     "money.ledger_count", "money.ledger_entry_added", "money.ledger_entry_voided", "money.ledger_count_recorded",
     "money.ledger_rejected", "money.answered_money", "money.answered_cash_books", "money.answered_cash_write",
     "money.imported_call", "clock.tick", "call.asked", "call.reply", "declare.row", "clock.wake",
-    "money.sales_put_night_income", "money.sales_night_visitors_set", "money.answered_income"};
+    "money.sales_put_night_income", "money.sales_night_visitors_set", "money.answered_income",
+    "money.owners_set"};
 
 static const bool internal_entry[MONEY_OWN_ENTRIES] = {
     false, false, false, false, false, false, false, false, true, true, true, true,
@@ -36,12 +37,12 @@ static size_t count_lines(const char *line) {
     return found;
 }
 
-static void t_catalog_is_money_money_in_scope_one_with_31_entries(ctest_t *test) {
+static void t_catalog_is_money_money_in_scope_one_with_32_entries(ctest_t *test) {
     CHECK_EQ_STR(test, money_catalog.name, "money.money");
     CHECK_EQ_U64(test, money_catalog.scope, 1);
     CHECK_EQ_U64(test, money_catalog.entry_count, MONEY_ENTRIES);
     CHECK_EQ_U64(test, money_catalog.library_count, MONEY_LIBRARIES);
-    CHECK_EQ_U64(test, MONEY_OWN_ENTRIES + 5 + 3, MONEY_ENTRIES);
+    CHECK_EQ_U64(test, MONEY_OWN_ENTRIES + 5 + 3 + 1, MONEY_ENTRIES);
 }
 
 static void t_lists_clock_call_and_declare(ctest_t *test) {
@@ -97,8 +98,14 @@ static void t_each_kind_of_the_income_by_hand_resolves_to_its_entry(ctest_t *tes
     CHECK(test, evcat_entry(&money_catalog, MONEY_ANSWERED_INCOME) == &money_answered_income_entry);
 }
 
+static void t_the_owners_fact_is_external_and_numbered_31(ctest_t *test) {
+    CHECK(test, evcat_entry(&money_catalog, MONEY_OWNERS_SET) == &money_owners_set_entry);
+    CHECK_EQ_U64(test, MONEY_OWNERS_SET, 4127);
+    CHECK_EQ_I64(test, money_owners_set_entry.border, EV_EXTERNAL);
+}
+
 static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_t *test) {
-    CHECK(test, evcat_entry(&money_catalog, MONEY_ANSWERED_INCOME + 1) == NULL);
+    CHECK(test, evcat_entry(&money_catalog, MONEY_OWNERS_SET + 1) == NULL);
     CHECK(test, evcat_entry(&money_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&money_catalog, 2 * EV_SCOPE_KINDS) == NULL);
 }
@@ -123,11 +130,11 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 31 b71d56a1fc0e846a3ec99be19daddc9731d451eee6696ab92769492d30193b95\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 32 efd014dfa998ed29503d678cc2861029043a46d4bab50062be9b0d544f4beec8\n"), 1);
 }
 
 static void t_lock_holds_the_ranges_of_the_facts_and_answers(ctest_t *test) {
-    CHECK_EQ_U64(test, count_lines("range "), 146);
+    CHECK_EQ_U64(test, count_lines("range "), 151);
     CHECK_EQ_U64(test, count_lines("range field call."), 45);
     CHECK_EQ_U64(test, count_lines("range field night 10957 47481\n"), 9);
     CHECK_EQ_U64(test, count_lines("range field up_to_utc 1 4102480799\n"), 1);
@@ -137,7 +144,7 @@ static void t_lock_holds_the_ranges_of_the_facts_and_answers(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("range field reason 1 15\n"), 1);
 }
 
-static void t_lock_head_is_the_chain_of_its_31_hashes(ctest_t *test) {
+static void t_lock_head_is_the_chain_of_its_32_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&money_catalog, MONEY_ENTRIES, head));
     CHECK(test, evcat_head(&money_catalog, 1, head));
@@ -145,8 +152,9 @@ static void t_lock_head_is_the_chain_of_its_31_hashes(ctest_t *test) {
 }
 
 CTEST_SUITE("money_catalog",
-            {"catalog_is_money_money_in_scope_one_with_31_entries",
-             t_catalog_is_money_money_in_scope_one_with_31_entries},
+            {"catalog_is_money_money_in_scope_one_with_32_entries",
+             t_catalog_is_money_money_in_scope_one_with_32_entries},
+            {"the_owners_fact_is_external_and_numbered_31", t_the_owners_fact_is_external_and_numbered_31},
             {"lists_clock_call_and_declare", t_lists_clock_call_and_declare},
             {"lists_no_caller_request_verdict_or_notify_entry", t_lists_no_caller_request_verdict_or_notify_entry},
             {"kinds_are_numbered_from_the_scope_base_in_entry_order",
@@ -158,4 +166,4 @@ CTEST_SUITE("money_catalog",
             {"inputs_and_facts_others_read_are_external", t_inputs_and_facts_others_read_are_external},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
             {"lock_holds_the_ranges_of_the_facts_and_answers", t_lock_holds_the_ranges_of_the_facts_and_answers},
-            {"lock_head_is_the_chain_of_its_31_hashes", t_lock_head_is_the_chain_of_its_31_hashes})
+            {"lock_head_is_the_chain_of_its_32_hashes", t_lock_head_is_the_chain_of_its_32_hashes})

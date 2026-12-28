@@ -149,11 +149,12 @@ static bool pageserve_press_begin(pageserve *driver, uint32_t index) {
                              .thing = {.ptr = parsed->thing, .len = parsed->thing_len},
                              .seen = {.ptr = parsed->seen, .len = parsed->seen_len},
                              .email = {.ptr = slot->email, .len = slot->email_len},
-                             .now_utc = slot->now_utc,
-                             .starts = driver->starts,
+                             .now_utc = slot->now_utc, .starts = driver->starts,
                              .person = slot->person,
-                             .form = pageserve_press_form_of(parsed->form)};
+                             .form = pageserve_press_form_of(parsed->form),
+                             .has_who = parsed->has_who};
     memcpy(press.number, parsed->number, sizeof press.number);
+    memcpy(press.who, parsed->who, sizeof press.who);
     pageserve_tally_press(driver);
     if (!driver->config.presses.begin(driver->config.presses.context, &press)) return false;
     slot->phase = PAGESERVE_WORKING;

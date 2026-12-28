@@ -105,6 +105,7 @@ static bool walk_is_an_act(const char *name) {
 
 static const char *walk_called_act(const char *row) {
     const char *call = walk_says(row, "do not call") ? NULL : strstr(row, "call ");
+    if (walk_says(row, "approve it again")) return "call approve";
     while (call != NULL && !walk_is_an_act(call + 5)) call = strstr(call + 5, "call ");
     if (call == NULL && walk_says(row, "then approve it")) return "call approve";
     return call;
@@ -315,6 +316,7 @@ static const char *walk_lasting_row(void) {
 static void walk_judge_a_lasting_notice(ctest_t *test) {
     const char *row = walk_lasting_row();
     if (row == NULL) return;
+    if (walk_says(row, "this row ends with its week")) return;
     if (!walk_may_leave_a_notice()) walk_keep(WALK_RULE_NO_END, "a notice stays, and Simple or a call could end it: ", walk_what_to_do(row));
     walk_correct_by_hand();
     if (!walk_event_is_over() && !walk_act(test, 'O')) return;

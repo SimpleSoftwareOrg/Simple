@@ -31,6 +31,11 @@ static void say_prefix(posting_view_buf *buf, const approval_words_case *item) {
     posting_view_buf_cstr(buf, "the prefix of this channel's picture addresses was changed");
 }
 
+static void say_week(posting_view_buf *buf, const approval_words_case *item) {
+    (void)item;
+    posting_view_buf_cstr(buf, "an event of its week was changed");
+}
+
 typedef struct setup_word {
     void (*say)(posting_view_buf *buf, const approval_words_case *item);
     uint8_t mark;
@@ -42,7 +47,8 @@ static const setup_word SETUP_WORDS[] = {
     {.say = say_form, .mark = POSTING_ROUTE_FORM_CHANGED},
     {.say = say_base, .mark = POSTING_ROUTE_BASE_CHANGED},
     {.say = say_prefix, .mark = POSTING_ROUTE_PREFIX_CHANGED},
-    {.say = say_zone, .mark = POSTING_ROUTE_ZONE_CHANGED}
+    {.say = say_zone, .mark = POSTING_ROUTE_ZONE_CHANGED},
+    {.say = say_week, .mark = POSTING_ROUTE_WEEK_CHANGED}
 };
 
 void approval_words_setup(posting_view_buf *buf, const approval_words_case *item) {

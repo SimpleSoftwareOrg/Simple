@@ -30,8 +30,9 @@ function makeElement(tagName) {
   };
 }
 
-function makeLookBody(pagePath, surface, stamp, mark) {
+function makeLookBody(pagePath, surface, stamp, mark, extra = {}) {
   const head = JSON.stringify({
+    ...extra,
     at: pagePath,
     title: "Article",
     how: "new",
@@ -52,7 +53,7 @@ function makeLookBody(pagePath, surface, stamp, mark) {
   return `${head}\n${line}\n`;
 }
 
-function makeHarness(source = scriptSource) {
+export function makeHarness(source = scriptSource, given = {}) {
   const elements = new Map([
     ["stage", makeElement("main")],
     ["screen", makeElement("canvas")],
@@ -67,6 +68,7 @@ function makeHarness(source = scriptSource) {
   const presses = [];
   const looks = [];
   let onMessage = null;
+  let held = null;
   let fetchHandler = async (target) => {
     if (String(target).startsWith("/look?")) {
       looks.push(String(target));
@@ -82,13 +84,14 @@ function makeHarness(source = scriptSource) {
     throw new Error(`unexpected fetch: ${target}`);
   };
   const timers = [];
+  const listeners = new Map();
   const doc = {
     title: "Club",
     hidden: false,
     documentElement: { style: { setProperty() {} } },
     getElementById(name) { return elements.get(name); },
     querySelector() { return { content: "/ui/000000000000/" }; },
-    addEventListener() {},
+    addEventListener(name, handler) { listeners.set(name, handler); },
     elementFromPoint() { return null; },
   };
   const context = {
@@ -134,6 +137,8 @@ function makeHarness(source = scriptSource) {
       if (target === "/press") presses.push(JSON.parse(init.body));
       return fetchHandler(target, init);
     },
+    loadEmoji: async () => { throw new Error("no such file"); },
+    ...given,
     startJui: async (canvas, options) => {
       onMessage = options.onMessage;
       return {
@@ -142,7 +147,9 @@ function makeHarness(source = scriptSource) {
             if (message.type !== "stream") return;
             const lines = blobs.get(message.url).split("\n").filter(Boolean);
             for (const line of lines) events.push({ kind: "line", line });
-            queueMicrotask(() => onMessage(null, { type: "streamed", tag: message.tag, failures: 0 }));
+            const fed = () => onMessage(null, { type: "streamed", tag: message.tag, failures: 0 });
+            if (held) held.push(fed);
+            else queueMicrotask(fed);
           },
         },
       };
@@ -151,7 +158,7 @@ function makeHarness(source = scriptSource) {
   const patched = source.replace(
     'const { startJui } = await import(`${base}js/main.js`);',
     "const { startJui } = globalThis;",
-  );
+  ).replace('await import("./emoji.js")', "await loadEmoji()");
   const ctx = vm.createContext(context);
   vm.runInContext(patched, ctx);
 
@@ -170,7 +177,18 @@ function makeHarness(source = scriptSource) {
     looks,
     flush,
     sendAction,
+    send(message) { onMessage(null, message); },
     setFetch(handler) { fetchHandler = handler; },
+    timers,
+    holdFeed(on) {
+      const waiting = held ?? [];
+      held = on ? [] : null;
+      for (const fed of waiting) fed();
+    },
+    hide(hidden) {
+      doc.hidden = hidden;
+      listeners.get("visibilitychange")?.();
+    },
     clickNotice() { elements.get("notice-link").listeners.get("click")(); },
     parsedLines() {
       return events.filter((entry) => entry.kind === "line").map((entry) => JSON.parse(entry.line));
@@ -178,8 +196,8 @@ function makeHarness(source = scriptSource) {
   };
 }
 
-function makePressAction(numberValue, mode = "with") {
-  const action = { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } };
+export function makePressAction(numberValue, mode = "with") {
+  const action = { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1", named: true } };
   if (mode === "with") action.metadata = { extensions: { org_simplesoftware_jui_press: numberValue } };
   if (mode === "no_extensions") action.metadata = {};
   if (mode === "null_metadata") action.metadata = null;
@@ -187,7 +205,7 @@ function makePressAction(numberValue, mode = "with") {
   return action;
 }
 
-function okResponse(status, body) {
+export function okResponse(status, body) {
   return {
     type: "basic",
     ok: status >= 200 && status < 300,
@@ -198,18 +216,18 @@ function okResponse(status, body) {
   };
 }
 
-function lookResponse(pagePath, surface, stamp, mark) {
+export function lookResponse(pagePath, surface, stamp, mark, extra) {
   return {
     type: "basic",
     ok: true,
     status: 200,
     redirected: false,
     headers: { get: () => "application/jsonl" },
-    text: async () => makeLookBody(pagePath, surface, stamp, mark),
+    text: async () => makeLookBody(pagePath, surface, stamp, mark, extra),
   };
 }
 
-function deferred() {
+export function deferred() {
   let resolve;
   const promise = new Promise((res) => { resolve = res; });
   return { promise, resolve };
@@ -291,7 +309,7 @@ async function testInvalidNumbersFallBackToHex(source) {
   assert.equal(symbolHarness.parsedLines().filter((line) => line.juiAnswered).length, 0);
 }
 
-async function testTwoPressesAndTryAgain(source) {
+async function testTwoPressesAndNoTryAgain(source) {
   const harness = makeHarness(source);
   await harness.flush();
   harness.setFetch(async (target) => {
@@ -312,13 +330,13 @@ async function testTwoPressesAndTryAgain(source) {
   retry.sendAction(makePressAction("0123456789abcdef-9"));
   await retry.flush();
   assert.equal(retry.presses.length, 1);
-  assert.equal(retry.elements.get("notice-text").textContent, "Not known whether it was done. Look at the page.");
-  assert.equal(retry.elements.get("notice-link").textContent, "Try again");
+  assert.equal(retry.elements.get("notice-text").textContent, "Not known yet. Asking again.");
+  assert.equal(retry.elements.get("notice-link").textContent, "OK");
   assert.equal(retry.parsedLines().filter((line) => line.juiAnswered).length, 1);
   retry.clickNotice();
   await retry.flush();
-  assert.equal(retry.presses.length, 2);
-  assert.equal(retry.presses[1].number, retry.presses[0].number);
+  assert.equal(retry.presses.length, 1);
+  assert.notEqual(retry.elements.get("notice-text").textContent, "Not known yet. Asking again.");
   assert.equal(retry.parsedLines().filter((line) => line.juiAnswered).length, 1);
 }
 
@@ -328,8 +346,8 @@ async function testRefusalsFreeSurface(source) {
     [403, "", "This button does not work now. Look at the page.", "Load again"],
     [404, "", "This button does not work now. Look at the page.", "Load again"],
     [429, "", "One moment. Too many at once.", "Try now"],
-    [0, "", "Not known whether it was done. Look at the page.", "Try again"],
-    [200, '{"outcome":"refused","words":"Already changed."}', "Already changed.", "Load again"],
+    [0, "", "Not known yet. Asking again.", "OK"],
+    [200, '{"outcome":"refused","words":"Already changed."}', "Already changed.", "OK"],
   ];
   for (const [status, body, words, label] of cases) {
     const harness = makeHarness(source);
@@ -425,7 +443,7 @@ async function testReadOnGoesToEveryAddressOfAnArticle(source) {
 export async function runAll(source = scriptSource) {
   await testValidNumbers(source);
   await testInvalidNumbersFallBackToHex(source);
-  await testTwoPressesAndTryAgain(source);
+  await testTwoPressesAndNoTryAgain(source);
   await testRefusalsFreeSurface(source);
   await testNavigationSuppressesAnswer(source);
   await testBusyBlocksSecondPress(source);

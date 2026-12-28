@@ -303,7 +303,7 @@ void pageserve_tally_done(pageserve *driver, uint32_t index) {
     const pageserve_slot *slot = &driver->slots[index];
     pageserve_name name = pagetally_page_name(driver, index);
     pagetally_answer_slow(driver, index, &name);
-    if (pageserve_viewing(slot)) return;
+    if (pageserve_viewing(slot) || slot->target.was_len > 0) return;
     pagetally_page(&driver->hour, &name);
     pagetally_slowest(driver, &name, slot->work_ms);
     pagetally_night(&driver->night, slot);
@@ -312,7 +312,7 @@ void pageserve_tally_done(pageserve *driver, uint32_t index) {
 void pageserve_tally_failed(pageserve *driver, uint32_t index) {
     pageserve_name name = pagetally_page_name(driver, index);
     pagetally_answer_slow(driver, index, &name);
-    if (!pageserve_viewing(&driver->slots[index])) pagetally_page(&driver->hour, &name);
+    if (!pageserve_viewing(&driver->slots[index]) && driver->slots[index].target.was_len == 0) pagetally_page(&driver->hour, &name);
     driver->hour.failed++;
 }
 

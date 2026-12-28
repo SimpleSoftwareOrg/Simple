@@ -62,7 +62,10 @@ void postshadow_set_draft_week(const postshadow_log_view *log_view, postshadow_d
 void postshadow_count_uncompared(const postshadow_log_view *log_view, const postshadow_options *options,
                                  postshadow_report *report);
 void postshadow_count_left_here(const postshadow_options *options, postshadow_work *work);
-void postshadow_name_closed(const postshadow_log_view *log_view, const postshadow_options *options, postshadow_work *work);
+void postshadow_name_closed(const postshadow_log_view *log_view, const postshadow_options *options,
+                            const postshadow_scope_range *range, postshadow_work *work);
+void postshadow_name_held(const postshadow_log_view *log_view, const postshadow_options *options,
+                          const postshadow_scope_range *range, postshadow_work *work);
 postshadow_status postshadow_status_of(const postshadow_report *report);
 void postshadow_collect_extras_view(const postshadow_scope_range *range, postshadow_work *work);
 

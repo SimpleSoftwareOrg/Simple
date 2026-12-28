@@ -15,6 +15,12 @@ bool posting_pub_slot_valid(const publications_record *records, uint32_t count, 
            records[slot].state <= POSTING_PUB_DERIVE_WAITS_PERSON_STATE;
 }
 
+static uint64_t posting_pub_prefix_of(const uint8_t ident[POSTING_PUB_DERIVE_ID_BYTES]) {
+    uint64_t prefix = 0;
+    memcpy(&prefix, ident, sizeof prefix);
+    return prefix;
+}
+
 static uint32_t find_indexed(const publications_record *records, const uint16_t *index, uint32_t count,
                              const uint8_t pub_id[POSTING_PUB_DERIVE_ID_BYTES]) {
     uint32_t start = publications_hash_slot(pub_id, POSTING_PUB_DERIVE_INDEX_SLOTS - 1u);
@@ -31,13 +37,15 @@ static uint32_t find_indexed(const publications_record *records, const uint16_t 
 
 uint32_t posting_pub_find_slot(const publications_record *records, const uint16_t *index, uint32_t count,
                                const uint8_t pub_id[POSTING_PUB_DERIVE_ID_BYTES]) {
+    uint64_t wanted;
     uint32_t found;
     if (records == NULL || index == NULL || pub_id == NULL) return POSTING_PUB_DERIVE_NO_SLOT;
     found = find_indexed(records, index, count, pub_id);
     if (found != POSTING_PUB_DERIVE_NO_SLOT) return found;
+    wanted = posting_pub_prefix_of(pub_id);
     for (uint32_t slot = 0; slot < count; slot++) {
-        if (posting_pub_slot_valid(records, count, slot) &&
-            memcmp(records[slot].pub_id, pub_id, POSTING_PUB_DERIVE_ID_BYTES) == 0) return slot;
+        if (posting_pub_prefix_of(records[slot].pub_id) != wanted || !posting_pub_slot_valid(records, count, slot)) continue;
+        if (memcmp(records[slot].pub_id, pub_id, POSTING_PUB_DERIVE_ID_BYTES) == 0) return slot;
     }
     return POSTING_PUB_DERIVE_NO_SLOT;
 }

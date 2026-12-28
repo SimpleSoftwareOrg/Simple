@@ -176,4 +176,10 @@ range field call.address.slot 1 5
 range field call.args_bytes 0 65472
 range field outcome 2 4
 range field before_source 0 2
-head 31 b71d56a1fc0e846a3ec99be19daddc9731d451eee6696ab92769492d30193b95
+31 money.owners_set 8c97698f8726a8c92cc8ab5cbb7faae4630c0de43dc8632254db0c7210f71834
+range field count 0 4
+range field email_1_bytes 0 64
+range field email_2_bytes 0 64
+range field email_3_bytes 0 64
+range field email_4_bytes 0 64
+head 32 efd014dfa998ed29503d678cc2861029043a46d4bab50062be9b0d544f4beec8

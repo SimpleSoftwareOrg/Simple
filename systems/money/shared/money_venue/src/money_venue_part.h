@@ -99,6 +99,7 @@ void money_venue_apply_event_named(money_venue_calendar *state, const calendar_p
 void money_venue_apply_event_slugged(money_venue_calendar *state, const calendar_put_name *event, ev_bytes tail);
 void money_venue_apply_event_removed(money_venue_calendar *state, const calendar_drop_event *event);
 void money_venue_apply_event_series_set(money_venue_calendar *state, const calendar_put_event_series *event);
+void money_venue_apply_owners_set(money_venue_venue *state, const money_owners_set *event, ev_bytes tail);
 void money_venue_apply_person_added(money_venue_people *state, const people_added *event, ev_bytes tail);
 void money_venue_apply_person_named(money_venue_people *state, const people_named *event, ev_bytes tail);
 void money_venue_apply_person_email_set(money_venue_people *state, const people_email_set *event, ev_bytes tail);

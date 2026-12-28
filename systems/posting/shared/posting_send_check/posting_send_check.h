@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "systems/posting/shared/post_week/post_week.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_book/posting_book.h"
 #include "systems/posting/shared/posting_book/posting_book_verdict.h"
@@ -40,6 +41,7 @@ typedef struct posting_send_facts {
     const posting_route_table *places;
     const posting_pictures_book *pictures;
     core_str_t image_base;
+    posting_zone_setting zone;
     posting_route_counts counts;
     posting_send_channel channel;
 } posting_send_facts;
@@ -63,6 +65,7 @@ bool posting_send_past_start(const posting_send_facts *facts, const posting_book
 bool posting_send_waits_only_for(const posting_send_facts *facts, const posting_book_post *post, const posting_book_pub *pub);
 const uint8_t *posting_send_without_number(const posting_send_facts *facts, const posting_book_post *post);
 bool posting_content_stays_online(const posting_content_approval *found);
+bool posting_content_new_text_is_held(const posting_content_approval *found);
 bool posting_send_goes_bare(const posting_send_facts *facts, const posting_book_post *post);
 
 bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post, const uint8_t hash[POSTING_BOOK_HASH_BYTES]);

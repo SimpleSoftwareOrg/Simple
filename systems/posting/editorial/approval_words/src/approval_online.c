@@ -1,4 +1,3 @@
-#include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
@@ -39,9 +38,13 @@ static void approval_online_put_step(posting_view_buf *buf, const approval_words
     }
 }
 
+static bool is_left_to_a_person(const approval_words_case *item) {
+    return item->state == EDITORIAL_POST_STALE_STATE && item->will.kind == APPROVAL_WORDS_DOES_NOTHING;
+}
+
 static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     const bool is_typed = item->typed_number.len > 0;
-    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item));
+    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item)) && !is_left_to_a_person(item);
     if (item->will.is_missing != 0 && !is_typed && has_step && item->state == EDITORIAL_POST_DRAFT) {
         posting_view_buf_cstr(buf, " To correct it, first say whether the message is there: see look first above.");
         return;
@@ -64,6 +67,14 @@ static void put_way_down(posting_view_buf *buf, const approval_words_case *item)
     posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");
 }
 
+static bool put_new_text_is_held(posting_view_buf *buf, const approval_words_case *item) {
+    if (item->state == EDITORIAL_POST_DRAFT || !posting_content_new_text_is_held(item->found)) return false;
+    posting_view_buf_cstr(buf, " The text below is not online.");
+    if (item->will.kind != APPROVAL_WORDS_CHANGES) return false;
+    posting_view_buf_cstr(buf, " It waits for a new yes: if it is right, approve it again; if it is wrong, call edit, then approve.");
+    return true;
+}
+
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item) {
     const bool is_moved = item->why == POSTING_APPROVAL_EVENT_MOVED;
     if (item->why == POSTING_APPROVAL_EVENT_CANCELLED || item->why == POSTING_APPROVAL_EVENT_GONE) {
@@ -72,7 +83,8 @@ void approval_words_online(posting_view_buf *buf, const approval_words_case *ite
     }
     if (is_moved) posting_view_buf_cstr(buf, " If the text online names the old time, it is wrong now.");
     if (item->said_change != 0) return;
-    if (!is_moved) posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
+    if (put_new_text_is_held(buf, item)) return;
+    if (!is_moved && !posting_content_new_text_is_held(item->found)) posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
     put_way(buf, item);
 }
 
@@ -139,11 +151,8 @@ bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_
 }
 
 static const posting_content_post *row_of(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
-        const posting_content_post *post = &content->posts[index];
-        if (post->used != 0 && memcmp(post->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return post;
-    }
-    return NULL;
+    const uint32_t slot = posting_book_find_post(content->posts, post_id);
+    return slot < POSTING_CONTENT_POSTS_CAP ? &content->posts[slot] : NULL;
 }
 
 bool approval_words_picture_too_long(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {

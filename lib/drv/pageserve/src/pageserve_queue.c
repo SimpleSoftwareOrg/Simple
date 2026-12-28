@@ -89,6 +89,7 @@ static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
     pageserve_ask ask = {.address = {.ptr = target->address, .len = target->address_len},
                          .from = {.ptr = target->from, .len = target->from_len},
                          .holds = {.ptr = target->holds, .len = target->holds_len},
+                         .was = {.ptr = target->was, .len = target->was_len},
                          .email = {.ptr = slot->email, .len = slot->email_len},
                          .person = slot->person, .wide = target->wide, .line = target->line, .ground = target->ground, .emoji = target->emoji,
                          .now_utc = slot->now_utc, .starts = driver->starts, .counter = slot->order};

@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "apps/club/clubd/press_words/press_words.h"
@@ -66,6 +67,35 @@ static void t_words_of_a_refusal_without_an_entry(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof cases / sizeof cases[0]; index++) check_plain(test, &cases[index]);
 }
 
+static bool hides(uint32_t table, uint32_t earlier, const char *start, const char *part) {
+    const char *first = "";
+    const char *held = NULL;
+    char text[256];
+    int written = snprintf(text, sizeof text, "%s%s", start, part == NULL ? "" : part);
+    if (written < 0 || (size_t)written >= sizeof text || !press_words_row_at(table, earlier, &first, &held)) return true;
+    if (strncmp(text, first, strlen(first)) != 0) return false;
+    return held == NULL || strstr(text, held) != NULL;
+}
+
+static void check_table(ctest_t *test, uint32_t table) {
+    const char *start = "";
+    const char *part = NULL;
+    uint32_t index = 0;
+    for (; press_words_row_at(table, index, &start, &part); index++) {
+        for (uint32_t earlier = 0; earlier < index; earlier++) {
+            CHECK_EQ_STR(test, hides(table, earlier, start, part) ? start : "", "");
+        }
+    }
+    CHECK(test, index > 0u);
+}
+
+static void t_words_no_row_hides_a_later_one(ctest_t *test) {
+    const char *start = "";
+    const char *part = NULL;
+    for (uint32_t table = 0; table < 3; table++) check_table(test, table);
+    CHECK(test, !press_words_row_at(3, 0, &start, &part));
+}
+
 static void t_words_of_every_action_of_the_table(ctest_t *test) {
     const core_str_t none = {NULL, 0};
     for (uint32_t index = 0; index < FRONT_PRESS_RULES; index++) {
@@ -81,4 +111,5 @@ CTEST_SUITE("press_words",
             {"the_read_button_has_its_words", t_words_of_the_read_button},
             {"approve_has_its_words", t_words_of_approve},
             {"a_refusal_without_an_entry_gets_the_plain_sentence", t_words_of_a_refusal_without_an_entry},
+            {"no_row_hides_a_later_one", t_words_no_row_hides_a_later_one},
             {"every_action_of_the_table_has_its_own_words", t_words_of_every_action_of_the_table})
