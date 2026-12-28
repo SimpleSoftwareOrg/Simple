@@ -13,7 +13,8 @@ static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", 
                                           "categories", "products", "product", "till_changes",
                                           "must_read", "articles",
                                           "posts_waiting", "posts_planned", "posts_not_sent", "post",
-                                          "night_money", "next_nights", "earlier_nights", "month"};
+                                          "night_money", "next_nights", "earlier_nights", "month",
+                                          "waits", "next_shift"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
     "{\"night\":{\"none\":[],\"rows\":[{\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
@@ -25,9 +26,9 @@ static const char test_night[] =
 static const char test_tonight[] =
     "{\"night\":{\"none\":[],\"rows\":[{\"lead\":[{\"open_rows\":[{}]}],\"calm\":[{},{},{}],\"troubles\":[{},{},{}],"
     "\"before\":[{\"before_mine\":[{}]},{\"before_mine\":[{}]},{\"before_mine\":[{}]}],\"ways\":[{}],\"events\":["
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]},"
-    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"tickets\":[{},{},{}],\"notes\":[{},{},{}]}"
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]},"
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]},"
+    "{\"state_rows\":[{}],\"mine\":[{},{},{}],\"mine_notes\":[{},{},{}],\"facts\":[{},{},{}]}"
     "]}]}}";
 static const char *const test_three[TEST_BLOCKS] = {
     test_tonight, test_night,
@@ -49,7 +50,9 @@ static const char *const test_three[TEST_BLOCKS] = {
     "\"places\":[{},{},{}],\"notes\":[{},{},{}],\"unread\":[{},{},{}]}]}}",
     "{\"money\":{\"rows\":[{\"total\":[{}],\"parts\":[{},{},{}],\"paid\":[{}],\"tips\":[{},{}],\"notes\":[{},{},{}]}]}}",
     "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}",
-    "{\"month\":{\"rows\":[{\"troubles\":[{},{},{}],\"entries\":[{},{},{}],\"after\":[{\"nights\":[{},{},{}]}]}]}}"};
+    "{\"month\":{\"rows\":[{\"troubles\":[{},{},{}],\"entries\":[{},{},{}],\"after\":[{\"nights\":[{},{},{}]}]}]}}",
+    "{\"waits\":{\"none\":[],\"rows\":[{\"rows\":[{}]}]}}",
+    "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}"};
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char test_bytes[TEST_ARENA_BYTES];
 static core_arena_t test_arena;
@@ -146,7 +149,8 @@ static void t_the_weight_of_every_block_is_that_of_its_heavier_document(ctest_t 
 static const char *const test_quiet[] = {"tonight", "night_plan", "my_shifts", "coming", "links", "categories",
                                          "products", "product", "till_changes", "articles", "article", "must_read",
                                          "posts_waiting", "posts_planned", "posts_not_sent", "post",
-                                         "night_money", "next_nights", "earlier_nights", "month"};
+                                         "night_money", "next_nights", "earlier_nights", "month",
+                                          "waits", "next_shift"};
 
 static bool test_is(const json_value_t *part, const char *key, const char *word) {
     core_str_t found = {0};
@@ -211,10 +215,15 @@ static void t_my_shifts_shows_these_columns_and_no_other(ctest_t *test) {
 
 static void t_a_night_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("tonight", 0),
-                 "text text title time_words text title time_words text name price_words text text text "
+                 "text text title time_words text title time_words label text text text text "
                  "when title opens to text ");
     CHECK_EQ_STR(test, test_shown("night_plan", 0),
                  "text text title time_words text text title time_words text text text name price_words text text text to text ");
+}
+
+static void t_waits_and_next_shift_show_these_columns_and_no_other(ctest_t *test) {
+    CHECK_EQ_STR(test, test_shown("waits", 0), "text to ");
+    CHECK_EQ_STR(test, test_shown("next_shift", 0), "title day_words time_words position to text day_words time_words position text ");
 }
 
 static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
@@ -360,6 +369,7 @@ CTEST_SUITE("face_day_blocks",
             {"the_weight_of_every_block_is_that_of_its_heavier_document", t_the_weight_of_every_block_is_that_of_its_heavier_document},
             {"my_shifts_shows_these_columns_and_no_other", t_my_shifts_shows_these_columns_and_no_other},
             {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},
+            {"waits_and_next_shift_show_these_columns_and_no_other", t_waits_and_next_shift_show_these_columns_and_no_other},
             {"coming_shows_these_columns_and_no_other", t_coming_shows_these_columns_and_no_other},
             {"the_blocks_of_the_bar_show_these_columns_and_no_other", t_the_blocks_of_the_bar_show_these_columns_and_no_other},
             {"the_blocks_of_the_posts_show_these_columns_and_no_other", t_the_blocks_of_the_posts_show_these_columns_and_no_other},

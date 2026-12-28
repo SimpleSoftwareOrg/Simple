@@ -146,6 +146,7 @@ c_library(
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
         "//apps/club/face/reading:reading",
+        "//apps/club/face/waits:waits",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
@@ -232,6 +233,8 @@ c_test(
 )
 
 c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
+
+c_test(name = "face_tonight_test", srcs = ["tests/face_tonight_test.c"], deps = [":day_kit", ":know_stage"])
 
 c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], deps = [":day_kit", ":hours"])
 

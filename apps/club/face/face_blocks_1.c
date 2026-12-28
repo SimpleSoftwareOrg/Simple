@@ -31,22 +31,20 @@ static const char face_block_tonight_document[] =
     ":\"time_words\"},\"juiTone\":\"quiet\"},{\"id\":\"c3\",\"component\":\"Column\",\"children\":{\"path\":\"before_mine\","
     "\"componentId\":\"c7\"}},{\"id\":\"c7\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id"
     "\":\"e\",\"component\":\"Column\",\"children\":{\"path\":\"events\",\"componentId\":\"e1\"}},{\"id\":\"e1\",\"component"
-    "\":\"Column\",\"children\":[\"f0\",\"g0\",\"h0\",\"i0\",\"j0\",\"k0\"]},{\"id\":\"f0\",\"component\":\"Column\",\"childr"
-    "en\":{\"path\":\"head\",\"componentId\":\"f1\"}},{\"id\":\"f1\",\"component\":\"Column\",\"children\":[\"f2\",\"f3\"]},{"
-    "\"id\":\"f2\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"title\"}},{\"id\":\"f"
-    "3\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"time_words\"},\"juiTone\":\"quiet\"},{\"id\":\"g0"
-    "\",\"component\":\"Column\",\"children\":{\"path\":\"state_rows\",\"componentId\":\"g1\"}},{\"id\":\"g1\",\"component\":"
-    "\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"h0\",\"component\":\"Column\",\"children\":{\"pat"
-    "h\":\"mine\",\"componentId\":\"h1\"}},{\"id\":\"h1\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"t"
-    "ext\"}},{\"id\":\"i0\",\"component\":\"Column\",\"children\":{\"path\":\"mine_notes\",\"componentId\":\"i1\"}},{\"id\":"
-    "\"i1\",\"component\":\"Row\",\"align\":\"start\",\"children\":[\"i2\",\"i3\"]},{\"id\":\"i2\",\"component\":\"Icon\",\"n"
-    "ame\":\"warning\",\"juiTone\":\"warning\"},{\"id\":\"i3\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path"
-    "\":\"text\"},\"weight\":1},{\"id\":\"j0\",\"component\":\"Column\",\"children\":{\"path\":\"tickets\",\"componentId\":\""
-    "j1\"}},{\"id\":\"j1\",\"component\":\"Row\",\"align\":\"start\",\"children\":[\"j2\",\"j3\"]},{\"id\":\"j2\",\"component"
-    "\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"},\"weight\":1},{\"id\":\"j3\",\"component\":\"Text\",\"jui"
-    "Verbatim\":true,\"text\":{\"@path\":\"price_words\"}},{\"id\":\"k0\",\"component\":\"Column\",\"children\":{\"path\":\"f"
-    "acts\",\"componentId\":\"k1\"}},{\"id\":\"k1\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}"
-    ",\"juiTone\":\"quiet\"}]}";
+    "\":\"Column\",\"children\":[\"f0\",\"g0\",\"h0\",\"i0\",\"k0\"]},{\"id\":\"f0\",\"component\":\"Column\",\"children\":{"
+    "\"path\":\"head\",\"componentId\":\"f1\"}},{\"id\":\"f1\",\"component\":\"Column\",\"children\":[\"f2\",\"f3\"]},{\"id\""
+    ":\"f2\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"text\":{\"@path\":\"title\"}},{\"id\":\"f3\",\""
+    "component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"time_words\"},\"juiTone\":\"quiet\"},{\"id\":\"g0\",\"co"
+    "mponent\":\"Column\",\"children\":{\"path\":\"state_rows\",\"componentId\":\"g1\"}},{\"id\":\"g1\",\"component\":\"Text"
+    "\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"h0\",\"component\":\"Column\",\"children\":{\"path\":\""
+    "mine\",\"componentId\":\"h1\"}},{\"id\":\"h1\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}"
+    "},{\"id\":\"i0\",\"component\":\"Column\",\"children\":{\"path\":\"mine_notes\",\"componentId\":\"i1\"}},{\"id\":\"i1\","
+    "\"component\":\"Row\",\"align\":\"start\",\"children\":[\"i2\",\"i3\"]},{\"id\":\"i2\",\"component\":\"Icon\",\"name\":"
+    "\"warning\",\"juiTone\":\"warning\"},{\"id\":\"i3\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"te"
+    "xt\"},\"weight\":1},{\"id\":\"k0\",\"component\":\"Column\",\"children\":{\"path\":\"facts\",\"componentId\":\"k1\"}},{"
+    "\"id\":\"k1\",\"component\":\"Row\",\"align\":\"start\",\"children\":[\"k2\",\"k3\"]},{\"id\":\"k2\",\"component\":\"Tex"
+    "t\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"weight\":2,\"text\":{\"@path\":\"label\"}},{\"id\":\"k3\",\"component\""
+    ":\"Text\",\"juiVerbatim\":true,\"weight\":5,\"text\":{\"@path\":\"text\"}}]}";
 static const face_given face_block_tonight_night_given[] = {{.argument = "night", .parameter = "night"}};
 static const face_source face_block_tonight_sources[] = {
     {.name = "night", .look = &club_look_calendar_night, .given = face_block_tonight_night_given, .given_count = 1},
@@ -291,6 +289,51 @@ static const face_source face_block_month_sources[] = {
     {.name = "past", .look = &club_look_calendar_upcoming, .given = face_block_month_past_given, .given_count = 2},
 };
 
+static const char face_block_next_shift_document[] =
+    "{\"surfaceId\":\"next_shift\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
+    "ta\":{\"extensions\":{\"simple_screen\":{\"title\":\"Your next shift\",\"icon\":\"event\",\"sources\":{\"shifts\":{\"rea"
+    "d\":\"club.shifts\",\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"juiRows\":true,\"childre"
+    "n\":{\"path\":\"/shifts/rows\",\"componentId\":\"turn\"}},{\"id\":\"turn\",\"component\":\"Column\",\"children\":[\"open"
+    "\",\"gone\"]},{\"id\":\"open\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"open\",\"componentId\""
+    ":\"shift\"}},{\"id\":\"shift\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"shift_line\",\"action\":{"
+    "\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"shift_line\",\"component\":\"Row\",\"al"
+    "ign\":\"center\",\"children\":[\"shift_what\",\"shift_go\"]},{\"id\":\"shift_what\",\"component\":\"Column\",\"weight\":"
+    "1,\"children\":[\"shift_day\",\"shift_when\",\"shift_title\",\"notes\"]},{\"id\":\"shift_go\",\"component\":\"Icon\",\"n"
+    "ame\":\"arrowForward\",\"juiTone\":\"quiet\"},{\"id\":\"shift_day\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\""
+    ":{\"@path\":\"day_words\"}},{\"id\":\"shift_when\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"for"
+    "matString\",\"args\":{\"value\":\"${position}, ${time_words}\"}}},{\"id\":\"shift_title\",\"component\":\"Text\",\"juiVe"
+    "rbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"title\"}},{\"id\":\"notes\",\"component\":\"Column\",\"childre"
+    "n\":{\"path\":\"open_notes\",\"componentId\":\"note\"}},{\"id\":\"note\",\"component\":\"Row\",\"align\":\"start\",\"chi"
+    "ldren\":[\"note_sign\",\"note_words\"]},{\"id\":\"note_sign\",\"component\":\"Icon\",\"name\":\"warning\",\"juiTone\":\""
+    "warning\"},{\"id\":\"note_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text\"}"
+    "},{\"id\":\"gone\",\"component\":\"Column\",\"children\":{\"path\":\"gone\",\"componentId\":\"lost\"}},{\"id\":\"lost\","
+    "\"component\":\"Column\",\"children\":[\"lost_day\",\"lost_when\",\"lost_notes\"]},{\"id\":\"lost_day\",\"component\":\""
+    "Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"day_words\"}},{\"id\":\"lost_when\",\"component\":\"Text\",\"juiVerbat"
+    "im\":true,\"text\":{\"@call\":\"formatString\",\"args\":{\"value\":\"${position}, ${time_words}\"}}},{\"id\":\"lost_note"
+    "s\",\"component\":\"Column\",\"children\":{\"path\":\"gone_notes\",\"componentId\":\"lost_note\"}},{\"id\":\"lost_note\""
+    ",\"component\":\"Row\",\"align\":\"start\",\"children\":[\"lost_sign\",\"lost_words\"]},{\"id\":\"lost_sign\",\"componen"
+    "t\":\"Icon\",\"name\":\"warning\",\"juiTone\":\"warning\"},{\"id\":\"lost_words\",\"component\":\"Text\",\"juiVerbatim\""
+    ":true,\"weight\":1,\"text\":{\"@path\":\"text\"}}]}";
+static const face_given face_block_next_shift_shifts_given[] = {{.argument = "days", .fixed = "31"}};
+static const face_source face_block_next_shift_sources[] = {
+    {.name = "shifts", .look = &club_look_shifts_mine, .given = face_block_next_shift_shifts_given, .given_count = 1},
+};
+
+static const char face_block_waits_document[] =
+    "{\"surfaceId\":\"waits\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":"
+    "{\"extensions\":{\"simple_screen\":{\"title\":\"Waits for you\",\"icon\":\"warning\",\"sources\":{\"waits\":{\"read\":\""
+    "club.waits\",\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/waits/r"
+    "ows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\"warning\",\"child\":\"list\"},{\""
+    "id\":\"list\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"rows\",\"componentId\":\"row\"}},{\"id"
+    "\":\"row\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"line\",\"action\":{\"event\":{\"name\":\"_go"
+    "\",\"context\":{\"to\":{\"@path\":\"to\"}}}}},{\"id\":\"line\",\"component\":\"Row\",\"align\":\"center\",\"children\":["
+    "\"words\",\"go\"]},{\"id\":\"words\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text"
+    "\"}},{\"id\":\"go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone\":\"quiet\"}]}";
+static const face_given face_block_waits_articles_given[] = {{.argument = "to_read", .fixed = "1"}};
+static const face_source face_block_waits_sources[] = {
+    {.name = "articles", .look = &club_look_knowhow_list, .given = face_block_waits_articles_given, .given_count = 1},
+};
+
 static const char face_block_categories_document[] =
     "{\"surfaceId\":\"categories\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
     "ta\":{\"extensions\":{\"simple_screen\":{\"title\":\"The menu\",\"icon\":\"info\",\"sources\":{\"groups\":{\"read\":\"po"
@@ -308,32 +351,6 @@ static const face_source face_block_categories_sources[] = {
     {.name = "groups", .look = &club_look_pos_list_categories, .also = face_block_categories_groups_also, .also_count = 1},
 };
 
-static const char face_block_products_document[] =
-    "{\"surfaceId\":\"products\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata"
-    "\":{\"extensions\":{\"simple_screen\":{\"title\":\"One group of the menu\",\"icon\":\"info\",\"sources\":{\"group\":{\"r"
-    "ead\":\"pos.list_categories\",\"args\":{\"group\":{\"param\":\"thing\"}},\"rows\":1},\"drinks\":{\"read\":\"pos.list_pro"
-    "ducts\",\"args\":{\"category\":{\"param\":\"thing\"}}}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"c"
-    "hildren\":[\"lost\",\"group\",\"calm\",\"drinks\"]},{\"id\":\"lost\",\"component\":\"Column\",\"children\":{\"path\":\"/"
-    "group/none\",\"componentId\":\"lost_words\"}},{\"id\":\"lost_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
-    "\":{\"@path\":\"text\"}},{\"id\":\"group\",\"component\":\"Column\",\"children\":{\"path\":\"/group/rows\",\"componentId"
-    "\":\"group_line\"}},{\"id\":\"group_line\",\"component\":\"Column\",\"children\":[\"group_name\",\"group_notes\"]},{\"id"
-    "\":\"group_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"group_notes\",\"c"
-    "omponent\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"group_note\"}},{\"id\":\"group_note\",\"compone"
-    "nt\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"words\"}},{\"id\":\"calm\",\"component\":"
-    "\"Column\",\"children\":{\"path\":\"/drinks/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\""
-    ":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"drinks\",\"component\":\"Column\",\"juiRows\":tr"
-    "ue,\"children\":{\"path\":\"/drinks/rows\",\"componentId\":\"drink\"}},{\"id\":\"drink\",\"component\":\"Button\",\"vari"
-    "ant\":\"borderless\",\"child\":\"drink_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"o"
-    "pen\"}}}}},{\"id\":\"drink_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"drink_name\",\"drink_end\"]"
-    "},{\"id\":\"drink_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":3,\"text\":{\"@path\":\"name\"}},{\"id\""
-    ":\"drink_end\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"weight\":2,\"text\":{\"@path\":\"end_"
-    "words\"}}]}";
-static const char *const face_block_products_drinks_also[] = {"id"};
-static const face_source face_block_products_sources[] = {
-    {.name = "group", .look = &club_look_pos_list_categories},
-    {.name = "drinks", .look = &club_look_pos_list_products, .also = face_block_products_drinks_also, .also_count = 1},
-};
-
 const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
     {.name = "tonight", .document = face_block_tonight_document, .sources = face_block_tonight_sources, .join = face_join_tonight, .joined = &night_table,
      .number = 1, .source_count = 3},
@@ -349,6 +366,9 @@ const screenblock_drawn face_blocks_1[FACE_BLOCKS_1] = {
      .sources = face_block_earlier_nights_sources, .number = 7, .source_count = 1},
     {.name = "month", .document = face_block_month_document, .sources = face_block_month_sources, .join = face_join_month, .joined = &month_table,
      .number = 8, .source_count = 2},
+    {.name = "next_shift", .document = face_block_next_shift_document, .sources = face_block_next_shift_sources, .join = face_join_next_shift,
+     .joined = &mine_table, .number = 9, .source_count = 1},
+    {.name = "waits", .document = face_block_waits_document, .sources = face_block_waits_sources, .join = face_join_waits, .joined = &waits_table,
+     .number = 10, .source_count = 1},
     {.name = "categories", .document = face_block_categories_document, .sources = face_block_categories_sources, .number = 21, .source_count = 1},
-    {.name = "products", .document = face_block_products_document, .sources = face_block_products_sources, .number = 22, .source_count = 2},
 };

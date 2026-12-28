@@ -30,6 +30,10 @@ static const char *const screens_blocks_earlier_nights_pages[] = {"nights"};
 
 static const char *const screens_blocks_month_pages[] = {"nights"};
 
+static const char *const screens_blocks_next_shift_pages[] = {"tonight"};
+
+static const char *const screens_blocks_waits_pages[] = {"tonight"};
+
 static const char *const screens_blocks_categories_pages[] = {"bar"};
 
 static const char *const screens_blocks_products_pages[] = {"group"};
@@ -81,7 +85,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "Tonight's event, with your shift, tickets and line-up.",
      .number = 1, .since = 1, .reads = 3, .self_titled = true, .quiet = false, .card = true,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 50, .kept = 6080, .drawn = 130}, .needs_place = "",
+     .weight = {.parts = 45, .kept = 5824, .drawn = 125}, .needs_place = "",
      .pages = screens_blocks_tonight_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "night_plan", .title = "Events",
      .says = "The events of one night, with your shift, tickets and line-up.",
@@ -125,6 +129,18 @@ static const screenblock_row screens_blocks_rows[] = {
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 25, .kept = 3520, .drawn = 50}, .needs_place = "",
      .pages = screens_blocks_month_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "next_shift", .title = "Your next shift",
+     .says = "Your next shift after tonight.",
+     .number = 9, .since = 26, .reads = 1, .self_titled = false, .quiet = true, .card = true,
+     .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 25, .kept = 3392, .drawn = 25}, .needs_place = "",
+     .pages = screens_blocks_next_shift_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
+    {.name = "waits", .title = "Waits for you",
+     .says = "Articles waiting for you to read.",
+     .number = 10, .since = 27, .reads = 1, .self_titled = true, .quiet = true,
+     .need = {.kind = SCREENBLOCK_OWN, .rule = SCREENBLOCK_ALL},
+     .weight = {.parts = 10, .kept = 1152, .drawn = 10}, .needs_place = "",
+     .pages = screens_blocks_waits_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "categories", .title = "The menu",
      .says = "The groups of the menu, and how much of each is on sale.",
      .number = 21, .since = 6, .reads = 1, .self_titled = false, .quiet = false, .card = true,
@@ -234,7 +250,7 @@ static const screenblock_row screens_blocks_rows[] = {
 static const screenblock_page screens_blocks_pages[] = {
     {.name = "tonight", .title = "Tonight", .since = 1, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .sheet = "order tonight my_shifts next_nights\nset coming later 1"},
+     .sheet = "order tonight waits next_shift\nset coming later 1"},
     {.name = "night", .title = "One night", .since = 2, .most = 12,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .sheet = "order night_plan night_money"},
@@ -278,7 +294,7 @@ static const screenblock_page screens_blocks_pages[] = {
 
 const screenblock_table screens_blocks = {
     .rows = screens_blocks_rows,
-    .row_count = 25,
+    .row_count = 27,
     .pages = screens_blocks_pages,
     .page_count = 14,
     .most = {.parts = 480, .kept = 24576, .drawn = 380},

@@ -13,7 +13,7 @@
   "sources": [{"name": "night", "read": "calendar.night", "given": [["night", "night"]]}, {"name": "running", "read": "calendar.upcoming"}, {"name": "mine", "read": "shifts.mine"}],
   "icon": "event",
   "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_tonight", "table": "night_table", "name": "night", "read": "club.night", "rows": 1},
-  "weight": [50, 6080, 130],
+  "weight": [45, 5824, 125],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/night/rows", "componentId": "n"}},
     {"id": "n", "component": "Column", "children": ["a", "b", "c", "d", "e"]},
@@ -43,7 +43,7 @@
     {"id": "c3", "component": "Column", "children": {"path": "before_mine", "componentId": "c7"}},
     {"id": "c7", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "e", "component": "Column", "children": {"path": "events", "componentId": "e1"}},
-    {"id": "e1", "component": "Column", "children": ["f0", "g0", "h0", "i0", "j0", "k0"]},
+    {"id": "e1", "component": "Column", "children": ["f0", "g0", "h0", "i0", "k0"]},
     {"id": "f0", "component": "Column", "children": {"path": "head", "componentId": "f1"}},
     {"id": "f1", "component": "Column", "children": ["f2", "f3"]},
     {"id": "f2", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "title"}},
@@ -56,11 +56,9 @@
     {"id": "i1", "component": "Row", "align": "start", "children": ["i2", "i3"]},
     {"id": "i2", "component": "Icon", "name": "warning", "juiTone": "warning"},
     {"id": "i3", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "weight": 1},
-    {"id": "j0", "component": "Column", "children": {"path": "tickets", "componentId": "j1"}},
-    {"id": "j1", "component": "Row", "align": "start", "children": ["j2", "j3"]},
-    {"id": "j2", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}, "weight": 1},
-    {"id": "j3", "component": "Text", "juiVerbatim": true, "text": {"@path": "price_words"}},
     {"id": "k0", "component": "Column", "children": {"path": "facts", "componentId": "k1"}},
-    {"id": "k1", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "juiTone": "quiet"}
+    {"id": "k1", "component": "Row", "align": "start", "children": ["k2", "k3"]},
+    {"id": "k2", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@path": "label"}},
+    {"id": "k3", "component": "Text", "juiVerbatim": true, "weight": 5, "text": {"@path": "text"}}
   ]
 }

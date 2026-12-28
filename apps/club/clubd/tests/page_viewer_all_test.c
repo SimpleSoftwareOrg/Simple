@@ -121,13 +121,10 @@ static void all_see(ctest_t *test, const all_page *page) {
 }
 
 static const all_page all_day[] = {{"/",
-     "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
+     "_.title _.as_of _.again _.quiet.text nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
      "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.to "
      "b1.night.rows.lead.open_rows.when b1.night.rows.lead.open_rows.title "
-     "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b6._title "
-     "b6.nights.rows.end_words b6.nights.rows.day_short b6.nights.rows.title_short b6.nights.rows.id b6.nights.rows.to "
-     "b6.nights.more.id b6.nights.more.words b6.nights.more.next.id b6.nights.more.next.list "
-     "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
+     "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b10.waits.none.text b9._title b9.shifts.none.text"}, {"/nights",
      "_.title _.as_of _.again nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
      "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
      "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
@@ -317,9 +314,9 @@ static bool all_open(const char *name) {
 
 static const all_page all_drawn[] = {
     {"/",
-     "tonight: id text id text id title time_words id text id title time_words text id name price_words "
-     "text id text text id id id when title opens to text; my_shifts: id id title "
-     "day_words time_words position to text id day_words time_words position text; next_nights: id to day_short title_short end_words; "},
+     "tonight: id text id text id title time_words id text id title time_words label text "
+     "id text id text text id id id when title opens to text; waits: id id text to; "
+     "next_shift: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/nights",
      "month: id headline today chosen empty_words id day text time state to id text id text id text day time to; "
      "earlier_nights: id to day_short title_short end_words; "},
