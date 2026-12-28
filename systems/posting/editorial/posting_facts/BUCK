@@ -5,14 +5,9 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["posting_facts.h"] + glob(["src/*.h"]),
     deps = [
-        "//systems/posting/editorial/resolve_case:resolve_case",
-        "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
-        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
-        "//systems/posting/editorial/posting_out:posting_out",
-        "//systems/posting/editorial/sent_place:sent_place",
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/channel_side:channel_side",
         "//systems/posting/editorial/failed_words:failed_words",
@@ -22,7 +17,11 @@ c_library(
         "//systems/posting/editorial/missed_words:missed_words",
         "//systems/posting/editorial/need_words:need_words",
         "//systems/posting/editorial/post_names:post_names",
+        "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/editorial/pub_follow_book:pub_follow_book",
+        "//systems/posting/editorial/resolve_case:resolve_case",
         "//systems/posting/editorial/resolve_words:resolve_words",
+        "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/editorial/sent_words:sent_words",
         "//systems/posting/editorial/stand_words:stand_words",
         "//systems/posting/editorial/stopped_words:stopped_words",
@@ -30,7 +29,6 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
-        "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -40,10 +38,11 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/lost_words:lost_words",
-        "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/post_known:post_known",
         "//systems/posting/editorial/post_stand:post_stand",
         "//systems/posting/editorial/posting_alerts:posting_alerts",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
+        "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_order:posting_order",
@@ -98,6 +97,15 @@ c_test(
     deps = [
         ":posting_facts",
         "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)
+
+c_test(
+    name = "posting_facts_base_test",
+    srcs = ["tests/posting_facts_base_test.c"],
+    deps = [
+        ":posting_facts",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
 )

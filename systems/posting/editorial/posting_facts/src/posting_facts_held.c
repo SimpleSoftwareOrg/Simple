@@ -19,15 +19,21 @@ bool posting_view_facts_post_held(const posting_view_facts *facts, const posts_e
 }
 
 posting_facts_missing posting_facts_missing_beside(const posting_view_facts *facts, const posts_entry *held) {
+    const post_known_books books = posting_facts_books(facts);
     const week_batch_query query = held_query(facts, held);
     const posts_entry *missing = week_batch_missing_beside(&query);
+    lost_words_step step;
     if (missing == NULL) return (posting_facts_missing){.post_id = held->post_id, .step = {.action = "show"}};
-    return (posting_facts_missing){.post_id = missing->post_id, .step = posting_facts_wait_step(facts, missing)};
+    step = posting_facts_wait_step(facts, missing);
+    if (missing->state == EDITORIAL_POST_DRAFT && strcmp(step.action, "show") == 0 &&
+        posting_facts_may_approve(facts, missing) == POSTING_APPROVE_REFUSES &&
+        post_known_rule_refuses(&books, missing)) {
+        step.action = "edit";
+    }
+    return (posting_facts_missing){.post_id = missing->post_id, .step = step};
 }
 
 bool posting_view_facts_pub_id(const posts_entry *entry, uint8_t out[EDITORIAL_ID_BYTES]) {
-    if (entry == NULL || out == NULL) {
-        return false;
-    }
+    if (entry == NULL || out == NULL) return false;
     return publications_key(entry->post_id, entry->revision, entry->channel, out);
 }

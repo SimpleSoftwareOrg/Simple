@@ -15,16 +15,18 @@ static bool is_closed_pub(const posting_view_facts *facts, const publications_re
 }
 
 static uint8_t begun_or(const posting_view_facts *facts, const posts_entry *entry, uint8_t group) {
-    return posting_rows_ahead(facts, entry) ? group : POSTING_VIEW_GROUP_BEGUN;
+    const post_known_books books = posting_facts_books(facts);
+    return post_known_is_ahead(&books, entry, facts->now_utc) ? group : POSTING_VIEW_GROUP_BEGUN;
 }
 
 static uint8_t group_of_unsent(const posting_view_facts *facts, const publications_record *rec) {
+    const post_known_books books = posting_facts_books(facts);
     if (rec->state == EDITORIAL_PUB_LIVE_STATE) {
         if (resolve_case_seen_not_found(facts->follow, facts->alerts, rec->pub_id, rec->channel)) return POSTING_VIEW_GROUP_WAITS;
-        return posting_view_held_group(facts, rec);
+        return post_known_held_group(&books, rec, facts->now_utc);
     }
     if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return POSTING_VIEW_GROUP_NONE;
-    return is_closed_pub(facts, rec) ? POSTING_VIEW_GROUP_NONE : posting_view_held_group(facts, rec);
+    return is_closed_pub(facts, rec) ? POSTING_VIEW_GROUP_NONE : post_known_held_group(&books, rec, facts->now_utc);
 }
 
 static uint8_t group_of_pub(const posting_view_facts *facts, const publications_record *rec) {
@@ -48,30 +50,36 @@ static bool post_is_held(const posting_view_facts *facts, const posts_entry *ent
 }
 
 static uint8_t group_of_text(const posting_view_facts *facts, const posts_entry *entry) {
-    if (posting_facts_only_the_place_changed(facts, entry)) return POSTING_VIEW_GROUP_NONE;
+    const post_known_books books = posting_facts_books(facts);
+    if (post_known_only_place_changed(&books, entry)) return POSTING_VIEW_GROUP_NONE;
     if (posting_view_lacks_picture(facts, entry)) return POSTING_VIEW_GROUP_PICTURES;
     if (posting_facts_lost_its_place(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;
     if (posting_view_is_lost_plan(facts, entry)) return POSTING_VIEW_GROUP_LOST;
-    if (posting_view_is_kept(facts, entry)) return POSTING_VIEW_GROUP_KEPT;
+    if (post_known_is_kept(&books, entry)) return POSTING_VIEW_GROUP_KEPT;
     return entry->state == EDITORIAL_POST_DRAFT ? POSTING_VIEW_GROUP_DRAFTS : POSTING_VIEW_GROUP_STALE;
 }
 
 static uint8_t group_of_late(const posting_view_facts *facts, const posts_entry *entry) {
-    return posting_facts_own_pub(facts, entry) != NULL ? POSTING_VIEW_GROUP_NONE : POSTING_VIEW_GROUP_BEGUN;
+    const post_known_books books = posting_facts_books(facts);
+    return post_known_own_pub(&books, entry) != NULL ? POSTING_VIEW_GROUP_NONE : POSTING_VIEW_GROUP_BEGUN;
 }
 
 bool posting_view_own_pub_has_group(const posting_view_facts *facts, const posts_entry *entry) {
-    const publications_record *rec = posting_facts_own_pub(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
+    const publications_record *rec = post_known_own_pub(&books, entry);
     return rec != NULL && facts->order->pub_waits[rec - facts->pubs->records] != POSTING_VIEW_GROUP_NONE;
 }
 
 static uint8_t group_of_unscheduled(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     if (posting_facts_waits_for_its_day(facts, entry)) return POSTING_VIEW_GROUP_QUIET;
-    if (entry->state != EDITORIAL_POST_APPROVED_STATE || posting_facts_own_pub(facts, entry) != NULL) return POSTING_VIEW_GROUP_NONE;
+    if (entry->state != EDITORIAL_POST_APPROVED_STATE || post_known_own_pub(&books, entry) != NULL) return POSTING_VIEW_GROUP_NONE;
     return posting_view_is_lost_plan(facts, entry) ? POSTING_VIEW_GROUP_LOST : POSTING_VIEW_GROUP_NO_TIME;
 }
 
 static uint8_t group_of_approved(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
+    if (post_known_own_pub(&books, entry) == NULL && posting_facts_is_too_long(facts, entry)) return POSTING_VIEW_GROUP_HELD_BACK;
     if (posting_facts_is_held_back(facts, entry) && !posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_HELD_BACK;
     if (post_is_held(facts, entry)) return POSTING_VIEW_GROUP_HELD;
     if (posting_facts_goes_nowhere(facts, entry)) return POSTING_VIEW_GROUP_NOWHERE;

@@ -21,6 +21,7 @@ static const planned_step PLANNED_STEPS[POSTING_WATCH_PLANNED_REASONS] = {
     [GOES_OUT_DISABLED] = {"switch the channel on in its settings, or withdraw it", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_OFF] = {"switch publishing on with switch_set, or withdraw it", POSTING_ALERT_STEP_SWITCH_SET, 1u, {0}},
     [GOES_OUT_STOPPED] = {"switch the channel on again with switch_set, or withdraw it", POSTING_ALERT_STEP_SWITCH_SET, 1u, {0}},
+    [GOES_OUT_QUIET_DAY] = {"withdraw it, or schedule it for a day that is not quiet", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
     [GOES_OUT_PAUSED] = {"wait for the pause to end, or withdraw it", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_NO_YES] = {"look at it with show", POSTING_ALERT_STEP_SHOW, 0u, {0}},
     [GOES_OUT_TOO_LONG] = {"withdraw it, shorten the text with edit, then approve and schedule it", POSTING_ALERT_STEP_WITHDRAW, 0u, {0}},
@@ -45,9 +46,10 @@ static uint32_t planned_index(uint8_t channel, uint8_t reason) {
 }
 
 static bool planned_entry_applies(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     if (entry->state != EDITORIAL_POST_SCHEDULED_STATE || entry->channel == 0u || entry->channel > EDITORIAL_CHANNELS_MAX) return false;
-    if (posting_facts_own_pub(facts, entry) != NULL || posting_rows_closed(facts, entry, NULL)) return false;
-    if (posting_view_missed(facts, entry) != NULL) return false;
+    if (post_known_own_pub(&books, entry) != NULL || posting_rows_closed(facts, entry, NULL)) return false;
+    if (post_known_missed_of(&books, entry) != NULL) return false;
     return !posting_watch_alerts_nowhere(facts, entry) && !posting_facts_alerts_held_back(facts, entry);
 }
 
@@ -81,6 +83,12 @@ static bool planned_is_said_elsewhere(goes_out_why why) {
            why == GOES_OUT_HANDED_OVER;
 }
 
+static bool planned_is_held_there(const posting_view_facts *facts, uint8_t channel) {
+    const change_held_facts held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
+    return change_held_by_channel(&held, channel) != CHANGE_HELD_NOT ||
+           (posting_watch_send_gate(facts, channel) & POSTING_WATCH_GATE_NO_KEY) != 0u;
+}
+
 static bool planned_reason_of(const posting_view_facts *facts, const posts_entry *entry,
                               const stands_now_answer *answer, uint8_t *out_reason) {
     if (answer->promise == GOES_OUT_SAY_GOES || answer->promise == GOES_OUT_SAY_UNCHECKED) return false;
@@ -88,7 +96,7 @@ static bool planned_reason_of(const posting_view_facts *facts, const posts_entry
         *out_reason = POSTING_WATCH_PLANNED_KEY_UNKNOWN;
         return true;
     }
-    if (planned_is_said_elsewhere(answer->why)) return false;
+    if (planned_is_said_elsewhere(answer->why) && !(answer->why == GOES_OUT_QUIET_DAY && planned_is_held_there(facts, entry->channel))) return false;
     if (answer->why == GOES_OUT_NO_YES && posting_alerts_lost_of(facts->alerts, entry->post_id) != NULL) return false;
     *out_reason = planned_byte(answer->why);
     return true;
@@ -102,6 +110,7 @@ static bool planned_is_earlier(const posting_view_facts *facts, const posts_entr
 
 static void planned_record_group(const posting_watch_ctx *ctx, uint32_t slot, uint8_t reason) {
     const posting_view_facts *facts = &ctx->facts;
+    const post_known_books books = posting_facts_books(facts);
     posting_watch_planned *planned = ctx->work.planned;
     const posts_entry *entry = &facts->posts->entries[slot];
     const uint32_t group = planned_index(entry->channel, reason);
@@ -111,7 +120,7 @@ static void planned_record_group(const posting_watch_ctx *ctx, uint32_t slot, ui
         planned->leader[group] = planned_short(slot);
     }
     if (planned_is_suppressed(facts, entry, reason)) return;
-    planned->rank[group] = posting_names_rank(facts, &facts->posts->entries[planned->leader[group]], facts->now_utc);
+    planned->rank[group] = post_known_rank(&books, &facts->posts->entries[planned->leader[group]], facts->now_utc);
 }
 
 static void planned_reset(posting_watch_planned *planned) {
@@ -163,11 +172,21 @@ static void planned_put_reason(posting_view_buf *buf, const posting_watch_ctx *c
     else posting_view_buf_cstr(buf, goes_out_words(reason));
 }
 
-static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, uint8_t reason) {
+static const char *planned_todo_of(const posting_view_facts *facts, const posts_entry *entry, uint8_t reason) {
+    if (reason == GOES_OUT_QUIET_DAY) return posting_facts_quiet_step(facts, entry).todo;
+    if ((reason == GOES_OUT_NOT_ALLOWED || reason == GOES_OUT_TOO_LONG) &&
+        posting_facts_all_days_quiet(facts, entry)) {
+        return posting_answer_lines_planned_all_quiet_todo(reason == GOES_OUT_TOO_LONG);
+    }
+    return PLANNED_STEPS[reason].todo != NULL ? PLANNED_STEPS[reason].todo : "look at it with show";
+}
+
+static void planned_put_action(posting_view_buf *buf, const posting_view_facts *facts,
+                               const posts_entry *entry, uint8_t reason) {
     const planned_step *step = &PLANNED_STEPS[reason];
     posting_alert_step kind = step->step;
-    posting_view_buf_cstr(buf, " action=");
-    posting_view_buf_cstr(buf, kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=",
+                               kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
     if (step->by_channel != 0u) {
         posting_view_buf_cstr(buf, " channel=");
         posting_view_buf_u64(buf, entry->channel);
@@ -175,7 +194,7 @@ static void planned_put_action(posting_view_buf *buf, const posts_entry *entry, 
         posting_view_buf_id(buf, " post_id=", entry->post_id);
     }
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_cstr(buf, step->todo != NULL ? step->todo : "look at it with show");
+    posting_view_buf_cstr(buf, planned_todo_of(facts, entry, reason));
 }
 
 void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t group) {
@@ -192,7 +211,7 @@ void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_
     posting_view_buf_i64(buf, entry->due_utc);
     posting_view_buf_cstr(buf, " count=");
     posting_view_buf_u64(buf, planned->count[group]);
-    planned_put_action(buf, entry, reason);
+    planned_put_action(buf, &ctx->facts, entry, reason);
     posting_names_append_tail(buf, &ctx->facts, entry, " channel_name=");
     posting_view_buf_raw(buf, "\n", 1u);
 }

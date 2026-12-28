@@ -7,8 +7,8 @@
 enum { AWAY_DUE_S = 600, AWAY_SOON_S = 60, AWAY_LEAD_S = 1800 };
 
 static const char AWAY_ROW[] = " reason=this post goes nowhere: channel 1 has no default destination action=route_ids_set route_id=0 channel=1"
-                               " do=set it with route_ids_set, route_id 0 and channel 1, then look at it with show, approve it and schedule it"
-                               " again; or withdraw it";
+                               " do=set it with route_ids_set, route_id 0 and channel 1, then look at it with show for the next"
+                               " step; or withdraw it";
 
 static void away_pass(uint32_t seconds) {
     (void)e2e_tick_kind(approval_kit_bench(), EDITORIAL_CLOCK_TICK, seconds);

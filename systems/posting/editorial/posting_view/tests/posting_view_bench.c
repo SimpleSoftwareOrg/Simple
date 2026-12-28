@@ -19,6 +19,7 @@ static week_batch_state view_bench_week_batch_state;
 static schedule_state view_bench_schedule_state;
 static posting_facts_state view_bench_view_state;
 static posting_setup_state view_bench_owners_state;
+static posting_ask_access view_bench_access_state;
 static _Alignas(16) unsigned char view_bench_area[POSTING_VIEW_BENCH_AREA];
 static _Alignas(16) unsigned char view_bench_journal[POSTING_VIEW_BENCH_JOURNAL];
 static _Alignas(16) unsigned char view_bench_scratch[sizeof(posting_view_scratch) * 2u];
@@ -35,6 +36,7 @@ static const ev_selector view_stub_rules_sel[] = {{.name = "editorial.rules", .b
 static const ev_selector view_stub_week_sel[] = {{.name = "editorial.week_batch", .bytes = sizeof(week_batch_state)}};
 static const ev_selector view_stub_schedule_sel[] = {{.name = "editorial.schedule", .bytes = sizeof(schedule_state)}};
 static const ev_selector view_stub_owners_sel[] = {{.name = "editorial.setup_owners", .bytes = sizeof(posting_setup_state)}};
+static const ev_selector view_stub_access_sel[] = {{.name = "editorial.posting_access", .bytes = sizeof(posting_ask_access)}};
 
 static const ev_module view_stub_posts = {
     .name = "editorial.posts", .selectors = view_stub_posts_sel, .selector_count = 1, .state_bytes = sizeof(posts_state)};
@@ -68,6 +70,9 @@ static const ev_module view_stub_schedule = {
 static const ev_module view_stub_owners = {
     .name = "editorial.setup_owners", .selectors = view_stub_owners_sel, .selector_count = 1,
     .state_bytes = sizeof(posting_setup_state)};
+static const ev_module view_stub_access = {
+    .name = "editorial.posting_access", .selectors = view_stub_access_sel, .selector_count = 1,
+    .state_bytes = sizeof(posting_ask_access)};
 
 static const ev_instance view_bench_instances[] = {
     {.module = &posting_view_module},
@@ -83,6 +88,7 @@ static const ev_instance view_bench_instances[] = {
     {.module = &view_stub_week, .state = &view_bench_week_batch_state, .state_bytes = sizeof view_bench_week_batch_state},
     {.module = &view_stub_schedule, .state = &view_bench_schedule_state, .state_bytes = sizeof view_bench_schedule_state},
     {.module = &view_stub_owners, .state = &view_bench_owners_state, .state_bytes = sizeof view_bench_owners_state},
+    {.module = &view_stub_access, .state = &view_bench_access_state, .state_bytes = sizeof view_bench_access_state},
 };
 
 static const ev_instance view_bench_shared[] = {
@@ -131,6 +137,7 @@ static void view_bench_reset_states(void) {
     schedule_init(&view_bench_schedule_state);
     memset(&view_bench_view_state, 0, sizeof view_bench_view_state);
     memset(&view_bench_owners_state, 0, sizeof view_bench_owners_state);
+    memset(&view_bench_access_state, 0, sizeof view_bench_access_state);
 }
 
 void posting_view_bench_reset_facts(posting_view_bench *bench) {

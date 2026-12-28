@@ -94,6 +94,16 @@ bool walk_asks_for_the_neighbour(const char *row) {
     return strstr(row, words) != NULL;
 }
 
+bool walk_edit_neighbour(ctest_t *test, const char *row) {
+    char words[WALK_HEX + 32];
+    char args[WALK_HEX + 64];
+    if (!walk_is_in_a_week()) return false;
+    (void)snprintf(words, sizeof words, "action=edit post_id=%s", walk_now()->neighbour);
+    if (strstr(row, words) == NULL) return false;
+    (void)snprintf(args, sizeof args, "{\"post_id\":\"%s\",\"text\":\"Ok 1\"}", walk_now()->neighbour);
+    return approval_kit_tool(test, POSTING_TOOL_EDIT, args);
+}
+
 void walk_neighbour_sent(void) {
     walk_world *world = walk_now();
     if (world->neighbour_state != WALK_NEIGHBOUR_APPROVED) walk_note(WALK_RULE_SHOWN, "the week's other post goes out unapproved", "");

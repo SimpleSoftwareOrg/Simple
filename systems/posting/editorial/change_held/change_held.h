@@ -13,7 +13,8 @@ typedef enum change_held_why {
     CHANGE_HELD_STOPPED = 2,
     CHANGE_HELD_PAUSED = 3,
     CHANGE_HELD_DISABLED = 4,
-    CHANGE_HELD_QUEUED = 5
+    CHANGE_HELD_QUEUED = 5,
+    CHANGE_HELD_NO_KEY = 6
 } change_held_why;
 
 typedef struct change_held_facts {

@@ -10,7 +10,7 @@ static void scan_posts(const posting_view_facts *facts, uint8_t wanted, posting_
     for (uint32_t slot = 0; slot < POSTS_CAP; slot++) {
         const posts_entry *entry = &facts->posts->entries[slot];
         if (facts->order->post_waits[slot] != wanted) continue;
-        posting_groups_note(group, posting_view_wait_stamp(entry), entry->post_id);
+        posting_groups_note(group, post_known_wait_stamp(entry), entry->post_id);
         group->channel = entry->channel;
     }
 }
@@ -25,7 +25,7 @@ static void scan_pubs(const posting_view_facts *facts, uint8_t wanted, posting_g
     }
 }
 
-static void put_group(posting_view_buf *buf, const posting_view_ctx *ctx, posting_group *group, posting_group_line line) {
+static uint8_t put_group(posting_view_buf *buf, const posting_view_ctx *ctx, posting_group *group, posting_group_line line) {
     const uint8_t *pub_id = NULL;
     if (line.arg == POSTING_ALERT_ARG_POST && group->count > 0) pub_id = lost_words_settle(ctx->facts.content, group->subject).pub_id;
     if (pub_id != NULL) {
@@ -34,6 +34,7 @@ static void put_group(posting_view_buf *buf, const posting_view_ctx *ctx, postin
         memcpy(group->subject, pub_id, EDITORIAL_ID_BYTES);
     }
     posting_groups_put_line(buf, ctx->now_us, group, &line);
+    return group->count > 0u ? posting_view_rights_action(ctx, line.action) : 0u;
 }
 
 typedef struct drafts_tally {
@@ -53,7 +54,7 @@ static void posting_view_tally_drafts(const posting_view_facts *facts, drafts_ta
         }
         verdict = posting_facts_may_approve(facts, entry);
         if (verdict == POSTING_APPROVE_TAKES) {
-            posting_groups_note(&tally->approvable, posting_view_wait_stamp(entry), entry->post_id);
+            posting_groups_note(&tally->approvable, post_known_wait_stamp(entry), entry->post_id);
         } else if (verdict == POSTING_APPROVE_REFUSES) {
             tally->refused += 1u;
         }
@@ -104,12 +105,12 @@ static bool waits_has_seen_not_found(const posting_view_facts *facts) {
     return false;
 }
 
-static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_group_wait *wanted) {
+static uint8_t append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx, const posting_group_wait *wanted) {
     posting_group group = {0};
     posting_group_line line = wanted->line;
     scan_posts(&ctx->facts, wanted->kind, &group);
     scan_pubs(&ctx->facts, wanted->kind, &group);
-    if (group.count == 0 && is_named_only_when_used(wanted->kind)) return;
+    if (group.count == 0 && is_named_only_when_used(wanted->kind)) return 0u;
     if (line.action == NULL) {
         line.action = wanted->kind == POSTING_VIEW_GROUP_WAITS && waits_has_seen_not_found(&ctx->facts)
                           ? "resolve"
@@ -117,22 +118,25 @@ static void append_wait_group(posting_view_buf *buf, const posting_view_ctx *ctx
     }
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);
-    put_group(buf, ctx, &group, line);
+    return put_group(buf, ctx, &group, line);
 }
 
-static void append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ctx) {
+static uint8_t append_wait_groups(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    uint8_t missing = 0u;
     posting_view_note_waiting(&ctx->facts);
     for (size_t index = 0; index < POSTING_VIEW_GROUPS - 1u; index++) {
-        append_wait_group(buf, ctx, &posting_groups_waiting[index]);
+        missing |= append_wait_group(buf, ctx, &posting_groups_waiting[index]);
     }
     for (size_t index = 0; index < POSTING_ANSWER_LINES_STOPS; index++) {
         posting_group group;
         posting_answer_lines_scan_stops(ctx->facts.alerts, posting_answer_lines_stops[index].kind, &group);
-        put_group(buf, ctx, &group, posting_answer_lines_stops[index].line);
+        missing |= put_group(buf, ctx, &group, posting_answer_lines_stops[index].line);
     }
+    return missing;
 }
 
-static void put_seen_not_found_row(posting_view_buf *buf, const posting_view_facts *facts) {
+static uint8_t put_seen_not_found_row(posting_view_buf *buf, const posting_view_ctx *ctx) {
+    const posting_view_facts *facts = &ctx->facts;
     uint32_t count = 0u;
     for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
@@ -141,23 +145,27 @@ static void put_seen_not_found_row(posting_view_buf *buf, const posting_view_fac
         if (count == 0u) posting_answer_lines_not_found_row(buf, rec->pub_id, rec->post_id, rec->channel);
         count += 1u;
     }
-    if (count < 2u) return;
+    if (count == 0u) return 0u;
+    if (count == 1u) return posting_view_rights_action(ctx, "resolve");
     posting_view_buf_cstr(buf, "seen_not_found more=");
     posting_view_buf_u64(buf, count - 1u);
     posting_view_buf_cstr(buf, " action=waiting\n");
+    return posting_view_rights_action(ctx, "resolve");
 }
 
 void posting_view_render_waiting_all(const posting_view_ctx *ctx) {
     posting_view_buf reply = {.data = ctx->scratch->reply_buf, .cap = POSTING_VIEW_REPLY_MAX};
+    uint8_t missing;
     posting_view_buf_cstr(&reply, "waiting_all:\n");
-    append_wait_groups(&reply, ctx);
+    missing = append_wait_groups(&reply, ctx);
     answer_words_drafts_soon(&reply, drafting_count_soon(ctx->facts.drafting, ctx->facts.content,
                                                          posting_view_utc(ctx->now_us)));
     posting_facts_put_unseen(&reply, &ctx->facts);
-    put_seen_not_found_row(&reply, &ctx->facts);
+    missing |= put_seen_not_found_row(&reply, ctx);
     answer_words_drafts_later(&reply, drafting_waiting_count(ctx->facts.drafting));
     if (posting_view_caller_is_owner(ctx)) posting_view_append_messages(&reply, ctx);
     posting_answer_lines_append_needs(&reply, ctx->facts.alerts, ctx->facts.posts, POSTING_VIEW_INLINE_MAX);
+    posting_view_append_rights(ctx, &reply, missing);
     if (reply.overflow) return;
     posting_reply_pages_send_text(ctx->reply_io, (core_str_t){reply.data, reply.used}, 0);
 }

@@ -23,16 +23,22 @@ typedef struct lost_words_rule {
     uint8_t reason;
     uint8_t in_event_name;
     uint8_t is_online;
-    uint8_t reserved[5];
+    uint8_t all_quiet;
+    uint8_t reserved[4];
 } lost_words_rule;
 
 typedef struct lost_words_step {
     const char *action;
     const char *todo;
     const uint8_t *pub_id;
-    core_str_t typed_number;
+    const char *typed;
+    uint16_t typed_len;
+    uint8_t names_a_day;
+    uint8_t reserved[5];
 } lost_words_step;
 
+lost_words_step lost_words_with_number(lost_words_step step, core_str_t number);
+core_str_t lost_words_number(const lost_words_step *step);
 void lost_words_why(posting_view_buf *buf, const lost_words_plan *plan);
 bool lost_words_rule_why(posting_view_buf *buf, const lost_words_rule *rule);
 bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule);

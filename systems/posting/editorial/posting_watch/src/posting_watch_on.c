@@ -14,6 +14,7 @@ static void posting_watch_read_facts(const ev_view *view, posting_view_facts *fa
         .schedule = posting_watch_read_schedule(view),
         .messages = posting_watch_read_messages(view),
         .owners = posting_watch_read_owners(view),
+        .access = posting_watch_read_access(view),
     };
 }
 
@@ -41,7 +42,7 @@ static bool posting_watch_load_facts(const ev_view *view, ev_out *out, posting_w
     if (raw == NULL || scratch_bytes < sizeof *ctx->scratch) return false;
     posting_approve_reset(&ctx->scratch->approve_ask);
     if (ctx->tail.len != ctx->answer->tail_bytes) return false;
-    return posting_facts_all_present(&ctx->facts);
+    return ctx->facts.access != NULL && posting_facts_all_present(&ctx->facts);
 }
 
 static posting_reply_io posting_watch_io_of(const editorial_posting_answered *event, ev_out *out) {

@@ -186,17 +186,134 @@ static void fuzz_call(fuzz_reader *reader) {
     check_call(person);
 }
 
+static uint32_t page_item_size(const unsigned char *tail, uint32_t limit, uint32_t offset) {
+    uint8_t tag = tail[offset];
+    if (tag == ROWS_TAG_ROW) return 3u;
+    if (tag == ROWS_TAG_LITERAL && offset + 3u <= limit) {
+        return 3u + ((uint32_t)tail[offset + 1u] | ((uint32_t)tail[offset + 2u] << 8u));
+    }
+    if ((tag == ROWS_TAG_TEXT || tag == ROWS_TAG_SPACED || tag == ROWS_TAG_DATA_TEXT) && offset + 4u <= limit) {
+        return 4u + ((uint32_t)tail[offset + 2u] | ((uint32_t)tail[offset + 3u] << 8u));
+    }
+    if (tag == ROWS_TAG_MASKED && offset + 5u <= limit) {
+        return 5u + ((uint32_t)tail[offset + 3u] | ((uint32_t)tail[offset + 4u] << 8u));
+    }
+    return 10u;
+}
+
+static uint32_t page_child_end(const rows_data *data, uint32_t start, uint32_t limit) {
+    uint32_t offset = start + 3u;
+    while (offset < limit && data->tail[offset] != ROWS_TAG_ROW) {
+        offset += page_item_size(data->tail, limit, offset);
+    }
+    return offset < limit ? offset : limit;
+}
+
+static bool page_parse_u32(core_str_t text, size_t *pos, uint32_t *out) {
+    uint64_t value = 0;
+    size_t start = *pos;
+    while (*pos < text.len && (unsigned char)text.ptr[*pos] >= '0' && (unsigned char)text.ptr[*pos] <= '9') {
+        value = value * 10u + (uint64_t)((unsigned char)text.ptr[*pos] - '0');
+        require(value <= UINT32_MAX);
+        (*pos)++;
+    }
+    if (*pos == start) return false;
+    *out = (uint32_t)value;
+    return true;
+}
+
+static uint32_t page_note_users(const rows_data *data, rows_place note) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t words = rows_data_text(data, note, core_str_from_cstr("words"), digits);
+    const char mark[] = "used by ";
+    size_t mark_len = sizeof mark - 1u;
+    size_t pos = 0;
+    uint32_t users = 0;
+    while (pos + mark_len <= words.len && memcmp(words.ptr + pos, mark, mark_len) != 0) pos++;
+    require(pos + mark_len <= words.len);
+    pos += mark_len;
+    require(page_parse_u32(words, &pos, &users));
+    return users;
+}
+
+static uint32_t page_more_rest(const rows_data *data, rows_place part) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t amount = rows_data_text(data, part, core_str_from_cstr("amount"), digits);
+    core_str_t name = rows_data_text(data, part, core_str_from_cstr("name"), digits);
+    core_str_t open = rows_data_text(data, part, core_str_from_cstr("open"), digits);
+    size_t pos = 4u;
+    uint32_t rest = 0;
+    require(open.ptr == NULL && open.len == 0u);
+    require(core_str_eq(name, core_str_from_cstr("more")));
+    require(amount.len > pos && memcmp(amount.ptr, "and ", pos) == 0);
+    require(page_parse_u32(amount, &pos, &rest) && pos == amount.len && rest > 0u);
+    return rest;
+}
+
+typedef struct page_stock_seen {
+    uint32_t note_users;
+    uint32_t notes;
+    uint32_t drinks;
+    uint32_t rest;
+    bool saw_more;
+} page_stock_seen;
+
+static void check_page_child(const rows_data *data, rows_place child, uint32_t shape, page_stock_seen *seen) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t part_id;
+    if (shape == RECIPES_ASK_SHAPE_PAGE_NOTE) {
+        seen->note_users = page_note_users(data, child);
+        seen->notes++;
+        return;
+    }
+    if (shape != RECIPES_ASK_SHAPE_PAGE_PART && shape != RECIPES_ASK_SHAPE_PAGE_PLAIN) return;
+    core_str_t open = rows_data_text(data, child, core_str_from_cstr("open"), digits);
+    require((open.len > 0u) == (shape == RECIPES_ASK_SHAPE_PAGE_PART));
+    part_id = rows_data_text(data, child, core_str_from_cstr("id"), digits);
+    if (core_str_eq(part_id, core_str_from_cstr("more"))) {
+        require(!seen->saw_more && seen->drinks == 20u);
+        seen->rest = page_more_rest(data, child);
+        seen->saw_more = true;
+        return;
+    }
+    require(!seen->saw_more);
+    seen->drinks++;
+}
+
+static void check_page_stock_rows(const rows_data *data, rows_place row, uint32_t expected) {
+    page_stock_seen seen = {0};
+    uint32_t offset = row.start + 3u;
+    while (offset < row.end) {
+        if (data->tail[offset] != ROWS_TAG_ROW) {
+            offset += page_item_size(data->tail, row.end, offset);
+            continue;
+        }
+        uint32_t shape = (uint32_t)data->tail[offset + 1u] | ((uint32_t)data->tail[offset + 2u] << 8u);
+        rows_place child = {.start = offset, .end = page_child_end(data, offset, row.end)};
+        offset = child.end;
+        check_page_child(data, child, shape, &seen);
+    }
+    require(seen.notes == 1u && seen.note_users == expected && seen.drinks + seen.rest == seen.note_users);
+    require(seen.saw_more == (seen.note_users > 20u));
+}
+
 static void check_page(uint32_t product) {
     recipes_ask_place place = {.place = page_place, .capacity = sizeof page_place};
+    const recipes_book *book = bench_kept();
+    const recipes_item *item = recipes_book_item(book, product);
+    const trade_drain_recipe *recipe = recipes_book_recipe(book, product);
     rows_data data;
     rows_place row = {0};
-    require(recipes_ask_product_collect(bench_kept(), product, &place));
+    require(recipes_ask_product_collect(book, product, &place));
     if (place.bytes == 0u) {
-        require(recipes_book_item(bench_kept(), product) == NULL && recipes_book_recipe(bench_kept(), product) == NULL);
+        require(item == NULL && recipe == NULL);
         return;
     }
     require(rows_data_open(&data, page_place, place.bytes, &recipes_ask_page_table));
     require(rows_data_next(&data, &row) && !rows_data_next(&data, &row));
+    if (item != NULL && recipes_book_is_stock(book, item) && (recipe == NULL || recipe->count == 0u)) {
+        check_page_stock_rows(&data, row, recipes_book_users(book, product));
+    }
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

@@ -107,6 +107,8 @@ static void t_correction_too_long_says_what_to_do(ctest_t *test) {
     CHECK(test, !walk_act(test, 'a'));
     CHECK(test, strstr(approval_kit_reply(), "Refused: its text is longer than the channel takes (") != NULL);
     CHECK(test, strstr(approval_kit_reply(), "). Call edit with a shorter text.") != NULL);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, strstr(approval_kit_reply(), "action=edit reason=its text is longer than the channel takes") != NULL);
 }
 
 static void t_correction_for_a_person_is_not_planned(ctest_t *test) {
@@ -204,8 +206,8 @@ static void promise_person_is_held(ctest_t *test, const char *story, promise_tur
     CHECK(test, turn(test));
     walk_pass(5u);
     CHECK(test, !walk_post_tool(test, POSTING_TOOL_SCHEDULE, ",\"at\":\"now\""));
-    CHECK(test, strstr(approval_kit_reply(), "If it says nothing, the channel is held") != NULL);
-    CHECK(test, promise_lists(test, "alerts: 0 "));
+    CHECK(test, strstr(approval_kit_reply(), "To end it now, call withdraw.") != NULL);
+    CHECK(test, promise_lists(test, " approved correction has to be made by hand in the channel"));
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && strstr(approval_kit_reply(), "goes out by itself") == NULL);
 }
 

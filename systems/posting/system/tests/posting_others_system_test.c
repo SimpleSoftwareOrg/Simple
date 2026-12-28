@@ -232,16 +232,17 @@ static void t_others_when_the_event_is_completed(ctest_t *test) {
     others_every_place(test, "Eoea", 1);
 }
 
-static void t_others_on_instagram_event_moved_week_rule_on(ctest_t *test) {
-    static const uint32_t COUNTS[] = {127, 128, 200};
+static void others_on_instagram(ctest_t *test, uint32_t count) {
+    const others_case item = {.place = &OTHERS_PLACES[3], .steps = "mtoea", .count = count, .is_week = true};
     others_refuses_edits = false;
-    for (size_t index = 0; index < sizeof COUNTS / sizeof COUNTS[0]; index++) {
-        const others_case item = {.place = &OTHERS_PLACES[3], .steps = "mtoea", .count = COUNTS[index], .is_week = true};
-        others_play(test, &item);
-        CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
-        CHECK(test, !approval_kit_says("waiting: 0"));
-    }
+    others_play(test, &item);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}"));
+    CHECK(test, !approval_kit_says("waiting: 0"));
 }
+
+static void t_others_on_instagram_with_127(ctest_t *test) { others_on_instagram(test, 127); }
+static void t_others_on_instagram_with_128(ctest_t *test) { others_on_instagram(test, 128); }
+static void t_others_on_instagram_with_200(ctest_t *test) { others_on_instagram(test, 200); }
 
 static void t_others_a_thousand_on_instagram(ctest_t *test) {
     const others_case item = {.place = &OTHERS_PLACES[3], .steps = "mtoea", .count = 1000, .is_week = true};
@@ -259,5 +260,7 @@ CTEST_SUITE("posting_others",
             {"when_the_destination_changed", t_others_when_the_destination_changed},
             {"when_the_event_is_cancelled", t_others_when_the_event_is_cancelled},
             {"when_the_event_is_completed", t_others_when_the_event_is_completed},
-            {"on_instagram_event_moved_week_rule_on", t_others_on_instagram_event_moved_week_rule_on},
+            {"on_instagram_with_127", t_others_on_instagram_with_127},
+            {"on_instagram_with_128", t_others_on_instagram_with_128},
+            {"on_instagram_with_200", t_others_on_instagram_with_200},
             {"a_thousand_on_instagram", t_others_a_thousand_on_instagram})
