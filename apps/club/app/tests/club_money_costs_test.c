@@ -30,7 +30,7 @@ static void club_costs_enter(ctest_t *test) {
 
 static void club_costs_read(ctest_t *test) {
     CHECK(test, club_costs_answers("\"action\":\"list_costs\"", "Lamp crew: per person and night, comes again."));
-    CHECK(test, club_costs_says("every day 7.00 EUR (VAT 0.00 %)."));
+    CHECK(test, club_costs_says("every day 7.00 EUR (VAT 0.00 %), how it is paid: not known."));
     CHECK(test, club_costs_says("Newest change: 2."));
 }
 

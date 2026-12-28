@@ -186,7 +186,7 @@ static void t_the_list_reads_the_state(ctest_t *test) {
     CHECK(test, done(RATE, "\"line\":\"Lamp crew\",\"from\":\"2026-01-01\",\"amount\":7,\"vat\":0,\"days\":\"fri,sat\"", 1));
     CHECK(test, done(CREW, "\"from\":\"2026-01-01\",\"days\":\"fri\",\"lines\":[{\"line\":\"Lamp crew\",\"number\":3}]", 4));
     CHECK(test, call(LIST, "{}") && outcome == MONEY_OUTCOME_READ && facts == 0);
-    CHECK(test, says("Lamp crew: per person and night, comes again. Rate, every kind of night: Fri,Sat 7.00 EUR (VAT 0.00 %)."));
+    CHECK(test, says("Lamp crew: per person and night, comes again. Rate, every kind of night: Fri,Sat 7.00 EUR (VAT 0.00 %), how it is paid: not known."));
     CHECK(test, says("Usual crew, every kind of night: Fri 3."));
 }
 
