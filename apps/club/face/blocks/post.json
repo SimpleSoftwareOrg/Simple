@@ -63,6 +63,6 @@
     {"id": "aw", "component": "Card", "child": "ax"},
     {"id": "ax", "component": "Column", "children": ["d", "v", "r", "n", "h"]},
     {"id": "h", "component": "Column", "children": {"path": "hints", "componentId": "au"}},
-    {"id": "az", "component": "Text", "variant": "caption", "text": "This page only shows."}
+    {"id": "az", "component": "Text", "juiTone": "quiet", "text": "This page only shows."}
   ]
 }

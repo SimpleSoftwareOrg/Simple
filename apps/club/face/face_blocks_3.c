@@ -166,7 +166,7 @@ static const char face_block_post_document[] =
     "Id\":\"av\"}},{\"id\":\"av\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"tex"
     "t\"}},{\"id\":\"aw\",\"component\":\"Card\",\"child\":\"ax\"},{\"id\":\"ax\",\"component\":\"Column\",\"children\":[\"d"
     "\",\"v\",\"r\",\"n\",\"h\"]},{\"id\":\"h\",\"component\":\"Column\",\"children\":{\"path\":\"hints\",\"componentId\":\"a"
-    "u\"}},{\"id\":\"az\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"This page only shows.\"}]}";
+    "u\"}},{\"id\":\"az\",\"component\":\"Text\",\"juiTone\":\"quiet\",\"text\":\"This page only shows.\"}]}";
 static const char *const face_block_post_post_also[] = {
     "id", "about/id", "warnings/id", "hints/id", "facts/id", "times/id", "pictures/id", "places/id", "notes/id", "unread/id", "state_bad/id", "state_asks/id",
     "state_calm/id",
