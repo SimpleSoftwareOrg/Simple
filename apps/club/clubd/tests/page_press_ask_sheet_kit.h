@@ -35,6 +35,7 @@ bool sheet_kit_on_post(const char *action, const char *post, const char *more);
 bool sheet_kit_run(uint64_t milliseconds);
 bool sheet_kit_show_post(const char *post);
 bool sheet_kit_find(const char *title, char out_id[POSTS_KIT_DIGITS + 1]);
+bool sheet_kit_switch_on(void);
 bool sheet_kit_event(char out_id[POSTS_KIT_DIGITS + 1]);
 bool sheet_kit_compose(const char *key, const char *text, char out_id[POSTS_KIT_DIGITS + 1]);
 bool sheet_kit_approve(const char *post);

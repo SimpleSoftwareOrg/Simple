@@ -1,6 +1,7 @@
 #include "apps/club/app/tests/club_life_kit.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/club/app/tests/club_life_change.h"
@@ -15,6 +16,7 @@ enum {
     LIFE_REPLY_BYTES = 16384,
     LIFE_YES_BYTES = 256,
     LIFE_CODE_CHARS = 16,
+    LIFE_LIST_PAGES = 16,
     LIFE_BLOBS_STORE = 201326592,
     LIFE_BLOBS_ROOM = 16777216,
     LIFE_DISK_BYTES = 67108864,
@@ -325,11 +327,24 @@ bool club_life_call_once(const char *tool, const char *arguments) {
     return life_reply[0] != '\0' && strstr(life_reply, "\"isError\":true") == NULL;
 }
 
+static void life_turn_to_the_last_page(const char *arguments) {
+    static char next[LIFE_YES_BYTES];
+    const char *from = strstr(life_reply, "again with from=");
+    for (uint32_t page = 0; page < LIFE_LIST_PAGES && from != NULL; page++) {
+        (void)snprintf(next, sizeof next, "%s,\"from\":%lu", arguments, strtoul(from + strlen("again with from="), NULL, 10));
+        (void)club_life_call_once("posting", next);
+        from = strstr(life_reply, "again with from=");
+    }
+}
+
 static bool life_was_shown_a_list(const char *arguments) {
     static const char hex[] = "0123456789abcdef";
-    const char *code = strstr(life_reply, "leaves=");
+    const char *code;
     int written;
-    if (strstr(arguments, "\"switch_set\"") == NULL || code == NULL) return false;
+    if (strstr(arguments, "\"switch_set\"") == NULL) return false;
+    life_turn_to_the_last_page(arguments);
+    code = strstr(life_reply, "leaves=");
+    if (code == NULL) return false;
     code += strcspn(code, "\"") + 1u;
     if (strspn(code, hex) != LIFE_CODE_CHARS) return false;
     written = snprintf(life_yes, sizeof life_yes, "%s,\"leaves\":\"%.*s\"", arguments, LIFE_CODE_CHARS, code);
