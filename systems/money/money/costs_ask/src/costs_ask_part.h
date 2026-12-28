@@ -54,10 +54,12 @@ void costs_ask_position(costs_ask_work *work);
 void costs_ask_rate(costs_ask_work *work);
 void costs_ask_usual(costs_ask_work *work);
 void costs_ask_vat(costs_ask_work *work);
+void costs_ask_person(costs_ask_work *work);
 
 void costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said);
 void costs_ask_usual_effect(costs_ask_work *work, const money_costs_usual_set *said);
 void costs_ask_position_effect(costs_ask_work *work, const money_costs_position_set *said);
+void costs_ask_person_effect(costs_ask_work *work, const money_costs_person_set *said);
 void costs_ask_vat_effect(costs_ask_work *work, const money_costs_income_vat_set *said);
 
 #endif

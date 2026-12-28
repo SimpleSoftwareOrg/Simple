@@ -134,6 +134,7 @@ static void put_value(costs_ask_work *work, const costs_ask_given *given) {
     costs_words_text(work->text, " (VAT ");
     costs_words_percent(work->text, given->said.vat);
     costs_words_text(work->text, given->said.estimated != 0 ? ", about)" : ")");
+    costs_words_paid(work->text, given->said.paid);
 }
 
 static void describe(costs_ask_work *work, const costs_ask_given *given) {

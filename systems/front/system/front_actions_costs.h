@@ -15,5 +15,7 @@
      .summary = "Set the VAT contained in the income."},
     {.family = "money", .name = "list_costs", .tool = "list_costs",
      .summary = "The cost lines with their rates, usual crews and the VAT of the income."},
+    {.family = "money", .name = "set_salaried_person",
+     .summary = "Say who is on a monthly pay from a day on (owners).", .tool = "set_salaried_person"},
 
 #endif

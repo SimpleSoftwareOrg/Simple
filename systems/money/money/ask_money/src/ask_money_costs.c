@@ -17,6 +17,7 @@ static unsigned char *ask_money_reserve(const ask_money_run *run, const costs_as
         case MONEY_COSTS_RATE_SET: return ask_money_emit_money_costs_rate_set(run->out, &plan->rate, tail_bytes);
         case MONEY_COSTS_USUAL_SET:
             return ask_money_emit_money_costs_usual_set(run->out, &plan->usual[index], tail_bytes);
+        case MONEY_COSTS_PERSON_SET: return ask_money_emit_money_costs_person_set(run->out, &plan->person, tail_bytes);
         default: return ask_money_emit_money_costs_income_vat_set(run->out, &plan->income, tail_bytes);
     }
 }

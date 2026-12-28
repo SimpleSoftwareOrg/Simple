@@ -3,12 +3,13 @@
 
 #include "systems/money/money/costs_words/costs_words.h"
 
-enum { COSTS_WORDS_TAIL_ROOM = 160, COSTS_WORDS_SERIES_MAX = 4 };
+enum { COSTS_WORDS_TAIL_ROOM = 160, COSTS_WORDS_SERIES_MAX = 4, COSTS_WORDS_PEOPLE_MAX = 16 };
 
 typedef struct costs_words_answers {
     costs_rate_answer rate[MONEY_COSTS_WEEKDAYS];
     uint32_t number[MONEY_COSTS_WEEKDAYS];
     bool said[MONEY_COSTS_WEEKDAYS];
+    uint8_t paid[MONEY_COSTS_WEEKDAYS];
 } costs_words_answers;
 
 typedef struct costs_words_line {
@@ -23,11 +24,19 @@ static costs_when when_of(const costs_words_line *one, uint32_t weekday) {
     return when;
 }
 
+static uint8_t paid_of(const costs_book *book, uint32_t fact) {
+    for (uint32_t index = 0; index < book->n_rates && index < COSTS_RATES_CAP; index++) {
+        if (book->rate[index].said.fact == fact) return book->rate[index].said.paid;
+    }
+    return MONEY_COSTS_PAID_UNSAID;
+}
+
 static void ask_rates(const costs_words_line *one, costs_words_answers *answers) {
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
         costs_when when = when_of(one, day);
         answers->rate[day] = costs_rate_for(one->from->book, one->line, &when);
         answers->said[day] = answers->rate[day].kind == COSTS_RATE_AMOUNT || answers->rate[day].kind == COSTS_RATE_NONE;
+        answers->paid[day] = paid_of(one->from->book, answers->rate[day].fact);
     }
 }
 
@@ -42,6 +51,7 @@ static bool same_answer(const costs_words_answers *answers, uint32_t left, uint3
     const costs_rate_answer *first = &answers->rate[left];
     const costs_rate_answer *second = &answers->rate[right];
     if (answers->said[left] != answers->said[right] || answers->number[left] != answers->number[right]) return false;
+    if (answers->paid[left] != answers->paid[right]) return false;
     if (first->kind != second->kind || first->amount != second->amount) return false;
     return first->vat == second->vat && first->estimated == second->estimated;
 }
@@ -80,8 +90,10 @@ static bool put_groups(core_buf_t *text, const costs_words_line *one, const cost
         put = true;
         costs_words_weekdays(text, days);
         costs_words_text(text, " ");
-        if (rates) put_rate_value(text, &one->from->book->line[one->line - 1], &answers->rate[day]);
-        else costs_words_quarters(text, answers->number[day]);
+        if (rates) {
+            put_rate_value(text, &one->from->book->line[one->line - 1], &answers->rate[day]);
+            if (answers->rate[day].kind == COSTS_RATE_AMOUNT) costs_words_paid(text, answers->paid[day]);
+        } else costs_words_quarters(text, answers->number[day]);
     }
     return put;
 }
@@ -199,6 +211,30 @@ static void put_income(core_buf_t *text, const costs_words_from *from) {
     costs_words_text(text, ".\n");
 }
 
+static void put_monthly(core_buf_t *text, const costs_words_from *from) {
+    uint32_t shown = 0;
+    uint32_t left = 0;
+    for (uint32_t index = 0; index < from->book->n_salaried && index < COSTS_SALARIED_CAP; index++) {
+        const money_costs_person_set *said = &from->book->salaried[index];
+        if (!costs_person_stands(from->book, said)) continue;
+        if (shown >= COSTS_WORDS_PEOPLE_MAX) {
+            left++;
+            continue;
+        }
+        shown++;
+        core_buf_put_str(text, money_venue_person_name(from->venue, said->whom));
+        costs_words_text(text, said->state == MONEY_COSTS_PERSON_IS_COVERED ? ": on a monthly pay from "
+                                                                           : ": shifts count again from ");
+        costs_words_day(text, said->since_day);
+        costs_words_text(text, " (change ");
+        costs_words_number(text, said->fact);
+        costs_words_text(text, ").\n");
+    }
+    if (left == 0) return;
+    costs_words_number(text, left);
+    costs_words_text(text, " more changes of monthly pay do not fit this answer.\n");
+}
+
 static void put_left_out(core_buf_t *text, uint32_t left) {
     costs_words_number(text, left);
     costs_words_text(text, " more lines do not fit this answer.\n");
@@ -210,6 +246,7 @@ void costs_words_list(core_buf_t *text, const costs_words_from *from) {
     costs_words_day(text, from->day);
     costs_words_text(text, lines == 0 ? ": none yet.\n" : ":\n");
     put_income(text, from);
+    put_monthly(text, from);
     for (uint32_t line = 1; line <= lines; line++) {
         size_t before = core_buf_len(text);
         put_line(text, from, line);

@@ -291,28 +291,30 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\"paid\":{\"type\":\"string\",\"enum\":[\"cash\",\"bank\"],\"description\":\"How it is paid.\"},"
                "\"reason\":{\"type\":\"string\",\"description\":\"Why, at most 200 bytes.\"},\"days\":{\"type\":"
                "\"string\",\"description\":\"all (default) or a list such as fri,sat.\"},\"kind\":{\"type\":\"st"
-               "ring\",\"description\":\"One kind of night, named by an event of its series; all or left out: ev"
-               "ery kind.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to "
-               "look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave."
-               "\"}},\"required\":[\"line\",\"from\"],\"additionalProperties\":false}",
+               "ring\",\"description\":\"One kind of night, named by an event of its series or by the first 8 di"
+               "gits of the series id; all or left out: every kind.\"},\"confirm\":{\"type\":\"boolean\",\"descr"
+               "iption\":\"True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"descri"
+               "ption\":\"The number the look before gave.\"}},\"required\":[\"line\",\"from\"],\"additionalProp"
+               "erties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_usual_crew",
      .title = "Set the usual crew",
-     .description = "Says how many people, or hours, a kind of night usually takes from a day on, for several lines i"
-                    "n one sentence. It is a proposal until somebody stands in the shift list or a cost is entered; 0"
-                    " means nobody. Two steps: without confirm it changes nothing, says what will be different and na"
-                    "mes seen; then call again with confirm true and that seen. Refused when something newer was stor"
-                    "ed meanwhile.",
+     .description = "Says how many people, or hours, a kind of night usually takes from a day on, without people on a"
+                    " monthly pay, for several lines in one sentence. It is a proposal until somebody stands in the s"
+                    "hift list or a cost is entered; 0 means nobody. Two steps: without confirm it changes nothing, s"
+                    "ays what will be different and names seen; then call again with confirm true and that seen. Refu"
+                    "sed when something newer was stored meanwhile.",
      .schema = "{\"type\":\"object\",\"properties\":{\"lines\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":4"
                "8,\"items\":{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\"},\"number\":{\"ty"
                "pe\":\"number\",\"minimum\":0}},\"required\":[\"line\",\"number\"],\"additionalProperties\":fals"
                "e},\"description\":\"Each line and its usual number, in whole quarters.\"},\"from\":{\"type\":\""
                "string\",\"description\":\"From which day it holds, YYYY-MM-DD.\"},\"days\":{\"type\":\"string\""
                ",\"description\":\"all (default) or a list such as fri,sat.\"},\"kind\":{\"type\":\"string\",\"d"
-               "escription\":\"One kind of night, named by an event of its series; all or left out: every kind.\""
-               "},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to look first."
-               "\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},\"requ"
-               "ired\":[\"lines\",\"from\"],\"additionalProperties\":false}",
+               "escription\":\"One kind of night, named by an event of its series or by the first 8 digits of th"
+               "e series id; all or left out: every kind.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\""
+               "True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"T"
+               "he number the look before gave.\"}},\"required\":[\"lines\",\"from\"],\"additionalProperties\":f"
+               "alse}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "set_income_vat",
      .title = "Set the VAT of the income",
@@ -334,6 +336,23 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                     " the income. A long answer says how many lines it leaves out. Reads only; changes nothing.",
      .schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}",
      .annotations = DECLARE_READ_ONLY},
+    {.name = "set_salaried_person",
+     .title = "Set who is on a monthly pay",
+     .description = "Says that a person is on a monthly pay from a day on: the shifts of this person then cost nothin"
+                    "g beside the shift list, at every cost line per person or per hour. Bills and entered costs stay"
+                    " as they are. Two steps: without confirm it changes nothing, says what will be different and nam"
+                    "es seen; then call again with confirm true and that seen. Refused when something newer was store"
+                    "d meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"string\",\"description\":\"The perso"
+               "n: name, e-mail or number in the staff list.\"},\"from\":{\"type\":\"string\",\"description\":\""
+               "From which day it holds, YYYY-MM-DD.\"},\"monthly\":{\"type\":\"boolean\",\"description\":\"True"
+               ": a monthly pay covers the shifts, they cost nothing beside the shift list. False: they count ag"
+               "ain.\"},\"replaces\":{\"type\":\"integer\",\"description\":\"The number of an earlier change of "
+               "this person to take back for all days.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"Tr"
+               "ue to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The"
+               " number the look before gave.\"}},\"required\":[\"person\",\"from\",\"monthly\"],\"additionalPro"
+               "perties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table money_table = {

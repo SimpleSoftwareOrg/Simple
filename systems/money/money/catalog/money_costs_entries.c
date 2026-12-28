@@ -221,3 +221,24 @@ static const ev_field money_costs_income_vat_set_fields[] = {
 const ev_entry money_costs_income_vat_set_entry = {
     .name = "money.costs_income_vat_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(money_costs_income_vat_set),
     .fields = money_costs_income_vat_set_fields, .field_count = sizeof money_costs_income_vat_set_fields / sizeof money_costs_income_vat_set_fields[0]};
+
+static const ev_field money_costs_person_set_fields[] = {
+    {.name = "fact", .scalar = EV_U32, .offset = offsetof(money_costs_person_set, fact), .count = 1,
+     .bounded = true, .low = 1, .high = MONEY_COSTS_FACT_MAX},
+    {.name = "line", .scalar = EV_U32, .offset = offsetof(money_costs_person_set, line), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_LINE_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(money_costs_person_set, person), .count = 1},
+    {.name = "since_day", .scalar = EV_I32, .offset = offsetof(money_costs_person_set, since_day), .count = 1,
+     .bounded = true, .low = MONEY_NIGHT_MIN, .high = MONEY_NIGHT_MAX},
+    {.name = "whom", .scalar = EV_U32, .offset = offsetof(money_costs_person_set, whom), .count = 1,
+     .bounded = true, .low = 1, .high = UINT32_MAX},
+    {.name = "replaces", .scalar = EV_U32, .offset = offsetof(money_costs_person_set, replaces), .count = 1,
+     .bounded = true, .low = 0, .high = MONEY_COSTS_FACT_MAX},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(money_costs_person_set, state), .count = 1,
+     .bounded = true, .low = MONEY_COSTS_PERSON_IS_COVERED, .high = MONEY_COSTS_PERSON_COUNTS_AGAIN},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(money_costs_person_set, reserved), .count = 3},
+};
+
+const ev_entry money_costs_person_set_entry = {
+    .name = "money.costs_person_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(money_costs_person_set),
+    .fields = money_costs_person_set_fields, .field_count = sizeof money_costs_person_set_fields / sizeof money_costs_person_set_fields[0]};

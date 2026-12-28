@@ -24,6 +24,7 @@ typedef struct shift_tally {
     uint32_t person[COSTS_PERSONS_CAP];
     uint32_t n_persons;
     uint32_t places;
+    uint32_t left_out;
     uint64_t quarters;
     int64_t pay;
     bool unpaid;
@@ -120,9 +121,17 @@ static void tally_person(shift_tally *tally, uint32_t person) {
     tally->n_persons++;
 }
 
+static bool paid_by_the_month(const source_run *run, uint32_t person) {
+    return run->line->how <= MONEY_COSTS_PER_HOUR && costs_person_salaried(run->book, person, run->place->day);
+}
+
 static void tally_shift(const source_run *run, const costs_shift *shift, shift_tally *tally) {
     if (shift->person == 0 || !event_meant(run->place, shift->event)) return;
     if (!costs_position_holds(run->book, run->place->line, shift->position, run->place->day)) return;
+    if (paid_by_the_month(run, shift->person)) {
+        if (tally->left_out < COSTS_PERSONS_CAP) tally->left_out++;
+        return;
+    }
     tally_person(tally, shift->person);
     if (tally->places < COSTS_PERSONS_CAP) tally->places++;
     if (shift->quarters == 0 || shift->quarters > MONEY_COSTS_NUMBER_MAX) tally->no_hours = true;
@@ -251,6 +260,10 @@ static shift_tally tally_of(const source_run *run, bool holds) {
     return tally;
 }
 
+static bool only_monthly_pay(const shift_tally *tally) {
+    return tally->places == 0 && tally->left_out != 0;
+}
+
 static costs_source worked_out(const source_run *run) {
     costs_source nothing = {.from = COSTS_FROM_NOTHING};
     night_facts night = facts_of_night(run, false);
@@ -260,6 +273,7 @@ static costs_source worked_out(const source_run *run) {
     if (!night.said) return nothing;
     holds = costs_line_has_position(run->book, run->place->line, run->place->day);
     tally = tally_of(run, holds);
+    if (only_monthly_pay(&tally)) return (costs_source){.from = COSTS_FROM_SHIFTS, .counted = true};
     if (night.stopped && tally.places != 0) return unknown(COSTS_WHY_NO_RATE);
     number = number_of(run->line->how, &tally);
     if (number != 0 || written_pay_only(run, &night, &tally)) return from_shifts(&night, &tally, number);

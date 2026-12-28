@@ -17,6 +17,7 @@ static const ev_emit ask_money_call_asked_emits[] = {
     {.kind = MONEY_COSTS_RATE_SET, .most = 1, .entry = &money_costs_rate_set_entry},
     {.kind = MONEY_COSTS_USUAL_SET, .most = COSTS_LINES_CAP, .entry = &money_costs_usual_set_entry},
     {.kind = MONEY_COSTS_INCOME_VAT_SET, .most = 1, .entry = &money_costs_income_vat_set_entry},
+    {.kind = MONEY_COSTS_PERSON_SET, .most = 1, .entry = &money_costs_person_set_entry},
     {.kind = MONEY_FORECAST_PUT, .most = 1, .entry = &money_forecast_put_entry},
     {.kind = MONEY_SALES_PUT_NIGHT_INCOME, .most = 1, .entry = &money_sales_put_night_income_entry},
     {.kind = MONEY_ANSWERED_MONEY, .most = 1, .entry = &money_answered_money_entry},
@@ -104,6 +105,13 @@ unsigned char *ask_money_emit_money_costs_usual_set(ev_out *out, const money_cos
 
 unsigned char *ask_money_emit_money_costs_income_vat_set(ev_out *out, const money_costs_income_vat_set *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_COSTS_INCOME_VAT_SET, sizeof *event + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *ask_money_emit_money_costs_person_set(ev_out *out, const money_costs_person_set *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MONEY_COSTS_PERSON_SET, sizeof *event + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;

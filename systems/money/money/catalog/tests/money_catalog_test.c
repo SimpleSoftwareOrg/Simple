@@ -24,7 +24,7 @@ static const char *const entry_names[MONEY_ENTRIES] = {
     "money.costs_line_added", "money.costs_line_renamed", "money.costs_position_set",
     "money.costs_rate_set", "money.costs_usual_set", "money.costs_entry_set",
     "money.costs_bill_set", "money.costs_bill_withdrawn",
-    "money.costs_income_vat_set"};
+    "money.costs_income_vat_set", "money.costs_person_set"};
 
 static const bool internal_entry[MONEY_OWN_ENTRIES] = {
     false, false, false, false, false, false, false, false, true, true, true, true,
@@ -40,12 +40,12 @@ static size_t count_lines(const char *line) {
     return found;
 }
 
-static void t_catalog_is_money_money_in_scope_one_with_40_entries(ctest_t *test) {
+static void t_catalog_is_money_money_in_scope_one_with_41_entries(ctest_t *test) {
     CHECK_EQ_STR(test, money_catalog.name, "money.money");
     CHECK_EQ_U64(test, money_catalog.scope, 1);
     CHECK_EQ_U64(test, money_catalog.entry_count, MONEY_ENTRIES);
     CHECK_EQ_U64(test, money_catalog.library_count, MONEY_LIBRARIES);
-    CHECK_EQ_U64(test, MONEY_OWN_ENTRIES + 5 + 3 + 9, MONEY_ENTRIES);
+    CHECK_EQ_U64(test, MONEY_OWN_ENTRIES + 5 + 3 + 10, MONEY_ENTRIES);
 }
 
 static void t_lists_clock_call_and_declare(ctest_t *test) {
@@ -111,11 +111,12 @@ static void t_the_eight_cost_facts_are_external_and_numbered_31_to_38(ctest_t *t
     CHECK_EQ_U64(test, MONEY_COSTS_LINE_ADDED, 4127);
     CHECK_EQ_U64(test, MONEY_COSTS_BILL_WITHDRAWN, 4134);
     CHECK_EQ_U64(test, MONEY_COSTS_INCOME_VAT_SET, 4135);
+    CHECK_EQ_U64(test, MONEY_COSTS_PERSON_SET, 4136);
     CHECK_EQ_U64(test, evcat_payload_max(&money_costs_bill_set_entry), 232 + 62 * 32);
 }
 
 static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_t *test) {
-    CHECK(test, evcat_entry(&money_catalog, MONEY_COSTS_INCOME_VAT_SET + 1) == NULL);
+    CHECK(test, evcat_entry(&money_catalog, MONEY_COSTS_PERSON_SET + 1) == NULL);
     CHECK(test, evcat_entry(&money_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&money_catalog, 2 * EV_SCOPE_KINDS) == NULL);
 }
@@ -140,11 +141,11 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 40 c530aba80123e3d4a713848d91e4c039f2d4a860306fffe518e8a154359deeb1\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 41 522dfc6e4cb4a0afef76982d02b01c24e1b3152583d90d8561ced9975086db08\n"), 1);
 }
 
 static void t_lock_holds_the_ranges_of_the_facts_and_answers(ctest_t *test) {
-    CHECK_EQ_U64(test, count_lines("range "), 208);
+    CHECK_EQ_U64(test, count_lines("range "), 214);
     CHECK_EQ_U64(test, count_lines("range field call."), 45);
     CHECK_EQ_U64(test, count_lines("range field night 10957 47481\n"), 9);
     CHECK_EQ_U64(test, count_lines("range field up_to_utc 1 4102480799\n"), 1);
@@ -154,7 +155,7 @@ static void t_lock_holds_the_ranges_of_the_facts_and_answers(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("range field reason 1 15\n"), 1);
 }
 
-static void t_lock_head_is_the_chain_of_its_40_hashes(ctest_t *test) {
+static void t_lock_head_is_the_chain_of_its_41_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&money_catalog, MONEY_ENTRIES, head));
     CHECK(test, evcat_head(&money_catalog, 1, head));
@@ -162,8 +163,8 @@ static void t_lock_head_is_the_chain_of_its_40_hashes(ctest_t *test) {
 }
 
 CTEST_SUITE("money_catalog",
-            {"catalog_is_money_money_in_scope_one_with_40_entries",
-             t_catalog_is_money_money_in_scope_one_with_40_entries},
+            {"catalog_is_money_money_in_scope_one_with_41_entries",
+             t_catalog_is_money_money_in_scope_one_with_41_entries},
             {"lists_clock_call_and_declare", t_lists_clock_call_and_declare},
             {"lists_no_caller_request_verdict_or_notify_entry", t_lists_no_caller_request_verdict_or_notify_entry},
             {"kinds_are_numbered_from_the_scope_base_in_entry_order",
@@ -177,4 +178,4 @@ CTEST_SUITE("money_catalog",
             {"inputs_and_facts_others_read_are_external", t_inputs_and_facts_others_read_are_external},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
             {"lock_holds_the_ranges_of_the_facts_and_answers", t_lock_holds_the_ranges_of_the_facts_and_answers},
-            {"lock_head_is_the_chain_of_its_40_hashes", t_lock_head_is_the_chain_of_its_40_hashes})
+            {"lock_head_is_the_chain_of_its_41_hashes", t_lock_head_is_the_chain_of_its_41_hashes})

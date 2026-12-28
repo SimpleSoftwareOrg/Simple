@@ -74,33 +74,3 @@ bool costs_ask_days(costs_ask_work *work, uint8_t *days) {
     args_fail(work->in->reader, "days: all, or a list such as fri,sat.");
     return false;
 }
-
-static const money_venue_event *named_event(const costs_ask_work *work, core_str_t name, size_t index) {
-    const money_venue_event *event = money_venue_event_at(work->in->venue, index);
-    if (event == NULL || costs_no_id(event->series)) return NULL;
-    return costs_words_same(costs_words_stored(event->name, MONEY_VENUE_TEXT), name) ? event : NULL;
-}
-
-static uint32_t series_named(const costs_ask_work *work, core_str_t name, uint8_t series[MONEY_COSTS_ID_BYTES]) {
-    uint32_t found = 0;
-    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP && found < 2; index++) {
-        const money_venue_event *event = named_event(work, name, index);
-        if (event == NULL || (found != 0 && costs_same_id(series, event->series))) continue;
-        for (uint32_t byte = 0; byte < MONEY_COSTS_ID_BYTES; byte++) series[byte] = event->series[byte];
-        found++;
-    }
-    return found;
-}
-
-bool costs_ask_series(costs_ask_work *work, uint8_t series[MONEY_COSTS_ID_BYTES]) {
-    core_str_t name = {0};
-    uint32_t found = 0;
-    for (uint32_t byte = 0; byte < MONEY_COSTS_ID_BYTES; byte++) series[byte] = 0;
-    if (!costs_ask_string(work, "kind", &name, NULL)) return !args_failing(work->in->reader);
-    if (costs_words_same(name, core_str_from_cstr("all"))) return true;
-    found = series_named(work, name, series);
-    if (found == 1) return true;
-    costs_ask_refuse_name(work, found == 0 ? "No event of a series in the calendar is called "
-                                           : "Events of different series are called ", name);
-    return false;
-}

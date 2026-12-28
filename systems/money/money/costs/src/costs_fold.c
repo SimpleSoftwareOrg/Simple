@@ -144,6 +144,31 @@ void costs_book_on_income_vat_set(costs_book *book, const ev_head *head, const m
     book->last_fact = said->fact;
 }
 
+static bool replaces_holds(const costs_book *book, const money_costs_person_set *said) {
+    if (said->replaces == 0) return true;
+    for (uint32_t index = 0; index < book->n_salaried && index < COSTS_SALARIED_CAP; index++) {
+        if (book->salaried[index].fact == said->replaces) return book->salaried[index].whom == said->whom;
+    }
+    return false;
+}
+
+static bool person_holds(const costs_book *book, const money_costs_person_set *said) {
+    bool state = said->state == MONEY_COSTS_PERSON_IS_COVERED || said->state == MONEY_COSTS_PERSON_COUNTS_AGAIN;
+    if (said->line != 0 || said->whom == 0 || !state || !day_holds(said->since_day)) return false;
+    return replaces_holds(book, said);
+}
+
+void costs_book_on_person_set(costs_book *book, const ev_head *head, const money_costs_person_set *said) {
+    (void)head;
+    if (!numbered(book, said->fact) || !person_holds(book, said) || book->n_salaried >= COSTS_SALARIED_CAP) {
+        refuse(book);
+        return;
+    }
+    book->salaried[book->n_salaried] = *said;
+    book->n_salaried++;
+    book->last_fact = said->fact;
+}
+
 void costs_book_on_usual_set(costs_book *book, const ev_head *head, const money_costs_usual_set *said) {
     (void)head;
     bool state = said->state == MONEY_COSTS_USUAL_IS_SET || said->state == MONEY_COSTS_USUAL_IS_WITHDRAWN;

@@ -121,7 +121,7 @@ static void put_missing(costs_ask_work *work, const costs_ask_crew *crew) {
 }
 
 static void describe(costs_ask_work *work, const costs_ask_crew *crew) {
-    costs_words_text(work->text, "Usual crew from ");
+    costs_words_text(work->text, "Usual crew, without people on a monthly pay, from ");
     costs_words_day(work->text, crew->from.since);
     costs_words_text(work->text, ", ");
     costs_words_weekdays(work->text, crew->from.days);

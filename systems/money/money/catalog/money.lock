@@ -247,4 +247,11 @@ range field door_vat 0 10000
 range field other_vat 0 10000
 range field state 1 2
 range field said 1 7
-head 40 c530aba80123e3d4a713848d91e4c039f2d4a860306fffe518e8a154359deeb1
+40 money.costs_person_set e17fd41fbde2d29101f1aeddf9e8c4838cfcb7c75f17e9dbe5a161ba3fb45a68
+range field fact 1 2147483647
+range field line 0 65535
+range field since_day 10957 47481
+range field whom 1 4294967295
+range field replaces 0 2147483647
+range field state 1 2
+head 41 522dfc6e4cb4a0afef76982d02b01c24e1b3152583d90d8561ced9975086db08

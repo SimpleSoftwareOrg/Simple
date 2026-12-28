@@ -289,5 +289,6 @@ declare front 4 1 action 232 money set_cost_rate
 declare front 4 1 action 233 money set_usual_crew
 declare front 4 1 action 234 money set_income_vat
 declare front 4 1 action 235 money list_costs
+declare front 4 1 action 236 money set_salaried_person
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

@@ -140,3 +140,9 @@ void costs_words_kind(core_buf_t *text, const money_venue_venue *venue, const ui
     }
     costs_words_text(text, "a kind of night no longer in the calendar");
 }
+
+void costs_words_paid(core_buf_t *text, uint8_t paid) {
+    if (paid == MONEY_COSTS_PAID_CASH) costs_words_text(text, ", paid in cash");
+    else if (paid == MONEY_COSTS_PAID_BANK) costs_words_text(text, ", paid by bank");
+    else costs_words_text(text, ", how it is paid: not known");
+}

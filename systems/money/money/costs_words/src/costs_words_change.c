@@ -49,6 +49,13 @@ static const char *bill_change(const costs_book *book, uint32_t fact) {
     return NULL;
 }
 
+static const char *person_change(const costs_book *book, uint32_t fact) {
+    for (uint32_t index = 0; index < stored(book->n_salaried, COSTS_SALARIED_CAP); index++) {
+        if (book->salaried[index].fact == fact) return "who is on a monthly pay was set";
+    }
+    return NULL;
+}
+
 static const char *named(const costs_book *book, uint32_t fact) {
     const char *words = position_change(book, fact);
     if (words == NULL) words = rate_change(book, fact);
@@ -56,6 +63,7 @@ static const char *named(const costs_book *book, uint32_t fact) {
     if (words == NULL) words = income_change(book, fact);
     if (words == NULL) words = entry_change(book, fact);
     if (words == NULL) words = bill_change(book, fact);
+    if (words == NULL) words = person_change(book, fact);
     return words == NULL ? "a line was added or renamed" : words;
 }
 

@@ -28,6 +28,7 @@ void costs_words_percent(core_buf_t *text, uint32_t hundredths);
 void costs_words_quarters(core_buf_t *text, uint32_t quarters);
 void costs_words_day(core_buf_t *text, int32_t day);
 void costs_words_weekdays(core_buf_t *text, uint8_t days);
+void costs_words_paid(core_buf_t *text, uint8_t paid);
 const char *costs_words_how(uint8_t how);
 const char *costs_words_result(uint8_t result);
 void costs_words_kind(core_buf_t *text, const money_venue_venue *venue, const uint8_t series[MONEY_COSTS_ID_BYTES]);

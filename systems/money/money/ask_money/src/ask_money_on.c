@@ -14,6 +14,7 @@ static const ask_money_fn ask_money_tools[MONEY_TOOLS_OF_MONEY] = {ask_money_get
 static ask_money_fn ask_money_tool_of(uint16_t tool) {
     if (tool == MONEY_TOOL_SET_NIGHT_INCOME) return ask_money_income;
     if (tool >= MONEY_TOOL_ADD_COST_LINE && tool < MONEY_TOOL_LIST_COSTS) return ask_money_costs;
+    if (tool == MONEY_TOOL_SET_SALARIED_PERSON) return ask_money_costs;
     if (tool == MONEY_TOOL_LIST_COSTS) return ask_money_list_costs;
     return tool < MONEY_TOOLS_OF_MONEY ? ask_money_tools[tool] : NULL;
 }

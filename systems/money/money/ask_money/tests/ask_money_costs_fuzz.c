@@ -26,7 +26,8 @@ static const char *const pieces[] = {
     "\"door\":3.5",                   "\"reason\":\"agreed\"",       "\"paid\":\"cash\"",
     "\"lines\":[{\"line\":\"Lamp crew\",\"number\":2}]",             "\"lines\":[{}]",
     "\"lines\":[{\"line\":\"a\",\"number\":0.25},{\"line\":\"Hall\",\"number\":250000}]",
-    "\"lines\":7",                    "\"confirm\":true",            "\"confirm\":true",
+    "\"lines\":7",                    "\"person\":\"1\"",            "\"person\":\"Alex Example\"",
+    "\"monthly\":true",             "\"monthly\":false",           "\"replaces\":1",                    "\"confirm\":true",            "\"confirm\":true",
 };
 
 static char arguments[ARGUMENTS_MAX];
@@ -66,8 +67,17 @@ static void check_answer(uint32_t facts_before) {
     require(ask_money_bench_costs()->last_fact == facts_before + outputs - 1u);
 }
 
+static void take_on(void) {
+    unsigned char bytes[sizeof(people_added) + 12];
+    people_added added = {.person = 1, .name_bytes = 12};
+    memcpy(bytes, &added, sizeof added);
+    memcpy(bytes + sizeof added, "Alex Example", 12);
+    require(ask_money_bench_fold(MONEY_FOREIGN_PEOPLE_ADDED, bytes, sizeof bytes, true) == EVTEST_OK);
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     require(ask_money_bench_reset());
+    take_on();
     ask_money_bench_took("2026-03-13");
     ask_money_bench_took("2026-03-14");
     for (uint32_t turn = 0; turn < CALLS_MOST && (turn + 1u) * CALL_BYTES <= size; turn++) {

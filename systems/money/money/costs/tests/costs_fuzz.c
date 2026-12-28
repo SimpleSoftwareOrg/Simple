@@ -6,7 +6,7 @@
 
 #include "systems/money/money/costs/tests/costs_kit.h"
 
-enum { FUZZ_PAYLOAD = 2304, FUZZ_HEADER = 3, FUZZ_FOLDS = 9, FUZZ_LINES = 3, FUZZ_PARTS = 3, FUZZ_DAYS = 4 };
+enum { FUZZ_PAYLOAD = 2304, FUZZ_HEADER = 3, FUZZ_FOLDS = 10, FUZZ_LINES = 3, FUZZ_PARTS = 3, FUZZ_DAYS = 4 };
 
 static costs_book book;
 static unsigned char payload[FUZZ_PAYLOAD];
@@ -17,11 +17,20 @@ static void require(bool holds) {
     if (!holds) abort();
 }
 
+static void steer_person(void) {
+    uint32_t none = 0;
+    uint32_t whom = (payload[16] & 1u) != 0 ? 9u : 11u;
+    memcpy(payload + offsetof(money_costs_person_set, line), &none, sizeof none);
+    memcpy(payload + offsetof(money_costs_person_set, whom), &whom, sizeof whom);
+    payload[offsetof(money_costs_person_set, state)] &= 3u;
+}
+
 static void steer(uint8_t which) {
     uint32_t fact = book.last_fact + 1;
     uint32_t line = which == 0 ? book.n_lines + 1 : (uint32_t)payload[4] % FUZZ_LINES + 1;
     memcpy(payload, &fact, sizeof fact);
     memcpy(payload + sizeof fact, &line, sizeof line);
+    if (which == FUZZ_FOLDS - 1) steer_person();
 }
 
 static size_t apply_one(const uint8_t *data, size_t size) {
@@ -42,7 +51,7 @@ static size_t apply_one(const uint8_t *data, size_t size) {
 
 static void require_counts(void) {
     require(book.n_lines <= COSTS_LINES_CAP && book.n_positions <= COSTS_POSITIONS_CAP && book.n_rates <= COSTS_RATES_CAP);
-    require(book.n_income <= COSTS_INCOME_CAP);
+    require(book.n_income <= COSTS_INCOME_CAP && book.n_salaried <= COSTS_SALARIED_CAP);
     require(book.n_usual <= COSTS_USUAL_CAP && book.n_entries <= COSTS_ENTRIES_CAP && book.n_bills <= COSTS_BILLS_CAP);
 }
 
