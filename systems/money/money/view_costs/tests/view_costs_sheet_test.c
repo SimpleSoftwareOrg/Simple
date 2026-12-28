@@ -105,7 +105,63 @@ static void t_the_module_reads_handles_and_stores_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, view_costs_module.state_bytes, 0);
 }
 
-CTEST_SUITE("view_costs_sheet", {"a_module_that_does_nothing", t_the_module_reads_handles_and_stores_nothing},
+static uint32_t night_with_line(uint8_t how, int64_t cents) {
+    one_line_night(0, 12000, true);
+    kit_book.n_lines = 0;
+    kit_book.n_rates = 0;
+    uint32_t line = kit_line(how, MONEY_COSTS_IS_COST);
+    (void)kit_rate(line, cents, 0);
+    (void)kit_position(line, KIT_BAR);
+    return line;
+}
+
+static void t_a_row_of_nothing_says_why(ctest_t *test) {
+    (void)night_with_line(MONEY_COSTS_PER_PERSON_NIGHT, 5000);
+    kit_salaried(1);
+    kit_shift(1, KIT_BAR, 1, 5000);
+    CHECK(test, says(sheet_written(KIT_DAY), "\"how\":\"on a monthly pay\""));
+    (void)night_with_line(MONEY_COSTS_PER_NIGHT, 0);
+    CHECK(test, says(sheet_written(KIT_DAY), "\"how\":\"costs nothing by its rate\""));
+}
+
+static void t_another_pay_at_the_shift_is_told(ctest_t *test) {
+    (void)night_with_line(MONEY_COSTS_PER_PERSON_NIGHT, 5000);
+    kit_shift(1, KIT_BAR, 1, 4000);
+    CHECK(test, says(sheet_written(KIT_DAY), "1 person, from the shift list, the pay at the shift is another; the rate counts\""));
+}
+
+static void t_people_have_quarters(ctest_t *test) {
+    uint32_t line = night_with_line(MONEY_COSTS_PER_PERSON_NIGHT, 5000);
+    (void)kit_entry((kit_said){line, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 12500});
+    kit_book.entry[0].said.has_number = 1;
+    kit_book.entry[0].said.number = 10;
+    CHECK(test, says(sheet_written(KIT_DAY), "\"how\":\"2.5 people, entered by an owner\""));
+}
+
+static void t_an_estimate_of_a_cancelled_event_is_left_out(ctest_t *test) {
+    uint32_t line = night_with_line(MONEY_COSTS_PER_NIGHT, 5000);
+    (void)kit_entry((kit_said){line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_ESTIMATED, 3000});
+    kit_cancel(1);
+    CHECK(test, says(sheet_written(KIT_DAY), "\"how\":\"left out: nothing took place that day\""));
+    kit_event(2, KIT_DAY, 1);
+    (void)kit_entry((kit_said){line, KIT_DAY, 2, 0, MONEY_COSTS_ENTRY_REAL, 700});
+    CHECK(test, says(sheet_written(KIT_DAY), "entered by an owner, an estimate for a cancelled event is left out\""));
+}
+
+static void t_a_share_of_an_unknown_door_says_so(ctest_t *test) {
+    one_line_night(0, 12000, false);
+    kit_book.n_lines = 0;
+    kit_book.n_rates = 0;
+    uint32_t line = kit_line(MONEY_COSTS_SHARE_OF_DOOR, MONEY_COSTS_IS_COST);
+    (void)kit_rate(line, 1000, 0);
+    CHECK(test, says(sheet_written(KIT_DAY), "the door or its VAT is not known"));
+}
+
+CTEST_SUITE("view_costs_sheet", {"a_row_of_nothing_says_why", t_a_row_of_nothing_says_why},
+            {"another_pay_is_told", t_another_pay_at_the_shift_is_told}, {"people_have_quarters", t_people_have_quarters},
+            {"a_cancelled_estimate", t_an_estimate_of_a_cancelled_event_is_left_out},
+            {"a_share_of_an_unknown_door", t_a_share_of_an_unknown_door_says_so},
+            {"a_module_that_does_nothing", t_the_module_reads_handles_and_stores_nothing},
             {"left_and_loss", t_what_is_left_is_good_and_a_loss_is_not},
             {"missing_count", t_the_count_of_missing_costs_is_the_rows_of_them},
             {"vat_is_not_a_cost", t_a_vat_that_is_not_entered_is_not_counted_as_a_cost},

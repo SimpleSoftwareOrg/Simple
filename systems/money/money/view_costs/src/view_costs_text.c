@@ -24,11 +24,12 @@ void view_costs_count(view_costs_line *line, uint64_t count, const char *one, co
     view_costs_say(line, count == 1 ? one : many);
 }
 
-void view_costs_quarters(view_costs_line *line, uint64_t quarters) {
+void view_costs_quarters(view_costs_line *line, uint64_t quarters, const char *one, const char *many) {
     static const char *const parts[COSTS_QUARTERS_IN_ONE] = {"", ".25", ".5", ".75"};
     core_buf_put_u64(&line->out, quarters / COSTS_QUARTERS_IN_ONE);
     view_costs_say(line, parts[quarters % COSTS_QUARTERS_IN_ONE]);
-    view_costs_say(line, quarters == COSTS_QUARTERS_IN_ONE ? " hour" : " hours");
+    view_costs_say(line, " ");
+    view_costs_say(line, quarters == COSTS_QUARTERS_IN_ONE ? one : many);
 }
 
 void view_costs_put(rows *builder, uint8_t key, const view_costs_line *line) {

@@ -59,6 +59,11 @@ bool clubd_page_leads_money(const may_asking *asking, core_str_t address) {
     return false;
 }
 
+bool clubd_page_closes(const char *name, const pageaddress_row *row) {
+    if (strcmp(row->pattern, name) == 0) return true;
+    return strcmp(row->name, "sold_night") == 0 && strcmp(name, "/night/{night}/money") == 0;
+}
+
 bool clubd_plan_shows_tonight(core_str_t address) {
     return core_str_eq(clubd_plan_name(address), core_str_from_cstr("tonight"));
 }

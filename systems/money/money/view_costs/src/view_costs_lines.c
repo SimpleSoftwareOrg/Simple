@@ -2,16 +2,19 @@
 
 #include "systems/money/money/view_costs/src/view_costs_part.h"
 
-enum { COSTS_QUARTERS_OF_A_PERSON = 4 };
-
 static void say_number(view_costs_line *how, const costs_night_row *row) {
-    if (row->how == MONEY_COSTS_PER_HOUR) view_costs_quarters(how, row->number);
-    else view_costs_count(how, row->number / COSTS_QUARTERS_OF_A_PERSON, "person", "people");
+    if (row->how == MONEY_COSTS_PER_HOUR) view_costs_quarters(how, row->number, "hour", "hours");
+    else view_costs_quarters(how, row->number, "person", "people");
 }
 
 static bool counts_people(const costs_night_row *row) {
     return row->how == MONEY_COSTS_PER_PERSON_NIGHT || row->how == MONEY_COSTS_PER_PERSON_EVENT ||
            row->how == MONEY_COSTS_PER_HOUR;
+}
+
+static bool says_number(const costs_night_row *row) {
+    if (!counts_people(row) || row->number == 0) return false;
+    return row->from == COSTS_FROM_SHIFTS || row->from == COSTS_FROM_USUAL || row->from == COSTS_FROM_ENTRY;
 }
 
 static const char *source_words(uint8_t from) {
@@ -23,10 +26,38 @@ static const char *source_words(uint8_t from) {
     return from == COSTS_NIGHT_FROM_SEVERAL ? "from several sources" : "";
 }
 
+static bool nothing_counts(const costs_night_row *row) {
+    return row->cents == 0 && row->number == 0;
+}
+
 static const char *instead_of_source(const costs_night_row *row) {
     if (row->below) return "not in the result";
     if (!row->known) return "not all of it is known";
-    return (row->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0 ? "left out: nothing took place that day" : NULL;
+    return (row->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0 && nothing_counts(row) ? "left out: nothing took place that day" : NULL;
+}
+
+static const char *zero_words(const costs_night_row *row) {
+    if (row->cents != 0 || row->estimated || row->how == MONEY_COSTS_SHARE_OF_DOOR) return NULL;
+    if (row->from == COSTS_FROM_SHIFTS && row->number == 0) return "on a monthly pay";
+    return row->from == COSTS_FROM_RATE ? "costs nothing by its rate" : NULL;
+}
+
+static void say_source(view_costs_line *how, const costs_night_row *row) {
+    const char *zero = zero_words(row);
+    if (zero != NULL) {
+        view_costs_say(how, zero);
+        return;
+    }
+    if (row->estimated) view_costs_say(how, "estimate: ");
+    if (row->how == MONEY_COSTS_SHARE_OF_DOOR && row->from == COSTS_FROM_RATE) {
+        view_costs_say(how, "share of the door");
+        return;
+    }
+    if (says_number(row)) {
+        say_number(how, row);
+        view_costs_say(how, ", ");
+    }
+    view_costs_say(how, source_words(row->from));
 }
 
 static void put_how(rows *builder, const costs_night_row *row) {
@@ -37,16 +68,9 @@ static void put_how(rows *builder, const costs_night_row *row) {
         view_costs_put_words(builder, VIEW_COSTS_KEY_HOW, instead);
         return;
     }
-    if (row->estimated) view_costs_say(&how, "estimate: ");
-    if (row->how == MONEY_COSTS_SHARE_OF_DOOR && row->from == COSTS_FROM_RATE) {
-        view_costs_say(&how, "share of the door");
-    } else {
-        if (counts_people(row) && row->from != COSTS_FROM_BILL && row->from != COSTS_FROM_UNKNOWN) {
-            say_number(&how, row);
-            view_costs_say(&how, ", ");
-        }
-        view_costs_say(&how, source_words(row->from));
-    }
+    say_source(&how, row);
+    if ((row->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0) view_costs_say(&how, ", an estimate for a cancelled event is left out");
+    if ((row->flags & COSTS_FLAG_PAY_DIFFERS) != 0) view_costs_say(&how, ", the pay at the shift is another; the rate counts");
     view_costs_put(builder, VIEW_COSTS_KEY_HOW, &how);
 }
 

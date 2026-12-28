@@ -15,6 +15,11 @@ static gap_why why_words(uint8_t why) {
     return (gap_why){"not known", "more than can be counted here"};
 }
 
+static const char *unknown_words(const costs_night_row *row) {
+    if (row->why == COSTS_WHY_NOT_KNOWN && row->how == MONEY_COSTS_SHARE_OF_DOOR) return "the door or its VAT is not known";
+    return why_words(row->why).long_words;
+}
+
 static void put_gap(rows *builder, core_str_t name, const char *about, const char *why) {
     rows_begin(builder, VIEW_COSTS_ROW_GAP);
     rows_text(builder, VIEW_COSTS_KEY_NAME, name);
@@ -29,7 +34,7 @@ static void put_unknown_rows(rows *builder, const view_costs_sheet_read *read) {
         const costs_line *line = &read->book->line[row->line - 1];
         gap_why why = why_words(row->why);
         if (row->known || row->below) continue;
-        put_gap(builder, (core_str_t){line->name, line->name_bytes}, why.long_words, why.short_words);
+        put_gap(builder, (core_str_t){line->name, line->name_bytes}, unknown_words(row), why.short_words);
     }
 }
 

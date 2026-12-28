@@ -6,7 +6,7 @@
 #include "lib/base/core/buf.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
 
-enum { VIEW_COSTS_WORDS_BYTES = 128 };
+enum { VIEW_COSTS_WORDS_BYTES = 192 };
 
 enum {
     VIEW_COSTS_ROW_NIGHT = 1,
@@ -43,7 +43,7 @@ void view_costs_open(view_costs_line *line);
 void view_costs_say(view_costs_line *line, const char *words);
 void view_costs_money(view_costs_line *line, int64_t cents);
 void view_costs_count(view_costs_line *line, uint64_t count, const char *one, const char *many);
-void view_costs_quarters(view_costs_line *line, uint64_t quarters);
+void view_costs_quarters(view_costs_line *line, uint64_t quarters, const char *one, const char *many);
 void view_costs_put(rows *builder, uint8_t key, const view_costs_line *line);
 void view_costs_put_words(rows *builder, uint8_t key, const char *words);
 void view_costs_put_money(rows *builder, uint8_t key, const char *before, int64_t cents);

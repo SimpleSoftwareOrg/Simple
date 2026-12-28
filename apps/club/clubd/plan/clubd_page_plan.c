@@ -75,7 +75,7 @@ static uint64_t plan_off_seed(uint64_t off_bits) {
     for (uint32_t bit = 0; bit < CLUBD_PLAN_OFF_NAMES; bit++) {
         if ((off_bits & (UINT64_C(1) << bit)) == 0) continue;
         for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-            if (plan_named(club_addresses[index].pattern, clubd_plan_off_names[bit])) closed |= UINT64_C(1) << index;
+            if (clubd_page_closes(clubd_plan_off_names[bit], &club_addresses[index])) closed |= UINT64_C(1) << index;
         }
     }
     return closed;

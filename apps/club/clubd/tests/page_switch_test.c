@@ -28,7 +28,7 @@ static const switch_case switch_cases[CLUBD_PLAN_OFF_NAMES - 1] = {
     {.pattern = "/bar", .sample = "/bar", .child = "/bar/group/10", .second_child = "/bar/101"},
     {.pattern = "/knowhow", .sample = "/knowhow", .child = "/knowhow/7", .second_child = NULL},
     {.pattern = "/posts", .sample = "/posts", .child = "/posts/abc", .second_child = NULL},
-    {.pattern = "/night/{night}/money", .sample = "/night/2027-01-16/money", .child = NULL, .second_child = NULL},
+    {.pattern = "/night/{night}/money", .sample = "/night/2027-01-16/money", .child = "/night/2027-01-16/sold", .second_child = NULL},
 };
 
 static const char *const switch_people[SWITCH_PEOPLE] = {"page01", "page02"};

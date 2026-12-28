@@ -17,5 +17,6 @@ bool clubd_page_is_night(const pageaddress_row *row);
 core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address);
 bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
 bool clubd_page_costs(const root_memory *memory);
+bool clubd_page_closes(const char *name, const pageaddress_row *row);
 
 #endif
