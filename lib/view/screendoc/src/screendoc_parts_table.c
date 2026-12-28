@@ -77,9 +77,11 @@ static const screendoc_setting column_settings[] = {
     {.name = "juiRows", .kind = SCREENDOC_FLAG},
 };
 
+static const char *const card_jui_tone[] = {"warning"};
 static const screendoc_setting card_settings[] = {
     {.name = "child", .kind = SCREENDOC_CHILD, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+    {.name = "juiTone", .kind = SCREENDOC_CHOICE, .choices = card_jui_tone, .choice_count = 1},
 };
 
 static const screendoc_setting divider_settings[] = {
@@ -113,7 +115,7 @@ const screendoc_kind screendoc_kinds[] = {
     {.name = "Icon", .settings = icon_settings, .setting_count = 3},
     {.name = "Row", .settings = row_settings, .setting_count = 4},
     {.name = "Column", .settings = column_settings, .setting_count = 5},
-    {.name = "Card", .settings = card_settings, .setting_count = 2},
+    {.name = "Card", .settings = card_settings, .setting_count = 3},
     {.name = "Divider", .settings = divider_settings, .setting_count = 1},
     {.name = "Button", .settings = button_settings, .setting_count = 4},
     {.name = "Descriptions", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = descriptions_settings, .setting_count = 4},

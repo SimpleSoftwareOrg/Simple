@@ -5,7 +5,7 @@
     "Icon": {"name": true, "weight": 9, "juiTone": ["quiet", "accent", "success", "warning", "error"]},
     "Row": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9},
     "Column": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9, "juiRows": true},
-    "Card": {"child": true, "weight": 9},
+    "Card": {"child": true, "weight": 9, "juiTone": ["warning"]},
     "Divider": {"weight": 9},
     "Button": {"child": true, "action": true, "variant": ["default", "primary", "borderless"], "weight": 9},
     "Descriptions": {"title": true, "children": true, "columns": 9, "weight": 9},
@@ -13,6 +13,7 @@
   },
   "needed": {"Image": ["description", "fit"], "Descriptions": ["title"]},
   "own": {
+    "Card": {"juiTone": {"enum": ["warning"]}},
     "Column": {"juiRows": {"type": "boolean"}},
     "Text": {"juiTone": {"enum": ["quiet", "accent", "success", "warning", "error"]}, "juiStrong": {"type": "boolean"}, "juiSize": {"enum": ["title", "figure"]}},
     "Icon": {"juiTone": {"enum": ["quiet", "accent", "success", "warning", "error"]}}
