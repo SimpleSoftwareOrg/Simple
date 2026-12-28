@@ -160,7 +160,7 @@ static void t_tonight_leads_once_and_no_page_has_empty_text(ctest_t *test) {
     static const char *const extra[] = {"/look?at=/bar&wide=412&line=38", "/look?at=/knowhow&wide=412&line=38"};
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
     blocks_check_no_empty(test, BLOCKS_PAGES[0]);
-    CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"# Tonight\""));
+    CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
     CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "Masks and Mirrors"), 1);

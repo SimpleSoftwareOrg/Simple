@@ -102,18 +102,18 @@ void pageblocks_place(const pageblocks *look, blockpage_page *page) {
     page->parent = place_parent_among(look, &shown, page->surface_count);
 }
 
-static bool link_one_value(const char *pattern) {
-    uint32_t count = 0;
-    for (const char *letter = pattern; *letter != '\0'; letter++) count += *letter == '{' ? 1 : 0;
-    return count == 1;
+static bool link_row_is(const pageaddress_row *row, core_str_t thing) {
+    core_str_t whole = core_str_from_cstr("page_");
+    if (!core_str_starts_with(thing, whole)) {
+        return row->thing != NULL && core_str_eq(core_str_from_cstr(row->thing), thing) && place_values(row->pattern) == 1;
+    }
+    core_str_t name = {.ptr = thing.ptr + whole.len, .len = thing.len - whole.len};
+    return core_str_eq(core_str_from_cstr(row->name), name) && place_values(row->pattern) == 0;
 }
 
 static uint32_t link_page_of(const pageblocks_rules *rules, core_str_t thing) {
     uint32_t index = 0;
-    for (; index < rules->address_count; index++) {
-        const pageaddress_row *row = &rules->addresses[index];
-        if (row->thing != NULL && core_str_eq(core_str_from_cstr(row->thing), thing) && link_one_value(row->pattern)) break;
-    }
+    while (index < rules->address_count && !link_row_is(&rules->addresses[index], thing)) index++;
     return index;
 }
 
@@ -139,11 +139,13 @@ core_str_t pageblocks_link_led(void *context, core_str_t link) {
     const pageblocks_rules *rules = look->own.asks.rules;
     core_str_t thing = {0};
     core_buf_t out;
-    pageaddress target = {.path_count = 1};
+    pageaddress target = {0};
     if (!core_str_split_once(link, core_str_from_cstr(":"), &thing, &target.path[0])) return (core_str_t){0};
     uint32_t page = link_page_of(rules, thing);
     if (!link_page_open(look, page) || !core_buf_init(&out, look->words, sizeof look->words)) return (core_str_t){0};
     target.row = &rules->addresses[page];
+    target.path_count = place_values(target.row->pattern) & UINT8_MAX;
+    if (target.path_count == 0 && !core_str_eq(target.path[0], core_str_from_cstr("all"))) return (core_str_t){0};
     if (!pageaddress_write(rules->addresses, rules->address_count, &target, &out)) return (core_str_t){0};
     return core_buf_str(&out);
 }

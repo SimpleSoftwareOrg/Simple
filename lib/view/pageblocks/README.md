@@ -103,6 +103,7 @@ A column of the kind link holds `<thing>:<id>` and names in the table the one th
 - `leads(context, ask, page)` says whether this person may open that page. It is asked **once for each page a block links to**, never for a row, in the
   look's own steps; when the page begins anew it is asked again. Without `leads` nothing is a link.
 - Open: the cell becomes the address of the page row with that `thing`, whose pattern has exactly one value.
+- A page that takes no value has the thing `page_` and its name, and the cell is `page_knowhow:all`.
 - Closed, or no page has that thing, or the class of the column is closed: the button is its words alone, the column is not in the data, and nothing
   stands beside it.
 - One cell that names another thing, or an id the address does not take, is the mark "(not readable)", and the browser does not follow it. So a view
