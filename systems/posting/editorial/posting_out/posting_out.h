@@ -45,11 +45,20 @@ typedef struct posting_out_text {
     uint8_t reserved[5];
 } posting_out_text;
 
+typedef struct posting_out_first {
+    uint16_t route_id;
+    uint8_t channel;
+    uint8_t has_place;
+    uint8_t has_address;
+    uint8_t reserved[3];
+} posting_out_first;
+
 posting_content_busy posting_content_busy_of(const posting_content_state *state, uint8_t channel);
 bool posting_content_goes_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_content_would_go_nowhere(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_content_change_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
 bool posting_content_has_no_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint16_t *route_id);
+bool posting_out_gets_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_out_first *first);
 bool posting_content_waits_for_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_out_is_held_back(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t near_slot);
 bool posting_out_is_online(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);

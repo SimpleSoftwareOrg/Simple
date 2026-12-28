@@ -361,6 +361,12 @@ static void loopwork_put_unchecked(const loopwork *work, core_buf_t *into) {
     core_buf_put_u64(into, work->unchecked);
 }
 
+static void loopwork_put_clearing(const loopwork *work, core_buf_t *into) {
+    if (work->clean.clearing == 0) return;
+    looptext_put(into, "; clears the build output of run ");
+    core_buf_put_u64(into, (uint64_t)work->clean.clearing);
+}
+
 static void loopwork_finish(loopwork *work, core_str_t troubles) {
     core_buf_t into;
     core_buf_t state;
@@ -373,6 +379,7 @@ static void loopwork_finish(loopwork *work, core_str_t troubles) {
     looptext_put(&into, work->why);
     loopwork_put_unknown(work, &into);
     loopwork_put_unchecked(work, &into);
+    loopwork_put_clearing(work, &into);
     core_buf_put_str(&into, troubles);
     all = core_buf_str(&into);
     if (looptext_begins(all, "; ")) all = looptext_rest(all, strlen("; "));

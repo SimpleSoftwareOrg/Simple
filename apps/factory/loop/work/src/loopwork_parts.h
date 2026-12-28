@@ -37,7 +37,7 @@ void loopwork_set_wait(loopwork *work, int64_t issue, int64_t seconds, core_str_
 bool loopwork_is_full(loopwork *work);
 bool loopwork_begin(loopwork *work, int64_t issue);
 bool loopwork_start(loopwork *work);
-bool loopwork_clean(loopwork *work);
+void loopwork_leave_clearing(loopwork *work, int64_t run);
 bool loopwork_drop_run(loopwork *work);
 bool loopwork_check(loopwork *work, loopbook_ticket *ticket);
 bool loopwork_ask_beside(loopwork *work, loopbook_ticket *ticket);

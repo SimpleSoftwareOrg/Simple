@@ -28,6 +28,7 @@ c_library(
     name = "loopsys",
     srcs = [
         "src/loopsys.c",
+        "src/loopsys_beside.c",
         "src/loopsys_clean.c",
         "src/loopsys_files.c",
         "src/loopsys_run.c",

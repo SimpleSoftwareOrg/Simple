@@ -168,12 +168,21 @@ static bool walk_switch_has_arrived(void) {
     return (book->channels[world->channel - 1u].switch_on == 0) == (world->is_off != 0);
 }
 
+static bool walk_went_off_by_hand(void) {
+    return posting_bench_sync(approval_kit_bench())->channels[walk_now()->channel - 1u].switch_on == 0u;
+}
+
 static bool walk_desc_has_arrived(void) {
     const walk_world *world = walk_now();
     posting_content_channel channel;
     if (world->text_max == 0) return true;
     if (!posting_content_channel_of(posting_bench_content(approval_kit_bench()), world->channel, &channel)) return false;
     return channel.desc.text_max_chars == world->text_max;
+}
+
+static bool walk_channel_settings_have_arrived(char letter) {
+    if (letter == 'I') return walk_went_off_by_hand() && walk_desc_has_arrived();
+    return (walk_now()->is_by_hand != 0 || walk_switch_has_arrived()) && walk_desc_has_arrived();
 }
 
 bool walk_settings_have_arrived(char letter) {
@@ -183,8 +192,7 @@ bool walk_settings_have_arrived(char letter) {
     if (letter == '^') return walk_is_paused_now();
     if (letter == 'F') return walk_rule_forbid_prices_is_set();
     if (letter == 'q') return walk_rule_word_is_set(walk_now()->draft_text == 0u ? WALK_TERM_DANCE : WALK_TERM_NUMBER);
-    if (letter == '-') return true;
-    return walk_switch_has_arrived() && walk_desc_has_arrived();
+    return letter == '-' || walk_channel_settings_have_arrived(letter);
 }
 
 static publications_channel_view walk_pub_views[WALK_MESSAGES];
@@ -287,6 +295,7 @@ static void walk_judge_off_waiting(const walk_world *world, const char *waiting_
 static void walk_judge_pause_waiting(const walk_world *world, const char *reply) {
     if (!walk_is_paused_now() || world->is_off != 0 || !walk_needs_state_row(world)) return;
     if (strstr(reply, "pause") != NULL) return;
+    if (world->is_by_hand != 0 && strstr(reply, "the channel is switched off") != NULL) return;
     walk_note(WALK_RULE_LOST_POST, "the channel asked for a pause and waiting does not say so", "");
 }
 

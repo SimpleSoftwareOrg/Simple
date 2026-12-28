@@ -12,9 +12,9 @@ c_library(
     deps = [
         "//systems/posting/editorial/post_names:post_names",
         "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
-        "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
+        "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
@@ -23,6 +23,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_lines:posting_lines",
+        "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",

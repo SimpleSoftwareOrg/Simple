@@ -125,7 +125,7 @@ static void posting_setup_emit_rids(posting_setup_run *run, const editorial_rout
     if (tail == NULL) return;
     if (tail_len > 0u) memcpy(tail, run->scratch->emit_buf, tail_len);
     ev_commit(run->out);
-    posting_setup_finish(run, &spec);
+    posting_setup_finish_first(run, &spec, item);
 }
 
 static bool posting_setup_leaves_staff_chat(posting_setup_run *run, const editorial_route_ids_set *item) {

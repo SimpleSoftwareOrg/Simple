@@ -83,7 +83,7 @@ static void t_held_late_is_told_until_it_is_planned_again(ctest_t *test) {
     for (uint32_t round = 0; round < 2u; round++) {
         held_late_reach(test, round != 0);
         if (round != 0) held_late_enable(test, 1u);
-        else CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), HELD_LATE_BOT, 1u), EVSTEP_DONE);
+        CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), HELD_LATE_BOT, 1u), EVSTEP_DONE);
         held_late_pass(test);
         CHECK(test, !held_late_alerts(test, "posts_held") && !approval_kit_says("alerts: 0"));
         CHECK_EQ_U64(test, approval_kit_calls(), 0u);

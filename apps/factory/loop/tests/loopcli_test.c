@@ -177,6 +177,17 @@ static void a_locked_folder_and_broken_settings_are_refused(ctest_t *test) {
     CHECK_EQ_I64(test, loopcli_test_do("status", none, 0), LOOPCLI_WRONG);
 }
 
+static void one_round_waits_for_the_clearing_it_began(ctest_t *test) {
+    static const char *const none[] = {""};
+    loopstage_init(&loopcli_test_stage);
+    loopcli_test_stage.clears_for = 9;
+    for (uint32_t round = 0; round < 6 && loopcli_test_stage.counts.clears == 0; round++) {
+        CHECK_EQ_I64(test, loopcli_test_do("once", none, 0), LOOPCLI_DONE);
+        CHECK_EQ_I64(test, loopcli_test_stage.clearing, 0);
+    }
+    CHECK_EQ_U64(test, loopcli_test_stage.counts.clears, 1);
+}
+
 static void a_broken_line_in_the_journal_is_refused(ctest_t *test) {
     static const char *const none[] = {""};
     loopstage_init(&loopcli_test_stage);
@@ -208,4 +219,5 @@ CTEST_SUITE("loopcli", {"a_question_taken_back_takes_no_answer",
             {"a_yes_names_its_reader_and_a_no_is_kept_beside_it", a_yes_names_its_reader_and_a_no_is_kept_beside_it},
             {"a_no_that_comes_too_late_is_told_so", a_no_that_comes_too_late_is_told_so},
             {"a_locked_folder_and_broken_settings_are_refused", a_locked_folder_and_broken_settings_are_refused},
+            {"one_round_waits_for_the_clearing_it_began", one_round_waits_for_the_clearing_it_began},
             {"a_broken_line_in_the_journal_is_refused", a_broken_line_in_the_journal_is_refused})

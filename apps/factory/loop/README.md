@@ -122,9 +122,20 @@ A run leaves its build output behind, and that is large. When a run has ended, a
 - No running container shows the folder, and no process that can be looked into has a file in it open. No answer from the container program counts as in use.
   One exception: a container that shows the whole disk or all of `factory_dir`, as one that measures the machine does, does not count.
 
-What is in use is asked for again in the next round. A folder that cannot be cleared is named in `alive.json` and does not hold the others. The
-settings `runs` (the folder of the runs), `docker` (the container program) and `factory_dir` belong to this; without `runs` or `docker` nothing is
-cleared away, and `alive.json` says so.
+The removal goes on beside the rounds: the loop starts its own program once more as a child (`factory-loop RUNS clears-for-the-loop RUN`), with the lowest
+priority for the processor and the idle class for the disk, and only looks in each round whether it has ended. Then it writes `tidied`. The words are the
+loop's own and not for a person: that program does not ask the containers. What always holds:
+
+- One clearing at a time; the others wait for their turn. All of the above is asked before each start, also when a clearing begins again.
+- A clearing ends at once when its run is needed again: before its patch is published, before the factory is asked to throw the run away, and when the
+  run is at work. What is left goes later.
+- The clearing ends with the loop, however that ends. The next start clears the rest; `tidied` then has the bytes of this last part only.
+- The disk floor counts what is free now, never what a clearing has still to free. `alive.json` names the run whose output is being cleared.
+- `once` waits for the clearing that it began.
+
+What is in use is asked for again in the next round. A folder that cannot be cleared is named in `alive.json`, said once in `asks.log` (`CLEAN`), tried
+again, and does not hold the others. The settings `runs` (the folder of the runs), `docker` (the container program) and `factory_dir` belong to this;
+without `runs` or `docker` nothing is cleared away, and `alive.json` says so.
 
 A finished run also keeps its own clone and its cache, much more than the build output. The factory throws them away by itself only after a merge. For the
 others the loop asks it to (`discard`), at most one run in a round, and writes one line `discarded` with the bytes. It deletes nothing itself; events,
@@ -194,7 +205,7 @@ other line that cannot be read ends the program before it does anything.
 | `clean` | whether build output may go (`loopclean`), and its removal by folder descriptors (`looptree`) |
 | `work` | one round, step by step (`loopwork`) |
 | `work/desk` | what the steps share: the questions to the factory and to GitHub, the lines of the journal, and what a wait rests on (`loopdesk`) |
-| here | the command line (`loopcli`), and files, clock and programs of the machine behind `loopworld` (`loopsys`) |
+| here | the command line (`loopcli`), and files, clock, programs of the machine and the clearing beside the rounds behind `loopworld` (`loopsys`) |
 
 `read`, `issue` and `book` only compute. `work`, `change` and `loopclean` reach the outside through `loopworld` alone, so their tests run in a made-up
 world that ends the program after each command and in each write, and count what the factory was asked for.

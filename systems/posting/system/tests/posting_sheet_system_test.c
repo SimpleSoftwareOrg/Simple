@@ -35,7 +35,7 @@ static const sheet_row SHEET_ROWS[] = {
     {.change = sheet_kit_chat, .said = SHEET_PLACE, .is_read = 1},
     {.change = sheet_kit_bot, .said = SHEET_PLACE, .is_read = 1},
     {.change = sheet_kit_story, .said = SHEET_PLACE, .is_read = 1},
-    {.change = sheet_kit_service, .said = "Refused: "},
+    {.change = sheet_kit_service, .said = "Refused: ", .is_read = 1},
     {.change = sheet_kit_brand, .said = SHEET_PLACE, .is_read = 1},
     {.change = sheet_kit_picture, .said = SHEET_WORDS, .is_read = 1},
     {.change = sheet_kit_folder, .said = "Not approved: a picture has no address", .is_read = 1},
@@ -205,6 +205,7 @@ static void t_a_setting_that_changes_neither_words_nor_place_costs_no_new_look(c
         sheet_kit_mode(test, channel);
         CHECK(test, !sheet_kit_give_back(test, sheet_kit_hash(), false));
         sheet_kit_set_channel(test, channel, (e2e_chan_spec){.mode = 1, .service = channel, .flags = EDITORIAL_CHAN_CAN_EDIT, .image_max = 4});
+        CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), channel, 1u), EVSTEP_DONE);
         sheet_kit_chat(test, channel);
         approval_kit_address(test, APPROVAL_KIT_BASE);
         CHECK(test, sheet_kit_give_back(test, sheet_kit_hash(), false));

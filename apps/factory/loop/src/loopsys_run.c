@@ -10,7 +10,7 @@ enum { LOOPSYS_GRACE_MS = 2000, LOOPSYS_TURN_MS = 50, LOOPSYS_THOUSAND = 1000, L
 
 typedef enum loopsys_end { LOOPSYS_RUNS = 0, LOOPSYS_ENDED, LOOPSYS_LATE, LOOPSYS_BROKEN } loopsys_end;
 
-static int64_t loopsys_steady_ms(loopsys *system) {
+int64_t loopsys_steady_ms(loopsys *system) {
     const ports_clock_t clock = posix_clock_port(&system->clock);
     return (int64_t)clock.ops->now_ms(clock.ctx);
 }
@@ -85,11 +85,11 @@ static void loopsys_wait(loopsys *system, bool feeds) {
     (void)poll(ends, LOOPSYS_ENDS, LOOPSYS_TURN_MS);
 }
 
-static bool loopsys_started(loopsys *system) {
-    pproc_rc_t result = pproc_start_poll(&system->process);
+bool loopsys_started(pproc_t *process) {
+    pproc_rc_t result = pproc_start_poll(process);
     while (result == PPROC_AGAIN) {
         (void)poll(NULL, 0, 1);
-        result = pproc_start_poll(&system->process);
+        result = pproc_start_poll(process);
     }
     return result == PPROC_OK;
 }
@@ -102,8 +102,8 @@ static bool loopsys_begin(loopsys *system, const loopcommand *command) {
     loopsys_empty_pipe(&system->out, system->out_text, sizeof system->out_text);
     loopsys_empty_pipe(&system->err, system->err_text, sizeof system->err_text);
     if (!loopsys_find(system, command->word[0]) || !pproc_init_real(&system->process)) return false;
-    if (command->input.len == 0) return pproc_start(&system->process, &start) == PPROC_OK && loopsys_started(system);
-    return pproc_start_with_input(&system->process, &start) == PPROC_OK && loopsys_started(system);
+    if (command->input.len == 0) return pproc_start(&system->process, &start) == PPROC_OK && loopsys_started(&system->process);
+    return pproc_start_with_input(&system->process, &start) == PPROC_OK && loopsys_started(&system->process);
 }
 
 static loopsys_end loopsys_turn(loopsys *system, core_str_t *input, pproc_exit_t *ended) {
