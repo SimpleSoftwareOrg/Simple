@@ -173,6 +173,7 @@ bool posting_content_place_held(const posting_content_state *state, const uint8_
 posting_book_answer posting_content_out_of_post(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 posting_book_answer posting_content_out_of_pub(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_is_held(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_content_is_looked_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                            uint32_t revision);
 const uint8_t *posting_content_without_number(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);

@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "apps/club/clubd/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "apps/club/face/pages.h"
 #include "ctest/ctest.h"

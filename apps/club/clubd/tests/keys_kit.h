@@ -57,5 +57,6 @@ uint16_t keys_kit_change(const char *method, const char *tail, const char *body)
 bool keys_kit_channel_ready(void);
 bool keys_kit_post_due(uint32_t event);
 uint32_t keys_kit_found(const char *text);
+https_outcome keys_kit_serve(void *context, const https_exchange *call, https_reply *reply);
 
 #endif

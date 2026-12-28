@@ -1,9 +1,9 @@
-#include "apps/club/clubd/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 
 #include <string.h>
 
-#include "apps/club/clubd/clubd_page_need.h"
-#include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_need.h"
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/face/addresses.h"
 #include "apps/club/face/face_bar_words.h"
 #include "apps/club/face/face_blocks_at.h"

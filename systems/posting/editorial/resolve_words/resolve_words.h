@@ -108,9 +108,9 @@ typedef struct resolve_words_old {
     uint8_t reserved[3];
 } resolve_words_old;
 
-void resolve_words_settle(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
-void resolve_words_change_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+void resolve_words_settle(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool is_looking);
+void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool is_looking);
+void resolve_words_change_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool is_looking);
 void resolve_words_deletion_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void resolve_words_put_deletion(posting_view_buf *buf, const resolve_words_deletion *told);
 void resolve_words_typed_number_edit(posting_view_buf *buf, core_str_t number);
