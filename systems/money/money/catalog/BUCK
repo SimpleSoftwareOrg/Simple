@@ -9,12 +9,14 @@ c_library(
         "money_income_entries.c",
         "money_ledger_facts.c",
         "money_ledger_requests.c",
+        "money_owners_entries.c",
         "money_sales_entries.c",
         "money_table.c",
     ],
     headers = [
         "money_catalog.h",
         "money_income.h",
+        "money_owners.h",
     ],
     deps = [
         "//lib/mod/clock/catalog:catalog",
