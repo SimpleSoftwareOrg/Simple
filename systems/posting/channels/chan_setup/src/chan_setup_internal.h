@@ -71,6 +71,8 @@ void chan_setup_owners_on_owners_seeded(void *state, const ev_head *head, const 
 void chan_setup_owners_on_audited(void *state, const ev_head *head, const channels_setup_audited *event);
 
 void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const call_request *event, ev_out *out);
+void chan_setup_on_channel_set(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out);
+void chan_setup_on_channel_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out);
 void chan_setup_on_switch_agreed(const ev_view *view, const ev_head *head, const editorial_switch_agreed *event, ev_out *out);
 
 const chan_setup_state *chan_setup_read_owners(const ev_view *view);

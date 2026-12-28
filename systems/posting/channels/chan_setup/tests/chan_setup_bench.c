@@ -53,6 +53,8 @@ static const ev_kind_ref chan_bench_inputs[] = {
     {CHANNELS_CALL_ASKED, &call_asked_entry},
     {CHANNELS_SETUP_AUDITED, &channels_setup_audited_entry},
     {EDITORIAL_SWITCH_AGREED, &editorial_switch_agreed_entry},
+    {EDITORIAL_CHANNEL_SET, &editorial_channel_set_entry},
+    {EDITORIAL_CHANNEL_DESC, &editorial_channel_desc_entry},
     {POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry},
     {POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
     {POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},

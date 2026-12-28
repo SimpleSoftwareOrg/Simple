@@ -147,3 +147,20 @@ void chan_setup_on_switch_agreed(const ev_view *view, const ev_head *head, const
     run.facts.now_utc = head->time_us / 1000000;
     chan_setup_do_agreed(&run, event);
 }
+
+static void chan_setup_switch_off_with(const ev_view *view, ev_out *out, const channels_switch_set *off) {
+    const chan_sync_channel *sync = chan_sync_channel_of(chan_setup_read_sync(view), off->channel);
+    if (sync != NULL && sync->switch_on != 0u) (void)chan_setup_emit_switch_set(out, off);
+}
+
+void chan_setup_on_channel_set(const ev_view *view, const ev_head *head, const editorial_channel_set *event, ev_out *out) {
+    const channels_switch_set off = {.person = CHANNELS_SWITCH_BY_THE_SETTINGS, .channel = event->channel};
+    (void)head;
+    if (event->enabled == 0u || event->mode != EDITORIAL_MODE_API) chan_setup_switch_off_with(view, out, &off);
+}
+
+void chan_setup_on_channel_desc(const ev_view *view, const ev_head *head, const editorial_channel_desc *event, ev_out *out) {
+    const channels_switch_set off = {.person = CHANNELS_SWITCH_BY_THE_SETTINGS, .channel = event->channel};
+    (void)head;
+    if (event->enabled == 0u || event->mode != EDITORIAL_MODE_API) chan_setup_switch_off_with(view, out, &off);
+}

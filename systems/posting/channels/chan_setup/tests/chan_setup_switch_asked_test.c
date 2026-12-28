@@ -115,6 +115,30 @@ static void t_agreed_switches_on_for_the_person_who_asked(ctest_t *test) {
     chan_setup_audit_expect_code(test, &asked_bench, 1u, 0u);
 }
 
+static uint32_t asked_after_settings(ctest_t *test, uint8_t mode, uint8_t enabled) {
+    unsigned char set_room[sizeof(editorial_channel_set) + 1] = {0};
+    const editorial_channel_set set = {.channel = 1u, .mode = mode, .enabled = enabled, .lang_count = 1u, .name_bytes = 1u};
+    const editorial_channel_desc desc = {.channel = 1u, .mode = mode, .enabled = enabled};
+    chan_setup_bench_ev spec = {.kind = EDITORIAL_CHANNEL_SET, .len = sizeof set_room, .payload = set_room, .time_us = 300};
+    uint32_t count;
+    memcpy(set_room, &set, sizeof set);
+    set_room[sizeof set] = 'a';
+    CHECK_EQ_I64(test, chan_setup_bench_step(&asked_bench, &spec), EVTEST_OK);
+    count = chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET);
+    spec = (chan_setup_bench_ev){.kind = EDITORIAL_CHANNEL_DESC, .len = sizeof desc, .payload = &desc, .time_us = 300};
+    CHECK_EQ_I64(test, chan_setup_bench_step(&asked_bench, &spec), EVTEST_OK);
+    return count + chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET);
+}
+
+static void t_a_channel_that_is_disabled_is_switched_off_too(ctest_t *test) {
+    asked_open(test);
+    CHECK_EQ_U64(test, asked_after_settings(test, EDITORIAL_MODE_API, 0u), 0u);
+    chan_setup_bench_sync()->channels[0].switch_on = 1u;
+    CHECK_EQ_U64(test, asked_after_settings(test, EDITORIAL_MODE_API, 1u), 0u);
+    CHECK_EQ_U64(test, asked_after_settings(test, EDITORIAL_MODE_API, 0u), 2u);
+    CHECK_EQ_U64(test, asked_after_settings(test, 2u, 1u), 2u);
+}
+
 CTEST_SUITE("chan_setup_switch_asked",
             {"a_call_alone_switches_nothing_on", t_a_call_alone_switches_nothing_on},
             {"code_and_line_are_carried", t_code_and_line_are_carried},
@@ -122,4 +146,5 @@ CTEST_SUITE("chan_setup_switch_asked",
             {"wrong_code_and_line_are_refused", t_wrong_code_and_line_are_refused},
             {"agreed_looks_at_the_channel_again", t_agreed_looks_at_the_channel_again},
             {"agreed_looks_at_the_right_again", t_agreed_looks_at_the_right_again},
-            {"agreed_switches_on_for_the_person_who_asked", t_agreed_switches_on_for_the_person_who_asked})
+            {"agreed_switches_on_for_the_person_who_asked", t_agreed_switches_on_for_the_person_who_asked},
+            {"a_channel_that_is_disabled_is_switched_off_too", t_a_channel_that_is_disabled_is_switched_off_too})

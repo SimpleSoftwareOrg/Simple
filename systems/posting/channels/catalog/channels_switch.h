@@ -12,6 +12,8 @@ enum {
     CHANNELS_SWITCH_CODE_BYTES = 16
 };
 
+static const uint32_t CHANNELS_SWITCH_BY_THE_SETTINGS = UINT32_MAX;
+
 typedef struct channels_switch_asked {
     uint64_t conn;
     uint32_t person;
