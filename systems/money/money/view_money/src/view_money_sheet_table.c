@@ -45,3 +45,29 @@ const rows_table view_money_sheet_night_table = {
     .column_count = sizeof night_columns / sizeof night_columns[0],
     .list_count = sizeof night_lists / sizeof night_lists[0],
 };
+
+static const rows_field tips_columns[] = {
+    {.name = "id", .shape = VIEW_MONEY_SHEET_ROW_NIGHT, .key = VIEW_MONEY_SHEET_KEY_ID,
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_PAY, .label = "Night"},
+    {.name = "day_words", .shape = VIEW_MONEY_SHEET_ROW_NIGHT, .key = VIEW_MONEY_SHEET_KEY_DAY,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Day"},
+    {.name = "name", .shape = VIEW_MONEY_SHEET_ROW_TIP, .key = VIEW_MONEY_SHEET_KEY_NAME,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Tips"},
+    {.name = "amount", .shape = VIEW_MONEY_SHEET_ROW_TIP, .key = VIEW_MONEY_SHEET_KEY_AMOUNT,
+     .kind = ROWS_COLUMN_MONEY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Amount"},
+    {.name = "text", .shape = VIEW_MONEY_SHEET_ROW_NOTE, .key = VIEW_MONEY_SHEET_KEY_TEXT,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Note"},
+};
+
+static const rows_list tips_lists[] = {
+    {.name = "tips", .shape = VIEW_MONEY_SHEET_ROW_TIP, .parent = VIEW_MONEY_SHEET_ROW_NIGHT},
+    {.name = "notes", .shape = VIEW_MONEY_SHEET_ROW_NOTE, .parent = VIEW_MONEY_SHEET_ROW_NIGHT},
+};
+
+const rows_table view_money_sheet_tips_table = {
+    .columns = tips_columns,
+    .lists = tips_lists,
+    .shape = VIEW_MONEY_SHEET_ROW_NIGHT,
+    .column_count = sizeof tips_columns / sizeof tips_columns[0],
+    .list_count = sizeof tips_lists / sizeof tips_lists[0],
+};

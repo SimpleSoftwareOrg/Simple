@@ -19,7 +19,7 @@ The pages of the club: what their blocks are built from.
 - `blocks/`, `standard/`: one source file for each block and each page, written by hand.
 - `tests/screens.list.held`: the second copy of the lock that the test compares with.
 - `tests/lockrules.*`: the reader and checker of the lock, used by the test only.
-- `screens_blocks.h`: the words of the blocks and the first arrangement of each page (`lib/view/screenblock`). `screens_blocks_test` proves that each
+- `screens/screens_blocks.h`: the words of the blocks and the first arrangement of each page (`lib/view/screenblock`). `screens_blocks_test` proves that each
   sheet is in its normal form and, laid out alone, gives exactly its own blocks, at most 12, with at most 12 reads.
 - `tests/invented/`: the invented club of the tests: people, words and family files.
 
@@ -54,7 +54,7 @@ source.
 | By hand | Written by `tools/screenblocks.py write`, never by hand |
 |---|---|
 | `blocks/<name>.json`, `standard/<page>.json` | new lines at the end of the lock and its held copy |
-| `gone.json`: renamed and removed blocks, when there are some | `screens_blocks_1.c`: words, settings and pages, the table `screens_blocks` |
+| `gone.json`: renamed and removed blocks, when there are some | `screens/screens_blocks_1.c`: words, settings and pages, the table `screens_blocks` |
 | | `face_blocks_<n>.c`, `face_blocks.h`: documents and sources of the blocks that have a document; none until the first one |
 
 `tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.

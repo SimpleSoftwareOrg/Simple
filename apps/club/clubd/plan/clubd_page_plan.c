@@ -8,6 +8,7 @@
 #include "apps/club/face/addresses.h"
 #include "apps/club/face/face_bar_words.h"
 #include "apps/club/face/reach/face_blocks_at.h"
+#include "apps/club/face/reach/face_costs.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/face_knowhow_words.h"
 #include "apps/club/face/face_money_words.h"
@@ -42,6 +43,7 @@ typedef struct plan_room {
     char night[WORDS_DATE_BYTES];
     char owners[BLOCKPAGE_OWNERS_BYTES];
     const char *alone;
+    const char *page;
     bool narrow;
     uint8_t reserved[7];
 } plan_room;
@@ -54,7 +56,7 @@ const pageblocks_rules clubd_plan_rules = {.addresses = club_addresses, .documen
 static const may_person plan_viewer = {.flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
 static const char *const plan_viewer_pages[] = {"tonight", "nights", "night", "shifts", "bar", "group",
                                                 "product", "knowhow", "article", "posts", "post", "menu"};
-const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES] = {"/nights", "/shifts", "/bar", "/knowhow", "/posts", "/night/{night}/money"};
+const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES] = {"/nights", "/shifts", "/bar", "/knowhow", "/posts", "/night/{night}/money", "costs"};
 
 static plan_bound plan_blocks[FACE_BLOCKS_ALL];
 static plan_bound plan_narrow[FACE_BLOCKS_ALL];
@@ -62,6 +64,7 @@ static screenblock_drawn plan_narrow_drawn[FACE_BLOCKS_ALL];
 static screenblock_drawn plan_pressed_drawn[FACE_BLOCKS_ALL];
 static plan_room plan_now;
 static uint64_t plan_off_pages;
+static bool plan_off_costs;
 
 static bool plan_named(const char *name, const char *wanted) {
     return strcmp(name, wanted) == 0;
@@ -72,7 +75,7 @@ static uint64_t plan_off_seed(uint64_t off_bits) {
     for (uint32_t bit = 0; bit < CLUBD_PLAN_OFF_NAMES; bit++) {
         if ((off_bits & (UINT64_C(1) << bit)) == 0) continue;
         for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
-            if (plan_named(club_addresses[index].pattern, clubd_plan_off_names[bit])) closed |= UINT64_C(1) << index;
+            if (clubd_page_closes(clubd_plan_off_names[bit], &club_addresses[index])) closed |= UINT64_C(1) << index;
         }
     }
     return closed;
@@ -96,6 +99,11 @@ void clubd_plan_off_set(uint64_t off_bits) {
         }
     }
     plan_off_pages = closed;
+    plan_off_costs = (off_bits >> (CLUBD_PLAN_OFF_NAMES - 1) & 1) != 0;
+}
+
+bool clubd_plan_costs_off(void) {
+    return plan_off_costs;
 }
 
 bool clubd_plan_page_off(const char *page) {
@@ -200,15 +208,6 @@ core_str_t clubd_plan_name(core_str_t address) {
     return core_str_from_cstr(found.row->name);
 }
 
-bool clubd_plan_shows_tonight(core_str_t address) {
-    return core_str_eq(clubd_plan_name(address), core_str_from_cstr("tonight"));
-}
-
-bool clubd_plan_shows_posts(core_str_t address) {
-    core_str_t name = clubd_plan_name(address);
-    return core_str_eq(name, core_str_from_cstr("posts")) || core_str_eq(name, core_str_from_cstr("post"));
-}
-
 static bool plan_sees(const void *person, const screenblock_need *need) {
     const may_person *asker = person;
     if (asker == NULL || (asker->flags & MAY_IS_ACTIVE) == 0) return false;
@@ -238,8 +237,7 @@ static bool plan_everybody(const void *person, const screenblock_need *need) {
 }
 
 static bool plan_lay(screenmerge_asker asker, const char *page) {
-    screenmerge_input input = {.table = &screens_blocks, .page = plan_page_of(page), .club_sheet = {"", 0}, .sheet_max = PLAN_SHEET_BYTES,
-                               .asker = asker};
+    screenmerge_input input = {.table = &screens_blocks, .page = plan_page_of(page), .club_sheet = {"", 0}, .sheet_max = PLAN_SHEET_BYTES, .asker = asker};
     return input.page != NULL && screenmerge_lay(&plan_now.laid, &input, &plan_now.merge);
 }
 
@@ -401,8 +399,8 @@ static core_str_t plan_key(uint32_t place, uint16_t number) {
     return core_buf_str(&key);
 }
 
-static const char *plan_alone(const char *page) {
-    if (plan_named(page, "money_night")) return "night_money";
+static const char *plan_alone(const char *page, bool costs) {
+    if (plan_named(page, "money_night")) return costs ? "" : "night_money";
     if (plan_named(page, "nights")) return "coming";
     return plan_named(page, "shifts") ? "my_shifts" : "";
 }
@@ -431,7 +429,7 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     pageblocks_block *block = &plan->blocks[place];
     *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .card = laid->row->card, .beside = laid->row->beside};
     block->key = plan_key(place, laid->row->number);
-    block->title = core_str_from_cstr(laid->row->title);
+    block->title = core_str_from_cstr(face_costs_title(plan_now.page, laid->row->name, laid->row->title, facts->costs));
     if (laid->row->leads[0] != NULL) block->leads[0] = core_str_from_cstr(laid->row->leads[0]);
     if (laid->row->leads[1] != NULL) block->leads[1] = core_str_from_cstr(laid->row->leads[1]);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
@@ -449,7 +447,8 @@ static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *per
     bool outside = plan_links(facts, person, &plan->page);
     for (uint32_t index = 0; index < plan_now.laid.count; index++) {
         const screenmerge_block *laid = &plan_now.laid.blocks[index];
-        if ((outside || !plan_named(laid->row->name, "links")) && (!facts->viewer || face_viewer_gets(laid->row->name))) plan_put_block(plan, laid, facts);
+        if ((outside || !plan_named(laid->row->name, "links")) && (!facts->viewer || face_viewer_gets(laid->row->name)) &&
+            face_costs_keeps(plan_now.page, laid->row->name, facts->costs)) plan_put_block(plan, laid, facts);
     }
 }
 
@@ -484,7 +483,8 @@ pageblocks_found clubd_plan_page(const clubd_plan_facts *facts, const pageaddres
     if (!plan_lay((screenmerge_asker){.person = person, .sees = plan_sees}, address->row->name)) return PAGEBLOCKS_NO_PAGE;
     plan_head(facts, address, ask, &plan->page);
     plan->page.title = plan_title(facts, address, ask, day);
-    plan_now.alone = plan_alone(address->row->name);
+    plan_now.page = address->row->name;
+    plan_now.alone = plan_alone(plan_now.page, facts->costs);
     plan_put_blocks(facts, person, plan);
     plan_put_values(address, plan);
     return PAGEBLOCKS_PAGE;

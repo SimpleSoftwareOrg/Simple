@@ -59,3 +59,9 @@ source money 42 money.night_bar
 block money 43 night_door
 source money 43 money.night_door
 page money 41 money_night
+block money 44 night_costs
+source money 44 money.night_costs
+block money 45 night_left
+block money 46 night_tips
+source money 45 money.night_tips
+page money 42 sold_night
