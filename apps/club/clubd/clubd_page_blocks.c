@@ -86,11 +86,24 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     clubd_press_ports(world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
-    desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena, clubd_page_press_on(CLUBD_PRESS_KNOWHOW));
+    desk->bound = clubd_plan_unbound(desk->arena, sizeof desk->arena, clubd_page_press_on(CLUBD_PRESS_KNOWHOW)) == NULL;
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
         desk->seats[place].turn = SEAT_FREE;
         desk->bound = pageblocks_open(&desk->seats[place].look, desk->arena, sizeof desk->arena) && desk->bound;
     }
+}
+
+bool clubd_blocks_check(size_t room, char *problem, uint32_t capacity) {
+    size_t bytes = room < sizeof blocks_place.arena ? room : sizeof blocks_place.arena;
+    const char *name = clubd_plan_unbound(blocks_place.arena, bytes, true);
+    core_buf_t line;
+    if (name == NULL) name = clubd_plan_unbound(blocks_place.arena, bytes, false);
+    if (name == NULL) return true;
+    if (!core_buf_init(&line, problem, capacity)) return false;
+    core_buf_put_str(&line, core_str_from_cstr("the page's block "));
+    core_buf_put_str(&line, core_str_from_cstr(name));
+    core_buf_put_str(&line, core_str_from_cstr(" does not fit what it reads"));
+    return false;
 }
 
 static bool blocks_owned(void *context) {
@@ -358,27 +371,26 @@ bool clubd_blocks_free(void) {
     return true;
 }
 
-static bool blocks_read_switch(core_str_t line, uint64_t *bits, char *bad, bool is_off) {
-    pageswitch_result result;
-    const char *const *names = is_off ? clubd_plan_off_names : blocks_press_names;
-    size_t count = is_off ? CLUBD_PLAN_OFF_NAMES : CLUBD_PRESS_COUNT;
-    if (pageswitch_read(line, names, count, &result)) {
-        *bits = result.bits;
-        return true;
-    }
-    memcpy(bad, result.bad, result.bad_len);
-    bad[result.bad_len] = '\0';
+static bool blocks_switch_said(const pageswitch_result *result, uint64_t *bits, char *bad) {
+    *bits = result->bits;
+    if (result->understood) return true;
+    memcpy(bad, result->bad, result->bad_len);
+    bad[result->bad_len] = '\0';
     return false;
 }
 
 static bool blocks_read_off(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
+    pageswitch_result result;
     if (bad == NULL || bad_cap <= PAGESWITCH_BAD_BYTES) return false;
-    return blocks_read_switch(line, bits, bad, true);
+    (void)pageswitch_read_known(line, clubd_plan_off_names, CLUBD_PLAN_OFF_NAMES, &result);
+    return blocks_switch_said(&result, bits, bad);
 }
 
 static bool blocks_read_press(core_str_t line, uint64_t *bits, char *bad, size_t bad_cap) {
+    pageswitch_result result;
     if (bad == NULL || bad_cap <= PAGESWITCH_BAD_BYTES) return false;
-    return blocks_read_switch(line, bits, bad, false);
+    (void)pageswitch_read(line, blocks_press_names, CLUBD_PRESS_COUNT, &result);
+    return blocks_switch_said(&result, bits, bad);
 }
 
 bool clubd_page_press_on(clubd_press_family family) {

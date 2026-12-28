@@ -27,7 +27,7 @@ The book of presses (`lib/mod/press`) already keeps what is needed: the end, the
 
 What the page may be called is a property of the button in its block, off unless set: `"named": true` keeps the title of the page, `"kind": "The case you had open"` keeps these fixed words. `tools/screenblocks.py` refuses a button with neither, and `named` on anything but an article, so no name of a case, a guest, a person or a post and no sum of money gets into the browser's store. Without either the script itself says `The page you had open`.
 
-What a person sees: at once `Not known yet. Asking again.`, or `Still at work. Wait a moment.` while the server has the press open; then the end, or after two minutes `Not known whether it was done. Look at the page.` On another page the notice says which page it was and leads there. `tests/club_js_was_test.mjs` holds this.
+What a person sees: at once `Not known yet. Asking again.`, or `Still at work. Wait a moment.` while the server has the press open; then the end, or after two minutes `Not known whether it was done. Look at the page.` On another page the notice says which page it was and leads there, with `OK` beside `Open`. On the page itself, and only for a press that is harmless twice (`HARMLESS` in `club.js`, today `knowhow.read`), it says `If the button is still here, press it again.` instead; when such a second press worked, the open note of the first goes. A press that counts twice, such as an approval, never ends another note. `tests/club_js_was_test.mjs` holds this.
 
 `posting` does not go into `PAGE_PRESS` on a server that real people use until the same was tried with a post in a real browser: answer lost, page left, pressed twice.
 
