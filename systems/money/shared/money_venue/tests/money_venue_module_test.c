@@ -31,7 +31,7 @@ static void t_the_module_folds_the_fifteen_foreign_facts_in_order(ctest_t *test)
         MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN};
     const ev_selector *selector = &money_venue_module.selectors[0];
     CHECK_EQ_U64(test, selector->fold_count, BENCH_FACT_COUNT + 1);
-    CHECK_EQ_U64(test, selector->folds[BENCH_FACT_COUNT].kind, MONEY_FOREIGN_PEOPLE_OWNERS_SEEDED);
+    CHECK_EQ_U64(test, selector->folds[BENCH_FACT_COUNT].kind, MONEY_OWNERS_SET);
     for (uint32_t index = 0; index < BENCH_FACT_COUNT && index < selector->fold_count; index++) {
         CHECK_EQ_U64(test, selector->folds[index].kind, kinds[index]);
         CHECK_EQ_U64(test, selector->folds[index].least, selector->folds[index].entry->fixed_bytes);

@@ -248,6 +248,7 @@ static const ev_kind_ref money_inputs[MONEY_INPUT_COUNT] = {
     {BANK_CLOCK_TICK, &clock_tick_entry},
     {INVOICES_CLOCK_TICK, &clock_tick_entry},
     {BOOKS_CLOCK_TICK, &clock_tick_entry},
+    {MONEY_OWNERS_SET, &money_owners_set_entry},
 };
 
 static const ev_kind_ref money_outlets[] = {

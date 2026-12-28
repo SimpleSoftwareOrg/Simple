@@ -7,6 +7,7 @@
 
 #include "lib/base/core/str.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "systems/money/money/catalog/money_catalog.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
@@ -27,7 +28,7 @@ enum {
     MONEY_VENUE_RANGE_CAP = 64,
     MONEY_VENUE_NO_PAY = -1,
     MONEY_VENUE_NOT_FOUND = 0xFFFF,
-    MONEY_VENUE_STATE_BYTES = 323896
+    MONEY_VENUE_STATE_BYTES = 323888
 };
 
 enum { MONEY_VENUE_FROM_DEFAULTS = 0, MONEY_VENUE_ADDED = 1, MONEY_VENUE_KEPT = 2 };
@@ -121,12 +122,11 @@ typedef struct money_venue_roster {
 } money_venue_roster;
 
 typedef struct money_venue_owners {
-    uint64_t source;
     uint8_t held;
     uint8_t count;
-    uint8_t length[PEOPLE_OWNERS_MAX];
+    uint8_t length[MONEY_OWNERS_MAX];
     uint8_t reserved[2];
-    char email[PEOPLE_OWNERS_MAX][PEOPLE_EMAIL_MAX];
+    char email[MONEY_OWNERS_MAX][MONEY_OWNER_EMAIL_MAX];
 } money_venue_owners;
 
 typedef struct money_venue_venue {
@@ -151,8 +151,8 @@ _Static_assert(sizeof(money_venue_defaults) == 104, "a series default set is 104
 _Static_assert(sizeof(money_venue_row) == 16, "a shift row is 16 bytes");
 _Static_assert(sizeof(money_venue_held) == 296, "an event entry is 296 bytes");
 _Static_assert(sizeof(money_venue_roster) == 216080, "the roster part is 216,080 bytes");
-_Static_assert(sizeof(money_venue_owners) == 272, "the owners part is 272 bytes");
-_Static_assert(sizeof(money_venue_venue) == MONEY_VENUE_STATE_BYTES, "the selector is 323,896 bytes");
+_Static_assert(sizeof(money_venue_owners) == 264, "the owners part is 264 bytes");
+_Static_assert(sizeof(money_venue_venue) == MONEY_VENUE_STATE_BYTES, "the selector is 323,888 bytes");
 _Static_assert(sizeof(money_venue_state) == MONEY_VENUE_STATE_BYTES, "the module state is the selector");
 _Static_assert(MONEY_VENUE_LINES_CAP == STAFF_LINES_MAX, "the lines of a set are the catalog's");
 

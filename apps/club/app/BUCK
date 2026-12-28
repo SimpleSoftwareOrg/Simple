@@ -1553,7 +1553,7 @@ c_test(
 c_test(
     name = "club_money_owners_test",
     srcs = ["tests/club_money_owners_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
-    deps = [":life_kit", ":sim_kit", "//systems/money/foreign:foreign"],
+    deps = [":life_kit", ":sim_kit", "//systems/money/money/catalog:catalog"],
 )
 
 c_test(

@@ -20,7 +20,6 @@ static const ev_entry *const money_foreign_entries[] = {
     &notify_raise_entry,
     &notify_opened_entry,
     &notify_rejected_entry,
-    &people_owners_seeded_entry,
 };
 
 const ev_catalog money_foreign = {

@@ -83,7 +83,6 @@ static const club_wanted wanted_routes[CLUB_ROUTES] = {
     {CLUB_VENUE, PEOPLE_NAMED, CLUB_MONEY, MONEY_FOREIGN_PEOPLE_NAMED, &people_named_entry},
     {CLUB_VENUE, PEOPLE_EMAIL_SET, CLUB_MONEY, MONEY_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
     {CLUB_VENUE, PEOPLE_REMOVED, CLUB_MONEY, MONEY_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
-    {CLUB_VENUE, PEOPLE_OWNERS_SEEDED, CLUB_MONEY, MONEY_FOREIGN_PEOPLE_OWNERS_SEEDED, &people_owners_seeded_entry},
     {CLUB_VENUE, STAFF_SHIFTS_POSITION_SET, CLUB_MONEY, MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &staff_shifts_position_set_entry},
     {CLUB_VENUE, STAFF_SHIFTS_DEFAULTS_SET, CLUB_MONEY, MONEY_FOREIGN_STAFF_SHIFTS_DEFAULTS_SET, &staff_shifts_defaults_set_entry},
     {CLUB_VENUE, STAFF_SHIFTS_ROW_SET, CLUB_MONEY, MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &staff_shifts_row_set_entry},
@@ -273,7 +272,7 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
     HEARD, HEARD, HEARD, HEARD, HEARD, FINE, FINE, FINE,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
-    LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
+    LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
     LINK, LINK, LINK, LINK, LINK, LINK, LINK, LINK,
@@ -300,7 +299,7 @@ static const evwire_finding removed_finding[CLUB_ROUTES] = {
 };
 
 static const uint16_t pair_routes[CLUB_SYSTEMS][CLUB_SYSTEMS] = {
-    {0, 15, 13, 18, 7, 13, 11, 5},
+    {0, 14, 13, 18, 7, 13, 11, 5},
     {2, 0, 21, 11, 5, 0, 0, 0},
     {16, 21, 0, 4, 7, 0, 0, 0},
     {5, 4, 5, 0, 4, 4, 2, 2},
@@ -323,14 +322,9 @@ static bool club_routes_is_posting_fact(const club_wanted *want) {
     return false;
 }
 
-static bool club_routes_is_read_whole(const club_wanted *want) {
-    if (want->from != CLUB_VENUE) return false;
-    if (want->into == CLUB_HOUSE || want->into == CLUB_INBOX) return true;
-    return want->into == CLUB_MONEY && want->entry == &people_owners_seeded_entry;
-}
-
 static bool takes_history(const club_wanted *want) {
-    if (club_routes_is_read_whole(want)) return true;
+    if (want->from == CLUB_VENUE && want->into == CLUB_HOUSE) return true;
+    if (want->from == CLUB_VENUE && want->into == CLUB_INBOX) return true;
     if (club_routes_is_posting_fact(want)) return true;
     if (want->from == CLUB_MONEY && want->into_kind == TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET) return want->into == CLUB_TRADE;
     return want->from == CLUB_VENUE && want->into == CLUB_TRADE;
