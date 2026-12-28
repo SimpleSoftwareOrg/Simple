@@ -14,7 +14,7 @@ typedef struct night_expected_col {
     const char *label;
 } night_expected_col;
 
-static const night_expected_col expected_cols[46] = {
+static const night_expected_col expected_cols[47] = {
     {1, ROWS_COLUMN_IDENTITY, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "id", "Number"},
     {1, ROWS_COLUMN_DAY, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "night", "Night"},
     {1, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "day_words", "Day"},
@@ -40,6 +40,7 @@ static const night_expected_col expected_cols[46] = {
     {5, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "time_words", "Time"},
     {16, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "title", "Event"},
     {16, ROWS_COLUMN_WORDS, ROWS_RANK_THING, ROWS_CLASS_OPEN, {0}, "time_words", "Time"},
+    {17, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "label", "Label"},
     {17, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "About"},
     {18, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "Line-up"},
     {19, ROWS_COLUMN_WORDS, ROWS_RANK_ALWAYS, ROWS_CLASS_OPEN, {0}, "text", "About"},
@@ -84,9 +85,9 @@ static bool table_has_all_ids(void) {
 static void t_table_is_sound_told_and_matches_literals(ctest_t *test) {
     CHECK(test, rows_table_sound(&night_table));
     CHECK(test, rows_table_told(&night_table));
-    CHECK_EQ_U64(test, night_table.column_count, 46);
+    CHECK_EQ_U64(test, night_table.column_count, 47);
     CHECK_EQ_U64(test, night_table.list_count, 20);
-    for (uint32_t index = 0; index < 46; index++) {
+    for (uint32_t index = 0; index < 47; index++) {
         CHECK(test, table_col_matches(&night_table.columns[index], &expected_cols[index]));
     }
     CHECK(test, table_has_all_ids());
@@ -110,6 +111,7 @@ static void table_fill_marked_cal(rows *builder, const void *subject) {
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("tk-mark"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_NAME, core_str_from_cstr("ShownTicket"));
     rows_cents_data(builder, CALENDAR_VIEW_KEY_PRICE, 987654);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_PRICE_WORDS, core_str_from_cstr("ShownPrice"));
 }
 
 static void table_fill_marked_shifts(rows *builder, const void *subject) {
@@ -139,7 +141,7 @@ static bool table_run_marked(void) {
     if (!rows_collect(&shift_reply, table_shifts.place, sizeof table_shifts.place, &table_shifts.bytes)) return false;
     if (!night_kit_open_cal(&table_cal, &cal_data) || !night_kit_open_shifts(&table_shifts, &shift_data)) return false;
     night_ask ask = {.calendar = &cal_data, .shifts = &shift_data, .calendar_state = NIGHT_READ,
-                     .shifts_state = NIGHT_READ, .one_night = true};
+                     .shifts_state = NIGHT_READ, .one_night = false};
     return night_kit_run_join(&ask, &table_out) && night_kit_check_sound(&table_out);
 }
 
@@ -170,10 +172,48 @@ static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
         CHECK(test, !table_has_u64_le(&table_out, marks[index]));
     }
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownTitle"));
-    CHECK(test, night_kit_bytes_contain(&table_out, "ShownTicket"));
+    CHECK(test, night_kit_bytes_contain(&table_out, "ShownTicket") && night_kit_bytes_contain(&table_out, "ShownPrice"));
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownWork"));
+}
+
+static void table_check_bytes(ctest_t *test, const char *said, const char *wanted) {
+    size_t same = 0;
+    while (said[same] != '\0' && said[same] == wanted[same]) same++;
+    CHECK_EQ_STR(test, said + same, wanted + same);
+}
+
+static void t_tonight_keeps_every_byte(ctest_t *test) {
+    static const char expected[] =
+        "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":1,"
+        "\"earlier\":\"night:2026-12-03\",\"later\":\"night:2026-12-05\","
+        "\"earlier_words\":\"Thu 3 Dec\",\"later_words\":\"Sat 5 Dec\","
+        "\"calm\":[],\"troubles\":[],\"before\":[],"
+        "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
+        "\"to\":\"event:e1000000-0000-0000-0000-000000000001\","
+        "\"head\":[],\"facts\":[],\"miss\":[],\"about\":[],\"tickets\":[],\"notes\":[],\"state_rows\":[],"
+        "\"mine\":[],\"mine_notes\":[]}],"
+        "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],"
+        "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
+        "\"when\":\"Friday 4 December, 22:00 to 06:00\",\"title\":\"Velvet\",\"opens\":\"Opens in 10 h\"}],"
+        "\"lines\":[{\"text\":\"You: barman, 22:00 to 06:00.\"}]}]}]";
+    night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Velvet", 1, 0, {0}};
+    night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
+    rows_data cal_data;
+    rows_data shift_data;
+    night_kit_reset();
+    night_kit_add_event(&event);
+    night_kit_add_shift(&shift);
+    CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &table_cal));
+    CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &table_shifts));
+    CHECK(test, night_kit_open_cal(&table_cal, &cal_data) && night_kit_open_shifts(&table_shifts, &shift_data));
+    night_ask ask = {.calendar = &cal_data, .shifts = &shift_data, .calendar_state = NIGHT_READ,
+                     .shifts_state = NIGHT_READ, .has_lead_now = true,
+                     .lead_now_utc = night_kit_local("2026-12-04 12:00:00")};
+    CHECK(test, night_kit_run_join(&ask, &table_out) && night_kit_check_sound(&table_out));
+    table_check_bytes(test, night_kit_to_json(&table_out), expected);
 }
 
 CTEST_SUITE("night_table",
             {"table_sound_told_and_literals", t_table_is_sound_told_and_matches_literals},
-            {"dropped_source_cells_nowhere", t_dropped_source_cells_are_nowhere_in_bytes})
+            {"dropped_source_cells_nowhere", t_dropped_source_cells_are_nowhere_in_bytes},
+            {"tonight_keeps_every_byte", t_tonight_keeps_every_byte})

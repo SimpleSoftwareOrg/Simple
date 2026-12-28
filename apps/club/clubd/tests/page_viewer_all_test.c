@@ -124,16 +124,12 @@ static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
      "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.to "
      "b1.night.rows.lead.open_rows.when b1.night.rows.lead.open_rows.title "
-     "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b6._title "
-     "b6.nights.rows.end_words b6.nights.rows.day_short b6.nights.rows.title_short b6.nights.rows.id b6.nights.rows.to "
-     "b6.nights.more.id b6.nights.more.words b6.nights.more.next.id b6.nights.more.next.list "
-     "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
+     "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b10.waits.none.text b9._title b9.shifts.none.text"}, {"/nights",
      "_.title _.as_of _.again nav.route b8.month.rows.id b8.month.rows.headline b8.month.rows.today b8.month.rows.chosen "
      "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
      "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
-     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
-     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b2.night.rows.sides.id b2.night.rows.sides.to "
-     "b2.night.rows.sides.text b41._title "
+     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id "
+     "b2.night.rows.events.head_first.time_words b2.night.rows.ways.id b41._title "
      "b41.money.rows.notes.text"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
@@ -149,7 +145,7 @@ static const all_page all_bar[] = {{"/bar",
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
      "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
-     "_.title _.as_of _.again _.quiet.text nav.route b26.reading.none.text b25._title b25.articles.rows.id "
+     "_.title _.as_of _.again nav.route b26.reading.none.text b25._title b25.articles.rows.id "
      "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.line_words"}};
 static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
     "b27.article.rows.notes.words b27.article.rows.text_card.id b27.article.rows.text_card.text.words";
@@ -177,8 +173,7 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.calm.text b2.night.rows.sides.id "
-     "b2.night.rows.sides.to b2.night.rows.sides.text b41._title "
+     "_.title _.later _.later_said _.as_of _.again nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
      "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
 
 static bool all_says_no_pay(void) {
@@ -317,17 +312,19 @@ static bool all_open(const char *name) {
 
 static const all_page all_drawn[] = {
     {"/",
-     "tonight: id text id text id title time_words id text id title time_words text id name price_words "
-     "text id text text id id id when title opens to text; my_shifts: id id title "
-     "day_words time_words position to text id day_words time_words position text; next_nights: id to day_short title_short end_words; "},
+     "tonight: id text id text id title time_words id text id title time_words label text "
+     "id text id text text id id id when title opens to text; waits: id id text to; "
+     "next_shift: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/nights",
      "month: id headline today chosen empty_words id day text time state to id text id text id text day time to; "
      "earlier_nights: id to day_short title_short end_words; "},
     {"/night/2027-01-16",
-     "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id id to text; night_money: amount text name amount text name amount text open words; "},
+     "night_plan: id text id text id title time_words text id text id time_words title time_words text "
+     "heading text heading text heading name price_words text id; "
+     "night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
-     "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
+     "my_shifts: id id title day_words time_words position to text id id id title day_words "
+     "time_words position to id day_words time_words position text text; "},
     {"/bar",
      "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",

@@ -98,9 +98,9 @@ static void t_a_worker_walks_through_the_pages_and_back(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get("/", "page02"), 200);
     CHECK_EQ_STR(test, flow_missing("/club.js\"", ""), "");
     CHECK_EQ_STR(test, flow_go(phone, "/"), "new");
-    CHECK_EQ_STR(test, flow_missing("Masks and Mirrors", "Velvet Saturday"), "");
+    CHECK_EQ_STR(test, flow_missing("Masks and Mirrors", ""), "");
     CHECK(test, !page_kit_says("Signed in as"));
-    CHECK_EQ_STR(test, flow_missing("\"_go./nights\"", "\"/night/2027-01-16\""), "");
+    CHECK_EQ_STR(test, flow_missing("\"_go./nights\"", ""), "");
     CHECK_EQ_STR(test, flow_go(phone, "/nights"), "new");
     CHECK_EQ_STR(test, flow_missing("Red Thread", "\"/night/2027-01-16\""), "");
     CHECK_EQ_STR(test, flow_go(phone, "/night/2027-01-16"), "over");

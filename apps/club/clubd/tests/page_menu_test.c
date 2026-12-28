@@ -52,18 +52,18 @@ static const char *const MENU_STAFF[MENU_TOKENS] = {"page02", "page04"};
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "9c831a4aef7590f9 54f7f51cf7500c01");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "37a3a7e95eb73877 18a24b3a6b58606a");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "dcfa378a68eb0d9f 91c0c577d1bc6ead");
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "b6948386c5a153c9 5a5a49e15b11ecb7");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "ade37c9184512f51 1698476e5b25e5bc");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "74156a082445d3bd ffcbf0ba56c36377");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "1628302c3f02c964 cd05728e94726334");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "5fdcb36781bdaaa1 f284daba8841e752");
     CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "2701678782d88073 93e239d72d02ce7e");
 }
 
 static void t_the_pages_of_an_owner_have_one_more_entry_when_wide(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "be4c39ee92144892 aad679ebc32c2506");
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "398db15ab7970fd7 54cdb772a1086d37");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "5465b9669cecdf1d c632b924e439756b");
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "b949ba979c180a4c ce790e202da484b4");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "f6c63f3ecc7948f3 147a9637885f3f3c");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "de7150bf71f1ba2b 17eeb3a665f8f326");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "dd03554ba37b6434 5aee87ec0e0680fa");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "10f19e8c03dd4968 c5fa4ec37078b83d");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {

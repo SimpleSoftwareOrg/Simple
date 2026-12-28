@@ -61,10 +61,20 @@ static void fuzz_fill_cal(rows *builder, const void *subject) {
         fuzz_put_token(builder, CALENDAR_VIEW_KEY_NIGHT, (uint8_t)(fuzz_byte(&fuzz_state) % 6));
     }
     for (uint8_t index = 0; index < events; index++) {
+        uint8_t tickets = (uint8_t)(fuzz_byte(&fuzz_state) % 4);
         rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
         fuzz_put_token(builder, CALENDAR_VIEW_KEY_ROW, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         fuzz_put_token(builder, CALENDAR_VIEW_KEY_TITLE, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
         fuzz_put_token(builder, CALENDAR_VIEW_KEY_OVER, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_LINE_UP, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_DRESS, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        fuzz_put_token(builder, CALENDAR_VIEW_KEY_BEGINNING, (uint8_t)(fuzz_byte(&fuzz_state) % 5));
+        for (uint8_t ticket = 0; ticket < tickets; ticket++) {
+            rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_TICKET);
+            fuzz_put_token(builder, CALENDAR_VIEW_KEY_ROW, (uint8_t)(fuzz_byte(&fuzz_state) % 4));
+            fuzz_put_token(builder, CALENDAR_VIEW_KEY_NAME, (uint8_t)(fuzz_byte(&fuzz_state) % 4));
+            fuzz_put_token(builder, CALENDAR_VIEW_KEY_PRICE_WORDS, (uint8_t)(fuzz_byte(&fuzz_state) % 4));
+        }
     }
     rows_rest(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT, fuzz_byte(&fuzz_state) % 3);
 }
@@ -143,7 +153,8 @@ static void fuzz_verify_out(uint32_t bytes, bool one_night) {
     rows_place root = {0};
     rows_place found = {0};
     uint32_t outer = 0;
-    fuzz_require(rows_data_open(&data, fuzz_out, bytes, &night_plan_table));
+    const rows_table *table = one_night ? &night_plan_table : &night_table;
+    fuzz_require(rows_data_open(&data, fuzz_out, bytes, table));
     fuzz_require(!rows_data_unnamed(&data, &found));
     while (rows_data_next(&data, &root)) {
         outer += 1;

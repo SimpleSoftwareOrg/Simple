@@ -176,3 +176,7 @@ the sentence says how many are not shown and how to ask for all of them.
 - `content` may be NULL; every event then has the note that the website's texts have not arrived. False for a missing pointer or a night
   outside 0 to 84005. Every column is of the open class; the long text and the pictures are in none.
 - In `tickets`, `price_words` names `price` with `words_of`, so a list shows the price words once instead of repeating the value.
+
+`calendar_view_night_around_page` performs one walk over the sorted calendar events (`CALENDAR_VIEW_EVENTS_CAP`) using the same day, public-status,
+neighbour and title functions as `calendar_view_night_collect`, returning the title of the first event written by `calendar.night` (public before
+other), the event count of the night, and the nearest earlier/later nights (within 62) with a public event.

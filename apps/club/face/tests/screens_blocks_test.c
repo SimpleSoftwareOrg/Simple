@@ -34,6 +34,8 @@ static const sbt_block sbt_blocks[] = {
     {.name = "next_nights", .number = 6, .need = SCREENBLOCK_BASIC, .since = 18},
     {.name = "earlier_nights", .number = 7, .need = SCREENBLOCK_BASIC, .since = 19},
     {.name = "month", .number = 8, .need = SCREENBLOCK_BASIC, .since = 25, .self_titled = true},
+    {.name = "next_shift", .number = 9, .need = SCREENBLOCK_BASIC, .since = 26, .quiet = true},
+    {.name = "waits", .number = 10, .need = SCREENBLOCK_OWN, .since = 27, .self_titled = true, .quiet = true},
     {.name = "categories", .number = 21, .need = SCREENBLOCK_BASIC, .since = 6},
     {.name = "products", .number = 22, .need = SCREENBLOCK_BASIC, .since = 7, .self_titled = true},
     {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .since = 8, .self_titled = true},
@@ -120,7 +122,7 @@ static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
 }
 
 static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
-    CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight my_shifts next_nights");
+    CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight waits next_shift");
     CHECK_EQ_STR(test, sbt_blocks_of("nights"), "month earlier_nights");
     CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan night_money");
     CHECK_EQ_STR(test, sbt_blocks_of("money_night"), "night_left night_money night_costs night_tips night_bar night_door");
@@ -140,7 +142,7 @@ static void t_a_page_of_its_own_shows_more_than_the_first_page(ctest_t *test) {
     CHECK(test, sbt_lay(sbt_page_named("nights")) && strcmp(sbt_laid_names(), "month earlier_nights") == 0);
     CHECK(test, sbt_first_value_is("shifts", "days", "31"));
     CHECK(test, sbt_lay(sbt_page_named("tonight")));
-    CHECK(test, core_str_eq(g_sbt_page.blocks[1].values[0].text, core_str_from_cstr("14")));
+    CHECK_EQ_U64(test, g_sbt_page.blocks[1].value_count, 0);
     CHECK_EQ_U64(test, g_sbt_page.blocks[2].value_count, 0);
 }
 
@@ -151,13 +153,18 @@ static void t_only_the_page_with_tonight_begins_its_nights_after_it(ctest_t *tes
 
 static void t_a_saved_page_that_added_the_long_list_keeps_it(ctest_t *test) {
     CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming\nadded coming"));
-    CHECK_EQ_STR(test, sbt_laid_names(), "tonight my_shifts next_nights coming");
+    CHECK_EQ_STR(test, sbt_laid_names(), "tonight waits next_shift coming");
     CHECK(test, sbt_value_is(3, "rows", "5"));
 }
 
 static void t_a_saved_order_alone_gets_the_next_nights(ctest_t *test) {
     CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts coming"));
-    CHECK_EQ_STR(test, sbt_laid_names(), "tonight my_shifts next_nights");
+    CHECK_EQ_STR(test, sbt_laid_names(), "tonight waits next_shift");
+}
+
+static void t_an_arranged_page_keeps_its_blocks(ctest_t *test) {
+    CHECK(test, sbt_lay_saved("tonight", "order tonight my_shifts next_nights\nadded my_shifts next_nights"));
+    CHECK_EQ_STR(test, sbt_laid_names(), "tonight waits next_shift my_shifts next_nights");
 }
 
 static void t_no_page_has_more_than_twelve_blocks_and_twelve_reads(ctest_t *test) {
@@ -204,7 +211,7 @@ static bool sbt_among(const char *name, const char *const *names, size_t count) 
 }
 
 static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
-    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "articles", "categories", "till_changes",
+    static const char *const cards[] = {"tonight", "coming", "next_nights", "earlier_nights", "next_shift", "articles", "categories", "till_changes",
                                           "night_money", "night_door", "night_costs", "night_tips", "posts_waiting", "posts_planned", "posts_not_sent"};
     static const char *const besides[] = {"my_shifts", "night_bar", "night_costs", "night_tips"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
@@ -236,6 +243,7 @@ CTEST_SUITE("screens_blocks", {"every_sheet_is_in_its_normal_form", t_every_shee
             {"a_saved_page_that_added_the_long_list_keeps_it", t_a_saved_page_that_added_the_long_list_keeps_it},
             {"a_saved_order_alone_gets_the_next_nights",
              t_a_saved_order_alone_gets_the_next_nights},
+            {"an_arranged_page_keeps_its_blocks", t_an_arranged_page_keeps_its_blocks},
             {"no_page_has_more_than_twelve_blocks_and_twelve_reads", t_no_page_has_more_than_twelve_blocks_and_twelve_reads},
             {"every_block_is_sound_and_has_no_page_s_title", t_every_block_is_sound_and_has_no_page_s_title},
             {"who_sees_a_block_and_how_it_stands_is_the_approved_table", t_who_sees_a_block_and_how_it_stands_is_the_approved_table},

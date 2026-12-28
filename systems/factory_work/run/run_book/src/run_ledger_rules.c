@@ -10,7 +10,7 @@ static const uint64_t RUN_LEDGER_MIX = 1099511628211u;
 
 enum { RUN_LEDGER_SIGNAL_EXIT = 128, RUN_LEDGER_SIGNALS = 64 };
 
-enum { RUN_LEDGER_EXIT_NO_WAY = 69, RUN_LEDGER_EXIT_HOUR_FULL = 75, RUN_LEDGER_EXIT_NO_CONTAINER = 125 };
+enum { RUN_LEDGER_EXIT_NO_WAY = 69, RUN_LEDGER_EXIT_HOUR_FULL = 75, RUN_LEDGER_EXIT_WENT_SILENT = 77, RUN_LEDGER_EXIT_NO_CONTAINER = 125 };
 
 uint32_t run_ledger_index(const run_ledger_book *book, uint64_t run_id) {
     uint32_t used;
@@ -161,6 +161,10 @@ static bool exit_of_signal(const run_ledger_row *row) {
 
 static bool no_container(const run_ledger_row *row) {
     return row->cause == RUN_AGENT_CAUSE_EXIT && row->exit_code == RUN_LEDGER_EXIT_NO_CONTAINER;
+}
+
+bool run_ledger_went_silent(const run_ledger_row *row) {
+    return row != NULL && row->cause == RUN_AGENT_CAUSE_EXIT && row->exit_code == RUN_LEDGER_EXIT_WENT_SILENT;
 }
 
 static bool did_nothing(const run_ledger_row *row) {

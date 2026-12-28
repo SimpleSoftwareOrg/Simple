@@ -28,7 +28,7 @@ extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];
 void clubd_plan_off_set(uint64_t off_bits);
 bool clubd_plan_page_off(const char *page);
 bool clubd_plan_costs_off(void);
-bool clubd_plan_bind(unsigned char *bytes, size_t capacity, bool knowhow_pressed);
+const char *clubd_plan_unbound(unsigned char *bytes, size_t capacity, bool knowhow_pressed);
 core_str_t clubd_plan_name(core_str_t address);
 
 const may_person *clubd_plan_asker(const may_asking *asking);
