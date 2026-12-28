@@ -267,14 +267,14 @@ static void knowhow_read_test_a_look_is_asked_nothing(ctest_t *test) {
     read.looks = true;
     CHECK(test, knowhow_keep_article_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && bytes > 0u);
     CHECK(test, !knowhow_read_test_page_holds(bytes, "I have read"));
-    read.to_read = true;
+    read.to_read = KNOWHOW_KEEP_WANT_TO_READ;
     CHECK(test, knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes) && bytes == 0u);
     read.person = KNOWHOW_WORLD_OWNER;
     CHECK(test, !knowhow_keep_list_collect(&read, page_buf_one, sizeof page_buf_one, &bytes));
     CHECK(test, !knowhow_read_test_sees(read, 101));
 }
 
-static bool knowhow_read_test_end_is(uint32_t person, bool to_read, const char *want) {
+static bool knowhow_read_test_end_is(uint32_t person, knowhow_keep_want to_read, const char *want) {
     knowhow_keep_read read = knowhow_world_read(&page_world_full, person, 0, 10);
     rows_data data;
     rows_place place = {0};
@@ -296,14 +296,14 @@ static void knowhow_read_test_end_words(ctest_t *test) {
     knowhow_world_reset(&page_world_full);
     knowhow_keep_article *article = knowhow_world_add_article(&page_world_full, 401, KNOWHOW_ACCESS_STAFF, knowhow_world_time_us);
     knowhow_world_set_text(&page_world_full, &spec);
-    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, false, NULL));
+    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL, NULL));
     article->access = KNOWHOW_ACCESS_OWNERS;
-    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, false, "Owners only"));
+    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL, "Owners only"));
     article->marks.everyone = 1;
     article->marks.roles = KNOWHOW_ROLE_BAR | KNOWHOW_ROLE_DOOR;
     article->marks.positions = 1;
-    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, false, "Must read, owners only"));
-    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, true, "Owners only"));
+    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_ALL, "Must read, owners only"));
+    CHECK(test, knowhow_read_test_end_is(KNOWHOW_WORLD_OWNER, KNOWHOW_KEEP_WANT_TO_READ, "Owners only"));
 }
 
 CTEST_SUITE("knowhow_keep_read",

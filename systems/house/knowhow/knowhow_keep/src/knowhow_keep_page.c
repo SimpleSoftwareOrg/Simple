@@ -15,6 +15,8 @@ static const rows_field knowhow_keep_page_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Version"},
     {.name = "end_words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_END_WORDS, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Status"},
+    {.name = "line_words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE, .key = KNOWHOW_COLUMNS_KEY_LINE_WORDS, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Details"},
     {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_NOTE, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Note"},
     {.name = "words", .shape = KNOWHOW_COLUMNS_SHAPE_PAGE_LINE, .key = KNOWHOW_COLUMNS_KEY_WORDS, .kind = ROWS_COLUMN_WORDS,

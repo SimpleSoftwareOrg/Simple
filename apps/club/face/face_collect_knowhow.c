@@ -8,18 +8,19 @@ static knowhow_keep_read know_read(const face_day_from *from, const face_day_ask
                                .text = from->state(from->context, "knowhow.text", sizeof(knowhow_text)),
                                .receipts = from->state(from->context, "knowhow.receipts", sizeof(knowhow_receipts)),
                                .scratch = &from->scratch->knowhow,
+                               .now_utc = ask->now_utc,
                                .person = ask->person,
                                .looks = ask->viewer,
                                .may_press = ask->may_press && !ask->viewer,
                                .rows = (ask->rows < ROWS_PAGE_ROWS ? ask->rows : ROWS_PAGE_ROWS) & UINT8_MAX};
 }
 
-static bool know_to_read(const face_day_ask *ask, bool *to_read) {
+static bool know_to_read(const face_day_ask *ask, knowhow_keep_want *to_read) {
     const json_value_t *given = json_obj_get(ask->arguments, core_str_from_cstr("to_read"));
     int64_t value = 0;
     if (given == NULL) return true;
-    if (!json_get_i64(given, &value) || value < 0 || value > 1) return false;
-    *to_read = value == 1;
+    if (!json_get_i64(given, &value) || value < 0 || value > 2) return false;
+    *to_read = (knowhow_keep_want)value;
     return true;
 }
 

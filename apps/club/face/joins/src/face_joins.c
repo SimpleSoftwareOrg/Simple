@@ -42,3 +42,8 @@ void face_join_month(rows *builder, const void *subject) {
                      .past_state = join_month_state(joining, JOIN_PAST)};
     month_fill(builder, &ask);
 }
+
+void face_join_reading(rows *builder, const void *subject) {
+    const screenblock_joining *joining = subject;
+    if (joining->read[0]) reading_fill(builder, &joining->sources[0]);
+}

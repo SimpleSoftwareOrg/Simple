@@ -53,7 +53,8 @@ enum {
     KNOWHOW_COLUMNS_KEY_TAP = 25,
     KNOWHOW_COLUMNS_KEY_THING = 26,
     KNOWHOW_COLUMNS_KEY_SEEN = 27,
-    KNOWHOW_COLUMNS_KEY_WAITS = 28
+    KNOWHOW_COLUMNS_KEY_WAITS = 28,
+    KNOWHOW_COLUMNS_KEY_LINE_WORDS = 29
 };
 
 enum {
@@ -68,7 +69,8 @@ enum {
     KNOWHOW_COLUMNS_PAGE_LINES = 40,
     KNOWHOW_COLUMNS_PAGE_BYTES = 6000,
     KNOWHOW_COLUMNS_PIECE_MAX = 4095,
-    KNOWHOW_COLUMNS_PIECE_ROOM = 832
+    KNOWHOW_COLUMNS_PIECE_ROOM = 832,
+    KNOWHOW_COLUMNS_LINE_WORDS_BYTES = 120
 };
 
 typedef struct knowhow_columns_article {
@@ -79,6 +81,7 @@ typedef struct knowhow_columns_article {
     uint32_t version;
     uint32_t editor;
     int32_t changed_day;
+    int32_t today_day;
     uint8_t has_text;
     uint8_t owners_only;
     uint8_t checked;
@@ -90,7 +93,7 @@ typedef struct knowhow_columns_article {
     uint8_t bar;
     uint8_t door;
     uint8_t positions;
-    uint8_t reserved[5];
+    uint8_t reserved[1];
 } knowhow_columns_article;
 
 typedef struct knowhow_columns_hit {

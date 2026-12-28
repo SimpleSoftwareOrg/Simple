@@ -204,6 +204,7 @@ void knowhow_columns_put_page_row(rows *builder, const knowhow_columns_article *
     if (builder == NULL || article == NULL) return;
     knowhow_columns_page_cells(builder, article);
     knowhow_columns_page_end(builder, article, to_read);
+    knowhow_columns_put_line_words(builder, article);
     knowhow_columns_page_notes(builder, article);
     if (!to_read && knowhow_columns_page_unread(article)) knowhow_columns_page_note(builder, "Must read");
 }
