@@ -195,6 +195,7 @@ c_test(
 c_fuzz(
     name = "root_wiring_fuzz",
     srcs = ["tests/root_wiring_fuzz.c"],
+    corpus = glob(["tests/seeds/**"]),
     deps = [
         ":root",
         "//lib/mod/clock/catalog:catalog",
@@ -206,6 +207,7 @@ c_fuzz(
 c_fuzz(
     name = "root_args_fuzz",
     srcs = ["tests/root_args_fuzz.c"],
+    corpus = glob(["tests/seeds/**"]),
     deps = [
         ":root",
         "//lib/fmt/credfile:credfile",
