@@ -164,16 +164,7 @@ static void put_refused(rows *builder, const money_sales_shared_night *stored) {
     view_money_sheet_line_put(builder, VIEW_MONEY_SHEET_ROW_NOTE, &line);
 }
 
-static void put_notes(rows *builder, const income_night *night) {
-    int64_t start = eutime_night_start_utc(night->read->night, MONEY_SALES_SHARED_UTC_OFFSET_S);
-    bool terminal_known = money_bank_night_of(night->read->bank, night->read->night) != NULL;
-    if (from_receipts(night) || terminal_known) view_money_sheet_put_note(builder, "For the staff, not in the income.");
-    if (night->record == NULL) {
-        view_money_sheet_put_note(builder, night->read->now_utc < start ? "The night has not begun."
-                                                                   : "No income is known for this night.");
-    }
-    put_open_receipts(builder, night->stored);
-    put_refused(builder, night->stored);
+static void put_tip_gaps(rows *builder, const income_night *night, bool terminal_known) {
     if (from_receipts(night) && !terminal_known) {
         view_money_sheet_put_note(builder, "Tips on the card terminal are not known for this night.");
     }
@@ -182,40 +173,99 @@ static void put_notes(rows *builder, const income_night *night) {
     }
 }
 
+static void put_notes(rows *builder, const income_night *night) {
+    int64_t start = eutime_night_start_utc(night->read->night, MONEY_SALES_SHARED_UTC_OFFSET_S);
+    bool terminal_known = money_bank_night_of(night->read->bank, night->read->night) != NULL;
+    bool tips_here = !night->read->costs_page;
+    if (tips_here && (from_receipts(night) || terminal_known)) view_money_sheet_put_note(builder, "For the staff, not in the income.");
+    if (!tips_here && night->record != NULL) {
+        view_money_sheet_put_note(builder, still_open(night) ? "So far: more can come in." : settled_words(night));
+    }
+    if (night->record == NULL) {
+        view_money_sheet_put_note(builder, night->read->now_utc < start ? "The night has not begun."
+                                                                   : "No income is known for this night.");
+    }
+    put_open_receipts(builder, night->stored);
+    put_refused(builder, night->stored);
+    if (tips_here) put_tip_gaps(builder, night, terminal_known);
+}
+
+static void put_way(rows *builder, int32_t night, core_str_t thing, const char *words) {
+    char link[sizeof "money_night:" + WORDS_DATE_BYTES];
+    size_t length = thing.len;
+    memcpy(link, thing.ptr, length);
+    length += words_date_text(night, link + length, WORDS_DATE_BYTES);
+    rows_begin(builder, VIEW_MONEY_SHEET_ROW_MORE);
+    rows_text(builder, VIEW_MONEY_SHEET_KEY_ID, (core_str_t){link, length});
+    rows_text(builder, VIEW_MONEY_SHEET_KEY_OPEN, (core_str_t){link, length});
+    view_money_sheet_put_words(builder, VIEW_MONEY_SHEET_KEY_WORDS, words);
+}
+
 static void put_more(rows *builder, const income_night *night) {
     const view_money_sheet_read *read = night->read;
-    static const char thing[] = "money_night:";
-    char link[sizeof thing + WORDS_DATE_BYTES];
-    size_t length = sizeof thing - 1u;
+    bool apart = read->way_to_costs || read->costs_page;
+    if (read->way_to_costs) put_way(builder, read->night, core_str_from_cstr("money_night:"), "Costs and what is left");
     if (!read->lead || !from_receipts(night)) return;
-    memcpy(link, thing, length);
-    length += words_date_text(read->night, link + length, WORDS_DATE_BYTES);
-    rows_begin(builder, VIEW_MONEY_SHEET_ROW_MORE);
-    rows_text(builder, VIEW_MONEY_SHEET_KEY_ID, (core_str_t){link + sizeof thing - 1u, length - (sizeof thing - 1u)});
-    rows_text(builder, VIEW_MONEY_SHEET_KEY_OPEN, (core_str_t){link, length});
-    view_money_sheet_put_words(builder, VIEW_MONEY_SHEET_KEY_WORDS, "What was sold");
+    put_way(builder, read->night, core_str_from_cstr(apart ? "sold_night:" : "money_night:"), "What was sold");
+}
+
+static income_night night_of(const view_money_sheet_read *read) {
+    return (income_night){.read = read,
+                          .stored = money_sales_shared_night_of(read->sales, read->night),
+                          .record = record_of(read->sales, read->night)};
+}
+
+static void put_came_in(rows *builder, const income_night *night) {
+    if (night->record == NULL) return;
+    if (!night->read->costs_page) put_total(builder, night);
+    put_parts(builder, night->record);
+    if (!night->read->costs_page) return;
+    view_money_sheet_put_named(builder, VIEW_MONEY_SHEET_ROW_PART, "Came in, VAT included", income_of(night->record));
 }
 
 static void fill_income(rows *builder, const void *subject) {
     const view_money_sheet_read *read = subject;
-    income_night night = {.read = read,
-                          .stored = money_sales_shared_night_of(read->sales, read->night),
-                          .record = record_of(read->sales, read->night)};
+    income_night night = night_of(read);
     put_row(builder, read);
-    if (night.record != NULL) {
-        put_total(builder, &night);
-        put_parts(builder, night.record);
-    }
+    put_came_in(builder, &night);
     if (from_receipts(&night)) put_paid(builder, &night);
-    put_tips(builder, &night);
+    if (!read->costs_page) put_tips(builder, &night);
     put_notes(builder, &night);
     put_more(builder, &night);
 }
 
-bool view_money_sheet_night_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
-    rows_reply reply = {.fill = fill_income, .subject = read};
+static void fill_tips(rows *builder, const void *subject) {
+    const view_money_sheet_read *read = subject;
+    income_night night = night_of(read);
+    const money_bank_night *terminal = money_bank_night_of(read->bank, read->night);
+    put_row(builder, read);
+    if (from_receipts(&night)) view_money_sheet_put_named(builder, VIEW_MONEY_SHEET_ROW_TIP, "At the till", night.record->tip_cents);
+    if (terminal != NULL) {
+        view_money_sheet_put_named(builder, VIEW_MONEY_SHEET_ROW_TIP,
+                                   money_bank_night_final(read->bank, read->night) ? "On the card terminal" : "On the card terminal so far",
+                                   terminal->tip_cents);
+    }
+    if (from_receipts(&night) || terminal != NULL) view_money_sheet_put_note(builder, "Not in the income.");
+    put_tip_gaps(builder, &night, terminal != NULL);
+}
+
+static bool sheet_reads(const view_money_sheet_read *read) {
+    return read != NULL && read->sales != NULL && read->bank != NULL && read->night >= VIEW_MONEY_SHEET_NIGHT_MIN &&
+           read->night <= VIEW_MONEY_SHEET_NIGHT_MAX;
+}
+
+static bool sheet_collect(const view_money_sheet_read *read, rows_fill_fn fill, unsigned char *place, uint32_t capacity,
+                          uint32_t *bytes) {
+    rows_reply reply = {.fill = fill, .subject = read};
     if (bytes != NULL) *bytes = 0;
-    if (read == NULL || read->sales == NULL || read->bank == NULL || read->night < VIEW_MONEY_SHEET_NIGHT_MIN ||
-        read->night > VIEW_MONEY_SHEET_NIGHT_MAX) return false;
+    if (!sheet_reads(read)) return false;
     return rows_collect(&reply, place, capacity, bytes);
+}
+
+bool view_money_sheet_night_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
+    return sheet_collect(read, fill_income, place, capacity, bytes);
+}
+
+bool view_money_sheet_tips_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
+    return sheet_collect(read, fill_tips, place, capacity, bytes);
 }

@@ -16,7 +16,7 @@
   "beside": true,
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/costs/rows", "componentId": "a"}},
-    {"id": "a", "component": "Column", "children": ["b", "k", "p", "t"]},
+    {"id": "a", "component": "Column", "children": ["b", "k"]},
     {"id": "b", "component": "Column", "juiRows": true, "children": {"path": "lines", "componentId": "c"}},
     {"id": "c", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["d", "g"]},
     {"id": "d", "component": "Column", "weight": 1, "children": ["e", "f"]},
@@ -28,12 +28,6 @@
     {"id": "k", "component": "Column", "juiRows": true, "children": {"path": "total", "componentId": "l"}},
     {"id": "l", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["m", "n"]},
     {"id": "m", "component": "Text", "juiVerbatim": true, "weight": 1, "juiStrong": true, "text": {"@path": "name"}},
-    {"id": "n", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "amount"}},
-    {"id": "p", "component": "Column", "children": {"path": "head", "componentId": "q"}},
-    {"id": "q", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
-    {"id": "t", "component": "Column", "juiRows": true, "children": {"path": "below", "componentId": "u"}},
-    {"id": "u", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["v", "w"]},
-    {"id": "v", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
-    {"id": "w", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}}
+    {"id": "n", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "amount"}}
   ]
 }

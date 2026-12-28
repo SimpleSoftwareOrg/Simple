@@ -9,6 +9,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/face/face.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
@@ -27,6 +28,7 @@ typedef struct face_day_scratch {
     posting_view_scratch posts;
     mix_views_bar_scratch bar_sold;
     mix_attend_door_scratch door_sold;
+    view_costs_scratch costs;
 } face_day_scratch;
 
 typedef struct face_day_from {
@@ -47,7 +49,9 @@ typedef struct face_day_ask {
     bool viewer;
     bool may_press;
     bool lead;
-    uint8_t reserved[3];
+    bool costs;
+    bool costs_page;
+    uint8_t reserved[1];
 } face_day_ask;
 
 typedef struct face_day_answer {
