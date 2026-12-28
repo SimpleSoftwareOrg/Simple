@@ -24,7 +24,8 @@ typedef struct night_lead_slot {
     rows_place place;
     bool is_running;
     bool is_over;
-    uint8_t reserved[2];
+    bool is_off;
+    uint8_t reserved;
 } night_lead_slot;
 
 typedef struct night_lead_state {
@@ -42,7 +43,8 @@ typedef struct night_lead_state {
     bool shift_cut_off;
     bool earlier_seen;
     bool shift_has_row;
-    uint8_t reserved[2];
+    bool shift_off;
+    uint8_t reserved;
 } night_lead_state;
 
 typedef struct night_lead_bufs {
@@ -156,11 +158,12 @@ static void night_lead_scan_night(const night_ctx *ctx, night_lead_state *state)
         bool is_over = false;
         if (!night_join_bit(ctx->event_first_bits, index)) continue;
         is_over = night_read_event_is_over(ctx, (night_slot){&state->events, place});
-        if (is_over) state->over += 1u;
+        bool is_off = !night_read_takes_place(ctx, (night_slot){&state->events, place});
+        if (is_over && !is_off) state->over += 1u;
         if (state->shown < NIGHT_LEAD_EVENTS_MAX) {
-            state->slots[state->shown] = (night_lead_slot){.place = place, .is_over = is_over};
+            state->slots[state->shown] = (night_lead_slot){.place = place, .is_over = is_over, .is_off = is_off};
             state->shown += 1u;
-        } else if (!is_over) {
+        } else if (!is_over && !is_off) {
             night_lead_add_more(state, 1u);
         }
     }
@@ -188,7 +191,9 @@ static void night_lead_update_shift(night_lead_state *state, uint8_t prio, uint3
 static void night_lead_consider_night(const night_ctx *ctx, night_lead_state *state,
                                       core_str_t event_id, rows_place place) {
     uint32_t matched = night_lead_match(ctx, state, event_id, false);
-    if (matched != NIGHT_LEAD_NONE) {
+    if (matched != NIGHT_LEAD_NONE && state->slots[matched].is_off) {
+        state->shift_off = true;
+    } else if (matched != NIGHT_LEAD_NONE) {
         uint8_t prio = state->slots[matched].is_over ? NIGHT_LEAD_PRIO_OVER : NIGHT_LEAD_PRIO_BEFORE;
         night_lead_update_shift(state, prio, matched, place);
     } else {
@@ -226,7 +231,7 @@ static void night_lead_finish_shift(const night_ctx *ctx, night_lead_state *stat
     uint64_t trouble = ctx->shift_missing_bits | ctx->shift_undated_bits |
                        ctx->shift_running_bits | ctx->shift_orphan_bits;
     if (state->shift_prio > NIGHT_LEAD_PRIO_NONE) return;
-    if (state->shift_cut_off || trouble != 0u || state->extra_running) state->shift_state = LEAD_SHIFT_UNKNOWN;
+    if (state->shift_cut_off || trouble != 0u || state->extra_running || state->shift_off) state->shift_state = LEAD_SHIFT_UNKNOWN;
     else if (ctx->running_state == NIGHT_FAILED && state->earlier_seen) state->shift_state = LEAD_SHIFT_UNKNOWN;
     else state->shift_state = LEAD_SHIFT_NONE;
 }
@@ -249,9 +254,13 @@ static void night_lead_scan_shifts(const night_ctx *ctx, night_lead_state *state
     night_lead_finish_shift(ctx, state);
 }
 
+static bool night_lead_may_lead(const night_lead_slot *item) {
+    return !item->is_over && !item->is_off;
+}
+
 static uint32_t night_lead_first_open(const night_lead_state *state) {
     for (uint32_t index = 0; index < state->shown; index++) {
-        if (!state->slots[index].is_over) return index;
+        if (night_lead_may_lead(&state->slots[index])) return index;
     }
     return NIGHT_LEAD_NONE;
 }
@@ -266,7 +275,7 @@ static void night_lead_pick(night_lead_state *state) {
     }
     if (state->lead_index >= state->shown) return;
     for (uint32_t index = 0; index < state->shown; index++) {
-        if (index != state->lead_index && !state->slots[index].is_over) night_lead_add_more(state, 1u);
+        if (index != state->lead_index && night_lead_may_lead(&state->slots[index])) night_lead_add_more(state, 1u);
     }
 }
 
@@ -299,6 +308,12 @@ static void night_lead_fill_shift(const night_ctx *ctx, const night_lead_state *
     }
 }
 
+static bool night_lead_shows_today(const night_ctx *ctx) {
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t day = night_read_cell(ctx, (night_slot){&ctx->cal_data, ctx->cal_root}, "day_words", digits);
+    return core_str_starts_with(day, core_str_from_cstr("Today, "));
+}
+
 static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *state, night_lead_skip *skip) {
     *skip = (night_lead_skip){.active = true};
     skip->omit_calm = ctx->cal_state == NIGHT_READ && state->shown == 0u;
@@ -306,6 +321,7 @@ static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *s
         skip->event_id = night_lead_slot_cell(ctx, state, state->lead_index, skip->event_id_buf);
         skip->has_event = skip->event_id.len > 0;
         skip->event_running = state->slots[state->lead_index].is_running;
+        skip->omit_next = skip->event_running && night_lead_shows_today(ctx);
     }
     if (state->shift_has_row && state->shift_event < state->shown) {
         skip->shift_id = night_read_cell(ctx, (night_slot){&ctx->shift_data, state->shift_place},
@@ -334,7 +350,30 @@ static bool night_lead_run(rows *builder, const night_ctx *ctx, const night_lead
     facts->shift.state = state->shift_state;
     if (state->lead_index < state->shown) night_lead_fill_event(ctx, state, &facts->event, &bufs);
     if (state->shift_has_row) night_lead_fill_shift(ctx, state, &facts->shift, &bufs);
-    return night_emit_lead_row(builder, facts, night_lead_link(ctx, state, link_buf));
+    bool none = ctx->cal_state == NIGHT_READ && state->lead_index >= state->shown && state->over == 0u;
+    return night_emit_lead_row(builder, facts, night_lead_link(ctx, state, link_buf), none ? ctx : NULL);
+}
+
+static bool night_lead_takes_place(const venue_calendar_entry *entry) {
+    return entry->core.status == VENUE_CALENDAR_STATUS_PUBLISHED || entry->core.status == VENUE_CALENDAR_STATUS_COMPLETED;
+}
+
+static bool night_lead_title_is(const venue_calendar_entry *entry, int64_t now_utc, bool want_running) {
+    int32_t today = words_shown_day(now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    int32_t night = words_shown_day(entry->core.start_utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    if (entry->core.end_utc <= now_utc || !night_lead_takes_place(entry)) return false;
+    if (!want_running) return night == today;
+    return entry->core.status == VENUE_CALENDAR_STATUS_PUBLISHED && night < today && entry->core.start_utc <= now_utc;
+}
+
+const venue_calendar_entry *night_title_pick(const venue_calendar_entry *const *events, size_t count, int64_t now_utc) {
+    for (size_t index = 0; index < count; index++) {
+        if (night_lead_title_is(events[index], now_utc, true)) return events[index];
+    }
+    for (size_t index = 0; index < count; index++) {
+        if (night_lead_title_is(events[index], now_utc, false)) return events[index];
+    }
+    return NULL;
 }
 
 void night_lead_emit(rows *builder, const night_ctx *ctx, lead_facts *facts, night_lead_skip *skip) {

@@ -170,9 +170,9 @@ static void t_graces_and_root_are_checked_at_init(ctest_t *test) {
     config.work_root = "/a/../b";
     CHECK(test, refuses(&config));
     config = base_config();
-    config.run_limit = 17u;
+    config.run_limit = PROCD_RUNS_MAX;
     CHECK(test, procd_init(&driver, &config));
-    config.run_limit = 18u;
+    config.run_limit = PROCD_RUNS_MAX + 1u;
     CHECK(test, refuses(&config));
     config = base_config();
     config.flush_ms = 60001u;

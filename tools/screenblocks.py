@@ -34,6 +34,7 @@ WAY_OUT = f"take the lock of main, then run write again (git checkout origin/mai
 KINDS = ("block", "page", "setting", "source")
 FILE_LINES, LITERAL, LINE_BYTES = 400, 120, 160
 DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
+NAMED_FAMILIES, KIND_BYTES = {"knowhow"}, 40
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
 HEADER = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)*\.h")
@@ -141,10 +142,34 @@ def check_source(source, joined, where):
         raise InputError(f"{where}: 'rows' is a number from 1 to {ROWS_MOST}")
 
 
+def presses_of(value):
+    if isinstance(value, list):
+        return [told for one in value for told in presses_of(one)]
+    if not isinstance(value, dict):
+        return []
+    own = [value.get("context") or {}] if value.get("name") == "_press" else []
+    return own + [told for one in value.values() for told in presses_of(one)]
+
+
+def check_presses(block, where):
+    """What the browser may keep of a press and say on another page: the name of the page only for articles, else a kind in fixed words."""
+    families = {source["read"].split(".")[0] for source in block["sources"]} | ({block["join"]["read"].split(".")[0]} if "join" in block else set())
+    for told in presses_of([block.get(key, []) for key in ("document", "narrow", "pressed")]):
+        if "named" in told and (told["named"] is not True or "kind" in told):
+            raise InputError(f"{where}: a button has 'named': true or a 'kind', not both")
+        if "named" in told and (not families or families - NAMED_FAMILIES):
+            raise InputError(f"{where}: only a button of {' or '.join(sorted(NAMED_FAMILIES))} is 'named'; say its 'kind', such as "
+                             "\"The case you had open\"")
+        kind = told.get("kind", "")
+        if "named" not in told and (not isinstance(kind, str) or not 1 <= len(kind.encode()) <= KIND_BYTES):
+            raise InputError(f"{where}: a button that is not 'named' says its 'kind' in fixed words of at most {KIND_BYTES} bytes")
+
+
 def check_drawing(block, where):
     for key in ("narrow", "pressed"):
         if key in block:
             other_parts(block, key)
+    check_presses(block, where)
     if "weight" in block or "document" in block:
         if len(block.get("weight", [])) != 3:
             raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")

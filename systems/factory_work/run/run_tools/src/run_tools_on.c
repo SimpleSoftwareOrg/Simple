@@ -59,14 +59,18 @@ static bool has_place(const tools_turn *turn) {
     return false;
 }
 
-static bool which_of_two(const tools_turn *turn) {
-    if (turn->order.run_id != 0u || turn->order.verb == RUN_VERB_START || turn->order.verb == RUN_VERB_ISSUES) return false;
-    return run_ledger_working(run_tools_read_ledger(turn->view)) > 1u;
+static const char *which_of_them(const tools_turn *turn) {
+    static const char *const names[RUN_RUNS_MAX + 1] = {NULL, NULL, "two runs are working: name the run",
+                                                        "three runs are working: name the run", "four runs are working: name the run"};
+    uint32_t working = run_ledger_working(run_tools_read_ledger(turn->view));
+    if (turn->order.run_id != 0u || turn->order.verb == RUN_VERB_START || turn->order.verb == RUN_VERB_ISSUES) return NULL;
+    return names[working < RUN_RUNS_MAX ? working : RUN_RUNS_MAX];
 }
 
 static void send_order(tools_turn *turn) {
-    if (which_of_two(turn)) {
-        refuse(turn, "two runs are working: name the run");
+    const char *which = which_of_them(turn);
+    if (which != NULL) {
+        refuse(turn, which);
     } else if (has_place(turn)) {
         (void)run_tools_emit_asked(turn->out, &turn->order);
     }

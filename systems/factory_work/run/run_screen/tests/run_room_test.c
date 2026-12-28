@@ -203,7 +203,7 @@ static void t_a_second_working_run_leaves_room_too(ctest_t *test) {
         look_kit_ledger.rows[index].run_id = INT64_MAX - RUN_LEDGER_ROWS + index;
     }
     look_kit_ledger.used = RUN_LEDGER_ROWS;
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     look_kit_ledger.rows[0].phase = RUN_PHASE_HARVESTING;
     look_kit_view.run_id = look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].run_id;
     room_kit_pull(&look_kit_ledger.rows[RUN_LEDGER_ROWS - 1]);
@@ -227,7 +227,7 @@ static void open_beside(uint8_t card, uint8_t beside) {
         look_kit_ledger.rows[index].phase = RUN_PHASE_READY;
     }
     look_kit_ledger.used = RUN_LEDGER_ROWS;
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     newest->phase = card;
     older->phase = beside;
     older->beside = 1;

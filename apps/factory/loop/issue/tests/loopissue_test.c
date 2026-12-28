@@ -141,7 +141,7 @@ static const char *loopissue_test_pulls_say(const char *body, const char *pulls)
     loopissue_test_issue = (loopissue){.number = 7, .body = core_str_from_cstr(body)};
     (void)core_buf_init(&why, loopissue_test_why, sizeof loopissue_test_why);
     if (!loopgithub_read_pulls(&arena, core_str_from_cstr(pulls), &loopissue_test_pulls)) return "not read";
-    return loopissue_waits_for_pull(&loopissue_test_issue, &loopissue_test_pulls, &why) ? loopissue_test_why : "free";
+    return loopissue_waits_for_pull(&loopissue_test_issue, &loopissue_test_pulls, &why) != NULL ? loopissue_test_why : "free";
 }
 
 static void an_open_pull_request_waits(ctest_t *test) {
@@ -338,7 +338,7 @@ static const char *loopissue_test_beside(const char *body, bool has_patch, const
     core_buf_t why;
     loopissue_test_issue = (loopissue){.number = 7, .body = core_str_from_cstr(body)};
     (void)core_buf_init(&why, loopissue_test_why, sizeof loopissue_test_why);
-    return loopissue_waits_for_neighbour(&loopissue_test_issue, &neighbours, &why) ? loopissue_test_why : "free";
+    return loopissue_waits_for_neighbour(&loopissue_test_issue, &neighbours, &why) != NULL ? loopissue_test_why : "free";
 }
 
 static const char *loopissue_test_done(const char *body, size_t most) {

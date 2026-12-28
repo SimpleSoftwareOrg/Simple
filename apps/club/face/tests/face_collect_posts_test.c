@@ -2,7 +2,7 @@
 
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_posts.h"
-#include "apps/club/face/face_states.h"
+#include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "ctest/ctest.h"

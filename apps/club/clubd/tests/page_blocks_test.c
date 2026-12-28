@@ -131,6 +131,29 @@ static void t_a_list_goes_on_behind_its_last_row(ctest_t *test) {
     CHECK(test, page_kit_says("Velvet Saturday") && page_kit_says("Red Thread"));
 }
 
+static void t_the_nights_that_are_over_can_be_reached(ctest_t *test) {
+    static const int64_t four_nights_later = 1800334800;
+    CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("Earlier nights") && page_kit_says("No night is over yet.") && !page_kit_says("Show earlier nights"));
+    hostsim_wall_set(&clubd_kit_sim, four_nights_later);
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("Show earlier nights") && page_kit_says("Velvet Saturday") && page_kit_says("\"day_short\":\"Sat 16 Jan\""));
+    CHECK(test, !page_kit_says("No night is over yet."));
+}
+
+static void t_a_night_of_another_year_has_its_year_in_the_title(ctest_t *test) {
+    static const int64_t second_of_january = 1798891200;
+    CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
+    hostsim_wall_set(&clubd_kit_sim, second_of_january);
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/night/2026-12-31&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("Thursday 31 December 2026"));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/night/2027-01-01&wide=412&line=38", "page02"), 200);
+    CHECK(test, page_kit_says("Friday 1 January") && !page_kit_says("Friday 1 January 2027"));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/night/2026-12-31/money&wide=412&line=38", "page01"), 200);
+    CHECK(test, page_kit_says("Money, Thu 31 December 2026"));
+}
+
 static uint32_t blocks_count_text(const char *haystack, const char *needle) {
     uint32_t count = 0;
     size_t len = strlen(needle);
@@ -164,4 +187,6 @@ CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_eac
             {"the_viewer_sees_open_columns_and_prices_only", t_the_viewer_sees_open_columns_and_prices_only},
             {"an_unknown_need_opens_no_page", t_an_unknown_need_opens_no_page},
             {"an_address_without_a_page_says_so", t_an_address_without_a_page_says_so},
-            {"a_list_goes_on_behind_its_last_row", t_a_list_goes_on_behind_its_last_row})
+            {"a_list_goes_on_behind_its_last_row", t_a_list_goes_on_behind_its_last_row},
+            {"the_nights_that_are_over_can_be_reached", t_the_nights_that_are_over_can_be_reached},
+            {"a_night_of_another_year_has_its_year_in_the_title", t_a_night_of_another_year_has_its_year_in_the_title})

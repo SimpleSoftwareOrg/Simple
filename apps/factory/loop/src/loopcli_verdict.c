@@ -59,13 +59,14 @@ static bool loopcli_open_reading(const loopcli *cli, core_str_t run, ports_kfs_t
     return cli->world->ops->open(cli->world->context, core_buf_str(&path), files);
 }
 
-static bool loopcli_is_asked(const loopcli *cli, const ports_kfs_t *files, core_str_t digest) {
+static bool loopcli_is_asked(const loopcli *cli, const ports_kfs_t *files, core_str_t digest, const char **trouble) {
     loopwork *work = cli->work;
     const json_value_t *root = NULL;
     core_str_t asked;
     size_t length = 0;
     if (files->ops->read_all(files->ctx, core_str_from_cstr("request.json"), work->line, sizeof work->line, &length) != PORTS_KFS_OK) return false;
     if (json_parse(&work->arena[LOOPWORK_SMALL], (core_str_t){work->line, length}, NULL, &root, NULL) != JSON_OK) return false;
+    if (json_obj_get(root, core_str_from_cstr("taken_back")) != NULL) *trouble = "the question was taken back, no answer is needed";
     return json_get_str(json_obj_get(root, core_str_from_cstr("digest")), &asked) && asked.len > 0 && core_str_eq(asked, digest);
 }
 
@@ -119,6 +120,11 @@ static bool loopcli_say(const char **trouble, const char *words) {
     return false;
 }
 
+static bool loopcli_waits(const loopcli *cli, const ports_kfs_t *files, core_str_t digest, const char **trouble) {
+    if (!loopcli_is_asked(cli, files, digest, trouble)) return loopcli_say(trouble, "not the digest that was asked for");
+    return *trouble == NULL;
+}
+
 static bool loopcli_check_reader(const loopcli_verdict_words *said, const char **trouble) {
     if (!said->named && looptext_is(said->word, "no")) return true;
     return looptext_is_name(said->reader)
@@ -142,7 +148,7 @@ bool loopcli_say_verdict(const loopcli *cli, const loopcli_words *more, const ch
     core_buf_t note;
     if (!loopcli_read_words(more, &said)) return false;
     if (!loopwork_open(cli->work, cli->world) || !loopcli_open_reading(cli, said.run, &files)) return loopcli_say(trouble, "no such reading");
-    if (!loopcli_is_asked(cli, &files, said.digest)) return loopcli_say(trouble, "not the digest that was asked for");
+    if (!loopcli_waits(cli, &files, said.digest, trouble)) return false;
     if (!looptext_is(said.word, "yes") && !looptext_is(said.word, "no")) return loopcli_say(trouble, "say yes or no");
     if (!loopcli_check_reader(&said, trouble) || !loopcli_read_note(cli, &said, &note, trouble)) return false;
     return loopcli_write_verdict(cli, &files, &said, core_buf_str(&note)) || loopcli_say(trouble, "the verdict cannot be written");

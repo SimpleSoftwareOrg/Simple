@@ -115,6 +115,7 @@ typedef struct blockpage_page {
     core_str_t closed;
     core_str_t empty;
     core_str_t stamp;
+    core_str_t under;
     blockpage_way back;
     blockpage_way earlier;
     blockpage_way later;

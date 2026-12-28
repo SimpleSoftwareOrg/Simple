@@ -24,7 +24,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 23, FRONT_NEED_VIEWER = 16 };
+enum { FRONT_NEED_FAMILIES = 22, FRONT_NEED_ARGUMENTS = 26, FRONT_NEED_VIEWER = 16 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -136,6 +136,7 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "cash.add", .argument = "replaces_entry_id", .term = {.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE}},
     {.action = "calendar.upcoming", .argument = "limit"},
     {.action = "calendar.upcoming", .argument = "later"},
+    {.action = "calendar.upcoming", .argument = "past"},
     {.action = "calendar.night", .argument = "night"},
     {.action = "shifts.mine", .argument = "night"},
     {.action = "shifts.mine", .argument = "days"},
@@ -150,16 +151,19 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "posting.waiting_posts", .argument = "limit"},
     {.action = "posting.planned_posts", .argument = "limit"},
     {.action = "money.night", .argument = "night"},
+    {.action = "money.night_bar", .argument = "night"},
+    {.action = "money.night_door", .argument = "night"},
 };
 
 const char *const front_page_reads[FRONT_PAGE_READS] = {
     "calendar.night",        "pos.product",           "pos.waiting_groups", "posting.not_sent_posts",
     "posting.waiting_posts", "posting.planned_posts", "posting.one_post",
-    "money.night",
+    "money.night",           "money.night_bar",       "money.night_door",
 };
 
 const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"calendar.upcoming", "later"},
+    {"calendar.upcoming", "past"},
     {"calendar.night", "night"},
     {"shifts.mine", "night"},
     {"shifts.mine", "days"},
@@ -170,6 +174,8 @@ const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"posting.waiting_posts", "limit"},
     {"posting.planned_posts", "limit"},
     {"money.night", "night"},
+    {"money.night_bar", "night"},
+    {"money.night_door", "night"},
 };
 
 static const char *const front_need_viewer[FRONT_NEED_VIEWER] = {

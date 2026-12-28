@@ -1,4 +1,4 @@
-#include "apps/club/face/face_states.h"
+#include "apps/club/face/reach/face_states.h"
 
 #include <stddef.h>
 
@@ -19,7 +19,9 @@ static const states_row states_rows[] = {
     {&club_look_pos_check_changes, {"pos.menu"}},
     {&club_look_pos_waiting_groups, {"pos.menu"}},
     {&club_look_recipes_get, {"pos.menu", "recipes.book"}},
-    {&club_look_money_night, {"money.sales_shared", "money.bank"}},
+    {&club_look_money_night, {"money.sales_shared", "money.bank", "mix.book"}},
+    {&club_look_money_night_bar, {"money.sales_shared", "mix.book"}},
+    {&club_look_money_night_door, {"money.sales_shared", "mix.book", "mix.entries", "mix.schemes"}},
     {&club_look_knowhow_list, {"house.roles", "knowhow.book", "knowhow.text", "knowhow.receipts"}},
     {&club_look_knowhow_get, {"house.roles", "knowhow.book", "knowhow.text", "knowhow.receipts"}},
     {&club_look_posting_not_sent_posts,

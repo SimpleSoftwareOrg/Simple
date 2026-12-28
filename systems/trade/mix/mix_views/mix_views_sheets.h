@@ -27,7 +27,9 @@ typedef struct mix_views_bar_read {
     int32_t night;
     uint32_t groups_most;
     uint32_t products_most;
-    uint32_t reserved;
+    bool open;
+    bool money_unknown;
+    uint8_t reserved[2];
 } mix_views_bar_read;
 
 extern const rows_table mix_views_bar_table;

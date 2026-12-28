@@ -5,7 +5,7 @@
 #include "lib/view/face/face_words.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
-enum { NIGHT_COLUMNS = 28, NIGHT_LISTS = 4, NIGHT_WORDS_BYTES = 48, NIGHT_CALM_BYTES = 192 };
+enum { NIGHT_COLUMNS = 30, NIGHT_LISTS = 4, NIGHT_WORDS_BYTES = 48, NIGHT_CALM_BYTES = 192 };
 enum { NIGHT_STATUS_CANCELLED = 3 };
 
 static const rows_field calendar_view_night_columns[NIGHT_COLUMNS] = {
@@ -25,6 +25,10 @@ static const rows_field calendar_view_night_columns[NIGHT_COLUMNS] = {
      .label = "Night before", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
     {.name = "later_words", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_LATER_WORDS, .kind = ROWS_COLUMN_WORDS,
      .label = "Night after", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN},
+    {.name = "found_earlier", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_FOUND_EARLIER, .kind = ROWS_COLUMN_LINK,
+     .label = "Night before with an event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night"},
+    {.name = "found_later", .shape = CALENDAR_VIEW_SHAPE_NIGHT, .key = CALENDAR_VIEW_KEY_FOUND_LATER, .kind = ROWS_COLUMN_LINK,
+     .label = "Night after with an event", .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .thing = "night"},
     {.name = "text", .shape = CALENDAR_VIEW_SHAPE_NIGHT_CALM, .key = CALENDAR_VIEW_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .label = "No event", .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN},
     {.name = "id", .shape = CALENDAR_VIEW_SHAPE_NIGHT_EVENT, .key = CALENDAR_VIEW_KEY_ROW, .kind = ROWS_COLUMN_IDENTITY,
@@ -171,6 +175,8 @@ static void calendar_view_night_put_root(rows *builder, const calendar_view_nigh
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_COUNT, count);
     calendar_view_night_put_side(builder, &words, around->earlier, CALENDAR_VIEW_KEY_EARLIER);
     calendar_view_night_put_side(builder, &words, around->later, CALENDAR_VIEW_KEY_LATER);
+    if (around->earlier_found) calendar_view_data_link(builder, CALENDAR_VIEW_KEY_FOUND_EARLIER, around->earlier);
+    if (around->later_found) calendar_view_data_link(builder, CALENDAR_VIEW_KEY_FOUND_LATER, around->later);
 }
 
 static calendar_view_title calendar_view_night_title(const venue_calendar_entry *event) {

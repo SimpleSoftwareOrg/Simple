@@ -12,7 +12,17 @@ static const may_need front_needs_money[] = {
     {.action = "money.set_forecast", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
      .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE}}},
     {.action = "money.set_income", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.add_cost_line", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.rename_cost_line", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.set_cost_position", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.set_cost_rate", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.set_usual_crew", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.set_income_vat", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.list_costs", .kind = MAY_OWNER},
+    {.action = "money.set_salaried_person", .kind = MAY_OWNER, .writes = 1},
     {.action = "money.night", .kind = MAY_OWNER},
+    {.action = "money.night_bar", .kind = MAY_OWNER},
+    {.action = "money.night_door", .kind = MAY_OWNER},
 };
 
 static const front_why front_whys_money[] = {
@@ -20,7 +30,17 @@ static const front_why front_whys_money[] = {
     {.action = "money.list", .why = "Shows the takings of many nights."},
     {.action = "money.set_forecast", .why = "Changes the figure a night is compared with."},
     {.action = "money.set_income", .why = "Changes what a past night has earned."},
+    {.action = "money.add_cost_line", .why = "Adds a kind of cost."},
+    {.action = "money.rename_cost_line", .why = "Renames a kind of cost."},
+    {.action = "money.set_cost_position", .why = "Changes who is counted in a cost."},
+    {.action = "money.set_cost_rate", .why = "Changes what a cost comes to."},
+    {.action = "money.set_usual_crew", .why = "Changes what a night is expected to take."},
+    {.action = "money.set_income_vat", .why = "Changes what of the income is VAT."},
+    {.action = "money.list_costs", .why = "Shows rates of pay and other costs."},
+    {.action = "money.set_salaried_person", .why = "Changes what the shifts of a person cost."},
     {.action = "money.night", .why = "What came in on one night, and the tips."},
+    {.action = "money.night_bar", .why = "What the bar sold on one night."},
+    {.action = "money.night_door", .why = "The tickets of one night."},
 };
 
 #endif

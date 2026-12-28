@@ -21,8 +21,8 @@ static bool stays_online(const pub_follow_state *state, const publications_recor
 static const publications_record *only_message_left(const pub_follow_state *state, const publications_book *book,
                                                     const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t status) {
     const publications_record *left = NULL;
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(book, post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(book, post_id, index + 1u)) {
         const publications_record *record = publications_at(book, index);
         const pub_follow_action *action;
         if (record == NULL || record->state != EDITORIAL_PUB_LIVE_STATE) continue;

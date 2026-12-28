@@ -357,6 +357,31 @@ class ScreenblocksTest(unittest.TestCase):
         self.club.block("books", document=TEXT, pressed=[foot | {"id": "gone"}], weight=[1, 64, 1])
         self.refused("'pressed': gone stands nowhere")
 
+    def pressed_block(self, read, **told):
+        button = {"id": "root", "component": "Button", "child": "words", "action": {"event": {"name": "_press", "context": {"tap": "a"} | told}}}
+        words = {"id": "words", "component": "Text", "text": "Yes"}
+        self.club.block("books", document=[button, words], weight=[1, 64, 1], sources=[{"name": "rows", "read": read}])
+
+    def test_a_button_names_its_page_only_for_an_article(self):
+        self.pressed_block("knowhow.get", named=True)
+        self.written()
+        self.pressed_block("cases.get", named=True)
+        self.refused("only a button of knowhow is 'named'")
+        self.pressed_block("cases.get", kind="The case you had open")
+        self.written()
+        button = {"action": {"event": {"name": "_press", "context": {"named": True}}}}
+        for reads in (["posting.one_post"], ["guests.find"], ["people.get"], ["money.night"], ["knowhow.get", "cases.get"], []):
+            with self.assertRaises(screenblocks.InputError, msg=reads):
+                screenblocks.check_presses(block("one", pressed=[button], sources=[{"read": read} for read in reads]), "one")
+
+    def test_a_button_that_says_nothing_or_no_fixed_words_is_refused(self):
+        for told in ({}, {"kind": ""}, {"kind": {"@path": "title"}}, {"kind": "x" * 41}):
+            self.pressed_block("knowhow.get", **told)
+            self.refused("says its 'kind' in fixed words of at most 40 bytes")
+        for told in ({"named": False}, {"named": {"@path": "named"}}, {"named": 1}, {"named": True, "kind": "The article"}):
+            self.pressed_block("knowhow.get", **told)
+            self.refused("'named': true or a 'kind', not both")
+
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},

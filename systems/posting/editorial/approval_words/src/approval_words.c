@@ -10,11 +10,34 @@
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
 _Static_assert(sizeof(posting_zone_setting) == sizeof(editorial_rule_zone_set), "a zone entry is copied as it is");
-
 static const char AGAIN[] = " To post it after all, call edit, then approve, then schedule.";
 
 static const char AGAIN_QUIET[] = " To post it after all, call edit, then approve; every day left before the event is a"
                                   " quiet day.";
+
+static const char HIDDEN_AGAIN[] = " Publish the event in the calendar first; then call edit, then approve, then schedule.";
+
+static const char HIDDEN_AGAIN_QUIET[] = " Publish the event in the calendar first; then call edit, then approve; every day left"
+                                         " before the event is a quiet day.";
+
+static const char HIDDEN_APPROVE_AGAIN[] = " Publish the event in the calendar first; then approve it again, then call schedule.";
+
+static const char HIDDEN_APPROVE_AGAIN_QUIET[] = " Publish the event in the calendar first; then approve it again; every day left"
+                                                 " before the event is a quiet day.";
+
+static const char HIDDEN_START_ANEW[] = " Publish the event in the calendar first; then call withdraw, then edit, then approve, then"
+                                        " schedule.";
+
+static const char HIDDEN_START_ANEW_QUIET[] = " Publish the event in the calendar first; then call withdraw, then edit, then approve;"
+                                              " every day left before the event is a quiet day.";
+
+static const char OVER[] = " The event is over, nothing to do.";
+static const char BEGUN[] = " The event has begun, so nothing can go out for it any more.";
+static const char BEGUN_CORRECT[] = " The event has begun, so no new post goes out for it. To correct the one online, call edit, then approve.";
+
+static const char WAIT_FOR_SHOW[] = " Wait a minute, then call show: it says where the post stands.";
+
+static const char NO_NUMBER_WAY[] = " To correct it, call resolve, it says how to give the number or how to send the new text as a new post.";
 
 static const char NOTHING[] = " Nothing goes out for it. If a post is still live, call withdraw to take it down.";
 
@@ -68,7 +91,29 @@ static const char WAIT_FOR_OLD[] = " If `alerts` says that the old post may stil
                                    " approve the new text, if nobody has yet, and call schedule.";
 
 static const char WRITE_TEXT[] = " Call edit with text set to the whole text of the post, then approve, then schedule.";
+static const char PICTURES_QUIET[] = " Change the pictures with edit, then approve; every day left before the event is a quiet day.";
 
+static const char JPEG_PICTURE_QUIET[] = " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Or an owner"
+                                         " sets a picture form that ends in .jpeg: posting_rule_set with kind image_form and a prefix such as"
+                                         " jpeg/*.jpeg. Then approve; every day left before the event is a quiet day.";
+
+static const char JPEG_SETTING_QUIET[] = " An owner sets media_formats of this channel to 1 with posting_channel_desc_set. Then approve; every"
+                                         " day left before the event is a quiet day.";
+
+static const char PICTURE_FORM_UNSET_QUIET[] = " An owner sets the channel's picture form: posting_rule_set with kind image_form. Or name another"
+                                               " picture with edit. Then approve; every day left before the event is a quiet day.";
+
+static const char AS_NEW_QUIET[] = " To send it as a new post, call withdraw first, then edit, then approve; every day left before the event is a"
+                                   " quiet day.";
+
+static const char OLD_DOWN_FIRST_QUIET[] = " Take the old post down first: call withdraw; if an alert then says that it is still online, do what"
+                                           " the alert says. Then call edit, approve; every day left before the event is a quiet day.";
+
+static const char WAIT_FOR_OLD_QUIET[] = " If `alerts` says that the old post may still be online, do what it says; otherwise wait until it is"
+                                         " deleted. Then approve the new text, if nobody has yet; every day left before the event is a quiet day.";
+
+static const char WRITE_TEXT_QUIET[] = " Call edit with text set to the whole text of the post, then approve; every day left before the event is a"
+                                       " quiet day.";
 static const char BY_HAND[] = " If it is online, correct or delete it there by hand.";
 
 static const char TOO_LONG[] = "with this channel's picture prefix, the address of a picture is too long, so the post would go out"
@@ -302,11 +347,80 @@ static bool is_only_a_pack(const approval_words_case *item) {
     return item->why == POSTING_APPROVAL_UNCLEAR && item->is_older_pack != 0 && item->settle_pub == NULL;
 }
 
-static const char *advice_of(const approval_words_case *item) {
+const char *approval_words_no_number_way(void) {
+    return NO_NUMBER_WAY;
+}
+
+static bool number_unknown_call(const approval_words_case *item) {
+    return approval_words_call_without_number(item->content, item->post_id);
+}
+
+static bool event_is_over(const approval_words_case *item) {
+    return item->found != NULL && item->found->phase == POSTING_PHASE_OVER;
+}
+
+static bool event_has_begun(const approval_words_case *item) {
+    return item->found != NULL && item->found->phase == POSTING_PHASE_BEGUN;
+}
+
+static bool event_is_hidden(const approval_words_case *item) {
+    return item->found != NULL && item->found->event_why == POSTING_APPROVAL_EVENT_NOT_PUBLIC;
+}
+
+static const char *hidden_advice_of(const char *advice) {
+    if (advice == AGAIN) return HIDDEN_AGAIN;
+    if (advice == APPROVE_AGAIN) return HIDDEN_APPROVE_AGAIN;
+    if (advice == START_ANEW) return HIDDEN_START_ANEW;
+    return advice;
+}
+
+static const char *open_advice_of(const approval_words_case *item) {
     const char *advice = is_only_a_pack(item) ? SETTLE_THE_PACK : draft_advice(item);
     if (advice == NOTHING && item->is_gone != 0) return item->why == APPROVAL_WORDS_BEGUN ? "" : ALL_GONE;
     if (item->found != NULL && is_moved_online(item)) return "";
     return is_still_approved(item) && is_sent_again(advice) ? approved_advice(item) : advice;
+}
+
+static const char *called_advice_of(const char *advice, const approval_words_case *item) {
+    if (item->state == EDITORIAL_POST_WITHDRAWN_STATE || item->state == EDITORIAL_POST_REJECTED_STATE) return advice;
+    return hidden_advice_of(advice);
+}
+
+static bool may_send_again(const char *advice) {
+    return advice == AGAIN || advice == APPROVE_AGAIN || advice == START_ANEW;
+}
+
+static bool text_may_be_out(const approval_words_case *item) {
+    return posting_content_out_of_any(item->content, item->post_id).out != POSTING_BOOK_OUT_NONE;
+}
+
+static bool can_be_corrected(const posting_content_approval *found) {
+    return found->edits_live != 0 || (found->is_live != 0 && found->can_edit != 0);
+}
+
+static const char *begun_words(const approval_words_case *item) {
+    if (can_be_corrected(item->found)) return BEGUN_CORRECT;
+    if (post_moves_is_online(item->found)) return LEAVE_IT;
+    return text_may_be_out(item) ? "" : BEGUN;
+}
+
+static const char *waiting_advice(const char *advice, const approval_words_case *item) {
+    if (may_send_again(advice) && number_unknown_call(item)) return WAIT_FOR_SHOW;
+    if (item->found != NULL && item->found->without_number != 0) return NO_NUMBER_WAY;
+    return !event_is_hidden(item) && event_has_begun(item) && may_send_again(advice) ? begun_words(item) : NULL;
+}
+
+static const char *over_advice(const char *advice, const approval_words_case *item) {
+    if (post_moves_is_online(item->found) || can_be_corrected(item->found)) return may_send_again(advice) ? LEAVE_IT : advice;
+    if (item->found->older_live != 0 || number_unknown_call(item)) return advice;
+    return text_may_be_out(item) ? "" : OVER;
+}
+
+static const char *advice_of(const approval_words_case *item) {
+    const char *advice = open_advice_of(item), *waiting = waiting_advice(advice, item);
+    if (waiting != NULL) return waiting;
+    if (event_is_over(item) && item->why != POSTING_APPROVAL_EVENT_OVER) return over_advice(advice, item);
+    return event_is_hidden(item) ? called_advice_of(advice, item) : advice;
 }
 
 static const char *plain_words_of(const approval_words_case *item) {
@@ -357,11 +471,22 @@ static bool needs_wait_or_settle(posting_view_buf *buf, const approval_words_cas
     return false;
 }
 
+static const char *const QUIET_FROM[] = {
+    AGAIN, APPROVE_AGAIN, START_ANEW, HIDDEN_AGAIN, HIDDEN_APPROVE_AGAIN, HIDDEN_START_ANEW,
+    PICTURES, JPEG_PICTURE, JPEG_SETTING, PICTURE_FORM_UNSET, AS_NEW, OLD_DOWN_FIRST, WAIT_FOR_OLD, WRITE_TEXT
+};
+
+static const char *const QUIET_TO[] = {
+    AGAIN_QUIET, APPROVE_AGAIN_QUIET, START_ANEW_QUIET, HIDDEN_AGAIN_QUIET, HIDDEN_APPROVE_AGAIN_QUIET,
+    HIDDEN_START_ANEW_QUIET, PICTURES_QUIET, JPEG_PICTURE_QUIET, JPEG_SETTING_QUIET, PICTURE_FORM_UNSET_QUIET,
+    AS_NEW_QUIET, OLD_DOWN_FIRST_QUIET, WAIT_FOR_OLD_QUIET, WRITE_TEXT_QUIET
+};
+
 static const char *quiet_advice_of(const char *advice, uint8_t all_quiet) {
     if (all_quiet == 0u) return advice;
-    if (advice == AGAIN) return AGAIN_QUIET;
-    if (advice == APPROVE_AGAIN) return APPROVE_AGAIN_QUIET;
-    if (advice == START_ANEW) return START_ANEW_QUIET;
+    for (size_t index = 0u; index < sizeof QUIET_FROM / sizeof QUIET_FROM[0]; index++) {
+        if (advice == QUIET_FROM[index]) return QUIET_TO[index];
+    }
     return advice;
 }
 

@@ -20,7 +20,7 @@ static void press(uint64_t run_id) {
 
 static run_ledger_row *open_two(void) {
     run_ledger_row *row = look_kit_open(RUN_PHASE_RUNNING);
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     look_kit_ledger.used = 2;
     row[1] = *row;
     row[1].run_id = NEWEST;

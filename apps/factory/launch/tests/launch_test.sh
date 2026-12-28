@@ -5,8 +5,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 parts=(window second_launch token stop title dying hung_fetch stop_at_start stop_at_refresh agy full_way_out scan_1_agy scan_2_agy
   scan_1_opencode scan_2_opencode plain_0_agy plain_0_opencode plain_1_agy plain_1_opencode plain_2_agy plain_2_opencode old_scan no_key made_up_files
   login_folder_mode login_file_mode login_empty no_login no_login_folder no_way_out other_way_out silent_way_out no_place old_place named_place no_key_file no_second_place
-  full_second_place same_certificate same_place two_places other_engine zero_limit negative_limit word_limit plain_scan no_said no_disk_program
-  no_settings no_timeout three_runs little_disk little_memory unknown_memory one_run given_run no_number)
+  full_second_place same_certificate same_place two_places four_places full_third_place other_engine zero_limit negative_limit word_limit plain_scan no_said no_disk_program
+  no_settings no_timeout five_runs four_runs_disk four_runs_memory fewer_runs little_disk little_memory unknown_memory one_run given_run no_number)
 real_parts=(call call_error login_start cut_login key_as_login key_in_quotes key_second_line key_empty_line key_comment key_blank key_json mirrors)
 part="${1:-all}"
 if [ "$part" = all ]; then
@@ -119,6 +119,11 @@ little_room() {
   mkdir "$work/little"
   printf '#!/bin/sh\nprintf "Avail\\n25G\\n"\n' > "$work/little/df"
   chmod 755 "$work/little/df"
+  free_says "$1"
+}
+much_room() {
+  mkdir -p "$work/little"
+  cp "$work/bin/df" "$work/little/df"
   free_says "$1"
 }
 plain_refused() {
@@ -590,6 +595,37 @@ two_places_part() {
   ended
 }
 
+four_places_part() {
+  agy_ready_here
+  four=("${agy_ready[@]}" FACTORY_RUNS_AT_ONCE=4)
+  much_room "64000 50000 1000 100 9000 50000"
+  mv "$work/little/free" "$work/bin/free"
+  for place in 2 3; do make_way "$place"; done
+  agy_refused "no way out of place 4" "${four[@]}"
+  ln -s 2 "$work/way/4"
+  agy_refused "the places 2 and 4 of FACTORY_AGY_OUT_DIR are one folder" "${four[@]}"
+  rm "$work/way/4"
+  make_way 4
+  cp "$work/way/3/box/ca.crt" "$work/way/4/box/ca.crt"
+  agy_refused "the places 3 and 4 of FACTORY_AGY_OUT_DIR have the same certificate" "${four[@]}"
+  make_way 4
+  agy_case "${four[@]}"
+  await test -s "$work/factory.pid"
+  check "four ways out, each answering, start four runs" 1 "$(grep -c '^FACTORY_RUNS_AT_ONCE=4$' "$work/dir/credentials")"
+  kill -TERM "$runner"
+  ended
+}
+
+full_third_place_part() {
+  agy_ready_here
+  much_room "64000 50000 1000 100 9000 50000"
+  mv "$work/little/free" "$work/bin/free"
+  for place in 2 3 4; do make_way "$place"; done
+  printf 429 > "$work/answer.3"
+  agy_refused "the way out of place 3 has used up this hour's requests: four runs need all four ways out free" "${agy_ready[@]}" FACTORY_RUNS_AT_ONCE=4
+  check "only place 3 is named" 1 "$(grep -c "the way out of place" "$work/out")"
+}
+
 other_engine_part() {
   agy_refused "FACTORY_ENGINE must be opencode or agy" FACTORY_ENGINE=codex
 }
@@ -662,10 +698,34 @@ no_timeout_part() {
   echo "launch_test: a missing timeout is named ok"
 }
 
-three_runs_part() {
+five_runs_part() {
   little_room "64000 40000 1000 100 9000 30000"
-  runs_case 'FACTORY_RUNS_AT_ONCE must be 1 or 2' FACTORY_RUNS_AT_ONCE=3
-  echo "launch_test: three runs are refused ok"
+  runs_case 'FACTORY_RUNS_AT_ONCE must be 1, 2, 3 or 4' FACTORY_RUNS_AT_ONCE=5
+  echo "launch_test: five runs are refused ok"
+}
+
+four_runs_disk_part() {
+  little_room "64000 40000 1000 100 9000 60000"
+  runs_case 'less than 54 GB free' FACTORY_RUNS_AT_ONCE=4
+  runs_case 'less than 42 GB free' FACTORY_RUNS_AT_ONCE=3
+  echo "launch_test: three runs need 42 GB of disk, four 54 ok"
+}
+
+four_runs_memory_part() {
+  little_room "53000 9000 1000 100 9000 60000"
+  runs_case 'four runs at once want a machine with 52 GB, and this one has 51: take out' FACTORY_RUNS_AT_ONCE=4
+  echo "launch_test: four runs need a machine with 52 GB ok"
+}
+
+fewer_runs_part() {
+  local left
+  for left in "43007 41 three" "32767 31 two" "22527 21 one"; do
+    read -r available gigabytes runs <<< "$left"
+    much_room "64000 40000 1000 100 9000 $available"
+    runs_case "only $gigabytes GB of memory available: starting with $runs run" FACTORY_RUNS_AT_ONCE=4 written
+  done
+  grep -q '^FACTORY_RUNS_AT_ONCE=1$' "$work/dir/credentials" || fail "it did not start with one run"
+  echo "launch_test: little memory starts with as many runs as fit ok"
 }
 
 little_disk_part() {

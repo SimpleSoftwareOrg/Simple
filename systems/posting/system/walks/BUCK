@@ -544,7 +544,14 @@ c_test(
 
 c_library(
     name = "advice_kit",
-    srcs = ["tests/posting_advice_kit.c", "tests/posting_advice_kit_run.c", "tests/posting_advice_kit_stats.c"],
+    srcs = [
+        "tests/posting_advice_kit.c",
+        "tests/posting_advice_kit_audit.c",
+        "tests/posting_advice_kit_other.c",
+        "tests/posting_advice_kit_rows.c",
+        "tests/posting_advice_kit_run.c",
+        "tests/posting_advice_kit_stats.c",
+    ],
     headers = ["tests/posting_advice_kit.h"],
     deps = _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
@@ -552,6 +559,16 @@ c_library(
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
     exported_deps = [":walk_kit"],
+)
+
+c_test(
+    name = "posting_advice_kit_other_test",
+    srcs = ["tests/posting_advice_kit_other_test.c", "tests/posting_walk_judge.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":advice_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
 )
 
 c_test(
@@ -589,6 +606,16 @@ c_test(
 c_test(
     name = "posting_advice_full_pairs_test",
     srcs = ["tests/posting_advice_full_pairs_test.c", "tests/posting_walk_judge.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":advice_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "posting_advice_kit_check_test",
+    srcs = ["tests/posting_advice_kit_check_test.c", "tests/posting_walk_judge.c"],
     deps = ["//systems/posting/system:e2e_helpers", ":advice_kit"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",

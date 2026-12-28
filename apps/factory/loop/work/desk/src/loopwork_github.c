@@ -56,6 +56,7 @@ bool loopwork_read_pulls(loopwork *work) {
     (void)core_arena_reset_to(&work->large, 0);
     if (!loopgithub_read_pulls(&work->large, work->answer.out, &work->pulls)) return loopwork_unread(work, "pull requests");
     work->pulls_known = true;
+    loopwork_compare_pulls(work);
     return true;
 }
 

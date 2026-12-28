@@ -62,13 +62,22 @@ static bool loopwork_waits_for(loopwork *work, loopissue_fit *fit) {
 
 static bool loopwork_is_beside(loopwork *work) {
     const loopissue_neighbours neighbours = {work->neighbour, work->neighbours};
-    return loopissue_waits_for_pull(&work->issue, &work->pulls, &work->words)
-           || loopissue_waits_for_neighbour(&work->issue, &neighbours, &work->words);
+    const loopissue_pull *pull = loopissue_waits_for_pull(&work->issue, &work->pulls, &work->words);
+    const loopissue_neighbour *neighbour;
+    if (pull != NULL) {
+        work->cause = loopwork_cause_of_pull(work, pull);
+        return true;
+    }
+    neighbour = loopissue_waits_for_neighbour(&work->issue, &neighbours, &work->words);
+    if (neighbour == NULL) return false;
+    work->cause = loopwork_cause_of_ticket(work, neighbour->issue);
+    return true;
 }
 
 static bool loopwork_fits(loopwork *work, int64_t issue, loopissue_fit *fit) {
     const loopbook_ticket *ticket = loopbook_find(&work->book, issue);
     const bool ours = ticket != NULL && (ticket->ours || ticket->labels);
+    work->cause = (loopwork_cause){0};
     loopwork_read_neighbours(work);
     if (!loopwork_read_issue(work, issue)) return false;
     loopwork_begin_words(work, "");
@@ -88,6 +97,7 @@ static bool loopwork_aside_issue(loopwork *work, int64_t issue) {
 
 static loopwork_turn loopwork_try_later(loopwork *work, int64_t issue, int64_t seconds, loopwork_waits *waits) {
     loopwork_set_wait(work, issue, seconds, core_buf_str(&work->words));
+    loopwork_waiting(work, issue)->cause = work->cause;
     loopwork_add_wait(waits, issue, core_buf_cstr(&work->words));
     return LOOPWORK_NEXT;
 }
@@ -99,19 +109,27 @@ static loopwork_turn loopwork_try_failed(loopwork *work, int64_t issue, loopwork
     return loopwork_try_later(work, issue, work->unreadable ? LOOPWORK_LATER_SECONDS : LOOPWORK_SOON_SECONDS, waits);
 }
 
-static loopwork_turn loopwork_try(loopwork *work, int64_t issue, loopwork_waits *waits) {
-    const loopwork_wait *wait = loopwork_waiting(work, issue);
+static loopwork_turn loopwork_try_anew(loopwork *work, int64_t issue, loopwork_waits *waits) {
     loopissue_fit fit = LOOPISSUE_FITS;
-    if (wait->issue == issue && wait->until > loopwork_now(work)) {
-        loopwork_add_wait(waits, issue, wait->why);
-        return LOOPWORK_NEXT;
-    }
-    if (!loopwork_read_pulls(work)) return LOOPWORK_BROKEN;
     work->unreadable = false;
     if (!loopwork_fits(work, issue, &fit)) return loopwork_try_failed(work, issue, waits);
     if (fit == LOOPISSUE_FITS) return LOOPWORK_BEGIN;
     if (fit == LOOPISSUE_NEVER) return loopwork_aside_issue(work, issue) ? LOOPWORK_NEXT : LOOPWORK_BROKEN;
     return loopwork_try_later(work, issue, LOOPWORK_LATER_SECONDS, waits);
+}
+
+static loopwork_turn loopwork_try(loopwork *work, int64_t issue, loopwork_waits *waits) {
+    loopwork_wait *wait = loopwork_waiting(work, issue);
+    if (wait->issue == issue && wait->until > loopwork_now(work) && !loopwork_has_moved(work, &wait->cause)) {
+        loopwork_add_wait(waits, issue, wait->why);
+        return LOOPWORK_NEXT;
+    }
+    if (!loopwork_read_pulls(work)) return LOOPWORK_BROKEN;
+    loopwork_read_neighbours(work);
+    if (wait->issue != issue || !loopwork_is_unknown(work, &wait->cause)) return loopwork_try_anew(work, issue, waits);
+    wait->until = loopwork_now(work) + LOOPWORK_SOON_SECONDS;
+    loopwork_add_wait(waits, issue, wait->why);
+    return LOOPWORK_NEXT;
 }
 
 static bool loopwork_say_waits(loopwork *work, loopwork_waits *waits) {

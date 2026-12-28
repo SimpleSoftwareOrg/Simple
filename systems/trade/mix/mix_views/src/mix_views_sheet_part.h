@@ -5,10 +5,11 @@
 
 enum {
     MIX_VIEWS_SHEET_NIGHT = 1,
-    MIX_VIEWS_SHEET_GROUP = 2,
-    MIX_VIEWS_SHEET_PRODUCT = 3,
-    MIX_VIEWS_SHEET_GAP = 4,
-    MIX_VIEWS_SHEET_NOTE = 5
+    MIX_VIEWS_SHEET_LINE = 2,
+    MIX_VIEWS_SHEET_NOTE = 3,
+    MIX_VIEWS_SHEET_TOTAL = 4,
+    MIX_VIEWS_SHEET_BEST = 5,
+    MIX_VIEWS_SHEET_SELLER = 6
 };
 
 enum {
@@ -16,7 +17,8 @@ enum {
     MIX_VIEWS_SHEET_KEY_NAME = 2,
     MIX_VIEWS_SHEET_KEY_COUNT_WORDS = 3,
     MIX_VIEWS_SHEET_KEY_AMOUNT = 4,
-    MIX_VIEWS_SHEET_KEY_TEXT = 5
+    MIX_VIEWS_SHEET_KEY_TEXT = 5,
+    MIX_VIEWS_SHEET_KEY_DAY = 6
 };
 
 void mix_views_sheet_scan(const mix_views_bar_read *read);

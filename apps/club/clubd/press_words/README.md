@@ -14,6 +14,7 @@ row, an empty or missing text and a text cut before the end of a row's beginning
   list, which `press_words_refusals_test` holds together. A row left here for an entry that was removed is not caught.
   An entry of the list without a mark in that test is red, and so is one that gets only the plain sentence; a mark for
   an entry that is gone does not compile.
+- The first row that fits wins; `press_words_row_at` lets a test see that no row hides a later one.
 - Good ends: "Marked as read.", "Approved. What happens next stands beside the post.", "Planned. What happens next
   stands beside the post." A title is not part of the sentence; who shows it puts the title beside it, with the person's
   rights of that moment.

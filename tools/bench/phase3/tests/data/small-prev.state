@@ -13,8 +13,9 @@ state money money.sales_shared 48ec06e9c947d8ce
 state money money.ledger_shared adb03264fa824b80
 state money money.bank 0abfa13ef8b9f929
 state money money.invoices 4333df9bd0de0f89
-state money money.venue f0fc7bdde6fbe21e
+state money money.venue 09f3ed3bb2e0e0b8
 state money money.forecast a359e6ddcc49ad5d
+state money money.costs 7f7b93ad05cbbb66
 state money pos.menu dc615d3ddd6a5b3e
 state money bank.wallet 4f1ca1a184232c04
 state money bank.payreq_raises ac5a326dc26580e7

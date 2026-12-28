@@ -12,6 +12,7 @@ extern const pageblocks_words face_words_viewer_shifts[1];
 extern const pageblocks_words face_words_night[1];
 extern const pageblocks_words face_words_coming[1];
 extern const pageblocks_words face_words_coming_later[1];
+extern const pageblocks_words face_words_earlier[1];
 
 bool face_day_no_shift(uint32_t days, bool works_tonight, core_buf_t *out);
 

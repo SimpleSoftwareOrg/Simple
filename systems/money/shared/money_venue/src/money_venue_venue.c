@@ -46,6 +46,12 @@ void money_venue_venue_on_people_removed(money_venue_venue *state, const ev_head
     money_venue_apply_person_removed(&state->people, event);
 }
 
+void money_venue_venue_on_owners_set(money_venue_venue *state, const ev_head *head, const money_owners_set *event,
+                                     ev_bytes tail) {
+    (void)head;
+    money_venue_apply_owners_set(state, event, tail);
+}
+
 void money_venue_venue_on_shifts_position_set(money_venue_venue *state, const ev_head *head, const staff_position *event) {
     (void)head;
     money_venue_apply_position_set(&state->roster, event);

@@ -69,6 +69,8 @@ c_library(
     ],
     headers = ["looks.h"],
     deps = [
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
@@ -84,10 +86,11 @@ c_library(
 
 c_library(
     name = "collect_day",
-    srcs = ["face_collect_bar.c", "face_collect_day.c", "face_collect_knowhow.c", "face_collect_money.c", "face_collect_posts.c", "face_states.c"],
-    headers = ["face_collect_bar.h", "face_collect_day.h", "face_collect_knowhow.h", "face_collect_money.h", "face_collect_posts.h", "face_states.h"],
+    srcs = ["face_collect_bar.c", "face_collect_day.c", "face_collect_knowhow.c", "face_collect_money.c", "face_collect_posts.c"],
+    headers = ["face_collect_bar.h", "face_collect_day.h", "face_collect_knowhow.h", "face_collect_money.h", "face_collect_posts.h"],
     deps = [
         ":looks",
+        "//apps/club/face/sold:sold",
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
         "//systems/money/money/view_money:view_money",
@@ -99,6 +102,8 @@ c_library(
         "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/view/face:face",
@@ -128,9 +133,9 @@ c_test(
 
 c_library(
     name = "blocks",
-    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_at.c", "face_joins.c"],
-    headers = ["face_blocks.h", "face_blocks_at.h", "face_joins.h"],
-    deps = [":looks", "//apps/club/face/mine:mine", "//apps/club/face/night:night"],
+    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_3.c", "face_joins.c"],
+    headers = ["face_blocks.h", "face_joins.h"],
+    deps = [":looks", "//apps/club/face/mine:mine", "//apps/club/face/night:night", "//systems/front/system:needs"],
     exported_deps = ["//lib/view/screenblock:drawn"],
     visibility = ["PUBLIC"],
 )
@@ -140,6 +145,8 @@ c_library(
     srcs = ["pages.c"],
     headers = ["pages.h"],
     deps = [
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
         "//apps/club/face/mine:mine",
         "//apps/club/face/night:night",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
@@ -201,6 +208,7 @@ c_library(
     deps = [
         ":bar_words",
         ":blocks",
+        "//apps/club/face/reach:reach",
         ":collect_day",
         ":day_words",
         ":looks",
@@ -266,26 +274,34 @@ c_test(name = "face_collect_bar_test", srcs = ["tests/face_collect_bar_test.c"],
 c_test(
     name = "face_collect_posts_test",
     srcs = ["tests/face_collect_posts_test.c"],
-    deps = [":collect_day", ":looks", ":posts_stage"],
+    deps = [":collect_day", ":looks", ":posts_stage", "//apps/club/face/reach:reach"],
 )
 
 c_library(
     name = "posts_stage",
     srcs = ["tests/face_posts_stage.c"],
     headers = ["tests/face_posts_stage.h"],
+    visibility = ["//apps/club/..."],
     exported_deps = [
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_view:waiting_kit",
     ],
 )
 
-c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":blocks", ":day_kit", ":posts_stage"])
+c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":blocks", ":day_kit", ":posts_stage", "//apps/club/face/reach:reach"])
 
 c_library(
     name = "money_stage",
     srcs = ["tests/face_money_stage.c"],
     headers = ["tests/face_money_stage.h"],
-    exported_deps = ["//systems/money/money/view_money:sheet_kit"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//systems/money/money/view_money:sheet_kit",
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_sales:kit",
+        "//systems/trade/mix/mix_scheme:mix_scheme",
+        "//systems/trade/mix/mix_views:bench",
+    ],
 )
 
 c_test(name = "face_money_blocks_test", srcs = ["tests/face_money_blocks_test.c"], deps = [":collect_day", ":day_kit", ":looks", ":money_stage"])

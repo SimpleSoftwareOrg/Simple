@@ -208,8 +208,8 @@ static void four_more(ctest_t *test, uint32_t tick, uint32_t killed, uint32_t lo
 }
 
 static void t_many_deadlines_at_once_are_taken_four_a_tick(ctest_t *test) {
-    uint32_t killed[] = {4u, 8u, 12u, 13u, 13u, 13u};
-    uint32_t lost[] = {0u, 0u, 4u, 8u, 12u, 13u};
+    uint32_t killed[] = {4u, 8u, 12u, 16u, 17u, 17u, 17u};
+    uint32_t lost[] = {0u, 0u, 4u, 8u, 12u, 16u, 17u};
     due_at_once(test);
     for (uint32_t tick = 0; tick < sizeof killed / sizeof killed[0]; tick++) {
         four_more(test, tick, killed[tick], lost[tick]);
