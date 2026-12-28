@@ -123,7 +123,7 @@ static void t_an_answer_in_small_pieces_is_the_same(ctest_t *test) {
     for (uint32_t piece = 1; piece < 40; piece += 6) {
         CHECK(test, kit_start());
         kit_made.piece = piece;
-        kit_made.naps = piece % 3u;
+        kit_made.naps = piece / 6u % 3u;
         CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
         CHECK(test, core_str_eq(kit_fetched(), core_str_from_cstr(kit_value_one)));
     }
