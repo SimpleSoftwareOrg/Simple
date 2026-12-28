@@ -264,6 +264,21 @@ static void t_a_crew_and_a_vat_are_taken_back(ctest_t *test) {
     CHECK(test, call(LIST, "") && says("bar not known, door 3.00 %"));
 }
 
+static const char bar_back[] = "\"from\":\"2026-11-01\",\"bar\":0,\"take_back\":true";
+
+static void t_a_vat_question_names_only_the_part_taken_back(ctest_t *test) {
+    CHECK(test, venue() && yes(VAT, "\"from\":\"2026-11-01\",\"bar\":20,\"door\":9"));
+    CHECK(test, call(VAT, bar_back) && says(": bar 20.00 % (change "));
+    CHECK(test, says("Afterwards, on that day: bar not known, door 9.00 %"));
+}
+
+static void t_a_corrected_part_and_the_one_beside_it_are_named_alone(ctest_t *test) {
+    CHECK(test, venue() && yes(VAT, "\"from\":\"2026-11-01\",\"bar\":20,\"door\":9"));
+    CHECK(test, yes(VAT, "\"from\":\"2026-11-01\",\"bar\":0"));
+    CHECK(test, call(VAT, bar_back) && says(": bar 0.00 % (change "));
+    CHECK(test, call(VAT, "\"from\":\"2026-11-01\",\"door\":0,\"take_back\":true") && says(": door 9.00 % (change "));
+}
+
 static const char end_day_back[] = "\"line\":\"Lamp crew\",\"from\":\"2026-11-20\",\"take_back\":true";
 
 static bool ended_then(const char *rate) {
@@ -385,4 +400,7 @@ CTEST_SUITE("ask_money_costs_back",
             {"a_friday_rate_is_taken_first_then_the_end", t_a_friday_rate_is_taken_first_then_the_end},
             {"an_end_is_taken_by_all_days_then_the_friday_rate", t_an_end_is_taken_by_all_days_then_the_friday_rate},
             {"a_rate_for_all_days_hides_the_end_until_taken_back", t_a_rate_for_all_days_hides_the_end_until_taken_back},
-            {"an_end_alone_is_found_without_days", t_an_end_alone_is_found_without_days})
+            {"an_end_alone_is_found_without_days", t_an_end_alone_is_found_without_days},
+            {"a_vat_question_names_only_the_part_taken_back", t_a_vat_question_names_only_the_part_taken_back},
+            {"a_corrected_part_and_the_one_beside_it_are_named_alone",
+             t_a_corrected_part_and_the_one_beside_it_are_named_alone})

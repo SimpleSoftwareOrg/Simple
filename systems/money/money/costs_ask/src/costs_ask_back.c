@@ -269,13 +269,15 @@ static void withdraw_parts(const costs_ask_work *work, money_costs_income_vat_se
 
 static void take_vat(costs_ask_work *work, const money_costs_income_vat_set *held, uint8_t bits) {
     money_costs_income_vat_set *said = &work->plan->income;
+    money_costs_income_vat_set shown = *held;
     costs_words_from from = {.book = work->input->book, .venue = work->input->venue, .day = held->since_day};
     *said = *held;
     withdraw_parts(work, said, bits);
     costs_words_text(work->text, "Take back the VAT of the income said from ");
     costs_words_day(work->text, held->since_day);
-    costs_words_text(work->text, ": ");
-    costs_words_vat_fact(work->text, held);
+    costs_words_text(work->text, ":");
+    shown.said = bits;
+    costs_words_vat_fact(work->text, &shown);
     costs_ask_vat_effect(work, said);
     costs_words_vat_afterwards(work->text, &from, said);
     if (!costs_ask_settle(work, costs_ask_newest_income(work->input->book))) return;
