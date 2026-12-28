@@ -354,6 +354,11 @@ class ScreenblocksTest(unittest.TestCase):
         self.club.block("books", document=[TEXT[0] | {"text": "x" * 4096}], weight=[1, 64, 1])
         self.refused("at most 4096 and 60")
 
+    def test_a_part_with_a_name_the_page_refuses_is_refused(self):
+        for name in ("A", "a__b", "a_", "1a", "a" * 49, ""):
+            self.club.block("books", document=[TEXT[0] | {"id": name}], weight=[1, 64, 1])
+            self.refused("needs a name of small letters, digits and _")
+
     def test_a_long_list_of_an_answer_stands_on_lines_of_its_own(self):
         for count, own in ((1, True), (3, True), (4, False), (12, False)):
             held = [f"a_list_with_a_long_name_{number:02}/id" for number in range(count)]

@@ -217,7 +217,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 20, .kept = 2816, .drawn = 40}, .needs_place = "",
      .pages = screens_blocks_posts_planned_pages, .page_count = 1, .settings = screens_blocks_posts_planned_settings, .setting_count = 1},
-    {.name = "post", .title = "One post",
+    {.name = "post", .title = "Post",
      .says = "One post as it goes out, with its text and its places.",
      .number = 83, .since = 15, .reads = 1, .self_titled = true, .quiet = false,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
