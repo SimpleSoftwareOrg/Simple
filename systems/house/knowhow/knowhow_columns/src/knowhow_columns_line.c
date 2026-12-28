@@ -100,7 +100,18 @@ static void knowhow_columns_line_tags(core_str_t tags, size_t budget, core_buf_t
     }
 }
 
-void knowhow_columns_put_line_words(rows *builder, const knowhow_columns_article *article) {
+static void knowhow_columns_line_append_body(core_buf_t *out, const knowhow_columns_article *article, core_buf_t *scratch, core_buf_t *day) {
+    size_t owners_len = article->owners_only != 0u ? sizeof knowhow_columns_line_owners - 1u : 0u;
+    size_t fixed = knowhow_columns_line_cost(knowhow_columns_line_cost(core_buf_len(out), owners_len), core_buf_len(day));
+    if (article->has_text != 0u) {
+        knowhow_columns_line_tags(article->tags, knowhow_columns_line_tag_room(fixed), scratch);
+        knowhow_columns_line_join(out, core_buf_str(scratch));
+    }
+    if (owners_len > 0u) knowhow_columns_line_join(out, (core_str_t){knowhow_columns_line_owners, owners_len});
+    knowhow_columns_line_join(out, core_buf_str(day));
+}
+
+void knowhow_columns_put_line_words(rows *builder, const knowhow_columns_article *article, bool to_read) {
     char out_buf[KNOWHOW_COLUMNS_LINE_WORDS_BYTES];
     char tag_buf[KNOWHOW_COLUMNS_LINE_WORDS_BYTES];
     char day_buf[KNOWHOW_COLUMNS_LINE_DAY_ROOM];
@@ -110,13 +121,8 @@ void knowhow_columns_put_line_words(rows *builder, const knowhow_columns_article
     if (builder == NULL || article == NULL) return;
     if (!core_buf_init(&out, out_buf, sizeof out_buf) || !core_buf_init(&scratch, tag_buf, sizeof tag_buf)) return;
     if (!core_buf_init(&day, day_buf, sizeof day_buf)) return;
-    knowhow_columns_line_whom(article, &out, &scratch);
+    if (!to_read) knowhow_columns_line_whom(article, &out, &scratch);
     knowhow_columns_line_day(article->changed_day, article->today_day, &day);
-    size_t owners_len = article->owners_only != 0u ? sizeof knowhow_columns_line_owners - 1u : 0u;
-    size_t fixed = knowhow_columns_line_cost(knowhow_columns_line_cost(core_buf_len(&out), owners_len), core_buf_len(&day));
-    if (article->has_text != 0u) knowhow_columns_line_tags(article->tags, knowhow_columns_line_tag_room(fixed), &scratch);
-    if (article->has_text != 0u) knowhow_columns_line_join(&out, core_buf_str(&scratch));
-    if (owners_len > 0u) knowhow_columns_line_join(&out, (core_str_t){knowhow_columns_line_owners, owners_len});
-    knowhow_columns_line_join(&out, core_buf_str(&day));
+    knowhow_columns_line_append_body(&out, article, &scratch, &day);
     if (core_buf_len(&out) > 0u) rows_text_masked(builder, KNOWHOW_COLUMNS_KEY_LINE_WORDS, core_buf_str(&out), ROWS_MASK_SPACE);
 }

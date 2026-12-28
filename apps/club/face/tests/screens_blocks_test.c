@@ -39,7 +39,7 @@ static const sbt_block sbt_blocks[] = {
     {.name = "product", .number = 23, .need = SCREENBLOCK_BASIC, .since = 8, .self_titled = true},
     {.name = "till_changes", .number = 24, .need = SCREENBLOCK_OWNER, .since = 9, .quiet = true},
     {.name = "articles", .number = 25, .need = SCREENBLOCK_OWN, .since = 10},
-    {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .since = 11, .quiet = true},
+    {.name = "must_read", .number = 26, .need = SCREENBLOCK_OWN, .since = 11, .self_titled = true, .quiet = true},
     {.name = "article", .number = 27, .need = SCREENBLOCK_OWN, .since = 12, .self_titled = true},
     {.name = "night_money", .number = 41, .need = SCREENBLOCK_OWNER, .since = 17},
     {.name = "night_bar", .number = 42, .need = SCREENBLOCK_OWNER, .self_titled = true, .since = 20},
@@ -200,7 +200,7 @@ static bool sbt_among(const char *name, const char *const *names, size_t count) 
 }
 
 static void t_these_are_cards_and_these_stand_beside(ctest_t *test) {
-    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "night_money", "night_door"};
+    static const char *const cards[] = {"tonight", "my_shifts", "coming", "next_nights", "earlier_nights", "articles", "night_money", "night_door"};
     static const char *const besides[] = {"my_shifts", "night_bar"};
     for (size_t index = 0; index < screens_blocks.row_count; index++) {
         const screenblock_row *row = &screens_blocks.rows[index];

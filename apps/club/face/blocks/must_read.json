@@ -13,7 +13,7 @@
   "settings": [],
   "sources": [{"name": "unread", "read": "knowhow.list", "arguments": {"to_read": 1}, "also": ["id"]}],
   "join": {"header": "apps/club/face/joins/face_joins.h", "fill": "face_join_reading", "table": "reading_table", "name": "reading", "read": "club.reading", "rows": 1},
-  "weight": [15, 1984, 25],
+  "weight": [15, 1920, 30],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/reading/rows", "componentId": "reading_all"}},
     {"id": "reading_all", "component": "Column", "children": ["headline", "card"]},

@@ -90,19 +90,23 @@ static core_str_t knowhow_read_fuzz_keep(void *context, uint8_t kind, core_str_t
 }
 
 static void knowhow_read_fuzz_check_links(const rows_data *data, rows_place place, bool is_staff) {
-    rows_words words = {.place = fuzz_words, .capacity = sizeof fuzz_words,
-                        .shown = knowhow_read_fuzz_keep, .broken = core_str_from_cstr("(broken)")};
-    core_buf_t buffer;
-    json_writer_t writer;
-    core_arena_t arena;
+    static rows_words words;
+    static core_buf_t buffer;
+    static json_writer_t writer;
+    static core_arena_t arena;
+    words = (rows_words){.place = fuzz_words, .capacity = sizeof fuzz_words,
+                         .shown = knowhow_read_fuzz_keep, .broken = core_str_from_cstr("(broken)")};
     const json_value_t *root = NULL;
+    const json_value_t *also = NULL;
     const json_value_t *links = NULL;
     knowhow_read_fuzz_require(core_buf_init(&buffer, fuzz_json, sizeof fuzz_json));
     knowhow_read_fuzz_require(json_w_init(&writer, &buffer));
     knowhow_read_fuzz_require(rows_data_write(data, place, &words, &writer) && json_w_done(&writer));
     knowhow_read_fuzz_require(core_arena_init(&arena, fuzz_arena, sizeof fuzz_arena));
     knowhow_read_fuzz_require(json_parse(&arena, core_buf_str(&buffer), NULL, &root, NULL) == JSON_OK);
-    links = json_obj_get(root, core_str_from_cstr("links"));
+    also = json_obj_get(root, core_str_from_cstr("also"));
+    knowhow_read_fuzz_require(json_len(also) <= 1u);
+    links = json_len(also) > 0u ? json_obj_get(json_at(also, 0), core_str_from_cstr("links")) : NULL;
     for (size_t index = 0; index < json_len(links); index++) {
         core_str_t link_id = {0};
         knowhow_read_fuzz_require(json_get_str(json_obj_get(json_at(links, index), core_str_from_cstr("id")), &link_id));
@@ -149,9 +153,54 @@ static void knowhow_read_fuzz_run_article(const knowhow_keep_read *read, uint32_
     }
 }
 
+static uint32_t knowhow_read_fuzz_collect_ids(const knowhow_keep_read *read, uint32_t *ids) {
+    rows_data data;
+    rows_place place = {0};
+    char digits[ROWS_DIGITS_BYTES];
+    uint32_t bytes = 0;
+    uint32_t count = 0;
+    knowhow_read_fuzz_require(knowhow_keep_list_collect(read, fuzz_buf, sizeof fuzz_buf, &bytes));
+    knowhow_read_fuzz_require(knowhow_world_open_clean(&knowhow_keep_page_table, fuzz_buf, bytes, &data));
+    while (rows_data_next(&data, &place)) {
+        knowhow_keep_read parsed = {0};
+        knowhow_read_fuzz_require(knowhow_keep_from_text(knowhow_world_cell(&data, place, "id", digits), &parsed));
+        knowhow_read_fuzz_require(count < FUZZ_ARTICLES_MAX);
+        ids[count++] = parsed.article;
+    }
+    return count;
+}
+
+static uint32_t knowhow_read_fuzz_id_mask(const uint32_t *ids, uint32_t count) {
+    uint32_t mask = 0;
+    for (uint32_t index = 0; index < count; index++) {
+        knowhow_read_fuzz_require(ids[index] >= 1u && ids[index] <= FUZZ_ARTICLES_MAX);
+        uint32_t bit = 1u << (ids[index] - 1u);
+        knowhow_read_fuzz_require((mask & bit) == 0u);
+        mask |= bit;
+    }
+    return mask;
+}
+
+static void knowhow_read_fuzz_check_partition(const knowhow_keep_read *base, bool opens) {
+    if (!opens) return;
+    knowhow_keep_read copy = *base;
+    uint32_t ids[FUZZ_ARTICLES_MAX];
+    copy.before = 0;
+    copy.rows = ROWS_PAGE_ROWS;
+    copy.to_read = KNOWHOW_KEEP_WANT_ALL;
+    uint32_t mask_all = knowhow_read_fuzz_id_mask(ids, knowhow_read_fuzz_collect_ids(&copy, ids));
+    copy.to_read = KNOWHOW_KEEP_WANT_TO_READ;
+    uint32_t mask_one = knowhow_read_fuzz_id_mask(ids, knowhow_read_fuzz_collect_ids(&copy, ids));
+    copy.to_read = KNOWHOW_KEEP_WANT_REST;
+    uint32_t mask_two = knowhow_read_fuzz_id_mask(ids, knowhow_read_fuzz_collect_ids(&copy, ids));
+    knowhow_read_fuzz_require((mask_one & mask_two) == 0u);
+    knowhow_read_fuzz_require((mask_one | mask_two) == mask_all);
+}
+
 static void knowhow_read_fuzz_run_reads(const knowhow_keep_read *read, uint32_t capacity, bool opens, bool is_staff) {
     knowhow_read_fuzz_run_list(read, capacity, opens, is_staff);
     knowhow_read_fuzz_run_article(read, capacity, opens, is_staff);
+    knowhow_read_fuzz_check_partition(read, opens);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

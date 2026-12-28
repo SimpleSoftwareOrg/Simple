@@ -19,8 +19,11 @@ static bool know_to_read(const face_day_ask *ask, knowhow_keep_want *to_read) {
     const json_value_t *given = json_obj_get(ask->arguments, core_str_from_cstr("to_read"));
     int64_t value = 0;
     if (given == NULL) return true;
-    if (!json_get_i64(given, &value) || value < 0 || value > 2) return false;
-    *to_read = (knowhow_keep_want)value;
+    if (!json_get_i64(given, &value)) return false;
+    if (value == 0) *to_read = KNOWHOW_KEEP_WANT_ALL;
+    else if (value == 1) *to_read = KNOWHOW_KEEP_WANT_TO_READ;
+    else if (value == 2) *to_read = KNOWHOW_KEEP_WANT_REST;
+    else return false;
     return true;
 }
 

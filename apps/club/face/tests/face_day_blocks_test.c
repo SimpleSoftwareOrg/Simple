@@ -42,7 +42,7 @@ static const char *const test_three[TEST_BLOCKS] = {
     "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
     "{\"drink\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},\"recipe\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}],\"parts\":[{},{},{}]}]}}",
     "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}",
-    "{\"unread\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"reading\":{\"rows\":[{\"rows\":[{},{},{}]}]}}",
     "{\"articles\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"post\":{\"none\":[],\"rows\":[{\"facts\":[{},{},{}],\"pictures\":[{},{},{}],\"times\":[{},{},{}],"
@@ -155,7 +155,10 @@ static bool test_is(const json_value_t *part, const char *key, const char *word)
 
 static bool test_part_quiet(const json_value_t *part) {
     if (test_is(part, "component", "Divider")) return false;
-    if (test_is(part, "component", "Button")) return test_is(part, "variant", test_is(part, "id", "mine_button") ? "primary" : "borderless");
+    if (test_is(part, "component", "Button")) {
+        bool primary = test_is(part, "id", "mine_button") || test_is(part, "id", "warn_button");
+        return test_is(part, "variant", primary ? "primary" : "borderless");
+    }
     if (test_is(part, "name", "arrowForward")) return test_is(part, "juiTone", "quiet");
     if (test_is(part, "name", "warning")) return test_is(part, "juiTone", "warning") || test_is(part, "juiTone", "error");
     return !test_is(part, "variant", "caption") || test_is(part, "id", "foot");

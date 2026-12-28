@@ -88,7 +88,8 @@ static uint32_t knowhow_keep_select(const knowhow_keep_read *read, const house_c
         bool unread = false;
         if (article->marks.archived != 0u || !knowhow_keep_may_see(read, caller, article)) continue;
         if (!knowhow_keep_pick_row(read, article, &unread)) continue;
-        read->scratch->matches[count] = (uint16_t)((index & KNOWHOW_KEEP_MATCH_MASK) | (unread ? KNOWHOW_KEEP_MATCH_UNREAD : 0u));
+        uint32_t entry = (index & KNOWHOW_KEEP_MATCH_MASK) | (unread ? KNOWHOW_KEEP_MATCH_UNREAD : 0u);
+        read->scratch->matches[count] = entry & UINT16_MAX;
         count++;
     }
     (void)knowhow_columns_sort(&order, count);

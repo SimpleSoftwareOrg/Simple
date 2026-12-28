@@ -84,18 +84,24 @@ static void reading_put_headline(rows *builder, reading_count_info info) {
     rows_text(builder, READING_KEY_HEADLINE, core_buf_str(&buffer));
 }
 
-static void reading_copy_cell(rows *builder, const rows_data *unread, rows_place row, const char *name, uint8_t key) {
-    char digits[ROWS_DIGITS_BYTES];
-    core_str_t text = rows_data_text(unread, row, core_str_from_cstr(name), digits);
+static void reading_copy_cell(rows *builder, core_str_t text, uint8_t key) {
     if (text.len > 0u) rows_text_data(builder, key, text);
 }
 
 static void reading_emit_row(rows *builder, const rows_data *unread, rows_place row) {
+    static const struct {
+        const char *name;
+        uint8_t key;
+        uint8_t reserved[7];
+    } cells[] = {{.name = "id", .key = READING_KEY_ID},
+                 {.name = "open", .key = READING_KEY_OPEN},
+                 {.name = "title", .key = READING_KEY_TITLE},
+                 {.name = "line_words", .key = READING_KEY_LINE_WORDS}};
+    char digits[ROWS_DIGITS_BYTES];
     rows_begin(builder, READING_SHAPE_ROW);
-    reading_copy_cell(builder, unread, row, "id", READING_KEY_ID);
-    reading_copy_cell(builder, unread, row, "open", READING_KEY_OPEN);
-    reading_copy_cell(builder, unread, row, "title", READING_KEY_TITLE);
-    reading_copy_cell(builder, unread, row, "line_words", READING_KEY_LINE_WORDS);
+    for (size_t index = 0; index < sizeof cells / sizeof cells[0]; index++) {
+        reading_copy_cell(builder, rows_data_text(unread, row, core_str_from_cstr(cells[index].name), digits), cells[index].key);
+    }
 }
 
 void reading_fill(rows *builder, const rows_data *unread) {
