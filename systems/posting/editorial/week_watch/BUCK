@@ -9,6 +9,7 @@ c_library(
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
     exported_deps = [
+        "//systems/posting/shared/post_names:post_names",
         "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],

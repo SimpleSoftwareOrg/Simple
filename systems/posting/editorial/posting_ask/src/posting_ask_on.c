@@ -158,6 +158,7 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     editorial_draft_wanted wanted;
     unsigned char *tail;
     if (!leave_approval(run, entry)) return;
+    if (run->scratch->names.is_new != 0 && !posting_ask_emit_names(run->out, &run->scratch->names.fact)) return;
     edit_fact_pack(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
@@ -222,6 +223,7 @@ void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
         posting_ask_refuse(&run, event->post_id, POSTING_OUTCOME_BROKEN, POSTING_REASON_UNAVAILABLE);
         return;
     }
+    memset(&run.scratch->names, 0, sizeof run.scratch->names);
     if (event->text_bytes > 0) blob = ev_view_blob(view, event->blob_hash, &blob_bytes);
     if (!edit_fact_text_matches(blob, blob_bytes, event, &reason)) {
         posting_ask_refuse(&run, event->post_id, POSTING_OUTCOME_REFUSED, reason);

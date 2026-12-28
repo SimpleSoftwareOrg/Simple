@@ -12,6 +12,7 @@
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/editorial/drafting/drafting.h"
 #include "systems/posting/editorial/editorial_rules/rules.h"
+#include "systems/posting/editorial/named_nights/named_nights.h"
 #include "systems/posting/editorial/posting_request/posting_request.h"
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
@@ -75,6 +76,7 @@ typedef struct posting_ask_scratch {
     unsigned char edit_buf[EDITORIAL_DRAFT_WANTED_BYTES + EDITORIAL_TEXT_MAX];
     text_signs_found signs;
     editorial_posting_edit_blob edit_event;
+    named_nights names;
     char answer_tail[EDITORIAL_POSTING_TAIL_MAX];
     posting_ask_refuse_room gate;
     sent_words_event event;

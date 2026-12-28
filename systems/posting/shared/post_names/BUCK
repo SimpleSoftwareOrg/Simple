@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "post_names",
+    srcs = ["src/post_names.c", "src/post_names_fold.c"],
+    headers = ["post_names.h", "post_names_fold.h"],
+    exported_deps = ["//systems/posting/shared/posting_event_times:posting_event_times"],
+    visibility = ["PUBLIC"],
+)

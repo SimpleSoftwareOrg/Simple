@@ -106,6 +106,7 @@ static void put_watched(rows *builder, const posting_compose_answer *answer) {
     put_day(builder, first);
     rows_literal(builder, " to ");
     put_day(builder, first + POSTING_COMPOSE_WATCHED_DAYS - 1);
+    if (answer->named > 0) rows_literal(builder, answer->named == 1u ? " or to the event named in `events`" : " or to one of the events named in `events`");
     rows_literal(builder, answer->watch_full ? " holds this post until it is approved again (alerts cannot name the event: 32 other posts are listed)\n"
                                               : " holds this post until it is approved again, and is listed in alerts\n");
 }

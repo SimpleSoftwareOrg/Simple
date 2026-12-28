@@ -3,10 +3,10 @@
 #include "systems/posting/editorial/posting_request/posting_request.h"
 #include "systems/posting/editorial/posting_values/posting_values.h"
 
-static const char *const EDIT_NAMES[] = {"post_id", "text_blob", "images", "text"};
+static const char *const EDIT_NAMES[] = {"post_id", "text_blob", "images", "text", "events"};
 static const char *const BLOB_NAMES[] = {"hash", "bytes"};
 
-static const args_keys EDIT_KEYS = {.names = EDIT_NAMES, .count = 4, .echo = ARGS_ECHO_NONE};
+static const args_keys EDIT_KEYS = {.names = EDIT_NAMES, .count = 5, .echo = ARGS_ECHO_NONE};
 static const args_keys BLOB_KEYS = {.names = BLOB_NAMES, .count = 2, .echo = ARGS_ECHO_NONE};
 
 static const args_field POST_ID_FIELD = {.name = "post_id", .missing = "bad", .wrong = "bad"};
@@ -81,5 +81,6 @@ bool posting_request_read_edit(args_reader *reader, posting_request_edit *input,
         *out_reason = POSTING_REASON_BAD_ARGS;
         return false;
     }
+    input->events = args_value(reader, "events");
     return parse_text_source(reader, input, out_reason) && parse_optional_images(reader, &input->event, out_reason);
 }

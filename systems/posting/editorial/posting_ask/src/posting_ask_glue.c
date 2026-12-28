@@ -38,6 +38,7 @@ static void posting_ask_thunk_posting_edit_blob(const ev_view *view, const ev_he
 static const ev_emit posting_ask_call_asked_emits[] = {
     {.kind = EDITORIAL_POSTING_EDIT_BLOB, .most = 1, .entry = &editorial_posting_edit_blob_entry},
     {.kind = EDITORIAL_POST_STALE, .most = 1, .entry = &editorial_post_stale_entry},
+    {.kind = EDITORIAL_POST_NAMES_SET, .most = 1, .entry = &editorial_post_names_set_entry},
     {.kind = EDITORIAL_EDIT_WANTED, .most = 1, .entry = &editorial_edit_wanted_entry},
     {.kind = EDITORIAL_APPROVE_WANTED, .most = POSTING_APPROVE_PERIOD_MAX, .entry = &editorial_approve_wanted_entry},
     {.kind = EDITORIAL_REJECT_WANTED, .most = 1, .entry = &editorial_reject_wanted_entry},
@@ -56,6 +57,7 @@ static const ev_emit posting_ask_call_asked_emits[] = {
 
 static const ev_emit posting_ask_posting_edit_blob_emits[] = {
     {.kind = EDITORIAL_POST_STALE, .most = 1, .entry = &editorial_post_stale_entry},
+    {.kind = EDITORIAL_POST_NAMES_SET, .most = 1, .entry = &editorial_post_names_set_entry},
     {.kind = EDITORIAL_EDIT_WANTED, .most = 1, .entry = &editorial_edit_wanted_entry},
     {.kind = EDITORIAL_POSTING_ANSWERED, .most = 1, .entry = &editorial_posting_answered_entry},
     {.kind = EDITORIAL_POSTING_AUDITED, .most = 1, .entry = &editorial_posting_audited_entry},
@@ -204,6 +206,14 @@ bool posting_ask_emit_posting_audited(ev_out *out, const editorial_posting_audit
 bool posting_ask_emit_desk_cleared(ev_out *out, const editorial_desk_cleared *event) {
     unsigned char *payload = ev_reserve(out, EDITORIAL_DESK_CLEARED, sizeof *event);
     if (payload == NULL) return false; memcpy(payload, event, sizeof *event); ev_commit(out); return true;
+}
+
+bool posting_ask_emit_names(ev_out *out, const editorial_post_names_set *event) {
+    unsigned char *payload = ev_reserve(out, EDITORIAL_POST_NAMES_SET, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
 }
 
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes) {

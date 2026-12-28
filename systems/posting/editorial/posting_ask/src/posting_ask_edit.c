@@ -37,6 +37,7 @@ static void submit_edit_target(const posting_ask_run *run, posting_request_edit 
         return;
     }
     if (posting_ask_refuse_out_of_reach(run, entry, "Not changed: ") || edit_has_to_wait(run, entry)) return;
+    if (posting_ask_names_refused(run, entry, input)) return;
     if (entry->revision == UINT32_MAX) {
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_RULE);
         return;

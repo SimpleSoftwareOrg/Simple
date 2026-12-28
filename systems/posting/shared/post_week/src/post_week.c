@@ -14,6 +14,7 @@ enum {
 
 _Static_assert(POSTING_EVENT_CORE == 0, "the first bit of a row stands for the event itself");
 _Static_assert(POSTING_EVENT_BOOK_ROWS == 64, "one bit for each seat of the event book");
+_Static_assert((int)POST_NAMES_ID_BYTES == (int)POSTING_EVENT_TIMES_ID_BYTES, "the names hold calendar ids");
 
 static uint64_t post_week_bit(uint32_t slot) {
     return UINT64_C(1) << slot;
@@ -37,8 +38,13 @@ post_week_seen post_week_look(const posting_event_book_event *event) {
     return seen;
 }
 
+static const post_names_row *post_week_names(const post_week_source *source, const uint8_t post_id[POST_NAMES_ID_BYTES]) {
+    return source->names == NULL ? NULL : post_names_find(source->names, post_id);
+}
+
 uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post) {
     const int64_t now_utc = posting_event_times_now(source->times);
+    const post_names_row *names = post_week_names(source, post->post_id);
     uint64_t agreed = 0;
     int64_t first_day;
     if (!posting_approval_has_no_event(post->event_id)) return 0;
@@ -46,7 +52,8 @@ uint64_t post_week_agreed(const post_week_source *source, const posting_book_pos
     for (uint32_t slot = 0; slot < POSTING_EVENT_BOOK_ROWS; slot++) {
         const posting_event_book_event *event = &source->events[slot];
         if (event->used == 0 || event->has_core == 0 || event->end_utc < now_utc) continue;
-        if (post_week_look(event).is_public != 0 && post_week_holds(source, first_day, event->start_utc)) agreed |= post_week_bit(slot);
+        if (post_week_look(event).is_public == 0) continue;
+        if (post_week_holds(source, first_day, event->start_utc) || post_names_place(names, event->event_id) < POST_NAMES_NONE) agreed |= post_week_bit(slot);
     }
     return agreed;
 }
@@ -56,6 +63,23 @@ static bool post_week_may_touch(const post_week_source *source, int64_t first_da
     if (row->used == 0 || (row->held & POST_WEEK_HAS_CORE) == 0 || row->end_utc < posting_event_times_now(source->times)) return false;
     last = post_week_day(source, row->end_utc);
     return last >= first_day && last < first_day + POST_WEEK_DAYS + POST_WEEK_LONGEST_EVENT_DAYS;
+}
+
+static uint8_t post_week_name_why(const post_week_source *source, const uint8_t event_id[POST_NAMES_ID_BYTES]) {
+    const uint32_t slot = posting_event_book_find(source->events, event_id);
+    if (posting_event_times_removed(source->times, event_id)) return POSTING_APPROVAL_EVENT_GONE;
+    if (slot >= POSTING_EVENT_BOOK_ROWS || source->events[slot].has_core == 0) return POSTING_APPROVAL_EVENT_NO_ROOM;
+    return post_week_look(&source->events[slot]).is_public != 0 ? POSTING_APPROVAL_OK : POSTING_APPROVAL_EVENT_NOT_PUBLIC;
+}
+
+static bool post_week_names_have_seats(const post_week_source *source, const posting_book_post *post) {
+    const post_names_row *names = post_week_names(source, post->post_id);
+    const int64_t now_utc = posting_event_times_now(source->times);
+    for (uint32_t index = 0; names != NULL && index < names->count; index++) {
+        if (names->end_utc[index] < now_utc) continue;
+        if (post_week_name_why(source, names->event_ids[index]) == POSTING_APPROVAL_EVENT_NO_ROOM) return false;
+    }
+    return true;
 }
 
 bool post_week_is_followed(const post_week_source *source, const posting_book_post *post) {
@@ -70,7 +94,17 @@ bool post_week_is_followed(const post_week_source *source, const posting_book_po
         slot = posting_event_book_find(source->events, row->event_id);
         if (slot >= POSTING_EVENT_BOOK_ROWS || source->events[slot].has_core == 0) return false;
     }
-    return true;
+    return post_week_names_have_seats(source, post);
+}
+
+post_week_named post_week_named_why(const post_week_source *source, const uint8_t post_id[POST_NAMES_ID_BYTES]) {
+    const post_names_row *names = post_week_names(source, post_id);
+    const int64_t now_utc = posting_event_times_now(source->times);
+    for (uint32_t index = 0; names != NULL && index < names->count; index++) {
+        const uint8_t why = names->end_utc[index] < now_utc ? (uint8_t)POSTING_APPROVAL_OK : post_week_name_why(source, names->event_ids[index]);
+        if (why != POSTING_APPROVAL_OK) return (post_week_named){.event_id = names->event_ids[index], .why = why};
+    }
+    return (post_week_named){.event_id = NULL};
 }
 
 static bool post_week_is_over(const post_week_seen *seen, int64_t now_utc) {

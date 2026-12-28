@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/rt/evcontract/evsource.h"
+#include "systems/posting/shared/post_names/post_names_fold.h"
 #include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 #include "systems/posting/shared/posting_event_texts/posting_event_texts.h"
@@ -63,6 +64,7 @@ void posting_content_book_on_eset(void *raw, const ev_head *head, const calendar
     }
     dest = reset_or_get_event(state, head, (posting_event_fact){.event_id = event->event_id, .end_utc = event->end_utc,
                                                                   .kind = POSTING_EVENT_CORE});
+    post_names_note_end(&state->names, &state->times, event->event_id);
     if (dest == NULL) return;
     change = pc_week_before(state, dest);
     take_core(dest, event);

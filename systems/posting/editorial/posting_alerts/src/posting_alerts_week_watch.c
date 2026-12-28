@@ -7,7 +7,7 @@
 
 enum {
     WEEK_WATCH_US_PER_S = 1000000,
-    WEEK_ROW_CHANGES = 16,
+    WEEK_ROW_CHANGES = WEEK_WATCH_MARKED,
     WEEK_ROW_PART = WEEK_WATCH_ID_BYTES + 12,
     WEEK_ROW_OWN_BRAND = 1,
     WEEK_ROW_OTHER_BRANDS = 2,
@@ -115,6 +115,12 @@ void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_h
                                          const editorial_post_drafted *event, ev_bytes tail) {
     posting_alerts_drafted_rows(state, head, event);
     posting_alerts_week_drafted(state, head, event, tail);
+}
+
+void posting_alerts_list_on_post_names(posting_alerts_state *state, const ev_head *head, const editorial_post_names_set *event) {
+    const post_names_fact fact = {.post_id = event->post_id, .event_ids = event->event_ids,
+                                  .now_utc = head->time_us / WEEK_WATCH_US_PER_S, .count = event->count};
+    week_watch_names(&state->week, &fact);
 }
 
 void posting_alerts_list_on_post_approved(posting_alerts_state *state, const ev_head *head,

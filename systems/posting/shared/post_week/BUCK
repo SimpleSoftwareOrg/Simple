@@ -6,6 +6,7 @@ c_library(
     headers = ["post_week.h"],
     deps = ["//systems/posting/shared/posting_approval:posting_approval"],
     exported_deps = [
+        "//systems/posting/shared/post_names:post_names",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_event_book:posting_event_book",
         "//systems/posting/shared/posting_event_times:posting_event_times",

@@ -283,4 +283,6 @@ range field account 1 2
 74 editorial.switch_agreed 238b546dffa62e7066d750bf127932152d89b8daae1c95ffa553c5ec916c90c9
 range field person 1 4294967295
 range field channel 1 16
-head 75 3563058560b17c59485e46e205bf839fb744a88eb501c8710d33e7c58b6fbfdb
+75 editorial.post_names_set 845813fbb84efb4fb2cc61bc482b61046f39a4a2857689c8f1f9499828592c5f
+range field count 0 8
+head 76 c34724484b0a16fda8c49a3c69528866d8b3da867c161806170c5de30078b5b0

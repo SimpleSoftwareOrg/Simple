@@ -12,7 +12,7 @@ static void pc_begin_approval(posting_book_post *post) {
 }
 
 bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post, const uint8_t hash[POSTING_BOOK_HASH_BYTES]) {
-    const post_week_source week = {.events = facts->events, .times = facts->times, .zone = facts->zone};
+    const post_week_source week = {.events = facts->events, .times = facts->times, .names = facts->names, .zone = facts->zone};
     posting_content_approval found;
     posting_send_judge(facts, post, &found);
     pc_begin_approval(post);

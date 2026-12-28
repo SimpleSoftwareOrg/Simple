@@ -184,7 +184,7 @@ _Static_assert(offsetof(editorial_draft_wanted, actor) == sizeof(editorial_post_
 
 static void answer_created(const posting_compose_run *run, const posting_compose_input *input, int64_t now_utc) {
     posting_compose_answer answer = {.post_id = run->scratch->draft_fact.post_id, .created = true,
-                                     .watch_start_utc = input->start_utc, .zone = &run->rules->zone,
+                                     .named = input->names.fact.count, .watch_start_utc = input->start_utc, .zone = &run->rules->zone,
                                      .watch_full = week_watch_full(&run->alerts->week, now_utc),
                                      .audit_outcome = POSTING_AUDIT_ALLOWED, .reason = POSTING_REASON_OK,
                                      .next = core_str_from_cstr(
@@ -203,10 +203,27 @@ static void answer_created(const posting_compose_run *run, const posting_compose
     posting_compose_answer_call(run, &answer);
 }
 
+static bool names_are_refused(const posting_compose_run *run, posting_compose_input *input) {
+    const editorial_post_drafted *fact = &run->scratch->draft_fact;
+    posting_view_buf words = {.data = run->scratch->words, .cap = sizeof run->scratch->words};
+    posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_REFUSED, .reason = POSTING_REASON_BAD_ARGS};
+    const named_nights_ask ask = {.content = run->content, .week = &run->alerts->week, .post_id = fact->post_id, .event_id = fact->event_id,
+                                  .now_utc = run->now_utc};
+    if (!named_nights_refused(&words, &ask, &input->names)) return false;
+    posting_view_buf_raw(&words, "\n", 1u);
+    answer.words = (core_str_t){words.data, words.used};
+    posting_compose_answer_call(run, &answer);
+    return true;
+}
+
+static bool store_names(const posting_compose_run *run, const posting_compose_input *input) {
+    return input->names.is_new == 0 || posting_compose_emit_names(run->out, &input->names.fact);
+}
+
 static void store_draft(const posting_compose_run *run, const posting_compose_input *input) {
     posting_compose_scratch *room = run->scratch;
     unsigned char *tail;
-    if (input->pictured && !posting_compose_store_picture(run)) return;
+    if ((input->pictured && !posting_compose_store_picture(run)) || !store_names(run, input)) return;
     memset(&room->wanted, 0, sizeof room->wanted);
     memcpy(&room->wanted, &room->draft_fact, sizeof room->draft_fact);
     room->wanted.actor = POSTS_ACTOR_PERSON;
@@ -224,13 +241,13 @@ static bool draft_allowed(const posting_compose_run *run, const posting_compose_
     return channel_has_its_picture(run, input) && posts_accept(run);
 }
 
-static void compose_new(const posting_compose_run *run, const posting_compose_input *input) {
+static void compose_new(const posting_compose_run *run, posting_compose_input *input) {
     if (!build_draft(run, input)) {
         posting_compose_refuse(run, POSTING_AUDIT_INVALID, POSTING_REASON_BAD_ARGS, "Refused: invalid argument.\n");
         return;
     }
     if (input->pictured) name_poster(&run->scratch->draft_req.fact);
-    if (!draft_allowed(run, input)) return;
+    if (!draft_allowed(run, input) || names_are_refused(run, input)) return;
     if (input->pictured && !posting_compose_key_keeps_picture(run, run->scratch->draft_fact.event_id, input->image)) return;
     if (input->pictured && !posting_compose_picture_ready(run, run->scratch->draft_fact.event_id, input->image)) return;
     store_draft(run, input);

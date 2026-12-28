@@ -18,6 +18,12 @@ static void posting_alerts_list_thunk_post_stale(void *state, const ev_head *hea
     posting_alerts_list_on_post_stale(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_post_names(void *state, const ev_head *head, const unsigned char *payload) {
+    editorial_post_names_set event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_post_names(state, head, &event);
+}
+
 static void posting_alerts_list_thunk_post_approved(void *state, const ev_head *head, const unsigned char *payload) {
     editorial_post_approved event;
     memcpy(&event, payload, sizeof event);
@@ -291,6 +297,8 @@ static const ev_fold posting_alerts_list_folds[] = {
      .entry = &editorial_post_drafted_entry, .fold = posting_alerts_list_thunk_post_drafted},
     {.kind = EDITORIAL_POST_STALE, .least = sizeof(editorial_post_stale),
      .entry = &editorial_post_stale_entry, .fold = posting_alerts_list_thunk_post_stale},
+    {.kind = EDITORIAL_POST_NAMES_SET, .least = sizeof(editorial_post_names_set),
+     .entry = &editorial_post_names_set_entry, .fold = posting_alerts_list_thunk_post_names},
     {.kind = EDITORIAL_POST_APPROVED, .least = sizeof(editorial_post_approved),
      .entry = &editorial_post_approved_entry, .fold = posting_alerts_list_thunk_post_approved},
     {.kind = EDITORIAL_POST_REJECTED, .least = sizeof(editorial_post_rejected),

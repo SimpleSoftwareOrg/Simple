@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/src/approval_named.h"
 #include "systems/posting/editorial/approval_words/src/approval_sheet_sum.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
@@ -35,6 +36,7 @@ static void sheet_post(approval_sheet_sum *sum, const approval_words_post *post)
     if (post->week_sum != NULL) approval_sheet_add(sum, post->week_sum, EDITORIAL_HASH_BYTES);
     if (post->revision > 1u) approval_sheet_add(sum, &post->revision, sizeof post->revision);
     approval_sheet_add_pictures(sum, post);
+    approval_named_sheet(sum, post);
 }
 
 static bool sheet_words(const approval_words_post *post, const posting_content_approval *found, uint8_t out[APPROVAL_SHEET_SUM]) {
