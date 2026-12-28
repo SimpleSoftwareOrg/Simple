@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/club/clubd/club_emoji.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
@@ -19,6 +20,10 @@ static core_str_t club_html(void) {
 
 static core_str_t club_js(void) {
     return (core_str_t){.ptr = (const char *)clubd_club_script, .len = clubd_club_script_len};
+}
+
+static core_str_t club_emoji(void) {
+    return (core_str_t){.ptr = (const char *)clubd_club_emoji, .len = clubd_club_emoji_len};
 }
 
 static core_str_t club_css(void) {
@@ -42,6 +47,7 @@ static uint32_t club_count(core_str_t text, const char *words) {
 static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, clubd_club_page_len > 0 && clubd_club_page_len <= 4096);
     CHECK(test, clubd_club_script_len > 0 && clubd_club_script_len <= 24576);
+    CHECK(test, clubd_club_emoji_len > 0 && clubd_club_emoji_len <= 4096);
     CHECK(test, clubd_club_style_len > 0 && clubd_club_style_len <= 8192);
 }
 
@@ -53,6 +59,7 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
     for (size_t index = 0; index < sizeof club_never / sizeof club_never[0]; index++) {
         CHECK_EQ_U64(test, club_count(club_html(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_js(), club_never[index]), 0);
+        CHECK_EQ_U64(test, club_count(club_emoji(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_css(), club_never[index]), 0);
     }
 }
@@ -190,10 +197,11 @@ static void t_the_script_asks_about_emoji(ctest_t *test) {
     CHECK(test, club_next(script, "&emoji=1", 0) < club_next(script, "&trouble=", 0));
     CHECK_EQ_U64(test, club_count(script, "const emoji ="), 0);
     CHECK_EQ_U64(test, club_count(script, "let emoji = null;"), 1);
-    CHECK_EQ_U64(test, club_count(script, "signs.js"), 1);
-    CHECK_EQ_U64(test, club_count(script, "navigator.userAgent"), 0);
-    CHECK_EQ_U64(test, club_count(script, "document.fonts"), 0);
-    CHECK_EQ_U64(test, club_count(script, "queryLocalFonts"), 0);
+    CHECK_EQ_U64(test, club_count(script, "signs.js"), 0);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "signs.js"), 1);
+    CHECK_EQ_U64(test, club_count(script, "navigator.userAgent") + club_count(club_emoji(), "navigator.userAgent"), 0);
+    CHECK_EQ_U64(test, club_count(script, "document.fonts") + club_count(club_emoji(), "document.fonts"), 0);
+    CHECK_EQ_U64(test, club_count(script, "queryLocalFonts") + club_count(club_emoji(), "queryLocalFonts"), 0);
 }
 
 static const char club_colours_text[] =
@@ -229,28 +237,32 @@ static const char club_colours_text[] =
     "}";
 
 static void t_the_emoji_check_judges_three_signs_and_their_width(ctest_t *test) {
-    core_str_t body = club_body(club_js(), "function colours()");
+    core_str_t body = club_body(club_emoji(), "function colours()");
     CHECK_EQ_MEM(test, body.ptr, body.len, club_colours_text, sizeof club_colours_text - 1);
 }
 
 static const char club_probe_text[] =
     "async function probeEmoji() {\n"
-    "  const now = performance.now();\n"
-    "  if (!shown || emoji !== null || emojiTries >= 3"
-    " || (emojiTries > 0 && now - emojiAt < EMOJI_AGAIN_MS)) return;\n"
-    "  emojiTries++;\n"
-    "  emojiAt = now;\n"
+    "  if (!shown || emoji !== null || emojiLost > 2) return;\n"
     "  try {\n"
-    "    const answer = await request(`${uiBase()}js/signs.js`, new AbortController(), true);\n"
-    "    if (emoji !== null || !answer.ok || answer.text.length === 0) return;\n"
-    "    const judge = () => {\n"
-    "      if (emoji === null) emoji = colours();\n"
-    "    };\n"
-    "    if (typeof requestIdleCallback === \"function\") requestIdleCallback(judge);\n"
-    "    else setTimeout(judge, 200);\n"
+    "    const { probe } = await import(\"./emoji.js\");\n"
+    "    const told = await probe(request, uiBase());\n"
+    "    if (emoji === null) emoji = told;\n"
     "  } catch {\n"
-    "    return;\n"
+    "    emojiLost++;\n"
     "  }\n"
+    "}";
+
+static const char club_judge_text[] =
+    "export async function probe(request, base) {\n"
+    "  const now = performance.now();\n"
+    "  if (tries >= 3 || (tries > 0 && now - last < AGAIN_MS)) return null;\n"
+    "  tries++;\n"
+    "  last = now;\n"
+    "  const answer = await request(`${base}js/signs.js`, new AbortController(), true);\n"
+    "  if (!answer.ok || answer.text.length === 0) return null;\n"
+    "  await idle();\n"
+    "  return colours();\n"
     "}";
 
 static const char *const club_signs_checks[] = {
@@ -261,9 +273,11 @@ static const char *const club_signs_checks[] = {
 static void t_the_emoji_claim_waits_for_the_first_picture_and_signs_file(ctest_t *test) {
     core_str_t script = club_js();
     core_str_t probe = club_body(script, "async function probeEmoji()");
+    core_str_t judge = club_body(club_emoji(), "export async function probe(");
     core_str_t request_body = club_body(script, "async function request(");
     CHECK(test, request_body.len > 0);
     CHECK_EQ_MEM(test, probe.ptr, probe.len, club_probe_text, sizeof club_probe_text - 1);
+    CHECK_EQ_MEM(test, judge.ptr, judge.len, club_judge_text, sizeof club_judge_text - 1);
     for (size_t index = 0; index < sizeof club_signs_checks / sizeof club_signs_checks[0]; index++) {
         CHECK_EQ_U64(test, club_count(request_body, club_signs_checks[index]), 1);
     }
@@ -275,9 +289,9 @@ static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
     core_str_t pictured = club_body(script, "function pictured()");
     size_t taken = club_next(look, "  try {\n    await take(answer.text);\n    probeEmoji();\n", 0);
     CHECK(test, look.len > 0 && pictured.len > 0);
-    CHECK_EQ_U64(test, club_count(script, "const EMOJI_AGAIN_MS = 60000;"), 1);
-    CHECK_EQ_U64(test, club_count(script, "let emojiTries = 0;"), 1);
-    CHECK_EQ_U64(test, club_count(script, "let emojiAt = 0;"), 1);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "const AGAIN_MS = 60000;"), 1);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "let tries = 0;\nlet last = 0;\n"), 1);
+    CHECK_EQ_U64(test, club_count(script, "let emojiLost = 0;"), 1);
     CHECK_EQ_U64(test, club_count(script, "probeEmoji();"), 2);
     CHECK(test, club_next(pictured, "shown = true;", 0) < club_next(pictured, "probeEmoji();", 0));
     CHECK(test, club_next(pictured, "probeEmoji();", 0) < pictured.len);
@@ -286,7 +300,7 @@ static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
 
 static const char *const club_emoji_sets[] = {
     "let emoji = null;",
-    "if (emoji === null) emoji = colours();",
+    "if (emoji === null) emoji = told;",
     "emoji = false;"};
 
 static const char *const club_emoji_other[] = {"emoji ?\?=", "emoji ||=", "emoji &&=", "emoji++"};

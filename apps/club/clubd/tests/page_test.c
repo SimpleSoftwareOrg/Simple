@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "apps/club/clubd/club_emoji.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
@@ -46,10 +47,16 @@ static void t_the_keys_page_is_served_whole(ctest_t *test) {
     CHECK(test, clubd_key_page.style.bytes == clubd_keys_style && clubd_key_page.shell.bytes == clubd_keys_shell);
 }
 
+static bool page_test_has_emoji(const root_club_page *page) {
+    const pageserve_file *file = &page->files[2];
+    return strcmp(file->name, "emoji.js") == 0 && file->bytes == clubd_club_emoji && file->len == clubd_club_emoji_len;
+}
+
 static void t_the_club_page_is_served_whole(ctest_t *test) {
     CHECK(test, clubd_root_config.club_page == &clubd_app_page);
     CHECK_EQ_U64(test, clubd_app_page.shell.len, clubd_club_page_len);
-    CHECK_EQ_U64(test, clubd_app_page.file_count, 2);
+    CHECK_EQ_U64(test, clubd_app_page.file_count, 3);
+    CHECK(test, page_test_has_emoji(&clubd_app_page));
     CHECK_EQ_U64(test, clubd_app_page.files[0].len, clubd_club_script_len);
     CHECK_EQ_U64(test, clubd_app_page.files[1].len, clubd_club_style_len);
     CHECK(test, clubd_app_page.shell.bytes == clubd_club_page);
@@ -61,7 +68,8 @@ static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) 
     CHECK(test, clubd_blocks_page.asks.places == PAGESERVE_CONNECTIONS && clubd_blocks_page.viewers);
     CHECK(test, clubd_blocks_page.shell.bytes == clubd_club_page);
     CHECK_EQ_U64(test, clubd_blocks_page.shell.len, clubd_club_page_len);
-    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 2);
+    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 3);
+    CHECK(test, page_test_has_emoji(&clubd_blocks_page));
     CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[1].bytes == clubd_club_style_wide);
     CHECK_EQ_U64(test, clubd_blocks_page.files[0].len, clubd_club_script_len);
     CHECK_EQ_U64(test, clubd_blocks_page.files[1].len, clubd_club_style_wide_len);
