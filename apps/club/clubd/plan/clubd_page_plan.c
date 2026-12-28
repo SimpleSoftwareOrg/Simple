@@ -180,11 +180,11 @@ const char *clubd_plan_unbound(unsigned char *bytes, size_t capacity, bool knowh
     return name;
 }
 
-static const pageblocks_bound *plan_bound_of(const char *block) {
+static const pageblocks_bound *plan_bound_of(const char *block, bool narrow) {
     for (uint32_t index = 0; index < FACE_BLOCKS_ALL; index++) {
         const screenblock_drawn *drawn = face_block_at(index);
         if (!plan_named(drawn->name, block)) continue;
-        return plan_now.narrow && drawn->narrow != NULL ? &plan_narrow[index].bound : &plan_blocks[index].bound;
+        return narrow && drawn->narrow != NULL ? &plan_narrow[index].bound : &plan_blocks[index].bound;
     }
     return NULL;
 }
@@ -419,10 +419,11 @@ static bool clubd_plan_has_count(const char *name) {
     return false;
 }
 
-static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts) {
+static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts, bool narrow) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
-    *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .card = laid->row->card, .beside = laid->row->beside};
+    *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name, narrow), .card = laid->row->card,
+                                .beside = laid->row->beside, .aside = laid->row->aside};
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(face_costs_title(plan_now.page, laid->row->name, laid->row->title, facts->costs));
     if (laid->row->leads[0] != NULL) block->leads[0] = core_str_from_cstr(laid->row->leads[0]);
@@ -440,10 +441,14 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
 
 static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *person, pageblocks_plan *plan) {
     bool outside = plan_links(facts, person, &plan->page);
+    clubd_plan_column_counts counts = clubd_plan_count_columns(facts, plan_now.page, outside, &plan_now.laid);
+    plan->page.pair = plan->page.wide >= BLOCKPAGE_PAIR_FROM && counts.side > 0 && counts.side < counts.kept;
+    plan->page.thirds = plan->page.pair && counts.beside == 0;
     for (uint32_t index = 0; index < plan_now.laid.count; index++) {
         const screenmerge_block *laid = &plan_now.laid.blocks[index];
-        if ((outside || !plan_named(laid->row->name, "links")) && (!facts->viewer || face_viewer_gets(laid->row->name)) &&
-            face_costs_keeps(plan_now.page, laid->row->name, facts->costs)) plan_put_block(plan, laid, facts);
+        if (!clubd_plan_kept(facts, plan_now.page, outside, laid)) continue;
+        bool side = laid->row->beside || laid->row->aside;
+        plan_put_block(plan, laid, facts, blockpage_room_column(&plan->page, side) < BLOCKPAGE_NARROW_BELOW);
     }
 }
 
@@ -463,6 +468,7 @@ static core_str_t plan_person(const clubd_plan_facts *facts, const may_person *p
 static void plan_begin(const clubd_plan_facts *facts, const may_person *person, const pageblocks_ask *ask, blockpage_page *page) {
     memset(&plan_now, 0, sizeof plan_now);
     plan_now.narrow = ask->wide < BLOCKPAGE_NARROW_BELOW;
+    page->wide = ask->wide;
     page->person = plan_person(facts, person);
     plan_note(facts, page);
     plan_menu(ask->asking, page);

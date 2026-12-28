@@ -8,6 +8,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/view/pageblocks/pageblocks.h"
+#include "lib/view/screenmerge/screenmerge.h"
 
 typedef struct clubd_plan_facts {
     const root_memory *memory;
@@ -21,6 +22,12 @@ typedef struct clubd_plan_facts {
 } clubd_plan_facts;
 
 enum { CLUBD_PLAN_OFF_NAMES = 7 };
+
+typedef struct clubd_plan_column_counts {
+    uint32_t kept;
+    uint32_t side;
+    uint32_t beside;
+} clubd_plan_column_counts;
 
 extern const pageblocks_rules clubd_plan_rules;
 extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];
@@ -39,5 +46,8 @@ bool clubd_plan_shows_posts(core_str_t address);
 uint32_t clubd_plan_homes(const char *page);
 uint32_t clubd_plan_homes_at(core_str_t address);
 void clubd_plan_posts(pageblocks_plan *plan, bool reads_posts);
+bool clubd_plan_kept(const clubd_plan_facts *facts, const char *page, bool outside, const screenmerge_block *laid);
+clubd_plan_column_counts clubd_plan_count_columns(const clubd_plan_facts *facts, const char *page, bool outside,
+                                                  const screenmerge_page *laid);
 
 #endif

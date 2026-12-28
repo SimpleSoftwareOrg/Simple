@@ -13,11 +13,13 @@ typedef struct blockpage_columns {
     core_str_t keys[BLOCKPAGE_COLUMNS_BLOCKS];
     uint32_t count;
     uint32_t beside;
+    uint32_t aside;
     bool asked;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
 } blockpage_columns;
 
 bool blockpage_columns_two(const blockpage_columns *columns);
+bool blockpage_columns_thirds(const blockpage_columns *columns);
 void blockpage_columns_names(core_buf_t *out, const blockpage_columns *columns);
 void blockpage_columns_parts(core_buf_t *out, const blockpage_columns *columns);
 

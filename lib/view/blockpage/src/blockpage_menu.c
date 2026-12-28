@@ -35,12 +35,31 @@ bool blockpage_has_menu(const blockpage *build) {
     return !build->has_body && menu_count(&build->page) > 1;
 }
 
-uint32_t blockpage_room(const blockpage_page *page) {
+static uint32_t menu_room_width(const blockpage_page *page) {
     uint32_t room = page->wide;
     if (room >= BLOCKPAGE_NARROW_BELOW && menu_count(page) > 1) room -= BLOCKPAGE_SIDE;
-    if (room > BLOCKPAGE_ROOM_MOST) room = BLOCKPAGE_ROOM_MOST;
+    return room;
+}
+
+static uint32_t menu_room_step(uint32_t room) {
     room -= room % BLOCKPAGE_ROOM_STEP;
     return room < BLOCKPAGE_ROOM_LEAST ? BLOCKPAGE_ROOM_LEAST : room;
+}
+
+uint32_t blockpage_room(const blockpage_page *page) {
+    uint32_t room = menu_room_width(page);
+    if (room > BLOCKPAGE_ROOM_MOST) room = BLOCKPAGE_ROOM_MOST;
+    return menu_room_step(room);
+}
+
+uint32_t blockpage_room_column(const blockpage_page *page, bool side) {
+    if (!page->pair || page->wide < BLOCKPAGE_PAIR_FROM) return blockpage_room(page);
+    uint32_t room = menu_room_width(page);
+    uint32_t most = page->thirds ? BLOCKPAGE_ROOM_THIRDS : BLOCKPAGE_ROOM_PAIR;
+    if (room > most) room = most;
+    room -= room % BLOCKPAGE_ROOM_STEP;
+    uint32_t column = page->thirds ? (side ? room / 3 : room * 2 / 3) : room / 2;
+    return menu_room_step(column);
 }
 
 static uint32_t menu_shown(const blockpage_page *page) {

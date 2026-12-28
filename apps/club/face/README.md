@@ -62,7 +62,9 @@ source.
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
   `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside),
   `leads` (two strings, one and many, 1 to 60 bytes each without digits, Markdown signs or full stops; only with `card` true and `self_titled` false),
-  and `beside` (in a wide window it stands in the right column, see `lib/view/blockpage`); with a document
+  `beside` (in a wide window it stands in the right half of a page in halves, see `lib/view/blockpage`), and `aside` (in a wide window it stands
+  in the narrow right column of a page in thirds; `next_shift` and `categories` have it, `my_shifts` has `beside`; a block with both is refused
+  with a sentence that names the block); with a document
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
   its values by `given` (`[["days", "days"]]`: argument, name of the value), and fixed ones by `arguments`; any other block has only `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.

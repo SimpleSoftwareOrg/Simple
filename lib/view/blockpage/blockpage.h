@@ -26,8 +26,9 @@ enum {
     BLOCKPAGE_SIDE = 256,
     BLOCKPAGE_ROOM_LEAST = 200,
     BLOCKPAGE_ROOM_STEP = 40,
-    BLOCKPAGE_ROOM_MOST = 840,
+    BLOCKPAGE_ROOM_MOST = 720,
     BLOCKPAGE_PAIR_FROM = 1200,
+    BLOCKPAGE_ROOM_THIRDS = 920,
     BLOCKPAGE_ROOM_PAIR = 1040,
     BLOCKPAGE_TITLE_BYTES = 160,
     BLOCKPAGE_LEADS_BYTES = 60,
@@ -69,7 +70,7 @@ typedef struct blockpage_block {
     bool counts;
     bool card;
     bool beside;
-    uint8_t reserved[1];
+    bool aside;
 } blockpage_block;
 
 typedef struct blockpage_entry {
@@ -138,8 +139,9 @@ typedef struct blockpage_page {
     bool next_answered;
     bool lists_pages;
     bool pair;
+    bool thirds;
     bool small_title;
-    uint8_t reserved[4];
+    uint8_t reserved[3];
 } blockpage_page;
 
 typedef struct blockpage_body {
@@ -178,7 +180,8 @@ typedef struct blockpage_piece {
     bool absent;
     bool card;
     bool beside;
-    uint8_t reserved[5];
+    bool aside;
+    uint8_t reserved[4];
     char key[BLOCKPAGE_KEY];
     char title[BLOCKPAGE_TITLE_BYTES];
 } blockpage_piece;
@@ -212,6 +215,7 @@ typedef struct blockpage {
 } blockpage;
 
 uint32_t blockpage_room(const blockpage_page *page);
+uint32_t blockpage_room_column(const blockpage_page *page, bool side);
 bool blockpage_open(blockpage *build, const blockpage_page *page);
 bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);
 bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch);

@@ -196,6 +196,24 @@ static void t_the_page_is_smaller_than_before(ctest_t *test) {
     CHECK(test, now_bytes > 0u && now_bytes < before_bytes);
 }
 
+static void t_tonight_has_the_next_shift_at_the_right(ctest_t *test) {
+    CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=1200&line=80", "page02"), 200);
+    CHECK(test, page_kit_says("\"_pair__main\",\"component\":\"Column\",\"weight\":2,\"children\":[\"_b1\",\"_b10\"]"));
+    CHECK(test, page_kit_says("\"_pair__side\",\"component\":\"Column\",\"weight\":1,\"children\":[\"_b9\"]"));
+    CHECK(test, !page_kit_says("\"_b9__rule\""));
+}
+
+static void t_bar_has_the_menu_at_the_right_and_alone_for_staff(ctest_t *test) {
+    CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/bar&wide=1200&line=80", "page01"), 200);
+    CHECK(test, page_kit_says("\"_pair__main\",\"component\":\"Column\",\"weight\":2,\"children\":[\"_b24\"]"));
+    CHECK(test, page_kit_says("\"_pair__side\",\"component\":\"Column\",\"weight\":1,\"children\":[\"_b21\"]"));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/bar&wide=1200&line=80", "page02"), 200);
+    CHECK(test, !page_kit_says("_pair") && !page_kit_says("\"_b24\""));
+    CHECK(test, page_kit_says("\"_b21\"") && page_kit_says("The menu"));
+}
+
 CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
             {"tonight_leads_once", t_tonight_leads_once},
             {"no_page_has_empty_text", t_no_page_has_empty_text},
@@ -208,4 +226,6 @@ CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_eac
             {"an_address_without_a_page_says_so", t_an_address_without_a_page_says_so},
             {"a_list_goes_on_behind_its_last_row", t_a_list_goes_on_behind_its_last_row},
             {"the_nights_that_are_over_can_be_reached", t_the_nights_that_are_over_can_be_reached},
-            {"a_night_of_another_year_has_its_year_in_the_title", t_a_night_of_another_year_has_its_year_in_the_title})
+            {"a_night_of_another_year_has_its_year_in_the_title", t_a_night_of_another_year_has_its_year_in_the_title},
+            {"tonight_has_the_next_shift_at_the_right", t_tonight_has_the_next_shift_at_the_right},
+            {"bar_has_the_menu_at_the_right_and_alone_for_staff", t_bar_has_the_menu_at_the_right_and_alone_for_staff})
