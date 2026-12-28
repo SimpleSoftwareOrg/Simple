@@ -202,6 +202,22 @@ static void t_a_yes_over_an_open_pack_says_it(ctest_t *test) {
     CHECK(test, approval_kit_says("as things stand, nothing goes out: ") && approval_kit_says("an older text still waits in its pack"));
 }
 
+static void manual_pack_check_names_no_pack(ctest_t *test) {
+    CHECK(test, !manual_pack_says(manual_pack_where, "in its pack") && !manual_pack_says(manual_pack_show, "in its pack"));
+    CHECK(test, !manual_pack_says(manual_pack_waiting, "manual_skip") && !manual_pack_says(manual_pack_alerts, "manual_skip"));
+}
+
+static void t_a_change_of_an_online_post_is_never_called_a_pack(ctest_t *test) {
+    static const char *const STORIES[] = {"leaeI", "leaJI", "leaIAe", "leaIme"};
+    for (size_t index = 0u; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        CHECK(test, walk_act(test, 'v') && walk_act(test, 'b'));
+        CHECK(test, !approval_kit_says("in its pack") && !approval_kit_says("manual_skip"));
+        manual_pack_capture_all(test);
+        manual_pack_check_names_no_pack(test);
+    }
+}
+
 static void t_after_the_event_only_the_pack_is_left(ctest_t *test) {
     CHECK(test, walk_play(test, "ZIBmAeaO"));
     manual_pack_capture_all(test);
@@ -241,6 +257,7 @@ CTEST_SUITE("posting_manual_pack",
             {"the_older_pack_left_out_lets_the_new_text_go", t_the_older_pack_left_out_lets_the_new_text_go},
             {"a_waiting_pack_is_never_called_a_lost_answer", t_a_waiting_pack_is_never_called_a_lost_answer},
             {"a_yes_over_an_open_pack_says_it", t_a_yes_over_an_open_pack_says_it},
+            {"a_change_of_an_online_post_is_never_called_a_pack", t_a_change_of_an_online_post_is_never_called_a_pack},
             {"after_the_event_only_the_pack_is_left", t_after_the_event_only_the_pack_is_left},
             {"a_text_that_was_handed_over_is_not_promised_in_between", t_a_text_that_was_handed_over_is_not_promised_in_between},
             {"the_page_does_not_promise", t_the_page_does_not_promise},

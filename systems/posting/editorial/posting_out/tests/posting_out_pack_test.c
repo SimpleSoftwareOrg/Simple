@@ -90,6 +90,15 @@ static void t_a_handed_pack_of_an_api_channel_is_found(ctest_t *test) {
     CHECK(test, posting_out_is_handed(&posting_out_pack_state, POSTING_OUT_PACK_POST));
 }
 
+static void t_a_change_of_an_online_post_is_no_pack(ctest_t *test) {
+    posting_out_pack_open(test, 2u, EDITORIAL_POST_APPROVED_STATE);
+    posting_out_pack_set_pub(1u, EDITORIAL_MODE_API, POSTING_BOOK_PUB_DUE);
+    posting_out_pack_pub()->is_handed = 1u;
+    CHECK(test, posting_out_has_open_pack(&posting_out_pack_state, POSTING_OUT_PACK_POST));
+    posting_out_pack_pub()->due_utc = 0;
+    CHECK(test, !posting_out_has_open_pack(&posting_out_pack_state, POSTING_OUT_PACK_POST));
+}
+
 static void t_a_draft_or_withdrawn_post_has_no_handed_pack(ctest_t *test) {
     posting_out_pack_open(test, 2u, EDITORIAL_POST_DRAFT);
     posting_out_pack_set_pub(1u, EDITORIAL_MODE_MANUAL, POSTING_BOOK_PUB_DUE);
@@ -115,5 +124,6 @@ CTEST_SUITE("posting_out_pack",
             {"a_pack_of_the_same_or_other_text_is_not_older", t_a_pack_of_the_same_or_other_text_is_not_older},
             {"a_closed_or_settled_pack_is_not_open", t_a_closed_or_settled_pack_is_not_open},
             {"a_handed_pack_of_an_api_channel_is_found", t_a_handed_pack_of_an_api_channel_is_found},
+            {"a_change_of_an_online_post_is_no_pack", t_a_change_of_an_online_post_is_no_pack},
             {"a_draft_or_withdrawn_post_has_no_handed_pack", t_a_draft_or_withdrawn_post_has_no_handed_pack},
             {"a_pack_in_the_last_row_is_found", t_a_pack_in_the_last_row_is_found})

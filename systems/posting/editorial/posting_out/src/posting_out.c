@@ -34,7 +34,7 @@ bool posting_out_way_is_free(const posting_content_state *state, const uint8_t p
 
 static bool posting_out_pack_of_older_text(const posting_content_pub *pub, const posting_content_post *post) {
     if (pub->used == 0u || pub->revision >= post->revision || pub->channel != post->channel || pub->is_closed != 0u) return false;
-    if (pub->mode == POSTING_BOOK_MODE_API && pub->is_handed == 0u) return false;
+    if ((pub->mode == POSTING_BOOK_MODE_API && pub->is_handed == 0u) || pub->due_utc == 0) return false;
     return pub->state == POSTING_BOOK_PUB_DUE || (pub->state == POSTING_BOOK_PUB_WAITS && pub->wait_reason == POSTING_BOOK_WAIT_MANUAL);
 }
 
