@@ -16,7 +16,7 @@ enum {
     ROOT_PAGES_LAST_SIGN = 0x7E
 };
 
-const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site"};
+const char *const root_pages_link_names[ROOT_PAGE_LINKS] = {"keys", "staff", "shift_sheet", "site", "store"};
 
 const char root_pages_need[] = "PAGE_LINKS asks for a need that is not known";
 

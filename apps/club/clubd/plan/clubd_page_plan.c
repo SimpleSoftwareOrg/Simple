@@ -5,6 +5,7 @@
 
 #include "apps/club/clubd/plan/clubd_page_need.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_store.h"
 #include "apps/club/face/addresses.h"
 #include "apps/club/face/face_bar_words.h"
 #include "apps/club/face/reach/face_blocks_at.h"
@@ -33,7 +34,8 @@ typedef struct plan_room {
     screenmerge_room merge;
     screenmerge_page laid;
     blockpage_entry entries[CLUB_AREAS];
-    blockpage_link links[ROOT_PAGE_LINKS];
+    blockpage_link links[ROOT_PAGE_LINKS + CLUBD_STORE_LINKS];
+    clubd_store_room store;
     blockpage_note note;
     pageblocks_words calm[BLOCKPAGE_BLOCKS];
     char calm_text[BLOCKPAGE_BLOCKS][PLAN_CALM_BYTES];
@@ -331,6 +333,10 @@ static bool plan_links(const clubd_plan_facts *facts, const may_person *person, 
     for (size_t index = 0; index < facts->link_count && index < ROOT_PAGE_LINKS; index++) {
         const root_page_link *link = &facts->links[index];
         if (!plan_link_opens(facts, person, link)) continue;
+        if (core_str_eq(link->name, core_str_from_cstr("store"))) {
+            page->link_count += clubd_page_store_links(link->address, &plan_now.store, &plan_now.links[page->link_count]) & UINT32_MAX;
+            continue;
+        }
         plan_now.links[page->link_count] = (blockpage_link){.name = link->name, .address = link->address};
         page->link_count++;
         outside = outside || !core_str_eq(link->name, core_str_from_cstr("shift_sheet"));

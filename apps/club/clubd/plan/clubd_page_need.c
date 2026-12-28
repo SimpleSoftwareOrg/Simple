@@ -6,7 +6,8 @@ uint8_t clubd_page_need_of(core_str_t name) {
 }
 
 static uint8_t need_without_a_word(core_str_t link) {
-    return core_str_eq(link, core_str_from_cstr("keys")) ? CLUBD_NEED_OWNER : CLUBD_NEED_EVERYONE;
+    bool keys = core_str_eq(link, core_str_from_cstr("keys")) || core_str_eq(link, core_str_from_cstr("store"));
+    return keys ? CLUBD_NEED_OWNER : CLUBD_NEED_EVERYONE;
 }
 
 bool clubd_page_link_met(const root_page_link *link, bool owner) {

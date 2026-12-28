@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "plan",
-    srcs = ["clubd_page_need.c", "clubd_page_plan.c", "clubd_page_plan_posts.c", "clubd_page_reads.c", "clubd_page_ways.c"],
-    headers = ["clubd_page_need.h", "clubd_page_plan.h", "clubd_page_reads.h", "clubd_page_ways.h"],
+    srcs = ["clubd_page_need.c", "clubd_page_plan.c", "clubd_page_plan_posts.c", "clubd_page_reads.c", "clubd_page_store.c", "clubd_page_ways.c"],
+    headers = ["clubd_page_need.h", "clubd_page_plan.h", "clubd_page_reads.h", "clubd_page_store.h", "clubd_page_ways.h"],
     deps = [
         "//apps/club/app:app",
         "//apps/club/face:addresses",
@@ -25,7 +25,10 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
+        "//lib/view/blockpage:blockpage",
         "//lib/view/may:may",
+        "//lib/view/screenframe:screenframe",
+        "//systems/posting/shared/posting_keys:posting_keys",
         "//lib/view/pageblocks:pageblocks",
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",

@@ -215,6 +215,12 @@ c_library(
 c_test(name = "page_links_test", srcs = ["tests/page_links_test.c"], deps = [":page_kit"])
 
 c_test(
+    name = "page_store_test",
+    srcs = ["tests/page_store_test.c"],
+    deps = ["//apps/club/clubd/plan:plan", "//lib/base/core:core"],
+)
+
+c_test(
     name = "page_first_test",
     srcs = ["tests/page_first_test.c"],
     deps = [":page_first", ":page_first_narrow", ":page_kit"],

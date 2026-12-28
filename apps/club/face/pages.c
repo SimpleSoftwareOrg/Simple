@@ -17,7 +17,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 27, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 27, PAGES_PARAMETERS = 5, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -86,7 +86,7 @@ static const screendoc_parameter pages_parameters[PAGES_PARAMETERS] = {
     {.name = "thing", .kind = SCREENDOC_ARGUMENT_PICK},
 };
 
-static const char *const pages_links[PAGES_LINKS] = {"staff", "keys", "shift_sheet", "site"};
+static const char *const pages_links[PAGES_LINKS] = {"staff", "keys", "shift_sheet", "site", "unlock", "key_1", "key_2", "key_3"};
 
 const screendoc_rules club_documents = {.reads = pages_reads, .parameters = pages_parameters, .links = pages_links, .read_count = PAGES_READS,
                                         .parameter_count = PAGES_PARAMETERS, .link_count = PAGES_LINKS, .moves = true};
