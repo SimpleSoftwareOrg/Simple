@@ -116,7 +116,7 @@ static bool walk_approve_as_told(ctest_t *test, const walk_step *step) {
     return true;
 }
 
-static const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action, const char *args) {
+const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action, const char *args) {
     static _Alignas(8) unsigned char room[sizeof(call_request) + WALK_PACK_ARGS];
     const uint32_t length = posting_kit_u32(strlen(args));
     const uint32_t started = approval_kit_count(EV_KIND_STARTED);
@@ -155,6 +155,9 @@ static uint32_t walk_text_in(const posting_bench_record *record) {
 
 static void walk_judge_pack(uint32_t text) {
     if (text != walk_now()->approved_text) walk_note(WALK_RULE_SHOWN, "a pack shows a text that is not the approved one", "");
+    if (walk_now()->agreed_version != walk_now()->week_version) {
+        walk_note(WALK_RULE_SHOWN, "a person is told to post a text whose week changed after the yes", "");
+    }
     if (walk_now()->is_withdrawn != 0) walk_note(WALK_RULE_WITHDRAW, "a person is told to post a withdrawn post", "");
     if (walk_own_number() != 0) walk_note(WALK_RULE_SECOND_SEND, "a person is told to post while one is online", "");
 }
@@ -261,12 +264,18 @@ static char walk_letter_of(const walk_step *step) {
     return '\0';
 }
 
+static bool walk_takes_the_day_it_names(ctest_t *test, char letter) {
+    if (walk_act(test, letter)) return true;
+    if (letter != 'p' || walk_now()->week_version == 0) return false;
+    return approval_kit_says(" is a quiet day for channel ") && approval_kit_says(" The nearest time that works is ") && walk_act(test, '+');
+}
+
 bool walk_take(ctest_t *test, const walk_step *step) {
     const char letter = walk_letter_of(step);
     const size_t used = strlen(walk_now()->trail);
     (void)snprintf(walk_now()->trail + used, sizeof walk_now()->trail - used, "%s%s", used > 0 ? " " : "", step->name);
     if (strcmp(step->name, "edit") == 0 && walk_edit_neighbour(test, step->row)) return true;
-    if (letter != '\0') return walk_act(test, letter);
+    if (letter != '\0') return walk_takes_the_day_it_names(test, letter);
     if (strcmp(step->name, "approve") == 0) return walk_approve_as_told(test, step);
     if (strcmp(step->name, "resolve") == 0) return walk_resolve(test, step);
     if (strcmp(step->name, "manual_posted") == 0) return walk_post_the_pack(test, step);

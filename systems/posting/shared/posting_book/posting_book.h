@@ -113,6 +113,7 @@ typedef struct posting_book_post {
     uint8_t approved_hash[POSTING_BOOK_HASH_BYTES];
     uint8_t approved_around[POSTING_BOOK_AROUND_BYTES];
     uint64_t order;
+    uint64_t week_events;
     int64_t event_start_utc;
     int64_t due_utc;
     int64_t pictures_utc;

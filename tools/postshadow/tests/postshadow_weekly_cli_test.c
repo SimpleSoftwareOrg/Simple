@@ -165,6 +165,11 @@ static void postshadow_wcli_sent_but_closed_here_is_left_over(ctest_t *test) {
     static const char OTHER_WORDS[] = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tOther words\t\n";
     static const char AND_ANOTHER[] = "telegram\t20000000000000000000000000000001\t2027-01-15T10:00:00Z\ten\tNight show\t\n"
                                       "telegram\t20000000000000000000000000000009\t2027-01-15T10:00:00Z\ten\tUnknown\t\n";
+    static const postshadow_status EVENT_STATUS[2] = {POSTSHADOW_DIFF, POSTSHADOW_LEFT_OVER};
+    static const char *const SHORT_LINE[2] = {"telegram en missing,held_here held_post=1000000000000000",
+                                               "telegram en missing,closed_here closed_post=1000000000000000"};
+    static const char *const LONG_LINE[2] = {"telegram en missing,held_here held_post=100000000000000000000000",
+                                              "telegram en missing,closed_here closed_post=100000000000000000000000"};
     postshadow_options opts;
     for (uint32_t round = 0u; round < 2u; round++) {
         const postshadow_kit_draft draft = {.event_tag = 1u, .channel = 1u, .lang = {'e', 'n'}, .event_start_utc = 1800439200,
@@ -174,9 +179,9 @@ static void postshadow_wcli_sent_but_closed_here_is_left_over(ctest_t *test) {
         CHECK(test, postshadow_kit_finish_log());
         postshadow_wcli_one_week(test, "2027-01-11", &opts);
         CHECK_EQ_I64(test, postshadow_wcli_run(OTHER_WORDS, &opts), POSTSHADOW_DIFF);
-        CHECK(test, postshadow_kit_lines_contain(&wcli_out, "telegram en missing,closed_here closed_post=1000000000000000"));
-        CHECK_EQ_I64(test, postshadow_wcli_run(OF_EVENT, &opts), round == 0u ? POSTSHADOW_DIFF : POSTSHADOW_LEFT_OVER);
-        CHECK(test, postshadow_kit_lines_contain(&wcli_out, "telegram en missing,closed_here closed_post=100000000000000000000000"));
+        CHECK(test, postshadow_kit_lines_contain(&wcli_out, SHORT_LINE[round]));
+        CHECK_EQ_I64(test, postshadow_wcli_run(OF_EVENT, &opts), EVENT_STATUS[round]);
+        CHECK(test, postshadow_kit_lines_contain(&wcli_out, LONG_LINE[round]));
         CHECK(test, postshadow_kit_lines_contain(&wcli_out, "1 published records are of posts that a person closed here") == (round == 1u));
         CHECK_EQ_I64(test, postshadow_wcli_run(AND_ANOTHER, &opts), POSTSHADOW_DIFF);
     }

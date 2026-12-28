@@ -102,7 +102,8 @@ static const char *const PLAIN_WORDS[APPROVAL_WORDS_WHYS] = {
                                           " without it.",
     [POSTING_APPROVAL_NO_ROUTE] = "no rule sends this event to this channel any more (its brand or kind changed, or the rule was"
                                   " switched off). To post it all the same, write it with compose.",
-    [POSTING_APPROVAL_EVENT_NO_ROOM] = "the event is in the calendar, but posting has no room for it (it holds 64).",
+    [POSTING_APPROVAL_EVENT_NO_ROOM] = "an event of this post is in the calendar, but posting has no room for it (it holds 64). Once fewer are coming,"
+                                       " change that event in the calendar: then it is taken in.",
     [POSTING_APPROVAL_EVENT_UNKNOWN] = "posting does not hold this event; it may have been removed, or there was no room for it"
                                        " (it holds 64).",
     [POSTING_APPROVAL_UNCLEAR] = "this post may already be online, because the channel's answer was lost.",

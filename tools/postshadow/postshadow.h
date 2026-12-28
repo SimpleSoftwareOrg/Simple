@@ -59,7 +59,8 @@ enum {
     POSTSHADOW_DIFF_MISSING = 8,
     POSTSHADOW_DIFF_EXTRA = 16,
     POSTSHADOW_DIFF_NOT_PLANNED = 32,
-    POSTSHADOW_DIFF_CLOSED = 64
+    POSTSHADOW_DIFF_CLOSED = 64,
+    POSTSHADOW_DIFF_HELD = 128
 };
 
 typedef enum postshadow_status {
@@ -194,6 +195,7 @@ typedef struct postshadow_report {
     postshadow_channel_counts total;
     postshadow_channel_map channel_map;
     postshadow_pair pairs[POSTSHADOW_MAX_PAIRS];
+    uint32_t pair_of_export[POSTSHADOW_MAX_RECORDS];
     uint32_t pair_count;
     uint32_t non_matching;
     uint32_t weekly_compared;
@@ -203,6 +205,7 @@ typedef struct postshadow_report {
     uint32_t left_here;
     uint32_t paired;
     uint32_t sent_but_closed;
+    uint32_t held_here;
     uint32_t reserved;
     uint64_t largest_off_s;
 } postshadow_report;
@@ -222,16 +225,22 @@ typedef struct postshadow_work {
     _Alignas(16) unsigned char scratch[POSTSHADOW_SCRATCH_BYTES];
     postshadow_export exported;
     postshadow_draft_item drafts[POSTS_CAP];
+    postshadow_draft_item stale_items[POSTS_CAP];
     bool matched_drafts[POSTS_CAP];
     bool named_closed[POSTS_CAP];
+    bool stale_used[POSTS_CAP];
     uint32_t draft_hash[POSTSHADOW_DRAFT_HASH_SLOTS];
+    uint32_t stale_hash[POSTSHADOW_DRAFT_HASH_SLOTS];
     uint32_t event_order[POSTSHADOW_MAX_RECORDS];
     uint32_t weekly_order[POSTSHADOW_MAX_RECORDS];
     int32_t export_weeks[POSTSHADOW_MAX_RECORDS];
     uint32_t weekly_planned[POSTS_CAP];
     uint32_t weekly_unplanned[POSTS_CAP];
     uint32_t weekly_left[POSTS_CAP];
+    uint32_t stale_weekly_order[POSTS_CAP];
     uint32_t draft_count;
+    uint32_t stale_count;
+    uint32_t stale_weekly_count;
     uint32_t posting_index;
     uint32_t reserved;
     uint64_t match_steps;

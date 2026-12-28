@@ -10,6 +10,8 @@
 typedef struct week_words_ask {
     const uint8_t *post_id;
     int64_t now_utc;
+    int64_t start_utc;
+    int64_t due_utc;
     const char *lead;
 } week_words_ask;
 

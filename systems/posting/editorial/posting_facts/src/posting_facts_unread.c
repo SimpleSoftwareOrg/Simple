@@ -39,7 +39,7 @@ static bool leaves_when_opened(const posting_view_facts *facts, const posts_entr
 
 static bool is_unread(const posting_view_facts *facts, const posts_entry *entry, uint8_t channel) {
     if (entry->channel != channel || !posting_alerts_is_open(facts->alerts, POSTING_ALERT_WEEK_CHANGED, entry->post_id)) return false;
-    return leaves_when_opened(facts, entry);
+    return week_watch_changed_after_yes(&facts->alerts->week, entry->post_id, facts->now_utc) && leaves_when_opened(facts, entry);
 }
 
 static bool can_be_asked(const posting_view_facts *facts) {

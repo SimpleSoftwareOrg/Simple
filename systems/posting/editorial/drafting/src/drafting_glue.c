@@ -179,6 +179,7 @@ static const ev_emit drafting_change_emits[] = {
 static const ev_emit drafting_drop_emits[] = {
     {.kind = EDITORIAL_WITHDRAW_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_withdraw_wanted_entry},
     {.kind = EDITORIAL_PUB_ATTENTION_NEEDED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_pub_attention_needed_entry},
+    {.kind = EDITORIAL_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 static const ev_emit drafting_route_emits[] = {
     {.kind = EDITORIAL_STALE_WANTED, .most = DRAFTING_ACTION_BATCH_MAX, .entry = &editorial_stale_wanted_entry},
@@ -204,7 +205,7 @@ static const ev_handler drafting_handlers[] = {
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED, .least = sizeof(calendar_put_name), .entry = &calendar_event_slugged_entry,
      .handle = drafting_thunk_cal_slug, .emits = drafting_change_emits, .emit_count = 4},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .least = sizeof(calendar_drop_event), .entry = &calendar_event_removed_entry,
-     .handle = drafting_thunk_cal_drop, .emits = drafting_drop_emits, .emit_count = 2},
+     .handle = drafting_thunk_cal_drop, .emits = drafting_drop_emits, .emit_count = 3},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_CONTENT_SET, .least = sizeof(calendar_event_content_set),
      .entry = &calendar_event_content_set_entry, .handle = drafting_thunk_cal_body, .emits = drafting_change_emits, .emit_count = 4},
     {.kind = POSTING_FOREIGN_CALENDAR_EVENT_TICKETS_SET, .least = sizeof(calendar_event_tickets_set),

@@ -164,6 +164,7 @@ typedef struct walk_world {
     int64_t start_utc;
     int64_t planned_utc;
     int64_t pause_until_utc;
+    int64_t week_start_utc;
     uint64_t look_seq;
     uint32_t message_count;
     uint32_t finding_count;
@@ -182,6 +183,10 @@ typedef struct walk_world {
     uint32_t approved_version;
     uint32_t text_before;
     uint32_t version_before;
+    uint32_t week_version;
+    uint32_t agreed_version;
+    uint32_t agreed_version_before;
+    uint32_t week_names;
     uint16_t flags;
     uint8_t status;
     uint8_t has_shown;
@@ -212,7 +217,8 @@ typedef struct walk_world {
     uint8_t is_quiet_day;
     uint8_t is_strict;
     uint8_t check_reject_show;
-    uint8_t reserved[2];
+    uint8_t week_status;
+    uint8_t has_week_other;
     walk_twin twin;
     uint8_t kind;
     char neighbour[WALK_HEX];
@@ -253,6 +259,7 @@ void walk_correct_by_hand(void);
 void walk_number_is_typed(void);
 void walk_post_by_hand(void);
 bool walk_open_the_pack(ctest_t *test);
+const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action, const char *args);
 bool walk_switch_back(ctest_t *test);
 bool walk_answer_names(const char *answer, const walk_named *post);
 bool walk_is_excused(uint32_t rule);
@@ -338,5 +345,13 @@ void walk_judge_settings_waiting(const char *waiting_reply, const char *alerts_r
 void walk_judge_the_week(ctest_t *test);
 bool walk_act(ctest_t *test, char letter);
 bool walk_play(ctest_t *test, const char *story);
+void walk_held_open(ctest_t *test);
+bool walk_held_later(ctest_t *test);
+bool walk_held_rename(ctest_t *test);
+bool walk_held_cancel(ctest_t *test);
+bool walk_held_hide(ctest_t *test);
+bool walk_held_remove(ctest_t *test);
+bool walk_held_add_other(ctest_t *test);
+bool walk_held_act(ctest_t *test, char letter);
 
 #endif

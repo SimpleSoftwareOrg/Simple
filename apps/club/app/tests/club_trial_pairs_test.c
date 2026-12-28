@@ -54,10 +54,18 @@ static void pairs_add_fault(pairs_expect *want, uint32_t fault) {
     }
 }
 
+static void pairs_note_held_week(pairs_expect *want, uint32_t first, uint32_t second) {
+    const uint32_t other = first == CLUB_TRIAL_FAULT_MOVED ? second : first;
+    if (first != CLUB_TRIAL_FAULT_MOVED && second != CLUB_TRIAL_FAULT_MOVED) return;
+    if (other == CLUB_TRIAL_FAULT_WEEKLY_MISSING || other == CLUB_TRIAL_FAULT_WEEKLY_OTHER) want->extra_cnt -= 1u;
+    else want->miss_cnt += 1u;
+}
+
 static void pairs_check_counts(ctest_t *test, const postshadow_app_reply *reply, uint32_t first, uint32_t second) {
     pairs_expect want = {0};
     pairs_add_fault(&want, first);
     pairs_add_fault(&want, second);
+    pairs_note_held_week(&want, first, second);
     CHECK_EQ_I64(test, reply->exit_code, 1);
     CHECK_EQ_U64(test, reply->report->total.text_differs, want.text_cnt);
     CHECK_EQ_U64(test, reply->report->total.time_differs, want.time_cnt);

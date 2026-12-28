@@ -39,9 +39,13 @@ static void approval_online_put_step(posting_view_buf *buf, const approval_words
     }
 }
 
+static bool is_left_to_a_person(const approval_words_case *item) {
+    return item->state == EDITORIAL_POST_STALE_STATE && item->will.kind == APPROVAL_WORDS_DOES_NOTHING;
+}
+
 static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     const bool is_typed = item->typed_number.len > 0;
-    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item));
+    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item)) && !is_left_to_a_person(item);
     if (item->will.is_missing != 0 && !is_typed && has_step && item->state == EDITORIAL_POST_DRAFT) {
         posting_view_buf_cstr(buf, " To correct it, first say whether the message is there: see look first above.");
         return;
@@ -64,6 +68,14 @@ static void put_way_down(posting_view_buf *buf, const approval_words_case *item)
     posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");
 }
 
+static bool put_new_text_is_held(posting_view_buf *buf, const approval_words_case *item) {
+    if (item->state == EDITORIAL_POST_DRAFT || !posting_content_new_text_is_held(item->found)) return false;
+    posting_view_buf_cstr(buf, " The text below is not online.");
+    if (item->will.kind != APPROVAL_WORDS_CHANGES) return false;
+    posting_view_buf_cstr(buf, " It waits for a new yes: if it is right, approve it again; if it is wrong, call edit, then approve.");
+    return true;
+}
+
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item) {
     const bool is_moved = item->why == POSTING_APPROVAL_EVENT_MOVED;
     if (item->why == POSTING_APPROVAL_EVENT_CANCELLED || item->why == POSTING_APPROVAL_EVENT_GONE) {
@@ -72,7 +84,8 @@ void approval_words_online(posting_view_buf *buf, const approval_words_case *ite
     }
     if (is_moved) posting_view_buf_cstr(buf, " If the text online names the old time, it is wrong now.");
     if (item->said_change != 0) return;
-    if (!is_moved) posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
+    if (put_new_text_is_held(buf, item)) return;
+    if (!is_moved && !posting_content_new_text_is_held(item->found)) posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
     put_way(buf, item);
 }
 

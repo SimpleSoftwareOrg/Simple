@@ -67,7 +67,7 @@ static void kit_post_id(const postshadow_kit_draft *spec, uint8_t out_id[EDITORI
     out_id[12] = spec->channel;
     out_id[13] = (uint8_t)spec->lang[0];
     out_id[14] = (uint8_t)spec->lang[1];
-    out_id[15] = spec->event_tag;
+    out_id[15] = spec->post_id_tag != 0u ? spec->post_id_tag : spec->event_tag;
 }
 
 static int64_t kit_now_us(void) {
