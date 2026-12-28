@@ -49,6 +49,7 @@ A sheet is read whole when it did not overflow and no part but the prices and th
 - `posting_view_collect_list`: up to `rows` rows of the waiting list, of the posts that go out by themselves, or of those that were not sent, behind the row `item`. If that number is unknown, broken or the last one, the list
   begins anew and `gone` says so. `before` is the number of rows above.
 - On the waiting list of the club (`POSTING_VIEW_LIST_WAITING`), `NOT_SURE` and `NEEDS_HELP` rows stand before all others, then taken-back posts still online (`POSTING_PAGE_ROW_LEFT`), then the remaining waiting rows, each group in its existing order. Claude's `waiting` tool uses `order_waiting` and stays unchanged.
+- `posting_view_count_waiting` (`posting_view_visit.h`): the number of rows of the waiting list for one viewer, without building a row or a page; `false` when a needed fact, the viewer or its content is missing, and `count` stays untouched. The right to read is the caller's, as for `posting_view_collect_list`. The list choice, order, merging of doubles and left posts go through the same `posting_view_prepare_waiting_list` as `posting_view_visit_waiting`.
 - `posting_view_collect_post`: one post. An unknown or broken number gives no bytes and is no error.
 - A post is planned when its state is scheduled, it is in no waiting group, and its publication is not on its way yet. Next first.
 - A post was not sent when its current text is approved or scheduled, the publication of that text failed, neither is in a waiting group, and the event is
@@ -69,6 +70,9 @@ Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_
 What the page of the waiting list knows of every post stands in `scratch->list_buf` after that table; `../posting_left` fills it. A sending or a deletion in doubt, or one under way,
 can stand on a draft: the rows that read "Not sure" or need help stand on top by this word. The posts that were taken back and are still online are rows of the list like all others,
 looked at in the same pass (2,048 more places in `looked_at` when there is one). `posting_view_top_test` holds the order.
+
+`posting_view_count_waiting` builds no proposal, no row and no page, but it makes the same choice as the list, and that has a price: about 0.8 M instructions for an empty book, 1.7 M with
+140 drafts, and about half a million more for each post that was ever sent, because each of them is judged anew. It is not a read for a page that is drawn all the time.
 
 ## Small answers and blob references
 
@@ -272,3 +276,7 @@ alone.
 - `mail.waiting_for_posting` fields: `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored and the
   previous summary stays; `oldest_age_s` is 0 when the count is 0, when the oldest time is `INT64_MIN`, or when it is
   later than the answer's time.
+
+## Posts that are online
+
+`posting_view_note_waiting` asks `../posting_sent` first. A post or publication that is finished there is `POSTING_VIEW_GROUP_NONE`; every other one is judged by `posting_view_group_of_post` or `posting_view_group_of_pub`.
