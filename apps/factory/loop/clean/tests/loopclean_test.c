@@ -15,6 +15,9 @@ typedef struct loopclean_scene {
     uint32_t asked;
     uint32_t calls;
     uint32_t clears;
+    uint32_t looks;
+    uint32_t left;
+    uint32_t goes;
     int32_t code;
     bool silent;
 } loopclean_scene;
@@ -61,8 +64,9 @@ static bool loopclean_test_real(void *context, core_str_t path, core_buf_t *into
 }
 
 static loopworld_tree loopclean_test_look(void *context, const loopworld_output *output) {
-    const loopclean_scene *scene = context;
+    loopclean_scene *scene = context;
     (void)output;
+    scene->looks++;
     return scene->tree;
 }
 
@@ -70,21 +74,32 @@ static loopworld_tree loopclean_test_clear(void *context, const loopworld_output
     loopclean_scene *scene = context;
     (void)output;
     scene->clears++;
+    if (scene->clears <= scene->goes) return LOOPWORLD_GOES;
     *bytes = 5;
     return LOOPWORLD_TAKEN;
 }
 
+static void loopclean_test_leave(void *context) {
+    loopclean_scene *scene = context;
+    scene->left++;
+}
+
+static loopclean_end loopclean_test_ask(int64_t run) {
+    const loopclean_asked asked = {
+        .runs = core_str_from_cstr("/top/runs"), .factory = core_str_from_cstr("/top"), .docker = core_str_from_cstr("docker"), .run = run};
+    return loopclean_run(&loopclean_test_clean, &asked);
+}
+
 static loopclean_end loopclean_test_do(loopclean_scene scene) {
     static const loopworld_ops ops = {
-        .run = loopclean_test_run, .real = loopclean_test_real, .look = loopclean_test_look, .clear = loopclean_test_clear};
+        .run = loopclean_test_run, .real = loopclean_test_real, .look = loopclean_test_look, .clear = loopclean_test_clear, .leave = loopclean_test_leave};
     static loopworld world = {.ops = &ops, .context = &loopclean_test_scene};
-    const loopclean_asked asked = {
-        .runs = core_str_from_cstr("/top/runs"), .factory = core_str_from_cstr("/top"), .docker = core_str_from_cstr("docker"), .run = 20};
     loopclean_test_scene = scene;
+    loopclean_test_clean.clearing = 0;
     (void)core_arena_init(&loopclean_test_arena, loopclean_test_memory, sizeof loopclean_test_memory);
     loopclean_test_clean.world = &world;
     loopclean_test_clean.arena = &loopclean_test_arena;
-    return loopclean_run(&loopclean_test_clean, &asked);
+    return loopclean_test_ask(20);
 }
 
 static bool loopclean_test_sees(const char *place) {
@@ -113,6 +128,26 @@ static void a_free_folder_goes_once(ctest_t *test) {
     CHECK_EQ_U64(test, loopclean_test_clean.bytes, 5);
     CHECK_EQ_STR(test, loopclean_test_clean.words, "taken away");
     CHECK_EQ_I64(test, loopclean_test_do((loopclean_scene){.tree = LOOPWORLD_PLAIN, .boxes = 1, .mount = "/top/runs/30"}), LOOPCLEAN_DONE);
+}
+
+static void a_clearing_at_work_is_only_heard(ctest_t *test) {
+    CHECK_EQ_I64(test, loopclean_test_do((loopclean_scene){.tree = LOOPWORLD_PLAIN, .goes = 2}), LOOPCLEAN_GOES);
+    CHECK_EQ_I64(test, loopclean_test_clean.clearing, 20);
+    CHECK_EQ_I64(test, loopclean_test_ask(20), LOOPCLEAN_GOES);
+    CHECK_EQ_I64(test, loopclean_test_ask(20), LOOPCLEAN_DONE);
+    CHECK_EQ_U64(test, loopclean_test_scene.looks, 1);
+    CHECK_EQ_U64(test, loopclean_test_scene.calls, 1);
+    CHECK_EQ_I64(test, loopclean_test_clean.clearing, 0);
+}
+
+static void a_clearing_that_was_left_begins_with_all_checks(ctest_t *test) {
+    CHECK_EQ_I64(test, loopclean_test_do((loopclean_scene){.tree = LOOPWORLD_PLAIN, .goes = 9}), LOOPCLEAN_GOES);
+    loopclean_leave(&loopclean_test_clean);
+    loopclean_leave(&loopclean_test_clean);
+    CHECK_EQ_U64(test, loopclean_test_scene.left, 1);
+    CHECK_EQ_I64(test, loopclean_test_ask(20), LOOPCLEAN_GOES);
+    CHECK_EQ_U64(test, loopclean_test_scene.looks, 2);
+    CHECK_EQ_U64(test, loopclean_test_scene.calls, 2);
 }
 
 static void a_mounted_folder_stays(ctest_t *test) {
@@ -149,6 +184,8 @@ static void a_link_or_nothing_is_not_cleared(ctest_t *test) {
 
 CTEST_SUITE("loopclean", {"a_mount_counts_when_it_shows_the_folder", a_mount_counts_when_it_shows_the_folder},
             {"another_mount_does_not_count", another_mount_does_not_count},
-            {"a_free_folder_goes_once", a_free_folder_goes_once}, {"a_mounted_folder_stays", a_mounted_folder_stays},
+            {"a_free_folder_goes_once", a_free_folder_goes_once}, {"a_clearing_at_work_is_only_heard", a_clearing_at_work_is_only_heard},
+            {"a_clearing_that_was_left_begins_with_all_checks", a_clearing_that_was_left_begins_with_all_checks},
+            {"a_mounted_folder_stays", a_mounted_folder_stays},
             {"no_clear_answer_counts_as_in_use", no_clear_answer_counts_as_in_use},
             {"a_link_or_nothing_is_not_cleared", a_link_or_nothing_is_not_cleared})

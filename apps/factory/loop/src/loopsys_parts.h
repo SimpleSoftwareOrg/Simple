@@ -13,6 +13,9 @@ bool loopsys_move(void *context, const char *from, const char *into);
 bool loopsys_real(void *context, core_str_t path, core_buf_t *into);
 loopworld_tree loopsys_look(void *context, const loopworld_output *output);
 loopworld_tree loopsys_clear(void *context, const loopworld_output *output, uint64_t *bytes);
+void loopsys_leave(void *context);
+int64_t loopsys_steady_ms(loopsys *system);
+bool loopsys_started(pproc_t *process);
 bool loopsys_say(void *context, core_str_t text);
 bool loopsys_room(void *context, core_str_t disk, loopworld_room *room);
 
