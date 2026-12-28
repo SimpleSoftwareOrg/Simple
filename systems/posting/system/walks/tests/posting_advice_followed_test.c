@@ -9,31 +9,101 @@ static void t_the_histories_a_reader_found(ctest_t *test) {
     advice_set_reporter(NULL);
     advice_check_followed_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
     CHECK(test, advice_stats_get()->ways > 20u);
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "the_histories_a_reader_found");
 }
 
-static void t_planned_word(ctest_t *test) { advice_run_followed_pairs(test, "h", "q"); }
-static void t_planned_prices(ctest_t *test) { advice_run_followed_pairs(test, "h", "JF"); }
-static void t_planned_event_moved(ctest_t *test) { advice_run_followed_pairs(test, "h", "m"); }
-static void t_planned_event_named(ctest_t *test) { advice_run_followed_pairs(test, "h", "RH"); }
-static void t_planned_ends(ctest_t *test) { advice_run_followed_pairs(test, "h", "EkzP"); }
-static void t_planned_place_changed(ctest_t *test) { advice_run_followed_pairs(test, "h", "V"); }
-static void t_planned_place_gone(ctest_t *test) { advice_run_followed_pairs(test, "h", "d"); }
-static void t_planned_place_and_edit(ctest_t *test) { advice_run_followed_pairs(test, "h", "C"); }
-static void t_planned_person(ctest_t *test) { advice_run_followed_pairs(test, "h", "werS"); }
-static void t_no_event_word(ctest_t *test) { advice_run_followed_pairs(test, "Z", "q"); }
-static void t_no_event_prices(ctest_t *test) { advice_run_followed_pairs(test, "Z", "JF"); }
-static void t_no_event_place_changed(ctest_t *test) { advice_run_followed_pairs(test, "Z", "V"); }
-static void t_no_event_place_gone(ctest_t *test) { advice_run_followed_pairs(test, "Z", "d"); }
-static void t_no_event_person(ctest_t *test) { advice_run_followed_pairs(test, "Z", "we"); }
-static void t_online_approved(ctest_t *test) { advice_run_followed_pairs(test, "le", "a"); }
-static void t_online_word(ctest_t *test) { advice_run_followed_pairs(test, "le", "q"); }
-static void t_online_prices(ctest_t *test) { advice_run_followed_pairs(test, "le", "F"); }
-static void t_online_event_moved(ctest_t *test) { advice_run_followed_pairs(test, "l", "m"); }
-static void t_online_event_named(ctest_t *test) { advice_run_followed_pairs(test, "l", "R"); }
-static void t_online_event_late(ctest_t *test) { advice_run_followed_pairs(test, "l", "He"); }
-static void t_online_place_changed(ctest_t *test) { advice_run_followed_pairs(test, "l", "V"); }
-static void t_online_place_gone(ctest_t *test) { advice_run_followed_pairs(test, "l", "d"); }
-static void t_online_person(ctest_t *test) { advice_run_followed_pairs(test, "l", "Cw"); }
+static void t_planned_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "q");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_word");
+}
+static void t_planned_prices(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "JF");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_prices");
+}
+static void t_planned_event_moved(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "m");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_event_moved");
+}
+static void t_planned_event_named(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "RH");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_event_named");
+}
+static void t_planned_ends(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "EkzP");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_ends");
+}
+static void t_planned_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "V");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_place_changed");
+}
+static void t_planned_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "d");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_place_gone");
+}
+static void t_planned_place_and_edit(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "C");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_place_and_edit");
+}
+static void t_planned_person(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "werS");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_person");
+}
+static void t_no_event_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "q");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_word");
+}
+static void t_no_event_prices(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "JF");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_prices");
+}
+static void t_no_event_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "V");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_place_changed");
+}
+static void t_no_event_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "d");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_place_gone");
+}
+static void t_no_event_person(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "we");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_person");
+}
+static void t_online_approved(ctest_t *test) {
+    advice_run_followed_pairs(test, "le", "a");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_approved");
+}
+static void t_online_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "le", "q");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_word");
+}
+static void t_online_prices(ctest_t *test) {
+    advice_run_followed_pairs(test, "le", "F");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_prices");
+}
+static void t_online_event_moved(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "m");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_event_moved");
+}
+static void t_online_event_named(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "R");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_event_named");
+}
+static void t_online_event_late(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "He");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_event_late");
+}
+static void t_online_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "V");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_place_changed");
+}
+static void t_online_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "d");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_place_gone");
+}
+static void t_online_person(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "Cw");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_person");
+}
 
 CTEST_SUITE("posting_advice_followed",
             {"the_histories_a_reader_found", t_the_histories_a_reader_found},

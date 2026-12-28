@@ -230,6 +230,138 @@ const declare_tool money_rows[MONEY_TOOLS] = {
               "\",\"minimum\":1,\"maximum\":100000,\"description\":\"Visitors of the night; left out, the stored n"
               "umber stays.\"}},\"required\":[\"date\",\"bar\",\"door\"],\"additionalProperties\":false}",
      .annotations = DECLARE_IDEMPOTENT},
+    {.name = "add_cost_line",
+     .title = "Add a cost line",
+     .description = "Adds one kind of cost of the club, such as bar staff, rent or a DJ. how says what a rate is for "
+                    "and result how it counts; both stay for the life of the line. Two steps: without confirm it chan"
+                    "ges nothing, says what will be different and names seen; then call again with confirm true and t"
+                    "hat seen. Refused when something newer was stored meanwhile. Line names and reasons are kept for"
+                    " ever, also when a call is refused: no names of people, nothing about health.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"Name of the"
+               " line, at most 48 bytes.\"},\"how\":{\"type\":\"string\",\"enum\":[\"per_person_night\",\"per_pe"
+               "rson_event\",\"per_hour\",\"per_night\",\"per_month\",\"share_of_door\"],\"description\":\"What "
+               "a rate of this line is for.\"},\"result\":{\"type\":\"string\",\"enum\":[\"cost\",\"set_aside\","
+               "\"investment\",\"once\"],\"description\":\"cost (default): comes again. set_aside: counts, not s"
+               "pent. investment: below the result. once: comes once.\"},\"confirm\":{\"type\":\"boolean\",\"des"
+               "cription\":\"True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"desc"
+               "ription\":\"The number the look before gave.\"}},\"required\":[\"name\",\"how\"],\"additionalPro"
+               "perties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "rename_cost_line",
+     .title = "Rename a cost line",
+     .description = "Gives a cost line another name; nothing else changes. Two steps: without confirm it changes noth"
+                    "ing, says what will be different and names seen; then call again with confirm true and that seen"
+                    ". Refused when something newer was stored meanwhile. Line names and reasons are kept for ever, a"
+                    "lso when a call is refused: no names of people, nothing about health.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"The line, b"
+               "y its name.\"},\"name\":{\"type\":\"string\",\"description\":\"The new name.\"},\"confirm\":{\"t"
+               "ype\":\"boolean\",\"description\":\"True to write it; leave out to look first.\"},\"seen\":{\"ty"
+               "pe\":\"integer\",\"description\":\"The number the look before gave.\"}},\"required\":[\"line\",\""
+               "name\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_cost_position",
+     .title = "Set the shift position of a cost line",
+     .description = "Says which position of the shift list counts for a cost line from a day on, or that it no longer"
+                    " does (ended true). Two steps: without confirm it changes nothing, says what will be different a"
+                    "nd names seen; then call again with confirm true and that seen. Refused when something newer was"
+                    " stored meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"The line, b"
+               "y its name.\"},\"position\":{\"type\":\"string\",\"description\":\"The position of the shift lis"
+               "t, by its name.\"},\"from\":{\"type\":\"string\",\"description\":\"From which day it holds, YYYY"
+               "-MM-DD.\"},\"ended\":{\"type\":\"boolean\",\"description\":\"True: the position no longer counts"
+               " for the line.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave ou"
+               "t to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before "
+               "gave.\"}},\"required\":[\"line\",\"position\",\"from\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_cost_rate",
+     .title = "Set the rate of a cost line",
+     .description = "Sets what a cost line costs from a day on: an amount, or no rate (none true), or the end of the l"
+                    "ine (ends true); give exactly one. For a share of the door the amount is a percent. A weekday or "
+                    "kind not named keeps its older rate. A line ends for every weekday and kind. take_back true takes"
+                    " back a rate said before. Two steps: without confirm it changes nothing, says what will be differ"
+                    "ent and names seen; then call again with confirm true and that seen. Refused when something newer"
+                    " was stored meanwhile. Line names and reasons are kept for ever, also when a call is refused: no "
+                    "names of people, nothing about health.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"The line, by its "
+               "name.\"},\"from\":{\"type\":\"string\",\"description\":\"From which day it holds, YYYY-MM-DD.\"},\"amo"
+               "unt\":{\"type\":\"number\",\"description\":\"Euro, or percent for a share of the door.\"},\"none\":{\""
+               "type\":\"boolean\",\"description\":\"True: there is no rate.\"},\"ends\":{\"type\":\"boolean\",\"descr"
+               "iption\":\"True: the line ends on that day.\"},\"about\":{\"type\":\"boolean\",\"description\":\"True:"
+               " about, until the bill is here.\"},\"vat\":{\"type\":\"number\",\"description\":\"Percent of VAT conta"
+               "ined in the amount, 0 for none; required with an amount.\"},\"paid\":{\"type\":\"string\",\"enum\":[\""
+               "cash\",\"bank\"],\"description\":\"How it is paid.\"},\"reason\":{\"type\":\"string\",\"description\":"
+               "\"Why, at most 200 bytes.\"},\"days\":{\"type\":\"string\",\"description\":\"all (default) or a list s"
+               "uch as fri,sat.\"},\"kind\":{\"type\":\"string\",\"description\":\"One kind of night, named by an even"
+               "t of its series or by the first 8 digits of the series id; all or left out: every kind.\"},\"take_back"
+               "\":{\"type\":\"boolean\",\"description\":\"True: take back what was said with this line, from and kind"
+               "; give no new value.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave ou"
+               "t to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave."
+               "\"}},\"required\":[\"line\",\"from\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_usual_crew",
+     .title = "Set the usual crew",
+     .description = "Says how many people, or hours, a kind of night usually takes from a day on, without people on a "
+                    "monthly pay, for several lines in one sentence. It is a proposal until somebody stands in the shi"
+                    "ft list or a cost is entered; 0 means nobody. At most 24 lines at once. take_back true with line "
+                    "takes back a number said before. Two steps: without confirm it changes nothing, says what will be"
+                    " different and names seen; then call again with confirm true and that seen. Refused when somethin"
+                    "g newer was stored meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"lines\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":24,\"it"
+               "ems\":{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\"},\"number\":{\"type\":\"numbe"
+               "r\",\"minimum\":0}},\"required\":[\"line\",\"number\"],\"additionalProperties\":false},\"description\""
+               ":\"Each line and its usual number, in whole quarters.\"},\"from\":{\"type\":\"string\",\"description\""
+               ":\"From which day it holds, YYYY-MM-DD.\"},\"days\":{\"type\":\"string\",\"description\":\"all (defaul"
+               "t) or a list such as fri,sat.\"},\"kind\":{\"type\":\"string\",\"description\":\"One kind of night, na"
+               "med by an event of its series or by the first 8 digits of the series id; all or left out: every kind."
+               "\"},\"take_back\":{\"type\":\"boolean\",\"description\":\"True: take back what was said with this line"
+               ", from, days and kind; give no new value.\"},\"line\":{\"type\":\"string\",\"description\":\"The line,"
+               " only with take_back.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave o"
+               "ut to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave."
+               "\"}},\"required\":[\"from\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_income_vat",
+     .title = "Set the VAT of the income",
+     .description = "Says which percent of VAT is contained in what came in from a day on, at the bar, the door and th"
+                    "e other tills; give at least one. A day without one counts as not known, never as 0. take_back tr"
+                    "ue takes back what was said from a day. Two steps: without confirm it changes nothing, says what "
+                    "will be different and names seen; then call again with confirm true and that seen. Refused when s"
+                    "omething newer was stored meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"from\":{\"type\":\"string\",\"description\":\"From which day it"
+               " holds, YYYY-MM-DD.\"},\"bar_vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"descripti"
+               "on\":\"Percent contained in the bar takings.\"},\"door_vat\":{\"type\":\"number\",\"minimum\":0,\"maxim"
+               "um\":100,\"description\":\"Percent contained in the door takings.\"},\"o"
+               "ther\":{\"type\":\"number\",\"description\":\"Percent contained in the other tills.\"},\"take_back\":{"
+               "\"type\":\"boolean\",\"description\":\"True: take back what was said with this from; give no new value"
+               ".\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to look first.\"}"
+               ",\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},\"required\":["
+               "\"from\"],\"additionalProperties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "list_costs",
+     .title = "List the cost lines",
+     .description = "Lists the cost lines with the rates that hold today and the VAT of the income; with line, everyth"
+                    "ing stored of that line: rates and usual crews with their days, shift positions. A long answer sa"
+                    "ys with which skip_rows to go on. Reads only; changes nothing.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"line\":{\"type\":\"string\",\"description\":\"One line by its n"
+               "ame: all that is stored of it.\"},\"skip_rows\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100000,\"des"
+               "cription\":\"Rows already read: where to go on, as the answer before named it.\"}},\"additionalProperties\":false}",
+     .annotations = DECLARE_READ_ONLY},
+    {.name = "set_salaried_person",
+     .title = "Set who is on a monthly pay",
+     .description = "Says that a person is on a monthly pay from a day on: the shifts of this person then cost nothin"
+                    "g beside the shift list, at every cost line per person or per hour. Bills and entered costs stay"
+                    " as they are. Two steps: without confirm it changes nothing, says what will be different and nam"
+                    "es seen; then call again with confirm true and that seen. Refused when something newer was store"
+                    "d meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"person\":{\"type\":\"string\",\"description\":\"The perso"
+               "n: name, e-mail or number in the staff list.\"},\"from\":{\"type\":\"string\",\"description\":\""
+               "From which day it holds, YYYY-MM-DD.\"},\"monthly\":{\"type\":\"boolean\",\"description\":\"True"
+               ": a monthly pay covers the shifts, they cost nothing beside the shift list. False: they count ag"
+               "ain.\"},\"replaces\":{\"type\":\"integer\",\"description\":\"The number of an earlier change of "
+               "this person to take back for all days.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"Tr"
+               "ue to write it; leave out to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The"
+               " number the look before gave.\"}},\"required\":[\"person\",\"from\",\"monthly\"],\"additionalPro"
+               "perties\":false}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table money_table = {

@@ -58,7 +58,8 @@ typedef struct goes_out_plan {
     int64_t due_utc;
     uint8_t channel;
     uint8_t is_quiet;
-    uint8_t reserved[6];
+    uint8_t all_quiet;
+    uint8_t reserved[5];
 } goes_out_plan;
 
 bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan);

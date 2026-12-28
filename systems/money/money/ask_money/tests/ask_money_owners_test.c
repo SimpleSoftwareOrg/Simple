@@ -11,6 +11,8 @@ enum { GET = MONEY_TOOL_GET_NIGHT_INCOME, LIST = MONEY_TOOL_LIST_INCOME, FORECAS
 enum { STAFF = 2, GONE_OWNER = 3, UNKNOWN = 99, RECORD_BYTES = 256 };
 
 static const char owners_only[] = "Refused: only an owner signed in as a person can change this.";
+static const char costs_only[] =
+    "Refused: only owners signed in as a person can see or change costs; nothing was changed.";
 static const char forecast[] = "{\"date\":\"2026-12-12\",\"expected\":1234.5}";
 static const char income[] = "{\"date\":\"2026-03-14\",\"bar\":700,\"door\":280}";
 
@@ -89,6 +91,44 @@ static void t_the_refusal_comes_before_the_arguments(ctest_t *test) {
     CHECK(test, refused(staff, INCOME, "not json"));
 }
 
+static bool costs_refused(asker who, uint16_t tool) {
+    money_answered_money fixed;
+    return asked(who, tool, "not json") && answered(&fixed, costs_only) && fixed.outcome == MONEY_OUTCOME_BAD_ARGUMENTS;
+}
+
+static void t_the_cost_tools_are_for_owners_in_person(ctest_t *test) {
+    money_answered_money fixed;
+    asker owner = {BENCH_OWNER, CALL_CALLER_PERSON};
+    CHECK(test, venue());
+    for (uint16_t tool = MONEY_TOOL_ADD_COST_LINE; tool <= MONEY_TOOL_SET_SALARIED_PERSON; tool++) {
+        for (size_t index = 0; index < sizeof turned_away / sizeof turned_away[0]; index++) {
+            CHECK(test, costs_refused(turned_away[index], tool));
+        }
+        CHECK(test, asked(owner, tool, "{}"));
+        CHECK(test, !answered(&fixed, costs_only));
+    }
+}
+
+static bool open_to_staff(uint16_t tool) {
+    asker staff = {STAFF, CALL_CALLER_PERSON};
+    money_answered_money fixed;
+    const unsigned char *payload = NULL;
+    uint32_t bytes = 0;
+    const char *arguments = tool == LIST ? "{\"from_date\":\"2026-12-01\",\"to_date\":\"2026-12-12\"}" : "{\"date\":\"2026-12-12\"}";
+    if (!asked(staff, tool, arguments)) return false;
+    if (ask_money_bench_output_kind(0) != MONEY_ANSWERED_MONEY || !bench_output_payload(0, &payload, &bytes)) return false;
+    memcpy(&fixed, payload, sizeof fixed);
+    return fixed.outcome == MONEY_OUTCOME_READ;
+}
+
+static void t_only_the_two_income_reads_are_open(ctest_t *test) {
+    CHECK(test, venue());
+    for (uint16_t tool = 0; tool < 64; tool++) {
+        if (tool >= MONEY_TOOLS_OF_MONEY && tool < MONEY_CASH_TOOLS_END) continue;
+        CHECK(test, open_to_staff(tool) == (tool == GET || tool == LIST));
+    }
+}
+
 static bool reads_as_the_owner_does(asker who, uint16_t tool, const char *arguments) {
     money_answered_money owners;
     money_answered_money theirs;
@@ -112,4 +152,6 @@ CTEST_SUITE("ask_money_owners",
             {"an_owner_in_person_writes", t_an_owner_in_person_writes},
             {"nobody_else_writes", t_nobody_else_writes},
             {"the_refusal_comes_before_the_arguments", t_the_refusal_comes_before_the_arguments},
-            {"reading_is_as_it_was", t_reading_is_as_it_was})
+            {"reading_is_as_it_was", t_reading_is_as_it_was},
+            {"the_cost_tools_are_for_owners_in_person", t_the_cost_tools_are_for_owners_in_person},
+            {"only_the_two_income_reads_are_open", t_only_the_two_income_reads_are_open})

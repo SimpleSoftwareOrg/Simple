@@ -6,14 +6,16 @@
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
 static const char STANDS_TOO_LONG[] =
-    "nothing goes out: the text is longer than this channel takes now; call `withdraw`, then `edit` with a shorter text, then `approve` and `schedule`";
+    "nothing goes out: the text is longer than this channel takes now; call `withdraw`, then `edit` with a shorter text, then `approve`";
 static const char STANDS_CHANGE_TOO_LONG[] =
     "nothing changes online: the new text is longer than this channel takes now; call `edit` with a shorter text, then `approve`";
 static const char STANDS_NOT_ALLOWED[] =
     "nothing goes out: the club's rules do not allow a word or a price in this text now; call `withdraw`, "
-    "then `edit` with another text, then `approve` and `schedule`";
+    "then `edit` with another text, then `approve`";
 static const char STANDS_CHANGE_NOT_ALLOWED[] =
     "nothing changes online: the club's rules do not allow a word or a price in the new text now; call `edit` with another text, then `approve`";
+static const char STANDS_THEN_SCHEDULE[] = " and `schedule`";
+static const char STANDS_THEN_NO_DAY[] = "; every day left before the event is a quiet day";
 static const char STANDS_QUIET[] =
     "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day";
 static const char STANDS_HANDED[] =
@@ -106,6 +108,11 @@ static void stands_now_put_handed(posting_view_buf *buf, const goes_out_facts *f
     posting_view_buf_cstr(buf, is_change ? STANDS_HANDED_STALE_CHANGE : STANDS_HANDED_STALE_OTHER);
 }
 
+static void stands_now_put_new_text(posting_view_buf *buf, const goes_out_plan *plan, const char *words) {
+    posting_view_buf_cstr(buf, words);
+    posting_view_buf_cstr(buf, plan->all_quiet != 0u ? STANDS_THEN_NO_DAY : STANDS_THEN_SCHEDULE);
+}
+
 static void stands_now_put_body(posting_view_buf *buf, const goes_out_facts *facts,
                                 const goes_out_plan *plan, goes_out_why why) {
     const uint8_t bit = stands_now_waits_bit(why);
@@ -116,9 +123,9 @@ static void stands_now_put_body(posting_view_buf *buf, const goes_out_facts *fac
     } else if (why == GOES_OUT_BY_HAND || why == GOES_OUT_AT_THE_DESK) {
         posting_view_buf_cstr(buf, approval_words_by_person());
     } else if (why == GOES_OUT_TOO_LONG) {
-        posting_view_buf_cstr(buf, STANDS_TOO_LONG);
+        stands_now_put_new_text(buf, plan, STANDS_TOO_LONG);
     } else if (why == GOES_OUT_NOT_ALLOWED) {
-        posting_view_buf_cstr(buf, STANDS_NOT_ALLOWED);
+        stands_now_put_new_text(buf, plan, STANDS_NOT_ALLOWED);
     } else if (why == GOES_OUT_QUIET_DAY) {
         posting_view_buf_cstr(buf, STANDS_QUIET);
     } else if (why == GOES_OUT_HANDED_OVER) {

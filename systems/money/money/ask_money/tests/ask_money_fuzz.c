@@ -14,6 +14,8 @@ enum { HEADER_BYTES = 48, RAW_CAP = 700, STORED_MAX = 12, NAME_BYTES = 96, NAME_
 
 static const int64_t extremes[] = {INT64_MIN, INT64_MIN + 1, -1, 0, 1, INT64_MAX - 1, INT64_MAX};
 static const char internal_failure[] = "the money data is not available.";
+static const char costs_only[] =
+    "Refused: only owners signed in as a person can see or change costs; nothing was changed.";
 static const char owners_only[] = "Refused: only an owner signed in as a person can change this.";
 
 typedef struct delivered {
@@ -172,18 +174,19 @@ static void check_answered(const call_request *call, const delivered *seen) {
 }
 
 static bool writes(uint16_t tool) {
-    return tool == MONEY_TOOL_SET_NIGHT_FORECAST || tool == MONEY_TOOL_SET_NIGHT_INCOME;
+    return tool == MONEY_TOOL_SET_NIGHT_FORECAST || (tool >= MONEY_TOOL_SET_NIGHT_INCOME && tool <= MONEY_TOOL_SET_SALARIED_PERSON);
 }
 
 static bool turned_away(const call_request *call) {
     return writes(call->ticket.tool) && (call->ticket.caller != CALL_CALLER_PERSON || call->ticket.person != BENCH_OWNER);
 }
 
-static void require_turned_away(const delivered *seen) {
-    size_t bytes = sizeof owners_only - 1u;
+static void require_turned_away(uint16_t tool, const delivered *seen) {
+    const char *text = tool >= MONEY_TOOL_ADD_COST_LINE ? costs_only : owners_only;
+    size_t bytes = strlen(text);
     require(seen->payload[offsetof(money_answered_money, outcome)] == MONEY_OUTCOME_BAD_ARGUMENTS);
     require(seen->bytes == sizeof(money_answered_money) + bytes);
-    require(memcmp(seen->payload + sizeof(money_answered_money), owners_only, bytes) == 0);
+    require(memcmp(seen->payload + sizeof(money_answered_money), text, bytes) == 0);
 }
 
 static void change_the_caller(call_request *call, uint8_t choice) {
@@ -207,7 +210,7 @@ static void run_structured(const uint8_t *data) {
     require(seen.count == 1u);
     if (turned_away(&prefix)) {
         check_answered(&prefix, &seen);
-        require_turned_away(&seen);
+        require_turned_away(prefix.ticket.tool, &seen);
         return;
     }
     if (shortened || small_scratch(send.flags)) {
@@ -248,7 +251,7 @@ static void check_raw(const call_request *call, const sending *send, const deliv
     }
     check_answered(call, seen);
     if (turned_away(call)) {
-        require_turned_away(seen);
+        require_turned_away(call->ticket.tool, seen);
         return;
     }
     if (call->ticket.tool >= MONEY_TOOLS || call->args_bytes != send->tail_bytes || small_scratch(send->flags)) {
