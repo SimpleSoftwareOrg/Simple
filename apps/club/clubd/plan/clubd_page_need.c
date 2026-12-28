@@ -1,4 +1,4 @@
-#include "apps/club/clubd/clubd_page_need.h"
+#include "apps/club/clubd/plan/clubd_page_need.h"
 
 uint8_t clubd_page_need_of(core_str_t name) {
     if (core_str_eq(name, core_str_from_cstr("everyone"))) return CLUBD_NEED_EVERYONE;

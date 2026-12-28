@@ -1,6 +1,6 @@
 #include <string.h>
 
-#include "apps/club/clubd/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "ctest/ctest.h"
 #include "lib/fmt/jdom/jdom.h"
