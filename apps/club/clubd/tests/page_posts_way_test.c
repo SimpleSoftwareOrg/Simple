@@ -193,6 +193,10 @@ static bool way_refused_page(const char *words) {
     return page_kit_says("Refused by the channel. Ask Claude what the channel answered.") && page_kit_says(words) && !page_kit_says("words of the service");
 }
 
+static bool way_refused_row(void) {
+    return page_kit_says("Not sent") && page_kit_says(posts_kit_numbers[POSTS_KIT_WAITING]) && !page_kit_says("words of the service");
+}
+
 static bool way_open_with_viewer(void) {
     static char lines[WAY_LINES_BYTES];
     const int written = snprintf(lines, sizeof lines, "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n%s", keys_kit_lines);
@@ -203,11 +207,11 @@ static void t_words_of_the_service_never_stand_there(ctest_t *test) {
     CHECK(test, way_open_with_viewer());
     keys_kit_sent.wrong = way_plain_refusal;
     CHECK(test, posts_kit_plan(POSTS_KIT_WAITING, WAY_SOON_S) && posts_kit_run(12u, WAY_MINUTE_MS));
-    CHECK(test, posts_kit_look("/posts", "page01") && way_refused_page("Not sent"));
+    CHECK(test, posts_kit_look("/posts", "page01") && way_refused_row());
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && way_refused_page("Not sent"));
     clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
-    CHECK(test, posts_kit_look("/posts", "service_reader") && way_refused_page("Not sent"));
+    CHECK(test, posts_kit_look("/posts", "service_reader") && way_refused_row());
 }
 
 CTEST_SUITE("clubd_page_posts_way",
