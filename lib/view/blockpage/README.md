@@ -23,12 +23,13 @@ After at most 4 times `SHORTER` and 12 times `FOLD` there is an answer. A caller
 
 `blockpage_finished(build, body, scratch)` stands in place of all blocks: a question or a form that somebody else has written. Its parts and
 everything they point to begin with `c_`; `c_body` is drawn in the middle and `c_foot`, when announced, where the menu would be. There is no menu.
-False means that this body is not sound or too long; `blockpage_close` still writes the page, with its head, its menu and one sentence.
+False means that this body is not sound or too long; `blockpage_close` still writes the page, with its head, its menu and one sentence. Validation and
+writing of the body live in `lib/view/blockpage/body/`.
 
 ## A block
 
 - **Key**: `b`, a number of 1 to 5 digits without a zero in front, and for a copy `x2` to `x9`. Everything a document names gets it in front: the part
-  `list` becomes `b12__list`, the path `/waiting/rows` becomes `/b12/waiting/rows`, also inside `${...}`. A path without a slash is one of the row and
+  `list` becomes `b12__list`, the path `/waiting/rows` becomes `/b12/waiting/rows`, also inside `${...}` (`lib/view/blockpage/rename/`). A path without a slash is one of the row and
   stays. Names of the frame begin with `_`, names of a document hold no `__`, so no two can be equal.
 - **A block that fails does not take the page with it.** No document or a wrong number of sources: in its place stands
   "Close the night: could not be shown just now." It keeps its name `_b12`. Only a key that is wrong or taken gives `_line__<place>`.
@@ -55,6 +56,13 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - **A card** (`card`): everything of the block is inside one `Card` (title or head, states, document, "Show 3 more", foot): `_b12` is the `Card`, `_b12__in`
   the `Column` of the block. A quiet one keeps `_b12` as the `Column` over `/b12/_seen` with `_b12__body` as the `Card`, so with nothing to show there
   is no card and no empty frame. A line (folded, or it failed) is a card too.
+- **A leading block** (`leads`, two strings `{one, many}` together with `card` and not `self_titled`): `_b12` (or `_b12__body` when quiet) is a `Column`
+  over `_b12__lead`, `_b12__calm`, and `_b12__boxes`. `_b12__lead_title` renders `# <N> <one|many>` (or `# More than <N> <many>` when a source is cut with
+  unknown rest), `_b12__calm_t` renders the first source's calm sentence verbatim when all sources are read and empty, and `_b12__card` is a `Card` whose
+  `juiTone` is bound to `/b12/_tone` (`"warning"` when all sources are read with sum > 0, else `""`) holding `_b12__heads` (the title when a source failed,
+  is unread, or was refused while another was not) plus states, document, and foot. `counts` is omitted for leading blocks. The parts never depend on data,
+  so changing from 4 to 3 or 0 keeps the stamp. Denied or folded leading blocks render exactly as cards do today. `blockpage_lead_tally`
+  (`lib/view/blockpage/lead/`) makes one bounded pass over `source_count` (at most 3).
 - A line (`Divider`) stands between two blocks that are both shown and both not cards. Behind a block that always stands it is a part of the page;
   while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays when one of them gets something to show. Where no line may stand
   there is neither.
@@ -112,7 +120,7 @@ it writes.
 
 The head is one line: the title, and "As of 23:40", which reads the page again. With a way back or from day to day there are two lines: *Back* and "As
 of" in the first, the title between `‹` and `›` in the second. So *Back* and the day before can never be taken for each other, and a screen
-reader hears the day behind each.
+reader hears the day behind each. With `small_title` the title has the size of a card's heading, for a page whose first block says the large thing itself.
 
 `wide` is the width of the window in pixels divided by the size of its letters over 16. At 200 % text the page of a phone comes by itself.
 
@@ -172,6 +180,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | `blockpage_pages_test` | the buttons for all pages, and that a page without `lists_pages` is byte for byte as before |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |
 | `blockpage_card_test` | cards: whole, quiet, a line, denied, no line beside a card, the stamp, a block that folds as a card |
+| `blockpage_lead_test` | leading blocks: two sources, one/many/cut/page two, failed/partial-denied, calm, quiet empty, denied, folded, stamp, two blocks, byte equality without `leads` |
 | `blockpage_pair_test` | two columns at 1,200 and not at 1,199, an empty column, no line in two columns, the stamp |
 | `blockpage_body_test` | a finished body, what it may not name, 380 parts and 1,000 values |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |

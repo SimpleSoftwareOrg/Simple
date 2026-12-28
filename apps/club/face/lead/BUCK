@@ -4,9 +4,11 @@ c_library(
     name = "lead",
     srcs = [
         "src/lead.c",
+        "src/lead_when.c",
     ],
     headers = [
         "lead.h",
+        "src/lead_internal.h",
     ],
     deps = [
         "//lib/fmt/jutf8:jutf8",

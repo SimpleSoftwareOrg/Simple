@@ -199,6 +199,7 @@ static void join_sources(const pageblocks *look, join_work *work) {
         bool read = slot->state == SCREENFRAME_ROWS || slot->state == SCREENFRAME_NONE;
         if (read) read = rows_data_open(source, look->kept + slot->from, slot->bytes, drawn->sources[place].look->thing);
         work->joining.read[place] = read;
+        work->joining.cut[place] = slot->cut;
         work->failed = work->failed || !read;
         work->any = work->any || read;
         work->cut = work->cut || slot->cut;
@@ -246,6 +247,7 @@ void pageblocks_join(pageblocks *look, uint32_t block) {
     join_work work = {.bound = pageblocks_bound_of(look, block), .first = block * SCREENBLOCK_SOURCES};
     pageblocks_slot *slot = &look->slots[work.first];
     size_t mark = core_arena_mark(&look->arena);
+    work.joining.now_utc = look->own.ask.now_utc;
     work.joining.capacity = PAGEBLOCKS_ANSWER_BYTES;
     work.joining.place = core_arena_alloc(&look->arena, PAGEBLOCKS_ANSWER_BYTES, CORE_ARENA_MAX_ALIGN);
     join_sources(look, &work);

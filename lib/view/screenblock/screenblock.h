@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { SCREENBLOCK_TERMS = 3, SCREENBLOCK_SAYS_BYTES = 80, SCREENBLOCK_PAGE_MOST = 12, SCREENBLOCK_MENU_MOST = 40 };
+enum { SCREENBLOCK_TERMS = 3, SCREENBLOCK_SAYS_BYTES = 80, SCREENBLOCK_LEADS_BYTES = 60, SCREENBLOCK_PAGE_MOST = 12, SCREENBLOCK_MENU_MOST = 40 };
 enum { SCREENBLOCK_BASIC = 1, SCREENBLOCK_OWN = 2, SCREENBLOCK_OWNER = 3, SCREENBLOCK_AREA = 4 };
 enum { SCREENBLOCK_ALL = 1, SCREENBLOCK_ANY = 2 };
 enum { SCREENBLOCK_SEE = 1, SCREENBLOCK_CHANGE = 2 };
@@ -54,6 +54,7 @@ typedef struct screenblock_row {
     const char *const *pages;
     const char *needs_place;
     const screenblock_setting *settings;
+    const char *leads[2];
     screenblock_need need;
     screenblock_weight weight;
     uint16_t number;

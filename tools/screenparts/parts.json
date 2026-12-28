@@ -1,20 +1,23 @@
 {
   "parts": {
-    "Text": {"text": true, "variant": ["body", "caption"], "weight": 9, "juiTone": ["quiet", "accent", "success", "warning", "error"], "juiStrong": true},
+    "Text": {"text": true, "variant": ["body", "caption"], "weight": 9, "juiTone": ["quiet", "accent", "success", "warning", "error"], "juiStrong": true, "juiSize": ["title", "figure"]},
     "Image": {"url": true, "description": true, "fit": ["contain", "cover"], "variant": ["icon", "avatar", "smallFeature", "largeFeature"], "weight": 9},
     "Icon": {"name": true, "weight": 9, "juiTone": ["quiet", "accent", "success", "warning", "error"]},
     "Row": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9},
     "Column": {"children": true, "justify": ["start", "center", "end", "spaceBetween"], "align": ["start", "center", "end", "stretch"], "weight": 9, "juiRows": true},
-    "Card": {"child": true, "weight": 9},
+    "Card": {"child": true, "weight": 9, "juiTone": ["warning"]},
     "Divider": {"weight": 9},
     "Button": {"child": true, "action": true, "variant": ["default", "primary", "borderless"], "weight": 9},
     "Descriptions": {"title": true, "children": true, "columns": 9, "weight": 9},
-    "DescriptionItem": {"label": true, "child": true, "weight": 9}
+    "DescriptionItem": {"label": true, "child": true, "weight": 9},
+    "Calendar": {"value": true, "today": true, "emptyText": true, "children": true, "weight": 9},
+    "CalendarEntry": {"day": true, "text": true, "time": true, "state": true, "action": true, "weight": 9}
   },
-  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"]},
+  "needed": {"Image": ["description", "fit"], "Descriptions": ["title"], "Calendar": ["today", "emptyText", "children"], "CalendarEntry": ["action"]},
   "own": {
+    "Card": {"juiTone": {"enum": ["warning"]}},
     "Column": {"juiRows": {"type": "boolean"}},
-    "Text": {"juiTone": {"enum": ["quiet", "accent", "success", "warning", "error"]}, "juiStrong": {"type": "boolean"}},
+    "Text": {"juiTone": {"enum": ["quiet", "accent", "success", "warning", "error"]}, "juiStrong": {"type": "boolean"}, "juiSize": {"enum": ["title", "figure"]}},
     "Icon": {"juiTone": {"enum": ["quiet", "accent", "success", "warning", "error"]}}
   },
   "icons": [

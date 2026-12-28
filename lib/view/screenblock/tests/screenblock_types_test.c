@@ -7,7 +7,7 @@ _Static_assert(sizeof(screenblock_term) == 4, "screenblock_term size");
 _Static_assert(sizeof(screenblock_need) == 16, "screenblock_need size");
 _Static_assert(sizeof(screenblock_weight) == 8, "screenblock_weight size");
 _Static_assert(sizeof(screenblock_setting) == 64, "screenblock_setting size");
-_Static_assert(sizeof(screenblock_row) == 88, "screenblock_row size");
+_Static_assert(sizeof(screenblock_row) == 104, "screenblock_row size");
 _Static_assert(sizeof(screenblock_page) == 48, "screenblock_page size");
 _Static_assert(sizeof(screenblock_rename) == 24, "screenblock_rename size");
 _Static_assert(sizeof(screenblock_gone) == 16, "screenblock_gone size");
@@ -46,6 +46,7 @@ static const screenblock_table invented_table = {
 static void t_the_numbers_of_the_types_are_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, SCREENBLOCK_TERMS, 3);
     CHECK_EQ_U64(test, SCREENBLOCK_SAYS_BYTES, 80);
+    CHECK_EQ_U64(test, SCREENBLOCK_LEADS_BYTES, 60);
     CHECK_EQ_U64(test, SCREENBLOCK_PAGE_MOST, 12);
     CHECK_EQ_U64(test, SCREENBLOCK_MENU_MOST, 40);
     CHECK_EQ_U64(test, SCREENBLOCK_BASIC, 1);

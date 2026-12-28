@@ -24,19 +24,11 @@ c_test(
     deps = [":lockrules", ":screens_lock", ":screens_held"],
 )
 
-c_library(
-    name = "screens_blocks",
-    srcs = ["screens_blocks_1.c"],
-    headers = ["screens_blocks.h"],
-    exported_deps = ["//lib/view/screenblock:screenblock"],
-    visibility = ["PUBLIC"],
-)
-
 c_test(
     name = "screens_blocks_test",
     srcs = ["tests/screens_blocks_test.c"],
     deps = [
-        ":screens_blocks",
+        "//apps/club/face/screens:screens_blocks",
         "//lib/view/screenblock:drawn",
         "//lib/view/screenmerge:screenmerge",
         "//lib/view/screensheet:screensheet",
@@ -72,6 +64,7 @@ c_library(
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
@@ -102,6 +95,7 @@ c_library(
         "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
+        "//systems/money/money/view_costs:view_costs",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//lib/base/core:core",
@@ -133,9 +127,9 @@ c_test(
 
 c_library(
     name = "blocks",
-    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_3.c", "face_joins.c"],
-    headers = ["face_blocks.h", "face_joins.h"],
-    deps = [":looks", "//apps/club/face/mine:mine", "//apps/club/face/night:night", "//systems/front/system:needs"],
+    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_3.c"],
+    headers = ["face_blocks.h"],
+    deps = [":looks", "//apps/club/face/joins:joins", "//systems/front/system:needs"],
     exported_deps = ["//lib/view/screenblock:drawn"],
     visibility = ["PUBLIC"],
 )
@@ -147,8 +141,11 @@ c_library(
     deps = [
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
+        "//systems/money/money/view_costs:view_costs",
         "//apps/club/face/mine:mine",
+        "//apps/club/face/month:month",
         "//apps/club/face/night:night",
+        "//apps/club/face/reading:reading",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
@@ -214,7 +211,7 @@ c_library(
         ":looks",
         ":money_stage",
         ":posts_stage",
-        ":screens_blocks",
+        "//apps/club/face/screens:screens_blocks",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/words:words",
@@ -241,6 +238,24 @@ c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], dep
 c_test(name = "face_day_running_test", srcs = ["tests/face_day_running_test.c"], deps = [":day_kit"])
 
 c_test(name = "face_day_gone_test", srcs = ["tests/face_day_gone_test.c"], deps = [":day_kit"])
+
+c_test(
+    name = "face_month_blocks_test",
+    srcs = ["tests/face_month_blocks_test.c"],
+    deps = [
+        ":collect_day",
+        ":day_kit",
+        ":day_words",
+        ":looks",
+        "//apps/club/face/screens:screens_blocks",
+        "//apps/club/face/reach:reach",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/screenmerge:screenmerge",
+        "//lib/view/words:words",
+        "//systems/front/system:needs",
+        "//systems/venue/calendar/calendar_view:calendar_view",
+    ],
+)
 
 c_library(
     name = "bar_stage",

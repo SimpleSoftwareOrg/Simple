@@ -81,6 +81,7 @@ typedef struct face_from {
 typedef struct face_given {
     const char *argument;
     const char *parameter;
+    const char *fixed;
 } face_given;
 
 typedef struct face_source {

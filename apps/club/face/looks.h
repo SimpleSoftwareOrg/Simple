@@ -21,5 +21,7 @@ extern const face_look club_look_posting_one_post;
 extern const face_look club_look_money_night;
 extern const face_look club_look_money_night_bar;
 extern const face_look club_look_money_night_door;
+extern const face_look club_look_money_night_costs;
+extern const face_look club_look_money_night_tips;
 
 #endif

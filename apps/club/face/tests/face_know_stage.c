@@ -80,3 +80,26 @@ void face_know_stage_lose_text(uint32_t article) {
         if (know_text.entries[index].article == article) know_text.entries[index].article = UINT32_MAX;
     }
 }
+
+bool face_know_stage_require_all(uint32_t article) {
+    const knowhow_readers_set required = {.article = article, .editor = KNOW_STAGE_OWNER, .everyone = 1};
+    return know_folded(KNOWHOW_READERS_SET, &required, sizeof required) && know_article_of(article)->marks.everyone == 1;
+}
+
+bool face_know_stage_set_time(uint32_t article, int64_t changed_us) {
+    knowhow_keep_article *held = know_article_of(article);
+    if (held == NULL) return false;
+    held->changed_us = changed_us;
+    return true;
+}
+
+bool face_know_stage_set_plain_empty(uint32_t article) {
+    static const char title[] = "Empty";
+    _Alignas(8) unsigned char payload[sizeof(knowhow_article_set) + sizeof title];
+    knowhow_article_set event = {.article = article, .version = 1, .editor = KNOW_STAGE_OWNER,
+                                 .category = 1, .access = KNOWHOW_ACCESS_STAFF, .title_bytes = sizeof title - 1u};
+    memcpy(payload, &event, sizeof event);
+    memcpy(payload + sizeof event, title, sizeof title - 1u);
+    uint32_t bytes = (sizeof event + sizeof title - 1u) & UINT32_MAX;
+    return know_folded(KNOWHOW_ARTICLE_SET, payload, bytes);
+}

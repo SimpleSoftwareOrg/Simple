@@ -1,0 +1,13 @@
+{
+  "catalogId": "example.form",
+  "components": {
+    "DayGrid": {
+      "properties": {
+        "children": {"$ref": "common_types.json#/$defs/ChildList"},
+        "value": {"$ref": "common_types.json#/$defs/DynamicString"}
+      },
+      "required": ["value"]
+    },
+    "Twin": {"properties": {}}
+  }
+}

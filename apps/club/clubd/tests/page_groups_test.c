@@ -67,7 +67,8 @@ static const char *const groups_refusal[] = {"Refused by the till", "No room for
 static void t_an_owner_sees_a_new_group_wait(ctest_t *test) {
     static const char *const waits[] = {"### Waiting for the till", "New group", "/bar/group/new-1", "Not in the till yet"};
     static const char *const silent[] = {"Refused by the till", "/b24/changes/none\"", "/b24/groups/none\"", "New name"};
-    CHECK(test, till_kit_club(GROUPS_ON) && groups_say("page01", (const char *const[]){"Nothing now: Waiting for the till."}, 1));
+    CHECK(test, till_kit_club(GROUPS_ON) && groups_say("page01", (const char *const[]){"### The menu"}, 1));
+    CHECK(test, groups_silent((const char *const[]){"Nothing now"}, 1));
     CHECK(test, groups_ask(GROUPS_ADD, NULL) && groups_say("page01", waits, 4));
     CHECK(test, groups_silent(silent, 4));
     CHECK(test, groups_after_a_restart("page01"));
@@ -119,10 +120,19 @@ static void t_products_alone_stand_without_a_word_on_groups(ctest_t *test) {
     CHECK(test, groups_silent(silent, 3));
 }
 
+static void t_staff_sees_the_menu_and_no_number(ctest_t *test) {
+    static const char *const absent[] = {"Waiting for the till", "change not in the till yet", "changes not in the till yet", "_lead",
+                                         "\"juiTone\":\"warning\"", "b24"};
+    CHECK(test, till_kit_club(GROUPS_ON) && groups_ask(GROUPS_PRICE, NULL));
+    CHECK(test, groups_bar("page02") && page_kit_says("The menu") && page_kit_says("Long drinks"));
+    CHECK(test, groups_silent(absent, 6));
+}
+
 CTEST_SUITE("clubd_page_groups", {"an_owner_sees_a_new_group_wait", t_an_owner_sees_a_new_group_wait},
             {"an_owner_sees_why_a_new_group_was_refused", t_an_owner_sees_why_a_new_group_was_refused},
             {"a_refused_name_is_told_to_owners_and_never_to_staff", t_a_refused_name_is_told_to_owners_and_never_to_staff},
             {"staff_have_the_same_pages_when_a_name_was_refused", t_staff_have_the_same_pages_when_a_name_was_refused},
             {"staff_get_only_the_note_when_a_name_waits", t_staff_get_only_the_note_when_a_name_waits},
             {"groups_stand_before_products", t_groups_stand_before_products},
-            {"products_alone_stand_without_a_word_on_groups", t_products_alone_stand_without_a_word_on_groups})
+            {"products_alone_stand_without_a_word_on_groups", t_products_alone_stand_without_a_word_on_groups},
+            {"staff_sees_the_menu_and_no_number", t_staff_sees_the_menu_and_no_number})
