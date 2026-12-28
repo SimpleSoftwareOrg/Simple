@@ -97,7 +97,8 @@ static void t_a_brand_without_a_place_is_named(ctest_t *test) {
 static void t_an_event_posting_does_not_hold_gets_no_wrong_advice(ctest_t *test) {
     setup_open(true);
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_NO_ROOM, 0, 0,
-                           "an event of this post is in the calendar, but posting has no room for it (it holds the next 64)."
+                           "an event of this post is in the calendar, but posting has no room for it (it holds 64). Once fewer are coming, change"
+                           " that event in the calendar: then it is taken in."
                            " Nothing goes out for it for now."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_UNKNOWN, 0, 0,
                            "posting does not hold this event; it may have been removed, or there was no room for it (it holds 64)."

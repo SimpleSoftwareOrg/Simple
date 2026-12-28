@@ -143,8 +143,10 @@ static void t_an_event_that_leaves_the_week_gives_a_row(ctest_t *test) {
     weekly_compose(test, 0u, 0u);
     weekly_approve(test);
     approval_kit_event(test, WEEKLY_NEXT_MONTH, WEEKLY_PUBLISHED);
+    approval_kit_run_to_call(test);
     CHECK(test, strstr(weekly_alerts(test), "kind=week_changed") != NULL);
     CHECK(test, approval_kit_says("Winter Show: was Friday, 15 January 2027 at 12:00, now "));
+    CHECK(test, approval_kit_says("do=it needs a new yes: look at it with show") && !approval_kit_says("leave it as it is"));
 }
 
 static void t_an_event_hidden_after_writing_is_not_named(ctest_t *test) {
@@ -239,9 +241,8 @@ static void t_a_week_that_changed_after_the_look_is_shown_again(ctest_t *test) {
 
 static const char *weekly_line(uint32_t which) {
     static char line[2][512];
-    const char *found;
+    const char *found = strstr(approval_kit_reply(), "\nweek: ");
     line[which][0] = '\0';
-    found = strstr(approval_kit_reply(), "\nweek: ");
     if (found != NULL) (void)snprintf(line[which], sizeof line[which], "%.*s", (int)strcspn(found + 1, "\n"), found + 1);
     return line[which];
 }
@@ -324,7 +325,8 @@ static void t_a_move_after_the_approval_takes_the_yes(ctest_t *test) {
     CHECK(test, !weekly_give(test, 0u));
     weekly_read(test, 1u);
     CHECK(test, weekly_give(test, 1u));
-    CHECK(test, strstr(weekly_alerts(test), "kind=approval_lost") == NULL);
+    CHECK(test, strstr(weekly_alerts(test), "the channel's setup or an event of its week was changed. planned=") != NULL);
+    CHECK(test, approval_kit_says("action=schedule"));
 }
 
 static void t_a_change_of_another_brand_is_listed_with_its_brand(ctest_t *test) {
@@ -446,21 +448,13 @@ static void weekly_nothing_leaves_unread(ctest_t *test, weekly_shut how, const c
     (void)weekly_every_row_reads_first(test, POSTING_TOOL_WAITING);
 }
 
-static void t_the_switch_waits_for_the_unread_post(ctest_t *test) {
-    weekly_nothing_leaves_unread(test, WEEKLY_SWITCH, ",\"at\":\"now\"");
-}
+static void t_the_switch_waits_for_the_unread_post(ctest_t *test) { weekly_nothing_leaves_unread(test, WEEKLY_SWITCH, ",\"at\":\"now\""); }
 
-static void t_a_disabled_channel_waits_for_the_unread_post(ctest_t *test) {
-    weekly_nothing_leaves_unread(test, WEEKLY_DISABLED, ",\"at\":\"2027-01-16 10:00\"");
-}
+static void t_a_disabled_channel_waits_for_the_unread(ctest_t *test) { weekly_nothing_leaves_unread(test, WEEKLY_DISABLED, ",\"at\":\"2027-01-16 10:00\""); }
 
-static void t_a_missing_key_waits_for_the_unread_post(ctest_t *test) {
-    weekly_nothing_leaves_unread(test, WEEKLY_NO_KEY, ",\"at\":\"now\"");
-}
+static void t_a_missing_key_waits_for_the_unread_post(ctest_t *test) { weekly_nothing_leaves_unread(test, WEEKLY_NO_KEY, ",\"at\":\"now\""); }
 
-static void t_a_post_planned_for_later_is_waited_for(ctest_t *test) {
-    weekly_nothing_leaves_unread(test, WEEKLY_SWITCH, ",\"at\":\"2027-01-16 10:00\"");
-}
+static void t_a_post_planned_for_later_is_waited_for(ctest_t *test) { weekly_nothing_leaves_unread(test, WEEKLY_SWITCH, ",\"at\":\"2027-01-16 10:00\""); }
 
 static void t_the_weeks_row_of_a_waiting_post_is_walked_to_the_end(ctest_t *test) {
     weekly_two_posts(test, WEEKLY_SWITCH, ",\"at\":\"now\"");
@@ -479,7 +473,7 @@ static void t_the_weeks_row_of_a_waiting_post_is_walked_to_the_end(ctest_t *test
 
 CTEST_SUITE("posting_week_watch_system",
             {"the_switch_waits_for_the_unread_post", t_the_switch_waits_for_the_unread_post},
-            {"a_disabled_channel_waits_for_the_unread_post", t_a_disabled_channel_waits_for_the_unread_post},
+            {"a_disabled_channel_waits_for_the_unread_post", t_a_disabled_channel_waits_for_the_unread},
             {"a_missing_key_waits_for_the_unread_post", t_a_missing_key_waits_for_the_unread_post},
             {"a_post_planned_for_later_is_waited_for", t_a_post_planned_for_later_is_waited_for},
             {"the_weeks_row_of_a_waiting_post_is_walked_to_the_end", t_the_weeks_row_of_a_waiting_post_is_walked_to_the_end},

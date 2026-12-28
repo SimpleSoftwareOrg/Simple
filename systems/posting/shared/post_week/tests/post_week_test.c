@@ -140,6 +140,8 @@ static void t_a_week_with_an_event_without_a_seat_is_not_followed(ctest_t *test)
     week_open();
     week_know(1, WEEK_MONDAY + WEEK_DAY);
     CHECK(test, !post_week_is_followed(&source, &week_posts[0]));
+    week_put(0, 0)->has_core = 0;
+    CHECK(test, !post_week_is_followed(&source, &week_posts[0]));
     (void)week_put(0, WEEK_MONDAY + WEEK_DAY);
     CHECK(test, post_week_is_followed(&source, &week_posts[0]));
     week_know(2, WEEK_MONDAY + 14 * WEEK_DAY);

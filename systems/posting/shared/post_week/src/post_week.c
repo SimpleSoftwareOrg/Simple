@@ -63,8 +63,10 @@ bool post_week_is_followed(const post_week_source *source, const posting_book_po
     if (source->times->refused != 0) return false;
     for (uint32_t index = 0; index < POSTING_EVENT_TIMES_ROWS; index++) {
         const posting_event_row *row = &source->times->rows[index];
+        uint32_t slot;
         if (!post_week_may_touch(source, post, row)) continue;
-        if (posting_event_book_find(source->events, row->event_id) >= POSTING_EVENT_BOOK_ROWS) return false;
+        slot = posting_event_book_find(source->events, row->event_id);
+        if (slot >= POSTING_EVENT_BOOK_ROWS || source->events[slot].has_core == 0) return false;
     }
     return true;
 }

@@ -101,7 +101,8 @@ void week_words_put_left_out(posting_view_buf *buf, const week_watch_state *week
     uint32_t count = week == NULL ? 0u : week_watch_left_out_count(week, first);
     posting_view_buf_cstr(buf, "events are not watched for ");
     posting_view_buf_u64(buf, count);
-    posting_view_buf_cstr(buf, " hand-written post(s), this one among them: 32 others are watched already. A change still holds such a post, but its name is not said");
+    posting_view_buf_cstr(buf, " hand-written post(s), this one among them: 32 others are watched already."
+                               " A change still holds such a post, but its name is not said");
 }
 
 static bool week_put_changes(posting_view_buf *buf, const week_watch_state *week, const week_watch_since *since,
