@@ -103,9 +103,15 @@ static bool all_only_looks(void) {
     return count > 0;
 }
 
+static void all_same(ctest_t *test, const char *seen, const char *wanted) {
+    size_t same = 0;
+    while (seen[same] != '\0' && seen[same] == wanted[same]) same++;
+    CHECK_EQ_STR(test, seen + same, wanted + same);
+}
+
 static void all_see(ctest_t *test, const all_page *page) {
     CHECK_EQ_U64(test, all_get(page->address, "service_reader"), 200);
-    CHECK_EQ_STR(test, all_columns(), page->columns);
+    all_same(test, all_columns(), page->columns);
     CHECK(test, all_only_looks() && !page_kit_says("Not for this login"));
     CHECK(test, page_kit_says("Signed in as Viewer, look only") == (strcmp(page->address, "/menu") == 0));
     CHECK(test, !page_kit_says("There is no such page"));
@@ -116,9 +122,9 @@ static void all_see(ctest_t *test, const all_page *page) {
 
 static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
-     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.when "
-     "b1.night.rows.lead.open_rows.title b1.night.rows.lead.open_rows.opens "
-     "b1.night.rows.lead.open_rows.to b3._title b3.shifts.none.text b6._title "
+     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.to "
+     "b1.night.rows.lead.open_rows.when b1.night.rows.lead.open_rows.title "
+     "b1.night.rows.lead.open_rows.opens b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b6._title "
      "b6.nights.rows.end_words b6.nights.rows.day_short b6.nights.rows.title_short b6.nights.rows.id b6.nights.rows.to "
      "b6.nights.more.id b6.nights.more.words b6.nights.more.next.id b6.nights.more.next.list "
      "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
@@ -308,14 +314,14 @@ static bool all_open(const char *name) {
 
 static const all_page all_drawn[] = {
     {"/",
-     "tonight: id text id text id title time_words id text id title time_words text text id name price_words text id text "
-     "text id id id text to text; my_shifts: id id title day_words time_words position to text id day_words time_words "
-     "position text; next_nights: id to day_short title_short end_words; "},
+     "tonight: id text id text id title time_words id text id title time_words text id name price_words "
+     "text id text text id id id when title opens to id when title opens text; my_shifts: id id title "
+     "day_words time_words position to text id day_words time_words position text; next_nights: id to day_short title_short end_words; "},
     {"/nights",
      "earlier_nights: id to day_short title_short end_words; coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id; night_money: amount text name amount text name amount text open words; "},
+     "text id text text id id id id; night_money: amount text name amount text name amount text open words; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",
@@ -375,7 +381,7 @@ static void t_the_blocks_can_draw_exactly_these_columns(ctest_t *test) {
         CHECK(test, core_buf_init(&out, drawn, sizeof drawn) && all_plan_drawn(&out, all_drawn[index].address));
         core_buf_put_char(&out, '\0');
         CHECK(test, !core_buf_overflow(&out));
-        CHECK_EQ_STR(test, drawn, all_drawn[index].columns);
+        all_same(test, drawn, all_drawn[index].columns);
     }
 }
 

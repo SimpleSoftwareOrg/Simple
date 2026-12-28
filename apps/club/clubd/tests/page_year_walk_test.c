@@ -78,7 +78,7 @@ static void walk_when_it_is_over(ctest_t *test) {
 static void walk_past_the_end(ctest_t *test) {
     CHECK(test, walk_shows(NEW_YEAR_11_00 + 1, page_kit_first) && !page_kit_says("Masks and Mirrors"));
     CHECK(test, !page_kit_says("Open until"));
-    CHECK(test, walk_second != page_kit_says("No event on this night. Next: "));
+    CHECK(test, walk_second != page_kit_says("No event tonight. Next: "));
     CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/night/2026-12-31&wide=412&line=38") && page_kit_says("22:00 to 11:00, over"));
 }
 
