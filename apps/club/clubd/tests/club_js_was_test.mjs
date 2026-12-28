@@ -621,6 +621,24 @@ async function okBesideOpenStaysOnThePage() {
   assert.equal(storage.data.size, 0);
 }
 
+async function onALaterPartADonePressIsShownInPlace() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  page.sendAction({ name: "_next", context: { source: "list", after: 3 } });
+  await page.flush();
+  assert.ok(server.looks.at(-1).startsWith("/look?at=/posts?after=list.3&"));
+  server.press = () => Promise.reject(new TypeError("gone"));
+  server.ends.set(NUMBER, { ...DONE, address: "/posts" });
+  await page.press();
+  await page.later(5000);
+  assert.equal(page.words(), "Closing: Done.");
+  assert.equal(page.label(), "Show");
+  page.clickNotice();
+  await page.flush();
+  assert.ok(server.looks.at(-1).startsWith("/look?at=/posts?after=list.3&"));
+}
+
 async function aSecondPressThatWorkedEndsTheFirst() {
   for (const [first, left] of [
     [{ s: "7" }, 0], [{ s: "7", o: "unknown", w: UNSURE }, 0], [{ s: "8" }, 1], [{ s: "" }, 1], [{}, 1], [{ s: "7", o: "refused", w: "Not marked." }, 1],
@@ -710,6 +728,7 @@ export async function runAll() {
   await aNoteIsKeptForSevenDays();
   await anUnsureHarmlessPressSaysWhatToDoHere();
   await okBesideOpenStaysOnThePage();
+  await onALaterPartADonePressIsShownInPlace();
   await aSecondPressThatWorkedEndsTheFirst();
   await aPressThatCountsTwiceEndsNoOther();
   await onlyWhatPassesByItselfStandsUnderTheMenu();
@@ -717,5 +736,5 @@ export async function runAll() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_was_test: all 38 checks passed");
+  console.log("club_js_was_test: all 39 checks passed");
 }
