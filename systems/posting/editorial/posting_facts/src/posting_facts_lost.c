@@ -6,6 +6,7 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
 #include "systems/posting/editorial/week_words/week_words.h"
@@ -303,6 +304,8 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
 void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const post_known_books books = posting_facts_books(facts);
     const posting_alert_record *record = post_known_refused_of(&books, entry);
+    const bool is_over = post_known_phase(&books, entry, facts->now_utc) == POSTING_PHASE_OVER;
+    if (is_over && posting_facts_unsent_text(facts, entry) != NULL) return;
     if (record == NULL) return;
     posting_view_buf_part(buf, POSTING_PART_OTHER, "refused: ");
     posting_view_put_alert_reason(buf, facts, record);
