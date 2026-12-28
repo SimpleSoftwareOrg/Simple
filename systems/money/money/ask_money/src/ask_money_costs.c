@@ -2,9 +2,12 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
 #include "systems/money/money/costs_ask/costs_ask.h"
 #include "systems/money/money/costs_words/costs_words.h"
+
+enum { ASK_MONEY_MICROSECONDS = 1000000 };
 
 static unsigned char *ask_money_reserve(const ask_money_run *run, const costs_ask_plan *plan, uint32_t index,
                                         uint32_t tail_bytes) {
@@ -34,7 +37,8 @@ static void ask_money_facts(const ask_money_run *run, const costs_ask_plan *plan
 
 void ask_money_costs(const ask_money_run *run) {
     costs_ask_in input = {.reader = run->reader, .book = run->book, .venue = run->venue, .sales = run->sales,
-                       .person = run->call->ticket.person, .today = run->today,
+                       .person = run->call->ticket.person,
+                       .today = eutime_night(run->time_us / ASK_MONEY_MICROSECONDS, MONEY_VENUE_UTC_OFFSET_S),
                        .tool = run->call->ticket.tool};
     costs_ask_plan *plan = core_arena_alloc(run->arena, sizeof *plan, _Alignof(costs_ask_plan));
     money_answered_money answered = {.call = *run->call};

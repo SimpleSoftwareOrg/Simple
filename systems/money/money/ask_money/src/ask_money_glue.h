@@ -19,7 +19,7 @@ typedef struct ask_money_run {
     const costs_book *book;
     const money_sales_shared_sales *sales;
     core_arena_t *arena;
-    int32_t today;
+    int64_t time_us;
     ev_out *out;
 } ask_money_run;
 

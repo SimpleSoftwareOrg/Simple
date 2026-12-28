@@ -2,10 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
-
-enum { ASK_MONEY_MICROSECONDS = 1000000 };
 
 typedef void (*ask_money_fn)(const ask_money_run *run);
 
@@ -125,8 +122,7 @@ void ask_money_on_call_asked(const ev_view *view, const ev_head *head, const cal
     ask_money_work work;
     ask_money_run run = {.call = event, .reader = &work.reader, .venue = ask_money_read_venue(view),
                          .book = ask_money_read_costs(view), .sales = ask_money_read_sales(view), .arena = &work.arena,
-                         .today = eutime_night(head->time_us / ASK_MONEY_MICROSECONDS, MONEY_VENUE_UTC_OFFSET_S),
-                         .out = out};
+                         .time_us = head->time_us, .out = out};
     if (!ask_money_envelope_holds(event) || ask_money_for_cash(event)) return;
     if (!ask_money_readable(&run)) {
         ask_money_broken(event, out);
