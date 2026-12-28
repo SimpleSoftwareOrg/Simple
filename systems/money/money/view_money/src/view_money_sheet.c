@@ -28,21 +28,42 @@ static void put_row(rows *builder, const view_money_sheet_read *read) {
     rows_text(builder, VIEW_MONEY_SHEET_KEY_DAY, (core_str_t){day, words_day_text(read->night, day, sizeof day)});
 }
 
-static const char *total_words(const income_night *night) {
+static const char *settled_words(const income_night *night) {
     if (night->record->source == MONEY_SOURCE_TOTALS) {
         return "Income, VAT included. Only bar and door are known for this night.";
-    }
-    if (!money_sales_shared_night_final(night->read->sales, night->read->night)) {
-        return "Income so far, VAT included. Not all receipts are in yet.";
     }
     if (night->record->open > 0) return "Income, VAT included. The night is over, but not every receipt is closed.";
     return "Income, VAT included. All receipts are in.";
 }
 
+static bool still_open(const income_night *night) {
+    return !money_sales_shared_night_final(night->read->sales, night->read->night);
+}
+
+static void put_running_words(rows *builder, const view_money_sheet_read *read) {
+    char day[WORDS_LONG_DAY_BYTES + 1] = {0};
+    view_money_sheet_line line;
+    if (read->now_utc >= eutime_night_start_utc(read->night + 1, MONEY_SALES_SHARED_UTC_OFFSET_S)) {
+        view_money_sheet_put_words(builder, VIEW_MONEY_SHEET_KEY_TEXT,
+                                   "Income so far, VAT included. The last receipts have not been fetched yet.");
+        return;
+    }
+    (void)words_long_day_text(read->night + 1, day, WORDS_LONG_DAY_BYTES);
+    view_money_sheet_line_open(&line);
+    view_money_sheet_line_words(&line, "Income so far, VAT included. More can come in until 12:00 on ");
+    view_money_sheet_line_words(&line, day);
+    view_money_sheet_line_words(&line, ".");
+    rows_text(builder, VIEW_MONEY_SHEET_KEY_TEXT, core_buf_str(&line.out));
+}
+
 static void put_total(rows *builder, const income_night *night) {
     rows_begin(builder, VIEW_MONEY_SHEET_ROW_TOTAL);
     rows_cents(builder, VIEW_MONEY_SHEET_KEY_AMOUNT, income_of(night->record));
-    view_money_sheet_put_words(builder, VIEW_MONEY_SHEET_KEY_TEXT, total_words(night));
+    if (still_open(night)) {
+        put_running_words(builder, night->read);
+        return;
+    }
+    view_money_sheet_put_words(builder, VIEW_MONEY_SHEET_KEY_TEXT, settled_words(night));
 }
 
 static void put_parts(rows *builder, const money_sales_shared_night *record) {
@@ -52,18 +73,44 @@ static void put_parts(rows *builder, const money_sales_shared_night *record) {
     view_money_sheet_put_named(builder, VIEW_MONEY_SHEET_ROW_PART, "Other tills", record->other_reg_cents);
 }
 
-static void put_paid(rows *builder, const money_sales_shared_night *record) {
-    view_money_sheet_line line;
-    view_money_sheet_line_open(&line);
-    view_money_sheet_line_words(&line, "Paid in cash ");
-    view_money_sheet_line_money(&line, record->cash_cents);
-    view_money_sheet_line_words(&line, ", by card ");
-    view_money_sheet_line_money(&line, record->card_cents);
-    if (record->other_pay_cents != 0) {
-        view_money_sheet_line_words(&line, ", otherwise ");
-        view_money_sheet_line_money(&line, record->other_pay_cents);
+static void put_cash_and_card(view_money_sheet_line *line, const money_sales_shared_night *record, bool open) {
+    if (!open || record->cash_cents != 0) {
+        view_money_sheet_line_words(line, "Paid in cash ");
+        view_money_sheet_line_money(line, record->cash_cents);
+        view_money_sheet_line_words(line, ", by card ");
+        view_money_sheet_line_money(line, record->card_cents);
+        return;
     }
-    view_money_sheet_line_words(&line, ", tips at the till included");
+    if (record->card_cents == 0) {
+        view_money_sheet_line_words(line, "Nothing paid in cash or by card so far");
+        return;
+    }
+    view_money_sheet_line_words(line, "Nothing paid in cash so far, by card ");
+    view_money_sheet_line_money(line, record->card_cents);
+}
+
+static bool nothing_paid(const money_sales_shared_night *record) {
+    return record->cash_cents == 0 && record->card_cents == 0 && record->other_pay_cents == 0;
+}
+
+static void put_payments(view_money_sheet_line *line, const money_sales_shared_night *record, bool open) {
+    put_cash_and_card(line, record, open);
+    if (record->other_pay_cents != 0) {
+        view_money_sheet_line_words(line, ", otherwise ");
+        view_money_sheet_line_money(line, record->other_pay_cents);
+    }
+    view_money_sheet_line_words(line, ", tips at the till included");
+}
+
+static void put_paid(rows *builder, const income_night *night) {
+    view_money_sheet_line line;
+    bool open = still_open(night);
+    view_money_sheet_line_open(&line);
+    if (open && nothing_paid(night->record)) {
+        view_money_sheet_line_words(&line, "Nothing paid so far");
+    } else {
+        put_payments(&line, night->record, open);
+    }
     view_money_sheet_line_put(builder, VIEW_MONEY_SHEET_ROW_PAID, &line);
 }
 
@@ -144,7 +191,7 @@ static void fill_income(rows *builder, const void *subject) {
         put_total(builder, &night);
         put_parts(builder, night.record);
     }
-    if (from_receipts(&night)) put_paid(builder, night.record);
+    if (from_receipts(&night)) put_paid(builder, &night);
     put_tips(builder, &night);
     put_notes(builder, &night);
 }
