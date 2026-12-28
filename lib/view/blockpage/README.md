@@ -136,6 +136,10 @@ is what a screen reader hears, `says` when it is empty.
 The blocks stand in one column of about 840 right beside the menu; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
+**On a phone the list `_scroll` stands directly in `root`,** with nothing between them: whenever the menu is not at the side and no width is left free.
+The renderer lets a list reach the edges of the window, with the 16 px inside it, only when nothing but a Column, Tabs or a List stands above it. A finger
+at the very edge then scrolls the page and has the scroll bar. Otherwise `_middle`, a Row, holds the list and the free width `_beside`.
+
 **Two columns** (`beside`, `page.pair`): from `BLOCKPAGE_PAIR_FROM` (1,200) on, without a finished body, and with at least one block with `beside` and
 one without, the blocks stand in `_pair`, a `Row` of `_pair__main` (those without `beside`) and `_pair__side` (those with it), each in the order of the
 page and each with `weight` 1. A screen reader and Tab go through the whole left column, then the right one. The two take up to `BLOCKPAGE_ROOM_PAIR`
