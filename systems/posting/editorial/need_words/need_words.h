@@ -61,6 +61,7 @@ const char *need_words_gone_core(bool has_begun);
 bool need_words_lacks_picture(uint8_t need);
 bool need_words_lacks_part(uint8_t need);
 const char *need_words_pack(bool event_ahead);
+const char *need_words_older_pack(void);
 void need_words_put_drafts(posting_view_buf *buf, const need_words_drafts *drafts);
 void need_words_refuse_pictures(posting_view_buf *buf, const need_words_post *post, const posting_when_place *place);
 bool need_words_pictures_missing(const posting_content_state *content, const posts_entry *entry, uint8_t *out_least);

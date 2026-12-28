@@ -129,7 +129,7 @@ static void t_alert_words_shared_lost_and_seen_sentences(ctest_t *test) {
 static void t_alert_words_every_step_has_a_tool(ctest_t *test) {
     posting_alert_tool none_tool = posting_alerts_step_tool(POSTING_ALERT_STEP_NONE);
     posting_alert_tool over_tool = posting_alerts_step_tool((posting_alert_step)(POSTING_ALERT_STEP_MAX + 1));
-    CHECK_EQ_U64(test, POSTING_ALERT_STEP_MAX, 18u);
+    CHECK_EQ_U64(test, POSTING_ALERT_STEP_MAX, 19u);
     CHECK_EQ_U64(test, none_tool.kind, POSTING_ALERT_TOOL_NONE);
     CHECK_EQ_U64(test, over_tool.kind, POSTING_ALERT_TOOL_NONE);
     CHECK_EQ_STR(test, posting_alerts_step_name((posting_alert_step)(POSTING_ALERT_STEP_MAX + 1)), "none");
@@ -151,7 +151,7 @@ static bool alert_words_has_step_name(const char *wanted) {
 
 static void t_alert_words_every_listed_action_is_in_step_table(ctest_t *test) {
     size_t count = posting_lines_action_count();
-    CHECK_EQ_U64(test, count, 19u);
+    CHECK_EQ_U64(test, count, 20u);
     for (size_t idx = 0u; idx < count; idx++) {
         CHECK(test, alert_words_has_step_name(posting_lines_action_at(idx)));
     }

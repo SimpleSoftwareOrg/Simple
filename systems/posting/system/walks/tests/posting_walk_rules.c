@@ -70,7 +70,8 @@ static bool walk_has_step(const walk_step *step) {
 }
 
 static const char *walk_id_after(const char *row) {
-    static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id ", "action=manual_posted pub_id="};
+    static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id ", "action=manual_posted pub_id=",
+                                        "action=manual_skip pub_id="};
     if (strncmp(row, "pub ", 4) == 0 && strstr(row, WORDS[0]) == NULL) return row + 4;
     for (size_t index = 0; index < sizeof WORDS / sizeof WORDS[0]; index++) {
         const char *found = strstr(row, WORDS[index]);
@@ -251,7 +252,7 @@ static const char *walk_lost_post(const walk_world *world) {
 static bool walk_tells_how_to_end(void) {
     for (uint32_t index = 0; index < lists.count; index++) {
         const walk_step *step = &lists.steps[index];
-        if (step->is_alert == 0 || walk_is_of_a_draft(step) || strcmp(step->name, "manual_posted") == 0) continue;
+        if (step->is_alert == 0 || walk_is_of_a_draft(step) || strncmp(step->name, "manual_", 7) == 0) continue;
         if (strcmp(step->name, "withdraw") == 0 || strcmp(step->name, "resolve") == 0 || walk_says(step->row, "by hand")) return true;
     }
     return lists.looks > 0 || lists.simple_deletes > 0;
