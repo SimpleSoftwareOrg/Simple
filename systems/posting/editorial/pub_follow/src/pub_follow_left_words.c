@@ -58,8 +58,8 @@ static void tell_being_sent(posting_view_buf *buf, const posting_content_state *
 
 void pub_follow_left_tell(posting_view_buf *buf, const pub_follow_facts *facts, const posts_entry *entry) {
     resolve_words_deletion told = {0};
-    uint32_t count = publications_count(facts->pubs);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(facts->pubs, entry->post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(facts->pubs, entry->post_id, index + 1u)) {
         const publications_record *record = publications_at(facts->pubs, index);
         if (pub_follow_left_of_post(record, entry) && is_told(facts, record)) tell_what_holds(facts, entry, record, &told);
     }

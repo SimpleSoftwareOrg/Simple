@@ -82,8 +82,8 @@ static bool holds_a_new_text(const pub_follow_left *item) {
 
 static bool was_handed_over(const pub_follow_left *item) {
     const publications_record *old = item->record;
-    const uint32_t count = publications_count(item->facts.pubs);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(item->facts.pubs, old->post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(item->facts.pubs, old->post_id, index + 1u)) {
         const publications_record *newer = publications_at(item->facts.pubs, index);
         if (newer == NULL || newer->channel != old->channel || newer->revision <= old->revision) continue;
         if (memcmp(newer->post_id, old->post_id, EDITORIAL_ID_BYTES) == 0) return true;
@@ -129,9 +129,9 @@ bool pub_follow_left_is_asked(const pub_follow_facts *facts, const publications_
 }
 
 uint8_t pub_follow_left_deletion(const pub_follow_facts *facts, const posts_entry *entry) {
-    const uint32_t count = facts->follow == NULL ? 0u : publications_count(facts->pubs);
     uint8_t left = PUB_FOLLOW_TAKEN_NOT;
-    for (uint32_t index = 0; index < count; index++) {
+    uint32_t index = facts->follow == NULL ? PUBLICATIONS_CAP : publications_next_of(facts->pubs, entry->post_id, 0u);
+    for (; index < PUBLICATIONS_CAP; index = publications_next_of(facts->pubs, entry->post_id, index + 1u)) {
         const publications_record *record = publications_at(facts->pubs, index);
         if (!pub_follow_left_of_post(record, entry)) continue;
         if (pub_follow_withdrawal_stands(facts->follow, record->pub_id, record->channel)) left |= PUB_FOLLOW_TAKEN_NEVER;

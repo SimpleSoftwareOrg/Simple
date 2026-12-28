@@ -28,7 +28,7 @@
     {"id": "asked_air", "component": "Text", "text": "\u00a0", "@accessibility": {"hidden": true}},
     {"id": "asked_words", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
     {"id": "mine", "component": "Column", "children": {"path": "mine", "componentId": "mine_button"}},
-    {"id": "mine_button", "component": "Button", "variant": "primary", "juiBusyOnPress": true, "child": "mine_words", "@checks": [{"condition": {"@path": "waits"}, "message": "You have read this version."}], "action": {"event": {"name": "_press", "context": {"tap": {"@path": "tap"}, "thing": {"@path": "thing"}, "seen": {"@path": "seen"}}}}},
+    {"id": "mine_button", "component": "Button", "variant": "primary", "juiBusyOnPress": true, "child": "mine_words", "@checks": [{"condition": {"@path": "waits"}, "message": "You have read this version."}], "action": {"event": {"name": "_press", "context": {"tap": {"@path": "tap"}, "thing": {"@path": "thing"}, "seen": {"@path": "seen"}, "named": true}}}},
     {"id": "mine_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "words"}},
     {"id": "ways", "component": "Column", "juiRows": true, "children": {"path": "ways", "componentId": "way"}},
     {"id": "way", "component": "Button", "variant": "borderless", "child": "way_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},

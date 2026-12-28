@@ -1,4 +1,6 @@
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
+
+#include "systems/posting/editorial/posting_sent/posting_sent.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
 
 static bool settled_by_post(const posting_view_facts *facts, const publications_record *rec) {
@@ -29,7 +31,7 @@ static uint8_t group_of_unsent(const posting_view_facts *facts, const publicatio
     return is_closed_pub(facts, rec) ? POSTING_VIEW_GROUP_NONE : post_known_held_group(&books, rec, facts->now_utc);
 }
 
-static uint8_t group_of_pub(const posting_view_facts *facts, const publications_record *rec) {
+uint8_t posting_view_group_of_pub(const posting_view_facts *facts, const publications_record *rec) {
     if (pub_follow_lost_is_moot(facts->follow, rec)) return POSTING_VIEW_GROUP_NONE;
     if (rec->state == EDITORIAL_PUB_UNKNOWN_STATE) return POSTING_VIEW_GROUP_UNKNOWN;
     if (rec->state == EDITORIAL_PUB_WAITS_PERSON_STATE) {
@@ -86,7 +88,7 @@ static uint8_t group_of_approved(const posting_view_facts *facts, const posts_en
     return group_of_unscheduled(facts, entry);
 }
 
-static uint8_t group_of_post(const posting_view_facts *facts, const posts_entry *entry) {
+uint8_t posting_view_group_of_post(const posting_view_facts *facts, const posts_entry *entry) {
     uint8_t group;
     if (posting_rows_too_late(facts, entry)) return group_of_late(facts, entry);
     if (posting_rows_closed(facts, entry, NULL)) return POSTING_VIEW_GROUP_NONE;
@@ -98,14 +100,32 @@ static uint8_t group_of_post(const posting_view_facts *facts, const posts_entry 
     return POSTING_VIEW_GROUP_NONE;
 }
 
+static uint8_t posting_view_wait_of_pub(const posting_view_facts *facts, uint32_t slot) {
+    if (posting_sent_pub_is_finished(&facts->order->sent, slot)) return POSTING_VIEW_GROUP_NONE;
+    return posting_view_group_of_pub(facts, &facts->pubs->records[slot]);
+}
+
+static uint8_t posting_view_wait_of_post(const posting_view_facts *facts, uint32_t slot) {
+    const posts_entry *entry = &facts->posts->entries[slot];
+    if (entry->state < EDITORIAL_POST_DRAFT || entry->state > EDITORIAL_POST_SCHEDULED_STATE) return POSTING_VIEW_GROUP_NONE;
+    if (posting_sent_is_finished(&facts->order->sent, facts->posts, slot)) return POSTING_VIEW_GROUP_NONE;
+    return posting_view_group_of_post(facts, entry);
+}
+
+static void note_open_plans(const posting_view_facts *facts) {
+    if (facts->schedule == NULL) return;
+    for (uint32_t slot = 0; slot < SCHEDULE_POSTS_CAP; slot++) {
+        const schedule_entry *plan = &facts->schedule->entries[slot];
+        if (plan->state != EDITORIAL_POST_SCHEDULED_STATE || plan->fired == SCHEDULE_FIRED) continue;
+        posting_sent_note_open_plan(&facts->order->sent, facts->posts, plan->post_id);
+    }
+}
+
 void posting_view_note_waiting(const posting_view_facts *facts) {
+    const post_known_books books = posting_facts_books(facts);
     posting_answer_lines_note_told(facts->alerts, facts->posts, facts->order->post_told);
-    for (uint32_t idx = 0; idx < PUBLICATIONS_CAP; idx++) {
-        facts->order->pub_waits[idx] = group_of_pub(facts, &facts->pubs->records[idx]);
-    }
-    for (uint32_t idx = 0; idx < POSTS_CAP; idx++) {
-        const posts_entry *entry = &facts->posts->entries[idx];
-        bool used = entry->state >= EDITORIAL_POST_DRAFT && entry->state <= EDITORIAL_POST_SCHEDULED_STATE;
-        facts->order->post_waits[idx] = used ? group_of_post(facts, entry) : POSTING_VIEW_GROUP_NONE;
-    }
+    posting_sent_fill(&facts->order->sent, &books);
+    note_open_plans(facts);
+    for (uint32_t slot = 0; slot < PUBLICATIONS_CAP; slot++) facts->order->pub_waits[slot] = posting_view_wait_of_pub(facts, slot);
+    for (uint32_t slot = 0; slot < POSTS_CAP; slot++) facts->order->post_waits[slot] = posting_view_wait_of_post(facts, slot);
 }

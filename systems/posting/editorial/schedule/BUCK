@@ -154,6 +154,12 @@ c_test(
     deps = [":choice_bench"],
 )
 
+c_test(
+    name = "schedule_days_book_test",
+    srcs = ["tests/schedule_days_book_test.c"],
+    deps = [":schedule"],
+)
+
 c_fuzz(
     name = "schedule_choice_fuzz",
     srcs = ["tests/schedule_choice_fuzz.c"],

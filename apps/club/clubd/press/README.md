@@ -23,9 +23,13 @@ The tests are in `apps/club/clubd/tests/page_press_test.c` and `apps/club/clubd/
 
 A press that is still under way when the person leaves the page must not be lost silently. The next page of that person says what became of it: done; refused, with the reason; or not known, look at the post.
 
-The book of presses (`lib/mod/press`) already keeps what is needed: the end, the arguments and what the tool said, for the person who pressed (`press_was`). The state dump prints them only with `DUMP_NEW_PRESS`. The page does not ask for it yet. `page/club.js` drops the answer when the person is on another page by then (`if (top() !== here) return`), and when a look of the same page finishes while the press is under way, for example after a locked phone comes back. For `knowhow.read` that is harmless, because the article still shows its button.
+The book of presses (`lib/mod/press`) already keeps what is needed: the end, the arguments and what the tool said, for the person who pressed (`press_was`). The state dump prints them only with `DUMP_NEW_PRESS`. The page keeps a note of each press in the browser: number, person, time, address, and what the page may be called. It asks for the open ones with each look (`was=`). A note goes when its end was shown, after seven days, and when another person signs in; when the sign-in is over it loses the name and stays, because the end is still owed.
 
-Until the page says it, and that is tested, `posting` does not go into `PAGE_PRESS` on a server that real people use.
+What the page may be called is a property of the button in its block, off unless set: `"named": true` keeps the title of the page, `"kind": "The case you had open"` keeps these fixed words. `tools/screenblocks.py` refuses a button with neither, and `named` on anything but an article, so no name of a case, a guest, a person or a post and no sum of money gets into the browser's store. Without either the script itself says `The page you had open`.
+
+What a person sees: at once `Not known yet. Asking again.`, or `Still at work. Wait a moment.` while the server has the press open; then the end, or after two minutes `Not known whether it was done. Look at the page.` On another page the notice says which page it was and leads there. `tests/club_js_was_test.mjs` holds this.
+
+`posting` does not go into `PAGE_PRESS` on a server that real people use until the same was tried with a post in a real browser: answer lost, page left, pressed twice.
 
 What the book does not promise:
 

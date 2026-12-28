@@ -84,6 +84,7 @@ typedef struct pageserve_ask {
     core_str_t address;
     core_str_t from;
     core_str_t holds;
+    core_str_t was;
     core_str_t email;
     pageserve_person person;
     uint16_t wide;
@@ -141,7 +142,9 @@ typedef struct pageserve_press {
     pageserve_person person;
     pressbody_form form;
     uint8_t number[PRESSBODY_NUMBER_BYTES];
-    uint8_t reserved[4];
+    uint8_t who[PRESSBODY_WHO_BYTES];
+    uint8_t has_who;
+    uint8_t reserved[3];
 } pageserve_press;
 
 typedef struct pageserve_presses {

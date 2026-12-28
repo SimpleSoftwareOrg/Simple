@@ -32,6 +32,25 @@ static void pressbody_accepts_every_form(ctest_t *test) {
     CHECK_EQ_U64(test, body.form, PRESSBODY_NEXT);
 }
 
+static void pressbody_takes_a_mark_beside_every_form(ctest_t *test) {
+    static const char *const bodies[] = {
+        "{\"tap\":\"a\",\"thing\":\"1\",\"seen\":\"1\",\"number\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdef\"}",
+        "{\"who\":\"0123456789abcdef\",\"yes\":\"00000000000000000000000000000001\"}",
+        "{\"no\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdef\"}",
+        "{\"next\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdef\"}"};
+    static const uint8_t wanted[PRESSBODY_WHO_BYTES] = {0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef};
+    static const uint8_t forms[] = {PRESSBODY_TAP, PRESSBODY_YES, PRESSBODY_NO, PRESSBODY_NEXT};
+    pressbody body;
+    for (size_t index = 0; index < sizeof forms; index++) {
+        CHECK(test, pressbody_test_parse(bodies[index], &body));
+        CHECK_EQ_U64(test, body.form, forms[index]);
+        CHECK_EQ_U64(test, body.has_who, 1);
+        CHECK_EQ_MEM(test, body.who, sizeof body.who, wanted, sizeof wanted);
+    }
+    CHECK(test, pressbody_test_parse("{\"yes\":\"00000000000000000000000000000001\"}", &body));
+    CHECK_EQ_U64(test, body.has_who, 0);
+}
+
 static void pressbody_accepts_any_order_and_whitespace(ctest_t *test) {
     pressbody body;
     CHECK(test, pressbody_test_parse(
@@ -76,7 +95,16 @@ static const char *const PRESSBODY_BAD[] = {
     "{\"yes\":\"00000000000000000000000000000001\"} x",
     "{\"tap\":\"a\",\"thing\":\"\",\"seen\":\"\"}",
     "{\"yes\":\"00000000000000000000000000000001\",\"no\":\"00000000000000000000000000000002\"}",
-    "{\"yes\":\"00000000000000000000000000000001\",\"tap\":\"a\"}"};
+    "{\"yes\":\"00000000000000000000000000000001\",\"tap\":\"a\"}",
+    "{\"who\":\"0123456789abcdef\"}",
+    "{\"yes\":\"00000000000000000000000000000001\",\"who\":\"\"}",
+    "{\"yes\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcde\"}",
+    "{\"yes\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdef0\"}",
+    "{\"yes\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdeF\"}",
+    "{\"yes\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdeg\"}",
+    "{\"yes\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdef\",\"who\":\"0123456789abcdef\"}",
+    "{\"yes\":\"00000000000000000000000000000001\",\"who\":\"0123456789abcdef\",\"other\":\"x\"}",
+    "{\"who\":\"0123456789abcdef\",\"next\":1}"};
 
 static void pressbody_fill_edge(char *buf) {
     static char tap[52];
@@ -168,4 +196,5 @@ CTEST_SUITE("pressbody",
             {"accepts_any_order_and_whitespace", pressbody_accepts_any_order_and_whitespace},
             {"tests_limits_at_the_edge", pressbody_tests_limits_at_the_edge},
             {"refuses_bad_values_and_forms", pressbody_refuses_bad_values_and_forms},
-            {"writes_back_to_same_struct", pressbody_writes_back_to_same_struct})
+            {"writes_back_to_same_struct", pressbody_writes_back_to_same_struct},
+            {"takes_a_mark_beside_every_form", pressbody_takes_a_mark_beside_every_form})
