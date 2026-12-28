@@ -156,6 +156,26 @@ static void t_a_correction_that_lost_its_yes_by_a_rule_names_no_event(ctest_t *t
     CHECK(test, !approval_kit_says("an event of its week") && !approval_kit_says("approve it again"));
 }
 
+static void posting_walk_held_plain_hours_pass(ctest_t *test) {
+    enum { ROUNDS = 44, SHORT_ROUNDS = 14 };
+    for (uint32_t round = 0u; round < ROUNDS; round++) {
+        if (walk_now()->call.is_open != 0u) CHECK(test, walk_act(test, 'l'));
+        walk_pass(round < SHORT_ROUNDS ? 5u : 300u);
+    }
+}
+
+static void t_hours_after_a_new_event_the_row_does_not_say_that_a_yes_ended(ctest_t *test) {
+    static const char *const STORIES[] = {"4nT", "QB~", "nweaT"};
+    for (size_t index = 0u; index < sizeof STORIES / sizeof STORIES[0]; index++) {
+        CHECK(test, walk_play(test, STORIES[index]));
+        approval_kit_other_brand_event(test, APPROVAL_KIT_START + 7200, 1u);
+        posting_walk_held_plain_hours_pass(test);
+        CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+        CHECK(test, approval_kit_says("an event of its week was changed"));
+        CHECK(test, !approval_kit_says("the yes for its new text has ended"));
+    }
+}
+
 static void t_a_text_that_approve_refuses_is_to_be_edited(ctest_t *test) {
     static const char *const STORIES[] = {"nleaq7", "nlea<7"};
     for (size_t index = 0u; index < sizeof STORIES / sizeof STORIES[0]; index++) {
@@ -243,6 +263,7 @@ CTEST_SUITE("posting_walk_held_plain",
             {"a_running_event_is_still_named", t_a_running_event_is_still_named},
             {"an_old_view_is_refused_when_a_running_event_changed", t_an_old_view_is_refused_when_a_running_event_changed},
             {"a_correction_that_lost_its_yes_by_a_rule_names_no_event", t_a_correction_that_lost_its_yes_by_a_rule_names_no_event},
+            {"hours_after_a_new_event_the_row_does_not_say_that_a_yes_ended", t_hours_after_a_new_event_the_row_does_not_say_that_a_yes_ended},
             {"a_text_that_approve_refuses_is_to_be_edited", t_a_text_that_approve_refuses_is_to_be_edited},
             {"a_text_with_a_new_banned_word_is_never_to_be_approved_again", t_a_text_with_a_new_banned_word_is_never_to_be_approved_again},
             {"the_weekly_message_is_held_like_any_other", t_the_weekly_message_is_held_like_any_other},

@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 
 enum { LOOPWORK_HOLD_ROUNDS = 40, LOOPWORK_HOLD_ROUND_MS = 1000, LOOPWORK_HOLD_QUARTER_MS = 900000, LOOPWORK_HOLD_FEW = 4 };
+enum { LOOPWORK_HOLD_PAUSE = 20, LOOPWORK_HOLD_PAUSES = 6 };
 
 static loopwork loopwork_hold_work;
 static loopstage loopwork_hold_stage;
@@ -333,6 +334,42 @@ static void what_github_refuses_for_good_is_for_a_person(ctest_t *test) {
     }
 }
 
+static bool loopwork_hold_full(void) {
+    static const char tickets[] = "[{\"issue\": 7, \"why\": \"a\"}, {\"issue\": 8, \"why\": \"b\"}, {\"issue\": 9, \"why\": \"c\"}]";
+    loopwork_hold_two("## Done when\\n- [ ] it works\\n", true);
+    loopstage_put(&loopwork_hold_stage, "tickets.json", tickets);
+    loopwork_hold_stage.places = 1;
+    loopwork_hold_stage.run[0] = (loopstage_run){.run = 6, .issue = 5, .project = 2, .state = LOOPSTAGE_RUNNING, .tree = true};
+    loopwork_hold_stage.runs = 1;
+    if (!loopwork_hold_open()) return false;
+    loopwork_hold_work.conf.number[LOOPCONF_PAUSE] = LOOPWORK_HOLD_PAUSE;
+    loopwork_hold_rounds(LOOPWORK_HOLD_ROUNDS);
+    return true;
+}
+
+static void a_full_factory_is_asked_for_one_ticket_only(ctest_t *test) {
+    CHECK(test, loopwork_hold_full());
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.asks, 1);
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.marks, 2);
+    CHECK(test, !loopwork_hold_stage.marked);
+    CHECK(test, !loopwork_hold_ticket()->ours);
+    CHECK(test, loopwork_hold_says("the factory has 0 free places"));
+    loopwork_hold_rounds(LOOPWORK_HOLD_PAUSE * LOOPWORK_HOLD_PAUSES - LOOPWORK_HOLD_ROUNDS);
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.asks, 1);
+    loopwork_hold_rounds(1);
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.asks, 2);
+    CHECK(test, loopbook_find(&loopwork_hold_work.book, 8) == NULL);
+}
+
+static void the_first_ticket_starts_when_a_run_of_others_ends(ctest_t *test) {
+    CHECK(test, loopwork_hold_full());
+    loopwork_hold_stage.run[0].state = LOOPSTAGE_READY;
+    loopwork_hold_rounds(1);
+    CHECK_EQ_U64(test, loopwork_hold_stage.counts.asks, 2);
+    CHECK_EQ_I64(test, loopwork_hold_ticket()->state, LOOPBOOK_WORKS);
+    CHECK(test, loopwork_hold_stage.marked);
+}
+
 static void only_the_one_word_ends_the_runs_at_work(ctest_t *test) {
     loopstage_init(&loopwork_hold_stage);
     loopwork_hold_stage.never_ends = true;
@@ -365,4 +402,6 @@ CTEST_SUITE("loopwork_hold", {"a_green_pull_request_waits_for_a_good_deploy", a_
             {"after_a_halt_nothing_is_queued", after_a_halt_nothing_is_queued},
             {"what_github_refuses_for_good_is_for_a_person", what_github_refuses_for_good_is_for_a_person},
             {"after_a_halt_the_factory_is_asked_for_nothing", after_a_halt_the_factory_is_asked_for_nothing},
+            {"a_full_factory_is_asked_for_one_ticket_only", a_full_factory_is_asked_for_one_ticket_only},
+            {"the_first_ticket_starts_when_a_run_of_others_ends", the_first_ticket_starts_when_a_run_of_others_ends},
             {"only_the_one_word_ends_the_runs_at_work", only_the_one_word_ends_the_runs_at_work})

@@ -23,10 +23,9 @@ static int64_t post_week_day(const post_week_source *source, int64_t utc) {
     return posting_zone_floor_div(utc + posting_zone_offset_s(&source->zone, utc), POSTING_ZONE_SECONDS_PER_DAY);
 }
 
-static bool post_week_holds(const post_week_source *source, const posting_book_post *post, int64_t utc) {
-    const int64_t first = post_week_day(source, post->event_start_utc);
+static bool post_week_holds(const post_week_source *source, int64_t first_day, int64_t utc) {
     const int64_t day = post_week_day(source, utc);
-    return day >= first && day < first + POST_WEEK_DAYS;
+    return day >= first_day && day < first_day + POST_WEEK_DAYS;
 }
 
 post_week_seen post_week_look(const posting_event_book_event *event) {
@@ -41,30 +40,33 @@ post_week_seen post_week_look(const posting_event_book_event *event) {
 uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post) {
     const int64_t now_utc = posting_event_times_now(source->times);
     uint64_t agreed = 0;
+    int64_t first_day;
     if (!posting_approval_has_no_event(post->event_id)) return 0;
+    first_day = post_week_day(source, post->event_start_utc);
     for (uint32_t slot = 0; slot < POSTING_EVENT_BOOK_ROWS; slot++) {
         const posting_event_book_event *event = &source->events[slot];
         if (event->used == 0 || event->has_core == 0 || event->end_utc < now_utc) continue;
-        if (post_week_look(event).is_public != 0 && post_week_holds(source, post, event->start_utc)) agreed |= post_week_bit(slot);
+        if (post_week_look(event).is_public != 0 && post_week_holds(source, first_day, event->start_utc)) agreed |= post_week_bit(slot);
     }
     return agreed;
 }
 
-static bool post_week_may_touch(const post_week_source *source, const posting_book_post *post, const posting_event_row *row) {
-    const int64_t first = post_week_day(source, post->event_start_utc);
+static bool post_week_may_touch(const post_week_source *source, int64_t first_day, const posting_event_row *row) {
     int64_t last;
     if (row->used == 0 || (row->held & POST_WEEK_HAS_CORE) == 0 || row->end_utc < posting_event_times_now(source->times)) return false;
     last = post_week_day(source, row->end_utc);
-    return last >= first && last < first + POST_WEEK_DAYS + POST_WEEK_LONGEST_EVENT_DAYS;
+    return last >= first_day && last < first_day + POST_WEEK_DAYS + POST_WEEK_LONGEST_EVENT_DAYS;
 }
 
 bool post_week_is_followed(const post_week_source *source, const posting_book_post *post) {
+    int64_t first_day;
     if (!posting_approval_has_no_event(post->event_id)) return true;
     if (source->times->refused != 0) return false;
+    first_day = post_week_day(source, post->event_start_utc);
     for (uint32_t index = 0; index < POSTING_EVENT_TIMES_ROWS; index++) {
         const posting_event_row *row = &source->times->rows[index];
         uint32_t slot;
-        if (!post_week_may_touch(source, post, row)) continue;
+        if (!post_week_may_touch(source, first_day, row)) continue;
         slot = posting_event_book_find(source->events, row->event_id);
         if (slot >= POSTING_EVENT_BOOK_ROWS || source->events[slot].has_core == 0) return false;
     }
