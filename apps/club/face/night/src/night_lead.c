@@ -317,6 +317,7 @@ static bool night_lead_shows_today(const night_ctx *ctx) {
 static void night_lead_fill_skip(const night_ctx *ctx, const night_lead_state *state, night_lead_skip *skip) {
     *skip = (night_lead_skip){.active = true};
     skip->omit_calm = ctx->cal_state == NIGHT_READ && state->shown == 0u;
+    skip->omit_said = skip->omit_calm && night_lead_shows_today(ctx);
     if (state->lead_index < state->shown) {
         skip->event_id = night_lead_slot_cell(ctx, state, state->lead_index, skip->event_id_buf);
         skip->has_event = skip->event_id.len > 0;

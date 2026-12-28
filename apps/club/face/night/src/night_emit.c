@@ -134,6 +134,12 @@ static bool night_emit_skip_calm(const night_view *view, core_str_t text) {
     return view->lead->omit_calm && night_lead_is_calm_same(text);
 }
 
+static core_str_t night_emit_calm_rest(const night_view *view, core_str_t text) {
+    core_str_t said = core_str_from_cstr("No event on this night. ");
+    if (view->lead == NULL || !view->lead->omit_said || !core_str_starts_with(text, said)) return text;
+    return (core_str_t){text.ptr + said.len, text.len - said.len};
+}
+
 static bool night_emit_skip_shift(const night_view *view, core_str_t shift_id) {
     return view->lead != NULL && view->lead->active && view->lead->has_shift &&
            core_str_eq(shift_id, view->lead->shift_id);
@@ -152,7 +158,7 @@ static void night_emit_text_list(rows *builder, const night_view *view, const ro
         if (text.len == 0) continue;
         if (shape == NIGHT_SHAPE_CALM && night_emit_skip_calm(view, text)) continue;
         rows_begin(builder, shape);
-        rows_text_data(builder, NIGHT_KEY_TEXT, text);
+        rows_text_data(builder, NIGHT_KEY_TEXT, shape == NIGHT_SHAPE_CALM ? night_emit_calm_rest(view, text) : text);
     }
 }
 
