@@ -270,6 +270,7 @@ c_test(
         "//lib/fmt/jdom:jdom",
         "//lib/view/may:may",
         "//lib/view/pageaddress:pageaddress",
+        "//systems/money/money/view_money:view_money",
         "//lib/view/pageblocks:pageblocks",
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
@@ -419,6 +420,21 @@ c_test(
 )
 
 c_test(name = "page_flow_test", srcs = ["tests/page_flow_test.c"], deps = [":page_kit"])
+
+c_test(
+    name = "page_plain_test",
+    srcs = ["tests/page_plain_test.c"],
+    deps = [
+        ":page",
+        ":posts_kit",
+        ":till_kit",
+        "//lib/view/may:may",
+        "//lib/view/pagelook:pagelook",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+    ],
+)
 
 c_test(name = "page_menu_test", srcs = ["tests/page_menu_test.c"], deps = [":page_kit", "//lib/fmt/sha256:sha256"])
 

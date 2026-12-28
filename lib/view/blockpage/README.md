@@ -51,9 +51,13 @@ False means that this body is not sound or too long; `blockpage_close` still wri
   `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
   the heading is `Row` (`_b12__head`) of the title `Text` (`_b12__title`, `weight` 1) and a quiet `Text` (`_b12__count`, `juiTone` `quiet`,
   `juiVerbatim` true) bound to `/b12/_count`, holding the count of `sources[0]` rows and of those `before` them on earlier pages (with `+` when `cut`), or `""` when empty or unread.
-  The count is data only, so changing rows and count refreshes in place with the same stamp. A line stands between two blocks that are
-  both shown. Behind a block that always stands it is a part of the page; while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays
-  when one of them gets something to show.
+  The count is data only, so changing rows and count refreshes in place with the same stamp.
+- **A card** (`card`): everything of the block is inside one `Card` (title or head, states, document, "Show 3 more", foot): `_b12` is the `Card`, `_b12__in`
+  the `Column` of the block. A quiet one keeps `_b12` as the `Column` over `/b12/_seen` with `_b12__body` as the `Card`, so with nothing to show there
+  is no card and no empty frame. A line (folded, or it failed) is a card too.
+- A line (`Divider`) stands between two blocks that are both shown and both not cards. Behind a block that always stands it is a part of the page;
+  while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays when one of them gets something to show. Where no line may stand
+  there is neither.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.
 
 ## Words that are not sound
@@ -121,6 +125,13 @@ reader hears the day behind each.
 The blocks stand in one column of about 840 right beside the menu; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
+**Two columns** (`beside`, `page.pair`): from `BLOCKPAGE_PAIR_FROM` (1,200) on, without a finished body, and with at least one block with `beside` and
+one without, the blocks stand in `_pair`, a `Row` of `_pair__main` (those without `beside`) and `_pair__side` (those with it), each in the order of the
+page and each with `weight` 1. A screen reader and Tab go through the whole left column, then the right one. The two take up to `BLOCKPAGE_ROOM_PAIR`
+(1,040) in place of 840. `pair` is set by the caller before the first block, from all blocks of the page, because a block is written before the ones
+behind it are known: then no block has a line. With `pair` set and one column empty, the blocks stand in one column. The two lists are written by
+`lib/view/blockpage/columns/`.
+
 `blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 840 (one column),
 rounded down to 40, at least 200.
 
@@ -160,5 +171,7 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | `blockpage_room_test` | twelve full lists, folding, the first block, the largest frame, computed letters, drawn parts with their rows |
 | `blockpage_pages_test` | the buttons for all pages, and that a page without `lists_pages` is byte for byte as before |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |
+| `blockpage_card_test` | cards: whole, quiet, a line, denied, no line beside a card, the stamp, a block that folds as a card |
+| `blockpage_pair_test` | two columns at 1,200 and not at 1,199, an empty column, no line in two columns, the stamp |
 | `blockpage_body_test` | a finished body, what it may not name, 380 parts and 1,000 values |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |

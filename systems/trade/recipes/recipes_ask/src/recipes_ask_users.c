@@ -49,9 +49,7 @@ static void recipes_ask_users_name(rows *builder, const recipes_item *item, uint
 
 static void recipes_ask_users_row(rows *builder, const recipes_ask_user *user) {
     const recipes_item *item = recipes_book_item(user->book, user->product);
-    rows_begin(builder, RECIPES_ASK_SHAPE_PAGE_PART);
-    recipes_ask_data_id(builder, RECIPES_ASK_PART_KEY_ID, user->product);
-    recipes_ask_data_open(builder, user->book, user->product);
+    recipes_ask_page_row(builder, user->book, user->product);
     recipes_ask_users_amount(builder, user);
     recipes_ask_users_name(builder, item, user->product);
 }
@@ -62,7 +60,7 @@ static void recipes_ask_users_more(rows *builder, uint32_t rest) {
     if (!core_buf_init(&words, text, sizeof text)) return;
     core_buf_put_str(&words, core_str_from_cstr("and "));
     core_buf_put_u64(&words, rest);
-    rows_begin(builder, RECIPES_ASK_SHAPE_PAGE_PART);
+    rows_begin(builder, RECIPES_ASK_SHAPE_PAGE_PLAIN);
     rows_text(builder, RECIPES_ASK_PART_KEY_ID, core_str_from_cstr("more"));
     rows_text(builder, RECIPES_ASK_PART_KEY_AMOUNT, core_buf_str(&words));
     rows_text(builder, RECIPES_ASK_PART_KEY_NAME, core_str_from_cstr("more"));
