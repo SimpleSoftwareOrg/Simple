@@ -112,7 +112,7 @@ static void say_life(core_buf_t *text, const run_ledger_row *row, int64_t now_us
     run_tools_put(text, run_tools_outcome_word(row));
     run_tools_put(text, "\ncause: ");
     if (run_ledger_ran_out(row)) run_tools_put_number(text, "the limit of ", row->step_limit, " steps was reached");
-    else run_tools_put(text, run_tools_cause_word(row->cause));
+    else run_tools_put(text, run_ledger_went_silent(row) ? "the agent went silent" : run_tools_cause_word(row->cause));
     run_tools_put(text, "\nexit code: ");
     run_tools_put_signed(text, row->exit_code);
 }

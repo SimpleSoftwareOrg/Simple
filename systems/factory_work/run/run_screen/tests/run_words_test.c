@@ -61,6 +61,10 @@ static void t_how_the_agent_ended(ctest_t *test) {
     row->outcome = RUN_AGENT_FAILED;
     row->cause = RUN_AGENT_CAUSE_STOPPED;
     CHECK(test, said(run_screen_say_facts, "Issue #576") && said(run_screen_say_spent, "46 k tokens, the agent failed (stopped on request)"));
+    row->outcome = RUN_AGENT_CRASHED;
+    row->cause = RUN_AGENT_CAUSE_EXIT;
+    row->exit_code = 77;
+    CHECK(test, said(run_screen_say_spent, "46 k tokens, the agent crashed (it went silent)"));
     row->outcome = UINT8_MAX;
     row->cause = UINT8_MAX;
     CHECK(test, said(run_screen_say_facts, "Issue #576") && said(run_screen_say_spent, "46 k tokens, the agent an unknown reason (an unknown reason)"));

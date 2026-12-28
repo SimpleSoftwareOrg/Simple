@@ -98,6 +98,9 @@ static void failures_count_together(ctest_t *test) {
     CHECK_EQ_U64(test, loopbook_so_far(ticket, LOOPRULES_NETWORK), 1);
     loopbook_test_ended("lost", "again", false);
     CHECK_EQ_U64(test, loopbook_so_far(ticket, LOOPRULES_NETWORK), 0);
+    loopbook_test_ended("silent", "again", false);
+    CHECK_EQ_U64(test, loopbook_so_far(ticket, LOOPRULES_FAILED), 1);
+    CHECK_EQ_U64(test, loopbook_so_far(ticket, LOOPRULES_SILENT), 1);
     CHECK(test, loopbook_has_seen(&loopbook_test_book, 20) && !loopbook_has_seen(&loopbook_test_book, 21));
 }
 
