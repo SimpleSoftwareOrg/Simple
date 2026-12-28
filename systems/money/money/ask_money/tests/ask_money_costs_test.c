@@ -72,29 +72,31 @@ static bool turned_down(uint16_t tool, const char *arguments, uint8_t wanted, co
     return call(tool, whole) && outcome == wanted && facts == 0 && says(words);
 }
 
-#define STAFF "\"name\":\"Lamp crew\",\"how\":\"per_person_night\""
-#define HALL "\"name\":\"Hall\",\"how\":\"per_month\""
-#define POSTER "\"name\":\"Poster\",\"how\":\"per_night\",\"result\":\"once\""
+static const char lamp_crew[] = "\"name\":\"Lamp crew\",\"how\":\"per_person_night\"";
+static const char hall_line[] = "\"name\":\"Hall\",\"how\":\"per_month\"";
+static const char poster_line[] = "\"name\":\"Poster\",\"how\":\"per_night\",\"result\":\"once\"";
 
 static bool three_lines(void) {
-    return ask_money_bench_reset() && done(ADD, STAFF, 0) && done(ADD, HALL, 1) && done(ADD, POSTER, 2);
+    return ask_money_bench_reset() && done(ADD, lamp_crew, 0) && done(ADD, hall_line, 1) && done(ADD, poster_line, 2);
 }
 
 static void t_a_line_is_looked_at_then_written_once(ctest_t *test) {
     CHECK(test, ask_money_bench_reset());
-    CHECK(test, looked(ADD, STAFF) && says("seen 0.") && says("A new cost line \"Lamp crew\""));
+    CHECK(test, looked(ADD, lamp_crew) && says("seen 0.") && says("A new cost line \"Lamp crew\""));
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_lines, 0);
-    CHECK(test, done(ADD, STAFF, 0));
+    CHECK(test, done(ADD, lamp_crew, 0));
     CHECK_EQ_U64(test, facts, 1);
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_lines, 1);
     CHECK_EQ_U64(test, ask_money_bench_costs()->last_fact, 1);
 }
 
 static void t_a_new_line_is_refused_in_words(ctest_t *test) {
-    CHECK(test, ask_money_bench_reset() && done(ADD, STAFF, 0));
-    CHECK(test, turned_down(ADD, STAFF ",\"confirm\":true,\"seen\":0", MONEY_OUTCOME_REFUSED, "already a line called"));
-    CHECK(test, turned_down(ADD, HALL ",\"confirm\":true,\"seen\":0", MONEY_OUTCOME_REFUSED, "a line was added or renamed"));
-    CHECK(test, turned_down(ADD, HALL ",\"confirm\":true", MONEY_OUTCOME_REFUSED, "confirm needs seen"));
+    CHECK(test, ask_money_bench_reset() && done(ADD, lamp_crew, 0));
+    CHECK(test, turned_down(ADD, "\"name\":\"Lamp crew\",\"how\":\"per_person_night\"" ",\"confirm\":true,\"seen\":0",
+                                MONEY_OUTCOME_REFUSED, "already a line called"));
+    CHECK(test, turned_down(ADD, "\"name\":\"Hall\",\"how\":\"per_month\"" ",\"confirm\":true,\"seen\":0",
+                                MONEY_OUTCOME_REFUSED, "a line was added or renamed"));
+    CHECK(test, turned_down(ADD, "\"name\":\"Hall\",\"how\":\"per_month\"" ",\"confirm\":true", MONEY_OUTCOME_REFUSED, "confirm needs seen"));
     CHECK(test, turned_down(ADD, "\"name\":\"Fog\"", MONEY_OUTCOME_BAD_ARGUMENTS, "how: required."));
     CHECK(test, turned_down(ADD, "\"name\":\"Fog\",\"how\":\"weekly\"", MONEY_OUTCOME_BAD_ARGUMENTS, "how: per_person_night"));
     CHECK(test, turned_down(ADD, "\"how\":\"per_hour\"", MONEY_OUTCOME_BAD_ARGUMENTS, "name: required."));

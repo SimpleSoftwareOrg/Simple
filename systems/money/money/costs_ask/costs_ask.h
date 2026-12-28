@@ -34,6 +34,6 @@ typedef struct costs_ask_plan {
     money_costs_usual_set usual[COSTS_LINES_CAP];
 } costs_ask_plan;
 
-void costs_ask_plan_tool(const costs_ask_in *in, costs_ask_plan *plan);
+void costs_ask_plan_tool(const costs_ask_in *input, costs_ask_plan *plan);
 
 #endif

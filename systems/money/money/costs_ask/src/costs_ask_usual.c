@@ -25,9 +25,9 @@ static bool repeated(const costs_ask_crew *crew, uint32_t line) {
 }
 
 static bool may_crew(costs_ask_work *work, const costs_ask_crew *crew, uint32_t line) {
-    if (costs_comes_once(work->in->book, line) || !takes_a_crew(work->in->book->line[line - 1].how)) {
+    if (costs_comes_once(work->input->book, line) || !takes_a_crew(work->input->book->line[line - 1].how)) {
         costs_ask_refuse(work, "no usual crew for a cost that comes once, a line per month or a share of the door: \"");
-        core_buf_put_str(work->text, costs_words_name(work->in->book, line));
+        core_buf_put_str(work->text, costs_words_name(work->input->book, line));
         costs_words_text(work->text, "\". Nothing changed.");
         return false;
     }
@@ -43,7 +43,7 @@ static bool read_number(costs_ask_work *work, uint32_t *quarters) {
         *quarters = (uint32_t)((hundredths / (100 / MONEY_COSTS_QUARTERS)) & UINT32_MAX);
         return true;
     }
-    if (!args_failing(work->in->reader)) args_fail(work->in->reader, "number: required, in whole quarters.");
+    if (!args_failing(work->input->reader)) args_fail(work->input->reader, "number: required, in whole quarters.");
     return false;
 }
 
@@ -54,16 +54,16 @@ static void keep_one(costs_ask_crew *crew, uint32_t line, uint32_t number) {
 
 static bool read_one(costs_ask_work *work, costs_ask_crew *crew, const json_value_t *element) {
     static const char *const names[] = {"line", "number"};
-    args_reader *outer = work->in->reader;
+    args_reader *outer = work->input->reader;
     args_reader inner = *outer;
-    costs_ask_in in = *work->in;
+    costs_ask_in own = *work->input;
     costs_ask_work one = *work;
     uint32_t line = 0;
     uint32_t number = 0;
     bool good = false;
     inner.root = element;
-    in.reader = &inner;
-    one.in = &in;
+    own.reader = &inner;
+    one.input = &own;
     if (json_type(element) != JSON_OBJECT) args_fail(&inner, "lines: each entry is {line, number}.");
     if (!args_failing(&inner) && costs_ask_known(&one, names, 2)) line = costs_ask_line(&one, "line");
     good = line != 0 && read_number(&one, &number) && may_crew(&one, crew, line);
@@ -73,9 +73,9 @@ static bool read_one(costs_ask_work *work, costs_ask_crew *crew, const json_valu
 }
 
 static bool read_lines(costs_ask_work *work, costs_ask_crew *crew) {
-    const json_value_t *lines = args_value(work->in->reader, "lines");
+    const json_value_t *lines = args_value(work->input->reader, "lines");
     if (json_type(lines) != JSON_ARRAY || json_len(lines) == 0 || json_len(lines) > COSTS_LINES_CAP) {
-        args_fail(work->in->reader, "lines: a list of {line, number}, at least one.");
+        args_fail(work->input->reader, "lines: a list of {line, number}, at least one.");
         return false;
     }
     for (size_t index = 0; index < json_len(lines); index++) {
@@ -90,32 +90,32 @@ static bool line_as_said(const costs_ask_work *work, const money_costs_usual_set
         uint32_t number = 0;
         memcpy(when.series, said->series, sizeof when.series);
         if ((said->days & (1u << day)) == 0) continue;
-        if (!costs_usual_for(work->in->book, said->line, &when, &number) || number != said->number) return false;
+        if (!costs_usual_for(work->input->book, said->line, &when, &number) || number != said->number) return false;
     }
     return true;
 }
 
 static bool without_number(const costs_ask_work *work, const costs_ask_crew *crew, uint32_t line) {
-    const costs_line *held = &work->in->book->line[line - 1];
+    const costs_line *held = &work->input->book->line[line - 1];
     costs_when when = {.day = crew->from.since, .weekday = 0};
     uint32_t number = 0;
     memcpy(when.series, crew->from.series, sizeof when.series);
     if (held->result == MONEY_COSTS_IS_ONCE || held->how > MONEY_COSTS_PER_HOUR || repeated(crew, line)) return false;
-    if (costs_line_ended(work->in->book, line, crew->from.since)) return false;
+    if (costs_line_ended(work->input->book, line, crew->from.since)) return false;
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
         when.weekday = (uint8_t)(day & UINT8_MAX);
         if ((crew->from.days & (1u << day)) == 0) continue;
-        if (!costs_usual_for(work->in->book, line, &when, &number)) return true;
+        if (!costs_usual_for(work->input->book, line, &when, &number)) return true;
     }
     return false;
 }
 
 static void put_missing(costs_ask_work *work, const costs_ask_crew *crew) {
     const char *before = "\nStill without a number: ";
-    for (uint32_t line = 1; line <= work->in->book->n_lines && line <= COSTS_LINES_CAP; line++) {
+    for (uint32_t line = 1; line <= work->input->book->n_lines && line <= COSTS_LINES_CAP; line++) {
         if (!without_number(work, crew, line)) continue;
         costs_words_text(work->text, before);
-        core_buf_put_str(work->text, costs_words_name(work->in->book, line));
+        core_buf_put_str(work->text, costs_words_name(work->input->book, line));
         before = ", ";
     }
 }
@@ -126,11 +126,11 @@ static void describe(costs_ask_work *work, const costs_ask_crew *crew) {
     costs_words_text(work->text, ", ");
     costs_words_weekdays(work->text, crew->from.days);
     costs_words_text(work->text, ", ");
-    costs_words_kind(work->text, work->in->venue, crew->from.series);
+    costs_words_kind(work->text, work->input->venue, crew->from.series);
     costs_words_text(work->text, ":");
     for (uint32_t index = 0; index < crew->count; index++) {
         costs_words_text(work->text, "\n");
-        core_buf_put_str(work->text, costs_words_name(work->in->book, crew->said[index].line));
+        core_buf_put_str(work->text, costs_words_name(work->input->book, crew->said[index].line));
         costs_words_text(work->text, " ");
         costs_words_quarters(work->text, crew->said[index].number);
         costs_ask_usual_effect(work, &crew->said[index]);
@@ -141,7 +141,7 @@ static void describe(costs_ask_work *work, const costs_ask_crew *crew) {
 static uint32_t newest_of(const costs_ask_work *work, const costs_ask_crew *crew) {
     uint32_t newest = 0;
     for (uint32_t index = 0; index < crew->count; index++) {
-        uint32_t fact = work->in->book->line[crew->said[index].line - 1].fact;
+        uint32_t fact = work->input->book->line[crew->said[index].line - 1].fact;
         if (fact > newest) newest = fact;
     }
     return newest;
@@ -163,7 +163,7 @@ static bool complete(const costs_ask_work *work, costs_ask_crew *crew) {
 static void write_crew(costs_ask_work *work, const costs_ask_crew *crew) {
     for (uint32_t index = 0; index < crew->count; index++) {
         crew->said[index].fact = costs_ask_next(work) + index;
-        crew->said[index].person = work->in->person;
+        crew->said[index].person = work->input->person;
     }
     work->plan->kind = MONEY_COSTS_USUAL_SET;
     work->plan->count = crew->count;
@@ -174,7 +174,7 @@ static void apply(costs_ask_work *work, costs_ask_crew *crew) {
         costs_ask_unchanged(work);
         return;
     }
-    if (!costs_ask_room(work, work->in->book->n_usual, COSTS_USUAL_CAP, crew->count)) return;
+    if (!costs_ask_room(work, work->input->book->n_usual, COSTS_USUAL_CAP, crew->count)) return;
     describe(work, crew);
     if (costs_ask_settle(work, newest_of(work, crew))) write_crew(work, crew);
 }
@@ -185,6 +185,6 @@ void costs_ask_usual(costs_ask_work *work) {
     if (!costs_ask_known(work, names, 6)) return;
     (void)costs_ask_date(work, "from", &crew.from.since);
     (void)costs_ask_days(work, &crew.from.days);
-    if (args_failing(work->in->reader) || !costs_ask_series(work, crew.from.series)) return;
+    if (args_failing(work->input->reader) || !costs_ask_series(work, crew.from.series)) return;
     if (read_lines(work, &crew)) apply(work, &crew);
 }

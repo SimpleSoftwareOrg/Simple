@@ -5,7 +5,7 @@
 
 static uint8_t position_named(const costs_ask_work *work, core_str_t name) {
     for (uint32_t index = 0; index < MONEY_VENUE_POSITIONS_CAP; index++) {
-        const money_venue_position *position = &work->in->venue->roster.position[index];
+        const money_venue_position *position = &work->input->venue->roster.position[index];
         if (position->number == 0) continue;
         if (costs_words_same(costs_words_stored(position->name, MONEY_VENUE_NAME_BYTES), name)) return position->number;
     }
@@ -22,7 +22,7 @@ static uint8_t asked_position(costs_ask_work *work) {
 }
 
 static bool may_hold(costs_ask_work *work, uint32_t line) {
-    if (costs_comes_once(work->in->book, line)) {
+    if (costs_comes_once(work->input->book, line)) {
         costs_ask_refuse(work, "a cost that comes once has no position. Nothing changed.");
         return false;
     }
@@ -30,27 +30,27 @@ static bool may_hold(costs_ask_work *work, uint32_t line) {
 }
 
 static bool free_position(costs_ask_work *work, const money_costs_position_set *said) {
-    uint32_t holder = costs_position_taken(work->in->book, said->line, said->position, said->since_day);
+    uint32_t holder = costs_position_taken(work->input->book, said->line, said->position, said->since_day);
     if (said->state != MONEY_COSTS_POSITION_IS_SET || holder == 0) return true;
     costs_ask_refuse(work, "this position belongs to the line \"");
-    core_buf_put_str(work->text, costs_words_name(work->in->book, holder));
+    core_buf_put_str(work->text, costs_words_name(work->input->book, holder));
     costs_words_text(work->text, "\". End it there first. Nothing changed.");
     return false;
 }
 
 static bool already(const costs_ask_work *work, const money_costs_position_set *said) {
-    bool holds = costs_position_holds(work->in->book, said->line, said->position, said->since_day);
+    bool holds = costs_position_holds(work->input->book, said->line, said->position, said->since_day);
     return holds == (said->state == MONEY_COSTS_POSITION_IS_SET);
 }
 
 static void describe(costs_ask_work *work, const money_costs_position_set *said) {
-    const money_venue_position *position = money_venue_position_of(work->in->venue, said->position);
+    const money_venue_position *position = money_venue_position_of(work->input->venue, said->position);
     costs_words_text(work->text, "From ");
     costs_words_day(work->text, said->since_day);
     costs_words_text(work->text, " the position ");
     if (position != NULL) core_buf_put_str(work->text, costs_words_stored(position->name, MONEY_VENUE_NAME_BYTES));
     costs_words_text(work->text, said->state == MONEY_COSTS_POSITION_IS_SET ? " counts for \"" : " no longer counts for \"");
-    core_buf_put_str(work->text, costs_words_name(work->in->book, said->line));
+    core_buf_put_str(work->text, costs_words_name(work->input->book, said->line));
     costs_words_text(work->text, "\".");
 }
 
@@ -60,12 +60,12 @@ static void apply(costs_ask_work *work, money_costs_position_set said) {
         return;
     }
     if (!free_position(work, &said)) return;
-    if (!costs_ask_room(work, work->in->book->n_positions, COSTS_POSITIONS_CAP, 1)) return;
+    if (!costs_ask_room(work, work->input->book->n_positions, COSTS_POSITIONS_CAP, 1)) return;
     describe(work, &said);
     costs_ask_position_effect(work, &said);
-    if (!costs_ask_settle(work, work->in->book->line[said.line - 1].fact)) return;
+    if (!costs_ask_settle(work, work->input->book->line[said.line - 1].fact)) return;
     said.fact = costs_ask_next(work);
-    said.person = work->in->person;
+    said.person = work->input->person;
     work->plan->position = said;
     work->plan->kind = MONEY_COSTS_POSITION_SET;
     work->plan->count = 1;
@@ -82,6 +82,6 @@ void costs_ask_position(costs_ask_work *work) {
     if (said.line == 0) return;
     (void)costs_ask_date(work, "from", &said.since_day);
     said.position = asked_position(work);
-    if (said.position == 0 || args_failing(work->in->reader) || !may_hold(work, said.line)) return;
+    if (said.position == 0 || args_failing(work->input->reader) || !may_hold(work, said.line)) return;
     apply(work, said);
 }

@@ -31,7 +31,7 @@ static void put_names(costs_ask_work *work, const uint32_t *matches, uint32_t co
     const char *between = "";
     for (uint32_t index = 0; index < count; index++) {
         costs_words_text(work->text, between);
-        core_buf_put_str(work->text, costs_words_name(work->in->book, matches[index]));
+        core_buf_put_str(work->text, costs_words_name(work->input->book, matches[index]));
         between = ", ";
     }
 }
@@ -41,7 +41,7 @@ uint32_t costs_ask_line(costs_ask_work *work, const char *argument) {
     uint32_t matches[COSTS_WORDS_MATCHES_MAX];
     uint32_t count = 0;
     if (!costs_ask_string(work, argument, &name, "line: the name of the cost line is required.")) return 0;
-    count = costs_words_find(work->in->book, name, matches);
+    count = costs_words_find(work->input->book, name, matches);
     if (count == 1) return matches[0];
     if (count == 0) {
         costs_ask_refuse_name(work, "there is no cost line ", name);
@@ -64,7 +64,7 @@ static void look(costs_ask_work *work, uint32_t current) {
 
 static void newer(costs_ask_work *work, uint32_t current) {
     costs_ask_refuse(work, "not the newest state. Meanwhile ");
-    costs_words_change(work->text, work->in->book, current);
+    costs_words_change(work->text, work->input->book, current);
     costs_words_text(work->text, ". Look again without confirm. Nothing changed.");
 }
 
@@ -87,30 +87,30 @@ bool costs_ask_settle(costs_ask_work *work, uint32_t current) {
 }
 
 bool costs_ask_room(costs_ask_work *work, uint32_t used, uint32_t cap, uint32_t more) {
-    bool numbered = (uint64_t)work->in->book->last_fact + more <= MONEY_COSTS_FACT_MAX;
+    bool numbered = (uint64_t)work->input->book->last_fact + more <= MONEY_COSTS_FACT_MAX;
     if (numbered && used < cap && more <= cap - used) return true;
     costs_ask_refuse(work, "the book of the costs is full for this. Nothing changed.");
     return false;
 }
 
 uint32_t costs_ask_next(const costs_ask_work *work) {
-    return work->in->book->last_fact + 1u;
+    return work->input->book->last_fact + 1u;
 }
 
 static void start(costs_ask_work *work) {
     args_field seen = {.name = "seen", .wrong = "seen: a whole number.", .low = 0, .high = MONEY_COSTS_FACT_MAX};
     work->confirmed = costs_ask_flag(work, "confirm");
-    work->has_seen = args_i64(work->in->reader, &seen, &work->seen) == ARGS_GIVEN;
+    work->has_seen = args_i64(work->input->reader, &seen, &work->seen) == ARGS_GIVEN;
 }
 
 typedef void (*costs_ask_fn)(costs_ask_work *work);
 
-void costs_ask_plan_tool(const costs_ask_in *in, costs_ask_plan *plan) {
+void costs_ask_plan_tool(const costs_ask_in *input, costs_ask_plan *plan) {
     static const costs_ask_fn tools[] = {costs_ask_add,  costs_ask_rename, costs_ask_position,
                                          costs_ask_rate, costs_ask_usual,  costs_ask_vat,
                                          NULL,           costs_ask_person};
-    costs_ask_work work = {.in = in, .plan = plan, .text = in->reader->text};
-    uint32_t which = (uint32_t)in->tool - MONEY_TOOL_ADD_COST_LINE;
+    costs_ask_work work = {.input = input, .plan = plan, .text = input->reader->text};
+    uint32_t which = (uint32_t)input->tool - MONEY_TOOL_ADD_COST_LINE;
     *plan = (costs_ask_plan){.outcome = MONEY_OUTCOME_BAD_ARGUMENTS};
     if (which >= sizeof tools / sizeof tools[0] || tools[which] == NULL) return;
     start(&work);

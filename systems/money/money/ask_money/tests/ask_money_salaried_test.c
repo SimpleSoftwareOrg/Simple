@@ -86,43 +86,49 @@ static bool position_named(void) {
     return ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &fact, sizeof fact, true) == EVTEST_OK;
 }
 
-static bool a_venue(void) {
+static bool people_and_nights(void) {
     if (!ask_money_bench_reset() || !person(1, "Alex Example") || !person(2, "Bo Sample") || !person(3, "Bo Sample")) return false;
-    if (!ask_money_bench_event(first_night, "2026-11-06", 23, 6) || !ask_money_bench_event(second_night, "2026-11-13", 23, 6)) {
-        return false;
-    }
+    if (!ask_money_bench_event(first_night, "2026-11-06", 23, 6)) return false;
+    return ask_money_bench_event(second_night, "2026-11-13", 23, 6);
+}
+
+static bool two_series(void) {
     if (!ask_money_bench_draft(first_night, "Gala") || !ask_money_bench_draft(second_night, "Gala")) return false;
-    if (!series_of(first_night, 0xab) || !series_of(second_night, 0xcd) || !position_named()) return false;
+    return series_of(first_night, 0xab) && series_of(second_night, 0xcd);
+}
+
+static bool a_venue(void) {
+    if (!people_and_nights() || !two_series() || !position_named()) return false;
     if (!shift_of(first_night, 1) || !shift_of(second_night, 2)) return false;
     ask_money_bench_took("2026-11-06");
     ask_money_bench_took("2026-11-13");
     return true;
 }
 
-#define STAFF "\"name\":\"Lamp crew\",\"how\":\"per_person_night\""
-#define AT_LAMP "\"line\":\"Lamp crew\",\"position\":\"lamp\",\"from\":\"2026-11-01\""
-#define ALEX "\"person\":\"alex example\",\"from\":\"2026-11-01\",\"monthly\":true"
-#define RATED "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"amount\":7,\"vat\":0"
+static const char lamp_crew[] = "\"name\":\"Lamp crew\",\"how\":\"per_person_night\"";
+static const char at_lamp[] = "\"line\":\"Lamp crew\",\"position\":\"lamp\",\"from\":\"2026-11-01\"";
+static const char alex_monthly[] = "\"person\":\"alex example\",\"from\":\"2026-11-01\",\"monthly\":true";
+static const char lamp_rate[] = "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"amount\":7,\"vat\":0";
 
 static bool a_lamp_line(void) {
-    return a_venue() && done(ADD, STAFF, 0) && done(POSITION, AT_LAMP, 1);
+    return a_venue() && done(ADD, lamp_crew, 0) && done(POSITION, at_lamp, 1);
 }
 
 static void t_a_person_is_looked_at_then_entered(ctest_t *test) {
     CHECK(test, a_lamp_line());
-    CHECK(test, answers(MONTHLY, ALEX, MONEY_OUTCOME_READ, "Nothing is changed yet."));
+    CHECK(test, answers(MONTHLY, alex_monthly, MONEY_OUTCOME_READ, "Nothing is changed yet."));
     CHECK(test, strstr(said, "a monthly pay covers the shifts of Alex Example (number 1).") != NULL);
     CHECK(test, strstr(said, "No monthly pay is entered") != NULL);
     CHECK(test, strstr(said, "The figure changes on 1 nights with income.") != NULL);
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_salaried, 0);
-    CHECK(test, done(MONTHLY, ALEX, 0));
+    CHECK(test, done(MONTHLY, alex_monthly, 0));
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_salaried, 1);
-    CHECK(test, answers(MONTHLY, ALEX, MONEY_OUTCOME_UNCHANGED, "Unchanged"));
+    CHECK(test, answers(MONTHLY, alex_monthly, MONEY_OUTCOME_UNCHANGED, "Unchanged"));
     CHECK(test, answers(LIST, "", MONEY_OUTCOME_READ, "Alex Example: on a monthly pay from 2026-11-01 (change 3)."));
 }
 
 static void t_a_person_is_refused_in_words(ctest_t *test) {
-    CHECK(test, a_lamp_line() && done(MONTHLY, ALEX, 0));
+    CHECK(test, a_lamp_line() && done(MONTHLY, alex_monthly, 0));
     CHECK(test, answers(MONTHLY, "\"person\":\"Cy\",\"from\":\"2026-11-01\",\"monthly\":true", MONEY_OUTCOME_REFUSED, "nobody called"));
     CHECK(test, answers(MONTHLY, "\"person\":\"Bo Sample\",\"from\":\"2026-11-01\",\"monthly\":true", MONEY_OUTCOME_REFUSED,
                         "Bo Sample (number 2), Bo Sample (number 3). Give the number"));
@@ -140,24 +146,26 @@ static void t_a_usual_crew_is_named_to_be_looked_at(ctest_t *test) {
     CHECK(test, answers(CREW, "\"lines\":[{\"line\":\"Lamp crew\",\"number\":2}],\"from\":\"2026-11-01\"", MONEY_OUTCOME_READ,
                         "without people on a monthly pay"));
     CHECK(test, done(CREW, "\"lines\":[{\"line\":\"Lamp crew\",\"number\":2}],\"from\":\"2026-11-01\"", 2));
-    CHECK(test, answers(MONTHLY, ALEX, MONEY_OUTCOME_READ, "Look at the usual crew of: Lamp crew"));
+    CHECK(test, answers(MONTHLY, alex_monthly, MONEY_OUTCOME_READ, "Look at the usual crew of: Lamp crew"));
 }
 
 static void t_two_series_with_one_name_go_by_their_digits(ctest_t *test) {
     CHECK(test, a_lamp_line());
-    CHECK(test, answers(RATE, RATED ",\"kind\":\"Gala\"", MONEY_OUTCOME_REFUSED, "abababab, newest event 2026-11-06"));
+    CHECK(test, answers(RATE, "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"amount\":7,\"vat\":0" ",\"kind\":\"Gala\"",
+                                MONEY_OUTCOME_REFUSED, "abababab, newest event 2026-11-06"));
     CHECK(test, strstr(said, "cdcdcdcd, newest event 2026-11-13") != NULL);
-    CHECK(test, done(RATE, RATED ",\"kind\":\"ABABABAB\"", 2));
-    CHECK(test, done(RATE, RATED ",\"kind\":\"cdcdcdcd\"", 3));
+    CHECK(test, done(RATE, "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"amount\":7,\"vat\":0" ",\"kind\":\"ABABABAB\"", 2));
+    CHECK(test, done(RATE, "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"amount\":7,\"vat\":0" ",\"kind\":\"cdcdcdcd\"", 3));
     CHECK_EQ_U64(test, ask_money_bench_costs()->rate[0].said.series[0], 0xab);
     CHECK_EQ_U64(test, ask_money_bench_costs()->rate[1].said.series[0], 0xcd);
-    CHECK(test, answers(RATE, RATED ",\"kind\":\"01234567\"", MONEY_OUTCOME_REFUSED, "no event of a series"));
+    CHECK(test, answers(RATE, "\"line\":\"Lamp crew\",\"from\":\"2026-11-01\",\"amount\":7,\"vat\":0" ",\"kind\":\"01234567\"",
+                                MONEY_OUTCOME_REFUSED, "no event of a series"));
 }
 
 static void t_a_rate_without_paid_says_so(ctest_t *test) {
     CHECK(test, a_lamp_line());
-    CHECK(test, answers(RATE, RATED, MONEY_OUTCOME_READ, "how it is paid: not known"));
-    CHECK(test, done(RATE, RATED, 2));
+    CHECK(test, answers(RATE, lamp_rate, MONEY_OUTCOME_READ, "how it is paid: not known"));
+    CHECK(test, done(RATE, lamp_rate, 2));
     CHECK(test, answers(LIST, "", MONEY_OUTCOME_READ, "how it is paid: not known"));
 }
 

@@ -54,21 +54,29 @@ static void t_a_night_takes_the_larger_of_the_number_and_one(ctest_t *test) {
     CHECK_EQ_I64(test, source_on(line, KIT_THURSDAY).cents, 1000);
 }
 
-static void vat_said(uint8_t said, uint16_t bar, uint16_t door, uint8_t state, uint32_t replaces) {
-    money_costs_income_vat_set fact = {.fact = book.last_fact + 1, .since_day = KIT_NOVEMBER_THURSDAY, .replaces = replaces,
-                                       .bar_vat = bar, .door_vat = door, .state = state, .said = said};
+static void vat_said(money_costs_income_vat_set fact) {
+    fact.fact = book.last_fact + 1;
+    fact.since_day = KIT_NOVEMBER_THURSDAY;
     costs_book_on_income_vat_set(&book, &kit_head, &fact);
 }
 
 static void t_a_newer_vat_takes_only_what_it_speaks_for(ctest_t *test) {
     (void)new_line(MONEY_COSTS_PER_NIGHT);
-    vat_said(3, 2000, 900, MONEY_COSTS_INCOME_VAT_IS_SET, 0);
-    vat_said(2, 0, 2000, MONEY_COSTS_INCOME_VAT_IS_SET, book.last_fact);
+    vat_said((money_costs_income_vat_set){.said = 3, .bar_vat = 2000, .door_vat = 900,
+                                        .state = MONEY_COSTS_INCOME_VAT_IS_SET,
+                                        .replaces = 0});
+    vat_said((money_costs_income_vat_set){.said = 2, .bar_vat = 0, .door_vat = 2000,
+                                        .state = MONEY_COSTS_INCOME_VAT_IS_SET,
+                                        .replaces = book.last_fact});
     CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).bar_vat, 2000);
     CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).door_vat, 2000);
     (void)new_line(MONEY_COSTS_PER_NIGHT);
-    vat_said(3, 2000, 900, MONEY_COSTS_INCOME_VAT_IS_SET, 0);
-    vat_said(2, 0, 0, MONEY_COSTS_INCOME_VAT_IS_WITHDRAWN, book.last_fact);
+    vat_said((money_costs_income_vat_set){.said = 3, .bar_vat = 2000, .door_vat = 900,
+                                        .state = MONEY_COSTS_INCOME_VAT_IS_SET,
+                                        .replaces = 0});
+    vat_said((money_costs_income_vat_set){.said = 2, .bar_vat = 0, .door_vat = 0,
+                                        .state = MONEY_COSTS_INCOME_VAT_IS_WITHDRAWN,
+                                        .replaces = book.last_fact});
     CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).said, MONEY_COSTS_INCOME_BAR);
     CHECK_EQ_U64(test, costs_income_vat(&book, KIT_THURSDAY).bar_vat, 2000);
 }

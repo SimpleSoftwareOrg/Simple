@@ -211,6 +211,16 @@ static void put_income(core_buf_t *text, const costs_words_from *from) {
     costs_words_text(text, ".\n");
 }
 
+static void put_person(core_buf_t *text, const costs_words_from *from, const money_costs_person_set *said) {
+    core_buf_put_str(text, money_venue_person_name(from->venue, said->whom));
+    costs_words_text(text, said->state == MONEY_COSTS_PERSON_IS_COVERED ? ": on a monthly pay from "
+                                                                       : ": shifts count again from ");
+    costs_words_day(text, said->since_day);
+    costs_words_text(text, " (change ");
+    costs_words_number(text, said->fact);
+    costs_words_text(text, ").\n");
+}
+
 static void put_monthly(core_buf_t *text, const costs_words_from *from) {
     uint32_t shown = 0;
     uint32_t left = 0;
@@ -222,13 +232,7 @@ static void put_monthly(core_buf_t *text, const costs_words_from *from) {
             continue;
         }
         shown++;
-        core_buf_put_str(text, money_venue_person_name(from->venue, said->whom));
-        costs_words_text(text, said->state == MONEY_COSTS_PERSON_IS_COVERED ? ": on a monthly pay from "
-                                                                           : ": shifts count again from ");
-        costs_words_day(text, said->since_day);
-        costs_words_text(text, " (change ");
-        costs_words_number(text, said->fact);
-        costs_words_text(text, ").\n");
+        put_person(text, from, said);
     }
     if (left == 0) return;
     costs_words_number(text, left);

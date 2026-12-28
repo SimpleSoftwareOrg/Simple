@@ -83,10 +83,10 @@ static void random_night(void) {
     night.around.gone = draw(12) == 0;
 }
 
-static bool dead(uint32_t at) {
-    const money_costs_rate_set *mine = &book.rate[at].said;
+static bool dead(uint32_t slot) {
+    const money_costs_rate_set *mine = &book.rate[slot].said;
     bool gone = mine->state == MONEY_COSTS_RATE_IS_WITHDRAWN;
-    for (uint32_t index = at + 1; index < book.n_rates; index++) {
+    for (uint32_t index = slot + 1; index < book.n_rates; index++) {
         gone = gone || (book.rate[index].said.line == mine->line && book.rate[index].said.replaces == mine->fact);
     }
     return gone;
@@ -96,10 +96,10 @@ static uint64_t rank_of(const money_costs_rate_set *mine) {
     return (uint64_t)(uint32_t)mine->since_day << 32 | mine->fact;
 }
 
-static bool ends_every_kind(uint32_t at, uint32_t line, int32_t day) {
-    const money_costs_rate_set *mine = &book.rate[at].said;
+static bool ends_every_kind(uint32_t slot, uint32_t line, int32_t day) {
+    const money_costs_rate_set *mine = &book.rate[slot].said;
     if (mine->line != line || mine->since_day > day || mine->state != MONEY_COSTS_RATE_IS_ENDED) return false;
-    return costs_no_id(mine->series) && !dead(at);
+    return costs_no_id(mine->series) && !dead(slot);
 }
 
 static uint64_t cut_of(uint32_t line, int32_t day) {
@@ -118,13 +118,13 @@ typedef struct asked {
     bool own;
 } asked;
 
-static bool speaks_to(uint32_t at, const asked *what) {
-    const money_costs_rate_set *mine = &book.rate[at].said;
+static bool speaks_to(uint32_t slot, const asked *what) {
+    const money_costs_rate_set *mine = &book.rate[slot].said;
     uint8_t bit = (uint8_t)(1u << what->when->weekday);
     bool meant = what->own ? costs_same_id(mine->series, what->when->series) : costs_no_id(mine->series);
     bool speaks = mine->state == MONEY_COSTS_RATE_IS_ENDED || ((mine->amount_days | mine->none_days) & bit) != 0;
     if (mine->line != what->line || mine->since_day > what->when->day || rank_of(mine) < what->cut) return false;
-    return meant && speaks && !dead(at);
+    return meant && speaks && !dead(slot);
 }
 
 static const money_costs_rate_set *last_word(uint32_t line, const costs_when *when, bool own) {

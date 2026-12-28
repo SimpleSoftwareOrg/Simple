@@ -11,7 +11,7 @@ typedef struct costs_ask_night {
 } costs_ask_night;
 
 static bool on_night(const costs_ask_work *work, size_t index, int32_t day, const money_venue_event **event) {
-    *event = money_venue_event_at(work->in->venue, index);
+    *event = money_venue_event_at(work->input->venue, index);
     return *event != NULL && money_venue_event_night(*event) == day;
 }
 
@@ -27,7 +27,7 @@ static void series_of(const costs_ask_work *work, const uint8_t wanted[MONEY_COS
 }
 
 static bool night_at(const costs_ask_work *work, const costs_ask_from *from, uint32_t index, costs_ask_night *night) {
-    night->day = work->in->sales->nights[index].night;
+    night->day = work->input->sales->nights[index].night;
     night->weekday = costs_weekday(night->day);
     if (night->day < from->since || (from->days & (1u << night->weekday)) == 0) return false;
     series_of(work, from->series, night);
@@ -35,7 +35,7 @@ static bool night_at(const costs_ask_work *work, const costs_ask_from *from, uin
 }
 
 static uint32_t nights_held(const costs_ask_work *work) {
-    uint32_t held = work->in->sales->n_nights;
+    uint32_t held = work->input->sales->n_nights;
     return held < MONEY_SALES_SHARED_NIGHTS_CAP ? held : MONEY_SALES_SHARED_NIGHTS_CAP;
 }
 
@@ -62,9 +62,9 @@ static void put_count(costs_ask_work *work, const costs_ask_from *from, const co
 static bool rate_wins(const costs_ask_work *work, const money_costs_rate_set *said, const costs_ask_night *night,
                       costs_rate_answer *now) {
     costs_when when = {.day = night->day, .weekday = night->weekday};
-    costs_rate_answer general = costs_rate_for(work->in->book, said->line, &when);
+    costs_rate_answer general = costs_rate_for(work->input->book, said->line, &when);
     memcpy(when.series, night->series, sizeof when.series);
-    *now = costs_rate_for(work->in->book, said->line, &when);
+    *now = costs_rate_for(work->input->book, said->line, &when);
     if (costs_no_id(said->series) && now->fact != general.fact) return false;
     if (!costs_no_id(said->series) && now->fact == general.fact) return true;
     return now->kind == COSTS_RATE_SILENT || said->since_day >= now->since_day;
@@ -111,7 +111,7 @@ void costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *sai
         }
     }
     put_count(work, &from, &old, " change.");
-    put_range(work, &old, work->in->book->line[said->line - 1].how == MONEY_COSTS_SHARE_OF_DOOR);
+    put_range(work, &old, work->input->book->line[said->line - 1].how == MONEY_COSTS_SHARE_OF_DOOR);
     costs_words_text(work->text, " By how much the sums of those nights change is not known here.");
 }
 
@@ -125,8 +125,8 @@ static bool usual_holds(const money_costs_usual_set *held, const money_costs_usu
 }
 
 static bool usual_blocked(const costs_ask_work *work, const money_costs_usual_set *said, const costs_ask_night *night) {
-    for (uint32_t index = 0; index < work->in->book->n_usual && index < COSTS_USUAL_CAP; index++) {
-        if (usual_holds(&work->in->book->usual[index], said, night)) return true;
+    for (uint32_t index = 0; index < work->input->book->n_usual && index < COSTS_USUAL_CAP; index++) {
+        if (usual_holds(&work->input->book->usual[index], said, night)) return true;
     }
     return false;
 }
@@ -137,7 +137,7 @@ static void usual_night(costs_ask_work *work, const money_costs_usual_set *said,
     uint32_t number = 0;
     bool known = false;
     memcpy(when.series, night->series, sizeof when.series);
-    known = costs_usual_for(work->in->book, said->line, &when, &number);
+    known = costs_usual_for(work->input->book, said->line, &when, &number);
     if (usual_blocked(work, said, night) || (known && number == said->number)) return;
     old_add(old, known, number);
 }
@@ -169,10 +169,10 @@ typedef struct costs_ask_stood {
 static void count_event(const costs_ask_work *work, const money_venue_event *event, uint8_t position,
                         costs_ask_stood *stood) {
     money_venue_shifts_event held;
-    money_venue_shifts_shift *shifts = work->in->shifts;
+    money_venue_shifts_shift *shifts = work->input->shifts;
     size_t count = 0;
-    if (!money_venue_shifts_event_of(work->in->venue, event->core.event_id, &held)) return;
-    count = money_venue_shifts_view(work->in->venue, &held, shifts, MONEY_VENUE_PER_EVENT);
+    if (!money_venue_shifts_event_of(work->input->venue, event->core.event_id, &held)) return;
+    count = money_venue_shifts_view(work->input->venue, &held, shifts, MONEY_VENUE_PER_EVENT);
     for (size_t index = 0; index < count && index < MONEY_VENUE_PER_EVENT; index++) {
         if (shifts[index].position != position || shifts[index].person == 0) continue;
         stood->shifts++;
@@ -207,15 +207,15 @@ void costs_ask_position_effect(costs_ask_work *work, const money_costs_position_
 }
 
 static bool vat_blocked(const costs_ask_work *work, const money_costs_income_vat_set *said, uint8_t bit, int32_t day) {
-    for (uint32_t index = 0; index < work->in->book->n_income && index < COSTS_INCOME_CAP; index++) {
-        const money_costs_income_vat_set *held = &work->in->book->income[index];
+    for (uint32_t index = 0; index < work->input->book->n_income && index < COSTS_INCOME_CAP; index++) {
+        const money_costs_income_vat_set *held = &work->input->book->income[index];
         if ((held->said & bit) != 0 && held->since_day <= day && held->since_day > said->since_day) return true;
     }
     return false;
 }
 
 static bool vat_night(const costs_ask_work *work, const money_costs_income_vat_set *said, int32_t day) {
-    costs_income now = costs_income_vat(work->in->book, day);
+    costs_income now = costs_income_vat(work->input->book, day);
     const uint16_t wanted[] = {said->bar_vat, said->door_vat, said->other_vat};
     const uint16_t held[] = {now.bar_vat, now.door_vat, now.other_vat};
     for (uint32_t part = 0; part < 3; part++) {
@@ -244,16 +244,16 @@ typedef struct costs_ask_pay {
 } costs_ask_pay;
 
 static bool counts_at(const costs_ask_work *work, const money_venue_shifts_shift *shift, int32_t day) {
-    uint32_t line = costs_position_owner(work->in->book, shift->position, day);
-    return line != 0 && work->in->book->line[line - 1].how <= MONEY_COSTS_PER_HOUR;
+    uint32_t line = costs_position_owner(work->input->book, shift->position, day);
+    return line != 0 && work->input->book->line[line - 1].how <= MONEY_COSTS_PER_HOUR;
 }
 
 static bool event_has_person(const costs_ask_work *work, const money_venue_event *event, const costs_ask_pay *pay) {
     money_venue_shifts_event held;
-    money_venue_shifts_shift *shifts = work->in->shifts;
+    money_venue_shifts_shift *shifts = work->input->shifts;
     size_t count = 0;
-    if (!money_venue_shifts_event_of(work->in->venue, event->core.event_id, &held)) return false;
-    count = money_venue_shifts_view(work->in->venue, &held, shifts, MONEY_VENUE_PER_EVENT);
+    if (!money_venue_shifts_event_of(work->input->venue, event->core.event_id, &held)) return false;
+    count = money_venue_shifts_view(work->input->venue, &held, shifts, MONEY_VENUE_PER_EVENT);
     for (size_t index = 0; index < count && index < MONEY_VENUE_PER_EVENT; index++) {
         if (shifts[index].person == pay->said->whom && counts_at(work, &shifts[index], pay->day)) return true;
     }
@@ -269,15 +269,15 @@ static bool night_has_person(const costs_ask_work *work, const costs_ask_pay *pa
 }
 
 static bool pay_differs(const costs_ask_work *work, const money_costs_person_set *said, int32_t day) {
-    bool now = costs_person_salaried(work->in->book, said->whom, day);
+    bool now = costs_person_salaried(work->input->book, said->whom, day);
     costs_ask_pay pay = {.said = said, .day = day};
-    return now != costs_person_salaried_after(work->in->book, said, day) && night_has_person(work, &pay);
+    return now != costs_person_salaried_after(work->input->book, said, day) && night_has_person(work, &pay);
 }
 
 void costs_ask_person_effect(costs_ask_work *work, const money_costs_person_set *said) {
     uint32_t changed = 0;
     for (uint32_t index = 0; index < nights_held(work); index++) {
-        if (pay_differs(work, said, work->in->sales->nights[index].night)) changed++;
+        if (pay_differs(work, said, work->input->sales->nights[index].night)) changed++;
     }
     costs_words_text(work->text, "\nThe figure changes on ");
     costs_words_number(work->text, changed);

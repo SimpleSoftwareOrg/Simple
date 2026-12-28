@@ -17,7 +17,7 @@ typedef struct costs_ask_given {
 } costs_ask_given;
 
 static uint8_t how_of(const costs_ask_work *work, uint32_t line) {
-    return work->in->book->line[line - 1].how;
+    return work->input->book->line[line - 1].how;
 }
 
 static void read_paid(costs_ask_work *work, costs_ask_given *given) {
@@ -25,7 +25,7 @@ static void read_paid(costs_ask_work *work, costs_ask_given *given) {
     if (!costs_ask_string(work, "paid", &paid, NULL)) return;
     if (costs_words_same(paid, core_str_from_cstr("cash"))) given->said.paid = MONEY_COSTS_PAID_CASH;
     else if (costs_words_same(paid, core_str_from_cstr("bank"))) given->said.paid = MONEY_COSTS_PAID_BANK;
-    else args_fail(work->in->reader, "paid: cash or bank.");
+    else args_fail(work->input->reader, "paid: cash or bank.");
 }
 
 static void read_figures(costs_ask_work *work, costs_ask_given *given) {
@@ -38,8 +38,8 @@ static void read_figures(costs_ask_work *work, costs_ask_given *given) {
     given->said.estimated = costs_ask_flag(work, "about") ? 1 : 0;
     if (costs_ask_hundredths(work, "vat", COSTS_ASK_PERCENT_MAX, &vat)) {
         given->said.vat = (uint16_t)(vat & UINT16_MAX);
-    } else if (given->has_amount && !args_failing(work->in->reader)) {
-        args_fail(work->in->reader, "vat: required with an amount (the percent contained in it, 0 for none).");
+    } else if (given->has_amount && !args_failing(work->input->reader)) {
+        args_fail(work->input->reader, "vat: required with an amount (the percent contained in it, 0 for none).");
     }
 }
 
@@ -54,9 +54,9 @@ static void read_given(costs_ask_work *work, costs_ask_given *given) {
     read_paid(work, given);
     (void)costs_ask_words(work, "reason", MONEY_COSTS_REASON_MAX, &given->reason);
     (void)costs_ask_days(work, &given->days);
-    if (args_failing(work->in->reader)) return;
+    if (args_failing(work->input->reader)) return;
     if (!one_of_three(given)) {
-        args_fail(work->in->reader, "give exactly one of amount, none true or ends true.");
+        args_fail(work->input->reader, "give exactly one of amount, none true or ends true.");
     }
 }
 
@@ -75,12 +75,12 @@ static bool month_holds(costs_ask_work *work, const costs_ask_given *given) {
 
 static bool may_rate(costs_ask_work *work, const costs_ask_given *given) {
     int32_t later = 0;
-    if (costs_comes_once(work->in->book, given->said.line)) {
+    if (costs_comes_once(work->input->book, given->said.line)) {
         costs_ask_refuse(work, "a cost that comes once has no rate. Nothing changed.");
         return false;
     }
     if (!month_holds(work, given)) return false;
-    if (given->ends) later = costs_rate_later_than(work->in->book, given->said.line, given->said.series,
+    if (given->ends) later = costs_rate_later_than(work->input->book, given->said.line, given->said.series,
                                                    given->said.since_day);
     if (later == 0) return true;
     costs_ask_refuse(work, "a rate from ");
@@ -106,7 +106,7 @@ static bool day_as_said(const costs_ask_work *work, const money_costs_rate_set *
     costs_when when = {.day = said->since_day, .weekday = (uint8_t)(day & UINT8_MAX)};
     costs_rate_answer now;
     memcpy(when.series, said->series, sizeof when.series);
-    now = costs_rate_for(work->in->book, said->line, &when);
+    now = costs_rate_for(work->input->book, said->line, &when);
     if (said->state == MONEY_COSTS_RATE_IS_ENDED) return now.kind == COSTS_RATE_END;
     if ((said->none_days & (1u << day)) != 0) return now.kind == COSTS_RATE_NONE;
     return now.kind == COSTS_RATE_AMOUNT && now.amount == said->amounts[day] && now.vat == said->vat &&
@@ -139,13 +139,13 @@ static void put_value(costs_ask_work *work, const costs_ask_given *given) {
 
 static void describe(costs_ask_work *work, const costs_ask_given *given) {
     costs_words_text(work->text, "\"");
-    core_buf_put_str(work->text, costs_words_name(work->in->book, given->said.line));
+    core_buf_put_str(work->text, costs_words_name(work->input->book, given->said.line));
     costs_words_text(work->text, "\" from ");
     costs_words_day(work->text, given->said.since_day);
     costs_words_text(work->text, ", ");
     costs_words_weekdays(work->text, given->days);
     costs_words_text(work->text, ", ");
-    costs_words_kind(work->text, work->in->venue, given->said.series);
+    costs_words_kind(work->text, work->input->venue, given->said.series);
     costs_words_text(work->text, ": ");
     if (given->ends) costs_words_text(work->text, "the line ends, no cost and not named");
     else put_value(work, given);
@@ -156,7 +156,7 @@ static void write_rate(costs_ask_work *work, const costs_ask_given *given) {
     money_costs_rate_set *said = &work->plan->rate;
     *said = given->said;
     said->fact = costs_ask_next(work);
-    said->person = work->in->person;
+    said->person = work->input->person;
     said->reason_bytes = (uint16_t)(given->reason.len & UINT16_MAX);
     work->plan->tail = given->reason;
     work->plan->kind = MONEY_COSTS_RATE_SET;
@@ -170,10 +170,10 @@ static void apply(costs_ask_work *work, costs_ask_given *given) {
         costs_ask_unchanged(work);
         return;
     }
-    if (!costs_ask_room(work, work->in->book->n_rates, COSTS_RATES_CAP, 1)) return;
+    if (!costs_ask_room(work, work->input->book->n_rates, COSTS_RATES_CAP, 1)) return;
     describe(work, given);
     costs_ask_rate_effect(work, &given->said);
-    if (costs_ask_settle(work, work->in->book->line[line - 1].fact)) write_rate(work, given);
+    if (costs_ask_settle(work, work->input->book->line[line - 1].fact)) write_rate(work, given);
 }
 
 void costs_ask_rate(costs_ask_work *work) {
@@ -184,6 +184,6 @@ void costs_ask_rate(costs_ask_work *work) {
     given.said.line = costs_ask_line(work, "line");
     if (given.said.line == 0) return;
     read_given(work, &given);
-    if (args_failing(work->in->reader) || !costs_ask_series(work, given.said.series)) return;
+    if (args_failing(work->input->reader) || !costs_ask_series(work, given.said.series)) return;
     if (may_rate(work, &given)) apply(work, &given);
 }

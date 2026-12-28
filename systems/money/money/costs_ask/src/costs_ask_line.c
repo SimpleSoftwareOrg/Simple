@@ -33,17 +33,17 @@ static bool how_and_result(costs_ask_work *work, money_costs_line_added *added) 
     added->how = choose(hows, sizeof hows / sizeof hows[0], how);
     added->result = choose(results, sizeof results / sizeof results[0], result);
     if (added->how != 0 && added->result != 0) return true;
-    args_fail(work->in->reader, "how: per_person_night, per_person_event, per_hour, per_night, per_month or "
+    args_fail(work->input->reader, "how: per_person_night, per_person_event, per_hour, per_night, per_month or "
                                 "share_of_door. result: cost, set_aside, investment or once.");
     return false;
 }
 
 static bool name_free(costs_ask_work *work, core_str_t name, uint32_t except) {
     uint32_t matches[COSTS_WORDS_MATCHES_MAX];
-    uint32_t count = costs_words_find(work->in->book, name, matches);
+    uint32_t count = costs_words_find(work->input->book, name, matches);
     for (uint32_t index = 0; index < count; index++) {
         uint32_t line = matches[index];
-        if (line == except || !costs_words_same(costs_words_name(work->in->book, line), name)) continue;
+        if (line == except || !costs_words_same(costs_words_name(work->input->book, line), name)) continue;
         costs_ask_refuse_name(work, "there is already a line called ", name);
         return false;
     }
@@ -64,8 +64,8 @@ static void describe_new(costs_ask_work *work, core_str_t name, const money_cost
 static void write_new(costs_ask_work *work, core_str_t name) {
     money_costs_line_added *added = &work->plan->added;
     added->fact = costs_ask_next(work);
-    added->line = work->in->book->n_lines + 1u;
-    added->person = work->in->person;
+    added->line = work->input->book->n_lines + 1u;
+    added->person = work->input->person;
     added->name_bytes = (uint16_t)(name.len & UINT16_MAX);
     work->plan->tail = name;
     work->plan->kind = MONEY_COSTS_LINE_ADDED;
@@ -75,24 +75,24 @@ static void write_new(costs_ask_work *work, core_str_t name) {
 static bool read_new(costs_ask_work *work, core_str_t *name) {
     bool given = costs_ask_words(work, "name", MONEY_COSTS_NAME_MAX, name);
     bool chosen = how_and_result(work, &work->plan->added);
-    if (!given && !args_failing(work->in->reader)) args_fail(work->in->reader, "name: required.");
-    return given && chosen && !args_failing(work->in->reader);
+    if (!given && !args_failing(work->input->reader)) args_fail(work->input->reader, "name: required.");
+    return given && chosen && !args_failing(work->input->reader);
 }
 
 void costs_ask_add(costs_ask_work *work) {
     static const char *const names[] = {"name", "how", "result", "confirm", "seen"};
     core_str_t name = {0};
     if (!costs_ask_known(work, names, 5) || !read_new(work, &name) || !name_free(work, name, 0)) return;
-    if (!costs_ask_room(work, work->in->book->n_lines, COSTS_LINES_CAP, 1)) return;
+    if (!costs_ask_room(work, work->input->book->n_lines, COSTS_LINES_CAP, 1)) return;
     describe_new(work, name, &work->plan->added);
-    if (costs_ask_settle(work, work->in->book->last_fact)) write_new(work, name);
+    if (costs_ask_settle(work, work->input->book->last_fact)) write_new(work, name);
 }
 
 static void write_rename(costs_ask_work *work, uint32_t line, core_str_t name) {
     money_costs_line_renamed *renamed = &work->plan->renamed;
     renamed->fact = costs_ask_next(work);
     renamed->line = line;
-    renamed->person = work->in->person;
+    renamed->person = work->input->person;
     renamed->name_bytes = (uint16_t)(name.len & UINT16_MAX);
     work->plan->tail = name;
     work->plan->kind = MONEY_COSTS_LINE_RENAMED;
@@ -101,13 +101,13 @@ static void write_rename(costs_ask_work *work, uint32_t line, core_str_t name) {
 
 static bool read_renamed(costs_ask_work *work, uint32_t line, core_str_t *name) {
     bool given = costs_ask_words(work, "name", MONEY_COSTS_NAME_MAX, name);
-    if (!given && !args_failing(work->in->reader)) args_fail(work->in->reader, "name: required.");
+    if (!given && !args_failing(work->input->reader)) args_fail(work->input->reader, "name: required.");
     return given && name_free(work, *name, line);
 }
 
 static void describe_renamed(costs_ask_work *work, uint32_t line, core_str_t name) {
     costs_words_text(work->text, "The line \"");
-    core_buf_put_str(work->text, costs_words_name(work->in->book, line));
+    core_buf_put_str(work->text, costs_words_name(work->input->book, line));
     costs_words_text(work->text, "\" will be called \"");
     core_buf_put_str(work->text, name);
     costs_words_text(work->text, "\". Nothing but the name changes, on every night.");
@@ -120,11 +120,11 @@ void costs_ask_rename(costs_ask_work *work) {
     if (!costs_ask_known(work, names, 4)) return;
     line = costs_ask_line(work, "line");
     if (line == 0 || !read_renamed(work, line, &name)) return;
-    if (core_str_eq(costs_words_name(work->in->book, line), name)) {
+    if (core_str_eq(costs_words_name(work->input->book, line), name)) {
         costs_ask_unchanged(work);
         return;
     }
     if (!costs_ask_room(work, 0, 1, 1)) return;
     describe_renamed(work, line, name);
-    if (costs_ask_settle(work, work->in->book->line[line - 1].fact)) write_rename(work, line, name);
+    if (costs_ask_settle(work, work->input->book->line[line - 1].fact)) write_rename(work, line, name);
 }

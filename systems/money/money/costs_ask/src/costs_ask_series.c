@@ -54,7 +54,7 @@ static void note_event(costs_ask_series_found *found, const money_venue_event *e
 
 static bool series_fits(const costs_ask_work *work, const uint8_t *series, costs_ask_fits fits, core_str_t given) {
     for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
-        const money_venue_event *event = money_venue_event_at(work->in->venue, index);
+        const money_venue_event *event = money_venue_event_at(work->input->venue, index);
         if (event != NULL && costs_same_id(event->series, series) && fits(event, given)) return true;
     }
     return false;
@@ -63,7 +63,7 @@ static bool series_fits(const costs_ask_work *work, const uint8_t *series, costs
 static void find(const costs_ask_work *work, costs_ask_fits fits, core_str_t given, costs_ask_series_found *found) {
     *found = (costs_ask_series_found){0};
     for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
-        const money_venue_event *event = money_venue_event_at(work->in->venue, index);
+        const money_venue_event *event = money_venue_event_at(work->input->venue, index);
         if (event == NULL || costs_no_id(event->series)) continue;
         if (series_fits(work, event->series, fits, given)) note_event(found, event);
     }
@@ -86,7 +86,7 @@ bool costs_ask_series(costs_ask_work *work, uint8_t series[MONEY_COSTS_ID_BYTES]
     core_str_t name = {0};
     costs_ask_series_found found;
     memset(series, 0, MONEY_COSTS_ID_BYTES);
-    if (!costs_ask_string(work, "kind", &name, NULL)) return !args_failing(work->in->reader);
+    if (!costs_ask_string(work, "kind", &name, NULL)) return !args_failing(work->input->reader);
     if (costs_words_same(name, core_str_from_cstr("all"))) return true;
     find(work, fits_name, name, &found);
     if (found.count == 0) find(work, fits_digits, name, &found);

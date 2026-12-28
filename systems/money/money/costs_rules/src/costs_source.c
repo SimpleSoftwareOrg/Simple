@@ -125,6 +125,13 @@ static bool paid_by_the_month(const source_run *run, uint32_t person) {
     return run->line->how <= MONEY_COSTS_PER_HOUR && costs_person_salaried(run->book, person, run->place->day);
 }
 
+static void tally_hours_and_pay(const costs_shift *shift, shift_tally *tally) {
+    if (shift->quarters == 0 || shift->quarters > MONEY_COSTS_NUMBER_MAX) tally->no_hours = true;
+    else tally->quarters += shift->quarters;
+    if (!shift->has_pay || shift->pay_cents > MONEY_COSTS_CENTS_MAX || shift->pay_cents < 0) tally->unpaid = true;
+    else tally->pay += shift->pay_cents;
+}
+
 static void tally_shift(const source_run *run, const costs_shift *shift, shift_tally *tally) {
     if (shift->person == 0 || !event_meant(run->place, shift->event)) return;
     if (!costs_position_holds(run->book, run->place->line, shift->position, run->place->day)) return;
@@ -134,10 +141,7 @@ static void tally_shift(const source_run *run, const costs_shift *shift, shift_t
     }
     tally_person(tally, shift->person);
     if (tally->places < COSTS_PERSONS_CAP) tally->places++;
-    if (shift->quarters == 0 || shift->quarters > MONEY_COSTS_NUMBER_MAX) tally->no_hours = true;
-    else tally->quarters += shift->quarters;
-    if (!shift->has_pay || shift->pay_cents > MONEY_COSTS_CENTS_MAX || shift->pay_cents < 0) tally->unpaid = true;
-    else tally->pay += shift->pay_cents;
+    tally_hours_and_pay(shift, tally);
 }
 
 static uint64_t number_of(uint8_t how, const shift_tally *tally) {

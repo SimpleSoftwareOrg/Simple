@@ -25,7 +25,7 @@ static bool part_as_said(uint8_t bit, const money_costs_income_vat_set *said, co
 }
 
 static bool already(const costs_ask_work *work, const money_costs_income_vat_set *said) {
-    costs_income now = costs_income_vat(work->in->book, said->since_day);
+    costs_income now = costs_income_vat(work->input->book, said->since_day);
     return part_as_said(MONEY_COSTS_INCOME_BAR, said, now) && part_as_said(MONEY_COSTS_INCOME_DOOR, said, now) &&
            part_as_said(MONEY_COSTS_INCOME_OTHER, said, now);
 }
@@ -59,12 +59,12 @@ static void apply(costs_ask_work *work, money_costs_income_vat_set said) {
         costs_ask_unchanged(work);
         return;
     }
-    if (!costs_ask_room(work, work->in->book->n_income, COSTS_INCOME_CAP, 1)) return;
+    if (!costs_ask_room(work, work->input->book->n_income, COSTS_INCOME_CAP, 1)) return;
     describe(work, &said);
     costs_ask_vat_effect(work, &said);
-    if (!costs_ask_settle(work, newest_income(work->in->book))) return;
+    if (!costs_ask_settle(work, newest_income(work->input->book))) return;
     said.fact = costs_ask_next(work);
-    said.person = work->in->person;
+    said.person = work->input->person;
     work->plan->income = said;
     work->plan->kind = MONEY_COSTS_INCOME_VAT_SET;
     work->plan->count = 1;
@@ -78,9 +78,9 @@ void costs_ask_vat(costs_ask_work *work) {
     read_part(work, "bar", MONEY_COSTS_INCOME_BAR, &said);
     read_part(work, "door", MONEY_COSTS_INCOME_DOOR, &said);
     read_part(work, "other", MONEY_COSTS_INCOME_OTHER, &said);
-    if (args_failing(work->in->reader)) return;
+    if (args_failing(work->input->reader)) return;
     if (said.said == 0) {
-        args_fail(work->in->reader, "give at least one of bar, door or other (percent contained, 0 for none).");
+        args_fail(work->input->reader, "give at least one of bar, door or other (percent contained, 0 for none).");
         return;
     }
     apply(work, said);

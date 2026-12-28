@@ -9,7 +9,7 @@
 #include "systems/money/money/costs_words/costs_words.h"
 
 typedef struct costs_ask_work {
-    const costs_ask_in *in;
+    const costs_ask_in *input;
     costs_ask_plan *plan;
     core_buf_t *text;
     bool confirmed;

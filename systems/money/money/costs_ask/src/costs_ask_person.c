@@ -4,7 +4,7 @@
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
 static uint32_t people_held(const costs_ask_work *work) {
-    uint32_t held = money_venue_person_count(work->in->venue);
+    uint32_t held = money_venue_person_count(work->input->venue);
     return held < PEOPLE_CAP ? held : PEOPLE_CAP;
 }
 
@@ -19,15 +19,15 @@ static uint32_t digits_of(core_str_t text) {
 }
 
 static bool is_called(const costs_ask_work *work, uint32_t person, core_str_t given) {
-    core_str_t name = money_venue_person_name(work->in->venue, person);
-    core_str_t email = money_venue_person_email(work->in->venue, person);
+    core_str_t name = money_venue_person_name(work->input->venue, person);
+    core_str_t email = money_venue_person_email(work->input->venue, person);
     return costs_words_same(name, given) || (email.len != 0 && costs_words_same(email, given));
 }
 
 static uint32_t called(const costs_ask_work *work, core_str_t given, uint32_t matches[2]) {
     uint32_t count = 0;
     for (uint32_t person = 1; person <= people_held(work) && count < 2; person++) {
-        if (!money_venue_person_exists(work->in->venue, person) || !is_called(work, person, given)) continue;
+        if (!money_venue_person_exists(work->input->venue, person) || !is_called(work, person, given)) continue;
         matches[count] = person;
         count++;
     }
@@ -35,7 +35,7 @@ static uint32_t called(const costs_ask_work *work, core_str_t given, uint32_t ma
 }
 
 static void put_person(costs_ask_work *work, uint32_t person) {
-    core_buf_put_str(work->text, money_venue_person_name(work->in->venue, person));
+    core_buf_put_str(work->text, money_venue_person_name(work->input->venue, person));
     costs_words_text(work->text, " (number ");
     costs_words_number(work->text, person);
     costs_words_text(work->text, ")");
@@ -45,7 +45,7 @@ static void refuse_two(costs_ask_work *work, core_str_t given) {
     const char *between = "";
     costs_ask_refuse(work, "more than one person is called so: ");
     for (uint32_t person = 1; person <= people_held(work); person++) {
-        if (!money_venue_person_exists(work->in->venue, person) || !is_called(work, person, given)) continue;
+        if (!money_venue_person_exists(work->input->venue, person) || !is_called(work, person, given)) continue;
         costs_words_text(work->text, between);
         put_person(work, person);
         between = ", ";
@@ -62,7 +62,7 @@ static uint32_t asked_person(costs_ask_work *work) {
         return 0;
     }
     number = digits_of(given);
-    if (number != 0 && money_venue_person_exists(work->in->venue, number)) return number;
+    if (number != 0 && money_venue_person_exists(work->input->venue, number)) return number;
     count = called(work, given, matches);
     if (count == 1) return matches[0];
     if (count == 0) costs_ask_refuse_name(work, "the staff list has nobody called ", given);
@@ -74,7 +74,7 @@ static bool read_monthly(costs_ask_work *work, money_costs_person_set *said) {
     args_field monthly = {.name = "monthly", .missing = "monthly: required, true or false.",
                           .wrong = "monthly: true or false."};
     bool covered = false;
-    if (args_bool(work->in->reader, &monthly, &covered) != ARGS_GIVEN) return false;
+    if (args_bool(work->input->reader, &monthly, &covered) != ARGS_GIVEN) return false;
     said->state = covered ? MONEY_COSTS_PERSON_IS_COVERED : MONEY_COSTS_PERSON_COUNTS_AGAIN;
     return true;
 }
@@ -83,14 +83,14 @@ static bool read_replaced(costs_ask_work *work, money_costs_person_set *said) {
     args_field field = {.name = "replaces", .wrong = "replaces: the number of the change to take back.",
                         .low = 1, .high = MONEY_COSTS_FACT_MAX};
     int64_t fact = 0;
-    args_rc given = args_i64(work->in->reader, &field, &fact);
+    args_rc given = args_i64(work->input->reader, &field, &fact);
     if (given == ARGS_GIVEN) said->replaces = (uint32_t)(fact & MONEY_COSTS_FACT_MAX);
-    return !args_failing(work->in->reader);
+    return !args_failing(work->input->reader);
 }
 
 static bool names_a_change(const costs_ask_work *work, uint32_t whom, uint32_t fact) {
-    for (uint32_t index = 0; index < work->in->book->n_salaried && index < COSTS_SALARIED_CAP; index++) {
-        const money_costs_person_set *held = &work->in->book->salaried[index];
+    for (uint32_t index = 0; index < work->input->book->n_salaried && index < COSTS_SALARIED_CAP; index++) {
+        const money_costs_person_set *held = &work->input->book->salaried[index];
         if (held->whom == whom && held->fact == fact) return true;
     }
     return false;
@@ -98,8 +98,8 @@ static bool names_a_change(const costs_ask_work *work, uint32_t whom, uint32_t f
 
 static uint32_t newest_for(const costs_ask_work *work, uint32_t whom) {
     uint32_t newest = 0;
-    for (uint32_t index = 0; index < work->in->book->n_salaried && index < COSTS_SALARIED_CAP; index++) {
-        const money_costs_person_set *held = &work->in->book->salaried[index];
+    for (uint32_t index = 0; index < work->input->book->n_salaried && index < COSTS_SALARIED_CAP; index++) {
+        const money_costs_person_set *held = &work->input->book->salaried[index];
         if (held->whom == whom && held->fact > newest) newest = held->fact;
     }
     return newest;
@@ -107,16 +107,16 @@ static uint32_t newest_for(const costs_ask_work *work, uint32_t whom) {
 
 static bool monthly_rate(const costs_ask_work *work, int32_t day) {
     costs_when when = {.day = day};
-    for (uint32_t line = 1; line <= work->in->book->n_lines && line <= COSTS_LINES_CAP; line++) {
-        if (work->in->book->line[line - 1].how != MONEY_COSTS_PER_MONTH) continue;
-        if (costs_rate_for(work->in->book, line, &when).kind == COSTS_RATE_AMOUNT) return true;
+    for (uint32_t line = 1; line <= work->input->book->n_lines && line <= COSTS_LINES_CAP; line++) {
+        if (work->input->book->line[line - 1].how != MONEY_COSTS_PER_MONTH) continue;
+        if (costs_rate_for(work->input->book, line, &when).kind == COSTS_RATE_AMOUNT) return true;
     }
     return false;
 }
 
 static bool has_usual(const costs_ask_work *work, uint32_t line) {
-    for (uint32_t index = 0; index < work->in->book->n_usual && index < COSTS_USUAL_CAP; index++) {
-        const money_costs_usual_set *held = &work->in->book->usual[index];
+    for (uint32_t index = 0; index < work->input->book->n_usual && index < COSTS_USUAL_CAP; index++) {
+        const money_costs_usual_set *held = &work->input->book->usual[index];
         if (held->line == line && held->state == MONEY_COSTS_USUAL_IS_SET && held->number != 0) return true;
     }
     return false;
@@ -124,10 +124,10 @@ static bool has_usual(const costs_ask_work *work, uint32_t line) {
 
 static void put_usual_lines(costs_ask_work *work) {
     const char *before = "\nLook at the usual crew of: ";
-    for (uint32_t line = 1; line <= work->in->book->n_lines && line <= COSTS_LINES_CAP; line++) {
-        if (work->in->book->line[line - 1].how > MONEY_COSTS_PER_HOUR || !has_usual(work, line)) continue;
+    for (uint32_t line = 1; line <= work->input->book->n_lines && line <= COSTS_LINES_CAP; line++) {
+        if (work->input->book->line[line - 1].how > MONEY_COSTS_PER_HOUR || !has_usual(work, line)) continue;
         costs_words_text(work->text, before);
-        core_buf_put_str(work->text, costs_words_name(work->in->book, line));
+        core_buf_put_str(work->text, costs_words_name(work->input->book, line));
         before = ", ";
     }
 }
@@ -154,13 +154,13 @@ static void describe(costs_ask_work *work, const money_costs_person_set *said) {
 }
 
 static bool already(const costs_ask_work *work, const money_costs_person_set *said) {
-    bool covered = costs_person_salaried(work->in->book, said->whom, said->since_day);
+    bool covered = costs_person_salaried(work->input->book, said->whom, said->since_day);
     return said->replaces == 0 && covered == (said->state == MONEY_COSTS_PERSON_IS_COVERED);
 }
 
 static void write_person(costs_ask_work *work, money_costs_person_set said) {
     said.fact = costs_ask_next(work);
-    said.person = work->in->person;
+    said.person = work->input->person;
     work->plan->person = said;
     work->plan->kind = MONEY_COSTS_PERSON_SET;
     work->plan->count = 1;
@@ -175,7 +175,7 @@ static void apply(costs_ask_work *work, money_costs_person_set said) {
         costs_ask_refuse(work, "replaces names no change of this person. Nothing changed.");
         return;
     }
-    if (!costs_ask_room(work, work->in->book->n_salaried, COSTS_SALARIED_CAP, 1)) return;
+    if (!costs_ask_room(work, work->input->book->n_salaried, COSTS_SALARIED_CAP, 1)) return;
     describe(work, &said);
     costs_ask_person_effect(work, &said);
     if (costs_ask_settle(work, newest_for(work, said.whom))) write_person(work, said);
@@ -189,5 +189,5 @@ void costs_ask_person(costs_ask_work *work) {
     if (said.whom == 0) return;
     (void)costs_ask_date(work, "from", &said.since_day);
     if (!read_monthly(work, &said) || !read_replaced(work, &said)) return;
-    if (!args_failing(work->in->reader)) apply(work, said);
+    if (!args_failing(work->input->reader)) apply(work, said);
 }

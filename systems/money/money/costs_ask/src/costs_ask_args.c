@@ -9,38 +9,38 @@
 bool costs_ask_known(costs_ask_work *work, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_KEEP_CONTROL, .before = "unknown argument: ",
                       .after = "."};
-    (void)args_known(work->in->reader, &keys);
-    return !args_failing(work->in->reader);
+    (void)args_known(work->input->reader, &keys);
+    return !args_failing(work->input->reader);
 }
 
 bool costs_ask_date(costs_ask_work *work, const char *name, int32_t *day) {
     args_field field = {.name = name, .missing = "from: required.",
                         .wrong = "from: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31."};
-    return argday_day_2000(work->in->reader, &field, day) == ARGS_GIVEN;
+    return argday_day_2000(work->input->reader, &field, day) == ARGS_GIVEN;
 }
 
 bool costs_ask_string(costs_ask_work *work, const char *name, core_str_t *value, const char *missing) {
     args_field field = {.name = name, .missing = missing, .wrong = "a text is wanted here."};
-    return args_string(work->in->reader, &field, value) == ARGS_GIVEN;
+    return args_string(work->input->reader, &field, value) == ARGS_GIVEN;
 }
 
 bool costs_ask_flag(costs_ask_work *work, const char *name) {
     args_field field = {.name = name, .wrong = "confirm, about, none and ends are true or false."};
     bool value = false;
-    return args_bool(work->in->reader, &field, &value) == ARGS_GIVEN && value;
+    return args_bool(work->input->reader, &field, &value) == ARGS_GIVEN && value;
 }
 
 bool costs_ask_hundredths(costs_ask_work *work, const char *name, int64_t high, int64_t *value) {
     args_field field = {.name = name, .wrong = "give a number from 0 with at most two decimals, within its limit.",
                         .high = high};
-    return argnum_euro_7(work->in->reader, &field, value) == ARGS_GIVEN;
+    return argnum_euro_7(work->input->reader, &field, value) == ARGS_GIVEN;
 }
 
 bool costs_ask_words(costs_ask_work *work, const char *name, uint32_t most, core_str_t *value) {
     args_field field = {.name = name, .wrong = "name and reason: plain text in one line, a name of 1 to 48 bytes, "
                                                "a reason of 1 to 200.",
                         .low = 1, .high = most};
-    return argtext_printable(work->in->reader, &field, value) == ARGS_GIVEN;
+    return argtext_printable(work->input->reader, &field, value) == ARGS_GIVEN;
 }
 
 static uint32_t day_bit(const char *word) {
@@ -54,23 +54,23 @@ static uint32_t day_bit(const char *word) {
 
 static uint8_t days_of(core_str_t value) {
     uint32_t days = 0;
-    size_t at = 0;
+    size_t offset = 0;
     if (costs_words_same(value, core_str_from_cstr("all"))) return MONEY_COSTS_WEEKDAYS_ALL;
-    while (at + 3 <= value.len) {
-        uint32_t bit = day_bit(value.ptr + at);
-        if (bit == 0 || (at + 3 < value.len && value.ptr[at + 3] != ',')) return 0;
+    while (offset + 3 <= value.len) {
+        uint32_t bit = day_bit(value.ptr + offset);
+        if (bit == 0 || (offset + 3 < value.len && value.ptr[offset + 3] != ',')) return 0;
         days |= bit;
-        at += 4;
+        offset += 4;
     }
-    return at >= value.len ? (uint8_t)(days & UINT8_MAX) : 0;
+    return offset >= value.len ? (uint8_t)(days & UINT8_MAX) : 0;
 }
 
 bool costs_ask_days(costs_ask_work *work, uint8_t *days) {
     core_str_t value = {0};
     *days = MONEY_COSTS_WEEKDAYS_ALL;
-    if (!costs_ask_string(work, "days", &value, NULL)) return !args_failing(work->in->reader);
+    if (!costs_ask_string(work, "days", &value, NULL)) return !args_failing(work->input->reader);
     *days = days_of(value);
     if (*days != 0) return true;
-    args_fail(work->in->reader, "days: all, or a list such as fri,sat.");
+    args_fail(work->input->reader, "days: all, or a list such as fri,sat.");
     return false;
 }

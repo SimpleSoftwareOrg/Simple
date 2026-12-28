@@ -326,12 +326,16 @@ static bool costs_broken(const money_answered_money *answered) {
     return answered->text_bytes == 0 || answered->outcome > MONEY_OUTCOME_REFUSED;
 }
 
+static bool unknown_tool(uint16_t tool) {
+    return tool >= 3 && tool != 11;
+}
+
 static bool broken(const vm_input *input) {
     const money_answered_money *answered = input->answered;
     uint16_t tool = answered->call.ticket.tool;
     if (answered->text_bytes != input->tail_bytes) return true;
     if (costs_tool(tool)) return costs_broken(answered);
-    if (tool >= 3 && tool != 11) return true;
+    if (unknown_tool(tool)) return true;
     if (answered->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) return false;
     if (answered->outcome == MONEY_OUTCOME_READ) {
         if (tool == 0) return !night_in(answered->night);
