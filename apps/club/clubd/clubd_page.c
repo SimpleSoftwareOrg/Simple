@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/club/clubd/club_emoji.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
@@ -308,6 +309,7 @@ static pageserve_read clubd_page_slowest(void *context) {
 static const pageserve_file clubd_page_files[] = {
     {.name = "club.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_script, .len = CLUBD_CLUB_SCRIPT_BYTES},
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style, .len = CLUBD_CLUB_STYLE_BYTES},
+    {.name = "emoji.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_emoji, .len = CLUBD_CLUB_EMOJI_BYTES},
 };
 
 const root_club_page clubd_app_page = {
