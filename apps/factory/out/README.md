@@ -5,7 +5,7 @@ HAProxy on the host and opens a Unix socket in a folder; the container gets that
 its loopback address to the socket. `hosts` in the same folder sends the listed names there.
 
 ```sh
-apps/factory/out/factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR]   # stays in the foreground
+apps/factory/out/factory-out --dir DIR --haproxy TREE [--program agy|claude] [--requests PER_HOUR] [--login FILE]   # stays in the foreground
 apps/factory/out/tests/out_test.sh TREE                                       # in a container without network; ends with "out_test: ok"
 ```
 
@@ -84,7 +84,17 @@ so they are printed only when they are on the list. Otherwise the line says `not
 has in mind: `printf 'POST NAME PATH' | sha256sum | head -c 16`, in capitals. `refused unread` is a connection that ended before a request could
 be read, with the sum of its greeting (`-`: none) and the reason; `no-valid-request` is one that HAProxy could not read.
 
+## The login stays outside: --login FILE
+
+For Claude Code only. FILE holds the one line of `claude setup-token` and can be read by its owner alone; otherwise there is no start. `box/claude-token`
+then holds a stand-in of the same form, the same text in every box, to be mounted at `/run/factory/claude-token`. HAProxy takes every `Authorization` and `x-api-key` header
+off a listed request and puts the real login in. So neither the agent nor a program that it builds can read the login; what they can still do is ask the
+listed path, as far as the hour's count goes. The login is in the environment of the HAProxy process, never in its arguments, its configuration, the log or a
+file, and that process writes no core file. A new login counts from the next start of the way out. Without `--login` nothing changes, and the stand-in is taken away.
+
+agy renews its login by itself and keeps it in a file of several tokens, so it still needs a copy inside.
+
 ## What it does not do
 
-It does not look into what is sent to a listed path. The agent holds a copy of its login and can use the listed methods itself. This is protection
+It does not look into what is sent to a listed path. An agent without `--login` holds a copy of its login; either way it can use the listed methods itself. This is protection
 against accidents and simple attempts, not a wall against an agent that wants to tell the model's provider something.
