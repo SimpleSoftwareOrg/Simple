@@ -391,7 +391,7 @@ static bool may_send_again(const char *advice) {
 }
 
 static bool text_may_be_out(const approval_words_case *item) {
-    return posting_content_out_of_post(item->content, item->post_id).out != POSTING_BOOK_OUT_NONE;
+    return posting_content_out_of_any(item->content, item->post_id).out != POSTING_BOOK_OUT_NONE;
 }
 
 static bool can_be_corrected(const posting_content_approval *found) {

@@ -61,7 +61,8 @@ static void t_an_answer_that_is_lost_or_not_there_yet(ctest_t *test) {
 }
 
 static void t_a_message_online_when_its_event_has_passed(ctest_t *test) {
-    static const char *const STORIES[] = {"leaTR", "leaOm", "lkOf", "lkfO", "lkDO", "lkOx", "lkxO", "leaOR"};
+    static const char *const STORIES[] = {"leaTR", "leaOm", "lkOf", "lkfO", "lkDO", "lkOx", "lkxO", "leaOR",
+                                          "lkO", "lOk", "lOkf", "lOkD", "lOkx", "xOV", "xVO"};
     follow_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "a_message_online_when_its_event_has_passed");
 }
 
