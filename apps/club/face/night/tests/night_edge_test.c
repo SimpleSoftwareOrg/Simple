@@ -278,7 +278,7 @@ static void t_rule_nine_over_shift_rules(ctest_t *test) {
     CHECK(test, edge_collect(edge_fill_rule_nine_shifts, NULL, &edge_shifts));
     CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
     json = night_kit_to_json(&edge_out);
-    CHECK(test, night_kit_json_has(json, "\"work\":[{\"heading\":\"You work\",\"text\":\"barman\\u000aSecond work\"}]"));
+    CHECK(test, night_kit_json_has(json, "\"work\":[{\"heading\":\"You work\",\"mine\":[{\"text\":\"barman\"},{\"text\":\"Second work\"}]}]"));
     CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"head_first\":[],\"head_more\":[{\"title\":\"NoShift\"}]"));
     CHECK(test, !night_kit_json_has(json, "\"title\":\"NoShift\",\"time_words\""));
 }

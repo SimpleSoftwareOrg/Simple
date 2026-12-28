@@ -51,22 +51,6 @@ void evening_put_masked_text(core_buf_t *out, core_str_t body, size_t limit) {
     }
 }
 
-void evening_put_two(core_buf_t *out, core_str_t first, const char *between, core_str_t second) {
-    core_str_t middle = core_str_from_cstr(between);
-    size_t used = core_buf_len(out);
-    size_t bytes = first.len + middle.len + second.len;
-    size_t edge = used > 0 ? 1u : 0u;
-    if (bytes == 0 || used + edge + bytes >= EVENING_JOINED_BYTES) return;
-    if (edge > 0) core_buf_put_char(out, '\n');
-    evening_put_masked_text(out, first, EVENING_JOINED_BYTES);
-    evening_put_masked_text(out, middle, EVENING_JOINED_BYTES);
-    evening_put_masked_text(out, second, EVENING_JOINED_BYTES);
-}
-
-void evening_put_line(core_buf_t *out, core_str_t body) {
-    evening_put_two(out, body, "", (core_str_t){0});
-}
-
 static bool evening_takes_place(evening_slot slot) {
     char digits[ROWS_DIGITS_BYTES];
     core_str_t state = evening_cell(slot, "state", digits);
@@ -129,14 +113,14 @@ static void evening_emit_state(const evening_work *work, evening_slot slot) {
 typedef struct evening_card_spec {
     const char *name;
     const char *unknown;
-    uint16_t shape;
-    uint8_t reserved[6];
+    const char *heading;
 } evening_card_spec;
 
-static void evening_emit_single_card(const evening_work *work, evening_slot slot, evening_card_spec spec) {
+static void evening_emit_words_card(const evening_work *work, evening_slot slot, evening_card_spec spec) {
     core_str_t text = evening_cell(slot, spec.name, work->first_digits);
     if (!evening_is_known(text, spec.unknown)) return;
-    rows_begin(work->builder, spec.shape);
+    rows_begin(work->builder, EVENING_SHAPE_WORDS);
+    rows_text_data(work->builder, EVENING_KEY_HEADING, core_str_from_cstr(spec.heading));
     rows_text_masked(work->builder, EVENING_KEY_TEXT, text, ROWS_MASK_SPACE);
 }
 
@@ -151,7 +135,7 @@ void evening_emit_one_event(const evening_work *work, evening_slot slot, uint32_
     else evening_emit_head_more(work, slot);
     evening_emit_state(work, slot);
     evening_emit_work(work, row_id);
-    evening_emit_single_card(work, slot, (evening_card_spec){"line_up", evening_no_line_up, EVENING_SHAPE_LINE_UP, {0}});
+    evening_emit_words_card(work, slot, (evening_card_spec){"line_up", evening_no_line_up, "Line-up"});
+    evening_emit_words_card(work, slot, (evening_card_spec){"beginning", evening_no_about, "About"});
     evening_emit_door(work, slot);
-    evening_emit_single_card(work, slot, (evening_card_spec){"beginning", evening_no_about, EVENING_SHAPE_ABOUT, {0}});
 }

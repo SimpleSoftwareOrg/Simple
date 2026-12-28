@@ -57,34 +57,33 @@ static bool evening_has_work(const evening_work *work, core_str_t event_id) {
     return false;
 }
 
-static void evening_collect_notes(const evening_work *work, evening_slot shift_slot, core_buf_t *out) {
+static void evening_emit_line(const evening_work *work, uint16_t shape, core_str_t text) {
+    if (text.len == 0) return;
+    rows_begin(work->builder, shape);
+    rows_text_data(work->builder, EVENING_KEY_TEXT, text);
+}
+
+static void evening_emit_notes(const evening_work *work, evening_slot shift_slot) {
     rows_data notes;
     rows_place note_place = {0};
     if (!evening_open_inner(shift_slot, &evening_shift_note_table, &notes)) return;
     for (uint32_t index = 0; index < EVENING_OTHER_ROWS_MAX && rows_data_next(&notes, &note_place); index++) {
-        evening_put_line(out, evening_cell((evening_slot){&notes, note_place}, "text", work->first_digits));
+        evening_emit_line(work, EVENING_SHAPE_WORK_LINE, evening_cell((evening_slot){&notes, note_place}, "text", work->first_digits));
     }
 }
 
-static void evening_emit_work_lines(const evening_work *work, core_str_t event_id) {
-    core_buf_t out;
+void evening_emit_work(const evening_work *work, core_str_t event_id) {
     rows_place place = {0};
-    if (!core_buf_init(&out, work->room, EVENING_JOINED_BYTES)) return;
+    if (!evening_has_work(work, event_id)) return;
+    rows_begin(work->builder, EVENING_SHAPE_WORK);
+    rows_text_data(work->builder, EVENING_KEY_HEADING, core_str_from_cstr("You work"));
     for (uint32_t index = 0; index < EVENING_SHIFT_ROWS_MAX && rows_data_next(work->ask->shift_data, &place); index++) {
         evening_slot slot = {work->ask->shift_data, place};
         if (!evening_bit(work->ask->shift_here_bits, index)) continue;
         if (!core_str_eq(evening_cell(slot, "event", work->first_digits), event_id)) continue;
-        evening_put_line(&out, evening_strip_work(evening_cell(slot, "work_words", work->first_digits)));
-        evening_collect_notes(work, slot, &out);
+        evening_emit_line(work, EVENING_SHAPE_WORK_LINE, evening_strip_work(evening_cell(slot, "work_words", work->first_digits)));
+        evening_emit_notes(work, slot);
     }
-    if (core_buf_len(&out) > 0) rows_text_data(work->builder, EVENING_KEY_TEXT, core_buf_str(&out));
-}
-
-void evening_emit_work(const evening_work *work, core_str_t event_id) {
-    if (!evening_has_work(work, event_id)) return;
-    rows_begin(work->builder, EVENING_SHAPE_WORK);
-    rows_text_data(work->builder, EVENING_KEY_HEADING, core_str_from_cstr("You work"));
-    evening_emit_work_lines(work, event_id);
 }
 
 static bool evening_ticket_seen(const evening_work *work, const rows_data *tickets, uint64_t bits, core_str_t row_id) {
@@ -111,13 +110,15 @@ static bool evening_has_ticket(const evening_work *work, evening_slot event_slot
     return false;
 }
 
-static void evening_put_ticket(const evening_work *work, evening_slot slot, core_buf_t *out) {
+static void evening_emit_ticket(const evening_work *work, evening_slot slot) {
+    if (!evening_ticket_has_words(work, slot)) return;
     core_str_t name = evening_cell(slot, "name", work->first_digits);
-    core_str_t price = evening_cell(slot, "price_words", work->second_digits);
-    evening_put_two(out, name, name.len > 0 && price.len > 0 ? ", " : "", price);
+    rows_begin(work->builder, EVENING_SHAPE_TICKET);
+    rows_text_data(work->builder, EVENING_KEY_NAME, name.len > 0 ? name : core_str_from_cstr("Entry"));
+    rows_text_data(work->builder, EVENING_KEY_PRICE, evening_cell(slot, "price_words", work->second_digits));
 }
 
-static void evening_collect_tickets(const evening_work *work, evening_slot event_slot, core_buf_t *out) {
+static void evening_emit_tickets(const evening_work *work, evening_slot event_slot) {
     rows_data tickets;
     rows_place place = {0};
     uint64_t seen = 0;
@@ -127,18 +128,23 @@ static void evening_collect_tickets(const evening_work *work, evening_slot event
         core_str_t row_id = evening_cell(slot, "id", work->first_digits);
         if (row_id.len == 0 || evening_ticket_seen(work, &tickets, seen, row_id)) continue;
         seen = evening_with_bit(seen, index);
-        evening_put_ticket(work, slot, out);
+        evening_emit_ticket(work, slot);
     }
 }
 
-void evening_emit_door(const evening_work *work, evening_slot slot) {
+static void evening_emit_dress(const evening_work *work, core_str_t dress) {
     core_buf_t out;
+    if (!evening_is_known(dress, evening_no_dress) || !core_buf_init(&out, work->room, EVENING_JOINED_BYTES)) return;
+    evening_put_masked_text(&out, core_str_from_cstr(evening_dress_prefix), EVENING_JOINED_BYTES);
+    evening_put_masked_text(&out, dress, EVENING_JOINED_BYTES);
+    evening_emit_line(work, EVENING_SHAPE_DRESS, core_buf_str(&out));
+}
+
+void evening_emit_door(const evening_work *work, evening_slot slot) {
     core_str_t dress = evening_cell(slot, "dress", work->first_digits);
-    bool has_dress = evening_is_known(dress, evening_no_dress);
-    if (!evening_has_ticket(work, slot) && !has_dress) return;
-    if (!core_buf_init(&out, work->room, EVENING_JOINED_BYTES)) return;
-    evening_collect_tickets(work, slot, &out);
-    if (has_dress) evening_put_two(&out, core_str_from_cstr(evening_dress_prefix), "", evening_cell(slot, "dress", work->first_digits));
+    if (!evening_has_ticket(work, slot) && !evening_is_known(dress, evening_no_dress)) return;
     rows_begin(work->builder, EVENING_SHAPE_DOOR);
-    rows_text_data(work->builder, EVENING_KEY_TEXT, core_buf_str(&out));
+    rows_text_data(work->builder, EVENING_KEY_HEADING, core_str_from_cstr("At the door"));
+    evening_emit_tickets(work, slot);
+    evening_emit_dress(work, evening_cell(slot, "dress", work->first_digits));
 }

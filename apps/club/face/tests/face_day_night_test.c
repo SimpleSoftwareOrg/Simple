@@ -179,8 +179,8 @@ static void t_dress_alone_stands_at_the_door(ctest_t *test) {
     kit->stage->content.entries[kit->stage->content.n_entries - 1u].has_tickets = 0;
     kit->stage->content.entries[kit->stage->content.n_entries - 1u].tickets_count = 0;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("\"door\":[{\"text\":\"Dress: dark coat\"}]"));
-    CHECK(test, face_day_kit_says("\"line_up\":[]") && face_day_kit_says("\"about\":[]"));
+    CHECK(test, face_day_kit_says("\"tickets\":[],\"dress\":[{\"text\":\"Dress: dark coat\"}]"));
+    CHECK(test, face_day_kit_says("\"words\":[]"));
 }
 
 CTEST_SUITE("face_day_night", {"dress_alone_stands_at_the_door", t_dress_alone_stands_at_the_door},
