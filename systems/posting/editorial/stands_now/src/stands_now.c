@@ -148,16 +148,11 @@ static void stands_now_put_planned(posting_view_buf *buf, const stands_now_ask *
     if (ask->for_schedule) posting_view_buf_cstr(buf, STANDS_KEY_UNKNOWN);
 }
 
-static bool stands_now_yes_is_being_given(const goes_out_facts *facts, const goes_out_plan *plan) {
-    const uint32_t slot = posting_book_find_post(facts->content->posts, plan->post_id);
-    return slot < POSTING_CONTENT_POSTS_CAP && facts->content->posts[slot].has_approval == 0u;
-}
-
 static goes_out_why stands_now_why_of_change(const goes_out_facts *facts, const stands_now_ask *ask,
                                              const stands_now_answer *answer) {
     const goes_out_why open = goes_out_when_open(facts, ask->plan);
     if (stands_now_waits_bit(answer->why) == APPROVAL_WORDS_WAITS_NOT || open == GOES_OUT_BY_ITSELF) return answer->why;
-    return open == GOES_OUT_NO_YES && stands_now_yes_is_being_given(facts, ask->plan) ? answer->why : open;
+    return open == GOES_OUT_NO_YES && ask->is_new_yes ? answer->why : open;
 }
 
 static void stands_now_put_held_change(posting_view_buf *buf, goes_out_why why) {
@@ -327,7 +322,7 @@ stands_now_outcome stands_now_write_with(posting_view_buf *buf, const goes_out_f
     if (buf == NULL || format == NULL) return STANDS_NOW_NONE;
     if (buf->overflow) return STANDS_NOW_NO_ROOM;
     ask = (stands_now_ask){.facts = facts, .plan = plan, .for_schedule = format->for_schedule,
-                           .is_change = format->is_change};
+                           .is_change = format->is_change, .is_new_yes = format->is_new_yes};
     mark = buf->used;
     result = stands_now_answer_of(buf, &ask, &answer);
     if (result != STANDS_NOW_WRITTEN) return result;
@@ -351,6 +346,7 @@ stands_now_outcome stands_now_put_change(posting_view_buf *buf, const goes_out_f
                                          const goes_out_plan *plan, stands_now_place place) {
     const stands_now_format format = {.prefix = place == STANDS_NOW_WHERE ? " as_things_stand="
                                                 : place == STANDS_NOW_SHOW ? "as things stand: " : "; as things stand, ",
-                                      .end = place == STANDS_NOW_SHOW ? "\n" : "", .is_change = true};
+                                      .end = place == STANDS_NOW_SHOW ? "\n" : "", .is_change = true,
+                                      .is_new_yes = place == STANDS_NOW_APPROVED};
     return stands_now_write_with(buf, facts, plan, &format);
 }

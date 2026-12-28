@@ -25,7 +25,8 @@ typedef struct stands_now_format {
     const char *end;
     bool for_schedule;
     bool is_change;
-    uint8_t reserved[6];
+    bool is_new_yes;
+    uint8_t reserved[5];
 } stands_now_format;
 
 typedef struct stands_now_ask {
@@ -34,7 +35,8 @@ typedef struct stands_now_ask {
     bool for_schedule;
     bool allow_own_pub;
     bool is_change;
-    uint8_t reserved[5];
+    bool is_new_yes;
+    uint8_t reserved[4];
 } stands_now_ask;
 
 typedef struct stands_now_answer {
