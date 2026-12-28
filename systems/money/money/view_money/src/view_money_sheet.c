@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
@@ -181,6 +182,18 @@ static void put_notes(rows *builder, const income_night *night) {
     }
 }
 
+static void put_more(rows *builder, const view_money_sheet_read *read) {
+    static const char thing[] = "money_night:";
+    char link[sizeof thing + WORDS_DATE_BYTES];
+    size_t length = sizeof thing - 1u;
+    if (!read->lead) return;
+    memcpy(link, thing, length);
+    length += words_date_text(read->night, link + length, WORDS_DATE_BYTES);
+    rows_begin(builder, VIEW_MONEY_SHEET_ROW_MORE);
+    rows_text(builder, VIEW_MONEY_SHEET_KEY_ID, (core_str_t){link + sizeof thing - 1u, length - (sizeof thing - 1u)});
+    rows_text(builder, VIEW_MONEY_SHEET_KEY_OPEN, (core_str_t){link, length});
+}
+
 static void fill_income(rows *builder, const void *subject) {
     const view_money_sheet_read *read = subject;
     income_night night = {.read = read,
@@ -194,6 +207,7 @@ static void fill_income(rows *builder, const void *subject) {
     if (from_receipts(&night)) put_paid(builder, &night);
     put_tips(builder, &night);
     put_notes(builder, &night);
+    put_more(builder, read);
 }
 
 bool view_money_sheet_night_collect(const view_money_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {

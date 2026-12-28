@@ -2,11 +2,46 @@
 
 #include <string.h>
 
+#include "systems/trade/mix/mix_attend/mix_attend.h"
+#include "systems/trade/mix/mix_scheme/mix_scheme.h"
+#include "systems/trade/mix/mix_views/tests/mix_views_bench.h"
+
+enum { STAGE_DRINKS = 101, STAGE_FOOD = 102, STAGE_DOOR = 103, STAGE_LAGER = 501, STAGE_RUM = 502, STAGE_ENTRY = 503 };
+
+static const mix_kit_line stage_bar[] = {{"1001", 40000, 180000, 0}, {"1002", 10000, 90000, 0}};
+static const mix_kit_line stage_door[] = {{"2001", 60000, 90000, 0}, {"2002", 25000, 50550, 0}};
+
 static uint32_t stage_asked;
+static const mix_sales_book *stage_book;
+static mix_attend_book stage_entries;
+static mix_scheme_book stage_schemes;
+
+static void stage_menu(void) {
+    stage_book = kit_reset();
+    kit_category(STAGE_DRINKS, "Beer");
+    kit_category(STAGE_FOOD, "Spirits");
+    kit_category(STAGE_DOOR, "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4");
+    kit_item("1001", STAGE_LAGER, STAGE_DRINKS);
+    kit_item("1002", STAGE_RUM, STAGE_FOOD);
+    kit_item("2001", STAGE_ENTRY, STAGE_DOOR);
+    kit_item("2002", STAGE_ENTRY + 1, STAGE_DOOR);
+    kit_item_name(STAGE_LAGER, "Lager");
+    kit_item_name(STAGE_RUM, "Rum");
+    kit_item_name(STAGE_ENTRY, "Entry");
+    kit_item_name(STAGE_ENTRY + 1, "Entry late");
+}
+
+static void stage_sell(uint32_t receipt, uint8_t cash_register, const mix_kit_line *lines) {
+    views_sell(&(views_receipt){.receipt = receipt, .night = SHEET_KIT_NIGHT, .minutes_after_noon = 660, .reg = cash_register,
+                                .status = MIX_STATUS_NORMAL, .count = 2, .lines = lines});
+}
 
 void face_money_stage_begin(void) {
     static const sheet_kit_money evening = {.bar = 290500, .door = 140550, .cash = 142250, .card = 310000, .tip = 21200};
     stage_asked = 0;
+    stage_menu();
+    stage_sell(1, MIX_REG_BAR, stage_bar);
+    stage_sell(2, MIX_REG_DOOR, stage_door);
     sheet_kit_reset();
     (void)sheet_kit_night(SHEET_KIT_NIGHT, MONEY_SOURCE_RECEIPTS, &evening);
     sheet_kit_taken_up_to(SHEET_KIT_NIGHT);
@@ -19,7 +54,10 @@ uint32_t face_money_stage_asked(void) {
 
 const void *face_money_stage_state(void *context, const char *name, size_t bytes) {
     (void)context;
-    if (strncmp(name, "money.", 6) == 0) stage_asked++;
+    if (strncmp(name, "money.", 6) == 0 || strncmp(name, "mix.", 4) == 0) stage_asked++;
+    if (strcmp(name, "mix.book") == 0 && bytes == sizeof(mix_sales_book)) return stage_book;
+    if (strcmp(name, "mix.entries") == 0 && bytes == sizeof(mix_attend_book)) return &stage_entries;
+    if (strcmp(name, "mix.schemes") == 0 && bytes == sizeof(mix_scheme_book)) return &stage_schemes;
     if (strcmp(name, "money.sales_shared") == 0 && bytes == sizeof(money_sales_shared_sales)) return sheet_kit_sales();
     if (strcmp(name, "money.bank") == 0 && bytes == sizeof(money_bank_bank)) return sheet_kit_bank();
     return NULL;

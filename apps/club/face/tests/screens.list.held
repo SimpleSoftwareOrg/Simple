@@ -52,3 +52,8 @@ page posting 81 posts
 page posting 82 post
 block money 41 night_money
 source money 41 money.night
+block money 42 night_bar
+source money 42 money.night_bar
+block money 43 night_door
+source money 43 money.night_door
+page money 41 money_night

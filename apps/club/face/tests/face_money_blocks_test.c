@@ -39,6 +39,23 @@ static void t_somebody_who_is_no_owner_sees_no_money(ctest_t *test) {
     CHECK_EQ_U64(test, face_money_stage_asked(), 0);
 }
 
+static void t_the_cards_of_what_was_sold_are_drawn(ctest_t *test) {
+    static const char *const bar[] = {"What the bar sold", "Best sellers", "Lager", "40 sold", "Together"};
+    for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
+        face_day_kit *kit = money_kit(MAY_IS_ACTIVE | MAY_IS_OWNER, face_day_kit_widths[width]);
+        face_day_kit_block(kit, "night_bar");
+        CHECK(test, face_day_kit_bound(kit));
+        face_day_kit_block(kit, "night_door");
+        if (!face_day_kit_bound(kit)) return;
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        for (size_t index = 0; index < sizeof bar / sizeof bar[0]; index++) {
+            CHECK_EQ_STR(test, face_day_kit_says(bar[index]) ? "" : bar[index], "");
+        }
+    }
+}
+
+static bool collected_leads;
+
 static bool collected(const face_look *look, bool owner, bool viewer, face_day_answer *answer) {
     static unsigned char place[ROWS_TAIL_MAX];
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[MONEY_ARENA_BYTES];
@@ -46,7 +63,7 @@ static bool collected(const face_look *look, bool owner, bool viewer, face_day_a
     core_arena_t arena;
     const json_value_t *arguments = NULL;
     const face_day_from from = {.state = face_money_stage_state, .scratch = &scratch};
-    face_day_ask ask = {.look = look, .owner = owner, .viewer = viewer, .now_utc = 1800000000};
+    face_day_ask ask = {.look = look, .owner = owner, .viewer = viewer, .lead = collected_leads, .now_utc = 1800000000};
     if (!core_arena_init(&arena, bytes, sizeof bytes)) return false;
     if (json_parse(&arena, core_str_from_cstr("{\"night\":\"2027-01-16\"}"), NULL, &arguments, NULL) != JSON_OK) return false;
     ask.arguments = arguments;
@@ -78,7 +95,42 @@ static void t_the_look_only_login_gets_the_income(ctest_t *test) {
     CHECK_EQ_U64(test, face_money_stage_asked(), 2);
 }
 
-CTEST_SUITE("face_money_blocks", {"the_block_is_drawn_wide_and_narrow", t_the_block_is_drawn_wide_and_narrow},
+static void t_what_was_sold_is_read_for_an_owner_alone(ctest_t *test) {
+    static const face_look *const looks[] = {&club_look_money_night_bar, &club_look_money_night_door};
+    face_day_answer answer;
+    for (size_t index = 0; index < sizeof looks / sizeof looks[0]; index++) {
+        face_money_stage_begin();
+        CHECK(test, !collected(looks[index], false, false, &answer));
+        CHECK_EQ_U64(test, answer.bytes, 0);
+        CHECK(test, !collected(looks[index], true, true, &answer));
+        CHECK_EQ_U64(test, answer.bytes, 0);
+        CHECK_EQ_U64(test, face_money_stage_asked(), 0);
+        CHECK(test, collected(looks[index], true, false, &answer));
+        CHECK(test, holds(&answer, "Together"));
+        CHECK(test, face_money_stage_asked() > 0);
+    }
+}
+
+static void t_the_way_to_the_money_page_is_in_the_data_of_an_owner(ctest_t *test) {
+    face_day_answer answer;
+    face_money_stage_begin();
+    CHECK(test, collected(&club_look_money_night, true, false, &answer));
+    CHECK(test, !holds(&answer, "money_night:"));
+    collected_leads = true;
+    CHECK(test, collected(&club_look_money_night, true, false, &answer));
+    CHECK(test, holds(&answer, "money_night:2027-01-16"));
+    CHECK(test, collected(&club_look_money_night, true, true, &answer));
+    CHECK(test, holds(&answer, "All receipts are in.") && !holds(&answer, "money_night"));
+    CHECK(test, !collected(&club_look_money_night, false, false, &answer));
+    CHECK_EQ_U64(test, answer.bytes, 0);
+    collected_leads = false;
+}
+
+CTEST_SUITE("face_money_blocks", {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
+             t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
+            {"what_was_sold_is_read_for_an_owner_alone", t_what_was_sold_is_read_for_an_owner_alone},
+            {"the_cards_of_what_was_sold_are_drawn", t_the_cards_of_what_was_sold_are_drawn},
+            {"the_block_is_drawn_wide_and_narrow", t_the_block_is_drawn_wide_and_narrow},
             {"somebody_who_is_no_owner_sees_no_money", t_somebody_who_is_no_owner_sees_no_money},
             {"the_read_is_refused_before_a_state_is_read", t_the_read_is_refused_before_a_state_is_read},
             {"the_look_only_login_gets_the_income", t_the_look_only_login_gets_the_income})

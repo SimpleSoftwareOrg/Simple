@@ -24,7 +24,15 @@ static void t_a_final_night_says_what_came_in_and_from_where(ctest_t *test) {
                  "\"paid\":[{\"text\":\"Paid in cash 1,422.50\xC2\xA0\xE2\x82\xAC, by card 3,100.00\xC2\xA0\xE2\x82\xAC, tips at the till included\"}],"
                  "\"tips\":[{\"name\":\"Tips at the till\",\"amount\":\"212.00\xC2\xA0\xE2\x82\xAC\"},"
                  "{\"name\":\"Tips on the card terminal\",\"amount\":\"48.00\xC2\xA0\xE2\x82\xAC\"}],"
-                 "\"notes\":[{\"text\":\"For the staff, not in the income.\"}]}");
+                 "\"notes\":[{\"text\":\"For the staff, not in the income.\"}],\"more\":[]}");
+}
+
+static void t_the_way_to_the_money_page_stands_only_when_asked_for(ctest_t *test) {
+    sheet_kit_reset();
+    view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
+    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"more\":[]}"));
+    read.lead = true;
+    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"more\":[{\"id\":\"2027-01-16\",\"open\":\"money_night:2027-01-16\"}]}"));
 }
 
 static void t_a_running_night_says_so_and_counts_what_is_open(ctest_t *test) {
@@ -257,6 +265,7 @@ static void t_a_final_night_without_cash_shows_the_nought(ctest_t *test) {
 }
 
 CTEST_SUITE("view_money_sheet",
+            {"the_way_to_the_money_page_stands_only_when_asked_for", t_the_way_to_the_money_page_stands_only_when_asked_for},
             {"a_final_night_says_what_came_in_and_from_where", t_a_final_night_says_what_came_in_and_from_where},
             {"a_running_night_says_so_and_counts_what_is_open", t_a_running_night_says_so_and_counts_what_is_open},
             {"an_open_receipt_without_a_payment_shows_no_nought", t_an_open_receipt_without_a_payment_shows_no_nought},

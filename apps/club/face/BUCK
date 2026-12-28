@@ -69,6 +69,8 @@ c_library(
     ],
     headers = ["looks.h"],
     deps = [
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
@@ -99,6 +101,8 @@ c_library(
         "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/view/face:face",
@@ -142,6 +146,8 @@ c_library(
     srcs = ["pages.c"],
     headers = ["pages.h"],
     deps = [
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_views:mix_views",
         "//apps/club/face/mine:mine",
         "//apps/club/face/night:night",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
@@ -287,7 +293,14 @@ c_library(
     name = "money_stage",
     srcs = ["tests/face_money_stage.c"],
     headers = ["tests/face_money_stage.h"],
-    exported_deps = ["//systems/money/money/view_money:sheet_kit"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        "//systems/money/money/view_money:sheet_kit",
+        "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_sales:kit",
+        "//systems/trade/mix/mix_scheme:mix_scheme",
+        "//systems/trade/mix/mix_views:bench",
+    ],
 )
 
 c_test(name = "face_money_blocks_test", srcs = ["tests/face_money_blocks_test.c"], deps = [":collect_day", ":day_kit", ":looks", ":money_stage"])

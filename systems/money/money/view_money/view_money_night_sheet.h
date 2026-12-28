@@ -15,7 +15,8 @@ typedef struct view_money_sheet_read {
     const money_bank_bank *bank;
     int64_t now_utc;
     int32_t night;
-    uint8_t reserved[4];
+    bool lead;
+    uint8_t reserved[3];
 } view_money_sheet_read;
 
 extern const rows_table view_money_sheet_night_table;

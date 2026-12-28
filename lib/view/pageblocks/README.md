@@ -98,6 +98,8 @@ program starts: the plan gives `part` instead of `bound`, and `document(context,
 
 A column of the kind link holds `<thing>:<id>` and names in the table the one thing it leads to. A button takes it: `_go` with `to`.
 
+- A button in rows that only leads (`_go`) sends nothing, so a table whose rows cannot all send their `id` takes it too. Any
+  other button there needs the `id` of its row and of each row around it.
 - `leads(context, ask, page)` says whether this person may open that page. It is asked **once for each page a block links to**, never for a row, in the
   look's own steps; when the page begins anew it is asked again. Without `leads` nothing is a link.
 - Open: the cell becomes the address of the page row with that `thing`, whose pattern has exactly one value.

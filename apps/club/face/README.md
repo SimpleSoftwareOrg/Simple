@@ -7,6 +7,7 @@ The pages of the club: what their blocks are built from.
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
 - `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
+  `/night/{night}/money` (the money of one night, for owners; the night page leads there from the income card),
   `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`,
   `/posts`, `/posts/{form}`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
   `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
@@ -194,3 +195,5 @@ Each read names the states it asks for. The server derives from it which systems
 It gets a block only when every read of the block is on its own list (`front_needs.viewer`). A read that is not found, or a source without a read, closes
 the block with its title and frame, and nothing of it is read. The rule covers reads, not columns: a card with a column of the class pay, or a figure pay
 can be worked out from, needs a second check of its columns.
+A block without a read passes; if it says something not meant for this login, it has to be closed by hand (today only `links`, which has its
+own check).

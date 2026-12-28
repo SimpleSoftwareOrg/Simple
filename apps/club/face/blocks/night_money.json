@@ -4,17 +4,18 @@
   "says": "What came in on one night, how it was paid, and the tips.",
   "family": "money",
   "need": ["owner"],
-  "pages": ["night"],
+  "pages": ["night", "money_night"],
   "needs_place": "night",
   "self_titled": false,
   "quiet": false,
+  "card": true,
   "icon": "info",
   "settings": [],
   "sources": [{"name": "money", "read": "money.night", "arguments": {"night": {"param": "night"}}, "rows": 1}],
-  "weight": [20, 2624, 35],
+  "weight": [25, 3200, 35],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/money/rows", "componentId": "night"}},
-    {"id": "night", "component": "Column", "children": ["total", "parts", "paid", "tips", "notes"]},
+    {"id": "night", "component": "Column", "children": ["total", "parts", "paid", "tips", "notes", "more"]},
     {"id": "total", "component": "Column", "children": {"path": "total", "componentId": "sum"}},
     {"id": "sum", "component": "Column", "children": ["sum_amount", "sum_words"]},
     {"id": "sum_amount", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "amount"}},
@@ -32,6 +33,9 @@
     {"id": "tip_name", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}},
     {"id": "tip_amount", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
     {"id": "notes", "component": "Column", "children": {"path": "notes", "componentId": "note"}},
-    {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}}
+    {"id": "note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+    {"id": "more", "component": "Column", "children": {"path": "more", "componentId": "lead_go"}},
+    {"id": "lead_go", "component": "Button", "variant": "borderless", "child": "lead_words", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+    {"id": "lead_words", "component": "Text", "text": "Bar and tickets"}
   ]
 }
