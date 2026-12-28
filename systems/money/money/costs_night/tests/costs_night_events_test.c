@@ -120,6 +120,56 @@ static void t_a_frozen_event_without_calendar_is_on_its_night(ctest_t *test) {
     CHECK_EQ_U64(test, kit_reckon(LATER)->n_rows, 0);
 }
 
+static int64_t whole_week(uint32_t line) {
+    int64_t sum = 0;
+    for (int32_t day = KIT_DAY - 1; day < KIT_DAY + 6; day++) sum += kit_row(kit_reckon(day), line)->cents;
+    return sum;
+}
+
+static void t_a_left_event_said_on_two_days_stands_on_one_night(ctest_t *test) {
+    uint32_t line = a_door_line();
+    kit_entry((kit_said){line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_REAL, 600});
+    kit_move(1, KIT_DAY + 1);
+    kit_entry((kit_said){line, KIT_DAY + 1, 1, 1, MONEY_COSTS_ENTRY_REAL, 70});
+    kit_drop(1);
+    CHECK_EQ_I64(test, whole_week(line), 670);
+    CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY + 1), line)->cents, 670);
+}
+
+static void t_a_left_event_with_an_entry_and_a_later_share_stands_on_one_night(ctest_t *test) {
+    uint32_t line = a_door_line();
+    kit_entry((kit_said){line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_REAL, 600});
+    kit_move(1, KIT_DAY + 1);
+    kit_bill((kit_said){line, KIT_DAY + 1, 1, 1, 0, 70});
+    kit_drop(1);
+    CHECK_EQ_I64(test, whole_week(line), 670);
+    CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY + 1), line)->cents, 670);
+}
+
+static void t_a_day_without_event_and_sales_counts_only_what_is_real(ctest_t *test) {
+    uint32_t line;
+    const costs_night *night;
+    kit_reset();
+    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    kit_rate(line, 500, 0);
+    CHECK_EQ_U64(test, kit_reckon(KIT_DAY)->n_rows, 0);
+    kit_entry((kit_said){line, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_ESTIMATED, 900});
+    night = kit_reckon(KIT_DAY);
+    CHECK_EQ_I64(test, night->cost_cents, 0);
+    CHECK(test, (kit_row(night, line)->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0);
+    kit_entry((kit_said){line, KIT_DAY, 0, 1, MONEY_COSTS_ENTRY_REAL, 250});
+    CHECK_EQ_I64(test, kit_reckon(KIT_DAY)->cost_cents, 250);
+}
+
+static void t_a_day_with_sales_and_no_event_is_a_night(ctest_t *test) {
+    uint32_t line;
+    kit_reset();
+    line = kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    kit_rate(line, 500, 0);
+    kit_sales(KIT_DAY, 0, 0, 0);
+    CHECK_EQ_I64(test, kit_reckon(KIT_DAY)->cost_cents, 500);
+}
+
 CTEST_SUITE("costs_night_events",
             {"a_moved_event_takes_its_entry_along", t_a_moved_event_takes_its_entry_along},
             {"a_moved_event_takes_its_share_along", t_a_moved_event_takes_its_share_along},
@@ -129,4 +179,10 @@ CTEST_SUITE("costs_night_events",
              t_a_cancelled_event_counts_what_is_real_and_no_estimate},
             {"a_cancelled_event_beside_a_live_one_brings_nothing", t_a_cancelled_event_beside_a_live_one_brings_nothing},
             {"an_entry_on_a_cancelled_event_beside_a_live_one", t_an_entry_on_a_cancelled_event_beside_a_live_one},
+            {"a_left_event_said_on_two_days_stands_on_one_night", t_a_left_event_said_on_two_days_stands_on_one_night},
+            {"a_left_event_with_an_entry_and_a_later_share_stands_on_one_night",
+             t_a_left_event_with_an_entry_and_a_later_share_stands_on_one_night},
+            {"a_day_without_event_and_sales_counts_only_what_is_real",
+             t_a_day_without_event_and_sales_counts_only_what_is_real},
+            {"a_day_with_sales_and_no_event_is_a_night", t_a_day_with_sales_and_no_event_is_a_night},
             {"a_frozen_event_without_calendar_is_on_its_night", t_a_frozen_event_without_calendar_is_on_its_night})
