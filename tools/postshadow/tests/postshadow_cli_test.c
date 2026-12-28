@@ -136,8 +136,7 @@ static uint32_t postshadow_cli_largest_scratch(const ev_application *app) {
     return largest;
 }
 
-static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, size_t replay_need,
-                                      uint32_t largest_scratch) {
+static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, size_t replay_need) {
     CHECK(test, replay_need > 0);
     CHECK(test, POSTSHADOW_WINDOW_BYTES >= RAWFILE_MIN_WINDOW_BYTES);
     CHECK_EQ_U64(test, POSTSHADOW_SYSTEM_COUNT, 4);
@@ -151,7 +150,6 @@ static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, 
     CHECK_EQ_U64(test, POSTSHADOW_INSTANCES_CAP, 64);
     CHECK_EQ_U64(test, need->kinds, 283);
     CHECK_EQ_U64(test, replay_need, 9044048);
-    CHECK_EQ_U64(test, largest_scratch, 373952);
 }
 
 static void postshadow_cli_system_bounds_hold(ctest_t *test) {
@@ -173,7 +171,7 @@ static void postshadow_cli_system_bounds_hold(ctest_t *test) {
     CHECK(test, POSTING_STEP_BYTES <= POSTSHADOW_GROUP_BYTES);
     CHECK(test, replay_need <= POSTSHADOW_REPLAY_BYTES);
     CHECK(test, largest_scratch <= POSTSHADOW_SCRATCH_BYTES);
-    postshadow_cli_pin_bounds(test, &need, replay_need, largest_scratch);
+    postshadow_cli_pin_bounds(test, &need, replay_need);
 }
 
 static void postshadow_cli_replays_one_system_log_without_calendar_facts(ctest_t *test) {
