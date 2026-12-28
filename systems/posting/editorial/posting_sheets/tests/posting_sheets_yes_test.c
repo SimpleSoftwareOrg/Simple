@@ -136,6 +136,8 @@ static void yes_sheets_test_who_only_looks_gets_no_person(ctest_t *test) {
     static const yes_sheets_case approved = {.yes_us = YES_SHEETS_MOMENT, .yes_person = YES_SHEETS_PERSON, .state = EDITORIAL_POST_APPROVED_STATE};
     posting_sheets_viewer viewer = posting_sheets_kit_viewer;
     yes_sheets_seed(test, &approved);
+    viewer.posts = posting_view_bench_posts();
+    viewer.goes.content = posting_view_bench_content();
     CHECK(test, yes_sheets_post_viewer(&yes_sheets_pair, POSTING_VIEW_SHOW_KIT_POST, &viewer));
     yes_sheets_check_cell(test, "person", "44");
     viewer.only_looks = true;
