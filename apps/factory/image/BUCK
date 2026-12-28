@@ -14,6 +14,8 @@ c_embed(name = "image_factory_downloads", src = "factory-downloads", symbol = "f
 
 c_embed(name = "image_factory_harvest", src = "factory-harvest", symbol = "factory_image_factory_harvest_bytes", max_bytes = 65536, nul = True, visibility = ["PUBLIC"])
 
+c_embed(name = "image_factory_life", src = "factory-life", symbol = "factory_image_factory_life_bytes", max_bytes = 65536)
+
 c_embed(name = "image_factory_log", src = "factory-log", symbol = "factory_image_factory_log_bytes", max_bytes = 65536)
 
 c_embed(name = "image_opencode_json", src = "opencode.json", symbol = "factory_image_opencode_json_bytes", max_bytes = 65536)
@@ -34,6 +36,8 @@ c_embed(name = "image_simple_unpack_compiler", src = "simple/unpack-compiler.sh"
 
 c_embed(name = "image_simple_keep_compiler", src = "simple/keep-compiler.sh", symbol = "factory_image_simple_keep_compiler_bytes", max_bytes = 65536)
 
+c_embed(name = "image_tests_life_test_sh", src = "tests/life_test.sh", symbol = "factory_image_tests_life_test_sh_bytes", max_bytes = 65536)
+
 c_embed(name = "image_tests_simple_test_sh", src = "tests/simple_test.sh", symbol = "factory_image_tests_simple_test_sh_bytes", max_bytes = 65536)
 
 c_embed(name = "image_tests_events_jsonl", src = "tests/events.jsonl", symbol = "factory_image_tests_events_jsonl_bytes", max_bytes = 65536)
@@ -48,12 +52,24 @@ c_embed(name = "image_tests_stub_claude_sh", src = "tests/stub_claude.sh", symbo
 
 c_embed(name = "image_tests_stub_opencode_sh", src = "tests/stub_opencode.sh", symbol = "factory_image_tests_stub_opencode_sh_bytes", max_bytes = 65536)
 
+c_embed(name = "image_tests_stub_way_py", src = "tests/stub_way.py", symbol = "factory_image_tests_stub_way_py_bytes", max_bytes = 65536)
+
 c_test(
     name = "image_words_test",
     srcs = ["tests/image_words_test.c"],
     deps = [
         ":image_factory_agent",
         "//lib/fmt/agentrow:agentrow",
+    ],
+)
+
+c_test(
+    name = "life_program_test",
+    srcs = ["tests/life_program_test.c"],
+    deps = [
+        ":image_factory_life",
+        ":image_tests_life_test_sh",
+        "//apps/factory/launch:scriptbox",
     ],
 )
 

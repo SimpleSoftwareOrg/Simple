@@ -66,7 +66,7 @@ and never taken out; a route that is not used any more goes to `retired` (`docs/
 line when `/usr/bin/docker` is missing or the image is not pulled, which is always the case inside the CI worker
 image.
 The real test also runs a small script in a container built from the policy (#297). It has a per-run clone mount and a
-planted fake key mounted read-only at `/run/factory/model.key`. The script exits 0 only when:
+planted fake stand-in for the key mounted read-only at `/run/factory/model.key`. The script exits 0 only when:
 
 - the user is not root;
 - neither `/var/run/docker.sock` nor `/run/docker.sock` exists;

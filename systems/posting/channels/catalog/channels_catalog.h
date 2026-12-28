@@ -11,6 +11,7 @@
 #include "systems/posting/channels/catalog/channels_keys.h"
 #include "systems/posting/channels/catalog/channels_notices.h"
 #include "systems/posting/channels/catalog/channels_picture.h"
+#include "systems/posting/channels/catalog/channels_switch.h"
 
 enum {
     CHANNELS_SCOPE = 2,
@@ -52,7 +53,7 @@ enum {
 };
 
 enum {
-    CHANNELS_ENTRIES = 38,
+    CHANNELS_ENTRIES = 39,
     CHANNELS_OWN_COUNT = 6,
     CHANNELS_WATCH_COUNT = 6,
     CHANNELS_LIBRARY_COUNT = 5,

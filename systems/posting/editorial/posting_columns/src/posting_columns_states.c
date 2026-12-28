@@ -33,7 +33,7 @@ static const face_state posting_columns_state_rows[] = {
 };
 
 static const char *const posting_columns_state_longs[] = {
-    "Waits for a yes",
+    "Needs a yes",
     "The event has changed, the text is old",
     "Approved, waits for the others of the week",
     "Planned",

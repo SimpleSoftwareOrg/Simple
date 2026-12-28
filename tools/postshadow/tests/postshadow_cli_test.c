@@ -149,9 +149,9 @@ static void postshadow_cli_pin_bounds(ctest_t *test, const evplan_counts *need, 
     CHECK_EQ_U64(test, POSTSHADOW_KINDS_CAP, 512);
     CHECK_EQ_U64(test, POSTSHADOW_REFS_CAP, 1024);
     CHECK_EQ_U64(test, POSTSHADOW_INSTANCES_CAP, 64);
-    CHECK_EQ_U64(test, need->kinds, 283);
+    CHECK_EQ_U64(test, need->kinds, 285);
     CHECK_EQ_U64(test, replay_need, 9044048);
-    CHECK_EQ_U64(test, largest_scratch, 372320);
+    CHECK_EQ_U64(test, largest_scratch, 373952);
 }
 
 static void postshadow_cli_system_bounds_hold(ctest_t *test) {

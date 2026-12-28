@@ -12,6 +12,7 @@ The other files hold one outcome class each:
 | `failed.jsonl` | an error with no known kind, exit 1 | failed, error |
 | `quota.jsonl` | a quota error, exit 1 | quota, quota |
 | `limit.jsonl` | a `provider.quota` usage limit error, exit 1 | quota, quota |
+| `rate_limit.jsonl` | the line OpenCode 2.2.0 printed after twelve answers 429 from a stand-in server (time and session replaced), exit 1 | quota, quota |
 | `auth.jsonl` | an auth error, exit 1 | crashed, auth |
 | `timeout.jsonl` | a tool, then the wall limit | timeout, wall |
 | `crashed.jsonl` | a cut line, exit 137 | crashed, exit (1 malformed line) |

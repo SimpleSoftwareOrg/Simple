@@ -125,8 +125,14 @@ static void t_seventeen_rows(ctest_t *test) {
     paging_both(test, 17u);
 }
 
-static void t_two_hundred_rows(ctest_t *test) {
-    paging_both(test, PAGING_MOST);
+static void t_two_hundred_waiting_rows(ctest_t *test) {
+    paging_seed(test, PAGING_MOST);
+    paging_walk(test, POSTING_TOOL_WAITING, "\npost ", PAGING_MOST);
+}
+
+static void t_two_hundred_alert_rows(ctest_t *test) {
+    paging_seed(test, PAGING_MOST);
+    paging_walk(test, POSTING_TOOL_ALERTS, " post_id=", PAGING_MOST);
 }
 
 static void t_waiting_starts_with_the_earliest_event(ctest_t *test) {
@@ -267,7 +273,8 @@ CTEST_SUITE("posting_view_paging",
             {"one_row", t_one_row},
             {"sixteen_rows", t_sixteen_rows},
             {"seventeen_rows", t_seventeen_rows},
-            {"two_hundred_rows", t_two_hundred_rows},
+            {"two_hundred_waiting_rows", t_two_hundred_waiting_rows},
+            {"two_hundred_alert_rows", t_two_hundred_alert_rows},
             {"waiting_starts_with_the_earliest_event", t_waiting_starts_with_the_earliest_event},
             {"alerts_start_with_the_earliest_event", t_alerts_start_with_the_earliest_event},
             {"upcoming_events_come_before_ended_ones", t_upcoming_events_come_before_ended_ones},

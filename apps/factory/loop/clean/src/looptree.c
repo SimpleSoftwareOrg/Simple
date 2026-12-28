@@ -168,10 +168,7 @@ loopworld_tree looptree_clear(looptree *tree, const loopworld_output *output, ui
     *bytes = 0;
     if (found != LOOPWORLD_PLAIN) return found;
     good = looptree_enter(tree, run, looptree_name);
-    while (good && tree->deep > 0) {
-        output->beat(output->context);
-        good = looptree_step(tree);
-    }
+    while (good && tree->deep > 0) good = looptree_step(tree);
     looptree_close(tree);
     (void)close(run);
     *bytes = tree->bytes;

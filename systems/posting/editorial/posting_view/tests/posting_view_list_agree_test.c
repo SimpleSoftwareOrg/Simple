@@ -80,7 +80,7 @@ static void beside_assert_denied_reason(ctest_t *test, const rows_data *data, ro
     core_str_t step_col = rows_data_text(data, place, core_str_from_cstr("step"), beside_step);
     core_str_t needs_col = rows_data_text(data, place, core_str_from_cstr("needs"), beside_needs);
     bool step_against = step_col.len > 0u && beside_parts.against_yes != POSTING_STEP_FOR_YES;
-    bool needs_says = needs_col.len > 0u && !core_str_eq(needs_col, core_str_from_cstr("Waits for a yes"));
+    bool needs_says = needs_col.len > 0u && !core_str_eq(needs_col, core_str_from_cstr("Needs a yes"));
     CHECK(test, core_str_eq(can, core_str_from_cstr("0")));
     if (require_reason) {
         CHECK(test, !core_str_eq(unread, core_str_from_cstr("0")) || step_against || needs_says);

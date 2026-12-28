@@ -22,6 +22,12 @@ typedef struct loopsys_pipe {
     bool spilled;
 } loopsys_pipe;
 
+typedef struct loopsys_beside {
+    pproc_t process;
+    bool at_work;
+    bool left;
+} loopsys_beside;
+
 typedef struct loopsys {
     loopworld world;
     char *const *environment;
@@ -30,6 +36,8 @@ typedef struct loopsys {
     posix_clock_t clock;
     pflock lock;
     pproc_t process;
+    loopsys_beside beside;
+    const char *own;
     loopsys_pipe out;
     loopsys_pipe err;
     int32_t here;
@@ -47,6 +55,8 @@ bool loopsys_open(loopsys *system, const char *home);
 void loopsys_close(loopsys *system);
 bool loopsys_lock(loopsys *system);
 void loopsys_catch_signals(void);
+bool loopsys_is_beside(int32_t count, char *const *words);
+int32_t loopsys_clear_here(loopsys *system, char *const *words);
 bool loopsys_run(void *context, const loopcommand *command, loopworld_answer *answer);
 
 #endif

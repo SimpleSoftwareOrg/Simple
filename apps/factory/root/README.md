@@ -74,7 +74,8 @@ Six local settings of the credentials file name what a run needs. Nothing is cop
 | Setting | Value | Without it |
 |---|---|---|
 | `FACTORY_AGENT_IMAGE` | the agent image, `<name>@sha256:<64 hex>` | a `busybox` placeholder writes a numbered line to stderr each second for ten minutes |
-| `FACTORY_MODEL_KEY_FILE` | the model key file, mode `0600` or narrower; mounted read-only | refused at start when an image is set |
+| `FACTORY_MODEL_KEY_FILE` | the model key file, mode `0600` or narrower; never mounted: the way out reads it | refused at start when an image is set |
+| `FACTORY_OPENCODE_OUT_DIR` | the folder whose `1` to `4` are each the `--dir` of a `factory-out --program opencode` | refused at start when an image is set and `FACTORY_ENGINE` is not `agy` |
 | `FACTORY_TOOLCHAINS` | the prefetched toolchain tree; mounted read-only | the run has no toolchains |
 | `FACTORY_SCAN_FILE` | the `factory-scan` of a folder made from `apps/factory/leaks`, for both engines; it looks for the model key or the login, and for every other known token, before anything is shown or published | refused at start when an image is set, also when `factory-scan`, `factory-said` or `leaks.toml` there is not that of this build |
 | `FACTORY_GH_CONFIG_DIR` | an existing `gh` configuration directory, given to `gh` as `GH_CONFIG_DIR`; never mounted into a container; a start is refused while its login file `hosts.yml` is open to the group or others, and the line names the `chmod` that closes it; its `HOME` is always `<--dir>/work/gh` | `<--dir>/work/gh` |
