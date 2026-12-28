@@ -261,3 +261,12 @@ void advice_check_stories(ctest_t *test, const char *const *stories, size_t coun
         advice_check_core_history(test, stories[index], ADVICE_PAIR_DELAY_S);
     }
 }
+
+void advice_run_followed_pairs(ctest_t *test, const char *start, const char *firsts) {
+    static const char SECONDS[] = "qmRHPVdUFwerSs~<";
+    advice_stats_reset();
+    advice_set_reporter(NULL);
+    advice_check_followed_slice(test, start, firsts, SECONDS);
+    posting_kit_true(test, advice_stats_get()->ways > 0u, __LINE__);
+    posting_kit_true(test, advice_stats_get()->calls > 0u, __LINE__);
+}

@@ -34,18 +34,23 @@ void failed_words_why(posting_view_buf *buf, const failed_words_case *item) {
 }
 
 static const lost_words_step FAILED_AGAIN = {
+    .sends = POSTING_SENDS,
     .action = "withdraw",
     .todo = "look at it with show, then withdraw it, call edit, approve it and schedule it again; or only withdraw it"};
 static const lost_words_step FAILED_AGAIN_SHOW = {
+    .sends = POSTING_SENDS,
     .action = "withdraw",
     .todo = "withdraw it, call edit, approve it and schedule it again; or only withdraw it"};
 static const lost_words_step FAILED_COMPOSE = {
+    .sends = POSTING_SENDS,
     .action = "withdraw", .todo = "withdraw it; to post it all the same, write it with compose"};
 static const lost_words_step FAILED_ONLINE = {
+    .sends = POSTING_SENDS,
     .action = "withdraw",
     .todo = "look at it with show, then withdraw it, which takes back the post that is online, call edit,"
             " approve it and schedule it again"};
 static const lost_words_step FAILED_ONLINE_SHOW = {
+    .sends = POSTING_SENDS,
     .action = "withdraw",
     .todo = "withdraw it, which takes back the post that is online, call edit, approve it and schedule it again"};
 

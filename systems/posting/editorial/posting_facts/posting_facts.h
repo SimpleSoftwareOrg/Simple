@@ -30,8 +30,6 @@
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
-enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
-
 typedef struct posting_facts_state posting_facts_state;
 
 typedef enum posting_approve_verdict {
@@ -177,5 +175,8 @@ bool posting_view_lacks_picture(const posting_view_facts *facts, const posts_ent
 bool posting_view_lacks_part(const posting_view_facts *facts, const posts_entry *entry);
 void posting_view_put_need(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry,
                            const posting_view_labels *labels);
+
+uint8_t posting_facts_send_gate(const posting_view_facts *facts, uint8_t channel);
+void posting_facts_mark_unread(posting_view_buf *buf, const posting_view_facts *facts, uint8_t channel);
 
 #endif

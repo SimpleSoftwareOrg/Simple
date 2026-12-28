@@ -34,10 +34,11 @@ void posting_lines_put_wait_ids(posting_view_buf *buf, const uint8_t pub_id[EDIT
     posting_view_buf_hex(buf, post_id, EDITORIAL_ID_BYTES);
 }
 
-void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo) {
+void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo, uint8_t sends) {
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     if (typed_number.len > 0u) posting_view_put_look_first(buf, typed_number, POSTING_LINES_LOOK_STEP);
     posting_view_buf_cstr(buf, todo);
+    posting_view_buf_put_shut(buf, sends);
 }
 
 void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint8_t post_id[EDITORIAL_ID_BYTES],

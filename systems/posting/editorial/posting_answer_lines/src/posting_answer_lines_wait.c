@@ -86,7 +86,8 @@ void posting_answer_lines_put_not_changed_words(posting_view_buf *buf, bool is_b
 }
 
 lost_words_step posting_answer_lines_quiet_step(void) {
-    return (lost_words_step){.action = "withdraw", .names_a_day = 1u, .todo = "withdraw it, or schedule it for a day that is not quiet"};
+    return (lost_words_step){.action = "withdraw", .names_a_day = 1u, .sends = POSTING_SENDS,
+                             .todo = "withdraw it, or schedule it for a day that is not quiet"};
 }
 
 lost_words_step posting_answer_lines_quiet_all_step(void) {
@@ -170,7 +171,8 @@ bool posting_answer_lines_state_too_late(const posts_entry *entry, bool can_corr
 }
 
 lost_words_step posting_answer_lines_missed_default(void) {
-    return (lost_words_step){.action = "schedule", .names_a_day = 1u, .todo = posting_alerts_advice(POSTING_ALERT_POST_MISSED)};
+    return (lost_words_step){.action = "schedule", .names_a_day = 1u, .sends = posting_alerts_advice_sends(POSTING_ALERT_POST_MISSED),
+                             .todo = posting_alerts_advice(POSTING_ALERT_POST_MISSED)};
 }
 
 uint8_t posting_answer_lines_entry_phase(const posting_content_state *content, const posts_entry *entry,

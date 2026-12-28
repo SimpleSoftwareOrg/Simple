@@ -26,6 +26,7 @@ c_library(
         "src/posting_content_internal.h",
     ],
     deps = [
+        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
@@ -97,6 +98,15 @@ c_library(
     ],
     exported_deps = [":posting_content"],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "posting_content_since_test",
+    srcs = ["tests/posting_content_since_test.c"],
+    deps = _TEST_DEPS + [
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_pictures:kit",
+    ],
 )
 
 c_test(

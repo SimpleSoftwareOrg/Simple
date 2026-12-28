@@ -83,6 +83,7 @@ static void put_left_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
     live_words_left_do(buf, &item);
+    posting_view_buf_put_shut(buf, live_words_left_sends(&item));
     posting_view_buf_mark_step(buf, live_words_left_mark(&item));
 }
 
@@ -159,6 +160,7 @@ static lost_words_step first_step(const posting_view_facts *facts, const posting
     if (step.pub_id == NULL) return step;
     step.action = "resolve";
     step.todo = "look whether the new text is online and call resolve; after that, change the post only if its text is still wrong";
+    step.sends = POSTING_SENDS;
     return step;
 }
 
@@ -224,11 +226,12 @@ static bool put_begun_step(posting_view_buf *buf, const posting_view_facts *fact
 static void note_rule_all_quiet(const posting_view_facts *facts, const posts_entry *entry, lost_words_step *step) {
     lost_words_rule rule;
     if (posting_facts_fill_rule_state(facts, entry, &rule)) {
-        if (rule.all_quiet != 0u) (void)lost_words_rule_todo_of(&rule, &step->todo);
+        if (rule.all_quiet != 0u && lost_words_rule_todo_of(&rule, &step->todo)) step->sends = lost_words_rule_sends(&rule);
         return;
     }
     if (!posting_facts_all_days_quiet(facts, entry)) return;
     step->todo = posting_answer_lines_all_quiet_todo(step);
+    if (step->names_a_day != 0u) step->sends = 0u;
 }
 
 static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {

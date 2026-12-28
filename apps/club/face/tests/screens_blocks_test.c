@@ -104,7 +104,7 @@ static void t_every_sheet_is_in_its_normal_form(ctest_t *test) {
 static void t_each_page_laid_alone_has_its_own_blocks_in_order(ctest_t *test) {
     CHECK_EQ_STR(test, sbt_blocks_of("tonight"), "tonight my_shifts coming");
     CHECK_EQ_STR(test, sbt_blocks_of("nights"), "coming");
-    CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan");
+    CHECK_EQ_STR(test, sbt_blocks_of("night"), "night_plan night_money");
     CHECK_EQ_STR(test, sbt_blocks_of("shifts"), "my_shifts");
     CHECK_EQ_STR(test, sbt_blocks_of("menu"), "links");
     CHECK_EQ_STR(test, sbt_blocks_of("bar"), "till_changes categories");

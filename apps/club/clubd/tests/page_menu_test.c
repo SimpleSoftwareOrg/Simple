@@ -62,7 +62,7 @@ static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
 static void t_the_pages_of_an_owner_have_one_more_entry_when_wide(ctest_t *test) {
     CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "c71ec7fb572c6a66 afb041f16acddde5");
     CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "bc4398805623ee91 e18a4d991363c481");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "6a0d3d6698b17396 36d358c307b889b9");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "e5d00f6d2889d822 00dafce11773024d");
     CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "eaf500a2b38480e4 d377891ddb371b65");
 }
 

@@ -9,7 +9,8 @@ static const char STANDS_TOO_LONG[] =
 static const char STANDS_CHANGE_TOO_LONG[] =
     "nothing changes online: the new text is longer than this channel takes now; call `edit` with a shorter text, then `approve`";
 static const char STANDS_NOT_ALLOWED[] =
-    "nothing goes out: the club's rules do not allow a word or a price in this text now; call `edit` with another text, then `approve` and `schedule`";
+    "nothing goes out: the club's rules do not allow a word or a price in this text now; call `withdraw`, "
+    "then `edit` with another text, then `approve` and `schedule`";
 static const char STANDS_CHANGE_NOT_ALLOWED[] =
     "nothing changes online: the club's rules do not allow a word or a price in the new text now; call `edit` with another text, then `approve`";
 static const char STANDS_QUIET[] =

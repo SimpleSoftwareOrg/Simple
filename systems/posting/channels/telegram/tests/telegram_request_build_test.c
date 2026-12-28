@@ -101,6 +101,17 @@ static void t_edit_caption_builds_request_with_message_id(ctest_t *test) {
                     "{\"chat_id\":\"-1009998887776\",\"message_id\":43,\"caption\":\"Evening concert at 20:00\"}"));
 }
 
+static void t_edit_carries_no_picture(ctest_t *test) {
+    outcall_go event = tg_bench_make_go(CHANNELS_OP_EDIT, "43");
+    built_req res;
+    tg_bench_default_content(&test_content, test_text);
+    tg_bench_set_photo(&test_content, tg_fx_photo_url);
+    test_content.live_picture = 1u;
+    CHECK(test, build_and_fill(&test_content, &event, &res));
+    CHECK(test, !tg_bench_contains(res.body.ptr, res.body.len, "media.example.test"));
+    CHECK(test, !tg_bench_contains(res.path.ptr, res.path.len, "media.example.test"));
+}
+
 static void t_delete_builds_request_with_message_id(ctest_t *test) {
     outcall_go event = tg_bench_make_go(CHANNELS_OP_DELETE, "-1009998887776:42");
     built_req res;
@@ -140,6 +151,7 @@ CTEST_SUITE("telegram_request_build",
             {"send_photo_without_caption_omits_caption_field", t_send_photo_without_caption_omits_caption_field},
             {"edit_text_builds_request_with_message_id", t_edit_text_builds_request_with_message_id},
             {"edit_caption_builds_request_with_message_id", t_edit_caption_builds_request_with_message_id},
+            {"edit_carries_no_picture", t_edit_carries_no_picture},
             {"delete_builds_request_with_message_id", t_delete_builds_request_with_message_id},
             {"json_escaping_handles_quotes_backslashes_controls_and_cyrillic",
              t_json_escaping_handles_quotes_backslashes_controls_and_cyrillic},

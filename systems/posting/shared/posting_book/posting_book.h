@@ -16,6 +16,7 @@ enum {
     POSTING_BOOK_AROUND_BYTES = 16,
     POSTING_BOOK_LANG_BYTES = 2,
     POSTING_BOOK_IMAGES_BYTES = 128,
+    POSTING_BOOK_PICTURE_SETS = 4,
     POSTING_BOOK_TEXT_MAX = 8192,
     POSTING_BOOK_REMOTE_ID_MAX = 128,
     POSTING_BOOK_LIVE_KEPT = 2,
@@ -101,6 +102,11 @@ typedef struct posting_book_kept_hash {
     uint8_t reserved[7];
 } posting_book_kept_hash;
 
+typedef struct posting_book_picture_set {
+    uint64_t mark;
+    int64_t since_utc;
+} posting_book_picture_set;
+
 typedef struct posting_book_post {
     uint8_t post_id[POSTING_BOOK_ID_BYTES];
     uint8_t event_id[POSTING_BOOK_ID_BYTES];
@@ -109,6 +115,9 @@ typedef struct posting_book_post {
     uint64_t order;
     int64_t event_start_utc;
     int64_t due_utc;
+    int64_t pictures_utc;
+    int64_t picture_since_utc;
+    posting_book_picture_set picture_sets[POSTING_BOOK_PICTURE_SETS];
     uint32_t revision;
     uint16_t text_bytes;
     uint8_t channel;
@@ -197,6 +206,8 @@ typedef struct posting_book_pub {
     char remote_id[POSTING_BOOK_REMOTE_ID_MAX];
     posting_book_sent sent;
 } posting_book_pub;
+
+bool posting_book_is_looked_for(uint8_t pub_state, uint8_t mode);
 
 typedef struct posting_book_answer {
     const posting_book_pub *pub;
