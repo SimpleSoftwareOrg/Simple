@@ -29,6 +29,7 @@ static void advice_pairs_run(ctest_t *test, const char *start, size_t first_idx,
     }
     CHECK(test, advice_stats_get()->histories >= 1u);
     advice_set_reporter(NULL);
+    advice_case_done(test, ADVICE_PROGRAM_PAIRS);
 }
 
 static void advice_weekly_start(ctest_t *test, const char *start) {
@@ -42,6 +43,7 @@ static void advice_weekly_start(ctest_t *test, const char *start) {
     }
     CHECK(test, advice_stats_get()->histories >= 1u);
     advice_set_reporter(NULL);
+    advice_case_done(test, ADVICE_PROGRAM_PAIRS);
 }
 
 static void t_advice_pairs_plain_head(ctest_t *test) { advice_pairs_run(test, "", 0u, 1u); }

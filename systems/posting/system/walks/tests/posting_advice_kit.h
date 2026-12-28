@@ -93,7 +93,9 @@ typedef struct advice_context {
     char history[ADVICE_MAX_HISTORY];
     uint32_t delay_s;
     uint8_t setup;
-    uint8_t reserved[3];
+    uint8_t step;
+    uint8_t reason;
+    uint8_t reserved;
     uint16_t tool;
     uint16_t compose_seq;
 } advice_context;
@@ -113,6 +115,18 @@ bool advice_split_ways(const char *sentence, advice_way *ways, size_t *out_count
 bool advice_parse_way(const char *way_text, const char *row_text, advice_way *out_way);
 bool advice_replay(ctest_t *test, const advice_context *context);
 bool advice_run_step(ctest_t *test, advice_context *context, const advice_step *step);
+uint8_t advice_last_reason(void);
+void advice_remember_finding(const advice_context *context, uint8_t finding);
+void advice_case_done(ctest_t *test, uint8_t program);
+void advice_check_end(ctest_t *test, const advice_context *context, const advice_way *way);
+
+enum {
+    ADVICE_PROGRAM_EVERY = 0,
+    ADVICE_PROGRAM_PAIRS = 1,
+    ADVICE_PROGRAM_FULL_PAIRS = 2,
+    ADVICE_PROGRAM_TRIPLES = 3,
+    ADVICE_PROGRAM_COUNT = 4
+};
 void advice_emit_finding(ctest_t *test, const advice_context *context, uint8_t kind, const char *detail);
 void advice_bump_ways(void);
 void advice_bump_calls(void);

@@ -39,6 +39,12 @@ static void advice_full_slice(ctest_t *test, const advice_full_spec *spec) {
         CHECK_EQ_U64(test, advice_stats_get()->histories, 0u);
     }
     advice_set_reporter(NULL);
+    advice_case_done(test, ADVICE_PROGRAM_FULL_PAIRS);
+}
+
+static void advice_full_one(ctest_t *test, const char *start, size_t first_idx, bool expect_played) {
+    advice_full_spec spec = {.start = start, .first_idx = first_idx, .count = 1u, .expect_played = expect_played};
+    advice_full_slice(test, &spec);
 }
 
 static void advice_full_run(ctest_t *test, const char *start, size_t first_idx, bool expect_played) {
@@ -55,7 +61,8 @@ static void t_advice_full_h_5(ctest_t *test) { advice_full_run(test, "h", 10u, f
 static void t_advice_full_h_6(ctest_t *test) { advice_full_run(test, "h", 12u, true); }
 static void t_advice_full_h_7(ctest_t *test) { advice_full_run(test, "h", 14u, true); }
 
-static void t_advice_full_z_0(ctest_t *test) { advice_full_run(test, "Z", 0u, true); }
+static void t_advice_full_z_0(ctest_t *test) { advice_full_one(test, "Z", 0u, true); }
+static void t_advice_full_z_0_last(ctest_t *test) { advice_full_one(test, "Z", 1u, true); }
 static void t_advice_full_z_1(ctest_t *test) { advice_full_run(test, "Z", 2u, true); }
 static void t_advice_full_z_2(ctest_t *test) { advice_full_run(test, "Z", 4u, true); }
 static void t_advice_full_z_3(ctest_t *test) { advice_full_run(test, "Z", 6u, true); }
@@ -83,6 +90,7 @@ CTEST_SUITE("posting_advice_full_pairs",
             {"full_h_6", t_advice_full_h_6},
             {"full_h_7", t_advice_full_h_7},
             {"full_z_0", t_advice_full_z_0},
+            {"full_z_0_last", t_advice_full_z_0_last},
             {"full_z_1", t_advice_full_z_1},
             {"full_z_2", t_advice_full_z_2},
             {"full_z_3", t_advice_full_z_3},

@@ -84,6 +84,7 @@ bool advice_split_ways(const char *sentence, advice_way *ways, size_t *out_count
 void advice_emit_finding(ctest_t *test, const advice_context *context, uint8_t kind, const char *detail) {
     advice_counts.findings += 1u;
     advice_counts.unexpected += 1u;
+    advice_remember_finding(context, kind);
     if (advice_reporter != NULL) {
         advice_reporter(test, context, kind, detail);
         return;

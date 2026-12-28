@@ -448,7 +448,12 @@ c_test(
 
 c_library(
     name = "advice_kit",
-    srcs = ["tests/posting_advice_kit.c", "tests/posting_advice_kit_run.c", "tests/posting_advice_kit_stats.c"],
+    srcs = [
+        "tests/posting_advice_kit.c",
+        "tests/posting_advice_kit_audit.c",
+        "tests/posting_advice_kit_run.c",
+        "tests/posting_advice_kit_stats.c",
+    ],
     headers = ["tests/posting_advice_kit.h"],
     deps = _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",

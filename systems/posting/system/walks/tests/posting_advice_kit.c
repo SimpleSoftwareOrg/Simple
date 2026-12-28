@@ -385,12 +385,35 @@ static void advice_scan_hand_wait(const char *way_text, const char *row_text, ad
     }
 }
 
+static bool advice_after_call_word(const char *way_text, const char *cursor) {
+    if ((size_t)(cursor - way_text) < 5u) {
+        return false;
+    }
+    return advice_lower((unsigned char)cursor[-5]) == 'c' &&
+           advice_lower((unsigned char)cursor[-4]) == 'a' &&
+           advice_lower((unsigned char)cursor[-3]) == 'l' &&
+           advice_lower((unsigned char)cursor[-2]) == 'l' &&
+           cursor[-1] == ' ';
+}
+
+static bool advice_named_tool_place(const char *way_text, const char *cursor) {
+    if (cursor > way_text && cursor[-1] == '`') {
+        return true;
+    }
+    if ((size_t)(cursor - way_text) >= 7u && strncmp(cursor - 7, "action=", 7u) == 0) {
+        return true;
+    }
+    return advice_after_call_word(way_text, cursor);
+}
+
 static void advice_scan_verbs(const char *way_text, const char *row_text, advice_way *way) {
     const char *cursor = way_text;
     while (*cursor != '\0') {
         uint8_t kind = ADVICE_STEP_NONE;
         bool at_start = cursor == way_text || !advice_is_word_byte((unsigned char)cursor[-1]);
-        if (at_start && advice_match_verb(cursor, &kind) && !advice_is_negated(way_text, cursor)) {
+        if (at_start && advice_match_verb(cursor, &kind) &&
+            (kind != ADVICE_STEP_WHERE || advice_named_tool_place(way_text, cursor)) &&
+            !advice_is_negated(way_text, cursor)) {
             advice_push_step(way, kind, row_text);
         }
         cursor += 1;
@@ -400,12 +423,12 @@ static void advice_scan_verbs(const char *way_text, const char *row_text, advice
 bool advice_parse_way(const char *way_text, const char *row_text, advice_way *out_way) {
     memset(out_way, 0, sizeof *out_way);
     (void)snprintf(out_way->text, sizeof out_way->text, "%s", way_text);
-    if (advice_find_ci(way_text, "schedule") != NULL && strstr(way_text, "not needed") != NULL) {
+    if (advice_find_ci(out_way->text, "schedule") != NULL && strstr(out_way->text, "not needed") != NULL) {
         out_way->schedule_not_needed = 1u;
     }
-    advice_scan_hand_wait(way_text, row_text, out_way);
-    advice_scan_verbs(way_text, row_text, out_way);
-    if (out_way->count == 0u && advice_unplay_reason(way_text) != NULL) {
+    advice_scan_hand_wait(out_way->text, row_text, out_way);
+    advice_scan_verbs(out_way->text, row_text, out_way);
+    if (out_way->count == 0u && advice_unplay_reason(out_way->text) != NULL) {
         out_way->unplayable = 1u;
         return true;
     }
