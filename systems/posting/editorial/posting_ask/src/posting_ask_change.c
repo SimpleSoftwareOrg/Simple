@@ -15,9 +15,7 @@ static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editoria
 static void put_withdraw_words(const posting_ask_run *run, const posts_entry *withdrawn, posting_view_buf *words) {
     const uint8_t *unclear = posting_ask_unclear_pub(run, withdrawn->post_id);
     const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
-    if (posting_ask_settle(run, withdrawn, words) == 0u && !posting_ask_tell_held(run, withdrawn, words)) {
-        pub_follow_left_tell(words, &facts, withdrawn);
-    }
+    if (posting_ask_settle(run, withdrawn, words) == 0u && !posting_ask_tell_held(run, withdrawn, words)) pub_follow_left_tell(words, &facts, withdrawn);
     const char *lead = words->used > 0 ? " Look at the channel: " : "Look at the channel: ";
     if (unclear != NULL) resolve_words_blocked(words, lead, unclear, posting_content_is_looked_for(run->facts.content, unclear));
 }
