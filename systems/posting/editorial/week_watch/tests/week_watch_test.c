@@ -91,6 +91,40 @@ static void t_only_public_events_count(ctest_t *test) {
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_NOT_PUBLIC);
 }
 
+static uint32_t kit_row_at(int64_t now_utc) {
+    const week_watch_post *post = week_watch_find(&kit_state, kit_post);
+    return week_watch_changes(&kit_state, &(week_watch_since){.post = post, .mark = week_watch_row_mark(post), .now_utc = now_utc}, kit_changes, 8u);
+}
+
+static void t_a_change_is_named_until_the_event_has_ended(ctest_t *test) {
+    uint8_t before[WEEK_WATCH_HASH_BYTES] = {0};
+    uint8_t after[WEEK_WATCH_HASH_BYTES] = {0};
+    kit_open();
+    CHECK(test, !week_watch_sheet_sum(&kit_state, kit_post, KIT_FRIDAY + 60, before));
+    kit_event(1u, KIT_FRIDAY, WEEK_WATCH_CANCELLED);
+    CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + 60), 1u);
+    CHECK(test, week_watch_changed_after_yes(&kit_state, kit_post, KIT_FRIDAY + 60));
+    CHECK(test, week_watch_sheet_sum(&kit_state, kit_post, KIT_FRIDAY + 60, after));
+    CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + KIT_HOUR), 1u);
+    CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + KIT_HOUR + 1), 0u);
+    CHECK(test, !week_watch_changed_after_yes(&kit_state, kit_post, KIT_FRIDAY + KIT_HOUR + 1));
+}
+
+static void t_only_a_post_that_is_online_is_kept_as_held(ctest_t *test) {
+    kit_open();
+    CHECK(test, !week_watch_held(&kit_state, kit_post));
+    week_watch_online(&kit_state, kit_post);
+    CHECK(test, week_watch_held(&kit_state, kit_post));
+    CHECK_EQ_U64(test, week_watch_find(&kit_state, kit_post)->is_held, 1u);
+    week_watch_approved(&kit_state, kit_post);
+    CHECK_EQ_U64(test, week_watch_find(&kit_state, kit_post)->is_held, 0u);
+    CHECK(test, week_watch_held(&kit_state, kit_post) && week_watch_rejected(&kit_state, kit_post));
+    CHECK_EQ_U64(test, week_watch_find(&kit_state, kit_post)->is_held, 0u);
+    CHECK(test, week_watch_held(&kit_state, kit_post));
+    kit_write(2u);
+    CHECK_EQ_U64(test, week_watch_find(&kit_state, kit_post)->is_held, 0u);
+}
+
 static uint8_t kit_sums[2][WEEK_WATCH_HASH_BYTES];
 
 static bool kit_sum(uint32_t which) {
@@ -215,6 +249,8 @@ static void t_a_passed_week_makes_room(ctest_t *test) {
 }
 
 CTEST_SUITE("week_watch",
+            {"a_change_is_named_until_the_event_has_ended", t_a_change_is_named_until_the_event_has_ended},
+            {"only_a_post_that_is_online_is_kept_as_held", t_only_a_post_that_is_online_is_kept_as_held},
             {"a_sum_only_while_there_is_a_line", t_a_sum_only_while_there_is_a_line},
             {"the_ninth_change_counts_in_the_sum", t_the_ninth_change_counts_in_the_sum},
             {"a_passed_week_makes_room", t_a_passed_week_makes_room},

@@ -65,6 +65,7 @@ bool posting_send_past_start(const posting_send_facts *facts, const posting_book
 bool posting_send_waits_only_for(const posting_send_facts *facts, const posting_book_post *post, const posting_book_pub *pub);
 const uint8_t *posting_send_without_number(const posting_send_facts *facts, const posting_book_post *post);
 bool posting_content_stays_online(const posting_content_approval *found);
+bool posting_content_new_text_is_held(const posting_content_approval *found);
 bool posting_send_goes_bare(const posting_send_facts *facts, const posting_book_post *post);
 
 bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post, const uint8_t hash[POSTING_BOOK_HASH_BYTES]);

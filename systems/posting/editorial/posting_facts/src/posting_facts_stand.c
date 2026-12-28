@@ -90,6 +90,7 @@ static bool put_week_of_a_waiting_post(posting_view_buf *buf, const posting_view
 }
 
 bool posting_facts_put_week_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const stand_words_step *words;
     post_stand stand;
@@ -97,7 +98,7 @@ bool posting_facts_put_week_action(posting_view_buf *buf, const posting_view_fac
     if (put_week_of_a_waiting_post(buf, facts, entry)) return true;
     stand = posting_facts_stand(facts, entry);
     words = stand.message == NULL ? NULL : stand_words_of_week(&stand.facts);
-    if (words == NULL) return false;
+    if (words == NULL) return post_known_put_held_change(&books, buf, entry->post_id);
     posting_answer_lines_put_step_of(buf, &stand, words->action, entry->post_id);
     posting_answer_lines_put_stand_step(buf, &stand, words, number_of(facts, &stand));
     return true;

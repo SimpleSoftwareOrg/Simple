@@ -43,6 +43,13 @@ static void posting_walk_held_plain_check_week_alert(ctest_t *test) {
     CHECK(test, approval_kit_says("an event of its week was changed"));
 }
 
+static void posting_walk_held_plain_check_held_change(ctest_t *test, const char *reason) {
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK_EQ_U64(test, posting_walk_held_plain_rows_for_post(approval_kit_reply()), 1u);
+    CHECK(test, approval_kit_says(reason));
+    CHECK(test, approval_kit_says("do=the new text waits for a new yes: look at it with show; if it is right, approve it again"));
+}
+
 static void t_a_moved_event_holds_the_planned_post(ctest_t *test) {
     CHECK(test, walk_play(test, "n5"));
     posting_walk_held_plain_no_new_call(test, 0u);
@@ -51,8 +58,11 @@ static void t_a_moved_event_holds_the_planned_post(ctest_t *test) {
 }
 
 static void t_the_same_text_goes_after_a_new_yes(ctest_t *test) {
-    CHECK(test, walk_play(test, "n5a"));
-    CHECK(test, walk_act(test, 'p'));
+    CHECK(test, walk_play(test, "n5"));
+    CHECK(test, !walk_act(test, 'a'));
+    walk_run();
+    CHECK_EQ_U64(test, approval_kit_calls(), 0u);
+    CHECK(test, walk_act(test, 'a') && walk_act(test, 'p'));
     walk_run();
     CHECK_EQ_U64(test, approval_kit_calls(), 1u);
 }
@@ -93,7 +103,49 @@ static void t_a_correction_is_held_and_the_old_text_stays(ctest_t *test) {
     CHECK_EQ_U64(test, walk_online(), 1u);
     CHECK(test, walk_now()->messages[0].text != walk_now()->approved_text);
     CHECK(test, walk_post_tool(test, POSTING_TOOL_SHOW, ""));
-    CHECK(test, approval_kit_says("stays online") || approval_kit_says("still online") || approval_kit_says("old text"));
+    CHECK(test, approval_kit_says("The text below is not online. It waits for a new yes") && !approval_kit_says("Nothing has to be done"));
+    posting_walk_held_plain_check_held_change(test, "now Sunday, 17 January 2027 at 13:00; the old text is still online, the new one is not");
+}
+
+static void t_a_held_correction_is_said_also_when_the_event_is_back(ctest_t *test) {
+    CHECK(test, walk_play(test, "nl"));
+    CHECK(test, walk_act(test, '7') && walk_act(test, 'e') && walk_act(test, 'a'));
+    CHECK(test, walk_act(test, '7'));
+    posting_walk_held_plain_no_new_call(test, 1u);
+    posting_walk_held_plain_check_held_change(test, "reason=an event of its week was changed; the old text is still online, the new one is not");
+    CHECK(test, walk_act(test, 'a'));
+    walk_run();
+    CHECK_EQ_U64(test, walk_now()->call.method, WALK_EDIT);
+    CHECK(test, walk_act(test, 'l'));
+    walk_run();
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, !approval_kit_says("kind=week_changed"));
+}
+
+static void posting_walk_held_plain_event_runs(ctest_t *test, const char *story) {
+    CHECK(test, walk_play(test, story));
+    walk_pass(posting_kit_seconds(walk_now()->week_start_utc + 60 - walk_clock()));
+}
+
+static void t_a_running_event_is_still_named(ctest_t *test) {
+    posting_walk_held_plain_event_runs(test, "ns");
+    CHECK(test, walk_act(test, '7'));
+    walk_pass(5u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("Winter Show: was Sunday, 17 January 2027 at 12:00, now cancelled"));
+    posting_walk_held_plain_event_runs(test, "nl");
+    CHECK(test, walk_act(test, '7'));
+    walk_pass(5u);
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
+    CHECK(test, approval_kit_says("now cancelled") && !approval_kit_says("reason= "));
+}
+
+static void t_an_old_view_is_refused_when_a_running_event_changed(ctest_t *test) {
+    posting_walk_held_plain_event_runs(test, "nV");
+    CHECK(test, walk_act(test, 'v'));
+    CHECK(test, walk_act(test, '7'));
+    CHECK(test, !walk_act(test, 'b'));
+    CHECK(test, walk_act(test, 'a'));
 }
 
 static void t_the_weekly_message_is_held_like_any_other(ctest_t *test) {
@@ -158,6 +210,9 @@ CTEST_SUITE("posting_walk_held_plain",
             {"a_new_event_in_the_week_holds_nothing", t_a_new_event_in_the_week_holds_nothing},
             {"moved_and_moved_back_still_needs_a_yes", t_moved_and_moved_back_still_needs_a_yes},
             {"a_correction_is_held_and_the_old_text_stays", t_a_correction_is_held_and_the_old_text_stays},
+            {"a_held_correction_is_said_also_when_the_event_is_back", t_a_held_correction_is_said_also_when_the_event_is_back},
+            {"a_running_event_is_still_named", t_a_running_event_is_still_named},
+            {"an_old_view_is_refused_when_a_running_event_changed", t_an_old_view_is_refused_when_a_running_event_changed},
             {"the_weekly_message_is_held_like_any_other", t_the_weekly_message_is_held_like_any_other},
             {"a_restart_changes_nothing", t_a_restart_changes_nothing},
             {"the_new_letters_are_refused_for_a_post_with_an_event", t_the_new_letters_are_refused_for_a_post_with_an_event},

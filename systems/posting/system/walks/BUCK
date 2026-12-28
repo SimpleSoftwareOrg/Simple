@@ -985,6 +985,12 @@ c_test(
 )
 
 c_test(
+    name = "posting_held_pack_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_held_pack_test.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS,
+)
+
+c_test(
     name = "posting_manual_pack_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_claims_page.c", "tests/posting_manual_pack_test.c"],
     deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [

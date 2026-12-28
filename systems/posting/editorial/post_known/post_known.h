@@ -40,6 +40,8 @@ typedef struct post_known_wait {
     uint8_t reserved[7];
 } post_known_wait;
 
+bool post_known_new_text_is_held(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool post_known_put_held_change(const post_known_books *books, posting_view_buf *buf, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 const lost_words_step *post_known_week_step(const post_known_books *books, const posts_entry *entry);
 bool post_known_week_took_the_yes(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void post_known_put_why(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *lost);
@@ -81,7 +83,8 @@ const char *post_known_unclear_words(const post_known_books *books, const uint8_
 bool post_known_settle_shows(const post_known_books *books, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool post_known_put_answer_reason(const post_known_books *books, posting_view_buf *buf,
                                   const posting_alert_record *record);
-bool post_known_put_older_pack(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *record);
+bool post_known_put_left_pack(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *record, int64_t now_utc);
+const char *post_known_pack_action(const posting_content_state *content, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void post_known_put_wait_step(const post_known_books *books, posting_view_buf *buf, const publications_record *rec,
                               const post_known_wait *wait);
 const char *post_known_over_words(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t phase);

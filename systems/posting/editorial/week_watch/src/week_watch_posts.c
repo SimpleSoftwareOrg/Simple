@@ -110,6 +110,7 @@ void week_watch_text(week_watch_state *state, const week_watch_written *written)
     }
     week_watch_forget_left_out(state, written->post_id);
     post->revision = written->revision;
+    post->is_held = 0;
     post->brand = written->brand;
     post->channel = written->channel;
     post->start_utc = written->start_utc;
@@ -123,6 +124,14 @@ void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WAT
     if (slot >= WEEK_WATCH_POSTS) return;
     week_watch_take_mark(state, state->posts[slot].start_utc, &state->posts[slot].written);
     state->posts[slot].sent = state->posts[slot].written;
+    state->posts[slot].is_held = 0;
+}
+
+bool week_watch_held(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
+    uint32_t slot = week_watch_post_slot(state, post_id);
+    if (slot >= WEEK_WATCH_POSTS || state->posts[slot].online.set == 0) return false;
+    state->posts[slot].is_held = 1u;
+    return true;
 }
 
 void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]) {
@@ -159,7 +168,15 @@ bool week_watch_rejected(week_watch_state *state, const uint8_t post_id[WEEK_WAT
         return false;
     }
     state->posts[slot].sent = state->posts[slot].online;
+    state->posts[slot].is_held = 0;
     return true;
+}
+
+bool week_watch_changed_after_yes(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc) {
+    const week_watch_post *post = week_watch_find(state, post_id);
+    week_watch_change first;
+    if (post == NULL) return false;
+    return week_watch_changes(state, &(week_watch_since){.post = post, .mark = &post->sent, .now_utc = now_utc}, &first, 1u) > 0u;
 }
 
 const week_watch_mark *week_watch_row_mark(const week_watch_post *post) {

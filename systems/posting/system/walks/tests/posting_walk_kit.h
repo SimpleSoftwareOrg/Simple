@@ -259,6 +259,7 @@ void walk_correct_by_hand(void);
 void walk_number_is_typed(void);
 void walk_post_by_hand(void);
 bool walk_open_the_pack(ctest_t *test);
+const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action, const char *args);
 bool walk_switch_back(ctest_t *test);
 bool walk_answer_names(const char *answer, const walk_named *post);
 bool walk_is_excused(uint32_t rule);

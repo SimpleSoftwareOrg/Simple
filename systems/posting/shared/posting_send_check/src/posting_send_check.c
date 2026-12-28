@@ -38,6 +38,11 @@ bool posting_content_stays_online(const posting_content_approval *found) {
     return found->is_live != 0 || (found->older_live != 0 && found->older_live != POSTING_BOOK_LIVE_LEAVING);
 }
 
+bool posting_content_new_text_is_held(const posting_content_approval *found) {
+    if (found->is_live != 0 || !posting_content_stays_online(found)) return false;
+    return found->approve_again != 0 || (found->marks & POSTING_ROUTE_WEEK_CHANGED) != 0;
+}
+
 const posting_event_book_event *posting_send_event_of(const posting_send_facts *facts, const posting_book_post *post) {
     const uint32_t slot = posting_event_book_find(facts->events, post->event_id);
     return slot == PC_NO_SLOT ? NULL : &facts->events[slot];

@@ -43,7 +43,8 @@ void post_known_put_week_reason(const post_known_books *books, posting_view_buf 
     const week_watch_state *week = books->alerts == NULL ? NULL : &books->alerts->week;
     const week_words_ask ask = {.post_id = record->post_id, .now_utc = now_utc, .lead = ""};
     if (record->reason == POSTING_ALERT_REASON_WEEK_LEFT_OUT) week_words_put_left_out(buf, week);
-    else (void)week_words_put(buf, week, &ask);
+    else if (!week_words_put(buf, week, &ask)) posting_view_buf_cstr(buf, "an event of its week was changed");
+    if (post_known_new_text_is_held(books, record->post_id)) posting_view_buf_cstr(buf, "; the old text is still online, the new one is not");
 }
 
 bool post_known_put_waiting_deletion(const post_known_books *books, posting_view_buf *buf,
