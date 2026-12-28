@@ -371,19 +371,16 @@ static size_t night_said(const char *const *words, size_t count) {
     return said;
 }
 
-#define NIGHT_SAID(words) night_said(words, sizeof words / sizeof words[0])
-
 static void t_only_owners_learn_of_the_money_of_this_night(ctest_t *test) {
     static const char *const others[] = {"page02", "page03", "service_reader"};
     night_lines_sign = "-";
     night_total_sign = "-";
-    CHECK(test, night_stage());
+    CHECK(test, night_stage() && viewer_admitted());
     CHECK(test, night_get("") == 200 && page_kit_says("\"words\":\"What was sold\"") && page_kit_says("/money\""));
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
         const char *address = night_page_address(night_day);
         char money[NIGHT_PATH_BYTES];
         (void)snprintf(money, sizeof money, "%s/money", address + sizeof "/night/" - 1u);
-        if (strcmp(others[index], "service_reader") == 0) CHECK(test, viewer_admitted());
         CHECK_EQ_U64(test, night_ask(address, others[index]), 200);
         CHECK(test, !page_kit_says("\"words\":\"What was sold\"") && !page_kit_says(money));
         CHECK(test, night_shut(others[index]));
@@ -452,31 +449,30 @@ static void t_with_a_cost_line_the_page_says_what_is_left(ctest_t *test) {
     night_total_sign = "-";
     CHECK(test, night_stage() && costs_enter());
     CHECK_EQ_U64(test, night_get("/money"), 200);
-    CHECK_EQ_U64(test, NIGHT_SAID(money), 5);
+    CHECK_EQ_U64(test, night_said(money, sizeof money / sizeof money[0]), 5);
     CHECK(test, !page_kit_says("\"sellers\""));
     CHECK_EQ_U64(test, night_get("/sold"), 200);
     CHECK(test, page_kit_says(night_early.bar) && page_kit_says(night_early.tickets) && !page_kit_says("Cloakroom"));
     CHECK_EQ_U64(test, night_get(""), 200);
-    CHECK_EQ_U64(test, NIGHT_SAID(costs_words), 2);
-    CHECK_EQ_U64(test, NIGHT_SAID(hidden), 0);
+    CHECK_EQ_U64(test, night_said(costs_words, sizeof costs_words / sizeof costs_words[0]), 2);
+    CHECK_EQ_U64(test, night_said(hidden, sizeof hidden / sizeof hidden[0]), 0);
 }
 
 static void t_with_the_money_page_off_what_was_sold_is_off_too(ctest_t *test) {
     CHECK(test, night_stage_off("PAGE_OFF=/night/{night}/money\n") && costs_enter());
     CHECK(test, night_shut("page01"));
     CHECK_EQ_U64(test, night_get(""), 200);
-    CHECK_EQ_U64(test, NIGHT_SAID(costs_words), 0);
+    CHECK_EQ_U64(test, night_said(costs_words, sizeof costs_words / sizeof costs_words[0]), 0);
 }
 
 static void t_only_owners_learn_of_the_costs(ctest_t *test) {
     static const char *const others[] = {"page02", "page03", "service_reader"};
     night_lines_sign = "-";
     night_total_sign = "-";
-    CHECK(test, night_stage() && costs_enter());
+    CHECK(test, night_stage() && costs_enter() && viewer_admitted());
     for (size_t index = 0; index < sizeof others / sizeof others[0]; index++) {
-        if (strcmp(others[index], "service_reader") == 0) CHECK(test, viewer_admitted());
         CHECK_EQ_U64(test, night_ask(night_page_address(night_day), others[index]), 200);
-        CHECK_EQ_U64(test, NIGHT_SAID(costs_words), 0);
+        CHECK_EQ_U64(test, night_said(costs_words, sizeof costs_words / sizeof costs_words[0]), 0);
         CHECK(test, night_shut(others[index]));
     }
 }
@@ -495,9 +491,7 @@ CTEST_SUITE("page_money_night", {"money_off_is_sold_off", t_with_the_money_page_
             {"a_night_not_begun_says_so", t_a_night_not_begun_says_so_on_both_pages},
             {"word_off_is_as_no_line", t_with_the_word_off_the_pages_are_those_without_a_line},
             {"a_line_shows_what_is_left", t_with_a_cost_line_the_page_says_what_is_left},
-            {"only_owners_learn_of_the_costs", t_only_owners_learn_of_the_costs},
-            {"only_owners_learn_of_it", t_only_owners_learn_of_the_money_of_this_night},
-            {"refunds_below_nothing", t_refunds_written_below_nothing},
-            {"refunds_above_nothing", t_refunds_written_above_nothing},
+            {"only_owners_learn_of_the_costs", t_only_owners_learn_of_the_costs}, {"only_owners_learn_of_it", t_only_owners_learn_of_the_money_of_this_night},
+            {"refunds_below_nothing", t_refunds_written_below_nothing}, {"refunds_above_nothing", t_refunds_written_above_nothing},
             {"lines_above_total_below", t_refund_lines_above_and_the_total_below},
             {"lines_below_total_above", t_refund_lines_below_and_the_total_above})
