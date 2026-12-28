@@ -84,11 +84,24 @@ static void blocks_told(void *context, const root_page_facts *facts) {
     clubd_press_ports(world == NULL ? NULL : &world->mono, world == NULL ? NULL : &world->random);
     clubd_plan_off_set(facts->off);
     desk->seated = 0;
-    desk->bound = clubd_plan_bind(desk->arena, sizeof desk->arena, clubd_page_press_on(CLUBD_PRESS_KNOWHOW));
+    desk->bound = clubd_plan_unbound(desk->arena, sizeof desk->arena, clubd_page_press_on(CLUBD_PRESS_KNOWHOW)) == NULL;
     for (uint32_t place = 0; place < PAGESERVE_CONNECTIONS; place++) {
         desk->seats[place].turn = SEAT_FREE;
         desk->bound = pageblocks_open(&desk->seats[place].look, desk->arena, sizeof desk->arena) && desk->bound;
     }
+}
+
+bool clubd_blocks_check(size_t room, char *problem, uint32_t capacity) {
+    size_t bytes = room < sizeof blocks_place.arena ? room : sizeof blocks_place.arena;
+    const char *name = clubd_plan_unbound(blocks_place.arena, bytes, true);
+    core_buf_t line;
+    if (name == NULL) name = clubd_plan_unbound(blocks_place.arena, bytes, false);
+    if (name == NULL) return true;
+    if (!core_buf_init(&line, problem, capacity)) return false;
+    core_buf_put_str(&line, core_str_from_cstr("the page's block "));
+    core_buf_put_str(&line, core_str_from_cstr(name));
+    core_buf_put_str(&line, core_str_from_cstr(" does not fit what it reads"));
+    return false;
 }
 
 static bool blocks_owned(void *context) {

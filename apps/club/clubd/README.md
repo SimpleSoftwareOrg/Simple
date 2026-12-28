@@ -3,7 +3,7 @@
 `clubd` is the club's new binary (`plan/wave5/port.md` 4.8 and H12, task T605g), in the form of the demo binary
 (`apps/demo/root`): `main.c` is one call, `root_main(&clubd_root_config, count, words)`. `clubd_root.h` declares the
 configuration and `clubd_root.c` defines it with the club application (`apps/club/app`, T605f): the template
-`club_host`, the bindings `club_bindings`, the start check `club_check`, program `clubd`, front system `CLUB_FRONT`,
+`club_host`, the bindings `club_bindings`, the start check `clubd_check` (`club_check`, then every block of the page against what it reads: the first one that does not fit is named and the program ends), program `clubd`, front system `CLUB_FRONT`,
 issuer kind `MCP_SIGNIN_ISSUER`, the selectors `signin.keys` and `endpoints.table`, and the venue settings
 `club_settings` (`apps/club/venue`, T679a: the iCash map, Viva tills and D1 brands from the credentials file), and the `/media` page. Targets: `root` (the
 configuration), `status` (the commands `status` and `states` and the dispatch
