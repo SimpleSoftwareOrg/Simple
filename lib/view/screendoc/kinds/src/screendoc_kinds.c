@@ -122,6 +122,7 @@ static const screendoc_setting calendar_entry_settings[] = {
     {.name = "text", .kind = SCREENDOC_WORDS, .needed = true},
     {.name = "time", .kind = SCREENDOC_WORDS},
     {.name = "state", .kind = SCREENDOC_WORDS},
+    {.name = "juiTone", .kind = SCREENDOC_WORDS},
     {.name = "action", .kind = SCREENDOC_PRESS, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
@@ -138,6 +139,6 @@ const screendoc_kind screendoc_kinds[] = {
     {.name = "Descriptions", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = descriptions_settings, .setting_count = 4},
     {.name = "DescriptionItem", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = description_item_settings, .setting_count = 3},
     {.name = "Calendar", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_settings, .setting_count = 5},
-    {.name = "CalendarEntry", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_entry_settings, .setting_count = 6},
+    {.name = "CalendarEntry", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_entry_settings, .setting_count = 7},
 };
 const uint32_t screendoc_kind_count = 12;

@@ -31,8 +31,8 @@ static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
     {.name = "knowhow", .pattern = "/knowhow", .title = "Know-how", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/knowhow/{line}", .pattern = "/knowhow/{line}", .parent = "/knowhow", .title = "Know-how", .thing = "article",
      .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/posts", .pattern = "/posts", .title = "Posts", .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/posts/{form}", .pattern = "/posts/{form}", .parent = "/posts", .title = "Post", .thing = "post", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "posts", .pattern = "/posts", .title = "Posts", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/posts/{form}", .pattern = "/posts/{form}", .parent = "posts", .title = "Post", .thing = "post", .takes = 1 << PAGEADDRESS_AFTER},
 };
 static face_day_kit kit_one;
 static pageblocks kit_look;
@@ -129,7 +129,8 @@ static void kit_rules(face_day_kit *kit) {
 
 static const pageblocks_words *kit_know_words_of(const char *block) {
     if (strcmp(block, "articles") == 0) return face_words_articles;
-    if (strcmp(block, "must_read") == 0 || strcmp(block, "waits") == 0) return face_words_must_read;
+    if (strcmp(block, "must_read") == 0) return face_words_must_read;
+    if (strcmp(block, "waits") == 0) return face_words_waits;
     if (face_money_words_of(block) != NULL) return face_money_words_of(block);
     return strcmp(block, "article") == 0 ? face_words_article : face_posts_words_of(block, false);
 }

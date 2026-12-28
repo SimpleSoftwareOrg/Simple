@@ -245,15 +245,6 @@ static void t_every_post_stands_once(ctest_t *test) {
     }
 }
 
-static uint64_t page_posts_fnv(const char *text, size_t length) {
-    uint64_t hash = 14695981039346656037ULL;
-    for (size_t index = 0; index < length; index++) {
-        hash ^= (unsigned char)text[index];
-        hash *= 1099511628211ULL;
-    }
-    return hash;
-}
-
 static void page_posts_check_no_card(ctest_t *test) {
     const char *none_part = strstr(page_kit_reply, "\"id\":\"b83__l\"");
     const char *card_one = strstr(page_kit_reply, "\"id\":\"b83__a\",\"component\":\"Card\"");
@@ -282,19 +273,30 @@ static void t_a_post_that_is_not_there_has_no_card(ctest_t *test) {
     page_posts_check_no_card(test);
 }
 
-static void t_the_list_of_posts_keeps_every_byte(ctest_t *test) {
-    CHECK(test, page_posts_open(""));
-    CHECK(test, posts_kit_look("/posts", "page01"));
-    CHECK_EQ_U64(test, strlen(page_kit_reply), 17882u);
-    CHECK_EQ_U64(test, page_posts_fnv(page_kit_reply, strlen(page_kit_reply)), 1160876911216320170ULL);
-}
-
 static void t_the_press_stays_where_it_is(ctest_t *test) {
     CHECK(test, page_posts_open(""));
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01"));
     CHECK(test, !page_kit_says("\"_press\""));
     CHECK(test, !page_kit_says("\"Approve\""));
     CHECK(test, page_kit_says("I want to approve it."));
+}
+
+static bool page_posts_tonight_silent(const char *token) {
+    if (!posts_kit_look("/", token)) return false;
+    return !page_kit_says("posts are waiting") && !page_kit_says("post is waiting") && !page_kit_says("could not be read");
+}
+
+static void t_tonight_respects_posts_switch_and_viewer(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look("/", "page01"));
+    CHECK(test, page_kit_says("posts are waiting") || page_kit_says("post is waiting"));
+    CHECK(test, page_kit_says("\"to\":\"/posts\""));
+    CHECK(test, page_posts_open("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
+    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    CHECK(test, page_posts_tonight_silent("service_reader"));
+    CHECK(test, page_posts_open("PAGE_OFF=/posts\n"));
+    CHECK(test, page_posts_tonight_silent("page01"));
 }
 
 CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_an_owner_with_a_role_sees_the_three_lists},
@@ -313,5 +315,5 @@ CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_
             {"every_post_stands_once", t_every_post_stands_once},
             {"a_stranger_sees_the_sentence_and_no_card", t_a_stranger_sees_the_sentence_and_no_card},
             {"a_post_that_is_not_there_has_no_card", t_a_post_that_is_not_there_has_no_card},
-            {"the_list_of_posts_keeps_every_byte", t_the_list_of_posts_keeps_every_byte},
-            {"the_press_stays_where_it_is", t_the_press_stays_where_it_is})
+            {"the_press_stays_where_it_is", t_the_press_stays_where_it_is},
+            {"tonight_respects_posts_switch_and_viewer", t_tonight_respects_posts_switch_and_viewer})

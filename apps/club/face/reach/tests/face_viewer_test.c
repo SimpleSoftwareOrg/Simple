@@ -66,9 +66,17 @@ static void t_the_cards_of_what_was_sold_are_closed(ctest_t *test) {
     CHECK(test, !face_viewer_gets("night_tips"));
 }
 
+static void t_an_extra_read_off_the_list_closes_nothing(ctest_t *test) {
+    const face_source extra[] = {{.name = "money", .look = &club_look_money_night}, {.name = "more", .look = &unlisted, .extra = true}};
+    const face_source first[] = {{.name = "money", .look = &unlisted}, {.name = "more", .look = &club_look_money_night, .extra = true}};
+    CHECK(test, gets(extra, 2));
+    CHECK(test, !gets(first, 2));
+}
+
 CTEST_SUITE("face_viewer", {"one_read_off_the_list_closes_the_block", t_one_read_off_the_list_closes_the_block},
             {"the_second_read_counts_as_much", t_the_second_read_counts_as_much},
             {"an_unknown_read_closes", t_an_unknown_read_closes},
             {"every_block_of_today_stays", t_every_block_of_today_stays},
             {"the_cards_of_what_was_sold_are_closed", t_the_cards_of_what_was_sold_are_closed},
-            {"only_the_links_have_no_read", t_only_the_links_have_no_read})
+            {"only_the_links_have_no_read", t_only_the_links_have_no_read},
+            {"an_extra_read_off_the_list_closes_nothing", t_an_extra_read_off_the_list_closes_nothing})

@@ -11,6 +11,7 @@
 enum { POSTS_STAGE_OWNER = 7, POSTS_STAGE_STATES = 13, POSTS_STAGE_HEX_BYTES = EDITORIAL_ID_BYTES * 2 + 1 };
 
 bool face_posts_stage_begin(uint8_t role);
+void face_posts_stage_no_approver(void);
 void face_posts_stage_without(const char *state);
 const void *face_posts_stage_state(void *context, const char *name, size_t bytes);
 const char *face_posts_stage_hex(uint32_t place);
