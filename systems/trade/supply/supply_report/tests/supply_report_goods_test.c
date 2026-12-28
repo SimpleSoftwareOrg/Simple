@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
-#include "systems/trade/supply/supply_goods/supply_goods.h"
+#include "systems/trade/supply/supply_report/supply_report_goods.h"
 #include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
 
 enum { FIRST = REPORT_BENCH_NIGHT, WIDE_LINES = 128, WIDE_NIGHTS = 11 };
@@ -150,7 +150,7 @@ static void t_more_uncosted_items_than_fit_are_not_known(ctest_t *test) {
     CHECK(test, total.known == 0u && total.uncosted_items == 0u && total.uncosted_lines == 0u && total.held_nights == 7u);
 }
 
-CTEST_SUITE("supply_goods", {"a_month_adds_each_night_at_its_price", t_a_month_adds_each_night_at_its_price},
+CTEST_SUITE("supply_report_goods", {"a_month_adds_each_night_at_its_price", t_a_month_adds_each_night_at_its_price},
            {"one_night_and_a_span_of_one_are_the_same", t_one_night_and_a_span_of_one_are_the_same},
            {"uncosted_items_are_counted_once_each_by_reason", t_uncosted_items_are_counted_once_each_by_reason},
            {"incomplete_older_and_missing_nights_are_marked", t_incomplete_older_and_missing_nights_are_marked},

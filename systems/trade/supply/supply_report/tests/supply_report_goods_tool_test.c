@@ -1,7 +1,7 @@
 #include <stdint.h>
 
 #include "ctest/ctest.h"
-#include "systems/trade/supply/supply_goods/tests/supply_goods_random.h"
+#include "systems/trade/supply/supply_report/tests/supply_report_goods_random.h"
 
 enum { BOOKS = 400, BYTES = 1024 };
 
@@ -21,4 +21,4 @@ static void t_random_books_cost_what_the_tool_says(ctest_t *test) {
     CHECK(test, failed == 0u);
 }
 
-CTEST_SUITE("supply_goods_tool", {"random_books_cost_what_the_tool_says", t_random_books_cost_what_the_tool_says})
+CTEST_SUITE("supply_report_goods_tool", {"random_books_cost_what_the_tool_says", t_random_books_cost_what_the_tool_says})

@@ -1,7 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "systems/trade/supply/supply_goods/supply_goods.h"
+#include "systems/trade/supply/supply_report/src/supply_report_glue.h"
 
 enum { PERMILLE = 1000, HALF = 2 };
 

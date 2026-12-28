@@ -1,8 +1,8 @@
-#include "systems/trade/supply/supply_goods/tests/supply_goods_random.h"
+#include "systems/trade/supply/supply_report/tests/supply_report_goods_random.h"
 
 #include <string.h>
 
-#include "systems/trade/supply/supply_goods/supply_goods.h"
+#include "systems/trade/supply/supply_report/supply_report_goods.h"
 #include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
 
 enum { FIRST_SPREAD = 20, LINES_MAX = 8, JSON_CAP = 96, DECIMAL = 10, JANUARY = 31, FEBRUARY = 28 };
@@ -123,7 +123,8 @@ static bool nights_make_the_month(const supply_goods_books *books, int32_t first
     bool known = true;
     for (int32_t day = first; day <= last; day++) {
         supply_goods_night(books, day, &scratch, &night);
-        known = known && night.known != 0u && supply_goods_add(&net, night.net_cents);
+        known = known && night.known != 0u;
+        if (known && month->known != 0u) net += night.net_cents;
         held |= night.held_nights << (uint32_t)(day - first);
         incomplete |= night.incomplete_nights << (uint32_t)(day - first);
         older |= night.older_nights << (uint32_t)(day - first);
@@ -144,7 +145,7 @@ bool goods_random_holds(const uint8_t *data, size_t size) {
     stage_books(&reader);
     books = (supply_goods_books){.supply = report_bench_supply(), .nights = report_bench_nights()};
     first = REPORT_BENCH_NIGHT + (int32_t)(next_byte(&reader) % FIRST_SPREAD);
-    last = first + (int32_t)(next_byte(&reader) % SUPPLY_GOODS_NIGHTS_MAX);
+    last = first + (int32_t)(next_byte(&reader) % SUPPLY_REPORT_NIGHTS_MAX);
     if (!supply_goods_span(&books, (supply_goods_nights){first, last}, &scratch, &month)) return false;
     if (!supply_goods_span(&books, (supply_goods_nights){first, last}, &scratch, &again) || memcmp(&month, &again, sizeof month) != 0) return false;
     if (!nights_make_the_month(&books, first, last, &month)) return false;

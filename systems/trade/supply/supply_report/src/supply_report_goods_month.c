@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "systems/trade/supply/supply_goods/supply_goods.h"
+#include "systems/trade/supply/supply_report/src/supply_report_glue.h"
 
 bool supply_goods_older(const supply_nights_book *book, int32_t night) {
     return supply_nights_find(book, night) == NULL && book->count >= SUPPLY_NIGHTS && night < supply_nights_oldest(book);
@@ -95,7 +95,7 @@ bool supply_goods_span(const supply_goods_books *books, supply_goods_nights span
     goods_run run = {.books = books, .scratch = scratch, .total = total};
     int64_t nights = (int64_t)span.last - span.first + 1;
     start(scratch, total);
-    if (nights < 1 || nights > SUPPLY_GOODS_NIGHTS_MAX) return false;
+    if (nights < 1 || nights > SUPPLY_REPORT_NIGHTS_MAX) return false;
     for (int32_t place = 0; place < nights; place++) add_night(&run, span.first + place, place);
     finish(scratch, total);
     return true;
