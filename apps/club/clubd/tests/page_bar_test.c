@@ -11,7 +11,7 @@
 #include "apps/club/clubd/tests/till_kit.h"
 #include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_collect_day.h"
-#include "apps/club/face/face_states.h"
+#include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
 

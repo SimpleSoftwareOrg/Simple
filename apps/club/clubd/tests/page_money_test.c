@@ -60,13 +60,17 @@ static void t_the_owner_goes_from_the_night_to_its_money(ctest_t *test) {
     CHECK(test, !page_kit_says("What the bar sold") && !page_kit_says("Tickets\""));
 }
 
+static bool money_titled_once(void) {
+    return page_kit_says("Money, Wed 13 January") && !page_kit_says("### Money\"");
+}
+
 static void t_the_money_page_has_the_way_back_and_both_cards(ctest_t *test) {
     CHECK(test, money_stage());
     CHECK_EQ_U64(test, money_get("/night/2027-01-13/money", "page01"), 200);
     CHECK(test, page_kit_says(MONEY_SUM) && page_kit_says(MONEY_ABOUT) && !page_kit_says(MONEY_WAY));
     CHECK(test, page_kit_says("What the bar sold") && page_kit_says("Tickets"));
     CHECK(test, page_kit_says("\"_back./night/2027-01-13\"") && !page_kit_says("_back./night/{night}"));
-    CHECK(test, page_kit_says("Money, Wed 13 January") && !page_kit_says("### Money\""));
+    CHECK(test, money_titled_once());
 }
 
 static void t_a_night_entered_by_hand_has_no_row(ctest_t *test) {

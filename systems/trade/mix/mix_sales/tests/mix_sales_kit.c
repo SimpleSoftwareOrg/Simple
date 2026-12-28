@@ -45,7 +45,8 @@ uint8_t kit_line_status(uint8_t flags) {
 static void fold_lines(const mix_kit_receipt *receipt, mix_put_receipt_lines head, int32_t unit_cents) {
     for (uint8_t index = 0; index < receipt->count; index++) {
         mix_receipt_line line = {.quantity_milli = receipt->lines[index].quantity_milli, .line_cents = receipt->lines[index].line_cents,
-                                 .unit_cents = receipt->lines[index].line_cents != 0 ? unit_cents : 0, .line_status = kit_line_status(receipt->lines[index].flags),
+                                 .unit_cents = receipt->lines[index].line_cents != 0 ? unit_cents : 0,
+                                 .line_status = kit_line_status(receipt->lines[index].flags),
                                  .line_flags = receipt->lines[index].flags & MIX_LINE_FLAGS_ALL};
         full_text(line.inventory, receipt->lines[index].inventory, sizeof line.inventory);
         memcpy(kit_payload + sizeof head + index * sizeof line, &line, sizeof line);

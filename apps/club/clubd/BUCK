@@ -348,6 +348,7 @@ c_test(
     srcs = ["tests/page_bar_test.c"],
     deps = [
         "//apps/club/clubd/plan:plan",
+        "//apps/club/face/reach:reach",
         ":look_kit",
         ":page",
         ":till_kit",

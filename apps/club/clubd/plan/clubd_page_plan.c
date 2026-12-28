@@ -12,7 +12,7 @@
 #include "apps/club/face/face_knowhow_words.h"
 #include "apps/club/face/face_money_words.h"
 #include "apps/club/face/face_posts_words.h"
-#include "apps/club/face/face_states.h"
+#include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/pages.h"
 #include "apps/club/face/screens_blocks.h"
 #include "lib/fmt/eutime/eutime.h"
@@ -276,34 +276,20 @@ uint32_t clubd_plan_homes_at(core_str_t address) {
     return clubd_plan_homes(found.row->name);
 }
 
-static bool plan_is_night(const pageaddress_row *row) {
-    return plan_named(row->thing, "night") || plan_named(row->thing, "money_night");
-}
-
 static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, int32_t *day) {
-    bool given = plan_is_night(address->row) && address->path_count == 1;
+    bool given = clubd_page_is_night(address->row) && address->path_count == 1;
     *day = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     if (given && (!eutime_day_from_text(address->path[0], day) || *day <= 0 || *day > WORDS_LAST_DAY)) return false;
     return words_date_text(*day, plan_now.night, sizeof plan_now.night) == sizeof plan_now.night;
 }
 
-static core_str_t plan_money_title(const pageaddress_row *row, int32_t day, bool narrow) {
-    char place[WORDS_LONG_DAY_BYTES];
-    core_str_t words = {place, narrow ? words_day_text(day, place, sizeof place) : words_long_day_text(day, place, sizeof place)};
-    core_buf_t title;
-    core_str_t plain = core_str_from_cstr(row->title);
-    if (!core_buf_init(&title, plan_now.title, sizeof plan_now.title)) return plain;
-    return clubd_page_money_title(words, plain, &title);
-}
-
 static core_str_t plan_title(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
-    bool is_day = clubd_plan_shows_tonight(ask->address) || plan_is_night(address->row);
+    bool is_day = clubd_plan_shows_tonight(ask->address) || clubd_page_is_night(address->row);
     if (clubd_plan_shows_tonight(ask->address) && facts->lead_title.len > 0) return facts->lead_title;
     if (!is_day) return core_str_from_cstr(address->row->title);
-    if (plan_named(address->row->thing, "money_night")) return plan_money_title(address->row, day, ask->wide < PLAN_NARROW_BELOW);
-    size_t len = ask->wide < PLAN_NARROW_BELOW ? words_day_text(day, plan_now.title, sizeof plan_now.title)
-                                               : words_long_day_text(day, plan_now.title, sizeof plan_now.title);
-    return (core_str_t){plan_now.title, len};
+    core_buf_t title;
+    if (!core_buf_init(&title, plan_now.title, sizeof plan_now.title)) return core_str_from_cstr(address->row->title);
+    return clubd_page_day_title(address->row, day, ask->wide < PLAN_NARROW_BELOW, &title);
 }
 
 static core_str_t plan_owners(const clubd_plan_facts *facts) {
