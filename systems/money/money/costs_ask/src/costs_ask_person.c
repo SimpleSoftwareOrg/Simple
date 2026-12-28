@@ -84,7 +84,7 @@ static bool read_replaced(costs_ask_work *work, money_costs_person_set *said) {
                         .low = 1, .high = MONEY_COSTS_FACT_MAX};
     int64_t fact = 0;
     args_rc given = args_i64(work->input->reader, &field, &fact);
-    if (given == ARGS_GIVEN) said->replaces = (uint32_t)(fact & MONEY_COSTS_FACT_MAX);
+    if (given == ARGS_GIVEN) said->replaces = (fact & MONEY_COSTS_FACT_MAX);
     return !args_failing(work->input->reader);
 }
 

@@ -68,49 +68,49 @@ bool ask_money_emit_money_sales_put_night_income(ev_out *out, const money_sales_
     return true;
 }
 
-unsigned char *ask_money_emit_money_costs_line_added(ev_out *out, const money_costs_line_added *event, uint32_t tail_bytes) {
+unsigned char *ask_money_emit_costs_line_added(ev_out *out, const money_costs_line_added *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_COSTS_LINE_ADDED, MONEY_COSTS_LINE_ADDED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ask_money_emit_money_costs_line_renamed(ev_out *out, const money_costs_line_renamed *event, uint32_t tail_bytes) {
+unsigned char *ask_money_emit_costs_line_renamed(ev_out *out, const money_costs_line_renamed *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_COSTS_LINE_RENAMED, MONEY_COSTS_LINE_RENAMED_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ask_money_emit_money_costs_position_set(ev_out *out, const money_costs_position_set *event, uint32_t tail_bytes) {
+unsigned char *ask_money_emit_costs_position_set(ev_out *out, const money_costs_position_set *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_COSTS_POSITION_SET, MONEY_COSTS_POSITION_SET_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ask_money_emit_money_costs_rate_set(ev_out *out, const money_costs_rate_set *event, uint32_t tail_bytes) {
+unsigned char *ask_money_emit_costs_rate_set(ev_out *out, const money_costs_rate_set *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_COSTS_RATE_SET, MONEY_COSTS_RATE_SET_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ask_money_emit_money_costs_usual_set(ev_out *out, const money_costs_usual_set *event, uint32_t tail_bytes) {
+unsigned char *ask_money_emit_costs_usual_set(ev_out *out, const money_costs_usual_set *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_COSTS_USUAL_SET, MONEY_COSTS_USUAL_SET_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ask_money_emit_money_costs_income_vat_set(ev_out *out, const money_costs_income_vat_set *event, uint32_t tail_bytes) {
+unsigned char *ask_money_emit_costs_income_vat_set(ev_out *out, const money_costs_income_vat_set *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_COSTS_INCOME_VAT_SET, MONEY_COSTS_INCOME_VAT_SET_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);
     return payload + sizeof *event;
 }
 
-unsigned char *ask_money_emit_money_costs_person_set(ev_out *out, const money_costs_person_set *event, uint32_t tail_bytes) {
+unsigned char *ask_money_emit_costs_person_set(ev_out *out, const money_costs_person_set *event, uint32_t tail_bytes) {
     unsigned char *payload = ev_reserve(out, MONEY_COSTS_PERSON_SET, MONEY_COSTS_PERSON_SET_BYTES + tail_bytes);
     if (payload == NULL) return NULL;
     memcpy(payload, event, sizeof *event);

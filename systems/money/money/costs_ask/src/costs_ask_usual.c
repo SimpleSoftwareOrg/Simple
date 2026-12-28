@@ -40,7 +40,7 @@ static bool read_number(costs_ask_work *work, uint32_t *quarters) {
     int64_t hundredths = 0;
     bool given = costs_ask_hundredths(work, "number", COSTS_ASK_HUNDREDTHS_MAX, &hundredths);
     if (given && hundredths % (100 / MONEY_COSTS_QUARTERS) == 0) {
-        *quarters = (uint32_t)((hundredths / (100 / MONEY_COSTS_QUARTERS)) & UINT32_MAX);
+        *quarters = ((hundredths / (100 / MONEY_COSTS_QUARTERS)) & UINT32_MAX);
         return true;
     }
     if (!args_failing(work->input->reader)) args_fail(work->input->reader, "number: required, in whole quarters.");
@@ -90,7 +90,7 @@ static bool read_lines(costs_ask_work *work, costs_ask_crew *crew) {
 
 static bool line_as_said(const costs_ask_work *work, const money_costs_usual_set *said) {
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
-        costs_when when = {.day = said->since_day, .weekday = (uint8_t)(day & UINT8_MAX)};
+        costs_when when = {.day = said->since_day, .weekday = (day & UINT8_MAX)};
         uint32_t number = 0;
         memcpy(when.series, said->series, sizeof when.series);
         if ((said->days & (1u << day)) == 0) continue;
@@ -107,7 +107,7 @@ static bool without_number(const costs_ask_work *work, const costs_ask_crew *cre
     if (held->result == MONEY_COSTS_IS_ONCE || held->how > MONEY_COSTS_PER_HOUR || repeated(crew, line)) return false;
     if (costs_line_ended(work->input->book, line, crew->from.since)) return false;
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
-        when.weekday = (uint8_t)(day & UINT8_MAX);
+        when.weekday = (day & UINT8_MAX);
         if ((crew->from.days & (1u << day)) == 0) continue;
         if (!costs_usual_for(work->input->book, line, &when, &number)) return true;
     }

@@ -9,11 +9,11 @@ static void read_part(costs_ask_work *work, const char *name, uint8_t bit, money
     int64_t hundredths = 0;
     uint16_t vat = 0;
     if (!costs_ask_hundredths(work, name, COSTS_ASK_VAT_HUNDREDTHS, &hundredths)) return;
-    vat = (uint16_t)(hundredths & UINT16_MAX);
+    vat = (hundredths & UINT16_MAX);
     if (bit == MONEY_COSTS_INCOME_BAR) said->bar_vat = vat;
     else if (bit == MONEY_COSTS_INCOME_DOOR) said->door_vat = vat;
     else said->other_vat = vat;
-    said->said = (uint8_t)((said->said | bit) & MONEY_COSTS_INCOME_ALL);
+    said->said = ((said->said | bit) & MONEY_COSTS_INCOME_ALL);
 }
 
 static bool part_as_said(uint8_t bit, const money_costs_income_vat_set *said, costs_income now) {

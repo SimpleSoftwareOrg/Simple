@@ -80,7 +80,8 @@ uint32_t kit_entry_said(costs_book *book, kit_entry said) {
                                   .state = said.state != 0 ? said.state : MONEY_COSTS_ENTRY_REAL};
     if (said.event != 0) kit_id(fact.event, said.event);
     if (book->n_entries >= COSTS_ENTRIES_CAP) return fact.fact;
-    book->entry[book->n_entries++] = (costs_entry){.said = fact};
+    book->entry[book->n_entries] = (costs_entry){.said = fact};
+    book->n_entries++;
     kit_touch(book, said.line, fact.fact);
     return fact.fact;
 }
@@ -89,7 +90,8 @@ uint32_t kit_bill(costs_book *book, uint32_t line, const money_costs_bill_row *r
     money_costs_bill_set said = {.fact = book->last_fact + 1, .line = line, .invoice = book->last_fact + 1, .count = count};
     costs_bill *bill;
     if (book->n_bills >= COSTS_BILLS_CAP || count > MONEY_COSTS_ROWS_MAX) return said.fact;
-    bill = &book->bill[book->n_bills++];
+    bill = &book->bill[book->n_bills];
+    book->n_bills++;
     memset(bill, 0, sizeof *bill);
     for (uint16_t index = 0; index < count; index++) said.net_cents += rows[index].cents;
     memcpy(bill->rows, rows, (size_t)count * sizeof *rows);

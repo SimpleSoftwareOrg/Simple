@@ -66,7 +66,7 @@ static void write_new(costs_ask_work *work, core_str_t name) {
     added->fact = costs_ask_next(work);
     added->line = work->input->book->n_lines + 1u;
     added->person = work->input->person;
-    added->name_bytes = (uint16_t)(name.len & UINT16_MAX);
+    added->name_bytes = (name.len & UINT16_MAX);
     work->plan->tail = name;
     work->plan->kind = MONEY_COSTS_LINE_ADDED;
     work->plan->count = 1;
@@ -93,7 +93,7 @@ static void write_rename(costs_ask_work *work, uint32_t line, core_str_t name) {
     renamed->fact = costs_ask_next(work);
     renamed->line = line;
     renamed->person = work->input->person;
-    renamed->name_bytes = (uint16_t)(name.len & UINT16_MAX);
+    renamed->name_bytes = (name.len & UINT16_MAX);
     work->plan->tail = name;
     work->plan->kind = MONEY_COSTS_LINE_RENAMED;
     work->plan->count = 1;

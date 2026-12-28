@@ -24,7 +24,7 @@ typedef struct costs_words_line {
 static const uint8_t costs_words_every[MONEY_COSTS_ID_BYTES];
 
 static costs_when when_of(const costs_words_line *one, uint32_t weekday) {
-    costs_when when = {.day = one->from->day, .weekday = (uint8_t)(weekday & UINT8_MAX)};
+    costs_when when = {.day = one->from->day, .weekday = (weekday & UINT8_MAX)};
     for (uint32_t index = 0; index < MONEY_COSTS_ID_BYTES; index++) when.series[index] = one->series[index];
     return when;
 }
@@ -68,14 +68,14 @@ static bool same_answer(const costs_words_answers *answers, uint32_t left, uint3
 static uint8_t days_like(const costs_words_answers *answers, uint32_t day) {
     uint8_t days = 0;
     for (uint32_t other = 0; other < MONEY_COSTS_WEEKDAYS; other++) {
-        if (same_answer(answers, day, other)) days = (uint8_t)((days | (1u << other)) & UINT8_MAX);
+        if (same_answer(answers, day, other)) days = ((days | (1u << other)) & UINT8_MAX);
     }
     return days;
 }
 
 static void put_figure(core_buf_t *text, uint8_t how, const costs_rate_answer *rate) {
     if (how == MONEY_COSTS_SHARE_OF_DOOR) {
-        costs_words_percent(text, (uint32_t)(rate->amount & UINT32_MAX));
+        costs_words_percent(text, (rate->amount & UINT32_MAX));
     } else {
         costs_words_cents(text, rate->amount);
         costs_words_text(text, " EUR");
@@ -97,7 +97,7 @@ static bool put_groups(core_buf_t *text, const costs_words_line *one, const cost
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
         uint8_t days = days_like(answers, day);
         if (!answers->said[day] || (done & (1u << day)) != 0) continue;
-        done = (uint8_t)((done | days) & UINT8_MAX);
+        done = ((done | days) & UINT8_MAX);
         costs_words_text(text, put ? "; " : " ");
         put = true;
         costs_words_weekdays(text, days);
@@ -217,7 +217,7 @@ static uint32_t stored(uint32_t count, uint32_t cap) {
 }
 
 void costs_words_rate_fact(core_buf_t *text, uint8_t how, const money_costs_rate_set *rate) {
-    uint8_t days = (uint8_t)(rate->amount_days | rate->none_days);
+    uint8_t days = (rate->amount_days | rate->none_days);
     if (rate->state == MONEY_COSTS_RATE_IS_ENDED) {
         costs_words_text(text, "the line ends");
     } else {

@@ -17,7 +17,7 @@ void costs_ask_list(costs_ask_work *work) {
         if (from.line == 0) return;
     }
     if (args_failing(work->input->reader)) return;
-    from.offset = (uint32_t)(offset & INT32_MAX);
+    from.offset = (offset & INT32_MAX);
     work->plan->outcome = MONEY_OUTCOME_READ;
     core_buf_truncate(work->text, 0);
     costs_words_list(work->text, &from);

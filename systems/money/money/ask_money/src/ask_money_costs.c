@@ -12,21 +12,21 @@ enum { ASK_MONEY_MICROSECONDS = 1000000 };
 static unsigned char *ask_money_reserve(const ask_money_run *run, const costs_ask_plan *plan, uint32_t index,
                                         uint32_t tail_bytes) {
     switch (plan->kind) {
-        case MONEY_COSTS_LINE_ADDED: return ask_money_emit_money_costs_line_added(run->out, &plan->added, tail_bytes);
+        case MONEY_COSTS_LINE_ADDED: return ask_money_emit_costs_line_added(run->out, &plan->added, tail_bytes);
         case MONEY_COSTS_LINE_RENAMED:
-            return ask_money_emit_money_costs_line_renamed(run->out, &plan->renamed, tail_bytes);
+            return ask_money_emit_costs_line_renamed(run->out, &plan->renamed, tail_bytes);
         case MONEY_COSTS_POSITION_SET:
-            return ask_money_emit_money_costs_position_set(run->out, &plan->position, tail_bytes);
-        case MONEY_COSTS_RATE_SET: return ask_money_emit_money_costs_rate_set(run->out, &plan->rate, tail_bytes);
+            return ask_money_emit_costs_position_set(run->out, &plan->position, tail_bytes);
+        case MONEY_COSTS_RATE_SET: return ask_money_emit_costs_rate_set(run->out, &plan->rate, tail_bytes);
         case MONEY_COSTS_USUAL_SET:
-            return ask_money_emit_money_costs_usual_set(run->out, &plan->usual[index], tail_bytes);
-        case MONEY_COSTS_PERSON_SET: return ask_money_emit_money_costs_person_set(run->out, &plan->person, tail_bytes);
-        default: return ask_money_emit_money_costs_income_vat_set(run->out, &plan->income, tail_bytes);
+            return ask_money_emit_costs_usual_set(run->out, &plan->usual[index], tail_bytes);
+        case MONEY_COSTS_PERSON_SET: return ask_money_emit_costs_person_set(run->out, &plan->person, tail_bytes);
+        default: return ask_money_emit_costs_income_vat_set(run->out, &plan->income, tail_bytes);
     }
 }
 
 static void ask_money_facts(const ask_money_run *run, const costs_ask_plan *plan) {
-    uint32_t tail_bytes = (uint32_t)(plan->tail.len & UINT16_MAX);
+    uint32_t tail_bytes = (plan->tail.len & UINT16_MAX);
     for (uint32_t index = 0; index < plan->count && index < COSTS_LINES_CAP; index++) {
         unsigned char *tail = ask_money_reserve(run, plan, index, tail_bytes);
         if (tail == NULL) return;

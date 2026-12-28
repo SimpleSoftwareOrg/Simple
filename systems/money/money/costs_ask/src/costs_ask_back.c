@@ -48,7 +48,7 @@ static void end_many(costs_ask_work *work, const char *how) {
 
 static uint8_t rate_mask(const money_costs_rate_set *rate) {
     if (rate->state == MONEY_COSTS_RATE_IS_ENDED) return MONEY_COSTS_WEEKDAYS_ALL;
-    return (uint8_t)((rate->amount_days | rate->none_days) & MONEY_COSTS_WEEKDAYS_ALL);
+    return ((rate->amount_days | rate->none_days) & MONEY_COSTS_WEEKDAYS_ALL);
 }
 
 static bool same_place(const money_costs_rate_set *rate, const costs_ask_meant *meant) {
@@ -112,7 +112,7 @@ static void take_rate(costs_ask_work *work, const money_costs_rate_set *held, co
     said->replaces = held->fact;
     said->fact = costs_ask_next(work);
     said->person = work->input->person;
-    said->reason_bytes = (uint16_t)(reason.len & UINT16_MAX);
+    said->reason_bytes = (reason.len & UINT16_MAX);
     put_head(work, held->line, held->since_day, held->series);
     costs_words_rate_fact(work->text, work->input->book->line[held->line - 1].how, held);
     (void)costs_ask_rate_effect(work, said);
@@ -221,9 +221,9 @@ static bool vat_hidden(const costs_book *book, const money_costs_income_vat_set 
 static uint8_t vat_bits(const costs_book *book, const money_costs_income_vat_set *said, uint8_t wanted) {
     uint8_t found = 0;
     for (uint32_t part = 0; part < 3; part++) {
-        uint8_t bit = (uint8_t)((1u << part) & UINT8_MAX);
+        uint8_t bit = ((1u << part) & UINT8_MAX);
         if ((said->said & wanted & bit) == 0 || !costs_income_stands(book, said, bit)) continue;
-        if (!vat_hidden(book, said, bit)) found = (uint8_t)((found | bit) & UINT8_MAX);
+        if (!vat_hidden(book, said, bit)) found = ((found | bit) & UINT8_MAX);
     }
     return found;
 }

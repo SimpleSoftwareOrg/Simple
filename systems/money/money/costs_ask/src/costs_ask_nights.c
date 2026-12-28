@@ -129,10 +129,10 @@ static void put_range(costs_ask_work *work, const costs_ask_old *old, bool perce
         return;
     }
     costs_words_text(work->text, " Until now from ");
-    if (percent) costs_words_percent(work->text, (uint32_t)(old->low & UINT32_MAX));
+    if (percent) costs_words_percent(work->text, (old->low & UINT32_MAX));
     else costs_words_cents(work->text, old->low);
     costs_words_text(work->text, " to ");
-    if (percent) costs_words_percent(work->text, (uint32_t)(old->high & UINT32_MAX));
+    if (percent) costs_words_percent(work->text, (old->high & UINT32_MAX));
     else costs_words_cents(work->text, old->high);
     costs_words_text(work->text, ", none on ");
     costs_words_number(work->text, old->none);
@@ -142,7 +142,7 @@ static void put_range(costs_ask_work *work, const costs_ask_old *old, bool perce
 uint32_t costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *said) {
     costs_ask_from from = {.since = said->since_day,
                            .days = said->state == MONEY_COSTS_RATE_IS_SET
-                                       ? (uint8_t)((said->amount_days | said->none_days) & MONEY_COSTS_WEEKDAYS_ALL)
+                                       ? ((said->amount_days | said->none_days) & MONEY_COSTS_WEEKDAYS_ALL)
                                        : MONEY_COSTS_WEEKDAYS_ALL};
     costs_ask_change change = {.rate = said};
     costs_ask_old old = {0};
