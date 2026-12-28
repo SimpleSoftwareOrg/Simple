@@ -23,6 +23,11 @@ static bool refresh_pending_ready(const chan_sync_channel *chan, bool *ready) {
     return true;
 }
 
+static uint32_t picture_need(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc) {
+    if (!chan_sync_is_send(item) || (book->channels[item->channel - 1].flags & EDITORIAL_CHAN_ASKS_PICTURE) == 0) return 0;
+    return chan_sync_picture_hold_s(book, item->channel, now_utc * INT64_C(1000000));
+}
+
 static uint32_t item_need(const chan_sync_book *book, const chan_sync_item *item, int64_t now_utc) {
     const chan_sync_channel *chan = &book->channels[item->channel - 1];
     uint32_t wait_s = count_wait(item->wait_s, item->fresh);
@@ -30,6 +35,8 @@ static uint32_t item_need(const chan_sync_book *book, const chan_sync_item *item
     if (item->phase == CHAN_PHASE_UNKNOWN_WAIT) return wait_s;
     if (item->phase != CHAN_PHASE_DUE || chan->switch_on == 0) return no_need;
     if (chan_sync_is_send(item) && !chan_sync_too_late(book, item, now_utc)) gap_s = chan_sync_gap_left(chan, now_utc);
+    wait_s = wait_s > gap_s ? wait_s : gap_s;
+    gap_s = picture_need(book, item, now_utc);
     return wait_s > gap_s ? wait_s : gap_s;
 }
 

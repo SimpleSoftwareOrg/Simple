@@ -318,6 +318,22 @@ static void t_facebook_module_answer_without_url_emits_no_address(ctest_t *test)
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
 }
 
+static void t_module_edit_carries_no_picture(ctest_t *test) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    outcall_go edit_go = make_go(4, CHANNELS_OP_EDIT, FX_POST_ID);
+    CHECK(test, bench_open());
+    load_send_view(FX_PAGE_ID, "Corrected show text", 1u);
+    fb_view.image_count = 1u;
+    add_view_image(&fb_view, 0u, "poster", FX_IMAGE_URL);
+    bench_set_content(&fb_view);
+    CHECK(test, bench_step_go(&edit_go, NULL));
+    CHECK_EQ_U64(test, bench_out_count(), 1);
+    CHECK(test, bench_out_at(0, &head, &payload));
+    CHECK_EQ_U64(test, head.kind, CHANNELS_OUTCALL_REQUEST);
+    CHECK(test, !bench_contains(payload, head.len, "img.example.test"));
+}
+
 CTEST_SUITE("facebook_module",
             {"module_builds_check_without_leaking_credentials",
              t_module_builds_check_without_leaking_credentials},
@@ -326,6 +342,7 @@ CTEST_SUITE("facebook_module",
              t_module_builds_delete_without_leaking_credentials},
             {"module_send_uses_posting_content_and_route_page_id",
              t_module_send_uses_posting_content_and_route_page_id},
+            {"module_edit_carries_no_picture", t_module_edit_carries_no_picture},
             {"module_refuses_unsupported_ops_and_ignores_other_services",
              t_module_refuses_unsupported_ops_and_ignores_other_services},
             {"module_refusal_emits_refusal_text_before_result",

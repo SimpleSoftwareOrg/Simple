@@ -351,6 +351,7 @@ void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const ch
     uint32_t index;
     chan_sync_channel *chan;
     if (!valid_channel(event->channel)) return;
+    chan_sync_picture_on_ended(&book->pictures[event->channel - 1], event);
     chan = &book->channels[event->channel - 1];
     if (ended_tells_of_room(event)) {
         fold_room(chan, event->operation);
