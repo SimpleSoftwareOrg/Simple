@@ -40,6 +40,7 @@ typedef struct blocks_seat {
     uint32_t homes;
     bool viewer;
     press_ends_seat ends;
+    clubd_page_night_fill night;
     char kept_bytes[BLOCKS_KEPT_BYTES];
 } blocks_seat;
 
@@ -158,6 +159,14 @@ static void blocks_name_thing(blocks_desk *desk, const pageaddress *address, con
     if (title.len != 0) plan->page.title = title;
 }
 
+static void blocks_night_page(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    if (!core_str_eq(core_str_from_cstr(address->row->name), core_str_from_cstr("night")) || address->path_count != 1) return;
+    const venue_calendar_calendar *calendar = blocks_state(desk, "venue.calendar", sizeof(venue_calendar_calendar));
+    clubd_page_night_ask asked = {.calendar = calendar, .scratch = &desk->scratch.calendar,
+                                  .night_text = address->path[0], .now_utc = ask->now_utc};
+    clubd_page_night_around(&asked, plan, &blocks_seat_of(desk)->night);
+}
+
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     blocks_desk *desk = context;
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
@@ -166,6 +175,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     if (found != PAGEBLOCKS_PAGE) return found;
     if (clubd_plan_shows_posts(ask->address)) clubd_plan_posts(plan, blocks_reads_posts(desk, ask));
     blocks_name_thing(desk, address, ask, plan);
+    blocks_night_page(desk, address, ask, plan);
     return found;
 }
 

@@ -5,7 +5,10 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/face/addresses.h"
 #include "lib/base/core/buf.h"
+#include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
+#include "systems/venue/calendar/calendar_view/calendar_view.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { WAYS_BACK_BYTES = 32, WAYS_WEEKDAY_BYTES = 3 };
 
@@ -50,4 +53,57 @@ bool clubd_page_leads_money(const may_asking *asking, core_str_t address) {
         if (strcmp(club_addresses[index].name, "money_night") == 0) return clubd_plan_leads(asking, &club_addresses[index]);
     }
     return false;
+}
+
+typedef struct clubd_page_way_bufs {
+    char *addr;
+    char *says;
+    char *spoken;
+    const char *prefix;
+} clubd_page_way_bufs;
+
+static void clubd_page_night_put_way(int32_t day, const clubd_page_way_bufs *bufs, blockpage_way *way) {
+    char date[WORDS_DATE_BYTES];
+    char short_day[WORDS_DAY_BYTES];
+    char long_day[WORDS_LONG_DAY_BYTES];
+    core_buf_t addr;
+    core_buf_t says;
+    core_buf_t spoken;
+    if (!core_buf_init(&addr, bufs->addr, CLUBD_PAGE_WAY_ADDR_BYTES)) return;
+    if (!core_buf_init(&says, bufs->says, CLUBD_PAGE_WAY_SAYS_BYTES)) return;
+    if (!core_buf_init(&spoken, bufs->spoken, CLUBD_PAGE_WAY_SPOKEN_BYTES)) return;
+    core_buf_put_str(&addr, core_str_from_cstr("/night/"));
+    core_buf_put_str(&addr, (core_str_t){date, words_date_text(day, date, sizeof date)});
+    core_buf_put_str(&says, (core_str_t){short_day, words_day_text(day, short_day, sizeof short_day)});
+    core_buf_put_str(&spoken, core_str_from_cstr(bufs->prefix));
+    core_buf_put_str(&spoken, (core_str_t){long_day, words_long_day_text(day, long_day, sizeof long_day)});
+    *way = (blockpage_way){.address = core_buf_str(&addr), .says = core_buf_str(&says), .spoken = core_buf_str(&spoken)};
+}
+
+static void clubd_page_night_ways(const calendar_view_night_page *info, pageblocks_plan *plan,
+                                  clubd_page_night_fill *room) {
+    if (info->earlier_found) {
+        clubd_page_way_bufs bufs = {room->earlier_addr, room->earlier_says, room->earlier_spoken, "The night before, "};
+        clubd_page_night_put_way(info->earlier, &bufs, &plan->page.earlier);
+    }
+    if (info->later_found) {
+        clubd_page_way_bufs bufs = {room->later_addr, room->later_says, room->later_spoken, "The night after, "};
+        clubd_page_night_put_way(info->later, &bufs, &plan->page.later);
+    }
+}
+
+void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan *plan, clubd_page_night_fill *room) {
+    int32_t night = 0;
+    calendar_view_night_page info;
+    core_buf_t title;
+    if (asked->calendar == NULL || !eutime_day_from_text(asked->night_text, &night)) return;
+    if (night < WORDS_FIRST_DAY || night > WORDS_LAST_DAY) return;
+    calendar_view_night_read read = {.calendar = asked->calendar, .scratch = asked->scratch, .now_utc = asked->now_utc, .night = night};
+    if (!calendar_view_night_around_page(&read, &info)) return;
+    core_str_t raw = {info.title.bytes, info.title.len};
+    if (info.count > 0 && blockpage_says(raw) && core_buf_init(&title, room->title, sizeof room->title)) {
+        blockpage_clean(&title, raw, BLOCKPAGE_TITLE_BYTES);
+        if (blockpage_says(core_buf_str(&title))) plan->page.title = core_buf_str(&title);
+    }
+    clubd_page_night_ways(&info, plan, room);
 }

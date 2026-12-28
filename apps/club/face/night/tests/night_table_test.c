@@ -143,7 +143,7 @@ static bool table_run_marked(void) {
     if (!rows_collect(&shift_reply, table_shifts.place, sizeof table_shifts.place, &table_shifts.bytes)) return false;
     if (!night_kit_open_cal(&table_cal, &cal_data) || !night_kit_open_shifts(&table_shifts, &shift_data)) return false;
     night_ask ask = {.calendar = &cal_data, .shifts = &shift_data, .calendar_state = NIGHT_READ,
-                     .shifts_state = NIGHT_READ, .one_night = true};
+                     .shifts_state = NIGHT_READ, .one_night = false};
     return night_kit_run_join(&ask, &table_out) && night_kit_check_sound(&table_out);
 }
 
@@ -178,6 +178,38 @@ static void t_dropped_source_cells_are_nowhere_in_bytes(ctest_t *test) {
     CHECK(test, night_kit_bytes_contain(&table_out, "ShownWork"));
 }
 
+static void t_tonight_keeps_every_byte(ctest_t *test) {
+    static const char expected[] =
+        "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":1,"
+        "\"earlier\":\"night:2026-12-03\",\"later\":\"night:2026-12-05\","
+        "\"earlier_words\":\"Thu 3 Dec\",\"later_words\":\"Sat 5 Dec\","
+        "\"calm\":[],\"troubles\":[],\"before\":[],"
+        "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
+        "\"to\":\"event:e1000000-0000-0000-0000-000000000001\","
+        "\"head\":[],\"facts\":[],\"miss\":[],\"about\":[],\"tickets\":[],\"notes\":[],\"state_rows\":[],"
+        "\"mine\":[],\"mine_notes\":[]}],"
+        "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],"
+        "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
+        "\"when\":\"Friday 4 December, 22:00 to 06:00\",\"title\":\"Velvet\",\"opens\":\"Opens in 10 h\"}],"
+        "\"plain\":[],\"lines\":[{\"text\":\"You: barman, 22:00 to 06:00.\"}]}]}]";
+    night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Velvet", 1, 0, {0}};
+    night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
+    rows_data cal_data;
+    rows_data shift_data;
+    night_kit_reset();
+    night_kit_add_event(&event);
+    night_kit_add_shift(&shift);
+    CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &table_cal));
+    CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &table_shifts));
+    CHECK(test, night_kit_open_cal(&table_cal, &cal_data) && night_kit_open_shifts(&table_shifts, &shift_data));
+    night_ask ask = {.calendar = &cal_data, .shifts = &shift_data, .calendar_state = NIGHT_READ,
+                     .shifts_state = NIGHT_READ, .has_lead_now = true,
+                     .lead_now_utc = night_kit_local("2026-12-04 12:00:00")};
+    CHECK(test, night_kit_run_join(&ask, &table_out) && night_kit_check_sound(&table_out));
+    CHECK_EQ_STR(test, night_kit_to_json(&table_out), expected);
+}
+
 CTEST_SUITE("night_table",
             {"table_sound_told_and_literals", t_table_is_sound_told_and_matches_literals},
-            {"dropped_source_cells_nowhere", t_dropped_source_cells_are_nowhere_in_bytes})
+            {"dropped_source_cells_nowhere", t_dropped_source_cells_are_nowhere_in_bytes},
+            {"tonight_keeps_every_byte", t_tonight_keeps_every_byte})

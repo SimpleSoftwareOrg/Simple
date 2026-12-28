@@ -54,7 +54,7 @@ static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
     CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "1f21789e25a80612 c1faa8d13188f288");
     CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "31c93865cd28fe2e 9fcdfd588eb9805e");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "dcfa378a68eb0d9f 91c0c577d1bc6ead");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "1a8e0f017db24196 836841c88fc0147b");
     CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "6a6ceb8d2a113aba bc01ca449e0e566e");
     CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "23302e130eabdfe8 7f95fef3b171605f");
 }
@@ -62,7 +62,7 @@ static void t_the_pages_of_staff_are_as_they_were(ctest_t *test) {
 static void t_the_pages_of_an_owner_have_one_more_entry_when_wide(ctest_t *test) {
     CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "1fd4c3b5d90c4b90 2f77b1aeead4619b");
     CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "1bb1310fbf658934 11bd56f2c40c5988");
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "5465b9669cecdf1d c632b924e439756b");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "dcde9879a1b265a2 ed6a0ac8c499f8db");
     CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "eaf500a2b38480e4 d377891ddb371b65");
 }
 

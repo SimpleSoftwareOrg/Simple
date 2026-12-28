@@ -21,7 +21,8 @@ void face_join_tonight(rows *builder, const void *subject) {
 void face_join_night_plan(rows *builder, const void *subject) {
     const screenblock_joining *joining = subject;
     night_ask ask = {.calendar = &joining->sources[JOIN_NIGHT], .shifts = &joining->sources[JOIN_PLAN_MINE],
-                     .calendar_state = join_state(joining, JOIN_NIGHT), .shifts_state = join_state(joining, JOIN_PLAN_MINE), .one_night = true};
+                     .lead_now_utc = joining->now_utc, .calendar_state = join_state(joining, JOIN_NIGHT),
+                     .shifts_state = join_state(joining, JOIN_PLAN_MINE), .one_night = true, .has_lead_now = true};
     night_fill(builder, &ask);
 }
 

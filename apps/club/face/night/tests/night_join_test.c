@@ -16,16 +16,13 @@ static const char golden_simple[] =
     "\"calm\":[],\"troubles\":[],\"before\":[],"
     "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
     "\"to\":\"event:e1000000-0000-0000-0000-000000000001\","
-    "\"head\":[{\"title\":\"Velvet\",\"time_words\":\"22:00 to 06:00\"}],"
-    "\"facts\":[{\"text\":\"Line-up: DJ Alpha\"},{\"text\":\"Dress: Black\"}],"
-    "\"miss\":[],\"about\":[{\"text\":\"Short EN\"}],"
-    "\"tickets\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1\",\"name\":\"Single\","
-    "\"price_words\":\"15.00\xC2\xA0\xE2\x82\xAC\"},"
-    "{\"id\":\"e1000000-0000-0000-0000-000000000001.2\",\"name\":\"Couple\","
-    "\"price_words\":\"25.00\xC2\xA0\xE2\x82\xAC for two\"}],"
-    "\"notes\":[],\"state_rows\":[],"
-    "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\","
-    "\"text\":\"You work: barman, 22:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],\"lead\":[],\"sides\":[]}]";
+    "\"head_first\":[{\"time_words\":\"Friday 4 December, 22:00 to 06:00\"}],"
+    "\"head_more\":[],\"state_rows\":[],"
+    "\"work\":[{\"heading\":\"You work\",\"text\":\"barman, 22:00 to 06:00\"}],"
+    "\"line_up\":[{\"text\":\"DJ Alpha\"}],"
+    "\"door\":[{\"text\":\"Single  15.00\xC2\xA0\xE2\x82\xAC\\u000aCouple  25.00\xC2\xA0\xE2\x82\xAC for two\",\"dress\":\"Dress: Black\"}],"
+    "\"about\":[{\"text\":\"Short EN\"}]}],"
+    "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}]}]";
 
 static const char golden_two[] =
     "[{\"id\":\"night\",\"night\":20791,\"day_words\":\"Today, Fri 4 Dec\",\"count\":2,"
@@ -34,22 +31,18 @@ static const char golden_two[] =
     "\"calm\":[],\"troubles\":[],\"before\":[],"
     "\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
     "\"to\":\"event:e1000000-0000-0000-0000-000000000001\","
-    "\"head\":[{\"title\":\"First\",\"time_words\":\"20:00 to 23:00\"}],"
-    "\"facts\":[{\"text\":\"The website's texts for this event have not arrived here.\"}],"
-    "\"miss\":[],\"about\":[],\"tickets\":[],\"notes\":[],"
-    "\"state_rows\":[],\"mine\":[],\"mine_notes\":[]},"
+    "\"head_first\":[{\"time_words\":\"Friday 4 December, 20:00 to 23:00\"}],"
+    "\"head_more\":[],\"state_rows\":[],\"work\":[],\"line_up\":[],\"door\":[],\"about\":[]},"
     "{\"id\":\"e1000000-0000-0000-0000-000000000002\","
     "\"to\":\"event:e1000000-0000-0000-0000-000000000002\","
-    "\"head\":[{\"title\":\"Second\",\"time_words\":\"23:00 to 06:00\"}],"
-    "\"facts\":[{\"text\":\"The website's texts for this event have not arrived here.\"}],"
-    "\"miss\":[],\"about\":[],\"tickets\":[],\"notes\":[],"
-    "\"state_rows\":[],"
-    "\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000002.2.1\","
-    "\"text\":\"You work: host, 23:00 to 06:00\"}],\"mine_notes\":[]}],\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],\"lead\":[],\"sides\":[]}]";
+    "\"head_first\":[],\"head_more\":[{\"title\":\"Second\",\"time_words\":\"23:00 to 06:00\"}],"
+    "\"state_rows\":[],\"work\":[{\"heading\":\"You work\",\"text\":\"host, 23:00 to 06:00\"}],"
+    "\"line_up\":[],\"door\":[],\"about\":[]}],"
+    "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}]}]";
 
 static const char golden_failed[] =
     "[{\"id\":\"night\",\"calm\":[],\"troubles\":[{\"id\":\"trouble-1\","
-    "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[],\"lead\":[],\"sides\":[]}]";
+    "\"text\":\"The events of this night could not be read just now.\"}],\"before\":[],\"events\":[],\"ways\":[]}]";
 
 static const char join_undated[] = "You have a shift whose event is no longer in the calendar. Its day is not known here.";
 
@@ -130,8 +123,8 @@ static void t_two_shifts_at_one_event_keep_both_and_overlap_note(ctest_t *test) 
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-04", "2026-12-04 12:00:00", &join_shifts));
     CHECK(test, join_run(true));
     json = night_kit_to_json(&join_out);
-    CHECK(test, night_kit_json_has(json, "e1000000-0000-0000-0000-000000000001.1.1"));
-    CHECK(test, night_kit_json_has(json, "e1000000-0000-0000-0000-000000000001.2.1"));
+    CHECK(test, night_kit_json_has(json, "barman, 22:00 to 06:00"));
+    CHECK(test, night_kit_json_has(json, "host, 22:00 to 06:00"));
     CHECK(test, night_kit_json_has(json, "This shift overlaps another one of yours."));
 }
 
@@ -145,7 +138,7 @@ static void t_no_shift_leaves_mine_empty(ctest_t *test) {
     CHECK(test, join_run(true));
     json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, "\"troubles\":[],\"before\":[],\"events\":["));
-    CHECK(test, night_kit_json_has(json, "\"mine\":[],\"mine_notes\":[]"));
+    CHECK(test, night_kit_json_has(json, "\"work\":[]"));
 }
 
 static void t_calm_night_is_handed_on(ctest_t *test) {
@@ -177,10 +170,10 @@ static void t_over_event_beside_running_shows_work_and_no_trouble(ctest_t *test)
     CHECK(test, join_run(true));
     json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, "\"troubles\":[]"));
-    CHECK(test, night_kit_json_has(json, "\"time_words\":\"10:00 to 12:00, over\""));
-    CHECK(test, night_kit_json_has(json, "\"text\":\"You work: barman, 10:00 to 12:00\"}]"));
+    CHECK(test, night_kit_json_has(json, "\"time_words\":\"Friday 4 December, 10:00 to 12:00, over\""));
+    CHECK(test, night_kit_json_has(json, "\"work\":[{\"heading\":\"You work\",\"text\":\"barman, 10:00 to 12:00\"}]"));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Late\""));
-    CHECK(test, night_kit_json_has(json, "\"text\":\"You work: host, 22:00 to 06:00\""));
+    CHECK(test, night_kit_json_has(json, "\"work\":[{\"heading\":\"You work\",\"text\":\"host, 22:00 to 06:00\"}]"));
 }
 
 static void t_missing_parent_before_first_read_is_told(ctest_t *test) {
@@ -207,7 +200,7 @@ static void t_missing_parent_after_both_reads(ctest_t *test) {
     night_kit_drop_cal_event(1);
     CHECK(test, join_run(true));
     CHECK(test, night_kit_json_has(night_kit_to_json(&join_out), "\"troubles\":[]"));
-    CHECK(test, night_kit_json_has(night_kit_to_json(&join_out), "You work: barman, 22:00 to 06:00"));
+    CHECK(test, night_kit_json_has(night_kit_to_json(&join_out), "barman, 22:00 to 06:00"));
 }
 
 static void t_missing_parent_shift_says_gone(ctest_t *test) {
@@ -273,7 +266,7 @@ static void t_cancelled_event_puts_state_and_shift_note(ctest_t *test) {
     CHECK(test, join_run(true));
     json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, "\"state_rows\":[{\"text\":\"Cancelled\"}]"));
-    CHECK(test, night_kit_json_has(json, "\"mine_notes\":[{\"text\":\"This event is cancelled.\"}]"));
+    CHECK(test, night_kit_json_has(json, "\"notes\":\"This event is cancelled.\""));
 }
 
 static void t_nine_events_forward_rest_and_report_ninth_shift(ctest_t *test) {
@@ -328,7 +321,7 @@ static void t_line_up_missing_boundaries(ctest_t *test) {
         CHECK(test, night_kit_collect_cal("2026-12-11", cases[index].now_text, &join_cal));
         CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-11", cases[index].now_text, &join_shifts));
         json = join_run_at(cases[index].now_text, true);
-        CHECK(test, night_kit_json_has(json, "\"miss\":[{\"text\":\"Line-up missing\"}]") == cases[index].missing);
+        CHECK(test, !night_kit_json_has(json, "Line-up missing") && !night_kit_json_has(json, "\"miss\""));
         CHECK(test, !night_kit_json_has(json, "Not") && !night_kit_json_has(json, "yet"));
     }
 }
@@ -341,7 +334,7 @@ static void t_unknown_facts_are_omitted(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-20", "2026-12-04 12:00:00", &join_cal));
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-20", "2026-12-04 12:00:00", &join_shifts));
     json = join_run_at("2026-12-04 12:00:00", true);
-    CHECK(test, night_kit_json_has(json, "\"miss\":[]") && night_kit_json_has(json, "\"about\":[]"));
+    CHECK(test, night_kit_json_has(json, "\"line_up\":[],\"door\":[],\"about\":[]"));
     CHECK(test, !night_kit_json_has(json, "Not") && !night_kit_json_has(json, "yet"));
     CHECK(test, !night_kit_json_has(json, "Dress:") && !night_kit_json_has(json, "Line-up:"));
 }

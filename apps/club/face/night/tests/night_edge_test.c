@@ -260,7 +260,7 @@ static bool edge_has_none(const char *json, const char *const items[], uint32_t 
 
 static void t_rule_nine_skips_bad_and_dup_events(ctest_t *test) {
     static const char *const wanted[4] = {
-        "\"title\":\"Winner\"", "\"id\":\"bad-over\"", "\"id\":\"42\"", "\"id\":\"text-digits-night\""
+        "\"title\":\"Winner\"", "\"id\":\"bad-over\"", "\"id\":\"42\"", "\"id\":\"dup-ev\""
     };
     static const char *const absent[3] = {"Loser", "EmptyId", "bad-night"};
     const char *json = NULL;
@@ -278,9 +278,8 @@ static void t_rule_nine_over_shift_rules(ctest_t *test) {
     CHECK(test, edge_collect(edge_fill_rule_nine_shifts, NULL, &edge_shifts));
     CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
     json = night_kit_to_json(&edge_out);
-    CHECK(test, night_kit_json_has(json, "\"text\":\"You work: barman\""));
-    CHECK(test, night_kit_json_has(json, "\"text\":\"Second work\""));
-    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"head\":[{\"title\":\"NoShift\"}]"));
+    CHECK(test, night_kit_json_has(json, "\"work\":[{\"heading\":\"You work\",\"text\":\"barman\\u000aSecond work\"}]"));
+    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"head_first\":[],\"head_more\":[{\"title\":\"NoShift\"}]"));
     CHECK(test, !night_kit_json_has(json, "\"title\":\"NoShift\",\"time_words\""));
 }
 
@@ -290,6 +289,9 @@ static void edge_fill_hostile_cal(rows *builder, const void *subject) {
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("2026-12-04"));
     rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, 20791);
+    rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
+    rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("first-1"));
+    rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, core_str_from_cstr("First"));
     rows_begin(builder, CALENDAR_VIEW_SHAPE_NIGHT_EVENT);
     rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr("hostile-1"));
     rows_text_data(builder, CALENDAR_VIEW_KEY_TITLE, (core_str_t){hostile, sizeof hostile - 1});

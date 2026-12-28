@@ -37,6 +37,8 @@ Outer shape: `NIGHT` (always exactly one row, `id = "night"`).
 
 Every column has label, rank (`ROWS_RANK_THING` for ids), and class. Missing or empty source cells are omitted. Any `CALENDAR_VIEW_SHAPE_NIGHT_EVENT` rest count is forwarded as `EVENT` rest, together with any calendar event rows beyond the first 40.
 
+`night_plan_table` takes its columns, lists, and event emission from `apps/club/face/evening` (`evening_plan_table` / `evening_emit_events`): it has no `sides` or `miss` list, emits events in `calendar.night` order, and flattens each event's cards into 0-or-1-row lists (`head_first`, `head_more`, `work`, `line_up`, `door`, `about`). `night_table` (Tonight) is unchanged.
+
 When `one_night` is false, `night_fill` calls `night_lead_emit` (`src/night_lead.c`, using `apps/club/face/lead`) after writing the outer row, without copying `night_ctx`. It scans running and tonight events once (remembering up to 8 `rows_place` slots) and shifts once, then writes `title`, `first`, and `second` one line at a time into a single `LEAD_LINE_BYTES` stack buffer. On success, `lead` holds the opening words and `night` omits the duplicated `title` and `time_words` of the leading event (in `before` or `events`), the shown shift row in `before_mine` or `mine` (preserving `mine_notes`), and the exact calm sentence `"No event on this night."`. With `one_night` true, or when `lead_put_first` returns empty (refusal / invalid UTF-8), no `lead` row is emitted and every row stands unchanged.
 
 The own shift is open because it is the asker's: `shifts.mine` holds nobody else. A column about other people would be `staff`.

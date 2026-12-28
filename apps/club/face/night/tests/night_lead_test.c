@@ -266,9 +266,9 @@ static void t_one_night_never_emits_lead(ctest_t *test) {
     const char *json = NULL;
     CHECK(test, lead_seed_one("Linden Room", 1, true, "2026-12-04 12:00:00"));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, true);
-    CHECK(test, night_kit_json_has(json, "\"lead\":[]"));
-    CHECK(test, night_kit_json_has(json, "\"title\":\"Linden Room\""));
-    CHECK(test, night_kit_json_has(json, "You work: barman, 22:00 to 05:00"));
+    CHECK(test, !night_kit_json_has(json, "\"lead\""));
+    CHECK(test, night_kit_json_has(json, "\"time_words\":\"Friday 4 December, 22:00 to 05:00\""));
+    CHECK(test, night_kit_json_has(json, "\"work\":[{\"heading\":\"You work\",\"text\":\"barman, 22:00 to 05:00\"}]"));
 }
 
 enum { LEAD_DRAFT = 0, LEAD_OPEN = 1, LEAD_COMPLETED = 2, LEAD_CANCELLED = 3, LEAD_HIDDEN = 4, LEAD_STATES = 5, LEAD_SPECS_MAX = 4 };

@@ -28,6 +28,7 @@ c_library(
         "//lib/fmt/url:url",
         "//lib/view/blockpage/columns:columns",
         "//lib/view/blockpage/rest:rest",
+        "//lib/view/blockpage/ways:ways",
         "//lib/view/screenweight:screenweight",
     ],
     exported_deps = [

@@ -110,9 +110,11 @@ it writes.
 
 ## Head and menu
 
-The head is one line: the title, and "As of 23:40", which reads the page again. With a way back or from day to day there are two lines: *Back* and "As
-of" in the first, the title between `‹` and `›` in the second. So *Back* and the day before can never be taken for each other, and a screen
-reader hears the day behind each.
+The head is one line: the title, and "As of 23:40", which reads the page again. With a way back there are two lines: *Back* and "As of" in the
+first, the title in the second. When `page.earlier` or `page.later` is set, `_ways` stands behind the last block (before the menu): a `Row` with
+`justify` `"spaceBetween"` of two `juiRows` borderless buttons with `arrowBack`/`arrowForward` icons and day words in tone `accent` (keeping the
+one existing side with an empty spacer when only `later` is set), or a `Column` earlier-first when `wide` is below 360. `blockpage_way.spoken` sets
+the accessibility label when present, falling back to `says`.
 
 `wide` is the width of the window in pixels divided by the size of its letters over 16. At 200 % text the page of a phone comes by itself.
 

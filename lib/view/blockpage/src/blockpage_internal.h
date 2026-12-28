@@ -93,6 +93,8 @@ bool blockpage_within(const blockpage_cost *sum);
 blockpage_end blockpage_shorten(blockpage *build);
 
 void blockpage_ways_keep(blockpage *build);
+bool blockpage_has_ways(const blockpage *build);
+void blockpage_ways_parts(blockpage_work *work);
 void blockpage_head_parts(blockpage_work *work);
 void blockpage_head_words(blockpage_work *work);
 bool blockpage_has_menu(const blockpage *build);
