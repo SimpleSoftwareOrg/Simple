@@ -37,7 +37,7 @@ static bool owners_hold(const people_owners_seeded *event, const uint8_t *length
 
 static void replace_owners(money_venue_owners *owners, const uint8_t *lengths, ev_bytes tail) {
     uint32_t place = 0;
-    memset(owners->email, 0, sizeof owners->email);
+    memset(&owners->email[0][0], 0, sizeof owners->email);
     for (uint32_t index = 0; index < PEOPLE_OWNERS_MAX; index++) {
         owners->length[index] = lengths[index];
         if (lengths[index] > 0u) memcpy(owners->email[index], tail.bytes + place, lengths[index]);
