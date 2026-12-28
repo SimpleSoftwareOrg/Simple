@@ -36,14 +36,15 @@ More names may be there:
 | Name | Value |
 |---|---|
 | `FACTORY_RUNS_AT_ONCE` | `1` (also when the line is absent), `2`, `3` or `4`: how many runs are prepared or work at one time |
-| `FACTORY_ENGINE` | `opencode` (also when the line is absent) or `agy`; each run at one time has a way out of its own with `agy` |
+| `FACTORY_ENGINE` | `opencode` (also when the line is absent) or `agy`; each run at one time has a way out of its own. When the settings of both are there, this line alone changes the engine |
 | `FACTORY_MODEL` | the engine's model, `opencode-go/NAME` or `gemini-NAME`; without the line the build's own choice |
 | `FACTORY_AGY_LOGIN_DIR` | for `agy`: the folder agy signed in with, mode 0700, its login file 0600; no `FACTORY_MODEL_KEY_FILE` is needed then |
 | `FACTORY_AGY_OUT_DIR` | for `agy`: the folder `DIR` whose `1` to `4` are each the `--dir` of one running `apps/factory/out/factory-out` (as many as `FACTORY_RUNS_AT_ONCE` says) |
+| `FACTORY_OPENCODE_OUT_DIR` | for `opencode`: such a folder too, not the one of `agy`; each `factory-out` there runs with `--program opencode --login FACTORY_MODEL_KEY_FILE` |
 | `FACTORY_PROJECTS_URL` | where the repositories of further projects are cloned from, `https://github.com` without the line; `/OWNER/NAME.git` is added |
 
 With both engines the launch starts the factory only if the scan finds made-up tokens (`--self-test`); the program of `apps/factory/scan` alone cannot, and
-is refused. The factory itself compares the scan's files with its own build at the start and before every run. With `agy` the way out must answer too.
+is refused. The factory itself compares the scan's files with its own build at the start and before every run. The way out must answer too.
 
 The launch also tries the scan on made-up files, once with a made-up login and once with a made-up model key: `factory-scan SECRET --plain FILE` must
 find it in one file and nothing in another. They lie in `scan-check` below `--dir` for that moment. The real key and login are not used for that. A scan that cannot do it is refused.
@@ -65,7 +66,7 @@ No two may be one folder or have the same `ca.crt`. A setting that names the fol
 
 ## The toolchains folder for agy
 
-JUI's builds and checks start programs that they download, and agy's container has no network. This makes a folder that brings them along:
+JUI's builds and checks start programs that they download, and an agent's container has no network. This makes a folder that brings them along:
 
 ```
 apps/factory/launch/tools-folder TREE TOOLCHAINS ARCHIVES OUT

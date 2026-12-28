@@ -4,9 +4,9 @@ usage="usage: launch --dir DIR --factory BINARY --jui BINARY --settings FILE [--
 names=(FACTORY_AGENT_IMAGE FACTORY_MODEL_KEY_FILE FACTORY_SCAN_FILE FACTORY_TOOLCHAINS FACTORY_GH_CONFIG_DIR
   FACTORY_JUI_URL FACTORY_GATE_URL)
 optional=(FACTORY_RUNS_AT_ONCE FACTORY_ISSUE_LABEL FACTORY_DISK_ROOTS FACTORY_ENGINE FACTORY_MODEL FACTORY_AGY_LOGIN_DIR
-  FACTORY_AGY_OUT_DIR FACTORY_PROJECTS_URL)
+  FACTORY_AGY_OUT_DIR FACTORY_OPENCODE_OUT_DIR FACTORY_PROJECTS_URL)
 dir="" factory="" jui="" settings="" port=18120 window=1 refresh=60 fetch_timeout=120
-factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 tools_line="" docker_answers=1
+factory_pid="" jui_pid="" refresh_pid="" fetch_pid="" stop=0 tools_line="" docker_answers=1 out_setting=FACTORY_AGY_OUT_DIR
 declare -A given=() project=()
 others=()
 problems=()
@@ -191,19 +191,23 @@ in_words() {
 }
 
 check_place() {
-  local folder="$1" place="$2" box="$1/$2/box" code runs all=both
+  local folder="$1" place="$2" box="$1/$2/box" code runs all=both name=oauth2.googleapis.com words="" stand_in=stand-in-
+  if [ "$out_setting" = FACTORY_OPENCODE_OUT_DIR ]; then
+    name=opencode.ai words=" --program opencode --login FACTORY_MODEL_KEY_FILE"
+    IFS= read -r stand_in 2> /dev/null < "$box/model.key" || stand_in=""
+  fi
   runs="$(runs_wanted)"
-  if [[ "$folder" != /* || ! -f "$box/hosts" || ! -f "$box/ca.crt" || ! -f "$box/bridge.cfg" ]]; then
-    problems+=("no way out of place $place in the folder of FACTORY_AGY_OUT_DIR: start apps/factory/out/factory-out --dir FACTORY_AGY_OUT_DIR/$place")
+  if [[ "$folder" != /* || ! -f "$box/hosts" || ! -f "$box/ca.crt" || ! -f "$box/bridge.cfg" || "$stand_in" != stand-in-* ]]; then
+    problems+=("no way out of place $place in the folder of $out_setting: start apps/factory/out/factory-out --dir $out_setting/$place$words")
     return 0
   fi
   code="$(curl -s -m 10 -o /dev/null -w '%{http_code}' --unix-socket "$box/out.sock" --cacert "$box/ca.crt" \
-    https://oauth2.googleapis.com/own-check 2> /dev/null)" || true
+    "https://$name/own-check" 2> /dev/null)" || true
   if [ "$code" = 429 ] && [ "$runs" -gt 1 ]; then
     [ "$runs" = 2 ] || all="all $(in_words "$runs")"
     problems+=("the way out of place $place has used up this hour's requests: $(in_words "$runs") runs need $all ways out free")
   elif [[ "$code" != 403 && "$code" != 429 ]]; then
-    problems+=("the way out of place $place in FACTORY_AGY_OUT_DIR does not answer: start apps/factory/out/factory-out")
+    problems+=("the way out of place $place in $out_setting does not answer: start apps/factory/out/factory-out")
   fi
 }
 
@@ -211,9 +215,9 @@ check_apart() {
   local folder="$1" first="$2" second="$3" which="the two places"
   [ "$(runs_wanted)" = 2 ] || which="the places $first and $second"
   if [ "$folder/$first/box" -ef "$folder/$second/box" ]; then
-    problems+=("$which of FACTORY_AGY_OUT_DIR are one folder")
+    problems+=("$which of $out_setting are one folder")
   elif [ -f "$folder/$first/box/ca.crt" ] && cmp -s "$folder/$first/box/ca.crt" "$folder/$second/box/ca.crt"; then
-    problems+=("$which of FACTORY_AGY_OUT_DIR have the same certificate: give each its own factory-out")
+    problems+=("$which of $out_setting have the same certificate: give each its own factory-out")
   fi
 }
 
@@ -227,11 +231,11 @@ check_more_places() {
 }
 
 check_out() {
-  local folder="${given[FACTORY_AGY_OUT_DIR]:-}"
+  local folder="${given[$out_setting]:-}"
   if [ -z "$folder" ]; then
-    problems+=("FACTORY_AGY_OUT_DIR is missing: FACTORY_ENGINE=agy needs the folder that holds 1/box of apps/factory/out/factory-out")
+    problems+=("$out_setting is missing: FACTORY_ENGINE=${given[FACTORY_ENGINE]:-opencode} needs the folder that holds 1/box of apps/factory/out/factory-out")
   elif [[ -f "$folder/hosts" || "$folder" = */box ]]; then
-    problems+=("FACTORY_AGY_OUT_DIR names the folder of one place: give the folder above, which holds 1/box, and 2/box to 4/box for more runs")
+    problems+=("$out_setting names the folder of one place: give the folder above, which holds 1/box, and 2/box to 4/box for more runs")
   else
     check_place "$folder" 1
     check_more_places "$folder"
@@ -240,7 +244,11 @@ check_out() {
 
 check_engine() {
   case "${given[FACTORY_ENGINE]:-opencode}" in
-    opencode) check_key ;;
+    opencode)
+      out_setting=FACTORY_OPENCODE_OUT_DIR
+      check_key
+      check_out
+      ;;
     agy)
       check_login
       check_out

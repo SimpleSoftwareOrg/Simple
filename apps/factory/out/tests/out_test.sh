@@ -369,8 +369,52 @@ check "the next start without --login takes the stand-in away" none "$(cat "$dir
 check "and passes on what the box says" "200 Bearer own" "$(ask "$vendor" /v1/messages -d a=b -H 'Authorization: Bearer own') $(sent authorization | sed 's/^[^:]*: //')"
 stop "$out"
 stop "$far"
+vendor=opencode.ai
+talks=/inference/go/openai/v1/chat/completions
+real_certificate "DNS:$vendor"
+far_side
+made=made_up_for_tests-0123456789
+for form in 'a key"' 'short_made_up' 'made_up_for_tests:0123456789' 'OPENCODE_API_KEY="made_up_for_tests-0123456789"' 'KEY=made_up_for_tests-0123456789'; do
+  echo "$form" > "$work/login"
+  no_login "a key file with ${form%% *}: no start" "does not hold one token" --program opencode --login "$work/login"
+done
+for form in sk-ant-oat01-made_up_for_tests-0123456789 OPENCODE_API_KEY=sk-ant-oat01-made_up_for_tests-0123456789; do
+  echo "$form" > "$work/login"
+  no_login "a login of Claude as ${form%%-*}: no start" "holds a login of Claude and no key for OpenCode" --program opencode --login "$work/login"
+done
+echo "$made" > "$work/login"
+echo "$made" > "$work/made"
+no_login "OpenCode without --login: no start" "the model key stays outside of the box" --program opencode
+chmod 644 "$work/login"
+no_login "a key that others can read: no start" "can be read by others" --program opencode --login "$work/login"
+chmod 600 "$work/login"
+for form in "$made" "OPENCODE_API_KEY=$made"; do
+  echo "$form" > "$work/login"
+  way_out --program opencode --login "$work/login"
+  check "the names inside are those of OpenCode" "$vendor" "$(sed -n 's/^127.0.0.1 //p' "$dir/box/hosts" | grep -v '^localhost$')"
+  shown="$(cat "$dir/box/model.key")"
+  check "the box gets a stand-in for the key, and no other" "1 none" \
+    "$(grep -cE '^stand-in-[a-z-]{16,100}$' <<< "$shown") $(cat "$dir/box/claude-token" 2> /dev/null || echo none)"
+  : > "$work/arrived"
+  check "OpenCode's request comes through" 200 "$(ask "$vendor" "$talks" -d a=b -H "Authorization: Bearer $shown" -H 'x-api-key: other')"
+  check "with the key in its place, once" "Authorization: Bearer $made" "$(sent authorization 9 | sed 's/^a/A/')"
+  check "and no other key" "" "$(sent x-api-key || true)"
+  check "no file holds the key" "" "$(grep -rl made_up "$dir" "$work/said-by-out" || true)"
+  check "and no argument of a program" 0 "$(cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' '\n' | grep -cFf "$work/made" || true)"
+  for path in / /inference/go/openai/v1/responses /inference/go/openai/v1/models "$talks/more" /inference/openai/v1/chat/completions \
+    /console/api/v2/config /auth /share; do
+    refused "the vendor's $path" 403 "$(ask "$vendor" "$path" -d a=b)"
+  done
+  refused "the listed path with another method" 403 "$(ask "$vendor" "$talks")"
+  refused "the list of models of another name" 000 "$(ask models.opencode.ai /experimental/v2.0/api.json)"
+  refused "a name of the first program" 000 "$(ask "$sign" /token -d a=b)"
+  check "our question goes to this name" 403 "$(ask "$vendor" /own-check)"
+  stop "$out"
+done
+stop "$far"
 real_certificate "DNS:*.googleapis.com"
 way_out
+check "agy's way out in the same place takes the stand-in away" none "$(cat "$dir/box/model.key" 2> /dev/null || echo none)"
 kill -KILL "$out"
 wait "$out" 2> /dev/null || true
 check "killed hard, it leaves its socket behind" 0 "$(test -S "$dir/box/out.sock"; echo $?)"

@@ -33,6 +33,7 @@ static bool agent_of(const char *image, const char *tools) {
     if (image[0] != 0) {
         given.key = core_str_from_cstr("/srv/secrets/model.key");
         given.scan = core_str_from_cstr("/srv/bin/factory-scan");
+        given.opencode_out = core_str_from_cstr("/srv/go");
     }
     return factory_agent_refusal(&agent, &given, &places) == NULL;
 }
@@ -113,7 +114,7 @@ static bool all_say(const others_word *words, size_t count, bool said) {
 static void t_another_project_gets_its_own_image_tools_and_mirrors(ctest_t *test) {
     static const others_word own[] = {{"docker-p2", box_image}, {"docker-2-p2", box_image}, {"docker-4-p2", box_image}, {"docker-p2", "/srv/clock-tools"},
                                       {"docker-p2", "/work/repo/gate/toolchains/prefetched"},
-                                      {"docker-p2", "/srv/secrets/model.key"}, {"docker-p2", "/srv/work/runs"},
+                                      {"docker-p2", "/srv/go/1/box/model.key"}, {"docker-p2", "/srv/work/runs"},
                                       {"git-clone-p2", "/srv/work/mirror-p2"}, {"git-gate-p2", "/srv/work/gate-mirror-p2"},
                                       {"gh-issues-p2", "ready"}, {"gh-issues-p2", "someone/clock"},
                                       {"gh-issue-p2", "name:\"clock\""}, {"gh-issue-p2", "[\"ann\"]as$people"},
@@ -122,7 +123,7 @@ static void t_another_project_gets_its_own_image_tools_and_mirrors(ctest_t *test
                                       {"gh-pull-find-p2", "someone/clock"}, {"gh-pull-make-p2", "someone/clock"},
                                       {"gh-pull-p2", "someone/clock"}, {"docker", "/srv/first-tools"}};
     static const others_word foreign[] = {{"docker-p2", "first"}, {"gh-issue-p2", "firstman"}, {"docker-2-p2", "first"},
-                                         {"docker-3-p2", "first"}, {"docker", "clock"}};
+                                         {"docker-3-p2", "first"}, {"docker", "clock"}, {"docker-p2", "/srv/secrets"}};
     (void)clock_project(2);
     CHECK(test, built_with(first_image, "/srv/first-tools"));
     CHECK(test, all_say(own, sizeof own / sizeof own[0], true));
