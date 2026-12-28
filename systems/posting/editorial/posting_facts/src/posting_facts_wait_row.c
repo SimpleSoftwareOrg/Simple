@@ -149,11 +149,11 @@ static void put_run_again(posting_view_buf *buf, const posting_view_facts *facts
     const stopped_words_case item = {.post_id = rec->post_id,
                                      .limit_s = limit_s,
                                      .why = post_known_held_send(&books, rec, facts->now_utc),
-                                     .channel = rec->channel,
-                                     .is_change = rec->due_utc == 0,
+                                     .channel = rec->channel, .is_change = rec->due_utc == 0,
                                      .is_quiet = posting_facts_goes_out_on_a_quiet_day(facts, rec),
                                      .is_always_quiet = posting_facts_all_days_quiet(facts, posts_find(facts->posts, rec->post_id)),
                                      .is_for_a_person = posting_facts_corrects_by_hand(facts, rec),
+                                     .goes_no_more = posting_facts_goes_no_more(facts, rec),
                                      .has_begun = post_known_pub_has_begun(&books, rec, facts->now_utc),
                                      .is_late = rec->due_utc != 0 && posting_missed_is_late(rec->due_utc, facts->now_utc, limit_s)};
     buf->shut = posting_facts_send_gate(facts, rec->channel);
@@ -203,16 +203,15 @@ static void format_wait_pub(const posting_view_facts *facts, const publications_
     const post_known_books books = posting_facts_books(facts);
     const posting_answer_lines_wait_head head = {.pub_id = rec->pub_id, .post_id = rec->post_id,
         .revision = rec->revision, .channel = rec->channel, .state = posting_view_pub_state_name(rec->state)};
+    const post_known_wait wait = {.now_utc = facts->now_utc,
+        .is_pack = facts->order->pub_waits[rec - facts->pubs->records] == POSTING_VIEW_GROUP_PACKS ? 1u : 0u};
     if (format_wait_seen_not_found(facts, rec, buf) || format_wait_long(facts, rec, buf)) return;
     if (post_known_held_group(&books, rec, facts->now_utc) != POSTING_VIEW_GROUP_NONE) {
         format_wait_stopped(facts, rec, buf);
         return;
     }
     posting_answer_lines_put_wait_head(buf, &head);
-    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", posting_view_pub_action_name(rec->state, rec->reason));
-    if (facts->order->pub_waits[rec - facts->pubs->records] == POSTING_VIEW_GROUP_PACKS) {
-        posting_answer_lines_pack_instruction(buf, post_known_is_ahead(&books, posts_find(facts->posts, rec->post_id), facts->now_utc));
-    }
+    post_known_put_wait_step(&books, buf, rec, &wait);
     post_known_put_pub_reason(&books, buf, rec);
     posting_facts_put_wait_tail(buf, facts, posts_find(facts->posts, rec->post_id));
 }

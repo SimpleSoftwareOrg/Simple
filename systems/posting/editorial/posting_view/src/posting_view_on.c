@@ -65,8 +65,10 @@ static void send_table_refusal(const posting_view_ctx *ctx) {
         posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);
         return;
     }
-    if (stale != NULL) posting_view_buf_cstr(&buf, stale);
-    else answer_words_reason(&buf, ctx->answer->reason);
+    if (!posting_view_put_withdrawn_refusal(ctx, &buf)) {
+        if (stale != NULL) posting_view_buf_cstr(&buf, stale);
+        else answer_words_reason(&buf, ctx->answer->reason);
+    }
     posting_view_buf_raw(&buf, "\n", 1u);
     posting_view_append_rights(ctx, &buf, posting_view_rights_refused_schedule(ctx));
     posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);

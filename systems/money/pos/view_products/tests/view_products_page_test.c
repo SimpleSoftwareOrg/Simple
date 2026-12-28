@@ -250,22 +250,22 @@ static void vp_page_test_a_price_alone_shows_the_old_price(ctest_t *test) {
                  "\"notes\":[{\"words\":\"Not in the till yet\"}]}");
     CHECK(test, vp_failed(2, 1, "Too high"));
     CHECK_EQ_STR(test, vp_page_waiting(), "{\"id\":\"17\",\"open\":\"product:17\",\"name\":\"Gin tonic\","
-                 "\"end_words\":\"Refused by the till, Too high, New price 12.00 \xe2\x82\xac (now 6.50 \xe2\x82\xac)\","
-                 "\"asked\":[{\"words\":\"New price: 12.00 € (now 6.50 €)\"}],"
-                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too high\"}]}");
+                 "\"end_words\":\"Refused by the till, Ask again or ask for the old value, Too high, New price 12.00 \xe2\x82\xac (now 6.50 \xe2\x82\xac)\","
+                 "\"asked\":[{\"words\":\"New price: 12.00 € (now 6.50 €)\"}],\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too high\"},"
+                 "{\"words\":\"Ask for the change again, or ask for the old value to leave it as it is\"}]}");
 }
 
 static void vp_page_test_a_refusal_has_a_line_for_a_reason_only_when_there_is_one(ctest_t *test) {
     CHECK(test, vp_menu() && vp_update(2, 17, POS_FIELD_PRICE, 5) && vp_failed(2, 1, "Too cheap"));
     CHECK_EQ_STR(test, vp_page_waiting(), "{\"id\":\"17\",\"open\":\"product:17\",\"name\":\"Gin tonic\","
-                 "\"end_words\":\"Refused by the till, Too cheap, New price 0.05 \xe2\x82\xac (now 6.50 \xe2\x82\xac)\","
-                 "\"asked\":[{\"words\":\"New price: 0.05 € (now 6.50 €)\"}],"
-                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too cheap\"}]}");
+                 "\"end_words\":\"Refused by the till, Ask again or ask for the old value, Too cheap, New price 0.05 \xe2\x82\xac (now 6.50 \xe2\x82\xac)\","
+                 "\"asked\":[{\"words\":\"New price: 0.05 € (now 6.50 €)\"}],\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too cheap\"},"
+                 "{\"words\":\"Ask for the change again, or ask for the old value to leave it as it is\"}]}");
     CHECK(test, vp_menu() && vp_update(2, 17, POS_FIELD_PRICE, 5) && vp_failed(2, 1, ""));
     CHECK_EQ_STR(test, vp_page_waiting(), "{\"id\":\"17\",\"open\":\"product:17\",\"name\":\"Gin tonic\","
-                 "\"end_words\":\"Refused by the till, New price 0.05 \xe2\x82\xac (now 6.50 \xe2\x82\xac)\","
+                 "\"end_words\":\"Refused by the till, Ask again or ask for the old value, New price 0.05 \xe2\x82\xac (now 6.50 \xe2\x82\xac)\","
                  "\"asked\":[{\"words\":\"New price: 0.05 € (now 6.50 €)\"}],"
-                 "\"notes\":[{\"words\":\"Refused by the till\"}]}");
+                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Ask for the change again, or ask for the old value to leave it as it is\"}]}");
 }
 
 static bool vp_page_waits_for_group(const char *state) {
@@ -281,7 +281,8 @@ static void vp_page_test_a_change_that_waits_for_its_group_says_so(ctest_t *test
     CHECK(test, vp_change(&move));
     CHECK(test, vp_page_waits_for_group("\"notes\":[{\"words\":\"Waiting for its group\"}]}"));
     CHECK(test, vp_category_failed(1, "Denied"));
-    CHECK(test, vp_page_waits_for_group("\"notes\":[{\"words\":\"Its group was refused by the till\"},{\"words\":\"Denied\"}]}"));
+    CHECK(test, vp_page_waits_for_group("\"notes\":[{\"words\":\"Its group was refused by the till\"},{\"words\":\"Denied\"},"
+                                        "{\"words\":\"Ask for the group again or choose another\"}]}"));
 }
 
 static bool vp_page_end_cut_ok(core_str_t end) {
@@ -428,13 +429,54 @@ static void vp_page_test_empty_old_values_and_name_bracket_edge(ctest_t *test) {
 static void vp_page_test_new_product_has_no_bracket_when_refused(ctest_t *test) {
     CHECK(test, vp_menu() && vp_add_tonic(1) && vp_failed(1, 1, "No room"));
     CHECK_EQ_STR(test, vp_page_waiting(), "{\"id\":\"new-8\",\"open\":\"product:new-8\",\"name\":\"Тоник\","
-                 "\"end_words\":\"Refused by the till, No room, New product, Group Soft drinks, Price 3.20 \xe2\x82\xac, Not on sale at first\","
-                 "\"asked\":[{\"words\":\"New product\"},"
-                 "{\"words\":\"Group: Soft drinks\"},{\"words\":\"Price: 3.20 €\"},{\"words\":\"Not on sale at first\"}],"
-                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"No room\"}]}");
+                 "\"end_words\":\"Refused by the till, Ask for it again or drop it, No room, New product, Group Soft drinks, "
+                 "Price 3.20 \xe2\x82\xac, Not on\xE2\x80\xA6\","
+                 "\"asked\":[{\"words\":\"New product\"},{\"words\":\"Group: Soft drinks\"},{\"words\":\"Price: 3.20 €\"},"
+                 "{\"words\":\"Not on sale at first\"}],\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"No room\"},"
+                 "{\"words\":\"Ask for it again or drop it\"}]}");
+}
+
+struct vp_ref_row { uint8_t kind; const char *reason; const char *end; const char *notes; };
+static bool vp_page_refusal_move(const char *reason) {
+    vp_change_spec move = {.change = 2, .rev = 1, .kind = POS_CHANGE_UPDATE, .mask = POS_FIELD_GROUP, .group = POS_GROUP_LOCAL + 1u};
+    if (!vp_menu() || !vp_local_category(1, 1, "Summer")) return false;
+    move.key = vp_key_of(17);
+    return vp_change(&move) && (reason == NULL || vp_category_failed(1, reason));
+}
+static bool vp_page_refusal_setup(uint8_t kind, const char *reason) {
+    if (kind == 0u) return vp_menu() && vp_add_tonic(0) && vp_failed(1, 1, reason);
+    if (kind == 2u) return vp_page_refusal_move(reason);
+    if (!vp_menu() || !vp_update(2, 17, POS_FIELD_PRICE, 1200)) return false;
+    return reason == NULL ? true : (kind == 3u ? vp_held(2, reason) : vp_failed(2, 1, reason));
+}
+static bool vp_page_refusal_ok(ctest_t *test, const struct vp_ref_row *row) {
+    char digits[ROWS_DIGITS_BYTES];
+    if (!vp_page_refusal_setup(row->kind, row->reason)) return false;
+    if (row->notes == NULL) {
+        core_str_t end = vp_page_end_of_waiting(test, digits);
+        return vp_page_end_cut_ok(end) && end.len >= strlen(row->end) && memcmp(end.ptr, row->end, strlen(row->end)) == 0;
+    }
+    const char *said = vp_page_waiting();
+    return row->end == NULL ? strstr(said, row->notes) == NULL : (strstr(said, row->end) != NULL && strstr(said, row->notes) != NULL);
+}
+static void vp_page_test_a_refusal_says_what_a_person_can_do(ctest_t *test) {
+    static const char ask_c[] = "Ask for the change again, or ask for the old value to leave it as it is";
+    static const char ask_s[] = "Refused by the till, Ask again or ask for the old value";
+    static const char ask_g[] = "Its group was refused by the till, Ask for the group again or choose another";
+    char reason[POS_REASON_BYTES] = {0}; memset(reason, 'r', 63u);
+    vp_change_spec retry = {.change = 2, .rev = 2, .kind = POS_CHANGE_UPDATE, .mask = POS_FIELD_PRICE, .price_cents = 1200};
+    const struct vp_ref_row rows[] = {
+        {0u, "No room", "Refused by the till, Ask for it again or drop it, No room,", "Ask for it again or drop it"},
+        {1u, "Too high", ask_s, ask_c}, {1u, "", "Ask again or ask for the old value, New price", ask_c},
+        {2u, "Denied", ask_g, "Ask for the group again or choose another"}, {1u, reason, ask_s, NULL}, {2u, reason, ask_g, NULL},
+        {1u, NULL, NULL, ask_c}, {2u, NULL, NULL, "Ask for the group"}, {3u, "No answer", NULL, ask_c}};
+    for (size_t idx = 0; idx < sizeof rows / sizeof rows[0]; idx++) CHECK(test, vp_page_refusal_ok(test, &rows[idx]));
+    CHECK(test, vp_page_refusal_setup(1u, "Too high")); retry.key = vp_key_of(17);
+    CHECK(test, vp_change(&retry) && strstr(vp_page_waiting(), ask_c) == NULL && strstr(vp_page_waiting(), "Not in the till yet") != NULL);
 }
 
 CTEST_SUITE("view_products_page",
+            {"a_refusal_says_what_a_person_can_do", vp_page_test_a_refusal_says_what_a_person_can_do},
             {"end_words_class_and_states", vp_page_test_end_words_class_and_states},
             {"a_state_to_act_on_is_never_lost", vp_page_test_a_state_to_act_on_is_never_lost},
             {"two_wishes_and_utf8_cut", vp_page_test_two_wishes_and_utf8_cut},

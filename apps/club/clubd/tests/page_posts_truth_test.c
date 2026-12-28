@@ -294,36 +294,62 @@ static void truth_tell_all(ctest_t *test, const truth_story *stories, size_t cou
 }
 
 static void t_a_time_that_is_named_is_kept(ctest_t *test) {
-    static const truth_story stories[] = {{"nothing holds it", {"plan 3600", "look", "run 70", "look"}},
-                                          {"switched off", {"plan 3600", "channel off", "look", "run 70", "look"}},
-                                          {"switched off first", {"channel off", "plan 3600", "look", "run 70", "look"}},
-                                          {"off and on", {"plan 3600", "channel off", "channel on", "look", "run 70"}},
-                                          {"disabled", {"plan 3600", "channel disabled", "look", "run 70", "look"}},
-                                          {"worked by hand", {"plan 3600", "channel by_hand", "look", "run 70", "look"}},
-                                          {"at the desk", {"plan 3600", "channel at_the_desk", "look", "run 70", "look"}}};
+    static const truth_story stories[] = {
+        {"nothing holds it", {"plan 3600", "look", "run 70", "look"}},
+        {"switched off", {"plan 3600", "channel off", "look", "run 70", "look"}},
+        {"switched off first", {"channel off", "plan 3600", "look", "run 70", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_a_channel_off_and_on_or_disabled_is_said(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"off and on", {"plan 3600", "channel off", "channel on", "look", "run 70"}},
+        {"disabled", {"plan 3600", "channel disabled", "look", "run 70", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_a_channel_worked_by_a_person_is_said(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"worked by hand", {"plan 3600", "channel by_hand", "look", "run 70", "look"}},
+        {"at the desk", {"plan 3600", "channel at_the_desk", "look", "run 70", "look"}}};
     truth_tell_all(test, stories, sizeof stories / sizeof *stories);
 }
 
 static void t_what_else_holds_a_post_is_said(ctest_t *test) {
-    static const truth_story stories[] = {{"no place", {"plan 3600", "channel no_place", "look", "run 70", "look"}},
-                                          {"a quiet day", {"plan 3600", "quiet add", "look", "run 70", "look"}},
-                                          {"a quiet day no more", {"plan 3600", "quiet add", "quiet remove", "look", "run 70"}},
-                                          {"too long", {"plan 3600", "channel short", "look", "run 70", "look"}},
-                                          {"the key removed", {"plan 3600", "key off", "look", "run 70", "look"}},
-                                          {"the key set again", {"plan 3600", "key off", "key on", "look", "run 70"}},
-                                          {"taken back", {"plan 3600", "do withdraw", "look", "run 70", "look"}}};
+    static const truth_story stories[] = {
+        {"no place", {"plan 3600", "channel no_place", "look", "run 70", "look"}},
+        {"a quiet day", {"plan 3600", "quiet add", "look", "run 70", "look"}},
+        {"a quiet day no more", {"plan 3600", "quiet add", "quiet remove", "look", "run 70"}}};
     truth_tell_all(test, stories, sizeof stories / sizeof *stories);
 }
 
-static void t_a_key_in_the_file_counts(ctest_t *test) {
+static void t_a_text_too_long_and_a_key_removed_are_said(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"too long", {"plan 3600", "channel short", "look", "run 70", "look"}},
+        {"the key removed", {"plan 3600", "key off", "look", "run 70", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_a_key_set_again_and_a_post_taken_back_are_said(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"the key set again", {"plan 3600", "key off", "key on", "look", "run 70"}},
+        {"taken back", {"plan 3600", "do withdraw", "look", "run 70", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_a_key_beside_the_book_counts(ctest_t *test) {
     static const truth_story stories[] = {{"the key beside the book", {"plan 3600", "look", "run 70", "look"}},
                                           {"beside the book, restart", {"plan 3600", "restart", "look", "run 70"}},
-                                          {"the key only in the file", {"plan 3600", "look", "run 70", "look"}},
-                                          {"only in the file, restart", {"plan 3600", "restart", "look", "run 70"}},
-                                          {"no key at all", {"plan 3600", "look", "run 70", "look"}},
                                           {"in the book, restart", {"plan 3600", "restart", "look", "run 70"}}};
-    static const truth_key keys[] = {TRUTH_KEY_BESIDE_BOOK, TRUTH_KEY_BESIDE_BOOK, TRUTH_KEY_IN_FILE,
-                                     TRUTH_KEY_IN_FILE, TRUTH_KEY_NOWHERE, TRUTH_KEY_IN_BOOK};
+    static const truth_key keys[] = {TRUTH_KEY_BESIDE_BOOK, TRUTH_KEY_BESIDE_BOOK, TRUTH_KEY_IN_BOOK};
+    for (size_t index = 0; index < sizeof stories / sizeof *stories; index++) truth_tell(test, keys[index], &stories[index]);
+}
+
+static void t_a_key_in_the_file_counts(ctest_t *test) {
+    static const truth_story stories[] = {{"the key only in the file", {"plan 3600", "look", "run 70", "look"}},
+                                          {"only in the file, restart", {"plan 3600", "restart", "look", "run 70"}},
+                                          {"no key at all", {"plan 3600", "look", "run 70", "look"}}};
+    static const truth_key keys[] = {TRUTH_KEY_IN_FILE, TRUTH_KEY_IN_FILE, TRUTH_KEY_NOWHERE};
     for (size_t index = 0; index < sizeof stories / sizeof *stories; index++) truth_tell(test, keys[index], &stories[index]);
 }
 
@@ -334,36 +360,59 @@ static void t_a_pause_ends_by_itself(ctest_t *test) {
 }
 
 static void t_a_lost_answer_is_a_doubt(ctest_t *test) {
-    static const truth_story stories[] = {{"lost", {"plan 120", "answer lost", "run 12", "look", "answer good", "run 60", "look"}},
-                                          {"lost, restart", {"plan 120", "answer lost", "run 12", "restart", "look"}},
-                                          {"lost, switched off", {"plan 120", "answer lost", "run 12", "channel off", "look"}},
-                                          {"lost, by hand from now on", {"plan 120", "answer lost", "run 12", "channel by_hand", "look"}},
-                                          {"lost, taken back", {"plan 120", "answer lost", "run 12", "do withdraw", "look"}},
-                                          {"the change lost",
-                                           {"channel can_change", "plan 120", "run 12", "text New words here.", "answer lost", "approve", "run 12", "look"}},
-                                          {"the deletion lost", {"channel can_change", "plan 120", "run 12", "answer lost", "do withdraw", "run 12", "look"}}};
+    static const truth_story stories[] = {
+        {"lost", {"plan 120", "answer lost", "run 12", "look", "answer good", "run 60", "look"}},
+        {"lost, restart", {"plan 120", "answer lost", "run 12", "restart", "look"}},
+        {"lost, switched off", {"plan 120", "answer lost", "run 12", "channel off", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_a_lost_answer_stays_a_doubt_by_hand_and_taken_back(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"lost, by hand from now on", {"plan 120", "answer lost", "run 12", "channel by_hand", "look"}},
+        {"lost, taken back", {"plan 120", "answer lost", "run 12", "do withdraw", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_a_lost_change_and_a_lost_deletion_are_a_doubt(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"the change lost",
+         {"channel can_change", "plan 120", "run 12", "text New words here.", "answer lost", "approve", "run 12", "look"}},
+        {"the deletion lost", {"channel can_change", "plan 120", "run 12", "answer lost", "do withdraw", "run 12", "look"}}};
     truth_tell_all(test, stories, sizeof stories / sizeof *stories);
 }
 
 static void t_a_stop_in_the_middle_of_sending_is_a_doubt(ctest_t *test) {
-    static const truth_story stories[] = {{"stopped in the air", {"plan 120", "cut", "look", "run 60", "look"}},
-                                          {"stopped in the air, switched off", {"plan 120", "cut", "channel off", "look"}},
-                                          {"stopped in the air, taken back", {"plan 120", "cut", "do withdraw", "look"}},
-                                          {"stopped in the air, stopped again", {"plan 120", "cut", "restart", "look", "run 60", "look"}},
-                                          {"the change stopped",
-                                           {"channel can_change", "plan 120", "run 12", "text New words here.", "cut approve", "look", "run 60", "look"}},
-                                          {"the deletion stopped", {"channel can_change", "plan 120", "run 12", "cut do withdraw", "look"}}};
+    static const truth_story stories[] = {
+        {"stopped in the air", {"plan 120", "cut", "look", "run 60", "look"}},
+        {"stopped in the air, switched off", {"plan 120", "cut", "channel off", "look"}},
+        {"stopped in the air, taken back", {"plan 120", "cut", "do withdraw", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_a_second_stop_and_a_stopped_change_are_a_doubt(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"stopped in the air, stopped again", {"plan 120", "cut", "restart", "look", "run 60", "look"}},
+        {"the change stopped",
+         {"channel can_change", "plan 120", "run 12", "text New words here.", "cut approve", "look", "run 60", "look"}},
+        {"the deletion stopped", {"channel can_change", "plan 120", "run 12", "cut do withdraw", "look"}}};
     truth_tell_all(test, stories, sizeof stories / sizeof *stories);
 }
 
 static void t_the_word_of_a_person_stands(ctest_t *test) {
-    static const truth_story stories[] = {{"it is online", {"plan 120", "answer lost", "run 12", "answer good", "say online", "look", "run 60", "look"}},
-                                          {"it is online, restart", {"plan 120", "answer lost", "run 12", "say online", "restart", "look"}},
-                                          {"it is not online",
-                                           {"plan 120", "answer lost", "run 12", "answer good", "say not_online", "look", "run 60", "look"}},
-                                          {"it is not online, restart", {"plan 120", "answer lost", "run 12", "say not_online", "restart", "look"}},
-                                          {"send it again", {"plan 120", "answer lost", "run 12", "answer good", "say send_again", "run 2", "look", "run 60"}},
-                                          {"taken back, not online", {"plan 120", "answer lost", "run 12", "do withdraw", "say not_online", "look"}}};
+    static const truth_story stories[] = {
+        {"it is online", {"plan 120", "answer lost", "run 12", "answer good", "say online", "look", "run 60", "look"}},
+        {"it is online, restart", {"plan 120", "answer lost", "run 12", "say online", "restart", "look"}},
+        {"it is not online",
+         {"plan 120", "answer lost", "run 12", "answer good", "say not_online", "look", "run 60", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_the_word_of_a_person_stands_after_a_restart(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"it is not online, restart", {"plan 120", "answer lost", "run 12", "say not_online", "restart", "look"}},
+        {"send it again", {"plan 120", "answer lost", "run 12", "answer good", "say send_again", "run 2", "look", "run 60"}},
+        {"taken back, not online", {"plan 120", "answer lost", "run 12", "do withdraw", "say not_online", "look"}}};
     truth_tell_all(test, stories, sizeof stories / sizeof *stories);
 }
 
@@ -371,7 +420,12 @@ static void t_a_change_that_fails_leaves_the_old_text_online(ctest_t *test) {
     static const truth_story stories[] = {
         {"the change refused",
          {"channel can_change", "plan 120", "run 12", "text New words here.", "answer refused", "approve", "run 12", "look", "answer good", "run 60", "look"}},
-        {"refused, restart", {"channel can_change", "plan 120", "run 12", "text New words here.", "answer refused", "approve", "run 12", "restart", "look"}},
+        {"refused, restart", {"channel can_change", "plan 120", "run 12", "text New words here.", "answer refused", "approve", "run 12", "restart", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_a_change_that_did_not_arrive_leaves_the_old_text_online(ctest_t *test) {
+    static const truth_story stories[] = {
         {"it did not arrive",
          {"channel can_change", "plan 120", "run 12", "text New words here.", "answer lost", "approve", "run 12", "say change not_online", "look"}},
         {"by hand from now on", {"channel can_change", "plan 120", "run 12", "text New words here.", "channel by_hand", "approve", "run 12", "look"}},
@@ -380,13 +434,19 @@ static void t_a_change_that_fails_leaves_the_old_text_online(ctest_t *test) {
 }
 
 static void t_what_is_gone_is_not_posted(ctest_t *test) {
-    static const truth_story stories[] = {{"deleted", {"channel can_change", "plan 120", "run 12", "do withdraw", "run 12", "look"}},
-                                          {"deleted, restart", {"channel can_change", "plan 120", "run 12", "do withdraw", "run 12", "restart", "look"}},
-                                          {"deleted by hand",
-                                           {"channel can_change", "plan 120", "run 12", "answer refused", "do withdraw", "run 12", "say not_online", "look"}},
-                                          {"deleted late",
-                                           {"channel can_change", "plan 120", "run 12", "channel off", "do withdraw", "look", "channel on", "run 12", "look"}},
-                                          {"the channel cannot", {"plan 120", "run 12", "do withdraw", "say not_online", "look"}}};
+    static const truth_story stories[] = {
+        {"deleted", {"channel can_change", "plan 120", "run 12", "do withdraw", "run 12", "look"}},
+        {"deleted, restart", {"channel can_change", "plan 120", "run 12", "do withdraw", "run 12", "restart", "look"}},
+        {"deleted by hand",
+         {"channel can_change", "plan 120", "run 12", "answer refused", "do withdraw", "run 12", "say not_online", "look"}}};
+    truth_tell_all(test, stories, sizeof stories / sizeof *stories);
+}
+
+static void t_what_is_gone_late_or_by_hand_is_not_posted(ctest_t *test) {
+    static const truth_story stories[] = {
+        {"deleted late",
+         {"channel can_change", "plan 120", "run 12", "channel off", "do withdraw", "look", "channel on", "run 12", "look"}},
+        {"the channel cannot", {"plan 120", "run 12", "do withdraw", "say not_online", "look"}}};
     truth_tell_all(test, stories, sizeof stories / sizeof *stories);
 }
 
@@ -403,12 +463,23 @@ static void t_a_message_that_should_be_gone_is_on_the_list(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_page_posts_truth", {"a_time_that_is_named_is_kept", t_a_time_that_is_named_is_kept},
+            {"a_channel_off_and_on_or_disabled_is_said", t_a_channel_off_and_on_or_disabled_is_said},
+            {"a_channel_worked_by_a_person_is_said", t_a_channel_worked_by_a_person_is_said},
             {"what_else_holds_a_post_is_said", t_what_else_holds_a_post_is_said},
+            {"a_text_too_long_and_a_key_removed_are_said", t_a_text_too_long_and_a_key_removed_are_said},
+            {"a_key_set_again_and_a_post_taken_back_are_said", t_a_key_set_again_and_a_post_taken_back_are_said},
+            {"a_key_beside_the_book_counts", t_a_key_beside_the_book_counts},
             {"a_key_in_the_file_counts", t_a_key_in_the_file_counts},
             {"a_pause_ends_by_itself", t_a_pause_ends_by_itself},
             {"a_lost_answer_is_a_doubt", t_a_lost_answer_is_a_doubt},
+            {"a_lost_answer_stays_a_doubt_by_hand_and_taken_back", t_a_lost_answer_stays_a_doubt_by_hand_and_taken_back},
+            {"a_lost_change_and_a_lost_deletion_are_a_doubt", t_a_lost_change_and_a_lost_deletion_are_a_doubt},
             {"a_stop_in_the_middle_of_sending_is_a_doubt", t_a_stop_in_the_middle_of_sending_is_a_doubt},
+            {"a_second_stop_and_a_stopped_change_are_a_doubt", t_a_second_stop_and_a_stopped_change_are_a_doubt},
             {"the_word_of_a_person_stands", t_the_word_of_a_person_stands},
+            {"the_word_of_a_person_stands_after_a_restart", t_the_word_of_a_person_stands_after_a_restart},
             {"a_change_that_fails_leaves_the_old_text_online", t_a_change_that_fails_leaves_the_old_text_online},
+            {"a_change_that_did_not_arrive_leaves_the_old_text_online", t_a_change_that_did_not_arrive_leaves_the_old_text_online},
             {"what_is_gone_is_not_posted", t_what_is_gone_is_not_posted},
+            {"what_is_gone_late_or_by_hand_is_not_posted", t_what_is_gone_late_or_by_hand_is_not_posted},
             {"a_message_that_should_be_gone_is_on_the_list", t_a_message_that_should_be_gone_is_on_the_list})

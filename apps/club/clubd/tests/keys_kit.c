@@ -149,7 +149,7 @@ static https_outcome kit_telegram(keys_kit_net *net, const https_exchange *call,
     return kit_answer(call, reply, core_str_from_cstr(kit_has(call->wire->path, "/delete") ? message_deleted : post_taken));
 }
 
-static https_outcome kit_serve(void *context, const https_exchange *call, https_reply *reply) {
+https_outcome keys_kit_serve(void *context, const https_exchange *call, https_reply *reply) {
     keys_kit_net *net = context;
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) {
         return kit_answer(call, reply, kit_has(call->wire->body, "FROM event)") ? kit_event_rows() : core_str_from_cstr(no_rows));
@@ -194,7 +194,7 @@ bool keys_kit_drop(const char *name) {
 bool keys_kit_start_with(const root_config *root, const char *lines) {
     uint64_t mark = hostsim_push_mark(root);
     size_t blob_bytes = (size_t)mark + KEYS_KIT_BLOB_ROOM;
-    hostsim_config given = {.root = root, .serve = kit_serve, .serve_context = &keys_kit_sent,
+    hostsim_config given = {.root = root, .serve = keys_kit_serve, .serve_context = &keys_kit_sent,
                             .blobs = {kit_blobs, sizeof kit_blobs, blob_bytes}};
     memset(&keys_kit_sent, 0, sizeof keys_kit_sent);
     if (mark == 0 || simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes) > sizeof kit_blobs) return false;

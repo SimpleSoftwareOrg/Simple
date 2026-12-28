@@ -30,8 +30,6 @@
 #include "systems/posting/editorial/week_batch/week_batch.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
-enum { POSTING_VIEW_ROW_POST = 0, POSTING_VIEW_ROW_PUB = 1, POSTING_VIEW_ROW_HELD = 2 };
-
 typedef struct posting_facts_state posting_facts_state;
 
 typedef enum posting_approve_verdict {
@@ -139,6 +137,7 @@ bool posting_facts_day_turned_quiet(const posting_view_facts *facts, const uint8
 bool posting_facts_is_too_long(const posting_view_facts *facts, const posts_entry *entry);
 void posting_facts_put_long_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const publications_record *rec);
 bool posting_facts_breaks_a_rule(const posting_view_facts *facts, const publications_record *rec);
+uint8_t posting_facts_goes_no_more(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_corrects_by_hand(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_goes_out_on_a_quiet_day(const posting_view_facts *facts, const publications_record *rec);
 bool posting_facts_waits_for_its_day(const posting_view_facts *facts, const posts_entry *entry);

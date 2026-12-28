@@ -319,6 +319,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_advice_stories_test",
+    srcs = ["tests/posting_advice_stories_test.c", "tests/posting_walk_judge.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":advice_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
     name = "posting_rule_hold_system_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_rule_hold_system_test.c"],
     deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
@@ -517,6 +527,40 @@ c_test(
         "tests/posting_claims_test.c",
         "tests/posting_walk_judge.c",
     ],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_setup:posting_setup",
+        "//systems/posting/editorial/posting_sheets:claims_words",
+        "//systems/posting/editorial/posting_sheets:posting_sheets",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+c_test(
+    name = "posting_two_answers_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_two_answers_test.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+c_test(
+    name = "posting_correction_over_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_correction_over_test.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+        "//systems/posting/shared/posting_keys:posting_keys",
+    ],
+)
+
+c_test(
+    name = "posting_manual_pack_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_claims_page.c", "tests/posting_manual_pack_test.c"],
     deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",

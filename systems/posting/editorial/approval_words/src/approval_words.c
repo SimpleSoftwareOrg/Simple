@@ -18,6 +18,8 @@ static const char AGAIN_QUIET[] = " To post it after all, call edit, then approv
 
 static const char NOTHING[] = " Nothing goes out for it. If a post is still live, call withdraw to take it down.";
 
+static const char ALL_GONE[] = " Nothing goes out for it.";
+
 static const char PICTURES[] = " Change the pictures with edit, then approve, then schedule.";
 
 static const char JPEG_PICTURE[] = " Give the event a .jpg or .jpeg picture in the calendar, or name another picture with edit. Or an owner sets"
@@ -57,6 +59,10 @@ static const char OLD_DOWN_FIRST[] = " Take the old post down first: call withdr
                                      " alert says. Then call edit, approve and schedule.";
 
 static const char OLD_LEAVING[] = "the old post was withdrawn, and it is not certain yet that it is gone, so the new text is not sent.";
+
+static const char PACK_WAITS[] = "an older text of this post still waits in its pack, for somebody to post it by hand.";
+
+static const char SETTLE_THE_PACK[] = " Settle the older text first, its row in waiting says how.";
 
 static const char WAIT_FOR_OLD[] = " If `alerts` says that the old post may still be online, do what it says; otherwise wait until it is deleted. Then"
                                    " approve the new text, if nobody has yet, and call schedule.";
@@ -281,17 +287,30 @@ static bool is_moved_online(const approval_words_case *item) {
            item->found->place_moved != 0 && posting_content_stays_online(item->found);
 }
 
-static const char *advice_of(const approval_words_case *item) {
-    const char *advice = draft_advice(item);
-    if (item->found != NULL && is_moved_online(item)) return "";
-    if (!is_still_approved(item) || (advice != AGAIN && advice != APPROVE_AGAIN && advice != APPROVE_ALONE)) return advice;
+static bool is_sent_again(const char *advice) {
+    return advice == AGAIN || advice == APPROVE_AGAIN || advice == APPROVE_ALONE;
+}
+
+static const char *approved_advice(const approval_words_case *item) {
     if (item->found == NULL) return START_ANEW;
     if (item->found->phase != POSTING_PHASE_AHEAD) return begun_advice(item);
     return posting_content_stays_online(item->found) ? AGAIN : START_ANEW;
 }
 
+static bool is_only_a_pack(const approval_words_case *item) {
+    return item->why == POSTING_APPROVAL_UNCLEAR && item->is_older_pack != 0 && item->settle_pub == NULL;
+}
+
+static const char *advice_of(const approval_words_case *item) {
+    const char *advice = is_only_a_pack(item) ? SETTLE_THE_PACK : draft_advice(item);
+    if (advice == NOTHING && item->is_gone != 0) return item->why == APPROVAL_WORDS_BEGUN ? "" : ALL_GONE;
+    if (item->found != NULL && is_moved_online(item)) return "";
+    return is_still_approved(item) && is_sent_again(advice) ? approved_advice(item) : advice;
+}
+
 static const char *plain_words_of(const approval_words_case *item) {
     if (is_leaving(item)) return OLD_LEAVING;
+    if (is_only_a_pack(item)) return PACK_WAITS;
     if (item->why == POSTING_APPROVAL_EVENT_NOT_PUBLIC && item->found != NULL) {
         if (item->found->phase != POSTING_PHASE_AHEAD) return "the event is not published in the calendar.";
         if (item->found->event_why == POSTING_APPROVAL_OK) return WAS_HIDDEN;
@@ -331,7 +350,7 @@ static bool needs_wait_or_settle(posting_view_buf *buf, const approval_words_cas
         return true;
     }
     if (item->settle_pub != NULL) {
-        resolve_words_settle(buf, item->settle_pub);
+        resolve_words_settle(buf, item->settle_pub, posting_content_is_looked_for(item->content, item->settle_pub));
         return true;
     }
     return false;

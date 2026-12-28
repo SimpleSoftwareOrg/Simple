@@ -17,6 +17,7 @@ static const posting_lines_action_entry POSTING_LINES_ACTION_TABLE[] = {
     {.name = "edit", .verdict = POSTING_ACTION_ONLY_IF_SAID},
     {.name = "fix_desk_content", .verdict = POSTING_ACTION_NO},
     {.name = "manual_posted", .verdict = POSTING_ACTION_NO},
+    {.name = "manual_skip", .verdict = POSTING_ACTION_NO},
     {.name = "none", .verdict = POSTING_ACTION_NO},
     {.name = "refresh_auth", .verdict = POSTING_ACTION_NO},
     {.name = "reject", .verdict = POSTING_ACTION_NO},

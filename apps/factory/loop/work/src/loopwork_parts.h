@@ -33,6 +33,7 @@ bool loopwork_leave_pull(loopwork *work, const loopbook_ticket *ticket);
 void loopwork_put_issue(core_buf_t *into, int64_t issue);
 loopwork_wait *loopwork_waiting(loopwork *work, int64_t issue);
 void loopwork_set_wait(loopwork *work, int64_t issue, int64_t seconds, core_str_t why);
+bool loopwork_is_full(loopwork *work);
 bool loopwork_begin(loopwork *work, int64_t issue);
 bool loopwork_start(loopwork *work);
 bool loopwork_clean(loopwork *work);

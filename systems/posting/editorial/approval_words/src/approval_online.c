@@ -244,11 +244,18 @@ static const char *way_to_a_new_text(const approval_words_post *post, const post
            " withdraw and do what its answer says, then edit, approve and schedule: it goes out as a new post.";
 }
 
+static const char *way_of_a_text_on_its_way(const approval_words_post *post, const posting_content_approval *found) {
+    if (posting_content_stays_online(found) || !posting_book_is_being_sent(post->content->pubs, post->post_id, 0u)) return NULL;
+    return "Not changed: this post is being sent right now, and the channel has not answered yet. Wait a minute, then call show:"
+           " it says where the post stands.";
+}
+
 bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post) {
     posting_content_approval found;
     if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     if (post->content == NULL || post->channel < 1u || post->channel > POSTING_CONTENT_CHANNELS_CAP) return false;
     if (!posting_content_approval_of(post->content, post->post_id, &found)) return false;
-    posting_view_buf_cstr(buf, way_to_a_new_text(post, &found));
+    const char *on_its_way = way_of_a_text_on_its_way(post, &found);
+    posting_view_buf_cstr(buf, on_its_way != NULL ? on_its_way : way_to_a_new_text(post, &found));
     return true;
 }

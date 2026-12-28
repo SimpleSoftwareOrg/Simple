@@ -3,14 +3,32 @@
 Takes one press from the page server (`POST /press`) and puts `press.asked` into Front. It answers when Front's book of presses knows the end.
 It never decides about a right: the tool that runs does.
 
-- `clubd_press_told(host, rules)` empties the places and keeps the host and the rules, whose `is_on` is the switch (`PAGE_PRESS`). Without either, every press is refused.
-- A number that is known gets its real answer, also when the button is off by then. No refusal says that nothing was changed.
+- `clubd_press_told(host, rules)` empties the places, clears `press_ask` and keeps the host and the rules, whose `is_on` is the switch (`PAGE_PRESS`). Without either, every press is refused.
+- `clubd_press_ports(mono, random)` hands the monotonic clock and random source (`world->mono`, `world->random`) to `press_ask`.
+- A number that is known gets its real answer for `at_once` presses, also when the button is off by then. No refusal says that nothing was changed.
 - `is_on` is asked at each press. In the club it says no when the family is not in `PAGE_PRESS`, and when the page of the button is off (`PAGE_OFF`).
-- A press is taken only for an action in Front's closed table (`front_press.c`) that runs at once. Today that is "I have read this".
+- `knowhow.read` runs at once as `PRESS_KIND_AT_ONCE`.
+- `posting.approve` (when `posting` is on and `/posts` is not off) opens an in-memory question via `press_ask` (`outcome: "ask"`, `yes: "Approve for CHANNEL with the REAL bot"`, `no: "Not now"`, `wait_ms: 1500`) and writes nothing. `posting.schedule` and `notifications.mark_done` stay refused.
+- On *Yes*, the fixed order is: switch and page on, person known, `press_person_waits`, `press_has_room`, then `screenasks_yes`, then `press.asked` (`kind = PRESS_KIND_ASKED`, question number, this request's person, held arguments and held `shown` hash). A push failure after the question is taken out answers `outcome: "unknown"`.
+- On *No*, an open question ends with `{"outcome":"closed"}` and nothing is written. `next` answers like a gone question.
 - One place for each place of the page server. The same number again is not posted again. A person whose last press still runs is asked to wait.
 - A dropped press loses its place only. Its action runs on, and its end stands in the log.
 
 The words of an end per action stand in `../press_words`; this package does not use them yet.
 
-Each look goes over the table of actions (4) and the book of presses once. The state is `PAGESERVE_PRESS_PLACES` places of fixed size.
-The tests are in `apps/club/clubd/tests/page_press_test.c`, because they need the whole program.
+Each look goes over the table of actions (4) and the book of presses once. The state is `PAGESERVE_PRESS_PLACES` places of fixed size plus `press_ask`'s fixed in-memory store.
+The tests are in `apps/club/clubd/tests/page_press_test.c` and `apps/club/clubd/tests/page_press_ask_*`, because they need the whole program.
+
+## Before posting.approve and posting.schedule are switched on
+
+A press that is still under way when the person leaves the page must not be lost silently. The next page of that person says what became of it: done; refused, with the reason; or not known, look at the post.
+
+The book of presses (`lib/mod/press`) already keeps what is needed: the end, the arguments and what the tool said, for the person who pressed (`press_was`). The state dump prints them only with `DUMP_NEW_PRESS`. The page does not ask for it yet. `page/club.js` drops the answer when the person is on another page by then (`if (top() !== here) return`), and when a look of the same page finishes while the press is under way, for example after a locked phone comes back. For `knowhow.read` that is harmless, because the article still shows its button.
+
+Until the page says it, and that is tested, `posting` does not go into `PAGE_PRESS` on a server that real people use.
+
+What the book does not promise:
+
+- It has 256 rows for all people together (`FRONT_PRESS_BOOK`), and an ended press leaves, oldest first, when a new press needs its row. The `press.answered` event stays in the log.
+- A press that was open at a restart ends as not known.
+- A press refused before `press.asked` was written, such as a *Yes* that came too late, never enters the book.
