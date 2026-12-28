@@ -100,6 +100,14 @@ static approval_words_post answered_post(const posting_view_ctx *ctx) {
     return post;
 }
 
+bool posting_view_put_withdrawn_refusal(const posting_view_ctx *ctx, posting_view_buf *buf) {
+    const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
+    if (entry == NULL || ctx->answer->action != POSTING_TOOL_APPROVE) return false;
+    approval_words_post post = answered_post(ctx);
+    post.revision = entry->revision;
+    return approval_words_refuse_withdrawn(buf, &post, &ctx->scratch->judge_room.gate.approval);
+}
+
 static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) {
     const approval_words_post post = answered_post(ctx);
     approval_words_put_nowhere(buf, &post);

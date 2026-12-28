@@ -59,23 +59,6 @@ static const char *const NO_WORDS[RESOLVE_WORDS_NO_MAX + 1] = {
                                         " channel if it is still there, then do what `alerts` says.",
 };
 
-void resolve_words_settle(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    posting_view_buf_cstr(buf, " Settle that first: call resolve with pub_id=");
-    posting_view_buf_hex(buf, pub_id, EDITORIAL_ID_BYTES);
-    posting_view_buf_cstr(buf, "; it says how to check.");
-}
-
-void resolve_words_blocked(posting_view_buf *buf, const char *lead, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    posting_view_buf_cstr(buf, lead);
-    posting_view_buf_cstr(buf, "this post may already be online, because the channel's answer was lost.");
-    resolve_words_settle(buf, pub_id);
-}
-
-void resolve_words_change_lost(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
-    posting_view_buf_cstr(buf, "Not changed: the last change of this post may already be online, because the channel's answer was lost.");
-    resolve_words_settle(buf, pub_id);
-}
-
 static void put_sentence_look(posting_view_buf *buf, core_str_t number) {
     posting_view_put_look_first(buf, number, POSTING_LINES_LOOK_SENTENCE);
 }
