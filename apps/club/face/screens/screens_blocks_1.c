@@ -103,7 +103,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .pages = screens_blocks_coming_pages, .page_count = 2, .settings = screens_blocks_coming_settings, .setting_count = 2},
     {.name = "links", .title = "Other pages",
      .says = "Buttons to the club's other pages.",
-     .number = 5, .since = 5, .reads = 0, .self_titled = false, .quiet = false,
+     .number = 5, .since = 5, .reads = 0, .self_titled = false, .quiet = false, .card = true,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 15, .kept = 2176, .drawn = 15}, .needs_place = "",
      .pages = screens_blocks_links_pages, .page_count = 1, .settings = NULL, .setting_count = 0},

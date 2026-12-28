@@ -300,9 +300,10 @@ static const char face_block_categories_document[] =
     "ent\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/groups/rows\",\"componentId\":\"group\"}},{\"id\":\"group\","
     "\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"group_line\",\"action\":{\"event\":{\"name\":\"_go\",\"c"
     "ontext\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"group_line\",\"component\":\"Row\",\"align\":\"center\",\"children\""
-    ":[\"group_name\",\"group_end\"]},{\"id\":\"group_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text"
-    "\":{\"@path\":\"name\"}},{\"id\":\"group_end\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text"
-    "\":{\"@path\":\"end_words\"}}]}";
+    ":[\"group_name\",\"group_end\",\"group_go\"]},{\"id\":\"group_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"weigh"
+    "t\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"group_end\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"qui"
+    "et\",\"text\":{\"@path\":\"end_words\"}},{\"id\":\"group_go\",\"component\":\"Icon\",\"name\":\"arrowForward\",\"juiTone"
+    "\":\"quiet\"}]}";
 static const char *const face_block_categories_groups_also[] = {"id"};
 static const face_source face_block_categories_sources[] = {
     {.name = "groups", .look = &club_look_pos_list_categories, .also = face_block_categories_groups_also, .also_count = 1},
@@ -323,9 +324,10 @@ static const char face_block_products_document[] =
     "\"drinks\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/drinks/rows\",\"componentId\":\"drink\"}}"
     ",{\"id\":\"drink\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"drink_line\",\"action\":{\"event\":{"
     "\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"drink_line\",\"component\":\"Row\",\"align\":\"c"
-    "enter\",\"children\":[\"drink_name\",\"drink_end\"]},{\"id\":\"drink_name\",\"component\":\"Text\",\"juiVerbatim\":true,"
-    "\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"drink_end\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone"
-    "\":\"quiet\",\"text\":{\"@path\":\"end_words\"}}]}";
+    "enter\",\"children\":[\"drink_name\",\"drink_end\",\"drink_go\"]},{\"id\":\"drink_name\",\"component\":\"Text\",\"juiVer"
+    "batim\":true,\"weight\":1,\"text\":{\"@path\":\"name\"}},{\"id\":\"drink_end\",\"component\":\"Text\",\"juiVerbatim\":tr"
+    "ue,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"end_words\"}},{\"id\":\"drink_go\",\"component\":\"Icon\",\"name\":\"arro"
+    "wForward\",\"juiTone\":\"quiet\"}]}";
 static const char *const face_block_products_drinks_also[] = {"id"};
 static const face_source face_block_products_sources[] = {
     {.name = "group", .look = &club_look_pos_list_categories},
