@@ -75,11 +75,16 @@ static bool face_given_twice(const face_source *source, uint32_t place) {
     return false;
 }
 
+static bool face_given_whole(const face_given *given) {
+    if (given->fixed != NULL) return given->parameter == NULL && given->fixed[0] != '\0';
+    return face_name_sound(given->parameter);
+}
+
 static face_fault face_given_check(const face_source *source) {
     if (source->given == NULL && source->given_count > 0) return FACE_SOURCE_BROKEN;
     for (uint32_t index = 0; index < source->given_count; index++) {
         if (!face_look_takes(source->look, source->given[index].argument)) return FACE_ARGUMENT_STRANGE;
-        if (!face_name_sound(source->given[index].parameter) || face_given_twice(source, index)) return FACE_SOURCE_BROKEN;
+        if (!face_given_whole(&source->given[index]) || face_given_twice(source, index)) return FACE_SOURCE_BROKEN;
     }
     return FACE_SOUND;
 }

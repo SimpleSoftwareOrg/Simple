@@ -136,8 +136,10 @@ def check_source(source, joined, where):
         raise InputError(f"{where}: 'from' holds lists of three words: argument, source, column")
     if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 2 for entry in source.get("given", [])):
         raise InputError(f"{where}: 'given' holds lists of two words: argument, name of the value")
-    if source.get("arguments" if joined else "given"):
-        raise InputError(f"{where}: a source of a joined block takes its values by 'given', any other one by 'arguments'")
+    if source.get("given") and not joined:
+        raise InputError(f"{where}: only a source of a joined block takes values by 'given', any other one by 'arguments'")
+    if joined and any(type(value) not in (int, str) or value == "" for value in source.get("arguments", {}).values()):
+        raise InputError(f"{where}: 'arguments' of a joined block are whole numbers or words")
     words_only(source.get("also", []), f"{where}: 'also'")
     if not 1 <= source.get("rows", 1) <= ROWS_MOST:
         raise InputError(f"{where}: 'rows' is a number from 1 to {ROWS_MOST}")
@@ -549,15 +551,26 @@ def held_lines(start, held):
     return [start] + lines + ["};"]
 
 
+def held_entry(entry):
+    if isinstance(entry, str):
+        return literal(entry)
+    if isinstance(entry, dict):
+        return "{" + ", ".join(f".{key} = {literal(word)}" for key, word in entry.items()) + "}"
+    return "{" + ", ".join(literal(word) for word in entry) + "}"
+
+
 def source_lines(block, name):
     before, rows = [], []
     for source in block["sources"]:
+        if "join" in block:
+            asked = [{"argument": entry[0], "parameter": entry[1]} for entry in source.get("given", [])]
+            source = source | {"given": asked + [{"argument": key, "fixed": str(value)} for key, value in source.get("arguments", {}).items()]}
         parts = [f".name = {literal(source['name'])}", f".look = &club_look_{source['read'].replace('.', '_')}"]
         for key, kind in (("from", "face_from"), ("given", "face_given"), ("also", "char *const")):
             if not source.get(key):
                 continue
             label = f"{name}_{source['name']}_{key}"
-            held = ["{" + ", ".join(literal(word) for word in entry) + "}" if key != "also" else literal(entry) for entry in source[key]]
+            held = [held_entry(entry) for entry in source[key]]
             before += held_lines(f"static const {kind} {label}[] = {{", held)
             parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
         if source.get("only"):

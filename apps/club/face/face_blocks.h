@@ -4,9 +4,9 @@
 #include "lib/view/screenblock/screenblock_drawn.h"
 
 enum {
-    FACE_BLOCKS_1 = 11,
+    FACE_BLOCKS_1 = 10,
     FACE_BLOCKS_2 = 9,
-    FACE_BLOCKS_3 = 1,
+    FACE_BLOCKS_3 = 3,
     FACE_BLOCKS_ALL = FACE_BLOCKS_1 + FACE_BLOCKS_2 + FACE_BLOCKS_3,
 };
 

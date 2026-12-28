@@ -65,13 +65,14 @@ static bool lines_add(core_str_t cell) {
 }
 
 static bool lines_kept(const json_value_t *root) {
-    const json_value_t *text = json_obj_get(root, core_str_from_cstr("text"));
+    const json_value_t *cards = json_obj_get(root, core_str_from_cstr("text_card"));
+    const json_value_t *text = json_len(cards) > 0 ? json_obj_get(json_at(cards, 0), core_str_from_cstr("text")) : NULL;
     for (size_t index = 0; index < json_len(text); index++) {
         core_str_t cell = {0};
         if (!json_get_str(json_obj_get(json_at(text, index), core_str_from_cstr("words")), &cell) || !lines_add(cell)) return false;
         lines_rows++;
     }
-    return json_len(text) <= ROWS_PAGE_ROWS;
+    return json_len(cards) <= 1u && json_len(text) <= ROWS_PAGE_ROWS;
 }
 
 static void lines_way(const json_value_t *root, const char *title, core_str_t *link) {

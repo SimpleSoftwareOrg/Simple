@@ -66,10 +66,13 @@ bool screenparts_part_at(const screenparts_job *job, size_t index, screenparts_p
     core_str_t name = json_key_at(chosen, index);
     const json_value_t *basic = json_obj_get(screenparts_get(job->basic, "components"), name);
     const json_value_t *extra = json_obj_get(screenparts_get(job->extra, "components"), name);
-    *part = (screenparts_part){.name = name, .chosen = json_at(chosen, index), .schema = basic == NULL ? extra : basic};
-    part->catalog = basic == NULL ? screenparts_get(job->extra, "catalogId") : NULL;
-    if (part->schema == NULL) return screenparts_fail(job, name, (core_str_t){0}, "no schema has this part");
-    if (basic != NULL && extra != NULL) return screenparts_fail(job, name, (core_str_t){0}, "both schemas have this part");
+    const json_value_t *form = json_obj_get(screenparts_get(job->form, "components"), name);
+    int found = (basic != NULL) + (extra != NULL) + (form != NULL);
+    const json_value_t *schema = basic != NULL ? basic : (extra != NULL ? extra : form);
+    const json_value_t *catalog = basic != NULL ? NULL : screenparts_get(extra != NULL ? job->extra : job->form, "catalogId");
+    *part = (screenparts_part){.name = name, .chosen = json_at(chosen, index), .schema = schema, .catalog = catalog};
+    if (found == 0) return screenparts_fail(job, name, (core_str_t){0}, "no schema has this part");
+    if (found > 1) return screenparts_fail(job, name, (core_str_t){0}, "more than one schema has this part");
     if (json_type(part->chosen) != JSON_OBJECT) return screenparts_fail(job, name, (core_str_t){0}, "the selection is no object");
     return true;
 }

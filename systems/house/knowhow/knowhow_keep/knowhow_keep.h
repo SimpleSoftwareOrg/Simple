@@ -133,21 +133,29 @@ typedef struct knowhow_keep_scratch {
     char plain[KNOWHOW_COLUMNS_PIECE_ROOM];
 } knowhow_keep_scratch;
 
+typedef enum knowhow_keep_want {
+    KNOWHOW_KEEP_WANT_ALL = 0,
+    KNOWHOW_KEEP_WANT_TO_READ = 1,
+    KNOWHOW_KEEP_WANT_REST = 2
+} knowhow_keep_want;
+
 typedef struct knowhow_keep_read {
     const house_roles_book *roles;
     const knowhow_book *book;
     const knowhow_text *text;
     const knowhow_receipts *receipts;
     knowhow_keep_scratch *scratch;
+    int64_t now_utc;
     uint32_t person;
     uint32_t article;
     uint32_t line;
     uint32_t begun;
     uint32_t before;
+    knowhow_keep_want to_read;
     uint8_t rows;
-    bool to_read;
     bool looks;
     bool may_press;
+    uint8_t reserved[5];
 } knowhow_keep_read;
 
 _Static_assert(sizeof(knowhow_keep_version) == KNOWHOW_KEEP_VERSION_BYTES, "a kept version is 80 bytes");

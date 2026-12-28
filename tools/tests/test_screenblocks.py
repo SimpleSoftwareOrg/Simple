@@ -266,6 +266,8 @@ class ScreenblocksTest(unittest.TestCase):
         wrong += [{"sources": [source | more]} for more in ({"also": [1]}, {"rows": 0}, {"rows": 1000}, {"from": [1]}, {"from": [["a", "b", 1]]})]
         wrong += [{"join": join | more} for more in ({"header": "a b.h"}, {"fill": "x; int y"}, {"table": "1a"}, {"name": "a b"}, {"read": "A"}, {"rows": -1})]
         wrong += [{"join": join, "sources": [source | {"given": given}]} for given in ([1], [["a"]], [["a", 1]])]
+        wrong += [{"join": join, "sources": [source | {"arguments": {"past": past}}]} for past in (True, 1.5, "", None, [1])]
+        wrong += [{"sources": [source | {"given": [["day", "night"]]}]}]
         for more in wrong:
             with self.subTest(more=more):
                 self.club.block("books", **more)
@@ -419,19 +421,21 @@ class ScreenblocksTest(unittest.TestCase):
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}
         sources = [{"name": "one", "read": "library.books", "also": ["id"]},
-                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "given": [["day", "night"]], "only": True}]
+                   {"name": "two", "read": "library.loans", "from": [["book", "one", "id"]], "given": [["day", "night"]], "arguments": {"past": 1, "kind": "old"},
+                    "only": True}]
         self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=sources)
         self.written()
         drawn = self.club.read(screenblocks.DRAWN.format(1))
         for part in ('#include "apps/club/face/pair/pair.h"', ".join = pair_fill, .joined = &pair_table,", '{{"book", "one", "id"}}',
-                     ".from_count = 1, .given = face_block_books_two_given, .given_count = 1, .only = true}",
-                     'static const face_given face_block_books_two_given[] = {{"day", "night"}};'):
+                     ".from_count = 1, .given = face_block_books_two_given, .given_count = 3, .only = true}",
+                     'static const face_given face_block_books_two_given[] = {\n    {.argument = "day", .parameter = "night"}, '
+                     '{.argument = "past", .fixed = "1"}, {.argument = "kind", .fixed = "old"},\n};'):
             self.assertIn(part, drawn.replace(",\n     ", ", "))
         self.assertLessEqual(max(len(line) for line in drawn.split("\n")), 160)
         document = "".join(line.strip().strip(";").strip('"') for line in drawn.split("_document[] =")[1].split(";")[0].split("\n")).replace('\\"', '"')
         self.assertIn('"sources":{"pair":{"read":"library.pair","rows":1}}', document)
-        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"arguments": {"day": "2027-01-15"}}])
-        self.refused("a source of a joined block takes its values by 'given'")
+        self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"arguments": {"past": 1.5}}])
+        self.refused("'arguments' of a joined block are whole numbers or words")
         self.club.block("books", document=TEXT, weight=[1, 64, 1], sources=[sources[1]])
         self.refused("any other one by 'arguments'")
         self.club.block("books", document=TEXT, weight=[1, 64, 1], join=join, sources=[sources[0] | {"given": [["day"]]}])

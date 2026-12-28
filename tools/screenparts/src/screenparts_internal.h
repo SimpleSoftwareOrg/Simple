@@ -22,6 +22,7 @@ typedef enum {
 typedef struct screenparts_job {
     const json_value_t *basic;
     const json_value_t *extra;
+    const json_value_t *form;
     const json_value_t *selection;
     core_buf_t *source;
     core_buf_t *fault;

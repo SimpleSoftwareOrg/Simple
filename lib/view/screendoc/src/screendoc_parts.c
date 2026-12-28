@@ -120,6 +120,10 @@ static void parts_judge(screendoc_judge *judge, const screendoc_part *part) {
         screendoc_refuse(judge, spot.where, &reason);
         return;
     }
+    if (part->depth == 1 && screendoc_is(part->value, "CalendarEntry")) {
+        screendoc_say(judge, spot.where, "stands only in the children of a Calendar, never as the root.");
+        return;
+    }
     parts_catalog(&spot, kind);
     parts_needed(&spot, kind);
     screendoc_verbatim(&spot);

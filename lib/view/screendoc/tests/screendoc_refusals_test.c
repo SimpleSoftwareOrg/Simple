@@ -115,7 +115,7 @@ static const refusals_case refusals_settings[] = {
      "part alert_why, variant: is chosen by name in the screen, never taken from the data. Possible: body, caption."},
     {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"variant\":\"h1\"", "part alert_why, variant: is chosen by name"},
     {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"color\":\"red\"",
-     "part alert_why, color: is not known here. Possible: text, variant, weight, juiTone, juiStrong."},
+     "part alert_why, color: is not known here. Possible: text, variant, weight, juiTone, juiStrong, juiSize."},
     {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiTone\":{\"@path\":\"kind\"}",
      "part alert_why, juiTone: is chosen by name in the screen, never taken from the data. Possible: quiet, accent, success, warning, error."},
     {"{\"@path\":\"why\"},\"variant\":\"caption\"", "{\"@path\":\"why\"},\"juiTone\":\"red\"", "part alert_why, juiTone: is chosen by name"},

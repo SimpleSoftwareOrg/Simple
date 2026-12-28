@@ -58,16 +58,23 @@ static void t_both_looks_are_sound_and_quiet(ctest_t *test) {
     }
 }
 
+static void know_check_rows(ctest_t *test, const char *args, uint32_t want) {
+    CHECK(test, know_asked(&club_look_knowhow_list, args));
+    CHECK_EQ_U64(test, know_rows(), want);
+}
+
 static void t_only_what_is_unread_when_asked(ctest_t *test) {
     CHECK(test, know_begin(INVENTED_SHORT));
-    CHECK(test, know_asked(&club_look_knowhow_list, "{}") && know_rows() == 3);
-    CHECK(test, know_asked(&club_look_knowhow_list, "{\"to_read\":0}") && know_rows() == 3);
-    CHECK(test, know_asked(&club_look_knowhow_list, "{\"to_read\":1}") && know_rows() == 2);
-    CHECK(test, know_collect((face_day_ask){.look = &club_look_knowhow_list, .rows = 1}, "{}") && know_rows() == 1);
+    know_check_rows(test, "{}", 3);
+    know_check_rows(test, "{\"to_read\":0}", 3);
+    know_check_rows(test, "{\"to_read\":1}", 2);
+    know_check_rows(test, "{\"to_read\":2}", 1);
+    CHECK(test, know_collect((face_day_ask){.look = &club_look_knowhow_list, .rows = 1}, "{}"));
+    CHECK_EQ_U64(test, know_rows(), 1);
 }
 
 static void t_a_wrong_argument_is_refused(ctest_t *test) {
-    static const char *const lists[] = {"{\"to_read\":2}", "{\"to_read\":-1}", "{\"to_read\":\"1\"}", "{\"to_read\":true}"};
+    static const char *const lists[] = {"{\"to_read\":3}", "{\"to_read\":-1}", "{\"to_read\":\"1\"}", "{\"to_read\":true}"};
     static const char *const articles[] = {"{}", "{\"article\":101}", "{\"article\":null}"};
     CHECK(test, know_begin(INVENTED_SHORT));
     for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) CHECK(test, !know_asked(&club_look_knowhow_list, lists[index]));
@@ -109,8 +116,29 @@ static void t_a_missing_or_strange_state_or_too_little_room_is_no_answer(ctest_t
     }
 }
 
+static void know_check_next_line(ctest_t *test, const rows_data *data, rows_place *place, const char *want) {
+    char digits[ROWS_DIGITS_BYTES];
+    CHECK(test, rows_data_next(data, place));
+    core_str_t got = rows_data_text(data, *place, core_str_from_cstr("line_words"), digits);
+    CHECK(test, core_str_eq(got, core_str_from_cstr(want)));
+}
+
+static void t_quiet_line_day_uses_now_utc(ctest_t *test) {
+    rows_data data;
+    rows_place place = {0};
+    CHECK(test, know_begin(INVENTED_SHORT));
+    CHECK(test, face_know_stage_set_time(INVENTED_ART_CLOSING, 1769083200000000));
+    CHECK(test, face_know_stage_set_time(INVENTED_ART_BARREL, 1737547200000000));
+    face_day_ask ask = {.look = &club_look_knowhow_list, .now_utc = 1798459200};
+    CHECK(test, know_collect(ask, "{\"to_read\":1}"));
+    CHECK(test, rows_data_open(&data, know_answer.place, know_answer.bytes, club_look_knowhow_list.thing));
+    know_check_next_line(test, &data, &place, "bar, closing \xC2\xB7 22 Jan");
+    know_check_next_line(test, &data, &place, "bar, cellar \xC2\xB7 22 Jan 2025");
+}
+
 CTEST_SUITE("face_collect_knowhow", {"both_looks_are_sound_and_quiet", t_both_looks_are_sound_and_quiet},
             {"only_what_is_unread_when_asked", t_only_what_is_unread_when_asked}, {"a_wrong_argument_is_refused", t_a_wrong_argument_is_refused},
             {"an_article_can_be_read_from_a_line_on", t_an_article_can_be_read_from_a_line_on},
             {"a_list_goes_on_after_an_article", t_a_list_goes_on_after_an_article},
+            {"quiet_line_day_uses_now_utc", t_quiet_line_day_uses_now_utc},
             {"a_missing_or_strange_state_or_too_little_room_is_no_answer", t_a_missing_or_strange_state_or_too_little_room_is_no_answer})
