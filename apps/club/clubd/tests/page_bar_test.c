@@ -9,7 +9,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/look_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
-#include "apps/club/face/face_blocks.h"
+#include "apps/club/face/drawn/face_blocks.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/looks.h"

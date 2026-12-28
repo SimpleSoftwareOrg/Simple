@@ -1,4 +1,4 @@
-#include "apps/club/face/face_blocks.h"
+#include "apps/club/face/drawn/face_blocks.h"
 
 #include <stddef.h>
 

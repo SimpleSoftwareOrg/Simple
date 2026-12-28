@@ -1,5 +1,5 @@
-#ifndef APPS_CLUB_FACE_FACE_BLOCKS_H
-#define APPS_CLUB_FACE_FACE_BLOCKS_H
+#ifndef APPS_CLUB_FACE_DRAWN_FACE_BLOCKS_H
+#define APPS_CLUB_FACE_DRAWN_FACE_BLOCKS_H
 
 #include "lib/view/screenblock/screenblock_drawn.h"
 

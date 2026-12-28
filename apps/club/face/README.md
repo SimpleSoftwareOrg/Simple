@@ -55,7 +55,7 @@ source.
 |---|---|
 | `blocks/<name>.json`, `standard/<page>.json` | new lines at the end of the lock and its held copy |
 | `gone.json`: renamed and removed blocks, when there are some | `screens/screens_blocks_1.c`: words, settings and pages, the table `screens_blocks` |
-| | `face_blocks_<n>.c`, `face_blocks.h`: documents and sources of the blocks that have a document; none until the first one |
+| | `drawn/face_blocks_<n>.c`, `drawn/face_blocks.h`: documents and sources of the blocks that have a document; none until the first one |
 
 `tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
 
