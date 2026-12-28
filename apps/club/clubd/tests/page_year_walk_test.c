@@ -54,6 +54,7 @@ static bool walk_start(void) {
 
 static void walk_while_it_runs(ctest_t *test, int64_t at) {
     CHECK(test, walk_shows(at, page_kit_first) && page_kit_says("\"title\":\"Masks and Mirrors\""));
+    CHECK(test, !page_kit_says("No event on this night"));
     CHECK(test, page_kit_says("You: Bar, 22:00 to 11:00.") || page_kit_says("You: Bar, until 11:00."));
     CHECK(test, walk_shows(at, "/look?at=/nights&wide=412&line=38") && page_kit_says("Masks and Mirrors"));
     CHECK(test, walk_shows(at, "/look?at=/night/2026-12-31&wide=412&line=38") && page_kit_says("Masks and Mirrors"));
@@ -66,6 +67,7 @@ static void walk_when_it_is_over(ctest_t *test) {
     CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/shifts&wide=412&line=38") && !page_kit_says("22:00 to 11:00"));
     CHECK(test, walk_shows(NEW_YEAR_11_00 + 1, page_kit_first) && !page_kit_says("Masks and Mirrors"));
     CHECK(test, !page_kit_says("Open until"));
+    CHECK(test, walk_second != page_kit_says("No event on this night. Next: "));
     CHECK(test, walk_shows(NEW_YEAR_11_00, "/look?at=/night/2026-12-31&wide=412&line=38") && page_kit_says("22:00 to 11:00, over"));
 }
 
