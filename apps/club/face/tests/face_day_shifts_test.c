@@ -98,7 +98,7 @@ static void t_no_shift_is_said_once(ctest_t *test) {
     CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"lead\""), 0);
     CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"later\""), 0);
     CHECK_EQ_U64(test, face_day_kit_count("juiSize"), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing here."), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
 static void t_a_failed_read_is_not_no_shift(ctest_t *test) {
@@ -116,7 +116,7 @@ static void t_more_than_the_read_gave_is_said(ctest_t *test) {
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_count("Open Table") >= 14 && face_day_kit_count("Open Table") <= SHIFTS_MANY);
     CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show 10 more\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing here."), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
 static void t_thirty_shifts_in_thirty_one_days_on_phone_shows_more(ctest_t *test) {
@@ -130,7 +130,7 @@ static void t_thirty_shifts_in_thirty_one_days_on_phone_shows_more(ctest_t *test
     CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Glass Harbour\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"title\":\"Open Table\""), 18);
     CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show 9 more\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing here."), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
 static void t_a_cut_source_does_not_look_whole(ctest_t *test) {
@@ -144,7 +144,7 @@ static void t_a_cut_source_does_not_look_whole(ctest_t *test) {
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"more\":[]"), 0);
     CHECK_EQ_U64(test, face_day_kit_count("\"id\":\"b1.shifts\",\"words\":\"Show the next ones\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing here."), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
 static void t_tonight_still_shows_its_shift(ctest_t *test) {

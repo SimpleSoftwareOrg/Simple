@@ -33,11 +33,12 @@ MARKS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
 WAY_OUT = f"take the lock of main, then run write again (git checkout origin/main -- {LOCK} {HELD})"
 KINDS = ("block", "page", "setting", "source")
 FILE_LINES, LITERAL, LINE_BYTES = 400, 120, 160
-DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
+DOCUMENT_BYTES, DOCUMENT_PARTS = 4095, 60
 NAMED_FAMILIES, KIND_BYTES = {"knowhow"}, 40
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
 HEADER = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)*\.h")
+PART = re.compile(r"[a-z][a-z0-9_]{0,47}")
 SIGN = re.compile(r"[a-z][a-z0-9_]{0,62}")
 NUMBER_MOST, ROWS_MOST, LEADS_BYTES = 65535, 100, 60
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
@@ -507,7 +508,15 @@ def other_parts(block, key):
     return kept
 
 
+def part_names_sound(block, components):
+    for part in components:
+        name = part["id"]
+        if not PART.fullmatch(name) or "__" in name or name.endswith("_"):
+            raise InputError(f"{BLOCKS}/{block['name']}.json: the part '{name}' needs small letters, digits and '_', a letter first, at most 48")
+
+
 def document_of(block, components):
+    part_names_sound(block, components)
     sources = {}
     for source in [block["join"]] if "join" in block else block["sources"]:
         sources[source["name"]] = {"read": source["read"]}

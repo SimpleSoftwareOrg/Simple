@@ -6,7 +6,7 @@
 
 enum { TEST_FAR_NIGHTS = 28, TEST_COMING = 22 };
 
-static const char test_sheet[] = "Some shifts may be missing here. The shift sheet is the one that counts.";
+static const char test_sheet[] = "Some shifts may be missing. The shift sheet is the one that counts.";
 
 static void t_the_next_shifts_stand_with_day_time_place_and_event(ctest_t *test) {
     for (uint32_t index = 0; index < DAY_KIT_WIDTHS; index++) {
