@@ -269,7 +269,7 @@ static const char bar_back[] = "\"from\":\"2026-11-01\",\"bar\":0,\"take_back\":
 static void t_a_vat_question_names_only_the_part_taken_back(ctest_t *test) {
     CHECK(test, venue() && yes(VAT, "\"from\":\"2026-11-01\",\"bar\":20,\"door\":9"));
     CHECK(test, call(VAT, bar_back) && says(": bar 20.00 % (change "));
-    CHECK(test, says("Afterwards, on that day: bar not known, door 9.00 %"));
+    CHECK(test, says("Afterwards, on that day: VAT in the income: bar not known, door 9.00 %"));
 }
 
 static void t_a_corrected_part_and_the_one_beside_it_are_named_alone(ctest_t *test) {
