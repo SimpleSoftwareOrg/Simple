@@ -187,7 +187,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "What is left of one night, and which costs are missing.",
      .number = 45, .since = 23, .reads = 1, .self_titled = true, .quiet = false,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 35, .kept = 4160, .drawn = 80}, .needs_place = "night",
+     .weight = {.parts = 40, .kept = 4672, .drawn = 80}, .needs_place = "night",
      .pages = screens_blocks_night_left_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "night_tips", .title = "Tips, for the staff",
      .says = "Tips of one night at the till and on the card terminal.",

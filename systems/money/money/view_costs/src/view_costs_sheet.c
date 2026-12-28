@@ -8,12 +8,14 @@ static const rows_field night_columns[] = {
      .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_PAY, .label = "Night"},
     {.name = "day_words", .shape = VIEW_COSTS_ROW_NIGHT, .key = VIEW_COSTS_KEY_DAY,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Day"},
+    {.name = "amount", .shape = VIEW_COSTS_ROW_GOOD, .key = VIEW_COSTS_KEY_AMOUNT,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Left"},
+    {.name = "text", .shape = VIEW_COSTS_ROW_GOOD, .key = VIEW_COSTS_KEY_TEXT,
+     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "About"},
     {.name = "amount", .shape = VIEW_COSTS_ROW_LEAD, .key = VIEW_COSTS_KEY_AMOUNT,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Figure"},
     {.name = "text", .shape = VIEW_COSTS_ROW_LEAD, .key = VIEW_COSTS_KEY_TEXT,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "About"},
-    {.name = "tone", .shape = VIEW_COSTS_ROW_LEAD, .key = VIEW_COSTS_KEY_TONE,
-     .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Tone"},
     {.name = "text", .shape = VIEW_COSTS_ROW_WAIT, .key = VIEW_COSTS_KEY_TEXT,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Missing"},
     {.name = "name", .shape = VIEW_COSTS_ROW_SUM, .key = VIEW_COSTS_KEY_NAME,
@@ -49,6 +51,7 @@ static const rows_field night_columns[] = {
 };
 
 static const rows_list night_lists[] = {
+    {.name = "good", .shape = VIEW_COSTS_ROW_GOOD, .parent = VIEW_COSTS_ROW_NIGHT},
     {.name = "lead", .shape = VIEW_COSTS_ROW_LEAD, .parent = VIEW_COSTS_ROW_NIGHT},
     {.name = "wait", .shape = VIEW_COSTS_ROW_WAIT, .parent = VIEW_COSTS_ROW_NIGHT},
     {.name = "rows", .shape = VIEW_COSTS_ROW_SUM, .parent = VIEW_COSTS_ROW_NIGHT},

@@ -10,8 +10,8 @@ static bool all_costs(const costs_night *night) {
     return night->cost_known && night->n_unknown == 0 && night->n_loose == 0;
 }
 
-static void put_lead(rows *builder, const char *before, int64_t cents, const char *words) {
-    rows_begin(builder, VIEW_COSTS_ROW_LEAD);
+static void put_lead(rows *builder, uint8_t shape, const char *before, int64_t cents, const char *words) {
+    rows_begin(builder, shape);
     view_costs_put_money(builder, VIEW_COSTS_KEY_AMOUNT, before, cents);
     view_costs_put_words(builder, VIEW_COSTS_KEY_TEXT, words);
 }
@@ -25,14 +25,14 @@ static void put_leading(rows *builder, const view_costs_sheet_read *read) {
     const costs_night *night = &read->scratch->reckoned;
     bool open = !money_sales_shared_night_final(read->sales, read->night);
     if (night->left_known) {
-        put_lead(builder, estimated(night) ? "about " : "", night->left_cents, left_words(night->left_cents < 0, open));
-        if (night->left_cents > 0) view_costs_put_words(builder, VIEW_COSTS_KEY_TONE, "success");
+        put_lead(builder, night->left_cents > 0 ? VIEW_COSTS_ROW_GOOD : VIEW_COSTS_ROW_LEAD, estimated(night) ? "about " : "",
+                 night->left_cents, left_words(night->left_cents < 0, open));
         return;
     }
     if (night->income.state == COSTS_NIGHT_SALES_KNOWN) {
-        put_lead(builder, "", night->income.net_cents, open ? "came in so far, without VAT." : "came in, without VAT.");
+        put_lead(builder, VIEW_COSTS_ROW_LEAD, "", night->income.net_cents, open ? "came in so far, without VAT." : "came in, without VAT.");
     } else if (night->income.state == COSTS_NIGHT_SALES_NO_VAT) {
-        put_lead(builder, "", night->income.gross_cents, open ? "came in so far, with VAT." : "came in, with VAT.");
+        put_lead(builder, VIEW_COSTS_ROW_LEAD, "", night->income.gross_cents, open ? "came in so far, with VAT." : "came in, with VAT.");
     }
     rows_begin(builder, VIEW_COSTS_ROW_WAIT);
     view_costs_put_words(builder, VIEW_COSTS_KEY_TEXT, "What is left is not known yet.");

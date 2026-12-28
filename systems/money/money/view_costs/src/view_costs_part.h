@@ -10,6 +10,7 @@ enum { VIEW_COSTS_WORDS_BYTES = 128 };
 
 enum {
     VIEW_COSTS_ROW_NIGHT = 1,
+    VIEW_COSTS_ROW_GOOD,
     VIEW_COSTS_ROW_LEAD,
     VIEW_COSTS_ROW_WAIT,
     VIEW_COSTS_ROW_SUM,
@@ -30,8 +31,7 @@ enum {
     VIEW_COSTS_KEY_ABOUT,
     VIEW_COSTS_KEY_WHY,
     VIEW_COSTS_KEY_HEAD,
-    VIEW_COSTS_KEY_HOW,
-    VIEW_COSTS_KEY_TONE
+    VIEW_COSTS_KEY_HOW
 };
 
 typedef struct view_costs_line {
