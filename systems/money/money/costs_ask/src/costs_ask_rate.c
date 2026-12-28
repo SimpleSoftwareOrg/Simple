@@ -37,10 +37,15 @@ static void read_figures(costs_ask_work *work, costs_ask_given *given) {
     given->ends = costs_ask_flag(work, "ends");
     given->said.estimated = costs_ask_flag(work, "about") ? 1 : 0;
     if (costs_ask_hundredths(work, "vat", COSTS_ASK_PERCENT_MAX, &vat)) {
-        given->said.vat = (uint16_t)vat;
+        given->said.vat = (uint16_t)(vat & UINT16_MAX);
     } else if (given->has_amount && !args_failing(work->in->reader)) {
         args_fail(work->in->reader, "vat: required with an amount (the percent contained in it, 0 for none).");
     }
+}
+
+static bool one_of_three(const costs_ask_given *given) {
+    bool two = (given->has_amount && given->none) || (given->has_amount && given->ends) || (given->none && given->ends);
+    return !two && (given->has_amount || given->none || given->ends);
 }
 
 static void read_given(costs_ask_work *work, costs_ask_given *given) {
@@ -50,7 +55,7 @@ static void read_given(costs_ask_work *work, costs_ask_given *given) {
     (void)costs_ask_words(work, "reason", MONEY_COSTS_REASON_MAX, &given->reason);
     (void)costs_ask_days(work, &given->days);
     if (args_failing(work->in->reader)) return;
-    if ((int)given->has_amount + (int)given->none + (int)given->ends != 1) {
+    if (!one_of_three(given)) {
         args_fail(work->in->reader, "give exactly one of amount, none true or ends true.");
     }
 }
@@ -98,7 +103,7 @@ static void fill(money_costs_rate_set *said, const costs_ask_given *given) {
 }
 
 static bool day_as_said(const costs_ask_work *work, const money_costs_rate_set *said, uint32_t day) {
-    costs_when when = {.day = said->since_day, .weekday = (uint8_t)day};
+    costs_when when = {.day = said->since_day, .weekday = (uint8_t)(day & UINT8_MAX)};
     costs_rate_answer now;
     memcpy(when.series, said->series, sizeof when.series);
     now = costs_rate_for(work->in->book, said->line, &when);
@@ -121,7 +126,7 @@ static void put_value(costs_ask_work *work, const costs_ask_given *given) {
         return;
     }
     if (how_of(work, given->said.line) == MONEY_COSTS_SHARE_OF_DOOR) {
-        costs_words_percent(work->text, (uint32_t)given->amount);
+        costs_words_percent(work->text, (uint32_t)(given->amount & UINT32_MAX));
     } else {
         costs_words_cents(work->text, given->amount);
         costs_words_text(work->text, " EUR");
@@ -151,7 +156,7 @@ static void write_rate(costs_ask_work *work, const costs_ask_given *given) {
     *said = given->said;
     said->fact = costs_ask_next(work);
     said->person = work->in->person;
-    said->reason_bytes = (uint16_t)given->reason.len;
+    said->reason_bytes = (uint16_t)(given->reason.len & UINT16_MAX);
     work->plan->tail = given->reason;
     work->plan->kind = MONEY_COSTS_RATE_SET;
     work->plan->count = 1;

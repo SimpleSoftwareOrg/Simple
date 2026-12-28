@@ -5,12 +5,15 @@
 
 enum { COSTS_ASK_VAT_HUNDREDTHS = 10000 };
 
-static void read_part(costs_ask_work *work, const char *name, uint8_t bit, uint16_t *into,
-                      money_costs_income_vat_set *said) {
+static void read_part(costs_ask_work *work, const char *name, uint8_t bit, money_costs_income_vat_set *said) {
     int64_t hundredths = 0;
+    uint16_t vat = 0;
     if (!costs_ask_hundredths(work, name, COSTS_ASK_VAT_HUNDREDTHS, &hundredths)) return;
-    *into = (uint16_t)hundredths;
-    said->said = (uint8_t)(said->said | bit);
+    vat = (uint16_t)(hundredths & UINT16_MAX);
+    if (bit == MONEY_COSTS_INCOME_BAR) said->bar_vat = vat;
+    else if (bit == MONEY_COSTS_INCOME_DOOR) said->door_vat = vat;
+    else said->other_vat = vat;
+    said->said = (uint8_t)((said->said | bit) & MONEY_COSTS_INCOME_ALL);
 }
 
 static bool part_as_said(uint8_t bit, const money_costs_income_vat_set *said, costs_income now) {
@@ -72,9 +75,9 @@ void costs_ask_vat(costs_ask_work *work) {
     money_costs_income_vat_set said = {.state = MONEY_COSTS_INCOME_VAT_IS_SET};
     if (!costs_ask_known(work, names, 6)) return;
     (void)costs_ask_date(work, "from", &said.since_day);
-    read_part(work, "bar", MONEY_COSTS_INCOME_BAR, &said.bar_vat, &said);
-    read_part(work, "door", MONEY_COSTS_INCOME_DOOR, &said.door_vat, &said);
-    read_part(work, "other", MONEY_COSTS_INCOME_OTHER, &said.other_vat, &said);
+    read_part(work, "bar", MONEY_COSTS_INCOME_BAR, &said);
+    read_part(work, "door", MONEY_COSTS_INCOME_DOOR, &said);
+    read_part(work, "other", MONEY_COSTS_INCOME_OTHER, &said);
     if (args_failing(work->in->reader)) return;
     if (said.said == 0) {
         args_fail(work->in->reader, "give at least one of bar, door or other (percent contained, 0 for none).");

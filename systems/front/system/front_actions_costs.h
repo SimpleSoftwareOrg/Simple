@@ -1,3 +1,6 @@
+#ifndef SYSTEMS_FRONT_SYSTEM_FRONT_ACTIONS_COSTS_H
+#define SYSTEMS_FRONT_SYSTEM_FRONT_ACTIONS_COSTS_H
+
     {.family = "money", .name = "add_cost_line", .tool = "add_cost_line",
      .summary = "Add a kind of cost, such as rent or a DJ."},
     {.family = "money", .name = "rename_cost_line", .tool = "rename_cost_line",
@@ -12,3 +15,5 @@
      .summary = "Set the VAT contained in the income."},
     {.family = "money", .name = "list_costs", .tool = "list_costs",
      .summary = "The cost lines with their rates, usual crews and the VAT of the income."},
+
+#endif

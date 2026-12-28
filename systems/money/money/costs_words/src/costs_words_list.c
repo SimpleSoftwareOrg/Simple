@@ -18,7 +18,7 @@ typedef struct costs_words_line {
 } costs_words_line;
 
 static costs_when when_of(const costs_words_line *one, uint32_t weekday) {
-    costs_when when = {.day = one->from->day, .weekday = (uint8_t)weekday};
+    costs_when when = {.day = one->from->day, .weekday = (uint8_t)(weekday & UINT8_MAX)};
     for (uint32_t index = 0; index < MONEY_COSTS_ID_BYTES; index++) when.series[index] = one->series[index];
     return when;
 }
@@ -49,7 +49,7 @@ static bool same_answer(const costs_words_answers *answers, uint32_t left, uint3
 static uint8_t days_like(const costs_words_answers *answers, uint32_t day) {
     uint8_t days = 0;
     for (uint32_t other = 0; other < MONEY_COSTS_WEEKDAYS; other++) {
-        if (same_answer(answers, day, other)) days = (uint8_t)(days | (1u << other));
+        if (same_answer(answers, day, other)) days = (uint8_t)((days | (1u << other)) & UINT8_MAX);
     }
     return days;
 }
@@ -60,7 +60,7 @@ static void put_rate_value(core_buf_t *text, const costs_line *line, const costs
         return;
     }
     if (line->how == MONEY_COSTS_SHARE_OF_DOOR) {
-        costs_words_percent(text, (uint32_t)rate->amount);
+        costs_words_percent(text, (uint32_t)(rate->amount & UINT32_MAX));
         return;
     }
     costs_words_cents(text, rate->amount);
@@ -75,7 +75,7 @@ static bool put_groups(core_buf_t *text, const costs_words_line *one, const cost
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
         uint8_t days = days_like(answers, day);
         if (!answers->said[day] || (done & (1u << day)) != 0) continue;
-        done = (uint8_t)(done | days);
+        done = (uint8_t)((done | days) & UINT8_MAX);
         costs_words_text(text, put ? "; " : " ");
         put = true;
         costs_words_weekdays(text, days);

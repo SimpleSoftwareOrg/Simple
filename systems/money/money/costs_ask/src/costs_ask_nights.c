@@ -84,10 +84,10 @@ static void put_range(costs_ask_work *work, const costs_ask_old *old, bool perce
         return;
     }
     costs_words_text(work->text, " Until now from ");
-    if (percent) costs_words_percent(work->text, (uint32_t)old->low);
+    if (percent) costs_words_percent(work->text, (uint32_t)(old->low & UINT32_MAX));
     else costs_words_cents(work->text, old->low);
     costs_words_text(work->text, " to ");
-    if (percent) costs_words_percent(work->text, (uint32_t)old->high);
+    if (percent) costs_words_percent(work->text, (uint32_t)(old->high & UINT32_MAX));
     else costs_words_cents(work->text, old->high);
     costs_words_text(work->text, ", none on ");
     costs_words_number(work->text, old->none);
@@ -98,7 +98,7 @@ void costs_ask_rate_effect(costs_ask_work *work, const money_costs_rate_set *sai
     costs_ask_from from = {.since = said->since_day,
                            .days = said->state == MONEY_COSTS_RATE_IS_ENDED
                                        ? MONEY_COSTS_WEEKDAYS_ALL
-                                       : (uint8_t)(said->amount_days | said->none_days)};
+                                       : (uint8_t)((said->amount_days | said->none_days) & MONEY_COSTS_WEEKDAYS_ALL)};
     costs_ask_old old = {0};
     memcpy(from.series, said->series, sizeof from.series);
     for (uint32_t index = 0; index < nights_held(work); index++) {
@@ -219,7 +219,7 @@ static bool vat_night(const costs_ask_work *work, const money_costs_income_vat_s
     const uint16_t wanted[] = {said->bar_vat, said->door_vat, said->other_vat};
     const uint16_t held[] = {now.bar_vat, now.door_vat, now.other_vat};
     for (uint32_t part = 0; part < 3; part++) {
-        uint8_t bit = (uint8_t)(1u << part);
+        uint8_t bit = (uint8_t)((1u << part) & UINT8_MAX);
         if ((said->said & bit) == 0 || vat_blocked(work, said, bit, day)) continue;
         if ((now.said & bit) == 0 || held[part] != wanted[part]) return true;
     }

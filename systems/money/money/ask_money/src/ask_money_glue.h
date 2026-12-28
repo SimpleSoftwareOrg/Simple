@@ -39,7 +39,12 @@ void ask_money_income(const ask_money_run *run);
 void ask_money_costs(const ask_money_run *run);
 void ask_money_list_costs(const ask_money_run *run);
 void ask_money_answer(const money_answered_money *answered, core_str_t text, ev_out *out);
-bool ask_money_emit_costs(ev_out *out, uint16_t kind, ev_bytes fixed, core_str_t tail);
+unsigned char *ask_money_emit_money_costs_line_added(ev_out *out, const money_costs_line_added *event, uint32_t tail_bytes);
+unsigned char *ask_money_emit_money_costs_line_renamed(ev_out *out, const money_costs_line_renamed *event, uint32_t tail_bytes);
+unsigned char *ask_money_emit_money_costs_position_set(ev_out *out, const money_costs_position_set *event, uint32_t tail_bytes);
+unsigned char *ask_money_emit_money_costs_rate_set(ev_out *out, const money_costs_rate_set *event, uint32_t tail_bytes);
+unsigned char *ask_money_emit_money_costs_usual_set(ev_out *out, const money_costs_usual_set *event, uint32_t tail_bytes);
+unsigned char *ask_money_emit_money_costs_income_vat_set(ev_out *out, const money_costs_income_vat_set *event, uint32_t tail_bytes);
 
 void ask_money_close(const ask_money_run *run, money_answered_money *answered);
 bool ask_money_refused(const ask_money_run *run);

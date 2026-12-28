@@ -1,28 +1,33 @@
 #include <stdbool.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
 #include "systems/money/money/costs_ask/costs_ask.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
-static ev_bytes ask_money_fixed(const void *fact, uint32_t bytes) {
-    return (ev_bytes){.bytes = fact, .len = bytes};
-}
-
-static ev_bytes ask_money_fact(const costs_ask_plan *plan, uint32_t index) {
+static unsigned char *ask_money_reserve(const ask_money_run *run, const costs_ask_plan *plan, uint32_t index,
+                                        uint32_t tail_bytes) {
     switch (plan->kind) {
-        case MONEY_COSTS_LINE_ADDED: return ask_money_fixed(&plan->added, sizeof plan->added);
-        case MONEY_COSTS_LINE_RENAMED: return ask_money_fixed(&plan->renamed, sizeof plan->renamed);
-        case MONEY_COSTS_POSITION_SET: return ask_money_fixed(&plan->position, sizeof plan->position);
-        case MONEY_COSTS_RATE_SET: return ask_money_fixed(&plan->rate, sizeof plan->rate);
-        case MONEY_COSTS_USUAL_SET: return ask_money_fixed(&plan->usual[index], sizeof plan->usual[index]);
-        default: return ask_money_fixed(&plan->income, sizeof plan->income);
+        case MONEY_COSTS_LINE_ADDED: return ask_money_emit_money_costs_line_added(run->out, &plan->added, tail_bytes);
+        case MONEY_COSTS_LINE_RENAMED:
+            return ask_money_emit_money_costs_line_renamed(run->out, &plan->renamed, tail_bytes);
+        case MONEY_COSTS_POSITION_SET:
+            return ask_money_emit_money_costs_position_set(run->out, &plan->position, tail_bytes);
+        case MONEY_COSTS_RATE_SET: return ask_money_emit_money_costs_rate_set(run->out, &plan->rate, tail_bytes);
+        case MONEY_COSTS_USUAL_SET:
+            return ask_money_emit_money_costs_usual_set(run->out, &plan->usual[index], tail_bytes);
+        default: return ask_money_emit_money_costs_income_vat_set(run->out, &plan->income, tail_bytes);
     }
 }
 
 static void ask_money_facts(const ask_money_run *run, const costs_ask_plan *plan) {
+    uint32_t tail_bytes = (uint32_t)(plan->tail.len & UINT16_MAX);
     for (uint32_t index = 0; index < plan->count && index < COSTS_LINES_CAP; index++) {
-        (void)ask_money_emit_costs(run->out, plan->kind, ask_money_fact(plan, index), plan->tail);
+        unsigned char *tail = ask_money_reserve(run, plan, index, tail_bytes);
+        if (tail == NULL) return;
+        if (tail_bytes > 0u) memcpy(tail, plan->tail.ptr, tail_bytes);
+        ev_commit(run->out);
     }
 }
 

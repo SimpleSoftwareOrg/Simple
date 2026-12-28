@@ -40,11 +40,16 @@ static bool read_number(costs_ask_work *work, uint32_t *quarters) {
     int64_t hundredths = 0;
     bool given = costs_ask_hundredths(work, "number", COSTS_ASK_HUNDREDTHS_MAX, &hundredths);
     if (given && hundredths % (100 / MONEY_COSTS_QUARTERS) == 0) {
-        *quarters = (uint32_t)(hundredths / (100 / MONEY_COSTS_QUARTERS));
+        *quarters = (uint32_t)((hundredths / (100 / MONEY_COSTS_QUARTERS)) & UINT32_MAX);
         return true;
     }
     if (!args_failing(work->in->reader)) args_fail(work->in->reader, "number: required, in whole quarters.");
     return false;
+}
+
+static void keep_one(costs_ask_crew *crew, uint32_t line, uint32_t number) {
+    crew->said[crew->count] = (money_costs_usual_set){.line = line, .number = number};
+    crew->count++;
 }
 
 static bool read_one(costs_ask_work *work, costs_ask_crew *crew, const json_value_t *element) {
@@ -63,7 +68,7 @@ static bool read_one(costs_ask_work *work, costs_ask_crew *crew, const json_valu
     if (!args_failing(&inner) && costs_ask_known(&one, names, 2)) line = costs_ask_line(&one, "line");
     good = line != 0 && read_number(&one, &number) && may_crew(&one, crew, line);
     outer->failed = inner.failed;
-    if (good) crew->said[crew->count++] = (money_costs_usual_set){.line = line, .number = number};
+    if (good) keep_one(crew, line, number);
     return good;
 }
 
@@ -81,7 +86,7 @@ static bool read_lines(costs_ask_work *work, costs_ask_crew *crew) {
 
 static bool line_as_said(const costs_ask_work *work, const money_costs_usual_set *said) {
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
-        costs_when when = {.day = said->since_day, .weekday = (uint8_t)day};
+        costs_when when = {.day = said->since_day, .weekday = (uint8_t)(day & UINT8_MAX)};
         uint32_t number = 0;
         memcpy(when.series, said->series, sizeof when.series);
         if ((said->days & (1u << day)) == 0) continue;
@@ -98,7 +103,7 @@ static bool without_number(const costs_ask_work *work, const costs_ask_crew *cre
     if (held->result == MONEY_COSTS_IS_ONCE || held->how > MONEY_COSTS_PER_HOUR || repeated(crew, line)) return false;
     if (costs_line_ended(work->in->book, line, crew->from.since)) return false;
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
-        when.weekday = (uint8_t)day;
+        when.weekday = (uint8_t)(day & UINT8_MAX);
         if ((crew->from.days & (1u << day)) == 0) continue;
         if (!costs_usual_for(work->in->book, line, &when, &number)) return true;
     }

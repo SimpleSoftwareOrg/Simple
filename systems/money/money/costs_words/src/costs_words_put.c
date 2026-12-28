@@ -6,8 +6,9 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
-static char folded(char letter) {
-    return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter;
+static uint32_t folded(char letter) {
+    uint32_t code = (unsigned char)letter;
+    return code >= 'A' && code <= 'Z' ? code - 'A' + 'a' : code;
 }
 
 bool costs_words_same(core_str_t left, core_str_t right) {
@@ -43,7 +44,9 @@ static uint32_t collect(const costs_book *book, core_str_t name, bool exact, uin
     for (uint32_t line = 1; line <= lines_of(book); line++) {
         core_str_t other = costs_words_name(book, line);
         bool fits = exact ? costs_words_same(other, name) : holds_part(other, name);
-        if (fits) matches[count++] = line;
+        if (!fits) continue;
+        matches[count] = line;
+        count++;
     }
     return count;
 }
@@ -64,8 +67,8 @@ void costs_words_number(core_buf_t *text, uint64_t number) {
 static void two_places(core_buf_t *text, uint64_t hundredths) {
     core_buf_put_u64(text, hundredths / 100u);
     core_buf_put_char(text, '.');
-    core_buf_put_char(text, (char)('0' + (hundredths / 10u) % 10u));
-    core_buf_put_char(text, (char)('0' + hundredths % 10u));
+    core_buf_put_u64(text, (hundredths / 10u) % 10u);
+    core_buf_put_u64(text, hundredths % 10u);
 }
 
 void costs_words_cents(core_buf_t *text, int64_t cents) {

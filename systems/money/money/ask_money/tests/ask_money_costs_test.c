@@ -88,6 +88,10 @@ static void t_a_line_is_looked_at_then_written_once(ctest_t *test) {
     CHECK_EQ_U64(test, facts, 1);
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_lines, 1);
     CHECK_EQ_U64(test, ask_money_bench_costs()->last_fact, 1);
+}
+
+static void t_a_new_line_is_refused_in_words(ctest_t *test) {
+    CHECK(test, ask_money_bench_reset() && done(ADD, STAFF, 0));
     CHECK(test, turned_down(ADD, STAFF ",\"confirm\":true,\"seen\":0", MONEY_OUTCOME_REFUSED, "already a line called"));
     CHECK(test, turned_down(ADD, HALL ",\"confirm\":true,\"seen\":0", MONEY_OUTCOME_REFUSED, "a line was added or renamed"));
     CHECK(test, turned_down(ADD, HALL ",\"confirm\":true", MONEY_OUTCOME_REFUSED, "confirm needs seen"));
@@ -184,8 +188,12 @@ static void t_the_list_reads_the_state(ctest_t *test) {
     CHECK(test, call(LIST, "{}") && outcome == MONEY_OUTCOME_READ && facts == 0);
     CHECK(test, says("Lamp crew: per person and night, comes again. Rate, every kind of night: Fri,Sat 7.00 EUR (VAT 0.00 %)."));
     CHECK(test, says("Usual crew, every kind of night: Fri 3."));
+}
+
+static void t_the_list_names_every_line_and_takes_no_argument(ctest_t *test) {
+    CHECK(test, three_lines() && call(LIST, "{}"));
     CHECK(test, says("Poster: per night, comes once."));
-    CHECK(test, says("Newest change: 5."));
+    CHECK(test, says("Newest change: 3."));
     CHECK(test, turned_down(LIST, "\"line\":\"Hall\"", MONEY_OUTCOME_BAD_ARGUMENTS, "unknown argument: line."));
 }
 
@@ -202,6 +210,8 @@ static void t_the_longest_list_fits_and_says_what_it_leaves_out(ctest_t *test) {
 }
 
 CTEST_SUITE("ask_money_costs", {"a_line_is_looked_at_then_written_once", t_a_line_is_looked_at_then_written_once},
+            {"a_new_line_is_refused_in_words", t_a_new_line_is_refused_in_words},
+            {"the_list_names_every_line", t_the_list_names_every_line_and_takes_no_argument},
             {"a_rename_keeps_all_but_the_name", t_a_rename_keeps_everything_but_the_name},
             {"two_yeses_with_one_seen_write_once", t_two_yeses_with_one_seen_write_once},
             {"a_rate_counts_the_nights_it_reaches", t_a_rate_counts_the_nights_it_reaches},

@@ -62,7 +62,7 @@ static uint8_t days_of(core_str_t value) {
         days |= bit;
         at += 4;
     }
-    return at >= value.len ? (uint8_t)days : 0;
+    return at >= value.len ? (uint8_t)(days & UINT8_MAX) : 0;
 }
 
 bool costs_ask_days(costs_ask_work *work, uint8_t *days) {
