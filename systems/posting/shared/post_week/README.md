@@ -1,0 +1,18 @@
+# post_week
+
+A post without an event of its own (a hand-written one, the weekly message) names events in its text. Its approval holds only as long as
+those events stay as they were.
+
+At the approval `post_week_agreed` notes which seats of the event book hold a public event of the seven local days from the post's start:
+one bit for each seat. When the event in such a seat changes (start, end, name, called off or on, hidden) or goes, the post gets the mark
+`POSTING_ROUTE_WEEK_CHANGED`, and it keeps it until the next approval. Moved back is not an approval.
+
+- An event that came after the approval holds nothing, nor does one that was moved into the week after it, nor one that began before the
+  week and still runs. `alerts` lists the first two.
+- An event that is over holds nothing.
+- Seats of agreed events are not given to others (`posting_event_book_place`).
+- `post_week_is_followed` is false when an event that may lie in the week has no seat, or a seat without its start. Such a post does not
+  go out. That needs more than 64 coming events. An event that got no seat gets one only with its next fact: change it in the calendar once.
+- When the 512 rows of `posting_event_times` were full once (`refused` above 0), no post without an event can be approved any more.
+
+The caller feeds only facts that the event book took, so a fact that arrives late or out of order changes nothing.

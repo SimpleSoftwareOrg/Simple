@@ -2,6 +2,7 @@
 
 #include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_knowhow.h"
+#include "apps/club/face/face_collect_money.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "apps/club/face/looks.h"
 #include "lib/fmt/eutime/eutime.h"
@@ -28,17 +29,24 @@ static bool day_number(const json_value_t *given, int64_t least, int64_t most, i
     return json_get_i64(given, value) && *value >= least && *value <= most;
 }
 
-static bool day_upcoming_asked(const face_day_ask *ask, calendar_view_upcoming_read *read) {
-    const json_value_t *limit = day_given(ask, "limit");
+static bool day_upcoming_which(const face_day_ask *ask, calendar_view_upcoming_read *read) {
     const json_value_t *later = day_given(ask, "later");
-    int64_t most = CALENDAR_VIEW_LIMIT_MAX;
+    const json_value_t *past = day_given(ask, "past");
     int64_t days = 0;
-    if (limit != NULL && !day_number(limit, 1, CALENDAR_VIEW_LIMIT_MAX, &most)) return false;
     if (later != NULL && !day_number(later, 0, 1, &days)) return false;
-    read->rows = (ask->rows < most ? ask->rows : most) & UINT8_MAX;
+    if (past != NULL && (later != NULL || !day_number(past, 1, 1, &days))) return false;
     read->days = CALENDAR_VIEW_EVERY_DAY;
     if (later != NULL) read->days = days == 0 ? CALENDAR_VIEW_FROM_THIS_DAY : CALENDAR_VIEW_LATER_DAYS;
+    if (past != NULL) read->days = CALENDAR_VIEW_PAST_DAYS;
     return true;
+}
+
+static bool day_upcoming_asked(const face_day_ask *ask, calendar_view_upcoming_read *read) {
+    const json_value_t *limit = day_given(ask, "limit");
+    int64_t most = CALENDAR_VIEW_LIMIT_MAX;
+    if (limit != NULL && !day_number(limit, 1, CALENDAR_VIEW_LIMIT_MAX, &most)) return false;
+    read->rows = (ask->rows < most ? ask->rows : most) & UINT8_MAX;
+    return day_upcoming_which(ask, read);
 }
 
 static bool day_upcoming(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
@@ -102,6 +110,7 @@ bool face_day_works_tonight(const face_day_from *from, const face_day_ask *ask) 
 
 static bool day_of_a_system(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     if (face_is_posts(ask->look)) return face_collect_posts(from, ask, answer);
+    if (face_is_money(ask->look)) return face_collect_money(from, ask, answer);
     return face_is_knowhow(ask->look) ? face_collect_knowhow(from, ask, answer) : face_collect_bar(from, ask, answer);
 }
 

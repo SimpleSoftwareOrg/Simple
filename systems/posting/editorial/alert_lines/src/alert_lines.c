@@ -40,31 +40,38 @@ static posting_group group_of(const posting_alert_record *record, uint8_t arg) {
     return group;
 }
 
-static void put_halt_step(posting_view_buf *buf, const posting_alert_record *record, uint8_t sends) {
+static void put_halt_step(posting_view_buf *buf, const posting_alert_record *record) {
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_put_shut(buf, sends);
     posting_view_buf_cstr(buf, posting_halt_step(record->reason, record->http_status));
-    posting_view_buf_cstr(buf, ", then switch the channel on again");
+    posting_view_buf_put_again(buf);
 }
 
 static void put_halt_advice(posting_view_buf *buf, const posting_alert_record *record) {
     const bool names_key = record->reason == POSTING_HALT_NOT_CONFIGURED;
-    put_halt_step(buf, record, names_key ? POSTING_SENDS_NAMES_KEY : POSTING_SENDS);
-    if (record->reason != POSTING_HALT_KEY_REFUSED) return;
-    posting_view_buf_cstr(buf, "; if it stops on this post again, withdraw it, or change it");
+    put_halt_step(buf, record);
+    if (record->reason == POSTING_HALT_KEY_REFUSED) {
+        posting_view_buf_cstr(buf, "; if it stops on this post again, withdraw it, or change it");
+    }
+    posting_view_buf_put_shut(buf, names_key ? POSTING_SENDS_NAMES_KEY : POSTING_SENDS);
 }
 
 static void put_renew_advice(posting_view_buf *buf, const posting_alert_record *record) {
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_put_shut(buf, POSTING_SENDS);
     posting_view_buf_cstr(buf, posting_renew_step(record->reason));
-    posting_view_buf_cstr(buf, ", then switch the channel on again");
+    posting_view_buf_put_again(buf);
+    posting_view_buf_put_shut(buf, POSTING_SENDS);
 }
 
 static void put_named_action(posting_view_buf *buf, const posting_alert_record *record) {
     posting_alert_action action = posting_alerts_action(record->kind, record->reason,
                                                          posting_alerts_has_post(record));
+    const uint8_t *unread = action.arg == POSTING_ALERT_ARG_CHANNEL ? posting_view_buf_unread(buf) : NULL;
     posting_group group = group_of(record, action.arg);
+    if (unread != NULL) {
+        action.name = "show";
+        action.arg = POSTING_ALERT_ARG_POST;
+        memcpy(group.subject, unread, EDITORIAL_ID_BYTES);
+    }
     posting_view_buf_cstr(buf, " action=");
     posting_view_buf_cstr(buf, action.name);
     posting_groups_put_arg(buf, action.arg, &group);
@@ -72,7 +79,7 @@ static void put_named_action(posting_view_buf *buf, const posting_alert_record *
 
 void posting_alerts_put_halted_deletion(posting_view_buf *buf, const posting_alert_record *record) {
     put_named_action(buf, record);
-    put_halt_step(buf, record, 0u);
+    put_halt_step(buf, record);
     posting_view_buf_cstr(buf, "; the deletion of the message then runs by itself");
 }
 
@@ -82,8 +89,8 @@ void posting_alerts_put_action(posting_view_buf *buf, const posting_alert_record
     if (record->kind == POSTING_ALERT_REFRESH_FAILED) put_renew_advice(buf, record);
     if (posting_alerts_advice(record->kind) == NULL) return;
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_put_shut(buf, posting_alerts_advice_sends(record->kind));
     posting_view_buf_cstr(buf, posting_alerts_advice(record->kind));
+    posting_view_buf_put_shut(buf, posting_alerts_advice_sends(record->kind));
 }
 
 static void put_event(posting_view_buf *buf, const uint8_t *event_id) {

@@ -178,31 +178,26 @@ static void knowhow_seen_test_targets_and_missing_text(ctest_t *test) {
     knowhow_seen_test_check_missing_in_list(test);
 }
 
+static void knowhow_seen_test_check_text(ctest_t *test, const char *text, const uint32_t numbers[3]) {
+    knowhow_keep_read read = {.article = 99, .line = 99, .begun = 99};
+    CHECK_EQ_U64(test, knowhow_keep_from_text(core_str_from_cstr(text), &read), numbers[0] != 0u);
+    CHECK_EQ_U64(test, read.article, numbers[0]);
+    CHECK_EQ_U64(test, read.line, numbers[1]);
+    CHECK_EQ_U64(test, read.begun, numbers[2]);
+}
+
 static void knowhow_seen_test_from_text(ctest_t *test) {
-    static const char *const bad[18] = {
-        "", "0", "105.", ".17", "105.0", "105.1.2", "105..2", "+105", "-105",
-        " 105", "105 ", "105. 1", "0105", "105.01", "abc", "105a", "4294967296", "105.4294967296",
+    static const char *const bad[] = {
+        "", "0", "105.", ".17", "105.0", "105..2", "+105", "-105", " 105", "105 ", "105. 1", "0105", "105.01", "abc", "105a",
+        "4294967296", "105.4294967296", "105.17.", "105.17.0", "105.17.02", "105..17.2", "105.17.2.3", "105.17.2.", "105.17.4294967296",
     };
-    uint32_t article = 0;
-    uint32_t piece = 0;
-    CHECK(test, knowhow_keep_from_text(core_str_from_cstr("105"), &article, &piece));
-    CHECK_EQ_U64(test, article, 105);
-    CHECK_EQ_U64(test, piece, 0);
-    CHECK(test, knowhow_keep_from_text(core_str_from_cstr("105.17"), &article, &piece));
-    CHECK_EQ_U64(test, article, 105);
-    CHECK_EQ_U64(test, piece, 17);
-    CHECK(test, knowhow_keep_from_text(core_str_from_cstr("4294967295.4294967295"), &article, &piece));
-    CHECK_EQ_U64(test, article, 4294967295u);
-    CHECK_EQ_U64(test, piece, 4294967295u);
-    for (uint32_t index = 0; index < 18u; index++) {
-        article = 99;
-        piece = 99;
-        CHECK(test, !knowhow_keep_from_text(core_str_from_cstr(bad[index]), &article, &piece));
-        CHECK_EQ_U64(test, article, 0);
-        CHECK_EQ_U64(test, piece, 0);
-    }
-    CHECK(test, !knowhow_keep_from_text(core_str_from_cstr("105"), NULL, &piece));
-    CHECK(test, !knowhow_keep_from_text(core_str_from_cstr("105"), &article, NULL));
+    static const uint32_t none[3] = {0};
+    knowhow_seen_test_check_text(test, "105", (const uint32_t[3]){105, 0, 0});
+    knowhow_seen_test_check_text(test, "105.17", (const uint32_t[3]){105, 17, 0});
+    knowhow_seen_test_check_text(test, "105.17.2", (const uint32_t[3]){105, 17, 2});
+    knowhow_seen_test_check_text(test, "4294967295.4294967295.4294967295", (const uint32_t[3]){UINT32_MAX, UINT32_MAX, UINT32_MAX});
+    for (uint32_t index = 0; index < sizeof bad / sizeof bad[0]; index++) knowhow_seen_test_check_text(test, bad[index], none);
+    CHECK(test, !knowhow_keep_from_text(core_str_from_cstr("105"), NULL));
 }
 
 static void knowhow_seen_test_piece_past_end_and_before(ctest_t *test) {
@@ -326,29 +321,70 @@ static void knowhow_seen_test_press_states(ctest_t *test) {
     knowhow_seen_test_check_press(test, 13, "I have read this", "tell Claude");
 }
 
+static const char seen_again[] = "To mark it as read, start again from the beginning.";
+static const char seen_changed[] = "This article has changed since you began to read it. Read it again from the beginning.";
+
+static uint32_t knowhow_seen_test_second_page(uint32_t article, uint32_t begun, bool may_press) {
+    char body[] = "Line one.\nLine two.";
+    knowhow_world_text_spec spec = {"Two pages", body, "", "", article, article == 13u ? 2 : 1};
+    knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, article, 10);
+    uint32_t bytes = 0;
+    link_world.text.count = 0;
+    knowhow_world_set_text(&link_world, &spec);
+    read.line = 1;
+    read.begun = begun;
+    read.may_press = may_press;
+    return knowhow_seen_test_press_bytes(&read, &bytes) ? bytes : 0;
+}
+
+static void knowhow_seen_test_check_words(ctest_t *test, uint32_t bytes, const char *present, const char *absent) {
+    CHECK(test, knowhow_world_contains(link_buf, bytes, present));
+    CHECK(test, !knowhow_world_contains(link_buf, bytes, absent));
+}
+
+static void knowhow_seen_test_the_last_page_confirms_the_version_that_was_begun(ctest_t *test) {
+    static const uint32_t others[] = {1, 3, UINT32_MAX};
+    knowhow_seen_test_seed_must_read();
+    uint32_t bytes = knowhow_seen_test_second_page(13, 2, true);
+    knowhow_seen_test_check_words(test, bytes, "I have read this", seen_changed);
+    knowhow_seen_test_check_words(test, bytes, "13.2", seen_again);
+    for (uint32_t index = 0; index < sizeof others / sizeof others[0]; index++) {
+        bytes = knowhow_seen_test_second_page(13, others[index], true);
+        knowhow_seen_test_check_words(test, bytes, seen_changed, "I have read this");
+        knowhow_seen_test_check_words(test, bytes, seen_again, "knowhow.read");
+    }
+    bytes = knowhow_seen_test_second_page(13, 1, false);
+    knowhow_seen_test_check_words(test, bytes, seen_changed, seen_again);
+    knowhow_seen_test_check_words(test, bytes, "tell Claude", "I have read this");
+}
+
+static void knowhow_seen_test_what_is_read_stays_read_on_the_last_page(ctest_t *test) {
+    knowhow_seen_test_seed_must_read();
+    for (uint32_t begun = 0; begun < 3u; begun++) {
+        uint32_t bytes = knowhow_seen_test_second_page(12, begun, true);
+        knowhow_seen_test_check_words(test, bytes, "You have read this version.", seen_changed);
+        knowhow_seen_test_check_words(test, bytes, "Done", seen_again);
+    }
+}
+
+static void knowhow_seen_test_an_address_without_a_version_takes_no_yes(ctest_t *test) {
+    knowhow_seen_test_seed_must_read();
+    uint32_t bytes = knowhow_seen_test_second_page(11, 0, true);
+    knowhow_seen_test_check_words(test, bytes, seen_again, "I have read this");
+    knowhow_seen_test_check_words(test, bytes, seen_again, seen_changed);
+    knowhow_seen_test_check_words(test, bytes, seen_again, "tell Claude");
+}
+
 static void knowhow_seen_test_press_off_and_edges(ctest_t *test) {
-    static unsigned char plain_buf[ROWS_TAIL_MAX];
-    uint32_t plain_bytes = 0;
     uint32_t bytes = 0;
     knowhow_seen_test_seed_must_read();
     knowhow_keep_read read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
-    CHECK(test, knowhow_seen_test_press_bytes(&read, &plain_bytes));
-    memcpy(plain_buf, link_buf, plain_bytes);
     read.may_press = true;
     read.looks = true;
     read.person = 0;
     CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "I have read this"));
     CHECK(test, !knowhow_world_contains(link_buf, bytes, "You are asked to read this."));
-    knowhow_world_text_spec multi = {"Multi", "Line one.\nLine two.", "", "", 11, 1};
-    read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 11, 10);
-    knowhow_world_set_text(&link_world, &multi);
-    read.line = 1;
-    CHECK(test, knowhow_seen_test_press_bytes(&read, &plain_bytes));
-    memcpy(plain_buf, link_buf, plain_bytes);
-    read.may_press = true;
-    CHECK(test, knowhow_seen_test_press_bytes(&read, &bytes));
-    CHECK_EQ_MEM(test, link_buf, bytes, plain_buf, plain_bytes);
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_OWNER, 15, 10);
     (void)knowhow_world_add_article(&link_world, 15, KNOWHOW_ACCESS_OWNERS, knowhow_world_time_us - 50);
     read.person = KNOWHOW_WORLD_STAFF;
@@ -394,6 +430,9 @@ static void knowhow_seen_test_press_full_existing(ctest_t *test) {
 
 CTEST_SUITE("knowhow_keep_seen",
             {"press_states", knowhow_seen_test_press_states},
+            {"the_last_page_confirms_the_version_that_was_begun", knowhow_seen_test_the_last_page_confirms_the_version_that_was_begun},
+            {"what_is_read_stays_read_on_the_last_page", knowhow_seen_test_what_is_read_stays_read_on_the_last_page},
+            {"an_address_without_a_version_takes_no_yes", knowhow_seen_test_an_address_without_a_version_takes_no_yes},
             {"press_off_and_edges", knowhow_seen_test_press_off_and_edges},
             {"press_full_receipts", knowhow_seen_test_press_full_receipts},
             {"press_full_existing", knowhow_seen_test_press_full_existing},

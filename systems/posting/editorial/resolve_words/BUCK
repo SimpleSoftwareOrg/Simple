@@ -8,6 +8,7 @@ c_library(
         "src/resolve_words_hand.c",
         "src/resolve_words_held.c",
         "src/resolve_words_missing.c",
+        "src/resolve_words_settle.c",
     ],
     headers = ["resolve_words.h", "src/resolve_words_internal.h"],
     deps = [

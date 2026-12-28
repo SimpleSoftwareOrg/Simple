@@ -39,9 +39,13 @@ static void approval_online_put_step(posting_view_buf *buf, const approval_words
     }
 }
 
+static bool is_left_to_a_person(const approval_words_case *item) {
+    return item->state == EDITORIAL_POST_STALE_STATE && item->will.kind == APPROVAL_WORDS_DOES_NOTHING;
+}
+
 static void put_way(posting_view_buf *buf, const approval_words_case *item) {
     const bool is_typed = item->typed_number.len > 0;
-    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item));
+    const bool has_step = item->found->can_edit != 0 && !(is_typed && is_approved_text(item)) && !is_left_to_a_person(item);
     if (item->will.is_missing != 0 && !is_typed && has_step && item->state == EDITORIAL_POST_DRAFT) {
         posting_view_buf_cstr(buf, " To correct it, first say whether the message is there: see look first above.");
         return;
@@ -64,22 +68,39 @@ static void put_way_down(posting_view_buf *buf, const approval_words_case *item)
     posting_view_buf_cstr(buf, "delete it there by hand, then call resolve as `alerts` says.");
 }
 
+static bool put_new_text_is_held(posting_view_buf *buf, const approval_words_case *item) {
+    if (item->state == EDITORIAL_POST_DRAFT || !posting_content_new_text_is_held(item->found)) return false;
+    posting_view_buf_cstr(buf, " The text below is not online.");
+    if (item->will.kind != APPROVAL_WORDS_CHANGES) return false;
+    posting_view_buf_cstr(buf, " It waits for a new yes: if it is right, approve it again; if it is wrong, call edit, then approve.");
+    return true;
+}
+
+static bool approval_words_shows_no_number(const approval_words_case *item) {
+    return item->why == POSTING_APPROVAL_NO_NUMBER || (item->found != NULL && item->found->without_number != 0);
+}
+
 void approval_words_online(posting_view_buf *buf, const approval_words_case *item) {
     const bool is_moved = item->why == POSTING_APPROVAL_EVENT_MOVED;
     if (item->why == POSTING_APPROVAL_EVENT_CANCELLED || item->why == POSTING_APPROVAL_EVENT_GONE) {
         put_way_down(buf, item);
         return;
     }
+    if (approval_words_shows_no_number(item)) {
+        posting_view_buf_cstr(buf, approval_words_no_number_way());
+        return;
+    }
     if (is_moved) posting_view_buf_cstr(buf, " If the text online names the old time, it is wrong now.");
     if (item->said_change != 0) return;
-    if (!is_moved) posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
+    if (put_new_text_is_held(buf, item)) return;
+    if (!is_moved && !posting_content_new_text_is_held(item->found)) posting_view_buf_cstr(buf, " Nothing has to be done unless the text online is wrong.");
     put_way(buf, item);
 }
 
 static void put_after_the_yes(posting_view_buf *buf, const approval_words_case *item) {
     if (item->said_change != 0) {
         posting_view_buf_cstr(buf, "this post is live. After the approval the message online changes to the text below; until the change has gone"
-                                   " out, it stays as it is. If the text online is right, refuse this one.");
+                                   " out, it stays as it is. If the text online is right, do not approve this one.");
         posting_view_buf_mark_said_approve(buf);
         return;
     }
@@ -139,11 +160,8 @@ bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_
 }
 
 static const posting_content_post *row_of(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    for (uint32_t index = 0; index < POSTING_CONTENT_POSTS_CAP; index++) {
-        const posting_content_post *post = &content->posts[index];
-        if (post->used != 0 && memcmp(post->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return post;
-    }
-    return NULL;
+    const uint32_t slot = posting_book_find_post(content->posts, post_id);
+    return slot < POSTING_CONTENT_POSTS_CAP ? &content->posts[slot] : NULL;
 }
 
 bool approval_words_picture_too_long(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
@@ -217,20 +235,24 @@ static const char CLOSED_BY_A_PERSON[] = "Not changed: a person posted this by h
                                          " a new post instead, remove it there by hand, call withdraw and do what its answer says, then edit, approve"
                                          " and schedule.";
 
-static const char *unposted_edit_way(uint8_t phase) {
+static const char *unposted_edit_way(uint8_t phase, bool all_quiet) {
     if (phase == POSTING_PHASE_OVER) {
         return "Not changed: this post is approved, and the event is over. Call withdraw to close it.";
     }
     if (phase == POSTING_PHASE_BEGUN) {
         return "Not changed: this post is approved, and the event has begun. Call withdraw to close it.";
     }
+    if (all_quiet) {
+        return "Not changed: this post is approved. To change it, call withdraw, then edit, approve; every day left before the event is a"
+               " quiet day.";
+    }
     return "Not changed: this post is approved. To change it, call withdraw, then edit, approve and schedule.";
 }
 
-static const char *way_to_a_new_text(const approval_words_post *post, const posting_content_approval *found) {
+static const char *way_to_a_new_text(const approval_words_post *post, const posting_content_approval *found, bool all_quiet) {
     const editorial_channel_desc *desc = &post->content->channels[post->channel - 1u].desc;
     uint16_t flags = desc->mode == EDITORIAL_MODE_API && found->place_moved == 0 ? desc->flags : 0u;
-    if (!posting_content_stays_online(found)) return unposted_edit_way(found->phase);
+    if (!posting_content_stays_online(found)) return unposted_edit_way(found->phase, all_quiet);
     if (flags != 0 && is_posted_by_a_person(post)) return CLOSED_BY_A_PERSON;
     if ((flags & EDITORIAL_CHAN_CAN_DELETE) != 0 && lacks_number(post)) {
         return "Not changed: this post is live, but the number of its message is not known, so Simple cannot change or delete it. Delete the"
@@ -244,11 +266,37 @@ static const char *way_to_a_new_text(const approval_words_post *post, const post
            " withdraw and do what its answer says, then edit, approve and schedule: it goes out as a new post.";
 }
 
-bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post) {
+static const char *way_of_a_text_on_its_way(const approval_words_post *post, const posting_content_approval *found) {
+    if (posting_content_stays_online(found) || !posting_book_is_being_sent(post->content->pubs, post->post_id, 0u)) return NULL;
+    return "Not changed: this post is being sent right now, and the channel has not answered yet. Wait a minute, then call show:"
+           " it says where the post stands.";
+}
+
+static bool closed_for_edit_says(posting_view_buf *buf, const approval_words_post *post, bool all_quiet) {
     posting_content_approval found;
+    const char *on_its_way;
     if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     if (post->content == NULL || post->channel < 1u || post->channel > POSTING_CONTENT_CHANNELS_CAP) return false;
     if (!posting_content_approval_of(post->content, post->post_id, &found)) return false;
-    posting_view_buf_cstr(buf, way_to_a_new_text(post, &found));
+    on_its_way = way_of_a_text_on_its_way(post, &found);
+    posting_view_buf_cstr(buf, on_its_way != NULL ? on_its_way : way_to_a_new_text(post, &found, all_quiet));
     return true;
+}
+
+bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post) {
+    return closed_for_edit_says(buf, post, false);
+}
+
+bool approval_words_closed_for_edit_quiet(posting_view_buf *buf, const approval_words_post *post, bool all_quiet) {
+    return closed_for_edit_says(buf, post, all_quiet);
+}
+
+bool approval_words_call_without_number(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    if (content == NULL || post_id == NULL) return false;
+    for (uint32_t index = 0u; index < POSTING_CONTENT_PUBS_CAP; index++) {
+        const posting_content_pub *pub = &content->pubs[index];
+        if (pub->is_call_out == 0u || pub->used == 0u || pub->sent.has_left == 0u || pub->remote_id_bytes != 0u) continue;
+        if (memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return true;
+    }
+    return false;
 }

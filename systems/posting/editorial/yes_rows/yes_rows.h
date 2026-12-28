@@ -1,0 +1,38 @@
+#ifndef SYSTEMS_POSTING_EDITORIAL_YES_ROWS_YES_ROWS_H
+#define SYSTEMS_POSTING_EDITORIAL_YES_ROWS_YES_ROWS_H
+
+#include <stdint.h>
+
+#include "lib/view/rows/rows.h"
+#include "systems/posting/editorial/posts_book/posts_book.h"
+#include "systems/posting/shared/posting_content/posting_content.h"
+
+typedef enum yes_rows_yes {
+    YES_ROWS_NONE = 0,
+    YES_ROWS_COUNTS = 1,
+    YES_ROWS_ENDED = 2
+} yes_rows_yes;
+
+typedef struct yes_rows_facts {
+    int64_t yes_us;
+    uint32_t yes_person;
+    uint8_t state;
+    uint8_t reason;
+    uint8_t approval_why;
+    uint8_t approve_again;
+    uint8_t online_approved;
+    uint8_t earlier_out;
+    uint8_t reserved[6];
+} yes_rows_facts;
+
+typedef struct yes_rows_decision {
+    const char *why;
+    uint8_t yes;
+    uint8_t reserved[7];
+} yes_rows_decision;
+
+yes_rows_decision yes_rows_decide(const yes_rows_facts *facts);
+void yes_rows_put(rows *builder, const posts_state *posts, const posting_content_state *content,
+                  const uint8_t post_id[EDITORIAL_ID_BYTES]);
+
+#endif

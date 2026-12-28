@@ -244,6 +244,7 @@ static bool walk_reply_has_own_row(const char *reply) {
 }
 
 static bool walk_needs_state_row(const walk_world *world) {
+    if (world->agreed_version != world->week_version) return false;
     return world->call.is_open == 0 && ((walk_is_wanted() && walk_online() == 0) || walk_is_to_go());
 }
 

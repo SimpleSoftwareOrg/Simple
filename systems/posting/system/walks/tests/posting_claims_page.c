@@ -34,8 +34,14 @@ static posting_view_facts page_facts(void) {
 static posting_sheets_viewer page_viewer(const posting_view_facts *facts) {
     const change_held_facts held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
     return (posting_sheets_viewer){.access = page_state("editorial.posting_access"), .person = APPROVAL_KIT_PERSON, .names = facts->drafting,
+                                   .posts = facts->posts,
                                    .goes = {.content = facts->content, .keys_gone = goes_out_keys_gone(facts->alerts), .held = held,
                                             .rules = facts->rules, .refuses = rules_refuse_text}};
+}
+
+static size_t page_cell_room(uint16_t shape) {
+    const bool is_short = shape == POSTING_SHEETS_SHAPE_POST || shape == POSTING_SHEETS_SHAPE_TIME || shape == POSTING_SHEETS_SHAPE_APPROVAL;
+    return is_short ? 32u : CLAIMS_WORDS;
 }
 
 static void page_cell(const posting_sheets_page *sheet, uint16_t shape, const char *const names[2], char *out) {
@@ -50,8 +56,7 @@ static void page_cell(const posting_sheets_page *sheet, uint16_t shape, const ch
     while (rows_data_next(&data, &place)) {
         if (names[0] != NULL && !core_str_eq(rows_data_text(&data, place, core_str_from_cstr("id"), page_digits), core_str_from_cstr(names[0]))) continue;
         cell = rows_data_text(&data, place, core_str_from_cstr(names[1]), page_digits);
-        (void)snprintf(out, shape == POSTING_SHEETS_SHAPE_POST || shape == POSTING_SHEETS_SHAPE_TIME ? 32u : CLAIMS_WORDS, "%.*s", (int)cell.len,
-                       cell.ptr == NULL ? "" : cell.ptr);
+        (void)snprintf(out, page_cell_room(shape), "%.*s", (int)cell.len, cell.ptr == NULL ? "" : cell.ptr);
         return;
     }
 }
@@ -96,6 +101,24 @@ static void page_row_state(const rows_data *data, const rows_table *table, rows_
     }
 }
 
+static void page_row_reason(const rows_data *data, const rows_table *table, rows_place row, claims_page *page) {
+    static const uint16_t shapes[2] = {POSTING_SHEETS_SHAPE_MORE, POSTING_SHEETS_SHAPE_REASON};
+    rows_table inner = *table;
+    rows_data lines = *data;
+    lines.table = &inner;
+    page->reason[0] = '\0';
+    for (uint32_t index = 0u; index < 2u; index++) {
+        rows_place line = {row.start, row.start};
+        inner.shape = shapes[index];
+        while (rows_data_next(&lines, &line) && line.start < row.end) {
+            core_str_t cell = rows_data_text(&lines, line, core_str_from_cstr("id"), page_digits);
+            if (!core_str_eq(cell, core_str_from_cstr("reason"))) continue;
+            cell = rows_data_text(&lines, line, core_str_from_cstr("text"), page_digits);
+            (void)snprintf(page->reason, sizeof page->reason, "%.*s", (int)cell.len, cell.ptr == NULL ? "" : cell.ptr);
+        }
+    }
+}
+
 static void page_row_in(const posting_view_sheet_ask *ask, const posting_sheets_page *sheet, claims_page *page) {
     static const rows_table *const tables[PAGE_LISTS] = {&posting_sheets_waiting_table, &posting_sheets_planned_table, &posting_sheets_not_sent_table};
     static const char *const words[PAGE_LISTS] = {NULL, "planned", "not_sent"};
@@ -112,7 +135,9 @@ static void page_row_in(const posting_view_sheet_ask *ask, const posting_sheets_
         page->rows = rows > page->rows ? rows : page->rows;
         cell = words[ask->list] != NULL ? core_str_from_cstr(words[ask->list]) : rows_data_text(&data, place, core_str_from_cstr("state"), page_digits);
         (void)snprintf(page->row, sizeof page->row, "%.*s", (int)cell.len, cell.ptr);
+        if (ask->list == 0u && strcmp(page->row, "not_sent") == 0) page->waits_unsent = true;
         page_row_state(&data, tables[ask->list], place, page);
+        page_row_reason(&data, tables[ask->list], place, page);
     }
 }
 
@@ -126,6 +151,13 @@ static claims_kind page_kind(const claims_page *page) {
     return claims_words_in(CLAIMS_WORDS_LATER, page->held) ? CLAIMS_GOES_OUT_LATER : CLAIMS_NOTHING_BY_ITSELF;
 }
 
+static void page_approval(const posting_sheets_page *sheet, claims_page *page) {
+    static char why[CLAIMS_WORDS];
+    page_cell(sheet, POSTING_SHEETS_SHAPE_APPROVAL, (const char *const[2]){NULL, "yes"}, page->approval);
+    page_cell(sheet, POSTING_SHEETS_SHAPE_APPROVAL, (const char *const[2]){NULL, "why"}, why);
+    page->approval_has_why = why[0] != '\0';
+}
+
 static void page_words(const posting_sheets_page *sheet, claims_page *page) {
     char moment[32];
     page_cell(sheet, POSTING_SHEETS_SHAPE_POST, (const char *const[2]){NULL, "state"}, page->state);
@@ -136,6 +168,7 @@ static void page_words(const posting_sheets_page *sheet, claims_page *page) {
     page_cell(sheet, POSTING_SHEETS_SHAPE_WARNING, (const char *const[2]){NULL, "text"}, page->warning);
     page_cell(sheet, POSTING_SHEETS_SHAPE_FACT, (const char *const[2]){"needs", "words"}, page->needs);
     page_places(sheet, page->place);
+    page_approval(sheet, page);
     page->at_utc = strtoll(moment, NULL, 10);
 }
 

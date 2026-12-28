@@ -1,3 +1,4 @@
+#include "systems/posting/shared/posting_refusals/tests/posting_refusals_guard.h"
 #include "systems/posting/system/tests/posting_approval_kit.h"
 
 #include <stdio.h>
@@ -106,7 +107,11 @@ void approval_kit_slug_of(ctest_t *test, uint32_t event_num, const char *slug) {
 }
 
 void approval_kit_name(ctest_t *test, const char *name) {
-    approval_kit_event_text(test, APPROVAL_KIT_EVENT, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, name);
+    approval_kit_name_of(test, APPROVAL_KIT_EVENT, name);
+}
+
+void approval_kit_name_of(ctest_t *test, uint32_t event_num, const char *name) {
+    approval_kit_event_text(test, event_num, POSTING_FOREIGN_CALENDAR_EVENT_NAMED, name);
 }
 
 void approval_kit_restart(ctest_t *test) {
@@ -134,6 +139,13 @@ void approval_kit_event_until(ctest_t *test, int64_t start_utc, int64_t end_utc,
                  EVSTEP_DONE, __LINE__);
 }
 
+void approval_kit_event_until_of(ctest_t *test, uint32_t event_num, int64_t start_utc, uint8_t status) {
+    calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 7200, .brand = 1, .status = status};
+    posting_bench_id(event.event_id, 0x20u, event_num);
+    posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event),
+                 EVSTEP_DONE, __LINE__);
+}
+
 void approval_kit_other_brand_event(ctest_t *test, int64_t start_utc, uint8_t status) {
     calendar_event_set event = {.start_utc = start_utc, .end_utc = start_utc + 3600, .brand = 2, .status = status};
     posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT + 1);
@@ -142,8 +154,12 @@ void approval_kit_other_brand_event(ctest_t *test, int64_t start_utc, uint8_t st
 }
 
 void approval_kit_remove_event(ctest_t *test) {
+    approval_kit_remove_event_of(test, APPROVAL_KIT_EVENT);
+}
+
+void approval_kit_remove_event_of(ctest_t *test, uint32_t event_num) {
     calendar_drop_event event = {0};
-    posting_bench_id(event.event_id, 0x20u, APPROVAL_KIT_EVENT);
+    posting_bench_id(event.event_id, 0x20u, event_num);
     posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, &event,
                                             sizeof event), EVSTEP_DONE, __LINE__);
 }
@@ -306,7 +322,7 @@ bool approval_kit_tool(ctest_t *test, uint16_t tool, const char *args) {
     memcpy(approval_kit_room + sizeof request, args, args_len);
     posting_kit_i64(test, posting_bench_routed(&approval_kit_system, POSTING_FOREIGN_CALL_REQUEST_7, approval_kit_room,
                                             posting_kit_u32(sizeof request + args_len)), EVSTEP_DONE, __LINE__);
-    return approval_kit_read_reply();
+    return posting_refusals_guard_reply(tool, approval_kit_reply_text, approval_kit_read_reply());
 }
 
 const posts_entry *approval_kit_post(void) {

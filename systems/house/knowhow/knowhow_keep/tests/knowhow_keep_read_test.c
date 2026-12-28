@@ -196,9 +196,9 @@ static core_str_t knowhow_read_test_mark_seen(ctest_t *test, const rows_data *da
     core_str_t last = {0};
     while (rows_data_next(data, &place)) {
         core_str_t text = knowhow_world_cell(data, place, "id", page_test_digits);
-        uint32_t number = 0;
-        uint32_t piece = 0;
-        CHECK(test, knowhow_keep_from_text(text, &number, &piece));
+        knowhow_keep_read place_of = {0};
+        CHECK(test, knowhow_keep_from_text(text, &place_of));
+        uint32_t number = place_of.article;
         CHECK(test, number >= 1u && number <= 41u);
         seen[number]++;
         last = text;

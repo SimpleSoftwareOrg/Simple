@@ -29,5 +29,15 @@ void approval_words_say_state(posting_view_buf *buf, uint8_t state, uint8_t reas
 
 bool approval_words_stays_withdrawn(const approval_words_post *post) {
     return post->state == EDITORIAL_POST_WITHDRAWN_STATE && !approval_words_event_hidden(post) &&
-           !approval_words_is_closed_event(post);
+           !approval_words_is_closed_event(post) && posting_content_unclear_pub(post->content, post->post_id, 0u) == NULL;
+}
+
+void approval_words_say_schedule_state(posting_view_buf *buf, const approval_words_post *post,
+                                       posting_content_approval *found, bool all_quiet) {
+    if (post->state == EDITORIAL_POST_DRAFT || approval_words_event_hidden(post)) {
+        const bool refused = all_quiet ? approval_words_refuse_quiet(buf, post, "Not planned: ", found)
+                                       : approval_words_refuse(buf, post, "Not planned: ", found);
+        if (refused) return;
+    }
+    approval_words_say_state(buf, post->state, post->reason, all_quiet);
 }

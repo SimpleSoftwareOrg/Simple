@@ -268,7 +268,7 @@ const char *night_kit_to_json(const night_kit_buf *buf) {
     core_buf_t out;
     json_writer_t writer;
     bool written = true;
-    if (!rows_data_open(&data, buf->place, buf->bytes, &night_table)) return "not open";
+    if (!rows_data_open(&data, buf->place, buf->bytes, &night_plan_table)) return "not open";
     if (!core_buf_init(&out, night_kit_json, sizeof night_kit_json)) return "no buf";
     if (!json_w_init(&writer, &out)) return "no writer";
     json_w_begin_array(&writer);
@@ -286,8 +286,8 @@ bool night_kit_json_has(const char *json, const char *part) {
 bool night_kit_check_sound(const night_kit_buf *buf) {
     rows_data data;
     rows_place found = {0};
-    if (!rows_table_sound(&night_table) || !rows_table_told(&night_table)) return false;
-    if (!rows_data_open(&data, buf->place, buf->bytes, &night_table)) return false;
+    if (!rows_table_sound(&night_plan_table) || !rows_table_told(&night_plan_table)) return false;
+    if (!rows_data_open(&data, buf->place, buf->bytes, &night_plan_table)) return false;
     return !rows_data_unnamed(&data, &found) && !rows_data_idless(&data, &found);
 }
 

@@ -10,7 +10,7 @@ bool posting_facts_is_too_long(const posting_view_facts *facts, const posts_entr
     if (entry->state != EDITORIAL_POST_APPROVED_STATE && entry->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
     goes.held = (change_held_facts){.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
     plan = (goes_out_plan){.post_id = entry->post_id, .due_utc = entry->due_utc, .channel = entry->channel};
-    return goes_out_when_open(&goes, &plan) == GOES_OUT_TOO_LONG && post_known_is_too_long(&books, entry);
+    return post_known_is_too_long(&books, entry) && goes_out_when_open(&goes, &plan) == GOES_OUT_TOO_LONG;
 }
 
 static lost_words_step long_step(const posting_view_facts *facts, const posts_entry *entry) {

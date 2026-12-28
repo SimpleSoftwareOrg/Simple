@@ -101,7 +101,9 @@ typedef struct pageblocks_block {
     bool self_titled;
     uint8_t quiet;
     bool counts;
-    uint8_t reserved[7];
+    bool card;
+    bool beside;
+    uint8_t reserved[5];
 } pageblocks_block;
 
 typedef struct pageblocks_plan {

@@ -13,7 +13,7 @@ Every address needs somebody who is signed in for this page's own origin and aud
 - `GET /app/in`: a small page that says "You are signed in. Go back to the other page."
 - `GET` of any other path of `a-z 0-9 / _ . -`, at most 128 bytes, without `..` or `//`, with or without a query: the shell. The bytes are the same for every address and every person.
 - Never pages: what begins with `/ui/`, `/cdn-cgi/`, `/app/` or `/pic/`, and exactly `/look`, `/press`, `/text`, `/receipt`, `/pic-ok`.
-- `POST /press` (when `config.presses` is set): accepts one JSON press body (`lib/fmt/pressbody`), checks it through `webhead_write_check`, runs at most two presses at once (body included), and answers 200 `application/json` with `Cache-Control: no-store`. When `config.presses` is all empty, `/press` stays off and answers 404 as before.
+- `POST /press` (when `config.presses` is set): accepts one JSON press body (`lib/fmt/pressbody`), checks it through `webhead_write_check`, runs at most two presses at once (body included), and answers 200 `application/json` with `Cache-Control: no-store`. A `who` in the body is handed on as `press.who` with `press.has_who`; the driver does not judge it. When `config.presses` is all empty, `/press` stays off and answers 404 as before.
 
 ## The target of a look
 
@@ -27,6 +27,7 @@ The names stand in any order, each at most once; `at`, `wide` and `line` are nee
 - `holds`: up to two entries `surface.stamp.components.values.bytes.settings`, parted by `,`; at most 512 components, 2,047 values, 32,768 bytes and
   32,768 bytes of settings each. The last number may be missing.
 - `trouble`: what the drawing engine reported since the last look, digits 1 to 8 parted by `,`, each once: 1 signs, 2 unsent, 3 left, 4 other, 5 refused, 6 lost, 7 broken, 8 package.
+- `was`: the numbers of presses whose end the page asks for, 1 to 8 parted by `.`, each exactly 32 lowercase hex signs, none twice; anything else, and an empty value, is a wrong look. It is handed to the application as it is (`ask.was`). A look that carries it is the page asking, not a visit: it stands in no count of people or pages of an hour or a night (what it reports in `trouble` is still counted), and it counts in the rate of looks like any other.
 - `a2uiRendererCapabilities`: accepted with up to 4,096 visible bytes and passed over, because the engine adds it to every address.
 
 ## Order of checks

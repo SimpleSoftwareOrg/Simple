@@ -92,7 +92,8 @@ _Static_assert(sizeof(posting_parts) == 128, "posting_parts is 128 bytes");
 enum {
     POSTING_SHUT_DISABLED = 1,
     POSTING_SHUT_OFF = 2,
-    POSTING_SHUT_NO_KEY = 4
+    POSTING_SHUT_NO_KEY = 4,
+    POSTING_SHUT_STOPPED = 8
 };
 
 enum {
@@ -108,7 +109,10 @@ typedef struct posting_view_buf {
     size_t used;
     bool overflow;
     uint8_t shut;
-    uint8_t pad[6];
+    uint8_t unread_more;
+    uint8_t has_unread;
+    bool is_unread_online;
+    uint8_t pad[3];
     posting_parts *parts;
 } posting_view_buf;
 
@@ -141,6 +145,12 @@ typedef struct posting_lines_pictures {
 } posting_lines_pictures;
 
 void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends);
+void posting_view_buf_put_closed(posting_view_buf *buf);
+void posting_view_buf_put_again(posting_view_buf *buf);
+bool posting_view_buf_put_read_step(posting_view_buf *buf);
+void posting_view_buf_keep_unread(posting_view_buf *buf, const uint8_t *post_id, uint8_t more, bool is_online);
+void posting_view_buf_drop_unread(posting_view_buf *buf);
+const uint8_t *posting_view_buf_unread(const posting_view_buf *buf);
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);

@@ -24,14 +24,14 @@ static void put_article(rows *builder, const supply_book *book, const supply_rep
 }
 
 static const char *reason_of(uint8_t flags, bool named) {
-    if ((flags & SUPPLY_REPORT_TOO_LARGE) != 0) return " not costed: too large to cost";
-    if ((flags & SUPPLY_REPORT_NO_PRICE) != 0) return " not costed: no price on or before the night";
+    if ((flags & SUPPLY_GOODS_TOO_LARGE) != 0) return " not costed: too large to cost";
+    if ((flags & SUPPLY_GOODS_NO_PRICE) != 0) return " not costed: no price on or before the night";
     if (!named) return " not costed";
     return " not costed: no supplier article in its unit restocks it";
 }
 
 static void put_uncosted(rows *builder, const supply_report_item *item, bool named) {
-    if ((item->flags & SUPPLY_REPORT_PRICED) == 0) {
+    if ((item->flags & SUPPLY_GOODS_PRICED) == 0) {
         rows_literal(builder, ",");
         rows_literal(builder, reason_of(item->flags, named));
         return;
@@ -47,7 +47,7 @@ static void fill_item(rows *builder, const supply_report_run *run, const supply_
     named = supply_report_stock_name(builder, run->books->supply, item->stock);
     rows_literal(builder, ": ");
     supply_report_unit(builder, item->unit, item->amount_milli);
-    if ((item->flags & SUPPLY_REPORT_PRICED) != 0) {
+    if ((item->flags & SUPPLY_GOODS_PRICED) != 0) {
         rows_literal(builder, ", ");
         supply_report_money(builder, item->net_cents);
         rows_literal(builder, " net, ");
@@ -55,15 +55,15 @@ static void fill_item(rows *builder, const supply_report_run *run, const supply_
         rows_literal(builder, " with VAT");
         put_article(builder, run->books->supply, item);
     }
-    if (item->unpriced_milli != 0 || (item->flags & SUPPLY_REPORT_PRICED) == 0) put_uncosted(builder, item, named);
+    if (item->unpriced_milli != 0 || (item->flags & SUPPLY_GOODS_PRICED) == 0) put_uncosted(builder, item, named);
     rows_literal(builder, "\n");
 }
 
 static void add_up(supply_report_totals *totals, const supply_report_item *item) {
-    if (!supply_report_add(&totals->net_cents, item->net_cents) || !supply_report_add(&totals->gross_cents, item->gross_cents)) {
+    if (!supply_goods_add(&totals->net_cents, item->net_cents) || !supply_goods_add(&totals->gross_cents, item->gross_cents)) {
         totals->uncosted++;
     }
-    if (item->unpriced_milli != 0 || (item->flags & SUPPLY_REPORT_PRICED) == 0) totals->uncosted++;
+    if (item->unpriced_milli != 0 || (item->flags & SUPPLY_GOODS_PRICED) == 0) totals->uncosted++;
 }
 
 static void put_total(rows *builder, const supply_report_totals *totals) {

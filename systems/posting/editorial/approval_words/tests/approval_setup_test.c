@@ -97,8 +97,9 @@ static void t_a_brand_without_a_place_is_named(ctest_t *test) {
 static void t_an_event_posting_does_not_hold_gets_no_wrong_advice(ctest_t *test) {
     setup_open(true);
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_NO_ROOM, 0, 0,
-                           "the event is in the calendar, but posting has no room for it (it holds 64). Nothing goes out for it for"
-                           " now."));
+                           "an event of this post is in the calendar, but posting has no room for it (it holds 64). Once fewer are coming, change"
+                           " that event in the calendar: then it is taken in."
+                           " Nothing goes out for it for now."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_UNKNOWN, 0, 0,
                            "posting does not hold this event; it may have been removed, or there was no room for it (it holds 64)."
                            " Nothing goes out for it for now."));
@@ -151,6 +152,9 @@ static void t_the_test_bot_is_named_after_the_place(ctest_t *test) {
     CHECK(test, setup_goes("goes to the place set for brand 2, as a feed post, with the TEST bot"));
     setup_found.route.is_story = 1;
     CHECK(test, setup_goes("goes to the place set for brand 2, as a story, with the TEST bot"));
+    setup_found.subject.channel = 1;
+    setup_content.channels[0].mode = EDITORIAL_MODE_MANUAL;
+    CHECK(test, setup_goes("goes to the place set for brand 2, as a story"));
     setup_found.is_live = 1;
     CHECK(test, setup_goes("is online already"));
 }

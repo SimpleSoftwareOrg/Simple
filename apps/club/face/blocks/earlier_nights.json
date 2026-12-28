@@ -1,0 +1,34 @@
+{
+  "name": "earlier_nights",
+  "title": "Earlier nights",
+  "says": "The last nights that are over.",
+  "family": "day",
+  "need": ["basic"],
+  "pages": ["nights"],
+  "needs_place": "",
+  "self_titled": false,
+  "quiet": false,
+  "card": true,
+  "icon": "calendarToday",
+  "settings": [],
+  "sources": [{"name": "nights", "read": "calendar.upcoming", "arguments": {"limit": 3, "past": 1}, "also": ["id"]}],
+  "weight": [15, 1600, 25],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["calm", "nights"]},
+    {"id": "calm", "component": "Column", "children": {"path": "/nights/none", "componentId": "calm_words"}},
+    {"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+    {"id": "nights", "component": "Column", "juiRows": true, "children": {"path": "/nights/rows", "componentId": "past"}},
+    {"id": "past", "component": "Button", "variant": "borderless", "child": "past_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
+    {"id": "past_line", "component": "Row", "align": "center", "children": ["past_day", "past_title", "past_start"]},
+    {"id": "past_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@path": "day_short"}},
+    {"id": "past_title", "component": "Text", "juiVerbatim": true, "weight": 7, "text": {"@path": "title_short"}},
+    {"id": "past_start", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}}
+  ],
+  "narrow": [
+    {"id": "past_line", "component": "Column", "children": ["past_title", "past_under"]},
+    {"id": "past_under", "component": "Row", "children": ["past_day", "past_dot", "past_start"]},
+    {"id": "past_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "day_short"}},
+    {"id": "past_dot", "component": "Text", "juiTone": "quiet", "@accessibility": {"hidden": true}, "text": "\u00b7"},
+    {"id": "past_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title_short"}}
+  ]
+}

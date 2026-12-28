@@ -144,12 +144,14 @@ void posting_answer_lines_step_leaving(posting_view_buf *buf, const posting_answ
         posting_lines_put_leaving_step(buf, wait->pub_id, wait->asks_nothing != 0u);
         return;
     }
+    if (posting_view_buf_put_read_step(buf)) return;
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, leaving_action(wait->why));
     posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
     posting_view_buf_u64(buf, wait->channel);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_cstr(buf, leaving_todo(wait->why));
+    if ((buf->shut & (buf->shut - 1u)) != 0u) posting_view_buf_put_closed(buf);
+    else posting_view_buf_cstr(buf, leaving_todo(wait->why));
     posting_view_buf_cstr(buf, ": then Simple deletes it by itself, and all that waits goes out too");
     posting_view_buf_mark_step(buf, leaving_action(wait->why));
 }

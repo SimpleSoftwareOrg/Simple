@@ -100,6 +100,14 @@ static approval_words_post answered_post(const posting_view_ctx *ctx) {
     return post;
 }
 
+bool posting_view_put_withdrawn_refusal(const posting_view_ctx *ctx, posting_view_buf *buf) {
+    const posts_entry *entry = posts_find(ctx->facts.posts, ctx->answer->post_id);
+    if (entry == NULL || ctx->answer->action != POSTING_TOOL_APPROVE) return false;
+    approval_words_post post = answered_post(ctx);
+    post.revision = entry->revision;
+    return approval_words_refuse_withdrawn(buf, &post, &ctx->scratch->judge_room.gate.approval);
+}
+
 static void render_schedule(posting_view_buf *buf, const posting_view_ctx *ctx) {
     const approval_words_post post = answered_post(ctx);
     approval_words_put_nowhere(buf, &post);
@@ -121,8 +129,7 @@ static void render_decision(posting_view_buf *buf, const posting_view_ctx *ctx) 
         approval_words_approved_for(buf, &post);
         if (entry != NULL) posting_facts_stands(buf, &ctx->facts, entry, STANDS_NOW_APPROVED);
         posting_view_say_approved(buf, ctx, 0u, 1u);
-        (void)posting_view_put_week(buf, &ctx->facts, ctx->answer->post_id,
-                                    "\nChanged in its week since this text was written: ");
+        (void)posting_view_put_week(buf, &ctx->facts, ctx->answer->post_id, "\n");
     }
     posting_view_buf_raw(buf, "\n", 1u);
     posting_page_put_answer_words(buf, ctx->tail);

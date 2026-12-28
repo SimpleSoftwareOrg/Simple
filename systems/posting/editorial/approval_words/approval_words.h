@@ -60,6 +60,7 @@ typedef struct approval_words_will {
 
 typedef struct approval_words_case {
     const char *lead;
+    const uint8_t *post_id;
     const posting_content_state *content;
     const posting_content_approval *found;
     const uint8_t *settle_pub;
@@ -73,7 +74,9 @@ typedef struct approval_words_case {
     uint8_t is_sending;
     uint8_t all_quiet;
     uint8_t said_change;
-    uint8_t reserved[3];
+    uint8_t is_gone;
+    uint8_t is_older_pack;
+    uint8_t reserved[1];
     approval_words_will will;
 } approval_words_case;
 
@@ -138,6 +141,7 @@ bool approval_words_may_plan(const approval_words_post *post, posting_content_ap
 bool approval_words_refuse(posting_view_buf *buf, const approval_words_post *post, const char *lead,
                            posting_content_approval *found);
 bool approval_words_event_hidden(const approval_words_post *post);
+bool approval_words_refuse_withdrawn(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found);
 bool approval_words_is_closed_event(const approval_words_post *post);
 int64_t approval_words_start(const approval_words_post *post);
 void approval_words_say_state(posting_view_buf *buf, uint8_t state, uint8_t reason, bool all_quiet);
@@ -173,6 +177,9 @@ void approval_words_bare(posting_view_buf *buf, const posting_content_state *con
 bool approval_words_no_new_picture(posting_view_buf *buf, const posting_content_state *content,
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post);
+bool approval_words_closed_for_edit_quiet(posting_view_buf *buf, const approval_words_post *post, bool all_quiet);
+bool approval_words_refuse_stale_reject(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found, bool all_quiet);
+void approval_words_say_schedule_state(posting_view_buf *buf, const approval_words_post *post, posting_content_approval *found, bool all_quiet);
 bool approval_words_picture_too_long(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 uint8_t approval_words_picture_form(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void approval_words_picture_unknown(posting_view_buf *buf, const posting_content_state *content,
@@ -187,6 +194,8 @@ uint8_t approval_words_too_late(const posting_content_approval *found);
 uint8_t approval_words_why(const posting_content_approval *found, uint8_t state);
 void approval_words_put_why(posting_view_buf *buf, const approval_words_case *item);
 void approval_words_say(posting_view_buf *buf, const approval_words_case *item);
+const char *approval_words_no_number_way(void);
+bool approval_words_call_without_number(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void approval_words_button(posting_view_buf *buf, const posting_content_button *button);
 void approval_words_addresses(posting_view_buf *buf, const posting_content_approval *found);
 

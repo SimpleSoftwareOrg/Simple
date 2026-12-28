@@ -11,7 +11,8 @@ static const char blockpage_rest_shared[] =
     ",{'id':'_more__s','component':'Column','children':{'path':'note','componentId':'_more__t'}}"
     ",{'id':'_more__n','component':'Column','juiRows':true,'children':{'path':'next','componentId':'_next'}}"
     ",{'id':'_next','component':'Button','variant':'borderless','child':'_next__t','action':{'event':{'name':'_next','context':"
-    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}},{'id':'_next__t','component':'Text','juiVerbatim':true,'text':{'@path':'words'}}";
+    "{'list':{'@path':'list'},'after':{'@path':'after'}}}}}"
+    ",{'id':'_next__t','component':'Text','juiTone':'accent','juiVerbatim':true,'text':{'@path':'words'}}";
 
 void blockpage_rest_parts(core_buf_t *out) {
     frame_put(out, blockpage_rest_shared, (core_str_t){0});
@@ -88,7 +89,8 @@ static void blockpage_rest_emit(const blockpage_rest_ask *ask, blockpage_rest_ou
     bool known = !ask->rows->cut || ask->rows->rest > 0;
     bool next = blockpage_rest_goes_on(ask, last);
     core_buf_truncate(out->words, 0);
-    if (next) blockpage_rest_button_words(out->words, left, batch, known);
+    if (next && ask->rows->more.len > 0) core_buf_put_str(out->words, ask->rows->more);
+    else if (next) blockpage_rest_button_words(out->words, left, batch, known);
     else blockpage_rest_sentence(out->words, ask->rows, left, known);
     blockpage_rest_head(ask, out);
     if (!next) {

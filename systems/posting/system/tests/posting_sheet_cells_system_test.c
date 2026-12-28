@@ -222,13 +222,21 @@ static bool cells_ends(const cells_row *row) {
     return (row->ends & (1u << cells_now.kind)) != 0;
 }
 
+static bool cells_week_line_says(char *sheet, const char *words) {
+    char *line = strstr(sheet, "\nweek: ");
+    char *end = line == NULL ? NULL : strchr(line + 1, '\n');
+    const char *said = line == NULL ? NULL : strstr(line, words);
+    if (end == NULL) return false;
+    const bool is_there = said != NULL && said < end;
+    memmove(line, end, strlen(end) + 1u);
+    return is_there;
+}
+
 static void cells_only_the_week_line(ctest_t *test, const cells_row *row) {
-    char *line = strstr(cells_after, "\nweek: ");
+    static const char CHANGED[] = " Changed since this text was written or approved: ";
     if (row->names_week == 0 || (cells_now.kind & CELLS_WRITTEN) == 0) return;
-    CHECK(test, strstr(cells_before, "\nweek: ") == NULL);
-    CHECK(test, line != NULL);
-    if (line == NULL) return;
-    memmove(line, strchr(line + 1, '\n'), strlen(strchr(line + 1, '\n')) + 1u);
+    CHECK(test, !cells_week_line_says(cells_before, CHANGED));
+    CHECK(test, cells_week_line_says(cells_after, CHANGED));
     CHECK_EQ_STR(test, cells_after, cells_before);
 }
 

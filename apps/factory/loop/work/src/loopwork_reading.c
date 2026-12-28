@@ -42,7 +42,7 @@ static void loopwork_put_guard(const loopwork *work, json_writer_t *writer) {
     json_w_end_array(writer);
 }
 
-static bool loopwork_write_request(const loopwork *work, const loopbook_ticket *ticket, core_buf_t *into) {
+static bool loopwork_write_request(const loopwork *work, const loopbook_ticket *ticket, const char *check, core_buf_t *into) {
     json_writer_t writer;
     (void)json_w_init(&writer, into);
     json_w_begin_object(&writer);
@@ -57,16 +57,17 @@ static bool loopwork_write_request(const loopwork *work, const loopbook_ticket *
     loopwork_put_text(&writer, "tokens", work->view.tokens);
     loopwork_put_number(&writer, "try", ticket->tries);
     if (work->box.said[0] != '\0') loopwork_put_text(&writer, "checks", core_str_from_cstr(work->box.said));
+    if (check != NULL) loopwork_put_text(&writer, "check", core_str_from_cstr(check));
     json_w_end_object(&writer);
     return json_w_done(&writer);
 }
 
-static bool loopwork_put_file(loopwork *work, const ports_kfs_t *files, const char *name, core_str_t bytes) {
+bool loopwork_put_file(loopwork *work, const ports_kfs_t *files, const char *name, core_str_t bytes) {
     if (files->ops->replace(files->ctx, core_str_from_cstr(name), bytes.ptr, bytes.len, LOOPWORK_FILE_MODE) == PORTS_KFS_OK) return true;
     return loopwork_fail(work, "cannot write", core_str_from_cstr(name));
 }
 
-static bool loopwork_lay_reading(loopwork *work, const loopbook_ticket *ticket) {
+static bool loopwork_lay_reading(loopwork *work, const loopbook_ticket *ticket, const char *check) {
     ports_kfs_t files;
     core_buf_t into;
     if (!loopwork_open_reading(work, ticket->run, &files) || !loopwork_read_issue(work, ticket->issue)) return false;
@@ -76,7 +77,7 @@ static bool loopwork_lay_reading(loopwork *work, const loopbook_ticket *ticket) 
     if (core_buf_overflow(&into)) return loopwork_fail(work, "the issue is too long", (core_str_t){NULL, 0});
     if (!loopwork_put_file(work, &files, "issue.md", core_buf_str(&into))) return false;
     (void)core_buf_init(&into, work->line, sizeof work->line);
-    if (!loopwork_write_request(work, ticket, &into)) return loopwork_fail(work, "the request cannot be written", (core_str_t){NULL, 0});
+    if (!loopwork_write_request(work, ticket, check, &into)) return loopwork_fail(work, "the request cannot be written", (core_str_t){NULL, 0});
     return loopwork_put_file(work, &files, "request.json", core_buf_str(&into));
 }
 
@@ -114,14 +115,16 @@ static bool loopwork_ask_person(loopwork *work, const loopbook_ticket *ticket) {
     return loopwork_ask(work);
 }
 
-static bool loopwork_ask_readers(loopwork *work, const loopbook_ticket *ticket) {
+static bool loopwork_ask_readers(loopwork *work, const loopbook_ticket *ticket, loopevent_what what) {
     const uint32_t readers = loopwork_readers(work);
-    loopevent *event = loopwork_event(work, LOOPEVENT_ASKED_READING, ticket);
+    const bool asked = loopwork_is_asked(work, ticket) && ticket->readers == readers;
+    loopevent *event = loopwork_event(work, what, ticket);
     event->number[LOOPEVENT_RUN] = ticket->run;
     event->number[LOOPEVENT_READERS] = readers;
     event->number[LOOPEVENT_SECONDS] = (int64_t)work->view.seconds;
     loopwork_name_change(work, event);
     if (!loopwork_tell(work)) return false;
+    if (asked) return true;
     loopwork_begin_ask(work, "READ", ticket);
     looptext_put(&work->asks, " run ");
     core_buf_put_u64(&work->asks, (uint64_t)ticket->run);
@@ -133,16 +136,34 @@ static bool loopwork_ask_readers(loopwork *work, const loopbook_ticket *ticket) 
     return loopwork_ask(work);
 }
 
-bool loopwork_ask_reading(loopwork *work, loopbook_ticket *ticket) {
+static bool loopwork_look_at_change(loopwork *work) {
     loopchange_patch patch;
     if (!loopwork_find_patch(work)) return false;
     if (work->digest[0] == '\0') return loopwork_fail(work, "the stored patch is not there", work->view.patch);
     patch = (loopchange_patch){work->view.base, {work->patch, work->patch_bytes}};
     work->change.world = work->world;
     work->change.conf = &work->conf;
-    if (!loopchange_look(&work->change, &patch)) return loopwork_fail(work, "the change cannot be looked at", core_str_from_cstr(work->change.trouble));
-    if (!loopwork_lay_reading(work, ticket)) return false;
-    return loopwork_readers(work) == 0 ? loopwork_ask_person(work, ticket) : loopwork_ask_readers(work, ticket);
+    return loopchange_look(&work->change, &patch)
+           || loopwork_fail(work, "the change cannot be looked at", core_str_from_cstr(work->change.trouble));
+}
+
+bool loopwork_ask_reading(loopwork *work, loopbook_ticket *ticket) {
+    const char *check = NULL;
+    if (!loopwork_look_at_change(work)) return false;
+    if (loopwork_is_asked(work, ticket)) check = work->box.said[0] != '\0' ? "green" : "not run";
+    if (!loopwork_lay_reading(work, ticket, check)) return false;
+    return loopwork_readers(work) == 0 ? loopwork_ask_person(work, ticket) : loopwork_ask_readers(work, ticket, LOOPEVENT_ASKED_READING);
+}
+
+bool loopwork_ask_beside(loopwork *work, loopbook_ticket *ticket) {
+    int64_t *for_person = &work->for_person[ticket - work->book.ticket];
+    if (*for_person == ticket->run) return true;
+    if (!loopwork_look_at_change(work)) return false;
+    if (loopwork_readers(work) == 0) {
+        *for_person = ticket->run;
+        return true;
+    }
+    return loopwork_lay_reading(work, ticket, "still running") && loopwork_ask_readers(work, ticket, LOOPEVENT_BESIDE);
 }
 
 static loopevent *loopwork_answer(loopwork *work, loopevent_what what, const loopbook_ticket *ticket) {
@@ -166,6 +187,14 @@ static bool loopwork_say_yes(loopwork *work, const loopbook_ticket *ticket) {
     return loopwork_tell(work);
 }
 
+static void loopwork_put_checks(const loopwork *work, core_buf_t *into) {
+    static const char before[] = "\nThe checks of this patch are red too:\n";
+    const size_t used = core_buf_len(into) + strlen(before);
+    if (work->box.said[0] == '\0' || used >= LOOPWORK_NOTE_BYTES) return;
+    looptext_put(into, before);
+    core_buf_put_str(into, looptext_cut_bytes(core_str_from_cstr(work->box.said), LOOPWORK_NOTE_BYTES - used));
+}
+
 static bool loopwork_say_no(loopwork *work, const loopbook_ticket *ticket) {
     core_buf_t into;
     (void)core_buf_init(&into, work->patch, sizeof work->patch);
@@ -175,8 +204,25 @@ static bool loopwork_say_no(loopwork *work, const loopbook_ticket *ticket) {
         if (core_buf_len(&into) > 0) core_buf_put_char(&into, '\n');
         core_buf_put_str(&into, note);
     }
+    loopwork_put_checks(work, &into);
     loopwork_answer(work, LOOPEVENT_NO, ticket)->text[LOOPEVENT_NOTE] = looptext_cut_bytes(core_buf_str(&into), LOOPWORK_NOTE_BYTES);
     return loopwork_tell(work);
+}
+
+static bool loopwork_keep_yes(loopwork *work, const loopbook_ticket *ticket) {
+    if (ticket->kept) return true;
+    loopwork_answer(work, LOOPEVENT_KEPT, ticket)->number[LOOPEVENT_RUN] = ticket->run;
+    return loopwork_tell(work);
+}
+
+bool loopwork_hear_beside(loopwork *work, const loopbook_ticket *ticket) {
+    ports_kfs_t files;
+    if (!loopwork_open_reading(work, ticket->run, &files) || !loopwork_read_verdicts(work, ticket, &files)) return false;
+    switch (looppick_verdict_step(ticket, &work->verdicts)) {
+        case LOOPPICK_YES: return loopwork_keep_yes(work, ticket);
+        case LOOPPICK_NO: return loopwork_say_no(work, ticket);
+        default: return true;
+    }
 }
 
 bool loopwork_late_no(loopwork *work, const loopbook_ticket *ticket) {

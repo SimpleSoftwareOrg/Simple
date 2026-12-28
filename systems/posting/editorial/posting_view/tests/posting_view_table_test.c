@@ -9,6 +9,7 @@
 #include "systems/posting/editorial/live_words/live_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/need_words/need_words.h"
+#include "systems/posting/editorial/post_known/post_known.h"
 #include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"
@@ -138,6 +139,23 @@ static void table_note_stopped(ctest_t *test, const stopped_words_case *stopped)
     table_note(test, copy);
 }
 
+static void table_walk_older_pack(ctest_t *test) {
+    static posting_parts parts;
+    static posting_alert_record record;
+    posting_view_buf buf = {.data = table_room, .cap = sizeof table_room - 1u, .parts = &parts};
+    const post_known_books books = {.content = &table_content};
+    table_seed_lost(EDITORIAL_POST_APPROVED_STATE, true, 0u, POSTING_CONTENT_STATUS_PUBLISHED);
+    table_content.pubs[0].state = POSTING_BOOK_PUB_DUE;
+    table_content.pubs[0].mode = EDITORIAL_MODE_MANUAL;
+    table_content.pubs[0].due_utc = 1800800000;
+    record.kind = POSTING_ALERT_MANUAL_PACK;
+    memcpy(record.subject, table_pub_id, EDITORIAL_ID_BYTES);
+    CHECK(test, post_known_put_left_pack(&books, &buf, &record, 1800000000));
+    const core_str_t action = posting_view_buf_part_of(&buf, POSTING_PART_ACTION);
+    CHECK(test, core_str_eq(action, core_str_from_cstr("manual_skip")));
+    table_note(test, "manual_skip");
+}
+
 static void table_walk_stopped(ctest_t *test) {
     stopped_words_case stopped = {.post_id = table_post_id, .limit_s = 3600u, .channel = 1u};
     uint8_t whys[4] = {CHANGE_HELD_PAUSED, CHANGE_HELD_DISABLED, CHANGE_HELD_STOPPED, CHANGE_HELD_QUEUED};
@@ -180,6 +198,7 @@ static void t_action_table_is_whole(ctest_t *test) {
     table_walk_alerts_and_pubs(test);
     table_walk_need_held_stand(test);
     table_walk_live_cases(test);
+    table_walk_older_pack(test);
     table_walk_lost_failed_stopped(test);
     for (size_t idx = 0u; idx < count; idx++) {
         CHECK(test, table_seen[idx]);

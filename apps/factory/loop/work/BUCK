@@ -4,6 +4,7 @@ c_library(
     name = "work",
     srcs = [
         "src/loopwork_begin.c",
+        "src/loopwork_beside.c",
         "src/loopwork_check.c",
         "src/loopwork_clean.c",
         "src/loopwork_leave.c",
@@ -166,6 +167,15 @@ c_test(
 )
 
 c_test(
+    name = "loopwork_beside_test",
+    srcs = ["tests/loopwork_beside_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
     name = "loopwork_play_test",
     srcs = ["tests/loopwork_play_test.c"],
     deps = [
@@ -177,6 +187,15 @@ c_test(
 c_test(
     name = "loopwork_old_test",
     srcs = ["tests/loopwork_old_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_waits_test",
+    srcs = ["tests/loopwork_waits_test.c"],
     deps = [
         ":loopstage",
         ":work",

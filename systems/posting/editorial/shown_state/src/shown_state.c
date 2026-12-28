@@ -101,18 +101,21 @@ bool shown_state_is_taken_back(const posting_columns_item *item, const shown_sta
     return facts->post_state == EDITORIAL_POST_WITHDRAWN_STATE || facts->post_state == EDITORIAL_POST_REJECTED_STATE;
 }
 
-static uint8_t state_seen(const posting_columns_item *item, const shown_state_facts *facts) {
+static uint8_t state_of_waiting(const posting_columns_item *item, const shown_state_facts *facts) {
     static const uint8_t held[] = {POSTING_COLUMNS_STATE_WAITS, POSTING_COLUMNS_STATE_STOPPED, POSTING_COLUMNS_STATE_SWITCHED_OFF};
+    if (memchr(held, item->state, sizeof held) != NULL && shown_state_way_out(item, facts) == GOES_OUT_TOO_LONG) return POSTING_COLUMNS_STATE_TOO_LONG;
+    if (item->state == POSTING_COLUMNS_STATE_WAITS && own_send_failed(facts->content, item->post_id)) return POSTING_COLUMNS_STATE_NOT_SENT;
+    return item->state == POSTING_COLUMNS_STATE_STOPPED ? state_of_stop(item, facts) : POSTING_COLUMNS_STATE_NONE;
+}
+
+static uint8_t state_seen(const posting_columns_item *item, const shown_state_facts *facts) {
     uint8_t state;
     if (item->has_post_id == 0u || facts->content == NULL) return POSTING_COLUMNS_STATE_NONE;
     state = state_of_calls(facts->content, item->post_id);
     if (state != POSTING_COLUMNS_STATE_NONE) return state;
     state = shown_state_left(facts->content, item->post_id, facts->goes);
     if (state == POSTING_COLUMNS_STATE_NOT_SURE || shown_state_is_taken_back(item, facts)) return state;
-    state = POSTING_COLUMNS_STATE_NONE;
-    if (memchr(held, item->state, sizeof held) != NULL && shown_state_way_out(item, facts) == GOES_OUT_TOO_LONG) return POSTING_COLUMNS_STATE_TOO_LONG;
-    if (item->state == POSTING_COLUMNS_STATE_WAITS && own_send_failed(facts->content, item->post_id)) return POSTING_COLUMNS_STATE_NOT_SENT;
-    return item->state == POSTING_COLUMNS_STATE_STOPPED ? state_of_stop(item, facts) : state;
+    return state_of_waiting(item, facts);
 }
 
 bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts) {

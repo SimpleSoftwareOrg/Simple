@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
+#include "systems/posting/editorial/yes_rows/yes_rows.h"
 
 typedef struct sheet_state_keys {
     uint8_t state;
@@ -297,24 +298,30 @@ static void put_reason_of_post(posting_page_show_work *work, const posting_page_
     said->is_reason_added = item->needs.len != before ? 1u : 0u;
 }
 
+static void note_states(posting_page_show_work *work, const posting_page_fill_plan *plan, posting_sheets_source *said) {
+    shown_state_facts facts;
+    if (posting_sheets_note_state(&work->show.item, said)) work->show.state_says = (core_str_t){0};
+    if (posting_sheets_says(work->show.state_says, work->show.item.state).len == 0u)
+        work->show.state_says = core_str_from_cstr(posting_sheets_says_left(&work->show.item, said));
+    put_reason_of_post(work, plan, said);
+    facts = posting_sheets_facts_of(said);
+    for (uint32_t index = 0u; index < plan->places_fit; index++) shown_state_note_place(&work->places[index], said->content, facts.goes);
+}
+
 void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer) {
     posting_page_show_work *work = source->room->work;
     posting_sheets_source said = posting_sheets_source_of(&source->input->base, viewer);
     posting_page_fill_plan plan;
-    shown_state_facts facts;
     posting_page_plan_show(source, &plan);
     if (work->show.item.has_item_id == 0u) return;
     posting_sheets_hide_post(work, &plan, viewer);
-    if (posting_sheets_note_state(&work->show.item, &said)) work->show.state_says = (core_str_t){0};
-    if (posting_sheets_says(work->show.state_says, work->show.item.state).len == 0u)
-        work->show.state_says = core_str_from_cstr(posting_sheets_says_left(&work->show.item, &said));
-    put_reason_of_post(work, &plan, &said);
-    facts = posting_sheets_facts_of(&said);
-    for (uint32_t index = 0u; index < plan.places_fit; index++) shown_state_note_place(&work->places[index], said.content, facts.goes);
+    note_states(work, &plan, &said);
     posting_sheets_put_post(builder, &work->show);
     put_post_words(builder, work, &said, &plan);
     put_places(builder, source, plan.places_fit);
     put_notes(builder, work, &plan, &said);
     posting_sheets_put_unread(builder, unread_of(&work->show));
     posting_sheets_put_signs(builder, work->show.text);
+    yes_rows_put(builder, viewer == NULL ? NULL : viewer->posts, viewer == NULL ? NULL : viewer->goes.content,
+                 source->input->base.has_post_id != 0u ? source->input->base.post_id : NULL);
 }

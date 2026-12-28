@@ -66,6 +66,7 @@ typedef struct loopconf {
     int64_t unread_at_once;
     int64_t old_run_hours;
     int64_t old_run_disk_gb;
+    bool read_beside_check;
     loopconf_words authors;
     loopconf_words never_labels;
     loopconf_words judges;

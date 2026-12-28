@@ -5,18 +5,19 @@
 #include "systems/posting/system/walks/tests/posting_walk_rules.h"
 
 static const char OPEN_ACTS[] = "clfxyvbaerwpCDTOSYNXBMIKLAuVdGUqJF<~^-";
-static const char OPEN_FIRST[] = " do=first switch publishing on with switch_set; ";
+static const char OPEN_LAST[] = "; at the end switch publishing on with switch_set, ";
 
 static bool open_asks_for_more(ctest_t *test) {
-    const char *row;
+    const char *gate;
+    const char *step;
     CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}"));
-    row = strstr(approval_kit_reply(), OPEN_FIRST);
-    if (row == NULL) return false;
-    row += sizeof OPEN_FIRST - 1u;
-    const size_t length = strcspn(row, "\n");
-    const char *change = strstr(row, "edit");
-    const char *take_back = strstr(row, "withdraw");
-    return (change != NULL && change < row + length) || (take_back != NULL && take_back < row + length);
+    gate = strstr(approval_kit_reply(), OPEN_LAST);
+    if (gate == NULL) return false;
+    for (step = gate; step > approval_kit_reply() && strncmp(step, " do=", 4u) != 0; step--) {
+    }
+    const char *change = strstr(step, "edit");
+    const char *take_back = strstr(step, "withdraw");
+    return (change != NULL && change < gate) || (take_back != NULL && take_back < gate);
 }
 
 static uint32_t open_judge(ctest_t *test, const char *story) {

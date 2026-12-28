@@ -14,6 +14,7 @@ c_library(
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/short_title:short_title",
+        "//systems/posting/editorial/yes_rows:yes_rows",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
@@ -24,6 +25,7 @@ c_library(
         "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/posting_page:posting_page",
         "//systems/posting/editorial/posting_rights:posting_rights",
+        "//systems/posting/editorial/posting_shapes:posting_shapes",
         "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/editorial/shown_state:shown_state",
     ],
@@ -52,6 +54,12 @@ c_library(
 c_test(
     name = "posting_sheets_post_test",
     srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_post_test.c"],
+    deps = [":kit", "//systems/posting/editorial/posting_view:show_kit", "//systems/posting/shared/posting_approval:posting_approval"],
+)
+
+c_test(
+    name = "posting_sheets_yes_test",
+    srcs = ["tests/posting_sheets_kit.c", "tests/posting_sheets_yes_test.c"],
     deps = [":kit", "//systems/posting/editorial/posting_view:show_kit", "//systems/posting/shared/posting_approval:posting_approval"],
 )
 
@@ -98,5 +106,5 @@ c_test(
 c_fuzz(
     name = "posting_sheets_fuzz",
     srcs = ["tests/posting_sheets_fuzz.c"],
-    deps = [":posting_sheets"],
+    deps = [":posting_sheets", "//systems/posting/editorial/yes_rows:yes_rows"],
 )

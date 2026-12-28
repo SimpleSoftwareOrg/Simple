@@ -234,7 +234,7 @@ static void t_advice_editor_advised_calls(ctest_t *test) {
         advice_rights_probe(test, HISTORIES[index], POSTING_TOOL_ALERTS);
         advice_rights_probe(test, HISTORIES[index], POSTING_TOOL_WAITING);
     }
-    CHECK(test, advice_rights_denied > 0u);
+    CHECK_EQ_U64(test, advice_rights_denied, 4u);
 }
 
 static void t_advice_editor_refused_approve_directly(ctest_t *test) {

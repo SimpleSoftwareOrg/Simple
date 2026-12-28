@@ -24,8 +24,8 @@ void post_known_put_live_action(const post_known_books *books, posting_view_buf 
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", live_words_action(item));
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_put_shut(buf, live_words_sends(item));
     live_words_do(buf, item);
+    posting_view_buf_put_shut(buf, live_words_sends(item));
     posting_view_buf_mark_step(buf, live_words_mark(item));
     if (item->is_typed != 0 && item->can_edit != 0 && item->reason == POSTING_ALERT_REASON_EVENT) {
         posting_answer_lines_put_right_event(buf, books->content, record);
@@ -38,12 +38,20 @@ void post_known_put_left_reason(const post_known_books *books, posting_view_buf 
                                          publications_remote_id(books->pubs, old));
 }
 
+static const char *why_without_a_name(const post_known_books *books, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found = {0};
+    const bool is_known = books->content != NULL && posting_content_approval_of(books->content, post_id, &found);
+    const bool is_changed = is_known && (found.marks & POSTING_ROUTE_WEEK_CHANGED) != 0;
+    return !is_changed && post_known_new_text_is_held(books, post_id) ? "the yes for its new text has ended" : "an event of its week was changed";
+}
+
 void post_known_put_week_reason(const post_known_books *books, posting_view_buf *buf, const posting_alert_record *record,
                                 int64_t now_utc) {
     const week_watch_state *week = books->alerts == NULL ? NULL : &books->alerts->week;
     const week_words_ask ask = {.post_id = record->post_id, .now_utc = now_utc, .lead = ""};
     if (record->reason == POSTING_ALERT_REASON_WEEK_LEFT_OUT) week_words_put_left_out(buf, week);
-    else (void)week_words_put(buf, week, &ask);
+    else if (!week_words_put(buf, week, &ask)) posting_view_buf_cstr(buf, why_without_a_name(books, record->post_id));
+    if (post_known_new_text_is_held(books, record->post_id)) posting_view_buf_cstr(buf, "; the old text is still online, the new one is not");
 }
 
 bool post_known_put_waiting_deletion(const post_known_books *books, posting_view_buf *buf,

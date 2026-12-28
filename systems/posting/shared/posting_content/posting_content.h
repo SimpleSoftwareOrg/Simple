@@ -171,8 +171,10 @@ uint8_t posting_content_held_why(const posting_content_state *state, const uint8
 bool posting_content_waits_only_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_place_held(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 posting_book_answer posting_content_out_of_post(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+posting_book_answer posting_content_out_of_any(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 posting_book_answer posting_content_out_of_pub(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_content_is_held(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_content_is_looked_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 const uint8_t *posting_content_unclear_pub(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                            uint32_t revision);
 const uint8_t *posting_content_without_number(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
@@ -188,6 +190,7 @@ bool posting_content_goes_bare(const posting_content_state *state, const uint8_t
 posting_content_counts posting_content_counts_of(const posting_content_state *state);
 core_str_t posting_content_image_base(const posting_content_state *state);
 posting_pictures_list posting_content_pictures_of(const posting_content_state *state, const uint8_t event_id[EDITORIAL_ID_BYTES]);
+int64_t posting_content_since(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_content_picture_count(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                    posting_content_pictures *dest);
 posting_pictures_why posting_content_pictures_check(const posting_content_state *state, const editorial_post_images_set *event,

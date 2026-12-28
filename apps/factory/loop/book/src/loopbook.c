@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "apps/factory/loop/book/src/loopbook_ask.h"
 #include "apps/factory/loop/read/looptext.h"
 
 enum { LOOPBOOK_MINUTE = 60 };
@@ -122,10 +123,6 @@ static void loopbook_result(loopbook *book, bool bad) {
     book->results++;
 }
 
-static bool loopbook_keep(char *into, size_t capacity, core_str_t text) {
-    return text.ptr == NULL || looptext_copy(into, capacity, text);
-}
-
 static bool loopbook_asked(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     (void)book;
     (void)event;
@@ -153,6 +150,7 @@ static void loopbook_forget_run(loopbook_ticket *ticket) {
     ticket->stopping = false;
     ticket->read = false;
     ticket->red = false;
+    ticket->kept = false;
     ticket->digest[0] = '\0';
     ticket->tree[0] = '\0';
     ticket->base[0] = '\0';
@@ -280,13 +278,6 @@ static bool loopbook_ended(loopbook *book, loopbook_ticket *ticket, const loopev
     return true;
 }
 
-static bool loopbook_take_names(loopbook_ticket *ticket, const loopevent *event) {
-    return loopbook_keep(ticket->digest, sizeof ticket->digest, event->text[LOOPEVENT_DIGEST])
-           && loopbook_keep(ticket->tree, sizeof ticket->tree, event->text[LOOPEVENT_TREE])
-           && loopbook_keep(ticket->base, sizeof ticket->base, event->text[LOOPEVENT_BASE])
-           && loopbook_keep(ticket->head, sizeof ticket->head, event->text[LOOPEVENT_HEAD]);
-}
-
 static loopbook_state loopbook_step_state(loopevent_what what) {
     switch (what) {
         case LOOPEVENT_ASKED_READING: return LOOPBOOK_READING;
@@ -335,10 +326,7 @@ static bool loopbook_moved(loopbook *book, loopbook_ticket *ticket, const loopev
     if (event->text[LOOPEVENT_WHY].ptr != NULL) looptext_fit(ticket->why, sizeof ticket->why, event->text[LOOPEVENT_WHY]);
     loopbook_note(ticket, event);
     loopbook_wish(ticket, event);
-    if (event->what == LOOPEVENT_ASKED_READING) {
-        ticket->since = event->when;
-        ticket->read = false;
-    }
+    loopbook_answers(ticket, event);
     loopbook_saw_work(book, ticket, event->what);
     if (event->what == LOOPEVENT_NO) ticket->red = false;
     ticket->state = loopbook_step_state(event->what);
@@ -390,11 +378,13 @@ static bool loopbook_stopping(loopbook *book, loopbook_ticket *ticket, const loo
 
 static bool loopbook_retry(loopbook *book, loopbook_ticket *ticket, const loopevent *event) {
     const bool ours = ticket->ours;
+    const int64_t open_run = ticket->open_run;
     (void)book;
     memset(ticket, 0, sizeof *ticket);
     ticket->issue = event->number[LOOPEVENT_ISSUE];
     ticket->readers = 1;
     ticket->ours = ours;
+    ticket->open_run = open_run;
     return true;
 }
 
@@ -483,6 +473,9 @@ static const loopbook_step loopbook_steps[LOOPEVENT_WHATS] = {
     [LOOPEVENT_RED] = loopbook_red,
     [LOOPEVENT_LEAVES] = loopbook_leaves,
     [LOOPEVENT_LEFT] = loopbook_left,
+    [LOOPEVENT_BESIDE] = loopbook_beside,
+    [LOOPEVENT_KEPT] = loopbook_kept,
+    [LOOPEVENT_TAKEN_BACK] = loopbook_taken_back,
 };
 
 bool loopbook_fold(loopbook *book, const loopevent *event) {

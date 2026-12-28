@@ -55,7 +55,7 @@ file. The checks come from `.github/factory/brief.md` alone; the brief itself na
 "How to work" ends with the run's own step limit (no line for 0) and wall limit in whole minutes (no line under one minute; over 20 minutes the agent
 is also asked to run `date` and to keep the last 10 for the checks and the result) and forbids stress and endurance
 runs. The result file is asked for early, after the first check that passed, so that a run stopped at its limit still
-has a report.
+has a report. The last line asks for `jq -e type` on it, because a word left behind the object once cost a finished run.
 
 The result file has the keys that `../report` reads (`checks`, `open_questions`) and `done_when`, the agent's own answer to each
 Done-when item: `met`, `not met` or `not checked`. `../report` counts the answers; the items and notes are only in the stored report. The brief asks

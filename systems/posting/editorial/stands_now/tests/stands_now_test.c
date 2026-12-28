@@ -62,7 +62,7 @@ static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_NOT_ALLOWED] =
         "nothing goes out: the club's rules do not allow a word or a price in this text now; "
-        "call `edit` with another text, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with another text, then `approve` and `schedule`",
     [GOES_OUT_LATER] =
         "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
     [GOES_OUT_HANDED_OVER] =
@@ -103,7 +103,7 @@ static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_NOT_ALLOWED] =
         "nothing goes out: the club's rules do not allow a word or a price in this text now; "
-        "call `edit` with another text, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with another text, then `approve` and `schedule`",
     [GOES_OUT_LATER] =
         "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
     [GOES_OUT_HANDED_OVER] = ""};
@@ -468,7 +468,22 @@ static void t_full_pubs_table_stays_bounded(ctest_t *test) {
     CHECK_EQ_U64(test, POSTING_BOOK_PUBS, 4096u);
 }
 
+static void t_no_day_left_names_no_schedule(ctest_t *test) {
+    static const char ending[] = "then `approve`; every day left before the event is a quiet day";
+    const goes_out_why whys[] = {GOES_OUT_TOO_LONG, GOES_OUT_NOT_ALLOWED};
+    for (size_t index = 0u; index < sizeof whys / sizeof whys[0]; index++) {
+        posting_view_buf buf = stands_reset();
+        stands_make_reason(test, whys[index]);
+        stands_plan.all_quiet = 1u;
+        CHECK_EQ_U64(test, stands_now_write(&buf, &stands_facts, &stands_plan, false), STANDS_NOW_WRITTEN);
+        CHECK(test, buf.used > sizeof ending - 1u);
+        CHECK_EQ_STR(test, buf.data + buf.used - (sizeof ending - 1u), ending);
+        CHECK(test, strstr(stands_out, "`schedule`") == NULL);
+    }
+}
+
 CTEST_SUITE("stands_now",
+            {"no_day_left_names_no_schedule", t_no_day_left_names_no_schedule},
             {"all_reasons_are_accounted_for", t_all_reasons_are_accounted_for},
             {"all_compare_show_where_and_schedule", t_all_compare_show_where_and_schedule},
             {"key_states_drive_promise_and_words", t_key_states_drive_promise_and_words},

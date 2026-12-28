@@ -11,6 +11,7 @@ enum {
     WORDS_DATE_BYTES = 10,
     WORDS_DAY_BYTES = 11,
     WORDS_LONG_DAY_BYTES = 23,
+    WORDS_YEAR_BYTES = 6,
     WORDS_MONTH_BYTES = 7,
     WORDS_CLOCK_BYTES = 5,
     WORDS_TIME_BYTES = 16,
@@ -44,6 +45,7 @@ core_str_t words_currency_code(uint16_t currency);
 
 size_t words_day_text(int64_t day, char *place, size_t capacity);
 size_t words_long_day_text(int64_t day, char *place, size_t capacity);
+size_t words_other_year(int64_t day, int64_t today, char *place, size_t capacity);
 const char *words_near_day(int64_t day, int64_t today);
 int32_t words_shown_day(int64_t now_utc, int32_t base_offset_s);
 int32_t words_span_day(words_span span, int64_t now_utc, int32_t base_offset_s);

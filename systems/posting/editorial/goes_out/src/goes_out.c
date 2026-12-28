@@ -95,6 +95,15 @@ bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan) 
     return text.is_change != 0u && text.own == POSTING_OUT_OWN_OPEN && may_change_it(facts, plan, &text);
 }
 
+bool goes_out_approval_is_stale(const goes_out_facts *facts, const goes_out_plan *plan, bool *is_change) {
+    posting_content_approval found;
+    if (is_change != NULL) *is_change = false;
+    if (facts == NULL || facts->content == NULL || plan == NULL || plan->post_id == NULL) return false;
+    if (!posting_content_approval_of(facts->content, plan->post_id, &found)) return false;
+    if (is_change != NULL) *is_change = found.edits_live != 0u;
+    return found.edit_why != POSTING_APPROVAL_OK;
+}
+
 static goes_out_why why_by_pause(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
     const int64_t leaves_utc = goes_out_pause_end(facts, plan);
     const int64_t start_utc = posting_phase_start_of(post->event_id, post->event_start_utc);

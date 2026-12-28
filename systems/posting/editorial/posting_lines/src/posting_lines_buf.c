@@ -194,18 +194,85 @@ core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part pa
     return (core_str_t){.ptr = buf->data + span.start, .len = (size_t)(span.end - span.start)};
 }
 
-void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends) {
+static void put_words_of(posting_view_buf *buf, uint8_t closed) {
     static const char *const words[] = {"switch the channel on in its settings with channel_set", "switch publishing on with switch_set",
-                                        "put the key for this channel in place on the server"};
-    const char *join = "first ";
-    if (buf == NULL || (buf->shut & sends) == 0u) return;
+                                        "put the key for this channel in place on the server", "switch the channel on again"};
+    const char *join = "";
     for (uint32_t index = 0u; index < sizeof words / sizeof words[0]; index++) {
-        if (((buf->shut & sends) >> index & 1u) == 0u) continue;
+        if ((closed >> index & 1u) == 0u) continue;
         posting_view_buf_cstr(buf, join);
         posting_view_buf_cstr(buf, words[index]);
         join = " and ";
     }
-    posting_view_buf_cstr(buf, "; ");
+}
+
+const uint8_t *posting_view_buf_unread(const posting_view_buf *buf) {
+    if (buf == NULL || buf->has_unread == 0u) return NULL;
+    return (const uint8_t *)buf->data + buf->cap;
+}
+
+void posting_view_buf_keep_unread(posting_view_buf *buf, const uint8_t *post_id, uint8_t more, bool is_online) {
+    if (buf == NULL || buf->has_unread != 0u) return;
+    if (buf->data == NULL || buf->cap < buf->used + EDITORIAL_ID_BYTES) {
+        buf->overflow = true;
+        return;
+    }
+    buf->cap -= EDITORIAL_ID_BYTES;
+    memcpy(buf->data + buf->cap, post_id, EDITORIAL_ID_BYTES);
+    buf->has_unread = 1u;
+    buf->unread_more = more;
+    buf->is_unread_online = is_online;
+}
+
+void posting_view_buf_drop_unread(posting_view_buf *buf) {
+    if (buf == NULL || buf->has_unread == 0u) return;
+    buf->cap += EDITORIAL_ID_BYTES;
+    buf->has_unread = 0u;
+}
+
+static void put_unread_post(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, "post ");
+    posting_view_buf_hex(buf, posting_view_buf_unread(buf), EDITORIAL_ID_BYTES);
+    if (buf->unread_more == 0u) return;
+    posting_view_buf_cstr(buf, " (and ");
+    posting_view_buf_u64(buf, buf->unread_more);
+    posting_view_buf_cstr(buf, " more)");
+}
+
+void posting_view_buf_put_closed(posting_view_buf *buf) {
+    if (buf != NULL) put_words_of(buf, buf->shut);
+}
+
+void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends) {
+    if (buf == NULL || buf->shut == 0u || sends == 0u) return;
+    if (buf->has_unread != 0u) {
+        posting_view_buf_cstr(buf, "; nothing goes out there yet, and ");
+        put_unread_post(buf);
+        posting_view_buf_cstr(buf, " has to be read before it does: see its row");
+        return;
+    }
+    if ((buf->shut & sends) == 0u) return;
+    posting_view_buf_cstr(buf, "; at the end ");
+    put_words_of(buf, buf->shut & sends);
+    posting_view_buf_cstr(buf, ", until then nothing goes out there");
+}
+
+static void put_read_words(posting_view_buf *buf) {
+    posting_view_buf_cstr(buf, "first read ");
+    put_unread_post(buf);
+    posting_view_buf_cstr(buf, " with show: an event of its week changed after the yes; if its text is now wrong, call ");
+    posting_view_buf_cstr(buf, buf->is_unread_online ? "edit, then approve; then " : "withdraw, then edit, approve and schedule; then ");
+}
+
+bool posting_view_buf_put_read_step(posting_view_buf *buf) {
+    if (buf == NULL || buf->has_unread == 0u) return false;
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "show");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
+    posting_view_buf_hex(buf, posting_view_buf_unread(buf), EDITORIAL_ID_BYTES);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    put_read_words(buf);
+    put_words_of(buf, buf->shut);
+    return true;
 }
 
 void posting_view_buf_part_cstr(posting_view_buf *buf, posting_part part, const char *label, const char *text) {
@@ -268,4 +335,15 @@ void posting_view_buf_mark_step(posting_view_buf *buf, const char *action) {
         return;
     }
     posting_lines_mark_without_do(buf, action);
+}
+
+void posting_view_buf_put_again(posting_view_buf *buf) {
+    if (buf == NULL) return;
+    posting_view_buf_cstr(buf, ", then ");
+    if (buf->has_unread != 0u) {
+        put_read_words(buf);
+        posting_view_buf_drop_unread(buf);
+        buf->shut &= POSTING_SENDS;
+    }
+    posting_view_buf_cstr(buf, "switch the channel on again");
 }

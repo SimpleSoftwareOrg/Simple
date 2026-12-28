@@ -16,9 +16,9 @@ enum {
     POSTS_CAP = 2048,
     POSTS_EVENTS_CAP = 64,
     POSTS_USED_FIELDS_KNOWN_MASK = 0x01FF,
-    POSTS_ENTRY_BYTES = 352,
+    POSTS_ENTRY_BYTES = 368,
     POSTS_EVENT_IMAGES_BYTES = 4768,
-    POSTS_STATE_BYTES = 19077192
+    POSTS_STATE_BYTES = 19109960
 };
 
 typedef enum posts_wish {
@@ -35,6 +35,9 @@ typedef struct posts_entry {
     uint64_t created_seq;
     int64_t updated_us;
     uint64_t updated_seq;
+    int64_t yes_us;
+    uint32_t yes_person;
+    uint32_t yes_reserved;
     uint32_t revision;
     uint32_t editor;
     uint32_t approver;
@@ -99,9 +102,9 @@ typedef struct posts_page {
     const posts_entry **items;
 } posts_page;
 
-_Static_assert(sizeof(posts_entry) == POSTS_ENTRY_BYTES, "posts_entry is 352 bytes");
+_Static_assert(sizeof(posts_entry) == POSTS_ENTRY_BYTES, "posts_entry is 368 bytes");
 _Static_assert(sizeof(posts_event_images) == POSTS_EVENT_IMAGES_BYTES, "posts_event_images is 4,768 bytes");
-_Static_assert(sizeof(posts_state) == POSTS_STATE_BYTES, "posts_state is 19,077,192 bytes");
+_Static_assert(sizeof(posts_state) == POSTS_STATE_BYTES, "posts_state is 19,109,960 bytes");
 _Static_assert(POSTS_STATE_BYTES <= EV_MAX_STATE_BYTES, "posts_state fits EV_MAX_STATE_BYTES");
 
 void posts_init(posts_state *state);

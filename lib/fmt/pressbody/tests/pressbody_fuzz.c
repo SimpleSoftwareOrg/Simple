@@ -9,23 +9,31 @@
 
 static pressbody first;
 static pressbody second;
-static char written[320];
+static char written[384];
+
+static void pressbody_fuzz_hex(const uint8_t *bytes, size_t len, char *hex) {
+    static const char digits[] = "0123456789abcdef";
+    for (size_t index = 0; index < len; index++) {
+        hex[index * 2u] = digits[bytes[index] / 16u];
+        hex[index * 2u + 1u] = digits[bytes[index] % 16u];
+    }
+    hex[len * 2u] = 0;
+}
 
 static size_t pressbody_fuzz_write(const pressbody *body, char *out, size_t cap) {
-    static const char digits[] = "0123456789abcdef";
     static const char *const keys[] = {"yes", "no", "next"};
     char hex[PRESSBODY_NUMBER_HEX + 1];
+    char mark[PRESSBODY_WHO_HEX + 1];
+    char tail[PRESSBODY_WHO_HEX + 16] = "}";
     int32_t count;
-    for (size_t index = 0; index < PRESSBODY_NUMBER_BYTES; index++) {
-        hex[index * 2u] = digits[body->number[index] / 16u];
-        hex[index * 2u + 1u] = digits[body->number[index] % 16u];
-    }
-    hex[PRESSBODY_NUMBER_HEX] = 0;
+    pressbody_fuzz_hex(body->number, PRESSBODY_NUMBER_BYTES, hex);
+    pressbody_fuzz_hex(body->who, PRESSBODY_WHO_BYTES, mark);
+    if (body->has_who != 0) (void)snprintf(tail, sizeof tail, ",\"who\":\"%s\"}", mark);
     if (body->form == PRESSBODY_TAP) {
-        count = snprintf(out, cap, "{\"tap\":\"%.*s\",\"thing\":\"%.*s\",\"seen\":\"%.*s\",\"number\":\"%s\"}",
-                         body->tap_len, body->tap, body->thing_len, body->thing, body->seen_len, body->seen, hex);
+        count = snprintf(out, cap, "{\"tap\":\"%.*s\",\"thing\":\"%.*s\",\"seen\":\"%.*s\",\"number\":\"%s\"%s",
+                         body->tap_len, body->tap, body->thing_len, body->thing, body->seen_len, body->seen, hex, tail);
     } else {
-        count = snprintf(out, cap, "{\"%s\":\"%s\"}", keys[body->form - PRESSBODY_YES], hex);
+        count = snprintf(out, cap, "{\"%s\":\"%s\"%s", keys[body->form - PRESSBODY_YES], hex, tail);
     }
     return count > 0 && (size_t)count < cap ? (size_t)count : 0;
 }

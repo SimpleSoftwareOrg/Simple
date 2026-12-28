@@ -3,13 +3,15 @@
 #include <string.h>
 
 #include "apps/club/face/face_bar_words.h"
-#include "apps/club/face/face_blocks_at.h"
+#include "apps/club/face/reach/face_blocks_at.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/face_knowhow_words.h"
+#include "apps/club/face/face_money_words.h"
 #include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/looks.h"
 #include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/tests/face_money_stage.h"
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
@@ -61,6 +63,7 @@ static bool kit_now(void *context, const pageblocks_ask *ask, pageblocks_moment 
 static const void *kit_state(void *context, const char *name, size_t bytes) {
     const face_day_kit *kit = context;
     const void *held = face_day_stage_state(kit->stage, name, bytes);
+    if (held == NULL && kit->has_money) return face_money_stage_state(NULL, name, bytes);
     return held == NULL && kit->has_posts ? face_posts_stage_state(NULL, name, bytes) : held;
 }
 
@@ -127,7 +130,14 @@ static void kit_rules(face_day_kit *kit) {
 static const pageblocks_words *kit_know_words_of(const char *block) {
     if (strcmp(block, "articles") == 0) return face_words_articles;
     if (strcmp(block, "must_read") == 0) return face_words_must_read;
+    if (face_money_words_of(block) != NULL) return face_money_words_of(block);
     return strcmp(block, "article") == 0 ? face_words_article : face_posts_words_of(block, false);
+}
+
+static const pageblocks_words *kit_list_words_of(const char *block) {
+    if (strcmp(block, "coming") == 0) return face_words_coming;
+    if (strcmp(block, "next_nights") == 0) return face_words_coming_later;
+    return strcmp(block, "earlier_nights") == 0 ? face_words_earlier : NULL;
 }
 
 static const pageblocks_words *kit_words_of(const char *block) {
@@ -137,7 +147,7 @@ static const pageblocks_words *kit_words_of(const char *block) {
     if (strcmp(block, "products") == 0) return face_words_products;
     if (strcmp(block, "product") == 0) return face_words_product;
     if (strcmp(block, "till_changes") == 0) return face_words_till_changes;
-    if (strcmp(block, "coming") == 0) return face_words_coming;
+    if (kit_list_words_of(block) != NULL) return kit_list_words_of(block);
     return strcmp(block, "my_shifts") == 0 ? face_words_my_shifts : face_words_night;
 }
 
@@ -153,7 +163,8 @@ void face_day_kit_block(face_day_kit *kit, const char *block) {
                                      .setting_count = row->setting_count};
     (void)pageblocks_bind(&kit->bounds[place], &parts[place], &club_documents, &arena);
     kit->blocks[place] = (pageblocks_block){.key = core_str_from_cstr(keys[place]), .title = core_str_from_cstr(row->title),
-                                            .self_titled = row->self_titled, .quiet = row->quiet};
+                                            .self_titled = row->self_titled, .quiet = row->quiet,
+                                            .card = row->card, .beside = row->beside};
     kit->block_count++;
 }
 

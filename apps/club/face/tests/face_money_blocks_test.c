@@ -1,0 +1,204 @@
+#include <string.h>
+
+#include "apps/club/face/face_collect_money.h"
+#include "apps/club/face/looks.h"
+#include "apps/club/face/tests/face_day_kit.h"
+#include "apps/club/face/tests/face_money_stage.h"
+#include "ctest/ctest.h"
+#include "lib/fmt/jdom/jdom.h"
+#include "lib/view/screenframe/screenframe.h"
+
+enum { MONEY_ARENA_BYTES = 4096, MONEY_SPARE = 1400 };
+
+static face_day_kit *money_kit(uint8_t flags, uint32_t width) {
+    face_day_kit *kit = face_day_kit_begin("night_money");
+    face_money_stage_begin();
+    kit->has_money = true;
+    kit->night = core_str_from_cstr("2027-01-16");
+    kit->ask.wide = width;
+    kit->ask.address = core_str_from_cstr("/night/2027-01-16");
+    kit->person.flags = flags;
+    return kit;
+}
+
+static void t_the_block_is_drawn_wide_and_narrow(ctest_t *test) {
+    static const char *const says[] = {"4,310.50\xC2\xA0\xE2\x82\xAC", "Income, VAT included. All receipts are in.", "Bar", "Door",
+                                       "Paid in cash", "Tips at the till", "Tips on the card terminal"};
+    for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
+        face_day_kit *kit = money_kit(MAY_IS_ACTIVE | MAY_IS_OWNER, face_day_kit_widths[width]);
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        for (size_t index = 0; index < sizeof says / sizeof says[0]; index++) {
+            CHECK_EQ_STR(test, face_day_kit_says(says[index]) ? "" : says[index], "");
+        }
+    }
+}
+
+static void t_somebody_who_is_no_owner_sees_no_money(ctest_t *test) {
+    face_day_kit *kit = money_kit(MAY_IS_ACTIVE, 390);
+    CHECK(test, face_day_kit_run(kit));
+    CHECK(test, !face_day_kit_says("4,310.50") && !face_day_kit_says("Tips at the till"));
+    CHECK_EQ_U64(test, face_money_stage_asked(), 0);
+}
+
+static void t_the_cards_of_what_was_sold_are_drawn(ctest_t *test) {
+    static const char *const bar[] = {"What the bar sold", "Best sellers", "Lager", "40 sold", "Together"};
+    for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
+        face_day_kit *kit = money_kit(MAY_IS_ACTIVE | MAY_IS_OWNER, face_day_kit_widths[width]);
+        face_day_kit_block(kit, "night_bar");
+        CHECK(test, face_day_kit_bound(kit));
+        face_day_kit_block(kit, "night_door");
+        if (!face_day_kit_bound(kit)) return;
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        for (size_t index = 0; index < sizeof bar / sizeof bar[0]; index++) {
+            CHECK_EQ_STR(test, face_day_kit_says(bar[index]) ? "" : bar[index], "");
+        }
+    }
+}
+
+static uint32_t weight_at(uint32_t place) {
+    const char *from = strstr(face_day_kit_lines(), "\"weight\":[");
+    uint32_t value = 0;
+    for (uint32_t comma = 0; from != NULL && comma < place; comma++) from = strchr(from + 1, ',');
+    if (from != NULL && place == 0) from = strchr(from, '[');
+    for (from = from == NULL ? "" : from + 1; *from >= '0' && *from <= '9'; from++) value = value * 10 + (uint32_t)(*from - '0');
+    return value;
+}
+
+static void t_the_money_page_of_the_fullest_night_fits(ctest_t *test) {
+    for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
+        face_day_kit *kit = money_kit(MAY_IS_ACTIVE | MAY_IS_OWNER, face_day_kit_widths[width]);
+        face_money_stage_longest();
+        face_day_kit_block(kit, "night_bar");
+        face_day_kit_block(kit, "night_door");
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_says("\"drop\":[]"));
+        CHECK(test, weight_at(1) > 0 && weight_at(1) <= SCREENFRAME_ROOM_VALUES);
+        CHECK(test, weight_at(2) > 0 && weight_at(2) <= SCREENFRAME_ROOM_BYTES);
+        CHECK(test, weight_at(3) > 0 && weight_at(3) + MONEY_SPARE <= SCREENFRAME_ROOM_KEPT);
+    }
+}
+
+static bool collected_leads;
+
+static bool collected(const face_look *look, bool owner, bool viewer, face_day_answer *answer) {
+    static unsigned char place[ROWS_TAIL_MAX];
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[MONEY_ARENA_BYTES];
+    static face_day_scratch scratch;
+    core_arena_t arena;
+    const json_value_t *arguments = NULL;
+    const face_day_from from = {.state = face_money_stage_state, .scratch = &scratch};
+    face_day_ask ask = {.look = look, .owner = owner, .viewer = viewer, .lead = collected_leads, .now_utc = 1800000000};
+    if (!core_arena_init(&arena, bytes, sizeof bytes)) return false;
+    if (json_parse(&arena, core_str_from_cstr("{\"night\":\"2027-01-16\"}"), NULL, &arguments, NULL) != JSON_OK) return false;
+    ask.arguments = arguments;
+    *answer = (face_day_answer){.place = place, .capacity = sizeof place};
+    return face_collect_day(&from, &ask, answer);
+}
+
+static bool holds(const face_day_answer *answer, const char *words) {
+    size_t length = strlen(words);
+    for (size_t offset = 0; offset + length <= answer->bytes; offset++) {
+        if (memcmp(answer->place + offset, words, length) == 0) return true;
+    }
+    return false;
+}
+
+static void t_the_read_is_refused_before_a_state_is_read(ctest_t *test) {
+    face_day_answer answer;
+    face_money_stage_begin();
+    CHECK(test, !collected(&club_look_money_night, false, false, &answer));
+    CHECK_EQ_U64(test, answer.bytes, 0);
+    CHECK_EQ_U64(test, face_money_stage_asked(), 0);
+}
+
+static void t_the_look_only_login_gets_the_income(ctest_t *test) {
+    face_day_answer answer;
+    face_money_stage_begin();
+    CHECK(test, collected(&club_look_money_night, true, true, &answer));
+    CHECK(test, holds(&answer, "All receipts are in."));
+    CHECK_EQ_U64(test, face_money_stage_asked(), 2);
+}
+
+static void t_what_was_sold_is_read_for_an_owner_alone(ctest_t *test) {
+    static const face_look *const looks[] = {&club_look_money_night_bar, &club_look_money_night_door};
+    face_day_answer answer;
+    for (size_t index = 0; index < sizeof looks / sizeof looks[0]; index++) {
+        face_money_stage_begin();
+        CHECK(test, !collected(looks[index], false, false, &answer));
+        CHECK_EQ_U64(test, answer.bytes, 0);
+        CHECK(test, !collected(looks[index], true, true, &answer));
+        CHECK_EQ_U64(test, answer.bytes, 0);
+        CHECK_EQ_U64(test, face_money_stage_asked(), 0);
+        CHECK(test, collected(looks[index], true, false, &answer));
+        CHECK(test, holds(&answer, "Together"));
+        CHECK(test, face_money_stage_asked() > 0);
+    }
+}
+
+static void t_the_way_to_the_money_page_is_in_the_data_of_an_owner(ctest_t *test) {
+    face_day_answer answer;
+    face_money_stage_begin();
+    CHECK(test, collected(&club_look_money_night, true, false, &answer));
+    CHECK(test, !holds(&answer, "money_night:"));
+    collected_leads = true;
+    CHECK(test, collected(&club_look_money_night, true, false, &answer));
+    CHECK(test, holds(&answer, "money_night:2027-01-16"));
+    CHECK(test, collected(&club_look_money_night, true, true, &answer));
+    CHECK(test, holds(&answer, "All receipts are in.") && !holds(&answer, "money_night"));
+    CHECK(test, !collected(&club_look_money_night, false, false, &answer));
+    CHECK_EQ_U64(test, answer.bytes, 0);
+    collected_leads = false;
+}
+
+typedef struct night_case {
+    uint8_t source;
+    uint8_t lines;
+    bool taken;
+    bool row;
+    int64_t bar_cents;
+    const char *bar_says;
+    const char *door_says;
+} night_case;
+
+static const char unknown[] = "What was sold is not known for this night.";
+
+static const night_case night_cases[] = {
+    {MONEY_SOURCE_RECEIPTS, 3, true, true, 270000, "Lager", "Together"},
+    {MONEY_SOURCE_RECEIPTS, 3, false, true, 270000, "So far", "So far"},
+    {MONEY_SOURCE_RECEIPTS, 0, true, false, 270000, unknown, unknown},
+    {MONEY_SOURCE_TOTALS, 0, true, false, 270000, unknown, unknown},
+    {MONEY_SOURCE_NONE, 0, false, false, 0, unknown, unknown},
+    {MONEY_SOURCE_RECEIPTS, 1, true, true, 290500, "Not broken down", unknown},
+    {MONEY_SOURCE_RECEIPTS, 2, true, true, 290500, unknown, "Together"},
+    {MONEY_SOURCE_RECEIPTS, 2, true, true, 0, "Nothing was sold at the bar.", "Together"},
+};
+
+static bool card_says(const face_look *look, const char *words) {
+    face_day_answer answer;
+    return collected(look, true, false, &answer) && holds(&answer, words);
+}
+
+static void t_the_row_and_the_cards_agree_on_what_is_known(ctest_t *test) {
+    face_day_answer answer;
+    collected_leads = true;
+    for (size_t index = 0; index < sizeof night_cases / sizeof night_cases[0]; index++) {
+        const night_case *night = &night_cases[index];
+        face_money_stage_night(night->source, night->bar_cents, night->lines, night->taken);
+        CHECK(test, collected(&club_look_money_night, true, false, &answer));
+        CHECK_EQ_U64(test, holds(&answer, "money_night:"), night->row);
+        CHECK(test, card_says(&club_look_money_night_bar, night->bar_says));
+        CHECK(test, card_says(&club_look_money_night_door, night->door_says));
+        CHECK_EQ_U64(test, night->row, night->bar_says != unknown || night->door_says != unknown);
+    }
+    collected_leads = false;
+}
+
+CTEST_SUITE("face_money_blocks", {"the_row_and_the_cards_agree", t_the_row_and_the_cards_agree_on_what_is_known},
+            {"the_money_page_of_the_fullest_night_fits", t_the_money_page_of_the_fullest_night_fits},
+            {"the_way_to_the_money_page_is_in_the_data_of_an_owner",
+             t_the_way_to_the_money_page_is_in_the_data_of_an_owner},
+            {"what_was_sold_is_read_for_an_owner_alone", t_what_was_sold_is_read_for_an_owner_alone},
+            {"the_cards_of_what_was_sold_are_drawn", t_the_cards_of_what_was_sold_are_drawn},
+            {"the_block_is_drawn_wide_and_narrow", t_the_block_is_drawn_wide_and_narrow},
+            {"somebody_who_is_no_owner_sees_no_money", t_somebody_who_is_no_owner_sees_no_money},
+            {"the_read_is_refused_before_a_state_is_read", t_the_read_is_refused_before_a_state_is_read},
+            {"the_look_only_login_gets_the_income", t_the_look_only_login_gets_the_income})

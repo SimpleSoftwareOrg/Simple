@@ -7,6 +7,7 @@ The pages of the club: what their blocks are built from.
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
 - `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
+  `/night/{night}/money` (the money of one night, for owners; the night page leads there from the income card),
   `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`,
   `/posts`, `/posts/{form}`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
   `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
@@ -59,7 +60,8 @@ source.
 `tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
-  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; with a document
+  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside)
+  and `beside` (in a wide window it stands in the right column, see `lib/view/blockpage`); with a document
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
   its values by `given` (`[["days", "days"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.
@@ -154,10 +156,10 @@ does not have yet shows no price. Whoever is no owner gets the same bytes whethe
 | Read | Arguments of a page | Means |
 |---|---|---|
 | `knowhow.list` | `to_read`, 0 or 1 | the articles in use for this person, the latest change first, 40 at most, and it goes on after a row; 1: only what this person must read and has not confirmed |
-| `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17` |
+| `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17`; `105.17.2` when the reading began in version 2 |
 
 An article that is hidden from this person gives the same bytes as one that does not exist. An archived one is in no list, but its page still opens
-and says so. When `may_press` is off (or for the viewer), the page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say. When `may_press` is on for a person and the full latest article fits in the receipt book, the `article` block shows `I have read this` (with `_press`: `tap`, `thing`, `seen`) above the links, `You are asked to read this.` when required, or `You have read this version.` once marked read.
+and says so. When `may_press` is off (or for the viewer), the page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say. When `may_press` is on for a person and the receipt book has room, the `article` block shows on the last page `I have read this` (with `_press`: `tap`, `thing`, `seen`) above the links, `You are asked to read this.` when required, or `You have read this version.` once marked read.
 `face_know_blocks_test` follows "Read on" through an article of 200 lines and finds each line once.
 
 ## The reads of the posts (`posts.c`, `face_collect_posts.h`)
@@ -187,3 +189,11 @@ that owner the page `posts` keeps only `posts_waiting`, so that no empty list sa
 
 Each read names the states it asks for. The server derives from it which systems a page depends on, and refuses a state that is not named
 (`page_bar_test`).
+
+## What the look-only login gets (`reach/face_blocks_at.h`)
+
+It gets a block only when every read of the block is on its own list (`front_needs.viewer`). A read that is not found, or a source without a read, closes
+the block with its title and frame, and nothing of it is read. The rule covers reads, not columns: a card with a column of the class pay, or a figure pay
+can be worked out from, needs a second check of its columns.
+A block without a read passes; if it says something not meant for this login, it has to be closed by hand (today only `links`, which has its
+own check).

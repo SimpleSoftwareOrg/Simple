@@ -21,7 +21,7 @@ static void t_the_module_has_no_handler_and_no_read(ctest_t *test) {
     CHECK_EQ_U64(test, money_venue_module.scratch_bytes, 0);
 }
 
-static void t_the_module_folds_the_fourteen_foreign_facts_in_order(ctest_t *test) {
+static void t_the_module_folds_the_fifteen_foreign_facts_in_order(ctest_t *test) {
     static const uint16_t kinds[BENCH_FACT_COUNT] = {
         MONEY_FOREIGN_CALENDAR_EVENT_SET, MONEY_FOREIGN_CALENDAR_EVENT_NAMED, MONEY_FOREIGN_CALENDAR_EVENT_SLUGGED,
         MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, MONEY_FOREIGN_PEOPLE_ADDED,
@@ -30,7 +30,8 @@ static void t_the_module_folds_the_fourteen_foreign_facts_in_order(ctest_t *test
         MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, MONEY_FOREIGN_STAFF_SHIFTS_ROW_DROPPED,
         MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN};
     const ev_selector *selector = &money_venue_module.selectors[0];
-    CHECK_EQ_U64(test, selector->fold_count, BENCH_FACT_COUNT);
+    CHECK_EQ_U64(test, selector->fold_count, BENCH_FACT_COUNT + 1);
+    CHECK_EQ_U64(test, selector->folds[BENCH_FACT_COUNT].kind, MONEY_OWNERS_SET);
     for (uint32_t index = 0; index < BENCH_FACT_COUNT && index < selector->fold_count; index++) {
         CHECK_EQ_U64(test, selector->folds[index].kind, kinds[index]);
         CHECK_EQ_U64(test, selector->folds[index].least, selector->folds[index].entry->fixed_bytes);
@@ -54,6 +55,6 @@ static void t_a_new_state_is_empty(ctest_t *test) {
 CTEST_SUITE("money_venue_module",
     {"the_module_is_named_money_venue_and_holds_one_selector", t_the_module_is_named_money_venue_and_holds_one_selector},
     {"the_module_has_no_handler_and_no_read", t_the_module_has_no_handler_and_no_read},
-    {"the_module_folds_the_fourteen_foreign_facts_in_order", t_the_module_folds_the_fourteen_foreign_facts_in_order},
+    {"the_module_folds_the_fifteen_foreign_facts_in_order", t_the_module_folds_the_fifteen_foreign_facts_in_order},
     {"the_bench_plans_it_as_a_system_scope_instance", t_the_bench_plans_it_as_a_system_scope_instance},
     {"a_new_state_is_empty", t_a_new_state_is_empty})

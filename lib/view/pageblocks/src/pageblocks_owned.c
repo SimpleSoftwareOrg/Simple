@@ -131,6 +131,7 @@ static void owned_source_words(pageblocks *look, pageblocks_block *block, uint32
         owned_literal(out, &words->calm, BLOCKPAGE_WORDS_BYTES);
         owned_literal(out, &words->one, BLOCKPAGE_TITLE_BYTES);
         owned_literal(out, &words->many, BLOCKPAGE_TITLE_BYTES);
+        owned_literal(out, &words->more, BLOCKPAGE_TITLE_BYTES);
     }
     block->words = &look->block_words[first];
 }

@@ -77,11 +77,23 @@ static void press_fuzz_step_asked(press_fuzz_reader *reader) {
     press_fuzz_check_answers();
 }
 
+static void press_fuzz_refusal(press_fuzz_reader *reader, uint64_t conn) {
+    static char words[512];
+    uint32_t length = 1u + (uint32_t)press_fuzz_byte(reader) % 250u;
+    for (uint32_t index = 0; index + 2u <= length; index += 2u) memcpy(words + index, "\xc3\xa9", 2);
+    words[length & ~1u] = (press_fuzz_byte(reader) & 1u) != 0u ? 'a' : '\0';
+    words[(length & ~1u) + 1u] = '\0';
+    if (words[0] == '\0') words[0] = 'a';
+    if (words[0] == 'a') words[1] = '\0';
+    press_fuzz_must(press_bench_send_refusal(conn, words) == EVTEST_OK);
+}
+
 static void press_fuzz_step_reply(press_fuzz_reader *reader) {
     uint32_t num = 1u + (uint32_t)(press_fuzz_byte(reader) % (PRESS_FUZZ_MAX_NUMBERS - 1u));
     uint8_t is_error = press_fuzz_byte(reader) & 1u;
     uint64_t conn = press_fuzz_state.conn[num] != 0u ? press_fuzz_state.conn[num] : press_bench_conn(1, num);
-    press_fuzz_must(press_bench_send_reply(conn, is_error, false) == EVTEST_OK);
+    if (is_error != 0u) press_fuzz_refusal(reader, conn);
+    else press_fuzz_must(press_bench_send_reply(conn, 0, false) == EVTEST_OK);
     press_fuzz_check_answers();
 }
 

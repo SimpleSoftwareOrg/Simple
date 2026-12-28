@@ -113,6 +113,10 @@ Per `(event_id, channel, lang)` for event records:
 - `time_differs`: the draft has a scheduled time and `|scheduled_utc - published_utc| > tolerance`.
 - `images_differ`: image counts, names, or order differ.
 - `missing`: published record exists with no active draft.
+- `held_here`: a `missing` record whose key also has a post in state `stale`; no active draft was compared. It stays a
+  difference, and `text_differs` is never added. One stale post stands for one record only. More than one stale post
+  with the same key picks the newest `revision`, then `updated_seq`, then the lower `post_id`. A post that a person
+  closed (`rejected` or `withdrawn`) is looked for first and keeps `closed_here`.
 - `extra`: active draft has no published record and its `event_start_utc` lies within `[min_published_utc, max_published_utc]`
   of the export records. An empty export defines no range, so it reports no `extra` entries.
   With `--week` the week itself is the range, also when the export has no record in it: `extra` is then every active
@@ -125,6 +129,9 @@ For posts without an event (weekly round-up):
   log's `editorial.rules` zone via `systems/posting/shared/posting_zone` (a log without a zone is refused, nothing is compared).
 - A post's time is its planned time (`editorial.schedule`, else `entry.due_utc` when scheduled). A post without a planned
   time is a candidate only when no planned post exists for that `(channel, lang, week)`.
+- A stale post without an event joins a `-` record by `(effective channel, lang, local week)`; its week is the local week
+  of its planned time, else its `event_start_utc`. A stale event record joins by
+  `(event_id, effective channel, lang)`.
 - When multiple candidates exist, the one nearest to `published_utc` wins; equal distance picks the earlier planned time,
   then the lower `post_id`. Each post is used for at most one record.
 - Export records are sorted into canonical `(channel, lang, week, published_utc)` order before matching, so export line
@@ -146,14 +153,16 @@ Then, also with `--counts-only`, one line for each of these that is so:
 - posts here without a published record that lie in no compared week or have no time;
 - published records of posts that a person closed here (rejected or withdrawn, with the same words): the other publisher
   sent them, Simple would not. One closed post stands for one record only;
+- published records have a post here that was held, because its event changed or its yes ended: Simple would have sent
+  nothing;
 - posts closed here (stale, rejected or withdrawn): for information, they do not change the end by themselves;
 - the largest difference of time among the matches, in minutes;
 - when a `-` record was compared: `look at the phone: the picture, the links and the order of the nights are not compared by this tool`.
 
 Unless `--counts-only` is given, one line follows per non-matching pair:
 `<event_id_hex_or_dash> <channel_label> <lang> <comma-separated-kinds> [text_offset=<n>] [sent_later_min=<n>|sent_earlier_min=<n>] [day=<YYYY-MM-DD>]`.
-`missing,closed_here closed_post=<post_id_hex>` names the closed post of a record. When it went stale by itself or its words
-are others, the record is a difference like any other `missing`.
+`missing,closed_here closed_post=<post_id_hex>` names the closed post of a record.
+`missing,held_here held_post=<post_id_hex>` names the stale post of a record; with `--show-text` nothing new is printed.
 The local day stands only on lines with `-`: it tells two weekly posts apart.
 
 The last line always says what was compared and how many of each: posts planned in Simple with records sent by the other
@@ -208,6 +217,11 @@ compared: 1 pairs, planned in Simple (1 posts) with sent by the other publisher 
 
 - Export duplicate detection: open-addressing hash table of `8192` slots for at most `4096` records (`load <= 0.5`).
 - Draft deduplication and event matching: open-addressing hash table of `4096` slots for at most `2048` drafts (`load <= 0.5`).
+- Stale matching: stale event posts use an open-addressing hash table of `4096` slots for at most `2048` posts
+  (`load <= 0.5`), one lookup per missing event record; probing is bounded by the `4096` slots. Stale weekly posts are
+  sorted by `(channel, lang, week, rank)` with fixed-gap Shell sort (`8` gaps), then swept once beside the sorted weekly
+  records: each stale post is skipped or used at most once (`O(records + posts)` steps). Used stale posts are marked, so
+  each serves at most one record.
 - Weekly matching: drafts and records are sorted by `(channel, lang, week, time)` with fixed-gap Shell sort (`8` gaps).
   Inside each `(channel, lang, week)` run, a two-stack sweep advances strictly monotonically: each planned post is shifted
   onto the left stack at most once and popped at most once (`O(records + posts)` steps). Unplanned fallback uses a single

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
 
@@ -32,6 +33,12 @@ typedef enum week_watch_kind {
     WEEK_WATCH_CALLED_ON = 7,
     WEEK_WATCH_UNWATCHED = 8
 } week_watch_kind;
+
+typedef enum week_watch_newest {
+    WEEK_WATCH_NEWEST_WAITS = 0,
+    WEEK_WATCH_NEWEST_ONLINE = 1,
+    WEEK_WATCH_NEWEST_HELD = 2
+} week_watch_newest;
 
 typedef struct week_watch_event {
     uint8_t event_id[WEEK_WATCH_ID_BYTES];
@@ -62,7 +69,7 @@ typedef struct week_watch_post {
     uint8_t used;
     uint8_t brand;
     uint8_t channel;
-    uint8_t reserved;
+    uint8_t newest;
     week_watch_mark written;
     week_watch_mark sent;
     week_watch_mark online;
@@ -83,6 +90,7 @@ typedef struct week_watch_state {
     uint8_t gone[WEEK_WATCH_GONE][WEEK_WATCH_ID_BYTES];
     uint32_t events_lost;
     uint32_t next_gone;
+    posting_event_times times;
 } week_watch_state;
 
 typedef struct week_watch_change {
@@ -107,14 +115,15 @@ typedef struct week_watch_written {
 } week_watch_written;
 
 void week_watch_zone(week_watch_state *state, const posting_zone_setting *zone);
-void week_watch_event_core(week_watch_state *state, const week_watch_event *core);
-void week_watch_event_name(week_watch_state *state, const uint8_t event_id[WEEK_WATCH_ID_BYTES], const char *name,
-                           uint32_t len);
-void week_watch_event_removed(week_watch_state *state, const uint8_t event_id[WEEK_WATCH_ID_BYTES]);
+void week_watch_event_core(week_watch_state *state, const posting_event_fact *fact, const week_watch_event *core);
+void week_watch_event_name(week_watch_state *state, const posting_event_fact *fact, const char *name, uint32_t len);
+void week_watch_event_removed(week_watch_state *state, const posting_event_fact *fact);
 
 void week_watch_text(week_watch_state *state, const week_watch_written *written);
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
-void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+bool week_watch_held(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+void week_watch_online(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
+                       const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
 void week_watch_editing(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES],
                         const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
 const uint8_t *week_watch_edited(week_watch_state *state, const uint8_t pub_id[WEEK_WATCH_ID_BYTES]);
@@ -125,6 +134,8 @@ uint32_t week_watch_left_out_count(const week_watch_state *state, uint8_t first_
 void week_watch_drop(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 bool week_watch_rejected(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 const week_watch_post *week_watch_find(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
+
+bool week_watch_changed_after_yes(const week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES], int64_t now_utc);
 
 const week_watch_mark *week_watch_row_mark(const week_watch_post *post);
 const week_watch_mark *week_watch_sheet_mark(const week_watch_post *post);

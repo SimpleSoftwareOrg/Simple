@@ -166,11 +166,13 @@ Unknown cut bits (bits `9..15`) fail closed and refuse with reason `5`. When no 
   reserved bytes are refused with no partial state change.
 - `posts_fold` validates every stored field, transition, revision, and content hash; invalid records are ignored and
   increment `state->unapplied` (saturating at `UINT32_MAX`).
+- `yes_person` and `yes_us` say who approved this text and when. They stay when that yes ends (stale, rejected, withdrawn), so a page can say
+  whose yes it was; a new text clears them. Only `approver` and `approved_hash` decide whether a post may go out.
 - `created_us` and `created_seq` stay at the first draft so edits do not reorder the waiting-for-approval queue.
 
 ## State size
 
-- `posts_entry`: 352 bytes (explicitly padded, no implicit padding).
+- `posts_entry`: 368 bytes (explicitly padded, no implicit padding).
 - `posts_event_images`: 4,768 bytes (64 slots in `posts_state`).
-- `posts_state`: 19,077,192 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
+- `posts_state`: 19,109,960 bytes (2,048 entries, 2,048 x 8,192 B texts, 2,048 x 512 B notes, 64 image tables, order,
   `count`, `unapplied`, `posting_event_times` of 69,680 B, and `posting_pictures_book` of 155,656 B).

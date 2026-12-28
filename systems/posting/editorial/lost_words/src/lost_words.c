@@ -149,8 +149,8 @@ bool lost_words_rule_parts(posting_view_buf *buf, const lost_words_rule *rule) {
     lost_words_put_escaped(buf, quoted, len);
     posting_view_buf_cstr(buf, lost_words_rule_kind(rule->reason));
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_put_shut(buf, lost_words_rule_sends(rule));
     posting_view_buf_cstr(buf, lost_words_rule_todo(rule));
+    posting_view_buf_put_shut(buf, lost_words_rule_sends(rule));
     if (buf->overflow) {
         buf->used = mark;
         buf->overflow = false;
@@ -186,6 +186,7 @@ lost_words_step lost_words_settle(const posting_content_state *content, const ui
     step.action = "resolve";
     step.todo = "look whether this post is online and call resolve; after that, call edit for the new text and approve it, and schedule it"
                 " only if it is not online";
+    step.quiet_kind = LOST_WORDS_QUIET_SETTLE;
     step.names_a_day = 1u;
     step.sends = POSTING_SENDS;
     return step;
@@ -203,21 +204,66 @@ void lost_words_put_action(posting_view_buf *buf, const lost_words_step *step, c
     }
 }
 
+static const char *const LOST_WORDS_QUIET_TODOS[LOST_WORDS_QUIET_COUNT] = {
+    [LOST_WORDS_QUIET_EDIT] = "look at it with show, then call edit, approve it; every day left before the event is a quiet day;"
+                              " or withdraw it",
+    [LOST_WORDS_QUIET_APPROVE] = "look at it with show, then approve it; every day left before the event is a quiet day; or withdraw it",
+    [LOST_WORDS_QUIET_SCHEDULE] = "every day left before the event is a quiet day; or withdraw it",
+    [LOST_WORDS_QUIET_WRITE_AGAIN] = "look at it with show, then withdraw it, call edit, approve it; every day left before the event"
+                                     " is a quiet day",
+    [LOST_WORDS_QUIET_REPLACE] = "withdraw it, then edit, approve; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_SETTLE] = "look whether this post is online and call resolve; after that, call edit for the new text and"
+                                " approve it; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_ONLINE_EDIT] = "look at it with show, then call edit, approve it; every day left before the event is a quiet"
+                                     " day; withdraw would take back the post that is online",
+    [LOST_WORDS_QUIET_ONLINE_APPROVE] = "look at it with show, then approve it; every day left before the event is a quiet day;"
+                                        " or reject it, then the post that is online stays as it is",
+    [LOST_WORDS_QUIET_ONLINE_SCHEDULE] = "every day left before the event is a quiet day; withdraw would take back the post that"
+                                         " is online",
+    [LOST_WORDS_QUIET_ONLINE_WRITE_AGAIN] = "look at it with show, then withdraw it, which takes back the post that is online, call"
+                                           " edit, approve it; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_ONLINE_REPLACE] = "this channel cannot change the post that is online; if its text is wrong, call withdraw (if"
+                                       " an alert then says that the old post is still online, do what it says first), then edit, approve:"
+                                       " it goes out as a new post; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_ONLINE_REPLACE_DRAFT] = "this channel cannot change the post that is online; if its text is right, reject the new"
+                                             " one; if it is wrong, call withdraw (if an alert then says that the old post is still online,"
+                                             " do what it says first), then edit, approve: it goes out as a new post; every day left before"
+                                             " the event is a quiet day",
+    [LOST_WORDS_QUIET_TOO_LONG_STALE] = "call edit, then approve (shorten the text first); every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_TOO_LONG_APPROVED] = "call withdraw, then edit with a shorter text, approve; every day left before the event is a"
+                                          " quiet day",
+    [LOST_WORDS_QUIET_PLAN_WITHDRAW] = "call withdraw, then edit, approve; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_HELD_NO_CHANGE] = "if the old text is right, or you correct it there by hand, call reject; if it is wrong, call"
+                                        " withdraw to take it down, then edit, approve; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_HELD_NO_WAY] = "if the old text is right, or you correct it there by hand, call reject; if it is wrong, call"
+                                     " withdraw and do what its answer says; then edit, approve; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_HELD_BY_A_PERSON] = "if the old text is right, or you correct it there by hand, call reject; if it is wrong, call"
+                                          " withdraw and do what its answer says; then edit, approve; every day left before the event is a"
+                                          " quiet day",
+    [LOST_WORDS_QUIET_HELD_HIDDEN] = "publish it there first; then edit, approve; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_HELD_SEND_REFUSED] = "call withdraw, then edit, approve; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_HELD_FREE] = "every day left before the event is a quiet day; or withdraw it",
+    [LOST_WORDS_QUIET_HELD_STALE_PUBLIC] = "call edit, then approve; every day left before the event is a quiet day",
+    [LOST_WORDS_QUIET_HELD_OLDER_PACK] = "settle the older text first, its row in waiting says how; every day left before the event is"
+                                         " a quiet day"
+};
+
 static const lost_words_step STEPS[POST_MOVES_STEPS] = {
-    [POST_MOVES_EDIT] = {.action = "edit",
+    [POST_MOVES_EDIT] = {.action = "edit", .quiet_kind = LOST_WORDS_QUIET_EDIT,
      .sends = POSTING_SENDS, .names_a_day = 1u, .todo = "look at it with show, then call edit, approve it and schedule it again; or withdraw it"},
-    [POST_MOVES_APPROVE] = {.action = "approve",
+    [POST_MOVES_APPROVE] = {.action = "approve", .quiet_kind = LOST_WORDS_QUIET_APPROVE,
      .sends = POSTING_SENDS, .names_a_day = 1u, .todo = "look at it with show, then approve it and schedule it again; or withdraw it"},
-    [POST_MOVES_SCHEDULE] = {.action = "schedule",
+    [POST_MOVES_SCHEDULE] = {.action = "schedule", .quiet_kind = LOST_WORDS_QUIET_SCHEDULE,
      .sends = POSTING_SENDS, .names_a_day = 1u, .todo = "schedule it again with at=now or a new time; or withdraw it"},
-    [POST_MOVES_WRITE_AGAIN] = {.action = "withdraw", .names_a_day = 1u, .sends = POSTING_SENDS,
+    [POST_MOVES_WRITE_AGAIN] = {.action = "withdraw", .names_a_day = 1u, .sends = POSTING_SENDS, .quiet_kind = LOST_WORDS_QUIET_WRITE_AGAIN,
                                 .todo = "look at it with show, then withdraw it, call edit, approve it and schedule it again"},
     [POST_MOVES_COMPOSE] = {.action = "withdraw", .sends = POSTING_SENDS, .todo = "withdraw it; to post it all the same, write it with compose"},
     [POST_MOVES_PUBLISH_EVENT] = {.action = "show",
                                   .todo = "publish the event in the calendar first, then call show again; or withdraw it"},
     [POST_MOVES_WITHDRAW] = {.action = "withdraw", .todo = "nothing can go out for this event any more; call withdraw to close this post"},
     [POST_MOVES_REJECT] = {.action = "reject", .todo = "reject it"},
-    [POST_MOVES_REPLACE] = {.action = "withdraw", .sends = POSTING_SENDS, .names_a_day = 1u, .todo = "withdraw it, then edit, approve and schedule it"},
+    [POST_MOVES_REPLACE] = {.action = "withdraw", .sends = POSTING_SENDS, .names_a_day = 1u, .quiet_kind = LOST_WORDS_QUIET_REPLACE,
+                            .todo = "withdraw it, then edit, approve and schedule it"},
     [POST_MOVES_LEAVE] = {.action = "show", .todo = "nothing can go out for this event any more"}
 };
 
@@ -241,6 +287,13 @@ static const char *const TODO_ONLINE[POST_MOVES_STEPS] = {
     [POST_MOVES_LEAVE] = "the new text can not go out any more; the post that is online stays as it is, withdraw would take it back"
 };
 
+static const uint8_t TODO_ONLINE_QUIET[POST_MOVES_STEPS] = {
+    [POST_MOVES_EDIT] = LOST_WORDS_QUIET_ONLINE_EDIT,
+    [POST_MOVES_APPROVE] = LOST_WORDS_QUIET_ONLINE_APPROVE,
+    [POST_MOVES_SCHEDULE] = LOST_WORDS_QUIET_ONLINE_SCHEDULE,
+    [POST_MOVES_WRITE_AGAIN] = LOST_WORDS_QUIET_ONLINE_WRITE_AGAIN
+};
+
 static const uint8_t SENDS_ONLINE[POST_MOVES_STEPS] = {
     [POST_MOVES_EDIT] = POSTING_SENDS,
     [POST_MOVES_APPROVE] = POSTING_SENDS,
@@ -260,6 +313,22 @@ static bool changes_what_came(const posting_content_approval *found, post_moves_
     return named == POST_MOVES_APPROVE && found->approve_again != 0 && found->lost_why == POSTING_APPROVAL_OLD_CAME;
 }
 
+static lost_words_step lost_words_online_step(lost_words_step step, post_moves_step named,
+                                              const posting_content_approval *found, uint8_t post_state) {
+    step.todo = named == POST_MOVES_REPLACE && post_state == EDITORIAL_POST_DRAFT ? REPLACE_DRAFT : TODO_ONLINE[named];
+    step.quiet_kind = named == POST_MOVES_REPLACE
+        ? (post_state == EDITORIAL_POST_DRAFT ? LOST_WORDS_QUIET_ONLINE_REPLACE_DRAFT : LOST_WORDS_QUIET_ONLINE_REPLACE)
+        : TODO_ONLINE_QUIET[named];
+    step.sends = SENDS_ONLINE[named];
+    if (changes_what_came(found, named)) {
+        step.todo = CHANGE_WHAT_CAME;
+        step.quiet_kind = LOST_WORDS_QUIET_NONE;
+        step.names_a_day = 0u;
+        step.sends = POSTING_SENDS;
+    }
+    return step;
+}
+
 lost_words_step lost_words_next(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state) {
     const lost_words_step settle = lost_words_settle(content, post_id);
     posting_content_approval found = {0};
@@ -271,12 +340,46 @@ lost_words_step lost_words_next(const posting_content_state *content, const uint
     step = STEPS[named];
     if (named == POST_MOVES_APPROVE && posting_content_waits_for_its_place(content, post_id)) return SET_THE_PLACE;
     if (!post_moves_is_online(&found)) return step;
-    step.todo = named == POST_MOVES_REPLACE && post_state == EDITORIAL_POST_DRAFT ? REPLACE_DRAFT : TODO_ONLINE[named];
-    step.sends = SENDS_ONLINE[named];
-    if (changes_what_came(&found, named)) {
-        step.todo = CHANGE_WHAT_CAME;
-        step.names_a_day = 0u;
-        step.sends = POSTING_SENDS;
+    return lost_words_online_step(step, named, &found, post_state);
+}
+
+lost_words_step lost_words_quiet_text(bool all_quiet, lost_words_step step) {
+    if (!all_quiet) return step;
+    if (step.quiet_kind != LOST_WORDS_QUIET_NONE && step.quiet_kind < LOST_WORDS_QUIET_COUNT) {
+        step.todo = LOST_WORDS_QUIET_TODOS[step.quiet_kind];
     }
+    if (step.names_a_day != 0u) step.sends = 0u;
     return step;
+}
+
+static const uint8_t LOST_WORDS_HELD_QUIET[HELD_WORDS_ROWS] = {
+    [HELD_WORDS_NO_CHANGE] = LOST_WORDS_QUIET_HELD_NO_CHANGE,
+    [HELD_WORDS_NO_WAY] = LOST_WORDS_QUIET_HELD_NO_WAY,
+    [HELD_WORDS_BY_A_PERSON] = LOST_WORDS_QUIET_HELD_BY_A_PERSON,
+    [HELD_WORDS_HIDDEN] = LOST_WORDS_QUIET_HELD_HIDDEN,
+    [HELD_WORDS_SEND_REFUSED] = LOST_WORDS_QUIET_HELD_SEND_REFUSED,
+    [HELD_WORDS_FREE] = LOST_WORDS_QUIET_HELD_FREE,
+    [HELD_WORDS_STALE_PUBLIC] = LOST_WORDS_QUIET_HELD_STALE_PUBLIC,
+    [HELD_WORDS_OLDER_PACK] = LOST_WORDS_QUIET_HELD_OLDER_PACK
+};
+
+lost_words_step lost_words_held_step(held_words_row row, held_words_step held, uint8_t names_a_day) {
+    return (lost_words_step){.action = held.action, .todo = held.todo, .sends = held.sends,
+                             .quiet_kind = row < HELD_WORDS_ROWS ? LOST_WORDS_HELD_QUIET[row] : LOST_WORDS_QUIET_NONE,
+                             .names_a_day = names_a_day};
+}
+
+lost_words_step lost_words_quiet_short(bool all_quiet, lost_words_step step, uint8_t state) {
+    if (step.names_a_day != 0u) {
+        step.quiet_kind = state == EDITORIAL_POST_STALE_STATE ? LOST_WORDS_QUIET_TOO_LONG_STALE
+                                                             : LOST_WORDS_QUIET_TOO_LONG_APPROVED;
+    }
+    return lost_words_quiet_text(all_quiet, step);
+}
+
+lost_words_step lost_words_quiet_plan(bool all_quiet, lost_words_step step) {
+    if (step.names_a_day != 0u && step.quiet_kind == LOST_WORDS_QUIET_NONE) {
+        step.quiet_kind = LOST_WORDS_QUIET_PLAN_WITHDRAW;
+    }
+    return lost_words_quiet_text(all_quiet, step);
 }

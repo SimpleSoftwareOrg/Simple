@@ -36,6 +36,11 @@ static bool posts_last_there(const posting_view_facts *facts) {
            facts->owners != NULL;
 }
 
+bool face_posts_facts(const face_day_from *from, int64_t now_utc, posting_view_facts *facts) {
+    *facts = posts_facts(from, now_utc);
+    return posts_first_there(facts) && posts_last_there(facts);
+}
+
 static bool posts_one(const face_day_ask *ask, core_str_t *item) {
     return json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("post")), item);
 }
@@ -99,9 +104,13 @@ static bool posts_is_refused(const void *context, const uint8_t number[EDITORIAL
     return false;
 }
 
+bool face_posts_refused(const posting_view_facts *facts, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    return posts_is_refused(facts->pubs, post_id);
+}
+
 static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const posting_ask_access *access, uint32_t person) {
-    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting, .is_refused = posts_is_refused, .person = person,
-                                   .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
+    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting, .posts = facts->posts,
+                                   .is_refused = posts_is_refused, .person = person, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
                                    .goes = {.content = facts->content,
                                             .keys_gone = goes_out_keys_gone(facts->alerts),
                                             .held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels,
@@ -110,10 +119,11 @@ static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const
 
 bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     const posting_ask_access *access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
-    const posting_view_facts facts = posts_facts(from, ask->now_utc);
+    posting_view_facts facts;
+    const bool is_there = face_posts_facts(from, ask->now_utc, &facts);
     posting_view_sheet_ask sheet = {.facts = &facts, .scratch = &from->scratch->posts, .item = ask->after, .list = posts_list_of(ask->look)};
     posting_sheets_viewer viewer;
-    if (!ask->owner || access == NULL || !posts_first_there(&facts) || !posts_last_there(&facts)) return false;
+    if (!ask->owner || access == NULL || !is_there) return false;
     if (!posts_asks(ask, &sheet)) return false;
     if (!face_reads_posts(from, ask)) return true;
     viewer = posts_viewer(&facts, access, ask->person);

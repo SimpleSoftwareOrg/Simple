@@ -25,6 +25,7 @@
 #include "systems/posting/channels/facebook/facebook.h"
 #include "systems/posting/channels/gbp/gbp.h"
 #include "systems/posting/channels/instagram/instagram.h"
+#include "systems/posting/channels/chan_picture/chan_picture.h"
 #include "systems/posting/channels/notice_send/notice_send.h"
 #include "systems/posting/channels/telegram/telegram.h"
 #include "systems/posting/channels/viber/viber_parse.h"
@@ -79,6 +80,7 @@ static gbp_state posting_gbp_state;
 static chan_setup_state posting_channels_setup_state;
 static chan_keys_state posting_channels_keys_state;
 static notice_send_state posting_notice_send_state;
+static chan_picture_state posting_chan_picture_state;
 static declare_state posting_channels_declare_state;
 static call_state posting_channels_call_state;
 static desk_jobs_state posting_desk_jobs_state;
@@ -216,6 +218,7 @@ static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] 
     {.module = &chan_sends_module, .state = &posting_chan_sends_state, .state_bytes = sizeof posting_chan_sends_state},
     {.module = &notice_send_module, .state = &posting_notice_send_state, .state_bytes = sizeof posting_notice_send_state,
      .binds = posting_notice_send_binds, .bind_count = 2},
+    {.module = &chan_picture_module, .state = &posting_chan_picture_state, .state_bytes = sizeof posting_chan_picture_state},
 };
 
 static const ev_instance posting_assist_instances[POSTING_ASSIST_INSTANCES] = {

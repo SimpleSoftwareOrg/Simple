@@ -35,11 +35,13 @@ static const posting_ask_access kit_access = {.approvers = {{.person = SHEETS_KI
                                               .editors = {{.person = SHEETS_KIT_PERSON, .role = POSTING_ROLE_EDITOR, .used = 1u}},
                                               .approver_count = 1u,
                                               .editor_count = 1u};
-const posting_sheets_viewer posting_sheets_kit_viewer = {.access = &kit_access, .person = SHEETS_KIT_PERSON};
+posting_sheets_viewer posting_sheets_kit_viewer = {.access = &kit_access, .person = SHEETS_KIT_PERSON};
 static posting_view_scratch kit_scratch;
 static char kit_digits[ROWS_DIGITS_BYTES];
 
 static posting_view_facts kit_facts(void) {
+    posting_sheets_kit_viewer.posts = posting_view_bench_posts();
+    posting_sheets_kit_viewer.goes.content = posting_view_bench_content();
     return (posting_view_facts){.posts = posting_view_bench_posts(), .pubs = posting_view_bench_pubs(),
                                 .drafting = posting_view_bench_drafting(), .alerts = posting_view_bench_alerts(),
                                 .marks = posting_view_bench_marks(), .content = posting_view_bench_content(),
@@ -177,6 +179,14 @@ static bool kit_is_left_away(const kit_sides *sides, const posting_sheets_kit_pa
     return memcmp(text.ptr + bytes + 1u, needs.ptr + 1u, needs.len - 1u) == 0;
 }
 
+static bool kit_next_sheet(const rows_data *sheet, rows_place *place) {
+    char digits[ROWS_DIGITS_BYTES];
+    while (rows_data_next(sheet, place)) {
+        if (rows_data_text(sheet, *place, core_str_from_cstr("yes"), digits).ptr == NULL) return true;
+    }
+    return false;
+}
+
 uint32_t posting_sheets_kit_same(ctest_t *test, const posting_sheets_kit_pair *pair, const posting_sheets_kit_twin *twin) {
     rows_table tables[2] = {*kit_table(twin, true), *kit_table(twin, false)};
     kit_sides sides = {0};
@@ -189,13 +199,13 @@ uint32_t posting_sheets_kit_same(ctest_t *test, const posting_sheets_kit_pair *p
     sides.claude.table = &tables[1];
     while (rows_data_next(&sides.claude, &sides.place[1])) {
         if (kit_is_left_away(&sides, pair, twin->skipped)) continue;
-        const bool is_there = rows_data_next(&sides.sheet, &sides.place[0]);
+        const bool is_there = kit_next_sheet(&sides.sheet, &sides.place[0]);
         CHECK(test, is_there);
         if (!is_there) return count;
         kit_same_row(test, &sides, twin);
         count += 1u;
     }
-    CHECK(test, !rows_data_next(&sides.sheet, &sides.place[0]));
+    CHECK(test, !kit_next_sheet(&sides.sheet, &sides.place[0]));
     return count;
 }
 

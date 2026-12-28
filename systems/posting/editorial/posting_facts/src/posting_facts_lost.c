@@ -6,6 +6,7 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/sent_words/sent_words.h"
 #include "systems/posting/editorial/week_words/week_words.h"
@@ -82,8 +83,8 @@ static void put_left_action(posting_view_buf *buf, const posting_view_facts *fac
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", live_words_left_action(&item));
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
     posting_view_buf_part(buf, POSTING_PART_DO, " do=");
-    posting_view_buf_put_shut(buf, live_words_left_sends(&item));
     live_words_left_do(buf, &item);
+    posting_view_buf_put_shut(buf, live_words_left_sends(&item));
     posting_view_buf_mark_step(buf, live_words_left_mark(&item));
 }
 
@@ -206,7 +207,7 @@ static bool put_own_action(posting_view_buf *buf, const posting_view_facts *fact
         put_left_action(buf, facts, record);
         return true;
     }
-    if (post_known_put_answer_step(&books, buf, record)) return true;
+    if (post_known_put_left_pack(&books, buf, record, facts->now_utc) || post_known_put_answer_step(&books, buf, record)) return true;
     if (put_message_action(buf, facts, record)) return true;
     if (put_known_step(buf, facts, record)) return true;
     if (post_known_put_waiting_deletion(&books, buf, record)) return true;
@@ -230,8 +231,7 @@ static void note_rule_all_quiet(const posting_view_facts *facts, const posts_ent
         return;
     }
     if (!posting_facts_all_days_quiet(facts, entry)) return;
-    step->todo = posting_answer_lines_all_quiet_todo(step);
-    if (step->names_a_day != 0u) step->sends = 0u;
+    *step = lost_words_quiet_text(true, *step);
 }
 
 static lost_words_step text_step(const posting_view_facts *facts, const posting_alert_record *record, const posts_entry *entry) {
@@ -303,6 +303,8 @@ void posting_view_put_lost_plan(posting_view_buf *buf, const posting_view_facts 
 void posting_view_put_refused(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
     const post_known_books books = posting_facts_books(facts);
     const posting_alert_record *record = post_known_refused_of(&books, entry);
+    const bool is_over = post_known_phase(&books, entry, facts->now_utc) == POSTING_PHASE_OVER;
+    if (is_over && posting_facts_unsent_text(facts, entry) != NULL) return;
     if (record == NULL) return;
     posting_view_buf_part(buf, POSTING_PART_OTHER, "refused: ");
     posting_view_put_alert_reason(buf, facts, record);

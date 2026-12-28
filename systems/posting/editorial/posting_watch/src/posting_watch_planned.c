@@ -88,7 +88,7 @@ static bool planned_is_said_elsewhere(goes_out_why why) {
 static bool planned_is_held_there(const posting_view_facts *facts, uint8_t channel) {
     const change_held_facts held = {.alerts = facts->alerts, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
     return change_held_by_channel(&held, channel) != CHANGE_HELD_NOT ||
-           (posting_watch_send_gate(facts, channel) & POSTING_SHUT_NO_KEY) != 0u;
+           (posting_facts_send_gate(facts, channel) & POSTING_SHUT_NO_KEY) != 0u;
 }
 
 static bool planned_reason_of(const posting_view_facts *facts, const posts_entry *entry,
@@ -189,10 +189,18 @@ static uint8_t planned_sends_of(const posting_view_facts *facts, const posts_ent
     return PLANNED_STEPS[reason].sends;
 }
 
+static bool planned_asks_to_open(uint8_t reason) {
+    return reason == GOES_OUT_DISABLED || reason == GOES_OUT_OFF || reason == GOES_OUT_STOPPED || reason == GOES_OUT_NO_KEY ||
+           reason == POSTING_WATCH_PLANNED_KEY_UNKNOWN;
+}
+
 static void planned_put_action(posting_view_buf *buf, const posting_view_facts *facts,
                                const posts_entry *entry, uint8_t reason) {
     const planned_step *step = &PLANNED_STEPS[reason];
     posting_alert_step kind = step->step;
+    if (planned_asks_to_open(reason) && posting_view_buf_put_read_step(buf)) return;
+    const uint8_t *unread = posting_view_buf_unread(buf);
+    if (unread != NULL && memcmp(entry->post_id, unread, EDITORIAL_ID_BYTES) == 0) buf->shut = 0u;
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=",
                                kind != POSTING_ALERT_STEP_NONE ? posting_alerts_step_name(kind) : "show");
     if (step->by_channel != 0u) {
@@ -202,8 +210,8 @@ static void planned_put_action(posting_view_buf *buf, const posting_view_facts *
         posting_view_buf_id(buf, " post_id=", entry->post_id);
     }
     posting_view_buf_cstr(buf, " do=");
-    posting_view_buf_put_shut(buf, planned_sends_of(facts, entry, reason));
     posting_view_buf_cstr(buf, planned_todo_of(facts, entry, reason));
+    posting_view_buf_put_shut(buf, planned_sends_of(facts, entry, reason));
 }
 
 void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t group) {
@@ -211,7 +219,8 @@ void posting_watch_put_planned_alert(posting_view_buf *buf, const posting_watch_
     const uint8_t reason = planned_byte(group % POSTING_WATCH_PLANNED_REASONS);
     const posts_entry *entry = &ctx->facts.posts->entries[planned->leader[group]];
     const bool unknown = reason == POSTING_WATCH_PLANNED_KEY_UNKNOWN;
-    buf->shut = posting_watch_send_gate(&ctx->facts, entry->channel);
+    buf->shut = posting_facts_send_gate(&ctx->facts, entry->channel);
+    posting_facts_mark_unread(buf, &ctx->facts, entry->channel);
     posting_view_buf_cstr(buf, unknown ? "alert kind=planned_key_unknown channel=" : "alert kind=planned_not_going channel=");
     posting_view_buf_u64(buf, entry->channel);
     posting_view_buf_cstr(buf, " severity=person reason=");

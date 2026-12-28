@@ -9,8 +9,7 @@ _Static_assert((int)PUB_MARKS_WORD_STORED == (int)POSTING_PAGE_WORD_STORED &&
                (int)PUB_MARKS_WORD_GONE_SERVICE == (int)POSTING_PAGE_WORD_GONE_SERVICE &&
                (int)PUB_MARKS_WORD_TYPED_UNSEEN == (int)POSTING_PAGE_WORD_TYPED_UNSEEN, "word kinds match");
 
-static void show_note_channel(const posting_view_facts *facts, const posts_entry *entry,
-                              posting_page_show_input *input) {
+static void show_note_channel(const posting_view_facts *facts, const posts_entry *entry, posting_page_show_input *input) {
     const publications_channel *pub_chan = publications_channel_of(facts->pubs, entry->channel);
     if (pub_chan == NULL || pub_chan->enabled == 0u) input->pub_disabled = 1u;
     if (facts->alerts == NULL) return;
@@ -20,8 +19,7 @@ static void show_note_channel(const posting_view_facts *facts, const posts_entry
     }
 }
 
-static void show_note_cur_pub(const posting_view_facts *facts, const publications_record *cur_pub,
-                              posting_page_show_input *input) {
+static void show_note_cur_pub(const posting_view_facts *facts, const publications_record *cur_pub, posting_page_show_input *input) {
     const post_known_books books = posting_facts_books(facts);
     const pub_marks_books mark_books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     size_t cur_slot = (size_t)(cur_pub - facts->pubs->records);
@@ -39,7 +37,7 @@ static void show_scan_pubs(const posting_view_facts *facts, const posts_entry *e
     const post_known_books books = posting_facts_books(facts);
     size_t post_slot = (size_t)(entry - facts->posts->entries);
     bool sent = entry->state == EDITORIAL_POST_APPROVED_STATE || entry->state == EDITORIAL_POST_SCHEDULED_STATE;
-    input->base.group = post_slot < POSTS_CAP ? facts->order->post_waits[post_slot] : 0u;
+    input->base.group = post_slot < POSTS_CAP ? posting_groups_on_page(facts->order->post_waits[post_slot], entry->state) : 0u;
     input->pub_state = 0u;
     show_note_channel(facts, entry, input);
     if (post_known_missed_of(&books, entry) != NULL) {
@@ -53,8 +51,7 @@ static void show_scan_pubs(const posting_view_facts *facts, const posts_entry *e
     if (sent && cur_pub != NULL) show_note_cur_pub(facts, cur_pub, input);
 }
 
-static void show_fill_event(const posting_view_facts *facts, const posts_entry *entry,
-                            posting_page_show_input *input) {
+static void show_fill_event(const posting_view_facts *facts, const posts_entry *entry, posting_page_show_input *input) {
     static const rules_zone_set utc_zone = {0};
     const posting_content_event *event = posting_lines_event(facts->content, entry->event_id);
     const drafting_event *draft = drafting_event_find(facts->drafting, entry->event_id);

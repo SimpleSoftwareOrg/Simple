@@ -24,9 +24,9 @@ static uint8_t actions_test_run_seq(const char *seq) {
 static void t_action_table_verdicts(ctest_t *test) {
     static const char *const no_words[] = {
         "channel_set", "clear", "complete_challenge", "desk_claim", "fix_desk_content",
-        "manual_posted", "none", "refresh_auth", "reject", "resolve", "review",
+        "manual_posted", "manual_skip", "none", "refresh_auth", "reject", "resolve", "review",
         "route_ids_set", "rule_set", "schedule", "show", "switch_set", "withdraw"};
-    CHECK_EQ_U64(test, posting_lines_action_count(), 19u);
+    CHECK_EQ_U64(test, posting_lines_action_count(), 20u);
     CHECK_EQ_U64(test, posting_lines_action_verdict_cstr("approve"), POSTING_ACTION_YES);
     CHECK_EQ_U64(test, posting_lines_action_verdict_cstr("edit"), POSTING_ACTION_ONLY_IF_SAID);
     for (size_t idx = 0u; idx < sizeof no_words / sizeof no_words[0]; idx++) {
@@ -37,7 +37,7 @@ static void t_action_table_verdicts(ctest_t *test) {
     CHECK_EQ_U64(test, posting_lines_action_verdict_cstr(NULL), POSTING_ACTION_UNKNOWN);
     CHECK_EQ_U64(test, posting_lines_action_verdict((core_str_t){NULL, 0u}), POSTING_ACTION_UNKNOWN);
     CHECK(test, posting_lines_action_at(0u) != NULL);
-    CHECK(test, posting_lines_action_at(19u) == NULL);
+    CHECK(test, posting_lines_action_at(20u) == NULL);
 }
 
 static void t_mark_orders(ctest_t *test) {

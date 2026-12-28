@@ -29,7 +29,7 @@ static void postshadow_weekly_kit_post_id(const postshadow_kit_weekly *spec, uin
     out_id[12] = spec->channel;
     out_id[13] = (uint8_t)spec->lang[0];
     out_id[14] = (uint8_t)spec->lang[1];
-    out_id[15] = spec->event_tag;
+    out_id[15] = spec->post_id_tag != 0u ? spec->post_id_tag : spec->event_tag;
 }
 
 static void postshadow_weekly_kit_images(const postshadow_kit_weekly *spec, editorial_draft_wanted *req) {
@@ -49,6 +49,7 @@ static bool postshadow_weekly_kit_draft(const postshadow_kit_weekly *spec) {
     postshadow_weekly_kit_post_id(spec, req.post_id);
     req.event_id[15] = spec->event_tag;
     posting_approval_mark_no_event(req.event_id);
+    req.event_start_utc = spec->event_start_utc != 0 ? spec->event_start_utc : spec->due_utc;
     req.revision = 1u;
     req.editor = 7u;
     req.text_bytes = (uint16_t)text_len;
@@ -87,10 +88,21 @@ static bool postshadow_weekly_kit_schedule(const postshadow_kit_weekly *spec) {
     return postshadow_kit_step_event(EDITORIAL_SCHEDULE_WANTED, &req, sizeof req);
 }
 
+static bool postshadow_weekly_kit_stale(const postshadow_kit_weekly *spec) {
+    editorial_stale_wanted req;
+    memset(&req, 0, sizeof req);
+    postshadow_weekly_kit_post_id(spec, req.post_id);
+    req.cause_event_seq = 1u;
+    req.revision = 1u;
+    req.reason = EDITORIAL_STALE_EVENT_CHANGED;
+    req.actor = EDITORIAL_ORIGIN_SYSTEM;
+    return postshadow_kit_step_event(EDITORIAL_STALE_WANTED, &req, sizeof req);
+}
+
 bool postshadow_kit_add_weekly_draft(const postshadow_kit_weekly *spec) {
     if (spec == NULL || spec->text == NULL) return false;
     if (!postshadow_weekly_kit_draft(spec)) return false;
     if ((spec->approve || spec->schedule) && !postshadow_weekly_kit_approve(spec)) return false;
     if (spec->schedule && !postshadow_weekly_kit_schedule(spec)) return false;
-    return true;
+    return !spec->mark_stale || postshadow_weekly_kit_stale(spec);
 }

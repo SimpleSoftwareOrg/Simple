@@ -9,8 +9,12 @@ _Static_assert((int)POSTING_ROUTE_ID_BYTES == (int)POSTING_BUTTON_BASE_MAX, "a b
 _Static_assert((int)POSTING_BOOK_AROUND_BYTES == (int)POSTING_APPROVAL_HALF_BYTES, "a post keeps the whole half around its text");
 _Static_assert((int)POSTING_EVENT_BOOK_NAME_MAX == (int)POSTING_APPROVAL_TITLE_MAX, "an approval covers the whole event title");
 
+static uint8_t pc_week_why(const posting_send_facts *facts, const posting_book_post *post) {
+    const post_week_source week = {.events = facts->events, .times = facts->times, .zone = facts->zone};
+    return post->is_live != 0 || post_week_is_followed(&week, post) ? POSTING_APPROVAL_OK : POSTING_APPROVAL_EVENT_NO_ROOM;
+}
+
 static uint8_t pc_missing_why(const posting_send_facts *facts, const uint8_t event_id[POSTING_BOOK_ID_BYTES]) {
-    if (posting_approval_has_no_event(event_id)) return POSTING_APPROVAL_OK;
     if (posting_event_times_removed(facts->times, event_id)) return POSTING_APPROVAL_EVENT_GONE;
     return posting_event_times_holds(facts->times, event_id, POSTING_EVENT_CORE) ? POSTING_APPROVAL_EVENT_NO_ROOM
                                                                                   : POSTING_APPROVAL_EVENT_UNKNOWN;
@@ -18,6 +22,7 @@ static uint8_t pc_missing_why(const posting_send_facts *facts, const uint8_t eve
 
 static uint8_t pc_event_why(const posting_send_facts *facts, const posting_book_post *post,
                             const posting_event_book_event *event) {
+    if (posting_approval_has_no_event(post->event_id)) return pc_week_why(facts, post);
     if (event == NULL || event->has_core == 0) return pc_missing_why(facts, post->event_id);
     if (event->status == POSTING_CONTENT_STATUS_CANCELLED) return POSTING_APPROVAL_EVENT_CANCELLED;
     if (event->status == POSTING_CONTENT_STATUS_COMPLETED) return POSTING_APPROVAL_EVENT_OVER;
@@ -31,6 +36,11 @@ bool posting_send_replaces_live(const posting_content_approval *found) {
 
 bool posting_content_stays_online(const posting_content_approval *found) {
     return found->is_live != 0 || (found->older_live != 0 && found->older_live != POSTING_BOOK_LIVE_LEAVING);
+}
+
+bool posting_content_new_text_is_held(const posting_content_approval *found) {
+    if (found->is_live != 0 || !posting_content_stays_online(found)) return false;
+    return found->approve_again != 0 || (found->marks & POSTING_ROUTE_WEEK_CHANGED) != 0;
 }
 
 const posting_event_book_event *posting_send_event_of(const posting_send_facts *facts, const posting_book_post *post) {
@@ -150,6 +160,16 @@ static void pc_judge_correction(posting_content_approval *found) {
     found->edits_live = 1;
 }
 
+static uint8_t pc_edit_why(const posting_book_post *post, const posting_content_approval *found) {
+    const uint8_t why = posting_book_edit_why(post, found);
+    if (why != POSTING_APPROVAL_OK) return why;
+    if (post->approval_form > PC_FORM_SEND && found->is_live == 0) {
+        if ((found->marks & POSTING_ROUTE_WEEK_CHANGED) != 0) return POSTING_APPROVAL_SETUP_CHANGED;
+        if (posting_approval_has_no_event(post->event_id) && found->event_why != POSTING_APPROVAL_OK) return found->event_why;
+    }
+    return found->edits_live != 0 ? found->route_why : POSTING_APPROVAL_OK;
+}
+
 static uint8_t pc_phase(const posting_send_facts *facts, const posting_book_post *post, const posting_event_book_event *event,
                         const posting_content_approval *found) {
     const int64_t end_utc = event != NULL && event->has_core != 0 ? event->end_utc : 0;
@@ -163,8 +183,7 @@ static void pc_judge(const posting_send_facts *facts, const posting_book_post *p
     posting_send_judge_route(facts, post, dest);
     dest->phase = pc_phase(facts, post, event, dest);
     pc_judge_correction(dest);
-    dest->edit_why = posting_book_edit_why(post, dest);
-    if (dest->edit_why == POSTING_APPROVAL_OK && dest->edits_live != 0) dest->edit_why = dest->route_why;
+    dest->edit_why = pc_edit_why(post, dest);
     dest->send_why = pc_send_why(facts, post, dest);
 }
 

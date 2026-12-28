@@ -54,7 +54,7 @@ same function and puts the post back or tells a person.
 `../posting_send_check` is the one check of what may go out and says why not; the functions
 here that take a state ask it. The folds keep what it needs.
 
-**What of this post is online?** `posting_content_out_of_post(state, post_id)` and `posting_content_out_of_pub(state, pub_id)` answer it from the
+**What of this post is online?** `posting_content_out_of_any(state, post_id)` counts every message of the post, also that of its present text. `posting_content_out_of_post(state, post_id)` and `posting_content_out_of_pub(state, pub_id)` answer it from the
 rows of all its messages (`posting_book_out_of`), and `older_live` is worked out from the same rows. The sender asks the second one right
 before every call that makes a post: any answer but `NONE`, or no free row, and nothing goes out.
 
@@ -177,3 +177,12 @@ needed), and a message of one account is neither edited nor deleted with the oth
 
 - Invalid stored fields, reserved bytes, tail length sums, non-`https://` image bases, or non-printable route ids are ignored and increment `unapplied`.
 - No allocation, no writable static data, no I/O, no secrets stored.
+
+`posting_content_week_test` plays random calendars of 20, 60, 68 and 90 events, in order and with a quarter of the facts
+delayed by at most 6 places, against a model that keeps only the highest source number for each event's core, name and
+removal; it approves one post without an event at random facts and checks every change of a remembered public, not ended
+event of the seven days, the reverse holds with no remembered change, and the one accepted late removal of a name the book
+lost with its seat. Every loop is bounded by the fixed caps: 16 seeds per case from 251 to 266, 90 events, 4 action rounds,
+450 facts per calendar, and 6 late places; the delivery schedule is a counting sort linear in the facts, the model remembers
+at most 90 events per approval, each fact checks one event, and each product fold scans at most the fixed 512 time rows or
+64 book seats once, so no search restarts at every sign or row.
