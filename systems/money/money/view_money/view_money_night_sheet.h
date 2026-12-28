@@ -18,7 +18,7 @@ typedef struct view_money_sheet_read {
     bool lead;
     bool way_to_costs;
     bool costs_page;
-    uint8_t reserved[1];
+    bool only_begun;
 } view_money_sheet_read;
 
 extern const rows_table view_money_sheet_night_table;

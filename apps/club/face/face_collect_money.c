@@ -45,6 +45,7 @@ static bool money_night_sum(const face_day_from *from, const face_day_ask *ask, 
     if (!money_night(ask, &read.night)) return false;
     face_sold_ask sold = {.context = from->context, .state = from->state, .night = read.night};
     read.costs_page = ask->costs && ask->costs_page && !ask->viewer;
+    read.only_begun = !ask->costs_page;
     read.way_to_costs = ask->costs && !ask->costs_page && ask->lead && !ask->viewer;
     read.lead = (read.costs_page || (ask->lead && !ask->viewer)) && face_sold_known(&sold);
     return view_money_sheet_night_collect(&read, answer->place, answer->capacity, &answer->bytes);

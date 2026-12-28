@@ -155,6 +155,10 @@ static void t_nothing_known_is_not_nought(ctest_t *test) {
                                             "\"notes\":[{\"text\":\"No income is known for this night.\"}]"));
     read.now_utc = 0;
     CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"notes\":[{\"text\":\"The night has not begun.\"}]"));
+    read.only_begun = true;
+    CHECK(test, !sheet_kit_says(sheet_kit_written(&read), "\"notes\"") && !sheet_kit_says(sheet_kit_written(&read), "\"day_words\""));
+    read.now_utc = eutime_night_start_utc(SHEET_KIT_NIGHT, MONEY_SALES_SHARED_UTC_OFFSET_S);
+    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"notes\":[{\"text\":\"No income is known for this night.\"}]"));
 }
 
 static void t_tips_of_nought_are_a_true_nought(ctest_t *test) {

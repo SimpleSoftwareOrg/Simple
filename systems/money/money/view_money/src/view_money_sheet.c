@@ -182,15 +182,18 @@ static void put_settled(rows *builder, const income_night *night) {
     view_money_sheet_put_note(builder, still_open(night) ? "So far: more can come in." : settled_short(night));
 }
 
+static bool not_begun(const view_money_sheet_read *read) {
+    return read->now_utc < eutime_night_start_utc(read->night, MONEY_SALES_SHARED_UTC_OFFSET_S);
+}
+
 static void put_notes(rows *builder, const income_night *night) {
-    int64_t start = eutime_night_start_utc(night->read->night, MONEY_SALES_SHARED_UTC_OFFSET_S);
     bool terminal_known = money_bank_night_of(night->read->bank, night->read->night) != NULL;
     bool tips_here = !night->read->costs_page && !night->read->way_to_costs;
     if (tips_here && (from_receipts(night) || terminal_known)) view_money_sheet_put_note(builder, "For the staff, not in the income.");
     put_settled(builder, night);
     if (night->record == NULL) {
-        view_money_sheet_put_note(builder, night->read->now_utc < start ? "The night has not begun."
-                                                                   : "No income is known for this night.");
+        view_money_sheet_put_note(builder, not_begun(night->read) ? "The night has not begun."
+                                                                : "No income is known for this night.");
     }
     put_open_receipts(builder, night->stored);
     put_refused(builder, night->stored);
@@ -233,6 +236,7 @@ static void put_came_in(rows *builder, const income_night *night) {
 static void fill_income(rows *builder, const void *subject) {
     const view_money_sheet_read *read = subject;
     income_night night = night_of(read);
+    if (read->only_begun && night.record == NULL && not_begun(read)) return;
     put_row(builder, read);
     put_came_in(builder, &night);
     if (from_receipts(&night) && !read->way_to_costs) put_paid(builder, &night);

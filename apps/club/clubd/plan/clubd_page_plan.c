@@ -417,7 +417,7 @@ static bool clubd_plan_has_count(const char *name) {
     return false;
 }
 
-static const char *const plan_unnamed[] = {"posts_not_sent", "posts_planned", "till_changes"};
+static const char *const plan_unnamed[] = {"posts_not_sent", "posts_planned", "till_changes", "night_money"};
 
 static uint8_t plan_quiet(const screenblock_row *row) {
     if (!row->quiet) return 0;

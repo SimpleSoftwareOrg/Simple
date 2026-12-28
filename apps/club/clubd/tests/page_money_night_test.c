@@ -477,11 +477,11 @@ static void t_only_owners_learn_of_the_costs(ctest_t *test) {
     }
 }
 
-static void t_a_night_not_begun_says_so_on_both_pages(ctest_t *test) {
+static void t_a_night_not_begun_has_no_money_card_and_its_money_page_says_so(ctest_t *test) {
     char money[NIGHT_PATH_BYTES + 8];
     CHECK(test, night_stage());
     CHECK_EQ_U64(test, night_ask(night_page_address(night_day + 30), "page01"), 200);
-    CHECK(test, page_kit_says("The night has not begun."));
+    CHECK(test, !page_kit_says("The night has not begun.") && !page_kit_says("\"### Money\"") && !page_kit_says("Nothing now"));
     (void)snprintf(money, sizeof money, "%s/money", night_page_address(night_day + 30));
     CHECK_EQ_U64(test, night_ask(money, "page01"), 200);
     CHECK(test, page_kit_says("The night has not begun."));

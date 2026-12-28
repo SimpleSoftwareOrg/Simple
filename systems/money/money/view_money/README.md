@@ -97,7 +97,7 @@ row, every column of the money class: `id` (the date), `day_words`, and the list
 | `parts` | Bar, Door, and Other tills when it is not 0; they add to the total |
 | `paid` | at most one, receipt nights only: cash, card, and other ways when not 0, tips included |
 | `tips` | the tips at the till (receipt nights, 0 is a true 0) and on the card terminal ("so far" until the bank is past the night; 0 is a true 0); never added up |
-| `notes` | not begun, no income known, receipts still open, corrections refused as too late, tips not known |
+| `notes` | not begun (with `only_begun` such a night has no row at all, so its card is left out), no income known, receipts still open, corrections refused as too late, tips not known |
 | `more` | at most one, only when the caller asks (`lead`): the way to the money page of this night (`open`) and what the way says (`words`), with the date as `id`. Only a night known from receipts has it: for a night entered by hand, a coming night and a night with nothing known both cards of that page would only say that what was sold is not known. The row comes back for every night when the costs are on the page |
 
 It holds nothing about costs or pay. Sums saturate.
