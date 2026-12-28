@@ -6,6 +6,7 @@ const ME = "aaaaaaaaaaaaaaaa";
 const OTHER = "bbbbbbbbbbbbbbbb";
 const ASKING = "Not known yet. Asking again.";
 const UNSURE = "Not known whether it was done. Look at the page.";
+const UNSURE_HERE = "Not known whether it was done. If the button is still here, press it again.";
 const NO_NOTE = "Not sent: this browser cannot note it. Nothing was changed.";
 const RAW = "0123456789abcdef-1";
 const NUMBER = "0123456789abcdef0000000000000001";
@@ -57,7 +58,7 @@ async function serve(server, target, init) {
 
 async function open(server, storage, clock = { now: 1000000 }) {
   const fetch = async (target, init) => serve(server, String(target), init);
-  const harness = makeHarness(undefined, { localStorage: storage, Date: { now: () => clock.now }, fetch });
+  const harness = makeHarness(undefined, { localStorage: storage, Date: { now: () => clock.now }, fetch, OffscreenCanvas: Canvas });
   await harness.flush();
   harness.server = server;
   harness.clock = clock;
@@ -75,8 +76,18 @@ async function open(server, storage, clock = { now: 1000000 }) {
   return harness;
 }
 
+async function drawn(page) {
+  page.elements.get("stage").querySelector = (words) => (words === "[data-id]" ? {} : null);
+  page.send({ type: "a11y" });
+  await page.flush();
+}
+
 function note(storage, number, extra = {}) {
   storage.setItem(`was.${number}`, JSON.stringify({ t: 1000000, m: ME, p: "/posts", ...extra }));
+}
+
+class Canvas {
+  getContext() { return { drawImage() {}, getImageData: () => ({ data: [16, 17, 19, 255] }) }; }
 }
 
 const numbered = (index) => String(index).padStart(32, "0");
@@ -204,7 +215,7 @@ async function theClockChoosesTheWordsOnly() {
   await page.press();
   server.lookStatus = 503;
   await page.later(125000);
-  assert.equal(page.words(), UNSURE);
+  assert.equal(page.words(), UNSURE_HERE);
   server.lookStatus = 200;
   server.ends.set(NUMBER, DONE);
   page.hide(true);
@@ -278,7 +289,7 @@ async function anOlderServerEndsTheAsking() {
   await page.later(5000);
   assert.equal(page.words(), ASKING);
   await page.later(125000);
-  assert.equal(page.words(), UNSURE);
+  assert.equal(page.words(), UNSURE_HERE);
 }
 
 async function aPageWithoutAMarkKeepsItsNote() {
@@ -578,6 +589,89 @@ async function aNoteIsKeptForSevenDays() {
   }
 }
 
+async function anUnsureHarmlessPressSaysWhatToDoHere() {
+  for (const [extra, words, label] of [
+    [{ p: "/posts", s: "7" }, UNSURE_HERE, "OK"], [{ p: "/posts" }, UNSURE, "OK"], [{ p: "/posts", s: "" }, UNSURE, "OK"],
+    [{ p: "/knowhow/7", s: "7", n: "Closing the bar" }, `Closing the bar: ${UNSURE}`, "Open"],
+    [{ p: "/posts", s: "7", o: "refused", w: "Not marked." }, "Not marked.", "OK"],
+  ]) {
+    const storage = makeStorage();
+    note(storage, NUMBER, { o: "unknown", w: UNSURE, ...extra });
+    const page = await open(makeServer(), storage);
+    assert.equal(page.words(), words);
+    assert.equal(page.label(), label);
+    assert.equal(page.elements.get("notice-ok").hidden, label !== "Open");
+  }
+}
+
+async function okBesideOpenStaysOnThePage() {
+  const storage = makeStorage();
+  note(storage, NUMBER, { p: "/knowhow/7", o: "refused", w: "Not marked." });
+  const page = await open(makeServer(), storage);
+  await drawn(page);
+  const looks = page.server.looks.length;
+  assert.equal(page.label(), "Open");
+  page.clickOk();
+  await page.flush();
+  assert.equal(page.words(), "");
+  assert.equal(page.elements.get("notice").className, "gone");
+  assert.equal(page.server.looks.length, looks);
+  assert.equal(storage.data.size, 0);
+}
+
+async function aSecondPressThatWorkedEndsTheFirst() {
+  for (const [first, left] of [
+    [{ s: "7" }, 0], [{ s: "7", o: "unknown", w: UNSURE }, 0], [{ s: "8" }, 1], [{ s: "" }, 1], [{}, 1], [{ s: "7", o: "refused", w: "Not marked." }, 1],
+  ]) {
+    const server = makeServer();
+    const storage = makeStorage();
+    note(storage, numbered(5), { p: "/posts", ...first });
+    const page = await open(server, storage);
+    server.ends.set(NUMBER, DONE);
+    await page.press();
+    assert.equal(storage.data.size, left);
+    assert.equal(storage.data.has(`was.${numbered(5)}`), left === 1);
+  }
+}
+
+async function aPressThatCountsTwiceEndsNoOther() {
+  const server = makeServer();
+  const storage = makeStorage();
+  note(storage, numbered(5), { s: "" });
+  const page = await open(server, storage);
+  server.ends.set(NUMBER, DONE);
+  const action = makePressAction(RAW);
+  action.context.tap = "posting.approve";
+  page.sendAction(action);
+  await page.flush();
+  assert.equal(server.presses[0].tap, "posting.approve");
+  assert.equal(storage.data.has(`was.${numbered(5)}`), true);
+  assert.equal(page.words(), ASKING);
+}
+
+async function onlyWhatPassesByItselfStandsUnderTheMenu() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  await drawn(page);
+  const place = () => page.elements.get("notice").className;
+  server.lookStatus = 500;
+  page.sendAction({ name: "_again" });
+  await page.flush();
+  assert.equal(place(), "band under");
+  server.lookStatus = 401;
+  page.clickNotice();
+  await page.flush();
+  assert.equal(place(), "band over");
+  server.lookStatus = 200;
+  page.sendAction({ name: "_again" });
+  await page.flush();
+  page.sendAction({ name: "_again" });
+  page.timers.filter((timer) => timer.delay === 10000).at(-1).callback();
+  assert.equal(page.words(), "Still reading");
+  assert.equal(place(), "band under");
+}
+
 export async function runAll() {
   await leftWhileUnderWay();
   await reloadedBeforeTheAnswer();
@@ -612,9 +706,14 @@ export async function runAll() {
   await theNameIsKeptOnlyWhenTheButtonSaysSo();
   await anEndedSignInTakesTheNamesAndLeavesTheNotes();
   await aNoteIsKeptForSevenDays();
+  await anUnsureHarmlessPressSaysWhatToDoHere();
+  await okBesideOpenStaysOnThePage();
+  await aSecondPressThatWorkedEndsTheFirst();
+  await aPressThatCountsTwiceEndsNoOther();
+  await onlyWhatPassesByItselfStandsUnderTheMenu();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_was_test: all 33 checks passed");
+  console.log("club_js_was_test: all 38 checks passed");
 }
