@@ -149,11 +149,10 @@ static void pub_follow_withdraw_record(const ev_view *view, ev_out *out, const e
 void pub_follow_on_post_withdrawn(const ev_view *view, const ev_head *head, const editorial_post_withdrawn *event,
                                   ev_out *out) {
     const publications_book *book = pub_follow_read_publications(view);
-    uint32_t count;
     (void)head;
     if (book == NULL || event == NULL) return;
-    count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(book, event->post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(book, event->post_id, index + 1u)) {
         const publications_record *record = publications_at(book, index);
         if (record != NULL) pub_follow_withdraw_record(view, out, event, record);
     }

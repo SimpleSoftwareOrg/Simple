@@ -8,8 +8,8 @@ static bool is_of_post(const publications_record *record, const uint8_t post_id[
 
 const uint8_t *pub_follow_unclear_of(const pub_follow_state *follow, const publications_book *pubs, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                      bool is_change) {
-    uint32_t count = publications_count(pubs);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(pubs, post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(pubs, post_id, index + 1u)) {
         const publications_record *record = publications_at(pubs, index);
         if (!is_of_post(record, post_id) || !pub_follow_is_unclear(follow, record)) continue;
         if ((record->due_utc == 0) == is_change) return record->pub_id;

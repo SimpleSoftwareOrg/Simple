@@ -5,6 +5,11 @@
 #include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/editorial/schedule/src/schedule_internal.h"
 
+enum {
+    SCHEDULE_DAYS_SECONDS = 86400,
+    SCHEDULE_DAYS_EDGE_SECONDS = 172800
+};
+
 static bool same_id(const uint8_t left[EDITORIAL_ID_BYTES], const uint8_t right[EDITORIAL_ID_BYTES]) {
     return memcmp(left, right, EDITORIAL_ID_BYTES) == 0;
 }
@@ -12,6 +17,17 @@ static bool same_id(const uint8_t left[EDITORIAL_ID_BYTES], const uint8_t right[
 static bool day_in_span(const rules_state *room, const schedule_choice_span *span, int64_t due_utc) {
     int32_t day = rules_local_day(&room->zone, due_utc);
     return day >= span->first_day && day <= span->last_day;
+}
+
+static bool utc_day_may_be_in_span(const rules_state *room, const schedule_choice_span *span, int64_t due_utc) {
+    const int64_t lower = ((int64_t)span->first_day - 2) * SCHEDULE_DAYS_SECONDS;
+    const int64_t upper = ((int64_t)span->last_day + 3) * SCHEDULE_DAYS_SECONDS;
+    if (span->first_day == INT32_MIN || span->last_day == INT32_MAX ||
+        due_utc < INT64_MIN + SCHEDULE_DAYS_EDGE_SECONDS || due_utc > INT64_MAX - SCHEDULE_DAYS_EDGE_SECONDS) {
+        return day_in_span(room, span, due_utc);
+    }
+    if (due_utc < lower || due_utc >= upper) return false;
+    return day_in_span(room, span, due_utc);
 }
 
 static bool book_slot(rules_state *room, const uint8_t slot_id[EDITORIAL_ID_BYTES], uint8_t channel, int64_t due_utc) {
@@ -51,7 +67,7 @@ static bool book_posts(const schedule_choice_facts *facts, const posts_entry *ow
     uint32_t count = facts->posts->count > POSTS_CAP ? POSTS_CAP : facts->posts->count;
     for (uint32_t index = 0; index < count; index++) {
         const posts_entry *entry = &facts->posts->entries[index];
-        if (!post_counts(facts, entry, own) || !day_in_span(facts->room, span, entry->due_utc)) {
+        if (!utc_day_may_be_in_span(facts->room, span, entry->due_utc) || !post_counts(facts, entry, own)) {
             continue;
         }
         if (!book_post(facts->room, entry, own)) {
@@ -68,7 +84,7 @@ static bool book_sent(const schedule_choice_facts *facts, const posts_entry *own
         if (record == NULL || record->channel != own->channel || record->state == EDITORIAL_PUB_FAILED_STATE) {
             continue;
         }
-        if (day_in_span(facts->room, span, record->due_utc) &&
+        if (utc_day_may_be_in_span(facts->room, span, record->due_utc) &&
             !book_slot(facts->room, record->pub_id, record->channel, record->due_utc)) {
             return false;
         }
