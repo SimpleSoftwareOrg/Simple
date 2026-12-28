@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_internal.h"
+#include "lib/view/screendoc/table/screendoc_table.h"
 
 const char screendoc_catalog[] = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
 
@@ -105,6 +105,14 @@ static const screendoc_setting description_item_settings[] = {
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
 
+static const char *const pace_bar_tone[] = {"quiet", "accent", "success", "warning", "error"};
+static const screendoc_setting pace_bar_settings[] = {
+    {.name = "label", .kind = SCREENDOC_WRITTEN, .needed = true},
+    {.name = "value", .kind = SCREENDOC_SHARE},
+    {.name = "tone", .kind = SCREENDOC_CHOICE, .choices = pace_bar_tone, .choice_count = 5},
+    {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
+};
+
 const screendoc_kind screendoc_kinds[] = {
     {.name = "Text", .settings = text_settings, .setting_count = 5},
     {.name = "Image", .settings = image_settings, .setting_count = 5},
@@ -116,5 +124,6 @@ const screendoc_kind screendoc_kinds[] = {
     {.name = "Button", .settings = button_settings, .setting_count = 4},
     {.name = "Descriptions", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = descriptions_settings, .setting_count = 4},
     {.name = "DescriptionItem", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = description_item_settings, .setting_count = 3},
+    {.name = "PaceBar", .catalog = "io.github.simplesoftwareorg.jui.work.v1", .settings = pace_bar_settings, .setting_count = 4},
 };
-const uint32_t screendoc_kind_count = 10;
+const uint32_t screendoc_kind_count = 11;

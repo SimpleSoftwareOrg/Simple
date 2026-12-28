@@ -9,7 +9,8 @@
     "Divider": {"weight": 9},
     "Button": {"child": true, "action": true, "variant": ["default", "primary", "borderless"], "weight": 9},
     "Descriptions": {"title": true, "children": true, "columns": 9, "weight": 9},
-    "DescriptionItem": {"label": true, "child": true, "weight": 9}
+    "DescriptionItem": {"label": true, "child": true, "weight": 9},
+    "PaceBar": {"label": "written", "value": "share", "tone": ["quiet", "accent", "success", "warning", "error"], "weight": 9}
   },
   "needed": {"Image": ["description", "fit"], "Descriptions": ["title"]},
   "own": {

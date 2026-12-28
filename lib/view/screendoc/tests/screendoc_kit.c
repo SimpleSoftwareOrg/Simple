@@ -6,7 +6,7 @@ enum { KIT_TEXT_BYTES = 65536, KIT_TEXTS = 16 };
 
 enum {
     ALERT = 1, ALERT_STEP, WAITING, WAITING_PICTURE, WAITING_NOTE, WAITING_LOOK, WAITING_NEED, SHIFT, NIGHT, CHANNEL, CHANNEL_ON, CHANNEL_OFF,
-    CHANNEL_STOPPED, CHANNEL_STEP, CHANNEL_SWITCH, WEEK, WEEK_POST, WEEK_READY, WEEK_WAIT, WEEK_TROUBLE
+    CHANNEL_STOPPED, CHANNEL_STEP, CHANNEL_SWITCH, WEEK, WEEK_POST, WEEK_READY, WEEK_WAIT, WEEK_TROUBLE, PACE
 };
 
 static const rows_field kit_alert_columns[] = {
@@ -147,6 +147,15 @@ static const screendoc_press kit_presses[] = {
 static const char *const kit_links[] = {"staff", "keys"};
 const screendoc_rules screendoc_kit_rules = {.reads = kit_reads, .closed = kit_closed, .presses = kit_presses, .links = kit_links, .read_count = 6,
                                              .closed_count = 3, .press_count = 6, .link_count = 2, .moves = true};
+
+static const rows_field kit_pace_columns[] = {
+    {.name = "title", .shape = PACE, .key = 1, .kind = ROWS_COLUMN_WORDS},
+    {.name = "used", .shape = PACE, .key = 2, .kind = ROWS_COLUMN_SHARE, .rank = 1, .class = 1, .label = "Used"},
+    {.name = "open", .shape = PACE, .key = 3, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = 1, .label = "Open"},
+};
+static const rows_table kit_pace_table = {.columns = kit_pace_columns, .shape = PACE, .column_count = 3};
+static const screendoc_read kit_pace_reads[] = {{.name = "desk.pace", .table = &kit_pace_table, .says = "title"}};
+const screendoc_rules screendoc_kit_pace_rules = {.reads = kit_pace_reads, .read_count = 1, .moves = true};
 
 static char kit_texts[KIT_TEXTS][KIT_TEXT_BYTES];
 static uint32_t kit_turn;

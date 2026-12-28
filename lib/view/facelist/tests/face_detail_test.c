@@ -25,6 +25,12 @@ static const rows_field detail_small_fields[] = {
 };
 static const rows_table detail_small_table = {.columns = detail_small_fields, .shape = DETAIL_SHAPE, .column_count = 6};
 
+static const rows_field detail_share_fields[] = {
+    {.name = "subject", .shape = DETAIL_SHAPE, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Subject"},
+    {.name = "used", .shape = DETAIL_SHAPE, .key = 2, .kind = ROWS_COLUMN_SHARE, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Used"},
+};
+static const rows_table detail_share_table = {.columns = detail_share_fields, .shape = DETAIL_SHAPE, .column_count = 2};
+
 static const rows_field detail_rich_fields[] = {
     {.name = "id", .shape = DETAIL_SHAPE, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Id"},
     {.name = "heading", .shape = DETAIL_SHAPE, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_STAFF, .label = "Heading"},
@@ -197,6 +203,14 @@ static void t_face_detail_twelve_and_thirteen_facts(ctest_t *test) {
     CHECK_EQ_U64(test, plan.dropped, 1);
 }
 
+static void t_face_detail_a_share_is_no_fact(ctest_t *test) {
+    face_detail_plan plan;
+    face_detail_ask ask = detail_base_ask(&detail_share_table, "desk.share");
+    CHECK_EQ_U64(test, face_detail_planned(&ask, &plan), FACE_LIST_MADE);
+    CHECK_EQ_U64(test, plan.count, 1);
+    CHECK_EQ_STR(test, plan.facts[0]->name, "subject");
+}
+
 static void t_face_detail_three_and_four_lists(ctest_t *test) {
     static const face_detail_list specs[4] = {
         {.name = "list_one", .title = {.ptr = "One", .len = 3}},
@@ -281,6 +295,7 @@ static void t_face_detail_removed_thing_draws_sentence(ctest_t *test) {
 }
 
 CTEST_SUITE("face_detail",
+            {"a_share_is_no_fact", t_face_detail_a_share_is_no_fact},
             {"two_facts_literal", t_face_detail_two_facts_literal},
             {"headline_nine_facts_and_list", t_face_detail_headline_nine_facts_and_list},
             {"twelve_and_thirteen_facts", t_face_detail_twelve_and_thirteen_facts},

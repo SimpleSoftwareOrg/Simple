@@ -26,7 +26,9 @@ enum {
     ROWS_KEYS_WORDS = 4,
     ROWS_KEYS_PER_WORD = 64,
     ROWS_PAGE_PLACES = 65,
-    ROWS_PAGE_REST_BYTES = 4
+    ROWS_PAGE_REST_BYTES = 4,
+    ROWS_SHARE_BASE = 10,
+    ROWS_SHARE_PLACES = 3
 };
 
 struct rows_page {

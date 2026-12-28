@@ -16,12 +16,15 @@ typedef enum {
     SCREENPARTS_CHILDREN,
     SCREENPARTS_PRESS,
     SCREENPARTS_NUMBER,
-    SCREENPARTS_FLAG
+    SCREENPARTS_FLAG,
+    SCREENPARTS_SHARE,
+    SCREENPARTS_WRITTEN
 } screenparts_kind;
 
 typedef struct screenparts_job {
     const json_value_t *basic;
     const json_value_t *extra;
+    const json_value_t *work;
     const json_value_t *selection;
     core_buf_t *source;
     core_buf_t *fault;
@@ -32,6 +35,7 @@ typedef struct screenparts_part {
     const json_value_t *chosen;
     const json_value_t *schema;
     const json_value_t *catalog;
+    const json_value_t *defs;
 } screenparts_part;
 
 typedef struct screenparts_setting {

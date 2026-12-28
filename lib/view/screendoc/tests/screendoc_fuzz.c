@@ -7,7 +7,7 @@
 #include "lib/view/screendoc/week_json.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { FUZZ_BYTES = 65536, FUZZ_EDIT_BYTES = 3, FUZZ_EDITS_MAX = 4, FUZZ_DOCUMENTS = 4, FUZZ_RAW = 255 };
+enum { FUZZ_BYTES = 65536, FUZZ_EDIT_BYTES = 3, FUZZ_EDITS_MAX = 4, FUZZ_DOCUMENTS = 5, FUZZ_RAW = 255 };
 
 static const char *const fuzz_words[] = {
     "null", "[]", "{}", "\"\"", "0", "-1", "1", "40", "true", "\"root\"", "\"_x\"", "\"/alerts/rows\"", "\"/alerts/none\"", "\"/alerts/may\"",
@@ -21,13 +21,24 @@ static const char *const fuzz_words[] = {
     "\"a\\u200db\"", "\"\\ud83d\\udc69\\u200d\\ud83d\\udcbb\"", "\"a\\n\\n\\n\\nb\"", "\"Text\"", "\"juiVerbatim\"", "\"Card\"", "\"Column\"", "\"Divider\"",
         "\"Button\"", "\"Image\"",
     "\"caption\"", "\"contain\"", "\"center\"", "\"home\"", "\"screens.open\"", "\"desk.approve\"", "\"desk.alerts\"", "\"cases.list\"",
-    "{\"event\":{\"name\":\"screens.open\",\"context\":{\"screen\":\"week\"}}}"};
+    "{\"event\":{\"name\":\"screens.open\",\"context\":{\"screen\":\"week\"}}}",
+    "\"PaceBar\"", "\"io.github.simplesoftwareorg.jui.work.v1\"", "{\"@path\":\"used\"}", "{\"@path\":\"/pace/rows\"}",
+    "{\"path\":\"/pace/rows\",\"componentId\":\"line\"}", "\"accent\""};
 
 static const char fuzz_data[] =
     "{\"alerts\":{\"rows\":[{\"what\":\"Late\",\"why\":\"No\",\"steps\":[{\"words\":\"Do\",\"step\":1}]},{\"what\":\"Gap\",\"steps\":[]}],\"none\":[],"
     "\"may\":[{}]},\"waiting\":{\"rows\":[{\"title\":\"One\",\"look\":[{\"words\":\"Look\"}]}],\"none\":[],\"may\":[{}]},"
     "\"nights\":{\"rows\":[{\"title\":\"N\",\"posts\":[{\"ready\":[{\"text\":\"x\"}]}]}],\"none\":[{\"text\":\"Free\"}],\"may\":[]},"
     "\"channels\":{\"rows\":[{\"channel_name\":\"A\",\"switch\":[{\"words\":\"Off\",\"enabled\":true}]}]}}";
+
+static const char fuzz_pace[] =
+    "{\"surfaceId\":\"today\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":"
+    "{\"extensions\":{\"simple_screen\":{\"title\":\"Pace\",\"icon\":\"home\",\"sources\":{\"pace\":{\"read\":\"desk.pace\"}}}}},"
+    "\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/pace/rows\",\"componentId\":\"line\"}},"
+    "{\"id\":\"line\",\"component\":\"Column\",\"children\":[\"name\",\"bar\"]},"
+    "{\"id\":\"name\",\"component\":\"Text\",\"text\":{\"@path\":\"title\"},\"juiVerbatim\":true},"
+    "{\"id\":\"bar\",\"component\":\"PaceBar\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.work.v1\",\"label\":\"\","
+    "\"value\":{\"@path\":\"used\"},\"tone\":\"accent\"}]}";
 
 static char fuzz_text[2][FUZZ_BYTES];
 
@@ -38,8 +49,9 @@ static void screendoc_fuzz_require(bool holds) {
 }
 
 static const char *screendoc_fuzz_document(uint8_t which) {
-    static const unsigned char *const documents[] = {today_json, week_json, channels_json, mynights_json};
-    return (const char *)documents[which % FUZZ_DOCUMENTS];
+    static const char *const documents[] = {(const char *)today_json, (const char *)week_json, (const char *)channels_json,
+                                            (const char *)mynights_json, fuzz_pace};
+    return documents[which % FUZZ_DOCUMENTS];
 }
 
 static size_t fuzz_value_end(const char *text, size_t start) {
@@ -101,8 +113,10 @@ static void screendoc_fuzz_counts(void) {
 }
 
 static bool fuzz_judge(const char *document, uint8_t which) {
-    static const char *const screens[] = {"today", "week", "channels", "mynights"};
-    const char *said = screendoc_kit_reasons(document, screens[which % FUZZ_DOCUMENTS]);
+    static const char *const screens[] = {"today", "week", "channels", "mynights", "today"};
+    bool paced = which % FUZZ_DOCUMENTS == FUZZ_DOCUMENTS - 1;
+    const screendoc_rules *rules = paced ? &screendoc_kit_pace_rules : &screendoc_kit_rules;
+    const char *said = screendoc_kit_judged(rules, document, screens[which % FUZZ_DOCUMENTS]);
     screendoc_fuzz_require(!screendoc_kit_broke(said));
     if (*said != '\0') return false;
     screendoc_fuzz_counts();

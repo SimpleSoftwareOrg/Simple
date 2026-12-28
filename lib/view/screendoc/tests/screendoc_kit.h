@@ -9,6 +9,7 @@ typedef struct screendoc_kit_edit {
 } screendoc_kit_edit;
 
 extern const screendoc_rules screendoc_kit_rules;
+extern const screendoc_rules screendoc_kit_pace_rules;
 
 const char *screendoc_kit_edited(const char *document, screendoc_kit_edit edit);
 const char *screendoc_kit_joined(const char *first, const char *second, const char *third);

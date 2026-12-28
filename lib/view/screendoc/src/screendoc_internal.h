@@ -2,45 +2,10 @@
 #define LIB_VIEW_SCREENDOC_SRC_SCREENDOC_INTERNAL_H
 
 #include "lib/view/screendoc/screendoc.h"
+#include "lib/view/screendoc/table/screendoc_table.h"
 
-typedef enum {
-    SCREENDOC_WORDS = 1,
-    SCREENDOC_PICTURE = 2,
-    SCREENDOC_ICON = 3,
-    SCREENDOC_CHOICE = 4,
-    SCREENDOC_CHILD = 5,
-    SCREENDOC_CHILDREN = 6,
-    SCREENDOC_PRESS = 7,
-    SCREENDOC_NUMBER = 8,
-    SCREENDOC_FLAG = 9
-} screendoc_setting_kind;
-
-typedef struct screendoc_setting {
-    const char *name;
-    const char *const *choices;
-    uint8_t choice_count;
-    uint8_t kind;
-    bool needed;
-    uint8_t least;
-    uint8_t most;
-    uint8_t reserved[3];
-} screendoc_setting;
-
-typedef struct screendoc_kind {
-    const char *name;
-    const char *catalog;
-    const screendoc_setting *settings;
-    uint32_t setting_count;
-    uint8_t reserved[4];
-} screendoc_kind;
-
-extern const char screendoc_catalog[];
-extern const screendoc_kind screendoc_kinds[];
-extern const uint32_t screendoc_kind_count;
-extern const char *const screendoc_icons[];
 extern const screendoc_press screendoc_moves[];
 extern const uint32_t screendoc_move_count;
-extern const uint32_t screendoc_icon_count;
 
 typedef struct screendoc_judge {
     screendoc *doc;
@@ -137,6 +102,8 @@ screendoc_column screendoc_column_named(const screendoc_spot *spot, core_str_t p
 void screendoc_verbatim(const screendoc_spot *spot);
 void screendoc_words(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_picture(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_share(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_written(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_press_busy(const screendoc_spot *spot);
 void screendoc_checks_judge(const screendoc_spot *spot, const json_value_t *given);

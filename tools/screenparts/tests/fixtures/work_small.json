@@ -1,0 +1,22 @@
+{
+  "catalogId": "example.work",
+  "components": {
+    "Bar": {
+      "properties": {
+        "label": {"$ref": "common_types.json#/$defs/DynamicString"},
+        "value": {"$ref": "common_types.json#/$defs/DynamicNumber"},
+        "size": {"type": "integer"},
+        "picture": {"$ref": "common_types.json#/$defs/DynamicString", "x-a2ui-url-context": "media"},
+        "tone": {"$ref": "#/$defs/Tone"},
+        "weight": {"$ref": "#/$defs/Weight"}
+      },
+      "required": ["component", "label"]
+    },
+    "Twice": {"properties": {}}
+  },
+  "$defs": {
+    "Weight": {"type": "number"},
+    "Tone": {"anyOf": [{"$ref": "#/$defs/ToneWord"}, {"$ref": "common_types.json#/$defs/DataBinding"}]},
+    "ToneWord": {"type": "string", "enum": ["calm", "loud"]}
+  }
+}

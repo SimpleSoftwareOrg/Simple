@@ -114,6 +114,7 @@ static void t_the_kind_of_a_column_chooses_the_words(ctest_t *test) {
     CHECK(test, words_are(face_words_told(words, ROWS_COLUMN_MOMENT, words_at(WORDS_TODAY, 22)), "Fri 25 Dec, 22:00"));
     CHECK(test, words_none(face_words_told(words, ROWS_COLUMN_WORDS, 1200)));
     CHECK(test, words_none(face_words_told(words, ROWS_COLUMN_LINK, 1200)));
+    CHECK(test, words_none(face_words_told(words, ROWS_COLUMN_SHARE, 500)));
     CHECK(test, words_none(face_words_told(NULL, ROWS_COLUMN_MONEY, 1200)));
 }
 

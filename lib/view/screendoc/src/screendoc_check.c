@@ -32,6 +32,15 @@ static void check_words(screendoc_judge *judge) {
     }
 }
 
+static void check_bars(screendoc_judge *judge) {
+    uint32_t bars = 0;
+    for (uint32_t index = 0; index < judge->doc->part_count; index++) {
+        if (screendoc_is(judge->doc->parts[index].value, "PaceBar")) bars++;
+    }
+    if (bars <= SCREENDOC_BARS_MAX) return;
+    screendoc_say(judge, screendoc_at("components"), "holds more than 12 PaceBar. Take bars out, or make a second screen.");
+}
+
 static void check_weight(screendoc_judge *judge) {
     screenweight weight = {0};
     bool good = true;
@@ -51,6 +60,7 @@ bool screendoc_check(screendoc *doc, const screendoc_input *input, core_buf_t *r
     if (json_type(root) != JSON_OBJECT) return false;
     screendoc_parts(&judge, screendoc_get(root, "components"));
     check_words(&judge);
+    check_bars(&judge);
     check_weight(&judge);
     return judge.reason_count == 0;
 }

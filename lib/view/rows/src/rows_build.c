@@ -156,6 +156,35 @@ void rows_cents_data(rows *builder, uint8_t key, int64_t cents) {
     rows_number_data(builder, ROWS_TAG_DATA_CENTS, key, (uint64_t)cents);
 }
 
+static uint64_t rows_share_digit(uint64_t *rest, uint64_t whole) {
+    uint64_t sum = 0;
+    uint64_t digit = 0;
+    for (uint32_t turn = 0; turn < ROWS_SHARE_BASE; turn++) {
+        if (sum >= whole - *rest) {
+            sum -= whole - *rest;
+            digit++;
+        } else {
+            sum += *rest;
+        }
+    }
+    *rest = sum;
+    return digit;
+}
+
+static uint64_t rows_share_of(uint64_t part, uint64_t whole) {
+    uint64_t rest = part;
+    uint64_t share = 0;
+    if (part >= whole) return ROWS_SHARE_WHOLE;
+    if (part == 0) return 0;
+    for (uint32_t place = 0; place < ROWS_SHARE_PLACES; place++) share = share * ROWS_SHARE_BASE + rows_share_digit(&rest, whole);
+    return share > 0 ? share : 1;
+}
+
+void rows_share(rows *builder, uint8_t key, uint64_t part, uint64_t whole) {
+    if (whole == 0) return;
+    rows_unsigned_data(builder, key, rows_share_of(part, whole));
+}
+
 static void rows_number(rows *builder, uint8_t tag, uint8_t key, uint64_t value) {
     char digits[ROWS_NUMBER_TEXT_BYTES];
     rows_cell cell = {.head = {tag, key}, .head_bytes = ROWS_NUMBER_BYTES, .copy = ROWS_COPY_NUMBER};

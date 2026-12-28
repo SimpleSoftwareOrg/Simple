@@ -17,5 +17,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (screendoc_kit_broke(said)) abort();
     said = screendoc_kit_button(&screendoc_kit_address_rules, address_fuzz_text);
     if (screendoc_kit_broke(said)) abort();
+    said = screendoc_kit_bar(&screendoc_kit_pace_rules, address_fuzz_text);
+    if (screendoc_kit_broke(said)) abort();
     return 0;
 }

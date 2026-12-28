@@ -105,6 +105,8 @@ void screendoc_setting_judge(const screendoc_spot *spot, const screendoc_setting
         [SCREENDOC_CHILDREN] = setting_children,
         [SCREENDOC_PRESS] = screendoc_press_judge,
         [SCREENDOC_FLAG] = setting_flag,
+        [SCREENDOC_SHARE] = screendoc_share,
+        [SCREENDOC_WRITTEN] = screendoc_written,
     };
     if (setting->kind == SCREENDOC_CHOICE) {
         setting_choice(spot, setting, given);

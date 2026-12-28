@@ -31,6 +31,7 @@ enum {
     ROWS_SHAPE_REST = 65535,
     ROWS_LOOK_BIT = 62,
     ROWS_LOOK_MARK = 3,
+    ROWS_SHARE_WHOLE = 1000,
     ROWS_PAGE_ROWS = 40,
     ROWS_BOUND_WORDS = 2,
     ROWS_BOUND_COLUMNS = 128,
@@ -50,7 +51,8 @@ typedef enum {
     ROWS_COLUMN_MOMENT = 8,
     ROWS_COLUMN_CLOCK = 9,
     ROWS_COLUMN_STATE = 10,
-    ROWS_COLUMN_LINK = 11
+    ROWS_COLUMN_LINK = 11,
+    ROWS_COLUMN_SHARE = 12
 } rows_column_kind;
 
 typedef enum {
@@ -233,6 +235,7 @@ void rows_text_data(rows *builder, uint8_t key, core_str_t text);
 void rows_unsigned_data(rows *builder, uint8_t key, uint64_t value);
 void rows_signed_data(rows *builder, uint8_t key, int64_t value);
 void rows_cents_data(rows *builder, uint8_t key, int64_t cents);
+void rows_share(rows *builder, uint8_t key, uint64_t part, uint64_t whole);
 void rows_rest(rows *builder, uint16_t shape, uint64_t count);
 bool rows_collect(const rows_reply *reply, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 

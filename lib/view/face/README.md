@@ -15,6 +15,8 @@ as `told` in `rows_words`, so that no view writes its own.
 | `face_words_clock` | minutes after local midnight | `22:00` |
 | `face_words_moment` | seconds since 1970 in UTC | `Sat 26 Dec, 22:00` in local time, summer time as in `lib/fmt/eutime` |
 
+A share (`ROWS_COLUMN_SHARE`) has no words: `face_words_told` answers none, because a bar draws it and `rows` writes its number.
+
 - The minus is the real minus sign (U+2212), not a hyphen. The words of a day come from `lib/view/words`.
 - Nothing is written relative to now ("tomorrow"): a page would change by itself and a press would find another state than the one shown.
 - `face_words` holds `today` (a day number), the club's offset without summer time and the bytes of the answer. An answer is good until the next call.

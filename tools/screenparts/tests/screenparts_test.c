@@ -2,6 +2,7 @@
 #include "tools/screenparts/basic_small.h"
 #include "tools/screenparts/screenparts.h"
 #include "tools/screenparts/table_small.h"
+#include "tools/screenparts/work_small.h"
 
 enum { SCREENPARTS_ARENA_BYTES = 262144, SCREENPARTS_TEXT_BYTES = 8192 };
 
@@ -19,6 +20,7 @@ static const char *screenparts_from(const char *basic, const char *selection) {
     screenparts_input input = {
         .basic = core_str_from_cstr(basic),
         .extra = core_str_from_cstr((const char *)table_small),
+        .work = core_str_from_cstr((const char *)work_small),
         .selection = core_str_from_cstr(selection),
         .arena = &arena,
     };
@@ -34,7 +36,7 @@ static void t_the_table_holds_what_was_chosen_with_the_schema_s_types(ctest_t *t
         "{\"parts\":{\"Label\":{\"words\":true,\"look\":[\"large\",\"small\"],\"weight\":9},\"Press\":{\"child\":true,\"action\":true},"
         "\"FactList\":{\"children\":true,\"columns\":4}},\"needed\":{\"Label\":[\"look\"]},\"icons\":[\"moon\"]}");
     CHECK_EQ_STR(test, source,
-                 "#include \"lib/view/screendoc/src/screendoc_internal.h\"\n\n"
+                 "#include \"lib/view/screendoc/table/screendoc_table.h\"\n\n"
                  "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
                  "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
                  "static const char *const label_look[] = {\"large\", \"small\"};\n"
@@ -58,7 +60,7 @@ static void t_the_table_holds_what_was_chosen_with_the_schema_s_types(ctest_t *t
 static void t_a_choice_the_schemas_do_not_carry_stops_the_tool(ctest_t *test) {
     static const char *const cases[][2] = {
         {"{\"parts\":{\"Lable\":{}},\"icons\":[\"moon\"]}", "Lable: no schema has this part\n"},
-        {"{\"parts\":{\"Photo\":{\"url\":true}},\"icons\":[\"moon\"]}", "Photo: both schemas have this part\n"},
+        {"{\"parts\":{\"Photo\":{\"url\":true}},\"icons\":[\"moon\"]}", "Photo: more than one schema has this part\n"},
         {"{\"parts\":{\"Label\":7},\"icons\":[\"moon\"]}", "Label: the selection is no object\n"},
         {"{\"parts\":{\"Label\":{\"word\":true}},\"icons\":[\"moon\"]}", "Label.word: the schema has no such setting\n"},
         {"{\"parts\":{\"Label\":{\"words\":false}},\"icons\":[\"moon\"]}", "Label.words: is chosen with true\n"},
@@ -96,12 +98,52 @@ static void t_an_own_setting_that_does_not_fit_stops_the_tool(ctest_t *test) {
     for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) CHECK_EQ_STR(test, screenparts_of(cases[index][0]), cases[index][1]);
 }
 
+static void t_a_third_catalog_gives_written_words_shares_and_named_words(ctest_t *test) {
+    const char *source = screenparts_of(
+        "{\"parts\":{\"Bar\":{\"label\":\"written\",\"value\":\"share\",\"tone\":[\"calm\"],\"weight\":9}},\"icons\":[\"moon\"]}");
+    CHECK_EQ_STR(test, source,
+                 "#include \"lib/view/screendoc/table/screendoc_table.h\"\n\n"
+                 "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
+                 "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
+                 "static const char *const bar_tone[] = {\"calm\"};\n"
+                 "static const screendoc_setting bar_settings[] = {\n"
+                 "    {.name = \"label\", .kind = SCREENDOC_WRITTEN, .needed = true},\n"
+                 "    {.name = \"value\", .kind = SCREENDOC_SHARE},\n"
+                 "    {.name = \"tone\", .kind = SCREENDOC_CHOICE, .choices = bar_tone, .choice_count = 1},\n"
+                 "    {.name = \"weight\", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},\n};\n\n"
+                 "const screendoc_kind screendoc_kinds[] = {\n"
+                 "    {.name = \"Bar\", .catalog = \"example.work\", .settings = bar_settings, .setting_count = 4},\n"
+                 "};\nconst uint32_t screendoc_kind_count = 1;\n");
+}
+
+static void t_written_and_share_need_their_type_in_the_schema(ctest_t *test) {
+    static const char *const why = ": \"written\" needs a text in the schema, \"share\" a number from the data\n";
+    static const char *const cases[][2] = {
+        {"{\"parts\":{\"Bar\":{\"label\":\"written\",\"value\":\"written\"}},\"icons\":[\"moon\"]}", "Bar.value"},
+        {"{\"parts\":{\"Bar\":{\"label\":\"share\"}},\"icons\":[\"moon\"]}", "Bar.label"},
+        {"{\"parts\":{\"Bar\":{\"label\":\"written\",\"size\":\"share\"}},\"icons\":[\"moon\"]}", "Bar.size"},
+        {"{\"parts\":{\"Bar\":{\"label\":\"words\"}},\"icons\":[\"moon\"]}", "Bar.label"},
+        {"{\"parts\":{\"Bar\":{\"label\":\"written\",\"picture\":\"written\"}},\"icons\":[\"moon\"]}", "Bar.picture"},
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof *cases; index++) {
+        char said[128];
+        core_buf_t text;
+        CHECK(test, core_buf_init(&text, said, sizeof said));
+        core_buf_put_str(&text, core_str_from_cstr(cases[index][1]));
+        core_buf_put_str(&text, core_str_from_cstr(why));
+        CHECK_EQ_STR(test, screenparts_of(cases[index][0]), core_buf_cstr(&text));
+    }
+    CHECK_EQ_STR(test, screenparts_of("{\"parts\":{\"Label\":{},\"Twice\":{}},\"icons\":[\"moon\"]}"),
+                 "Label.words: is needed, but the selection leaves it out\n");
+    CHECK_EQ_STR(test, screenparts_of("{\"parts\":{\"Twice\":{}},\"icons\":[\"moon\"]}"), "Twice: more than one schema has this part\n");
+}
+
 static void t_the_renderer_s_own_settings_stand_beside_the_schema_s(ctest_t *test) {
     const char *source = screenparts_of(
         "{\"parts\":{\"Label\":{\"words\":true,\"tone\":[\"calm\"],\"strong\":true}},\"own\":{\"Label\":{\"tone\":{\"enum\":[\"calm\",\"loud\"]},"
         "\"strong\":{\"type\":\"boolean\"}}},\"icons\":[\"moon\"]}");
     CHECK_EQ_STR(test, source,
-                 "#include \"lib/view/screendoc/src/screendoc_internal.h\"\n\n"
+                 "#include \"lib/view/screendoc/table/screendoc_table.h\"\n\n"
                  "const char screendoc_catalog[] = \"https://example.invalid/basic.json\";\n\n"
                  "const char *const screendoc_icons[] = {\n    \"moon\",\n};\nconst uint32_t screendoc_icon_count = 1;\n\n"
                  "static const char *const label_tone[] = {\"calm\"};\n"
@@ -115,6 +157,8 @@ static void t_the_renderer_s_own_settings_stand_beside_the_schema_s(ctest_t *tes
 }
 
 CTEST_SUITE("screenparts",
+            {"a_third_catalog_gives_written_words_shares_and_named_words", t_a_third_catalog_gives_written_words_shares_and_named_words},
+            {"written_and_share_need_their_type_in_the_schema", t_written_and_share_need_their_type_in_the_schema},
             {"the_renderer_s_own_settings_stand_beside_the_schema_s", t_the_renderer_s_own_settings_stand_beside_the_schema_s},
             {"the_table_holds_what_was_chosen_with_the_schema_s_types", t_the_table_holds_what_was_chosen_with_the_schema_s_types},
             {"an_own_setting_that_does_not_fit_stops_the_tool", t_an_own_setting_that_does_not_fit_stops_the_tool},

@@ -89,6 +89,7 @@ c_test(name = "rows_look_test", srcs = ["tests/rows_look_test.c"], deps = [":row
 
 c_test(name = "rows_kinds_test", srcs = ["tests/rows_kinds_test.c"], deps = [":rows"])
 
+c_test(name = "rows_share_test", srcs = ["tests/rows_share_test.c"], deps = [":rows"])
 c_test(name = "rows_data_test", srcs = ["tests/rows_data_test.c"], deps = [":rows"])
 
 c_test(name = "rows_rest_test", srcs = ["tests/rows_rest_test.c"], deps = [":rows"])

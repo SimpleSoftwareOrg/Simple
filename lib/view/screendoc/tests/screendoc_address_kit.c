@@ -52,3 +52,10 @@ const char *screendoc_kit_shown(const screendoc_rules *rules, const char *column
     const char *parts = screendoc_kit_joined(head, column, "\"},\"juiVerbatim\":true}");
     return screendoc_kit_judged(rules, screendoc_kit_small("\"plan\":{\"read\":\"desk.plan\"}", parts), "today");
 }
+
+const char *screendoc_kit_bar(const screendoc_rules *rules, const char *settings) {
+    const char *head = "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/pace/rows\",\"componentId\":\"bar\"}},"
+                       "{\"id\":\"bar\",\"component\":\"PaceBar\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.work.v1\",";
+    const char *parts = screendoc_kit_joined(head, settings, "}");
+    return screendoc_kit_judged(rules, screendoc_kit_small("\"pace\":{\"read\":\"desk.pace\"}", parts), "today");
+}

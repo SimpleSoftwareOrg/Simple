@@ -233,6 +233,15 @@ static const rows_list week_lists[] = {{.name = "posts", .shape = WEEK_POST, .pa
 | `ROWS_COLUMN_CLOCK` 9 | minutes after local midnight, 0 to 1439; any other value is the mark `broken` |
 | `ROWS_COLUMN_STATE` 10 | the short word of a state, kept letter by letter as an identity is |
 | `ROWS_COLUMN_LINK` 11 | `<thing>:<id>`; the thing is a name as of a column, the id 1 to 64 plain bytes without `/`; anything else is the mark `broken`. With `led` in `rows_words` the JSON holds what the caller answers, an address; no answer is the mark |
+| `ROWS_COLUMN_SHARE` 12 | a part of a whole in thousandths, 0 to 1,000; written only by `rows_share`, a plain number in the JSON |
+
+**A share.** `rows_share(builder, key, part, whole)` is its one writer. A `whole` of 0 writes nothing: the share is not known, which is not 0.
+A `part` above the whole gives 1,000. Otherwise the thousandths are cut off, but a part above 0 never gives 0 and a part below the whole never
+gives 1,000. It is a data cell (below), so no text reply holds it, and no tool's answer in words. Words of pages (`lib/view/face`) say nothing
+for it and lists and detail pages (`lib/view/facelist`) do not show it. The column takes an unsigned number up to 1,000 and no other cell.
+It is never the target of `words_of`, and `told` is never asked about it.
+
+**A share has the class of the figures it is worked out from** (a share of pay is `ROWS_CLASS_PAY`), because the figure can be worked out from it.
 
 Kinds 5 to 9 take number cells, 10 and 11 text cells; another cell fails the write. A number above 9,007,199,254,740,991 on either side of zero is
 the mark. **Words for numbers:** when the caller sets `told` in `rows_words`, it gets kind and value of every cell of kinds 5 to 9 and answers with the
@@ -242,7 +251,7 @@ words a person reads; the JSON then holds these. No words, or words that are not
 
 **Label, rank, class.** A column says what it is called (`label`, 1 to 40 bytes on one line), where it is shown (`rank`: 1 always, 2 from a wide
 window on, 3 only on the page of the thing) and who may see it (`class`: 1 open, 2 staff, 3 pay, 4 money, 5 guest, 6 contact, 7 special, 8 account,
-9 signin). `account` is account numbers and nothing else; `signin` is a sign-in address. The three are told together or not at all, and kinds 5 to 11
+9 signin). `account` is account numbers and nothing else; `signin` is a sign-in address. The three are told together or not at all, and kinds 5 to 12
 must tell them: otherwise the table is not sound. `rows_table_told` says whether every column of a table does. Nothing here hides a column by its
 class; that is the caller's work. A column of kind `WORDS` may set `words_of` to the key of another column in the same shape whose words for people
 it carries; `0` means none. `rows_table_sound` refuses a non-zero `words_of` unless the target is another column of the same shape of kind `NUMBER`
@@ -378,6 +387,7 @@ Lines are the view's functions, from signature to closing brace; fixtures, oracl
 | `rows_table_test.c` | the profit and loss table of today's `closetool` test, both columns and one, a figure wider than its field |
 | `rows_budget_test.c` | two crowded nights cut at the budget page by page, equal to today's algorithm written with `core_buf_t` on 192,452 bytes of text |
 | `rows_collect_test.c` | the reply's bytes with and without data cells in the fill are equal; the data cells' wire form; no width; refused by `rows_render`; capacity, the 65,488-byte end, no flat form |
+| `rows_share_test.c` | shares of small and the largest numbers, both ends, a whole of 0, other cells under a share, no share in a text reply, no words column for it |
 | `rows_columns_test.c` | which tables are sound: names, keys, kinds, label, rank and class, one place for each shape, three levels, no circle |
 | `rows_words_of_test.c` | `words_of` pairs: valid targets, zero everywhere, each refusal reason alone, inner lists and separate shapes |
 | `rows_kinds_test.c` | kinds 5 to 11 there and back, negative cents, the bytes of signed and money cells, never in a text reply; a cell of the wrong form; the largest number; minutes of a clock; links; the caller's words for a number |

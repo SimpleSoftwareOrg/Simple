@@ -48,6 +48,12 @@ static const rows_field face_list_catalog_fields[] = {
 };
 static const rows_table face_list_catalog_table = {.columns = face_list_catalog_fields, .shape = TEST_SHAPE, .column_count = 12};
 
+static const rows_field face_list_share_fields[] = {
+    {.name = "subject", .shape = TEST_SHAPE, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Subject"},
+    {.name = "used", .shape = TEST_SHAPE, .key = 2, .kind = ROWS_COLUMN_SHARE, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Used"},
+};
+static const rows_table face_list_share_table = {.columns = face_list_share_fields, .shape = TEST_SHAPE, .column_count = 2};
+
 static face_list_ask face_list_base_ask(const rows_table *table, uint32_t room) {
     return (face_list_ask){
         .table = table,
@@ -215,6 +221,17 @@ static void t_face_list_classes_left_out_and_all_out(ctest_t *test) {
     CHECK_EQ_U64(test, face_list_planned(&ask, &plan), FACE_LIST_NO_COLUMN);
     ask.room = 358;
     CHECK_EQ_U64(test, face_list_planned(&ask, &plan), FACE_LIST_NO_COLUMN);
+}
+
+static void t_face_list_a_share_is_no_column_of_a_list(ctest_t *test) {
+    face_list_ask ask = face_list_base_ask(&face_list_share_table, 1500);
+    face_list_plan plan;
+    CHECK_EQ_U64(test, face_list_planned(&ask, &plan), FACE_LIST_MADE);
+    CHECK_EQ_U64(test, plan.count, 1);
+    CHECK_EQ_STR(test, plan.columns[0].field->name, "subject");
+    ask.room = 200;
+    CHECK_EQ_U64(test, face_list_planned(&ask, &plan), FACE_LIST_MADE);
+    CHECK_EQ_U64(test, plan.count, 1);
 }
 
 static void t_face_list_state_order_and_two_states(ctest_t *test) {
@@ -421,6 +438,7 @@ static void t_face_list_plan_says_the_truth(ctest_t *test) {
 }
 
 CTEST_SUITE("face_list_plan",
+            {"a_share_is_no_column_of_a_list", t_face_list_a_share_is_no_column_of_a_list},
             {"notices_at_key_rooms", t_face_list_notices_at_key_rooms},
             {"articles_at_key_rooms", t_face_list_articles_at_key_rooms},
             {"catalog_at_key_rooms", t_face_list_catalog_at_key_rooms},

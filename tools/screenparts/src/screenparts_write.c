@@ -11,7 +11,8 @@ bool screenparts_write(const screenparts_input *input, core_buf_t *source, core_
     screenparts_job job = {.source = source, .fault = fault};
     job.basic = write_read(&job, input->arena, input->basic, "basic schema");
     job.extra = write_read(&job, input->arena, input->extra, "extra schema");
+    job.work = write_read(&job, input->arena, input->work, "work schema");
     job.selection = write_read(&job, input->arena, input->selection, "selection");
-    if (job.basic == NULL || job.extra == NULL || job.selection == NULL) return false;
+    if (job.basic == NULL || job.extra == NULL || job.work == NULL || job.selection == NULL) return false;
     return screenparts_icons_known(&job) && screenparts_print(&job);
 }

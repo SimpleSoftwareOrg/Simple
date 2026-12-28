@@ -23,6 +23,7 @@ bool rows_kind_takes(uint8_t kind, const rows_item *item) {
     if (kind <= ROWS_COLUMN_PICTURE) return true;
     if (kind == ROWS_COLUMN_SWITCH) return number;
     if (kind == ROWS_COLUMN_MONEY) return cents;
+    if (kind == ROWS_COLUMN_SHARE) return number && rows_item_number_tag(item) == ROWS_TAG_UNSIGNED && item->value <= ROWS_SHARE_WHOLE;
     return kind >= ROWS_COLUMN_STATE ? !number : number && !cents;
 }
 

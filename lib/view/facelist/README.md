@@ -34,7 +34,7 @@ is the last child of `head`. There is no `row_in` in wide form. Phone form stays
 | Rule | Phone (`room < 600`) | Wide (`room >= 600`) |
 |---|---|---|
 | Ranks | rank 1 only | ranks 1 and 2, table order |
-| Excluded | kinds above, rank 3, classes in `classes_left_out` (same bits as `rows_bound`) | same |
+| Excluded | kinds above, shares (in no list), rank 3, classes in `classes_left_out` (same bits as `rows_bound`) | same |
 | Capacity | top line: first 2 non-state; below: up to 2 lines, state first then others | at most 6 columns (`FACE_LIST_COLUMNS_MAX`) |
 | Dropping | overflow counted in `dropped` | while count > 6 or any kept column gets less than its least width by the rule above, drop last rank 2, then last rank 1; first stays |
 | Pairs (`words_of`) | value wins at rank 1, else words at rank 1 | same for rank 1; at rank 2 value wins when words are also rank 2; both share a class so never half left out |
@@ -87,7 +87,7 @@ Writes the A2UI v1.0 detail document for one thing (one row with `"rows":1` and 
 Pure: no clock, no files, no state of its own, and no `room` in the ask, so the same bytes stand at every width.
 
 - **Name for the title (`face_detail_name`).** `headline` names the `WORDS` column that names the thing (any other kind or missing column is `FACE_LIST_WRONG_ASK`). It is never a fact and never stands in the document. `face_detail_name` cleans the first row's cell in one pass (using `list_clean`) to at most `FACE_DETAIL_NAME_BYTES` (159) bytes: breaks and controls become one space, repeated spaces collapse, outer spaces go, hidden signs go except inside an emoji, broken UTF-8 becomes `?`, quotes and braces stay. Longer names are cut between two letters (never inside a multi-sign emoji) and end with `…` within 159 bytes. It returns `false` leaving `out` unchanged when `headline` is absent or left out, there is no row or cell, nothing readable remains, there is no room, or an argument is NULL.
-- **Facts.** Shown kinds of the thing's shape (`WORDS`, `NUMBER`, `MONEY`, `DAY`, `MOMENT`, `CLOCK`, `STATE`), rank 1 then rank 2 then rank 3,
+- **Facts.** Shown kinds of the thing's shape (`WORDS`, `NUMBER`, `MONEY`, `DAY`, `MOMENT`, `CLOCK`, `STATE`; never a `SHARE`, which is not words), rank 1 then rank 2 then rank 3,
   table order within each rank, at most 12 (`FACE_DETAIL_FACTS_MAX`); overflow is counted in `dropped`. Identities, links, switches and pictures
   are never shown. Each fact is a `Row` with a literal `caption` label (weight 1) and a `juiVerbatim` value bound to the column (weight 2).
 - **Pairs (`words_of`).** In the facts, a value whose words column is also there (and is not `headline`) is shown by its words column in the

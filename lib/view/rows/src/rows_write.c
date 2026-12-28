@@ -77,6 +77,8 @@ static void rows_write_number(rows_pen *pen, const rows_field *column, const row
     core_str_t text = {digits, rows_number_text(rows_item_number_tag(item), item->value, digits)};
     if (column->kind == ROWS_COLUMN_SWITCH) {
         json_w_bool(pen->writer, item->value != 0);
+    } else if (column->kind == ROWS_COLUMN_SHARE) {
+        json_w_number_text(pen->writer, text);
     } else if (column->kind >= ROWS_COLUMN_NUMBER) {
         rows_kind_write(pen->words, column->kind, item, pen->writer);
     } else if (column->kind != ROWS_COLUMN_WORDS && rows_item_number_tag(item) != ROWS_TAG_CENTS && rows_item_exact(item)) {

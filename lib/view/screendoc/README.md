@@ -42,7 +42,13 @@ colour depends on its state is a short list for each state.
   state by then. `screendoc_rules_sound` is false without it, and for an action that names a screen with it. **That alone does not prove what the
   person saw:** the value is read when the finger lifts. It does so only together with an `id` that changes with the state (see `rows`).
 - **A `_press` button waits from the press on.** A `Button` whose event is `_press` needs `"juiBusyOnPress": true`, written literally in the
-  screen, and no other part or button may carry it. It is checked alongside `juiVerbatim` rather than in the generated `src/screendoc_parts_table.c`.
+  screen, and no other part or button may carry it. It is checked alongside `juiVerbatim` rather than in the generated `table/src/screendoc_parts_table.c`.
+
+**A bar** (`PaceBar`, the work catalog) is a thin line under a figure. Its `value` comes only from a column that is a share
+(`ROWS_COLUMN_SHARE`), by `{"@path":"..."}` in a row; left out, the value is not known. A share is never shown as text. `label` is written in the screen
+and may be empty; `tone` is one of the five words; `text`, `due`, `goal` and `forecast` are closed. A document writes at most 12 bars
+(`SCREENDOC_BARS_MAX`). That counts the parts written, not the bars drawn: the bars a list draws are limited by the list's rows, not here.
+In the counts a bar is one part without words, so beside the telling Text in a Row it makes a row not found, and below it in a Column it does not.
 
 **A button out of use.** `"@checks": [{"condition": {"@path": "waits"}, "message": "..."}]` on a `Button`: one check, its condition is a switch
 column of the row, its message is written. The button keeps its place and its height while it cannot be pressed. This is only what a person sees:
@@ -125,7 +131,7 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 
 ## The table of parts
 
-`src/screendoc_parts_table.c` is written by `tools/screenparts` from the schemas at the renderer's pin. Do not edit it.
+`table/src/screendoc_parts_table.c` is written by `tools/screenparts` from the schemas at the renderer's pin. Do not edit it.
 
 ## Tests
 
@@ -138,7 +144,8 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 | `screendoc_verbatim_test` | each Text of four screens without `juiVerbatim`, or with another value |
 | `screendoc_shown_test` | which columns and lists count as shown, two sources of one read, the most columns of a table |
 | `screendoc_limits_test` | each limit at its edge, the arena, unsound rules |
+| `screendoc_pace_test` | a bar and a share: each refusal, the closed settings, 12 and 13 bars, the counts |
 | `screendoc_address_test` | each kind of argument, values of the address, the five moves, unsound rows |
 | `screendoc_weight_test` | the two weights of a document at their edge, and which words count as computed |
-| `screendoc_fuzz` | edits of the four screens, or raw bytes; a document that passes also goes through the counts |
-| `screendoc_address_fuzz` | raw bytes as arguments of a read and as the action of a button |
+| `screendoc_fuzz` | edits of the four screens and one with a bar, or raw bytes; a document that passes also goes through the counts |
+| `screendoc_address_fuzz` | raw bytes as arguments of a read, as the action of a button and as the settings of a bar |

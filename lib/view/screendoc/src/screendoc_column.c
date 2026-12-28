@@ -87,6 +87,7 @@ static void column_words(const screendoc_spot *spot, const screendoc_column *col
     }
     if (column->kind == ROWS_COLUMN_PICTURE) screendoc_say(spot->judge, spot->where, "the address of a picture is not shown as text.");
     if (column->kind == ROWS_COLUMN_LINK) screendoc_say(spot->judge, spot->where, "a link is not shown as text. A button takes it: _go.");
+    if (column->kind == ROWS_COLUMN_SHARE) screendoc_say(spot->judge, spot->where, "a share is drawn by a PaceBar, not shown as text.");
 }
 
 static void column_formatted(const screendoc_spot *spot, const json_value_t *given) {
@@ -138,4 +139,24 @@ void screendoc_picture(const screendoc_spot *spot, const json_value_t *given) {
     if (column.known && (column.list || column.kind != ROWS_COLUMN_PICTURE)) {
         screendoc_say(spot->judge, spot->where, "this column is no picture.");
     }
+}
+
+void screendoc_share(const screendoc_spot *spot, const json_value_t *given) {
+    if (!column_bound(given)) {
+        screendoc_say(spot->judge, spot->where, "a share comes only from the data: {\"@path\":\"...\"} inside a list whose rows have a share.");
+        return;
+    }
+    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(column_binding, 1))) return;
+    screendoc_column column = screendoc_column_named(spot, screendoc_text(screendoc_get(given, "@path")));
+    if (column.known && (column.list || column.kind != ROWS_COLUMN_SHARE)) {
+        screendoc_say(spot->judge, spot->where, "this column is no share.");
+    }
+}
+
+void screendoc_written(const screendoc_spot *spot, const json_value_t *given) {
+    if (json_type(given) != JSON_STRING) {
+        screendoc_say(spot->judge, spot->where, "is written in the screen, never taken from the data. Write \"\" for none.");
+        return;
+    }
+    screendoc_literal(spot->judge, spot->where, screendoc_text(given));
 }

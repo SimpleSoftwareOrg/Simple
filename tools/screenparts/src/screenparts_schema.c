@@ -1,5 +1,7 @@
 #include "tools/screenparts/src/screenparts_internal.h"
 
+static const char schema_number_ref[] = "common_types.json#/$defs/DynamicNumber";
+
 static const struct {
     const char *ref;
     screenparts_kind kind;
@@ -61,17 +63,43 @@ static bool schema_requires(const json_value_t *schema, core_str_t name) {
     return found;
 }
 
+static const json_value_t *schema_component(const json_value_t *catalog, core_str_t name) {
+    return json_obj_get(screenparts_get(catalog, "components"), name);
+}
+
 bool screenparts_part_at(const screenparts_job *job, size_t index, screenparts_part *part) {
     const json_value_t *chosen = screenparts_get(job->selection, "parts");
     core_str_t name = json_key_at(chosen, index);
-    const json_value_t *basic = json_obj_get(screenparts_get(job->basic, "components"), name);
-    const json_value_t *extra = json_obj_get(screenparts_get(job->extra, "components"), name);
-    *part = (screenparts_part){.name = name, .chosen = json_at(chosen, index), .schema = basic == NULL ? extra : basic};
-    part->catalog = basic == NULL ? screenparts_get(job->extra, "catalogId") : NULL;
-    if (part->schema == NULL) return screenparts_fail(job, name, (core_str_t){0}, "no schema has this part");
-    if (basic != NULL && extra != NULL) return screenparts_fail(job, name, (core_str_t){0}, "both schemas have this part");
+    const json_value_t *const catalogs[] = {job->basic, job->extra, job->work};
+    uint32_t found = 0;
+    *part = (screenparts_part){.name = name, .chosen = json_at(chosen, index)};
+    for (uint32_t place = 0; place < sizeof catalogs / sizeof *catalogs; place++) {
+        const json_value_t *schema = schema_component(catalogs[place], name);
+        if (schema == NULL) continue;
+        found++;
+        part->schema = schema;
+        part->defs = screenparts_get(catalogs[place], "$defs");
+        part->catalog = place == 0 ? NULL : screenparts_get(catalogs[place], "catalogId");
+    }
+    if (found == 0) return screenparts_fail(job, name, (core_str_t){0}, "no schema has this part");
+    if (found > 1) return screenparts_fail(job, name, (core_str_t){0}, "more than one schema has this part");
     if (json_type(part->chosen) != JSON_OBJECT) return screenparts_fail(job, name, (core_str_t){0}, "the selection is no object");
     return true;
+}
+
+static const json_value_t *schema_named(const screenparts_part *part, const json_value_t *ref) {
+    core_str_t text = screenparts_text(ref);
+    core_str_t before = {0};
+    core_str_t name = {0};
+    if (!core_str_split_once(text, core_str_from_cstr("#/$defs/"), &before, &name) || before.len > 0) return NULL;
+    return json_obj_get(part->defs, name);
+}
+
+static const json_value_t *schema_words_of(const screenparts_part *part, const json_value_t *schema) {
+    const json_value_t *named = schema_named(part, screenparts_get(schema, "$ref"));
+    const json_value_t *first = json_at(screenparts_get(named, "anyOf"), 0);
+    const json_value_t *words = schema_named(part, screenparts_get(first, "$ref"));
+    return json_type(screenparts_get(words, "enum")) == JSON_ARRAY ? words : schema;
 }
 
 static screenparts_kind schema_kind(const json_value_t *schema) {
@@ -114,6 +142,15 @@ static const char *schema_mismatch(const screenparts_setting *setting) {
     return json_get_bool(setting->chosen, &chosen) && chosen ? NULL : "is chosen with true";
 }
 
+static const char *schema_named_kind(screenparts_setting *setting) {
+    core_str_t chosen = screenparts_text(setting->chosen);
+    bool written = core_str_eq(chosen, core_str_from_cstr("written")) && setting->kind == SCREENPARTS_WORDS;
+    bool share = core_str_eq(chosen, core_str_from_cstr("share")) && schema_text_is(screenparts_get(setting->schema, "$ref"), schema_number_ref);
+    if (!written && !share) return "\"written\" needs a text in the schema, \"share\" a number from the data";
+    setting->kind = written ? SCREENPARTS_WRITTEN : SCREENPARTS_SHARE;
+    return NULL;
+}
+
 static const json_value_t *schema_own(const screenparts_job *job, core_str_t part) {
     return json_obj_get(screenparts_get(job->selection, "own"), part);
 }
@@ -125,8 +162,10 @@ bool screenparts_setting_at(const screenparts_job *job, const screenparts_part *
     if (setting->schema != NULL && own != NULL) return screenparts_fail(job, part->name, name, "stands in the schema and in \"own\"");
     if (setting->schema == NULL) setting->schema = own;
     if (setting->schema == NULL) return screenparts_fail(job, part->name, name, "the schema has no such setting");
+    setting->schema = schema_words_of(part, setting->schema);
     setting->kind = schema_kind(setting->schema);
-    const char *why = schema_mismatch(setting);
+    bool named = json_type(setting->chosen) == JSON_STRING;
+    const char *why = named ? schema_named_kind(setting) : schema_mismatch(setting);
     return why == NULL || screenparts_fail(job, part->name, name, why);
 }
 

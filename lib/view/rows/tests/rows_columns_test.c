@@ -50,8 +50,8 @@ static rows_field columns_told(uint8_t kind) {
     return (rows_field){.name = "extra", .shape = 1, .key = 9, .kind = kind, .rank = 1, .class = 1, .label = "Extra"};
 }
 
-static void t_a_kind_is_one_of_eleven(ctest_t *test) {
-    for (uint8_t kind = 0; kind < 255; kind++) CHECK_EQ_U64(test, columns_sound_with(columns_told(kind)), kind >= 1 && kind <= 11);
+static void t_a_kind_is_one_of_twelve(ctest_t *test) {
+    for (uint8_t kind = 0; kind < 255; kind++) CHECK_EQ_U64(test, columns_sound_with(columns_told(kind)), kind >= 1 && kind <= 12);
 }
 
 static void t_only_the_first_four_kinds_may_leave_out_label_rank_and_class(ctest_t *test) {
@@ -156,7 +156,7 @@ static void t_a_name_is_found_in_its_own_row_only(ctest_t *test) {
 CTEST_SUITE("rows_columns", {"a_table_with_names_and_inner_lists_is_sound", t_a_table_with_names_and_inner_lists_is_sound},
             {"a_name_or_key_stands_once_in_a_row", t_a_name_or_key_stands_once_in_a_row},
             {"a_name_is_small_letters_digits_and_low_lines", t_a_name_is_small_letters_digits_and_low_lines},
-            {"a_kind_is_one_of_eleven", t_a_kind_is_one_of_eleven},
+            {"a_kind_is_one_of_twelve", t_a_kind_is_one_of_twelve},
             {"only_the_first_four_kinds_may_leave_out_label_rank_and_class",
              t_only_the_first_four_kinds_may_leave_out_label_rank_and_class},
             {"label_rank_and_class_are_told_together", t_label_rank_and_class_are_told_together},
