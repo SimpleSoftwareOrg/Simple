@@ -17,7 +17,7 @@ Owner-only setup actions for the `channels` subsystem of the `posting` system.
 ## Tool indices and actions (family `posting`)
 
 - 0 `chan_setup_show` (`posting_chan_setup_show`): `{channel?: 1..16}`. Shows mode, enabled, desc, service, route, ids present, switch, halted, and watch policy.
-- 1 `switch_set` (`posting_switch_set`): `{channel: 1..16, enabled: bool, old_publisher_stopped?: bool}`.
+- 1 `switch_set` (`posting_switch_set`): `{channel: 1..16, enabled: bool, old_publisher_stopped?: bool, leaves?: code, from?: line}`.
 - 2 `watch_set` (`posting_watch_set`): `{first_delay_s?: 60..86400, repeat_s?: 300..604800, watch_days?: 1..90, channel?: 1..16, pub_id?: 32-hex, until_utc?: >0}`.
 - 3 `status` (`posting_status`): `{channel?: 1..16}`. Read-only. Allowed for an active owner or a person with posting role
   `reader` (1) or higher. Shows per channel `ch`, `mode`, `switch`, `halted`, `why`, `ok_utc`, `ok_id`, `fail_utc`,
@@ -45,11 +45,19 @@ Turning a channel switch ON is refused unless:
 - a destination (an id of kinds 1 to 7) is set on the channel, or on an enabled route that some post uses (`kind_mask` is not 0),
 - `old_publisher_stopped` is `true`.
 
-Turning the switch ON writes `channels.switch_set` also when it already reads on, and starts a stopped channel again. The
+A call that may turn it ON writes only `channels.switch_asked` and does not answer. `editorial.notice_setup` answers it with the list of
+what would then go out by itself and the code of that list, or writes `editorial.switch_agreed`. This module hears that, looks at the
+owner and at every condition above once more, and writes `channels.switch_set`. `chan_setup_switch_on` takes the agreed event, and it is
+the only place that writes `enabled` 1. A cascade that is cut in between leaves the switch as it was. The refusal with the list has no
+audit row of its own; the asked event is its trace.
+
+A channel that is on and not stopped answers `Channel N is on already` and nothing is written. A stopped channel starts again. The
 answer is then `Channel N was stopped (<why>) and runs again now; it stops again with a new alert if the cause is still
 there.`
 
 Turning a channel switch OFF is always allowed for an active owner and stops sends on the next tick.
+A `channel_set` or `channel_desc` that disables the channel, or sets another mode than API, turns its switch OFF as well
+(person `CHANNELS_SWITCH_BY_THE_SETTINGS`), so enabling a channel never sends anything by itself.
 
 ## Credentials
 

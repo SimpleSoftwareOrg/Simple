@@ -277,6 +277,11 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
     Telegram these are two rights of the bot as an administrator of the channel. Without them the first post goes out all the same, and
     only a correction or a withdrawal shows that they are missing.
     Example: `{"channel":1,"enabled":true,"old_publisher_stopped":true}`.
+    **When something would go out by itself then, the call switches nothing on.** It answers with the list of these posts, corrections and
+    deletions, each with its time and what it still waits for, and with a code: `leaves="<code>"`. Show the list to the person who
+    asked. After their yes make the same call again with `leaves` and that code. A list of more than 16 lines has pages: `from=17` shows
+    the next one, and the code stands on the last page only. When the list changed in between, the code does not fit any more and the
+    new list is the answer. When nothing would go out, one call is enough. A channel that is on already answers `Channel 1 is on already`.
     Refusals if a prerequisite is missing:
     - No descriptor: `Refused: channel descriptor is not set.`
     - Not API or service outside `1..8`: `Refused: publish switch requires an API channel with service 1..8.`
@@ -289,6 +294,8 @@ address outside Simple that the owner controls and that answers 200; nothing Sim
 
 **Switching off:** call `posting_switch_set` with `{"channel":1,"enabled":false}`.
 Active owners may always switch off.
+A channel that is disabled, or set to be worked by hand or by the desk (`posting_channel_set`, `posting_channel_desc_set`), is switched off
+with it. So `posting_switch_set` is the only call after which a channel sends, and it shows the list first.
 Sends stop on the next tick; due publications stay waiting with reason `switch_off`. They stand in `posting_waiting` and are
 counted by `posting_status` (`held=N (waits, the channel is switched off)`). There is no alert at first, because a person did it.
 Once a post has waited longer than `missed_limit_s` after its time, or its event has begun, it does not go out any more, and `posting_alerts`
@@ -329,14 +336,16 @@ when the channel is back at the API. See "A channel set to be worked by hand" be
 On `listing` channels (`outcome_class = 1`), read-only `CHECK` calls for `unknown` items still run while switched off.
 Resolve every `in_flight` and `unknown` publication before re-enabling the old publisher.
 
-**Switching on again** sends at once, within seconds, all that waited: new posts whose time came, corrections and deletions. Before it:
+**Switching on again** sends at once, within seconds, all that waited: new posts whose time came, corrections and deletions. The call
+shows them first and asks for the code of the list, see step 10. Before it:
 1. Call `posting_status`, and when it says `held=N`, call `posting_waiting` and read the rows of the channel on every page.
    A deletion that waits has a row too, with the words `its deletion waits`.
 2. Withdraw each post that should no longer go out. What was approved before the switch needs no second approval.
 3. Was a message deleted by hand in the meantime? A deletion that still waits asks the channel once, hears that the message is gone, and
    ends; on Facebook an alert comes once although nothing is online (see "A refused deletion"). A correction for a message that is
    gone is refused by the channel, and `posting_alerts` then says what to do. Simple never sends it as a second post by itself.
-4. Call `posting_switch_set` with `{"channel":1,"enabled":true,"old_publisher_stopped":true}`. After a minute call `posting_waiting` and
+4. Call `posting_switch_set` with `{"channel":1,"enabled":true,"old_publisher_stopped":true}`, read the list, and call it again with the
+   code. After a minute call `posting_waiting` and
    `posting_alerts` once more.
 A new post that is later than `missed_limit_s` is not sent then, as described below.
 
