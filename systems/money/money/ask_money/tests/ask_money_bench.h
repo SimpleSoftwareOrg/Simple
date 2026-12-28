@@ -8,7 +8,9 @@
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/money/ask_money/ask_money.h"
 #include "systems/money/money/catalog/money_catalog.h"
+#include "systems/money/money/costs/costs.h"
 #include "systems/money/money/forecast/forecast.h"
+#include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
 enum {
@@ -43,6 +45,8 @@ bool ask_money_bench_reset(void);
 evtest_kit *ask_money_bench_kit(void);
 const money_venue_venue *ask_money_bench_venue(void);
 const forecast_nights *bench_forecasts(void);
+const costs_book *ask_money_bench_costs(void);
+void ask_money_bench_took(const char *date);
 evtest_rc ask_money_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 
 int32_t ask_money_bench_night(const char *date);

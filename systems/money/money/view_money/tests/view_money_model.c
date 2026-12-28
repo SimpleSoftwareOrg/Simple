@@ -317,10 +317,25 @@ static bool range_in(const money_answered_money *answered) {
            answered->offset <= 62;
 }
 
+static bool costs_tool(uint16_t tool) {
+    return tool >= 12 && tool <= 19;
+}
+
+static bool costs_broken(const money_answered_money *answered) {
+    if (answered->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) return false;
+    return answered->text_bytes == 0 || answered->outcome > MONEY_OUTCOME_REFUSED;
+}
+
+static bool unknown_tool(uint16_t tool) {
+    return tool >= 3 && tool != 11;
+}
+
 static bool broken(const vm_input *input) {
     const money_answered_money *answered = input->answered;
     uint16_t tool = answered->call.ticket.tool;
-    if (answered->text_bytes != input->tail_bytes || (tool >= 3 && tool != 11)) return true;
+    if (answered->text_bytes != input->tail_bytes) return true;
+    if (costs_tool(tool)) return costs_broken(answered);
+    if (unknown_tool(tool)) return true;
     if (answered->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) return false;
     if (answered->outcome == MONEY_OUTCOME_READ) {
         if (tool == 0) return !night_in(answered->night);
@@ -410,7 +425,9 @@ void view_money_vm_compute(vm_result *result, const vm_input *input) {
     result->is_error = true;
     if (broken(input)) {
         view_money_vm_put(result, "the money data is not available.\n");
-    } else if (answered->outcome == MONEY_OUTCOME_BAD_ARGUMENTS) {
+    } else if (answered->outcome == MONEY_OUTCOME_BAD_ARGUMENTS || costs_tool(answered->call.ticket.tool)) {
+        result->is_error = answered->outcome != MONEY_OUTCOME_READ && answered->outcome != MONEY_OUTCOME_CHANGED &&
+                           answered->outcome != MONEY_OUTCOME_UNCHANGED;
         vm_put_bytes(result, (const char *)input->tail, input->tail_bytes);
         view_money_vm_put(result, "\n");
     } else if (answered->outcome == MONEY_OUTCOME_READ) {

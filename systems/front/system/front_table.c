@@ -438,6 +438,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online."},
     {.family = "money", .name = "set_income", .tool = "set_night_income",
      .summary = "Set bar, door and visitors of one past night that has no point-of-sale receipts."},
+#include "systems/front/system/front_actions_costs.h"
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

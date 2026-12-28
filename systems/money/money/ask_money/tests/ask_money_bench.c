@@ -16,25 +16,31 @@ static _Alignas(8) unsigned char sent[SENT_BYTES];
 static _Alignas(8) unsigned char expected[EXPECTED_BYTES];
 static _Alignas(16) unsigned char direct_scratch_area[sizeof(ask_money_scratch)];
 static money_venue_state venue_state;
+static money_sales_shared_state sales_state;
+static costs_state costs_instance_state;
 static forecast_state forecast_instance_state;
 static const money_venue_venue owned_venue = {
     .people = {.person = {{.number = BENCH_OWNER, .active = 1, .name = "Olga Owner", .email = "owner@example.org"}},
                .n_people = 1},
     .owners = {.held = 1, .count = 1, .length = {17}, .email = {"owner@example.org"}}};
 static const forecast_nights empty_forecasts;
+static const money_sales_shared_sales empty_sales;
+static const costs_book empty_costs;
 static evtest_kit kit;
 
 static const ev_instance shared[] = {
     {.module = &money_venue_module, .state = &venue_state, .state_bytes = sizeof venue_state},
+    {.module = &money_sales_shared_module, .state = &sales_state, .state_bytes = sizeof sales_state},
 };
 
 static const ev_instance instances[] = {
     {.module = &ask_money_module},
+    {.module = &costs_module, .state = &costs_instance_state, .state_bytes = sizeof costs_instance_state},
     {.module = &forecast_module, .state = &forecast_instance_state, .state_bytes = sizeof forecast_instance_state},
 };
 
 static const ev_subsystem subsystem = {.name = "money", .catalog = &money_catalog, .instances = instances,
-                                       .instance_count = 2};
+                                       .instance_count = 3};
 
 static const ev_kind_ref inputs[] = {
     {MONEY_CALL_ASKED, &call_asked_entry},
@@ -44,7 +50,7 @@ static const char internal_failure[] = "the money data is not available.";
 
 bool ask_money_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .foreign = &money_foreign,
-                            .shared = shared, .shared_count = 1, .module = "money.ask_money", .area = area,
+                            .shared = shared, .shared_count = 2, .module = "money.ask_money", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
@@ -59,6 +65,8 @@ bool ask_money_bench_reset(void) {
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
     if (evtest_kit_preset(&kit, "money.venue", &owned_venue, sizeof owned_venue) != EVTEST_OK) return false;
+    memset(&costs_instance_state, 0, sizeof costs_instance_state);
+    memset(&sales_state, 0, sizeof sales_state);
     return evtest_kit_preset(&kit, "money.forecast", &empty_forecasts, sizeof empty_forecasts) == EVTEST_OK;
 }
 
@@ -68,6 +76,17 @@ evtest_kit *ask_money_bench_kit(void) {
 
 const money_venue_venue *ask_money_bench_venue(void) {
     return &venue_state.venue;
+}
+
+const costs_book *ask_money_bench_costs(void) {
+    return &costs_instance_state.book;
+}
+
+void ask_money_bench_took(const char *date) {
+    money_sales_shared_sales *sales = &sales_state.sales;
+    if (sales->n_nights >= MONEY_SALES_SHARED_NIGHTS_CAP) return;
+    sales->nights[sales->n_nights].night = ask_money_bench_night(date);
+    sales->n_nights++;
 }
 
 const forecast_nights *bench_forecasts(void) {
@@ -205,9 +224,11 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 void ask_money_bench_direct(const bench_scene *scene, const call_request *call, bench_book *book) {
-    const ev_view_read reads[1] = {{.state = scene->venue == NULL ? &owned_venue : scene->venue,
-                                    .bytes = sizeof owned_venue}};
-    ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 1u, .tail = scene->tail,
+    const ev_view_read reads[3] = {{.state = scene->venue == NULL ? &owned_venue : scene->venue,
+                                    .bytes = sizeof owned_venue},
+                                   {.state = &empty_costs, .bytes = sizeof empty_costs},
+                                   {.state = &empty_sales, .bytes = sizeof empty_sales}};
+    ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 3u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
     unsigned char payload[CALL_REQUEST_BYTES];
