@@ -43,18 +43,18 @@ typedef struct drawn {
     uint8_t position;
 } drawn;
 
-static void one_setting(feed *from, const drawn *at, uint8_t which) {
+static void one_setting(feed *from, const drawn *chosen, uint8_t which) {
     if (which == 0 && kit_book.n_lines < FUZZ_LINES) {
         uint8_t how = take(from) % 6 + 1;
         kit_line(how, take(from) % 4 + 1);
     } else if (which == 1 && kit_book.n_rates < 24) {
         int64_t cents = take(from) * 100;
-        kit_rate(at->line, cents, (take(from) * 40) & UINT16_MAX);
-    } else if (which == 2 && kit_book.n_positions < 8) kit_position(at->line, at->position);
+        kit_rate(chosen->line, cents, (take(from) * 40) & UINT16_MAX);
+    } else if (which == 2 && kit_book.n_positions < 8) kit_position(chosen->line, chosen->position);
 }
 
-static void one_said(feed *from, const drawn *at, uint8_t which) {
-    kit_said given = {.line = at->line, .event = at->event, .part = at->part};
+static void one_said(feed *from, const drawn *chosen, uint8_t which) {
+    kit_said given = {.line = chosen->line, .event = chosen->event, .part = chosen->part};
     given.day = take_day(from);
     if (which == 3 && kit_book.n_entries < 24) {
         given.state = take(from) % 3 + 1;
@@ -72,26 +72,26 @@ static void one_vat(feed *from) {
     if (kit_book.n_income < 8) kit_vat(bar, door, take(from) % 8);
 }
 
-static void one_change(feed *from, const drawn *at, uint8_t which) {
+static void one_change(feed *from, const drawn *chosen, uint8_t which) {
     if (which == 5) one_vat(from);
     else if (which == 6 && kit_book.n_salaried < 4) kit_salaried(take(from) % 5);
     else if (which == 7) {
         uint32_t person = take(from) % 6;
-        kit_shift(at->event + 1, at->position, person, take(from) * 100 - 100);
-    } else if (which == 8 && take(from) % 2 == 0) kit_cancel(at->event);
-    else if (which == 8) kit_drop(at->event);
+        kit_shift(chosen->event + 1, chosen->position, person, take(from) * 100 - 100);
+    } else if (which == 8 && take(from) % 2 == 0) kit_cancel(chosen->event);
+    else if (which == 8) kit_drop(chosen->event);
 }
 
 static void one_fact(feed *from) {
     uint8_t which = take(from) % 9;
-    drawn at = {.line = 1};
-    if (kit_book.n_lines != 0) at.line = take(from) % kit_book.n_lines + 1;
-    at.event = take(from) % 4;
-    at.part = take(from) % 3;
-    at.position = take(from) % 5;
-    if (which < 3) one_setting(from, &at, which);
-    else if (which < 5) one_said(from, &at, which);
-    else one_change(from, &at, which);
+    drawn chosen = {.line = 1};
+    if (kit_book.n_lines != 0) chosen.line = take(from) % kit_book.n_lines + 1;
+    chosen.event = take(from) % 4;
+    chosen.part = take(from) % 3;
+    chosen.position = take(from) % 5;
+    if (which < 3) one_setting(from, &chosen, which);
+    else if (which < 5) one_said(from, &chosen, which);
+    else one_change(from, &chosen, which);
 }
 
 static void build(feed *from) {
