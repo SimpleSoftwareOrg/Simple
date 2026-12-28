@@ -116,6 +116,7 @@ static const char P_RELOAD[] = "Not planned. Load the page again.";
 static const char A_SENDING[] = "Not approved now: this post is being sent, with the text approved before. Wait a minute, then look at the post.";
 static const char P_SENDING[] = "Not planned: this post is being sent right now. Wait a minute, then look at the post.";
 static const char A_ALREADY[] = "This post is approved already. Look at the post to see with which text.";
+static const char A_LOOKING[] = "Not approved: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
 static const char P_LOOKING[] = "Not planned: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
 static const char P_AWAY[] = "Not planned: this channel now posts to another place, so the old post cannot be changed. Look at the post.";
 static const char P_NOT_ARRIVED[] = "Not planned: the change did not arrive; the post is online with its old text.";
@@ -327,11 +328,16 @@ static void t_posting_may_already_be_online(ctest_t *test) {
     check_cause(test, &item, (words_pair){A_SETTLE, P_SETTLE});
     for (uint32_t side = 0; side < POSTING_SIDES; side++) {
         const char *sentences[POSTING_SIDES] = {A_SETTLE, P_SETTLE};
-        resolve_words_blocked(said_start(), leads[side], pub_id);
+        const char *looking[POSTING_SIDES] = {A_LOOKING, P_LOOKING};
+        resolve_words_blocked(said_start(), leads[side], pub_id, false);
         check_side(test, side, sentences[side]);
+        resolve_words_blocked(said_start(), leads[side], pub_id, true);
+        check_side(test, side, looking[side]);
     }
-    resolve_words_change_lost(said_start(), pub_id);
+    resolve_words_change_lost(said_start(), pub_id, false);
     check_both(test, (words_pair){A_SETTLE, P_SETTLE});
+    resolve_words_change_lost(said_start(), pub_id, true);
+    check_both(test, (words_pair){A_LOOKING, P_LOOKING});
 }
 
 static void t_posting_left_to_a_person(ctest_t *test) {

@@ -79,12 +79,13 @@ static bool vc_waits_ask(uint8_t mask, uint16_t order, const char *name) {
 static void vc_waits_test_a_new_name_waits_or_is_refused(ctest_t *test) {
     CHECK(test, vc_listed_menu() && vc_waits_ask(POS_CATEGORY_FIELD_NAME, 0, "Hot things"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"open\":\"group:7\",\"name\":\"Hot things\","
-                 "\"end_words\":\"New name Hot things\",\"asked\":[{\"words\":\"New name: Hot things\"}],"
+                 "\"end_words\":\"New name Hot things (now Hot drinks)\","
+                 "\"asked\":[{\"words\":\"New name: Hot things (now Hot drinks)\"}],"
                  "\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
     CHECK(test, vc_category_failed(4, "This name is taken"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"open\":\"group:7\",\"name\":\"Hot drinks\","
-                 "\"end_words\":\"Refused by the till, This name is taken, New name Hot things\","
-                 "\"asked\":[{\"words\":\"New name: Hot things\"}],"
+                 "\"end_words\":\"Refused by the till, This name is taken, New name Hot things (now Hot drinks)\","
+                 "\"asked\":[{\"words\":\"New name: Hot things (now Hot drinks)\"}],"
                  "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"This name is taken\"}]}\n");
 }
 
@@ -199,8 +200,47 @@ static void vc_waits_test_end_words_cut_and_state_first(ctest_t *test) {
     CHECK(test, vc_waits_end_valid(rows_data_text(&data, place, core_str_from_cstr("end_words"), digits)));
 }
 
+static bool vc_waits_setup_rename(const char *old_name, const char *new_name) {
+    vc_category_spec rename = {.change = 4, .rev = 1, .group = 21, .kind = POS_CHANGE_UPDATE,
+                               .mask = POS_CATEGORY_FIELD_NAME, .name = new_name};
+    return vc_listed_menu() && vc_group(21, old_name) && vc_category_update(&rename);
+}
+
+static void vc_waits_test_long_names_and_bracket_edge(ctest_t *test) {
+    char old_name[POS_NAME_BYTES] = {0};
+    char new_name[POS_NAME_BYTES] = {0};
+    char expected[200] = {0};
+    memset(old_name, 'o', 52u);
+    memset(new_name, 'n', 52u);
+    CHECK(test, vc_waits_setup_rename(old_name, new_name));
+    (void)snprintf(expected, sizeof expected, "New name %s (now %s)", new_name, old_name);
+    CHECK_EQ_U64(test, strlen(expected), 120u);
+    CHECK(test, strstr(vc_waits_says(0, 40), expected) != NULL);
+    new_name[52] = 'n';
+    CHECK(test, vc_waits_setup_rename(old_name, new_name));
+    (void)snprintf(expected, sizeof expected, "\"end_words\":\"New name %s\"", new_name);
+    CHECK(test, strstr(vc_waits_says(0, 40), expected) != NULL);
+    memset(old_name, 'o', 55u);
+    memset(new_name, 'n', 55u);
+    CHECK(test, vc_waits_setup_rename(old_name, new_name));
+    (void)snprintf(expected, sizeof expected, "New name: %s (now %s)", new_name, old_name);
+    CHECK_EQ_U64(test, strlen(expected), 127u);
+    CHECK(test, strstr(vc_waits_says(0, 40), expected) != NULL);
+}
+
+static void vc_waits_test_empty_old_name(ctest_t *test) {
+    CHECK(test, vc_listed_menu() && vc_group(22, ""));
+    vc_category_spec rename = {.change = 4, .rev = 1, .group = 22, .kind = POS_CHANGE_UPDATE,
+                               .mask = POS_CATEGORY_FIELD_NAME, .name = "Named"};
+    CHECK(test, vc_category_update(&rename));
+    CHECK(test, strstr(vc_waits_says(0, 40), "\"end_words\":\"New name Named (now (no name))\"") != NULL);
+    CHECK(test, strstr(vc_waits_says(0, 40), "\"asked\":[{\"words\":\"New name: Named (now (no name))\"}]") != NULL);
+}
+
 CTEST_SUITE("view_categories_waits",
             {"end_words_cut_and_state_first", vc_waits_test_end_words_cut_and_state_first},
+            {"long_names_and_bracket_edge", vc_waits_test_long_names_and_bracket_edge},
+            {"empty_old_name", vc_waits_test_empty_old_name},
             {"a_new_group_waits_or_is_refused", vc_waits_test_a_new_group_waits_or_is_refused},
             {"a_till_that_did_not_answer_is_told", vc_waits_test_a_till_that_did_not_answer_is_told},
             {"a_new_name_waits_or_is_refused", vc_waits_test_a_new_name_waits_or_is_refused},

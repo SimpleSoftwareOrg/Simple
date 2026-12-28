@@ -56,6 +56,7 @@ bool need_words_is_after_live(uint8_t need);
 const char *need_words_action(uint8_t need);
 void need_words_put_why(posting_view_buf *buf, const need_words_post *post);
 const char *need_words_do(uint8_t need);
+uint8_t need_words_sends(uint8_t need);
 const char *need_words_gone_core(bool has_begun);
 bool need_words_lacks_picture(uint8_t need);
 bool need_words_lacks_part(uint8_t need);

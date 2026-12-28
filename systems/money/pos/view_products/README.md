@@ -159,8 +159,11 @@ written. `_before` finds the place after the last row a reader has seen. A list 
 number, link, name, price, `end_words` (class `open`: state notes before the price, joined with ", "; `waits` is left out so the class stays `open`) and two inner lists of notes. The table is not the one of the tools, on purpose:
 
 What waits has a table of its own, `view_products_waiting_table`: number, link, name, `end_words` (class `open`, at most 120 bytes:
-state first when not waiting, then wishes without colons joined with ", "; "Not in the till yet" omitted; cut in one forward UTF-8 pass at a blank before byte 117 with `…`), `asked` (one sentence for each part of the change, a price
-with its currency) and `notes` (where it stands at the till, and the reason of a refusal, when there is one). The tools keep
+state first when not waiting, then wishes without colons joined with ", "; "Not in the till yet" omitted; when an update has a value
+in the till, each new price, name or group carries ` (now ...)` with `(no name)` for an empty old name and `no group` for none, and if
+`end_words` would exceed 120 bytes with the brackets all brackets are left out there; cut in one forward UTF-8 pass at a blank before
+byte 117 with `…`), `asked` (one sentence for each part of the change, a price with its currency, always carrying ` (now ...)` for
+an update) and `notes` (where it stands at the till, and the reason of a refusal, when there is one). The tools keep
 `view_products_changes_table`.
 
 | On a page | Why |

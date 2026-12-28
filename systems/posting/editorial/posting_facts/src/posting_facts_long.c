@@ -15,7 +15,7 @@ bool posting_facts_is_too_long(const posting_view_facts *facts, const posts_entr
 
 static lost_words_step long_step(const posting_view_facts *facts, const posts_entry *entry) {
     if (posting_facts_is_online(facts, entry->post_id)) {
-        return (lost_words_step){.action = "edit", .todo = "call edit with a shorter text, then approve it"};
+        return (lost_words_step){.action = "edit", .sends = POSTING_SENDS, .todo = "call edit with a shorter text, then approve it"};
     }
     return posting_answer_lines_too_long_step(entry->state);
 }

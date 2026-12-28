@@ -53,6 +53,7 @@ static void put_queued(posting_view_buf *buf, const stopped_words_case *item) {
 }
 
 static void put_key_step(posting_view_buf *buf, const stopped_words_case *item) {
+    if (posting_view_buf_put_read_step(buf)) return;
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, "show");
     posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
@@ -65,6 +66,7 @@ static void put_key_step(posting_view_buf *buf, const stopped_words_case *item) 
 
 static void put_channel_step(posting_view_buf *buf, const stopped_words_case *item) {
     const bool is_disabled = item->why == CHANGE_HELD_DISABLED;
+    if (posting_view_buf_put_read_step(buf)) return;
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, is_disabled ? "channel_set" : "switch_set");
     posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");

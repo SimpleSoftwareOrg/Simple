@@ -174,7 +174,20 @@ static void t_alert_words_step_tools_match_rights(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_step_tool(POSTING_ALERT_STEP_SWITCH_SET).kind, POSTING_ALERT_TOOL_OWNER);
 }
 
+static void t_alert_words_advice_is_marked_where_it_ends_in_sending(ctest_t *test) {
+    static const uint8_t sending[] = {POSTING_ALERT_POST_GONE, POSTING_ALERT_REJECTED_AFTER, POSTING_ALERT_POST_MISSED,
+                                      POSTING_ALERT_LOOK_FAILED, POSTING_ALERT_WEEK_CHANGED};
+    size_t next = 0u;
+    for (uint8_t kind = 0u; kind <= POSTING_ALERT_MAX; kind++) {
+        const bool is_sending = next < sizeof sending && sending[next] == kind;
+        if (is_sending) next++;
+        CHECK_EQ_U64(test, posting_alerts_advice_sends(kind), is_sending ? (uint8_t)POSTING_SENDS : (uint8_t)0u);
+    }
+    CHECK_EQ_U64(test, next, sizeof sending);
+}
+
 CTEST_SUITE("alert_words",
+            {"advice_is_marked_where_it_ends_in_sending", t_alert_words_advice_is_marked_where_it_ends_in_sending},
             {"every_step_has_a_tool", t_alert_words_every_step_has_a_tool},
             {"every_listed_action_is_in_step_table", t_alert_words_every_listed_action_is_in_step_table},
             {"step_tools_match_rights", t_alert_words_step_tools_match_rights},

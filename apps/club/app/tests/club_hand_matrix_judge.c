@@ -172,6 +172,7 @@ static bool judge_exec_withdraw(const hand_matrix_world *world) {
 static bool judge_exec_show(const hand_matrix_world *world) {
     const char *target = judge_post[0] != '\0' ? judge_post : world->post_hex;
     if (!club_life_show(target)) return false;
+    if (strstr(judge_line, "then edit, approve and schedule") != NULL) return judge_exec_withdraw(world);
     if (strstr(judge_line, "call edit with the new text, then approve") != NULL) return judge_exec_edit(world);
     return true;
 }
@@ -204,12 +205,15 @@ static bool judge_exec_post_action(const hand_matrix_world *world) {
     return false;
 }
 
-static bool judge_exec_action(const hand_matrix_world *world) {
-    if (!judge_exec_gates()) return false;
+static bool judge_exec_step(const hand_matrix_world *world) {
     if (strcmp(judge_action, "switch_set") == 0) return judge_exec_switch_or_channel(world, false);
     if (strcmp(judge_action, "channel_set") == 0) return judge_exec_switch_or_channel(world, true);
     if (strcmp(judge_action, "waiting") == 0) return judge_exec_waiting(world);
     return judge_exec_post_action(world);
+}
+
+static bool judge_exec_action(const hand_matrix_world *world) {
+    return judge_exec_step(world) && judge_exec_gates();
 }
 
 static bool judge_exec_fail(const char *why, uint32_t *faults) {

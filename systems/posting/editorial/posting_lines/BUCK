@@ -51,3 +51,9 @@ c_fuzz(
     srcs = ["tests/posting_lines_parts_fuzz.c"],
     deps = [":posting_lines"],
 )
+
+c_test(
+    name = "posting_lines_shut_test",
+    srcs = ["tests/posting_lines_shut_test.c"],
+    deps = [":posting_lines"],
+)

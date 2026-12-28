@@ -118,7 +118,7 @@ bool pageblocks_write_block(pageblocks *look, uint32_t index) {
     write_work work = {.look = look, .block = block, .bound = pageblocks_bound_of(look, index), .first = index * SCREENBLOCK_SOURCES};
     blockpage_block shown = {.key = block->key, .title = block->title, .foot = block->foot, .line = block->line, .open = block->open,
                              .folded = block->folded, .fresh = block->fresh, .self_titled = block->self_titled, .quiet = block->quiet,
-                             .counts = block->counts};
+                             .counts = block->counts, .card = block->card, .beside = block->beside};
     size_t mark = core_arena_mark(&look->arena);
     if (work.bound != NULL) work.count = pageblocks_shown(work.bound->part);
     write_folded(&work, &shown);
