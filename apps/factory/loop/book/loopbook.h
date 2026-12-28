@@ -50,6 +50,7 @@ typedef struct loopbook_ticket {
     int64_t readers;
     int64_t rerun_at;
     int64_t since;
+    int64_t open_run;
     loopbook_state state;
     loopbook_state before;
     looprules_kind kind;
@@ -73,6 +74,7 @@ typedef struct loopbook_ticket {
     bool read;
     bool red;
     bool leaving;
+    bool kept;
     char digest[LOOPBOOK_ID_BYTES];
     char tree[LOOPBOOK_ID_BYTES];
     char base[LOOPBOOK_ID_BYTES];
@@ -121,6 +123,7 @@ void loopbook_empty(loopbook *book);
 bool loopbook_fold(loopbook *book, const loopevent *event);
 loopbook_ticket *loopbook_find(loopbook *book, int64_t issue);
 const char *loopbook_state_name(loopbook_state state);
+bool loopbook_is_open(const loopbook_ticket *ticket);
 bool loopbook_ended_often(const loopbook_ticket *ticket);
 uint32_t loopbook_so_far(const loopbook_ticket *ticket, looprules_kind kind);
 bool loopbook_too_many_bad(const loopbook *book);

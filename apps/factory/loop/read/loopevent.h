@@ -38,6 +38,9 @@ typedef enum loopevent_what {
     LOOPEVENT_RED,
     LOOPEVENT_LEAVES,
     LOOPEVENT_LEFT,
+    LOOPEVENT_BESIDE,
+    LOOPEVENT_KEPT,
+    LOOPEVENT_TAKEN_BACK,
     LOOPEVENT_WHATS
 } loopevent_what;
 

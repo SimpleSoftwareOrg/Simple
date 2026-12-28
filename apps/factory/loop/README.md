@@ -63,6 +63,13 @@ This page is the contract, and `factory-loop` is the program that does it.
   or by hand. Without them, or with a base that has no such script, the reader is asked at once. A program from before these checks reads the same HOME
   and asks the reader at once too; the boxes of checks that were at work then stay behind: `docker ps -a --filter name=^loop-` lists them,
   `docker rm -f NAME` takes one away.
+- **`read_beside_check` (off by itself) asks for the reading while the check runs.** `READ` comes as soon as the patch is there, and `request.json` says
+  `"check": "still running"`; when the check ends, the file says how and holds its lines, without a second `READ`. A yes that comes first is kept (`kept`
+  in the journal) and does nothing until exactly this patch is green; what a person published waits for the check too. A no ends the check, and the next
+  try gets the reader's reasons, with the red lines when they are there. When the check is not green, `BACK` in `asks.log` takes the question
+  back, `request.json` says `"taken_back": true`, and `verdict` refuses an answer. A change that a person must judge is asked for after the check, as
+  before. The journal gets `beside`, `kept` and `taken_back`; a program from before them passes over these lines, waits for the check and writes `READ`
+  once more: an answer that lies there counts then. It writes no `BACK`, so on the way back tell the readers which runs are red.
 - **A no stands.** Each answer has a file of its own, by word, digest and reader; nothing is written over. A no for the digest that was asked for wins,
   whoever says yes before or after it. The answers are read once more directly before the press, so a no that comes after the yes still stops it.
   From then on `verdict` ends with 4 and says that it is too late; the no then only stops a press that has to be repeated.
