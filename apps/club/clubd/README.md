@@ -42,7 +42,7 @@ server runs on. `status` and `states` read no secret and stay as they were.
 connection, picture lost. It keeps nothing in the browser and types no colour: the ground is read from the renderer's own picture, the rest are the
 browser's own colour names. The version of the renderer stands only in `club.html`.
 
-The server's half is `clubd_page.c` (who asks, which page, its words) and `clubd_page_reads.c` (the reads). `/` shows the first page,
+The server's half is `clubd_page.c` (who asks, which page, its words) and `plan/clubd_page_reads.c` (the reads). `/` shows the first page,
 `page/first.json`: the own shift that runs or comes next in one sentence, the nights of this day with their hour under "Tonight", ten coming nights, fourteen own shifts and the
 links of `PAGE_LINKS`; its title is the day, which changes at 07:00. The page of an article or a post has its name as the title when this person may see it. A page below 360 px gets
 `page/first_narrow.json`, where each name stands below its day; `page_first_test` holds that nothing else differs. The page is one column of at
@@ -77,7 +77,7 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 `PAGE_BLOCKS=on` in the credentials file puts the pages of `lib/view/pageblocks` in the place of the first page; without the line, or with `off`, everything
 above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is said as "PAGE_BLOCKS is left out" and counts as off.
 
-- **Pages**: `/`, `/nights`, `/night/{night}`, `/shifts`, `/menu`, from the table `apps/club/face/addresses.c`. `clubd_page_plan.c` lays the standard sheet of the
+- **Pages**: `/`, `/nights`, `/night/{night}`, `/shifts`, `/menu`, from the table `apps/club/face/addresses.c`. `plan/clubd_page_plan.c` lays the standard sheet of the
   page (`apps/club/face/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`. The table `plan_counted`
   enables heading counts only for `posts_waiting`, `posts_not_sent` and `must_read`; `clubd_plan_posts` clears `counts` when the owner has no posting role.
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
@@ -95,7 +95,7 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
   Four lists hold it, each closed for what is new: the pages (`plan_viewer_pages`), the reads (`front_needs.viewer`), the classes of columns (`viewer_classes`: open and
   money) and the documents of the blocks. `page_viewer_all_test` holds by name the columns each page sends and every column its blocks can draw, filled or not, so one column more is red.
 - **Rights** are asked at the start and again when something changed. Somebody who is removed during a look gets no page (503).
-- **Links**: `PAGE_LINKS` is `name[:need]=https://...`; `clubd_page_need.c` knows the needs `everyone` and `owner`. Without a need `keys` is for owners and every other
+- **Links**: `PAGE_LINKS` is `name[:need]=https://...`; `plan/clubd_page_need.c` knows the needs `everyone` and `owner`. Without a need `keys` is for owners and every other
   link for everyone. An unknown need opens no page server. A link that this person may not follow is not on the page, and the block `links` is left out when nothing is left for it.
 - **Switches** (`PAGE_OFF`, `PAGE_PRESS`): read at the start only when `PAGE_BLOCKS=on` (so `page_first_test` stays unchanged when `PAGE_BLOCKS` is off). `PAGE_OFF` accepts the patterns of `club_addresses` without braces except `/` and `/menu` (`/nights`, `/shifts`, `/bar`, `/knowhow`, `/posts`) and closes each named page and every descendant by `parent` across multiple steps; off pages are absent from the menu, `/menu`, and link targets, ask no reads, and return the closed answer ("There is no such page for you."). `PAGE_PRESS` accepts `knowhow`, `posting` and `notifications`, asked by `press` at each press (`clubd_page_press_on`); with no family on `/press` answers 404. `credfile` rejects an empty `KEY=` value, so omit the line or pass blanks for an empty set. A bad entry in either line leaves nothing off or no family on and logs `clubd: PAGE_OFF is not understood: <entry>` or `clubd: PAGE_PRESS is not understood: <entry>` (`page_switch_test`).
 - **A press** (packages `press` and `press_ask`, `press/README.md`, `press_ask/README.md`): takes a `POST /press` from the page server and posts `press.asked` into Front, once the list of actions with a button, the switch, the

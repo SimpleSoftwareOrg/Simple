@@ -1,5 +1,5 @@
-#ifndef APPS_CLUB_CLUBD_CLUBD_PAGE_PLAN_H
-#define APPS_CLUB_CLUBD_CLUBD_PAGE_PLAN_H
+#ifndef APPS_CLUB_CLUBD_PLAN_CLUBD_PAGE_PLAN_H
+#define APPS_CLUB_CLUBD_PLAN_CLUBD_PAGE_PLAN_H
 
 #include <stdbool.h>
 #include <stddef.h>
