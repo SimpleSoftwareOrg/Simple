@@ -59,9 +59,10 @@ static void vc_waits_test_a_new_group_waits_or_is_refused(ctest_t *test) {
                  "\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
     CHECK(test, vc_category_failed(3, "Too many groups"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"new-1\",\"open\":\"group:new-1\",\"name\":\"Ciders\","
-                 "\"end_words\":\"Refused by the till, Too many groups, New group\","
+                 "\"end_words\":\"Refused by the till, Ask for it again or drop it, Too many groups, New group\","
                  "\"asked\":[{\"words\":\"New group\"}],"
-                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too many groups\"}]}\n");
+                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too many groups\"},"
+                 "{\"words\":\"Ask for it again or drop it\"}]}\n");
 }
 
 static void vc_waits_test_a_till_that_did_not_answer_is_told(ctest_t *test) {
@@ -84,9 +85,10 @@ static void vc_waits_test_a_new_name_waits_or_is_refused(ctest_t *test) {
                  "\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
     CHECK(test, vc_category_failed(4, "This name is taken"));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"open\":\"group:7\",\"name\":\"Hot drinks\","
-                 "\"end_words\":\"Refused by the till, This name is taken, New name Hot things (now Hot drinks)\","
+                 "\"end_words\":\"Refused by the till, Ask again or ask for the old value, This name is taken, New name Hot things (now Hot drinks)\","
                  "\"asked\":[{\"words\":\"New name: Hot things (now Hot drinks)\"}],"
-                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"This name is taken\"}]}\n");
+                 "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"This name is taken\"},"
+                 "{\"words\":\"Ask for the change again, or ask for the old value to leave it as it is\"}]}\n");
 }
 
 static void vc_waits_test_a_place_is_told_and_a_missing_reason_is_no_line(ctest_t *test) {
@@ -95,8 +97,9 @@ static void vc_waits_test_a_place_is_told_and_a_missing_reason_is_no_line(ctest_
                  "\"asked\":[{\"words\":\"Place in the till: 12\"}],\"notes\":[{\"words\":\"Not in the till yet\"}]}\n");
     CHECK(test, vc_category_failed(4, ""));
     CHECK_EQ_STR(test, vc_waits_says(0, 40), "{\"id\":\"7\",\"open\":\"group:7\",\"name\":\"Hot drinks\","
-                 "\"end_words\":\"Refused by the till\",\"asked\":[{\"words\":\"Place in the till: 12\"}],"
-                 "\"notes\":[{\"words\":\"Refused by the till\"}]}\n");
+                 "\"end_words\":\"Refused by the till, Ask again or ask for the old value\",\"asked\":[{\"words\":\"Place in the till: 12\"}],"
+                 "\"notes\":[{\"words\":\"Refused by the till\"},"
+                 "{\"words\":\"Ask for the change again, or ask for the old value to leave it as it is\"}]}\n");
 }
 
 static bool vc_waits_three(void) {
@@ -237,7 +240,59 @@ static void vc_waits_test_empty_old_name(ctest_t *test) {
     CHECK(test, strstr(vc_waits_says(0, 40), "\"asked\":[{\"words\":\"New name: Named (now (no name))\"}]") != NULL);
 }
 
+static bool vc_waits_has_pair(const char *end, const char *notes) {
+    const char *said = vc_waits_says(0, 40);
+    return strstr(said, end) != NULL && strstr(said, notes) != NULL;
+}
+
+static bool vc_waits_check_place_edge(void) {
+    static const char ask_short[] = "Ask again or ask for the old value";
+    static const char ask_change[] = "Ask for the change again, or ask for the old value to leave it as it is";
+    char reason[POS_REASON_BYTES] = {0};
+    char end[160];
+    char notes[180];
+    memset(reason, 'r', 63u);
+    if (!vc_listed_menu() || !vc_waits_ask(POS_CATEGORY_FIELD_ORDER, 12, "")) return false;
+    if (!vc_category_failed(4, reason)) return false;
+    (void)snprintf(end, sizeof end, "\"end_words\":\"Refused by the till, %s, %s\"", ask_short, reason);
+    (void)snprintf(notes, sizeof notes, "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"%s\"},{\"words\":\"%s\"}]", reason, ask_change);
+    return strlen("Refused by the till, ") + strlen(ask_short) + 2u + strlen(reason) == 120u &&
+           vc_waits_has_pair(end, notes) && strstr(vc_waits_says(0, 40), "\xE2\x80\xA6") == NULL;
+}
+
+static bool vc_waits_check_new_group_refusal(void) {
+    static const char drop_end[] = "\"end_words\":\"Refused by the till, Ask for it again or drop it, Too many groups, New group\"";
+    static const char drop_notes[] = "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"Too many groups\"},"
+                                     "{\"words\":\"Ask for it again or drop it\"}]";
+    if (!vc_listed_menu() || !vc_local_category(3, 1, "Ciders")) return false;
+    if (strstr(vc_waits_says(0, 40), "Ask for it again") != NULL || !vc_category_held(3, "No answer")) return false;
+    if (strstr(vc_waits_says(0, 40), "Ask for it again") != NULL || !vc_category_failed(3, "Too many groups")) return false;
+    return vc_waits_has_pair(drop_end, drop_notes);
+}
+
+static bool vc_waits_check_rename_refusal(void) {
+    static const char ren_end[] = "\"end_words\":\"Refused by the till, Ask again or ask for the old value, This name is taken, "
+                                  "New name Hot things (now Hot drinks)\"";
+    static const char ren_notes[] = "\"notes\":[{\"words\":\"Refused by the till\"},{\"words\":\"This name is taken\"},"
+                                    "{\"words\":\"Ask for the change again, or ask for the old value to leave it as it is\"}]";
+    if (!vc_listed_menu() || !vc_waits_ask(POS_CATEGORY_FIELD_NAME, 0, "Hot things")) return false;
+    return vc_category_failed(4, "This name is taken") && vc_waits_has_pair(ren_end, ren_notes);
+}
+
+static void vc_waits_test_a_refusal_says_what_a_person_can_do(ctest_t *test) {
+    const vc_category_spec retry = {.change = 4, .rev = 2, .group = VC_HOT, .order = 12,
+                                    .kind = POS_CHANGE_UPDATE, .mask = POS_CATEGORY_FIELD_ORDER, .name = ""};
+    CHECK(test, vc_waits_check_new_group_refusal());
+    CHECK(test, vc_waits_check_rename_refusal());
+    CHECK(test, vc_waits_check_place_edge());
+    CHECK(test, strstr(vc_waits_says(0, 40), "Ask for it again or drop it") == NULL);
+    CHECK(test, vc_category_update(&retry));
+    CHECK(test, strstr(vc_waits_says(0, 40), "Ask again or ask for the old value") == NULL);
+    CHECK(test, strstr(vc_waits_says(0, 40), "Not in the till yet") != NULL);
+}
+
 CTEST_SUITE("view_categories_waits",
+            {"a_refusal_says_what_a_person_can_do", vc_waits_test_a_refusal_says_what_a_person_can_do},
             {"end_words_cut_and_state_first", vc_waits_test_end_words_cut_and_state_first},
             {"long_names_and_bracket_edge", vc_waits_test_long_names_and_bracket_edge},
             {"empty_old_name", vc_waits_test_empty_old_name},

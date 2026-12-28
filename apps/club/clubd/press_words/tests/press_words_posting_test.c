@@ -121,6 +121,8 @@ static const char A_OLD_CAME[] = "Not approved: an older post turned out to be o
 static const char P_OLD_CAME[] = "Not planned: an older post turned out to be online. Look at the post and approve it again: the text then changes that one.";
 static const char A_ALREADY[] = "This post is approved already. Look at the post to see with which text.";
 static const char A_LOOKING[] = "Not approved: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
+static const char A_OLDER_PACK[] = "Not approved: an older text of this post still waits to be posted by hand. Settle that one first.";
+static const char P_OLDER_PACK[] = "Not planned: an older text of this post still waits to be posted by hand. Settle that one first.";
 static const char P_LOOKING[] = "Not planned: Simple is still looking whether an earlier post is online. Wait, then look at the post.";
 static const char P_AWAY[] = "Not planned: this channel now posts to another place, so the old post cannot be changed. Look at the post.";
 static const char P_NOT_ARRIVED[] = "Not planned: the change did not arrive; the post is online with its old text.";
@@ -330,6 +332,8 @@ static void t_posting_may_already_be_online(ctest_t *test) {
     check_cause(test, &item, (words_pair){A_SETTLE, P_SETTLE});
     item.why = POSTING_APPROVAL_NO_NUMBER;
     check_cause(test, &item, (words_pair){A_SETTLE, P_SETTLE});
+    item = (approval_words_case){.found = &found, .why = POSTING_APPROVAL_UNCLEAR, .state = EDITORIAL_POST_DRAFT, .is_older_pack = 1u};
+    check_cause(test, &item, (words_pair){A_OLDER_PACK, P_OLDER_PACK});
     for (uint32_t side = 0; side < POSTING_SIDES; side++) {
         const char *sentences[POSTING_SIDES] = {A_SETTLE, P_SETTLE};
         const char *looking[POSTING_SIDES] = {A_LOOKING, P_LOOKING};
@@ -431,7 +435,8 @@ static void t_schedule_every_answer_about_the_time(ctest_t *test) {
 
 static void t_schedule_every_post_that_is_held_back(ctest_t *test) {
     static const held_case cases[] = {
-        {HELD_WORDS_MUST_GO, P_OLD_ONLINE}, {HELD_WORDS_LOOKS, P_LOOKING}, {HELD_WORDS_BEGUN, P_STAYS_BEGUN},
+        {HELD_WORDS_MUST_GO, P_OLD_ONLINE}, {HELD_WORDS_LOOKS, P_LOOKING}, {HELD_WORDS_OLDER_PACK, P_OLDER_PACK},
+        {HELD_WORDS_BEGUN, P_STAYS_BEGUN},
         {HELD_WORDS_AWAY_WAITS, P_AWAY}, {HELD_WORDS_AWAY, P_AWAY}, {HELD_WORDS_NOT_ARRIVED, P_NOT_ARRIVED},
         {HELD_WORDS_REFUSED, P_OLDER}, {HELD_WORDS_CAME, P_OLDER}, {HELD_WORDS_NO_CHANGE, P_OLD_ONLINE},
         {HELD_WORDS_NO_WAY, P_OLD_ONLINE}, {HELD_WORDS_TOO_LATE, P_BEGUN}, {HELD_WORDS_HIDDEN, P_HIDDEN},

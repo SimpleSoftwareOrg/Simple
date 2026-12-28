@@ -9,6 +9,9 @@ static const held_words_step STEPS[HELD_WORDS_ROWS] = {
                                     " and do what the answer says"},
     [HELD_WORDS_LOOKS] = {.reason = "Simple is still looking whether an earlier message of this post is online", .action = "none",
                           .todo = "nothing, Simple says it here when it knows"},
+    [HELD_WORDS_OLDER_PACK] = {.sends = POSTING_SENDS,
+                               .reason = "an older text of this post still waits in its pack, for somebody to post it by hand", .action = "none",
+                               .todo = "settle the older text first, its row in waiting says how; then plan this one with schedule"},
     [HELD_WORDS_BEGUN] = {.reason = "the new text can not go out any more, because the event has begun; the old post stays online", .action = "reject",
                           .todo = "call reject; if the text that is online is wrong, correct it there by hand"},
     [HELD_WORDS_AWAY_WAITS] = {.sends = POSTING_SENDS,
@@ -104,7 +107,7 @@ static held_words_row row_while_online(const held_words_case *item) {
 }
 
 static bool sender_refused(const posting_out_text *text) {
-    return text->own == POSTING_OUT_OWN_UNSENT && text->is_change == 0;
+    return text->own == POSTING_OUT_OWN_UNSENT && text->is_change == 0 && text->is_turned_away == 0;
 }
 
 static bool is_held_back(const held_words_case *item) {
@@ -121,6 +124,13 @@ static held_words_row row_when_free(const held_words_case *item) {
     return item->may_go_out != 0 && item->text.own == POSTING_OUT_OWN_NONE ? HELD_WORDS_FREE : HELD_WORDS_NOTHING;
 }
 
+static held_words_row row_while_unsure(const held_words_case *item) {
+    if (item->is_asked != 0) return HELD_WORDS_NOTHING;
+    if (item->text.is_older_pack == 0) return HELD_WORDS_LOOKS;
+    if (item->event == HELD_WORDS_EVENT_CLOSED) return HELD_WORDS_NOTHING;
+    return item->event == HELD_WORDS_EVENT_BEGUN ? HELD_WORDS_TOO_LATE : HELD_WORDS_OLDER_PACK;
+}
+
 held_words_row held_words_row_of(const held_words_case *item) {
     if (item->text.state == EDITORIAL_POST_STALE_STATE) return row_of_stale(item);
     if (item->is_approved == 0 || item->text.own == POSTING_OUT_OWN_LIVE) return HELD_WORDS_NOTHING;
@@ -128,7 +138,7 @@ held_words_row held_words_row_of(const held_words_case *item) {
     switch (item->text.out) {
     case POSTING_BOOK_OUT_ONLINE: return row_while_online(item);
     case POSTING_BOOK_OUT_LEAVING: return HELD_WORDS_NOTHING;
-    case POSTING_BOOK_OUT_MAYBE: return item->is_asked != 0 ? HELD_WORDS_NOTHING : HELD_WORDS_LOOKS;
+    case POSTING_BOOK_OUT_MAYBE: return row_while_unsure(item);
     default: return row_when_free(item);
     }
 }

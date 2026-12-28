@@ -3,6 +3,7 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_groups/posting_groups.h"
 #include "systems/posting/editorial/pub_follow_book/pub_follow_book_list.h"
+#include "systems/posting/shared/posting_phase/posting_phase.h"
 
 static change_held_facts held_facts(const post_known_books *books, int64_t now_utc) {
     return (change_held_facts){.alerts = books->alerts, .follow = books->follow, .channels = books->pubs == NULL ? NULL : books->pubs->channels,
@@ -39,7 +40,7 @@ static change_held_why held_call(const post_known_books *books, const publicatio
 static change_held_why held_send(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
     const change_held_facts held = held_facts(books, now_utc);
     const change_held_why why = change_held_by_channel(&held, rec->channel);
-    if (rec->state == EDITORIAL_PUB_DUE_STATE) return why;
+    if (rec->state == EDITORIAL_PUB_DUE_STATE) return rec->due_utc != 0 ? why : CHANGE_HELD_NOT;
     if (rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE || rec->due_utc == 0) return CHANGE_HELD_NOT;
     return held_call(books, rec, why);
 }
@@ -79,11 +80,21 @@ bool post_known_put_unsent_why(const post_known_books *books, posting_view_buf *
     return true;
 }
 
+static bool ends_unsent(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
+    if (rec == NULL || rec->due_utc != 0 || rec->state != EDITORIAL_PUB_DUE_STATE) return false;
+    const posts_entry *entry = posts_find(books->posts, rec->post_id);
+    return entry != NULL && post_known_phase(books, entry, now_utc) == POSTING_PHASE_OVER;
+}
+
 bool post_known_append_stopped(const post_known_books *books, posting_view_buf *buf,
                                const uint8_t pub_id[EDITORIAL_ID_BYTES], int64_t now_utc) {
     const publications_record *rec = publications_by_id(books->pubs, pub_id);
     const posting_alert_record *stop = post_known_stop_of_pub(books, rec);
     const change_held_why why = post_known_held_send(books, rec, now_utc);
+    if (ends_unsent(books, rec, now_utc)) {
+        posting_view_buf_cstr(buf, "not sent, the event is over");
+        return true;
+    }
     if (stop == NULL && why == CHANGE_HELD_NOT) return post_known_put_unsent_why(books, buf, rec, "failed, ");
     posting_answer_lines_put_stopped_text(buf, stop, why, post_known_still_wanted(books, rec));
     return true;

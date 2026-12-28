@@ -137,6 +137,7 @@ export function makeHarness(source = scriptSource, given = {}) {
       if (target === "/press") presses.push(JSON.parse(init.body));
       return fetchHandler(target, init);
     },
+    loadEmoji: async () => { throw new Error("no such file"); },
     ...given,
     startJui: async (canvas, options) => {
       onMessage = options.onMessage;
@@ -157,7 +158,7 @@ export function makeHarness(source = scriptSource, given = {}) {
   const patched = source.replace(
     'const { startJui } = await import(`${base}js/main.js`);',
     "const { startJui } = globalThis;",
-  );
+  ).replace('await import("./emoji.js")', "await loadEmoji()");
   const ctx = vm.createContext(context);
   vm.runInContext(patched, ctx);
 
@@ -176,6 +177,7 @@ export function makeHarness(source = scriptSource, given = {}) {
     looks,
     flush,
     sendAction,
+    send(message) { onMessage(null, message); },
     setFetch(handler) { fetchHandler = handler; },
     timers,
     holdFeed(on) {

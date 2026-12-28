@@ -39,7 +39,7 @@ const char *posting_view_no_step(const posting_view_facts *facts, const posts_en
     if (unsent != NULL) return unsent;
     if (!posting_rows_closed(facts, entry, rec)) return NULL;
     unsent = post_known_unclear_words(&books, entry->post_id);
-    return unsent != NULL ? unsent : missed_words_over(phase);
+    return unsent != NULL ? unsent : post_known_over_words(&books, entry->post_id, phase);
 }
 
 bool posting_rows_put_not_sent(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {

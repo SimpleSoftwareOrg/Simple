@@ -23,9 +23,11 @@ The tests are in `apps/club/clubd/tests/page_press_test.c` and `apps/club/clubd/
 
 A press that is still under way when the person leaves the page must not be lost silently. The next page of that person says what became of it: done; refused, with the reason; or not known, look at the post.
 
-The book of presses (`lib/mod/press`) already keeps what is needed: the end, the arguments and what the tool said, for the person who pressed (`press_was`). The state dump prints them only with `DUMP_NEW_PRESS`. The page does not ask for it yet. `page/club.js` drops the answer when the person is on another page by then (`if (top() !== here) return`), and when a look of the same page finishes while the press is under way, for example after a locked phone comes back. For `knowhow.read` that is harmless, because the article still shows its button.
+The book of presses (`lib/mod/press`) already keeps what is needed: the end, the arguments and what the tool said, for the person who pressed (`press_was`). The state dump prints them only with `DUMP_NEW_PRESS`. The page keeps a note of each press in the browser (number, person, time, address and name of the page) until its end was shown, and asks for the open ones with each look (`was=`).
 
-Until the page says it, and that is tested, `posting` does not go into `PAGE_PRESS` on a server that real people use.
+What a person sees: at once `Not known yet. Asking again.` while the end is open and the press is no longer under way on this page, then the end, or after two minutes `Not known whether it was done. Look at the page.` On another page the notice names the page of the press and leads there. `tests/club_js_was_test.mjs` holds this.
+
+`posting` does not go into `PAGE_PRESS` on a server that real people use until the same was tried with a post in a real browser: answer lost, page left, pressed twice.
 
 What the book does not promise:
 

@@ -124,6 +124,7 @@ static approval_words_case case_of(const approval_words_post *post, posting_cont
     item.is_sending = is_being_sent(post) ? 1u : 0u;
     item.is_gone = is_gone(post) ? 1u : 0u;
     item.settle_pub = item.why == POSTING_APPROVAL_NO_NUMBER ? posting_content_without_number(post->content, post->post_id) : blocked_by(post);
+    item.is_older_pack = posting_out_has_open_pack(post->content, post->post_id) ? 1u : 0u;
     item.form = approval_words_picture_form(post->content, post->post_id);
     item.too_long = approval_words_picture_too_long(post->content, post->post_id) ? 1u : 0u;
     return item;

@@ -20,6 +20,8 @@ typedef struct looppick_view {
     int64_t now;
     int64_t disk_gb;
     int64_t memory_gb;
+    int64_t full_until;
+    uint32_t at_work;
 } looppick_view;
 
 typedef struct looppick_old {
