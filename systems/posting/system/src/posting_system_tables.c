@@ -17,7 +17,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"text\":{\"type\":\"string\",\"maxLength\":8192},"
                "\"text_blob\":{\"type\":\"object\",\"properties\":{\"hash\":{\"type\":\"string\",\"minLength\":64,\"maxLength\":64},"
                "\"bytes\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":8192}},\"required\":[\"hash\",\"bytes\"],\"additionalProperties\":false},"
-               "\"events\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32}},"
+               "\"events\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"description\":\"Ids of the events that the text names outside the seven days from start_utc; [] empties the list.\"},"
                "\"images\":{\"type\":\"array\",\"maxItems\":4,\"items\":{\"type\":\"string\",\"minLength\":1,\"maxLength\":32}}},"
                "\"required\":[\"post_id\"],\"additionalProperties\":false}"},
     {.name = "posting_approve", .title = "Approve a draft post", .annotations = 0,
@@ -190,7 +191,8 @@ const declare_tool posting_system_ed_tools[POSTING_EDITORIAL_TOOLS] = {
                "\"text\":{\"type\":\"string\",\"maxLength\":8192},"
                "\"post_id\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32,\"pattern\":\"^[0-9a-f]{32}$\"},"
                "\"image_url\":{\"type\":\"string\",\"maxLength\":256},"
-               "\"events\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32}},"
+               "\"events\":{\"type\":\"array\",\"maxItems\":8,\"items\":{\"type\":\"string\",\"minLength\":32,\"maxLength\":32},"
+               "\"description\":\"Ids of the events that the text names outside the seven days from start_utc; [] empties the list.\"},"
                "\"week\":{\"type\":\"string\",\"minLength\":10,\"maxLength\":10,\"pattern\":\"^[0-9]{4}-[0-9]{2}-[0-9]{2}$\"},"
                "\"links\":{\"type\":\"boolean\"},"
                "\"with_picture\":{\"type\":\"boolean\"}},"

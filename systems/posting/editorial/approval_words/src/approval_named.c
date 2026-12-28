@@ -27,7 +27,10 @@ bool approval_named_is_off(const approval_words_post *post) {
 void approval_named_say(posting_view_buf *buf, const approval_words_case *item) {
     const post_week_named named = posting_content_named_why(item->content, item->post_id);
     const posting_content_event *event = named.event_id == NULL ? NULL : posting_lines_event(item->content, named.event_id);
-    if (!is_off(named.why)) return;
+    if (!is_off(named.why)) {
+        posting_view_buf_cstr(buf, "the post names an event that was not public. It is now: look at the post with show, then approve it.");
+        return;
+    }
     if (named.why == POSTING_APPROVAL_EVENT_GONE || event == NULL) {
         posting_view_buf_cstr(buf, "the post names an event that was removed from the calendar (");
         posting_view_buf_hex(buf, named.event_id, EDITORIAL_ID_BYTES);

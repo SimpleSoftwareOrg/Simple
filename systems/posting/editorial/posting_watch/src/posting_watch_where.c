@@ -109,20 +109,34 @@ static size_t posting_watch_append_post_pubs(const posting_watch_ctx *ctx, const
     return total;
 }
 
+static void posting_watch_where_append_page(const posting_watch_ctx *ctx, const posting_order_page *page,
+                                            posting_view_buf *buf, size_t *packed) {
+    size_t max_rows = *packed & 0xFFFFu;
+    size_t total = *packed >> 16;
+    for (uint32_t index = 0; index < page->count; index++) {
+        const posts_entry *entry = &ctx->facts.posts->entries[page->items[index].slot];
+        total = posting_watch_append_post_pubs(ctx, entry, buf, (total << 16) | max_rows);
+    }
+    *packed = (total << 16) | max_rows;
+}
+
 static size_t posting_watch_collect_where(const posting_watch_ctx *ctx, posting_view_buf *buf, size_t max_rows,
                                           bool *truncated) {
     posting_order_key cursor = {0};
-    posting_order_key next;
-    size_t total = 0;
-    *truncated = false;
-    while (posting_answer_lines_next_of_event(ctx->facts.posts, ctx->answer->event_id, &cursor, &next)) {
-        const posts_entry *entry = &ctx->facts.posts->entries[next.slot];
-        total = posting_watch_append_post_pubs(ctx, entry, buf, (total << 16) | (max_rows & 0xFFFFu));
+    size_t packed = max_rows & 0xFFFFu;
+    *truncated = ctx->facts.order == NULL;
+    while (ctx->facts.order != NULL) {
+        posting_order_page page;
+        if (!posting_order_page_init(&page, ctx->facts.order->page_keys, POSTING_ORDER_PAGE_MAX, &cursor)) break;
+        posting_answer_lines_offer_of_event(ctx->facts.posts, ctx->answer->event_id, &page);
+        ctx->facts.order->looked_at += POSTS_CAP;
+        posting_watch_where_append_page(ctx, &page, buf, &packed);
         if (buf->overflow) *truncated = true;
-        cursor = next;
+        if (page.count < page.cap) break;
+        cursor = page.items[page.count - 1u];
     }
-    if (total > max_rows) *truncated = true;
-    return total;
+    if ((packed >> 16) > max_rows) *truncated = true;
+    return packed >> 16;
 }
 
 static void posting_watch_send_where_blob(const posting_watch_ctx *ctx, size_t total) {

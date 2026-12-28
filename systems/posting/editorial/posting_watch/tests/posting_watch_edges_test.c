@@ -214,8 +214,64 @@ static void t_watch_one_row_over_inline_cap_emits_blob(ctest_t *test) {
     CHECK(test, strstr(edge_rendered, "where: 20000000000000000000000000000001 rows=17\nlist_blob: ") != NULL);
 }
 
+static void posting_watch_edge_seed_where_posts(const uint8_t event_id[EDITORIAL_ID_BYTES], uint8_t wanted_count,
+                                               uint8_t foreign_count) {
+    uint32_t slot = 0u;
+    for (uint8_t item = 1u; item <= wanted_count; item++) {
+        posts_entry *entry = &edge_posts.entries[slot];
+        *entry = (posts_entry){.revision = 1u, .channel = 1u, .state = EDITORIAL_POST_DRAFT};
+        entry->post_id[15] = item;
+        memcpy(entry->event_id, event_id, EDITORIAL_ID_BYTES);
+        slot += 1u;
+    }
+    for (uint8_t item = 1u; item <= foreign_count; item++) {
+        posts_entry *entry = &edge_posts.entries[slot];
+        *entry = (posts_entry){.revision = 1u, .channel = 1u, .state = EDITORIAL_POST_DRAFT};
+        entry->post_id[0] = 0x99u;
+        entry->post_id[15] = item;
+        memset(entry->event_id, 0x44u, EDITORIAL_ID_BYTES);
+        slot += 1u;
+    }
+    edge_posts.count = slot;
+}
+
+static void posting_watch_edge_where_rows(ctest_t *test, uint8_t wanted_count, uint8_t foreign_count,
+                                          const char *wanted) {
+    editorial_posting_answered event = {.action = POSTING_TOOL_WHERE, .outcome = POSTING_OUTCOME_OK};
+    uint32_t scratch_bytes = 0u;
+    if (sizeof(posting_watch_scratch) > UINT32_MAX) return;
+    scratch_bytes = (uint32_t)sizeof(posting_watch_scratch);
+    event.call.ticket = (call_ticket){.conn = 1u, .person = 1u, .caller = 1u};
+    event.event_id[0] = 0x20u;
+    event.event_id[15] = 1u;
+    posting_watch_edge_reset_states();
+    posting_watch_edge_seed_where_posts(event.event_id, wanted_count, foreign_count);
+    posting_watch_edge_fill_reads(edge_reads);
+    posting_watch_edge_run(edge_reads, &event, edge_scratch, scratch_bytes);
+    CHECK(test, strstr(edge_rendered, wanted) != NULL);
+}
+
+static void posting_watch_where_a_page_does_not_start_again_at_its_last_key(ctest_t *test) {
+    posting_watch_edge_where_rows(test, 41u, 0u, "rows=41\n");
+    posting_watch_edge_where_rows(test, 82u, 0u, "rows=82\n");
+}
+
+static void posting_watch_where_a_full_page_of_41_keys_does_not_end_the_list(ctest_t *test) {
+    posting_watch_edge_where_rows(test, 42u, 0u, "rows=42\n");
+    posting_watch_edge_where_rows(test, 100u, 0u, "rows=100\n");
+}
+
+static void posting_watch_where_another_events_post_is_not_shown(ctest_t *test) {
+    posting_watch_edge_where_rows(test, 40u, 5u, "rows=40\n");
+}
+
 CTEST_SUITE("posting_watch_edges",
             {"missing_or_short_scratch_reports_unavailable", t_watch_missing_or_short_scratch_reports_unavailable},
             {"each_missing_table_reports_unavailable", t_watch_each_missing_table_reports_unavailable},
             {"empty_answers", t_watch_empty_answers},
-            {"one_row_over_inline_cap_emits_blob", t_watch_one_row_over_inline_cap_emits_blob})
+            {"one_row_over_inline_cap_emits_blob", t_watch_one_row_over_inline_cap_emits_blob},
+            {"a_page_does_not_start_again_at_its_last_key",
+             posting_watch_where_a_page_does_not_start_again_at_its_last_key},
+            {"a_full_page_of_41_keys_does_not_end_the_list",
+             posting_watch_where_a_full_page_of_41_keys_does_not_end_the_list},
+            {"another_events_post_is_not_shown", posting_watch_where_another_events_post_is_not_shown})
