@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
 
@@ -83,6 +84,7 @@ typedef struct week_watch_state {
     uint8_t gone[WEEK_WATCH_GONE][WEEK_WATCH_ID_BYTES];
     uint32_t events_lost;
     uint32_t next_gone;
+    posting_event_times times;
 } week_watch_state;
 
 typedef struct week_watch_change {
@@ -107,10 +109,9 @@ typedef struct week_watch_written {
 } week_watch_written;
 
 void week_watch_zone(week_watch_state *state, const posting_zone_setting *zone);
-void week_watch_event_core(week_watch_state *state, const week_watch_event *core);
-void week_watch_event_name(week_watch_state *state, const uint8_t event_id[WEEK_WATCH_ID_BYTES], const char *name,
-                           uint32_t len);
-void week_watch_event_removed(week_watch_state *state, const uint8_t event_id[WEEK_WATCH_ID_BYTES]);
+void week_watch_event_core(week_watch_state *state, const posting_event_fact *fact, const week_watch_event *core);
+void week_watch_event_name(week_watch_state *state, const posting_event_fact *fact, const char *name, uint32_t len);
+void week_watch_event_removed(week_watch_state *state, const posting_event_fact *fact);
 
 void week_watch_text(week_watch_state *state, const week_watch_written *written);
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);

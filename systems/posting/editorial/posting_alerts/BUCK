@@ -74,6 +74,16 @@ c_test(
 )
 
 c_test(
+    name = "posting_alerts_week_watch_test",
+    srcs = ["tests/posting_alerts_week_watch_test.c"],
+    deps = [
+        ":posting_alerts",
+        "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
     name = "posting_alerts_capacity_test",
     srcs = ["tests/posting_alerts_capacity_test.c"],
     deps = [":posting_alerts"],

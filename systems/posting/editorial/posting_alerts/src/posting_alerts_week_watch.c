@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/rt/evcontract/evsource.h"
 #include "systems/posting/editorial/posting_alerts/src/posting_alerts_internal.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
@@ -158,20 +159,26 @@ void posting_alerts_list_on_event_set(posting_alerts_state *state, const ev_head
     week_watch_event core = {.start_utc = event->start_utc, .end_utc = event->end_utc, .status = event->status,
                              .brand = event->brand};
     memcpy(core.event_id, event->event_id, sizeof core.event_id);
-    week_watch_event_core(&state->week, &core);
+    posting_event_fact fact = {.event_id = event->event_id, .source_seq = ev_source_seq(head),
+                               .time_us = head->time_us, .end_utc = event->end_utc, .kind = POSTING_EVENT_CORE};
+    week_watch_event_core(&state->week, &fact, &core);
     posting_alerts_week_rows(state, head);
 }
 
 void posting_alerts_list_on_event_named(posting_alerts_state *state, const ev_head *head, const calendar_put_name *event,
                                         ev_bytes tail) {
-    if (head->len < sizeof *event || event->text_bytes > tail.len) return;
-    week_watch_event_name(&state->week, event->event_id, (const char *)tail.bytes, event->text_bytes);
+    if (head->len < sizeof *event || event->text_bytes != tail.len) return;
+    posting_event_fact fact = {.event_id = event->event_id, .source_seq = ev_source_seq(head),
+                               .time_us = head->time_us, .kind = POSTING_EVENT_NAME};
+    week_watch_event_name(&state->week, &fact, (const char *)tail.bytes, event->text_bytes);
     posting_alerts_week_rows(state, head);
 }
 
 void posting_alerts_list_on_event_removed(posting_alerts_state *state, const ev_head *head,
                                           const calendar_drop_event *event) {
-    week_watch_event_removed(&state->week, event->event_id);
+    posting_event_fact fact = {.event_id = event->event_id, .source_seq = ev_source_seq(head),
+                               .time_us = head->time_us, .kind = POSTING_EVENT_REMOVED};
+    week_watch_event_removed(&state->week, &fact);
     posting_alerts_week_rows(state, head);
 }
 
