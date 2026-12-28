@@ -406,7 +406,7 @@ static const char *plan_alone(const char *page) {
     return plan_named(page, "shifts") ? "my_shifts" : "";
 }
 
-static const char *const plan_counted[] = {"posts_waiting", "posts_not_sent", "must_read"};
+static const char *const plan_counted[] = {"posts_not_sent", "must_read"};
 
 static bool clubd_plan_has_count(const char *name) {
     for (size_t index = 0; index < sizeof plan_counted / sizeof plan_counted[0]; index++) {
@@ -415,15 +415,27 @@ static bool clubd_plan_has_count(const char *name) {
     return false;
 }
 
+static const char *const plan_unnamed[] = {"posts_not_sent", "posts_planned", "till_changes"};
+
+static uint8_t plan_quiet(const screenblock_row *row) {
+    if (!row->quiet) return 0;
+    for (size_t index = 0; index < sizeof plan_unnamed / sizeof plan_unnamed[0]; index++) {
+        if (plan_named(row->name, plan_unnamed[index])) return BLOCKPAGE_QUIET_UNNAMED;
+    }
+    return BLOCKPAGE_QUIET_NAMED;
+}
+
 static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
     *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .card = laid->row->card, .beside = laid->row->beside};
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(laid->row->title);
+    if (laid->row->leads[0] != NULL) block->leads[0] = core_str_from_cstr(laid->row->leads[0]);
+    if (laid->row->leads[1] != NULL) block->leads[1] = core_str_from_cstr(laid->row->leads[1]);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);
     block->counts = clubd_plan_has_count(laid->row->name);
-    if (laid->row->quiet) block->quiet = plan_named(laid->row->name, "posts_not_sent") ? BLOCKPAGE_QUIET_UNNAMED : BLOCKPAGE_QUIET_NAMED;
+    block->quiet = plan_quiet(laid->row);
     for (uint32_t index = 0; index < laid->value_count && index < PAGEBLOCKS_SETTINGS; index++) {
         block->values[index] = (pageblocks_value){.name = core_str_from_cstr(laid->values[index].setting->key), .value = laid->values[index].text};
         block->value_count++;

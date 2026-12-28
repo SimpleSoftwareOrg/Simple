@@ -110,25 +110,6 @@ static const char *count_block_text(uint32_t key) {
     return held;
 }
 
-static const char *count_stay_text(uint32_t key) {
-    static char wanted[16];
-    static char held[32];
-    core_str_t path = {0};
-    core_str_t text = {0};
-    (void)snprintf(wanted, sizeof wanted, "/b%u", (unsigned)key);
-    for (uint32_t index = 1; index < 8; index++) {
-        const json_value_t *line = count_line_json(index);
-        const json_value_t *upd = json_obj_get(line, core_str_from_cstr("updateDataModel"));
-        if (upd == NULL || !json_get_str(json_obj_get(upd, core_str_from_cstr("path")), &path)) continue;
-        if (!core_str_eq(path, core_str_from_cstr(wanted))) continue;
-        if (!json_get_str(json_obj_get(json_obj_get(upd, core_str_from_cstr("value")), core_str_from_cstr("_count")), &text)) return "<missing>";
-        memcpy(held, text.ptr, text.len < sizeof held ? text.len : sizeof held - 1u);
-        held[text.len < sizeof held ? text.len : sizeof held - 1u] = '\0';
-        return held;
-    }
-    return "<missing>";
-}
-
 static size_t count_stay_rows(uint32_t key) {
     static char wanted[16];
     core_str_t path = {0};
@@ -161,31 +142,68 @@ static bool count_build_holds(char *into, size_t capacity) {
     return written > 0 && (size_t)written < capacity;
 }
 
+static const char *count_lead_text(uint32_t key) {
+    static char field[32];
+    static char held[128];
+    const json_value_t *line = count_line_json(1);
+    const json_value_t *data = json_obj_get(json_obj_get(line, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel"));
+    core_str_t text = {0};
+    (void)snprintf(field, sizeof field, "b%u", (unsigned)key);
+    const json_value_t *lead = json_obj_get(json_obj_get(data, core_str_from_cstr(field)), core_str_from_cstr("_lead"));
+    if (lead == NULL || json_len(lead) == 0) return "";
+    if (!json_get_str(json_obj_get(json_at(lead, 0), core_str_from_cstr("text")), &text)) return "<missing>";
+    size_t copy = text.len < sizeof held - 1u ? text.len : sizeof held - 1u;
+    memcpy(held, text.ptr, copy);
+    held[copy] = '\0';
+    return held;
+}
+
+static const char *count_stay_lead_text(uint32_t key) {
+    static char wanted[16];
+    static char held[128];
+    core_str_t path = {0};
+    core_str_t text = {0};
+    (void)snprintf(wanted, sizeof wanted, "/b%u", (unsigned)key);
+    for (uint32_t index = 1; index < 8; index++) {
+        const json_value_t *upd = json_obj_get(count_line_json(index), core_str_from_cstr("updateDataModel"));
+        if (upd == NULL || !json_get_str(json_obj_get(upd, core_str_from_cstr("path")), &path)) continue;
+        if (!core_str_eq(path, core_str_from_cstr(wanted))) continue;
+        const json_value_t *lead = json_obj_get(json_obj_get(upd, core_str_from_cstr("value")), core_str_from_cstr("_lead"));
+        if (lead == NULL || json_len(lead) == 0) return "";
+        if (!json_get_str(json_obj_get(json_at(lead, 0), core_str_from_cstr("text")), &text)) return "<missing>";
+        size_t copy = text.len < sizeof held - 1u ? text.len : sizeof held - 1u;
+        memcpy(held, text.ptr, copy);
+        held[copy] = '\0';
+        return held;
+    }
+    return "<missing>";
+}
+
 static void t_posts_only_waiting_and_not_sent_get_counts(ctest_t *test) {
     CHECK(test, count_open_posts());
     CHECK(test, posts_kit_look("/posts", "page01"));
     CHECK_EQ_STR(test, count_block_text(COUNT_UNSENT_KEY), "1");
-    CHECK_EQ_STR(test, count_block_text(COUNT_WAIT_KEY), "5+");
-    CHECK(test, page_kit_says("\"_b81__head\"") && page_kit_says("\"_b84__head\""));
+    CHECK(test, strstr(count_lead_text(COUNT_WAIT_KEY), "posts wait") != NULL);
+    CHECK(test, !page_kit_says("\"_b81__head\"") && page_kit_says("\"_b84__head\""));
     CHECK(test, !page_kit_says("\"_b82__head\"") && !page_kit_says("\"_b83__head\""));
-    CHECK(test, page_kit_says("\"_b81__count\"") && page_kit_says("\"_b84__count\""));
+    CHECK(test, !page_kit_says("\"_b81__count\"") && page_kit_says("\"_b84__count\""));
 }
 
 static void t_empty_posts_show_no_number(ctest_t *test) {
     CHECK(test, count_open_quiet_posts());
     CHECK(test, posts_kit_look("/posts", "page01"));
     CHECK_EQ_STR(test, count_block_text(COUNT_UNSENT_KEY), "");
-    CHECK_EQ_STR(test, count_block_text(COUNT_WAIT_KEY), "");
+    CHECK_EQ_STR(test, count_lead_text(COUNT_WAIT_KEY), "");
 }
 
 static void t_cut_waiting_list_shows_plus(ctest_t *test) {
     CHECK(test, count_open_quiet_posts());
     for (uint32_t index = 0; index < 5; index++) CHECK(test, count_compose_extra(index));
     CHECK(test, posts_kit_look("/posts", "page01"));
-    CHECK_EQ_STR(test, count_block_text(COUNT_WAIT_KEY), "5");
+    CHECK_EQ_STR(test, count_lead_text(COUNT_WAIT_KEY), "# 5 posts wait");
     CHECK(test, count_compose_extra(5));
     CHECK(test, posts_kit_look("/posts", "page01"));
-    CHECK_EQ_STR(test, count_block_text(COUNT_WAIT_KEY), "5+");
+    CHECK_EQ_STR(test, count_lead_text(COUNT_WAIT_KEY), "# 6 posts wait");
 }
 
 static bool count_next_address(void) {
@@ -197,14 +215,13 @@ static bool count_next_address(void) {
 }
 
 static void t_a_walk_says_what_one_press_brings_and_counts_from_the_start(ctest_t *test) {
-    static const char *const headings[] = {"5+", "10+", "15+", "18"};
     static const char *const buttons[] = {"\"Show the next 5 of 13\"", "\"Show the next 5 of 8\"", "\"Show 3 more\""};
     CHECK(test, count_open_quiet_posts());
     for (uint32_t index = 0; index < 18; index++) CHECK(test, count_compose_extra(index));
     (void)snprintf(count_target, sizeof count_target, "/posts");
-    for (size_t page = 0; page < sizeof headings / sizeof headings[0]; page++) {
+    for (size_t page = 0; page < 4; page++) {
         CHECK(test, posts_kit_look(count_target, "page01"));
-        CHECK_EQ_STR(test, count_block_text(COUNT_WAIT_KEY), headings[page]);
+        CHECK_EQ_STR(test, count_lead_text(COUNT_WAIT_KEY), "# 18 posts wait");
         if (page < sizeof buttons / sizeof buttons[0]) CHECK(test, page_kit_says(buttons[page]) && count_next_address());
     }
     CHECK(test, !count_next_address());
@@ -213,7 +230,7 @@ static void t_a_walk_says_what_one_press_brings_and_counts_from_the_start(ctest_
 static void t_owner_without_posting_role_gets_no_count_trace(ctest_t *test) {
     CHECK(test, count_open_posts() && posts_kit_role("0"));
     CHECK(test, posts_kit_look("/posts", "page01"));
-    CHECK(test, !page_kit_says("_count") && !page_kit_says("_b81__head") && !page_kit_says("_b81__count"));
+    CHECK(test, !page_kit_says("_count") && !page_kit_says("\"_b81__head\"") && !page_kit_says("_b81__count"));
 }
 
 static bool count_setup_must_read(void) {
@@ -247,14 +264,14 @@ static void t_refresh_in_place_updates_count_and_rows_together(ctest_t *test) {
     CHECK(test, count_compose_three());
     CHECK(test, posts_kit_look("/posts", "page01"));
     CHECK(test, page_kit_says("\"how\":\"new\""));
-    CHECK_EQ_STR(test, count_block_text(COUNT_WAIT_KEY), "3");
+    CHECK_EQ_STR(test, count_lead_text(COUNT_WAIT_KEY), "# 3 posts wait");
     CHECK(test, count_build_holds(holds, sizeof holds));
     CHECK(test, count_approve_extra());
     (void)snprintf(count_target, sizeof count_target, "/look?at=/posts&from=/posts&holds=%s&wide=412&line=38", holds);
     clubd_kit_sim.client_count = 0;
     CHECK_EQ_U64(test, page_kit_get(count_target, "page01"), 200);
     CHECK(test, page_kit_says("\"how\":\"stay\"") && !page_kit_says("\"createSurface\""));
-    CHECK_EQ_STR(test, count_stay_text(COUNT_WAIT_KEY), "2");
+    CHECK_EQ_STR(test, count_stay_lead_text(COUNT_WAIT_KEY), "# 2 posts wait");
     CHECK_EQ_U64(test, count_stay_rows(COUNT_WAIT_KEY), 2);
 }
 

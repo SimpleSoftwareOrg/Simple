@@ -130,7 +130,7 @@ static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
-     "_.title _.as_of _.again nav.route b24._title b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
+     "_.title _.as_of _.again nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
      "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
      "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
      "_.title _.as_of _.again nav.route b22.group.rows.name b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
@@ -146,12 +146,12 @@ static const all_page all_bar[] = {{"/bar",
 static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
     "b27.article.rows.notes.words b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
-     "_.title _.as_of _.again nav.route b84._title b84._count b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night "
-     "b84.posts.rows.title_short b84.posts.rows.state_bad.id b84.posts.rows.state_bad.text b81._title b81._count "
-     "b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night b81.posts.rows.title_short "
-     "b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
-     "b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b82._title "
-     "b82.posts.rows.id b82.posts.rows.open b82.posts.rows.night b82.posts.rows.leaves b82.posts.rows.title_short"}, {"",
+     "_.title _.as_of _.again nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
+     "b81.posts.rows.title_short b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
+     "b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b84._title b84._count "
+     "b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night b84.posts.rows.needs b84.posts.rows.title_short b84.posts.rows.state_bad.id "
+     "b84.posts.rows.state_bad.text b82._title b82.posts.rows.id b82.posts.rows.open b82.posts.rows.night b82.posts.rows.leaves "
+     "b82.posts.rows.title_short"}, {"",
      "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.way "
      "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
      "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
@@ -329,8 +329,8 @@ static const all_page all_drawn[] = {
     {"/knowhow/1",
      "article: id tags words words words id words tap thing seen waits words open id title open id title; "},
     {"/posts",
-     "posts_not_sent: id open night title_short id text id text id text; posts_waiting: id open night title_short id "
-     "text id text id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
+     "posts_waiting: id open night title_short id text id text id text id text id text; posts_not_sent: id open night needs "
+     "title_short id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
     {"/posts/10000000000000000000000000000001",
      "post: id text id name id channel state_words since id text id text id label words id label at where way id text "
      "id text id text id text id text id text; "},

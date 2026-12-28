@@ -60,7 +60,8 @@ source.
 `tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
-  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside)
+  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside),
+  `leads` (two strings, one and many, 1 to 60 bytes each without digits, Markdown signs or full stops; only with `card` true and `self_titled` false),
   and `beside` (in a wide window it stands in the right column, see `lib/view/blockpage`); with a document
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
   its values by `given` (`[["days", "days"]]`: argument, name of the value), and fixed ones by `arguments`; any other block has only `arguments`; the document of a joined block sees one
@@ -178,7 +179,7 @@ Posting has roles of its own. An owner without one gets an empty answer, never a
 so in one sentence. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
 is 343 KB, the largest one in `face_day_scratch`.
 
-The pages: `posts` has the blocks `posts_not_sent` (quiet, first), `posts_waiting` and `posts_planned`, each as one borderless `juiRows` line per row
+The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sent` (quiet card, title "Not sent") and `posts_planned` (quiet card), each as one borderless `juiRows` line per row
 (night and optional channel when more than one channel is present, `title_short`, toned state or planned time, plus warnings when present); `post` has
 the block `post` (state with icon and tone, warnings, what to do and hints, text, times, facts, places, notes, about and channel). They only show; nothing
 on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who

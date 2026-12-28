@@ -41,9 +41,16 @@ static void t_tonight_has_cards_and_two_columns_when_wide(ctest_t *test) {
     CHECK(test, plain_look("/", 1, "Coming nights") && page_kit_says(PLAIN_CARD) && page_kit_says(PLAIN_PAIR));
 }
 
+static bool plain_cards_of(const char *address, const char *holds) {
+    for (uint32_t width = 0; width < PLAIN_WIDTHS; width++) {
+        if (!plain_look(address, width, holds) || !page_kit_says(PLAIN_CARD) || page_kit_says(PLAIN_PAIR)) return false;
+    }
+    return true;
+}
+
 static void t_the_bar_pages(ctest_t *test) {
     CHECK(test, plain_bar());
-    CHECK(test, plain_of("/bar", "Long drinks"));
+    CHECK(test, plain_cards_of("/bar", "Long drinks"));
     CHECK(test, plain_of("/bar/group/10", "Paper Moon"));
     CHECK(test, plain_of("/bar/101", "Paper Moon"));
 }
@@ -85,7 +92,7 @@ static bool plain_post(posts_kit_which which) {
 
 static void t_the_list_of_posts(ctest_t *test) {
     CHECK(test, plain_posts());
-    CHECK(test, plain_of("/posts", "Quiz night"));
+    CHECK(test, plain_cards_of("/posts", "Quiz night"));
 }
 
 static void t_one_post_that_waits(ctest_t *test) {

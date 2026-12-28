@@ -2,6 +2,7 @@
 #define LIB_VIEW_BLOCKPAGE_SRC_BLOCKPAGE_INTERNAL_H
 
 #include "lib/view/blockpage/blockpage.h"
+#include "lib/view/blockpage/rename/blockpage_rename.h"
 #include "lib/view/screenframe/screenframe_put.h"
 
 typedef enum {
@@ -16,15 +17,6 @@ typedef enum {
     BLOCKPAGE_COMPUTED
 } blockpage_measure;
 
-enum { BLOCKPAGE_DEPTH = 16 };
-
-typedef struct blockpage_stop {
-    const json_value_t *value;
-    size_t next;
-    bool args;
-    uint8_t reserved[7];
-} blockpage_stop;
-
 typedef struct blockpage_work {
     blockpage_piece piece;
     blockpage *build;
@@ -38,10 +30,9 @@ typedef struct blockpage_work {
     core_buf_t data;
     core_buf_t words;
     core_buf_t text;
-    blockpage_stop stops[BLOCKPAGE_DEPTH];
+    blockpage_rename rename;
     char *parts_bytes;
     size_t mark;
-    size_t depth;
     size_t rows_text[SCREENDOC_SOURCES_MAX];
     screenframe_member members[SCREENFRAME_MEMBERS_MAX];
     core_str_t top;
@@ -81,6 +72,9 @@ bool blockpage_line(blockpage_work *work, const char *why);
 bool blockpage_rule_waits(const blockpage_work *work);
 bool blockpage_ruled(const blockpage_work *work);
 bool blockpage_pair_asked(const blockpage *build);
+bool blockpage_lead_active(const blockpage_block *block);
+void blockpage_lead_box(blockpage_work *work, bool quiet);
+void blockpage_lead_data(blockpage_work *work);
 void blockpage_block_data(blockpage_work *work);
 void blockpage_line_data(blockpage_work *work, core_str_t line, bool open);
 
@@ -108,7 +102,6 @@ void blockpage_pages_parts(blockpage_work *work);
 void blockpage_notes_parts(blockpage_work *work);
 void blockpage_notes_words(blockpage_work *work);
 bool blockpage_own(blockpage_work *work);
-bool blockpage_body_whole(blockpage_work *work, const blockpage_body *body);
 bool blockpage_send(blockpage_work *work, const blockpage_cost *sum, core_buf_t *lines);
 
 #endif
