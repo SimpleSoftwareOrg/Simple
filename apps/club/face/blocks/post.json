@@ -17,7 +17,7 @@
     {"id": "l", "component": "Column", "children": {"path": "/post/none", "componentId": "m"}},
     {"id": "m", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "p", "component": "Column", "children": {"path": "/post/rows", "componentId": "q"}},
-    {"id": "q", "component": "Column", "children": ["a", "b", "aw", "az"]},
+    {"id": "q", "component": "Column", "children": ["a", "b", "aw"]},
     {"id": "a", "component": "Card", "child": "c"},
     {"id": "c", "component": "Column", "children": ["e", "g", "i", "s", "x", "w", "u", "f"]},
     {"id": "e", "component": "Column", "children": {"path": "state_bad", "componentId": "aa"}},
@@ -62,7 +62,6 @@
     {"id": "av", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
     {"id": "aw", "component": "Card", "child": "ax"},
     {"id": "ax", "component": "Column", "children": ["d", "v", "r", "n", "h"]},
-    {"id": "h", "component": "Column", "children": {"path": "hints", "componentId": "au"}},
-    {"id": "az", "component": "Text", "juiTone": "quiet", "text": "This page only shows."}
+    {"id": "h", "component": "Column", "children": {"path": "hints", "componentId": "au"}}
   ]
 }

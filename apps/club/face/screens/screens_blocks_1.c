@@ -249,7 +249,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .pages = screens_blocks_posts_not_sent_pages, .page_count = 1, .settings = screens_blocks_posts_not_sent_settings, .setting_count = 1},
     {.name = "post_approval", .title = "Approval",
      .says = "Who approved the text, and whether that approval still counts.",
-     .number = 85, .since = 28, .reads = 1, .self_titled = true, .quiet = true,
+     .number = 85, .since = 28, .reads = 1, .self_titled = true, .quiet = true, .card = true,
      .need = {.kind = SCREENBLOCK_OWNER, .rule = SCREENBLOCK_ALL},
      .weight = {.parts = 15, .kept = 1408, .drawn = 15}, .needs_place = "post",
      .pages = screens_blocks_post_approval_pages, .page_count = 1, .settings = NULL, .setting_count = 0},

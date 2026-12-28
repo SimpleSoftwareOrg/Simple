@@ -12,6 +12,7 @@
   "needs_place": "post",
   "self_titled": true,
   "quiet": true,
+  "card": true,
   "icon": "info",
   "settings": [],
   "sources": [
@@ -70,13 +71,8 @@
       "component": "Column",
       "children": {
         "path": "/approval/rows",
-        "componentId": "card"
+        "componentId": "inner"
       }
-    },
-    {
-      "id": "card",
-      "component": "Card",
-      "child": "inner"
     },
     {
       "id": "inner",
