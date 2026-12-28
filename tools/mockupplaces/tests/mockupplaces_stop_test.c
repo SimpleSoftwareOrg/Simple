@@ -95,8 +95,11 @@ static void t_a_name_the_table_cannot_hold_stops_the_program(ctest_t *test) {
 }
 
 static void t_a_catalog_is_whole_and_there_once(ctest_t *test) {
-    mockupplaces_input twice = mockupplaces_kit_one("{\"catalogId\":\"example.one\",\"components\":{\"One\":{\"type\":\"string\"}}}", "{}");
-    core_str_t both[2] = {*twice.catalogs, *twice.catalogs};
+    static mockupplaces_input twice;
+    static core_str_t both[2];
+    twice = mockupplaces_kit_one("{\"catalogId\":\"example.one\",\"components\":{\"One\":{\"type\":\"string\"}}}", "{}");
+    both[0] = *twice.catalogs;
+    both[1] = *twice.catalogs;
     twice.catalogs = both;
     twice.catalog_count = 2;
     CHECK_EQ_STR(test, mockupplaces_kit_written(twice), "example.one: is there twice\n");

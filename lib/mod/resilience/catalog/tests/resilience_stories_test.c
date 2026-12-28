@@ -61,7 +61,7 @@ static void t_every_line_of_the_stories_is_one_a_writer_may_write(ctest_t *test)
     core_str_t rest = {(const char *)resilience_stories, resilience_stories_len};
     tally seen = {0};
     while (rest.len > 0) {
-        char room[LINE_ROOM];
+        static char room[LINE_ROOM];
         core_buf_t shown;
         core_str_t line = resilience_kit_next(&rest, "\n");
         const char *fault = read_line(line, &seen);

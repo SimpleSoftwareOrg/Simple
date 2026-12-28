@@ -84,14 +84,13 @@ static void facts_place_row(facts_place *found, const run_ledger_book *book, uin
     found->count++;
 }
 
-static facts_place facts_find(const first_from *from, facts_wanted_fn wanted) {
-    facts_place found = {.count = 0};
+static void facts_find(const first_from *from, facts_wanted_fn wanted, facts_place *found) {
     const run_ledger_book *book = from->sight->ledger;
-    if (book == NULL) return found;
+    found->count = 0;
+    if (book == NULL) return;
     for (uint32_t index = 0; index < facts_used(book); index++) {
-        if (wanted(from, &book->rows[index])) facts_place_row(&found, book, index);
+        if (wanted(from, &book->rows[index])) facts_place_row(found, book, index);
     }
-    return found;
 }
 
 static void facts_title(panel_words *title, const first_from *from, const run_ledger_row *row) {
@@ -170,12 +169,12 @@ static const char *facts_hindrance(const run_ledger_row *row) {
     return run_ledger_cut_off(row) ? "cut off, cannot be published" : run_screen_unfinished_words(row);
 }
 
-static void facts_fill_foryou(foryou_facts *facts, const first_from *from) {
-    facts_place found = facts_find(from, facts_waits);
-    facts_head(&facts->head, from, found.count);
-    facts->count = found.count < PANEL_LIST_MOST ? found.count : PANEL_LIST_MOST;
+static void facts_fill_foryou(foryou_facts *facts, const first_from *from, facts_place *found) {
+    facts_find(from, facts_waits, found);
+    facts_head(&facts->head, from, found->count);
+    facts->count = found->count < PANEL_LIST_MOST ? found->count : PANEL_LIST_MOST;
     for (uint32_t index = 0; index < facts->count; index++) {
-        const run_ledger_row *row = &from->sight->ledger->rows[found.rows[index]];
+        const run_ledger_row *row = &from->sight->ledger->rows[found->rows[index]];
         facts_entry(&facts->rows[index], from, row);
         facts->rows[index].since_s = facts_seconds(row->ended_us);
         facts->rows[index].kind = run_ledger_unfinished(row) == RUN_ENDING_NONE ? PANEL_ENTRY_READY : PANEL_ENTRY_UNFINISHED;
@@ -199,12 +198,12 @@ static void facts_does(panel_words *doing, const run_ledger_row *row) {
     panel_words_set(doing, core_buf_str(&line));
 }
 
-static void facts_fill_agents(agents_facts *facts, const first_from *from) {
-    facts_place found = facts_find(from, facts_works);
-    facts_head(&facts->head, from, found.count);
-    facts->count = found.count < PANEL_LIST_MOST ? found.count : PANEL_LIST_MOST;
+static void facts_fill_agents(agents_facts *facts, const first_from *from, facts_place *found) {
+    facts_find(from, facts_works, found);
+    facts_head(&facts->head, from, found->count);
+    facts->count = found->count < PANEL_LIST_MOST ? found->count : PANEL_LIST_MOST;
     for (uint32_t index = 0; index < facts->count; index++) {
-        const run_ledger_row *row = &from->sight->ledger->rows[found.rows[index]];
+        const run_ledger_row *row = &from->sight->ledger->rows[found->rows[index]];
         panel_agent *agent = &facts->rows[index];
         agent->key = row->run_id;
         if (row->phase == RUN_PHASE_PREPARING || row->phase == RUN_PHASE_RUNNING) agent->since_s = facts_seconds(facts_since(row));
@@ -239,12 +238,12 @@ static uint8_t facts_news_state(const run_ledger_row *row) {
     return row->failed > 0 || run_ledger_conflicts(row) ? PANEL_IS_STUCK : PANEL_IS_AT_WORK;
 }
 
-static void facts_fill_news(news_facts *facts, const first_from *from) {
-    facts_place found = facts_find(from, facts_is_news);
-    facts_head(&facts->head, from, found.count);
-    facts->count = found.count < PANEL_LIST_MOST ? found.count : PANEL_LIST_MOST;
+static void facts_fill_news(news_facts *facts, const first_from *from, facts_place *found) {
+    facts_find(from, facts_is_news, found);
+    facts_head(&facts->head, from, found->count);
+    facts->count = found->count < PANEL_LIST_MOST ? found->count : PANEL_LIST_MOST;
     for (uint32_t index = 0; index < facts->count; index++) {
-        const run_ledger_row *row = &from->sight->ledger->rows[found.rows[found.count - 1 - index]];
+        const run_ledger_row *row = &from->sight->ledger->rows[found->rows[found->count - 1 - index]];
         facts_entry(&facts->rows[index], from, row);
         facts->rows[index].kind = row->pull_state == RUN_PULL_MERGED ? PANEL_ENTRY_LANDED : PANEL_ENTRY_PUBLISHED;
         facts->rows[index].state = facts_news_state(row);
@@ -253,9 +252,10 @@ static void facts_fill_news(news_facts *facts, const first_from *from) {
 }
 
 void first_facts_fill(first_facts *facts, const first_from *from) {
+    facts_place found;
     memset(facts, 0, sizeof *facts);
-    facts_fill_foryou(&facts->foryou, from);
-    facts_fill_agents(&facts->agents, from);
-    facts_fill_news(&facts->news, from);
+    facts_fill_foryou(&facts->foryou, from, &found);
+    facts_fill_agents(&facts->agents, from, &found);
+    facts_fill_news(&facts->news, from, &found);
     facts->forgotten = from->sight->ledger == NULL ? 0 : from->sight->ledger->evicted;
 }

@@ -146,18 +146,17 @@ static bool posts_may_approve(const face_day_from *from, const face_day_ask *ask
     return !ask->viewer && face_reads_posts(from, ask) && posting_ask_is_approver(access, ask->person);
 }
 
-static bool posts_collect_count(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+static bool posts_collect_count(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer, posting_view_facts *facts,
+                                posting_sheets_viewer *viewer) {
     const posting_ask_access *access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
-    posting_view_facts facts;
-    posting_sheets_viewer viewer;
     uint32_t count = 0u;
     rows_reply reply = {.fill = posts_count_fill, .subject = &count};
     if (!ask->owner || access == NULL) return false;
-    bool readable = face_posts_facts(from, ask->now_utc, &facts);
+    bool readable = face_posts_facts(from, ask->now_utc, facts);
     if (!posts_may_approve(from, ask, access)) return true;
     if (!readable) return false;
-    viewer = posts_viewer(&facts, access, ask->person);
-    if (!posting_view_count_waiting(&facts, &from->scratch->posts, &viewer, &count)) return false;
+    *viewer = posts_viewer(facts, access, ask->person);
+    if (!posting_view_count_waiting(facts, &from->scratch->posts, viewer, &count)) return false;
     if (count == 0u) return true;
     return rows_collect(&reply, answer->place, answer->capacity, &answer->bytes);
 }
@@ -167,7 +166,7 @@ bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face
     posting_view_facts facts;
     posting_view_sheet_ask sheet;
     posting_sheets_viewer viewer;
-    if (ask->look == &club_look_posting_waiting_count) return posts_collect_count(from, ask, answer);
+    if (ask->look == &club_look_posting_waiting_count) return posts_collect_count(from, ask, answer, &facts, &viewer);
     access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
     if (!ask->owner || access == NULL || !face_posts_facts(from, ask->now_utc, &facts)) return false;
     sheet = (posting_view_sheet_ask){.facts = &facts, .scratch = &from->scratch->posts, .item = ask->after, .list = posts_list_of(ask->look)};
