@@ -167,9 +167,11 @@ that touches it is on its way, and while an open pull request changes it. Files 
 
 A ticket that waits is asked for again after 10 minutes, and at once when the one thing it waits for has changed: the run ended or is another one,
 became a patch or a pull request, or its ticket was finished or set aside. All of that stands in the journal, so a round in which nothing changed asks
-GitHub nothing for the tickets that wait. An own pull request that GitHub does not list yet, or lists without files, keeps the ticket waiting for the
-rest of its 10 minutes. A pull request of others is compared (text, draft, files) whenever the list of open ones is read for any ticket; nobody asks
-for it in between, so its end or its new files can stay unseen for up to 10 minutes. So can a new text of a ticket that waits.
+GitHub nothing for the tickets that wait. After a no, and after a run that ran out of steps, the text and the last patch of that ticket go on holding
+the others until its next try has begun or it is set aside. An own pull request that GitHub does not list, or lists without files, holds them by its
+patch. A pull request of others is compared (text, draft, files) whenever the list of open ones is read for any ticket. One that is gone ends the wait
+at once, one that changed does so at most every 2 minutes for each ticket; one without files, or missing from a full list of 100, ends no wait early.
+Nobody asks for the list only to compare, so its end or its new files can stay unseen for up to 10 minutes. So can a new text of a ticket that waits.
 
 The factory works on several projects. The setting `project` (1 by itself) says whose tickets these are: runs of other projects are not looked at.
 
@@ -187,6 +189,7 @@ other line that cannot be read ends the program before it does anything.
 | `change` | the tree of a patch and the question to `tools/guard` (`loopchange`), the table of all that is outside (`loopworld`) |
 | `clean` | whether build output may go (`loopclean`), and its removal by folder descriptors (`looptree`) |
 | `work` | one round, step by step (`loopwork`) |
+| `work/desk` | what the steps share: the questions to the factory and to GitHub, the lines of the journal, and what a wait rests on (`loopdesk`) |
 | here | the command line (`loopcli`), and files, clock and programs of the machine behind `loopworld` (`loopsys`) |
 
 `read`, `issue` and `book` only compute. `work`, `change` and `loopclean` reach the outside through `loopworld` alone, so their tests run in a made-up

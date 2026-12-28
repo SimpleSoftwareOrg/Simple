@@ -83,6 +83,7 @@ typedef struct loopstage {
     int32_t guard_code;
     const char *end_state;
     const char *issue_body;
+    const char *first_body;
     const char *issue_comments;
     const char *note;
     const char *local;

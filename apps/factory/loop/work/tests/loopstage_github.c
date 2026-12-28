@@ -38,7 +38,7 @@ static void loopstage_say_issue(const loopstage *stage, const char *number, core
     looptext_put(into, "\",\"labels\":[");
     if (stage->marked && strcmp(number, "7") == 0) looptext_put(into, "{\"name\":\"in progress\"}");
     looptext_put(into, "],\"author\":{\"login\":\"owner\"},\"title\":\"A\",\"body\":\"");
-    looptext_put(into, stage->issue_body);
+    looptext_put(into, stage->first_body != NULL && strcmp(number, "7") == 0 ? stage->first_body : stage->issue_body);
     looptext_put(into, "\",\"comments\":[");
     looptext_put(into, stage->issue_comments);
     looptext_put(into, "]}");

@@ -109,17 +109,6 @@ static loopwork_turn loopwork_try_failed(loopwork *work, int64_t issue, loopwork
     return loopwork_try_later(work, issue, work->unreadable ? LOOPWORK_LATER_SECONDS : LOOPWORK_SOON_SECONDS, waits);
 }
 
-static bool loopwork_goes_on_waiting(loopwork *work, loopwork_wait *wait) {
-    if (!loopwork_is_not_listed(work, &wait->cause)) return false;
-    loopwork_meet_cause(work, &wait->cause);
-    return true;
-}
-
-static loopwork_turn loopwork_try_waits(const loopwork_wait *wait, loopwork_waits *waits) {
-    loopwork_add_wait(waits, wait->issue, wait->why);
-    return LOOPWORK_NEXT;
-}
-
 static loopwork_turn loopwork_try_anew(loopwork *work, int64_t issue, loopwork_waits *waits) {
     loopissue_fit fit = LOOPISSUE_FITS;
     work->unreadable = false;
@@ -130,12 +119,12 @@ static loopwork_turn loopwork_try_anew(loopwork *work, int64_t issue, loopwork_w
 }
 
 static loopwork_turn loopwork_try(loopwork *work, int64_t issue, loopwork_waits *waits) {
-    loopwork_wait *wait = loopwork_waiting(work, issue);
-    const bool kept = wait->issue == issue && wait->until > loopwork_now(work);
-    if (kept && !loopwork_has_moved(work, &wait->cause)) return loopwork_try_waits(wait, waits);
-    if (!loopwork_see_pulls(work)) return LOOPWORK_BROKEN;
-    if (kept && loopwork_goes_on_waiting(work, wait)) return loopwork_try_waits(wait, waits);
-    return loopwork_try_anew(work, issue, waits);
+    const loopwork_wait *wait = loopwork_waiting(work, issue);
+    if (wait->issue == issue && wait->until > loopwork_now(work) && !loopwork_has_moved(work, &wait->cause)) {
+        loopwork_add_wait(waits, issue, wait->why);
+        return LOOPWORK_NEXT;
+    }
+    return loopwork_read_pulls(work) ? loopwork_try_anew(work, issue, waits) : LOOPWORK_BROKEN;
 }
 
 static bool loopwork_say_waits(loopwork *work, loopwork_waits *waits) {

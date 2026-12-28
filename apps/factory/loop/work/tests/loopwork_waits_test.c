@@ -6,6 +6,7 @@
 #include "ctest/ctest.h"
 
 enum { LOOPWORK_WAITS_ROUND_MS = 1000, LOOPWORK_WAITS_MANY = 40, LOOPWORK_WAITS_QUIET = 20, LOOPWORK_WAITS_TRIES = 12 };
+enum { LOOPWORK_WAITS_ALL_MS = 600000, LOOPWORK_WAITS_SOME_MS = 120000, LOOPWORK_WAITS_LISTED = 5 };
 
 static const char loopwork_waits_body[] = "`tools/x.py`\\n## Done when\\n- [ ] it works\\n";
 static const char loopwork_waits_free[] = "`tools/free.py`\\n## Done when\\n- [ ] it works\\n";
@@ -236,6 +237,162 @@ static void a_refused_start_keeps_its_own_time(ctest_t *test) {
     CHECK_EQ_U64(test, loopwork_waits_stage.counts.asks, 2);
 }
 
+static bool loopwork_waits_read(void) {
+    loopwork_waits_stage.run[0].state = LOOPSTAGE_READY;
+    return loopwork_waits_until(LOOPBOOK_READING);
+}
+
+static bool loopwork_waits_no(void) {
+    if (!loopwork_waits_read()) return false;
+    loopstage_say(&loopwork_waits_stage, LOOPSTAGE_FIRST_RUN, loopbook_find(&loopwork_waits_work.book, LOOPSTAGE_ISSUE)->digest, "no");
+    return loopwork_waits_until(LOOPBOOK_NO);
+}
+
+static void a_no_holds_the_next_ticket_until_the_first_is_gone(ctest_t *test) {
+    CHECK(test, loopwork_waits_run_waits(2));
+    loopwork_waits_stage.again_refused = "busy: a run is at work";
+    CHECK(test, loopwork_waits_no());
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
+    loopwork_waits_rounds(LOOPWORK_WAITS_TRIES);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE), LOOPBOOK_NO);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
+    loopwork_waits_stage.again_refused = NULL;
+    CHECK(test, loopwork_waits_until(LOOPBOOK_WORKS));
+    loopwork_waits_rounds(LOOPWORK_WAITS_TRIES);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
+    loopwork_waits_stage.run[1].state = LOOPSTAGE_GONE;
+    loopwork_waits_rounds(1);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE), LOOPBOOK_ASIDE);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_WORKS);
+}
+
+static void a_no_holds_what_its_patch_touched_until_the_next_try(ctest_t *test) {
+    CHECK(test, loopwork_waits_run_waits(2));
+    loopwork_waits_stage.first_body = loopwork_waits_free;
+    loopwork_waits_stage.again_refused = "busy: a run is at work";
+    CHECK(test, loopwork_waits_no());
+    loopwork_waits_rounds(LOOPWORK_WAITS_TRIES);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
+    CHECK(test, loopwork_waits_says("#8: the patch of #7 has to do with tools/x.py"));
+    loopwork_waits_stage.again_refused = NULL;
+    CHECK(test, loopwork_waits_until(LOOPBOOK_WORKS));
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_WORKS);
+}
+
+static void a_run_out_of_steps_holds_the_next_ticket(ctest_t *test) {
+    CHECK(test, loopwork_waits_run_waits(2));
+    loopwork_waits_stage.again_refused = "busy: a run is at work";
+    loopwork_waits_stage.end_state =
+        "ready\nnot finished: the agent was stopped\nstep limit: 150\noutcome: stopped before the end\ncause: the limit of 150 steps was reached";
+    loopwork_waits_stage.run[0].state = LOOPSTAGE_ENDED;
+    CHECK(test, loopwork_waits_until(LOOPBOOK_NO));
+    loopwork_waits_rounds(LOOPWORK_WAITS_TRIES);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_NEW);
+    CHECK_EQ_U64(test, loopwork_waits_stage.counts.starts, 1);
+}
+
+static void an_own_pull_request_that_leaves_the_list_still_counts(ctest_t *test) {
+    static const char *const lists[] = {"[]", loopwork_waits_empty};
+    for (size_t index = 0; index < sizeof lists / sizeof lists[0]; index++) {
+        CHECK(test, loopwork_waits_pull(loopwork_waits_own));
+        CHECK(test, loopwork_waits_says("#8: pull request #1020 changes tools/x.py"));
+        loopwork_waits_stage.pulls = lists[index];
+        loopwork_waits_list(3);
+        loopwork_waits_rounds(LOOPWORK_WAITS_TRIES);
+        CHECK_EQ_U64(test, loopwork_waits_stage.counts.starts, 1);
+        CHECK(test, loopwork_waits_says("#9: the patch of #7 has to do with tools/x.py"));
+    }
+}
+
+static void an_unlisted_pull_request_is_asked_for_after_ten_minutes(ctest_t *test) {
+    uint32_t lists;
+    CHECK(test, loopwork_waits_pull("[]"));
+    lists = loopwork_waits_stage.counts.pull_lists;
+    loopwork_waits_stage.pulls = "[{\"number\":1020,\"isDraft\":false,\"body\":\"\",\"files\":[{\"path\":\"tools/y.py\"}]}]";
+    loopwork_waits_rounds(LOOPWORK_WAITS_QUIET);
+    CHECK_EQ_U64(test, loopwork_waits_stage.counts.pull_lists, lists);
+    loopwork_waits_stage.now += LOOPWORK_WAITS_ALL_MS;
+    loopwork_waits_rounds(1);
+    CHECK_EQ_U64(test, loopwork_waits_stage.counts.pull_lists, lists + 1);
+    CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_WORKS);
+}
+
+static uint32_t loopwork_waits_after(const char *pulls, uint32_t tickets) {
+    loopwork_waits_stage.pulls = pulls;
+    loopwork_waits_list(tickets);
+    loopwork_waits_rounds(1);
+    return loopwork_waits_questions(1);
+}
+
+typedef struct loopwork_waits_row {
+    const char *before;
+    const char *after;
+    bool looked;
+} loopwork_waits_row;
+
+static void what_counts_as_a_change_of_a_pull_request(ctest_t *test) {
+    static const loopwork_waits_row rows[] = {
+        {"false,\"body\":\"a\",\"files\":[{\"path\":\"tools/x.py\"}]", "false,\"body\":\"b\",\"files\":[{\"path\":\"tools/x.py\"}]", true},
+        {"false,\"body\":\"Part of #7, #8\",\"files\":[{\"path\":\"tools/x.py\"}]",
+         "true,\"body\":\"Part of #7, #8\",\"files\":[{\"path\":\"tools/x.py\"}]", true},
+        {"false,\"body\":\"\",\"files\":[{\"path\":\"tools/x.py\"},{\"path\":\"a/b.c\"}]",
+         "false,\"body\":\"\",\"files\":[{\"path\":\"tools/x.py\"},{\"path\":\"a/c.c\"}]", true},
+        {"false,\"body\":\"\",\"files\":[{\"path\":\"tools/x.py\"},{\"path\":\"a/b.c\"}]",
+         "false,\"body\":\"\",\"files\":[{\"path\":\"a/b.c\"},{\"path\":\"tools/x.py\"}]", false},
+        {"false,\"body\":\"\",\"files\":[{\"path\":\"tools/x.py\"}]", "false,\"body\":\"\",\"files\":[]", false},
+    };
+    for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
+        static char text[2][LOOPSTAGE_NOTE];
+        const char *const said[] = {rows[index].before, rows[index].after};
+        for (size_t side = 0; side < 2; side++) {
+            core_buf_t into;
+            (void)core_buf_init(&into, text[side], sizeof text[side]);
+            looptext_put(&into, "[{\"number\":500,\"isDraft\":");
+            looptext_put(&into, said[side]);
+            looptext_put(&into, "}]");
+        }
+        CHECK(test, loopwork_waits_begin(2));
+        loopwork_waits_stage.pulls = text[0];
+        loopwork_waits_rounds(1);
+        CHECK(test, loopwork_waits_says("#7: pull request #500 "));
+        CHECK_EQ_I64(test, loopwork_waits_after(text[1], 3) > 0, rows[index].looked);
+    }
+}
+
+static void a_pull_request_missing_from_a_full_list_still_counts(ctest_t *test) {
+    static char text[LOOPSTAGE_TEXT];
+    for (uint32_t count = LOOPISSUE_PULLS - 1; count <= LOOPISSUE_PULLS; count++) {
+        core_buf_t into;
+        (void)core_buf_init(&into, text, sizeof text);
+        for (uint32_t index = 0; index < count; index++) {
+            looptext_put(&into, index == 0 ? "[" : ",");
+            looptext_put(&into, "{\"number\":");
+            core_buf_put_u64(&into, 600 + index);
+            looptext_put(&into, ",\"isDraft\":false,\"body\":\"\",\"files\":[]}");
+        }
+        looptext_put(&into, "]");
+        CHECK(test, loopwork_waits_begin(2));
+        loopwork_waits_stage.pulls = loopwork_waits_other;
+        loopwork_waits_rounds(1);
+        CHECK_EQ_I64(test, loopwork_waits_after(text, 3) == 0, count == LOOPISSUE_PULLS);
+    }
+}
+
+static void a_restless_pull_request_is_looked_at_every_two_minutes(ctest_t *test) {
+    static const char again[] = "[{\"number\":500,\"isDraft\":false,\"body\":\"c\",\"files\":[{\"path\":\"tools/x.py\"}]}]";
+    static const char other[] = "[{\"number\":500,\"isDraft\":false,\"body\":\"d\",\"files\":[{\"path\":\"tools/x.py\"}]}]";
+    CHECK(test, loopwork_waits_begin(1));
+    loopwork_waits_stage.pulls = loopwork_waits_other;
+    loopwork_waits_rounds(1);
+    CHECK_EQ_U64(test, loopwork_waits_after(again, 2), 2);
+    CHECK_EQ_U64(test, loopwork_waits_after(other, 3), 2);
+    CHECK_EQ_U64(test, loopwork_waits_after(again, 4), 2);
+    loopwork_waits_stage.now += LOOPWORK_WAITS_SOME_MS;
+    CHECK_EQ_U64(test, loopwork_waits_after(other, LOOPWORK_WAITS_LISTED), 4);
+    loopwork_waits_stage.now += LOOPWORK_WAITS_SOME_MS / 2;
+    CHECK_EQ_U64(test, loopwork_waits_after("[]", LOOPWORK_WAITS_LISTED + 1) > 0, 1);
+}
+
 CTEST_SUITE("loopwork_waits", {"the_next_ticket_starts_in_the_round_after_the_run_is_gone", the_next_ticket_starts_in_the_round_after_the_run_is_gone},
             {"a_run_that_became_a_patch_is_looked_at_again", a_run_that_became_a_patch_is_looked_at_again},
             {"a_changed_text_is_read_when_the_run_became_a_patch", a_changed_text_is_read_when_the_run_became_a_patch},
@@ -246,4 +403,12 @@ CTEST_SUITE("loopwork_waits", {"the_next_ticket_starts_in_the_round_after_the_ru
             {"a_loop_that_begins_again_waits_and_starts_the_same", a_loop_that_begins_again_waits_and_starts_the_same},
             {"a_ticket_that_must_come_first_is_asked_after_its_time_only", a_ticket_that_must_come_first_is_asked_after_its_time_only},
             {"a_new_run_of_the_neighbour_is_looked_at_again", a_new_run_of_the_neighbour_is_looked_at_again},
-            {"a_refused_start_keeps_its_own_time", a_refused_start_keeps_its_own_time})
+            {"a_refused_start_keeps_its_own_time", a_refused_start_keeps_its_own_time},
+            {"a_no_holds_the_next_ticket_until_the_first_is_gone", a_no_holds_the_next_ticket_until_the_first_is_gone},
+            {"a_no_holds_what_its_patch_touched_until_the_next_try", a_no_holds_what_its_patch_touched_until_the_next_try},
+            {"a_run_out_of_steps_holds_the_next_ticket", a_run_out_of_steps_holds_the_next_ticket},
+            {"an_own_pull_request_that_leaves_the_list_still_counts", an_own_pull_request_that_leaves_the_list_still_counts},
+            {"an_unlisted_pull_request_is_asked_for_after_ten_minutes", an_unlisted_pull_request_is_asked_for_after_ten_minutes},
+            {"what_counts_as_a_change_of_a_pull_request", what_counts_as_a_change_of_a_pull_request},
+            {"a_pull_request_missing_from_a_full_list_still_counts", a_pull_request_missing_from_a_full_list_still_counts},
+            {"a_restless_pull_request_is_looked_at_every_two_minutes", a_restless_pull_request_is_looked_at_every_two_minutes})

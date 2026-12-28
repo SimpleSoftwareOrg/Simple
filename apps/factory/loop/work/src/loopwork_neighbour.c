@@ -24,10 +24,17 @@ static bool loopwork_add_patch(loopwork *work, const loopbook_ticket *ticket) {
     return loopwork_keep_neighbour(work, ticket, true, text);
 }
 
+static bool loopwork_add_both(loopwork *work, const loopbook_ticket *ticket) {
+    const bool has_patch = loopwork_add_patch(work, ticket);
+    return loopwork_add_run(work, ticket) && has_patch;
+}
+
 static bool loopwork_add_neighbour(loopwork *work, const loopbook_ticket *ticket) {
     switch (loopwork_stage_of(ticket)) {
         case LOOPWORK_RUNS: return loopwork_add_run(work, ticket);
+        case LOOPWORK_SAID_NO: return loopwork_add_both(work, ticket);
         case LOOPWORK_PATCH_WAITS: return loopwork_add_patch(work, ticket);
+        case LOOPWORK_PULL_OPEN: return loopwork_is_listed(work, ticket) || loopwork_add_patch(work, ticket);
         default: return true;
     }
 }

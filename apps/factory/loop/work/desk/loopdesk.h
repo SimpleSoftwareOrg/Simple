@@ -20,6 +20,7 @@
 
 enum {
     LOOPWORK_LATER = 1024,
+    LOOPWORK_NEIGHBOURS = 2 * LOOPBOOK_TICKETS,
     LOOPWORK_WHY_BYTES = 1024,
     LOOPWORK_TROUBLE_BYTES = 4096,
     LOOPWORK_TEXT_BYTES = 65536,
@@ -40,7 +41,7 @@ typedef enum loopwork_store {
     LOOPWORK_STORES
 } loopwork_store;
 
-typedef enum loopwork_stage { LOOPWORK_GONE = 0, LOOPWORK_RUNS, LOOPWORK_PATCH_WAITS, LOOPWORK_PULL_OPEN } loopwork_stage;
+typedef enum loopwork_stage { LOOPWORK_GONE = 0, LOOPWORK_RUNS, LOOPWORK_SAID_NO, LOOPWORK_PATCH_WAITS, LOOPWORK_PULL_OPEN } loopwork_stage;
 
 typedef struct loopwork_cause {
     int64_t issue;
@@ -53,6 +54,7 @@ typedef struct loopwork_cause {
 typedef struct loopwork_wait {
     int64_t issue;
     int64_t until;
+    int64_t changed;
     loopwork_cause cause;
     char why[LOOPWORK_WHY_BYTES];
 } loopwork_wait;
@@ -82,7 +84,7 @@ typedef struct loopwork {
     loopissue issue;
     loopissue_pulls pulls;
     loopissue_needs needs;
-    loopissue_neighbour neighbour[LOOPBOOK_TICKETS];
+    loopissue_neighbour neighbour[LOOPWORK_NEIGHBOURS];
     uint32_t neighbours;
     loopgithub_pull pull;
     loopevent event;
@@ -173,9 +175,8 @@ loopwork_stage loopwork_stage_of(const loopbook_ticket *ticket);
 loopwork_cause loopwork_cause_of_ticket(loopwork *work, int64_t issue);
 loopwork_cause loopwork_cause_of_pull(loopwork *work, const loopissue_pull *pull);
 bool loopwork_has_moved(loopwork *work, const loopwork_cause *cause);
-bool loopwork_is_not_listed(loopwork *work, const loopwork_cause *cause);
-void loopwork_meet_cause(loopwork *work, loopwork_cause *cause);
-bool loopwork_see_pulls(loopwork *work);
+bool loopwork_is_listed(const loopwork *work, const loopbook_ticket *ticket);
+void loopwork_compare_pulls(loopwork *work);
 bool loopwork_read_pull(loopwork *work, int64_t pull);
 bool loopwork_mark(loopwork *work, loopbook_ticket *ticket, bool marked);
 bool loopwork_may_land(loopwork *work);

@@ -1,5 +1,7 @@
 #include "apps/factory/loop/work/desk/loopdesk.h"
 
+enum { LOOPWORK_CHANGED_SECONDS = 120 };
+
 static const uint64_t loopwork_digest_start = 14695981039346656037u;
 static const uint64_t loopwork_digest_prime = 1099511628211u;
 
@@ -7,6 +9,7 @@ loopwork_stage loopwork_stage_of(const loopbook_ticket *ticket) {
     switch (ticket->state) {
         case LOOPBOOK_ASKED:
         case LOOPBOOK_WORKS: return LOOPWORK_RUNS;
+        case LOOPBOOK_NO: return LOOPWORK_SAID_NO;
         case LOOPBOOK_READING:
         case LOOPBOOK_YES:
         case LOOPBOOK_PRESSED: return LOOPWORK_PATCH_WAITS;
@@ -43,7 +46,7 @@ static const loopbook_ticket *loopwork_cause_ticket(loopwork *work, const loopwo
     return NULL;
 }
 
-void loopwork_meet_cause(loopwork *work, loopwork_cause *cause) {
+static void loopwork_meet_cause(loopwork *work, loopwork_cause *cause) {
     const loopbook_ticket *ticket = loopwork_cause_ticket(work, cause);
     cause->stage = ticket == NULL ? LOOPWORK_GONE : loopwork_stage_of(ticket);
     cause->run = cause->stage == LOOPWORK_GONE ? 0 : ticket->run;
@@ -67,24 +70,26 @@ bool loopwork_has_moved(loopwork *work, const loopwork_cause *cause) {
     return now.stage != cause->stage || now.run != cause->run;
 }
 
-bool loopwork_is_not_listed(loopwork *work, const loopwork_cause *cause) {
-    const loopbook_ticket *ticket = loopwork_cause_ticket(work, cause);
-    const loopissue_pull *pull;
-    if (ticket == NULL || loopwork_stage_of(ticket) != LOOPWORK_PULL_OPEN) return false;
-    pull = loopwork_listed(work, ticket->pull);
-    return pull == NULL || pull->files == 0;
+bool loopwork_is_listed(const loopwork *work, const loopbook_ticket *ticket) {
+    const loopissue_pull *pull = loopwork_listed(work, ticket->pull);
+    return pull != NULL && pull->files > 0;
 }
 
-static void loopwork_drop_wait(loopwork *work, loopwork_wait *wait) {
+static void loopwork_compare_pull(const loopwork *work, loopwork_wait *wait) {
     const loopissue_pull *pull = loopwork_listed(work, wait->cause.pull);
-    if (pull == NULL || loopwork_digest_pull(pull) != wait->cause.digest) wait->until = 0;
+    const int64_t now = loopwork_now(work);
+    if (wait->until <= now) return;
+    if (pull == NULL) {
+        if (work->pulls.count < LOOPISSUE_PULLS) wait->until = now;
+        return;
+    }
+    if (pull->files == 0 || loopwork_digest_pull(pull) == wait->cause.digest || now - wait->changed < LOOPWORK_CHANGED_SECONDS) return;
+    wait->changed = now;
+    wait->until = now;
 }
 
-bool loopwork_see_pulls(loopwork *work) {
-    if (work->pulls_known) return true;
-    if (!loopwork_read_pulls(work)) return false;
+void loopwork_compare_pulls(loopwork *work) {
     for (size_t index = 0; index < LOOPWORK_LATER; index++) {
-        if (work->wait[index].cause.pull != 0) loopwork_drop_wait(work, &work->wait[index]);
+        if (work->wait[index].cause.pull != 0) loopwork_compare_pull(work, &work->wait[index]);
     }
-    return true;
 }
