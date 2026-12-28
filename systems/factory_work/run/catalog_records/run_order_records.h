@@ -65,7 +65,7 @@ enum {
 
 enum { RUN_DISCARDED_DONE = 0 };
 
-enum { RUN_RUNS_DEFAULT = 1, RUN_RUNS_MAX = 2 };
+enum { RUN_RUNS_DEFAULT = 1, RUN_RUNS_MAX = 4 };
 
 typedef struct run_asked {
     uint64_t call_seq;

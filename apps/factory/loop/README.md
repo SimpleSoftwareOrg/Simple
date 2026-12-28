@@ -165,6 +165,17 @@ It ends with 0 when all went well, 1 when something was refused or cannot be rea
 wait for their reading, `open_at_once` by itself. A ticket that names a file waits while a run whose ticket names the same file is at work, while a patch
 that touches it is on its way, and while an open pull request changes it. Files below `docs/` and every `README.md` do not count.
 
+A ticket that waits is asked for again after 10 minutes, and at once when the one thing it waits for has changed: the run ended or is another one,
+became a patch or a pull request, or its ticket was finished or set aside. All of that stands in the journal, so a round in which nothing changed asks
+GitHub nothing for the tickets that wait. After a no (of a reader, of a person, or of red checks before the reading) and after a run that ran out of
+steps, that ticket goes on holding the others by its text, and its patch if one was laid for reading, until its next try has begun or it is set aside;
+the no itself ends no wait early. When the files of the ticket it waits for are not known, because its issue cannot be read or its patch is not there,
+a ticket goes on waiting and is asked for again after a minute. An own pull request that GitHub does not list, or lists without files, holds them by
+its patch. A pull request of others is compared (text, draft, files) whenever the list of open ones is read for any ticket. One that is gone ends the
+wait at once, one that changed does so at most every 2 minutes for each ticket; one without files, or missing from a full list of 100, ends no wait
+early. Nobody asks for the list only to compare, so its end or its new files can stay unseen for up to 10 minutes. So can a new text of a ticket that
+waits.
+
 The factory works on several projects. The setting `project` (1 by itself) says whose tickets these are: runs of other projects are not looked at.
 
 Keys it does not know are ignored in every file. A last line of the journal without its end, left by a loss of power, is cut off at the next start. Any
@@ -181,6 +192,7 @@ other line that cannot be read ends the program before it does anything.
 | `change` | the tree of a patch and the question to `tools/guard` (`loopchange`), the table of all that is outside (`loopworld`) |
 | `clean` | whether build output may go (`loopclean`), and its removal by folder descriptors (`looptree`) |
 | `work` | one round, step by step (`loopwork`) |
+| `work/desk` | what the steps share: the questions to the factory and to GitHub, the lines of the journal, and what a wait rests on (`loopdesk`) |
 | here | the command line (`loopcli`), and files, clock and programs of the machine behind `loopworld` (`loopsys`) |
 
 `read`, `issue` and `book` only compute. `work`, `change` and `loopclean` reach the outside through `loopworld` alone, so their tests run in a made-up

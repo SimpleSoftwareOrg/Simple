@@ -132,19 +132,19 @@ static void loopissue_put_pull(core_buf_t *why, const loopissue_pull *pull, cons
     looptext_put(why, words);
 }
 
-bool loopissue_waits_for_pull(const loopissue *issue, const loopissue_pulls *pulls, core_buf_t *why) {
+const loopissue_pull *loopissue_waits_for_pull(const loopissue *issue, const loopissue_pulls *pulls, core_buf_t *why) {
     for (uint32_t index = 0; index < pulls->count; index++) {
         const loopissue_pull *pull = &pulls->pull[index];
         core_str_t path;
         if (loopissue_names_issue(pull->body, (uint64_t)issue->number)) {
             loopissue_put_pull(why, pull, " is open for it");
-            return true;
+            return pull;
         }
         path = loopissue_shared_path(issue->body, pull);
         if (path.len == 0) continue;
         loopissue_put_pull(why, pull, " changes ");
         core_buf_put_str(why, path);
-        return true;
+        return pull;
     }
-    return false;
+    return NULL;
 }

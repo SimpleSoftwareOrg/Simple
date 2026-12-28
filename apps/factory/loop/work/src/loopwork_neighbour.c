@@ -21,16 +21,21 @@ static bool loopwork_add_patch(loopwork *work, const loopbook_ticket *ticket) {
     ports_kfs_t files;
     core_str_t text;
     if (!loopwork_open_reading(work, ticket->run, &files) || !loopwork_file(work, &files, "patch", &text)) return false;
+    if (text.ptr == NULL) return loopwork_fail(work, "no patch is laid", text);
     return loopwork_keep_neighbour(work, ticket, true, text);
 }
 
+static bool loopwork_add_both(loopwork *work, const loopbook_ticket *ticket) {
+    const bool has_patch = loopwork_add_patch(work, ticket);
+    return loopwork_add_run(work, ticket) && has_patch;
+}
+
 static bool loopwork_add_neighbour(loopwork *work, const loopbook_ticket *ticket) {
-    switch (ticket->state) {
-        case LOOPBOOK_ASKED:
-        case LOOPBOOK_WORKS: return loopwork_add_run(work, ticket);
-        case LOOPBOOK_READING:
-        case LOOPBOOK_YES:
-        case LOOPBOOK_PRESSED: return loopwork_add_patch(work, ticket);
+    switch (loopwork_stage_of(ticket)) {
+        case LOOPWORK_RUNS: return loopwork_add_run(work, ticket);
+        case LOOPWORK_SAID_NO: return loopwork_add_both(work, ticket);
+        case LOOPWORK_PATCH_WAITS: return loopwork_add_patch(work, ticket);
+        case LOOPWORK_PULL_OPEN: return loopwork_is_listed(work, ticket) || loopwork_add_patch(work, ticket);
         default: return true;
     }
 }
@@ -39,7 +44,8 @@ void loopwork_read_neighbours(loopwork *work) {
     if (work->neighbours_known) return;
     work->neighbours = 0;
     for (uint32_t index = 0; index < work->book.tickets; index++) {
-        if (!loopwork_add_neighbour(work, &work->book.ticket[index])) work->unknown_neighbour = work->book.ticket[index].issue;
+        work->unknown[index] = !loopwork_add_neighbour(work, &work->book.ticket[index]);
+        if (work->unknown[index]) work->unknown_neighbour = work->book.ticket[index].issue;
     }
     work->neighbours_known = true;
 }

@@ -19,7 +19,8 @@ static venue_calendar_content invented_day_folded_content;
 static const char INVENTED_DAY_GOLDEN_NIGHT_BASE[] =
     "[{\"id\":\"2027-01-15\",\"night\":20833,\"day_words\":\"Today, Fri 15 Jan\",\"count\":1,"
     "\"earlier\":\"night:2027-01-14\",\"earlier_words\":\"Thu 14 Jan\",\"later\":\"night:2027-01-16\","
-    "\"later_words\":\"Sat 16 Jan\",\"calm\":[],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000002\","
+    "\"later_words\":\"Sat 16 Jan\","
+    "\"found_earlier\":\"night:2027-01-14\",\"found_later\":\"night:2027-01-16\",\"calm\":[],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000002\","
     "\"title\":\"Tonight Example\",\"time_words\":\"22:00 to 04:00\",\"start\":1320,\"end\":240,"
     "\"kind\":\"Party\",\"series\":\"Series Example\",\"state\":\"open\",\"state_words\":\"\",\"over\":false,"
     "\"line_up\":\"DJ One Example, DJ Two Example\",\"beginning\":\"Words of an example.\","
@@ -34,7 +35,8 @@ static const char INVENTED_DAY_GOLDEN_NIGHT_BASE[] =
 static const char INVENTED_DAY_GOLDEN_NIGHT_LAST[] =
     "[{\"id\":\"2027-01-14\",\"night\":20832,\"day_words\":\"Thu 14 Jan\",\"count\":1,"
     "\"earlier\":\"night:2027-01-13\",\"earlier_words\":\"Wed 13 Jan\",\"later\":\"night:2027-01-15\","
-    "\"later_words\":\"Fri 15 Jan\",\"calm\":[],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
+    "\"later_words\":\"Fri 15 Jan\","
+    "\"found_later\":\"night:2027-01-15\",\"calm\":[],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
     "\"title\":\"Last Night Example\",\"time_words\":\"22:00 to 04:00\",\"start\":1320,\"end\":240,"
     "\"kind\":\"Party\",\"series\":\"\",\"state\":\"completed\",\"state_words\":\"Over\",\"over\":true,"
     "\"line_up\":\"DJ One Example, DJ Two Example\",\"beginning\":\"Words of an example.\","
@@ -49,7 +51,8 @@ static const char INVENTED_DAY_GOLDEN_NIGHT_LAST[] =
 static const char INVENTED_DAY_GOLDEN_NIGHT_NEXT[] =
     "[{\"id\":\"2027-01-16\",\"night\":20834,\"day_words\":\"Tomorrow, Sat 16 Jan\",\"count\":2,"
     "\"earlier\":\"night:2027-01-15\",\"earlier_words\":\"Fri 15 Jan\",\"later\":\"night:2027-01-20\","
-    "\"later_words\":\"Wed 20 Jan\",\"calm\":[],\"events\":["
+    "\"later_words\":\"Wed 20 Jan\","
+    "\"found_earlier\":\"night:2027-01-15\",\"found_later\":\"night:2027-01-20\",\"calm\":[],\"events\":["
     "{\"id\":\"e1000000-0000-0000-0000-000000000003\",\"title\":\"Next Sold Out Example\","
     "\"time_words\":\"20:00 to 23:30\",\"start\":1200,\"end\":1410,\"kind\":\"Social\",\"series\":\"\","
     "\"state\":\"sold_out\",\"state_words\":\"Sold out\",\"over\":false,\"line_up\":\"DJ Three Example\","
@@ -67,13 +70,15 @@ static const char INVENTED_DAY_GOLDEN_NIGHT_NEXT[] =
 static const char INVENTED_DAY_GOLDEN_NIGHT_GAP[] =
     "[{\"id\":\"2027-01-17\",\"night\":20835,\"day_words\":\"Sun 17 Jan\",\"count\":0,"
     "\"earlier\":\"night:2027-01-16\",\"earlier_words\":\"Sat 16 Jan\",\"later\":\"night:2027-01-20\","
-    "\"later_words\":\"Wed 20 Jan\",\"calm\":[{\"text\":\"No event on this night. Next: Later Example, "
+    "\"later_words\":\"Wed 20 Jan\","
+    "\"found_earlier\":\"night:2027-01-16\",\"found_later\":\"night:2027-01-20\",\"calm\":[{\"text\":\"No event on this night. Next: Later Example, "
     "Wed 20 Jan.\"}],\"events\":[]}]";
 
 static const char INVENTED_DAY_GOLDEN_NIGHT_LATER[] =
     "[{\"id\":\"2027-01-20\",\"night\":20838,\"day_words\":\"Wed 20 Jan\",\"count\":1,"
     "\"earlier\":\"night:2027-01-16\",\"earlier_words\":\"Sat 16 Jan\",\"later\":\"night:2027-01-21\","
-    "\"later_words\":\"Thu 21 Jan\",\"calm\":[],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000005\","
+    "\"later_words\":\"Thu 21 Jan\","
+    "\"found_earlier\":\"night:2027-01-16\",\"calm\":[],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000005\","
     "\"title\":\"Later Example\",\"time_words\":\"01:00 to 06:00\",\"start\":60,\"end\":360,"
     "\"kind\":\"Party\",\"series\":\"\",\"state\":\"open\",\"state_words\":\"\",\"over\":false,"
     "\"line_up\":\"DJ Five Example\",\"beginning\":\"Words of an example.\",\"dress\":\"Open Example\","

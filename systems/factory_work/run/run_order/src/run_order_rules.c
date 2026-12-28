@@ -51,7 +51,9 @@ static bool is_offered(const run_order_ask *ask) {
 }
 
 static uint8_t free_place(const run_ledger_book *book) {
-    return run_ledger_holds_place(book, RUN_PLACE_FIRST) ? RUN_PLACE_SECOND : RUN_PLACE_FIRST;
+    uint8_t place = RUN_PLACE_FIRST;
+    while (place < RUN_PLACE_LAST && run_ledger_holds_place(book, place)) place++;
+    return place;
 }
 
 static void choose_new(run_order_choice *choice, const run_ledger_book *book, uint64_t new_id) {

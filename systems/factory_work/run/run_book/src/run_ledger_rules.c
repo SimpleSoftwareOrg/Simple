@@ -45,7 +45,7 @@ static uint32_t rows_used(const run_ledger_book *book) {
 bool run_ledger_holds_place(const run_ledger_book *book, uint8_t place) {
     for (uint32_t index = 0; index < rows_used(book); index++) {
         const run_ledger_row *row = &book->rows[index];
-        uint8_t held = row->place == RUN_PLACE_SECOND ? RUN_PLACE_SECOND : RUN_PLACE_FIRST;
+        uint8_t held = row->place > RUN_PLACE_FIRST && row->place <= RUN_PLACE_LAST ? row->place : RUN_PLACE_FIRST;
         if (run_ledger_works(row) && held == place) return true;
     }
     return false;
@@ -101,6 +101,16 @@ const run_ledger_row *run_ledger_beside(const run_ledger_book *book) {
     return NULL;
 }
 
+bool run_ledger_is_beside(const run_ledger_book *book, const run_ledger_row *row) {
+    return row != run_ledger_newest(book) && (row->beside != 0u || run_ledger_works(row));
+}
+
+uint32_t run_ledger_others_at_work(const run_ledger_book *book) {
+    const run_ledger_row *newest = run_ledger_newest(book);
+    uint32_t working = run_ledger_working(book);
+    return newest != NULL && run_ledger_works(newest) ? working - 1u : working;
+}
+
 void run_ledger_set_beside(run_ledger_book *book) {
     for (uint32_t index = 0; index < rows_used(book); index++) {
         book->rows[index].beside = run_ledger_works(&book->rows[index]) ? 1u : 0u;
@@ -122,8 +132,8 @@ uint32_t run_ledger_earlier_in_flight(const run_ledger_book *book) {
 }
 
 uint32_t run_ledger_limit(const run_ledger_book *book) {
-    if (book == NULL || book->limit != RUN_RUNS_MAX) return RUN_RUNS_DEFAULT;
-    return RUN_RUNS_MAX;
+    if (book == NULL || book->limit < RUN_RUNS_DEFAULT || book->limit > RUN_RUNS_MAX) return RUN_RUNS_DEFAULT;
+    return book->limit;
 }
 
 static bool stoppable(const run_ledger_row *row) {
