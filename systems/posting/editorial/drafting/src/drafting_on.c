@@ -291,7 +291,7 @@ void drafting_on_cal_set(const ev_view *view, const ev_head *head, const calenda
     if (!drafting_apply_core(&ctx.room->merged, event)) return;
     if (event->status == DRAFTING_STATUS_PUBLISHED) {
         if (drafting_ended_and_unknown(&ctx, event)) {
-            emit_wake_step(&ctx);
+            emit_check_step(&ctx, event->event_id);
             return;
         }
         sync_event_routes(&ctx, &ctx.room->merged, true);
@@ -317,8 +317,9 @@ void drafting_on_cal_slug(const ev_view *view, const ev_head *head, const calend
 }
 void drafting_on_cal_drop(const ev_view *view, const ev_head *head, const calendar_drop_event *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);
-    if (open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_REMOVED}))
-        withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_REMOVED);
+    if (!open_fact(&ctx, head, (posting_event_fact){.event_id = event->event_id, .kind = POSTING_EVENT_REMOVED})) return;
+    withdraw_event_posts(&ctx, event->event_id, EDITORIAL_WITHDRAW_EVENT_REMOVED, EDITORIAL_ATTENTION_EVENT_REMOVED);
+    emit_check_step(&ctx, event->event_id);
 }
 void drafting_on_cal_body(const ev_view *view, const ev_head *head, const calendar_event_content_set *event, ev_out *out) {
     drafting_emit_ctx ctx; init_ctx(&ctx, view, head, out);

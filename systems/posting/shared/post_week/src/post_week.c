@@ -1,0 +1,100 @@
+#include "systems/posting/shared/post_week/post_week.h"
+
+#include <string.h>
+
+#include "systems/posting/shared/posting_approval/posting_approval.h"
+
+enum {
+    POST_WEEK_PUBLISHED = 1,
+    POST_WEEK_COMPLETED = 2,
+    POST_WEEK_CANCELLED = 3,
+    POST_WEEK_HAS_CORE = 1,
+    POST_WEEK_LONGEST_EVENT_DAYS = 7
+};
+
+_Static_assert(POSTING_EVENT_CORE == 0, "the first bit of a row stands for the event itself");
+_Static_assert(POSTING_EVENT_BOOK_ROWS == 64, "one bit for each seat of the event book");
+
+static uint64_t post_week_bit(uint32_t slot) {
+    return UINT64_C(1) << slot;
+}
+
+static int64_t post_week_day(const post_week_source *source, int64_t utc) {
+    return posting_zone_floor_div(utc + posting_zone_offset_s(&source->zone, utc), POSTING_ZONE_SECONDS_PER_DAY);
+}
+
+static bool post_week_holds(const post_week_source *source, const posting_book_post *post, int64_t utc) {
+    const int64_t first = post_week_day(source, post->event_start_utc);
+    const int64_t day = post_week_day(source, utc);
+    return day >= first && day < first + POST_WEEK_DAYS;
+}
+
+post_week_seen post_week_look(const posting_event_book_event *event) {
+    post_week_seen seen = {.start_utc = event->start_utc, .end_utc = event->end_utc, .name_len = event->name_len};
+    const bool is_told = event->status == POST_WEEK_PUBLISHED || event->status == POST_WEEK_COMPLETED || event->status == POST_WEEK_CANCELLED;
+    seen.is_public = event->has_core != 0 && is_told ? 1u : 0u;
+    seen.is_cancelled = event->status == POST_WEEK_CANCELLED ? 1u : 0u;
+    memcpy(seen.name, event->name, sizeof seen.name);
+    return seen;
+}
+
+uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post) {
+    const int64_t now_utc = posting_event_times_now(source->times);
+    uint64_t agreed = 0;
+    if (!posting_approval_has_no_event(post->event_id)) return 0;
+    for (uint32_t slot = 0; slot < POSTING_EVENT_BOOK_ROWS; slot++) {
+        const posting_event_book_event *event = &source->events[slot];
+        if (event->used == 0 || event->has_core == 0 || event->end_utc < now_utc) continue;
+        if (post_week_look(event).is_public != 0 && post_week_holds(source, post, event->start_utc)) agreed |= post_week_bit(slot);
+    }
+    return agreed;
+}
+
+static bool post_week_may_touch(const post_week_source *source, const posting_book_post *post, const posting_event_row *row) {
+    const int64_t first = post_week_day(source, post->event_start_utc);
+    int64_t last;
+    if (row->used == 0 || (row->held & POST_WEEK_HAS_CORE) == 0 || row->end_utc < posting_event_times_now(source->times)) return false;
+    last = post_week_day(source, row->end_utc);
+    return last >= first && last < first + POST_WEEK_DAYS + POST_WEEK_LONGEST_EVENT_DAYS;
+}
+
+bool post_week_is_followed(const post_week_source *source, const posting_book_post *post) {
+    if (!posting_approval_has_no_event(post->event_id)) return true;
+    if (source->times->refused != 0) return false;
+    for (uint32_t index = 0; index < POSTING_EVENT_TIMES_ROWS; index++) {
+        const posting_event_row *row = &source->times->rows[index];
+        if (!post_week_may_touch(source, post, row)) continue;
+        if (posting_event_book_find(source->events, row->event_id) >= POSTING_EVENT_BOOK_ROWS) return false;
+    }
+    return true;
+}
+
+static bool post_week_is_over(const post_week_seen *seen, int64_t now_utc) {
+    return seen->end_utc < now_utc;
+}
+
+static bool post_week_same(const post_week_seen *before, const post_week_seen *after) {
+    if (before->start_utc != after->start_utc || before->end_utc != after->end_utc) return false;
+    if (before->is_public != after->is_public || before->is_cancelled != after->is_cancelled) return false;
+    return before->name_len == after->name_len && memcmp(before->name, after->name, before->name_len) == 0;
+}
+
+static void post_week_hold(const post_week_change *change, bool is_held, bool is_gone) {
+    for (uint32_t index = 0; index < POSTING_BOOK_POSTS; index++) {
+        posting_book_post *post = &change->posts[index];
+        if ((post->week_events & post_week_bit(change->slot)) == 0) continue;
+        if (is_held) post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
+        if (is_gone) post->week_events ^= post_week_bit(change->slot);
+    }
+}
+
+void post_week_changed(const post_week_change *change, const posting_event_book_event *event) {
+    const post_week_seen after = post_week_look(event);
+    if (post_week_same(&change->before, &after)) return;
+    if (post_week_is_over(&change->before, change->now_utc) && post_week_is_over(&after, change->now_utc)) return;
+    post_week_hold(change, true, false);
+}
+
+void post_week_gone(const post_week_change *change) {
+    post_week_hold(change, !post_week_is_over(&change->before, change->now_utc), true);
+}

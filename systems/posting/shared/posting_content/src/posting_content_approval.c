@@ -31,7 +31,7 @@ static posting_send_channel pc_send_channel(const posting_content_state *state, 
 posting_send_facts pc_facts_of(const posting_content_state *state, uint8_t channel) {
     posting_send_facts facts = {.posts = state->posts, .pubs = state->pubs, .events = state->events, .times = &state->times,
                                 .places = &state->places, .pictures = &state->pictures, .image_base = posting_content_image_base(state),
-                                .counts = state->changes, .channel = pc_send_channel(state, channel)};
+                                .counts = state->changes, .zone = pc_zone_setting(&state->zone), .channel = pc_send_channel(state, channel)};
     facts.counts.prefix = posting_route_prefix_changes(&state->places, channel);
     return facts;
 }

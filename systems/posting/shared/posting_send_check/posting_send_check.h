@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "systems/posting/shared/post_week/post_week.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_book/posting_book.h"
 #include "systems/posting/shared/posting_book/posting_book_verdict.h"
@@ -40,6 +41,7 @@ typedef struct posting_send_facts {
     const posting_route_table *places;
     const posting_pictures_book *pictures;
     core_str_t image_base;
+    posting_zone_setting zone;
     posting_route_counts counts;
     posting_send_channel channel;
 } posting_send_facts;
