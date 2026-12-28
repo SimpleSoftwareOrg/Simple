@@ -236,9 +236,15 @@ static bool claims_is_in_the_air(void) {
     return walk_now()->call.is_open != 0 && walk_now()->call.method != WALK_DELETE;
 }
 
+static void claims_compare_reason(ctest_t *test, const char *story) {
+    if (strcmp(claims_said.row, "not_sent") != 0 || claims_said.reason[0] != '\0') return;
+    claims_fault(test, story, "a list says that it was not sent, and does not say why");
+}
+
 static void claims_compare_now(ctest_t *test, const char *story) {
     const bool is_gone = claims_said.is_not_online && !claims_said.says_still_online;
     claims_compare_state(test, story);
+    claims_compare_reason(test, story);
     claims_compare_message(test, story, is_gone);
     claims_compare_sense(test, story);
     claims_compare_approval(test, story);

@@ -28,6 +28,7 @@ typedef struct claims_page {
     char state[32];
     char label[32];
     char row[32];
+    char reason[CLAIMS_WORDS];
     char approval[32];
     char says[CLAIMS_WORDS];
     char held[CLAIMS_WORDS];

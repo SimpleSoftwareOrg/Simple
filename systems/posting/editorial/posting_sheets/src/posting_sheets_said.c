@@ -239,6 +239,14 @@ static bool says_no_more(core_str_t needs, uint8_t state) {
     return memchr(same, state, sizeof same) != NULL && words != NULL && core_str_eq(needs, core_str_from_cstr(words));
 }
 
+static void put_reason_of_not_sent(rows *builder, const posting_columns_item *item) {
+    const core_str_t reason = posting_sheets_told(item->needs, POSTING_COLUMNS_STATE_NOT_SENT);
+    if (reason.len == 0u) return;
+    rows_begin(builder, POSTING_SHEETS_SHAPE_REASON);
+    rows_text(builder, POSTING_SHEETS_LINE_KEY_ID, core_str_from_cstr("reason"));
+    posting_sheets_put_sentence(builder, POSTING_SHEETS_LINE_KEY_TEXT, reason);
+}
+
 static void put_reason(rows *builder, const posting_columns_item *item) {
     const core_str_t reason = posting_sheets_or_ask(posting_sheets_told(item->needs, item->state), item);
     const bool is_warned = item->state == POSTING_COLUMNS_STATE_NOT_SURE || item->state == POSTING_COLUMNS_STATE_STILL_ONLINE;
@@ -292,7 +300,10 @@ static void posting_sheets_say_details(rows *builder, uint16_t shape, const post
     const bool wants_warning = shape != POSTING_SHEETS_SHAPE_PLANNED || row->item.state == POSTING_COLUMNS_STATE_NOT_SURE ||
                                posting_sheets_unwanted_online(&row->item, source);
     put_line(builder, POSTING_SHEETS_SHAPE_ABOUT, "about", about_of(source, row));
-    if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) put_hint(builder, &row->item, source);
+    if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) {
+        put_hint(builder, &row->item, source);
+        put_reason_of_not_sent(builder, &row->item);
+    }
     if (wants_warning) put_warning(builder, &row->item, source);
     if (shape == POSTING_SHEETS_SHAPE_WAITING) put_reason(builder, &row->item);
     if (tells_what_holds(shape, row->item.state)) put_held(builder, &row->item, source);
