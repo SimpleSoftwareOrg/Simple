@@ -149,6 +149,7 @@ static held_words_case held_combination(uint32_t number) {
     item.text.out = (posting_book_out)(rest / 4u % 4u);
     item.text.own = (posting_out_own)(rest / 16u);
     item.text.is_unwanted = held_bit(bits, 3);
+    item.text.is_older_pack = item.text.out == POSTING_BOOK_OUT_MAYBE ? held_bit(bits, 3) : 0u;
     item.text.is_change = held_bit(bits, 4);
     item.text.is_held = held_bit(bits, 5);
     item.text.has_room = held_bit(bits, 6);
