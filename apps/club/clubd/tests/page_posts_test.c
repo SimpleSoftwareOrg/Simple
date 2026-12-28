@@ -77,13 +77,13 @@ static void page_posts_check_none(ctest_t *test, const char *const *words, size_
 }
 
 static void t_a_list_of_unsent_posts_without_a_post_is_not_spoken_of(ctest_t *test) {
-    static const char *const silent[] = {"Nothing now: Not sent", "Nothing now: Planned, Not sent"};
+    static const char *const silent[] = {"Nothing now"};
     int written = snprintf(page_posts_lines, sizeof page_posts_lines, "PAGE_BLOCKS=on\n%s", keys_kit_lines);
     CHECK(test, written > 0 && (size_t)written < sizeof page_posts_lines);
     CHECK(test, page_kit_start(page_posts_lines) && page_kit_club() && keys_kit_channel_ready());
     CHECK(test, posts_kit_look("/posts", "page01"));
-    CHECK(test, page_kit_says("Needs a yes") && page_kit_says("Nothing now: Planned."));
-    page_posts_check_none(test, silent, 2);
+    CHECK(test, page_kit_says("Needs a yes"));
+    page_posts_check_none(test, silent, 1);
 }
 
 static void t_an_unknown_number_is_no_post(ctest_t *test) {

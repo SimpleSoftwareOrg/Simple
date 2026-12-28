@@ -67,7 +67,8 @@ static const char *const groups_refusal[] = {"Refused by the till", "No room for
 static void t_an_owner_sees_a_new_group_wait(ctest_t *test) {
     static const char *const waits[] = {"### Waiting for the till", "New group", "/bar/group/new-1", "Not in the till yet"};
     static const char *const silent[] = {"Refused by the till", "/b24/changes/none\"", "/b24/groups/none\"", "New name"};
-    CHECK(test, till_kit_club(GROUPS_ON) && groups_say("page01", (const char *const[]){"Nothing now: Waiting for the till."}, 1));
+    CHECK(test, till_kit_club(GROUPS_ON) && groups_say("page01", (const char *const[]){"### The menu"}, 1));
+    CHECK(test, groups_silent((const char *const[]){"Nothing now"}, 1));
     CHECK(test, groups_ask(GROUPS_ADD, NULL) && groups_say("page01", waits, 4));
     CHECK(test, groups_silent(silent, 4));
     CHECK(test, groups_after_a_restart("page01"));
