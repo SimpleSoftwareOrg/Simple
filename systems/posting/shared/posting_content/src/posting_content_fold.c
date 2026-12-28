@@ -137,6 +137,7 @@ void posting_content_book_on_sched(void *raw, const ev_head *head, const editori
     slot = posting_book_find_revision(state->posts, event->post_id, event->revision);
     if (slot == PC_NO_SLOT) return;
     posting_book_plan(&state->posts[slot], event->due_utc);
+    state->posts[slot].order = pc_take_order(state);
 }
 
 void posting_content_book_on_rej(void *raw, const ev_head *head, const editorial_post_rejected *event,
