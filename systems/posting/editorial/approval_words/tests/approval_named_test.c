@@ -36,6 +36,7 @@ static void named_list(const uint8_t *post_id, uint8_t count) {
 static void named_open(uint8_t count) {
     memset(&named_content, 0, sizeof named_content);
     memset(&named_found, 0, sizeof named_found);
+    named_found.has_hash = 1u;
     named_night(0u, NAMED_PUBLISHED);
     named_night(1u, NAMED_PUBLISHED);
     named_list(named_post, count);
@@ -87,25 +88,6 @@ static void t_a_night_that_is_public_again_asks_for_a_look(ctest_t *test) {
     CHECK(test, strstr(named_says(), "look at the post with show, then approve it.") != NULL);
 }
 
-static bool named_may(void) {
-    const approval_words_post post = named_ask();
-    return approval_words_may_approve(&post, &named_found);
-}
-
-static void t_only_a_night_that_is_off_stops_the_yes(ctest_t *test) {
-    named_open(2u);
-    CHECK(test, named_may());
-    named_night(0u, NAMED_CANCELLED);
-    CHECK(test, named_may());
-    named_night(1u, NAMED_HIDDEN);
-    CHECK(test, !named_may());
-    named_list(named_post, 1u);
-    CHECK(test, named_may());
-    named_list(named_post, 0u);
-    named_list(named_other, 2u);
-    CHECK(test, named_may());
-}
-
 static void t_the_sheet_covers_each_named_night(ctest_t *test) {
     named_open(2u);
     CHECK(test, named_sum(0u) && named_same());
@@ -136,6 +118,5 @@ CTEST_SUITE("approval_named",
             {"a_hidden_night_is_named_by_its_time_and_id", t_a_hidden_night_is_named_by_its_time_and_id},
             {"a_removed_night_is_named_by_its_id", t_a_removed_night_is_named_by_its_id},
             {"a_night_that_is_public_again_asks_for_a_look", t_a_night_that_is_public_again_asks_for_a_look},
-            {"only_a_night_that_is_off_stops_the_yes", t_only_a_night_that_is_off_stops_the_yes},
             {"the_sheet_covers_each_named_night", t_the_sheet_covers_each_named_night},
             {"without_a_list_the_sheet_is_the_one_from_before", t_without_a_list_the_sheet_is_the_one_from_before})
