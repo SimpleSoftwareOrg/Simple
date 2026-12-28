@@ -33,11 +33,13 @@ const OFFLINE = "No connection.";
 const MANY = "One moment. Too many at once.";
 const NO_BUTTON = "This button does not work now. Look at the page.";
 const UNSURE = "Not known whether it was done. Look at the page.";
+const UNSURE_HERE = "Not known whether it was done. If the button is still here, press it again.";
 const ASKING = "Not known yet. Asking again.";
 const THERE = "The page you had open";
 const BUSY = "One moment. Your last press is still at work.";
 const NO_NOTE = "Not sent: this browser cannot note it. Nothing was changed.";
 
+const HARMLESS = "knowhow.read";
 const ORDER = ["cannot", "over", "lost", "refused", "away", "was", "left", "wait"];
 const TROUBLE = { signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 };
 const NOTED = [[/^Signs no font has/, "signs"], [/it is not sent$/, "unsent"], [/the rest is left out$/, "left"], [/are sorted or filtered$/, "signs"]];
@@ -83,21 +85,25 @@ const own = () => (known(location.pathname + location.search) ? location.pathnam
 const seen = () => (clock ? ` You see how it was at ${clock}.` : "");
 
 function paint() {
-  const note = notes[ORDER.find((kind) => notes[kind])];
+  const kind = ORDER.find((name) => notes[name]);
+  const note = notes[kind];
   const alone = !shown || Boolean(notes.cannot);
   const stage = byId("stage");
-  byId("notice").className = note ? (alone ? "alone" : "band") : "gone";
+  byId("notice").className = note ? (alone ? "alone" : `band ${note.low || ["away", "wait"].includes(kind) ? "under" : "over"}`) : "gone";
   byId("notice-text").textContent = note?.words ?? "";
   byId("notice-link").textContent = note?.label ?? "";
   byId("notice-link").hidden = !note?.label;
+  byId("notice-ok").hidden = note?.label !== "Open";
   stage.inert = alone;
   stage.ariaHidden = alone ? "true" : null;
 }
 
-function say(kind, words, label, press) {
-  notes[kind] = words && { words, label, press };
+function say(kind, words, label, press, low) {
+  notes[kind] = words && { words, label, press, low };
   paint();
 }
+
+const pressed = (stay) => notes[ORDER.find((kind) => notes[kind])].press(stay);
 
 function trouble(kind) {
   if (!told.has(kind)) troubles.add(kind);
@@ -197,14 +203,16 @@ function tell() {
     });
   }
   if (notes.refused?.label === "OK") say("refused", "");
-  const words = `${name}${note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
-  return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), () => {
+  const here = !there && note.s && [undefined, "unknown"].includes(note.o);
+  const words = `${name}${here ? UNSURE_HERE : note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
+  return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), (stay) => {
     forget(number);
     tell();
+    if (stay) return;
     if (there) go(to);
     else if (note.o === "not_done") reload();
     else look(goal);
-  });
+  }, here);
 }
 
 function plan() {
@@ -525,8 +533,8 @@ async function press(sent, tag, { named, kind }) {
     say("refused", BUSY, "OK", calm);
     return release(here, tag);
   }
-  const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at, n: String((named === true ? here.title : kind) ?? "").slice(0, 80) };
-  if (!keep(sent.number, note) && sent.tap !== "knowhow.read") {
+  const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at, n: String((named === true ? here.title : kind) ?? "").slice(0, 80), s: sent.tap === HARMLESS ? sent.thing : "" };
+  if (!keep(sent.number, note) && !note.s) {
     forget(sent.number);
     say("refused", NO_NOTE, "Load again", reload);
     return release(here, tag);
@@ -548,7 +556,10 @@ async function press(sent, tag, { named, kind }) {
   if (["done", "refused", "waits", "not_done"].includes(end)) keep(sent.number, Object.assign(note, { o: end, w: words }));
   else if ([401, 429].includes(status)) refused(status);
   else if (!end && words) say("refused", words, "OK", calm);
-  if (end === "done") await look(goal);
+  if (end === "done") {
+    for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number);
+    await look(goal);
+  }
   tell();
   plan();
   return release(here, tag, end === "done");
@@ -652,7 +663,8 @@ function waits(words, wait) {
 
 goal = { at: own() };
 history.replaceState(history.state, "", `${location.origin}${goal.at}`);
-byId("notice-link").addEventListener("click", () => notes[ORDER.find((kind) => notes[kind])].press());
+byId("notice-link").addEventListener("click", () => pressed());
+byId("notice-ok").addEventListener("click", () => pressed(true));
 byId("screen").addEventListener("pointerdown", back);
 matchMedia("(forced-colors: active)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
 document.addEventListener("visibilitychange", turned);
