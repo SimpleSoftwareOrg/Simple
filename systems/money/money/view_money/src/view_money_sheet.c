@@ -37,6 +37,10 @@ static const char *settled_words(const income_night *night) {
     return "Income, VAT included. All receipts are in.";
 }
 
+static const char *settled_short(const income_night *night) {
+    return settled_words(night) + sizeof "Income, VAT included. " - 1;
+}
+
 static bool still_open(const income_night *night) {
     return !money_sales_shared_night_final(night->read->sales, night->read->night);
 }
@@ -179,7 +183,7 @@ static void put_notes(rows *builder, const income_night *night) {
     bool tips_here = !night->read->costs_page;
     if (tips_here && (from_receipts(night) || terminal_known)) view_money_sheet_put_note(builder, "For the staff, not in the income.");
     if (!tips_here && night->record != NULL) {
-        view_money_sheet_put_note(builder, still_open(night) ? "So far: more can come in." : settled_words(night));
+        view_money_sheet_put_note(builder, still_open(night) ? "So far: more can come in." : settled_short(night));
     }
     if (night->record == NULL) {
         view_money_sheet_put_note(builder, night->read->now_utc < start ? "The night has not begun."

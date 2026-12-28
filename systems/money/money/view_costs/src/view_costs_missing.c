@@ -67,9 +67,17 @@ static void put_vat(rows *builder, const costs_night_income *income) {
     }
 }
 
-static bool something_missing(const costs_night *night) {
-    return night->n_unknown > 0 || night->n_loose > 0 || night->income.state != COSTS_NIGHT_SALES_KNOWN ||
+uint64_t view_costs_missing_count(const costs_night *night) {
+    return (uint64_t)night->n_unknown + night->n_loose;
+}
+
+static bool other_gaps(const costs_night *night) {
+    return night->income.state != COSTS_NIGHT_SALES_KNOWN ||
            (night->reasons & (COSTS_NIGHT_LEFT_LIMIT | COSTS_NIGHT_LEFT_OVERFLOW)) != 0;
+}
+
+static bool something_missing(const costs_night *night) {
+    return view_costs_missing_count(night) > 0 || other_gaps(night);
 }
 
 void view_costs_fill_missing(rows *builder, const view_costs_sheet_read *read) {
@@ -77,8 +85,8 @@ void view_costs_fill_missing(rows *builder, const view_costs_sheet_read *read) {
     view_costs_line head;
     if (!something_missing(night)) return;
     view_costs_open(&head);
-    if (night->n_unknown > 0) view_costs_count(&head, night->n_unknown, "cost is missing", "costs are missing");
-    else view_costs_say(&head, "Something is missing");
+    if (other_gaps(night)) view_costs_say(&head, "Something is missing");
+    else view_costs_count(&head, view_costs_missing_count(night), "cost is missing", "costs are missing");
     rows_begin(builder, VIEW_COSTS_ROW_MISSING);
     view_costs_put(builder, VIEW_COSTS_KEY_HEAD, &head);
     put_unknown_rows(builder, read);

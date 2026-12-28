@@ -48,6 +48,7 @@ void view_costs_put(rows *builder, uint8_t key, const view_costs_line *line);
 void view_costs_put_words(rows *builder, uint8_t key, const char *words);
 void view_costs_put_money(rows *builder, uint8_t key, const char *before, int64_t cents);
 
+uint64_t view_costs_missing_count(const costs_night *night);
 void view_costs_fill_left(rows *builder, const view_costs_sheet_read *read);
 void view_costs_fill_missing(rows *builder, const view_costs_sheet_read *read);
 void view_costs_fill_lines(rows *builder, const view_costs_sheet_read *read);
