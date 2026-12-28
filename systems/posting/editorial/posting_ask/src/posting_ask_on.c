@@ -182,7 +182,8 @@ static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
     return true;
 }
 
-static void store_edit(const posting_ask_run *run, const posts_entry *entry, const editorial_posting_edit_blob *event, const char *text) {
+__attribute__((noinline)) static void store_edit(const posting_ask_run *run, const posts_entry *entry,
+                                                 const editorial_posting_edit_blob *event, const char *text) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     const posting_answer_lines_edit edit = {.fact = &run->scratch->draft_req.fact, .text = text, .is_new_picture = event->has_images != 0u};
     uint8_t head_why;
