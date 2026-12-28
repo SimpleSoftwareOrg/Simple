@@ -12,7 +12,14 @@
 
 extern char *mkdtemp(char *form);
 
-enum { LOOPSYS_TEST_PATH = 256, LOOPSYS_TEST_LONG = 200000, LOOPSYS_TEST_RUN = 20, LOOPSYS_TEST_SECONDS = 9, LOOPSYS_TEST_TURNS = 400, LOOPSYS_TEST_TURN_MS = 10 };
+enum {
+    LOOPSYS_TEST_PATH = 256,
+    LOOPSYS_TEST_LONG = 200000,
+    LOOPSYS_TEST_RUN = 20,
+    LOOPSYS_TEST_SECONDS = 9,
+    LOOPSYS_TEST_TURNS = 400,
+    LOOPSYS_TEST_TURN_MS = 10
+};
 
 static loopsys loopsys_test_system;
 static loopsys loopsys_test_second;

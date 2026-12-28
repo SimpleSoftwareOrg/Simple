@@ -63,14 +63,7 @@ void loopwork_leave_clearing(loopwork *work, int64_t run) {
     if (work->clean.clearing == run) loopclean_leave(&work->clean);
 }
 
-static bool loopwork_clean_run(loopwork *work, int64_t run) {
-    const bool needed = loopwork_is_needed(work, run);
-    if (work->clean.clearing != 0 && work->clean.clearing != run) return true;
-    if (!needed && !loopwork_look_at(work, run)) return false;
-    if (needed || !work->seen || loopwork_ending(work) == LOOPRULES_WORKS) {
-        loopwork_leave_clearing(work, run);
-        return true;
-    }
+static bool loopwork_clear_on(loopwork *work, int64_t run) {
     switch (loopwork_clear(work, run)) {
         case LOOPCLEAN_DONE: return loopwork_say_tidied(work, run);
         case LOOPCLEAN_LATER: loopwork_say_in_use(work, run); return true;
@@ -79,6 +72,15 @@ static bool loopwork_clean_run(loopwork *work, int64_t run) {
     }
     loopwork_say_uncleared(work, run);
     (void)loopwork_fail(work, work->clean.words, core_str_from_cstr(work->clean.said));
+    return true;
+}
+
+static bool loopwork_clean_run(loopwork *work, int64_t run) {
+    const bool needed = loopwork_is_needed(work, run);
+    if (work->clean.clearing != 0 && work->clean.clearing != run) return true;
+    if (!needed && !loopwork_look_at(work, run)) return false;
+    if (!needed && work->seen && loopwork_ending(work) != LOOPRULES_WORKS) return loopwork_clear_on(work, run);
+    loopwork_leave_clearing(work, run);
     return true;
 }
 

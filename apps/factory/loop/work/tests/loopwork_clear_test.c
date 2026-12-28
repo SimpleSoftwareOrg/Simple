@@ -5,7 +5,13 @@
 #include "apps/factory/loop/work/tests/loopstage.h"
 #include "ctest/ctest.h"
 
-enum { LOOPWORK_CLEAR_ROUNDS = 40, LOOPWORK_CLEAR_ROUND_MS = 1000, LOOPWORK_CLEAR_LONG = 1000000, LOOPWORK_CLEAR_SECOND_RUN = 30, LOOPWORK_CLEAR_LITTLE_GB = 10 };
+enum {
+    LOOPWORK_CLEAR_ROUNDS = 40,
+    LOOPWORK_CLEAR_ROUND_MS = 1000,
+    LOOPWORK_CLEAR_LONG = 1000000,
+    LOOPWORK_CLEAR_SECOND_RUN = 30,
+    LOOPWORK_CLEAR_LITTLE_GB = 10
+};
 
 static const char loopwork_clear_order[] = "[{\"issue\": 7, \"why\": \"test\"}, {\"issue\": 8, \"why\": \"test\"}]";
 static loopwork loopwork_clear_work;

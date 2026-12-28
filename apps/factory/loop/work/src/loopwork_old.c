@@ -21,14 +21,9 @@ static bool loopwork_nobody_needs(const loopwork *work) {
     return work->seen && work->view.can_discard && !work->view.pull_open && loopwork_ending(work) != LOOPRULES_WORKS;
 }
 
-static bool loopwork_question_waits(const loopwork *work, const looppick_old *old) {
-    if (!old->needs_a_closed_issue || work->ask_closed_from <= work->state.now) return false;
-    old->run->later = work->state.now + 1;
-    return true;
-}
-
-static bool loopwork_is_cleared_now(const loopwork *work, const looppick_old *old) {
-    if (old->run->run != work->clean.clearing) return false;
+static bool loopwork_has_to_wait(const loopwork *work, const looppick_old *old) {
+    const bool asks_later = old->needs_a_closed_issue && work->ask_closed_from > work->state.now;
+    if (!asks_later && old->run->run != work->clean.clearing) return false;
     old->run->later = work->state.now + 1;
     return true;
 }
@@ -72,7 +67,7 @@ bool loopwork_drop_run(loopwork *work) {
     while (looppick_old_run(&work->state, &work->book, &old)) {
         bool left = false;
         bool closed = true;
-        if (loopwork_is_cleared_now(work, &old) || loopwork_question_waits(work, &old)) continue;
+        if (loopwork_has_to_wait(work, &old)) continue;
         old.run->later = work->state.now + LOOPWORK_OLD_PAUSE;
         if (!loopwork_look_at(work, old.run->run) || !loopwork_forget_gone(work, old.run, &left)) return false;
         if (left || !loopwork_nobody_needs(work)) continue;

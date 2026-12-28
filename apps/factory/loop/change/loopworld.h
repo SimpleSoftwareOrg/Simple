@@ -35,7 +35,15 @@ typedef struct loopworld_room {
     int64_t memory_gb;
 } loopworld_room;
 
-typedef enum loopworld_tree { LOOPWORLD_NOTHING = 0, LOOPWORLD_REFUSED, LOOPWORLD_PLAIN, LOOPWORLD_USED, LOOPWORLD_TAKEN, LOOPWORLD_BROKEN, LOOPWORLD_GOES } loopworld_tree;
+typedef enum loopworld_tree {
+    LOOPWORLD_NOTHING = 0,
+    LOOPWORLD_REFUSED,
+    LOOPWORLD_PLAIN,
+    LOOPWORLD_USED,
+    LOOPWORLD_TAKEN,
+    LOOPWORLD_BROKEN,
+    LOOPWORLD_GOES
+} loopworld_tree;
 
 typedef struct loopworld_output {
     core_str_t runs;
