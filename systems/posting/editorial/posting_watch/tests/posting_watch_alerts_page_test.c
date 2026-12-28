@@ -347,16 +347,52 @@ static void posting_watch_page_run_range(ctest_t *test, uint32_t begin, uint32_t
     for (uint32_t store = begin; store < end; store++) posting_watch_page_check_store(test, store);
 }
 
-static void posting_watch_page_t_stores_0_to_99(ctest_t *test) {
-    posting_watch_page_run_range(test, 0u, 100u);
+static void posting_watch_page_t_stores_0_to_24(ctest_t *test) {
+    posting_watch_page_run_range(test, 0u, 25u);
 }
 
-static void posting_watch_page_t_stores_100_to_199(ctest_t *test) {
-    posting_watch_page_run_range(test, 100u, 200u);
+static void posting_watch_page_t_stores_25_to_49(ctest_t *test) {
+    posting_watch_page_run_range(test, 25u, 50u);
 }
 
-static void posting_watch_page_t_stores_200_to_299(ctest_t *test) {
-    posting_watch_page_run_range(test, 200u, POSTING_WATCH_PAGE_STORES);
+static void posting_watch_page_t_stores_50_to_74(ctest_t *test) {
+    posting_watch_page_run_range(test, 50u, 75u);
+}
+
+static void posting_watch_page_t_stores_75_to_99(ctest_t *test) {
+    posting_watch_page_run_range(test, 75u, 100u);
+}
+
+static void posting_watch_page_t_stores_100_to_124(ctest_t *test) {
+    posting_watch_page_run_range(test, 100u, 125u);
+}
+
+static void posting_watch_page_t_stores_125_to_149(ctest_t *test) {
+    posting_watch_page_run_range(test, 125u, 150u);
+}
+
+static void posting_watch_page_t_stores_150_to_174(ctest_t *test) {
+    posting_watch_page_run_range(test, 150u, 175u);
+}
+
+static void posting_watch_page_t_stores_175_to_199(ctest_t *test) {
+    posting_watch_page_run_range(test, 175u, 200u);
+}
+
+static void posting_watch_page_t_stores_200_to_224(ctest_t *test) {
+    posting_watch_page_run_range(test, 200u, 225u);
+}
+
+static void posting_watch_page_t_stores_225_to_249(ctest_t *test) {
+    posting_watch_page_run_range(test, 225u, 250u);
+}
+
+static void posting_watch_page_t_stores_250_to_274(ctest_t *test) {
+    posting_watch_page_run_range(test, 250u, 275u);
+}
+
+static void posting_watch_page_t_stores_275_to_299(ctest_t *test) {
+    posting_watch_page_run_range(test, 275u, POSTING_WATCH_PAGE_STORES);
 }
 
 static void posting_watch_page_t_seam_store(ctest_t *test) {
@@ -443,9 +479,18 @@ static void posting_watch_page_t_cost_full_store(ctest_t *test) {
 }
 
 CTEST_SUITE("posting_watch_alerts_page",
-            {"stores_0_to_99", posting_watch_page_t_stores_0_to_99},
-            {"stores_100_to_199", posting_watch_page_t_stores_100_to_199},
-            {"stores_200_to_299", posting_watch_page_t_stores_200_to_299},
+            {"stores_0_to_24", posting_watch_page_t_stores_0_to_24},
+            {"stores_25_to_49", posting_watch_page_t_stores_25_to_49},
+            {"stores_50_to_74", posting_watch_page_t_stores_50_to_74},
+            {"stores_75_to_99", posting_watch_page_t_stores_75_to_99},
+            {"stores_100_to_124", posting_watch_page_t_stores_100_to_124},
+            {"stores_125_to_149", posting_watch_page_t_stores_125_to_149},
+            {"stores_150_to_174", posting_watch_page_t_stores_150_to_174},
+            {"stores_175_to_199", posting_watch_page_t_stores_175_to_199},
+            {"stores_200_to_224", posting_watch_page_t_stores_200_to_224},
+            {"stores_225_to_249", posting_watch_page_t_stores_225_to_249},
+            {"stores_250_to_274", posting_watch_page_t_stores_250_to_274},
+            {"stores_275_to_299", posting_watch_page_t_stores_275_to_299},
             {"seam_store", posting_watch_page_t_seam_store},
             {"last_key_store", posting_watch_page_t_last_key_store},
             {"equal_rank_store", posting_watch_page_t_equal_rank_store},
