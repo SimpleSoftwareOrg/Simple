@@ -22,9 +22,9 @@ static const char *const entry_names[MONEY_ENTRIES] = {
     "money.imported_call", "clock.tick", "call.asked", "call.reply", "declare.row", "clock.wake",
     "money.sales_put_night_income", "money.sales_night_visitors_set", "money.answered_income",
     "money.costs_line_added", "money.costs_line_renamed", "money.costs_position_set",
-    "money.costs_rate_set", "money.costs_usual_set", "money.costs_entry_set",
-    "money.costs_bill_set", "money.costs_bill_withdrawn",
-    "money.costs_income_vat_set", "money.costs_person_set"};
+    "money.costs_rate_set", "money.costs_usual_set", "money.costs_income_vat_set",
+    "money.costs_person_set", "money.costs_entry_set", "money.costs_bill_set",
+    "money.costs_bill_withdrawn"};
 
 static const bool internal_entry[MONEY_OWN_ENTRIES] = {
     false, false, false, false, false, false, false, false, true, true, true, true,
@@ -109,14 +109,14 @@ static void t_the_eight_cost_facts_are_external_and_numbered_31_to_38(ctest_t *t
         CHECK_EQ_I64(test, entry->use, EV_CONSUMED);
     }
     CHECK_EQ_U64(test, MONEY_COSTS_LINE_ADDED, 4127);
-    CHECK_EQ_U64(test, MONEY_COSTS_BILL_WITHDRAWN, 4134);
-    CHECK_EQ_U64(test, MONEY_COSTS_INCOME_VAT_SET, 4135);
-    CHECK_EQ_U64(test, MONEY_COSTS_PERSON_SET, 4136);
+    CHECK_EQ_U64(test, MONEY_COSTS_BILL_WITHDRAWN, 4136);
+    CHECK_EQ_U64(test, MONEY_COSTS_INCOME_VAT_SET, 4132);
+    CHECK_EQ_U64(test, MONEY_COSTS_PERSON_SET, 4133);
     CHECK_EQ_U64(test, evcat_payload_max(&money_costs_bill_set_entry), 232 + 62 * 32);
 }
 
 static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_t *test) {
-    CHECK(test, evcat_entry(&money_catalog, MONEY_COSTS_PERSON_SET + 1) == NULL);
+    CHECK(test, evcat_entry(&money_catalog, MONEY_COSTS_BILL_WITHDRAWN + 1) == NULL);
     CHECK(test, evcat_entry(&money_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&money_catalog, 2 * EV_SCOPE_KINDS) == NULL);
 }
@@ -141,7 +141,7 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
         snprintf(line, sizeof line, "%u %s ", index, entry_names[index]);
         CHECK_EQ_U64(test, count_lines(line), 1);
     }
-    CHECK_EQ_U64(test, count_lines("head 41 522dfc6e4cb4a0afef76982d02b01c24e1b3152583d90d8561ced9975086db08\n"), 1);
+    CHECK_EQ_U64(test, count_lines("head 41 62fbd9c13e653792eb23ad48ccf65f674627217b27e70ca7604434949a7f0a76\n"), 1);
 }
 
 static void t_lock_holds_the_ranges_of_the_facts_and_answers(ctest_t *test) {

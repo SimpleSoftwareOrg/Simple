@@ -16,9 +16,9 @@ static const ev_entry *const money_entries[] = {
     &call_asked_entry,                     &call_reply_entry,                    &declare_row_entry, &clock_wake_entry,
     &money_sales_put_night_income_entry,   &money_sales_night_visitors_set_entry, &money_answered_income_entry,
     &money_costs_line_added_entry,         &money_costs_line_renamed_entry,      &money_costs_position_set_entry,
-    &money_costs_rate_set_entry,           &money_costs_usual_set_entry,         &money_costs_entry_set_entry,
-    &money_costs_bill_set_entry,           &money_costs_bill_withdrawn_entry,
-    &money_costs_income_vat_set_entry,     &money_costs_person_set_entry};
+    &money_costs_rate_set_entry,           &money_costs_usual_set_entry,         &money_costs_income_vat_set_entry,
+    &money_costs_person_set_entry,         &money_costs_entry_set_entry,         &money_costs_bill_set_entry,
+    &money_costs_bill_withdrawn_entry};
 
 static const ev_catalog *const money_libraries[] = {&clock_library, &call_library, &declare_library};
 
