@@ -116,20 +116,20 @@ static void sent_same_run_case(ctest_t *test, const sent_same_pins *pins) {
 }
 
 static void sent_same_random_states_one(ctest_t *test) {
-    const sent_same_pins pins = {.seed = 2654435761u, .posts = 452u, .finished = 79u, .finished_without_event = 14u, .finished_ahead = 19u,
-                                 .pubs_finished = 317u, .post_groups = 8u, .pub_groups = 8u};
+    const sent_same_pins pins = {.seed = 2654435761u, .posts = 479u, .finished = 62u, .finished_without_event = 8u, .finished_ahead = 19u,
+                                 .pubs_finished = 315u, .post_groups = 9u, .pub_groups = 8u};
     sent_same_run_case(test, &pins);
 }
 
 static void sent_same_random_states_two(ctest_t *test) {
-    const sent_same_pins pins = {.seed = 2246822519u, .posts = 449u, .finished = 67u, .finished_without_event = 9u, .finished_ahead = 22u,
-                                 .pubs_finished = 289u, .post_groups = 9u, .pub_groups = 9u};
+    const sent_same_pins pins = {.seed = 2246822519u, .posts = 414u, .finished = 61u, .finished_without_event = 6u, .finished_ahead = 18u,
+                                 .pubs_finished = 265u, .post_groups = 10u, .pub_groups = 7u};
     sent_same_run_case(test, &pins);
 }
 
 static void sent_same_random_states_three(ctest_t *test) {
-    const sent_same_pins pins = {.seed = 3266489917u, .posts = 484u, .finished = 87u, .finished_without_event = 9u, .finished_ahead = 31u,
-                                 .pubs_finished = 309u, .post_groups = 11u, .pub_groups = 7u};
+    const sent_same_pins pins = {.seed = 3266489917u, .posts = 525u, .finished = 83u, .finished_without_event = 9u, .finished_ahead = 26u,
+                                 .pubs_finished = 359u, .post_groups = 11u, .pub_groups = 9u};
     sent_same_run_case(test, &pins);
 }
 

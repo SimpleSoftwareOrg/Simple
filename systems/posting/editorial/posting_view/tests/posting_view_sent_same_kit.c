@@ -112,7 +112,6 @@ static void sent_same_event_put(sent_same_state *state, uint32_t slot, uint8_t e
 static void sent_same_content_post(sent_same_state *state, uint32_t slot) {
     posts_entry *entry = &posting_view_bench_posts()->entries[slot];
     posting_content_state *content = posting_view_bench_content();
-    (void)state;
     editorial_post_drafted fact = {.event_start_utc = entry->event_start_utc,
                                    .revision = entry->revision, .text_bytes = entry->text_bytes,
                                    .channel = entry->channel, .brand = 1u, .kind = 0u,
@@ -124,6 +123,9 @@ static void sent_same_content_post(sent_same_state *state, uint32_t slot) {
     {
         uint32_t found = posting_book_find_post(content->posts, entry->post_id);
         if (found < POSTING_CONTENT_POSTS_CAP) content->posts[found].state = entry->state;
+        if (found < POSTING_CONTENT_POSTS_CAP && sent_same_below(&state->random, 6u) == 0u) {
+            content->posts[found].state = EDITORIAL_POST_STALE_STATE;
+        }
     }
 }
 

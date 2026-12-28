@@ -73,7 +73,7 @@ static void posting_sent_mark_texts(posting_sent_room *room, const post_known_bo
     for (uint32_t slot = 0u; slot < POSTING_CONTENT_POSTS_CAP; slot++) {
         const posting_content_post *post = &books->content->posts[slot];
         uint32_t post_slot;
-        if (post->used == 0u || post->is_live == 0u) continue;
+        if (post->used == 0u || post->is_live == 0u || post->state != EDITORIAL_POST_SCHEDULED_STATE) continue;
         post_slot = posting_sent_post_slot(room, books->posts, post->post_id);
         if (post_slot >= POSTS_CAP || books->posts->entries[post_slot].revision != post->revision) continue;
         if (books->posts->entries[post_slot].channel == post->channel) posting_sent_mark_post(room, post_slot, POSTING_SENT_MARK_TEXT);
