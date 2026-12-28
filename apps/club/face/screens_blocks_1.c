@@ -75,7 +75,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "The events of one night, with your shift, tickets and line-up.",
      .number = 2, .since = 2, .reads = 2, .self_titled = false, .quiet = false,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 50, .kept = 6016, .drawn = 150}, .needs_place = "night",
+     .weight = {.parts = 50, .kept = 6272, .drawn = 130}, .needs_place = "night",
      .pages = screens_blocks_night_plan_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "my_shifts", .title = "Your next shifts",
      .says = "When and where you work next.",
