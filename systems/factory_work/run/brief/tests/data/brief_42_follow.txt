@@ -82,3 +82,4 @@ Write your result to /work/repo/.git/factory/result.json, with this shape:
   "not checked"; note says in one line how you know.
 - open_questions: what you could not decide and what you could not run, or an empty list.
 - Keep the file to at most 16384 bytes. A larger one is not read at all.
+- Last, run `jq -e type /work/repo/.git/factory/result.json`: one JSON object with nothing behind it prints "object" once and no error.

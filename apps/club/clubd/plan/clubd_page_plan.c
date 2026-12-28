@@ -120,6 +120,7 @@ static const pageblocks_words *plan_words_of(const char *block) {
     if (plan_named(block, "product")) return face_words_product;
     if (plan_named(block, "till_changes")) return face_words_till_changes;
     if (plan_named(block, "coming")) return face_words_coming;
+    if (plan_named(block, "next_nights")) return face_words_coming_later;
     return plan_named(block, "my_shifts") ? face_words_my_shifts : face_words_night;
 }
 
