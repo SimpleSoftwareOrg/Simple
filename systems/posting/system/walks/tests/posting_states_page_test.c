@@ -30,6 +30,7 @@ static void states_disabled(ctest_t *test) {
     memcpy(room, &item, sizeof item);
     memcpy(room + sizeof item, "chan", 4u);
     CHECK_EQ_I64(test, posting_bench_step(approval_kit_bench(), EDITORIAL_CHANNEL_SET, room, sizeof room), EVSTEP_DONE);
+    walk_now()->is_off = 1u;
 }
 
 static void states_hold(ctest_t *test, const char *holds) {
@@ -53,6 +54,7 @@ static bool states_play(ctest_t *test, const states_story *story) {
     for (const char *step = story->steps; *step != '\0'; step++) {
         if (!walk_act(test, *step)) return false;
     }
+    if (strchr(story->holds, 'd') != NULL && story->steps[0] != '\0' && !walk_act(test, 's')) return false;
     if (!story->at_once) states_wait();
     return claims_read(&states_page);
 }
