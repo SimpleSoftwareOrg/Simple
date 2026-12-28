@@ -180,7 +180,7 @@ static void t_a_failed_read_is_said(ctest_t *test) {
     tonight_set_unread_count(kit, 3u);
     tonight_check_without(test, kit, "venue.calendar", "The events of this night could not be read just now.");
     CHECK(test, face_day_kit_says("\"3 articles to read\"") && face_day_kit_says("Your shifts could not be read just now."));
-    tonight_check_without(test, kit, "knowhow.book", "What you must read could not be read just now.");
+    tonight_check_without(test, kit, "knowhow.book", "What waits for you could not be read just now.");
     CHECK(test, face_day_kit_says("Velvet Hour") && face_day_kit_says("Glass Harbour"));
     tonight_check_without(test, kit, "staff.roster", "Your own shift could not be read just now.");
     CHECK(test, face_day_kit_says("Your shifts could not be read just now."));
@@ -301,7 +301,7 @@ static void t_a_missing_book_is_said_without_a_number(ctest_t *test) {
     CHECK(test, face_day_kit_says(tonight_partly_read));
     kit = tonight_posts_begin(POSTING_ROLE_READER, true, 0u, 2u);
     face_posts_stage_without("editorial.posts");
-    CHECK(test, face_day_kit_run(kit) && face_day_kit_says(tonight_partly_read));
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("What waits for you could not be read just now. Load the page again."));
     kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 2u);
     face_posts_stage_no_approver();
     face_posts_stage_without("editorial.posts");
