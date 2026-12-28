@@ -26,7 +26,7 @@ static void blockpage_ways_test_t_row_and_column(ctest_t *test) {
 
 static void blockpage_ways_test_t_single_and_empty(ctest_t *test) {
     blockpage_ways_foot foot = {.later_address = core_str_from_cstr("/night/2027-01-17"), .wide = 390, .small_below = 360};
-    CHECK(test, strstr(ways_test_run(&foot), "\"_ways__gap\",\"_later_row\"") != NULL);
+    CHECK(test, strstr(ways_test_run(&foot), "\"justify\":\"end\",\"children\":[\"_later_row\"]") != NULL);
     foot.later_address = (core_str_t){0};
     CHECK_EQ_STR(test, ways_test_run(&foot), "");
 }

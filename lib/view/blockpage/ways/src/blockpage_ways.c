@@ -13,9 +13,9 @@ static const char *const ways_shapes[2][4] = {
      ",{'id':'_earlier__t','component':'Text','juiVerbatim':true,'juiTone':'accent','text':{'@path':'/_/earlier'}}"},
 };
 
-static const char *const ways_kids[2][2][2] = {
-    {{"", "['_later_row']"}, {"['_earlier_row']", "['_earlier_row','_later_row']"}},
-    {{"", "['_ways__gap','_later_row']"}, {"['_earlier_row']", "['_earlier_row','_later_row']"}},
+static const char *const ways_kids[2][2] = {
+    {"", "['_later_row']"},
+    {"['_earlier_row']", "['_earlier_row','_later_row']"},
 };
 
 static void ways_go(core_buf_t *out, core_str_t address) {
@@ -36,13 +36,12 @@ static void ways_button(core_buf_t *out, bool is_earlier, core_str_t address, bo
 }
 
 static void ways_box(core_buf_t *out, const blockpage_ways_foot *foot, bool has_earlier, bool has_later) {
-    bool narrow = foot->wide < foot->small_below;
-    bool gap = !narrow && !has_earlier;
-    frame_put(out, narrow ? ",{'id':'_ways','component':'Column','children':"
-                          : ",{'id':'_ways','component':'Row','justify':'spaceBetween','children':",
-              (core_str_t){0});
-    frame_put(out, ways_kids[gap ? 1 : 0][has_earlier ? 1 : 0][has_later ? 1 : 0], (core_str_t){0});
-    frame_put(out, gap ? "},{'id':'_ways__gap','component':'Column','children':[]}" : "}", (core_str_t){0});
+    const char *open = has_earlier ? ",{'id':'_ways','component':'Row','justify':'spaceBetween','children':"
+                                   : ",{'id':'_ways','component':'Row','justify':'end','children':";
+    if (foot->wide < foot->small_below) open = ",{'id':'_ways','component':'Column','children':";
+    frame_put(out, open, (core_str_t){0});
+    frame_put(out, ways_kids[has_earlier ? 1 : 0][has_later ? 1 : 0], (core_str_t){0});
+    core_buf_put_char(out, '}');
 }
 
 void blockpage_ways_foot_parts(core_buf_t *out, const blockpage_ways_foot *foot) {

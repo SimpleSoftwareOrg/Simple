@@ -237,7 +237,7 @@ static void t_a_way_needs_an_address_and_a_word(ctest_t *test) {
     kit->page.later = (blockpage_way){.address = menu_str("/nights/27"), .says = menu_str("Sun 27 Dec")};
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title");
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_ways__gap _later_row");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_later_row");
     kit->page.later.says = (core_str_t){0};
     CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL && blockpage_kit_part(kit, "_ways") == NULL);
     kit->page.later = (blockpage_way){.says = menu_str("Sun 27 Dec")};
@@ -295,7 +295,7 @@ static void t_one_way_keeps_its_side(ctest_t *test) {
     kit->page.earlier = (blockpage_way){0};
     kit->page.later = (blockpage_way){.address = menu_str("/night/2027-01-17"), .says = menu_str("Sun 17 Jan")};
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_ways__gap _later_row");
+    CHECK_EQ_STR(test, blockpage_kit_children(kit, "_ways"), "_later_row");
 }
 
 static void t_no_neighbour_no_row(ctest_t *test) {
