@@ -6,7 +6,7 @@
 #include "lib/base/core/buf.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
 
-enum { VIEW_COSTS_WORDS_BYTES = 192 };
+enum { VIEW_COSTS_WORDS_BYTES = 160 };
 
 enum {
     VIEW_COSTS_ROW_NIGHT = 1,
