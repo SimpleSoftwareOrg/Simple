@@ -149,11 +149,15 @@ static void t_the_past_ends_at_now_and_begins_with_the_newest(ctest_t *test) {
     CHECK_EQ_U64(test, over(199, 10), 0);
 }
 
-static void t_only_published_events_are_over(ctest_t *test) {
+static void t_only_events_that_took_place_are_over(ctest_t *test) {
     CHECK(test, calendar_bench_open());
-    for (uint8_t status = 0; status <= 4; status++) CHECK(test, add_sample(&(sample){status, 100, 200, 1, 0, status}));
-    CHECK_EQ_U64(test, over(1000, 10), 1);
-    CHECK_EQ_U64(test, bench_number_of(listed[0]), 1);
+    for (uint8_t status = 0; status <= 4; status++) CHECK(test, add_sample(&(sample){status, 100 + status, 200, 1, 0, status}));
+    CHECK_EQ_U64(test, over(1000, 10), 2);
+    CHECK_EQ_U64(test, bench_number_of(listed[0]), VENUE_CALENDAR_STATUS_COMPLETED);
+    CHECK_EQ_U64(test, bench_number_of(listed[1]), VENUE_CALENDAR_STATUS_PUBLISHED);
+    CHECK_EQ_U64(test, over(199, 10), 0);
+    CHECK_EQ_U64(test, upcoming(150, 0, 10), 1);
+    CHECK_EQ_U64(test, bench_number_of(listed[0]), VENUE_CALENDAR_STATUS_PUBLISHED);
 }
 
 static void t_over_the_cap_the_newest_past_events_stay(ctest_t *test) {
@@ -176,5 +180,5 @@ CTEST_SUITE("venue_calendar_upcoming",
             {"full_calendar_lists_every_entry_in_order", t_full_calendar_lists_every_entry_in_order},
             {"empty_calendar_and_null_arguments_list_nothing", t_empty_calendar_and_null_arguments_list_nothing},
             {"the_past_ends_at_now_and_begins_with_the_newest", t_the_past_ends_at_now_and_begins_with_the_newest},
-            {"only_published_events_are_over", t_only_published_events_are_over},
+            {"only_events_that_took_place_are_over", t_only_events_that_took_place_are_over},
             {"over_the_cap_the_newest_past_events_stay", t_over_the_cap_the_newest_past_events_stay})

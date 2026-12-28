@@ -105,7 +105,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "The last nights that are over.",
      .number = 7, .since = 19, .reads = 1, .self_titled = false, .quiet = false, .card = true,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 10, .kept = 1216, .drawn = 15}, .needs_place = "",
+     .weight = {.parts = 15, .kept = 1600, .drawn = 25}, .needs_place = "",
      .pages = screens_blocks_earlier_nights_pages, .page_count = 1, .settings = NULL, .setting_count = 0},
     {.name = "categories", .title = "The menu",
      .says = "The groups of the menu, and how much of each is on sale.",
