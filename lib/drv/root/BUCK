@@ -122,6 +122,12 @@ c_test(
 )
 c_test(name = "root_drop_test", srcs = ["tests/root_drop_test.c"], deps = _DEPS)
 c_test(name = "root_space_test", srcs = ["tests/root_space_test.c"], deps = _DEPS)
+c_test(
+    name = "root_key_store_test",
+    srcs = ["tests/root_key_store_test.c"],
+    deps = _DEPS + ["//lib/drv/keystore:keystore_made"],
+)
+
 c_test(name = "root_exit_test", srcs = ["tests/root_exit_test.c"], deps = _DEPS + [":root_beat_kit"])
 c_library(
     name = "root_hooks_app",

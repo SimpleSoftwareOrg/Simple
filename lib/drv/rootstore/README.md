@@ -14,4 +14,4 @@ The root of a program (`lib/drv/root`) calls this package to use `lib/drv/keysto
 
 The role and the secret stay in the memory of the credentials file, which the root wipes at its end too.
 
-Tests: `apps/club/clubd/tests/key_store_test.c` runs the whole program with a made-up store.
+Tests: `lib/drv/root/tests/root_key_store_test.c` (every way out), and `apps/club/clubd/tests/key_store_test.c` runs the whole program with a made-up store.
