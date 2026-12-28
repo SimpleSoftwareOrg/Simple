@@ -308,6 +308,14 @@ static void note_states(posting_page_show_work *work, const posting_page_fill_pl
     for (uint32_t index = 0u; index < plan->places_fit; index++) shown_state_note_place(&work->places[index], said->content, facts.goes);
 }
 
+static void put_yes(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer) {
+    yes_rows_ask ask = {0};
+    if (viewer == NULL || source->input->base.has_post_id == 0u) return;
+    ask = (yes_rows_ask){.posts = viewer->posts, .content = viewer->goes.content, .post_id = source->input->base.post_id,
+                         .hides_person = viewer->only_looks};
+    yes_rows_put(builder, &ask);
+}
+
 void posting_sheets_fill_post(rows *builder, const posting_page_show_source *source, const posting_sheets_viewer *viewer) {
     posting_page_show_work *work = source->room->work;
     posting_sheets_source said = posting_sheets_source_of(&source->input->base, viewer);
@@ -322,6 +330,5 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     put_notes(builder, work, &plan, &said);
     posting_sheets_put_unread(builder, unread_of(&work->show));
     posting_sheets_put_signs(builder, work->show.text);
-    yes_rows_put(builder, viewer == NULL ? NULL : viewer->posts, viewer == NULL ? NULL : viewer->goes.content,
-                 source->input->base.has_post_id != 0u ? source->input->base.post_id : NULL);
+    put_yes(builder, source, viewer);
 }
