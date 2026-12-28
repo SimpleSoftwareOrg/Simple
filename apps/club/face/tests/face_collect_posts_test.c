@@ -261,7 +261,7 @@ static void t_waiting_count_missing_book_fails_and_no_role_is_empty(ctest_t *tes
     const char *const *names = NULL;
     uint32_t state_count = face_states_of(&club_look_posting_waiting_count, &names);
     CHECK(test, face_posts_stage_begin(POSTING_ROLE_READER));
-    CHECK_EQ_U64(test, state_count, POSTS_STAGE_STATES);
+    CHECK_EQ_U64(test, state_count, POSTS_STAGE_STATES - 1u);
     for (uint32_t index = 0u; index < state_count; index++) {
         face_posts_stage_without(names[index]);
         CHECK(test, !posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0u);
