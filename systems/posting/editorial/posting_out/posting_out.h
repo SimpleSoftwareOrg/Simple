@@ -47,6 +47,7 @@ bool posting_out_is_held_back(const posting_content_state *state, const uint8_t 
 bool posting_out_is_online(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_out_is_handed(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_out_way_is_free(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_out_has_open_pack(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_out_may_drop_text(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 posting_out_text posting_out_text_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 

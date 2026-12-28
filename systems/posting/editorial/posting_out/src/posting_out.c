@@ -32,6 +32,21 @@ bool posting_out_way_is_free(const posting_content_state *state, const uint8_t p
     return row_of(state, post_id) == NULL || is_free(posting_content_out_of_post(state, post_id));
 }
 
+static bool posting_out_pack_of_older_text(const posting_content_pub *pub, const posting_content_post *post) {
+    if (pub->used == 0u || pub->revision >= post->revision || pub->channel != post->channel || pub->is_closed != 0u) return false;
+    if (pub->mode == POSTING_BOOK_MODE_API && pub->is_handed == 0u) return false;
+    return pub->state == POSTING_BOOK_PUB_DUE || (pub->state == POSTING_BOOK_PUB_WAITS && pub->wait_reason == POSTING_BOOK_WAIT_MANUAL);
+}
+
+static bool posting_out_pack_waits(const posting_content_state *state, const posting_content_post *post) {
+    for (uint32_t slot = 0u; slot < POSTING_CONTENT_PUBS_CAP; slot++) {
+        const posting_content_pub *pub = &state->pubs[slot];
+        if (memcmp(pub->post_id, post->post_id, EDITORIAL_ID_BYTES) != 0 || !posting_out_pack_of_older_text(pub, post)) continue;
+        return true;
+    }
+    return false;
+}
+
 static bool is_row(const posting_content_state *state, uint32_t slot, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     return slot < POSTING_CONTENT_POSTS_CAP && state->posts[slot].used != 0 && memcmp(state->posts[slot].post_id, post_id, EDITORIAL_ID_BYTES) == 0;
 }
@@ -55,11 +70,18 @@ static posting_out_own own_of(const posting_content_pub *own) {
     return own->state == EDITORIAL_PUB_DUE_STATE || own->state == EDITORIAL_PUB_IN_FLIGHT_STATE ? POSTING_OUT_OWN_OPEN : POSTING_OUT_OWN_WENT;
 }
 
+bool posting_out_has_open_pack(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posting_content_post *post = row_of(state, post_id);
+    if (post == NULL || (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE)) return false;
+    return posting_out_pack_waits(state, post);
+}
+
 bool posting_out_is_handed(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     const posting_content_post *post = row_of(state, post_id);
     const posting_content_pub *own = post == NULL ? NULL : own_message(state, post);
     if (post == NULL || post->missed != 0) return false;
     if (post->state != EDITORIAL_POST_APPROVED_STATE && post->state != EDITORIAL_POST_SCHEDULED_STATE) return false;
+    if (posting_out_pack_waits(state, post)) return true;
     if (own == NULL) return post->is_kept_back != 0;
     return own_of(own) == POSTING_OUT_OWN_OPEN && (own->is_handed != 0 || own->mode != POSTING_BOOK_MODE_API);
 }

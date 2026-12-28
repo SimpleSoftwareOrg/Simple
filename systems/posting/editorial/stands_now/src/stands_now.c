@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/stands_now/stands_now.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
@@ -17,6 +18,8 @@ static const char STANDS_QUIET[] =
     "nothing goes out: its day became a quiet day after its time was set, so it does not go out on that day";
 static const char STANDS_HANDED[] =
     "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do";
+static const char STANDS_OPEN_PACK[] =
+    "nothing goes out: this channel was set to be worked by hand before it left and its pack still waits; call `manual_posted`, or do what `alerts` says";
 static const char STANDS_HANDED_STALE_CHANGE[] =
     "nothing goes out: this channel was set to be worked by hand before it left, and this text is out of date; call `edit`, then `approve`";
 static const char STANDS_HANDED_STALE_OTHER[] =
@@ -91,6 +94,10 @@ static void stands_now_put_pause(posting_view_buf *buf, const posting_content_st
 
 static void stands_now_put_handed(posting_view_buf *buf, const goes_out_facts *facts, const goes_out_plan *plan) {
     bool is_change = false;
+    if (posting_out_has_open_pack(facts->content, plan->post_id)) {
+        posting_view_buf_cstr(buf, STANDS_OPEN_PACK);
+        return;
+    }
     if (!goes_out_approval_is_stale(facts, plan, &is_change)) {
         posting_view_buf_cstr(buf, STANDS_HANDED);
         return;
@@ -141,11 +148,16 @@ static void stands_now_put_planned(posting_view_buf *buf, const stands_now_ask *
     if (ask->for_schedule) posting_view_buf_cstr(buf, STANDS_KEY_UNKNOWN);
 }
 
+static bool stands_now_yes_is_being_given(const goes_out_facts *facts, const goes_out_plan *plan) {
+    const uint32_t slot = posting_book_find_post(facts->content->posts, plan->post_id);
+    return slot < POSTING_CONTENT_POSTS_CAP && facts->content->posts[slot].has_approval == 0u;
+}
+
 static goes_out_why stands_now_why_of_change(const goes_out_facts *facts, const stands_now_ask *ask,
                                              const stands_now_answer *answer) {
     const goes_out_why open = goes_out_when_open(facts, ask->plan);
     if (stands_now_waits_bit(answer->why) == APPROVAL_WORDS_WAITS_NOT || open == GOES_OUT_BY_ITSELF) return answer->why;
-    return open;
+    return open == GOES_OUT_NO_YES && stands_now_yes_is_being_given(facts, ask->plan) ? answer->why : open;
 }
 
 static void stands_now_put_held_change(posting_view_buf *buf, goes_out_why why) {
