@@ -726,3 +726,23 @@ c_test(
     srcs = ["tests/page_nights_cost_test.c"],
     deps = [":page_kit"],
 )
+
+c_test(
+    name = "page_bar_cost_test",
+    srcs = ["tests/page_bar_cost_test.c"],
+    deps = [":till_kit"],
+)
+
+c_test(
+    name = "page_bar_titles_test",
+    srcs = ["tests/page_bar_titles_test.c"],
+    deps = [
+        ":page",
+        ":posts_kit",
+        ":till_kit",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/face/tests/invented:families",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/pos/items:items",
+    ],
+)

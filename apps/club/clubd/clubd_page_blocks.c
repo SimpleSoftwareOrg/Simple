@@ -16,6 +16,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press/clubd_press.h"
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
+#include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_day.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
@@ -145,18 +146,24 @@ static bool blocks_reads_posts(blocks_desk *desk, const pageblocks_ask *ask) {
     return face_reads_posts(&from, &asker);
 }
 
-static bool blocks_is_article(const pageaddress *address) {
-    return core_str_eq(core_str_from_cstr(address->row->name), core_str_from_cstr("article"));
+static bool blocks_name_is(const pageaddress *address, const char *name) {
+    return core_str_eq(core_str_from_cstr(address->row->name), core_str_from_cstr(name));
+}
+
+static core_str_t blocks_thing_title(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask) {
+    const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
+    face_day_ask asker = blocks_asker(desk, ask);
+    asker.after = address->path[0];
+    if (blocks_name_is(address, "article")) return face_knowhow_title(&from, &asker);
+    if (blocks_name_is(address, "group")) return face_bar_title(&from, &asker, true);
+    if (blocks_name_is(address, "product")) return face_bar_title(&from, &asker, false);
+    if (clubd_plan_shows_posts(ask->address)) return face_posts_title(&from, &asker, desk->title);
+    return (core_str_t){0};
 }
 
 static void blocks_name_thing(blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    const face_day_from from = {.context = desk, .state = blocks_state, .scratch = &desk->scratch};
-    face_day_ask asker = blocks_asker(desk, ask);
-    core_str_t title;
-    bool is_article = blocks_is_article(address);
-    if (address->path_count != 1 || (!is_article && !clubd_plan_shows_posts(ask->address))) return;
-    asker.after = address->path[0];
-    title = is_article ? face_knowhow_title(&from, &asker) : face_posts_title(&from, &asker, desk->title);
+    if (address->path_count != 1) return;
+    core_str_t title = blocks_thing_title(desk, address, ask);
     if (title.len != 0) plan->page.title = title;
 }
 

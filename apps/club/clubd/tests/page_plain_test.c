@@ -58,7 +58,7 @@ static bool plain_cards_of(const char *address, const char *holds) {
 static void t_the_bar_pages(ctest_t *test) {
     CHECK(test, plain_bar());
     CHECK(test, plain_cards_of("/bar", "Long drinks"));
-    CHECK(test, plain_of("/bar/group/10", "Paper Moon"));
+    CHECK(test, plain_cards_of("/bar/group/10", "Paper Moon"));
     CHECK(test, plain_of("/bar/101", "Paper Moon"));
 }
 

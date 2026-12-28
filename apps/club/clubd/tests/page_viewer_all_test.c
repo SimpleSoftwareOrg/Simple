@@ -140,11 +140,11 @@ static const all_page all_bar[] = {{"/bar",
      "_.title _.as_of _.again nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
      "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
      "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
-     "_.title _.as_of _.again nav.route b22.group.rows.name b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
+     "_.title _.as_of _.again nav.route b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
      "b22.drinks.rows.end_words"}, {"/bar/101",
-     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
+     "_.title _.as_of _.again nav.route b23.drink.rows.price b23.recipe.rows.id "
      "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.notes.words "
+     "_.title _.as_of _.again nav.route b23.drink.rows.notes.words "
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
      "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
@@ -330,9 +330,9 @@ static const all_page all_drawn[] = {
     {"/bar",
      "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",
-     "products: name words: id open name end_words; "},
+     "products: words: id open name end_words; "},
     {"/bar/101",
-     "product: name price words: id words id open amount name id amount name; "},
+     "product: price words words: id words id open amount name id amount name; "},
     {"/knowhow",
      "must_read: id headline id open title line_words; articles: id open title line_words; "},
     {"/knowhow/1",

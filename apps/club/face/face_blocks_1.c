@@ -316,18 +316,16 @@ static const char face_block_products_document[] =
     "hildren\":[\"lost\",\"group\",\"calm\",\"drinks\"]},{\"id\":\"lost\",\"component\":\"Column\",\"children\":{\"path\":\"/"
     "group/none\",\"componentId\":\"lost_words\"}},{\"id\":\"lost_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
     "\":{\"@path\":\"text\"}},{\"id\":\"group\",\"component\":\"Column\",\"children\":{\"path\":\"/group/rows\",\"componentId"
-    "\":\"group_line\"}},{\"id\":\"group_line\",\"component\":\"Column\",\"children\":[\"group_name\",\"group_notes\"]},{\"id"
-    "\":\"group_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"name\"}},{\"id\":\"group_notes\",\"c"
-    "omponent\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":\"group_note\"}},{\"id\":\"group_note\",\"compone"
-    "nt\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"words\"}},{\"id\":\"calm\",\"component\":"
-    "\"Column\",\"children\":{\"path\":\"/drinks/none\",\"componentId\":\"calm_words\"}},{\"id\":\"calm_words\",\"component\""
-    ":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"drinks\",\"component\":\"Column\",\"juiRows\":tr"
-    "ue,\"children\":{\"path\":\"/drinks/rows\",\"componentId\":\"drink\"}},{\"id\":\"drink\",\"component\":\"Button\",\"vari"
-    "ant\":\"borderless\",\"child\":\"drink_line\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"o"
-    "pen\"}}}}},{\"id\":\"drink_line\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"drink_name\",\"drink_end\"]"
-    "},{\"id\":\"drink_name\",\"component\":\"Text\",\"juiVerbatim\":true,\"weight\":3,\"text\":{\"@path\":\"name\"}},{\"id\""
-    ":\"drink_end\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"weight\":2,\"text\":{\"@path\":\"end_"
-    "words\"}}]}";
+    "\":\"group_notes\"}},{\"id\":\"group_notes\",\"component\":\"Column\",\"children\":{\"path\":\"notes\",\"componentId\":"
+    "\"group_note\"}},{\"id\":\"group_note\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@p"
+    "ath\":\"words\"}},{\"id\":\"calm\",\"component\":\"Column\",\"children\":{\"path\":\"/drinks/none\",\"componentId\":\"ca"
+    "lm_words\"}},{\"id\":\"calm_words\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":"
+    "\"drinks\",\"component\":\"Column\",\"juiRows\":true,\"children\":{\"path\":\"/drinks/rows\",\"componentId\":\"drink\"}}"
+    ",{\"id\":\"drink\",\"component\":\"Button\",\"variant\":\"borderless\",\"child\":\"drink_line\",\"action\":{\"event\":{"
+    "\"name\":\"_go\",\"context\":{\"to\":{\"@path\":\"open\"}}}}},{\"id\":\"drink_line\",\"component\":\"Row\",\"align\":\"c"
+    "enter\",\"children\":[\"drink_name\",\"drink_end\"]},{\"id\":\"drink_name\",\"component\":\"Text\",\"juiVerbatim\":true,"
+    "\"weight\":3,\"text\":{\"@path\":\"name\"}},{\"id\":\"drink_end\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone"
+    "\":\"quiet\",\"weight\":2,\"text\":{\"@path\":\"end_words\"}}]}";
 static const char *const face_block_products_drinks_also[] = {"id"};
 static const face_source face_block_products_sources[] = {
     {.name = "group", .look = &club_look_pos_list_categories},

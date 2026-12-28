@@ -149,6 +149,14 @@ whose recipe was written before it got one.
 An unknown thing is an empty answer, and the block says so in words. The price is the one the till has, never the one that waits. A product the till
 does not have yet shows no price. Whoever is no owner gets the same bytes whether a price waits, was refused, or neither.
 
+`face_bar_title(from, ask, is_group)` reads `pos.menu` with `view_products_group_from_text` + `items_category_describe` (skipping `POS_CATEGORY_FLAG_GONE`,
+agreeing with `items_group_name` for every listed group) or `view_products_product_from_text` + `items_item_view`, returning empty when missing, invalid,
+gone or unnamed. `products` sets `card: true` and `self_titled: true` without `group_name`, so the group name appears only as the page heading and the
+block draws no second heading above its card. `product` drops `drink_name`, draws `price` with `juiSize: "title"` (bare `Text`, because `pos.product` has no
+0-or-1 list for `price`), shows `notes` quiet and `waits` (class `money`, owner/viewer only) in `juiTone: "warning"`, puts the recipe (`parts` with
+`${name}, ${amount}` button label and `plain`) in one plain card headed `Recipe`, and leaves no
+card when there is no recipe.
+
 ## The reads of the know-how (`knowhow.c`, `face_collect_knowhow.h`)
 
 `face_collect_day` hands these two on to `face_collect_knowhow`. They read the states `house.roles`, `knowhow.book`, `knowhow.text` and
