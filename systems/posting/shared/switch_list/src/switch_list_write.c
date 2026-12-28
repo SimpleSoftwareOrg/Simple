@@ -174,9 +174,12 @@ static bool switch_list_emit_when_utc(switch_list_out *out, int64_t due_utc) {
     return switch_list_emit(out, " seconds UTC", 12);
 }
 
-static bool switch_list_emit_when(switch_list_out *out, int64_t due_utc, const switch_list_ask *ask) {
+static bool switch_list_emit_when(switch_list_out *out, const switch_list_item *item, const switch_list_ask *ask) {
     const posting_zone_setting *zone = ask->zone;
-    if (due_utc <= ask->now_utc) return switch_list_emit(out, "at once", 7);
+    const int64_t due_utc = item->due_utc;
+    const uint8_t when = switch_list_when(item, ask->now_utc);
+    if (when == SWITCH_LIST_AT_ONCE) return switch_list_emit(out, "at once", 7);
+    if (when == SWITCH_LIST_WHEN_IT_CAN) return switch_list_emit(out, "as soon as it can", 17);
     if (zone != NULL && posting_zone_valid(zone)) {
         if (switch_list_emit_when_local(out, zone, due_utc)) return true;
     }
@@ -195,7 +198,7 @@ static bool switch_list_emit_item_start(switch_list_out *out, const switch_list_
 static bool switch_list_emit_item_body(switch_list_out *out, const switch_list_item *item, const switch_list_ask *ask) {
     if (!switch_list_emit_kind(out, item->kind)) return false;
     if (!switch_list_emit(out, ", ", 2)) return false;
-    if (!switch_list_emit_when(out, item->due_utc, ask)) return false;
+    if (!switch_list_emit_when(out, item, ask)) return false;
     if (item->kind != SWITCH_LIST_DELETION) return switch_list_emit_text(out, item->text);
     return true;
 }

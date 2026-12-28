@@ -27,5 +27,6 @@ bool switch_source_post_row(const switch_source_facts *source, uint32_t slot, sw
 bool switch_source_thing_finish(const switch_source_thing *thing, switch_list_item *out);
 bool switch_source_event_begun(const posting_content_state *content, const posting_book_post *post, int64_t now_utc);
 bool switch_source_is_quiet(const switch_source_thing *thing);
+uint64_t switch_source_place_sum(const switch_source_thing *thing);
 
 #endif

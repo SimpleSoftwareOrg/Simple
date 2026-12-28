@@ -10,11 +10,19 @@ bool switch_list_read_place(const switch_list_ask *ask, uint32_t place, switch_l
     return ask->read(ask->facts, place, out);
 }
 
-static uint32_t switch_list_rank(const switch_list_item *item) {
-    return item->kind == SWITCH_LIST_DELETION ? 3u : 2u;
+uint8_t switch_list_when(const switch_list_item *item, int64_t now_utc) {
+    const bool has_a_time = item->kind != SWITCH_LIST_NEW_TEXT && item->kind != SWITCH_LIST_DELETION;
+    if (has_a_time && item->due_utc > now_utc) return SWITCH_LIST_AT_ITS_TIME;
+    return item->waits == SWITCH_LIST_WAITS_NOTHING ? SWITCH_LIST_AT_ONCE : SWITCH_LIST_WHEN_IT_CAN;
 }
 
 static int32_t switch_list_compare_u32(uint32_t left, uint32_t right) {
+    if (left < right) return -1;
+    if (left > right) return 1;
+    return 0;
+}
+
+static int32_t switch_list_compare_u64(uint64_t left, uint64_t right) {
     if (left < right) return -1;
     if (left > right) return 1;
     return 0;
@@ -33,23 +41,45 @@ static int32_t switch_list_compare_bytes(const uint8_t *left, const uint8_t *rig
     return 0;
 }
 
-static int32_t switch_list_compare(const switch_list_item *left, const switch_list_item *right) {
-    int32_t order = switch_list_compare_u32(switch_list_rank(left), switch_list_rank(right));
-    if (order != 0) return order;
-    order = switch_list_compare_i64(left->due_utc, right->due_utc);
-    if (order != 0) return order;
-    order = switch_list_compare_u32(left->kind, right->kind);
-    if (order != 0) return order;
-    order = switch_list_compare_bytes(left->post_id, right->post_id, SWITCH_LIST_ID_BYTES);
+static int32_t switch_list_compare_ids(const switch_list_item *left, const switch_list_item *right) {
+    int32_t order = switch_list_compare_bytes(left->post_id, right->post_id, SWITCH_LIST_ID_BYTES);
     if (order != 0) return order;
     order = switch_list_compare_u32(left->revision, right->revision);
     if (order != 0) return order;
     return switch_list_compare_bytes(left->pub_id, right->pub_id, SWITCH_LIST_ID_BYTES);
 }
 
-static bool switch_list_follows(const switch_list_item *item, const switch_list_item *cursor, uint32_t cursor_place) {
+static int32_t switch_list_compare_rest(const switch_list_item *left, const switch_list_item *right) {
+    int32_t order = switch_list_compare_i64(left->due_utc, right->due_utc);
+    if (order != 0) return order;
+    order = switch_list_compare_u32(left->kind, right->kind);
+    if (order != 0) return order;
+    order = switch_list_compare_ids(left, right);
+    if (order != 0) return order;
+    order = switch_list_compare_u64(left->place_sum, right->place_sum);
+    if (order != 0) return order;
+    order = switch_list_compare_u32(left->waits, right->waits);
+    if (order != 0) return order;
+    return switch_list_compare_u32(left->is_under_way, right->is_under_way);
+}
+
+static int32_t switch_list_compare(const switch_list_item *left, const switch_list_item *right,
+                                   int64_t now_utc) {
+    const bool left_now = switch_list_when(left, now_utc) == SWITCH_LIST_AT_ONCE;
+    const bool right_now = switch_list_when(right, now_utc) == SWITCH_LIST_AT_ONCE;
+    int32_t order;
+    if (left_now != right_now) return left_now ? -1 : 1;
+    if (left_now) {
+        order = switch_list_compare_u32(left->kind, right->kind);
+        if (order != 0) return order;
+    }
+    return switch_list_compare_rest(left, right);
+}
+
+static bool switch_list_follows(const switch_list_item *item, const switch_list_item *cursor,
+                                uint32_t cursor_place, int64_t now_utc) {
     if (cursor_place == UINT32_MAX) return true;
-    return switch_list_compare(item, cursor) > 0;
+    return switch_list_compare(item, cursor, now_utc) > 0;
 }
 
 static bool switch_list_page_has_room(const switch_list_ask *ask, const switch_list_item *item,
@@ -57,7 +87,7 @@ static bool switch_list_page_has_room(const switch_list_ask *ask, const switch_l
     switch_list_item last;
     if (view->count < SWITCH_LIST_PAGE) return true;
     if (!switch_list_read_place(ask, view->places[view->count - 1u], &last)) return false;
-    return switch_list_compare(item, &last) < 0;
+    return switch_list_compare(item, &last, ask->now_utc) < 0;
 }
 
 static bool switch_list_find_spot(const switch_list_ask *ask, const switch_list_item *candidate,
@@ -69,7 +99,7 @@ static bool switch_list_find_spot(const switch_list_ask *ask, const switch_list_
         uint32_t middle = low + (high - low) / 2u;
         switch_list_item other;
         if (!switch_list_read_place(ask, view->places[middle], &other)) return false;
-        if (switch_list_compare(candidate, &other) < 0) {
+        if (switch_list_compare(candidate, &other, ask->now_utc) < 0) {
             high = middle;
         } else {
             low = middle + 1u;
@@ -100,7 +130,7 @@ static bool switch_list_pass(const switch_list_ask *ask, uint32_t cursor_place, 
     for (uint32_t place = 0; place < ask->places; place++) {
         switch_list_item item = {0};
         if (!switch_list_read_place(ask, place, &item)) continue;
-        if (!switch_list_follows(&item, &cursor, cursor_place)) continue;
+        if (!switch_list_follows(&item, &cursor, cursor_place, ask->now_utc)) continue;
         if (!switch_list_page_has_room(ask, &item, view)) continue;
         if (!switch_list_insert_place(ask, &item, view, place)) return false;
     }

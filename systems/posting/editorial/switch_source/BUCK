@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/switch_source.c",
         "src/switch_source_post.c",
+        "src/switch_source_place.c",
         "src/switch_source_pub.c",
         "src/switch_source_quiet.c",
         "src/switch_source_wait.c",
@@ -14,6 +15,7 @@ c_library(
         "src/switch_source_internal.h",
     ],
     deps = [
+        "//lib/fmt/sha256:sha256",
         "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_last_look:posting_last_look",
         "//systems/posting/shared/posting_zone:posting_zone",
@@ -84,5 +86,11 @@ c_fuzz(
 c_test(
     name = "switch_source_strict_test",
     srcs = ["tests/switch_source_strict_test.c"],
+    deps = [":switch_source", ":switch_source_kit"],
+)
+
+c_test(
+    name = "switch_source_place_test",
+    srcs = ["tests/switch_source_place_test.c"],
     deps = [":switch_source", ":switch_source_kit"],
 )

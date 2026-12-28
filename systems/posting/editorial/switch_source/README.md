@@ -12,12 +12,13 @@ A disabled channel gives `_ENABLED` first, then a missing bot key gives `_KEY` w
 or a lost answer stands in the list whatever the judge says.
 
 - `SWITCH_LIST_WAITS_NOTHING`, `_ENABLED`, `_PLACE`, `_QUIET_DAY`, `_TOO_LONG`, `_WORD`, `_KEY`.
-- A thing waits in the list for its turn; the list shows its words, order and code through `switch_list`.
+- A thing waits for its turn; `place_sum` hashes the far-side place (new post or text now, deletion as sent), 0 when none.
 
 Bounds of each search: a read touches at most one post slot or one publication slot directly; a post row scans at
 most 4096 publications twice (its kind and a publication row), and a publication row finds its post in at most 2048
-slots. A quiet check reads at most 64 quiet dates and 7 weekdays. A full read walks at most 6144 places, so every
-loop inside a loop is bounded by these fixed capacities. No recursion, allocation or writable static data.
+slots. A place hash walks at most 7 id kinds and 4 ids. A quiet check reads at most 64 quiet dates and 7 weekdays. A full
+read walks at most 6144 places, so every loop inside a loop is bounded by these fixed capacities. No recursion, allocation or
+writable static data.
 
 ## Strict proof and wait proofs
 
@@ -27,7 +28,7 @@ for a new post or new text, revision. Only a row marked under way may be met by 
 switch. A call without a row is allowed only when it is a deletion and the story has withdrawn the post.
 
 A channel that stopped itself for a missing key does not go on when the key is back: a person switches it on again, and the list says
-what leaves then. The key story does the same.
+what leaves then. The key story does the same, stopping the channel in at most 16 passes and 8 settle turns.
 
 The proof keeps a page of at most `SWITCH_PROOF_ROWS` (64) rows and `SWITCH_PROOF_CALLS` (128) calls; a
 story that brings more makes its case red. Each case plays at most `SWITCH_PROOF_PER_CASE` (32) of the

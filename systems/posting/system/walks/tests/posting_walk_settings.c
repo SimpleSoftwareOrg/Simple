@@ -180,6 +180,11 @@ static bool walk_desc_has_arrived(void) {
     return channel.desc.text_max_chars == world->text_max;
 }
 
+static bool walk_channel_settings_have_arrived(char letter) {
+    if (letter == 'I') return walk_went_off_by_hand() && walk_desc_has_arrived();
+    return (walk_now()->is_by_hand != 0 || walk_switch_has_arrived()) && walk_desc_has_arrived();
+}
+
 bool walk_settings_have_arrived(char letter) {
     if (letter == 's') return walk_switch_has_arrived();
     if (letter == '<') return walk_desc_has_arrived();
@@ -187,9 +192,7 @@ bool walk_settings_have_arrived(char letter) {
     if (letter == '^') return walk_is_paused_now();
     if (letter == 'F') return walk_rule_forbid_prices_is_set();
     if (letter == 'q') return walk_rule_word_is_set(walk_now()->draft_text == 0u ? WALK_TERM_DANCE : WALK_TERM_NUMBER);
-    if (letter == '-') return true;
-    if (letter == 'I') return walk_went_off_by_hand() && walk_desc_has_arrived();
-    return (walk_now()->is_by_hand != 0 || walk_switch_has_arrived()) && walk_desc_has_arrived();
+    return letter == '-' || walk_channel_settings_have_arrived(letter);
 }
 
 static publications_channel_view walk_pub_views[WALK_MESSAGES];

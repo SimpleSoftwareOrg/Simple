@@ -12,6 +12,10 @@
 posting_content_state *switch_source_kit_state(void);
 void switch_source_kit_clear(void);
 void switch_source_kit_channel(uint8_t channel, uint8_t mode, uint16_t flags);
+void switch_source_kit_place(uint8_t channel, const char *value);
+void switch_source_kit_account(uint8_t channel, uint8_t account);
+void switch_source_kit_route_place(uint8_t channel, const char *value);
+void switch_source_kit_pub_sent(posting_content_pub *pub);
 void switch_source_kit_enable(uint8_t channel, uint8_t enabled);
 void switch_source_kit_limits(uint8_t channel, uint32_t text_max, uint32_t caption_max);
 void switch_source_kit_forbid(const char *word);

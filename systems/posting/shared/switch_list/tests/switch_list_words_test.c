@@ -22,7 +22,7 @@ static const char switch_list_words_one_answer[] =
     "Not switched on yet. This is what then goes out by itself on channel 1, 1 to 1 of 1:\n"
     "1. post 30000000000000000000000000000000 revision 3, a new post, 2027-01-16 10:00: \"Winter Show, doors at ten\"\n"
     "Show this list to the person who asked and wait for their yes. Only then call switch_set again with leaves=\""
-    "47c12a5fc19069cb\".\n";
+    "a8faca1c166248bb\".\n";
 static const char switch_list_words_cut_expected[] =
     ": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ...\"\n";
 static const char switch_list_words_cut_two[] =
@@ -145,13 +145,13 @@ static void switch_list_words_test_every_kind(ctest_t *test) {
 static void switch_list_words_test_every_wait(ctest_t *test) {
     static const char *const lines[8] = {
         "1. post 01000000000000000000000000000000 revision 1, a new post, at once\n",
-        "2. post 02000000000000000000000000000000 revision 1, a new post, at once; waits until the channel is enabled\n",
-        "3. post 03000000000000000000000000000000 revision 1, a new post, at once; waits for the switch\n",
-        "4. post 04000000000000000000000000000000 revision 1, a new post, at once; waits for its place\n",
-        "5. post 05000000000000000000000000000000 revision 1, a new post, at once; waits, because its day is a quiet day\n",
-        "6. post 06000000000000000000000000000000 revision 1, a new post, at once; waits, because the text is too long\n",
-        "7. post 07000000000000000000000000000000 revision 1, a new post, at once; waits, because a word or a price in it is not allowed\n",
-        "8. post 08000000000000000000000000000000 revision 1, a new post, at once; waits for the key of the channel's bot\n"
+        "2. post 02000000000000000000000000000000 revision 1, a new post, as soon as it can; waits until the channel is enabled\n",
+        "3. post 03000000000000000000000000000000 revision 1, a new post, as soon as it can; waits for the switch\n",
+        "4. post 04000000000000000000000000000000 revision 1, a new post, as soon as it can; waits for its place\n",
+        "5. post 05000000000000000000000000000000 revision 1, a new post, as soon as it can; waits, because its day is a quiet day\n",
+        "6. post 06000000000000000000000000000000 revision 1, a new post, as soon as it can; waits, because the text is too long\n",
+        "7. post 07000000000000000000000000000000 revision 1, a new post, as soon as it can; waits, because a word or a price in it is not allowed\n",
+        "8. post 08000000000000000000000000000000 revision 1, a new post, as soon as it can; waits for the key of the channel's bot\n"
     };
     switch_list_words_atlas atlas = {switch_list_words_items, 8, {0}};
     switch_list_sum sum;

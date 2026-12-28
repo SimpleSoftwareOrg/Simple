@@ -12,9 +12,9 @@ typedef struct switch_list_code_atlas {
     uint8_t reserved[4];
 } switch_list_code_atlas;
 
-static const char switch_list_code_known_text[] = "570684f0921024ff";
+static const char switch_list_code_known_text[] = "ae80285f1d575552";
 static const char switch_list_code_known_upper[] = "570684F0921024FF";
-static const char switch_list_code_one_text[] = "67354ca0f371f432";
+static const char switch_list_code_one_text[] = "362c7bb83d262344";
 
 static const switch_list_item switch_list_code_known[2] = {
     {
@@ -106,13 +106,19 @@ static switch_list_item switch_list_code_mutated(switch_list_item source, uint32
         switch_list_code_flip_payload(&source.revision, offset - 40u, 4u);
         return source;
     }
-    return switch_list_code_mutate_scalar(source, offset);
+    if (offset < 48u) return switch_list_code_mutate_scalar(source, offset);
+    if (offset < 56u) {
+        switch_list_code_flip_payload(&source.place_sum, offset - 48u, 8u);
+        return source;
+    }
+    return source;
 }
 
 static void switch_list_code_check_offsets(ctest_t *test, const switch_list_item *base, const char *base_code) {
     switch_list_code_atlas atlas = {&switch_list_code_mutable, NULL, 1, {0}};
-    for (uint32_t offset = 0; offset < 47u; offset++) {
+    for (uint32_t offset = 0; offset < 56u; offset++) {
         switch_list_sum sum;
+        if (offset == 47u) continue;
         switch_list_code_mutable = switch_list_code_mutated(*base, offset);
         switch_list_code_compute(&atlas, 5u, 0, &sum);
         CHECK(test, memcmp(sum.code, base_code, SWITCH_LIST_CODE_CHARS) != 0);
@@ -163,7 +169,48 @@ static void switch_list_code_test_every_field_changes_it(ctest_t *test) {
     CHECK(test, memcmp(sum.code, switch_list_code_one_text, SWITCH_LIST_CODE_CHARS) != 0);
 }
 
-static void switch_list_code_test_the_text_and_the_clock_do_not_change_it(ctest_t *test) {
+static void switch_list_code_reset_time_item(uint8_t waits) {
+    switch_list_code_mutable = switch_list_code_known[0];
+    switch_list_code_mutable.due_utc = 2000;
+    switch_list_code_mutable.waits = waits;
+    switch_list_code_mutable.place_sum = 0x0102030405060708u;
+}
+
+static void switch_list_code_test_place_revision_reason_and_time_change_code(ctest_t *test) {
+    switch_list_code_atlas atlas = {&switch_list_code_mutable, NULL, 1, {0}};
+    switch_list_sum base;
+    switch_list_sum other;
+    switch_list_code_reset_time_item(SWITCH_LIST_WAITS_NOTHING);
+    switch_list_code_compute(&atlas, 5u, 2000, &base);
+    switch_list_code_mutable.place_sum ^= 1u;
+    switch_list_code_compute(&atlas, 5u, 2000, &other);
+    CHECK(test, memcmp(base.code, other.code, SWITCH_LIST_CODE_CHARS) != 0);
+    switch_list_code_reset_time_item(SWITCH_LIST_WAITS_NOTHING);
+    switch_list_code_mutable.revision += 1u;
+    switch_list_code_compute(&atlas, 5u, 2000, &other);
+    CHECK(test, memcmp(base.code, other.code, SWITCH_LIST_CODE_CHARS) != 0);
+    switch_list_code_reset_time_item(SWITCH_LIST_WAITS_ENABLED);
+    switch_list_code_compute(&atlas, 5u, 2000, &other);
+    CHECK(test, memcmp(base.code, other.code, SWITCH_LIST_CODE_CHARS) != 0);
+    switch_list_code_reset_time_item(SWITCH_LIST_WAITS_NOTHING);
+    switch_list_code_compute(&atlas, 5u, 1999, &other);
+    CHECK(test, memcmp(base.code, other.code, SWITCH_LIST_CODE_CHARS) != 0);
+}
+
+static void switch_list_code_test_a_time_that_passes_while_it_waits_changes_the_code(ctest_t *test) {
+    switch_list_code_atlas atlas = {&switch_list_code_mutable, NULL, 1, {0}};
+    switch_list_sum before;
+    switch_list_sum after;
+    switch_list_sum later;
+    switch_list_code_reset_time_item(SWITCH_LIST_WAITS_PLACE);
+    switch_list_code_compute(&atlas, 5u, 1999, &before);
+    switch_list_code_compute(&atlas, 5u, 2000, &after);
+    switch_list_code_compute(&atlas, 5u, 9000, &later);
+    CHECK(test, memcmp(before.code, after.code, SWITCH_LIST_CODE_CHARS) != 0);
+    CHECK(test, memcmp(after.code, later.code, SWITCH_LIST_CODE_CHARS) == 0);
+}
+
+static void switch_list_code_test_the_text_and_a_clock_before_the_time_do_not_change_it(ctest_t *test) {
     switch_list_code_atlas atlas = {switch_list_code_copy, NULL, 2, {0}};
     switch_list_sum sum;
     switch_list_code_copy[0] = switch_list_code_known[0];
@@ -172,7 +219,7 @@ static void switch_list_code_test_the_text_and_the_clock_do_not_change_it(ctest_
     switch_list_code_copy[1].text = (core_str_t){NULL, 0};
     switch_list_code_compute(&atlas, 5u, INT64_MIN, &sum);
     CHECK_EQ_STR(test, sum.code, switch_list_code_known_text);
-    switch_list_code_compute(&atlas, 5u, INT64_MAX, &sum);
+    switch_list_code_compute(&atlas, 5u, 1699999999, &sum);
     CHECK_EQ_STR(test, sum.code, switch_list_code_known_text);
     CHECK_EQ_U64(test, sum.count, 2);
 }
@@ -202,6 +249,10 @@ CTEST_SUITE("switch_list_code",
     {"the_code_is_known", switch_list_code_test_the_code_is_known},
     {"the_order_of_the_places_does_not_change_it", switch_list_code_test_the_order_of_the_places_does_not_change_it},
     {"every_field_changes_it", switch_list_code_test_every_field_changes_it},
-    {"the_text_and_the_clock_do_not_change_it", switch_list_code_test_the_text_and_the_clock_do_not_change_it},
+    {"place_revision_reason_and_time_change_code",
+     switch_list_code_test_place_revision_reason_and_time_change_code},
+    {"a_time_that_passes_while_it_waits_changes_the_code",
+     switch_list_code_test_a_time_that_passes_while_it_waits_changes_the_code},
+    {"the_text_and_a_clock_before_the_time_do_not_change_it", switch_list_code_test_the_text_and_a_clock_before_the_time_do_not_change_it},
     {"only_the_exact_code_fits", switch_list_code_test_only_the_exact_code_fits},
     {"a_list_that_cannot_be_read_fits_no_code", switch_list_code_test_a_list_that_cannot_be_read_fits_no_code})

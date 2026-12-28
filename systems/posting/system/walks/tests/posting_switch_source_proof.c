@@ -1,4 +1,5 @@
 #include "posting_switch_source_proof.h"
+#include "posting_switch_source_print.h"
 #include "posting_switch_source_stories.h"
 
 #include <stdio.h>
@@ -19,12 +20,10 @@ enum {
     SWITCH_PROOF_ROWS = 64,
     SWITCH_PROOF_CALLS = 128,
     SWITCH_PROOF_PER_CASE = 32,
-    SWITCH_PROOF_WAITS = 8,
     SWITCH_PROOF_FIRST_STEPS = 16,
     SWITCH_PROOF_STEP_S = 600,
     SWITCH_PROOF_STEPS = 288,
-    SWITCH_PROOF_QUIET_STEPS = 3,
-    SWITCH_PROOF_LETTERS = 256
+    SWITCH_PROOF_QUIET_STEPS = 3
 };
 
 typedef struct switch_proof_row {
@@ -39,19 +38,6 @@ typedef struct switch_proof_call {
     uint8_t kind;
     uint8_t reserved;
 } switch_proof_call;
-
-typedef struct switch_proof_tally {
-    uint32_t stories;
-    uint32_t refused;
-    uint32_t rows;
-    uint32_t calls;
-    uint32_t missing;
-    uint32_t wrong;
-    uint32_t rows_over;
-    uint32_t calls_over;
-    uint32_t waits[SWITCH_PROOF_WAITS];
-    uint32_t refused_letter[SWITCH_PROOF_LETTERS];
-} switch_proof_tally;
 
 static switch_proof_row switch_proof_rows[SWITCH_PROOF_ROWS];
 static uint32_t switch_proof_row_count;
@@ -263,11 +249,11 @@ static void switch_proof_two_days(ctest_t *test) {
     }
 }
 
-static void switch_proof_run_after(ctest_t *test, uint32_t offset) {
+static void switch_proof_run_after(ctest_t *test, uint32_t offset, void (*turn_on)(ctest_t *test)) {
     uint32_t previous = approval_kit_calls();
     uint32_t before = previous;
     uint32_t quiet = 0u;
-    if (walk_now()->is_off != 0u) (void)walk_act(test, 's');
+    turn_on(test);
     switch_proof_settle(test);
     switch_proof_first_look(test, &previous, &quiet);
     switch_proof_two_days(test);
@@ -392,40 +378,54 @@ static void switch_proof_check_after(ctest_t *test) {
     }
 }
 
-static void switch_proof_print_refused(void) {
-    for (uint32_t code = 0u; code < SWITCH_PROOF_LETTERS; code++) {
-        if (switch_proof_counts.refused_letter[code] == 0u) continue;
-        (void)fprintf(stderr, "CASE REFUSED letter=%c count=%u\n", (char)code,
-                      (unsigned)switch_proof_counts.refused_letter[code]);
-    }
+void posting_switch_source_proof_reset(void) {
+    memset(&switch_proof_counts, 0, sizeof switch_proof_counts);
 }
 
-static void switch_proof_one(ctest_t *test, const char *story) {
+bool posting_switch_source_proof_begin(ctest_t *test, const char *story) {
     char failed;
-    uint32_t offset;
     (void)snprintf(switch_proof_story, sizeof switch_proof_story, "%s", story);
     if (!switch_proof_play(test, story, &failed)) {
         switch_proof_counts.refused++;
         switch_proof_counts.refused_letter[(unsigned char)failed]++;
-        return;
+        return false;
     }
     switch_proof_counts.stories++;
-    if (walk_now()->is_off == 0u) (void)walk_act(test, 's');
+    return true;
+}
+
+void posting_switch_source_proof_read(ctest_t *test) {
     switch_proof_read_rows(test);
-    offset = approval_kit_bench()->area.used;
-    switch_proof_run_after(test, offset);
+}
+
+static void switch_proof_turn_on(ctest_t *test) {
+    if (walk_now()->is_off != 0u) (void)walk_act(test, 's');
+}
+
+void posting_switch_source_proof_after(ctest_t *test, uint32_t offset) {
+    posting_switch_source_proof_after_with(test, offset, switch_proof_turn_on);
+}
+
+void posting_switch_source_proof_after_with(ctest_t *test, uint32_t offset, void (*turn_on)(ctest_t *test)) {
+    switch_proof_run_after(test, offset, turn_on);
     switch_proof_check_after(test);
     switch_proof_check_rows(test, offset);
 }
 
-static void switch_proof_print_case(uint32_t case_index) {
-    (void)fprintf(stderr, "CASE %u stories=%u refused=%u rows=%u calls=%u waits=%u,%u,%u,%u,%u,%u,%u,%u\n",
-                  (unsigned)case_index, (unsigned)switch_proof_counts.stories, (unsigned)switch_proof_counts.refused,
-                  (unsigned)switch_proof_counts.rows, (unsigned)switch_proof_counts.calls,
-                  (unsigned)switch_proof_counts.waits[0], (unsigned)switch_proof_counts.waits[1],
-                  (unsigned)switch_proof_counts.waits[2], (unsigned)switch_proof_counts.waits[3],
-                  (unsigned)switch_proof_counts.waits[4], (unsigned)switch_proof_counts.waits[5],
-                  (unsigned)switch_proof_counts.waits[6], (unsigned)switch_proof_counts.waits[7]);
+void posting_switch_source_proof_check(ctest_t *test) {
+    CHECK_EQ_U64(test, switch_proof_counts.missing, 0u);
+    CHECK_EQ_U64(test, switch_proof_counts.wrong, 0u);
+    CHECK_EQ_U64(test, switch_proof_counts.rows_over, 0u);
+    CHECK_EQ_U64(test, switch_proof_counts.calls_over, 0u);
+}
+
+static void switch_proof_one(ctest_t *test, const char *story) {
+    uint32_t offset;
+    if (!posting_switch_source_proof_begin(test, story)) return;
+    if (walk_now()->is_off == 0u) (void)walk_act(test, 's');
+    posting_switch_source_proof_read(test);
+    offset = approval_kit_bench()->area.used;
+    posting_switch_source_proof_after(test, offset);
 }
 
 void posting_switch_source_proof_case(ctest_t *test, uint32_t case_index) {
@@ -437,12 +437,9 @@ void posting_switch_source_proof_case(ctest_t *test, uint32_t case_index) {
     if (end > switch_stories_count()) end = switch_stories_count();
     memset(&switch_proof_counts, 0, sizeof switch_proof_counts);
     for (uint32_t index = start; index < end; index++) switch_proof_one(test, switch_stories_at(index));
-    switch_proof_print_case(case_index);
-    switch_proof_print_refused();
-    CHECK_EQ_U64(test, switch_proof_counts.missing, 0u);
-    CHECK_EQ_U64(test, switch_proof_counts.wrong, 0u);
-    CHECK_EQ_U64(test, switch_proof_counts.rows_over, 0u);
-    CHECK_EQ_U64(test, switch_proof_counts.calls_over, 0u);
+    posting_switch_source_print_case(&switch_proof_counts, case_index);
+    posting_switch_source_print_refused(&switch_proof_counts);
+    posting_switch_source_proof_check(test);
 }
 
 uint32_t posting_switch_source_proof_row_page(uint32_t count) {

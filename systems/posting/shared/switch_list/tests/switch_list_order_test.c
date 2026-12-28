@@ -13,14 +13,14 @@ typedef struct switch_list_order_atlas {
 } switch_list_order_atlas;
 
 static const posting_zone_setting switch_list_order_utc = {0, 0, 0, 0, 0, 0, {0}};
-static const char switch_list_order_code_one[] = "47c12a5fc19069cb";
+static const char switch_list_order_code_one[] = "a8faca1c166248bb";
 static const char switch_list_order_code_empty[] = "61c3a516478dd4cd";
-static const char switch_list_order_code_seventeen[] = "c7ffad814af8c498";
+static const char switch_list_order_code_seventeen[] = "1763ca89f4678fa4";
 static const char switch_list_order_one_answer[] =
     "Not switched on yet. This is what then goes out by itself on channel 1, 1 to 1 of 1:\n"
     "1. post 30000000000000000000000000000000 revision 3, a new post, 2027-01-16 10:00: \"Winter Show, doors at ten\"\n"
     "Show this list to the person who asked and wait for their yes. Only then call switch_set again with leaves=\""
-    "47c12a5fc19069cb\".\n";
+    "a8faca1c166248bb\".\n";
 
 static switch_list_item switch_list_order_items[64];
 static uint32_t switch_list_order_places[64];
@@ -213,9 +213,9 @@ static void switch_list_order_test_deletions_come_last(ctest_t *test) {
     CHECK(test, switch_list_order_before(switch_list_order_output, "01000000000000000000000000000000",
                                          "04000000000000000000000000000000"));
     CHECK(test, switch_list_order_before(switch_list_order_output, "04000000000000000000000000000000",
-                                         "02000000000000000000000000000000"));
-    CHECK(test, switch_list_order_before(switch_list_order_output, "02000000000000000000000000000000",
                                          "03000000000000000000000000000000"));
+    CHECK(test, switch_list_order_before(switch_list_order_output, "03000000000000000000000000000000",
+                                         "02000000000000000000000000000000"));
     CHECK(test, strstr(switch_list_order_output, "1 to 4 of 4:") != NULL);
 }
 
@@ -277,7 +277,23 @@ static void switch_list_order_test_seventeen_things_are_two_pages_and_the_code_s
     CHECK(test, strstr(switch_list_order_other, "17 to 17 of 17:") != NULL);
     CHECK(test, strstr(switch_list_order_other, "More follow") == NULL);
     CHECK(test, strstr(switch_list_order_other, "17. post 11000000000000000000000000000000") != NULL);
-    CHECK(test, strstr(switch_list_order_other, "leaves=\"c7ffad814af8c498\".\n") != NULL);
+    CHECK(test, strstr(switch_list_order_other, "leaves=\"1763ca89f4678fa4\".\n") != NULL);
+}
+
+static void switch_list_order_test_last_read_due_at_once_stands_on_the_first_page(ctest_t *test) {
+    for (uint32_t index = 0; index < 17u; index++) {
+        switch_list_order_items[index] = switch_list_order_basic(switch_list_order_low_byte(index + 1u));
+        switch_list_order_items[index].due_utc = 5000;
+    }
+    switch_list_order_items[16].due_utc = 100;
+    switch_list_order_atlas atlas = {switch_list_order_items, NULL, 17, {0}};
+    switch_list_ask ask = switch_list_order_make_ask(&atlas, 17u, 1u);
+    ask.now_utc = 100;
+    switch_list_sum sum;
+    switch_list_order_render(switch_list_order_output, sizeof switch_list_order_output - 1u, &ask, &sum);
+    CHECK(test, strstr(switch_list_order_output, "1 to 16 of 17:") != NULL);
+    CHECK(test, strstr(switch_list_order_output, "1. post 11000000000000000000000000000000") != NULL);
+    CHECK(test, strstr(switch_list_order_output, switch_list_order_code_seventeen) == NULL);
 }
 
 static void switch_list_order_test_every_page_together_shows_each_thing_once(ctest_t *test) {
@@ -324,5 +340,7 @@ CTEST_SUITE("switch_list_order",
     {"sixteen_things_are_one_page", switch_list_order_test_sixteen_things_are_one_page},
     {"seventeen_things_are_two_pages_and_the_code_stands_on_the_second",
      switch_list_order_test_seventeen_things_are_two_pages_and_the_code_stands_on_the_second},
+    {"last_read_due_at_once_stands_on_the_first_page",
+     switch_list_order_test_last_read_due_at_once_stands_on_the_first_page},
     {"every_page_together_shows_each_thing_once", switch_list_order_test_every_page_together_shows_each_thing_once},
     {"from_in_the_middle_and_behind_the_end", switch_list_order_test_from_in_the_middle_and_behind_the_end})

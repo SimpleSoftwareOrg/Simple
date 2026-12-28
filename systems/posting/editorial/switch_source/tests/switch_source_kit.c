@@ -29,15 +29,54 @@ void switch_source_kit_id(uint8_t out[POSTING_BOOK_ID_BYTES], uint8_t mark) {
     out[0] = mark;
 }
 
-static void switch_source_kit_route_ids(posting_content_state *state, uint8_t channel) {
-    posting_route_ids *ids = &state->places.channel_route_ids[channel - 1u];
+static void switch_source_kit_fill_ids(posting_route_ids *ids, uint8_t channel, const char *value) {
+    const size_t size = strlen(value);
+    uint8_t length = 0;
     *ids = (posting_route_ids){0};
+    if (size > POSTING_ROUTE_ID_BYTES) return;
+    memcpy(&length, &size, 1u);
     ids->present = 1u;
-    ids->count = 1u;
     ids->channel = channel;
+    if (length == 0u) return;
+    ids->count = 1u;
     ids->items[0].kind = 1u;
-    ids->items[0].len = 5u;
-    memcpy(ids->items[0].value, "place", 5u);
+    ids->items[0].len = length;
+    memcpy(ids->items[0].value, value, length);
+}
+
+static void switch_source_kit_route_ids(posting_content_state *state, uint8_t channel) {
+    switch_source_kit_fill_ids(&state->places.channel_route_ids[channel - 1u], channel, "place");
+}
+
+void switch_source_kit_place(uint8_t channel, const char *value) {
+    posting_content_state *state = switch_source_kit_state();
+    if (channel == 0u || channel > POSTING_CONTENT_CHANNELS_CAP) return;
+    switch_source_kit_fill_ids(&state->places.channel_route_ids[channel - 1u], channel, value);
+}
+
+void switch_source_kit_account(uint8_t channel, uint8_t account) {
+    posting_content_state *state = switch_source_kit_state();
+    if (channel == 0u || channel > POSTING_CONTENT_CHANNELS_CAP) return;
+    state->places.channel_account[channel - 1u] = account;
+}
+
+void switch_source_kit_route_place(uint8_t channel, const char *value) {
+    posting_content_state *state = switch_source_kit_state();
+    if (channel == 0u || channel > POSTING_CONTENT_CHANNELS_CAP) return;
+    state->places.routes[0] = (posting_route_row){.route_id = 1u, .channel = channel, .brand = 1u, .kind_mask = 15u,
+                                                  .enabled = 1u, .lang = {'e', 'n'}, .used = 1u};
+    switch_source_kit_fill_ids(&state->places.route_slot_ids[0], channel, value);
+    state->places.route_slot_ids[0].route_id = 1u;
+}
+
+void switch_source_kit_pub_sent(posting_content_pub *pub) {
+    posting_content_state *state;
+    if (pub == NULL) return;
+    state = switch_source_kit_state();
+    if (pub->channel == 0u || pub->channel > POSTING_CONTENT_CHANNELS_CAP) return;
+    pub->sent.place = state->places.channel_route_ids[pub->channel - 1u];
+    pub->sent.place.is_test = state->places.channel_account[pub->channel - 1u] == POSTING_ROUTE_ACCOUNT_TEST ? 1u : 0u;
+    pub->sent.known |= POSTING_BOOK_SENT_PLACE;
 }
 
 static void switch_source_kit_fill_channel(posting_content_channel *row, uint8_t channel, uint8_t mode,

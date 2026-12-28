@@ -74,6 +74,7 @@ static void switch_source_fill_item(const switch_source_thing *thing, uint8_t wa
     item->kind = thing->kind;
     item->waits = waits;
     item->is_under_way = thing->is_under_way;
+    item->place_sum = switch_source_place_sum(thing);
     if (thing->post != NULL && thing->post->text_bytes <= POSTING_BOOK_TEXT_MAX) {
         item->text.ptr = thing->post->text;
         item->text.len = thing->post->text_bytes;
