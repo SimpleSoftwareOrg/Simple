@@ -32,10 +32,14 @@ bool posting_out_way_is_free(const posting_content_state *state, const uint8_t p
     return row_of(state, post_id) == NULL || is_free(posting_content_out_of_post(state, post_id));
 }
 
-static bool posting_out_pack_of_older_text(const posting_content_pub *pub, const posting_content_post *post) {
-    if (pub->used == 0u || pub->revision >= post->revision || pub->channel != post->channel || pub->is_closed != 0u) return false;
+static bool is_open_pack(const posting_content_pub *pub, const posting_content_post *post) {
+    if (pub->used == 0u || pub->channel != post->channel || pub->is_closed != 0u) return false;
     if ((pub->mode == POSTING_BOOK_MODE_API && pub->is_handed == 0u) || pub->due_utc == 0) return false;
     return pub->state == POSTING_BOOK_PUB_DUE || (pub->state == POSTING_BOOK_PUB_WAITS && pub->wait_reason == POSTING_BOOK_WAIT_MANUAL);
+}
+
+static bool posting_out_pack_of_older_text(const posting_content_pub *pub, const posting_content_post *post) {
+    return pub->revision < post->revision && is_open_pack(pub, post);
 }
 
 static bool posting_out_pack_waits(const posting_content_state *state, const posting_content_post *post) {
@@ -79,10 +83,14 @@ bool posting_out_has_open_pack(const posting_content_state *state, const uint8_t
     return post != NULL && posting_out_pack_waits(state, post);
 }
 
-bool posting_out_is_older_pack(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+posting_out_pack posting_out_pack_of(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     const uint32_t slot = state == NULL || pub_id == NULL ? POSTING_CONTENT_PUBS_CAP : posting_book_find_pub(state->pubs, pub_id);
     const posting_content_post *post = slot >= POSTING_CONTENT_PUBS_CAP ? NULL : row_of(state, state->pubs[slot].post_id);
-    return post != NULL && posting_out_pack_of_older_text(&state->pubs[slot], post);
+    posting_content_approval found;
+    if (post == NULL || !is_open_pack(&state->pubs[slot], post)) return POSTING_OUT_PACK_FREE;
+    if (state->pubs[slot].revision < post->revision) return POSTING_OUT_PACK_OLDER;
+    if (!posting_content_approval_of(state, post->post_id, &found) || found.send_why == POSTING_APPROVAL_OK) return POSTING_OUT_PACK_FREE;
+    return POSTING_OUT_PACK_HELD;
 }
 
 static bool own_is_handed(const posting_content_pub *own) {

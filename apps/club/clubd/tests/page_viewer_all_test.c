@@ -14,6 +14,7 @@
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/pageblocks/pageblocks.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/money/money/view_money/view_money_night_sheet.h"
 
 enum { ALL_ARENA_BYTES = 4194304, ALL_LINES_BYTES = 1024, ALL_PATHS = 256, ALL_PATH_BYTES = 64, ALL_DEEP = 12, ALL_TARGET_BYTES = 128, ALL_LOOKS = 9 };
 
@@ -124,7 +125,8 @@ static const all_page all_day[] = {{"/",
      "_.title _.as_of _.again nav.route b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
      "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
      "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
-     "b2.night.rows.events.head.time_words b2.night.rows.ways.id"}, {"/shifts",
+     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b41._title "
+     "b41.money.rows.notes.text"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
@@ -135,7 +137,7 @@ static const all_page all_bar[] = {{"/bar",
      "b22.drinks.rows.end_words"}, {"/bar/101",
      "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
      "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.drink.rows.notes.words "
+     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.notes.words "
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
      "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
@@ -164,6 +166,41 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
     for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_see(test, &all_day[index]);
     CHECK_EQ_U64(test, all_get("/menu", "service_reader"), 200);
     CHECK(test, page_kit_says("https://www.example.org"));
+}
+
+static const all_page all_earned = {"/night/2027-01-13",
+     "_.title _.as_of _.again nav.route b2._title b2.night.rows.id b2.night.rows.calm.text b41._title "
+     "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
+
+static bool all_says_no_pay(void) {
+    static const char *const pay[] = {"123.45", "12345", "234.56", "23456"};
+    for (size_t place = 0; place < sizeof pay / sizeof pay[0]; place++) {
+        if (page_kit_says(pay[place])) return false;
+    }
+    return true;
+}
+
+static void all_look_for_pay(ctest_t *test, const char *address) {
+    CHECK_EQ_U64(test, all_get(address, "service_reader"), 200);
+    CHECK(test, all_says_no_pay());
+}
+
+static void all_earn(ctest_t *test) {
+    CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Bar\",\"pay_cents\":12345"));
+    CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"add\",\"event_id\":\"e1000000-0000-0000-0000-000000000001\","
+                                                    "\"position\":\"Door\",\"person\":3,\"pay_cents\":23456"));
+    CHECK(test, keys_kit_call("caller01", "money", "\"action\":\"set_income\",\"date\":\"2027-01-13\",\"bar\":700,\"door\":280"));
+}
+
+static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *test) {
+    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    all_earn(test);
+    all_admit();
+    all_see(test, &all_earned);
+    CHECK(test, page_kit_says("980.00") && page_kit_says("700.00") && page_kit_says("280.00"));
+    all_look_for_pay(test, all_earned.address);
+    all_look_for_pay(test, "/night/2027-01-15");
+    for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_look_for_pay(test, all_day[index].address);
 }
 
 static bool all_article(uint32_t place, const char *arguments, const char *after) {
@@ -233,6 +270,24 @@ static void t_its_looks_leave_no_event_and_no_state(ctest_t *test) {
     CHECK_EQ_MEM(test, with.states, sizeof with.states, without.states, sizeof without.states);
 }
 
+static const char *all_columns_of(const rows_table *table) {
+    core_buf_t text;
+    if (!core_buf_init(&text, all_joined, sizeof all_joined)) return "no room";
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *column = &table->columns[index];
+        core_buf_put_str(&text, core_str_from_cstr(index > 0 ? " " : ""));
+        core_buf_put_str(&text, core_str_from_cstr(column->name));
+        core_buf_put_str(&text, core_str_from_cstr(column->class == ROWS_CLASS_PAY ? ":pay" : column->class == ROWS_CLASS_MONEY ? ":money" : ":open"));
+    }
+    return core_buf_cstr(&text);
+}
+
+static void t_the_money_of_a_night_names_what_the_login_may_not_read(ctest_t *test) {
+    CHECK_EQ_STR(test, all_columns_of(&view_money_sheet_night_table),
+                 "id:money day_words:money amount:money text:money name:money amount:money text:money "
+                 "name:money amount:money text:money");
+}
+
 static void t_what_no_page_shows_yet_stays_closed(ctest_t *test) {
     static const char *const closed[] = {"/guests", "/cases", "/cases/12", "/inbox", "/money", "/night/2027-13-45"};
     CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
@@ -260,7 +315,7 @@ static const all_page all_drawn[] = {
      "coming: id to day_short title_short end_words text text text; "},
     {"/night/2027-01-16",
      "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
-     "text id text text id id id; "},
+     "text id text text id id id; night_money: amount text name amount text name amount text; "},
     {"/shifts",
      "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
     {"/bar",
@@ -268,7 +323,7 @@ static const all_page all_drawn[] = {
     {"/bar/group/10",
      "products: name words: id open name end_words; "},
     {"/bar/101",
-     "product: name price words: id words id open amount name; "},
+     "product: name price words: id words id open amount name id amount name; "},
     {"/knowhow",
      "must_read: id open title; articles: id open title end_words; "},
     {"/knowhow/1",
@@ -336,6 +391,8 @@ static void t_a_new_page_or_class_is_closed_until_it_is_written_here(ctest_t *te
 CTEST_SUITE("clubd_page_viewer_all", {"the_blocks_can_draw_exactly_these_columns", t_the_blocks_can_draw_exactly_these_columns},
             {"a_new_page_or_class_is_closed_until_it_is_written_here", t_a_new_page_or_class_is_closed_until_it_is_written_here},
              {"its_looks_leave_no_event_and_no_state", t_its_looks_leave_no_event_and_no_state},
+            {"the_money_of_a_night_names_what_the_login_may_not_read", t_the_money_of_a_night_names_what_the_login_may_not_read},
+            {"the_income_is_told_and_the_pay_is_nowhere_in_the_answers", t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers},
             {"what_no_page_shows_yet_stays_closed", t_what_no_page_shows_yet_stays_closed},
             {"the_days_with_exactly_these_columns", t_the_days_with_exactly_these_columns},
             {"the_bar_and_the_know_how_with_exactly_these_columns", t_the_bar_and_the_know_how_with_exactly_these_columns},

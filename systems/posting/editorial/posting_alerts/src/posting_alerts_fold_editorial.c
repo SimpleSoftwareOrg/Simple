@@ -39,6 +39,7 @@ void posting_alerts_list_on_post_stale(posting_alerts_state *state, const ev_hea
     posting_alerts_close_subject(state, POSTING_ALERT_DRAFT_WAIT, event->post_id);
     posting_alerts_close_subject(state, POSTING_ALERT_POST_MISSED, event->post_id);
     posting_alerts_raise_lost(state, head, event);
+    posting_alerts_week_held(state, head, event->post_id);
 }
 
 void posting_alerts_approved_rows(posting_alerts_state *state, const ev_head *head,

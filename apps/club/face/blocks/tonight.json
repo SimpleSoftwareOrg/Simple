@@ -8,6 +8,7 @@
   "needs_place": "",
   "self_titled": true,
   "quiet": false,
+  "card": true,
   "settings": [],
   "sources": [{"name": "night", "read": "calendar.night", "given": [["night", "night"]]}, {"name": "running", "read": "calendar.upcoming"}, {"name": "mine", "read": "shifts.mine"}],
   "icon": "event",

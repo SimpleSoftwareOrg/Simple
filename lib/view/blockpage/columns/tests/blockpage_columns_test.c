@@ -1,0 +1,52 @@
+#include "ctest/ctest.h"
+#include "lib/view/blockpage/columns/blockpage_columns.h"
+
+enum { COLUMNS_BYTES = 512 };
+
+static blockpage_columns columns_of(uint32_t count, uint32_t beside, bool asked) {
+    static const char *const keys[] = {"b1", "b2", "b3"};
+    blockpage_columns columns = {.count = count, .beside = beside, .asked = asked};
+    for (uint32_t index = 0; index < count; index++) columns.keys[index] = core_str_from_cstr(keys[index]);
+    return columns;
+}
+
+static const char *columns_written(const blockpage_columns *columns, bool parts) {
+    static char bytes[COLUMNS_BYTES];
+    core_buf_t out;
+    if (!core_buf_init(&out, bytes, sizeof bytes)) return "no room";
+    if (parts) blockpage_columns_parts(&out, columns);
+    else blockpage_columns_names(&out, columns);
+    return core_buf_cstr(&out);
+}
+
+static void t_two_columns_need_a_block_on_each_side_and_the_wish(ctest_t *test) {
+    blockpage_columns columns = columns_of(3, 2, true);
+    CHECK(test, blockpage_columns_two(&columns));
+    columns = columns_of(3, 2, false);
+    CHECK(test, !blockpage_columns_two(&columns));
+    columns = columns_of(3, 0, true);
+    CHECK(test, !blockpage_columns_two(&columns));
+    columns = columns_of(3, 7, true);
+    CHECK(test, !blockpage_columns_two(&columns));
+    columns = columns_of(0, 0, true);
+    CHECK(test, !blockpage_columns_two(&columns));
+}
+
+static void t_one_column_names_the_blocks_and_has_no_parts(ctest_t *test) {
+    blockpage_columns columns = columns_of(2, 0, true);
+    CHECK_EQ_STR(test, columns_written(&columns, false), ",\"_b1\",\"_b2\"");
+    CHECK_EQ_STR(test, columns_written(&columns, true), "");
+}
+
+static void t_two_columns_keep_the_order_of_each(ctest_t *test) {
+    blockpage_columns columns = columns_of(3, 2, true);
+    CHECK_EQ_STR(test, columns_written(&columns, false), ",\"_pair\"");
+    CHECK_EQ_STR(test, columns_written(&columns, true),
+                 ",{\"id\":\"_pair\",\"component\":\"Row\",\"align\":\"start\",\"children\":[\"_pair__main\",\"_pair__side\"]}"
+                 ",{\"id\":\"_pair__main\",\"component\":\"Column\",\"weight\":1,\"children\":[\"_b1\",\"_b3\"]}"
+                 ",{\"id\":\"_pair__side\",\"component\":\"Column\",\"weight\":1,\"children\":[\"_b2\"]}");
+}
+
+CTEST_SUITE("blockpage_columns", {"two_columns_need_a_block_on_each_side_and_the_wish", t_two_columns_need_a_block_on_each_side_and_the_wish},
+            {"one_column_names_the_blocks_and_has_no_parts", t_one_column_names_the_blocks_and_has_no_parts},
+            {"two_columns_keep_the_order_of_each", t_two_columns_keep_the_order_of_each})

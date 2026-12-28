@@ -9,6 +9,7 @@
 #include "apps/club/face/face_blocks_at.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/face_knowhow_words.h"
+#include "apps/club/face/face_money_words.h"
 #include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/face_states.h"
 #include "apps/club/face/pages.h"
@@ -107,6 +108,7 @@ bool clubd_plan_page_off(const char *page) {
 static const pageblocks_words *plan_know_words_of(const char *block) {
     if (plan_named(block, "articles")) return face_words_articles;
     if (plan_named(block, "must_read")) return face_words_must_read;
+    if (face_money_words_of(block) != NULL) return face_money_words_of(block);
     return plan_named(block, "article") ? face_words_article : face_posts_words_of(block, false);
 }
 
@@ -411,8 +413,7 @@ static bool clubd_plan_has_count(const char *name) {
 static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid, const clubd_plan_facts *facts) {
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
-    memset(block, 0, sizeof *block);
-    block->bound = plan_bound_of(laid->row->name);
+    *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name), .card = laid->row->card, .beside = laid->row->beside};
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(laid->row->title);
     block->self_titled = laid->row->self_titled || plan_named(laid->row->name, plan_now.alone);

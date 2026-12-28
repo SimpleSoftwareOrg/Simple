@@ -32,6 +32,7 @@ c_library(
     name = "walk_kit",
     srcs = [
         "tests/posting_walk_acts.c",
+        "tests/posting_walk_held.c",
         "tests/posting_walk_kit.c",
         "tests/posting_walk_place.c",
         "tests/posting_walk_rules.c",
@@ -381,9 +382,94 @@ c_test(
 
 c_library(
     name = "weekly_kit",
-    srcs = ["tests/posting_walk_weekly_known.c", "tests/posting_walk_weekly_runner.c"],
-    headers = ["tests/posting_walk_weekly_kit.h"],
+    srcs = [
+        "tests/posting_walk_held_runner.c",
+        "tests/posting_walk_weekly_known.c",
+        "tests/posting_walk_weekly_runner.c",
+    ],
+    headers = [
+        "tests/posting_walk_held_kit.h",
+        "tests/posting_walk_weekly_kit.h",
+    ],
     exported_deps = [":walk_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_n_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_nl_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nl_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_nle_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nle_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_nlea_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nlea_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_nc_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nc_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_nx_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_nx_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_ns_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_ns_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_n_pause_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_pause_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_n_manual_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_n_manual_pack_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_n_manual_pack_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_q_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_q_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_qb_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qb_test.c"],
+    deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_qp_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_qp_test.c"],
+    deps = [":weekly_kit"],
 )
 
 c_test(
@@ -432,6 +518,16 @@ c_test(
     name = "posting_walk_weekly_qpl_test",
     srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_weekly_qpl_test.c"],
     deps = [":weekly_kit"],
+)
+
+c_test(
+    name = "posting_walk_held_plain_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_walk_held_plain_test.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
 )
 
 c_test(
@@ -583,6 +679,12 @@ c_test(
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_keys:posting_keys",
     ],
+)
+
+c_test(
+    name = "posting_held_pack_test",
+    srcs = ["tests/posting_walk_judge.c", "tests/posting_held_pack_test.c"],
+    deps = ["//systems/posting/system:e2e_helpers", ":walk_kit"] + _TEST_DEPS,
 )
 
 c_test(
