@@ -99,7 +99,9 @@ This page is the contract, and `factory-loop` is the program that does it.
 - **It stops by itself** when four of the last six pieces failed. Only a person lets it go on.
 - **No answer is never an answer.** `factory-call` answers with exit 0 or 1, the guard with its four codes, all others with 0. Anything else, also a
   program that was killed, changes nothing and is asked again.
-- **A start the factory refuses is taken back** (`refused`): the ticket is as it was before and waits six pauses. A run a person starts for it is theirs.
+- **A start the factory refuses is taken back** (`refused`): the ticket is as it was before, loses its label and waits six pauses. A run a person starts for it
+  is theirs. When the factory says that no more runs start at once, no ticket is asked for until a run of any project has ended or six pauses are over;
+  then the first of the list is asked for again.
 - **A restart starts nothing twice:** what it wants is written down before it asks, and after a start it looks at the factory's own list of runs first.
 
 ## What it clears away

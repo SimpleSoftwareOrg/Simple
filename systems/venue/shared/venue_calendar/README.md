@@ -18,6 +18,11 @@ The part holds 512 event entries (the old cap), 8 brand records, 64 series recor
 (`n_events`, `n_series`, `n_rejected`). The mirror inputs `calendar.put_*` and the drops are the handler's
 (T611a) and are not folded here.
 
+`venue_calendar_name_cut` says whether a name in its field of 56 bytes was cut and how much of it to show before `…`. The writer cuts at a whole
+letter and keeps no mark, so a name is taken as cut when one more letter like its last would not fit, or when it ends with a blank that near the end.
+It ends after its last whole word, or after its last whole letter when it has no blank. A whole name of just that length cannot be told from a cut one
+and is shortened too. `calendar.view` and `staff.view_shifts` use it for the words they show; no event and no state changes.
+
 ## Fold rules
 
 The folds are the old `cal_fold`, with the new catalog's layouts: an event id is `event_id`, a text is a tail whose

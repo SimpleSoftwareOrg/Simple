@@ -1,4 +1,4 @@
-#include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 
 #include <stddef.h>
 #include <string.h>

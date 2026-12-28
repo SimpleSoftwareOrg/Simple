@@ -171,7 +171,11 @@ Run after the agent, in the same image with the same mounts and without the key 
 - stdout: the diff of the clone against the base, new files included, binary, without renames, at most 262,145 bytes (one over the
   limit of 262,144, so that the reader sees that it was cut). Files that the sparse checkout hides are included when they were
   written, so the patch check sees them. The clone's own index is not changed.
-- stderr: `/work/repo/.git/factory/result.json`, when it is a regular file of at most 16,384 bytes; else nothing.
+- stderr: the agent's report from `/work/repo/.git/factory/result.json`, a regular file of at most 16,384 bytes. One JSON object alone goes out
+  byte for byte. When a whole object is followed by anything else (a stray `EOF`, a second object), only that first object goes out,
+  written anew by `jq` in at most 16,384 bytes, and nothing says what stood behind it. Anything else gives nothing: a cut object, a list, words,
+  an object nested deeper than `jq` reads, and, only where it would be written anew, a number past 2^53 or `nan`. A report that cannot be read, or a `jq` that
+  fails or takes more than 10 seconds, also gives nothing, and the harvest still ends with 0: a run has a patch and no report then.
 - Exit 0; 65: no base commit in the brief; 66: no brief; 70: git failed (stderr then holds git's last lines).
 
 The clone's `.git` belongs to the agent: its settings, attributes and index can name programs or hide changes, and a program that

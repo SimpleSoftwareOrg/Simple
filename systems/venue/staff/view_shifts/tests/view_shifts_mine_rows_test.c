@@ -197,6 +197,52 @@ static void t_a_shift_has_the_day_of_its_night_until_it_ends(ctest_t *test) {
     CHECK(test, mine_says_at(vb_local("2026-12-04", 7, 0), "\"day_words\":\"Today, Fri 4 Dec\""));
 }
 
+typedef struct mine_named {
+    const char *name;
+    uint8_t status;
+    const char *shown;
+} mine_named;
+
+static const mine_named mine_long_names[] = {
+    {"Slow Music and Long Letters: an evening for everybody wh", 1,
+     "\"title\":\"Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6\""},
+    {"Slow Music and Long Letters: an evening for everybody wh", 3,
+     "\"title\":\"Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6 (cancelled)\""},
+    {"\320\222\320\265\321\207\320\265\321\200 \320\275\320\260 \320\261\320\260\320\262\320\275\320\260 \320\274\321\203\320\267\320\270\320\272\320\260 "
+        "\320\270 "
+     "\320\264\321\212\320\273\320\263\320\270 \320\277",
+     1, "\"title\":\"\320\222\320\265\321\207\320\265\321\200 \320\275\320\260 \320\261\320\260\320\262\320\275\320\260 \320\274\321\203\320\267\320\270"
+         "\320\272\320\260 \320\270 "
+        "\320\264\321\212\320\273\320\263\320\270\xE2\x80\xA6\""},
+    {"a\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234"
+        "\320\234\320\234"
+     "\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320",
+     1, "\"title\":\"a\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320"
+         "\234\320\234\320\234"
+        "\320\234\320\234\320\234\320\234\320\234\320\234\320\234\320\234\xE2\x80\xA6\""},
+    {"Masks and Mirrors: an evening for everybody who stays!!!", 1,
+     "\"title\":\"Masks and Mirrors: an evening for everybody who\xE2\x80\xA6\""},
+    {"Masks and Mirrors: an evening for everybody who stays!!", 1,
+     "\"title\":\"Masks and Mirrors: an evening for everybody who stays!!\""}};
+
+static void t_a_name_that_fills_its_field_ends_after_a_word(ctest_t *test) {
+    for (size_t index = 0; index < sizeof mine_long_names / sizeof mine_long_names[0]; index++) {
+        const mine_named *row = &mine_long_names[index];
+        vb_event_spec event = {VB_LOUNGE, "2026-12-04", 23, 0, 240, row->name, NULL, row->status};
+        CHECK(test, mine_only(&event) && mine_collect(VB_SAM));
+        CHECK_EQ_STR(test, strstr(mine_written(), row->shown) != NULL ? "" : mine_json, "");
+    }
+}
+
+static void t_the_name_of_an_overlapping_night_is_shortened_too(ctest_t *test) {
+    vb_event_spec lounge = {VB_LOUNGE, "2026-12-04", 23, 0, 240, mine_long_names[0].name, NULL, 1};
+    vb_row_spec barman = {VB_FRI, VB_BARMAN, 1, 0, VB_SAM};
+    vb_row_spec door = {VB_LOUNGE, VB_DOOR, 1, STAFF_ROW_ADDED, VB_SAM};
+    CHECK(test, vb_scene() && view_shifts_vb_event(&lounge) && vb_row(&barman) && vb_row(&door) && vb_publish());
+    CHECK(test, mine_collect(VB_SAM));
+    CHECK(test, strstr(mine_written(), "Overlaps Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6, from 23:00.") != NULL);
+}
+
 static bool mine_column_is_safe(const char *name) {
     return strstr(name, "pay") == NULL && strstr(name, "note") == NULL && strstr(name, "money") == NULL;
 }
@@ -260,6 +306,8 @@ static void t_a_full_book_is_collected_and_measured(ctest_t *test) {
 
 CTEST_SUITE("view_shifts_mine_rows", {"the_text_of_my_shifts_is_unchanged", t_the_text_of_my_shifts_is_unchanged},
             {"the_text_of_a_full_book_is_unchanged", t_the_text_of_a_full_book_is_unchanged},
+            {"a_name_that_fills_its_field_ends_after_a_word", t_a_name_that_fills_its_field_ends_after_a_word},
+            {"the_name_of_an_overlapping_night_is_shortened_too", t_the_name_of_an_overlapping_night_is_shortened_too},
             {"my_shifts_gives_named_columns", t_my_shifts_gives_named_columns},
             {"a_shift_of_this_evening_is_tonight", t_a_shift_of_this_evening_is_tonight},
             {"a_shift_has_the_day_of_its_night_until_it_ends", t_a_shift_has_the_day_of_its_night_until_it_ends},

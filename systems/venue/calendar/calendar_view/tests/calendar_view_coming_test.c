@@ -154,9 +154,30 @@ static void t_names_cut_at_blank_without_comma_or_broken_utf8(ctest_t *test) {
     coming_check_name(test, short_55, 55, short_55);
     coming_check_name(test, full_56, 56, "Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6");
     coming_check_name(test, comma_56, 56, "Slow Music and Long Letters: an evening for every\xE2\x80\xA6");
-    coming_check_name(test, no_blank, 56, "\xE2\x80\xA6");
+    coming_check_name(test, no_blank, 56, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xE2\x80\xA6");
     coming_check_name(test, cut_utf8, 56, "Masks and Mirrors: an evening for everybody who\xE2\x80\xA6");
     coming_check_name(test, bad_mid, 56, "(cannot be shown)");
+}
+
+static void t_a_name_cut_between_two_letters_gets_the_sign_too(ctest_t *test) {
+    static const char cyrillic[] =
+        "\320\222\320\265\321\207\320\265\321\200 \320\275\320\260 \320\261\320\260\320\262\320\275\320\260\321\202\320\260 \320\274\321\203\320\267\320"
+        "\270\320\272\320\260 \320\270 \320\264\321\212\320\273\320\263";
+    static const char wanted[] =
+        "\320\222\320\265\321\207\320\265\321\200 \320\275\320\260 \320\261\320\260\320\262\320\275\320\260\321\202\320\260 \320\274\321\203\320\267\320"
+        "\270\320\272\320\260 \320\270\xE2\x80\xA6";
+    static const char one_word[] =
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217"
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217";
+    static const char one_word_cut[] =
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217"
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\xE2\x80\xA6";
+    static const char short_of_it[] =
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217"
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217";
+    coming_check_name(test, cyrillic, sizeof cyrillic - 1u, wanted);
+    coming_check_name(test, one_word, sizeof one_word - 1u, one_word_cut);
+    coming_check_name(test, short_of_it, sizeof short_of_it - 1u, short_of_it);
 }
 
 static void coming_check_short(ctest_t *test, const char *raw, const char *wanted) {
@@ -196,6 +217,7 @@ static void t_night_page_and_coming_share_cut_name(ctest_t *test) {
 }
 
 CTEST_SUITE("calendar_view_coming",
+            {"a_name_cut_between_two_letters_gets_the_sign_too", t_a_name_cut_between_two_letters_gets_the_sign_too},
             {"groups_start_once_each_and_day_short_never_says_tomorrow",
              t_groups_start_once_each_and_day_short_never_says_tomorrow},
             {"a_page_in_the_middle_of_a_group_names_its_group_again",
