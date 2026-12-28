@@ -61,8 +61,24 @@ static void a_missing_timeout_is_named(ctest_t *test) {
     CHECK(test, launchpart_passes("no_timeout"));
 }
 
-static void three_runs_are_refused(ctest_t *test) {
-    CHECK(test, launchpart_passes("three_runs"));
+static void five_runs_are_refused(ctest_t *test) {
+    CHECK(test, launchpart_passes("five_runs"));
+}
+
+static void three_and_four_runs_need_disk(ctest_t *test) {
+    CHECK(test, launchpart_passes("four_runs_disk"));
+}
+
+static void four_runs_need_a_large_machine(ctest_t *test) {
+    CHECK(test, launchpart_passes("four_runs_memory"));
+}
+
+static void little_memory_starts_as_many_as_fit(ctest_t *test) {
+    CHECK(test, launchpart_passes("fewer_runs"));
+}
+
+static void four_places_are_four_ways_out(ctest_t *test) {
+    CHECK(test, launchpart_passes("four_places"));
 }
 
 static void two_runs_need_disk(ctest_t *test) {
@@ -105,7 +121,11 @@ CTEST_SUITE("launch_settings",
             {"a_missing_factory_disk_is_named", a_missing_factory_disk_is_named},
             {"missing_settings_are_named", missing_settings_are_named},
             {"a_missing_timeout_is_named", a_missing_timeout_is_named},
-            {"three_runs_are_refused", three_runs_are_refused},
+            {"five_runs_are_refused", five_runs_are_refused},
+            {"three_and_four_runs_need_disk", three_and_four_runs_need_disk},
+            {"four_runs_need_a_large_machine", four_runs_need_a_large_machine},
+            {"little_memory_starts_as_many_as_fit", little_memory_starts_as_many_as_fit},
+            {"four_places_are_four_ways_out", four_places_are_four_ways_out},
             {"two_runs_need_disk", two_runs_need_disk},
             {"two_runs_need_a_large_machine", two_runs_need_a_large_machine},
             {"two_runs_need_a_known_memory", two_runs_need_a_known_memory},

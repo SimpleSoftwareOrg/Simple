@@ -54,8 +54,7 @@ static const char mark_dots[] = "..";
 static const char mark_way_out[] = "/run/factory/out";
 static const char mark_hosts[] = "/etc/hosts";
 static const char mark_hosts_file[] = "/hosts";
-static const char mark_first_box[] = "/1/box";
-static const char mark_second_box[] = "/2/box";
+static const char *const mark_boxes[CONTAINER_LAST_PLACE] = {"/1/box", "/2/box", "/3/box", "/4/box"};
 
 const char *const container_guards[CONTAINER_GUARDS] = {guard_user,      guard_caps,  guard_privileges, guard_read_only,
                                                         guard_tmpfs,     guard_network, guard_home};
@@ -341,7 +340,7 @@ static bool hosts_beside(const policy_seen *seen) {
 
 static bool in_its_place(const policy_seen *seen) {
     if (used_for(seen, CONTAINER_LOGIN) == 0u) return true;
-    return ends(seen->way_out, seen->place == CONTAINER_FIRST_PLACE ? mark_first_box : mark_second_box) && hosts_beside(seen);
+    return ends(seen->way_out, mark_boxes[seen->place - CONTAINER_FIRST_PLACE]) && hosts_beside(seen);
 }
 
 static container_verdict closing(const policy_seen *seen) {
@@ -379,7 +378,7 @@ bool container_place_login(const char *target) {
 }
 
 container_verdict container_policy_check(const char *bytes, size_t len, uint64_t run_id, uint8_t place) {
-    if (place != CONTAINER_FIRST_PLACE && place != CONTAINER_SECOND_PLACE) return CONTAINER_POLICY_PLACE;
+    if (place < CONTAINER_FIRST_PLACE || place > CONTAINER_LAST_PLACE) return CONTAINER_POLICY_PLACE;
     return judged((policy_scan){bytes, len, 0u}, (policy_seen){.run_id = run_id, .place = place});
 }
 

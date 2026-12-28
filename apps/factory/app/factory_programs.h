@@ -37,7 +37,9 @@ enum {
     FACTORY_PROGRAM_SAID = FACTORY_PROGRAM_PULL + 1,
     FACTORY_PROGRAM_DISK = FACTORY_PROGRAM_SAID + 1,
     FACTORY_PROGRAM_SECOND = FACTORY_PROGRAM_DISK + 1,
-    FACTORY_PROGRAMS = FACTORY_PROGRAM_SECOND + 1
+    FACTORY_PROGRAM_THIRD = FACTORY_PROGRAM_SECOND + 1,
+    FACTORY_PROGRAM_FOURTH = FACTORY_PROGRAM_THIRD + 1,
+    FACTORY_PROGRAMS = FACTORY_PROGRAM_FOURTH + 1
 };
 
 enum {
@@ -45,7 +47,7 @@ enum {
     FACTORY_PROGRAMS_MOST = FACTORY_PROGRAMS + FACTORY_PROJECTS_MORE * PROJECT_ROWS_OWN
 };
 
-enum { FACTORY_LIVE_RUNS = 2, FACTORY_PROGRAMS_OF_A_RUN = 2, FACTORY_PULL_LOOKS = 1, FACTORY_ISSUE_LOOKS = 1,
+enum { FACTORY_LIVE_RUNS = 4, FACTORY_PROGRAMS_OF_A_RUN = 2, FACTORY_PULL_LOOKS = 1, FACTORY_ISSUE_LOOKS = 1,
        FACTORY_DISK_LOOKS = 1 };
 
 enum {
@@ -59,6 +61,11 @@ _Static_assert(FACTORY_STEPS_AT_ONCE <= RUN_KEEP_ACTIVE_MAX, "every step the fac
 _Static_assert(FACTORY_RUN_LIMIT > RUN_KEEP_ACTIVE_MAX, "the driver has a child slot for a stop helper");
 _Static_assert(FACTORY_RUN_LIMIT <= PROCD_RUNS_MAX, "the driver can hold every run the factory keeps");
 _Static_assert(FACTORY_PROGRAMS_MOST <= PROCD_PROGRAMS_MAX, "the driver holds every row of five projects");
+
+_Static_assert(FACTORY_LIVE_RUNS == RUN_RUNS_MAX, "as many runs as the setting may ask for");
+_Static_assert(FACTORY_LIVE_RUNS == RUN_PLACE_LAST && FACTORY_LIVE_RUNS == CONTAINER_LAST_PLACE, "a place for every run");
+_Static_assert(FACTORY_PROGRAM_FOURTH - FACTORY_PROGRAM_SECOND + 1 == CONTAINER_BESIDE, "a row for every place but the first");
+_Static_assert(CONTAINER_BESIDE == CONTAINER_LAST_PLACE - CONTAINER_FIRST_PLACE, "every place but the first is beside it");
 
 typedef struct factory_project_rows {
     container_list boxes[FACTORY_LIVE_RUNS];
@@ -91,14 +98,14 @@ typedef struct factory_programs {
     procd_program rows[FACTORY_PROGRAMS_MOST];
     uint32_t row_count;
     uint32_t reserved;
-    procd_template second_templates[PROCD_TEMPLATES_MAX];
-    container_list second;
+    procd_template beside_templates[CONTAINER_BESIDE][PROCD_TEMPLATES_MAX];
+    container_list beside[CONTAINER_BESIDE];
     factory_project_rows more[FACTORY_PROJECTS_MORE];
 } factory_programs;
 
 typedef struct factory_project_spec {
     container_spec container;
-    container_spec second;
+    container_spec beside[CONTAINER_BESIDE];
     clone_rows_spec clone;
     brief_rows_spec brief;
     list_rows_spec issues;
@@ -110,7 +117,7 @@ typedef struct factory_project_spec {
 
 typedef struct factory_programs_spec {
     container_spec container;
-    container_spec second;
+    container_spec beside[CONTAINER_BESIDE];
     clone_rows_spec clone;
     brief_rows_spec brief;
     list_rows_spec issues;

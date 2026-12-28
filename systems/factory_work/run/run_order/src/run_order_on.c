@@ -13,7 +13,7 @@ _Static_assert(LISTING_TITLE_MAX <= RUN_PUBLISH_TITLE_MAX, "a listed title fits 
 
 static bool send_place(ev_out *out, const run_order_choice *choice) {
     run_place_set place = {.run_id = choice->run_id, .place = choice->place};
-    return choice->place != RUN_PLACE_SECOND || run_order_emit_place(out, &place);
+    return choice->place <= RUN_PLACE_FIRST || run_order_emit_place(out, &place);
 }
 
 static bool send_project(ev_out *out, const run_project_asked *named, const run_order_choice *choice) {
