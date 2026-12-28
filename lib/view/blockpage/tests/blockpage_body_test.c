@@ -170,7 +170,7 @@ static void t_a_body_that_is_not_sound_leaves_the_page(ctest_t *test) {
     blockpage_kit *kit = body_page();
     CHECK(test, !blockpage_kit_finish(kit, "no parts", "{}", false));
     CHECK(test, blockpage_kit_close(kit) && kit->end.verdict == BLOCKPAGE_FITS);
-    body_sentence(test, kit, "This could not be shown just now.");
+    body_sentence(test, kit, "This could not be shown just now. Load the page again.");
 }
 
 static void t_a_page_has_blocks_or_a_body_never_both(ctest_t *test) {

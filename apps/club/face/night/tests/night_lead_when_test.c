@@ -160,7 +160,7 @@ static void t_a_failed_read_of_the_coming_nights_keeps_the_short_sentence(ctest_
     night_kit_event_spec next = {2, "2027-01-22 21:30:00", "2027-01-23 03:00:00", "Paper Lanterns", 1, 0, {0}};
     CHECK(test, when_seed_single(&next, "2027-01-16", "2027-01-16 19:20:00", false));
     const char *json = when_run(NIGHT_FAILED, "2027-01-16 19:20:00", true);
-    CHECK(test, night_kit_json_has(json, "Whether an earlier event is still running could not be read just now."));
+    CHECK(test, night_kit_json_has(json, "Whether an earlier event is still running could not be read just now. Load the page again."));
     CHECK(test, night_kit_json_has(json, "Next: Paper Lanterns, Fri 22 Jan."));
     CHECK(test, !night_kit_json_has(json, "\"title\":\"Paper Lanterns\""));
 }

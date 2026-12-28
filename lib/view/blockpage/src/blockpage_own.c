@@ -127,11 +127,12 @@ static void own_said(blockpage_work *work) {
     }
 }
 
-static void own_lost(blockpage_work *work, uint64_t count, const char *one, const char *many) {
+static void own_lost(blockpage_work *work, uint64_t count, const char *name) {
     if (count == 0) return;
-    core_buf_put_str(&work->words, core_str_from_cstr(core_buf_len(&work->words) == 0 ? "Left out here: " : ", "));
-    core_buf_put_u64(&work->words, count);
-    core_buf_put_str(&work->words, core_str_from_cstr(count == 1 ? one : many));
+    core_buf_put_str(&work->words, core_str_from_cstr(core_buf_len(&work->words) == 0
+                                                          ? "This page is too full to show everything. Left out: "
+                                                          : ", "));
+    core_buf_put_str(&work->words, core_str_from_cstr(name));
 }
 
 static void own_quiet(blockpage_work *work) {
@@ -140,10 +141,10 @@ static void own_quiet(blockpage_work *work) {
     own_nothing(work);
     own_said(work);
     own_sentence(work);
-    own_lost(work, work->entries_lost, " entry of the menu", " entries of the menu");
-    own_lost(work, work->notes_lost, " note", " notes");
-    own_lost(work, work->buttons_lost, " button", " buttons");
-    own_lost(work, work->build->ways_lost, " way to another page", " ways to other pages");
+    own_lost(work, work->entries_lost, "entries of the menu");
+    own_lost(work, work->notes_lost, "notes");
+    own_lost(work, work->buttons_lost, "buttons");
+    own_lost(work, work->build->ways_lost, "ways to other pages");
     if (core_buf_len(&work->words) > 0) core_buf_put_char(&work->words, '.');
     own_sentence(work);
     core_buf_put_char(&work->data, ']');

@@ -48,7 +48,7 @@ void blockpage_rest_sentence(core_buf_t *out, const screenframe_source *rows, ui
     if (known) core_buf_put_u64(out, left);
     core_buf_put_str(out, core_str_from_cstr(known ? " more " : "There are more "));
     core_buf_put_str(out, known && left == 1 ? rows->one : rows->many);
-    core_buf_put_str(out, core_str_from_cstr(". Ask Claude for the whole list."));
+    core_buf_put_str(out, core_str_from_cstr(". Ask an owner of the club."));
 }
 
 static void blockpage_rest_put_field(core_buf_t *out, const char *key, core_str_t value) {

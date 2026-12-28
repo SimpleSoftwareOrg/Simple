@@ -67,7 +67,7 @@ static void t_the_pages_of_an_owner_have_one_more_entry_when_wide(ctest_t *test)
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STRANGERS), "ae05810b09d9fcdf ae05810b09d9fcdf");
+    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STRANGERS), "b478fa38981464fc b478fa38981464fc");
     CHECK(test, page_kit_says("not known here") && !page_kit_says("_page__") && !page_kit_says("My shifts"));
 }
 

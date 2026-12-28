@@ -123,7 +123,7 @@ static void t_only_sound_entries_are_listed_and_their_words_are_clean(ctest_t *t
     CHECK(test, blockpage_kit_part(kit, "_pages") == NULL);
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_go__0", "label"), pages_str("My shifts [here](/bar)")));
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "There is nothing on this page yet.");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/1/text"), "Left out here: 2 entries of the menu.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/1/text"), "This page is too full to show everything. Left out: entries of the menu.");
 }
 
 static void t_fifteen_pages_are_listed_and_the_sixteenth_is_told(ctest_t *test) {
@@ -132,7 +132,7 @@ static void t_fifteen_pages_are_listed_and_the_sixteenth_is_told(ctest_t *test) 
     kit->page.entry_count = 16;
     CHECK(test, blockpage_kit_write(kit));
     CHECK(test, blockpage_kit_part(kit, "_page__10") != NULL && blockpage_kit_part(kit, "_page__11") == NULL);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 entry of the menu.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: entries of the menu.");
 }
 
 CTEST_SUITE("blockpage_pages",

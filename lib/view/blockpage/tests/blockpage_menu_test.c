@@ -88,7 +88,7 @@ static void t_a_sixteenth_entry_is_left_out_with_a_word(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, menu_label(kit, "_go__14"), "Nights");
     CHECK_EQ_STR(test, menu_label(kit, "_go__15"), "All pages");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 entry of the menu.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: entries of the menu.");
 }
 
 static const char *menu_lit(const char *route, const char *back, uint32_t wide) {
@@ -138,7 +138,8 @@ static void t_an_entry_that_is_not_sound_is_left_out(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_menu"), "_go__0 _go__1 _go__2");
     CHECK_EQ_STR(test, menu_label(kit, "_go__0"), "Nights and days");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/badge__1"), "7");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 2 entries of the menu, 1 way to another page.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"),
+                 "This page is too full to show everything. Left out: entries of the menu, ways to other pages.");
 }
 
 static void t_one_entry_makes_no_menu(ctest_t *test) {
@@ -204,7 +205,7 @@ static void t_a_page_without_ways_has_one_line_at_its_head(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_head"), "_title _again_row");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/as_of"), "As of 23:40");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/again"), "As of 23:40. Read again");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/again"), "As of 23:40. Load the page again");
     CHECK(test, blockpage_kit_shows(kit, "\"event\":{\"name\":\"_again\""));
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_again__t", "variant"), menu_str("caption")));
     CHECK(test, core_str_eq(blockpage_kit_setting(kit, "_again__t", "juiTone"), menu_str("quiet")));
@@ -245,7 +246,7 @@ static void t_a_way_needs_an_address_and_a_word(ctest_t *test) {
     CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL && blockpage_kit_part(kit, "_ways") == NULL);
     kit->page.later = (blockpage_way){.says = menu_str("Sun 27 Dec")};
     CHECK(test, blockpage_kit_write(kit) && blockpage_kit_part(kit, "_later") == NULL && blockpage_kit_part(kit, "_ways") == NULL);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Left out here: 1 way to another page.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "This page is too full to show everything. Left out: ways to other pages.");
 }
 
 static void menu_check_way_tones(ctest_t *test, const blockpage_kit *kit) {
