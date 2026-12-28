@@ -5,12 +5,15 @@ post, the public events its week held when its text was written, and says what d
 
 - The week is seven local days from the post's start.
 - The mark is taken from a new text only; approval and an unchanged edit keep it.
+- A post can name up to 8 nights outside its week (`week_watch_names`, the book of `post_nights`). A mark takes the named nights first,
+  in 8 places of their own beside the 16 of the week, and the post stays watched until its last named night is over. A new list takes a
+  new mark with the next text, also with the same text.
 - A row is measured from what people read when the post is online, else from the text as written.
 - A new text that is rejected gives up only itself. The text online stays, so its watch and its row stay; a post that is not
   online is watched no longer.
 - An event that is hidden now is never named. An event pushed out of the 64 places is "not watched", never "removed".
 - An event that has begun by both its old and its new time gives nothing.
-- It never holds a post back and never changes one. An approved post keeps its yes.
+- It never holds a post back and never changes one: `shared/post_week` does that.
 - `show` says it in one `week:` line, and what the line says is part of the sheet's hash
   (`week_watch_sheet_sum`): every change, also those behind "and more", in the order of the event ids. So an event that
   changes between `show` and `approve` ends that sheet. Without a line the hash is what it was before.

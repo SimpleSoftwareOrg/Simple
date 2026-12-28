@@ -9,6 +9,9 @@ one bit for each seat. When the event in such a seat changes (start, end, name, 
 
 - An event that came after the approval holds nothing, nor does one that was moved into the week after it, nor one that began before the
   week and still runs. `alerts` lists the first two.
+- Up to 8 nights outside the week can be named (`names`, the book of `post_nights`). A named public night that is not over is agreed like
+  one of the week. `post_week_named_why` gives the first named night that is removed, hidden or without a seat; a named night without a
+  seat makes `post_week_is_followed` false.
 - An event that is over holds nothing.
 - Seats of agreed events are not given to others (`posting_event_book_place`).
 - `post_week_is_followed` is false when an event that may lie in the week has no seat, or a seat without its start. Such a post does not
