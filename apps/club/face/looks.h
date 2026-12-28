@@ -5,6 +5,7 @@
 
 extern const face_look club_look_calendar_upcoming;
 extern const face_look club_look_calendar_night;
+extern const face_look club_look_calendar_line_up_due;
 extern const face_look club_look_shifts_mine;
 extern const face_look club_look_pos_list_categories;
 extern const face_look club_look_pos_list_products;

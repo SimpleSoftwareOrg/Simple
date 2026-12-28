@@ -53,7 +53,7 @@ static const char *const test_three[TEST_BLOCKS] = {
     "\"places\":[{},{},{}],\"notes\":[{},{},{}],\"unread\":[{},{},{}]}]}}",
     "{\"money\":{\"rows\":[{\"total\":[{}],\"parts\":[{},{},{}],\"paid\":[{}],\"tips\":[{},{}],\"notes\":[{},{},{}]}]}}",
     "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}",
-    "{\"month\":{\"rows\":[{\"troubles\":[{},{},{}],\"entries\":[{},{},{}],\"after\":[{\"nights\":[{},{},{}]}]}]}}",
+    "{\"month\":{\"rows\":[{\"need\":[{}],\"troubles\":[{},{},{}],\"entries\":[{},{},{}],\"after\":[{\"nights\":[{},{},{}]}]}]}}",
     "{\"waits\":{\"none\":[],\"rows\":[{\"rows\":[{}]}]}}",
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}"};
 
@@ -234,7 +234,8 @@ static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("coming", 0), "to day_short title_short end_words ");
     CHECK_EQ_STR(test, test_shown("next_nights", 0), "to day_short title_short end_words ");
     CHECK_EQ_STR(test, test_shown("earlier_nights", 0), "to day_short title_short end_words ");
-    CHECK_EQ_STR(test, test_shown("month", 0), "headline today chosen empty_words day text time state to text text text day time to ");
+    CHECK_EQ_STR(test, test_shown("month", 0),
+                 "headline today chosen empty_words day text time state tone to text text text text day time to miss ");
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {
@@ -327,7 +328,8 @@ static void t_hostile_names_of_events_stay_words(ctest_t *test) {
     }
 }
 
-static const face_look *const page_looks[] = {&club_look_calendar_upcoming,   &club_look_calendar_night, &club_look_shifts_mine,
+static const face_look *const page_looks[] = {&club_look_calendar_upcoming,   &club_look_calendar_night,
+                                              &club_look_calendar_line_up_due, &club_look_shifts_mine,
                                               &club_look_pos_list_categories, &club_look_pos_list_products, &club_look_pos_product,
                                               &club_look_pos_check_changes,   &club_look_recipes_get,
                                               &club_look_knowhow_list,        &club_look_knowhow_get,

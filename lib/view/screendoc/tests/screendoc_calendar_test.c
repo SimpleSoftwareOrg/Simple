@@ -13,11 +13,12 @@ static const rows_field calendar_columns[] = {
     {.name = "text", .shape = SHAPE_ENTRY, .key = KEY_TEXT, .kind = ROWS_COLUMN_WORDS},
     {.name = "time", .shape = SHAPE_ENTRY, .key = KEY_TIME, .kind = ROWS_COLUMN_WORDS},
     {.name = "state", .shape = SHAPE_ENTRY, .key = KEY_STATE, .kind = ROWS_COLUMN_WORDS},
+    {.name = "tone", .shape = SHAPE_ENTRY, .key = KEY_TO + 1, .kind = ROWS_COLUMN_WORDS},
     {.name = "to", .shape = SHAPE_ENTRY, .key = KEY_TO, .kind = ROWS_COLUMN_LINK, .rank = 1, .class = 1, .label = "Open"},
 };
 static const rows_list calendar_lists[] = {{.name = "entries", .shape = SHAPE_ENTRY, .parent = SHAPE_OUTER}};
 static const rows_table calendar_table = {
-    .columns = calendar_columns, .lists = calendar_lists, .shape = SHAPE_OUTER, .column_count = 10, .list_count = 1};
+    .columns = calendar_columns, .lists = calendar_lists, .shape = SHAPE_OUTER, .column_count = 11, .list_count = 1};
 
 static const screendoc_read calendar_reads[] = {{.name = "club.month", .table = &calendar_table, .says = "chosen"}};
 static const char *const calendar_links[] = {"staff"};
@@ -50,7 +51,7 @@ static void t_a_calendar_with_entries_passes_and_counts(ctest_t *test) {
     const screendoc_source *source = &doc->sources[0];
     CHECK(test, screendoc_shows_list(source, 0));
     CHECK(test, screendoc_shows_column(source, 1) && screendoc_shows_column(source, 2) && screendoc_shows_column(source, 3));
-    CHECK(test, screendoc_shows_column(source, 5) && screendoc_shows_column(source, 6) && screendoc_shows_column(source, 9));
+    CHECK(test, screendoc_shows_column(source, 5) && screendoc_shows_column(source, 6) && screendoc_shows_column(source, 10));
     screendoc_feed feed = screendoc_kit_feed("{\"month\":{\"rows\":[{\"entries\":[{\"text\":\"Alpha\"},{\"text\":\"Beta\"},{\"text\":\"Gamma\"}]}]}}");
     feed.rows[0] = 1;
     CHECK_EQ_U64(test, screendoc_drawn(doc, &feed), 5);
@@ -111,10 +112,15 @@ static void t_calendar_entry_action_follows_button_go_rules(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(custom_press, "only takes the action \"_go\" with a \"to\" link column."));
 }
 
+static void t_calendar_entry_accepts_tone_path(ctest_t *test) {
+    const char *with_tone = calendar_edit("\"state\":{\"@path\":\"state\"},",
+                                          "\"state\":{\"@path\":\"state\"},\"juiTone\":{\"@path\":\"tone\"},");
+    CHECK_EQ_STR(test, with_tone, "");
+    CHECK(test, screendoc_shows_column(&screendoc_kit_read()->sources[0], 9));
+}
+
 static void t_calendar_refuses_unselected_settings(ctest_t *test) {
     CHECK_EQ_STR(test, calendar_judge(calendar_good_parts), "");
-    CHECK(test, screendoc_kit_holds(calendar_edit("\"state\":{\"@path\":\"state\"},", "\"state\":{\"@path\":\"state\"},\"juiTone\":\"warning\","),
-                                    "is not known here."));
     CHECK(test, screendoc_kit_holds(calendar_edit("\"state\":{\"@path\":\"state\"},", "\"state\":{\"@path\":\"state\"},\"icon\":\"warning\","),
                                     "is not known here."));
     CHECK(test, screendoc_kit_holds(calendar_edit("\"value\":{\"@path\":\"chosen\"},", "\"value\":{\"@path\":\"chosen\"},\"min\":\"2027-01-01\","),
@@ -127,4 +133,5 @@ CTEST_SUITE("screendoc_calendar",
             {"calendar_children_and_entry_placement_are_closed", t_calendar_children_and_entry_placement_are_closed},
             {"calendar_value_and_today_must_be_paths", t_calendar_value_and_today_must_be_paths},
             {"calendar_entry_action_follows_button_go_rules", t_calendar_entry_action_follows_button_go_rules},
+            {"calendar_entry_accepts_tone_path", t_calendar_entry_accepts_tone_path},
             {"calendar_refuses_unselected_settings", t_calendar_refuses_unselected_settings})

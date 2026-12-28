@@ -15,7 +15,7 @@
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
 
-enum { BAR_READS = 11, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_ARTICLE_BYTES = 40 };
+enum { BAR_READS = 12, BAR_PLACE_BYTES = 65488, BAR_ARENA_BYTES = 4096, BAR_ARTICLE_BYTES = 40 };
 
 typedef struct bar_read {
     const face_look *look;
@@ -26,6 +26,7 @@ typedef struct bar_read {
 static char bar_article[BAR_ARTICLE_BYTES];
 static const bar_read bar_reads[BAR_READS] = {{&club_look_calendar_upcoming, "{}", "Velvet Saturday"},
                                               {&club_look_calendar_night, "{\"night\":\"2027-01-17\"}", "Slow Music"},
+                                              {&club_look_calendar_line_up_due, "{}", ""},
                                               {&club_look_shifts_mine, "{}", ""},
                                               {&club_look_pos_list_categories, "{}", "Long drinks"},
                                               {&club_look_pos_list_products, "{\"category\":\"10\"}", "Paper Moon"},

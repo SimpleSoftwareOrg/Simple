@@ -12,6 +12,7 @@ typedef struct states_row {
 static const states_row states_rows[] = {
     {&club_look_calendar_upcoming, {"venue.calendar"}},
     {&club_look_calendar_night, {"venue.calendar", "venue.calendar_content"}},
+    {&club_look_calendar_line_up_due, {"venue.calendar", "venue.calendar_content"}},
     {&club_look_shifts_mine, {"staff.roster", "venue.calendar", "venue.people"}},
     {&club_look_pos_list_categories, {"pos.menu"}},
     {&club_look_pos_list_products, {"pos.menu"}},
