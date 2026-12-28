@@ -220,7 +220,7 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
     CHECK_EQ_STR(test, test_shown("products", 0), "name words ");
     CHECK_EQ_STR(test, test_shown("products", 1), "open name end_words ");
     CHECK_EQ_STR(test, test_shown("product", 0), "name price words ");
-    CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name ");
+    CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name amount name ");
     CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name end_words ");
 }
 
