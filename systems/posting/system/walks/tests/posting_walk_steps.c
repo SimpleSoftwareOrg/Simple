@@ -155,6 +155,9 @@ static uint32_t walk_text_in(const posting_bench_record *record) {
 
 static void walk_judge_pack(uint32_t text) {
     if (text != walk_now()->approved_text) walk_note(WALK_RULE_SHOWN, "a pack shows a text that is not the approved one", "");
+    if (walk_now()->agreed_version != walk_now()->week_version) {
+        walk_note(WALK_RULE_SHOWN, "a person is told to post a text whose week changed after the yes", "");
+    }
     if (walk_now()->is_withdrawn != 0) walk_note(WALK_RULE_WITHDRAW, "a person is told to post a withdrawn post", "");
     if (walk_own_number() != 0) walk_note(WALK_RULE_SECOND_SEND, "a person is told to post while one is online", "");
 }
