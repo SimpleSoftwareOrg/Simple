@@ -73,12 +73,14 @@ static void t_steps_message_and_refused_predicates(ctest_t *test) {
 }
 
 static void t_steps_draft_text_predicates(ctest_t *test) {
-    posting_alert_record record = {.kind = POSTING_ALERT_DRAFT_WAIT};
-    posts_entry entry = {.state = EDITORIAL_POST_DRAFT};
+    static posting_alert_record record;
+    static posts_entry entry;
     static const uint8_t text_kinds[5] = {
         POSTING_ALERT_POST_FAILED, POSTING_ALERT_POST_MISSED, POSTING_ALERT_APPROVAL_LOST,
         POSTING_ALERT_DRAFT_WAIT, POSTING_ALERT_CHANNEL_HALTED};
     static const bool text_want[5] = {true, true, true, true, false};
+    record.kind = POSTING_ALERT_DRAFT_WAIT;
+    entry.state = EDITORIAL_POST_DRAFT;
     CHECK(test, posting_answer_lines_is_waiting_draft(&record, &entry));
     entry.state = EDITORIAL_POST_SCHEDULED_STATE;
     CHECK(test, !posting_answer_lines_is_waiting_draft(&record, &entry));

@@ -194,6 +194,7 @@ static void t_yes_row_approved_again_after_a_lost_plan_lacks_a_time(ctest_t *tes
     t_yes_row_moved_event_ends_with_clause(test);
     CHECK(test, yes_sys_waiting_state(state));
     CHECK_EQ_STR(test, state, "needs_a_new_yes");
+    CHECK(test, approval_kit_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Another invented text\""));
     CHECK(test, approval_kit_approve(test));
     yes_sys_read_page(test, &yes_sys_page_shown);
     CHECK_EQ_STR(test, yes_sys_page_shown.state, "no_time_yet");
