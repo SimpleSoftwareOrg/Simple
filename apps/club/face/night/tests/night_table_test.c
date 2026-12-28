@@ -193,7 +193,7 @@ static void t_tonight_keeps_every_byte(ctest_t *test) {
         "\"ways\":[{\"id\":\"night\",\"to\":\"night:2026-12-04\"}],"
         "\"lead\":[{\"id\":\"lead\",\"open_rows\":[{\"id\":\"open\",\"to\":\"night:2026-12-04\","
         "\"when\":\"Friday 4 December, 22:00 to 06:00\",\"title\":\"Velvet\",\"opens\":\"Opens in 10 h\"}],"
-        "\"plain\":[],\"lines\":[{\"text\":\"You: barman, 22:00 to 06:00.\"}]}]}]";
+        "\"lines\":[{\"text\":\"You: barman, 22:00 to 06:00.\"}]}]}]";
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Velvet", 1, 0, {0}};
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     rows_data cal_data;
