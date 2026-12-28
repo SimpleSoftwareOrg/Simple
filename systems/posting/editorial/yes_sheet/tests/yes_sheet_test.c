@@ -1,0 +1,124 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_view/tests/posting_view_show_kit.h"
+#include "systems/posting/editorial/yes_rows/yes_rows.h"
+#include "systems/posting/editorial/yes_sheet/yes_sheet.h"
+#include "systems/posting/shared/posting_approval/posting_approval.h"
+
+enum { YES_SHEET_TEST_PERSON = 44, YES_SHEET_TEST_ROW_BYTES = 512 };
+
+static const int64_t YES_SHEET_TEST_MOMENT = 1800000000123456LL;
+static posting_view_bench yes_sheet_test_bench;
+
+typedef struct yes_sheet_test_case {
+    int64_t yes_us;
+    uint32_t yes_person;
+    uint8_t state;
+    uint8_t approve_again;
+    uint8_t reserved[2];
+    const char *yes;
+    const char *words;
+    const char *why;
+} yes_sheet_test_case;
+
+static void yes_sheet_test_seed(const yes_sheet_test_case *item) {
+    const bool is_active = item->state == EDITORIAL_POST_APPROVED_STATE || item->state == EDITORIAL_POST_SCHEDULED_STATE;
+    posts_entry *entry;
+    posting_content_post *held;
+    if (!posting_view_show_kit_open(&yes_sheet_test_bench)) return;
+    posting_view_show_kit_seed(is_active ? SHOW_KIT_APPROVED_PLANNED : SHOW_KIT_DRAFT_READY);
+    entry = &posting_view_bench_posts()->entries[0];
+    entry->state = item->state;
+    entry->yes_person = item->yes_person;
+    entry->yes_us = item->yes_us;
+    if (item->approve_again == 0u) return;
+    held = &posting_view_bench_content()->posts[0];
+    held->state = EDITORIAL_POST_STALE_STATE;
+    held->lost_why = POSTING_APPROVAL_SETUP_CHANGED;
+}
+
+static bool yes_sheet_test_collect(const yes_sheet_test_case *item, unsigned char *place, uint32_t *bytes, bool hides_person) {
+    const yes_sheet_ask ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(),
+                               .post_id = posting_view_bench_posts()->entries[0].post_id, .hides_person = hides_person};
+    yes_sheet_test_seed(item);
+    return yes_sheet_collect(&ask, place, YES_SHEET_TEST_ROW_BYTES, bytes);
+}
+
+static bool yes_sheet_test_cell(const unsigned char *place, uint32_t bytes, const char *name, const char *wanted) {
+    rows_data data;
+    rows_place row = {0};
+    char digits[ROWS_DIGITS_BYTES];
+    core_str_t text;
+    if (!rows_data_open(&data, place, bytes, &yes_sheet_table) || !rows_data_next(&data, &row)) return false;
+    text = rows_data_text(&data, row, core_str_from_cstr(name), digits);
+    if (wanted == NULL) return text.ptr == NULL;
+    return core_str_eq(text, core_str_from_cstr(wanted));
+}
+
+static void yes_sheet_test_rows_fill(rows *builder, const void *subject) {
+    yes_rows_put(builder, subject);
+}
+
+static void yes_sheet_test_one_row(ctest_t *test, const yes_sheet_test_case *item) {
+    static unsigned char sheet_place[YES_SHEET_TEST_ROW_BYTES];
+    static unsigned char rows_place[YES_SHEET_TEST_ROW_BYTES];
+    uint32_t sheet_bytes = 0u;
+    uint32_t rows_bytes = 0u;
+    yes_sheet_test_seed(item);
+    const yes_rows_ask rows_ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(),
+                                   .post_id = posting_view_bench_posts()->entries[0].post_id};
+    const rows_reply reply = {.fill = yes_sheet_test_rows_fill, .subject = &rows_ask};
+    const yes_sheet_ask sheet_ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(),
+                                     .post_id = posting_view_bench_posts()->entries[0].post_id};
+    CHECK(test, rows_collect(&reply, rows_place, sizeof rows_place, &rows_bytes));
+    CHECK(test, yes_sheet_collect(&sheet_ask, sheet_place, sizeof sheet_place, &sheet_bytes));
+    CHECK(test, rows_bytes > 0u && sheet_bytes > rows_bytes);
+    CHECK(test, memcmp(rows_place, sheet_place, rows_bytes) == 0);
+    CHECK(test, yes_sheet_test_cell(sheet_place, sheet_bytes, "id", "approval"));
+    CHECK(test, yes_sheet_test_cell(sheet_place, sheet_bytes, "yes", item->yes));
+    CHECK(test, yes_sheet_test_cell(sheet_place, sheet_bytes, "yes_words", item->words));
+    CHECK(test, yes_sheet_test_cell(sheet_place, sheet_bytes, "why", item->why));
+}
+
+static void t_the_row_is_that_of_yes_rows(ctest_t *test) {
+    static const yes_sheet_test_case cases[] = {
+        {.yes_us = YES_SHEET_TEST_MOMENT, .yes_person = YES_SHEET_TEST_PERSON, .state = EDITORIAL_POST_SCHEDULED_STATE,
+         .yes = "counts", .words = "Approved"},
+        {.yes_us = YES_SHEET_TEST_MOMENT, .yes_person = YES_SHEET_TEST_PERSON, .state = EDITORIAL_POST_REJECTED_STATE,
+         .yes = "ended", .words = "That approval no longer counts.", .why = "the post was rejected after it"},
+        {.yes_us = YES_SHEET_TEST_MOMENT, .yes_person = 0u, .state = EDITORIAL_POST_DRAFT, .yes = "none",
+         .words = "Nobody has approved this text yet."}
+    };
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) yes_sheet_test_one_row(test, &cases[index]);
+}
+
+static void t_a_post_that_is_not_there_has_no_row(ctest_t *test) {
+    static unsigned char place[YES_SHEET_TEST_ROW_BYTES];
+    uint32_t bytes = 99u;
+    const uint8_t missing[EDITORIAL_ID_BYTES] = {0xffu, 0xffu, 0xffu, 0xffu, 0xffu, 0xffu, 0xffu, 0xffu,
+                                                 0xffu, 0xffu, 0xffu, 0xffu, 0xffu, 0xffu, 0xffu, 0xffu};
+    CHECK(test, posting_view_show_kit_open(&yes_sheet_test_bench));
+    posting_view_show_kit_seed(SHOW_KIT_DRAFT_READY);
+    const yes_sheet_ask ask = {.posts = posting_view_bench_posts(), .content = posting_view_bench_content(), .post_id = missing};
+    CHECK(test, yes_sheet_collect(&ask, place, sizeof place, &bytes));
+    CHECK_EQ_U64(test, bytes, 0u);
+    CHECK(test, yes_sheet_test_cell(place, bytes, "yes", NULL) == false);
+}
+
+static void t_the_look_only_login_gets_no_number(ctest_t *test) {
+    static unsigned char place[YES_SHEET_TEST_ROW_BYTES];
+    uint32_t bytes = 0u;
+    const yes_sheet_test_case item = {.yes_us = YES_SHEET_TEST_MOMENT, .yes_person = YES_SHEET_TEST_PERSON,
+                                      .state = EDITORIAL_POST_SCHEDULED_STATE};
+    CHECK(test, yes_sheet_test_collect(&item, place, &bytes, true));
+    CHECK(test, yes_sheet_test_cell(place, bytes, "yes", "counts"));
+    CHECK(test, yes_sheet_test_cell(place, bytes, "at", "1800000000123456"));
+    CHECK(test, yes_sheet_test_cell(place, bytes, "person", NULL));
+}
+
+CTEST_SUITE("yes_sheet", {"the_row_is_that_of_yes_rows", t_the_row_is_that_of_yes_rows},
+            {"a_post_that_is_not_there_has_no_row", t_a_post_that_is_not_there_has_no_row},
+            {"the_look_only_login_gets_no_number", t_the_look_only_login_gets_no_number})

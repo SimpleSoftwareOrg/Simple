@@ -53,6 +53,7 @@ c_library(
         "//systems/posting/editorial/posting_pick:posting_pick",
         "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_sheets:posting_sheets",
+        "//systems/posting/editorial/yes_sheet:yes_sheet",
         "//systems/posting/editorial/posting_words:posting_words",
         "//systems/posting/editorial/approval_look:approval_look",
         "//systems/posting/editorial/text_look:text_look",

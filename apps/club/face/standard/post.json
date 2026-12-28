@@ -4,5 +4,5 @@
   "family": "posting",
   "need": ["owner"],
   "most": 12,
-  "sheet": ["order post"]
+  "sheet": ["order post post_approval"]
 }

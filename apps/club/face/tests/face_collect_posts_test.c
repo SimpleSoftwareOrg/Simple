@@ -7,10 +7,11 @@
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "ctest/ctest.h"
 
-enum { POSTS_PLACE_BYTES = 65488, POSTS_ARENA_BYTES = 4096, POSTS_LOOKS = 4, POSTS_STRANGER = 8 };
+enum { POSTS_PLACE_BYTES = 65488, POSTS_ARENA_BYTES = 4096, POSTS_LOOKS = 5, POSTS_STRANGER = 8 };
 
 static const face_look *const posts_looks[POSTS_LOOKS] = {&club_look_posting_not_sent_posts, &club_look_posting_waiting_posts,
-                                                          &club_look_posting_planned_posts, &club_look_posting_one_post};
+                                                          &club_look_posting_planned_posts, &club_look_posting_one_post,
+                                                          &club_look_posting_one_yes};
 static face_day_scratch posts_scratch;
 static _Alignas(16) unsigned char posts_place[POSTS_PLACE_BYTES];
 static _Alignas(16) unsigned char posts_arena[POSTS_ARENA_BYTES];
@@ -32,7 +33,8 @@ static bool posts_collect(face_day_ask ask, const char *arguments) {
 static bool posts_asked(const face_look *look, uint32_t person, bool owner) {
     char arguments[] = "{\"post\":\"00000000000000000000000000000000\"}";
     memcpy(arguments + 9, face_posts_stage_hex(0), 32u);
-    return posts_collect((face_day_ask){.look = look, .person = person, .owner = owner}, look == &club_look_posting_one_post ? arguments : "{}");
+    const bool is_one = look == &club_look_posting_one_post || look == &club_look_posting_one_yes;
+    return posts_collect((face_day_ask){.look = look, .person = person, .owner = owner}, is_one ? arguments : "{}");
 }
 
 static uint32_t posts_rows(const face_look *look, core_str_t *first) {
@@ -49,7 +51,7 @@ static uint32_t posts_rows(const face_look *look, core_str_t *first) {
 }
 
 static void t_the_looks_are_sound_and_quiet(ctest_t *test) {
-    static const uint32_t rows[POSTS_LOOKS] = {1, 2, 1, 1};
+    static const uint32_t rows[POSTS_LOOKS] = {1, 2, 1, 1, 1};
     core_str_t first = {0};
     CHECK(test, face_posts_stage_begin(POSTING_ROLE_READER));
     for (uint32_t index = 0; index < POSTS_LOOKS; index++) {
@@ -116,7 +118,7 @@ static void t_a_missing_state_is_no_empty_list(ctest_t *test) {
     for (uint32_t look = 0; look < POSTS_LOOKS; look++) {
         const char *const *names = NULL;
         const uint32_t count = face_states_of(posts_looks[look], &names);
-        CHECK_EQ_U64(test, count, POSTS_STAGE_STATES);
+        CHECK_EQ_U64(test, count, look == POSTS_LOOKS - 1u ? POSTS_STAGE_STATES : POSTS_STAGE_STATES - 1u);
         for (uint32_t index = 0; index < count; index++) {
             face_posts_stage_without(names[index]);
             CHECK(test, !posts_asked(posts_looks[look], POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0);
