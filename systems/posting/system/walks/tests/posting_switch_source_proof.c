@@ -1,4 +1,5 @@
 #include "posting_switch_source_proof.h"
+#include "posting_switch_source_stories.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -12,7 +13,6 @@
 #include "systems/posting/editorial/switch_source/switch_source.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/system/tests/posting_bench.h"
-#include "systems/posting/system/walks/tests/posting_switch_source_stories.h"
 #include "systems/posting/system/walks/tests/posting_walk_rules.h"
 
 enum {

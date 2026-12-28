@@ -23,7 +23,8 @@ enum {
     SWITCH_WAIT_UNTIL_STEPS = 64,
     SWITCH_WAIT_UNTIL_S = 1800,
     SWITCH_WAIT_LATER_S = 7200,
-    SWITCH_WAIT_MISSED_LIMIT_S = 604800
+    SWITCH_WAIT_MISSED_LIMIT_S = 604800,
+    SWITCH_WAIT_DRIVER_NO_SECRET = 6
 };
 
 typedef struct switch_wait_case {
@@ -137,11 +138,20 @@ static bool switch_source_wait_key(ctest_t *test, bool is_missing) {
     return true;
 }
 
+static bool switch_source_wait_key_back(ctest_t *test) {
+    const chan_sync_channel *channel = &posting_bench_sync(approval_kit_bench())->channels[walk_now()->channel - 1u];
+    if (!switch_source_wait_key(test, false)) return false;
+    CHECK(test, channel->halted != 0u);
+    CHECK_EQ_I64(test, e2e_set_switch(approval_kit_bench(), walk_now()->channel, 1u), EVSTEP_DONE);
+    walk_read_log();
+    return true;
+}
+
 static bool switch_source_wait_apply(ctest_t *test, uint8_t cause, bool is_on) {
     if (cause == POSTING_SWITCH_WAIT_DISABLED) return switch_source_wait_channel(test, is_on ? 0u : 1u);
     if (cause == POSTING_SWITCH_WAIT_QUIET) return is_on ? walk_act(test, '~') : switch_source_wait_quiet_off(test);
     if (cause == POSTING_SWITCH_WAIT_TOO_LONG) return is_on ? walk_act(test, '<') : false;
-    if (cause == POSTING_SWITCH_WAIT_KEY) return switch_source_wait_key(test, is_on);
+    if (cause == POSTING_SWITCH_WAIT_KEY) return is_on ? switch_source_wait_key(test, true) : switch_source_wait_key_back(test);
     return false;
 }
 
@@ -177,7 +187,7 @@ static uint32_t switch_source_wait_leaving_calls(void) {
 }
 
 static void switch_source_wait_answer(ctest_t *test, uint8_t cause) {
-    const e2e_answer_spec no_key = {.status = 0u, .outcome = OUTCALL_OUTCOME_NOT_CONFIGURED, .exchanged = 0u, .body = ""};
+    const e2e_answer_spec no_key = {.status = 0u, .outcome = SWITCH_WAIT_DRIVER_NO_SECRET, .exchanged = 0u, .body = ""};
     const uint64_t go_seq = walk_now()->call.go_seq;
     if (cause != POSTING_SWITCH_WAIT_KEY) {
         (void)walk_answer_call(test, WALK_OK);
