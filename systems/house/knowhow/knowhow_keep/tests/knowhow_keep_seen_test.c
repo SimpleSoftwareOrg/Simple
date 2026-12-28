@@ -39,7 +39,7 @@ static void knowhow_seen_test_must_read(ctest_t *test) {
     rows_place place = {0};
     knowhow_seen_test_seed_must_read();
     read = knowhow_world_read(&link_world, KNOWHOW_WORLD_STAFF, 0, 10);
-    read.to_read = true;
+    read.to_read = KNOWHOW_KEEP_WANT_TO_READ;
     CHECK(test, knowhow_keep_list_collect(&read, link_buf, sizeof link_buf, &bytes));
     CHECK(test, knowhow_world_open_clean(&knowhow_keep_page_table, link_buf, bytes, &data));
     CHECK(test, rows_data_next(&data, &place) && knowhow_world_cell_is(&data, place, "id", "11"));

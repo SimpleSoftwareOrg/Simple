@@ -118,9 +118,9 @@ static void t_with_the_switch_only_the_know_how_changes(ctest_t *test) {
 
 static void t_must_read_says_how_a_person_says_so(ctest_t *test) {
     CHECK(test, off_bar(0) && off_ask("/knowhow", "412", "page01"));
-    CHECK(test, page_kit_says("until you tell Claude that you have read it.") && !page_kit_says("until you have said"));
+    CHECK(test, page_kit_says("until you tell Claude that you have read it.") && !page_kit_says("until you press"));
     CHECK(test, off_bar(OFF_ON) && off_ask("/knowhow", "412", "page01"));
-    CHECK(test, page_kit_says("until you have said that you have read it.") && !page_kit_says("until you tell Claude"));
+    CHECK(test, page_kit_says("until you press \\\"I have read this\\\".") && !page_kit_says("until you tell Claude"));
 }
 
 CTEST_SUITE("clubd_page_press_off",

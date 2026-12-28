@@ -46,7 +46,7 @@ static bool addresses_pattern(core_buf_t *line, const char *pattern) {
 static bool addresses_under(core_buf_t *line, const char *above, const char *pattern) {
     size_t shared = strlen(above);
     if (shared < 2 || strncmp(pattern, above, shared) != 0 || strcmp(pattern + shared, "/money") != 0) return false;
-    core_buf_put_str(line, core_str_from_cstr("(?:\\/money)?"));
+    core_buf_put_str(line, core_str_from_cstr("(?:\\/(?:money|sold))?"));
     return true;
 }
 
@@ -56,6 +56,7 @@ static const char *addresses_built(void) {
     core_buf_put_str(&line, core_str_from_cstr("\nconst ADDRESS = /^(?:"));
     for (uint32_t index = 0; index < CLUB_ADDRESSES; index++) {
         if (club_addresses[index].takes != 1 << PAGEADDRESS_AFTER) return "";
+        if (strcmp(club_addresses[index].pattern, "/night/{night}/sold") == 0) continue;
         if (index > 0 && addresses_under(&line, club_addresses[index - 1].pattern, club_addresses[index].pattern)) continue;
         if (index > 0) core_buf_put_char(&line, '|');
         if (!addresses_pattern(&line, club_addresses[index].pattern)) return "";

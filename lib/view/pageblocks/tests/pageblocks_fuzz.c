@@ -58,6 +58,11 @@ static void blocks_page(blocks_kit *kit, uint8_t first) {
     for (uint32_t index = 0; index < FUZZ_PARTS; index++) {
         if ((pages[page] >> index & 1) == 1) blocks_kit_block(kit, parts[index]);
     }
+    if ((first & 16) != 0 && kit->block_count > 0) {
+        kit->blocks[0].card = true;
+        kit->blocks[0].leads[0] = core_str_from_cstr("item waits");
+        kit->blocks[0].leads[1] = core_str_from_cstr("items wait");
+    }
 }
 
 static const rows_field fuzz_whole_columns[2] = {

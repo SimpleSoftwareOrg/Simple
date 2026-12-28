@@ -198,16 +198,36 @@ static bool bind_given(bind_work *work, uint32_t place) {
     return true;
 }
 
+static bool bind_fixed(pageblocks_bound_source *bound, pageblocks_given *given, const char *fixed, uint16_t *used) {
+    size_t bytes = strlen(fixed);
+    if (bytes > sizeof bound->text - *used) return false;
+    memcpy(bound->text + *used, fixed, bytes);
+    given->from = *used;
+    given->bytes = bytes & UINT16_MAX;
+    *used = (*used + bytes) & UINT16_MAX;
+    return true;
+}
+
+static bool bind_asked(const bind_work *work, const face_argument *argument, const char *parameter, pageblocks_given *given) {
+    const screendoc_parameter *known = bind_known(work, core_str_from_cstr(parameter));
+    if (known == NULL || known->kind != argument->kind) return false;
+    given->parameter = known->name;
+    return pageblocks_setting_fits(work->bound->part, known->name, argument);
+}
+
 static bool bind_given_joined(bind_work *work, uint32_t place) {
     const face_source *source = &work->drawn->sources[place];
     pageblocks_bound_source *bound = &work->bound->sources[place];
+    uint16_t used = 0;
     if (source->given_count > PAGEBLOCKS_GIVEN) return false;
     for (uint32_t index = 0; index < source->given_count; index++) {
-        const face_argument *argument = bind_argument(source->look, core_str_from_cstr(source->given[index].argument));
-        const screendoc_parameter *known = bind_known(work, core_str_from_cstr(source->given[index].parameter));
-        if (argument == NULL || known == NULL || known->kind != argument->kind) return false;
-        if (!pageblocks_setting_fits(work->bound->part, known->name, argument)) return false;
-        bound->given[index] = (pageblocks_given){.name = argument->name, .kind = argument->kind, .parameter = known->name};
+        const face_given *asked = &source->given[index];
+        const face_argument *argument = bind_argument(source->look, core_str_from_cstr(asked->argument));
+        pageblocks_given *given = &bound->given[index];
+        if (argument == NULL) return false;
+        *given = (pageblocks_given){.name = argument->name, .kind = argument->kind};
+        if (asked->fixed != NULL && !bind_fixed(bound, given, asked->fixed, &used)) return false;
+        if (asked->fixed == NULL && !bind_asked(work, argument, asked->parameter, given)) return false;
         bound->given_count++;
     }
     return true;

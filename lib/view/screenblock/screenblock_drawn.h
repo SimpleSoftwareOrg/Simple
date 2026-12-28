@@ -17,9 +17,11 @@ typedef struct screenblock_joining {
     rows_data sources[SCREENBLOCK_SOURCES];
     unsigned char *place;
     rows_start *start;
+    int64_t now_utc;
     uint32_t capacity;
     bool read[SCREENBLOCK_SOURCES];
-    uint8_t reserved;
+    bool cut[SCREENBLOCK_SOURCES];
+    uint8_t reserved[6];
 } screenblock_joining;
 
 typedef struct screenblock_drawn {

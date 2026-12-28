@@ -46,7 +46,7 @@ static const char *page_posts_lacks(const char *const *words, size_t count) {
 }
 
 static void t_an_owner_with_a_role_sees_the_three_lists(ctest_t *test) {
-    static const char *const words[] = {"\"title\":\"Posts\"", "Posts not sent", "Not sent"};
+    static const char *const words[] = {"\"title\":\"Posts\"", "Not sent"};
     CHECK(test, page_posts_open(""));
     CHECK(test, posts_kit_look("/posts", "page01"));
     CHECK_EQ_STR(test, page_posts_lacks(words, sizeof words / sizeof words[0]), "");
@@ -72,12 +72,18 @@ static void t_each_post_has_its_page_and_the_way_back(ctest_t *test) {
     }
 }
 
+static void page_posts_check_none(ctest_t *test, const char *const *words, size_t count) {
+    for (size_t index = 0; index < count; index++) CHECK(test, !page_kit_says(words[index]));
+}
+
 static void t_a_list_of_unsent_posts_without_a_post_is_not_spoken_of(ctest_t *test) {
+    static const char *const silent[] = {"Nothing now"};
     int written = snprintf(page_posts_lines, sizeof page_posts_lines, "PAGE_BLOCKS=on\n%s", keys_kit_lines);
-    CHECK(test, written > 0 && (size_t)written < sizeof page_posts_lines && page_kit_start(page_posts_lines));
-    CHECK(test, page_kit_club() && keys_kit_channel_ready());
-    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Needs a yes") && page_kit_says("No post is planned."));
-    CHECK(test, !page_kit_says("Nothing now"));
+    CHECK(test, written > 0 && (size_t)written < sizeof page_posts_lines);
+    CHECK(test, page_kit_start(page_posts_lines) && page_kit_club() && keys_kit_channel_ready());
+    CHECK(test, posts_kit_look("/posts", "page01"));
+    CHECK(test, page_kit_says("Needs a yes"));
+    page_posts_check_none(test, silent, 1);
 }
 
 static void t_an_unknown_number_is_no_post(ctest_t *test) {
@@ -152,7 +158,7 @@ static bool page_posts_closed(const char *address) {
 static void t_an_owner_without_the_role_reads_nothing(ctest_t *test) {
     CHECK(test, page_posts_open("") && posts_kit_role("0"));
     for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) CHECK(test, page_posts_closed(page_posts_address(index)));
-    CHECK(test, !page_kit_says("Posts not sent") && !page_kit_says("Planned"));
+    CHECK(test, !page_kit_says("Not sent") && !page_kit_says("Planned"));
     CHECK(test, posts_kit_look("/menu", "page01") && page_kit_says("_go./posts"));
 }
 
@@ -181,7 +187,7 @@ static bool page_posts_second_owner(void) {
 }
 
 static void page_posts_check_second_reads(ctest_t *test) {
-    CHECK(test, posts_kit_look("/posts", "page04") && page_kit_says("Posts not sent") && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
+    CHECK(test, posts_kit_look("/posts", "page04") && page_kit_says("Not sent") && page_kit_says(page_posts_link(POSTS_KIT_WAITING)));
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page04") && page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
     CHECK(test, posts_kit_look("/menu", "page04") && page_kit_says("_go./posts"));
 }
@@ -191,7 +197,7 @@ static void t_an_owner_who_was_removed_finds_no_page(ctest_t *test) {
     page_posts_check_second_reads(test);
     CHECK(test, keys_kit_call("caller01", "people", "\"action\":\"remove\",\"person\":4"));
     page_posts_check_closed(test, "page04");
-    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Posts not sent"));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Not sent"));
 }
 
 static void t_who_is_no_owner_any_more_finds_no_page_with_the_role(ctest_t *test) {
@@ -199,7 +205,7 @@ static void t_who_is_no_owner_any_more_finds_no_page_with_the_role(ctest_t *test
     page_posts_check_second_reads(test);
     CHECK(test, page_posts_owners(keys_kit_owner));
     page_posts_check_closed(test, "page04");
-    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Posts not sent"));
+    CHECK(test, posts_kit_look("/posts", "page01") && page_kit_says("Not sent"));
 }
 
 static void t_the_role_taken_between_two_looks_closes_a_post(ctest_t *test) {
@@ -208,6 +214,35 @@ static void t_the_role_taken_between_two_looks_closes_a_post(ctest_t *test) {
     CHECK(test, keys_kit_call("caller01", "posting", "\"action\":\"editors_set\",\"person\":4,\"role\":0"));
     for (uint32_t index = 0; index < PAGE_POSTS_ADDRESSES; index++) CHECK(test, page_posts_shut(page_posts_address(index), "page04"));
     CHECK(test, posts_kit_look_at(POSTS_KIT_WAITING, "page01") && page_kit_says(posts_kit_texts[POSTS_KIT_WAITING]));
+}
+
+static uint32_t page_posts_hits(const char *needle) {
+    uint32_t count = 0;
+    size_t length = strlen(needle);
+    for (const char *place = strstr(page_kit_reply, needle); place != NULL; place = strstr(place + length, needle)) count++;
+    return count;
+}
+
+static void t_a_person_without_the_role_sees_the_sentence_and_no_card(ctest_t *test) {
+    static const char *const absent[] = {"Not sent", "Planned"};
+    CHECK(test, page_posts_open("") && posts_kit_role("0"));
+    CHECK(test, posts_kit_look("/posts", "page01"));
+    CHECK(test, page_kit_says(page_posts_role));
+    CHECK(test, page_kit_says("\"_lead\":[]"));
+    CHECK(test, page_kit_says("\"_boxes\":[]"));
+    CHECK(test, page_kit_says("\"_tone\":\"\""));
+    CHECK(test, page_kit_says("\"_heads\":[]"));
+    page_posts_check_none(test, absent, 2);
+}
+
+static void t_every_post_stands_once(ctest_t *test) {
+    static const char *const titles[3] = {"Quiz night: bring", "Vinyl evening: the", "Open stage: ten"};
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look("/posts", "page01"));
+    for (uint32_t which = POSTS_KIT_WAITING; which <= POSTS_KIT_NOT_SENT; which++) {
+        CHECK_EQ_U64(test, page_posts_hits(page_posts_link(which)), 1);
+        CHECK_EQ_U64(test, page_posts_hits(titles[which]), 1);
+    }
 }
 
 CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_an_owner_with_a_role_sees_the_three_lists},
@@ -221,4 +256,6 @@ CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_
             {"the_role_opens_and_closes_the_page_at_once", t_the_role_opens_and_closes_the_page_at_once},
             {"an_owner_who_was_removed_finds_no_page", t_an_owner_who_was_removed_finds_no_page},
             {"who_is_no_owner_any_more_finds_no_page_with_the_role", t_who_is_no_owner_any_more_finds_no_page_with_the_role},
-            {"the_role_taken_between_two_looks_closes_a_post", t_the_role_taken_between_two_looks_closes_a_post})
+            {"the_role_taken_between_two_looks_closes_a_post", t_the_role_taken_between_two_looks_closes_a_post},
+            {"a_person_without_the_role_sees_the_sentence_and_no_card", t_a_person_without_the_role_sees_the_sentence_and_no_card},
+            {"every_post_stands_once", t_every_post_stands_once})

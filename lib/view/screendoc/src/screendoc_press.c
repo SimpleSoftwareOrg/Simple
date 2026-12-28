@@ -104,20 +104,29 @@ static void press_context(const screendoc_spot *spot, const screendoc_press *pre
     }
 }
 
+static const screendoc_press *press_find_or_refuse(const screendoc_spot *spot, core_str_t name) {
+    const screendoc_press *press = screendoc_press_named(spot->judge->rules, name);
+    if (press != NULL) return press;
+    core_str_t shown = name.ptr == NULL ? core_str_from_cstr("") : name;
+    screendoc_reason reason = {.before = "", .given = shown, .after = " is not an action a button can start.", .close = true};
+    reason.names = screendoc_names_presses(spot->judge->rules);
+    screendoc_refuse(spot->judge, spot->where, &reason);
+    return NULL;
+}
+
+static bool press_allowed_on_part(const screendoc_spot *spot, const screendoc_press *press) {
+    if (!screendoc_is(spot->part->value, "CalendarEntry") || press == &screendoc_moves[0]) return true;
+    screendoc_say(spot->judge, spot->where, "only takes the action \"_go\" with a \"to\" link column.");
+    return false;
+}
+
 void screendoc_press_judge(const screendoc_spot *spot, const json_value_t *given) {
     const json_value_t *event = screendoc_get(given, "event");
     const json_value_t *context = screendoc_get(event, "context");
     if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(press_action, 1))) return;
     if (!screendoc_only(spot->judge, spot->where, event, screendoc_names_text(press_event, 2))) return;
-    core_str_t name = screendoc_text(screendoc_get(event, "name"));
-    const screendoc_press *press = screendoc_press_named(spot->judge->rules, name);
-    if (press == NULL) {
-        if (name.ptr == NULL) name = core_str_from_cstr("");
-        screendoc_reason reason = {.before = "", .given = name, .after = " is not an action a button can start.", .close = true};
-        reason.names = screendoc_names_presses(spot->judge->rules);
-        screendoc_refuse(spot->judge, spot->where, &reason);
-        return;
-    }
+    const screendoc_press *press = press_find_or_refuse(spot, screendoc_text(screendoc_get(event, "name")));
+    if (press == NULL || !press_allowed_on_part(spot, press)) return;
     screendoc_names known = screendoc_names_text(press->takes, (uint32_t)press->take_count + press->may_count);
     if (context != NULL && !screendoc_only(spot->judge, spot->where, context, known)) return;
     press_context(spot, press, context);

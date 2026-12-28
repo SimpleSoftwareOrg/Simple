@@ -16,7 +16,7 @@ picture that is not a picture column; a path of the top inside a row (it would b
 columns of the same names, or are not identities or switches; a part with no place or two; written addresses, telephone numbers and marks
 nobody sees; more than two empty lines in a row or 12 lines in one text; more than the limits in `screendoc.h`.
 
-A Text and an Icon may have a colour by its meaning, `juiTone`, and a Text may be `juiStrong`: both stand written in the screen. A row whose
+A Text and an Icon may have a colour by its meaning, `juiTone`, and a Text may be `juiStrong`, and may have a size, `juiSize` (`title` or `figure`): all stand written in the screen. A row whose
 colour depends on its state is a short list for each state.
 
 - **Marks nobody sees** are those of `json_utf8_hidden`, and signs without a shape of their own: U+2800, private letters, rings around
@@ -42,7 +42,7 @@ colour depends on its state is a short list for each state.
   state by then. `screendoc_rules_sound` is false without it, and for an action that names a screen with it. **That alone does not prove what the
   person saw:** the value is read when the finger lifts. It does so only together with an `id` that changes with the state (see `rows`).
 - **A `_press` button waits from the press on.** A `Button` whose event is `_press` needs `"juiBusyOnPress": true`, written literally in the
-  screen, and no other part or button may carry it. It is checked alongside `juiVerbatim` rather than in the generated `src/screendoc_parts_table.c`.
+  screen, and no other part or button may carry it. It is checked alongside `juiVerbatim` rather than in the generated `kinds/src/screendoc_kinds.c`.
 
 **A button out of use.** `"@checks": [{"condition": {"@path": "waits"}, "message": "..."}]` on a `Button`: one check, its condition is a switch
 column of the row, its message is written. The button keeps its place and its height while it cannot be pressed. This is only what a person sees:
@@ -126,7 +126,7 @@ With `feed == NULL` the counts take no data: no rows, and each `may` list drawn 
 
 ## The table of parts
 
-`src/screendoc_parts_table.c` is written by `tools/screenparts` from the schemas at the renderer's pin. Do not edit it.
+`kinds/src/screendoc_kinds.c` is written by `tools/screenparts` from the schemas at the renderer's pin. Do not edit it.
 
 ## Tests
 

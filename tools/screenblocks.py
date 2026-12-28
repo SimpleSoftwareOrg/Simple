@@ -24,7 +24,7 @@ PAGES = "apps/club/face/standard"
 GONE = "apps/club/face/gone.json"
 LOCK = "apps/club/face/screens.list"
 HELD = "apps/club/face/tests/screens.list.held"
-WORDS = "apps/club/face/screens_blocks_{}.c"
+WORDS = "apps/club/face/screens/screens_blocks_{}.c"
 DRAWN = "apps/club/face/face_blocks_{}.c"
 DRAWN_HEADER = "apps/club/face/face_blocks.h"
 CATALOG = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
@@ -39,12 +39,13 @@ MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
 HEADER = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)*\.h")
 SIGN = re.compile(r"[a-z][a-z0-9_]{0,62}")
-NUMBER_MOST, ROWS_MOST = 65535, 100
+NUMBER_MOST, ROWS_MOST, LEADS_BYTES = 65535, 100, 60
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
+MARKDOWN = re.compile(r"[*_#`\[\]~>|\\]")
 BLOCK_KEYS = {"name": str, "title": str, "says": str, "family": str, "need": list, "pages": list, "needs_place": str,
               "self_titled": bool, "quiet": bool, "settings": list, "sources": list}
 BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "narrow": list, "pressed": list, "icon": str,
-             "card": bool, "beside": bool}
+             "card": bool, "beside": bool, "leads": list}
 PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int, "sheet": list}
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
@@ -135,8 +136,10 @@ def check_source(source, joined, where):
         raise InputError(f"{where}: 'from' holds lists of three words: argument, source, column")
     if any(not isinstance(entry, list) or [type(word) for word in entry] != [str] * 2 for entry in source.get("given", [])):
         raise InputError(f"{where}: 'given' holds lists of two words: argument, name of the value")
-    if source.get("arguments" if joined else "given"):
-        raise InputError(f"{where}: a source of a joined block takes its values by 'given', any other one by 'arguments'")
+    if source.get("given") and not joined:
+        raise InputError(f"{where}: only a source of a joined block takes values by 'given', any other one by 'arguments'")
+    if joined and any(type(value) not in (int, str) or value == "" for value in source.get("arguments", {}).values()):
+        raise InputError(f"{where}: 'arguments' of a joined block are whole numbers or words")
     words_only(source.get("also", []), f"{where}: 'also'")
     if not 1 <= source.get("rows", 1) <= ROWS_MOST:
         raise InputError(f"{where}: 'rows' is a number from 1 to {ROWS_MOST}")
@@ -182,6 +185,21 @@ def check_drawing(block, where):
             raise InputError(f"{where}: join: a 'name', a 'read', and at most {ROWS_MOST} 'rows'")
 
 
+def check_leads(block, where):
+    if "leads" not in block:
+        return
+    if not block.get("card") or block["self_titled"]:
+        raise InputError(f"{where}: 'leads' needs 'card': true and 'self_titled': false")
+    leads = block["leads"]
+    if len(leads) != 2 or not all(isinstance(word, str) for word in leads):
+        raise InputError(f"{where}: 'leads' must be a list of two strings")
+    for word in leads:
+        if not 1 <= len(word.encode("utf-8")) <= LEADS_BYTES:
+            raise InputError(f"{where}: 'leads' entries must be 1 to {LEADS_BYTES} bytes")
+        if any(sign.isdigit() for sign in word) or "." in word or MARKDOWN.search(word):
+            raise InputError(f"{where}: 'leads' entries may not hold a digit, a full stop or a sign of Markdown")
+
+
 def check_block(block, pages):
     where = f"{BLOCKS}/{block['name']}.json"
     for name in ("need", "pages"):
@@ -196,6 +214,7 @@ def check_block(block, pages):
         raise InputError(f"{where}: at most 3 sources and 8 settings")
     if set(block["pages"]) - set(pages):
         raise InputError(f"{where}: a page of 'pages' has no file in {PAGES}")
+    check_leads(block, where)
     check_drawing(block, where)
 
 
@@ -372,6 +391,16 @@ def look_words(block):
     return "".join(f" .{word} = true," for word in ("card", "beside") if block.get(word))
 
 
+def leads_lines(block):
+    if "leads" not in block:
+        return []
+    first, second = literal(block["leads"][0]), literal(block["leads"][1])
+    line = f"     .leads = {{{first}, {second}}},"
+    if len(line) <= LINE_BYTES:
+        return [line]
+    return [f"     .leads = {{{first},", f"               {second}}},"]
+
+
 def row_lines(block, lock, name):
     where = f"{BLOCKS}/{block['name']}.json"
     weight = "{" + ", ".join(f".{key} = {value}" for key, value in zip(MOST, block.get("weight", [0, 0, 0]))) + "}"
@@ -382,6 +411,7 @@ def row_lines(block, lock, name):
             f"     .number = {lock.numbers['block'][block['name']]}, .since = {lock.places['block', block['name']]}, "
             f".reads = {len(block['sources'])}, .self_titled = {str(block['self_titled']).lower()}, "
             f".quiet = {str(block['quiet']).lower()},{look_words(block)}",
+            *leads_lines(block),
             f"     .need = {need_words(block['need'], block.get('any', False), where)},",
             f"     .weight = {weight}, .needs_place = {literal(block['needs_place'])},",
             f"     .pages = {pages}, .page_count = {len(block['pages'])}, .settings = {settings}, "
@@ -421,7 +451,7 @@ def table_lines(blocks, pages, gone):
 
 def words_file(blocks, pages, gone, lock):
     ordered = sorted(blocks.values(), key=lambda block: lock.numbers["block"][block["name"]])
-    lines = ['#include "apps/club/face/screens_blocks.h"', "", "#include <stddef.h>", ""]
+    lines = ['#include "apps/club/face/screens/screens_blocks.h"', "", "#include <stddef.h>", ""]
     if ".area = " in "".join(line for block in ordered for line in row_lines(block, lock, "")):
         lines += ['#include "systems/venue/people/catalog/people_areas.h"', ""]
     for block in ordered:
@@ -521,15 +551,26 @@ def held_lines(start, held):
     return [start] + lines + ["};"]
 
 
+def held_entry(entry):
+    if isinstance(entry, str):
+        return literal(entry)
+    if isinstance(entry, dict):
+        return "{" + ", ".join(f".{key} = {literal(word)}" for key, word in entry.items()) + "}"
+    return "{" + ", ".join(literal(word) for word in entry) + "}"
+
+
 def source_lines(block, name):
     before, rows = [], []
     for source in block["sources"]:
+        if "join" in block:
+            asked = [{"argument": entry[0], "parameter": entry[1]} for entry in source.get("given", [])]
+            source = source | {"given": asked + [{"argument": key, "fixed": str(value)} for key, value in source.get("arguments", {}).items()]}
         parts = [f".name = {literal(source['name'])}", f".look = &club_look_{source['read'].replace('.', '_')}"]
         for key, kind in (("from", "face_from"), ("given", "face_given"), ("also", "char *const")):
             if not source.get(key):
                 continue
             label = f"{name}_{source['name']}_{key}"
-            held = ["{" + ", ".join(literal(word) for word in entry) + "}" if key != "also" else literal(entry) for entry in source[key]]
+            held = [held_entry(entry) for entry in source[key]]
             before += held_lines(f"static const {kind} {label}[] = {{", held)
             parts += [f".{key} = {label}", f".{key}_count = {len(source[key])}"]
         if source.get("only"):

@@ -8,6 +8,8 @@
   "needs_place": "",
   "self_titled": false,
   "quiet": false,
+  "card": true,
+  "leads": ["post waits", "posts wait"],
   "icon": "info",
   "settings": [{"key": "rows", "title": "How many", "counts": "posts", "first": "5", "least": 3, "most": 10, "step": 1}],
   "sources": [{"name": "posts", "read": "posting.waiting_posts", "arguments": {"limit": {"param": "rows"}}, "also": ["id", "warnings/id", "state_bad/id", "state_asks/id", "state_calm/id", "channels/id"]}],

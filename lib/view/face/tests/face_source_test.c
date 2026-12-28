@@ -97,6 +97,12 @@ static void t_an_argument_may_come_from_a_value_by_name(ctest_t *test) {
     CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_ARGUMENT_STRANGE);
     given[0] = (face_given){.argument = "night", .parameter = "Days"};
     CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
+    given[0] = (face_given){.argument = "night", .fixed = "7"};
+    CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOUND);
+    given[0].parameter = "night";
+    CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
+    given[0] = (face_given){.argument = "night", .fixed = ""};
+    CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
     source.given = NULL;
     CHECK_EQ_U64(test, face_sources_check(&source, 1, &source_where), FACE_SOURCE_BROKEN);
 }

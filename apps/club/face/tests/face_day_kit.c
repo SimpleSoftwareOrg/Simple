@@ -10,7 +10,7 @@
 #include "apps/club/face/face_money_words.h"
 #include "apps/club/face/face_posts_words.h"
 #include "apps/club/face/looks.h"
-#include "apps/club/face/screens_blocks.h"
+#include "apps/club/face/screens/screens_blocks.h"
 #include "apps/club/face/tests/face_money_stage.h"
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "lib/fmt/eutime/eutime.h"

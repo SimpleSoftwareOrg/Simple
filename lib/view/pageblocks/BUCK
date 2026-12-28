@@ -26,6 +26,8 @@ c_library(
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
+        "//lib/view/pageblocks/holds:holds",
+        "//lib/view/pageblocks/moment:moment",
         "//lib/view/pagelook:pagelook",
     ],
     exported_deps = [
@@ -104,5 +106,9 @@ c_test(name = "pageblocks_drawn_cut_test", srcs = ["tests/pageblocks_drawn_cut_t
 c_test(name = "pageblocks_drawn_refund_test", srcs = ["tests/pageblocks_drawn_refund_test.c"], deps = [":kit", "//lib/view/screenframe:kit"])
 
 c_test(name = "pageblocks_whole_edge_test", srcs = ["tests/pageblocks_whole_edge_test.c"], deps = [":kit", "//lib/view/screenframe:kit"])
+
+c_test(name = "pageblocks_write_test", srcs = ["tests/pageblocks_write_test.c"], deps = [":kit"])
+
+c_test(name = "pageblocks_calendar_test", srcs = ["tests/pageblocks_calendar_test.c"], deps = [":pageblocks"])
 
 c_fuzz(name = "pageblocks_fuzz", srcs = ["tests/pageblocks_fuzz.c"], deps = [":kit", "//lib/fmt/jutf8:jutf8", "//lib/view/screenframe:kit"])

@@ -68,13 +68,13 @@ static bool posts_not_sent_list_ready(void) {
 }
 
 static void t_a_post_that_was_not_sent_says_why_and_what_to_do(ctest_t *test) {
-    static const char *const says[] = {"Posts not sent", "A person reported that it was not posted", "after all."};
+    static const char *const says[] = {"Not sent", "A person reported that it was not posted", "after all."};
     static const char *const again[] = {"A person reported that it was not posted", "Not sent: "};
     CHECK(test, posts_not_sent_list_ready());
     CHECK(test, face_day_kit_says(says[0]) && face_day_kit_says("Not sent"));
     CHECK(test, face_day_kit_says(face_posts_stage_hex(3)) && !face_day_kit_says(face_posts_stage_hex(4)));
     CHECK(test, posts_shown_one(POSTING_ROLE_EDITOR, face_posts_stage_hex(3)));
-    CHECK_EQ_U64(test, posts_say_of(says, 3), 2);
+    CHECK_EQ_U64(test, posts_say_of(says, 3), 3);
     CHECK(test, face_day_kit_says("Not sent") && face_day_kit_says("Next step, through Claude"));
     CHECK_EQ_U64(test, posts_say_of(again, 2), 1);
 }
@@ -99,9 +99,9 @@ static void t_empty_lists_say_so(ctest_t *test) {
     memset(posting_view_bench_posts(), 0, sizeof(posts_state));
     memset(posting_view_bench_pubs(), 0, sizeof(publications_book));
     CHECK(test, face_day_kit_run(kit));
-    CHECK(test, face_day_kit_says("No post waits.") && face_day_kit_says("No post is planned."));
+    CHECK(test, face_day_kit_says("No post waits.") && face_day_kit_says("Nothing now: Planned."));
     face_day_kit_block(kit, posts_blocks[2]);
-    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Nothing now: Posts not sent."));
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Nothing now: Planned, Not sent."));
 }
 
 static void t_one_post_and_an_unknown_one(ctest_t *test) {

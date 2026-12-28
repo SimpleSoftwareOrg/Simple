@@ -81,12 +81,9 @@ static bool asks_given(const pageblocks *look, uint32_t index_of, json_writer_t 
     for (uint32_t index = 0; index < bound->given_count; index++) {
         const pageblocks_given *given = &bound->given[index];
         core_str_t text = {.ptr = bound->text + given->from, .len = given->bytes};
-        if (given->parameter != NULL) {
-            if (!pageblocks_value_of(look, index_of / SCREENBLOCK_SOURCES, given->parameter, &text)) return false;
-            if (!asks_fits(read, given->name, text)) return false;
-            if (text.len == 0) continue;
-        }
-        asks_put(writer, read, given->name, text);
+        if (given->parameter != NULL && !pageblocks_value_of(look, index_of / SCREENBLOCK_SOURCES, given->parameter, &text)) return false;
+        if (!asks_fits(read, given->name, text)) return false;
+        if (text.len > 0) asks_put(writer, read, given->name, text);
     }
     return true;
 }

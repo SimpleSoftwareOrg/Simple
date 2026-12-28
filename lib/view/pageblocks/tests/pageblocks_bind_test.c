@@ -308,6 +308,19 @@ static void t_a_joined_block_names_values_that_are_there(ctest_t *test) {
     CHECK(test, !bind_joined_given((face_given){.argument = "brand", .parameter = "night"}, 1));
     CHECK(test, !bind_joined_given((face_given){.argument = "brand", .parameter = "nobody"}, 1));
     CHECK(test, !bind_joined_given((face_given){.argument = "nothing", .parameter = "many"}, 1));
+}
+
+static void t_a_joined_block_may_ask_for_a_fixed_value(ctest_t *test) {
+    CHECK(test, bind_joined_given((face_given){.argument = "brand", .fixed = "7"}, 1));
+    CHECK_EQ_U64(test, bind_bound.sources[0].given[0].bytes, 1);
+    CHECK_EQ_U64(test, (unsigned char)bind_bound.sources[0].text[0], '7');
+    CHECK(test, bind_bound.sources[0].given[0].parameter == NULL);
+    CHECK(test, !bind_joined_given((face_given){.argument = "nothing", .fixed = "7"}, 1));
+    CHECK(test, !bind_joined_given((face_given){.argument = "brand", .parameter = "many", .fixed = "7"}, 1));
+    CHECK(test, !bind_joined_given((face_given){.argument = "brand", .fixed = ""}, 1));
+}
+
+static void t_a_block_without_a_join_takes_no_given_value(ctest_t *test) {
     const face_given alone = {.argument = "brand", .parameter = "many"};
     (void)bind_begin(PART_LOANS);
     bind_all.sources[0].given = &alone;
@@ -412,6 +425,8 @@ CTEST_SUITE("pageblocks_bind", {"a_copy_of_each_part_binds", t_a_copy_of_each_pa
             {"a_choice_of_whole_numbers_is_a_number", t_a_choice_of_whole_numbers_is_a_number},
             {"a_choice_is_one_the_argument_takes", t_a_choice_is_one_the_argument_takes},
             {"a_block_has_8_settings_of_different_names_at_most", t_a_block_has_8_settings_of_different_names_at_most},
+            {"a_joined_block_may_ask_for_a_fixed_value", t_a_joined_block_may_ask_for_a_fixed_value},
+            {"a_block_without_a_join_takes_no_given_value", t_a_block_without_a_join_takes_no_given_value},
             {"a_joined_block_names_values_that_are_there", t_a_joined_block_names_values_that_are_there},
             {"a_document_has_4096_bytes_at_most", t_a_document_has_4096_bytes_at_most},
             {"a_document_has_60_parts_at_most", t_a_document_has_60_parts_at_most})

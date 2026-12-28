@@ -89,14 +89,21 @@ static void block_box(blockpage_work *work, bool quiet) {
     if (work->block->card) frame_put(&work->parts, ",'component':'Card','child':'_~__in'},{'id':'_~__in'", work->key);
 }
 
-static void block_children(blockpage_work *work) {
+static void block_title_slot(blockpage_work *work, bool leads) {
     const blockpage_block *block = work->block;
-    block_box(work, block->quiet);
-    frame_put(&work->parts, ",'component':'Column','children':[", work->key);
-    if (blockpage_ruled(work)) frame_put(&work->parts, "'_~__rule',", work->key);
-    if (!block->self_titled || work->denied) {
+    if (leads) frame_put(&work->parts, "'_~__heads',", work->key);
+    else if (!block->self_titled || work->denied) {
         frame_put(&work->parts, block->counts && !work->denied ? "'_~__head'," : "'_~__title',", work->key);
     }
+}
+
+static void block_children(blockpage_work *work, bool leads) {
+    const blockpage_block *block = work->block;
+    if (leads) blockpage_lead_box(work, block->quiet);
+    else block_box(work, block->quiet);
+    frame_put(&work->parts, ",'component':'Column','children':[", work->key);
+    if (blockpage_ruled(work)) frame_put(&work->parts, "'_~__rule',", work->key);
+    block_title_slot(work, leads);
     frame_put(&work->parts, "'_~__state'", work->key);
     if (!work->denied) frame_put(&work->parts, ",'~__root'", work->key);
     frame_put(&work->parts, blockpage_says(block->foot) && !work->denied ? ",'_~__foot']}" : "]}", work->key);
@@ -104,11 +111,12 @@ static void block_children(blockpage_work *work) {
 
 static void block_parts(blockpage_work *work) {
     const blockpage_block *block = work->block;
+    bool leads = !work->denied && blockpage_lead_active(block);
     if (block->quiet) frame_put(&work->parts, ",{'id':'_~','component':'Column','children':{'path':'/~/_seen','componentId':'_~__body'}}", work->key);
-    block_children(work);
+    block_children(work, leads);
     block_rule(work);
     if (!block->self_titled || work->denied) {
-        frame_put(&work->parts, block->counts && !work->denied ? block_count : block_title, work->key);
+        frame_put(&work->parts, block->counts && !work->denied && !leads ? block_count : block_title, work->key);
     }
     frame_put(&work->parts, block_state, work->key);
     if (work->denied) return;
