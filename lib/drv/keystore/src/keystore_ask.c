@@ -12,7 +12,8 @@ static void put(core_buf_t *ask, const char *text) { core_buf_put_str(ask, core_
 
 static char entry_letter(char letter) {
     const char *found = letter == '\0' ? NULL : strchr(NAME_SIGNS, letter);
-    return found == NULL ? letter : ENTRY_SIGNS[found - NAME_SIGNS];
+    if (found == NULL) return letter;
+    return ENTRY_SIGNS[found - NAME_SIGNS];
 }
 
 static void put_entry(core_buf_t *ask, const char *name) {
