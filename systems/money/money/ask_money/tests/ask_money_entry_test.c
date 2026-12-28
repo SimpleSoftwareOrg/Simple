@@ -209,6 +209,55 @@ static void t_a_wrong_day_line_or_sum_is_said(ctest_t *test) {
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
 }
 
+static bool rent_with_a_rate(void) {
+    return lines() && done(RATE, "\"line\":\"Rent\",\"from\":\"2026-11-01\",\"amount\":900,\"vat\":0", 2);
+}
+
+static void t_a_month_speaks_of_the_month(ctest_t *test) {
+    CHECK(test, rent_with_a_rate());
+    CHECK(test, looks("\"line\":\"Rent\",\"month\":\"2026-11\",\"amount\":950,\"vat\":0",
+                      " The costs of the month change by +50.00 EUR without VAT."));
+    CHECK(test, looks("\"line\":\"Rent\",\"month\":\"2026-11\",\"part\":1,\"amount\":60,\"vat\":0",
+                      "\nPart 0 of this line is then not known for this month. Is that all for this line? "
+                      "Then enter 0 for the others."));
+}
+
+static void t_an_unknown_month_is_said(ctest_t *test) {
+    CHECK(test, rent_with_a_rate());
+    CHECK(test, done(COST, "\"line\":\"Rent\",\"month\":\"2026-11\",\"part\":1,\"amount\":60,\"vat\":0", 4));
+    CHECK(test, looks("\"line\":\"Rent\",\"month\":\"2026-11\",\"amount\":950,\"vat\":0",
+                      " The costs of the month were not known for this line."));
+    CHECK(test, done(COST, "\"line\":\"Rent\",\"month\":\"2026-11\",\"amount\":950,\"vat\":0", 5));
+    CHECK(test, looks("\"line\":\"Rent\",\"month\":\"2026-11\",\"take_back\":true",
+                      " The costs of the month are then not known."));
+}
+
+static bool investments(void) {
+    return lines() && done(ADD, "\"name\":\"Stage\",\"how\":\"per_night\",\"result\":\"investment\"", 3) &&
+           done(ADD, "\"name\":\"Roof\",\"how\":\"per_month\",\"result\":\"investment\"", 4);
+}
+
+static const char night_left[] = " This is an investment: it does not change what is left of the night.";
+static const char month_left[] = " This is an investment: it does not change what is left of the month.";
+
+static void t_an_investment_changes_nothing_left(ctest_t *test) {
+    CHECK(test, investments());
+    CHECK(test, looks("\"line\":\"Stage\",\"date\":\"2026-11-06\",\"amount\":500,\"vat\":0", night_left));
+    CHECK(test, strstr(said, "The costs of") == NULL);
+    CHECK(test, looks("\"line\":\"Roof\",\"month\":\"2026-11\",\"amount\":500,\"vat\":0", month_left));
+    CHECK(test, strstr(said, "The costs of") == NULL);
+}
+
+static void t_an_investment_moved_or_taken_back(ctest_t *test) {
+    CHECK(test, investments());
+    CHECK(test, done(COST, "\"line\":\"Stage\",\"date\":\"2026-11-06\",\"amount\":500,\"vat\":0", 4));
+    CHECK(test, looks("\"line\":\"Stage\",\"date\":\"2026-11-13\",\"amount\":500,\"vat\":0,\"moved_from\":\"2026-11-06\"",
+                      night_left));
+    CHECK(test, strstr(said, "The costs of") == NULL);
+    CHECK(test, looks("\"line\":\"Stage\",\"date\":\"2026-11-06\",\"take_back\":true", night_left));
+    CHECK(test, strstr(said, "The costs of") == NULL);
+}
+
 CTEST_SUITE("ask_money_entry", {"looked_at_then_written", t_an_entry_is_looked_at_then_written},
             {"the_yes_writes_once", t_the_yes_writes_it_once},
             {"two_yeses_one_seen", t_two_yeses_with_one_seen_write_once},
@@ -219,4 +268,7 @@ CTEST_SUITE("ask_money_entry", {"looked_at_then_written", t_an_entry_is_looked_a
             {"wrong_event", t_a_wrong_event_is_said},
             {"month_and_part", t_a_month_and_a_further_part},
             {"wrong_arguments", t_wrong_arguments_are_said},
-            {"wrong_day_line_sum", t_a_wrong_day_line_or_sum_is_said})
+            {"wrong_day_line_sum", t_a_wrong_day_line_or_sum_is_said},
+            {"month_words", t_a_month_speaks_of_the_month}, {"unknown_month", t_an_unknown_month_is_said},
+            {"investment_words", t_an_investment_changes_nothing_left},
+            {"investment_moved_or_back", t_an_investment_moved_or_taken_back})

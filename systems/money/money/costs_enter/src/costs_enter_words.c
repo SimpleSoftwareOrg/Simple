@@ -99,17 +99,38 @@ static int64_t counted_cents(const costs_source *source) {
     return source->counted ? source->cents : 0;
 }
 
-static void put_difference(core_buf_t *text, const costs_source *before, const costs_source *after) {
+static const char *span_words(const costs_enter_call *call) {
+    return call->how == MONEY_COSTS_PER_MONTH ? "month" : "night";
+}
+
+static void put_costs_of(const costs_enter_call *call, const char *rest) {
+    costs_words_text(call->work.text, " The costs of the ");
+    costs_words_text(call->work.text, span_words(call));
+    costs_words_text(call->work.text, rest);
+}
+
+static void put_investment(const costs_enter_call *call) {
+    costs_words_text(call->work.text, " This is an investment: it does not change what is left of the ");
+    costs_words_text(call->work.text, span_words(call));
+    costs_words_text(call->work.text, ".");
+}
+
+static void put_difference(const costs_enter_call *call, const costs_source *before, const costs_source *after) {
+    core_buf_t *text = call->work.text;
     int64_t change = counted_cents(after) - counted_cents(before);
+    if (costs_below_result(&call->work.input->book->line[call->line - 1])) {
+        put_investment(call);
+        return;
+    }
     if (after->from == COSTS_FROM_UNKNOWN) {
-        costs_words_text(text, " The costs of the night are then not known.");
+        put_costs_of(call, " are then not known.");
         return;
     }
     if (before->from == COSTS_FROM_UNKNOWN) {
-        costs_words_text(text, " The costs of the night were not known for this line.");
+        put_costs_of(call, " were not known for this line.");
         return;
     }
-    costs_words_text(text, " The costs of the night change by ");
+    put_costs_of(call, " change by ");
     if (change > 0) costs_words_text(text, "+");
     costs_enter_amount(text, change);
     costs_words_text(text, " EUR without VAT.");
@@ -179,7 +200,7 @@ static void put_moved(costs_enter_call *call) {
     costs_words_text(text, "; there it then says: ");
     put_source(text, &then);
     costs_words_text(text, ".");
-    put_difference(text, &was, &then);
+    put_difference(call, &was, &then);
 }
 
 static bool computed(const costs_source *source) {
@@ -191,8 +212,9 @@ static void put_part_note(costs_enter_call *call) {
     if (call->work.back || call->said.part == 0) return;
     first = source_at(call, call->said.day, 0, 0);
     if (!computed(&first)) return;
-    costs_words_text(call->work.text, "\nPart 0 of this line is then not known on this night. Is that all for this line? "
-                                      "Then enter 0 for the others.");
+    costs_words_text(call->work.text, "\nPart 0 of this line is then not known ");
+    costs_words_text(call->work.text, call->how == MONEY_COSTS_PER_MONTH ? "for this month" : "on this night");
+    costs_words_text(call->work.text, ". Is that all for this line? Then enter 0 for the others.");
 }
 
 static void put_quiet_night(costs_enter_call *call) {
@@ -231,7 +253,7 @@ void costs_enter_describe(costs_enter_call *call) {
     before = source_at(call, call->said.day, call->said.part, 0);
     put_stands(text, "\nNow: ", &before);
     after = put_after(call);
-    put_difference(text, &before, &after);
+    put_difference(call, &before, &after);
     put_quiet_night(call);
     if (call->moved) put_moved(call);
     put_part_note(call);
