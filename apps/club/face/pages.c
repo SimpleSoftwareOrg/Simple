@@ -1,8 +1,11 @@
 #include "apps/club/face/pages.h"
 
 #include "apps/club/face/mine/mine.h"
+#include "apps/club/face/month/month.h"
 #include "apps/club/face/night/night.h"
+#include "apps/club/face/reading/reading.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_views/mix_views_sheets.h"
@@ -13,7 +16,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 21, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 23, PAGES_PARAMETERS = 5, PAGES_LINKS = 4, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 const club_area club_areas[CLUB_AREAS] = {
     {.page = "tonight", .icon = "home"},
@@ -39,7 +42,7 @@ static const screendoc_argument pages_group_asks[] = {{.name = "group", .least =
 static const screendoc_argument pages_category_asks[] = {{.name = "category", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 static const screendoc_argument pages_product_asks[] = {{.name = "product", .least = 1, .most = PAGES_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 
-static const screendoc_argument pages_knowhow_asks[] = {{.name = "to_read", .least = 0, .most = 1, .kind = SCREENDOC_ARGUMENT_NUMBER}};
+static const screendoc_argument pages_knowhow_asks[] = {{.name = "to_read", .least = 0, .most = 2, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_article_asks[] = {{.name = "article", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
 static const screendoc_argument pages_posts_asks[] = {{.name = "limit", .least = 1, .most = ROWS_PAGE_ROWS, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_post_asks[] = {{.name = "post", .least = 1, .most = PAGES_LONG_THING_BYTES, .kind = SCREENDOC_ARGUMENT_PICK}};
@@ -63,9 +66,13 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.night", .table = &view_money_sheet_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_bar", .table = &mix_views_bar_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.night_door", .table = &mix_attend_door_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
+    {.name = "money.night_costs", .table = &view_costs_sheet_night_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
+    {.name = "money.night_tips", .table = &view_money_sheet_tips_table, .says = "day_words", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "club.night", .table = &night_table, .says = "day_words"},
     {.name = "club.night_plan", .table = &night_plan_table, .says = "day_words"},
     {.name = "club.shifts", .table = &mine_table, .says = "position"},
+    {.name = "club.month", .table = &month_table, .says = "headline"},
+    {.name = "club.reading", .table = &reading_table, .says = "headline"},
 };
 
 static const screendoc_parameter pages_parameters[PAGES_PARAMETERS] = {

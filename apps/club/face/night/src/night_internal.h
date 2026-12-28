@@ -51,7 +51,9 @@ enum {
     NIGHT_KEY_NAME = 16,
     NIGHT_KEY_PRICE_WORDS = 17,
     NIGHT_KEY_FIRST = 18,
-    NIGHT_KEY_SECOND = 19
+    NIGHT_KEY_SECOND = 19,
+    NIGHT_KEY_WHEN = 20,
+    NIGHT_KEY_OPENS = 21
 };
 
 enum {
@@ -114,6 +116,7 @@ typedef struct night_ctx {
     char cal_night_digits[ROWS_DIGITS_BYTES];
     core_str_t cal_night;
     int64_t now_utc;
+    int64_t lead_now_utc;
     uint64_t cal_rest;
     uint64_t event_first_bits;
     uint64_t shift_first_bits;
@@ -129,7 +132,8 @@ typedef struct night_ctx {
     bool one_night;
     bool cal_has_night;
     bool has_now;
-    uint8_t reserved[2];
+    bool has_lead_now;
+    uint8_t reserved;
 } night_ctx;
 
 typedef struct night_lead_skip {
@@ -143,7 +147,8 @@ typedef struct night_lead_skip {
     bool has_shift;
     bool omit_calm;
     bool omit_next;
-    uint8_t reserved[2];
+    bool omit_said;
+    bool omit_full_calm;
 } night_lead_skip;
 
 typedef struct night_view {
@@ -162,6 +167,8 @@ extern const rows_table night_shift_note_table;
 core_str_t night_read_cell(const night_ctx *ctx, night_slot slot, const char *name,
                            char digits[ROWS_DIGITS_BYTES]);
 bool night_read_parse_i64(core_str_t text, int64_t *out);
+bool night_read_parse_range(core_str_t text, int32_t low, int32_t high, int32_t *out);
+bool night_read_start_utc(const night_ctx *ctx, night_slot slot, int32_t shown_night, int64_t *out);
 bool night_read_shift_meta(const night_ctx *ctx, night_slot slot, night_shift_meta *out);
 bool night_read_takes_place(const night_ctx *ctx, night_slot slot);
 bool night_read_event_is_over(const night_ctx *ctx, night_slot slot);
@@ -177,8 +184,68 @@ bool night_join_shift_other_day(const night_ctx *ctx, const night_shift_meta *sh
 bool night_join_other_seen(const night_ctx *ctx, uint32_t limit_index, core_str_t title);
 bool night_join_probed(const night_ask *ask, const night_target *target, const night_probe *probe);
 
+enum {
+    NIGHT_LEAD_EVENTS_MAX = 8,
+    NIGHT_LEAD_NONE = UINT8_MAX,
+    NIGHT_LEAD_DAY_MINUTES = 1440,
+    NIGHT_LEAD_HOUR_MINUTES = 60,
+    NIGHT_LEAD_TEN = 10,
+    NIGHT_LEAD_END_BYTES = 8,
+    NIGHT_LEAD_DAY_BYTES = 32,
+    NIGHT_LEAD_PRIO_NONE = 0,
+    NIGHT_LEAD_PRIO_EXTRA = 1,
+    NIGHT_LEAD_PRIO_OVER = 2,
+    NIGHT_LEAD_PRIO_BEFORE = 3,
+    NIGHT_LEAD_PRIO_RUNNING = 4
+};
+
+typedef struct night_lead_slot {
+    rows_place place;
+    bool is_running;
+    bool is_over;
+    bool is_off;
+    uint8_t reserved;
+} night_lead_slot;
+
+typedef struct night_lead_state {
+    night_lead_slot slots[NIGHT_LEAD_EVENTS_MAX];
+    rows_data events;
+    rows_place shift_place;
+    rows_place next_place;
+    rows_place cancel_place;
+    core_str_t want_next_name;
+    core_str_t want_next_day;
+    int64_t next_night;
+    uint32_t shown;
+    uint32_t more;
+    uint32_t over;
+    uint32_t lead_index;
+    uint32_t shift_event;
+    uint8_t shift_state;
+    uint8_t shift_prio;
+    bool extra_running;
+    bool shift_cut_off;
+    bool earlier_seen;
+    bool shift_has_row;
+    bool shift_off;
+    bool want_next;
+    bool has_next_row;
+    bool has_cancelled;
+    uint8_t reserved[4];
+} night_lead_state;
+
 struct lead_facts;
+struct lead_shift;
+size_t night_lead_long_day(const night_ctx *ctx, int64_t day, char place[32]);
+core_str_t night_lead_strip_since(core_str_t text);
+bool night_lead_next_day_eq(int64_t day, core_str_t wanted);
 bool night_lead_is_calm_same(core_str_t text);
+bool night_lead_parse_calm(core_str_t text, core_str_t *name_out, core_str_t *day_out);
+bool night_lead_find_calm_next(const night_ctx *ctx, core_str_t *name_out, core_str_t *day_out);
+bool night_lead_match_next(const night_ctx *ctx, const night_lead_state *state, rows_place place, int64_t *night_out);
+size_t night_lead_clock(int64_t minutes, char output[NIGHT_LEAD_END_BYTES]);
+void night_lead_parse_work(core_str_t work, struct lead_shift *shift);
+bool night_lead_run_emit(rows *builder, const night_ctx *ctx, const night_lead_state *state, struct lead_facts *facts);
 bool night_emit_lead_row(rows *builder, const struct lead_facts *facts, core_str_t link, const night_ctx *none_takes_place);
 void night_lead_emit(rows *builder, const night_ctx *ctx, struct lead_facts *facts, night_lead_skip *skip);
 

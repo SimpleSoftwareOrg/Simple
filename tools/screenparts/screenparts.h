@@ -10,6 +10,7 @@
 typedef struct screenparts_input {
     core_str_t basic;
     core_str_t extra;
+    core_str_t form;
     core_str_t selection;
     core_arena_t *arena;
 } screenparts_input;

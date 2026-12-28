@@ -36,7 +36,11 @@ static void t_an_unknown_read_closes(ctest_t *test) {
 }
 
 static bool sold(const char *name) {
-    return strcmp(name, "night_bar") == 0 || strcmp(name, "night_door") == 0;
+    static const char *const closed[] = {"night_bar", "night_door", "night_costs", "night_left", "night_tips"};
+    for (size_t index = 0; index < sizeof closed / sizeof closed[0]; index++) {
+        if (strcmp(name, closed[index]) == 0) return true;
+    }
+    return false;
 }
 
 static void t_only_the_links_have_no_read(ctest_t *test) {
@@ -57,6 +61,9 @@ static void t_every_block_of_today_stays(ctest_t *test) {
 static void t_the_cards_of_what_was_sold_are_closed(ctest_t *test) {
     CHECK(test, !face_viewer_gets("night_bar"));
     CHECK(test, !face_viewer_gets("night_door"));
+    CHECK(test, !face_viewer_gets("night_costs"));
+    CHECK(test, !face_viewer_gets("night_left"));
+    CHECK(test, !face_viewer_gets("night_tips"));
 }
 
 CTEST_SUITE("face_viewer", {"one_read_off_the_list_closes_the_block", t_one_read_off_the_list_closes_the_block},

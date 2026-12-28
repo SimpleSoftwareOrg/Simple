@@ -30,6 +30,7 @@ enum {
     BLOCKPAGE_PAIR_FROM = 1200,
     BLOCKPAGE_ROOM_PAIR = 1040,
     BLOCKPAGE_TITLE_BYTES = 160,
+    BLOCKPAGE_LEADS_BYTES = 60,
     BLOCKPAGE_WORDS_BYTES = 512,
     BLOCKPAGE_ACTION_BYTES = 64,
     BLOCKPAGE_NAME_BYTES = 32,
@@ -57,6 +58,7 @@ typedef struct blockpage_block {
     core_str_t line;
     core_str_t open;
     core_str_t missing;
+    core_str_t leads[2];
     uint64_t plain;
     uint32_t source_count;
     uint32_t ends_here;
@@ -134,7 +136,8 @@ typedef struct blockpage_page {
     bool next_answered;
     bool lists_pages;
     bool pair;
-    uint8_t reserved[5];
+    bool small_title;
+    uint8_t reserved[4];
 } blockpage_page;
 
 typedef struct blockpage_body {

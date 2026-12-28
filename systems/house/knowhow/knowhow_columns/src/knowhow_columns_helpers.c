@@ -18,8 +18,12 @@ enum {
     KNOWHOW_COLUMNS_PERSON_ROOM = 24
 };
 
+int32_t knowhow_columns_day(int64_t now_utc) {
+    return eutime_local_day(now_utc, KNOWHOW_COLUMNS_UTC_OFFSET_S);
+}
+
 int32_t knowhow_columns_today(int64_t time_us) {
-    return eutime_local_day(time_us / KNOWHOW_COLUMNS_MICROS, KNOWHOW_COLUMNS_UTC_OFFSET_S);
+    return knowhow_columns_day(time_us / KNOWHOW_COLUMNS_MICROS);
 }
 
 bool knowhow_columns_stale(int32_t checked_day, int64_t created_us, int32_t today) {

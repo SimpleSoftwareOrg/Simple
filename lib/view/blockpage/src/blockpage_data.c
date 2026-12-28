@@ -146,16 +146,21 @@ static void blockpage_data_count(blockpage_work *work) {
     core_buf_put_char(out, '"');
 }
 
+static void data_title_part(blockpage_work *work, bool leads) {
+    const blockpage_block *block = work->block;
+    if (block->self_titled && !work->denied) return;
+    frame_put(&work->data, ",'_title':", work->key);
+    data_said(work, "### ", data_title(work), block->fresh && !work->denied ? " \u00b7 New" : "");
+    if (block->counts && !work->denied && !leads) blockpage_data_count(work);
+}
+
 static void data_around(blockpage_work *work) {
     const blockpage_block *block = work->block;
-    core_buf_t *out = &work->data;
-    if (!block->self_titled || work->denied) {
-        frame_put(out, ",'_title':", work->key);
-        data_said(work, "### ", data_title(work), block->fresh && !work->denied ? " \u00b7 New" : "");
-        if (block->counts && !work->denied) blockpage_data_count(work);
-    }
+    bool leads = !work->denied && blockpage_lead_active(block);
+    data_title_part(work, leads);
+    if (leads) blockpage_lead_data(work);
     if (!blockpage_says(block->foot) || work->denied) return;
-    frame_put(out, ",'_foot':", work->key);
+    frame_put(&work->data, ",'_foot':", work->key);
     data_said(work, "", block->foot, "");
 }
 

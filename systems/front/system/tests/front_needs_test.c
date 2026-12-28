@@ -131,7 +131,8 @@ static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *te
     static const char *const pinned[] = {
         "calendar.night looks: basic",         "pos.product looks: basic",           "pos.waiting_groups looks: owner", "posting.not_sent_posts looks: owner",
         "posting.waiting_posts looks: owner", "posting.planned_posts looks: owner", "posting.one_post looks: owner",
-        "money.night looks: owner",           "money.night_bar looks: owner",       "money.night_door looks: owner"};
+        "money.night looks: owner",           "money.night_bar looks: owner",       "money.night_door looks: owner",
+        "money.night_costs looks: owner",     "money.night_tips looks: owner"};
     CHECK_EQ_U64(test, FRONT_PAGE_READS, sizeof pinned / sizeof pinned[0]);
     for (size_t index = 0; index < FRONT_PAGE_READS; index++) {
         char text[NEED_TEXT_BYTES];
@@ -153,7 +154,7 @@ static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
                                           "reservations.update notes contacts",    "reservations.book phone contacts",
                                           "reservations.book email contacts",      "reservations.book notes contacts",
                                           "cash.add replaces_entry_id night"};
-    CHECK_EQ_U64(test, front_needs.argument_count, 26);
+    CHECK_EQ_U64(test, front_needs.argument_count, 28);
     for (size_t index = 0; index < front_needs.argument_count && index < 7; index++) {
         char text[NEED_TEXT_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];

@@ -14,6 +14,8 @@ Pure helper that writes the opening words for the "Tonight" page of the club fac
 - `lead_put_name(const lead_facts *facts, char room[LEAD_LINE_BYTES])`
 - `lead_put_first(const lead_facts *facts, char room[LEAD_LINE_BYTES])`
 - `lead_put_second(const lead_facts *facts, char room[LEAD_LINE_BYTES])`
+- `lead_put_when`: the quiet line above the name: `Saturday 16 January, 22:00 to 05:00`, `No event tonight. Next: Friday 22 January, 21:30 to 03:00`, `The event of tonight is over. Next: ...`.
+- `lead_put_opens`: the line below the name: `Opens in 2 h 40 min`, `Open until 05:00`; for the next event `Today`, `Tomorrow` or `In 6 days` (`next.in_days`, days of the calendar, when `has_days`).
 - Each function returns the NUL-terminated text written into `room` (`LEAD_LINE_BYTES = 260`), or `{NULL, 0}` with `room[0] == '\0'` when there is nothing to say or on refusal (`facts == NULL`, `room == NULL`, invalid UTF-8, or non-empty `core_str_t` with `ptr == NULL` in any field of `facts`).
 - Event names written by `lead_put_name` are capped at `LEAD_NAME_BYTES - 1` (199 bytes).
 

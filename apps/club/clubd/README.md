@@ -82,8 +82,8 @@ state at the moment of the look: a look is no event, writes nothing and calls no
 above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is said as "PAGE_BLOCKS is left out" and counts as off.
 
 - **Pages**: `/`, `/nights`, `/night/{night}`, `/shifts`, `/menu`, from the table `apps/club/face/addresses.c`. `plan/clubd_page_plan.c` lays the standard sheet of the
-  page (`apps/club/face/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`. The table `plan_counted`
-  enables heading counts only for `posts_waiting`, `posts_not_sent` and `must_read`; `clubd_plan_posts` clears `counts` when the owner has no posting role.
+  page (`apps/club/face/screens/screens_blocks_1.c`) for this person and gives each block its title, settings, words and key `b<number>`. The table `plan_counted`
+  enables heading counts only for `posts_not_sent` and `must_read` (`posts_waiting` uses `leads`); `clubd_plan_posts` clears `counts` when the owner has no posting role.
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
 - **Desk** (`clubd_page_blocks.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
@@ -263,7 +263,7 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `page_press_ask_sheet_check_test` | the words of each refusal, the day moving between tap and yes, signs that need escapes, 8,192 quote signs, an unknown row |
 | `page_press_ask_sheet_judge_test` | the checks no tap reaches, on sheets made by hand: a sheet not read whole, no approval facts, a text over the limit, an answer or a row that does not fit |
 | `page_press_ask_frame_test` | the text in a field of its own, a hidden sign only in the title, the bot line of a channel worked by hand |
-| `page_posts_count_test` | heading counts only on `posts_waiting`, `posts_not_sent` and `must_read`, empty/cut `5+`, no trace without posting role, two people in turn, refresh in place |
+| `page_posts_count_test` | heading counts only on `posts_not_sent` and `must_read` (`posts_waiting` uses `leads`), empty/cut, no trace without posting role, two people in turn, refresh in place |
 | `page_viewer_test` | the viewer over the whole simulated server: the nights with exactly the named columns and no name, shift, note or closed link; each area; every other page closed; the same bytes for a person beside it; no event, no state and no person from its looks |
 | `page_viewer_all_test` | the viewer on the pages of several blocks, with links and a note set: exactly the named columns on each page and in each block, of the links only `site`, no note, every other page closed, no name, no event and no state from its looks |
 | `outside_test` | `page/outside.txt` has its eight lines; the server says its words for good and bad `PAGE_*` lines, takes each link name with 200 bytes and not with 201, and sends its policy |

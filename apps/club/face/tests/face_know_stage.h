@@ -13,6 +13,9 @@ bool face_know_stage_begin(face_day_stage *stage, invented_words words);
 bool face_know_stage_article(uint32_t article, const char *title, const char *body);
 bool face_know_stage_read(uint32_t article, uint32_t person);
 bool face_know_stage_archive(uint32_t article);
+bool face_know_stage_require_all(uint32_t article);
+bool face_know_stage_set_time(uint32_t article, int64_t changed_us);
+bool face_know_stage_set_plain_empty(uint32_t article);
 void face_know_stage_lose_text(uint32_t article);
 
 #endif

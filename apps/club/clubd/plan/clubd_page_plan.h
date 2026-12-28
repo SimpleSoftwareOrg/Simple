@@ -14,19 +14,20 @@ typedef struct clubd_plan_facts {
     const root_page_link *links;
     size_t link_count;
     core_str_t note;
-    core_str_t lead_title;
     bool viewer;
     bool works_tonight;
-    uint8_t reserved[6];
+    bool costs;
+    uint8_t reserved[5];
 } clubd_plan_facts;
 
-enum { CLUBD_PLAN_OFF_NAMES = 6 };
+enum { CLUBD_PLAN_OFF_NAMES = 7 };
 
 extern const pageblocks_rules clubd_plan_rules;
 extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];
 
 void clubd_plan_off_set(uint64_t off_bits);
 bool clubd_plan_page_off(const char *page);
+bool clubd_plan_costs_off(void);
 bool clubd_plan_bind(unsigned char *bytes, size_t capacity, bool knowhow_pressed);
 core_str_t clubd_plan_name(core_str_t address);
 

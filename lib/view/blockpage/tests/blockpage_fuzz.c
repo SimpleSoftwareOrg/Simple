@@ -39,6 +39,10 @@ static const blockpage_block *fuzz_block(uint8_t drawn) {
     block = (blockpage_block){.key = core_str_from_cstr(keys[place]), .title = core_str_from_cstr("Part"), .line = core_str_from_cstr("A line"),
                              .open = core_str_from_cstr("/"), .card = (drawn & 1) != 0, .beside = (drawn & 2) != 0,
                              .folded = (drawn & 4) != 0, .quiet = (drawn & 8) != 0};
+    if ((drawn & 16) != 0 && block.card) {
+        block.leads[0] = core_str_from_cstr("item waits");
+        block.leads[1] = core_str_from_cstr("items wait");
+    }
     return &block;
 }
 

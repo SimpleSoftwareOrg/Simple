@@ -114,6 +114,16 @@ static bool column_bound(const json_value_t *given) {
     return json_type(given) == JSON_OBJECT && screendoc_get(given, "@path") != NULL;
 }
 
+void screendoc_path_only(const screendoc_spot *spot, const json_value_t *given) {
+    if (!column_bound(given)) {
+        screendoc_say(spot->judge, spot->where, "must be a path to a column, {\"@path\":\"...\"}, never fixed text.");
+        return;
+    }
+    if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(column_binding, 1))) return;
+    screendoc_column column = screendoc_column_named(spot, screendoc_text(screendoc_get(given, "@path")));
+    column_words(spot, &column);
+}
+
 void screendoc_words(const screendoc_spot *spot, const json_value_t *given) {
     if (json_type(given) == JSON_STRING) {
         screendoc_literal(spot->judge, spot->where, screendoc_text(given));

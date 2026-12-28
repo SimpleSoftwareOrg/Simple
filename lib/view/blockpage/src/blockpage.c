@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/view/blockpage/body/blockpage_body.h"
 #include "lib/view/blockpage/src/blockpage_internal.h"
 
 static bool page_surfaces(const blockpage_page *page) {
@@ -66,6 +67,22 @@ bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *bloc
         build->count++;
     }
     return core_arena_reset_to(scratch, mark) && good;
+}
+
+static bool blockpage_body_whole(blockpage_work *work, const blockpage_body *body) {
+    blockpage_body_in input = {.parts = body->parts, .data = body->data, .foot = body->foot};
+    blockpage_body_out out = {.arena = work->arena, .parts = &work->parts, .data = &work->data, .kept_data = &work->build->data,
+                              .data_bytes = work->build->data_bytes, .members = work->build->body, .members_max = BLOCKPAGE_BODY_MEMBERS,
+                              .name_max = BLOCKPAGE_NAME_BYTES, .full = work->full};
+    bool good = blockpage_body_check(&input, &out);
+    work->build->body_members = out.member_count;
+    work->full = out.full;
+    if (!good) return false;
+    work->full = core_buf_overflow(&work->parts) || core_buf_overflow(&work->data);
+    if (!blockpage_weigh_parts(work) || !blockpage_weigh_data(work, 0)) return false;
+    work->piece.all.cost[BLOCKPAGE_DRAWN] = work->piece.all.cost[BLOCKPAGE_COMPONENTS];
+    work->piece.all.cost[BLOCKPAGE_VALUES]--;
+    return true;
 }
 
 bool blockpage_finished(blockpage *build, const blockpage_body *body, core_arena_t *scratch) {
