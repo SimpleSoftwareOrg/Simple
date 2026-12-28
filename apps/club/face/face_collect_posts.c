@@ -152,10 +152,11 @@ static bool posts_collect_count(const face_day_from *from, const face_day_ask *a
     posting_sheets_viewer viewer;
     uint32_t count = 0u;
     rows_reply reply = {.fill = posts_count_fill, .subject = &count};
-    if (!ask->owner) return false;
-    if (access == NULL || !face_posts_facts(from, ask->now_utc, &facts) || !posts_may_approve(from, ask, access)) return true;
+    if (!ask->owner || access == NULL) return false;
+    if (!posts_may_approve(from, ask, access)) return true;
+    if (!face_posts_facts(from, ask->now_utc, &facts)) return false;
     viewer = posts_viewer(&facts, access, ask->person);
-    if (!posting_view_count_waiting(&facts, &from->scratch->posts, &viewer, &count)) return true;
+    if (!posting_view_count_waiting(&facts, &from->scratch->posts, &viewer, &count)) return false;
     if (count == 0u) return true;
     return rows_collect(&reply, answer->place, answer->capacity, &answer->bytes);
 }

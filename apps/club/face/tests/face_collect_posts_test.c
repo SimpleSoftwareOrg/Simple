@@ -255,14 +255,14 @@ static void t_the_number_is_the_number_of_rows_on_the_page_posts(ctest_t *test) 
     }
 }
 
-static void t_waiting_count_missing_book_or_no_role_is_empty_ok(ctest_t *test) {
+static void t_waiting_count_missing_book_fails_and_no_role_is_empty(ctest_t *test) {
     const char *const *names = NULL;
     uint32_t state_count = face_states_of(&club_look_posting_waiting_count, &names);
     CHECK(test, face_posts_stage_begin(POSTING_ROLE_READER));
     CHECK_EQ_U64(test, state_count, POSTS_STAGE_STATES);
     for (uint32_t index = 0u; index < state_count; index++) {
         face_posts_stage_without(names[index]);
-        CHECK(test, posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0u);
+        CHECK(test, !posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0u);
     }
     face_posts_stage_without(NULL);
     CHECK(test, !posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, false) && posts_answer.bytes == 0u);
@@ -289,4 +289,4 @@ CTEST_SUITE("face_collect_posts", {"who_may_not_approve_gets_no_count", t_who_ma
             {"a_limit_leaves_the_rest_for_later", t_a_limit_leaves_the_rest_for_later},
             {"a_wrong_number_is_no_post", t_a_wrong_number_is_no_post},
             {"the_number_is_the_number_of_rows_on_the_page_posts", t_the_number_is_the_number_of_rows_on_the_page_posts},
-            {"waiting_count_missing_book_or_no_role_is_empty_ok", t_waiting_count_missing_book_or_no_role_is_empty_ok})
+            {"waiting_count_missing_book_fails_and_no_role_is_empty", t_waiting_count_missing_book_fails_and_no_role_is_empty})

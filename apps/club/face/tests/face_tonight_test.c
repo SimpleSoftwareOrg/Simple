@@ -209,6 +209,8 @@ static void t_roles_at_both_widths(ctest_t *test) {
     }
 }
 
+static const char tonight_partly_read[] = "Some of this could not be read just now.";
+
 static face_day_kit *tonight_posts_begin(uint8_t role, bool owner, uint32_t articles, uint32_t posts) {
     face_day_kit *kit = tonight_page_begin();
     house_roles_person *entry = &tonight_extra_roles.people[POSTS_STAGE_OWNER - 1u];
@@ -289,13 +291,22 @@ static void t_the_look_only_login(ctest_t *test) {
     CHECK(test, face_viewer_gets("waits"));
 }
 
-static void t_a_missing_book_says_no_number(ctest_t *test) {
+static void t_a_missing_book_is_said_without_a_number(ctest_t *test) {
     face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 2u);
     face_posts_stage_without("editorial.posts");
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_says("\"3 articles to read\"") && face_day_kit_says("\"posts\":[]"));
     CHECK(test, !face_day_kit_says("posts are waiting") && !face_day_kit_says("post is waiting"));
-    CHECK(test, !face_day_kit_says("could not be read") && !face_day_kit_says("0 post"));
+    CHECK(test, !face_day_kit_says("0 post"));
+    CHECK(test, face_day_kit_says(tonight_partly_read));
+    kit = tonight_posts_begin(POSTING_ROLE_READER, true, 0u, 2u);
+    face_posts_stage_without("editorial.posts");
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says(tonight_partly_read));
+    kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, 2u);
+    face_posts_stage_no_approver();
+    face_posts_stage_without("editorial.posts");
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says("\"3 articles to read\"") && !face_day_kit_says(tonight_partly_read));
     face_posts_stage_without(NULL);
 }
 
@@ -325,5 +336,5 @@ CTEST_SUITE("face_tonight",
             {"only_articles", t_only_articles},
             {"who_may_not_see_posts_sees_no_trace", t_who_may_not_see_posts_sees_no_trace},
             {"the_look_only_login", t_the_look_only_login},
-            {"a_missing_book_says_no_number", t_a_missing_book_says_no_number},
+            {"a_missing_book_is_said_without_a_number", t_a_missing_book_is_said_without_a_number},
             {"articles_failed_with_waiting_posts", t_articles_failed_with_waiting_posts})
