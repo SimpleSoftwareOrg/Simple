@@ -1,5 +1,6 @@
 #include "posting_switch_source_stories.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
