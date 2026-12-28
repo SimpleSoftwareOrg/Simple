@@ -118,7 +118,7 @@ void posting_alerts_list_on_post_drafted(posting_alerts_state *state, const ev_h
 }
 
 void posting_alerts_list_on_post_names(posting_alerts_state *state, const ev_head *head, const editorial_post_names_set *event) {
-    const post_names_fact fact = {.post_id = event->post_id, .event_ids = event->event_ids,
+    const post_nights_fact fact = {.post_id = event->post_id, .event_ids = event->event_ids,
                                   .now_utc = head->time_us / WEEK_WATCH_US_PER_S, .count = event->count};
     week_watch_names(&state->week, &fact);
 }

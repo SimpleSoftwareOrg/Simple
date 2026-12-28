@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "systems/posting/shared/post_names/post_names_fold.h"
+#include "systems/posting/shared/post_nights/post_nights_fold.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
 
@@ -14,7 +14,7 @@ enum {
     WEEK_WATCH_POSTS = 32,
     WEEK_WATCH_GONE = 64,
     WEEK_WATCH_SEEN = 16,
-    WEEK_WATCH_MARKED = WEEK_WATCH_SEEN + POST_NAMES_MOST,
+    WEEK_WATCH_MARKED = WEEK_WATCH_SEEN + POST_NIGHTS_MOST,
     WEEK_WATCH_ID_BYTES = 16,
     WEEK_WATCH_HASH_BYTES = 32,
     WEEK_WATCH_NAME_MAX = 56,
@@ -93,7 +93,7 @@ typedef struct week_watch_state {
     uint32_t events_lost;
     uint32_t next_gone;
     posting_event_times times;
-    post_names_book names;
+    post_nights_book names;
 } week_watch_state;
 
 typedef struct week_watch_change {
@@ -122,7 +122,7 @@ void week_watch_event_core(week_watch_state *state, const posting_event_fact *fa
 void week_watch_event_name(week_watch_state *state, const posting_event_fact *fact, const char *name, uint32_t len);
 void week_watch_event_removed(week_watch_state *state, const posting_event_fact *fact);
 
-void week_watch_names(week_watch_state *state, const post_names_fact *fact);
+void week_watch_names(week_watch_state *state, const post_nights_fact *fact);
 void week_watch_text(week_watch_state *state, const week_watch_written *written);
 void week_watch_approved(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);
 bool week_watch_held(week_watch_state *state, const uint8_t post_id[WEEK_WATCH_ID_BYTES]);

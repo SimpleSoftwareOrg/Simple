@@ -69,23 +69,23 @@ static bool named_night_refused(posting_view_buf *words, const uint8_t *event_id
 }
 
 static bool named_books_full(const named_nights_ask *ask) {
-    if (!post_names_has_room(&ask->content->names, ask->post_id, ask->now_utc)) return true;
-    if (!post_names_has_room(&ask->week->names, ask->post_id, ask->now_utc)) return true;
+    if (!post_nights_has_room(&ask->content->names, ask->post_id, ask->now_utc)) return true;
+    if (!post_nights_has_room(&ask->week->names, ask->post_id, ask->now_utc)) return true;
     return week_watch_find(ask->week, ask->post_id) == NULL && week_watch_full(ask->week, ask->now_utc);
 }
 
 static bool named_any(const named_nights_ask *ask, const named_nights *given) {
     if (given->is_given != 0) return given->fact.count > 0;
-    return !post_names_is_over(post_names_find(&ask->content->names, ask->post_id), ask->now_utc);
+    return !post_nights_is_over(post_nights_find(&ask->content->names, ask->post_id), ask->now_utc);
 }
 
 static bool named_is_new(const named_nights_ask *ask, const named_nights *given) {
-    uint8_t event_ids[POST_NAMES_MOST][POST_NAMES_ID_BYTES];
-    const post_names_list list = {.event_ids = event_ids, .end_utc = NULL, .post_id = ask->post_id, .count = given->fact.count};
+    uint8_t event_ids[POST_NIGHTS_MOST][POST_NIGHTS_ID_BYTES];
+    const post_nights_list list = {.event_ids = event_ids, .end_utc = NULL, .post_id = ask->post_id, .count = given->fact.count};
     _Static_assert(sizeof event_ids == sizeof given->fact.event_ids, "a call names as many nights as a row holds");
     if (given->is_given == 0) return false;
     memcpy(event_ids, given->fact.event_ids, sizeof event_ids);
-    return !post_names_same(&ask->content->names, &list) || !post_names_same(&ask->week->names, &list);
+    return !post_nights_same(&ask->content->names, &list) || !post_nights_same(&ask->week->names, &list);
 }
 
 bool named_nights_refused(posting_view_buf *words, const named_nights_ask *ask, named_nights *given) {

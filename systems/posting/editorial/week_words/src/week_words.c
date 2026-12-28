@@ -52,7 +52,7 @@ static void week_put_night(posting_view_buf *buf, const week_watch_state *week, 
 }
 
 static void week_put_named(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask) {
-    const post_names_row *row = post_names_find(&week->names, ask->post_id);
+    const post_nights_row *row = post_nights_find(&week->names, ask->post_id);
     const char *lead = "and also ";
     for (uint32_t index = 0; row != NULL && index < row->count; index++) {
         if (row->end_utc[index] < ask->now_utc) continue;

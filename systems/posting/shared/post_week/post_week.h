@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "systems/posting/shared/post_names/post_names.h"
+#include "systems/posting/shared/post_nights/post_nights.h"
 #include "systems/posting/shared/posting_book/posting_book.h"
 #include "systems/posting/shared/posting_event_book/posting_event_book.h"
 #include "systems/posting/shared/posting_event_times/posting_event_times.h"
@@ -15,7 +15,7 @@ enum { POST_WEEK_DAYS = 7 };
 typedef struct post_week_source {
     const posting_event_book_event *events;
     const posting_event_times *times;
-    const post_names_book *names;
+    const post_nights_book *names;
     posting_zone_setting zone;
 } post_week_source;
 
@@ -45,7 +45,7 @@ typedef struct post_week_change {
 
 uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post);
 bool post_week_is_followed(const post_week_source *source, const posting_book_post *post);
-post_week_named post_week_named_why(const post_week_source *source, const uint8_t post_id[POST_NAMES_ID_BYTES]);
+post_week_named post_week_named_why(const post_week_source *source, const uint8_t post_id[POST_NIGHTS_ID_BYTES]);
 
 post_week_seen post_week_look(const posting_event_book_event *event);
 void post_week_changed(const post_week_change *change, const posting_event_book_event *event);

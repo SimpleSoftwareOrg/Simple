@@ -123,9 +123,9 @@ static void week_watch_take_mark(const week_watch_state *state, const week_watch
     }
 }
 
-void week_watch_names(week_watch_state *state, const post_names_fact *fact) {
+void week_watch_names(week_watch_state *state, const post_nights_fact *fact) {
     const uint32_t slot = week_watch_post_slot(state, fact->post_id);
-    if (!post_names_take(&state->names, &state->times, fact) || slot >= WEEK_WATCH_POSTS) return;
+    if (!post_nights_take(&state->names, &state->times, fact) || slot >= WEEK_WATCH_POSTS) return;
     memset(state->posts[slot].text_hash, 0, sizeof state->posts[slot].text_hash);
 }
 

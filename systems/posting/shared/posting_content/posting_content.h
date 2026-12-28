@@ -9,7 +9,7 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
-#include "systems/posting/shared/post_names/post_names.h"
+#include "systems/posting/shared/post_nights/post_nights.h"
 #include "systems/posting/shared/post_week/post_week.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_approval/posting_button.h"
@@ -81,7 +81,7 @@ typedef struct posting_content_state {
     posting_event_times times;
     posting_pictures_book pictures;
     posting_last_look_book last_look;
-    post_names_book names;
+    post_nights_book names;
 } posting_content_state;
 
 typedef struct posting_content_call {

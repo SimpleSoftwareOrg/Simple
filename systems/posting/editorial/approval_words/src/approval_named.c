@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-#include "systems/posting/shared/post_names/post_names.h"
+#include "systems/posting/shared/post_nights/post_nights.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 
 typedef struct named_night {
@@ -59,10 +59,10 @@ static named_night night_of(const posting_content_state *content, const uint8_t 
 
 void approval_named_sheet(approval_sheet_sum *sum, const approval_words_post *post) {
     static const char words[] = "posting.sheet.names";
-    const post_names_row *row = post_names_find(&post->content->names, post->post_id);
+    const post_nights_row *row = post_nights_find(&post->content->names, post->post_id);
     if (row == NULL) return;
     approval_sheet_add(sum, words, sizeof words - 1u);
-    for (uint32_t index = 0; index < row->count && index < POST_NAMES_MOST; index++) {
+    for (uint32_t index = 0; index < row->count && index < POST_NIGHTS_MOST; index++) {
         const named_night night = night_of(post->content, row->event_ids[index]);
         approval_sheet_add(sum, &night, sizeof night);
     }

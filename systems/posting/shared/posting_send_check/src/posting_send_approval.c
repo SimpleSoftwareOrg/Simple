@@ -11,8 +11,12 @@ static void pc_begin_approval(posting_book_post *post) {
     post->week_events = 0;
 }
 
-bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post, const uint8_t hash[POSTING_BOOK_HASH_BYTES]) {
+__attribute__((noinline)) static uint64_t pc_agreed_nights(const posting_send_facts *facts, const posting_book_post *post) {
     const post_week_source week = {.events = facts->events, .times = facts->times, .names = facts->names, .zone = facts->zone};
+    return post_week_agreed(&week, post);
+}
+
+bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post, const uint8_t hash[POSTING_BOOK_HASH_BYTES]) {
     posting_content_approval found;
     posting_send_judge(facts, post, &found);
     pc_begin_approval(post);
@@ -27,7 +31,7 @@ bool posting_send_take_approval(const posting_send_facts *facts, posting_book_po
     post->approved_button = found.current;
     post->button_known = 1;
     post->setup = (posting_route_setup){.route = found.route, .counts = facts->counts};
-    post->week_events = post_week_agreed(&week, post);
+    post->week_events = pc_agreed_nights(facts, post);
     return posting_send_replaces_live(&found);
 }
 

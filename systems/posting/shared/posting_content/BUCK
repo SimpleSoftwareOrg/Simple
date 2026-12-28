@@ -41,7 +41,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/shared/post_names:post_names",
+        "//systems/posting/shared/post_nights:post_nights",
         "//systems/posting/shared/post_week:post_week",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_book:posting_book",
