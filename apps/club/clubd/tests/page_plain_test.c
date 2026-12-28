@@ -48,13 +48,6 @@ static void t_tonight_has_cards_and_two_columns_when_wide(ctest_t *test) {
     CHECK(test, plain_look("/", 1, "Coming nights") && page_kit_says(PLAIN_CARD) && page_kit_says(PLAIN_PAIR));
 }
 
-static bool plain_cards_of(const char *address, const char *holds) {
-    for (uint32_t width = 0; width < PLAIN_WIDTHS; width++) {
-        if (!plain_look(address, width, holds) || !page_kit_says(PLAIN_CARD) || page_kit_says(PLAIN_PAIR)) return false;
-    }
-    return true;
-}
-
 static void t_the_bar_pages(ctest_t *test) {
     CHECK(test, plain_bar());
     CHECK(test, plain_cards_of("/bar", "Long drinks"));
