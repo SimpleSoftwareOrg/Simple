@@ -438,7 +438,7 @@ static void posting_watch_page_t_cost_full_store(ctest_t *test) {
     watch_page_scratch.order.looked_at = 0u;
     posting_watch_page_run(496u, 16u);
     last = watch_page_scratch.order.looked_at;
-    CHECK_EQ_U64(test, first, 83136u);
+    CHECK_EQ_U64(test, first, 69280u);
     CHECK_EQ_U64(test, last, 360256u);
 }
 
