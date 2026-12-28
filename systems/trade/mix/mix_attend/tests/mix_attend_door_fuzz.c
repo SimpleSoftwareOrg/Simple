@@ -126,7 +126,9 @@ static void check_sum(uint32_t bytes, int64_t door_cents) {
     if (!rows_data_write(&data, row, &words, &writer)) abort();
     core_arena_init(&arena, arena_bytes, sizeof arena_bytes);
     if (json_parse(&arena, core_buf_str(&buffer), NULL, &night, NULL) != JSON_OK) abort();
-    if (total_of(night, "tickets") + total_of(night, "gaps") != door_cents) abort();
+    bool summed = json_len(json_obj_get(night, core_str_from_cstr("totals"))) > 0;
+    if (summed && total_of(night, "totals") != door_cents) abort();
+    if ((summed || door_cents == 0) && total_of(night, "lines") != door_cents) abort();
 }
 
 static void check_against_the_tool(bool door_and_bar) {

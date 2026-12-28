@@ -85,6 +85,31 @@ static int64_t total_of(const json_value_t *night, const char *list) {
     return total;
 }
 
+static int64_t gaps_of(const json_value_t *night) {
+    static const char *const gaps[] = {"Discounts", "Receipts above their lines", "More sold than Money has", "Not broken down"};
+    const json_value_t *lines = json_obj_get(night, core_str_from_cstr("lines"));
+    int64_t total = 0;
+    for (size_t index = 0; index < json_len(lines); index++) {
+        core_str_t name = {0};
+        if (!json_get_str(json_obj_get(json_at(lines, index), core_str_from_cstr("name")), &name)) abort();
+        for (size_t gap = 0; gap < sizeof gaps / sizeof gaps[0]; gap++) {
+            if (core_str_eq(name, core_str_from_cstr(gaps[gap]))) total += number_of(json_at(lines, index), "amount");
+        }
+    }
+    return total;
+}
+
+static void check_amounts(const json_value_t *night, int64_t bar_cents) {
+    const json_value_t *best = json_obj_get(night, core_str_from_cstr("best"));
+    int64_t sellers = json_len(best) > 0 ? total_of(json_at(best, 0), "sellers") : 0;
+    if (json_len(json_obj_get(night, core_str_from_cstr("totals"))) == 0) {
+        if (json_len(best) != 0 || total_of(night, "lines") != 0) abort();
+        return;
+    }
+    if (total_of(night, "totals") != bar_cents || total_of(night, "lines") != bar_cents) abort();
+    if (sellers != total_of(night, "lines") - gaps_of(night)) abort();
+}
+
 static core_str_t plain(void *context, uint8_t kind, core_str_t text) {
     (void)context;
     (void)kind;
@@ -104,8 +129,7 @@ static void check_sum(uint32_t bytes, int64_t bar_cents) {
     if (!rows_data_write(&data, row, &words, &writer)) abort();
     core_arena_init(&arena, arena_bytes, sizeof arena_bytes);
     if (json_parse(&arena, core_buf_str(&buffer), NULL, &night, NULL) != JSON_OK) abort();
-    if (total_of(night, "groups") + total_of(night, "gaps") != bar_cents) abort();
-    if (total_of(night, "products") != total_of(night, "groups")) abort();
+    check_amounts(night, bar_cents);
 }
 
 static void check_income(void) {
