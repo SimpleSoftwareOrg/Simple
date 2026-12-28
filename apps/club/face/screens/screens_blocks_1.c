@@ -97,7 +97,7 @@ static const screenblock_row screens_blocks_rows[] = {
      .says = "When and where you work next.",
      .number = 3, .since = 3, .reads = 1, .self_titled = false, .quiet = false, .beside = true,
      .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL},
-     .weight = {.parts = 45, .kept = 7040, .drawn = 100}, .needs_place = "",
+     .weight = {.parts = 45, .kept = 7104, .drawn = 100}, .needs_place = "",
      .pages = screens_blocks_my_shifts_pages, .page_count = 2, .settings = screens_blocks_my_shifts_settings, .setting_count = 1},
     {.name = "coming", .title = "Coming nights",
      .says = "The next nights with an event.",

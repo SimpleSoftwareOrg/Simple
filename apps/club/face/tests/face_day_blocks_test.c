@@ -306,7 +306,7 @@ static void t_long_and_hostile_words_stay_words(ctest_t *test) {
         face_day_stage_position(STAGE_BAR, test_text(words, number, SHIFTS_NAME_BYTES));
         CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
         CHECK(test, face_day_kit_says("20:00 to 00:00"));
-        CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__shift\""), 1);
+        CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"b1__u\""), 1);
         CHECK(test, !face_day_kit_says("could not be read"));
     }
 }

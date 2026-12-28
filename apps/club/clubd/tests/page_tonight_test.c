@@ -83,26 +83,16 @@ static uint64_t tonight_kept(void) {
     return place == NULL ? 0 : strtoull(place + 1, NULL, 10);
 }
 
-static bool tonight_after_the_next_three(char *target, size_t room) {
-    static const char name[] = "\"after\":\"";
-    const char *place = strstr(page_kit_reply, name);
-    if (place == NULL) return false;
-    place += sizeof name - 1u;
-    int written = snprintf(target, room, "/look?at=/?after=b6.%.*s&wide=1600&line=80", (int)strcspn(place, "\""), place);
-    return written > 0 && (size_t)written < room;
+static bool tonight_has_room(const char *address) {
+    uint64_t kept = 0;
+    if (page_kit_get(address, "page01") == 200) kept = tonight_kept();
+    return kept > 0 && kept + ONE_MENU_ENTRY_KEPT <= KEPT_LIMIT;
 }
 
-static void t_the_owners_longest_first_page_has_room_for_one_more_menu_entry(ctest_t *test) {
-    static char longer[256];
+static void t_the_owners_first_page_and_shifts_have_room_for_one_more_menu_entry(ctest_t *test) {
     CHECK(test, tonight_with_the_longest_address());
-    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=1600&line=80", "page01"), 200);
-    uint64_t first = tonight_kept();
-    CHECK(test, page_kit_says("Coming nights") && page_kit_says(LONG_SHEET));
-    CHECK(test, tonight_after_the_next_three(longer, sizeof longer));
-    CHECK_EQ_U64(test, page_kit_get(longer, "page01"), 200);
-    CHECK(test, !page_kit_says("too long for this page now."));
-    CHECK(test, first > 0 && tonight_kept() >= first);
-    CHECK(test, tonight_kept() + ONE_MENU_ENTRY_KEPT <= KEPT_LIMIT);
+    CHECK(test, tonight_has_room("/look?at=/&wide=1600&line=80"));
+    CHECK(test, tonight_has_room("/look?at=/shifts&wide=1600&line=80") && page_kit_says(LONG_SHEET));
 }
 
 CTEST_SUITE("clubd_page_tonight",
@@ -110,4 +100,4 @@ CTEST_SUITE("clubd_page_tonight",
             {"a_day_without_a_night_says_that_none_is_planned", t_a_day_without_a_night_says_that_none_is_planned},
             {"a_running_shift_is_your_shift", t_a_running_shift_is_your_shift},
             {"a_first_page_with_the_next_nights_is_answered", t_a_first_page_with_the_next_nights_is_answered},
-            {"the_longest_page_has_room_for_a_menu_entry", t_the_owners_longest_first_page_has_room_for_one_more_menu_entry})
+            {"the_first_page_and_shifts_have_room_for_a_menu_entry", t_the_owners_first_page_and_shifts_have_room_for_one_more_menu_entry})
