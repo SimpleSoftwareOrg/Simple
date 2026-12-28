@@ -108,7 +108,7 @@ static void knowhow_keep_describe_base(const knowhow_keep_read *read, const know
     row->title = parts->parts[KNOWHOW_PART_TITLE];
     row->tags = parts->parts[KNOWHOW_PART_TAGS];
     row->changed_day = knowhow_columns_today(article->changed_us);
-    row->today_day = read->now_utc > 0 ? knowhow_columns_today(read->now_utc) : 0;
+    row->today_day = read->now_utc > 0 ? knowhow_columns_day(read->now_utc) : 0;
     row->owners_only = knowhow_keep_flag(article->access == KNOWHOW_ACCESS_OWNERS);
     row->asked = knowhow_keep_flag(knowhow_keep_asks(read, article));
     row->everyone = knowhow_keep_flag(article->marks.everyone != 0u);

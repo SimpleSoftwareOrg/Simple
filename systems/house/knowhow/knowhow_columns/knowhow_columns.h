@@ -229,6 +229,7 @@ typedef struct knowhow_columns_page {
     uint8_t reserved[5];
 } knowhow_columns_page;
 
+int32_t knowhow_columns_day(int64_t now_utc);
 int32_t knowhow_columns_today(int64_t time_us);
 bool knowhow_columns_stale(int32_t checked_day, int64_t created_us, int32_t today);
 uint32_t knowhow_columns_boundary(core_str_t text, uint32_t place);
