@@ -164,11 +164,11 @@ static void t_the_coming_nights_stand_with_name_and_day(ctest_t *test) {
     }
 }
 
-static void t_a_party_that_still_runs_is_no_coming_night(ctest_t *test) {
+static void t_a_party_that_still_runs_stays_until_it_ends(ctest_t *test) {
     face_day_kit *kit = face_day_kit_begin("coming");
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 8);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_says("Lantern Night") && !face_day_kit_says("Paper Moon"));
+    CHECK(test, face_day_kit_says("Lantern Night") && face_day_kit_says("Paper Moon"));
     kit->later = "1";
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_says("Velvet Hour") && !face_day_kit_says("Paper Moon"));
@@ -265,7 +265,7 @@ static void t_the_other_pages_are_the_ones_this_person_gets(ctest_t *test) {
 }
 
 CTEST_SUITE("face_day_lists", {"a_shift_of_a_removed_event_is_said_without_a_way", t_a_shift_of_a_removed_event_is_said_without_a_way},
-            {"a_party_that_still_runs_is_no_coming_night", t_a_party_that_still_runs_is_no_coming_night},
+            {"a_party_that_still_runs_stays_until_it_ends", t_a_party_that_still_runs_stays_until_it_ends},
             {"a_page_without_tonight_has_tonight_as_its_first_night", t_a_page_without_tonight_has_tonight_as_its_first_night},
             {"an_event_of_today_that_ended_is_no_coming_night", t_an_event_of_today_that_ended_is_no_coming_night},
             {"with_only_tonight_no_page_says_that_nothing_comes", t_with_only_tonight_no_page_says_that_nothing_comes},
