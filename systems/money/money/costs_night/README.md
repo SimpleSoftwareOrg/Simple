@@ -6,6 +6,9 @@ names, the sums and what is left. Which source counts is decided by `money.costs
 
 - The caller owns the picked list (`costs_night_pick`, or one pick for a whole month) and the scratch.
 - A night whose events are all cancelled has not taken place. A day with no event at all is reckoned like any night.
+- On a night or event that does not take place, what is real or billed counts and an estimate is left out: the row says
+  `COSTS_NIGHT_FLAG_LEFT_OUT`.
+- Only rows in the result hide "left": an unknown investment does not. A row not known keeps its known parts in the sum.
 - An event is on the night of its calendar start; one that left the calendar on the night its shifts were frozen, else the stored day.
 - Hours of a shift are rounded to the nearest quarter. A monthly line is no row of a night.
 - More than 8 events or 64 manned shifts: rows the shift list would feed are not known, and "left" is not known.

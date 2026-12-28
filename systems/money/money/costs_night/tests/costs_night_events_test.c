@@ -91,6 +91,21 @@ static void t_a_cancelled_event_beside_a_live_one_brings_nothing(ctest_t *test) 
     CHECK_EQ_I64(test, kit_row(kit_reckon(KIT_DAY), line)->cents, 1000);
 }
 
+static void t_an_entry_on_a_cancelled_event_beside_a_live_one(ctest_t *test) {
+    uint32_t line = a_door_line();
+    const costs_night_row *row;
+    kit_event(2, KIT_DAY, 2);
+    kit_shift(1, KIT_DOORMAN, 3, 4000);
+    kit_entry((kit_said){line, KIT_DAY, 2, 0, MONEY_COSTS_ENTRY_REAL, 300});
+    kit_entry((kit_said){line, KIT_DAY, 2, 1, MONEY_COSTS_ENTRY_ESTIMATED, 70});
+    kit_cancel(2);
+    row = kit_row(kit_reckon(KIT_DAY), line);
+    CHECK_EQ_I64(test, row->cents, 4300);
+    CHECK(test, row->known);
+    CHECK(test, (row->flags & COSTS_FLAG_GONE) != 0);
+    CHECK(test, (row->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0);
+}
+
 static void t_a_frozen_event_without_calendar_is_on_its_night(ctest_t *test) {
     uint32_t line = a_door_line();
     money_venue_held *held;
@@ -113,4 +128,5 @@ CTEST_SUITE("costs_night_events",
             {"a_cancelled_event_counts_what_is_real_and_no_estimate",
              t_a_cancelled_event_counts_what_is_real_and_no_estimate},
             {"a_cancelled_event_beside_a_live_one_brings_nothing", t_a_cancelled_event_beside_a_live_one_brings_nothing},
+            {"an_entry_on_a_cancelled_event_beside_a_live_one", t_an_entry_on_a_cancelled_event_beside_a_live_one},
             {"a_frozen_event_without_calendar_is_on_its_night", t_a_frozen_event_without_calendar_is_on_its_night})
