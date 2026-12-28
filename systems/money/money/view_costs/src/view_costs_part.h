@@ -31,7 +31,7 @@ enum {
     VIEW_COSTS_KEY_WHY,
     VIEW_COSTS_KEY_HEAD,
     VIEW_COSTS_KEY_HOW,
-    VIEW_COSTS_KEY_FLAG
+    VIEW_COSTS_KEY_TONE
 };
 
 typedef struct view_costs_line {

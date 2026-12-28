@@ -23,9 +23,21 @@ static const char *source_words(uint8_t from) {
     return from == COSTS_NIGHT_FROM_SEVERAL ? "from several sources" : "";
 }
 
+static const char *instead_of_source(const costs_night_row *row) {
+    if (row->below) return "not in the result";
+    if (!row->known) return "not all of it is known";
+    return (row->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0 ? "left out: nothing took place that day" : NULL;
+}
+
 static void put_how(rows *builder, const costs_night_row *row) {
+    const char *instead = instead_of_source(row);
     view_costs_line how;
     view_costs_open(&how);
+    if (instead != NULL) {
+        view_costs_put_words(builder, VIEW_COSTS_KEY_HOW, instead);
+        return;
+    }
+    if (row->estimated) view_costs_say(&how, "estimate: ");
     if (row->how == MONEY_COSTS_SHARE_OF_DOOR && row->from == COSTS_FROM_RATE) {
         view_costs_say(&how, "share of the door");
     } else {
@@ -38,13 +50,6 @@ static void put_how(rows *builder, const costs_night_row *row) {
     view_costs_put(builder, VIEW_COSTS_KEY_HOW, &how);
 }
 
-static const char *flag_words(const costs_night_row *row) {
-    if (row->below) return "not in the result";
-    if (!row->known) return "not all of it";
-    if ((row->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0) return "left out";
-    return row->estimated ? "about" : "";
-}
-
 static void put_line(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
     const costs_line *line = &read->book->line[row->line - 1];
     rows_begin(builder, VIEW_COSTS_ROW_LINE);
@@ -52,7 +57,6 @@ static void put_line(rows *builder, const view_costs_sheet_read *read, const cos
     put_how(builder, row);
     if (row->below && !row->known && row->cents == 0) view_costs_put_words(builder, VIEW_COSTS_KEY_AMOUNT, "not known");
     else view_costs_put_money(builder, VIEW_COSTS_KEY_AMOUNT, "", row->cents);
-    view_costs_put_words(builder, VIEW_COSTS_KEY_FLAG, flag_words(row));
 }
 
 static bool listed(const costs_night_row *row) {

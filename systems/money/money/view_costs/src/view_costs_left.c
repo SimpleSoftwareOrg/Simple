@@ -26,6 +26,7 @@ static void put_leading(rows *builder, const view_costs_sheet_read *read) {
     bool open = !money_sales_shared_night_final(read->sales, read->night);
     if (night->left_known) {
         put_lead(builder, estimated(night) ? "about " : "", night->left_cents, left_words(night->left_cents < 0, open));
+        if (night->left_cents > 0) view_costs_put_words(builder, VIEW_COSTS_KEY_TONE, "success");
         return;
     }
     if (night->income.state == COSTS_NIGHT_SALES_KNOWN) {
