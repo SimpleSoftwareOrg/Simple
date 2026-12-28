@@ -35,11 +35,14 @@ static const posting_ask_access kit_access = {.approvers = {{.person = SHEETS_KI
                                               .editors = {{.person = SHEETS_KIT_PERSON, .role = POSTING_ROLE_EDITOR, .used = 1u}},
                                               .approver_count = 1u,
                                               .editor_count = 1u};
-const posting_sheets_viewer posting_sheets_kit_viewer = {.access = &kit_access, .person = SHEETS_KIT_PERSON};
+posting_sheets_viewer posting_sheets_kit_viewer = {.access = &kit_access, .person = SHEETS_KIT_PERSON};
 static posting_view_scratch kit_scratch;
 static char kit_digits[ROWS_DIGITS_BYTES];
+static rows_fill_fn kit_post_filled;
 
 static posting_view_facts kit_facts(void) {
+    posting_sheets_kit_viewer.posts = posting_view_bench_posts();
+    posting_sheets_kit_viewer.goes.content = posting_view_bench_content();
     return (posting_view_facts){.posts = posting_view_bench_posts(), .pubs = posting_view_bench_pubs(),
                                 .drafting = posting_view_bench_drafting(), .alerts = posting_view_bench_alerts(),
                                 .marks = posting_view_bench_marks(), .content = posting_view_bench_content(),
@@ -48,12 +51,16 @@ static posting_view_facts kit_facts(void) {
                                 .messages = posting_view_bench_state(), .now_utc = SHEETS_KIT_NOW};
 }
 
+text_look_out *posting_sheets_kit_look_room(void) {
+    return &kit_scratch.look_room;
+}
+
 static void fill_list_sheet(rows *builder, const void *subject) {
     posting_sheets_fill_waiting(builder, subject, &posting_sheets_kit_viewer);
 }
 
 static void fill_post_sheet(rows *builder, const void *subject) {
-    posting_sheets_fill_post(builder, subject, &posting_sheets_kit_viewer);
+    posting_sheets_fill_post(builder, subject, &posting_sheets_kit_viewer, &kit_scratch.look_room);
 }
 
 void posting_sheets_kit_write(posting_sheets_kit_pair *pair, const void *source, rows_fill_fn sheet, rows_fill_fn claude) {
@@ -71,7 +78,7 @@ static void kit_visit_list(const posting_page_wait_source *source, const void *u
 
 static void kit_visit_post(const posting_page_show_source *source, const void *user) {
     posting_sheets_kit_pair *const *pair = user;
-    posting_sheets_kit_write(*pair, source, fill_post_sheet, posting_page_fill_show);
+    posting_sheets_kit_write(*pair, source, kit_post_filled, posting_page_fill_show);
 }
 
 void posting_sheets_kit_list(posting_sheets_kit_pair *pair, const uint8_t *after, uint32_t rows) {
@@ -81,13 +88,18 @@ void posting_sheets_kit_list(posting_sheets_kit_pair *pair, const uint8_t *after
     posting_view_visit_waiting(&facts, &kit_scratch, &ask);
 }
 
-bool posting_sheets_kit_post(posting_sheets_kit_pair *pair, uint32_t number) {
+bool posting_sheets_kit_post_as(posting_sheets_kit_pair *pair, uint32_t number, rows_fill_fn sheet) {
     const posting_view_facts facts = kit_facts();
     uint8_t post_id[EDITORIAL_ID_BYTES];
     const posting_view_show_ask ask = {.post_id = post_id, .visit = kit_visit_post, .user = &pair};
     memset(pair, 0, sizeof *pair);
     posting_view_bench_id(post_id, 0x10u, number);
+    kit_post_filled = sheet;
     return posting_view_visit_show(&facts, &kit_scratch, &ask);
+}
+
+bool posting_sheets_kit_post(posting_sheets_kit_pair *pair, uint32_t number) {
+    return posting_sheets_kit_post_as(pair, number, fill_post_sheet);
 }
 
 static const rows_table *kit_table(const posting_sheets_kit_twin *twin, bool is_sheet) {
@@ -177,6 +189,14 @@ static bool kit_is_left_away(const kit_sides *sides, const posting_sheets_kit_pa
     return memcmp(text.ptr + bytes + 1u, needs.ptr + 1u, needs.len - 1u) == 0;
 }
 
+static bool kit_next_sheet(const rows_data *sheet, rows_place *place) {
+    char digits[ROWS_DIGITS_BYTES];
+    while (rows_data_next(sheet, place)) {
+        if (rows_data_text(sheet, *place, core_str_from_cstr("yes"), digits).ptr == NULL) return true;
+    }
+    return false;
+}
+
 uint32_t posting_sheets_kit_same(ctest_t *test, const posting_sheets_kit_pair *pair, const posting_sheets_kit_twin *twin) {
     rows_table tables[2] = {*kit_table(twin, true), *kit_table(twin, false)};
     kit_sides sides = {0};
@@ -189,13 +209,13 @@ uint32_t posting_sheets_kit_same(ctest_t *test, const posting_sheets_kit_pair *p
     sides.claude.table = &tables[1];
     while (rows_data_next(&sides.claude, &sides.place[1])) {
         if (kit_is_left_away(&sides, pair, twin->skipped)) continue;
-        const bool is_there = rows_data_next(&sides.sheet, &sides.place[0]);
+        const bool is_there = kit_next_sheet(&sides.sheet, &sides.place[0]);
         CHECK(test, is_there);
         if (!is_there) return count;
         kit_same_row(test, &sides, twin);
         count += 1u;
     }
-    CHECK(test, !rows_data_next(&sides.sheet, &sides.place[0]));
+    CHECK(test, !kit_next_sheet(&sides.sheet, &sides.place[0]));
     return count;
 }
 

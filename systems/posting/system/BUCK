@@ -1700,3 +1700,13 @@ c_test(
         "//systems/venue/people/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "posting_yes_row_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_yes_row_test.c"],
+    deps = [":e2e_helpers"] + _TEST_DEPS + [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/view/rows:rows",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
