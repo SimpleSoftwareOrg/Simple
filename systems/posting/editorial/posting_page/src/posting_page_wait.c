@@ -91,9 +91,8 @@ static core_str_t posting_page_refuse_step(core_str_t full) {
         "Simple is still looking whether it is online,"};
     size_t total = sizeof leads / sizeof leads[0];
     for (size_t pos = 0u; pos + 2u < full.len; pos++) {
-        core_str_t rest;
         if (full.ptr[pos] != '.' || full.ptr[pos + 1u] != ' ') continue;
-        rest = (core_str_t){full.ptr + pos + 2u, full.len - pos - 2u};
+        const core_str_t rest = {full.ptr + pos + 2u, full.len - pos - 2u};
         for (size_t idx = 0u; idx < total; idx++) {
             if (posting_page_said_starts(rest, leads[idx])) return rest;
         }
