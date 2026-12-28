@@ -427,7 +427,6 @@ c_test(
         ":page",
         ":posts_kit",
         ":till_kit",
-        "//lib/fmt/sha256:sha256",
         "//lib/view/may:may",
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
