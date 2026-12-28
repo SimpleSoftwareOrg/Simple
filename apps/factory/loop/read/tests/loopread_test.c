@@ -47,7 +47,7 @@ static void only_the_runs_of_one_project_are_taken(ctest_t *test) {
 }
 
 static void the_runs_at_work_of_all_projects_are_counted(ctest_t *test) {
-    const core_str_t text = core_str_from_cstr("run 9: issue 12 of project 2 (o/other), running, 4 s\nrun 8: issue 7, preparing, 4 s\n"
+    const core_str_t text = core_str_from_cstr("run 9: issue 12 of project 2 (One, two), running, 4 s\nrun 8: issue 7, preparing, 4 s\n"
                                                "run 7: issue 5 of project 2 (o/other), ready, success, 1 s\n(14 older runs not shown)");
     CHECK_EQ_U64(test, loopread_count_working(text), 2);
 }
@@ -224,7 +224,18 @@ static void a_cut_keeps_whole_characters(ctest_t *test) {
     CHECK_EQ_STR(test, text, "ab");
 }
 
-CTEST_SUITE("loopread", {"real_lines_of_the_factory", real_lines_of_the_factory},
+static void a_run_of_a_project_with_a_name_is_read(ctest_t *test) {
+    static loopread_rows rows;
+    const core_str_t text = core_str_from_cstr("run 9: issue 12 of project 2 (One, two), running, 4 s\nrun 8: issue 7, running, 4 s\n"
+                                               "run 7: issue 5 of project 2 (never closed, running, 1 s");
+    CHECK(test, loopread_runs(text, 2, &rows));
+    CHECK_EQ_U64(test, rows.count, 1);
+    CHECK_EQ_U64(test, rows.row[0].issue, 12);
+    CHECK(test, rows.row[0].works);
+}
+
+CTEST_SUITE("loopread", {"a_run_of_a_project_with_a_name_is_read", a_run_of_a_project_with_a_name_is_read},
+            {"real_lines_of_the_factory", real_lines_of_the_factory},
             {"only_the_runs_of_one_project_are_taken", only_the_runs_of_one_project_are_taken},
             {"the_runs_at_work_of_all_projects_are_counted", the_runs_at_work_of_all_projects_are_counted},
             {"one_run_is_read_field_by_field", one_run_is_read_field_by_field},

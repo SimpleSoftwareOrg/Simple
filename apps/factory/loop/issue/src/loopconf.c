@@ -72,10 +72,17 @@ static bool loopconf_read_number(const json_value_t *root, const char *name, int
     return value == NULL || (json_get_i64(value, number) && *number >= 0);
 }
 
+static bool loopconf_read_flag(const json_value_t *root, const char *name, bool *flag) {
+    const json_value_t *value = loopconf_get(root, name);
+    *flag = false;
+    return value == NULL || json_get_bool(value, flag);
+}
+
 static bool loopconf_read_check(const json_value_t *root, loopconf *conf) {
     if (!loopconf_read_number(root, "check_minutes", LOOPCONF_CHECK_MINUTES, &conf->check_minutes) || conf->check_minutes == 0) return false;
     if (!loopconf_read_text(root, "check_image", &conf->check_image) || !loopconf_read_text(root, "check_tools", &conf->check_tools)) return false;
     if (!loopconf_read_text(root, "gate_mirror", &conf->gate_mirror)) return false;
+    if (!loopconf_read_flag(root, "read_beside_check", &conf->read_beside_check)) return false;
     if (conf->check_image.len > 0 && conf->docker.len == 0) return false;
     return (conf->check_image.len > 0) == (conf->check_tools.len > 0) && (conf->check_image.len > 0) == (conf->gate_mirror.len > 0);
 }

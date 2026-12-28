@@ -22,7 +22,10 @@ static bool loopwork_in_time(loopwork *work, const loopbook_ticket *ticket) {
 }
 
 static bool loopwork_checks_say_no(loopwork *work, const loopbook_ticket *ticket) {
-    loopevent *event = loopwork_event(work, LOOPEVENT_NO, ticket);
+    loopevent *event;
+    if (loopwork_is_asked(work, ticket) && !loopwork_hear_beside(work, ticket)) return false;
+    if (ticket->state == LOOPBOOK_NO) return true;
+    event = loopwork_event(work, LOOPEVENT_NO, ticket);
     event->text[LOOPEVENT_BY] = core_str_from_cstr("the checks");
     event->text[LOOPEVENT_NOTE] = core_str_from_cstr(work->box.said);
     return loopwork_tell(work);
@@ -35,15 +38,20 @@ static bool loopwork_checks_broke(loopwork *work, const loopbook_ticket *ticket,
     return loopwork_ask(work);
 }
 
-static bool loopwork_wait_for_room(loopwork *work, const loopbook_ticket *ticket) {
+static bool loopwork_wait_for_checks(loopwork *work, loopbook_ticket *ticket) {
+    if (!loopwork_beside(work, ticket)) return false;
+    return ticket->state != LOOPBOOK_WORKS || loopwork_in_time(work, ticket);
+}
+
+static bool loopwork_wait_for_room(loopwork *work, loopbook_ticket *ticket) {
     work->unchecked++;
     loopwork_wait_on(work, ticket);
-    return true;
+    return loopwork_beside(work, ticket);
 }
 
 static bool loopwork_after_step(loopwork *work, loopbook_ticket *ticket, loopbox_next next) {
     switch (next) {
-        case LOOPBOX_STEP_WAITS: return loopwork_in_time(work, ticket);
+        case LOOPBOX_STEP_WAITS: return loopwork_wait_for_checks(work, ticket);
         case LOOPBOX_STEP_NO_ROOM: return loopwork_wait_for_room(work, ticket);
         case LOOPBOX_STEP_READ: return loopwork_ask_reading(work, ticket);
         case LOOPBOX_STEP_SAYS_NO: return loopwork_checks_say_no(work, ticket);

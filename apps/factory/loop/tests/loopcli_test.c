@@ -185,7 +185,23 @@ static void a_broken_line_in_the_journal_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, loopcli_test_stage.steps, 0);
 }
 
-CTEST_SUITE("loopcli", {"a_stop_says_its_words_and_go_takes_it_away", a_stop_says_its_words_and_go_takes_it_away},
+static void a_question_taken_back_takes_no_answer(ctest_t *test) {
+    static const char *const refuses[LOOPCLI_TEST_WORDS] = {"20", "aa", "no", "note"};
+    static const char back[] = "{\"digest\": \"aa\",\"taken_back\":true}";
+    ports_kfs_t files;
+    loopcli_test_ask(&files);
+    loopcli_test_stage.note = "why";
+    loopstage_put(&loopcli_test_stage, "journal.jsonl",
+                  "{\"at\": 1, \"what\": \"started\", \"issue\": 7, \"run\": 20}\n"
+                  "{\"at\": 1, \"what\": \"beside\", \"issue\": 7, \"run\": 20, \"digest\": \"aa\"}\n");
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", refuses, 4), LOOPCLI_DONE);
+    (void)files.ops->replace(files.ctx, core_str_from_cstr("request.json"), back, strlen(back), 0600);
+    CHECK_EQ_I64(test, loopcli_test_do("verdict", refuses, 4), LOOPCLI_WRONG);
+}
+
+CTEST_SUITE("loopcli", {"a_question_taken_back_takes_no_answer",
+             a_question_taken_back_takes_no_answer},
+            {"a_stop_says_its_words_and_go_takes_it_away", a_stop_says_its_words_and_go_takes_it_away},
             {"a_stop_has_three_kinds", a_stop_has_three_kinds},
             {"words_become_orders", words_become_orders},
             {"a_verdict_is_only_for_the_digest_that_was_asked", a_verdict_is_only_for_the_digest_that_was_asked},
