@@ -1,12 +1,12 @@
-#ifndef APPS_CLUB_FACE_FACE_BLOCKS_H
-#define APPS_CLUB_FACE_FACE_BLOCKS_H
+#ifndef APPS_CLUB_FACE_DRAWN_FACE_BLOCKS_H
+#define APPS_CLUB_FACE_DRAWN_FACE_BLOCKS_H
 
 #include "lib/view/screenblock/screenblock_drawn.h"
 
 enum {
     FACE_BLOCKS_1 = 10,
     FACE_BLOCKS_2 = 11,
-    FACE_BLOCKS_3 = 4,
+    FACE_BLOCKS_3 = 6,
     FACE_BLOCKS_ALL = FACE_BLOCKS_1 + FACE_BLOCKS_2 + FACE_BLOCKS_3,
 };
 

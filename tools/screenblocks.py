@@ -25,8 +25,8 @@ GONE = "apps/club/face/gone.json"
 LOCK = "apps/club/face/screens.list"
 HELD = "apps/club/face/tests/screens.list.held"
 WORDS = "apps/club/face/screens/screens_blocks_{}.c"
-DRAWN = "apps/club/face/face_blocks_{}.c"
-DRAWN_HEADER = "apps/club/face/face_blocks.h"
+DRAWN = "apps/club/face/drawn/face_blocks_{}.c"
+DRAWN_HEADER = "apps/club/face/drawn/face_blocks.h"
 CATALOG = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 SHARED_FAMILY = "screens"
 MARKS = ("<<<<<<< ", "||||||| ", ">>>>>>> ")
@@ -38,7 +38,7 @@ NAMED_FAMILIES, KIND_BYTES = {"knowhow"}, 40
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
 HEADER = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)*\.h")
-PART = re.compile(r"(?!.*__)(?!.*_$)[a-z][a-z0-9_]{0,47}")
+PART = re.compile(r"[a-z][a-z0-9_]{0,47}")
 SIGN = re.compile(r"[a-z][a-z0-9_]{0,62}")
 NUMBER_MOST, ROWS_MOST, LEADS_BYTES = 65535, 100, 60
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
@@ -508,10 +508,15 @@ def other_parts(block, key):
     return kept
 
 
-def document_of(block, components):
+def part_names_sound(block, components):
     for part in components:
-        if not isinstance(part["id"], str) or not PART.fullmatch(part["id"]):
-            raise InputError(f"{BLOCKS}/{block['name']}.json: the part {part['id']!r} needs a name of small letters, digits and _")
+        name = part["id"]
+        if not PART.fullmatch(name) or "__" in name or name.endswith("_"):
+            raise InputError(f"{BLOCKS}/{block['name']}.json: the part '{name}' needs small letters, digits and '_', a letter first, at most 48")
+
+
+def document_of(block, components):
+    part_names_sound(block, components)
     sources = {}
     for source in [block["join"]] if "join" in block else block["sources"]:
         sources[source["name"]] = {"read": source["read"]}
@@ -626,7 +631,7 @@ def drawn_file(part, number, lock):
 
 
 def drawn_header(parts):
-    guard = "APPS_CLUB_FACE_FACE_BLOCKS_H"
+    guard = "APPS_CLUB_FACE_DRAWN_FACE_BLOCKS_H"
     counts = [f"FACE_BLOCKS_{number} = {len(part)}" for number, part in enumerate(parts, 1)]
     counts.append("FACE_BLOCKS_ALL = " + " + ".join(f"FACE_BLOCKS_{number}" for number in range(1, len(parts) + 1)))
     lines = [f"#ifndef {guard}", f"#define {guard}", "", '#include "lib/view/screenblock/screenblock_drawn.h"', "", "enum {"]
@@ -661,7 +666,8 @@ def outputs(root):
     lock = grown_lock(root, blocks, pages, names)
     parts = drawn_parts(blocks, lock)
     folder, form = os.path.split(DRAWN)
-    old = [name for name in os.listdir(os.path.join(root, folder)) if re.fullmatch(form.replace("{}", "[0-9]+").replace(".", "\\."), name)]
+    there = os.path.join(root, folder)
+    old = [name for name in (os.listdir(there) if os.path.isdir(there) else []) if re.fullmatch(form.replace("{}", "[0-9]+").replace(".", "\\."), name)]
     files = {f"{folder}/{name}": None for name in old}
     files |= {LOCK: lock.text(), HELD: lock.text(), WORDS.format(1): words_file(blocks, pages, gone, lock)}
     files[DRAWN_HEADER] = drawn_header(parts) if parts else None

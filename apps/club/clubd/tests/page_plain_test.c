@@ -42,10 +42,9 @@ static bool plain_bar(void) {
            keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":1234");
 }
 
-static void t_tonight_has_cards_and_two_columns_when_wide(ctest_t *test) {
+static void t_tonight_has_its_cards_in_one_column(ctest_t *test) {
     CHECK(test, plain_bar());
-    CHECK(test, plain_look("/", 0, "Coming nights") && page_kit_says(PLAIN_CARD) && !page_kit_says(PLAIN_PAIR));
-    CHECK(test, plain_look("/", 1, "Coming nights") && page_kit_says(PLAIN_CARD) && page_kit_says(PLAIN_PAIR));
+    CHECK(test, plain_cards_of("/", "You do not work tonight."));
 }
 
 static void t_the_bar_pages(ctest_t *test) {
@@ -110,7 +109,7 @@ static void t_one_post_that_was_not_sent(ctest_t *test) {
     CHECK(test, plain_post(POSTS_KIT_NOT_SENT));
 }
 
-CTEST_SUITE("clubd_page_plain", {"tonight_has_cards_and_two_columns_when_wide", t_tonight_has_cards_and_two_columns_when_wide},
+CTEST_SUITE("clubd_page_plain", {"tonight_has_its_cards_in_one_column", t_tonight_has_its_cards_in_one_column},
             {"the_bar_pages", t_the_bar_pages}, {"the_other_products", t_the_other_products},
             {"the_know_how_pages", t_the_know_how_pages}, {"the_list_of_posts", t_the_list_of_posts},
             {"one_post_that_waits", t_one_post_that_waits}, {"one_post_that_is_planned", t_one_post_that_is_planned},

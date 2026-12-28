@@ -363,7 +363,7 @@ c_test(
         ":page",
         ":till_kit",
         "//apps/club/app:app",
-        "//apps/club/face:blocks",
+        "//apps/club/face/drawn:blocks",
         "//lib/view/pageblocks:pageblocks",
         "//apps/club/face:collect_day",
         "//apps/club/face:looks",
