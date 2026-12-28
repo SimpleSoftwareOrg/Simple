@@ -29,18 +29,22 @@ static bool plan_from_denied(const pageblocks *look, const pageblocks_bound *bou
     return false;
 }
 
+static bool plan_right(pageblocks *look, const pageblocks_bound *bound, uint32_t first, uint32_t place) {
+    pageblocks_slot *slot = &look->slots[first + place];
+    bool denied = !pageblocks_may(look, bound, place) || plan_from_denied(look, bound, first, place);
+    slot->left_out = denied && bound->part->drawn->sources[place].extra;
+    slot->denied = denied && !slot->left_out;
+    return slot->denied;
+}
+
 static void plan_rights(pageblocks *look, const pageblocks_bound *bound, uint32_t first) {
     uint32_t count = bound->part->drawn->source_count;
     bool any = false;
-    for (uint32_t place = 0; place < count; place++) {
-        pageblocks_slot *slot = &look->slots[first + place];
-        slot->denied = !pageblocks_may(look, bound, place) || plan_from_denied(look, bound, first, place);
-        any = any || slot->denied;
-    }
+    for (uint32_t place = 0; place < count; place++) any = plan_right(look, bound, first, place) || any;
     for (uint32_t place = 0; place < count; place++) {
         pageblocks_slot *slot = &look->slots[first + place];
         slot->denied = slot->denied || (any && pageblocks_joined(bound));
-        slot->state = slot->denied ? SCREENFRAME_DENIED : SCREENFRAME_FAILED;
+        slot->state = slot->denied || slot->left_out ? SCREENFRAME_DENIED : SCREENFRAME_FAILED;
     }
 }
 
@@ -53,7 +57,7 @@ static void plan_block(pageblocks *look, uint32_t index) {
     if (look->plan.blocks[index].folded) return;
     for (uint32_t place = 0; place < bound->part->drawn->source_count; place++) {
         pageblocks_slot *slot = &look->slots[first + place];
-        if (slot->denied || look->unread == PAGEBLOCKS_OPEN) continue;
+        if (slot->state == SCREENFRAME_DENIED || look->unread == PAGEBLOCKS_OPEN) continue;
         slot->phase = PAGEBLOCKS_WAITING;
         slot->from = look->unread;
         look->unread++;

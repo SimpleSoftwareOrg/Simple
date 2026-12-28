@@ -37,8 +37,8 @@ static void blocks_check(ctest_t *test, const blocks_case *one) {
 
 static const blocks_case BLOCKS_CASES[] = {
     {"/look?at=/&wide=412&line=38", "page02",
-     {"\"title\":\"Tonight\"", "\"title\":\"Masks and Mirrors\"", "Velvet Saturday", BLOCKS_AT_BAR, "Practice run"},
-     {"www.example.org", BLOCKS_AT_DOOR, "zz-note-of-bar"}},
+     {"\"title\":\"Tonight\"", "\"title\":\"Masks and Mirrors\"", "Slow Music and Long Letters", BLOCKS_AT_BAR, "Practice run"},
+     {"www.example.org", BLOCKS_AT_DOOR, "zz-note-of-bar", "Velvet Saturday"}},
     {"/look?at=/nights&wide=412&line=38", "page02", {"Velvet Saturday", "Red Thread", "Tonight"}, {"keys.example.org", BLOCKS_AT_DOOR}},
     {"/look?at=/night/2027-01-16&wide=412&line=38", "page02", {"Saturday 16 January", "Velvet Saturday"}, {"Paper Lanterns", BLOCKS_AT_DOOR, "Door Example"}},
     {"/look?at=/shifts&wide=412&line=38", "page02", {"My shifts", BLOCKS_AT_BAR, "https://sheet.example.org"}, {BLOCKS_AT_DOOR, "keys.example.org"}},
@@ -57,7 +57,7 @@ static void t_each_person_sees_what_is_open_to_them(ctest_t *test) {
 
 static const char *const BLOCKS_PAGES[] = {"/look?at=/&wide=412&line=38", "/look?at=/nights&wide=412&line=38", "/look?at=/night/2027-01-16&wide=412&line=38",
                                            "/look?at=/shifts&wide=412&line=38", "/look?at=/menu&wide=412&line=38"};
-enum { BLOCKS_PAGE_COUNT = sizeof BLOCKS_PAGES / sizeof BLOCKS_PAGES[0] };
+enum { BLOCKS_PAGE_COUNT = sizeof BLOCKS_PAGES / sizeof BLOCKS_PAGES[0], BLOCKS_NIGHT = 2 };
 
 static void blocks_check_nothing(ctest_t *test) {
     for (size_t index = 0; index < sizeof BLOCKS_CLUB / sizeof BLOCKS_CLUB[0]; index++) {
@@ -164,27 +164,42 @@ static uint32_t blocks_count_text(const char *haystack, const char *needle) {
     return count;
 }
 
-static void blocks_check_no_empty(ctest_t *test, const char *target) {
+static void blocks_check_no_empty(ctest_t *test, const char *target, uint32_t lines_of_room) {
     CHECK_EQ_U64(test, page_kit_get(target, "page02"), 200);
-    CHECK(test, !page_kit_says("\"component\":\"Text\",\"text\":\"\""));
+    CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "\"component\":\"Text\",\"text\":\"\""), lines_of_room);
     CHECK(test, !page_kit_says("\"title\":\"\"") && !page_kit_says("\"time_words\":\"\""));
     CHECK(test, !page_kit_says("\"words\":\"\""));
 }
 
-static void t_tonight_leads_once_and_no_page_has_empty_text(ctest_t *test) {
-    static const char *const extra[] = {"/look?at=/bar&wide=412&line=38", "/look?at=/knowhow&wide=412&line=38"};
+static void t_tonight_leads_once(ctest_t *test) {
     CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
-    blocks_check_no_empty(test, BLOCKS_PAGES[0]);
+    blocks_check_no_empty(test, BLOCKS_PAGES[0], 0);
     CHECK(test, page_kit_says("\"title\":\"Tonight\"") && page_kit_says("\"### Tonight\""));
     CHECK(test, page_kit_says("\"title\":\"Masks and Mirrors\""));
     CHECK(test, !page_kit_says("Tonight's event") && !page_kit_says("All about this night"));
     CHECK_EQ_U64(test, blocks_count_text(page_kit_reply, "Masks and Mirrors"), 1);
-    for (size_t index = 1; index < BLOCKS_PAGE_COUNT; index++) blocks_check_no_empty(test, BLOCKS_PAGES[index]);
-    for (size_t index = 0; index < sizeof extra / sizeof extra[0]; index++) blocks_check_no_empty(test, extra[index]);
+}
+
+static void t_no_page_has_empty_text(ctest_t *test) {
+    static const char *const extra[] = {"/look?at=/bar&wide=412&line=38", "/look?at=/knowhow&wide=412&line=38"};
+    CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
+    for (size_t index = 1; index < BLOCKS_PAGE_COUNT; index++) blocks_check_no_empty(test, BLOCKS_PAGES[index], index == BLOCKS_NIGHT ? 1 : 0);
+    for (size_t index = 0; index < sizeof extra / sizeof extra[0]; index++) blocks_check_no_empty(test, extra[index], 0);
+}
+
+static void t_the_page_is_smaller_than_before(ctest_t *test) {
+    static const size_t before_bytes = 16904u;
+    size_t now_bytes = 0u;
+    CHECK(test, page_kit_start(BLOCKS_LINKS) && page_kit_club());
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/&wide=412&line=38", "page01"), 200);
+    now_bytes = strlen(page_kit_reply);
+    CHECK(test, now_bytes > 0u && now_bytes < before_bytes);
 }
 
 CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
-            {"tonight_leads_once_and_no_page_has_empty_text", t_tonight_leads_once_and_no_page_has_empty_text},
+            {"tonight_leads_once", t_tonight_leads_once},
+            {"no_page_has_empty_text", t_no_page_has_empty_text},
+            {"the_page_is_smaller_than_before", t_the_page_is_smaller_than_before},
             {"an_unknown_and_a_former_person_see_one_sentence", t_an_unknown_and_a_former_person_see_one_sentence},
             {"without_an_address_there_is_no_block_of_links", t_without_an_address_there_is_no_block_of_links},
             {"links_that_are_closed_leave_no_block", t_links_that_are_closed_leave_no_block},

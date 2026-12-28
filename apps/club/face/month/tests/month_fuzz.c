@@ -30,6 +30,7 @@ static const rows_table month_fuzz_entry_table = {.columns = month_fuzz_entry_fi
 
 static unsigned char month_fuzz_coming[MONTH_FUZZ_BYTES];
 static unsigned char month_fuzz_past[MONTH_FUZZ_BYTES];
+static unsigned char month_fuzz_due[MONTH_FUZZ_BYTES];
 static unsigned char month_fuzz_out[MONTH_FUZZ_BYTES];
 static month_fuzz_cursor month_fuzz_state;
 
@@ -109,32 +110,52 @@ static void month_fuzz_check_out(uint32_t bytes, bool structured) {
     month_fuzz_require(outer == 1u);
 }
 
-static void month_fuzz_load(bool structured, uint32_t *coming_bytes, uint32_t *past_bytes) {
+static void month_fuzz_fill_due(rows *builder, const void *subject) {
+    static const char *const ids[5] = {"", "e1", "e2", "e3", "e4"};
+    uint8_t count = (uint8_t)(month_fuzz_byte() % 45u);
+    (void)subject;
+    for (uint8_t index = 0; index < count; index++) {
+        uint8_t pick = month_fuzz_byte();
+        rows_begin(builder, CALENDAR_VIEW_SHAPE_LINE_UP_DUE);
+        rows_text_data(builder, CALENDAR_VIEW_KEY_ROW, core_str_from_cstr(ids[pick % 5u]));
+        rows_unsigned_data(builder, CALENDAR_VIEW_KEY_NIGHT, (uint64_t)(20828u + (pick >> 3u)));
+    }
+}
+
+static void month_fuzz_load(bool structured, uint32_t *coming_bytes, uint32_t *past_bytes, uint32_t *due_bytes) {
     if (structured) {
         rows_reply reply = {.fill = month_fuzz_fill_source};
+        rows_reply due_reply = {.fill = month_fuzz_fill_due};
         (void)rows_collect(&reply, month_fuzz_coming, sizeof month_fuzz_coming, coming_bytes);
         (void)rows_collect(&reply, month_fuzz_past, sizeof month_fuzz_past, past_bytes);
+        (void)rows_collect(&due_reply, month_fuzz_due, sizeof month_fuzz_due, due_bytes);
         return;
     }
     *coming_bytes = month_fuzz_slice(month_fuzz_coming);
     *past_bytes = month_fuzz_slice(month_fuzz_past);
+    *due_bytes = month_fuzz_slice(month_fuzz_due);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint32_t coming_bytes = 0;
     uint32_t past_bytes = 0;
+    uint32_t due_bytes = 0;
     uint32_t out_bytes = 0;
     rows_data coming_data = {0};
     rows_data past_data = {0};
+    rows_data due_data = {0};
     month_fuzz_state = (month_fuzz_cursor){.bytes = data, .length = size, .offset = 0};
     uint8_t mode = month_fuzz_byte();
     uint8_t flags = month_fuzz_byte();
     bool structured = (mode & 1u) != 0;
-    month_fuzz_load(structured, &coming_bytes, &past_bytes);
+    month_fuzz_load(structured, &coming_bytes, &past_bytes, &due_bytes);
     bool coming_ok = rows_data_open(&coming_data, month_fuzz_coming, coming_bytes, &calendar_view_upcoming_table);
     bool past_ok = rows_data_open(&past_data, month_fuzz_past, past_bytes, &calendar_view_upcoming_table);
+    bool due_ok = rows_data_open(&due_data, month_fuzz_due, due_bytes, &calendar_view_line_up_due_table);
     month_ask ask = {.coming = coming_ok ? &coming_data : NULL, .past = past_ok ? &past_data : NULL,
-                     .now_utc = 1800123600, .coming_state = (uint8_t)(flags & 3u), .past_state = (uint8_t)((flags >> 2u) & 3u)};
+                     .due = due_ok ? &due_data : NULL, .now_utc = 1800123600,
+                     .coming_state = (uint8_t)(flags & 3u), .past_state = (uint8_t)((flags >> 2u) & 3u),
+                     .due_state = (uint8_t)((flags >> 4u) & 3u)};
     if (!month_join(&ask, month_fuzz_out, sizeof month_fuzz_out, &out_bytes)) {
         month_fuzz_require(out_bytes == 0);
         return 0;

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
+#include "systems/posting/editorial/yes_rows/yes_rows.h"
 
 typedef struct sheet_state_keys {
     uint8_t state;
@@ -292,4 +293,6 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     put_notes(builder, work, &plan, &said);
     posting_sheets_put_unread(builder, unread_of(&work->show));
     posting_sheets_put_signs(builder, work->show.text);
+    yes_rows_put(builder, viewer == NULL ? NULL : viewer->posts, viewer == NULL ? NULL : viewer->goes.content,
+                 source->input->base.has_post_id != 0u ? source->input->base.post_id : NULL);
 }

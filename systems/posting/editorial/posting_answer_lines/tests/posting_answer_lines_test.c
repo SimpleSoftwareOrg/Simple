@@ -270,8 +270,8 @@ static void t_answer_lines_walk_the_posts_of_one_event(ctest_t *test) {
     static const uint8_t channels[] = {3u, 1u, 2u, 1u};
     static const uint8_t events[] = {0x71u, 0x71u, 0x72u, 0x72u};
     static const uint32_t wanted[] = {1u, 0u};
-    posting_order_key cursor = {0};
-    posting_order_key next;
+    static posting_order_key walk_keys[POSTING_ORDER_PAGE_MAX];
+    posting_order_page page;
     uint8_t event_id[EDITORIAL_ID_BYTES];
     posts_init(&test_posts);
     for (uint32_t slot = 0; slot < 4u; slot++) {
@@ -281,12 +281,12 @@ static void t_answer_lines_walk_the_posts_of_one_event(ctest_t *test) {
         memset(test_posts.entries[slot].post_id, (int)(slot + 1u), EDITORIAL_ID_BYTES);
     }
     test_fill_id(event_id, 0x71u);
+    CHECK(test, posting_order_page_init(&page, walk_keys, POSTING_ORDER_PAGE_MAX, NULL));
+    posting_answer_lines_offer_of_event(&test_posts, event_id, &page);
+    CHECK_EQ_U64(test, page.count, 2u);
     for (uint32_t step = 0; step < 2u; step++) {
-        CHECK(test, posting_answer_lines_next_of_event(&test_posts, event_id, &cursor, &next));
-        CHECK_EQ_U64(test, next.slot, wanted[step]);
-        cursor = next;
+        CHECK_EQ_U64(test, page.items[step].slot, wanted[step]);
     }
-    CHECK(test, !posting_answer_lines_next_of_event(&test_posts, event_id, &cursor, &next));
 }
 
 static void t_answer_lines_older_uses_online_part_unmarked(ctest_t *test) {

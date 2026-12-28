@@ -126,19 +126,11 @@ c_test(
 )
 
 c_library(
-    name = "blocks",
-    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_3.c"],
-    headers = ["face_blocks.h"],
-    deps = [":looks", "//apps/club/face/joins:joins", "//systems/front/system:needs"],
-    exported_deps = ["//lib/view/screenblock:drawn"],
-    visibility = ["PUBLIC"],
-)
-
-c_library(
     name = "pages",
     srcs = ["pages.c"],
     headers = ["pages.h"],
     deps = [
+        ":looks",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/money/money/view_costs:view_costs",
@@ -146,6 +138,7 @@ c_library(
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
         "//apps/club/face/reading:reading",
+        "//apps/club/face/waits:waits",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
@@ -204,7 +197,7 @@ c_library(
     headers = ["tests/face_day_kit.h"],
     deps = [
         ":bar_words",
-        ":blocks",
+        "//apps/club/face/drawn:blocks",
         "//apps/club/face/reach:reach",
         ":collect_day",
         ":day_words",
@@ -233,7 +226,12 @@ c_test(
 
 c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
 
+c_test(name = "face_tonight_test", srcs = ["tests/face_tonight_test.c"],
+       deps = [":day_kit", ":know_stage", ":posts_stage", "//apps/club/face/reach:reach", "//systems/front/system:needs"])
+
 c_test(name = "face_day_lists_test", srcs = ["tests/face_day_lists_test.c"], deps = [":day_kit", ":hours"])
+
+c_test(name = "face_day_shifts_test", srcs = ["tests/face_day_shifts_test.c"], deps = [":day_kit"])
 
 c_test(name = "face_day_running_test", srcs = ["tests/face_day_running_test.c"], deps = [":day_kit"])
 
@@ -303,7 +301,7 @@ c_library(
     ],
 )
 
-c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":blocks", ":day_kit", ":posts_stage", "//apps/club/face/reach:reach"])
+c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":day_kit", ":posts_stage", "//apps/club/face/drawn:blocks", "//apps/club/face/reach:reach"])
 
 c_library(
     name = "money_stage",

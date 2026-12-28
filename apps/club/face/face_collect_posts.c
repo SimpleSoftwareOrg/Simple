@@ -63,8 +63,8 @@ static uint8_t posts_list_of(const face_look *look) {
 }
 
 bool face_is_posts(const face_look *look) {
-    return look == &club_look_posting_one_post || look == &club_look_posting_waiting_posts || look == &club_look_posting_planned_posts ||
-           look == &club_look_posting_not_sent_posts;
+    return look == &club_look_posting_one_post || look == &club_look_posting_waiting_posts || look == &club_look_posting_waiting_count ||
+           look == &club_look_posting_planned_posts || look == &club_look_posting_not_sent_posts;
 }
 
 static bool posts_collect(const posting_view_sheet_ask *sheet, const posting_sheets_viewer *viewer, const face_day_ask *ask, face_day_answer *answer) {
@@ -109,21 +109,68 @@ bool face_posts_refused(const posting_view_facts *facts, const uint8_t post_id[E
 }
 
 static posting_sheets_viewer posts_viewer(const posting_view_facts *facts, const posting_ask_access *access, uint32_t person) {
-    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting, .is_refused = posts_is_refused, .person = person,
-                                   .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
+    return (posting_sheets_viewer){.access = access, .context = facts->pubs, .names = facts->drafting, .posts = facts->posts,
+                                   .is_refused = posts_is_refused, .person = person, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S,
                                    .goes = {.content = facts->content,
                                             .keys_gone = goes_out_keys_gone(facts->alerts),
                                             .held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels,
                                                      .now_utc = facts->now_utc}}};
 }
 
-bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+static core_str_t posts_count_words(uint32_t count, char room[64]) {
+    core_buf_t out;
+    if (!core_buf_init(&out, room, 64u)) return (core_str_t){0};
+    if (count == 1u) {
+        core_buf_put_str(&out, core_str_from_cstr("1 post is waiting"));
+    } else {
+        core_buf_put_u64(&out, count);
+        core_buf_put_str(&out, core_str_from_cstr(" posts are waiting"));
+    }
+    return core_buf_overflow(&out) ? (core_str_t){0} : core_buf_str(&out);
+}
+
+static void posts_count_fill(rows *builder, const void *subject) {
+    const uint32_t *count = subject;
+    char room[64];
+    core_str_t text;
+    if (builder == NULL || count == NULL || *count == 0u) return;
+    text = posts_count_words(*count, room);
+    if (text.len == 0u) return;
+    rows_begin(builder, POSTING_WAITING_COUNT_SHAPE);
+    rows_text_data(builder, POSTING_WAITING_COUNT_KEY_ID, core_str_from_cstr("waiting"));
+    rows_unsigned_data(builder, POSTING_WAITING_COUNT_KEY_COUNT, *count);
+    rows_text_data(builder, POSTING_WAITING_COUNT_KEY_TEXT, text);
+}
+
+static bool posts_may_approve(const face_day_from *from, const face_day_ask *ask, const posting_ask_access *access) {
+    return !ask->viewer && face_reads_posts(from, ask) && posting_ask_is_approver(access, ask->person);
+}
+
+static bool posts_collect_count(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     const posting_ask_access *access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
     posting_view_facts facts;
-    const bool is_there = face_posts_facts(from, ask->now_utc, &facts);
-    posting_view_sheet_ask sheet = {.facts = &facts, .scratch = &from->scratch->posts, .item = ask->after, .list = posts_list_of(ask->look)};
     posting_sheets_viewer viewer;
-    if (!ask->owner || access == NULL || !is_there) return false;
+    uint32_t count = 0u;
+    rows_reply reply = {.fill = posts_count_fill, .subject = &count};
+    if (!ask->owner || access == NULL) return false;
+    bool readable = face_posts_facts(from, ask->now_utc, &facts);
+    if (!posts_may_approve(from, ask, access)) return true;
+    if (!readable) return false;
+    viewer = posts_viewer(&facts, access, ask->person);
+    if (!posting_view_count_waiting(&facts, &from->scratch->posts, &viewer, &count)) return false;
+    if (count == 0u) return true;
+    return rows_collect(&reply, answer->place, answer->capacity, &answer->bytes);
+}
+
+bool face_collect_posts(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    const posting_ask_access *access;
+    posting_view_facts facts;
+    posting_view_sheet_ask sheet;
+    posting_sheets_viewer viewer;
+    if (ask->look == &club_look_posting_waiting_count) return posts_collect_count(from, ask, answer);
+    access = posts_state_of(from, "editorial.posting_access", sizeof(posting_ask_access));
+    if (!ask->owner || access == NULL || !face_posts_facts(from, ask->now_utc, &facts)) return false;
+    sheet = (posting_view_sheet_ask){.facts = &facts, .scratch = &from->scratch->posts, .item = ask->after, .list = posts_list_of(ask->look)};
     if (!posts_asks(ask, &sheet)) return false;
     if (!face_reads_posts(from, ask)) return true;
     viewer = posts_viewer(&facts, access, ask->person);

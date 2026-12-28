@@ -33,6 +33,7 @@ void loopstage_die_in_write(loopstage *stage, uint64_t write) {
 }
 
 bool loopstage_revive(loopstage *stage) {
+    stage->clearing = 0;
     return simfs_revive(&stage->home.files);
 }
 
@@ -149,11 +150,24 @@ static loopworld_tree loopstage_clear(void *context, const loopworld_output *out
     loopstage *stage = context;
     loopstage_run *run = loopstage_find(stage, output->run);
     if (!loopstage_step(stage)) return LOOPWORLD_BROKEN;
-    output->beat(output->context);
+    if (stage->clearing != 0 && stage->clearing != output->run) stage->counts.clashes++;
+    if (stage->clearing != output->run) stage->clear_until = stage->steps + stage->clears_for;
+    stage->clearing = 0;
+    if (stage->cannot_clear == output->run) return LOOPWORLD_BROKEN;
+    if (stage->steps < stage->clear_until) {
+        stage->clearing = output->run;
+        return loopstage_lives(stage) ? LOOPWORLD_GOES : LOOPWORLD_BROKEN;
+    }
     run->tree = false;
     stage->counts.clears++;
     *bytes = LOOPSTAGE_ISSUE;
     return loopstage_lives(stage) ? LOOPWORLD_TAKEN : LOOPWORLD_BROKEN;
+}
+
+static void loopstage_leave(void *context) {
+    loopstage *stage = context;
+    stage->clearing = 0;
+    stage->counts.left++;
 }
 
 static bool loopstage_is_base(const loopcommand *command) {
@@ -357,7 +371,7 @@ static const loopworld_ops loopstage_ops = {
     .run = loopstage_run_command, .now_ms = loopstage_now_ms, .local = loopstage_local, .room = loopstage_room,
     .read = loopstage_read,       .lay = loopstage_lay,       .make = loopstage_make,   .open = loopstage_open,
     .move = loopstage_move,       .say = loopstage_print,     .rest = loopstage_rest,   .real = loopstage_real,
-    .look = loopstage_look,       .clear = loopstage_clear,
+    .look = loopstage_look,       .clear = loopstage_clear,   .leave = loopstage_leave,
 };
 
 static void loopstage_empty(loopstage_files *files) {

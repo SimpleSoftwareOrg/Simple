@@ -1,4 +1,4 @@
-#include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
+#include "systems/posting/editorial/posting_shapes/posting_shapes.h"
 
 static const rows_field sheet_waiting_fields[] = {
     {.name = "id", .shape = POSTING_SHEETS_SHAPE_WAITING, .key = POSTING_SHEETS_WAITING_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
@@ -147,6 +147,10 @@ static const rows_field sheet_not_sent_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Channel"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_REASON, .key = POSTING_SHEETS_LINE_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "text", .shape = POSTING_SHEETS_SHAPE_REASON, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Why it was not sent"},
 };
 
 static const rows_field sheet_post_fields[] = {
@@ -250,6 +254,16 @@ static const rows_field sheet_post_fields[] = {
      .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
     {.name = "text", .shape = POSTING_SHEETS_SHAPE_STATE_CALM, .key = POSTING_SHEETS_LINE_KEY_TEXT, .kind = ROWS_COLUMN_WORDS,
      .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "State"},
+    {.name = "id", .shape = POSTING_SHEETS_SHAPE_APPROVAL, .key = POSTING_SHEETS_APPROVAL_KEY_ID, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_THING, .class = ROWS_CLASS_OPEN, .label = "Number"},
+    {.name = "yes", .shape = POSTING_SHEETS_SHAPE_APPROVAL, .key = POSTING_SHEETS_APPROVAL_KEY_YES, .kind = ROWS_COLUMN_STATE,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Yes"},
+    {.name = "person", .shape = POSTING_SHEETS_SHAPE_APPROVAL, .key = POSTING_SHEETS_APPROVAL_KEY_PERSON, .kind = ROWS_COLUMN_IDENTITY,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Person"},
+    {.name = "at", .shape = POSTING_SHEETS_SHAPE_APPROVAL, .key = POSTING_SHEETS_APPROVAL_KEY_AT, .kind = ROWS_COLUMN_MOMENT,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "When"},
+    {.name = "why", .shape = POSTING_SHEETS_SHAPE_APPROVAL, .key = POSTING_SHEETS_APPROVAL_KEY_WHY, .kind = ROWS_COLUMN_WORDS,
+     .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .whole = 1u, .label = "Why"},
 };
 
 static const rows_list sheet_waiting_lists[] = {
@@ -272,6 +286,7 @@ static const rows_list sheet_planned_lists[] = {
 static const rows_list sheet_not_sent_lists[] = {
     {.name = "about", .shape = POSTING_SHEETS_SHAPE_ABOUT, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "hints", .shape = POSTING_SHEETS_SHAPE_MORE, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
+    {.name = "reasons", .shape = POSTING_SHEETS_SHAPE_REASON, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "warnings", .shape = POSTING_SHEETS_SHAPE_WARNING, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "state_bad", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
     {.name = "channels", .shape = POSTING_SHEETS_SHAPE_CHANNEL, .parent = POSTING_SHEETS_SHAPE_NOT_SENT},
@@ -290,6 +305,7 @@ static const rows_list sheet_post_lists[] = {
     {.name = "state_bad", .shape = POSTING_SHEETS_SHAPE_STATE_BAD, .parent = POSTING_SHEETS_SHAPE_POST},
     {.name = "state_asks", .shape = POSTING_SHEETS_SHAPE_STATE_ASKS, .parent = POSTING_SHEETS_SHAPE_POST},
     {.name = "state_calm", .shape = POSTING_SHEETS_SHAPE_STATE_CALM, .parent = POSTING_SHEETS_SHAPE_POST},
+    {.name = "approval", .shape = POSTING_SHEETS_SHAPE_APPROVAL, .parent = POSTING_SHEETS_SHAPE_POST},
 };
 
 const rows_table posting_sheets_waiting_table = {

@@ -42,6 +42,7 @@ static bool loopwork_drop_old(loopwork *work, const loopbook_ticket *ticket, boo
     if (!loopwork_look_at(work, ticket->run)) return false;
     if (!work->seen || !work->view.can_discard) return true;
     *dropped = true;
+    loopwork_leave_clearing(work, ticket->run);
     return loopwork_factory(work, "discard", &wish);
 }
 

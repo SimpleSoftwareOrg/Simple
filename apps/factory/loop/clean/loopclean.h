@@ -15,13 +15,12 @@ typedef struct loopclean_asked {
     core_str_t factory;
     core_str_t docker;
     int64_t run;
-    void (*beat)(void *context);
-    void *context;
 } loopclean_asked;
 
 typedef struct loopclean {
     const loopworld *world;
     core_arena_t *arena;
+    int64_t clearing;
     uint64_t bytes;
     const char *words;
     loopcommand command;
@@ -33,12 +32,13 @@ typedef struct loopclean {
     char names[LOOPCLEAN_NAMES_BYTES];
 } loopclean;
 
-typedef enum loopclean_end { LOOPCLEAN_LATER = 0, LOOPCLEAN_DONE, LOOPCLEAN_BROKEN } loopclean_end;
+typedef enum loopclean_end { LOOPCLEAN_LATER = 0, LOOPCLEAN_DONE, LOOPCLEAN_BROKEN, LOOPCLEAN_GOES } loopclean_end;
 
 bool loopclean_below(core_str_t place, core_str_t folder);
 bool loopclean_sees(core_str_t place, core_str_t top, core_str_t folder);
 bool loopclean_mounted(loopclean *clean, const loopclean_asked *asked);
 loopclean_end loopclean_run(loopclean *clean, const loopclean_asked *asked);
+void loopclean_leave(loopclean *clean);
 uint64_t loopclean_measure(loopclean *clean, core_str_t runs, int64_t run);
 
 #endif

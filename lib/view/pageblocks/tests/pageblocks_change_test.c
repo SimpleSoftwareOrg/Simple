@@ -314,7 +314,7 @@ static pageblocks_found change_full_plan(void *context, const pageaddress *addre
     plan->page.as_of = text;
     plan->page.empty = text;
     plan->page.owners = text;
-    plan->page.back = (blockpage_way){text, text};
+    plan->page.back = (blockpage_way){.address = text, .says = text};
     for (uint32_t index = 0; index < PAGEBLOCKS_LINKS; index++) lent.links[index] = (blockpage_link){text, text};
     plan->page.links = lent.links;
     plan->page.link_count = PAGEBLOCKS_LINKS;

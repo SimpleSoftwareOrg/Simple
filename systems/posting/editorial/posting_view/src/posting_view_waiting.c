@@ -148,7 +148,8 @@ static bool dedup_read(const void *raw, uint8_t is_pub, uint32_t slot, posting_p
     const posting_view_facts *facts = raw;
     const publications_record *rec;
     if (is_pub == 0u) {
-        *row = (posting_page_dedup_row){.post_id = facts->posts->entries[slot].post_id, .slot = slot, .group = facts->order->post_waits[slot]};
+        *row = (posting_page_dedup_row){.post_id = facts->posts->entries[slot].post_id, .slot = slot,
+                                        .group = posting_groups_on_page(facts->order->post_waits[slot], facts->posts->entries[slot].state)};
         return true;
     }
     rec = &facts->pubs->records[slot];
@@ -207,8 +208,9 @@ static void gather_wait_row(const void *raw, const posting_order_key *item,
     const posting_view_facts *facts = &ctx->facts;
     const publications_record *rec = item->kind == POSTING_VIEW_ROW_PUB ? &facts->pubs->records[item->slot] : NULL;
     const posts_entry *entry = rec == NULL ? &facts->posts->entries[item->slot] : posts_find(facts->posts, rec->post_id);
+    const uint8_t group = rec == NULL ? posting_groups_on_page(facts->order->post_waits[item->slot], entry->state) : facts->order->pub_waits[item->slot];
     *row = (posting_page_wait_row){.content = facts->content,
-                                   .group = rec != NULL ? facts->order->pub_waits[item->slot] : facts->order->post_waits[item->slot],
+                                   .group = group,
                                    .base_offset_s = facts->rules->zone_set != 0 ? facts->rules->zone.std_offset_s : 0};
     memcpy(row->item_id, item->item_id, EDITORIAL_ID_BYTES);
     if (item->kind == POSTING_VIEW_ROW_POST) row->plan = posting_facts_proposal_of(facts, &ctx->scratch->plan_room, ctx->now_us, entry);

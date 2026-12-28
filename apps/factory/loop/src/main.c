@@ -16,9 +16,10 @@ static bool loop_lock(void *context) {
 
 int main(int count, char **words) {
     const loopcli cli = {.work = &loop_work, .world = &loop_system.world, .lock = loop_lock, .context = &loop_system};
-    loopcli_words more = {0};
+    loopcli_words more;
     loopcli_end end;
     loopsys_init(&loop_system, environ);
+    if (loopsys_is_beside(count, words)) return loopsys_clear_here(&loop_system, words);
     if (count < LOOP_FIRST_WORD) {
         (void)loopcli_usage(&loop_system.world);
         return LOOPCLI_USAGE;
@@ -28,8 +29,7 @@ int main(int count, char **words) {
         return LOOPCLI_WRONG;
     }
     loopsys_catch_signals();
-    more.count = (uint32_t)(count - LOOP_FIRST_WORD);
-    more.word = (const char *const *)(words + LOOP_FIRST_WORD);
+    more = (loopcli_words){.count = (uint32_t)(count - LOOP_FIRST_WORD), .word = (const char *const *)(words + LOOP_FIRST_WORD)};
     end = loopcli_run(&cli, words[2], &more);
     loopsys_close(&loop_system);
     return (int)end;

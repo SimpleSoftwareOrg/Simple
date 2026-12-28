@@ -28,11 +28,11 @@ static const pageaddress_row kit_addresses[KIT_ADDRESSES] = {
     {.name = "/bar/group/{till}", .pattern = "/bar/group/{till}", .parent = "/bar", .title = "Menu and prices", .thing = "group",
      .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/bar/{till}", .pattern = "/bar/{till}", .parent = "/bar", .title = "Menu and prices", .thing = "product", .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/knowhow", .pattern = "/knowhow", .title = "Know-how", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "knowhow", .pattern = "/knowhow", .title = "Know-how", .takes = 1 << PAGEADDRESS_AFTER},
     {.name = "/knowhow/{line}", .pattern = "/knowhow/{line}", .parent = "/knowhow", .title = "Know-how", .thing = "article",
      .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/posts", .pattern = "/posts", .title = "Posts", .takes = 1 << PAGEADDRESS_AFTER},
-    {.name = "/posts/{form}", .pattern = "/posts/{form}", .parent = "/posts", .title = "Post", .thing = "post", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "posts", .pattern = "/posts", .title = "Posts", .takes = 1 << PAGEADDRESS_AFTER},
+    {.name = "/posts/{form}", .pattern = "/posts/{form}", .parent = "posts", .title = "Post", .thing = "post", .takes = 1 << PAGEADDRESS_AFTER},
 };
 static face_day_kit kit_one;
 static pageblocks kit_look;
@@ -130,6 +130,7 @@ static void kit_rules(face_day_kit *kit) {
 static const pageblocks_words *kit_know_words_of(const char *block) {
     if (strcmp(block, "articles") == 0) return face_words_articles;
     if (strcmp(block, "must_read") == 0) return face_words_must_read;
+    if (strcmp(block, "waits") == 0) return face_words_waits;
     if (face_money_words_of(block) != NULL) return face_money_words_of(block);
     return strcmp(block, "article") == 0 ? face_words_article : face_posts_words_of(block, false);
 }
@@ -148,7 +149,7 @@ static const pageblocks_words *kit_words_of(const char *block) {
     if (strcmp(block, "product") == 0) return face_words_product;
     if (strcmp(block, "till_changes") == 0) return face_words_till_changes;
     if (kit_list_words_of(block) != NULL) return kit_list_words_of(block);
-    return strcmp(block, "my_shifts") == 0 ? face_words_my_shifts : face_words_night;
+    return strcmp(block, "my_shifts") == 0 || strcmp(block, "next_shift") == 0 ? face_words_my_shifts : face_words_night;
 }
 
 void face_day_kit_block(face_day_kit *kit, const char *block) {

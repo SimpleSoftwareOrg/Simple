@@ -22,7 +22,7 @@ static bool viewer_reads(const face_look *look) {
 bool face_viewer_gets_drawn(const screenblock_drawn *drawn) {
     if (drawn == NULL) return false;
     for (uint32_t index = 0; index < drawn->source_count; index++) {
-        if (!viewer_reads(drawn->sources[index].look)) return false;
+        if (!drawn->sources[index].extra && !viewer_reads(drawn->sources[index].look)) return false;
     }
     return true;
 }

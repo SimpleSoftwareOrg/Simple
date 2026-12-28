@@ -32,8 +32,3 @@ loopworld_tree loopsys_look(void *context, const loopworld_output *output) {
     const loopworld_tree found = looptree_look(&system->tree, output);
     return found == LOOPWORLD_PLAIN && loopsys_opened(system, output) ? LOOPWORLD_USED : found;
 }
-
-loopworld_tree loopsys_clear(void *context, const loopworld_output *output, uint64_t *bytes) {
-    loopsys *system = context;
-    return looptree_clear(&system->tree, output, bytes);
-}

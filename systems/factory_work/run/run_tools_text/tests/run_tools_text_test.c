@@ -433,6 +433,14 @@ static bool run_says(const run_ledger_row *row, const char *part) {
     return core_str_find(core_buf_str(&text), core_str_from_cstr(part)) != CORE_NPOS;
 }
 
+static void t_a_silent_agent_is_the_cause(ctest_t *test) {
+    static run_ledger_row row;
+    row = (run_ledger_row){.phase = RUN_PHASE_READY, .outcome = RUN_AGENT_CRASHED, .cause = RUN_AGENT_CAUSE_EXIT, .exit_code = 77};
+    CHECK(test, run_says(&row, "\noutcome: crashed\ncause: the agent went silent\nexit code: 77\n"));
+    row.exit_code = 1;
+    CHECK(test, run_says(&row, "\noutcome: crashed\ncause: exit code\nexit code: 1\n"));
+}
+
 static void t_a_hand_stop_is_not_a_failed_agent(ctest_t *test) {
     static run_ledger_row row = {.run_id = 9, .issue = 5, .phase = RUN_PHASE_READY, .outcome = RUN_AGENT_FAILED,
                           .cause = RUN_AGENT_CAUSE_STOPPED};
@@ -466,6 +474,7 @@ static void t_the_brief_author_and_pull_words(ctest_t *test) {
 
 CTEST_SUITE("run_tools_text",
             {"the_brief_author_and_pull_words", t_the_brief_author_and_pull_words},
+            {"a_silent_agent_is_the_cause", t_a_silent_agent_is_the_cause},
             {"a_reached_step_limit_is_the_cause", t_a_reached_step_limit_is_the_cause},
             {"a_run_freed_by_the_factory_says_so", t_a_run_freed_by_the_factory_says_so},
             {"a_full_list_does_not_claim_to_be_all", t_a_full_list_does_not_claim_to_be_all},

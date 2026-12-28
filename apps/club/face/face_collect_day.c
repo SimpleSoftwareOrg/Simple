@@ -66,6 +66,15 @@ static bool day_one_night(const face_day_from *from, const face_day_ask *ask, fa
     return calendar_view_night_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
+static bool day_line_up_due(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    calendar_view_line_up_due_read read = {.calendar = day_calendar(from),
+                                           .content = from->state(from->context, "venue.calendar_content", sizeof(venue_calendar_content)),
+                                           .scratch = &from->scratch->calendar,
+                                           .now_utc = ask->now_utc};
+    if (!ask->owner || ask->viewer || read.calendar == NULL || read.content == NULL) return false;
+    return calendar_view_line_up_due_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
 static bool day_mine_nights(const face_day_ask *ask, view_shifts_mine_read *read) {
     const json_value_t *night = day_given(ask, "night");
     const json_value_t *days = day_given(ask, "days");
@@ -123,6 +132,7 @@ bool face_collect_day(const face_day_from *from, const face_day_ask *ask, face_d
     if (ask->look == &club_look_calendar_upcoming) return day_upcoming(from, ask, answer);
     answer->gone = ask->after.len > 0;
     if (ask->look == &club_look_calendar_night) return day_one_night(from, ask, answer);
+    if (ask->look == &club_look_calendar_line_up_due) return day_line_up_due(from, ask, answer);
     if (ask->look == &club_look_shifts_mine) return day_mine(from, ask, answer);
     return day_of_a_system(from, ask, answer);
 }

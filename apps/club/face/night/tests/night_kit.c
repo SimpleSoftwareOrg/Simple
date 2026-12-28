@@ -227,7 +227,10 @@ bool night_kit_collect_shifts_open(uint32_t person, const char *now, night_kit_b
     return view_shifts_mine_collect(&read, out->place, sizeof out->place, &out->bytes);
 }
 
+static bool night_kit_one_night;
+
 bool night_kit_run_join(const night_ask *ask, night_kit_buf *out) {
+    night_kit_one_night = ask != NULL && ask->one_night;
     return night_join(ask, out->place, sizeof out->place, &out->bytes);
 }
 
@@ -241,6 +244,7 @@ bool night_kit_run_join_counted(const night_ask *ask, night_kit_buf *out, uint64
     uint64_t count = 0;
     night_target target = {.place = out->place, .capacity = sizeof out->place, .bytes = &out->bytes};
     night_probe probe = {.read_text = night_kit_count_text, .state = &count};
+    night_kit_one_night = ask != NULL && ask->one_night;
     bool result = night_join_probed(ask, &target, &probe);
     if (cells_read != NULL) *cells_read = count;
     return result;
@@ -260,6 +264,10 @@ static core_str_t night_kit_shown(void *context, uint8_t kind, core_str_t text) 
     return text;
 }
 
+static bool night_kit_open_out(rows_data *data, const night_kit_buf *buf) {
+    return rows_data_open(data, buf->place, buf->bytes, night_kit_one_night ? &night_plan_table : &night_table);
+}
+
 const char *night_kit_to_json(const night_kit_buf *buf) {
     rows_data data;
     rows_words words = {.place = night_kit_clean, .capacity = sizeof night_kit_clean, .shown = night_kit_shown,
@@ -268,7 +276,7 @@ const char *night_kit_to_json(const night_kit_buf *buf) {
     core_buf_t out;
     json_writer_t writer;
     bool written = true;
-    if (!rows_data_open(&data, buf->place, buf->bytes, &night_plan_table)) return "not open";
+    if (!night_kit_open_out(&data, buf)) return "not open";
     if (!core_buf_init(&out, night_kit_json, sizeof night_kit_json)) return "no buf";
     if (!json_w_init(&writer, &out)) return "no writer";
     json_w_begin_array(&writer);
@@ -286,8 +294,9 @@ bool night_kit_json_has(const char *json, const char *part) {
 bool night_kit_check_sound(const night_kit_buf *buf) {
     rows_data data;
     rows_place found = {0};
-    if (!rows_table_sound(&night_plan_table) || !rows_table_told(&night_plan_table)) return false;
-    if (!rows_data_open(&data, buf->place, buf->bytes, &night_plan_table)) return false;
+    const rows_table *table = night_kit_one_night ? &night_plan_table : &night_table;
+    if (!rows_table_sound(table) || !rows_table_told(table)) return false;
+    if (!rows_data_open(&data, buf->place, buf->bytes, table)) return false;
     return !rows_data_unnamed(&data, &found) && !rows_data_idless(&data, &found);
 }
 

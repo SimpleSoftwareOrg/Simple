@@ -29,7 +29,6 @@ enum {
     NIGHT_SHAPE_BEGINNING = 19,
     NIGHT_SHAPE_LEAD_OPEN = 20,
     NIGHT_SHAPE_LEAD_LINE = 21,
-    NIGHT_SHAPE_SIDE = 22
 };
 
 enum {
@@ -53,7 +52,8 @@ enum {
     NIGHT_KEY_FIRST = 18,
     NIGHT_KEY_SECOND = 19,
     NIGHT_KEY_WHEN = 20,
-    NIGHT_KEY_OPENS = 21
+    NIGHT_KEY_OPENS = 21,
+    NIGHT_KEY_LABEL = 22
 };
 
 enum {
@@ -61,7 +61,6 @@ enum {
     NIGHT_CANCELLED_LINES_MAX = 3,
     NIGHT_STATE_WORD_BYTES = 64,
     NIGHT_TROUBLE_ID_BYTES = 32,
-    NIGHT_SIDE_BYTES = 64,
     NIGHT_SHIFT_ROWS_MAX = 40,
     NIGHT_EVENT_ROWS_MAX = 40,
     NIGHT_OTHER_ROWS_MAX = 40,
@@ -251,7 +250,6 @@ void night_lead_emit(rows *builder, const night_ctx *ctx, struct lead_facts *fac
 
 void night_emit_put_trouble(rows *builder, uint32_t *counter, core_str_t prefix, core_str_t body);
 void night_emit_root(rows *builder, const night_ctx *ctx);
-void night_emit_sides(rows *builder, const night_ctx *ctx, night_slot slot);
 void night_emit_running(rows *builder, const night_view *view);
 void night_emit_work(rows *builder, const night_view *view, core_str_t event_id, uint64_t bits);
 void night_emit_calm(rows *builder, const night_view *view);
@@ -260,5 +258,6 @@ void night_emit_over(rows *builder, const night_view *view);
 void night_emit_ways(rows *builder, const night_ctx *ctx);
 void night_emit_events(rows *builder, const night_view *view);
 void night_emit_cal_failed(rows *builder);
+void night_facts_emit(rows *builder, const night_ctx *ctx, night_slot slot);
 
 #endif

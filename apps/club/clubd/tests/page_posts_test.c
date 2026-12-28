@@ -245,6 +245,24 @@ static void t_every_post_stands_once(ctest_t *test) {
     }
 }
 
+static bool page_posts_tonight_silent(const char *token) {
+    if (!posts_kit_look("/", token)) return false;
+    return !page_kit_says("posts are waiting") && !page_kit_says("post is waiting") && !page_kit_says("could not be read");
+}
+
+static void t_tonight_respects_posts_switch_and_viewer(ctest_t *test) {
+    CHECK(test, page_posts_open(""));
+    CHECK(test, posts_kit_look("/", "page01"));
+    CHECK(test, page_kit_says("posts are waiting") || page_kit_says("post is waiting"));
+    CHECK(test, page_kit_says("\"to\":\"/posts\""));
+    CHECK(test, page_posts_open("PAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"));
+    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+    CHECK(test, page_posts_tonight_silent("service_reader"));
+    CHECK(test, page_posts_open("PAGE_OFF=/posts\n"));
+    CHECK(test, page_posts_tonight_silent("page01"));
+}
+
 CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_an_owner_with_a_role_sees_the_three_lists},
             {"each_post_has_its_page_and_the_way_back", t_each_post_has_its_page_and_the_way_back},
             {"nobody_else_learns_that_the_page_is_there", t_nobody_else_learns_that_the_page_is_there},
@@ -258,4 +276,5 @@ CTEST_SUITE("clubd_page_posts", {"an_owner_with_a_role_sees_the_three_lists", t_
             {"who_is_no_owner_any_more_finds_no_page_with_the_role", t_who_is_no_owner_any_more_finds_no_page_with_the_role},
             {"the_role_taken_between_two_looks_closes_a_post", t_the_role_taken_between_two_looks_closes_a_post},
             {"a_person_without_the_role_sees_the_sentence_and_no_card", t_a_person_without_the_role_sees_the_sentence_and_no_card},
-            {"every_post_stands_once", t_every_post_stands_once})
+            {"every_post_stands_once", t_every_post_stands_once},
+            {"tonight_respects_posts_switch_and_viewer", t_tonight_respects_posts_switch_and_viewer})

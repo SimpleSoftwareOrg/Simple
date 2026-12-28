@@ -20,6 +20,7 @@ c_library(
     name = "scriptbox",
     srcs = ["tests/scriptbox.c"],
     headers = ["tests/scriptbox.h"],
+    visibility = ["PUBLIC"],
 )
 
 c_library(
@@ -39,6 +40,12 @@ c_library(
 c_test(
     name = "launch_login_test",
     srcs = ["tests/launch_login_test.c"],
+    deps = [":launchpart"],
+)
+
+c_test(
+    name = "launch_opencode_test",
+    srcs = ["tests/launch_opencode_test.c"],
     deps = [":launchpart"],
 )
 

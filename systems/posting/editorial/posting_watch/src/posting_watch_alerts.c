@@ -14,18 +14,35 @@ static size_t posting_watch_order_alerts(const posting_watch_ctx *ctx) {
     return shown;
 }
 
-static posting_order_key posting_watch_next_alert(const posting_watch_ctx *ctx, const posting_order_key *cursor) {
+enum {
+    POSTING_WATCH_ALERT_SCAN_PLACES = POSTING_ALERTS_CAP + POSTS_CAP + PUBLICATIONS_CAP + POSTING_WATCH_PLANNED_GROUPS
+};
+
+typedef struct posting_watch_range {
+    size_t offset;
+    size_t skipped;
+    size_t emitted;
+    size_t cap;
+} posting_watch_range;
+
+static void posting_watch_offer_alerts(const posting_watch_ctx *ctx, posting_order_page *page) {
     posting_watch_walk walk;
     posting_watch_walk_row row;
-    posting_order_key best = {0};
     posting_watch_walk_open(&walk, ctx);
     while (posting_watch_walk_next(&walk, &row)) {
-        posting_order_key cand = {.rank = row.rank, .stamp = row.stamp, .slot = row.slot,
-                                  .kind = row.alert_kind, .active = 1u};
-        memcpy(cand.item_id, row.item_id, EDITORIAL_ID_BYTES);
-        posting_order_consider(&cand, cursor, &best);
+        posting_order_key candidate = {.rank = row.rank, .stamp = row.stamp, .slot = row.slot,
+                                       .kind = row.alert_kind, .active = 1u};
+        memcpy(candidate.item_id, row.item_id, EDITORIAL_ID_BYTES);
+        posting_order_page_offer(page, &candidate);
     }
-    return best;
+    ctx->facts.order->looked_at += POSTING_WATCH_ALERT_SCAN_PLACES;
+}
+
+static uint32_t posting_watch_fill_alerts_page(const posting_watch_ctx *ctx, const posting_order_key *cursor,
+                                               posting_order_page *page) {
+    if (!posting_order_page_init(page, ctx->facts.order->pages.keys, POSTING_ORDER_PAGE_MAX, cursor)) return 0u;
+    posting_watch_offer_alerts(ctx, page);
+    return page->count;
 }
 
 static void posting_watch_count_drafts(const posting_view_facts *facts, need_words_drafts *drafts) {
@@ -143,18 +160,32 @@ static bool posting_watch_append_alert(posting_view_buf *buf, const posting_watc
     return false;
 }
 
+static bool posting_watch_take_alerts_page(const posting_watch_ctx *ctx, const posting_order_page *page,
+                                           posting_view_buf *buf, posting_watch_range *range) {
+    for (uint32_t index = 0u; index < page->count && range->emitted < range->cap; index++) {
+        const posting_order_key *item = &page->items[index];
+        if (range->skipped < range->offset) {
+            range->skipped += 1u;
+            continue;
+        }
+        if (!posting_watch_append_alert(buf, ctx, item->slot)) return false;
+        range->emitted += 1u;
+    }
+    return true;
+}
+
 static size_t posting_watch_collect_alerts(const void *raw_ctx, size_t offset, size_t cap, posting_view_buf *buf) {
     const posting_watch_ctx *ctx = raw_ctx;
+    posting_watch_range range = {.offset = offset, .cap = cap};
     posting_order_key cursor = {0};
-    size_t emitted = 0;
-    for (size_t step = 0; emitted < cap; step++) {
-        cursor = posting_watch_next_alert(ctx, &cursor);
-        if (cursor.active == 0) break;
-        if (step < offset) continue;
-        if (!posting_watch_append_alert(buf, ctx, cursor.slot)) break;
-        emitted += 1u;
+    while (range.emitted < range.cap) {
+        posting_order_page page;
+        uint32_t count = posting_watch_fill_alerts_page(ctx, &cursor, &page);
+        if (!posting_watch_take_alerts_page(ctx, &page, buf, &range)) break;
+        if (count < POSTING_ORDER_PAGE_MAX) break;
+        cursor = page.items[count - 1u];
     }
-    return emitted;
+    return range.emitted;
 }
 
 static void posting_watch_alerts_head(posting_view_buf *buf, const void *raw_ctx, size_t total) {
@@ -224,18 +255,33 @@ static uint8_t posting_watch_scan_one_alert(const posting_watch_ctx *ctx, uint32
     return posting_watch_rights_for_slot(ctx, slot, &row);
 }
 
+static uint8_t posting_watch_scan_alerts_page(const posting_watch_ctx *ctx, const posting_order_page *page,
+                                              posting_view_buf *list, posting_watch_range *range) {
+    uint8_t missing = 0u;
+    for (uint32_t index = 0u; index < page->count && range->emitted < range->cap; index++) {
+        const posting_order_key *item = &page->items[index];
+        if (range->skipped < range->offset) {
+            range->skipped += 1u;
+            continue;
+        }
+        missing |= posting_watch_scan_one_alert(ctx, item->slot, list);
+        if (list->overflow) break;
+        range->emitted += 1u;
+    }
+    return missing;
+}
+
 static uint8_t posting_watch_scan_rights(const posting_watch_ctx *ctx, size_t offset, size_t cap) {
+    posting_watch_range range = {.offset = offset, .cap = cap};
     posting_order_key cursor = {0};
     posting_view_buf list = {.data = (char *)ctx->scratch->list_buf, .cap = POSTING_WATCH_LIST_CAP};
     uint8_t missing = 0u;
-    size_t emitted = 0u;
-    for (size_t step = 0u; emitted < cap; step++) {
-        cursor = posting_watch_next_alert(ctx, &cursor);
-        if (cursor.active == 0u) break;
-        if (step < offset) continue;
-        missing |= posting_watch_scan_one_alert(ctx, cursor.slot, &list);
-        if (list.overflow) break;
-        emitted += 1u;
+    while (range.emitted < range.cap) {
+        posting_order_page page;
+        uint32_t count = posting_watch_fill_alerts_page(ctx, &cursor, &page);
+        missing |= posting_watch_scan_alerts_page(ctx, &page, &list, &range);
+        if (list.overflow || count < POSTING_ORDER_PAGE_MAX) break;
+        cursor = page.items[count - 1u];
     }
     return missing;
 }

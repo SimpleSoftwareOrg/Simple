@@ -304,6 +304,19 @@ static void check_night(const fuzz_case *current) {
     require(!rows_data_unnamed(&data, &unnamed));
 }
 
+static void check_line_up_due(const fuzz_case *current) {
+    static unsigned char place[ROWS_TAIL_MAX];
+    static _Alignas(16) calendar_view_scratch scratch;
+    rows_data data;
+    rows_place unnamed;
+    uint32_t bytes = 0;
+    calendar_view_line_up_due_read read = {.calendar = vb_staged(), .content = vb_staged_content(),
+                                           .scratch = &scratch, .now_utc = current->time_us / 1000000};
+    require(calendar_view_line_up_due_collect(&read, place, sizeof place, &bytes));
+    require(rows_data_open(&data, place, bytes, &calendar_view_line_up_due_table));
+    require(!rows_data_unnamed(&data, &unnamed));
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static fuzz_case current;
     reader source = {.data = data, .size = size};
@@ -317,6 +330,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     tail_from(&current, &source);
     stage_content(&source);
     check_night(&current);
+    check_line_up_due(&current);
     check_upcoming(&current);
     check_name(&source);
     check_direct(&current);

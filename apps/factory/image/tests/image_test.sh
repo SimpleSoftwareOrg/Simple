@@ -9,11 +9,10 @@ work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 [ "$(stat -f -c %T "$work")" != tmpfs ] || { echo "image_test: $work is in memory, one check needs a disk: set TMPDIR" >&2; exit 2; }
 mkdir -p "$work/repo" "$work/cache" "$work/brief" "$work/empty"
-printf '%s\n' 'OPENCODE_API_KEY=fake-key-for-tests' > "$work/key"
-printf '%s\n' 'fake-key-for-tests' > "$work/raw-key"
+printf '%s\n' 'stand-in-for-tests' > "$work/key"
 cp "$here/stub_opencode.sh" "$work/opencode"
 chmod 755 "$work/opencode"
-chmod 644 "$work/key" "$work/raw-key"
+chmod 644 "$work/key"
 inside() {
   docker run --rm --init --name "factory-image-test-$$" --user=1000:1000 --cap-drop=ALL --security-opt=no-new-privileges \
     --read-only --tmpfs=/tmp:rw,nosuid,nodev,size=1073741824 --network=none --env=HOME=/tmp/home \
@@ -61,36 +60,6 @@ check "a second argument is refused" 64 "$(status inside "$tag" factory-agent op
 check "another provider is refused" 64 "$(status inside "$tag" factory-agent other/model)"
 check "no brief is refused" 66 "$(status inside "$tag" factory-agent)"
 printf '# task\n\nBase: %s\n' "$base" > "$work/brief/brief.md"
-check "no key is refused" 66 "$(status inside "$tag" factory-agent)"
-: > "$work/empty/key"
-check "an empty key is refused" 66 "$(status inside --volume="$work/empty/key:/run/factory/model.key:ro" "$tag" factory-agent)"
-
-for keyfile in key raw-key; do
-  code="$(status inside --volume="$work/$keyfile:/run/factory/model.key:ro" \
-    --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-  check "the exit code is OpenCode's ($keyfile)" 7 "$code"
-  check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
-  check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
-done
-mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2" \
-  "$work/toolchains/jui-tools/wide-1/bin"
-printf '#!/bin/sh\n' > "$work/toolchains/jui-tools/wide-1/bin/wide"
-printf '#!/bin/sh\necho 1.2.3\n' > "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
-chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild" "$work/toolchains/jui-tools/wide-1/bin/wide"
-with_tools=(--volume="$work/toolchains:/work/repo/gate/toolchains/prefetched:ro" --env=STUB_TOOLS=1.2.3)
-tools_left() { (cd "$work/cache/jui-tools" && find . -mindepth 1 -maxdepth 1 -printf '%P %y %l\n' | sort); }
-left="esbuild-1.2.3 l /work/repo/gate/toolchains/prefetched/jui-tools/esbuild-1.2.3
-esbuild-9.9.9 d 
-wide-1 l /work/repo/gate/toolchains/prefetched/jui-tools/wide-1"
-check "OpenCode finds the tool that is there, makes another beside it and changes none" 7 "$(status inside "${with_tools[@]}" \
-  --volume="$work/key:/run/factory/model.key:ro" --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-check "every folder with a program is linked, and no other" "$left" "$(tools_left)"
-rm -r "$work/cache/jui-tools"
-printf '#!/bin/sh\nexit 69\n' > "$work/ends"
-chmod 755 "$work/ends"
-check "69 from OpenCode is passed on as 1" 1 "$(status inside --volume="$work/key:/run/factory/model.key:ro" \
-  --volume="$work/ends:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-
 mkdir -p "$work/login/antigravity-cli/cache"
 chmod 700 "$work/login" "$work/login/antigravity-cli"
 made_access="ya29.made-up-access-token-for-tests"
@@ -103,44 +72,14 @@ cp "$here/stub_agy.sh" "$work/agy"
 chmod 755 "$work/agy"
 login_state() { (cd "$work/login" && find . -printf '%P %m %s %T@\n' | sort && find . -type f -exec sha256sum {} + | sort); }
 mkdir -p "$work/way/haproxy" "$work/way_dead/haproxy" "$work/way_shut/haproxy" "$work/way_late/haproxy" "$work/way_full/haproxy"
-cat > "$work/way/haproxy/ld-linux-x86-64.so.2" << 'S'
-#!/usr/bin/python3 -I
-import os, socket, ssl, sys, time
-way = "/run/factory/out/"
-if sys.argv[1:] != ["--library-path", way + "haproxy", way + "haproxy/haproxy", "-db", "-f", way + "bridge.cfg"]:
-    sys.exit(1)
-door = socket.create_server(("127.0.0.1", 443))
-opens = time.monotonic() + (4 if os.path.exists(way + "late") else 0)
-turns = 0
-proof = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-proof.load_cert_chain(way + "ca.crt", way + "made.key")
-while True:
-    caller = door.accept()[0]
-    try:
-        if not os.path.exists(way + "shut") and time.monotonic() >= opens:
-            with proof.wrap_socket(caller, server_side=True) as line:
-                asked = line.recv(4096).startswith(b"GET /own-check ")
-                said = 429 if os.path.exists(way + "full") else 403
-                told = b""
-                if asked and os.path.exists(way + "signin"):
-                    with open(way + "signin", "rb") as counts:
-                        lines = counts.read().split(b"\n")
-                    if lines[turns] == b"gone":
-                        os._exit(0)
-                    told = b"x-factory-signin: " + lines[turns] + b"\r\n"
-                    turns += 1
-                line.sendall(b"HTTP/1.1 %d Said\r\n%sContent-Length: 0\r\nConnection: close\r\n\r\n" % (said if asked else 404, told))
-    except OSError:
-        pass
-    caller.close()
-S
+cp "$here/stub_way.py" "$work/way/haproxy/ld-linux-x86-64.so.2"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_shut/haproxy/"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_late/haproxy/"
 cp "$work/way/haproxy/ld-linux-x86-64.so.2" "$work/way_full/haproxy/"
 touch "$work/way_shut/shut" "$work/way_late/late" "$work/way_full/full"
-openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=made-up -addext "subjectAltName=DNS:oauth2.googleapis.com,DNS:api.anthropic.com" \
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=made-up -addext "subjectAltName=DNS:oauth2.googleapis.com,DNS:api.anthropic.com,DNS:opencode.ai" \
   -keyout "$work/made.key" -out "$work/made.crt" 2> /dev/null
-printf '127.0.0.1 localhost oauth2.googleapis.com api.anthropic.com\n' > "$work/hosts"
+printf '127.0.0.1 localhost oauth2.googleapis.com api.anthropic.com opencode.ai\n' > "$work/hosts"
 printf '#!/bin/sh\nexit 1\n' > "$work/way_dead/haproxy/ld-linux-x86-64.so.2"
 for name in way way_dead way_shut way_late way_full; do
   chmod 755 "$work/$name/haproxy/ld-linux-x86-64.so.2"
@@ -150,6 +89,43 @@ for name in way way_dead way_shut way_late way_full; do
   (cd "$work/$name" && python3 -I -c 'import socket; socket.socket(socket.AF_UNIX).bind("out.sock")')
 done
 disk="--tmpfs=/run/factory/tmp:rw,exec,nosuid,nodev,size=2147483648,mode=1777"
+go=("$disk" --volume="$work/hosts:/etc/hosts:ro" --volume="$work/way:/run/factory/out:ro")
+check "OpenCode without a way out does not start" "69 factory-agent: no way out at /run/factory/out" \
+  "$(status inside "$disk" --volume="$work/key:/run/factory/model.key:ro" "$tag" factory-agent) $(cat "$work/err")"
+check "no key is refused" 66 "$(status inside "${go[@]}" "$tag" factory-agent)"
+printf '%s\n' OPENCODE_API_KEY=fake-real-key-for-tests > "$work/real-key"
+chmod 644 "$work/real-key"
+check "a key that is no stand-in is refused, and not said" "66 0" \
+  "$(status inside "${go[@]}" --volume="$work/real-key:/run/factory/model.key:ro" "$tag" factory-agent) $(grep -c fake "$work/err" || true)"
+check "the hour's requests are used up: no start, with a code of its own" 75 "$(status inside "$disk" --volume="$work/hosts:/etc/hosts:ro" \
+  --volume="$work/way_full:/run/factory/out:ro" --volume="$work/key:/run/factory/model.key:ro" "$tag" factory-agent)"
+: > "$work/empty/key"
+check "an empty key is refused" 66 "$(status inside "${go[@]}" --volume="$work/empty/key:/run/factory/model.key:ro" "$tag" factory-agent)"
+
+code="$(status inside "${go[@]}" --volume="$work/key:/run/factory/model.key:ro" \
+  --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+check "the exit code is OpenCode's" 7 "$code"
+check "stdout is the event stream, untouched" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
+check "stderr has one readable line per event" "$(cat "$here/events.log")" "$(cat "$work/err")"
+mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2" \
+  "$work/toolchains/jui-tools/wide-1/bin"
+printf '#!/bin/sh\n' > "$work/toolchains/jui-tools/wide-1/bin/wide"
+printf '#!/bin/sh\necho 1.2.3\n' > "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
+chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild" "$work/toolchains/jui-tools/wide-1/bin/wide"
+with_tools=(--volume="$work/toolchains:/work/repo/gate/toolchains/prefetched:ro" --env=STUB_TOOLS=1.2.3)
+tools_left() { (cd "$work/cache/jui-tools" && find . -mindepth 1 -maxdepth 1 -printf '%P %y %l\n' | sort); }
+left="esbuild-1.2.3 l /work/repo/gate/toolchains/prefetched/jui-tools/esbuild-1.2.3
+esbuild-9.9.9 d 
+wide-1 l /work/repo/gate/toolchains/prefetched/jui-tools/wide-1"
+check "OpenCode finds the tool that is there, makes another beside it and changes none" 7 "$(status inside "${go[@]}" "${with_tools[@]}" \
+  --volume="$work/key:/run/factory/model.key:ro" --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+check "every folder with a program is linked, and no other" "$left" "$(tools_left)"
+rm -r "$work/cache/jui-tools"
+printf '#!/bin/sh\nexit 69\n' > "$work/ends"
+chmod 755 "$work/ends"
+check "69 from OpenCode is passed on as 1" 1 "$(status inside "${go[@]}" --volume="$work/key:/run/factory/model.key:ro" \
+  --volume="$work/ends:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
+
 mounted=(--volume="$work/login:/run/factory/agy-login:ro" --volume="$work/agy:/usr/local/bin/agy:ro" --volume="$work/hosts:/etc/hosts:ro")
 offline=("${mounted[@]}" "$disk")
 with_login=("${offline[@]}" --volume="$work/way:/run/factory/out:ro")
@@ -284,7 +260,7 @@ check "a token without an end shows nothing" 0 "$({ for piece in "ya29.${long:0:
 check "clean events are not touched" "$(cat "$here/agy.jsonl")" "$(login_log < "$here/agy.jsonl" 2> /dev/null | grep '^{')"
 
 check "factory-log handles agy events" 0 "$(status inside --volume="$here/agy.jsonl:/work/agy.jsonl:ro" \
-  "$tag" env OPENCODE_API_KEY=fake-key-for-tests bash -c 'factory-log < /work/agy.jsonl')"
+  "$tag" env OPENCODE_API_KEY=stand-in-for-tests bash -c 'factory-log < /work/agy.jsonl')"
 check "stdout is the agy event stream, untouched" "$(cat "$here/agy.jsonl")" "$(cat "$work/out")"
 check "stderr has one readable line per agy event" "$(cat "$here/agy.log")" "$(cat "$work/err")"
 
@@ -320,7 +296,7 @@ check "Claude Code without a model is refused" 64 "$(status inside "${as_claude[
 check "Claude Code with another kind of model is refused" 64 "$(status inside "${as_claude[@]}" "$tag" factory-agent claude gemini-test)"
 check "Claude Code without a login is refused" "66 factory-agent: no login at /run/factory/claude-token" \
   "$(status inside "${ready[@]}" "$tag" factory-agent claude claude-test) $(cat "$work/err")"
-for text in '' 'fake-key-for-tests' "$made more"; do
+for text in '' 'stand-in-for-tests' "$made more"; do
   printf '%s\n' "$text" > "$work/other-token"
   check "a login of another form is refused, and nothing of it is said" "66 0" "$(status inside "${ready[@]}" \
     --volume="$work/other-token:/run/factory/claude-token:ro" "$tag" factory-agent claude claude-test) $(grep -c 'fake\|made_up' "$work/err" || true)"
