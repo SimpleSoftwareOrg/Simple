@@ -37,8 +37,8 @@ uint32_t publications_next_of(const publications_book *book, const uint8_t post_
     wanted = publications_book_prefix_of(post_id);
     for (uint32_t slot = from; slot < count; slot++) {
         const publications_record *record = &book->records[slot];
-        if (record->state < EDITORIAL_PUB_DUE_STATE || record->state > EDITORIAL_PUB_WAITS_PERSON_STATE) continue;
         if (publications_book_prefix_of(record->post_id) != wanted) continue;
+        if (record->state < EDITORIAL_PUB_DUE_STATE || record->state > EDITORIAL_PUB_WAITS_PERSON_STATE) continue;
         if (memcmp(record->post_id, post_id, EDITORIAL_ID_BYTES) == 0) return slot;
     }
     return PUBLICATIONS_CAP;

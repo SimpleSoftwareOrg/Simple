@@ -16,5 +16,5 @@ Pure: no handler, no emitted event, no clock. `posts` is the only package that w
 | `src/posts_book_evict.c` | which picture row makes room for a new one |
 | `src/posts_book_pictures.c` | the pictures of a post, also of a composed one |
 
-`posts_find_slot` scans at most `POSTS_CAP` (2,048) entries, checks the state first and compares the first eight bytes of the post id before
+`posts_find_slot` scans at most `POSTS_CAP` (2,048) entries and compares the first eight bytes of the post id before
 the whole id. `tests/` checks limits, order and damaged states on a state filled by hand. `../posts/tests` fold real records and read the result here.

@@ -67,7 +67,7 @@ static bool book_posts(const schedule_choice_facts *facts, const posts_entry *ow
     uint32_t count = facts->posts->count > POSTS_CAP ? POSTS_CAP : facts->posts->count;
     for (uint32_t index = 0; index < count; index++) {
         const posts_entry *entry = &facts->posts->entries[index];
-        if (!post_counts(facts, entry, own) || !day_in_span(facts->room, span, entry->due_utc)) {
+        if (!utc_day_may_be_in_span(facts->room, span, entry->due_utc) || !post_counts(facts, entry, own)) {
             continue;
         }
         if (!book_post(facts->room, entry, own)) {

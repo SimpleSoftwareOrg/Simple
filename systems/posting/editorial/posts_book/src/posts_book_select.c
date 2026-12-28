@@ -22,8 +22,8 @@ posts_slot posts_find_slot(const posts_state *state, const uint8_t post_id[EDITO
     wanted = posts_book_prefix_of(post_id);
     for (size_t index = 0; index < POSTS_CAP; index++) {
         const posts_entry *entry = &state->entries[index];
-        if (!posts_valid_state(entry->state)) continue;
         if (posts_book_prefix_of(entry->post_id) != wanted) continue;
+        if (!posts_valid_state(entry->state)) continue;
         if (memcmp(entry->post_id, post_id, EDITORIAL_ID_BYTES) == 0) {
             result.index = index;
             result.found = true;

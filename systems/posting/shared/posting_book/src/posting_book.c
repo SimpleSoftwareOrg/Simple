@@ -18,8 +18,8 @@ uint32_t posting_book_find_post(const posting_book_post *posts, const uint8_t po
     const uint64_t wanted = posting_book_prefix_of(post_id);
     for (uint32_t slot = 0; slot < POSTING_BOOK_POSTS; slot++) {
         const posting_book_post *post = &posts[slot];
-        if (post->used == 0 || posting_book_prefix_of(post->post_id) != wanted) continue;
-        if (same_id(post->post_id, post_id)) return slot;
+        if (posting_book_prefix_of(post->post_id) != wanted) continue;
+        if (post->used != 0 && same_id(post->post_id, post_id)) return slot;
     }
     return BOOK_NONE;
 }
@@ -41,8 +41,8 @@ uint32_t posting_book_find_pub(const posting_book_pub *pubs, const uint8_t pub_i
     const uint64_t wanted = posting_book_prefix_of(pub_id);
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         const posting_book_pub *pub = &pubs[slot];
-        if (pub->used == 0 || posting_book_prefix_of(pub->pub_id) != wanted) continue;
-        if (same_id(pub->pub_id, pub_id)) return slot;
+        if (posting_book_prefix_of(pub->pub_id) != wanted) continue;
+        if (pub->used != 0 && same_id(pub->pub_id, pub_id)) return slot;
     }
     return BOOK_NONE;
 }
@@ -112,8 +112,8 @@ const uint8_t *posting_book_other_send(const posting_book_pub *pubs, const posti
     const uint64_t wanted = posting_book_prefix_of(send->post_id);
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         const posting_book_pub *pub = &pubs[slot];
-        if (!posting_book_is_unclear(pub, send->with_answer != 0) || pub->revision == send->revision) continue;
         if (posting_book_prefix_of(pub->post_id) != wanted) continue;
+        if (!posting_book_is_unclear(pub, send->with_answer != 0) || pub->revision == send->revision) continue;
         if (same_id(pub->post_id, send->post_id)) return pub->pub_id;
     }
     return NULL;
@@ -127,9 +127,9 @@ bool posting_book_is_being_sent(const posting_book_pub *pubs, const uint8_t post
     const uint64_t wanted = posting_book_prefix_of(post_id);
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         const posting_book_pub *pub = &pubs[slot];
+        if (posting_book_prefix_of(pub->post_id) != wanted) continue;
         if (pub->used == 0 || pub->mode != POSTING_BOOK_MODE_API || pub->sent.withdrawn_for != 0) continue;
         if (pub->revision == own_revision || pub->sent.has_left == 0 || !is_open(pub)) continue;
-        if (posting_book_prefix_of(pub->post_id) != wanted) continue;
         if (same_id(pub->post_id, post_id)) return true;
     }
     return false;
@@ -154,8 +154,8 @@ const posting_book_pub *posting_book_online(const posting_book_pub *pubs, const 
     const posting_book_pub *newest = NULL;
     for (uint32_t slot = 0; slot < POSTING_BOOK_PUBS; slot++) {
         const posting_book_pub *pub = &pubs[slot];
-        if (pub->used == 0 || pub->state != POSTING_BOOK_PUB_LIVE || pub->is_closed != 0) continue;
         if (posting_book_prefix_of(pub->post_id) != wanted) continue;
+        if (pub->used == 0 || pub->state != POSTING_BOOK_PUB_LIVE || pub->is_closed != 0) continue;
         if (!same_id(pub->post_id, post_id) || (newest != NULL && newest->revision >= pub->revision)) continue;
         newest = pub;
     }
