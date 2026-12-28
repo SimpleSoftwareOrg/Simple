@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/posting_rights/posting_rights.h"
 
@@ -74,10 +76,52 @@ static void t_a_worker_with_every_right_may_not_ask(ctest_t *test) {
     }
 }
 
+static void t_missing_note_for_each_role_and_action(ctest_t *test) {
+    const call_ticket ticket = {.person = TOOLS_PERSON, .caller = CALL_CALLER_PERSON, .tool = POSTING_TOOL_SHOW};
+    const posting_rights_ask not_owner = {.access = &tools_book, .ticket = &ticket, .is_owner = 0u};
+    const posting_rights_ask is_owner = {.access = &tools_book, .ticket = &ticket, .is_owner = 1u};
+    tools_give(POSTING_ROLE_NONE, 1u);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "approve"), 0u);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "switch_set"), 0u);
+    tools_give(POSTING_ROLE_READER, 0u);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "approve"), POSTING_RIGHTS_NEED_APPROVER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "approve_period"), POSTING_RIGHTS_NEED_APPROVER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "clear"), POSTING_RIGHTS_NEED_APPROVER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "resolve"), POSTING_RIGHTS_NEED_APPROVER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "switch_set"), POSTING_RIGHTS_NEED_OWNER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "route_ids_set"), POSTING_RIGHTS_NEED_OWNER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "channel_set"), POSTING_RIGHTS_NEED_OWNER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "rule_set"), POSTING_RIGHTS_NEED_OWNER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "edit"), 0u);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "show"), 0u);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "none"), 0u);
+    tools_give(POSTING_ROLE_READER, 1u);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "approve"), 0u);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "resolve"), 0u);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&not_owner, "switch_set"), POSTING_RIGHTS_NEED_OWNER);
+    CHECK_EQ_U64(test, posting_rights_missing_action(&is_owner, "switch_set"), 0u);
+}
+
+static bool tools_note_is(uint8_t missing, const char *want) {
+    const core_str_t note = posting_rights_note(missing);
+    return note.len == strlen(want) && memcmp(note.ptr, want, note.len) == 0;
+}
+
+static void t_the_note_names_whom_to_ask(ctest_t *test) {
+    CHECK(test, tools_note_is(0u, ""));
+    CHECK(test, tools_note_is(POSTING_RIGHTS_NEED_APPROVER, "You cannot approve or resolve: ask one of the approvers.\n"));
+    CHECK(test, tools_note_is(POSTING_RIGHTS_NEED_OWNER, "You cannot change the channel's settings: ask one of the owners.\n"));
+    CHECK(test, tools_note_is(POSTING_RIGHTS_NEED_APPROVER | POSTING_RIGHTS_NEED_OWNER,
+                              "You cannot approve or resolve: ask one of the approvers.\n"
+                              "You cannot change the channel's settings: ask one of the owners.\n"));
+}
+
 CTEST_SUITE("posting_rights_tools",
             {"a_reader_only_reads", t_a_reader_only_reads},
             {"only_an_approver_approves", t_only_an_approver_approves},
             {"only_a_named_person_may_ask", t_only_a_named_person_may_ask},
             {"other_tools_are_left_to_their_own", t_other_tools_are_left_to_their_own},
             {"a_ticket_has_its_form", t_a_ticket_has_its_form},
-            {"a_worker_with_every_right_may_not_ask", t_a_worker_with_every_right_may_not_ask})
+            {"a_worker_with_every_right_may_not_ask", t_a_worker_with_every_right_may_not_ask},
+            {"missing_note_for_each_role_and_action", t_missing_note_for_each_role_and_action},
+            {"the_note_names_whom_to_ask", t_the_note_names_whom_to_ask})

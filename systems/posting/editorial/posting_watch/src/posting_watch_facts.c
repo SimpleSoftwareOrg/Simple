@@ -23,20 +23,23 @@ static bool posting_watch_has_alert(const posting_view_facts *facts, const publi
 }
 
 bool posting_watch_is_leaving(const posting_view_facts *facts, const publications_record *rec) {
-    if (posting_facts_held_deletion(facts, rec) == CHANGE_HELD_NOT) return false;
+    const post_known_books books = posting_facts_books(facts);
+    if (post_known_held_deletion(&books, rec, facts->now_utc) == CHANGE_HELD_NOT) return false;
     return posts_find(facts->posts, rec->post_id) != NULL && !posting_watch_has_alert(facts, rec);
 }
 
 bool posting_watch_leaving_asks_nothing(const posting_view_facts *facts, const publications_record *rec) {
-    const change_held_why why = posting_facts_held_deletion(facts, rec);
+    const post_known_books books = posting_facts_books(facts);
+    const change_held_why why = post_known_held_deletion(&books, rec, facts->now_utc);
     const bool goes_alone = pub_follow_deletion_hold(facts->pubs, facts->content, rec) == PUB_FOLLOW_HOLD_NONE;
     return why == CHANGE_HELD_PAUSED && goes_alone;
 }
 
 void posting_watch_put_leaving_alert(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec) {
+    const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, rec->post_id);
     const pub_follow_action *action = pub_follow_action_for(facts->follow, rec->pub_id, rec->channel);
-    const change_held_why why = posting_facts_held_deletion(facts, rec);
+    const change_held_why why = post_known_held_deletion(&books, rec, facts->now_utc);
     const bool goes_alone = pub_follow_deletion_hold(facts->pubs, facts->content, rec) == PUB_FOLLOW_HOLD_NONE;
     const bool asks_nothing = posting_watch_leaving_asks_nothing(facts, rec);
     posting_answer_lines_leaving info = {

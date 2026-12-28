@@ -3,7 +3,7 @@
 #include "systems/posting/editorial/need_words/need_words.h"
 
 static const char *const ACTIONS[NEED_WORDS_MAX + 1] = {"none", "show", "approve", "edit",
-                                                          "show", "show", "edit", "show", "edit", "show", "show"};
+                                                          "show", "show", "edit", "show", "edit", "show", "show", "edit"};
 
 static const char NEED_WORDS_GONE_CORE[] =
     "open the channel and look; only if the post is really gone: "
@@ -27,7 +27,8 @@ static const char *const STEPS[NEED_WORDS_MAX + 1] = {
     "open the channel and look; only if the post is really gone: "
     "withdraw it; the event has begun, so it is not sent a second time"
     "; if it is there, call resolve with the pub_id of this publication and outcome online",
-    "open the channel and look whether it is still online; then withdraw it; the event has begun, so it is not sent a second time"
+    "open the channel and look whether it is still online; then withdraw it; the event has begun, so it is not sent a second time",
+    "call edit, then approve it (shorten the text first)"
 };
 
 static const char WHY_GONE[] = "a later look did not find it on the channel";
@@ -46,7 +47,8 @@ static const char *const REASONS[NEED_WORDS_MAX + 1] = {
 static uint8_t need_of_draft(const need_words_post *post) {
     if (post->pictures < post->pictures_least) return post->no_event != 0 ? NEED_WORDS_PICTURE_BY_EDIT : NEED_WORDS_PICTURE;
     if (post->picture_refused != NULL) return NEED_WORDS_PICTURE_REFUSED;
-    return post->no_text != 0 ? NEED_WORDS_TEXT : NEED_WORDS_APPROVAL;
+    if (post->no_text != 0) return NEED_WORDS_TEXT;
+    return post->too_long != 0 ? NEED_WORDS_TOO_LONG : NEED_WORDS_APPROVAL;
 }
 
 static bool may_be_online(uint8_t state) {
@@ -104,7 +106,7 @@ bool need_words_lacks_picture(uint8_t need) {
 }
 
 bool need_words_lacks_part(uint8_t need) {
-    return need == NEED_WORDS_TEXT || need_words_lacks_picture(need);
+    return need == NEED_WORDS_TEXT || need == NEED_WORDS_TOO_LONG || need_words_lacks_picture(need);
 }
 
 const char *need_words_pack(bool event_ahead) {

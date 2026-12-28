@@ -42,7 +42,7 @@ static bool walk_may_be_the_text_online(uint32_t text) {
 
 void walk_give_up_what_waits(void) {
     walk_world *world = walk_now();
-    if (world->draft_text != world->approved_text || world->has_yes_before == 0) return;
+    if (world->has_yes_before == 0) return;
     if (walk_online() == 0 || walk_may_be_the_text_online(world->approved_text)) return;
     world->approved_text = world->text_before;
     world->approved_version = world->version_before;
@@ -135,6 +135,7 @@ bool walk_is_fair_to_withdraw(const char *row) {
     const bool can_edit = (walk_now()->flags & EDITORIAL_CHAN_CAN_EDIT) != 0;
     if (!walk_is_wanted() || (walk_says(row, "if its text is right") && !can_edit && walk_online() > 0)) return true;
     if (walk_says(row, "by hand") && walk_by_hand_is_fair()) return true;
+    if (walk_names_its_quiet_day(row)) return true;
     return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words() != NULL);
 }
 

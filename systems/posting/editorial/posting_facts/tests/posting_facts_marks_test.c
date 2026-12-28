@@ -98,6 +98,7 @@ static void facts_marks_check(ctest_t *test, const posting_view_buf *buf, uint8_
 
 static void t_facts_marks_settle_and_answer(ctest_t *test) {
     posting_view_facts facts = facts_marks_facts();
+    const post_known_books books = posting_facts_books(&facts);
     posting_view_buf buf;
     posting_alert_record alert = {.active = 1u, .channel = 1u, .kind = POSTING_ALERT_APPROVAL_LOST};
     facts_marks_reset(EDITORIAL_POST_DRAFT, EDITORIAL_PUB_UNKNOWN_STATE, EDITORIAL_MODE_API);
@@ -118,7 +119,7 @@ static void t_facts_marks_settle_and_answer(ctest_t *test) {
     facts_marks_pubs.records[0].state = EDITORIAL_PUB_UNKNOWN_STATE;
     facts_marks_pubs.records[0].mode = EDITORIAL_MODE_API;
     buf = facts_marks_buf();
-    CHECK(test, posting_facts_put_answer_step(&buf, &facts, &alert));
+    CHECK(test, post_known_put_answer_step(&books, &buf, &alert));
     facts_marks_check(test, &buf, 2u);
 }
 

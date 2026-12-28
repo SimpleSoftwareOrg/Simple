@@ -136,17 +136,21 @@ static const posting_bench_record *walk_pack_tool(ctest_t *test, uint8_t action,
     return reply.is_error == 0 ? record : NULL;
 }
 
-static uint32_t walk_text_in(const posting_bench_record *record) {
-    static const char label[] = "Text number ";
-    const uint32_t length = posting_kit_u32(sizeof label) - 1u;
+static uint32_t walk_text_after(const char *bytes, uint32_t length, const char *label) {
+    const uint32_t size = posting_kit_u32(strlen(label));
     char number[12] = "";
-    for (uint32_t place = 0; place + length < record->head.len; place++) {
-        const uint32_t left = record->head.len - place - length;
-        if (memcmp((const char *)record->payload + place, label, length) != 0) continue;
-        memcpy(number, (const char *)record->payload + place + length, left < sizeof number ? left : sizeof number - 1u);
-        break;
+    for (uint32_t place = 0; place + size < length; place++) {
+        const uint32_t left = length - place - size;
+        if (memcmp(bytes + place, label, size) != 0) continue;
+        memcpy(number, bytes + place + size, left < sizeof number ? left : sizeof number - 1u);
+        return posting_kit_u32(strtoul(number, NULL, 10));
     }
-    return posting_kit_u32(strtoul(number, NULL, 10));
+    return 0;
+}
+
+static uint32_t walk_text_in(const posting_bench_record *record) {
+    const uint32_t found = walk_text_after((const char *)record->payload, record->head.len, "Text number ");
+    return found != 0 ? found : walk_text_after((const char *)record->payload, record->head.len, "Ok ");
 }
 
 static void walk_judge_pack(uint32_t text) {
@@ -244,21 +248,24 @@ bool walk_switch_back(ctest_t *test) {
     return true;
 }
 
-static char walk_letter_of(const char *name) {
+static char walk_letter_of(const walk_step *step) {
     static const struct {
         const char *name;
         char letter;
     } STEPS[] = {{"reject", 'r'}, {"edit", 'e'}, {"route_ids_set", 'U'}, {"switch_set", 's'}, {"schedule", 'p'}};
     for (size_t index = 0; index < sizeof STEPS / sizeof STEPS[0]; index++) {
-        if (strcmp(name, STEPS[index].name) == 0) return STEPS[index].letter;
+        if (strcmp(step->name, STEPS[index].name) != 0) continue;
+        if (STEPS[index].letter == 'p' && walk_says(step->row, "schedule it for another day")) return '+';
+        return STEPS[index].letter;
     }
     return '\0';
 }
 
 bool walk_take(ctest_t *test, const walk_step *step) {
-    const char letter = walk_letter_of(step->name);
+    const char letter = walk_letter_of(step);
     const size_t used = strlen(walk_now()->trail);
     (void)snprintf(walk_now()->trail + used, sizeof walk_now()->trail - used, "%s%s", used > 0 ? " " : "", step->name);
+    if (strcmp(step->name, "edit") == 0 && walk_edit_neighbour(test, step->row)) return true;
     if (letter != '\0') return walk_act(test, letter);
     if (strcmp(step->name, "approve") == 0) return walk_approve_as_told(test, step);
     if (strcmp(step->name, "resolve") == 0) return walk_resolve(test, step);
@@ -276,8 +283,17 @@ static void walk_answer_all(ctest_t *test) {
     }
 }
 
+static bool walk_pass_planned(void) {
+    const walk_world *world = walk_now();
+    const int64_t left = world->planned_utc > 0 ? world->planned_utc + 1 - walk_clock() : 0;
+    if (world->call.is_open != 0 || left <= 0) return false;
+    walk_pass(posting_kit_seconds(left));
+    return true;
+}
+
 void walk_settle(ctest_t *test) {
     if (walk_now()->call.is_open == 0) (void)walk_week_goes_out(test);
     walk_answer_all(test);
     if (walk_now()->call.is_open == 0 && walk_week_goes_out(test)) walk_answer_all(test);
+    if (walk_now()->call.is_open == 0 && walk_pass_planned()) walk_answer_all(test);
 }

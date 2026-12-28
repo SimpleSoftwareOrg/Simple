@@ -97,7 +97,9 @@ void posting_answer_lines_put_leaving_alert(posting_view_buf *buf, const posting
     posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_STILL_ONLINE);
     posting_view_buf_cstr(buf, change_held_words(info->why));
     posting_alerts_put_times(buf, &row);
-    posting_lines_put_leaving_step(buf, info->pub_id, info->asks_nothing != 0u, info->goes_alone != 0u);
+    const posting_answer_lines_leaving_wait step = {.pub_id = info->pub_id, .why = info->why, .channel = info->channel,
+                                                    .asks_nothing = info->asks_nothing, .goes_alone = info->goes_alone};
+    posting_answer_lines_step_leaving(buf, &step);
 }
 
 bool posting_answer_lines_has_own_alert(const posting_alerts_state *alerts,
