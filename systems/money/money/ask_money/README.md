@@ -26,8 +26,10 @@ the selectors a module reads are the plan's to give, so that check has no counte
 `set_night_forecast` and `set_night_income` are for a caller of class person whose person is an owner
 (`money_venue_person_owner`). Everybody else, the service reader and a logged call too, gets
 `money.answered_money {BAD_ARGUMENTS}` with the text `Refused: only an owner signed in as a person can change this.`,
-before any argument is read. `get_night_income` and `list_income` have no such check. The table of the tools in
-`src/ask_money_on.c` names the check of each one. The row of `set_forecast` that pages ask (`front_needs`) says less
+before any argument is read. The eight tools of the costs, `list_costs` too, are refused the same way with the text
+`Refused: only owners signed in as a person can see or change costs; nothing was changed.`. `get_night_income` and
+`list_income` have no such check. The tables in `src/ask_money_on.c` name the check of each tool; a tool that names
+none is for owners only. The row of `set_forecast` that pages ask (`front_needs`) says less
 than this; the tool itself is the stricter of the two.
 
 ## Order of checks
