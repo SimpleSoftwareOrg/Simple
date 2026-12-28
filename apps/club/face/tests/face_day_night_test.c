@@ -50,6 +50,30 @@ static void t_an_event_that_is_over_is_said_and_not_left_out(ctest_t *test) {
     CHECK(test, face_day_kit_says("Lantern Night"));
 }
 
+static void t_a_night_leads_to_the_nights_with_an_event_beside_it(ctest_t *test) {
+    static const struct {
+        const char *night;
+        const char *before;
+        const char *after;
+    } cases[] = {{"2027-01-15", "Before: Thu 14 Jan", "After: Sat 16 Jan"},
+                 {"2027-01-14", NULL, "After: Fri 15 Jan"},
+                 {"2027-01-23", "Before: Fri 22 Jan", NULL},
+                 {"2027-09-01", NULL, NULL}};
+    for (uint32_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        face_day_kit *kit = face_day_kit_begin("night_plan");
+        kit->night = core_str_from_cstr(cases[index].night);
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        CHECK(test, cases[index].before != NULL ? face_day_kit_says(cases[index].before) : !face_day_kit_says("Before: "));
+        CHECK(test, cases[index].after != NULL ? face_day_kit_says(cases[index].after) : !face_day_kit_says("After: "));
+    }
+}
+
+static void t_tonight_has_no_way_to_other_nights(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("tonight");
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, !face_day_kit_says("Before: ") && !face_day_kit_says("After: "));
+}
+
 static void t_a_night_without_events_says_so(ctest_t *test) {
     static const char *const blocks[] = {"tonight", "night_plan"};
     for (uint32_t index = 0; index < 2 * DAY_KIT_WIDTHS; index++) {
@@ -59,8 +83,7 @@ static void t_a_night_without_events_says_so(ctest_t *test) {
         kit->ask.now_utc = face_day_stage_utc("2027-01-18", 22);
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_says("No event"));
-        if (index >= DAY_KIT_WIDTHS) CHECK(test, !face_day_kit_says("/night/2027"));
-        else CHECK(test, face_day_kit_says("/night/2027-01-22"));
+        CHECK(test, face_day_kit_says(index < DAY_KIT_WIDTHS ? "/night/2027-01-22" : "/night/2027"));
     }
 }
 
@@ -168,6 +191,8 @@ CTEST_SUITE("face_day_night", {"line_up_dress_and_prices_stand_under_the_event",
             {"a_running_party_that_is_removed_is_not_told", t_a_running_party_that_is_removed_is_not_told},
             {"an_event_that_is_over_is_said_and_not_left_out", t_an_event_that_is_over_is_said_and_not_left_out},
             {"a_night_without_events_says_so", t_a_night_without_events_says_so},
+            {"a_night_leads_to_the_nights_with_an_event_beside_it", t_a_night_leads_to_the_nights_with_an_event_beside_it},
+            {"tonight_has_no_way_to_other_nights", t_tonight_has_no_way_to_other_nights},
             {"a_night_shows_all_its_events_and_the_own_shifts", t_a_night_shows_all_its_events_and_the_own_shifts},
             {"without_the_right_to_the_team_one_sees_only_the_own_shift", t_without_the_right_to_the_team_one_sees_only_the_own_shift},
             {"a_night_that_cannot_be_read_says_so", t_a_night_that_cannot_be_read_says_so},

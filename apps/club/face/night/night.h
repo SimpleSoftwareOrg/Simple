@@ -25,6 +25,7 @@ typedef struct night_ask {
 } night_ask;
 
 extern const rows_table night_table;
+extern const rows_table night_plan_table;
 
 void night_fill(rows *builder, const night_ask *ask);
 bool night_join(const night_ask *ask, unsigned char *place, uint32_t capacity, uint32_t *bytes);

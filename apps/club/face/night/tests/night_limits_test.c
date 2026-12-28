@@ -76,7 +76,7 @@ static bool limits_read_first_inner(const rows_table *inner_tbl, const char *col
     rows_place root = {0};
     rows_place row = {0};
     char digits[ROWS_DIGITS_BYTES];
-    if (!rows_data_open(&outer, limits_out.place, limits_out.bytes, &night_table)) return false;
+    if (!rows_data_open(&outer, limits_out.place, limits_out.bytes, &night_plan_table)) return false;
     if (!rows_data_next(&outer, &root)) return false;
     if (!rows_data_open(&inner, outer.tail + root.start, root.end - root.start, inner_tbl)) return false;
     if (!rows_data_next(&inner, &row)) return false;
@@ -268,7 +268,7 @@ static void limits_fill_num_edge(rows *builder, const void *subject) {
 static bool limits_read_root_cell(const char *col_name, core_str_t *out, char digits[ROWS_DIGITS_BYTES]) {
     rows_data outer;
     rows_place root = {0};
-    if (!rows_data_open(&outer, limits_out.place, limits_out.bytes, &night_table)) return false;
+    if (!rows_data_open(&outer, limits_out.place, limits_out.bytes, &night_plan_table)) return false;
     if (!rows_data_next(&outer, &root)) return false;
     *out = rows_data_text(&outer, root, core_str_from_cstr(col_name), digits);
     return out->ptr != NULL;
@@ -359,7 +359,7 @@ static void t_bounded_work_on_65488_byte_events_and_shifts(ctest_t *test) {
     CHECK(test, limits_check_bounded_sizes());
     CHECK(test, limits_join(&cells_read));
     CHECK(test, cells_read < 12000);
-    CHECK(test, rows_data_open(&out_data, limits_out.place, limits_out.bytes, &night_table));
+    CHECK(test, rows_data_open(&out_data, limits_out.place, limits_out.bytes, &night_plan_table));
     CHECK(test, rows_data_next(&out_data, &root));
     CHECK_EQ_U64(test, rows_data_rest(&out_data, root, 5), limits_total_events - 40);
     CHECK(test, limits_check_bounded_json());
