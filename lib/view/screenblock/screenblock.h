@@ -67,7 +67,8 @@ typedef struct screenblock_row {
     bool card;
     bool beside;
     bool aside;
-    uint8_t reserved[4];
+    bool broad;
+    uint8_t reserved[3];
 } screenblock_row;
 
 typedef struct screenblock_page {

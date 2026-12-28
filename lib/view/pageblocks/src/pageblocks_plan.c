@@ -101,6 +101,7 @@ static void pageblocks_plan_columns(pageblocks_plan *plan) {
     uint32_t beside_count = 0;
     for (uint32_t index = 0; index < plan->block_count; index++) {
         const pageblocks_block *block = &plan->blocks[index];
+        plan->page.broad = plan->page.broad || block->broad;
         if (!block->beside && !block->aside) continue;
         side_count++;
         if (block->beside) beside_count++;

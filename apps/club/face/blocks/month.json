@@ -9,6 +9,7 @@
   "self_titled": true,
   "quiet": false,
   "card": false,
+  "broad": true,
   "icon": "calendarToday",
   "settings": [],
   "sources": [

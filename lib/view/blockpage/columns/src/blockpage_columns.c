@@ -5,7 +5,7 @@
 bool blockpage_columns_two(const blockpage_columns *columns) {
     uint32_t all = (UINT32_C(1) << columns->count) - 1;
     uint32_t side = columns->beside | columns->aside;
-    return columns->asked && side != 0 && side != all;
+    return columns->asked && side != 0 && (all & ~side & ~columns->empty) != 0;
 }
 
 bool blockpage_columns_thirds(const blockpage_columns *columns) {

@@ -21,6 +21,7 @@ clubd_plan_column_counts clubd_plan_count_columns(const clubd_plan_facts *facts,
         counts.kept++;
         if (block->row->beside || block->row->aside) counts.side++;
         if (block->row->beside) counts.beside++;
+        if (block->row->broad) counts.broad++;
     }
     return counts;
 }

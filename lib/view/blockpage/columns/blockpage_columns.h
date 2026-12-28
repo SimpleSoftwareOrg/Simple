@@ -14,8 +14,9 @@ typedef struct blockpage_columns {
     uint32_t count;
     uint32_t beside;
     uint32_t aside;
+    uint32_t empty;
     bool asked;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
 } blockpage_columns;
 
 bool blockpage_columns_two(const blockpage_columns *columns);

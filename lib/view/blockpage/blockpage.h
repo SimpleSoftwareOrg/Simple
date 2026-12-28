@@ -27,6 +27,7 @@ enum {
     BLOCKPAGE_ROOM_LEAST = 200,
     BLOCKPAGE_ROOM_STEP = 40,
     BLOCKPAGE_ROOM_MOST = 720,
+    BLOCKPAGE_ROOM_BROAD = 840,
     BLOCKPAGE_PAIR_FROM = 1200,
     BLOCKPAGE_ROOM_THIRDS = 920,
     BLOCKPAGE_ROOM_PAIR = 1040,
@@ -140,8 +141,9 @@ typedef struct blockpage_page {
     bool lists_pages;
     bool pair;
     bool thirds;
+    bool broad;
     bool small_title;
-    uint8_t reserved[3];
+    uint8_t reserved[2];
 } blockpage_page;
 
 typedef struct blockpage_body {
@@ -215,6 +217,7 @@ typedef struct blockpage {
 } blockpage;
 
 uint32_t blockpage_room(const blockpage_page *page);
+uint32_t blockpage_room_one(const blockpage_page *page);
 uint32_t blockpage_room_column(const blockpage_page *page, bool side);
 bool blockpage_open(blockpage *build, const blockpage_page *page);
 bool blockpage_put(blockpage *build, uint32_t index, const blockpage_block *block, core_arena_t *scratch);

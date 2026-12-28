@@ -139,7 +139,22 @@ static void t_a_group_with_nothing_on_sale_is_for_owners(ctest_t *test) {
     CHECK(test, !bar_titles_list_has("page03", "Stock: Spirits"));
 }
 
+static bool bar_titles_wide(const char *token) {
+    return page_kit_get("/look?at=/bar&wide=1200&line=80", token) == 200 && page_kit_says("\"_b21\"") && page_kit_says("The menu");
+}
+
+static void t_the_menu_stands_at_the_right_only_beside_changes(ctest_t *test) {
+    CHECK(test, till_kit_club("PAGE_BLOCKS=on\n"));
+    CHECK(test, bar_titles_wide("page01") && !page_kit_says("_pair"));
+    CHECK(test, keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":1234"));
+    CHECK(test, bar_titles_wide("page01"));
+    CHECK(test, page_kit_says("\"_pair__main\",\"component\":\"Column\",\"weight\":2,\"children\":[\"_b24\"]"));
+    CHECK(test, page_kit_says("\"_pair__side\",\"component\":\"Column\",\"weight\":1,\"children\":[\"_b21\"]"));
+    CHECK(test, bar_titles_wide("page02") && !page_kit_says("_pair") && !page_kit_says("\"_b24\""));
+}
+
 CTEST_SUITE("page_bar_titles",
+            {"the_menu_stands_at_the_right_only_beside_changes", t_the_menu_stands_at_the_right_only_beside_changes},
             {"a_group_with_nothing_on_sale_is_for_owners", t_a_group_with_nothing_on_sale_is_for_owners},
             {"a_group_carries_its_name_as_title_once", t_a_group_carries_its_name_as_title_once},
             {"a_drink_carries_its_name_as_title_once", t_a_drink_carries_its_name_as_title_once},

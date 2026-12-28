@@ -204,14 +204,12 @@ static void t_tonight_has_the_next_shift_at_the_right(ctest_t *test) {
     CHECK(test, !page_kit_says("\"_b9__rule\""));
 }
 
-static void t_bar_has_the_menu_at_the_right_and_alone_for_staff(ctest_t *test) {
+static void t_nights_keeps_the_room_for_names_in_the_days(ctest_t *test) {
     CHECK(test, page_kit_start(BLOCKS_ON) && page_kit_club());
-    CHECK_EQ_U64(test, page_kit_get("/look?at=/bar&wide=1200&line=80", "page01"), 200);
-    CHECK(test, page_kit_says("\"_pair__main\",\"component\":\"Column\",\"weight\":2,\"children\":[\"_b24\"]"));
-    CHECK(test, page_kit_says("\"_pair__side\",\"component\":\"Column\",\"weight\":1,\"children\":[\"_b21\"]"));
-    CHECK_EQ_U64(test, page_kit_get("/look?at=/bar&wide=1200&line=80", "page02"), 200);
-    CHECK(test, !page_kit_says("_pair") && !page_kit_says("\"_b24\""));
-    CHECK(test, page_kit_says("\"_b21\"") && page_kit_says("The menu"));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/nights&wide=1200&line=80", "page01"), 200);
+    CHECK(test, page_kit_says("\"id\":\"_scroll\",\"component\":\"List\",\"weight\":21,") && !page_kit_says("_pair"));
+    CHECK_EQ_U64(test, page_kit_get("/look?at=/shifts&wide=1200&line=80", "page01"), 200);
+    CHECK(test, page_kit_says("\"id\":\"_scroll\",\"component\":\"List\",\"weight\":18,"));
 }
 
 CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_each_person_sees_what_is_open_to_them},
@@ -228,4 +226,4 @@ CTEST_SUITE("clubd_page_blocks", {"each_person_sees_what_is_open_to_them", t_eac
             {"the_nights_that_are_over_can_be_reached", t_the_nights_that_are_over_can_be_reached},
             {"a_night_of_another_year_has_its_year_in_the_title", t_a_night_of_another_year_has_its_year_in_the_title},
             {"tonight_has_the_next_shift_at_the_right", t_tonight_has_the_next_shift_at_the_right},
-            {"bar_has_the_menu_at_the_right_and_alone_for_staff", t_bar_has_the_menu_at_the_right_and_alone_for_staff})
+            {"nights_keeps_the_room_for_names_in_the_days", t_nights_keeps_the_room_for_names_in_the_days})

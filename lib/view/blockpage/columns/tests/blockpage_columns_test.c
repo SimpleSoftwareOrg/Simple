@@ -69,6 +69,17 @@ static void t_an_empty_left_column_leaves_one_column(ctest_t *test) {
     CHECK_EQ_STR(test, columns_written(&columns, true), "");
 }
 
+static void t_a_left_column_with_nothing_to_show_leaves_one_column(ctest_t *test) {
+    blockpage_columns columns = columns_of(3, 0, 4, true);
+    columns.empty = 1;
+    CHECK(test, blockpage_columns_thirds(&columns));
+    columns.empty = 3;
+    CHECK(test, !blockpage_columns_two(&columns) && !blockpage_columns_thirds(&columns));
+    CHECK_EQ_STR(test, columns_written(&columns, false), ",\"_b1\",\"_b2\",\"_b3\"");
+    columns.empty = 4;
+    CHECK(test, blockpage_columns_thirds(&columns));
+}
+
 static void t_aside_and_beside_mixed_are_halves(ctest_t *test) {
     blockpage_columns columns = columns_of(3, 2, 4, true);
     CHECK(test, blockpage_columns_two(&columns) && !blockpage_columns_thirds(&columns));
@@ -87,7 +98,8 @@ static void t_aside_columns_are_two_to_one(ctest_t *test) {
                  ",{\"id\":\"_pair__side\",\"component\":\"Column\",\"weight\":1,\"children\":[\"_b2\"]}");
 }
 
-CTEST_SUITE("blockpage_columns", {"two_columns_need_a_block_on_each_side_and_the_wish", t_two_columns_need_a_block_on_each_side_and_the_wish},
+CTEST_SUITE("blockpage_columns", {"a_left_column_with_nothing_to_show", t_a_left_column_with_nothing_to_show_leaves_one_column},
+            {"two_columns_need_a_block_on_each_side_and_the_wish", t_two_columns_need_a_block_on_each_side_and_the_wish},
             {"one_column_names_the_blocks_and_has_no_parts", t_one_column_names_the_blocks_and_has_no_parts},
             {"two_columns_keep_the_order_of_each", t_two_columns_keep_the_order_of_each},
             {"halves_keep_every_byte", t_halves_keep_every_byte},

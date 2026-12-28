@@ -68,6 +68,7 @@ source.
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
   its values by `given` (`[["days", "days"]]`: argument, name of the value), and fixed ones by `arguments`; any other block has only `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.
+- **`broad`** gives a page of one column 840 in place of 720; `month` has it, because the calendar writes the names into the days only from 784 on.
 - **`narrow`** beside `document` is for a window below 600 points: its parts take the place of those with the same `id`, or are new; a part that
   then stands nowhere is left out. It must show the same columns as `document`, so the rights and the reads of a block never depend on the
   window. A row of a night or a post has two lines there: the name, and under it the day and the state. `weight` is that of the heavier one.

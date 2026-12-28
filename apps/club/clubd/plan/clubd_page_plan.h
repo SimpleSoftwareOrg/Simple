@@ -27,6 +27,7 @@ typedef struct clubd_plan_column_counts {
     uint32_t kept;
     uint32_t side;
     uint32_t beside;
+    uint32_t broad;
 } clubd_plan_column_counts;
 
 extern const pageblocks_rules clubd_plan_rules;

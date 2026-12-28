@@ -143,11 +143,11 @@ every block on the right is an `aside`, the page is in thirds: the left column h
 `BLOCKPAGE_ROOM_THIRDS` (920). With a block that has `beside` among them it is in halves as before: the left and right columns both have `weight` 1,
 `aside` blocks stand in the right column, and the two take up to `BLOCKPAGE_ROOM_PAIR` (1,040). `pair` is set by the caller before the first block,
 from all blocks of the page, because a block is written before the ones behind it are known: then no block has a line. `thirds` says whether every
-right block is an `aside`, as opposed to `beside`. With `pair` set and one column empty, the blocks stand in one column, in the order of the
+right block is an `aside`, as opposed to `beside`. With `pair` set and one column empty (a quiet block that has nothing to show counts as empty at the left, not at the right), the blocks stand in one column, in the order of the
 page. At 200 % text a window of 1,200 is 600 wide and stands in one column, with
 the right blocks below the left ones. The two lists are written by `lib/view/blockpage/columns/`.
 
-`blockpage_room` says what a block in one column has beside the menu: 256 less with the menu at the side, at most 720 (`BLOCKPAGE_ROOM_MOST`),
+`blockpage_room` says what a block in one column has beside the menu: 256 less with the menu at the side, at most 720 (`BLOCKPAGE_ROOM_MOST`), or 840 (`BLOCKPAGE_ROOM_BROAD`) with `page.broad`,
 rounded down to 40, at least 200. In two columns `blockpage_room_column` tells a block how wide its own column is: in halves each column has half of
 at most 1,040 (520); in thirds the left column has two thirds of at most 920 (600) and the right, narrow column one third (280), each rounded down
 to 40. A block whose column is below `BLOCKPAGE_NARROW_BELOW` (600) is told that width, below 600, and chooses its narrow form.

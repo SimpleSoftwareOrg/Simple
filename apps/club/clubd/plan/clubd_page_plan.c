@@ -423,7 +423,7 @@ static void plan_put_block(pageblocks_plan *plan, const screenmerge_block *laid,
     uint32_t place = plan->block_count;
     pageblocks_block *block = &plan->blocks[place];
     *block = (pageblocks_block){.bound = plan_bound_of(laid->row->name, narrow), .card = laid->row->card,
-                                .beside = laid->row->beside, .aside = laid->row->aside};
+                                .beside = laid->row->beside, .aside = laid->row->aside, .broad = laid->row->broad};
     block->key = plan_key(place, laid->row->number);
     block->title = core_str_from_cstr(face_costs_title(plan_now.page, laid->row->name, laid->row->title, facts->costs));
     if (laid->row->leads[0] != NULL) block->leads[0] = core_str_from_cstr(laid->row->leads[0]);
@@ -444,6 +444,7 @@ static void plan_put_blocks(const clubd_plan_facts *facts, const may_person *per
     clubd_plan_column_counts counts = clubd_plan_count_columns(facts, plan_now.page, outside, &plan_now.laid);
     plan->page.pair = plan->page.wide >= BLOCKPAGE_PAIR_FROM && counts.side > 0 && counts.side < counts.kept;
     plan->page.thirds = plan->page.pair && counts.beside == 0;
+    plan->page.broad = counts.broad > 0;
     for (uint32_t index = 0; index < plan_now.laid.count; index++) {
         const screenmerge_block *laid = &plan_now.laid.blocks[index];
         if (!clubd_plan_kept(facts, plan_now.page, outside, laid)) continue;
