@@ -34,6 +34,16 @@ bool items_till_price(const items_menu *menu, uint32_t key, int32_t *cents) {
     return true;
 }
 
+bool items_till_item(const items_menu *menu, uint32_t key, items_view *out) {
+    if (out == NULL) return false;
+    memset(out, 0, sizeof *out);
+    if (menu == NULL || key == 0) return false;
+    uint32_t slot = items_item_at(menu, key);
+    if (slot == ITEMS_MISSING || (menu->items[slot].flags & POS_FLAG_LOCAL) != 0) return false;
+    items_till_view_at(menu, slot, out);
+    return true;
+}
+
 bool items_till_sells(const items_menu *menu, uint32_t key) {
     if (menu == NULL || key == 0) return false;
     uint32_t slot = items_item_at(menu, key);

@@ -238,8 +238,35 @@ static void t_category_selectors_refuse_null_and_zero_inputs(ctest_t *test) {
     CHECK(test, !items_group_is_local(0x7FFFFFFFu));
 }
 
+static void check_till_group_refusals(ctest_t *test) {
+    core_str_t name;
+    CHECK(test, !items_till_group_name(items_bench_menu(), FIRST_LOCAL, &name));
+    CHECK_EQ_U64(test, name.len, 0);
+    CHECK(test, !items_till_group_name(NULL, BENCH_HOT, &name));
+    CHECK_EQ_U64(test, name.len, 0);
+    CHECK(test, !items_till_group_name(items_bench_menu(), 0, &name));
+    CHECK(test, !items_till_group_name(items_bench_menu(), BENCH_HOT, NULL));
+    CHECK(test, !items_till_group_name(items_bench_menu(), SNACKS, &name));
+    CHECK_EQ_U64(test, name.len, 0);
+}
+
+static void t_the_till_group_name_keeps_the_old_name_and_skips_local(ctest_t *test) {
+    pos_category_change_set rename = {.change = 1, .rev = 1, .group = BENCH_HOT, .kind = POS_CHANGE_UPDATE,
+                                      .mask = POS_CATEGORY_FIELD_NAME};
+    core_str_t name;
+    bench_copy(rename.name, sizeof rename.name, "Топли");
+    CHECK(test, listed());
+    CHECK(test, category_change(&rename));
+    CHECK(test, named(BENCH_HOT, "Топли"));
+    CHECK(test, items_till_group_name(items_bench_menu(), BENCH_HOT, &name));
+    CHECK(test, items_bench_is(name, "Hot drinks"));
+    CHECK(test, items_bench_category_add(2, 1, "Ядки"));
+    check_till_group_refusals(test);
+}
+
 CTEST_SUITE("items_category_view",
     {"a_waiting_change_overlays_name_and_order", t_a_waiting_change_overlays_name_and_order},
+    {"the_till_group_name_keeps_the_old_name_and_skips_local", t_the_till_group_name_keeps_the_old_name_and_skips_local},
     {"a_failed_update_is_not_overlaid_but_a_local_failed_add_is",
      t_a_failed_update_is_not_overlaid_but_a_local_failed_add_is},
     {"a_refused_change_still_says_what_was_asked", t_a_refused_change_still_says_what_was_asked},

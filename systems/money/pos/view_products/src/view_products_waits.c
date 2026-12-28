@@ -6,7 +6,7 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/money/pos/view_products/src/view_products_glue.h"
 
-enum { WAITS_LINE_BYTES = 2 * POS_NAME_BYTES + 48 };
+enum { WAITS_LINE_BYTES = 2 * POS_NAME_BYTES + 48, WAITS_GROUP_LINE_BYTES = (POS_ITEM_GROUPS + 1) * POS_NAME_BYTES + 48 };
 
 static const rows_field waits_columns[] = {
     {.name = "id", .shape = VIEW_PRODUCTS_SHAPE_WAITING, .key = VIEW_PRODUCTS_PAGE_KEY_ID,
@@ -37,6 +37,7 @@ const rows_table view_products_waiting_table = {.columns = waits_columns,
 typedef struct view_products_waits_out {
     rows *builder;
     view_products_end *end;
+    const items_view *till;
 } view_products_waits_out;
 
 static void waits_line(view_products_waits_out out, uint16_t shape, core_str_t words) {
@@ -48,37 +49,89 @@ static void waits_line(view_products_waits_out out, uint16_t shape, core_str_t w
     view_products_put_user(out.builder, VIEW_PRODUCTS_PAGE_KEY_WORDS, words);
 }
 
+static void waits_put_head(core_buf_t *line, bool for_end, const char *head) {
+    size_t len = strlen(head);
+    if (for_end && len >= 2u && head[len - 2u] == ':') {
+        core_buf_put(line, head, len - 2u);
+        core_buf_put_char(line, ' ');
+        return;
+    }
+    core_buf_put(line, head, len);
+}
+
+static void waits_append_old_name(core_buf_t *line, core_str_t name) {
+    core_buf_put_str(line, core_str_from_cstr(" (now "));
+    core_buf_put_str(line, name.len == 0u ? core_str_from_cstr("(no name)") : name);
+    core_buf_put_char(line, ')');
+}
+
+static void waits_append_till_group(core_buf_t *line, const items_menu *menu, uint32_t group) {
+    core_str_t name;
+    if (items_till_group_name(menu, group, &name) && name.len != 0u) {
+        core_buf_put_str(line, name);
+        return;
+    }
+    core_buf_put_str(line, core_str_from_cstr("group "));
+    view_products_data_format_group_id(line, group);
+}
+
+static void waits_append_old_groups(core_buf_t *line, const items_menu *menu, const items_view *till) {
+    core_buf_put_str(line, core_str_from_cstr(" (now "));
+    if (till->n_groups == 0u) core_buf_put_str(line, core_str_from_cstr("no group"));
+    for (uint8_t index = 0u; index < till->n_groups && index < POS_ITEM_GROUPS; index++) {
+        if (index > 0u) core_buf_put_str(line, core_str_from_cstr(", "));
+        waits_append_till_group(line, menu, till->groups[index]);
+    }
+    core_buf_put_char(line, ')');
+}
+
+static void waits_append_price(core_buf_t *line, int32_t cents) {
+    char digits[WORDS_CENTS_BYTES];
+    core_buf_put(line, digits, words_cents_text(cents, digits, sizeof digits));
+    core_buf_put_str(line, core_str_from_cstr(" \xe2\x82\xac"));
+}
+
 static void waits_asked(view_products_waits_out out, const char *head, core_str_t what) {
     char storage[WAITS_LINE_BYTES];
     core_buf_t line;
-    size_t len = strlen(head);
     if (!core_buf_init(&line, storage, sizeof storage)) return;
-    if (out.end != NULL && len >= 2u && head[len - 2u] == ':') {
-        core_buf_put(&line, head, len - 2u);
-        core_buf_put_char(&line, ' ');
-    } else {
-        core_buf_put(&line, head, len);
-    }
+    waits_put_head(&line, out.end != NULL, head);
     core_buf_put_str(&line, what);
     waits_line(out, VIEW_PRODUCTS_SHAPE_WAITING_ASKED, core_buf_str(&line));
 }
 
-static void waits_group(view_products_waits_out out, const char *head, const items_menu *menu, uint32_t group) {
+static void waits_name(view_products_waits_out out, core_str_t name) {
     char storage[WAITS_LINE_BYTES];
-    core_buf_t name;
-    if (!core_buf_init(&name, storage, sizeof storage)) return;
-    view_products_data_append_group(&name, menu, group);
-    waits_asked(out, head, core_buf_str(&name));
+    core_buf_t line;
+    if (!core_buf_init(&line, storage, sizeof storage)) return;
+    waits_put_head(&line, out.end != NULL, "New name: ");
+    core_buf_put_str(&line, name);
+    if (out.till != NULL) waits_append_old_name(&line, out.till->name);
+    waits_line(out, VIEW_PRODUCTS_SHAPE_WAITING_ASKED, core_buf_str(&line));
+}
+
+static void waits_group(view_products_waits_out out, const char *head, const items_menu *menu, uint32_t group) {
+    char storage[WAITS_GROUP_LINE_BYTES];
+    core_buf_t line;
+    if (!core_buf_init(&line, storage, sizeof storage)) return;
+    waits_put_head(&line, out.end != NULL, head);
+    view_products_data_append_group(&line, menu, group);
+    if (out.till != NULL) waits_append_old_groups(&line, menu, out.till);
+    waits_line(out, VIEW_PRODUCTS_SHAPE_WAITING_ASKED, core_buf_str(&line));
 }
 
 static void waits_price(view_products_waits_out out, const char *head, int32_t cents) {
-    char storage[WORDS_CENTS_BYTES + 8];
-    char digits[WORDS_CENTS_BYTES];
-    core_buf_t price;
-    if (!core_buf_init(&price, storage, sizeof storage)) return;
-    core_buf_put(&price, digits, words_cents_text(cents, digits, sizeof digits));
-    core_buf_put_str(&price, core_str_from_cstr(" \xe2\x82\xac"));
-    waits_asked(out, head, core_buf_str(&price));
+    char storage[WAITS_LINE_BYTES];
+    core_buf_t line;
+    if (!core_buf_init(&line, storage, sizeof storage)) return;
+    waits_put_head(&line, out.end != NULL, head);
+    waits_append_price(&line, cents);
+    if (out.till != NULL) {
+        core_buf_put_str(&line, core_str_from_cstr(" (now "));
+        waits_append_price(&line, out.till->price_cents);
+        core_buf_put_char(&line, ')');
+    }
+    waits_line(out, VIEW_PRODUCTS_SHAPE_WAITING_ASKED, core_buf_str(&line));
 }
 
 static void waits_added(view_products_waits_out out, const items_menu *menu, const items_change_info *change) {
@@ -89,7 +142,7 @@ static void waits_added(view_products_waits_out out, const items_menu *menu, con
 }
 
 static void waits_changed(view_products_waits_out out, const items_menu *menu, const items_change_info *change) {
-    if ((change->mask & POS_FIELD_NAME) != 0u) waits_asked(out, "New name: ", change->name);
+    if ((change->mask & POS_FIELD_NAME) != 0u) waits_name(out, change->name);
     if ((change->mask & POS_FIELD_GROUP) != 0u) waits_group(out, "New group: ", menu, change->group);
     if ((change->mask & POS_FIELD_PRICE) != 0u) waits_price(out, "New price: ", change->price_cents);
     if ((change->mask & POS_FIELD_SALES) == 0u) return;
@@ -179,20 +232,33 @@ void view_products_end_emit(rows *builder, uint8_t key, const view_products_end 
     view_products_put_user(builder, key, (core_str_t){out, cut + 3u});
 }
 
+static void waits_build_end(view_products_waits_out out, const items_menu *menu, const items_change_info *change) {
+    waits_state(out, menu, change);
+    if (change->kind == POS_CHANGE_ADD) waits_added(out, menu, change);
+    else waits_changed(out, menu, change);
+}
+
+static void waits_build_row(view_products_waits_out out, const items_menu *menu, const items_change_info *change) {
+    if (change->kind == POS_CHANGE_ADD) waits_added(out, menu, change);
+    else waits_changed(out, menu, change);
+    waits_state(out, menu, change);
+}
+
 void view_products_waits_row(rows *builder, const items_menu *menu, uint32_t change_id) {
     items_change_info change;
+    items_view till;
     view_products_end end = {0};
-    view_products_waits_out end_out = {.builder = builder, .end = &end};
-    view_products_waits_out row_out = {.builder = builder};
+    const items_view *old = NULL;
     if (!items_change_get(menu, change_id, &change)) return;
+    if (change.kind != POS_CHANGE_ADD && items_till_item(menu, change.key, &till)) old = &till;
     rows_begin(builder, VIEW_PRODUCTS_SHAPE_WAITING);
     view_products_data_put_id_open(builder, change.pos_id, change.key);
     view_products_data_put_change_name(builder, menu, &change);
-    waits_state(end_out, menu, &change);
-    if (change.kind == POS_CHANGE_ADD) waits_added(end_out, menu, &change);
-    else waits_changed(end_out, menu, &change);
+    waits_build_end((view_products_waits_out){.builder = builder, .end = &end, .till = old}, menu, &change);
+    if (old != NULL && (end.over || end.used > VIEW_PRODUCTS_END_LIMIT)) {
+        end = (view_products_end){0};
+        waits_build_end((view_products_waits_out){.builder = builder, .end = &end}, menu, &change);
+    }
     view_products_end_emit(builder, VIEW_PRODUCTS_PAGE_KEY_END_WORDS, &end);
-    if (change.kind == POS_CHANGE_ADD) waits_added(row_out, menu, &change);
-    else waits_changed(row_out, menu, &change);
-    waits_state(row_out, menu, &change);
+    waits_build_row((view_products_waits_out){.builder = builder, .till = old}, menu, &change);
 }
