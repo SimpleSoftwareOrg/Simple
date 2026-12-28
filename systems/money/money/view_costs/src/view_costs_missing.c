@@ -33,6 +33,11 @@ static void put_unknown_rows(rows *builder, const view_costs_sheet_read *read) {
     }
 }
 
+static core_str_t stored_name(const money_venue_position *position) {
+    const char *end = memchr(position->name, '\0', sizeof position->name);
+    return (core_str_t){position->name, end == NULL ? sizeof position->name : (size_t)(end - position->name)};
+}
+
 static void put_loose(rows *builder, const view_costs_sheet_read *read) {
     const costs_night *night = &read->scratch->reckoned;
     for (uint32_t index = 0; index < night->n_loose; index++) {
@@ -40,7 +45,7 @@ static void put_loose(rows *builder, const view_costs_sheet_read *read) {
         view_costs_line name;
         view_costs_open(&name);
         if (position != NULL) {
-            core_buf_put_str(&name.out, (core_str_t){position->name, strnlen(position->name, sizeof position->name)});
+            core_buf_put_str(&name.out, stored_name(position));
         } else {
             view_costs_say(&name, "A position without a name");
         }
