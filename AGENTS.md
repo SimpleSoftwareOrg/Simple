@@ -15,3 +15,8 @@ Repository-specific additions:
 5. **This repository is public.** No token, key, password, real address, hostname, tunnel or account identifier,
    deployment schedule or personal data in the repo, its tests, fixtures, logs or reports. Fakes only. Deployment
    instances live in a separate private repository.
+
+**Before you write a container or a helper, look whether it exists.** Read
+[docs/library-index.txt](docs/library-index.txt) (one line per module of `lib/`), then
+`sh tools/librarysheet/librarysheet.sh show NAME...` for signatures. After adding a module or changing its
+purpose line: `sh tools/librarysheet/librarysheet.sh write`.
