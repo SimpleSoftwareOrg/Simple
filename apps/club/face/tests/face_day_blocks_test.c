@@ -230,7 +230,7 @@ static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *tes
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
     CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night title_short text text text text text ");
     CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open night leaves title_short text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night title_short text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night needs title_short text text text ");
     CHECK_EQ_STR(test, test_shown("post", 0),
                  "text name channel state_words since text text label words label at where way text text text text text text ");
 }

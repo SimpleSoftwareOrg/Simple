@@ -149,7 +149,7 @@ static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
      "b81.posts.rows.title_short b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
      "b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b84._title b84._count "
-     "b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night b84.posts.rows.title_short b84.posts.rows.state_bad.id "
+     "b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night b84.posts.rows.needs b84.posts.rows.title_short b84.posts.rows.state_bad.id "
      "b84.posts.rows.state_bad.text b82._title b82.posts.rows.id b82.posts.rows.open b82.posts.rows.night b82.posts.rows.leaves "
      "b82.posts.rows.title_short"}, {"",
      "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.way "
@@ -330,7 +330,7 @@ static const all_page all_drawn[] = {
     {"/knowhow/1",
      "article: id tags words words words id words tap thing seen waits words open id title open id title; "},
     {"/posts",
-     "posts_waiting: id open night title_short id text id text id text id text id text; posts_not_sent: id open night "
+     "posts_waiting: id open night title_short id text id text id text id text id text; posts_not_sent: id open night needs "
      "title_short id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
     {"/posts/10000000000000000000000000000001",
      "post: id text id name id channel state_words since id text id text id label words id label at where way id text "
