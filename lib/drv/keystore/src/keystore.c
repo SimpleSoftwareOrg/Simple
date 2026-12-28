@@ -74,13 +74,31 @@ static bool host_fits(const keybook_rule *rule, core_str_t host) {
     return false;
 }
 
+static void look_soon(keystore *store, uint64_t now) {
+    if (now + KEYSTORE_SOON_MS < store->clockwork.look_ms) store->clockwork.look_ms = now + KEYSTORE_SOON_MS;
+}
+
 static void note(keystore *store, uint32_t row, keystore_rc result) {
-    uint64_t soon = keystore_now(store) + KEYSTORE_SOON_MS;
+    uint64_t now = keystore_now(store);
+    if (keystore_is_gone(store, result, now)) keystore_goes_away(store);
     if (result == KEYSTORE_OK) return;
     store->seen[row] = (keystore_key){0, KEYSTORE_KEY_NOT_KNOWN};
     store->clockwork.keys_due = true;
     if (result != KEYSTORE_ABSENT) store->clockwork.owed = true;
-    if (soon < store->clockwork.look_ms) store->clockwork.look_ms = soon;
+    look_soon(store, now);
+}
+
+_Static_assert((KEYSTORE_HOLD_WINDOW_MS - KEYSTORE_LIMIT_MS + KEYSTORE_HOLD_AHEAD_MS) / KEYSTORE_HOLD_SHARE + KEYSTORE_LIMIT_MS <=
+                   KEYSTORE_HOLD_MOST_MS,
+               "fetches hold the loop longer than promised");
+
+static bool may_hold(const keystore *store, uint64_t now) {
+    return now >= store->clockwork.rest_ms && store->clockwork.held_ms <= now + KEYSTORE_HOLD_AHEAD_MS;
+}
+
+static void count_hold(keystore *store, uint64_t began) {
+    uint64_t from = store->clockwork.held_ms > began ? store->clockwork.held_ms : began;
+    store->clockwork.held_ms = from + (keystore_now(store) - began) * KEYSTORE_HOLD_SHARE;
 }
 
 static void wait_or_end(keystore *store) {
@@ -100,13 +118,13 @@ static void wait_or_end(keystore *store) {
 static keystore_rc fetch_row(keystore *store, uint32_t row, core_buf_t *value) {
     uint64_t now = keystore_now(store);
     keystore_job job = {.stage = KEYSTORE_ASK_TOKEN, .row = row, .deadline_ms = now + KEYSTORE_LIMIT_MS, .value = value};
-    if (now < store->clockwork.rest_ms) return KEYSTORE_UNREACHABLE;
     if (store->job.stage != KEYSTORE_IDLE) {
         store->clockwork.look_ms = now;
         keystore_job_end(store, KEYSTORE_UNREACHABLE);
     }
     keystore_job_start(store, &job);
     while (keystore_job_run(store)) wait_or_end(store);
+    count_hold(store, now);
     return store->job.ended;
 }
 
@@ -116,6 +134,11 @@ keystore_rc keystore_fetch(keystore *store, const keystore_ask *ask, core_buf_t 
     if (store == NULL || ask == NULL || value == NULL || store->config.rule_count == 0) return KEYSTORE_ABSENT;
     row = row_of(store, ask->name);
     if (row >= store->config.rule_count || !host_fits(&store->config.rules[row], ask->host)) return KEYSTORE_ABSENT;
+    if (!may_hold(store, keystore_now(store))) {
+        store->clockwork.owed = true;
+        look_soon(store, keystore_now(store));
+        return KEYSTORE_UNREACHABLE;
+    }
     result = fetch_row(store, row, value);
     note(store, row, result);
     return result;

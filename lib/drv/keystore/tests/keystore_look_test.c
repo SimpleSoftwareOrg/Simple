@@ -103,7 +103,7 @@ static void t_one_bad_look_is_no_news(ctest_t *test) {
     CHECK(test, kit_start());
     kit_run_ms(1000);
     kit_made.down = true;
-    while (kit_keystore.clockwork.failed == 0) kit_run_ms(100);
+    while (!kit_keystore.clockwork.silent) kit_run_ms(100);
     kit_made.down = false;
     kit_run_ms(60000);
     CHECK_EQ_U64(test, kit_folded.count, 1);
@@ -161,6 +161,17 @@ static void t_a_good_fetch_is_no_news(ctest_t *test) {
     CHECK_EQ_U64(test, kit_folded.count, 1);
 }
 
+static uint32_t most_steps_in_a_turn(uint32_t turns) {
+    uint32_t most = 0;
+    for (uint32_t round = 0; round < turns; round++) {
+        uint32_t before = kit_made.steps;
+        kit_turn();
+        if (kit_made.steps - before > most) most = kit_made.steps - before;
+        simclock_advance(&kit_clock, 1);
+    }
+    return most;
+}
+
 static void t_a_look_never_waits_in_a_turn(ctest_t *test) {
     CHECK(test, kit_start());
     kit_made.fault_at = MADE_SEAL;
@@ -172,6 +183,87 @@ static void t_a_look_never_waits_in_a_turn(ctest_t *test) {
         simclock_advance(&kit_clock, 100);
     }
     CHECK(test, kit_made.asked[MADE_SEAL] <= 2);
+}
+
+static void t_a_turn_has_an_end_whatever_the_store_sends(ctest_t *test) {
+    static const made_fault faults[] = {MADE_TRICKLES, MADE_TOO_LONG, MADE_WELL};
+    for (size_t index = 0; index < MADE_KINDS * sizeof faults / sizeof faults[0]; index++) {
+        CHECK(test, kit_start());
+        kit_made.fault_at = (made_kind)(index % MADE_KINDS);
+        kit_made.fault = faults[index / MADE_KINDS];
+        if (kit_made.fault == MADE_WELL) kit_made.piece = 1;
+        CHECK(test, most_steps_in_a_turn(300) <= KEYSTORE_TURN_STEPS);
+        CHECK(test, kit_made.steps > KEYSTORE_TURN_STEPS);
+    }
+}
+
+static void t_a_long_answer_is_read_over_many_turns(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_made.notes = true;
+    kit_made.piece = 512;
+    kit_run_ms(3000);
+    CHECK(test, picture_is(KEYSTORE_IS_OPEN, KEYSTORE_KEY_THERE, KEYSTORE_KEY_THERE, KEYSTORE_KEY_MISSING));
+}
+
+static uint64_t away_after_ms(uint32_t every_ms) {
+    ports_clock_t clock = kit_config().mono;
+    uint64_t began = clock.ops->now_ms(clock.ctx);
+    uint64_t next = began;
+    while (next < began + 60000 && keystore_state_of(&kit_keystore) != KEYSTORE_IS_AWAY) {
+        uint64_t now = clock.ops->now_ms(clock.ctx);
+        if (now < next) kit_run_ms(next - now);
+        (void)kit_fetch("MADE_UP_BOT", "one.example");
+        next += every_ms;
+        kit_turn();
+    }
+    return clock.ops->now_ms(clock.ctx) - began;
+}
+
+static void t_away_is_told_also_while_requests_come(ctest_t *test) {
+    static const uint32_t every[] = {20, 1000, 2000, 3000, 6000};
+    for (size_t index = 0; index < sizeof every / sizeof every[0]; index++) {
+        CHECK(test, kit_start());
+        kit_run_ms(1000);
+        kit_made.fault_at = MADE_LOGIN;
+        kit_made.fault = MADE_SILENT;
+        uint64_t passed = away_after_ms(every[index]);
+        CHECK(test, passed >= KEYSTORE_AWAY_MS && passed <= 15000);
+        kit_run_ms(100);
+        CHECK_EQ_U64(test, kit_last()->state, KEYSTORE_IS_AWAY);
+        kit_made.fault = MADE_WELL;
+        kit_run_ms(12000);
+        CHECK(test, picture_is(KEYSTORE_IS_OPEN, KEYSTORE_KEY_THERE, KEYSTORE_KEY_THERE, KEYSTORE_KEY_MISSING));
+    }
+}
+
+static void t_one_bad_fetch_is_not_away(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_run_ms(1000);
+    kit_made.fault_at = MADE_LOGIN;
+    kit_made.fault = MADE_SILENT;
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_UNREACHABLE);
+    kit_made.fault = MADE_WELL;
+    kit_run_ms(20000);
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_OK);
+    kit_made.fault = MADE_NOT_JSON;
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_BAD_ANSWER);
+    kit_run_ms(10);
+    CHECK_EQ_I64(test, keystore_state_of(&kit_keystore), KEYSTORE_IS_OPEN);
+}
+
+static void t_a_fetch_that_asks_nobody_leaves_the_look_alone(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_run_ms(1000);
+    kit_made.fault_at = MADE_LOGIN;
+    kit_made.fault = MADE_SILENT;
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_UNREACHABLE);
+    kit_made.fault = MADE_WELL;
+    kit_made.naps = 1;
+    simclock_advance(&kit_clock, KEYSTORE_SOON_MS);
+    while (kit_keystore.job.stage != KEYSTORE_ASK_VERSION || kit_keystore.job.row != 1) kit_turn();
+    CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_UNREACHABLE);
+    kit_run_ms(500);
+    CHECK(test, picture_is(KEYSTORE_IS_OPEN, KEYSTORE_KEY_THERE, KEYSTORE_KEY_THERE, KEYSTORE_KEY_MISSING));
 }
 
 static void t_without_a_store_nothing_runs(ctest_t *test) {
@@ -217,4 +309,9 @@ CTEST_SUITE("keystore_look",
             {"a_good_fetch_is_no_news", t_a_good_fetch_is_no_news},
             {"a_look_never_waits_in_a_turn", t_a_look_never_waits_in_a_turn},
             {"without_a_store_nothing_runs", t_without_a_store_nothing_runs},
-            {"a_fetch_in_the_middle_of_a_look_gets_its_key", t_a_fetch_in_the_middle_of_a_look_gets_its_key})
+            {"a_fetch_in_the_middle_of_a_look_gets_its_key", t_a_fetch_in_the_middle_of_a_look_gets_its_key},
+            {"a_turn_has_an_end_whatever_the_store_sends", t_a_turn_has_an_end_whatever_the_store_sends},
+            {"a_long_answer_is_read_over_many_turns", t_a_long_answer_is_read_over_many_turns},
+            {"away_is_told_also_while_requests_come", t_away_is_told_also_while_requests_come},
+            {"one_bad_fetch_is_not_away", t_one_bad_fetch_is_not_away},
+            {"a_fetch_that_asks_nobody_leaves_the_look_alone", t_a_fetch_that_asks_nobody_leaves_the_look_alone})

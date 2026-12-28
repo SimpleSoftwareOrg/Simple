@@ -31,10 +31,19 @@ enum {
     KEYSTORE_LIMIT_MS = 1000,
     KEYSTORE_REST_MS = 5000,
     KEYSTORE_SOON_MS = 1000,
+    KEYSTORE_AWAY_MS = 1000,
     KEYSTORE_OPEN_EVERY_MS = 10000,
     KEYSTORE_SHUT_EVERY_MS = 5000,
     KEYSTORE_KEYS_EVERY_MS = 300000,
     KEYSTORE_WANTED_EVERY_MS = 30000
+};
+
+enum {
+    KEYSTORE_HOLD_WINDOW_MS = 5000,
+    KEYSTORE_HOLD_MOST_MS = 2600,
+    KEYSTORE_HOLD_SHARE = 5,
+    KEYSTORE_HOLD_AHEAD_MS = 4000,
+    KEYSTORE_TURN_STEPS = 16
 };
 
 typedef enum keystore_rc {
@@ -133,22 +142,24 @@ typedef struct keystore_job {
     uint32_t version;
     uint64_t deadline_ms;
     core_buf_t *value;
+    uint32_t steps;
     bool looks;
     bool with_keys;
     bool doubts;
-    uint8_t reserved[5];
+    uint8_t reserved;
 } keystore_job;
 
 typedef struct keystore_clockwork {
     uint64_t look_ms;
     uint64_t keys_ms;
     uint64_t rest_ms;
+    uint64_t held_ms;
+    uint64_t silent_ms;
     uint32_t pause_ms;
-    uint32_t failed;
+    bool silent;
     bool owed;
     bool keys_due;
     bool dirty;
-    uint8_t reserved[5];
 } keystore_clockwork;
 
 typedef struct keystore {

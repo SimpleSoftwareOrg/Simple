@@ -5,7 +5,7 @@
 
 #include "lib/base/core/buf.h"
 
-enum { MADE_DRIP_MS = 40, MADE_TRICKLE_MS = 5, MADE_BODY_BYTES = 200000 };
+enum { MADE_DRIP_MS = 40, MADE_TRICKLE_MS = 5, MADE_BODY_BYTES = 200000, MADE_CHUNK_BYTES = 37, MADE_HEAD_BYTES = 1024 };
 
 const char made_role[] = "made-up-role-4711";
 const char made_secret[] = "made-up-sign-in-9f8e7d6c5b";
@@ -19,10 +19,22 @@ void made_store_init(made_store *made, simclock_t *clock) {
     memset(made, 0, sizeof *made);
     made->clock = clock;
     made->piece = UINT32_MAX;
+    made->token = made_token;
+}
+
+static uint64_t made_now(const made_store *made) {
+    ports_clock_t clock = simclock_port(made->clock);
+    return clock.ops->now_ms(clock.ctx);
+}
+
+static bool interrupted(const made_store *made, bool *cut) {
+    *cut = made->interrupts && !*cut;
+    return *cut;
 }
 
 static int64_t made_socket(void *context) {
     made_store *made = context;
+    if (made->no_socket) return -EMFILE;
     made->open++;
     made->ask_len = 0;
     made->answer_len = 0;
@@ -63,7 +75,7 @@ static uint32_t put_login(made_store *made, core_buf_t *body) {
         return 400;
     }
     put(body, "{\"request_id\":\"made-up\",\"data\":null,\"auth\":{\"client_token\":\"");
-    put(body, made_token);
+    put(body, made->token);
     put(body, "\",\"accessor\":\"\",\"policies\":[\"program\"],\"lease_duration\":60}}");
     return 200;
 }
@@ -142,7 +154,7 @@ static uint32_t put_fault(made_fault fault, core_buf_t *body, uint32_t status) {
     if (fault == MADE_TOO_LONG) {
         core_buf_truncate(body, core_buf_len(body) - 1u);
         put(body, ",\"more\":\"");
-        while (core_buf_len(body) + 64u < sizeof made_body) core_buf_put_char(body, 'm');
+        while (core_buf_len(body) + MADE_HEAD_BYTES < sizeof made_body) core_buf_put_char(body, 'm');
         put(body, "\"}");
     }
     if (fault == MADE_FAILS_500) return 500;
@@ -153,9 +165,28 @@ static uint32_t put_fault(made_fault fault, core_buf_t *body, uint32_t status) {
 static void answer_head(core_buf_t *whole, const made_store *made, uint32_t status, size_t len) {
     put(whole, made->now == MADE_NOT_HTTP ? "SSH-2.0 " : "HTTP/1.1 ");
     core_buf_put_u64(whole, status);
-    put(whole, " Made Up\r\nCache-Control: no-store\r\nContent-Type: application/json\r\nContent-Length: ");
+    put(whole, " Made Up\r\nCache-Control: no-store\r\nContent-Type: application/json\r\n");
+    if (made->chunked) {
+        put(whole, "Transfer-Encoding: chunked\r\n\r\n");
+        return;
+    }
+    put(whole, "Content-Length: ");
     core_buf_put_u64(whole, len);
     put(whole, "\r\n\r\n");
+}
+
+static void put_chunks(core_buf_t *whole, core_str_t body) {
+    static const char digits[] = "0123456789abcdef";
+    for (size_t offset = 0; offset < body.len; offset += MADE_CHUNK_BYTES) {
+        size_t left = body.len - offset;
+        size_t len = left < MADE_CHUNK_BYTES ? left : MADE_CHUNK_BYTES;
+        core_buf_put_char(whole, digits[len / 16u]);
+        core_buf_put_char(whole, digits[len % 16u]);
+        put(whole, "\r\n");
+        core_buf_put(whole, body.ptr + offset, len);
+        put(whole, "\r\n");
+    }
+    put(whole, "0\r\n\r\n");
 }
 
 static uint32_t body_of(made_store *made, made_kind kind, core_buf_t *body) {
@@ -192,9 +223,11 @@ static void answer(made_store *made) {
     status = begin_answer(made, &body);
     answer_head(&whole, made, status, core_buf_len(&body));
     head = core_buf_len(&whole);
-    core_buf_put_str(&whole, core_buf_str(&body));
+    if (made->chunked) put_chunks(&whole, core_buf_str(&body));
+    else core_buf_put_str(&whole, core_buf_str(&body));
     if (core_buf_overflow(&whole) || core_buf_overflow(&body)) made->bad_asks++;
     made->answer_len = answer_bytes(made, head, core_buf_len(&whole));
+    made->ready_ms = made_now(made) + made->slow_ms;
 }
 
 static bool nap(made_store *made) {
@@ -214,6 +247,8 @@ static bool ask_is_whole(const made_store *made) {
 static int64_t made_send(void *context, int descriptor, const void *bytes, size_t len) {
     made_store *made = context;
     size_t part = len < made->piece ? len : made->piece;
+    made->steps++;
+    if (interrupted(made, &made->cut_send)) return -EINTR;
     if (descriptor != 7 || made->answers || part > sizeof made->ask - made->ask_len) return -EPIPE;
     if (nap(made)) return -EAGAIN;
     memcpy(made->ask + made->ask_len, bytes, part);
@@ -240,8 +275,10 @@ static size_t part_of(const made_store *made, size_t cap) {
 static int64_t made_recv(void *context, int descriptor, void *bytes, size_t cap) {
     made_store *made = context;
     size_t part;
+    made->steps++;
+    if (interrupted(made, &made->cut_recv)) return -EINTR;
     if (descriptor != 7 || !made->answers) return -ENOTCONN;
-    if (made->now == MADE_SILENT || nap(made)) return -EAGAIN;
+    if (made->now == MADE_SILENT || made_now(made) < made->ready_ms || nap(made)) return -EAGAIN;
     if (made->answer_sent == made->answer_len) return 0;
     if (made->now == MADE_READ_BREAKS && made->answer_sent > 0) return -ECONNRESET;
     if (drips(made)) return -EAGAIN;
@@ -262,13 +299,15 @@ static int64_t made_close(void *context, int descriptor) {
 
 static int64_t made_wait(void *context, int descriptor, bool want_write, uint32_t timeout_ms) {
     made_store *made = context;
+    uint64_t left = made->answers && made->ready_ms > made_now(made) ? made->ready_ms - made_now(made) : 1;
     (void)want_write;
     if (descriptor != 7) return -EBADF;
-    if (made->now == MADE_SILENT) {
+    if (interrupted(made, &made->cut_wait)) return -EINTR;
+    if (made->now == MADE_SILENT || left > timeout_ms) {
         simclock_advance(made->clock, timeout_ms);
         return 0;
     }
-    simclock_advance(made->clock, 1);
+    simclock_advance(made->clock, left);
     return 1;
 }
 

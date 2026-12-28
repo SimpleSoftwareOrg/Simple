@@ -12,6 +12,9 @@ typedef struct fault_case {
     keystore_rc wanted;
 } fault_case;
 
+enum { RUN_MS = 40000 };
+static unsigned char held[RUN_MS];
+
 static uint32_t asked_in_all(void) {
     return kit_made.asked[MADE_SEAL] + kit_made.asked[MADE_LOGIN] + kit_made.asked[MADE_VERSION] + kit_made.asked[MADE_VALUE];
 }
@@ -109,6 +112,7 @@ static void t_each_fault_has_its_outcome(ctest_t *test) {
         CHECK_EQ_I64(test, kit_fetch(bot, host_one), cases[index].wanted);
         CHECK_EQ_U64(test, kit_fetched().len, 0);
         CHECK_EQ_U64(test, kit_made.open, 0);
+        CHECK_EQ_U64(test, kit_made.bad_asks, 0);
     }
 }
 
@@ -182,6 +186,108 @@ static void t_after_silence_the_next_fetches_do_not_wait(ctest_t *test) {
     CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
 }
 
+static void t_a_token_that_could_end_a_header_is_a_bad_answer(ctest_t *test) {
+    static const char *const tokens[] = {"b.made-up\\r\\nX-More: 1", "b.made-up\\ntoken", "b.made-up token", "b.made-up\\u007ftoken",
+                                         "b.made-up\\u00e9token", ""};
+    for (size_t index = 0; index < sizeof tokens / sizeof tokens[0]; index++) {
+        CHECK(test, kit_start());
+        kit_made.token = tokens[index];
+        CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_BAD_ANSWER);
+        CHECK_EQ_U64(test, kit_made.asked[MADE_VALUE], 0);
+    }
+}
+
+static void t_a_call_that_is_interrupted_is_made_again(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_made.interrupts = true;
+    kit_made.piece = 50;
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
+    CHECK(test, core_str_eq(kit_fetched(), core_str_from_cstr(kit_value_one)));
+    CHECK_EQ_U64(test, asked_in_all(), 2);
+}
+
+static void t_without_a_socket_the_store_is_unreachable(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_made.no_socket = true;
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_UNREACHABLE);
+    CHECK_EQ_U64(test, kit_made.bad_asks, 0);
+    CHECK_EQ_U64(test, kit_made.steps, 0);
+}
+
+static void t_an_answer_in_chunks_is_the_same(ctest_t *test) {
+    for (uint32_t piece = 1; piece < 100; piece += 11) {
+        CHECK(test, kit_start());
+        kit_made.chunked = true;
+        kit_made.piece = piece;
+        CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
+        CHECK(test, core_str_eq(kit_fetched(), core_str_from_cstr(kit_value_one)));
+    }
+    kit_made.fault_at = MADE_VALUE;
+    kit_made.fault = MADE_CUT_BODY;
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_BAD_ANSWER);
+}
+
+static keystore_rc fetch_and_mark(void) {
+    uint64_t began = now();
+    keystore_rc result = kit_fetch(bot, host_one);
+    for (uint64_t at = began; at < now() && at < RUN_MS; at++) held[at] = 1;
+    return result;
+}
+
+static uint32_t held_most(void) {
+    uint32_t most = 0;
+    uint32_t sum = 0;
+    for (size_t at = 0; at < RUN_MS; at++) {
+        sum += held[at];
+        if (at >= KEYSTORE_HOLD_WINDOW_MS) sum -= held[at - KEYSTORE_HOLD_WINDOW_MS];
+        if (sum > most) most = sum;
+    }
+    return most;
+}
+
+static void fetch_all_the_time(uint32_t first_ms, uint32_t later_ms) {
+    memset(held, 0, sizeof held);
+    while (now() < RUN_MS) {
+        kit_made.slow_ms = now() % KEYSTORE_HOLD_WINDOW_MS < KEYSTORE_HOLD_WINDOW_MS - KEYSTORE_LIMIT_MS ? first_ms : later_ms;
+        (void)fetch_and_mark();
+        kit_turn();
+        simclock_advance(&kit_clock, 1);
+    }
+}
+
+static void t_a_slow_store_holds_the_loop_for_a_share_only(ctest_t *test) {
+    static const uint32_t slow[] = {2, 10, 60, 200, 350, 450, 499, 600};
+    enum { SPEEDS = sizeof slow / sizeof slow[0] };
+    for (size_t index = 0; index < (size_t)SPEEDS * SPEEDS; index++) {
+        CHECK(test, kit_start());
+        fetch_all_the_time(slow[index / SPEEDS], slow[index % SPEEDS]);
+        CHECK(test, held_most() <= KEYSTORE_HOLD_MOST_MS);
+    }
+}
+
+static void t_after_a_slow_answer_the_next_fetch_is_asked(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_made.slow_ms = 490;
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_UNREACHABLE);
+    CHECK_EQ_U64(test, kit_made.asked[MADE_LOGIN], 2);
+    kit_made.slow_ms = 1;
+    simclock_advance(&kit_clock, KEYSTORE_HOLD_WINDOW_MS);
+    CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
+}
+
+static void t_a_healthy_store_is_asked_every_time(ctest_t *test) {
+    CHECK(test, kit_start());
+    kit_made.slow_ms = 10;
+    for (uint32_t round = 0; round < 40; round++) CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
+    simclock_advance(&kit_clock, KEYSTORE_HOLD_WINDOW_MS);
+    for (uint32_t round = 0; round < 600; round++) {
+        CHECK_EQ_I64(test, kit_fetch(bot, host_one), KEYSTORE_OK);
+        simclock_advance(&kit_clock, 100);
+    }
+}
+
 CTEST_SUITE("keystore_fetch",
             {"a_good_store_gives_the_value", t_a_good_store_gives_the_value},
             {"every_fetch_asks_the_store_anew", t_every_fetch_asks_the_store_anew},
@@ -198,4 +304,11 @@ CTEST_SUITE("keystore_fetch",
             {"a_store_that_drips_is_cut_at_the_limit", t_a_store_that_drips_is_cut_at_the_limit},
             {"a_store_that_never_pauses_is_cut_at_the_limit", t_a_store_that_never_pauses_is_cut_at_the_limit},
             {"a_buffer_that_is_too_small_gets_nothing", t_a_buffer_that_is_too_small_gets_nothing},
-            {"after_silence_the_next_fetches_do_not_wait", t_after_silence_the_next_fetches_do_not_wait})
+            {"after_silence_the_next_fetches_do_not_wait", t_after_silence_the_next_fetches_do_not_wait},
+            {"a_token_that_could_end_a_header_is_a_bad_answer", t_a_token_that_could_end_a_header_is_a_bad_answer},
+            {"a_call_that_is_interrupted_is_made_again", t_a_call_that_is_interrupted_is_made_again},
+            {"without_a_socket_the_store_is_unreachable", t_without_a_socket_the_store_is_unreachable},
+            {"an_answer_in_chunks_is_the_same", t_an_answer_in_chunks_is_the_same},
+            {"a_slow_store_holds_the_loop_for_a_share_only", t_a_slow_store_holds_the_loop_for_a_share_only},
+            {"after_a_slow_answer_the_next_fetch_is_asked", t_after_a_slow_answer_the_next_fetch_is_asked},
+            {"a_healthy_store_is_asked_every_time", t_a_healthy_store_is_asked_every_time})

@@ -45,12 +45,22 @@ static void picture_shut(keystore *store, keystore_state state) {
     store->now.state = state;
 }
 
-static bool failed_once(keystore *store, uint64_t now) {
+static bool no_answer(keystore_rc result) { return result == KEYSTORE_UNREACHABLE || result == KEYSTORE_BAD_ANSWER; }
+
+bool keystore_is_gone(keystore *store, keystore_rc result, uint64_t now) {
     keystore_clockwork *clockwork = &store->clockwork;
-    if (clockwork->failed < KEYSTORE_FAILS_BEFORE_AWAY) clockwork->failed++;
-    if (clockwork->failed == KEYSTORE_FAILS_BEFORE_AWAY) return false;
-    clockwork->look_ms = past(now, KEYSTORE_SOON_MS);
-    return true;
+    if (!no_answer(result)) {
+        clockwork->silent = false;
+        return false;
+    }
+    if (!clockwork->silent) clockwork->silent_ms = now;
+    clockwork->silent = true;
+    return now - clockwork->silent_ms >= KEYSTORE_AWAY_MS;
+}
+
+void keystore_goes_away(keystore *store) {
+    picture_shut(store, KEYSTORE_IS_AWAY);
+    if (!same_picture(&store->now, &store->told)) store->clockwork.dirty = true;
 }
 
 static void picture_of(keystore *store, keystore_rc result, uint64_t now) {
@@ -63,9 +73,10 @@ static void picture_of(keystore *store, keystore_rc result, uint64_t now) {
 static void look_settle(keystore *store, uint64_t now) {
     keystore_clockwork *clockwork = &store->clockwork;
     keystore_rc result = store->job.ended;
-    bool away = result == KEYSTORE_UNREACHABLE || result == KEYSTORE_BAD_ANSWER;
-    if (away && failed_once(store, now)) return;
-    if (!away) clockwork->failed = 0;
+    if (!keystore_is_gone(store, result, now) && no_answer(result)) {
+        clockwork->look_ms = past(now, KEYSTORE_SOON_MS);
+        return;
+    }
     picture_of(store, result, now);
     clockwork->look_ms = past(now, result == KEYSTORE_OK ? KEYSTORE_OPEN_EVERY_MS : KEYSTORE_SHUT_EVERY_MS);
     if (clockwork->owed || !same_picture(&store->now, &store->told)) clockwork->dirty = true;
@@ -94,6 +105,7 @@ static void look_go_on(keystore *store, uint64_t now) {
         keystore_job_end(store, KEYSTORE_UNREACHABLE);
         waits = false;
     } else {
+        store->job.steps = 0;
         waits = keystore_job_run(store);
     }
     if (!waits) look_settle(store, now);

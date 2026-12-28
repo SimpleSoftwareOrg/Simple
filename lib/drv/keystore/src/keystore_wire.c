@@ -32,6 +32,13 @@ keystore_motion keystore_wire_open(keystore *store) {
     return KEYSTORE_WAITS_WRITE;
 }
 
+static bool may_go_on(keystore *store) {
+    keystore_job *job = &store->job;
+    if (job->looks && job->steps >= KEYSTORE_TURN_STEPS) return false;
+    job->steps++;
+    return keystore_now(store) < job->deadline_ms;
+}
+
 static bool only_waits(int64_t result) { return result == -EAGAIN || result == -EINTR; }
 
 static keystore_motion send_more(keystore *store) {
@@ -39,7 +46,9 @@ static keystore_motion send_more(keystore *store) {
     keystore_wire *wire = &store->wire;
     while (wire->ask_sent < wire->ask_len) {
         size_t left = wire->ask_len - wire->ask_sent;
-        int64_t sent = config->sys->send(config->sys_context, wire->descriptor, wire->ask + wire->ask_sent, left);
+        int64_t sent;
+        if (!may_go_on(store)) return KEYSTORE_WAITS_WRITE;
+        sent = config->sys->send(config->sys_context, wire->descriptor, wire->ask + wire->ask_sent, left);
         if (only_waits(sent)) return KEYSTORE_WAITS_WRITE;
         if (sent <= 0 || (uint64_t)sent > left) return KEYSTORE_BROKE;
         wire->ask_sent += (size_t)sent;
@@ -78,7 +87,7 @@ static keystore_motion read_more(keystore *store) {
     keystore_wire *wire = &store->wire;
     while (!wire->ended) {
         int64_t got;
-        if (keystore_now(store) >= store->job.deadline_ms) return KEYSTORE_WAITS_READ;
+        if (!may_go_on(store)) return KEYSTORE_WAITS_READ;
         got = config->sys->recv(config->sys_context, wire->descriptor, wire->piece, sizeof wire->piece);
         if (only_waits(got)) return KEYSTORE_WAITS_READ;
         if (got == 0) return take_close(wire);

@@ -8,7 +8,6 @@
 #include "lib/drv/keystore/keystore.h"
 
 enum {
-    KEYSTORE_FAILS_BEFORE_AWAY = 2,
     KEYSTORE_PAUSE_MOST_MS = 50,
     KEYSTORE_LOOK_LIMIT_MS = 5000
 };
@@ -27,5 +26,8 @@ void keystore_job_start(keystore *store, const keystore_job *job);
 bool keystore_job_run(keystore *store);
 void keystore_job_end(keystore *store, keystore_rc result);
 bool keystore_job_wants_write(const keystore *store);
+
+bool keystore_is_gone(keystore *store, keystore_rc result, uint64_t now);
+void keystore_goes_away(keystore *store);
 
 #endif

@@ -46,6 +46,12 @@ typedef struct made_store {
     bool sealed;
     bool refuses_login;
     bool notes;
+    bool chunked;
+    bool interrupts;
+    bool no_socket;
+    const char *token;
+    uint32_t slow_ms;
+    uint32_t steps;
     uint32_t piece;
     uint32_t naps;
     made_kind fault_at;
@@ -60,6 +66,10 @@ typedef struct made_store {
     uint32_t napped;
     bool answers;
     bool dripped;
+    bool cut_send;
+    bool cut_recv;
+    bool cut_wait;
+    uint64_t ready_ms;
     made_fault now;
     char ask[MADE_ASK_BYTES];
     char answer[MADE_ANSWER_BYTES];
