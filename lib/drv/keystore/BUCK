@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "keystore",
@@ -24,3 +24,36 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_library(
+    name = "keystore_made",
+    srcs = ["tests/made_store.c"],
+    headers = ["tests/made_store.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/io/posix_unix:posix_unix",
+        "//lib/sim/simclock:simclock",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "keystore_kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = [
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+    ],
+    exported_deps = [
+        ":keystore",
+        ":keystore_made",
+        "//lib/rt/evhost:evhost",
+    ],
+)
+
+c_test(name = "keystore_fetch_test", srcs = ["tests/keystore_fetch_test.c"], deps = [":keystore_kit"])
+
+c_test(name = "keystore_look_test", srcs = ["tests/keystore_look_test.c"], deps = [":keystore_kit"])
+
+c_test(name = "keystore_nothing_test", srcs = ["tests/keystore_nothing_test.c"], deps = [":keystore_kit"])
