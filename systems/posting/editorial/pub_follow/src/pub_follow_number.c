@@ -32,8 +32,8 @@ static bool is_blocked(const pub_follow_state *follow, const publications_record
 const publications_record *pub_follow_live_before(const pub_follow_state *follow, const publications_book *book,
                                                   const uint8_t post_id[EDITORIAL_ID_BYTES], pub_follow_before before) {
     const publications_record *best = NULL;
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(book, post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(book, post_id, index + 1u)) {
         const publications_record *record = publications_at(book, index);
         if (!is_live_of(record, post_id) || record->channel != before.channel || record->revision >= before.revision) continue;
         if (follow != NULL && is_blocked(follow, record)) continue;
@@ -75,8 +75,8 @@ pub_follow_next pub_follow_next_change(const pub_follow_facts *facts, const uint
 }
 
 core_str_t pub_follow_typed_number(const pub_follow_state *state, const publications_book *book, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(book, post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(book, post_id, index + 1u)) {
         const publications_record *record = publications_at(book, index);
         if (!is_live_of(record, post_id) || pub_follow_mark_for(state, record->pub_id, record->channel) != NULL) continue;
         if (pub_follow_number_is_typed(book, record)) return pub_follow_typed_number_of(book, record);

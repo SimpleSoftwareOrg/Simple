@@ -12,8 +12,8 @@ static const publications_record *publications_book_taken_from(const publication
                                                                const publications_record *record,
                                                                core_str_t number) {
     const publications_record *best = NULL;
-    uint32_t count = publications_count(book);
-    for (uint32_t index = 0; index < count; index++) {
+    for (uint32_t index = publications_next_of(book, record->post_id, 0u); index < PUBLICATIONS_CAP;
+         index = publications_next_of(book, record->post_id, index + 1u)) {
         const publications_record *other = publications_at(book, index);
         if (!publications_book_is_earlier_of_post(other, record)) continue;
         if (best != NULL && best->revision > other->revision) continue;
