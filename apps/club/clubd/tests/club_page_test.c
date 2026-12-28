@@ -371,7 +371,7 @@ static const char *const club_press_pieces[] = {
     "if (end === \"done\") await look(goal);",
     "else if ([401, 429].includes(status)) refused(status);",
     "const shut = [403, 404].includes(status);",
-    "else say(\"refused\", (end ? \"\" : words) || ASKING, \"OK\", calm);",
+    "else if (!end && words) say(\"refused\", words, \"OK\", calm);",
     "return release(here, tag, end === \"done\");",
     "if (asking || notes.cannot || top()?.at !== here.at) return;",
     "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
@@ -381,11 +381,11 @@ static const char *const club_press_pieces[] = {
     "const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;",
     "const hit = /^([0-9a-f]{16})-([1-9]\\d{0,9})$/.exec(typeof raw === \"string\" ? raw : \"\");",
     "const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);",
-    "press({ tap, thing, seen, number: num || hex() }, num && raw);"};
+    "press({ tap, thing, seen, number: num || hex() }, num && raw, action.context);"};
 
 static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     core_str_t script = club_js();
-    core_str_t press = club_body(script, "async function press(sent, tag)");
+    core_str_t press = club_body(script, "async function press(sent, tag, { named, kind })");
     CHECK(test, press.len > 0);
     for (size_t index = 0; index < sizeof club_press_pieces / sizeof club_press_pieces[0]; index++) {
         CHECK_EQ_U64(test, club_count(script, club_press_pieces[index]), 1);
