@@ -128,7 +128,8 @@ static void check_sum(uint32_t bytes, int64_t door_cents) {
     if (json_parse(&arena, core_buf_str(&buffer), NULL, &night, NULL) != JSON_OK) abort();
     bool summed = json_len(json_obj_get(night, core_str_from_cstr("totals"))) > 0;
     if (summed && total_of(night, "totals") != door_cents) abort();
-    if ((summed || door_cents == 0) && total_of(night, "lines") != door_cents) abort();
+    if (door_cents != 0 && summed != (sheet_scratch.sums.receipts_with_lines > 0u || sheet_scratch.sums.entry_lines > 0u)) abort();
+    if (total_of(night, "lines") != (summed ? door_cents : 0)) abort();
 }
 
 static void check_against_the_tool(bool door_and_bar) {

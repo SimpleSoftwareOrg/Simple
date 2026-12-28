@@ -102,6 +102,7 @@ static int64_t gaps_of(const json_value_t *night) {
 static void check_amounts(const json_value_t *night, int64_t bar_cents) {
     const json_value_t *best = json_obj_get(night, core_str_from_cstr("best"));
     int64_t sellers = json_len(best) > 0 ? total_of(json_at(best, 0), "sellers") : 0;
+    if ((json_len(json_obj_get(night, core_str_from_cstr("totals"))) > 0) != (sheet_scratch.receipts_with_lines > 0u)) abort();
     if (json_len(json_obj_get(night, core_str_from_cstr("totals"))) == 0) {
         if (json_len(best) != 0 || total_of(night, "lines") != 0) abort();
         return;
