@@ -61,7 +61,7 @@ static void need_in_words(char *text, const char *action) {
 }
 
 static void t_the_needs_are_the_ones_written_here(ctest_t *test) {
-    CHECK_EQ_U64(test, PINNED_ROWS, 238);
+    CHECK_EQ_U64(test, PINNED_ROWS, 239);
     for (size_t index = 0; index < PINNED_ROWS; index++) {
         char text[NEED_TEXT_BYTES];
         char wanted[NEED_TEXT_BYTES];

@@ -44,6 +44,21 @@ static costs_source source_at(costs_enter_call *call, int32_t night, uint8_t par
     return nothing;
 }
 
+static bool gone_on(const costs_enter_call *call) {
+    const costs_night_scratch *night = &call->room->night;
+    const money_sales_shared_night *sales;
+    if (call->how == MONEY_COSTS_PER_MONTH) return false;
+    if (call->how == MONEY_COSTS_PER_PERSON_EVENT) {
+        for (uint32_t index = 0; index < night->n_events; index++)
+            if (costs_same_id(night->events[index].event, call->said.event)) return night->cancelled[index];
+        return false;
+    }
+    if (night->n_live != 0) return false;
+    if (night->n_events != 0) return true;
+    sales = money_sales_shared_night_of(call->work.input->sales, call->said.day);
+    return sales == NULL || sales->source == MONEY_SOURCE_NONE;
+}
+
 static const char *unknown_words(uint8_t why) {
     if (why == COSTS_WHY_NO_RATE) return "not known (no rate)";
     if (why == COSTS_WHY_TWO_RATES) return "not known (two rates)";
@@ -199,7 +214,7 @@ void costs_enter_describe(costs_enter_call *call) {
         costs_words_text(text, ".");
     } else {
         after = costs_entry_source(&call->said);
-        after.counted = before.counted || call->said.state == MONEY_COSTS_ENTRY_REAL || before.from == COSTS_FROM_NOTHING;
+        after.counted = call->said.state == MONEY_COSTS_ENTRY_REAL || !gone_on(call);
         put_new(call);
     }
     put_difference(text, &before, &after);

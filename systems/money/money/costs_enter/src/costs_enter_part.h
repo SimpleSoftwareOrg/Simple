@@ -16,11 +16,6 @@ typedef struct costs_enter_room {
     costs_night_place places[COSTS_ENTER_PLACES];
 } costs_enter_room;
 
-typedef struct costs_enter_stands {
-    costs_source source;
-    bool gone_left_out;
-} costs_enter_stands;
-
 typedef struct costs_enter_call {
     costs_ask_work work;
     costs_enter_room *room;

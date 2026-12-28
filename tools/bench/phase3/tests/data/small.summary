@@ -4,7 +4,7 @@ kind front caller.ask 4125 1 42f26913a9700cd8
 kind front caller.known 4126 3 403be8553b80fee9
 kind front clock.tick 4096 34 3777f99a63356445
 kind front clock.wake 4142 102 fc818dbfbd75790a
-kind front endpoints.verdict 4124 498 daf232cfd8d8c4ea
+kind front endpoints.verdict 4124 500 713eaebb0836f68e
 kind front http.closed 4103 3 1692b97cb4f5c892
 kind front http.received 4101 3 07611c188f9ae4e2
 kind front http.send 4104 3 798ba50077233670
@@ -30,7 +30,7 @@ kind house clock.tick 4104 2 9649b941338e3e72
 kind house clock.tick 8204 3 8b97a00a4046a810
 kind house clock.wake 4108 2 0a47c4c6fb85d419
 kind house clock.wake 8208 6 788b4c6159428912
-kind house endpoints.verdict 61441 498 6700114ea46e0999
+kind house endpoints.verdict 61441 500 afa710f152882d76
 kind house notify.opened 61442 1 fba5ae9ce6b0c105
 kind house people.added 61444 2 e8190a4298a25acf
 kind house people.named 61445 1 17d604354c2731e2
@@ -39,7 +39,7 @@ kind inbox clock.tick 4109 3 c5b27dd4e96779b9
 kind inbox clock.tick 8202 2 9c7f1d04e14bb330
 kind inbox clock.wake 4139 3 59ae348ad4f56380
 kind inbox clock.wake 8203 2 5825f3647105a37e
-kind inbox endpoints.verdict 61441 498 d5d593428bb6a6b7
+kind inbox endpoints.verdict 61441 500 55f593bf4483a9e3
 kind inbox mail.waiting_for_posting 4157 1 e39af80f988b9c62
 kind inbox mail.waiting_summary 4156 1 e03a3037f7675e91
 kind inbox people.added 61442 2 2a5143b1623dcceb
@@ -55,7 +55,7 @@ kind money clock.wake 16405 5 e188e6bdfcb93405
 kind money clock.wake 20524 11 8abf2a2dfb275821
 kind money clock.wake 4123 3 185e43520d2de95b
 kind money clock.wake 8231 2 8841250f810f0f20
-kind money endpoints.verdict 61441 498 a98ad0797b4e4efc
+kind money endpoints.verdict 61441 500 574df283734a299a
 kind money notify.opened 61457 1 8d31f53d126e40c8
 kind money notify.raise 61456 1 bf34bd6084dfe62e
 kind money people.added 61447 2 e2cdb41eb7f031c5
@@ -71,12 +71,12 @@ kind outside clock.wake 4113 11 daf6c42fc1f4c2db
 kind outside clock.wake 8206 5 c05ae027ea846678
 kind outside d1.ended 8193 1 f28f2225b66a0231
 kind outside d1.started 8192 1 8eb0babe82b2a892
-kind outside endpoints.verdict 61441 498 5bd55f81c4d8889f
+kind outside endpoints.verdict 61441 500 3dabdebf3d94c2a5
 kind outside icash.ended 4097 2 fce9282176841c58
 kind outside icash.started 4096 2 05054db9b6161a88
 kind outside notify.opened 61508 1 7d38cc04dcd4d548
 kind outside outcall.answered 12301 1 e49da40d97ecd46b
-kind outside outcall.answered 4108 1 42c8c0d740ef31b2
+kind outside outcall.answered 4108 1 e3db0951c949712f
 kind outside outcall.answered 8204 1 695df20c02381754
 kind outside outcall.done 12299 1 2d3a610a326fd525
 kind outside outcall.done 4106 3 09b28e4e26575963
@@ -85,10 +85,10 @@ kind outside outcall.go 12297 1 ff1c984e25f7f2f6
 kind outside outcall.go 4104 3 7dcea6e87904f0e3
 kind outside outcall.go 8200 1 fca88cd715bcd7c4
 kind outside outcall.request 12300 1 75dd6f8020e23aec
-kind outside outcall.request 4107 1 5b8165ad3860dca1
+kind outside outcall.request 4107 1 8ffcc046987dd16d
 kind outside outcall.request 8203 1 71c0d259ff430def
 kind outside outcall.result 12298 1 85e6dada108df95f
-kind outside outcall.result 4105 3 735078d9202c53cd
+kind outside outcall.result 4105 3 6a0bae88f3cbdc11
 kind outside outcall.result 8201 1 381d3fb760fedac1
 kind outside outcall.want 12296 1 48a24d9639001334
 kind outside outcall.want 4103 3 92aa943c0e53dd9b
@@ -103,7 +103,7 @@ kind posting clock.tick 8198 2 c98c4332ca61770a
 kind posting clock.wake 16395 2 116e57568c0bb4a1
 kind posting clock.wake 4138 3 5ad5ba605cde98a7
 kind posting clock.wake 8199 2 0179510a913a1919
-kind posting endpoints.verdict 61448 498 fe5e3a1ebdc6444d
+kind posting endpoints.verdict 61448 500 8fa7d7308e9ec25d
 kind posting mail.waiting_for_posting 61453 1 398ffabd3e73e77e
 kind posting people.added 61449 2 246150523b68b3b2
 kind posting rt.started 0001 1 a36c5f563587f127
@@ -113,7 +113,7 @@ kind trade clock.tick 8195 2 b3c132fc1a5d9147
 kind trade clock.wake 12295 2 b4bac9c2a48e51ce
 kind trade clock.wake 4101 2 4dd81b03de245cb3
 kind trade clock.wake 8199 2 58cf11cc4f391564
-kind trade endpoints.verdict 61441 498 eac2d81048bd30e8
+kind trade endpoints.verdict 61441 500 ec87803491ab0fb5
 kind trade notify.opened 61456 1 5c34295d4459a6d1
 kind trade rt.started 0001 1 bfc428678aee9f49
 kind venue call.asked 8204 3 985ca8cba3608bfc
@@ -131,7 +131,7 @@ kind venue clock.wake 16413 11 a2f61e51e68aa7fd
 kind venue clock.wake 20494 2 b3e767c996daaf6b
 kind venue clock.wake 4120 2 7e879bd78ce18206
 kind venue clock.wake 8211 2 dfe1de2c4613916b
-kind venue endpoints.verdict 61441 498 5458cad6cba0c003
+kind venue endpoints.verdict 61441 500 bb498847898bde30
 kind venue notify.opened 61445 1 7bc69ecf780d81bd
 kind venue people.add 8192 1 de18ec60957ffc69
 kind venue people.added 8195 2 23cb57c4a24f2498
@@ -140,7 +140,7 @@ kind venue people.named 8196 1 d1c7b143769a91b4
 kind venue people.seed_next 8201 1 6671162803ebbdc9
 kind venue people.update 8193 1 b41fb3791bb4c44c
 kind venue rt.started 0001 1 ddbf34fbcf0ec05d
-open 1 63e21dad68d86b84
+open 1 7d4196a2c64a93e6
 row 01.1 tool 0000 list_upcoming_events 2 ec5d76d5ba27af08
 row 01.1 tool 0001 find_events 2 54f26c924fe73a4c
 row 01.1 tool 0002 list_series 2 dc0693c6e3cb6055
@@ -200,6 +200,7 @@ row 02.1 tool 0016 set_usual_crew 2 9318e749cfdb7799
 row 02.1 tool 0017 set_income_vat 2 b91bbfd6b2a8eae0
 row 02.1 tool 0018 list_costs 2 c584ae5670fc4685
 row 02.1 tool 0019 set_salaried_person 2 c614cf5ca749b0ab
+row 02.1 tool 0020 set_cost 2 065dcc549c4b416a
 row 02.2 tool 0000 list_products 2 15d1f4bfe9f6f3c0
 row 02.2 tool 0001 list_categories 2 14da4129b03b2174
 row 02.2 tool 0002 add_product 2 3eeb80fc7abbc5c7
@@ -479,14 +480,15 @@ row 04.1 action 0225 posting compose 1 ae5ca3fee42486eb
 row 04.1 action 0226 posting keys 1 d0e5700a67b42ce9
 row 04.1 action 0227 posting resolve 1 7b2a55508fbd53be
 row 04.1 action 0228 money set_income 1 35f8c1ec29dc8fef
-row 04.1 action 0229 money add_cost_line 1 925dc4569be06247
-row 04.1 action 0230 money rename_cost_line 1 debc472499c72d86
-row 04.1 action 0231 money set_cost_position 1 2fd9b40a6771a3dc
-row 04.1 action 0232 money set_cost_rate 1 07a3b04f226ef050
-row 04.1 action 0233 money set_usual_crew 1 3cc9c9af2b1d69a7
-row 04.1 action 0234 money set_income_vat 1 f048211b6a3369f3
-row 04.1 action 0235 money list_costs 1 03e0d3c21083b716
-row 04.1 action 0236 money set_salaried_person 1 78610fd9f545e399
+row 04.1 action 0229 money add_cost_line 1 7e1c6c887f1df7d0
+row 04.1 action 0230 money rename_cost_line 1 6730dd164b8e7e94
+row 04.1 action 0231 money set_cost_position 1 4828485f7a0196ed
+row 04.1 action 0232 money set_cost_rate 1 44da2beeb9d00561
+row 04.1 action 0233 money set_usual_crew 1 4b1bb7131719636f
+row 04.1 action 0234 money set_income_vat 1 dab6e9f6fd9e496a
+row 04.1 action 0235 money list_costs 1 d1ce5c6dc8a747e1
+row 04.1 action 0236 money set_salaried_person 1 b4a2d8ca05532258
+row 04.1 action 0237 money set_cost 1 dbfdb5ea182c2656
 row 04.1 endpoint 0000 /mcp 1 d7e10d816d32ae38
 row 04.1 family 0000 calendar 1 4adf02649b33a477
 row 04.1 family 0001 people 1 e22b94870dd171c2
@@ -569,7 +571,7 @@ row 06.2 tool 0012 list_case_entries 2 4ac1d83fce85de4d
 row 06.2 tool 0013 set_case_action 2 dfaaf01581afd4b6
 row 06.2 tool 0014 complete_case_action 2 c48090015deecaad
 row 06.2 tool 0015 set_case_outcome 2 dba88cc4306afc84
-row 06.2 tool 0016 list_case_bans 2 89828c5ce00cfc15
+row 06.2 tool 0016 list_case_bans 2 6e49c980e6d1c7ba
 row 06.2 tool 0017 get_case_audit 2 cc327b2d759b2797
 row 06.2 tool 0018 erase_case_data 2 174c3f2671691cc8
 row 07.1 tool 0000 posting_waiting 2 16d5bc078edc3ed1
