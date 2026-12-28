@@ -8,8 +8,34 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/view/may/may.h"
 #include "lib/view/pageaddress/pageaddress.h"
+#include "lib/view/pageblocks/pageblocks.h"
 
-enum { CLUBD_PAGE_TITLE_BYTES = 32 };
+struct venue_calendar_calendar;
+struct calendar_view_scratch;
+
+enum {
+    CLUBD_PAGE_TITLE_BYTES = 32,
+    CLUBD_PAGE_WAY_ADDR_BYTES = 24,
+    CLUBD_PAGE_WAY_SAYS_BYTES = 24,
+    CLUBD_PAGE_WAY_SPOKEN_BYTES = 64
+};
+
+typedef struct clubd_page_night_ask {
+    const struct venue_calendar_calendar *calendar;
+    struct calendar_view_scratch *scratch;
+    core_str_t night_text;
+    int64_t now_utc;
+} clubd_page_night_ask;
+
+typedef struct clubd_page_night_fill {
+    char title[BLOCKPAGE_TITLE_BYTES];
+    char earlier_addr[CLUBD_PAGE_WAY_ADDR_BYTES];
+    char earlier_says[CLUBD_PAGE_WAY_SAYS_BYTES];
+    char earlier_spoken[CLUBD_PAGE_WAY_SPOKEN_BYTES];
+    char later_addr[CLUBD_PAGE_WAY_ADDR_BYTES];
+    char later_says[CLUBD_PAGE_WAY_SAYS_BYTES];
+    char later_spoken[CLUBD_PAGE_WAY_SPOKEN_BYTES];
+} clubd_page_night_fill;
 
 core_str_t clubd_page_money_title(core_str_t day_words, core_str_t plain, core_buf_t *title);
 core_str_t clubd_page_day_title(const pageaddress_row *row, int32_t day, bool narrow, core_buf_t *title);
@@ -18,5 +44,6 @@ core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *addr
 bool clubd_page_leads_money(const may_asking *asking, core_str_t address);
 bool clubd_page_costs(const root_memory *memory);
 bool clubd_page_closes(const char *name, const pageaddress_row *row);
+void clubd_page_night_around(const clubd_page_night_ask *asked, pageblocks_plan *plan, clubd_page_night_fill *room);
 
 #endif

@@ -31,6 +31,7 @@ c_library(
         "//lib/view/blockpage/lead:lead",
         "//lib/view/blockpage/rename:rename",
         "//lib/view/blockpage/rest:rest",
+        "//lib/view/blockpage/ways:ways",
         "//lib/view/screenweight:screenweight",
     ],
     exported_deps = [
