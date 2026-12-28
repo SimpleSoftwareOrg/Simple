@@ -16,13 +16,16 @@ static void put_lead(rows *builder, const char *before, int64_t cents, const cha
     view_costs_put_words(builder, VIEW_COSTS_KEY_TEXT, words);
 }
 
+static const char *left_words(bool loss, bool open) {
+    if (loss) return open ? "is the loss of this night so far." : "is the loss of this night.";
+    return open ? "is left of this night so far." : "is left of this night.";
+}
+
 static void put_leading(rows *builder, const view_costs_sheet_read *read) {
     const costs_night *night = &read->scratch->reckoned;
     bool open = !money_sales_shared_night_final(read->sales, read->night);
     if (night->left_known) {
-        const char *words = night->left_cents < 0 ? "is the loss of this night." : "is left of this night.";
-        put_lead(builder, estimated(night) ? "about " : "", night->left_cents,
-                 open ? "is left of this night so far." : words);
+        put_lead(builder, estimated(night) ? "about " : "", night->left_cents, left_words(night->left_cents < 0, open));
         return;
     }
     if (night->income.state == COSTS_NIGHT_SALES_KNOWN) {
