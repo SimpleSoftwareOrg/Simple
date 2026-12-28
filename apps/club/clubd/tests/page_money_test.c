@@ -34,9 +34,9 @@ static void money_admit_viewer(void) {
     clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
 }
 
-static uint16_t money_get(const char *at, const char *token) {
+static uint16_t money_get(const char *address, const char *token) {
     char target[MONEY_PATH_BYTES];
-    (void)snprintf(target, sizeof target, "/look?at=%s&wide=412&line=38", at);
+    (void)snprintf(target, sizeof target, "/look?at=%s&wide=412&line=38", address);
     return page_kit_get(target, token);
 }
 
@@ -53,6 +53,10 @@ static void t_the_owner_goes_from_the_night_to_its_money(ctest_t *test) {
     CHECK(test, page_kit_says(MONEY_SUM) && page_kit_says(MONEY_ABOUT) && page_kit_says(MONEY_WAY));
     CHECK(test, page_kit_says("/night/2027-01-13/money"));
     CHECK(test, !page_kit_says("What the bar sold") && !page_kit_says("Tickets\""));
+}
+
+static void t_the_money_page_has_the_way_back_and_both_cards(ctest_t *test) {
+    CHECK(test, money_stage());
     CHECK_EQ_U64(test, money_get("/night/2027-01-13/money", "page01"), 200);
     CHECK(test, page_kit_says(MONEY_SUM) && page_kit_says(MONEY_ABOUT) && !page_kit_says(MONEY_WAY));
     CHECK(test, page_kit_says("What the bar sold") && page_kit_says("Tickets"));
@@ -83,7 +87,7 @@ static void t_only_an_owner_gets_the_row_and_its_data(ctest_t *test) {
     CHECK(test, page_kit_says(MONEY_SUM) && page_kit_says(MONEY_ABOUT) && money_says_nothing_of_the_row());
 }
 
-static bool money_same_but_route(const char *reply, const char *none, const char *at) {
+static bool money_same_but_route(const char *reply, const char *none, const char *address) {
     static char normalized[PAGE_KIT_REPLY_BYTES];
     char route[MONEY_PATH_BYTES];
     const char *body = strchr(reply, '\n');
@@ -91,7 +95,7 @@ static bool money_same_but_route(const char *reply, const char *none, const char
     const char *found;
     if (body == NULL || none_body == NULL) return false;
     if (strcmp(body, none_body) == 0) return true;
-    (void)snprintf(route, sizeof route, "\"route\":\"%s\"", at);
+    (void)snprintf(route, sizeof route, "\"route\":\"%s\"", address);
     found = strstr(body, route);
     if (found == NULL) return false;
     (void)snprintf(normalized, sizeof normalized, "%.*s\"route\":\"/cases/12\"%s", (int)(found - body), body,
@@ -99,12 +103,12 @@ static bool money_same_but_route(const char *reply, const char *none, const char
     return strcmp(normalized, none_body) == 0;
 }
 
-static bool money_is_closed(const char *at, const char *token) {
+static bool money_is_closed(const char *address, const char *token) {
     static char none[PAGE_KIT_REPLY_BYTES];
     if (money_get("/cases/12", token) != 200 || !page_kit_says(MONEY_NONE)) return false;
     memcpy(none, page_kit_reply, sizeof none);
-    if (money_get(at, token) != 200) return false;
-    return money_same_but_route(page_kit_reply, none, at);
+    if (money_get(address, token) != 200) return false;
+    return money_same_but_route(page_kit_reply, none, address);
 }
 
 static void money_check_closed(ctest_t *test, const char *token) {
@@ -160,6 +164,7 @@ static void t_both_pages_fit_with_room_for_the_buttons(ctest_t *test) {
 }
 
 CTEST_SUITE("page_money", {"the_owner_goes_from_the_night_to_its_money", t_the_owner_goes_from_the_night_to_its_money},
+            {"the_money_page_has_the_way_back", t_the_money_page_has_the_way_back_and_both_cards},
             {"a_night_entered_by_hand_has_no_row", t_a_night_entered_by_hand_has_no_row},
             {"only_an_owner_gets_the_row_and_its_data", t_only_an_owner_gets_the_row_and_its_data},
             {"nobody_else_gets_the_page", t_nobody_else_gets_the_page_whether_the_night_is_there_or_not},

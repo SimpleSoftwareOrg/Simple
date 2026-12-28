@@ -73,10 +73,19 @@ static void sort_by_money(mix_attend_door_scratch *scratch) {
     }
 }
 
+typedef struct ticket_sum {
+    int64_t cents;
+    int64_t milli;
+} ticket_sum;
+
+static void add_ticket(ticket_sum *sum, const mix_attend_price *price) {
+    sum->cents = mix_attend_sheet_more(sum->cents, price->cents);
+    sum->milli = mix_attend_sheet_more(sum->milli, price->quantity_milli);
+}
+
 static bool put_tickets(rows *builder, const mix_attend_door_read *read) {
     const mix_attend_door_scratch *scratch = read->scratch;
-    int64_t cents = scratch->sums.rest_cents;
-    int64_t milli = scratch->sums.rest_milli;
+    ticket_sum others = {scratch->sums.rest_cents, scratch->sums.rest_milli};
     bool rest = scratch->sums.rest_lines > 0u;
     uint32_t shown = 0;
     for (uint32_t index = 0; index < scratch->price_count; index++) {
@@ -88,10 +97,9 @@ static bool put_tickets(rows *builder, const mix_attend_door_read *read) {
             continue;
         }
         rest = true;
-        cents = mix_attend_sheet_more(cents, price->cents);
-        milli = mix_attend_sheet_more(milli, price->quantity_milli);
+        add_ticket(&others, price);
     }
-    if (rest) put_ticket(builder, core_str_from_cstr("Other tickets"), milli, cents);
+    if (rest) put_ticket(builder, core_str_from_cstr("Other tickets"), others.milli, others.cents);
     return rest || shown > 0u;
 }
 

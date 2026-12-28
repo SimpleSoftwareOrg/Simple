@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
-#include "apps/club/face/face_blocks_at.h"
+#include "apps/club/face/reach/face_blocks_at.h"
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
 

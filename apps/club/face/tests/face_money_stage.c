@@ -76,12 +76,17 @@ uint32_t face_money_stage_asked(void) {
     return stage_asked;
 }
 
-const void *face_money_stage_state(void *context, const char *name, size_t bytes) {
-    (void)context;
-    if (strncmp(name, "money.", 6) == 0 || strncmp(name, "mix.", 4) == 0) stage_asked++;
+static const void *stage_sold_state(const char *name, size_t bytes) {
     if (strcmp(name, "mix.book") == 0 && bytes == sizeof(mix_sales_book)) return stage_book;
     if (strcmp(name, "mix.entries") == 0 && bytes == sizeof(mix_attend_book)) return &stage_entries;
     if (strcmp(name, "mix.schemes") == 0 && bytes == sizeof(mix_scheme_book)) return &stage_schemes;
+    return NULL;
+}
+
+const void *face_money_stage_state(void *context, const char *name, size_t bytes) {
+    (void)context;
+    if (strncmp(name, "money.", 6) == 0 || strncmp(name, "mix.", 4) == 0) stage_asked++;
+    if (strncmp(name, "mix.", 4) == 0) return stage_sold_state(name, bytes);
     if (strcmp(name, "money.sales_shared") == 0 && bytes == sizeof(money_sales_shared_sales)) return sheet_kit_sales();
     if (strcmp(name, "money.bank") == 0 && bytes == sizeof(money_bank_bank)) return sheet_kit_bank();
     return NULL;

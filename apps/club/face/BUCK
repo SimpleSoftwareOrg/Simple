@@ -90,6 +90,7 @@ c_library(
     headers = ["face_collect_bar.h", "face_collect_day.h", "face_collect_knowhow.h", "face_collect_money.h", "face_collect_posts.h", "face_states.h"],
     deps = [
         ":looks",
+        "//apps/club/face/sold:sold",
         "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
         "//systems/money/money/view_money:view_money",
@@ -132,14 +133,12 @@ c_test(
 
 c_library(
     name = "blocks",
-    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_blocks_at.c", "face_joins.c"],
-    headers = ["face_blocks.h", "face_blocks_at.h", "face_joins.h"],
+    srcs = ["face_blocks_1.c", "face_blocks_2.c", "face_joins.c"],
+    headers = ["face_blocks.h", "face_joins.h"],
     deps = [":looks", "//apps/club/face/mine:mine", "//apps/club/face/night:night", "//systems/front/system:needs"],
     exported_deps = ["//lib/view/screenblock:drawn"],
     visibility = ["PUBLIC"],
 )
-
-c_test(name = "face_viewer_test", srcs = ["tests/face_viewer_test.c"], deps = [":blocks", ":looks"])
 
 c_library(
     name = "pages",
@@ -209,6 +208,7 @@ c_library(
     deps = [
         ":bar_words",
         ":blocks",
+        "//apps/club/face/reach:reach",
         ":collect_day",
         ":day_words",
         ":looks",
@@ -287,7 +287,7 @@ c_library(
     ],
 )
 
-c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":blocks", ":day_kit", ":posts_stage"])
+c_test(name = "face_posts_blocks_test", srcs = ["tests/face_posts_blocks_test.c"], deps = [":blocks", ":day_kit", ":posts_stage", "//apps/club/face/reach:reach"])
 
 c_library(
     name = "money_stage",

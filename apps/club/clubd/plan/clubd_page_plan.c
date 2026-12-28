@@ -7,7 +7,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/face/addresses.h"
 #include "apps/club/face/face_bar_words.h"
-#include "apps/club/face/face_blocks_at.h"
+#include "apps/club/face/reach/face_blocks_at.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/face_knowhow_words.h"
 #include "apps/club/face/face_money_words.h"

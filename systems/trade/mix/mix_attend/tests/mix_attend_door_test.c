@@ -98,16 +98,14 @@ static void t_the_table_is_sound_and_all_but_the_night_is_money(ctest_t *test) {
     }
 }
 
-#define LINE(name, count, amount) "{\"name\":\"" name "\",\"count_words\":\"" count "\",\"amount\":" amount "}"
-#define COUNT(name, count) "{\"name\":\"" name "\",\"count_words\":\"" count "\"}"
-#define NOTE(text) "{\"text\":\"" text "\"}"
-#define EURO " \xe2\x82\xac"
-
 static void t_the_door_of_a_night(ctest_t *test) {
     CHECK_EQ_STR(test, door(a_night(), 3100),
-                 "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":[" NOTE("No price scheme is set, so each ticket counts as one visitor.")
-                 "],\"lines\":[" LINE("Entry late 15.00" EURO, "1 sold", "1500") "," LINE("Entry early 6.00" EURO, "2 sold", "1200") ","
-                 COUNT("Free entries", "1") "," COUNT("Visitors", "4") "," LINE("Not from tickets", "", "400")
+                 "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":["
+                 "{\"text\":\"No price scheme is set, so each ticket counts as one visitor.\"}"
+                 "],\"lines\":[" "{\"name\":\"Entry late 15.00 \xe2\x82\xac\",\"count_words\":\"1 sold\",\"amount\":1500}" ","
+                 "{\"name\":\"Entry early 6.00 \xe2\x82\xac\",\"count_words\":\"2 sold\",\"amount\":1200}" ","
+                 "{\"name\":\"Free entries\",\"count_words\":\"1\"}" "," "{\"name\":\"Visitors\",\"count_words\":\"4\"}" ","
+                 "{\"name\":\"Not from tickets\",\"count_words\":\"\",\"amount\":400}"
                  "],\"totals\":[{\"name\":\"Together\",\"amount\":3100}]}");
 }
 
@@ -115,7 +113,7 @@ static void t_an_open_scheme_gives_a_range_and_no_note(ctest_t *test) {
     mix_sales_book *book = a_night();
     a_scheme(1, 2);
     const char *text = door(book, 3100);
-    CHECK(test, strstr(text, COUNT("Visitors", "4 to 5")) != NULL);
+    CHECK(test, strstr(text, "{\"name\":\"Visitors\",\"count_words\":\"4 to 5\"}") != NULL);
 }
 
 static const mix_kit_line at_other[] = {{"2001", 3000, 1800, 0}, {"2003", 1000, 0, 0}};
@@ -164,7 +162,7 @@ static void t_the_counts_are_the_attendance_tools_over_every_till(ctest_t *test)
     CHECK(test, the_tool_gives(text));
     CHECK(test, strstr(text, "{\"text\":\"Entry tickets sold at the bar: 4, 40.00 \xe2\x82\xac. The money is counted under "
                              "Bar.\"}") != NULL);
-    CHECK(test, strstr(text, LINE("Not from tickets", "", "400") "]") != NULL);
+    CHECK(test, strstr(text, "{\"name\":\"Not from tickets\",\"count_words\":\"\",\"amount\":400}" "]") != NULL);
     CHECK(test, strstr(text, "{\"text\":\"Entry tickets sold at another till: 3, 18.00 \xe2\x82\xac. The money is counted "
                              "under Other tills.\"}") != NULL);
 }
@@ -175,7 +173,7 @@ static void t_tickets_sold_only_at_the_bar_still_count(ctest_t *test) {
     sell((attend_receipt){.receipt = 5, .reg = MIX_REG_BAR, .lines = at_bar, .count = 1});
     const char *text = door_with_the_tools_scheme(book);
     CHECK(test, the_tool_gives(text));
-    CHECK(test, strstr(text, LINE("Not broken down", "", "3100") "]") != NULL);
+    CHECK(test, strstr(text, "{\"name\":\"Not broken down\",\"count_words\":\"\",\"amount\":3100}" "]") != NULL);
     CHECK(test, strstr(text, "What was sold is not known for this night.") != NULL);
 }
 
@@ -189,7 +187,7 @@ static void t_receipts_without_lines_are_said_over_every_till(ctest_t *test) {
     CHECK(test, strstr(door(book, 3100), "{\"text\":\"2 receipts have no lines, so the visitors can be more.\"}") != NULL);
     for (uint32_t receipt = 1; receipt <= 4; receipt++) row_of(book, receipt)->line_first = book->lines_written;
     const char *text = door(book, 3100);
-    CHECK(test, strstr(text, "\"words\":[" NOTE("What was sold is not known for this night.") "],\"lines\":[") != NULL);
+    CHECK(test, strstr(text, "\"words\":[" "{\"text\":\"What was sold is not known for this night.\"}" "],\"lines\":[") != NULL);
     CHECK(test, strstr(text, "can be more") == NULL);
 }
 
@@ -252,18 +250,19 @@ static void t_discounts_surcharges_refunds_and_lost_lines_are_gaps(ctest_t *test
     mix_sales_book *book = a_night();
     row_of(book, 1)->total_cents = 800;
     row_of(book, 2)->total_cents = 1600;
-    CHECK(test, strstr(door(book, 2500), LINE("Discounts", "", "-800") "," LINE("Receipts above their lines", "", "100") ","
-                                         LINE("Not broken down", "", "100") "]") != NULL);
+    CHECK(test, strstr(door(book, 2500), "{\"name\":\"Discounts\",\"count_words\":\"\",\"amount\":-800}" ","
+                 "{\"name\":\"Receipts above their lines\",\"count_words\":\"\",\"amount\":100}" ","
+                                         "{\"name\":\"Not broken down\",\"count_words\":\"\",\"amount\":100}" "]") != NULL);
     row_of(book, 2)->kind = MIX_KIND_REFUND;
     row_of(book, 2)->total_cents = 1400;
-    CHECK(test, strstr(door(book, 2200), LINE("Receipts above their lines", "", "-100") "]") != NULL);
+    CHECK(test, strstr(door(book, 2200), "{\"name\":\"Receipts above their lines\",\"count_words\":\"\",\"amount\":-100}" "]") != NULL);
     row_of(book, 1)->line_first = book->lines_written;
-    CHECK(test, strstr(door(book, 2200), LINE("Not broken down", "", "800") "]") != NULL);
+    CHECK(test, strstr(door(book, 2200), "{\"name\":\"Not broken down\",\"count_words\":\"\",\"amount\":800}" "]") != NULL);
 }
 
 static void t_a_night_with_no_lines_says_that_and_nothing_else(ctest_t *test) {
     static const char only[] = "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":["
-                               NOTE("What was sold is not known for this night.") "],\"lines\":[],\"totals\":[]}";
+                               "{\"text\":\"What was sold is not known for this night.\"}" "],\"lines\":[],\"totals\":[]}";
     mix_sales_book *book = attend_menu(entry_word);
     memset(&schemes, 0, sizeof schemes);
     CHECK_EQ_STR(test, door(book, 0), only);
@@ -279,7 +278,7 @@ static void t_a_night_without_a_door_says_that_none_were_sold(ctest_t *test) {
     static const mix_kit_line drink[] = {{"1001", 1000, 400, 0}};
     sell((attend_receipt){.receipt = 7, .reg = MIX_REG_BAR, .lines = drink, .count = 1});
     CHECK_EQ_STR(test, door(book, 0),
-                 "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":[" NOTE("No tickets were sold.")
+                 "{\"id\":\"2026-01-09\",\"day_words\":\"Fri 9 Jan\",\"words\":[" "{\"text\":\"No tickets were sold.\"}"
                  "],\"lines\":[],\"totals\":[]}");
     CHECK(test, strstr(door(book, 500), "What was sold is not known for this night.") != NULL);
     CHECK(test, strstr(door(book, 500), "No tickets were sold.") == NULL);
@@ -305,7 +304,7 @@ static void t_more_than_forty_prices_end_in_other_tickets(ctest_t *test) {
         sell((attend_receipt){.receipt = 100 + index, .lines = &line, .count = 1});
     }
     const char *text = door(book, 123000);
-    CHECK(test, strstr(text, LINE("Other tickets", "1 sold", "1000") ",{\"name\":\"Free entries\"") != NULL);
+    CHECK(test, strstr(text, "{\"name\":\"Other tickets\",\"count_words\":\"1 sold\",\"amount\":1000}" ",{\"name\":\"Free entries\"") != NULL);
     CHECK(test, strstr(text, "\"lines\":[{\"name\":\"Entry early 50.00 \xe2\x82\xac\",") != NULL);
 }
 

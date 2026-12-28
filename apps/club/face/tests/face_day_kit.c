@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "apps/club/face/face_bar_words.h"
-#include "apps/club/face/face_blocks_at.h"
+#include "apps/club/face/reach/face_blocks_at.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "apps/club/face/face_day_words.h"
 #include "apps/club/face/face_knowhow_words.h"
