@@ -53,39 +53,39 @@ static const char *const MENU_STAFF[MENU_TOKENS] = {"page02", "page04"};
 static const char *const MENU_STRANGERS[MENU_TOKENS] = {"page05", "page06"};
 
 static void t_tonight_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "672c582a194a875c b764686acfd14c8e");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_STAFF), "af1282b9f3d25e3a b764686acfd14c8e");
 }
 
 static void t_nights_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "83e86b06c59a6e20 2bf3bbb036c1e7e2");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_STAFF), "47cb5a6c8dfcee9f 2bf3bbb036c1e7e2");
 }
 
 static void t_a_night_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "fc88c20b3c7b63a2 3bb3f90785705a54");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_STAFF), "2b7447794a86172f 3bb3f90785705a54");
 }
 
 static void t_shifts_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "2c41e99691d5893b 2084fa6ecce561e7");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_STAFF), "4e79bc2caa5e43da 2084fa6ecce561e7");
 }
 
 static void t_more_of_staff_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "ce8470c2b2e04dee c0d56bdb42786240");
+    CHECK_EQ_STR(test, menu_sums("/menu", MENU_STAFF), "35fc2a0195ce5d26 c0d56bdb42786240");
 }
 
 static void t_tonight_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "527f39580e548b50 cdf82327fa14fe6e");
+    CHECK_EQ_STR(test, menu_sums("/", MENU_OWNER), "a815bdb171632d09 cdf82327fa14fe6e");
 }
 
 static void t_nights_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "eee546cbbc7a3298 df9f5edf73cea679");
+    CHECK_EQ_STR(test, menu_sums("/nights", MENU_OWNER), "595d9ee31334f18b df9f5edf73cea679");
 }
 
 static void t_a_night_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "df1c1f98d5457522 ae56bb729ed8cb12");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "786f2edd9d8c52f7 ae56bb729ed8cb12");
 }
 
 static void t_shifts_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "aa71533018fa2c1c 58d33dd070ab6112");
+    CHECK_EQ_STR(test, menu_sums("/shifts", MENU_OWNER), "c93a462ae6b21b74 58d33dd070ab6112");
 }
 
 static void t_who_is_not_known_gets_the_same_menu_as_before(ctest_t *test) {

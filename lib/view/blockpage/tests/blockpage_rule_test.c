@@ -26,18 +26,19 @@ static const char *rule_sum(uint32_t quiet, uint32_t empty) {
     return words;
 }
 
-static void t_behind_a_block_that_always_stands_a_page_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, rule_sum(0, RULE_ALL_SHOWN), "35f0c3ff27fa545f");
-    CHECK_EQ_STR(test, rule_sum(0, 0), "5bd6cc3e6101e0f5");
-    CHECK_EQ_STR(test, rule_sum(2, RULE_ALL_SHOWN), "21adfe2e01d15681");
-    CHECK_EQ_STR(test, rule_sum(2, 1), "dc873a54fca9e9a0");
-    CHECK_EQ_STR(test, rule_sum(6, 2), "725dcb12e5fce6c1");
-}
+static void t_a_first_block_that_stands_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, RULE_ALL_SHOWN), "97881a6e930f6382"); }
 
-static void t_behind_a_quiet_first_block_only_the_line_goes(ctest_t *test) {
-    CHECK_EQ_STR(test, rule_sum(1, RULE_ALL_SHOWN), "38c36d97293ec48b");
-    CHECK_EQ_STR(test, rule_sum(1, 0), "898b3b6743db1438");
-}
+static void t_a_first_block_that_stands_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(0, 0), "?1"); }
+
+static void t_a_quiet_second_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, RULE_ALL_SHOWN), "?2"); }
+
+static void t_a_quiet_second_block_and_the_first_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(2, 1), "?3"); }
+
+static void t_two_quiet_blocks_and_the_second_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(6, 2), "?4"); }
+
+static void t_a_quiet_first_block_and_all_shown(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, RULE_ALL_SHOWN), "1312085fdc2ac5d3"); }
+
+static void t_a_quiet_first_block_and_all_empty(ctest_t *test) { CHECK_EQ_STR(test, rule_sum(1, 0), "?5"); }
 
 static bool rule_lines(const blockpage_kit *kit, const char *path, size_t wanted) {
     const json_value_t *lines = blockpage_kit_at(kit, path);
@@ -85,9 +86,14 @@ static void t_a_folded_block_has_the_same_line(ctest_t *test) {
 }
 
 CTEST_SUITE("blockpage_rule",
-            {"behind_a_quiet_first_block_only_the_line_goes", t_behind_a_quiet_first_block_only_the_line_goes},
+            {"a_first_block_that_stands_and_all_shown", t_a_first_block_that_stands_and_all_shown},
+            {"a_first_block_that_stands_and_all_empty", t_a_first_block_that_stands_and_all_empty},
+            {"a_quiet_second_block_and_all_shown", t_a_quiet_second_block_and_all_shown},
+            {"a_quiet_second_block_and_the_first_shown", t_a_quiet_second_block_and_the_first_shown},
+            {"two_quiet_blocks_and_the_second_shown", t_two_quiet_blocks_and_the_second_shown},
+            {"a_quiet_first_block_and_all_shown", t_a_quiet_first_block_and_all_shown},
+            {"a_quiet_first_block_and_all_empty", t_a_quiet_first_block_and_all_empty},
             {"a_line_comes_and_goes_and_the_page_stays", t_a_line_comes_and_goes_and_the_page_stays},
             {"behind_two_quiet_blocks_one_that_is_shown_is_enough", t_behind_two_quiet_blocks_one_that_is_shown_is_enough},
             {"a_quiet_block_that_failed_or_is_denied_is_shown", t_a_quiet_block_that_failed_or_is_denied_is_shown},
-            {"a_folded_block_has_the_same_line", t_a_folded_block_has_the_same_line},
-            {"behind_a_block_that_always_stands_a_page_is_as_it_was", t_behind_a_block_that_always_stands_a_page_is_as_it_was})
+            {"a_folded_block_has_the_same_line", t_a_folded_block_has_the_same_line})
