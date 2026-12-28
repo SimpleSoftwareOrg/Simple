@@ -52,6 +52,7 @@ static const ev_subsystem chan_bench_subsystem = {
 static const ev_kind_ref chan_bench_inputs[] = {
     {CHANNELS_CALL_ASKED, &call_asked_entry},
     {CHANNELS_SETUP_AUDITED, &channels_setup_audited_entry},
+    {EDITORIAL_SWITCH_AGREED, &editorial_switch_agreed_entry},
     {POSTING_FOREIGN_PEOPLE_ADDED, &people_added_entry},
     {POSTING_FOREIGN_PEOPLE_EMAIL_SET, &people_email_set_entry},
     {POSTING_FOREIGN_PEOPLE_REMOVED, &people_removed_entry},
@@ -212,6 +213,23 @@ static void chan_setup_bench_capture(chan_setup_bench *bench) {
     }
 }
 
+evtest_rc chan_setup_bench_agree(chan_setup_bench *bench, const channels_switch_asked *asked) {
+    editorial_switch_agreed agreed = {.conn = asked->conn, .person = asked->person, .channel = asked->channel};
+    const chan_setup_bench_ev spec = {.kind = EDITORIAL_SWITCH_AGREED, .len = sizeof agreed, .payload = &agreed,
+                                      .time_us = (int64_t)CHAN_SETUP_BENCH_START_UTC * 1000000};
+    return chan_setup_bench_step(bench, &spec);
+}
+
+static evtest_rc chan_setup_bench_answer_asked(chan_setup_bench *bench) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    channels_switch_asked asked;
+    if (bench->nobody_agrees != 0u || !chan_setup_bench_first(bench, CHANNELS_SWITCH_ASKED, &head, &payload)) return EVTEST_OK;
+    if (head.len != sizeof asked) return EVTEST_ARG;
+    memcpy(&asked, payload, sizeof asked);
+    return chan_setup_bench_agree(bench, &asked);
+}
+
 evtest_rc chan_setup_bench_ask_raw(chan_setup_bench *bench, const call_request *req,
                                    const unsigned char *tail, uint32_t tail_len) {
     uint32_t safe = tail_len <= CALL_ARGS_MAX ? tail_len : CALL_ARGS_MAX;
@@ -224,6 +242,7 @@ evtest_rc chan_setup_bench_ask_raw(chan_setup_bench *bench, const call_request *
     spec = (chan_setup_bench_ev){.kind = CHANNELS_CALL_ASKED, .len = req_len + safe,
                                  .payload = chan_bench_sent, .time_us = (int64_t)CHAN_SETUP_BENCH_START_UTC * 1000000};
     rc_val = chan_setup_bench_step(bench, &spec);
+    if (rc_val == EVTEST_OK) rc_val = chan_setup_bench_answer_asked(bench);
     chan_setup_bench_capture(bench);
     return rc_val;
 }

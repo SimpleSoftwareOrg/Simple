@@ -138,3 +138,12 @@ void chan_setup_on_call_asked(const ev_view *view, const ev_head *head, const ca
     }
     CHAN_SETUP_HANDLERS[run.action](&run);
 }
+
+void chan_setup_on_switch_agreed(const ev_view *view, const ev_head *head, const editorial_switch_agreed *event, ev_out *out) {
+    const call_request call = {.ticket = {.conn = event->conn, .person = event->person, .tool = CHAN_SETUP_TOOL_SWITCH,
+                                          .caller = CALL_CALLER_PERSON}};
+    chan_setup_run run = {.call = &call, .out = out, .action = CHAN_SETUP_TOOL_SWITCH};
+    if (!chan_setup_gate_call(view, &run)) return;
+    run.facts.now_utc = head->time_us / 1000000;
+    chan_setup_do_agreed(&run, event);
+}

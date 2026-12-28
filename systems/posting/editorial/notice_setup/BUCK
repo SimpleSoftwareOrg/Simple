@@ -10,10 +10,13 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/notices:notices",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/staff_chat:staff_chat",
+        "//systems/posting/editorial/switch_look:switch_look",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",

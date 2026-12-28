@@ -66,8 +66,9 @@ static void t_unhalt_setup_plain_switch_answers_as_before(ctest_t *test) {
     unhalt_setup_open(test, 0u);
     chan_setup_bench_sync()->channels[0].halted = 0u;
     CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_SWITCH, unhalt_setup_on), EVTEST_OK);
-    CHECK_EQ_U64(test, chan_setup_bench_count(&unhalt_setup_bench, CHANNELS_SWITCH_SET), 1u);
-    CHECK(test, strstr(unhalt_setup_bench.reply_text, "Updated publish switch.") != NULL);
+    CHECK_EQ_U64(test, chan_setup_bench_count(&unhalt_setup_bench, CHANNELS_SWITCH_SET), 0u);
+    CHECK_EQ_U64(test, chan_setup_bench_count(&unhalt_setup_bench, CHANNELS_SWITCH_ASKED), 0u);
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, "Channel 1 is on already; nothing was changed.") != NULL);
     CHECK(test, strstr(unhalt_setup_bench.reply_text, "was stopped") == NULL);
 }
 

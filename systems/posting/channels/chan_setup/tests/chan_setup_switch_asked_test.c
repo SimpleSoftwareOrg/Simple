@@ -1,0 +1,125 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/posting/channels/chan_setup/tests/chan_setup_audit_kit.h"
+
+enum { ASKED_SWITCH = 1 };
+
+static const char asked_on[] = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true}";
+static const char asked_coded[] = "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,"
+                                  "\"leaves\":\"0123456789abcdef\",\"from\":17}";
+static chan_setup_bench asked_bench;
+
+static void asked_open(ctest_t *test) {
+    chan_setup_audit_open(test, &asked_bench);
+    chan_setup_bench_seed_ready_channel(1u, 1u, true, true);
+    asked_bench.nobody_agrees = 1u;
+}
+
+static channels_switch_asked asked_call(ctest_t *test, const char *args) {
+    channels_switch_asked asked = {0};
+    const unsigned char *payload = NULL;
+    ev_head head;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&asked_bench, ASKED_SWITCH, args), EVTEST_OK);
+    CHECK(test, chan_setup_bench_first(&asked_bench, CHANNELS_SWITCH_ASKED, &head, &payload));
+    if (payload != NULL) memcpy(&asked, payload, sizeof asked);
+    return asked;
+}
+
+static void t_a_call_alone_switches_nothing_on(ctest_t *test) {
+    channels_switch_asked asked;
+    asked_open(test);
+    asked = asked_call(test, asked_on);
+    CHECK_EQ_U64(test, evtest_output_count(&asked_bench.kit.bench), 1u);
+    CHECK_EQ_U64(test, asked.conn, 11u);
+    CHECK_EQ_U64(test, asked.person, 1u);
+    CHECK_EQ_U64(test, asked.channel, 1u);
+    CHECK_EQ_U64(test, asked.from, 1u);
+    CHECK_EQ_U64(test, asked.has_code, 0u);
+}
+
+static void t_code_and_line_are_carried(ctest_t *test) {
+    channels_switch_asked asked;
+    asked_open(test);
+    asked = asked_call(test, asked_coded);
+    CHECK_EQ_U64(test, asked.has_code, 1u);
+    CHECK_EQ_U64(test, asked.from, 17u);
+    CHECK_EQ_I64(test, memcmp(asked.code, "0123456789abcdef", sizeof asked.code), 0);
+}
+
+static void t_a_code_of_another_length_is_no_code(ctest_t *test) {
+    static const uint8_t none[CHANNELS_SWITCH_CODE_BYTES] = {0};
+    channels_switch_asked asked;
+    asked_open(test);
+    asked = asked_call(test, "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,\"leaves\":\"0123\"}");
+    CHECK_EQ_U64(test, asked.has_code, 1u);
+    CHECK_EQ_I64(test, memcmp(asked.code, none, sizeof none), 0);
+}
+
+static void t_wrong_code_and_line_are_refused(ctest_t *test) {
+    static const char *const cases[] = {
+        "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,\"leaves\":7}",
+        "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,\"from\":0}",
+        "{\"channel\":1,\"enabled\":true,\"old_publisher_stopped\":true,\"from\":\"2\"}"};
+    asked_open(test);
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&asked_bench, ASKED_SWITCH, cases[index]), EVTEST_OK);
+        CHECK_EQ_U64(test, asked_bench.reply_error, 1u);
+        CHECK_EQ_U64(test, chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_ASKED), 0u);
+        CHECK_EQ_U64(test, chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET), 0u);
+    }
+}
+
+static void asked_expect_agreed_is_refused(ctest_t *test, const channels_switch_asked *asked) {
+    CHECK_EQ_I64(test, chan_setup_bench_agree(&asked_bench, asked), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET), 0u);
+    CHECK_EQ_U64(test, chan_setup_bench_count(&asked_bench, CHANNELS_CALL_REPLY), 1u);
+    chan_setup_audit_expect_code(test, &asked_bench, 2u, asked->channel == 1u ? 9u : 7u);
+}
+
+static void t_agreed_looks_at_the_channel_again(ctest_t *test) {
+    channels_switch_asked asked;
+    asked_open(test);
+    asked = asked_call(test, asked_on);
+    chan_setup_bench_content()->channels[0].enabled = 0u;
+    chan_setup_bench_content()->channels[0].desc.enabled = 0u;
+    asked_expect_agreed_is_refused(test, &asked);
+    asked.channel = 2u;
+    asked_expect_agreed_is_refused(test, &asked);
+}
+
+static void t_agreed_looks_at_the_right_again(ctest_t *test) {
+    channels_switch_asked asked;
+    asked_open(test);
+    asked = asked_call(test, asked_on);
+    CHECK_EQ_I64(test, chan_setup_bench_remove_person(&asked_bench, 1u, 200), EVTEST_OK);
+    CHECK_EQ_I64(test, chan_setup_bench_agree(&asked_bench, &asked), EVTEST_OK);
+    CHECK_EQ_U64(test, chan_setup_bench_count(&asked_bench, CHANNELS_SWITCH_SET), 0u);
+    chan_setup_audit_expect_code(test, &asked_bench, 2u, 2u);
+}
+
+static void t_agreed_switches_on_for_the_person_who_asked(ctest_t *test) {
+    channels_switch_asked asked;
+    channels_switch_set set = {0};
+    const unsigned char *payload = NULL;
+    ev_head head;
+    asked_open(test);
+    asked = asked_call(test, asked_on);
+    CHECK_EQ_I64(test, chan_setup_bench_agree(&asked_bench, &asked), EVTEST_OK);
+    CHECK(test, chan_setup_bench_first(&asked_bench, CHANNELS_SWITCH_SET, &head, &payload));
+    if (payload != NULL) memcpy(&set, payload, sizeof set);
+    CHECK_EQ_U64(test, set.person, 1u);
+    CHECK_EQ_U64(test, set.channel, 1u);
+    CHECK_EQ_U64(test, set.enabled, 1u);
+    chan_setup_audit_expect_code(test, &asked_bench, 1u, 0u);
+}
+
+CTEST_SUITE("chan_setup_switch_asked",
+            {"a_call_alone_switches_nothing_on", t_a_call_alone_switches_nothing_on},
+            {"code_and_line_are_carried", t_code_and_line_are_carried},
+            {"a_code_of_another_length_is_no_code", t_a_code_of_another_length_is_no_code},
+            {"wrong_code_and_line_are_refused", t_wrong_code_and_line_are_refused},
+            {"agreed_looks_at_the_channel_again", t_agreed_looks_at_the_channel_again},
+            {"agreed_looks_at_the_right_again", t_agreed_looks_at_the_right_again},
+            {"agreed_switches_on_for_the_person_who_asked", t_agreed_switches_on_for_the_person_who_asked})

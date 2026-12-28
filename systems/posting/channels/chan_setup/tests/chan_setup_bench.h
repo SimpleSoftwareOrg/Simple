@@ -38,7 +38,8 @@ typedef struct chan_setup_bench {
     uint32_t reply_len;
     uint8_t reply_error;
     uint8_t has_reply;
-    uint8_t reserved[2];
+    uint8_t nobody_agrees;
+    uint8_t reserved[1];
 } chan_setup_bench;
 
 bool chan_setup_bench_open(chan_setup_bench *bench);
@@ -66,6 +67,7 @@ evtest_rc chan_setup_bench_seed_owners(chan_setup_bench *bench, const char *cons
 void chan_setup_bench_seed_ready_channel(uint8_t channel, uint8_t service, bool with_route, bool with_ids);
 
 evtest_rc chan_setup_bench_ask(chan_setup_bench *bench, const chan_setup_bench_call *call);
+evtest_rc chan_setup_bench_agree(chan_setup_bench *bench, const channels_switch_asked *asked);
 evtest_rc chan_setup_bench_ask_raw(chan_setup_bench *bench, const call_request *req,
                                    const unsigned char *tail, uint32_t tail_len);
 

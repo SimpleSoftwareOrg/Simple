@@ -9,21 +9,21 @@ static const char *const SETUP_KEYS[6] = {"kind", "daily", "quiet_from", "quiet_
 static const char BAD_TIMES[] = "Refused: daily, quiet_from and quiet_to are times like 09:30, and daily must not be in the quiet hours.\n";
 
 static void fill_reply(rows *builder, const void *subject) {
-    const posting_view_buf *text = subject;
+    const core_str_t *text = subject;
     rows_begin(builder, 0u);
-    rows_text(builder, 0u, (core_str_t){.ptr = text->data, .len = text->used});
+    rows_text(builder, 0u, *text);
 }
 
-static void send_reply(const notice_setup_run *run, uint8_t is_error) {
-    rows_reply reply = {.fill = fill_reply, .subject = &run->reply, .is_error = is_error};
+void notice_setup_send(ev_out *out, uint64_t conn, core_str_t text, uint8_t is_error) {
+    rows_reply reply = {.fill = fill_reply, .subject = &text, .is_error = is_error};
     call_reply fixed;
-    uint32_t tail_bytes = rows_prepare(&reply, run->call->ticket.conn, &fixed);
+    uint32_t tail_bytes = rows_prepare(&reply, conn, &fixed);
     unsigned char *tail;
     if (tail_bytes > CALL_REPLY_MAX) return;
-    tail = notice_setup_emit_call_reply(run->out, &fixed, tail_bytes);
+    tail = notice_setup_emit_call_reply(out, &fixed, tail_bytes);
     if (tail == NULL) return;
     rows_fill(&reply, tail, tail_bytes);
-    ev_commit(run->out);
+    ev_commit(out);
 }
 
 static void finish(const notice_setup_run *run, notice_setup_end end) {
@@ -32,7 +32,8 @@ static void finish(const notice_setup_run *run, notice_setup_end end) {
                                            .caller = ticket->caller, .setting_kind = NOTICE_SETUP_SETTING_KIND,
                                            .outcome = end.outcome, .reason = end.reason};
     (void)notice_setup_emit_setup_audited(run->out, &audit);
-    send_reply(run, end.outcome == EDITORIAL_SETUP_OUTCOME_ALLOWED ? 0u : 1u);
+    notice_setup_send(run->out, ticket->conn, (core_str_t){.ptr = run->reply.data, .len = run->reply.used},
+                      end.outcome == EDITORIAL_SETUP_OUTCOME_ALLOWED ? 0u : 1u);
 }
 
 static void refuse(notice_setup_run *run, notice_setup_end end, const char *text) {
