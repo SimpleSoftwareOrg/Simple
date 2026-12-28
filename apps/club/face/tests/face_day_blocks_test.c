@@ -361,11 +361,116 @@ static void t_a_page_may_ask_what_the_look_takes(ctest_t *test) {
     CHECK_EQ_U64(test, compared, 17);
 }
 
+typedef struct fday_row_ids {
+    const char *block;
+    const char *button;
+    const char *row;
+    const char *line;
+    const char *icon;
+} fday_row_ids;
+
+static const fday_row_ids fday_night_rows[] = {
+    {"coming", "night_open", "night_row", "night_line", "night_go"},
+    {"next_nights", "night", "night_row", "night_line", "night_go"},
+    {"earlier_nights", "past", "past_row", "past_line", "past_go"},
+};
+
+static bool fday_child_is(const json_value_t *parent, size_t place, const char *wanted) {
+    core_str_t found = {0};
+    if (!json_get_str(json_at(json_obj_get(parent, core_str_from_cstr("children")), place), &found)) return false;
+    return core_str_eq(found, core_str_from_cstr(wanted));
+}
+
+static bool fday_weight_is_one(const json_value_t *part) {
+    int64_t value = 0;
+    return json_get_i64(json_obj_get(part, core_str_from_cstr("weight")), &value) && value == 1;
+}
+
+static void fday_check_icon_silent(ctest_t *test, const json_value_t *icon) {
+    CHECK(test, test_is(icon, "component", "Icon"));
+    CHECK(test, test_is(icon, "name", "arrowForward") && test_is(icon, "juiTone", "quiet"));
+    CHECK(test, json_obj_get(icon, core_str_from_cstr("label")) == NULL);
+    CHECK(test, json_obj_get(icon, core_str_from_cstr("description")) == NULL);
+    CHECK(test, json_obj_get(icon, core_str_from_cstr("text")) == NULL);
+    CHECK(test, json_obj_get(icon, core_str_from_cstr("@accessibility")) == NULL);
+}
+
+static void fday_check_row_name(ctest_t *test, const fday_row_ids *ids, bool narrow) {
+    test_narrow = narrow;
+    const screendoc *doc = test_checked(ids->block);
+    const json_value_t *button = test_part(doc, ids->button);
+    const json_value_t *row = test_part(doc, ids->row);
+    const json_value_t *line = test_part(doc, ids->line);
+    const json_value_t *icon = test_part(doc, ids->icon);
+    CHECK(test, button != NULL && json_obj_get(button, core_str_from_cstr("@accessibility")) == NULL);
+    CHECK(test, test_is(button, "child", ids->row) && test_is(row, "component", "Row") && test_is(row, "align", "center"));
+    CHECK_EQ_U64(test, json_len(json_obj_get(row, core_str_from_cstr("children"))), 2);
+    CHECK(test, fday_child_is(row, 0, ids->line) && fday_child_is(row, 1, ids->icon));
+    CHECK(test, fday_weight_is_one(line));
+    fday_check_icon_silent(test, icon);
+    test_narrow = false;
+}
+
+static void t_the_name_of_a_row_is_as_before(ctest_t *test) {
+    for (size_t index = 0; index < sizeof fday_night_rows / sizeof fday_night_rows[0]; index++) {
+        fday_check_row_name(test, &fday_night_rows[index], false);
+        fday_check_row_name(test, &fday_night_rows[index], true);
+    }
+    const screendoc *shifts = test_checked("my_shifts");
+    const json_value_t *gone = test_part(shifts, "lost");
+    CHECK(test, gone != NULL && test_is(gone, "component", "Column"));
+    CHECK(test, fday_child_is(gone, 0, "lost_day") && fday_child_is(gone, 1, "lost_when") && fday_child_is(gone, 2, "lost_notes"));
+    CHECK_EQ_U64(test, json_len(json_obj_get(gone, core_str_from_cstr("children"))), 3);
+}
+
+static char fday_long_name[200];
+static char fday_long_payload[320];
+
+static size_t fday_fill_long_name(char out[200]) {
+    size_t pos = 0;
+    for (size_t pair = 0; pair < 99; pair++) {
+        out[pos] = (char)0xD0;
+        out[pos + 1] = (char)0xB0;
+        pos += 2;
+    }
+    out[pos] = 'b';
+    out[pos + 1] = '\0';
+    return pos + 1;
+}
+
+static void fday_check_long_name(ctest_t *test, const fday_row_ids *ids, bool narrow) {
+    const json_value_t *data = NULL;
+    size_t name_len = fday_fill_long_name(fday_long_name);
+    CHECK_EQ_U64(test, name_len, 199);
+    (void)snprintf(fday_long_payload, sizeof fday_long_payload,
+                   "{\"nights\":{\"none\":[],\"rows\":[{\"day_short\":\"Sat 16\",\"title_short\":\"%s\",\"end_words\":\"22:00\"}]}}",
+                   fday_long_name);
+    test_narrow = narrow;
+    const screendoc *doc = test_checked(ids->block);
+    CHECK(test, doc != NULL && json_parse(&test_arena, core_str_from_cstr(fday_long_payload), NULL, &data, NULL) == JSON_OK);
+    const screendoc_feed feed = {.data = data, .rows = {1, 0, 0}};
+    CHECK(test, screendoc_drawn(&test_doc, &feed) <= SCREENDOC_DRAWN_MAX);
+    const json_value_t *row = test_part(doc, ids->row);
+    CHECK(test, fday_child_is(row, 0, ids->line) && fday_child_is(row, 1, ids->icon));
+    CHECK(test, fday_weight_is_one(test_part(doc, ids->line)));
+    fday_check_icon_silent(test, test_part(doc, ids->icon));
+    test_narrow = false;
+}
+
+static void t_a_long_name_does_not_push_the_arrow_away(ctest_t *test) {
+    for (size_t index = 0; index < sizeof fday_night_rows / sizeof fday_night_rows[0]; index++) {
+        fday_check_long_name(test, &fday_night_rows[index], false);
+        fday_check_long_name(test, &fday_night_rows[index], true);
+    }
+}
+
 CTEST_SUITE("face_day_blocks",
             {"a_page_may_ask_what_the_look_takes", t_a_page_may_ask_what_the_look_takes},
             {"every_document_is_accepted_and_small", t_every_document_is_accepted_and_small},
             {"rows_are_quiet_and_only_what_needs_somebody_has_a_colour", t_rows_are_quiet_and_only_what_needs_somebody_has_a_colour},
             {"a_narrow_row_has_its_name_above_and_a_dot_nobody_reads_aloud", t_a_narrow_row_has_its_name_above_and_a_dot_nobody_reads_aloud},
+            {"the_name_of_a_row_is_as_before", t_the_name_of_a_row_is_as_before},
+            {"a_long_name_does_not_push_the_arrow_away", t_a_long_name_does_not_push_the_arrow_away},
             {"the_weight_of_every_block_is_that_of_its_heavier_document", t_the_weight_of_every_block_is_that_of_its_heavier_document},
             {"my_shifts_shows_these_columns_and_no_other", t_my_shifts_shows_these_columns_and_no_other},
             {"a_night_shows_these_columns_and_no_other", t_a_night_shows_these_columns_and_no_other},
