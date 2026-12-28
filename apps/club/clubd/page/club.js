@@ -52,6 +52,7 @@ const spare = new Map();
 const things = new Map();
 const drawn = new Set();
 const vain = new Set();
+const eased = new Set();
 let ready = null;
 let pages = [];
 let goal = null;
@@ -114,7 +115,7 @@ function stored() {
         note = JSON.parse(localStorage.getItem(key));
       } catch {
       }
-      if (/^[0-9a-f]{32}$/.test(number) && Number.isFinite(note?.t) && typeof note.m === "string" && Date.now() - note.t < KEPT_MS) {
+      if (/^[0-9a-f]{32}$/.test(number) && Number.isFinite(note?.t) && typeof note.m === "string" && typeof note.p === "string" && Date.now() - note.t < KEPT_MS) {
         if (note.t > Date.now()) keep(number, Object.assign(note, { t: Date.now() }));
         all.set(number, note);
       } else localStorage.removeItem(key);
@@ -174,21 +175,32 @@ function learn(head) {
 
 function tell() {
   const due = [];
+  const open = [];
   for (const [number, note] of mine()) {
     if (note.o === "done" && drawn.has(number)) {
       if (!document.hidden) forget(number);
     } else if (note.o || vain.has(number)) due.push([number, note]);
+    else if (number !== busy && !eased.has(number) && things.get(number)?.outcome !== "open") open.push([number, note]);
   }
-  if (!due.length) return say("was", "");
-  if (notes.refused?.label === "OK") say("refused", "");
-  const [number, note] = due[0];
+  const [number, note] = due[0] ?? open[0] ?? [];
+  if (!note) return say("was", "");
   const thing = things.get(number) ?? {};
-  const there = thing.address && thing.address !== plain(top()?.at ?? "");
-  const words = `${thing.title ? `${thing.title}: ` : ""}${note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
+  const to = thing.address ?? plain(note.p);
+  const there = to !== plain(top()?.at ?? "");
+  const title = thing.title ?? (there && note.n);
+  const name = title ? `${title}: ` : "";
+  if (!due.length) {
+    return say("was", name + ASKING, "OK", () => {
+      eased.add(number);
+      tell();
+    });
+  }
+  if (notes.refused?.label === "OK") say("refused", "");
+  const words = `${name}${note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
   return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), () => {
     forget(number);
     tell();
-    if (there) go(thing.address);
+    if (there) go(to);
     else if (note.o === "not_done") reload();
     else look(goal);
   });
@@ -546,14 +558,14 @@ async function press(sent, tag) {
     say("refused", BUSY, "OK", calm);
     return release(here, tag);
   }
-  const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at };
+  const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at, n: here.title };
   if (!keep(sent.number, note) && sent.tap !== "knowhow.read") {
     forget(sent.number);
     say("refused", NO_NOTE, "Load again", reload);
     return release(here, tag);
   }
   const bar = setTimeout(() => byId("stage").classList.add("busy"), LINE_MS);
-  busy = 1;
+  busy = sent.number;
   const { status, text } = await request("/press", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent));
   clearTimeout(bar);
   busy = 0;
@@ -568,7 +580,7 @@ async function press(sent, tag) {
   const words = shut ? NO_BUTTON : String(data?.words ?? "").slice(0, 200);
   if (["done", "refused", "waits", "not_done"].includes(end)) keep(sent.number, Object.assign(note, { o: end, w: words }));
   else if ([401, 429].includes(status)) refused(status);
-  else say("refused", (end ? "" : words) || ASKING, "OK", calm);
+  else if (!end && words) say("refused", words, "OK", calm);
   if (end === "done") await look(goal);
   tell();
   plan();

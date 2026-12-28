@@ -332,8 +332,8 @@ async function whatWasNotDoneStaysUntilPressed() {
     await page.flush();
     page.sendAction({ name: "_go./nights", context: {} });
     await page.flush();
-    assert.equal(page.words(), words);
-    assert.equal(page.label(), "Load again");
+    assert.equal(page.words(), `Article: ${words}`);
+    assert.equal(page.label(), "Open");
     page.clickNotice();
     assert.equal(storage.data.size, 0);
   }
@@ -481,6 +481,55 @@ async function aBrowserThatCannotNote() {
   assert.equal(server.presses[0].tap, "knowhow.read");
 }
 
+async function aPressThatNeverArrivedIsToldAtOnce() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const first = await open(server, storage);
+  server.press = () => deferred().promise;
+  await first.press();
+  assert.equal(JSON.parse(storage.getItem(`was.${NUMBER}`)).n, "Article");
+  note(storage, NUMBER, { p: "/knowhow/9?after=list.3", n: "Closing the bar" });
+  server.ends.set(NUMBER, { outcome: "unknown", words: "x" });
+  const page = await open(server, storage);
+  assert.equal(page.words(), `Closing the bar: ${ASKING}`);
+  assert.equal(page.label(), "OK");
+  page.clickNotice();
+  assert.equal(page.words(), "");
+  assert.equal(storage.data.size, 1);
+  await page.later(5000);
+  assert.equal(page.words(), "");
+  await page.later(125000);
+  assert.equal(page.words(), `Closing the bar: ${UNSURE}`);
+  assert.equal(page.label(), "Open");
+  page.clickNotice();
+  await page.flush();
+  assert.ok(server.looks.at(-1).startsWith("/look?at=/knowhow/9&"));
+  assert.equal(storage.data.size, 0);
+}
+
+async function whatIsKnownIsNotCalledUnknown() {
+  const server = makeServer();
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  server.press = () => deferred().promise;
+  server.ends.set(NUMBER, { outcome: "unknown", words: "x" });
+  await page.press();
+  page.sendAction({ name: "_again" });
+  await page.flush();
+  assert.equal(page.words(), "");
+  server.ends.set(NUMBER, { outcome: "open", words: "Still at work." });
+  const other = await open(server, storage);
+  assert.equal(other.words(), "");
+}
+
+async function aNoteWithoutAnAddressIsDropped() {
+  const storage = makeStorage();
+  note(storage, NUMBER, { p: undefined });
+  const page = await open(makeServer(), storage);
+  assert.equal(page.words(), "");
+  assert.equal(storage.data.size, 0);
+}
+
 export async function runAll() {
   await leftWhileUnderWay();
   await reloadedBeforeTheAnswer();
@@ -509,9 +558,12 @@ export async function runAll() {
   await anotherPersonSignedIn();
   await theLookOnlyLoginAsksNothing();
   await aBrowserThatCannotNote();
+  await aPressThatNeverArrivedIsToldAtOnce();
+  await whatIsKnownIsNotCalledUnknown();
+  await aNoteWithoutAnAddressIsDropped();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_was_test: all 27 checks passed");
+  console.log("club_js_was_test: all 30 checks passed");
 }
