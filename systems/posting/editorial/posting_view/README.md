@@ -65,6 +65,8 @@ or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,1
 `after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
 and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to
 `POSTING_ORDER_PAGE_MAX` (41) keys per pass. `posting_view_sheets_cost_test` checks both exact `looked_at` counts.
+`posting_view_page_cost_test` counts the instructions of the first page beside 1,000 posts online: at most 20 million with ten waiting posts, 40
+million with twenty. It needs a release build and the counter of the machine; without them it says that the limit was not checked.
 Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
 (`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
 What the page of the waiting list knows of every post stands in `scratch->list_buf` after that table; `../posting_left` fills it. A sending or a deletion in doubt, or one under way,

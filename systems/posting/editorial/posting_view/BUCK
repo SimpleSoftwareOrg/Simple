@@ -149,6 +149,17 @@ c_test(
 )
 
 c_test(
+    name = "posting_view_page_cost_test",
+    srcs = ["tests/posting_view_page_cost_test.c"],
+    deps = [
+        ":waiting_kit",
+        "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_sheets:posting_sheets",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+    ],
+)
+
+c_test(
     name = "posting_view_waiting_oracle_test",
     srcs = ["tests/posting_view_waiting_oracle_test.c"],
     deps = [
