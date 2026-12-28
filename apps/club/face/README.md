@@ -59,7 +59,8 @@ source.
 `tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
-  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; with a document
+  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside)
+  and `beside` (in a wide window it stands in the right column, see `lib/view/blockpage`); with a document
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
   its values by `given` (`[["days", "days"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.
