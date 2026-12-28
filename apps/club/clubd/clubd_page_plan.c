@@ -36,7 +36,7 @@ typedef struct plan_room {
     pageblocks_words calm[BLOCKPAGE_BLOCKS];
     char calm_text[BLOCKPAGE_BLOCKS][PLAN_CALM_BYTES];
     char keys[BLOCKPAGE_BLOCKS][PLAN_KEY_BYTES];
-    char title[WORDS_LONG_DAY_BYTES];
+    char title[WORDS_LONG_DAY_BYTES + WORDS_YEAR_BYTES];
     char clock[WORDS_CLOCK_BYTES];
     char night[WORDS_DATE_BYTES];
     char owners[BLOCKPAGE_OWNERS_BYTES];
@@ -287,12 +287,12 @@ static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, in
 }
 
 static core_str_t plan_title(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
-    bool is_day = clubd_plan_shows_tonight(ask->address) || plan_is_night(address->row);
+    int32_t today = words_shown_day(ask->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     if (clubd_plan_shows_tonight(ask->address) && facts->lead_title.len > 0) return facts->lead_title;
-    if (!is_day) return core_str_from_cstr(address->row->title);
+    if (!clubd_plan_shows_tonight(ask->address) && !plan_is_night(address->row)) return core_str_from_cstr(address->row->title);
     size_t len = ask->wide < PLAN_NARROW_BELOW ? words_day_text(day, plan_now.title, sizeof plan_now.title)
                                                : words_long_day_text(day, plan_now.title, sizeof plan_now.title);
-    return (core_str_t){plan_now.title, len};
+    return (core_str_t){plan_now.title, len + words_other_year(day, today, plan_now.title + len, WORDS_YEAR_BYTES)};
 }
 
 static core_str_t plan_owners(const clubd_plan_facts *facts) {

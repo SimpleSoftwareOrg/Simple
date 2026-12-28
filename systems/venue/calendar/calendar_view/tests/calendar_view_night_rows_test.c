@@ -167,6 +167,14 @@ static void t_a_cancelled_night_is_offered_and_a_draft_is_not(ctest_t *test) {
     CHECK(test, !night_offers_later("2026-12-20 22:00:00", "2026-12-21 04:00:00", 0));
 }
 
+static void t_a_neighbour_of_another_year_has_its_year(ctest_t *test) {
+    CHECK(test, vb_standard() && night_event(1, "2026-12-31 22:00:00", "2027-01-01 04:00:00", "Old") != NULL);
+    CHECK(test, night_event(2, "2027-01-02 22:00:00", "2027-01-03 04:00:00", "New") != NULL);
+    const char *shown = night_shown("2027-01-01", "2027-01-02 12:00:00");
+    CHECK(test, calendar_view_kit_holds(shown, "\"earlier_words\":\"Thu 31 Dec 2026\""));
+    CHECK(test, calendar_view_kit_holds(shown, "\"later_words\":\"Sat 2 Jan\""));
+}
+
 static bool night_around_hidden(uint8_t status) {
     venue_calendar_entry *entry = vb_standard() ? night_event(1, "2026-12-07 22:00:00", "2026-12-08 04:00:00", "No") : NULL;
     if (entry == NULL) return false;
@@ -317,6 +325,7 @@ static void calendar_view_night_rows_t_free_and_couple_tickets(ctest_t *test) {
 CTEST_SUITE("calendar_view_night_rows",
             {"a_night_is_offered_up_to_the_reach_of_the_search", t_a_night_is_offered_up_to_the_reach_of_the_search},
             {"a_cancelled_night_is_offered_and_a_draft_is_not", t_a_cancelled_night_is_offered_and_a_draft_is_not},
+            {"a_neighbour_of_another_year_has_its_year", t_a_neighbour_of_another_year_has_its_year},
             {"a_night_with_one_event_has_all_its_facts", t_a_night_with_one_event_has_all_its_facts},
             {"an_event_that_has_ended_is_over", t_an_event_that_has_ended_is_over},
             {"two_events_of_an_evening_stand_by_their_start", t_two_events_of_an_evening_stand_by_their_start},
