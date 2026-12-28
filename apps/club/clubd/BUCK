@@ -685,3 +685,9 @@ c_test(
     srcs = ["tests/page_money_night_test.c"],
     deps = [":page", ":page_kit", ":till_kit", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
 )
+
+c_test(
+    name = "page_title_test",
+    srcs = ["tests/page_title_test.c"],
+    deps = ["//apps/club/clubd/plan:plan", "//lib/view/words:words"],
+)

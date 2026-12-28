@@ -6,9 +6,20 @@
 #include "apps/club/face/addresses.h"
 #include "lib/base/core/buf.h"
 
-enum { WAYS_BACK_BYTES = 32 };
+enum { WAYS_BACK_BYTES = 32, WAYS_WEEKDAY_BYTES = 3 };
 
 static char ways_back[WAYS_BACK_BYTES];
+
+core_str_t clubd_page_money_title(core_str_t day_words, core_str_t plain, core_buf_t *title) {
+    core_str_t weekday = {0};
+    core_str_t date = {0};
+    if (!core_str_split_once(day_words, core_str_from_cstr(" "), &weekday, &date) || weekday.len < WAYS_WEEKDAY_BYTES) return plain;
+    core_buf_put_str(title, core_str_from_cstr("Money, "));
+    core_buf_put_str(title, (core_str_t){weekday.ptr, WAYS_WEEKDAY_BYTES});
+    core_buf_put_str(title, core_str_from_cstr(" "));
+    core_buf_put_str(title, date);
+    return core_buf_overflow(title) ? plain : core_buf_str(title);
+}
 
 core_str_t clubd_page_back(const pageaddress_row *above, const pageaddress *address) {
     pageaddress parent = {.row = above, .path_count = 1};

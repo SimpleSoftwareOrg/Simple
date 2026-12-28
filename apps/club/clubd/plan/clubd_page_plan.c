@@ -37,7 +37,7 @@ typedef struct plan_room {
     pageblocks_words calm[BLOCKPAGE_BLOCKS];
     char calm_text[BLOCKPAGE_BLOCKS][PLAN_CALM_BYTES];
     char keys[BLOCKPAGE_BLOCKS][PLAN_KEY_BYTES];
-    char title[WORDS_LONG_DAY_BYTES];
+    char title[CLUBD_PAGE_TITLE_BYTES];
     char clock[WORDS_CLOCK_BYTES];
     char night[WORDS_DATE_BYTES];
     char owners[BLOCKPAGE_OWNERS_BYTES];
@@ -286,10 +286,20 @@ static bool plan_night(const pageaddress *address, const pageblocks_ask *ask, in
     return words_date_text(*day, plan_now.night, sizeof plan_now.night) == sizeof plan_now.night;
 }
 
+static core_str_t plan_money_title(const pageaddress_row *row, int32_t day, bool narrow) {
+    char place[WORDS_LONG_DAY_BYTES];
+    core_str_t words = {place, narrow ? words_day_text(day, place, sizeof place) : words_long_day_text(day, place, sizeof place)};
+    core_buf_t title;
+    core_str_t plain = core_str_from_cstr(row->title);
+    if (!core_buf_init(&title, plan_now.title, sizeof plan_now.title)) return plain;
+    return clubd_page_money_title(words, plain, &title);
+}
+
 static core_str_t plan_title(const clubd_plan_facts *facts, const pageaddress *address, const pageblocks_ask *ask, int32_t day) {
     bool is_day = clubd_plan_shows_tonight(ask->address) || plan_is_night(address->row);
     if (clubd_plan_shows_tonight(ask->address) && facts->lead_title.len > 0) return facts->lead_title;
     if (!is_day) return core_str_from_cstr(address->row->title);
+    if (plan_named(address->row->thing, "money_night")) return plan_money_title(address->row, day, ask->wide < PLAN_NARROW_BELOW);
     size_t len = ask->wide < PLAN_NARROW_BELOW ? words_day_text(day, plan_now.title, sizeof plan_now.title)
                                                : words_long_day_text(day, plan_now.title, sizeof plan_now.title);
     return (core_str_t){plan_now.title, len};
@@ -399,6 +409,7 @@ static core_str_t plan_key(uint32_t place, uint16_t number) {
 }
 
 static const char *plan_alone(const char *page) {
+    if (plan_named(page, "money_night")) return "night_money";
     if (plan_named(page, "nights")) return "coming";
     return plan_named(page, "shifts") ? "my_shifts" : "";
 }
