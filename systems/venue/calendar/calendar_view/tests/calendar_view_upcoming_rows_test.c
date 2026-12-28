@@ -233,17 +233,13 @@ static bool upcoming_says_start(const char *now, const char *start) {
     return shown != NULL && strncmp(shown + 8, start, strlen(start)) == 0;
 }
 
-static void t_a_night_that_runs_past_the_day_change_stays_in_the_coming_list(ctest_t *test) {
-    CHECK(test, upcoming_one("2026-12-31 22:00:00", "2027-01-01 11:00:00"));
-    CHECK(test, strstr(upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 10:59:59"), "The one") != NULL);
-    CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 11:00:00"), NOT_THERE);
-}
-
 static void t_a_night_of_an_earlier_day_says_since_when_it_runs(ctest_t *test) {
     CHECK(test, upcoming_one("2026-12-31 22:00:00", "2027-01-01 09:00:00"));
     CHECK(test, upcoming_says_start("2026-12-31 21:59:59", "\"22:00\"") && upcoming_says_start("2027-01-01 00:00:00", "\"22:00\""));
     CHECK(test, upcoming_says_start("2027-01-01 06:59:59", "\"22:00\""));
     CHECK(test, upcoming_says_start("2027-01-01 07:00:00", "\"since 22:00\""));
+    CHECK(test, strstr(upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 08:59:59"), "The one") != NULL);
+    CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
     CHECK(test, upcoming_says_start("2027-01-01 08:59:59", "\"since 22:00\""));
     CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
 }
@@ -487,7 +483,6 @@ CTEST_SUITE("calendar_view_upcoming_rows", {"the_text_of_upcoming_is_unchanged",
             {"an_evening_of_the_day_is_tonight", t_an_evening_of_the_day_is_tonight},
             {"this_day_and_the_later_ones_come_apart", t_this_day_and_the_later_ones_come_apart},
             {"the_start_is_the_hour_alone_in_venue_time", t_the_start_is_the_hour_alone_in_venue_time},
-            {"a_night_that_runs_past_the_day_change_stays_in_the_coming_list", t_a_night_that_runs_past_the_day_change_stays_in_the_coming_list},
             {"a_night_of_an_earlier_day_says_since_when_it_runs", t_a_night_of_an_earlier_day_says_since_when_it_runs},
             {"the_evening_is_over_when_a_night_of_it_has_ended", t_the_evening_is_over_when_a_night_of_it_has_ended},
             {"two_nights_at_the_same_hour_are_told_apart", t_two_nights_at_the_same_hour_are_told_apart},
