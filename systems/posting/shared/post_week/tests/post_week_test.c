@@ -7,6 +7,7 @@
 enum { WEEK_MONDAY = 1800230400, WEEK_DAY = 86400, WEEK_HOUR = 3600, WEEK_CANCELLED = 3 };
 
 static posting_event_book_event week_events[POSTING_EVENT_BOOK_ROWS];
+static posting_event_book_event week_kept;
 static posting_event_times week_times;
 static posting_book_post week_posts[POSTING_BOOK_POSTS];
 
@@ -74,16 +75,15 @@ static void t_a_change_of_an_agreed_event_marks_the_post_for_good(ctest_t *test)
                                    POSTING_ROUTE_WEEK_CHANGED, POSTING_ROUTE_WEEK_CHANGED, 0u, 0u};
     for (uint32_t act = WEEK_LATER; act <= WEEK_DONE; act++) {
         post_week_change change;
-        posting_event_book_event kept;
         week_open();
-        kept = *week_put(3, WEEK_MONDAY + WEEK_DAY);
+        week_kept = *week_put(3, WEEK_MONDAY + WEEK_DAY);
         week_agree();
         change = week_before(3);
         week_do(&week_events[3], (week_act)act);
         post_week_changed(&change, &week_events[3]);
         CHECK_EQ_U64(test, week_posts[0].setup.marks, HELD[act]);
         change = week_before(3);
-        week_events[3] = kept;
+        week_events[3] = week_kept;
         post_week_changed(&change, &week_events[3]);
         CHECK_EQ_U64(test, week_posts[0].setup.marks, HELD[act]);
     }

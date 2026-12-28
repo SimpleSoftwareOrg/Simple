@@ -36,6 +36,12 @@ posting_send_facts pc_facts_of(const posting_content_state *state, uint8_t chann
     return facts;
 }
 
+bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
+                                 posting_route_address *dest) {
+    const posting_send_facts facts = pc_facts_of(state, picture->channel);
+    return posting_send_picture_out(&facts, picture, dest);
+}
+
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest) {
     const posting_send_facts facts = pc_facts_of(state, post->channel);
     posting_send_judge(&facts, post, dest);
