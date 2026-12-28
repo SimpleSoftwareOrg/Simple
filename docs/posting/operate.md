@@ -106,7 +106,10 @@ Do steps 1 through 10 in order.
    says `goes to nowhere yet`, set the ids with `route_id` 0. An approval given before that says it as its first sentence, and the
    post stands in `alerts` and `waiting` with `action=route_ids_set route_id=0 channel=<n>` until the ids are there. The approval then
    still holds, and the post goes out once at its time, unless the same call sets the address of the button (kind 8) and the post has an
-   event: that approval did not cover the button, so call `edit` and `approve` again. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
+   event: that approval did not cover the button, so call `edit` and `approve` again.
+   **The first destination can send posts, so read the answer.** While the channel is on, it names every approved post that waited only for the place, with its time and
+   the call that stops it; one whose time has come stands there with `at once` and goes out within seconds. On a channel that is switched off the same list
+   says `once the channel is switched on with switch_set`. Another place than before sends nothing: the posts need a new approval. Ids on a route whose `kind_mask` is 0 count for no post. See "A post without a
    destination" for what happens when the time passes first.
    Give a Telegram channel as its number, never as `@name`: with a name, a live message cannot be edited or withdrawn.
    The number of a private channel starts with `-100`. Copy the link of one of its messages,
