@@ -13,7 +13,8 @@ enum { BIG_BODY = 60000, ITEMS = 400, LONG_RULES = 16385, SLACK = 64, LARGE_ISSU
 static const char base[] = "0123456789abcdef0123456789abcdef01234567";
 static const char list_head[] = "## Done when\n\n- [ ] One.\n\n# Notes\n\n";
 static const char item_line[] = "- [ ] aaaaaaaaaa\n";
-static const char result_tail[] = "- Keep the file to at most 16384 bytes. A larger one is not read at all.\n";
+static const char result_tail[] =
+    "- Last, run `jq -e type /work/repo/.git/factory/result.json`: one JSON object with nothing behind it prints \"object\" once and no error.\n";
 static brief_card card;
 static char text[BRIEF_TEXT_MAX];
 static char rules[LONG_RULES];
