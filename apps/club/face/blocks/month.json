@@ -24,7 +24,7 @@
     "read": "club.month",
     "rows": 1
   },
-  "weight": [30, 4032, 55],
+  "weight": [30, 4096, 55],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/month/rows", "componentId": "m"}},
     {"id": "m", "component": "Column", "children": ["h", "d", "t", "c", "a"]},
