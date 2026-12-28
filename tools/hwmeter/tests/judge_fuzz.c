@@ -20,7 +20,7 @@ static void judge_fuzz_require(bool holds) {
     }
 }
 
-static void judge_fuzz_truth(core_str_t text) {
+__attribute__((noinline)) static void judge_fuzz_truth(core_str_t text) {
     char again[256];
     core_buf_t into;
     hwtruth truth;

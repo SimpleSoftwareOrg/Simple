@@ -391,7 +391,7 @@ static bool knowhow_ask_gpiece_read_next(ctest_t *test, const rows_data *data, u
     return true;
 }
 
-static bool knowhow_ask_gpiece_walk_one_page(ctest_t *test, uint32_t article, uint32_t *cursor, uint32_t *token) {
+__attribute__((noinline)) static bool knowhow_ask_gpiece_walk_one_page(ctest_t *test, uint32_t article, uint32_t *cursor, uint32_t *token) {
     rows_data data;
     core_arena_t arena;
     const json_value_t *root = NULL;

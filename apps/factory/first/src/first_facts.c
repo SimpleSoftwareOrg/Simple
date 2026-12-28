@@ -189,7 +189,7 @@ static const char *facts_doing(const run_ledger_row *row) {
     return row->phase == RUN_PHASE_PUBLISHING ? "is being published" : "the agent works";
 }
 
-static void facts_does(panel_words *doing, const run_ledger_row *row) {
+__attribute__((noinline)) static void facts_does(panel_words *doing, const run_ledger_row *row) {
     char room[PANEL_WORDS_MOST];
     core_buf_t line;
     (void)core_buf_init(&line, room, sizeof room);
