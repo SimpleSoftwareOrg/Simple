@@ -166,7 +166,7 @@ static void front_posting_rows_bind_pinned(ctest_t *test) {
 
 static void front_posting_rows_totals_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, 22);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 237);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 238);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }

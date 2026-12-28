@@ -34,6 +34,7 @@ typedef struct costs_ask_plan {
     money_costs_rate_set rate;
     money_costs_income_vat_set income;
     money_costs_person_set person;
+    money_costs_entry_set entry;
     money_costs_usual_set usual[COSTS_LINES_CAP];
 } costs_ask_plan;
 

@@ -17,5 +17,7 @@
      .summary = "The cost lines with their rates, usual crews and the VAT of the income."},
     {.family = "money", .name = "set_salaried_person",
      .summary = "Say who is on a monthly pay from a day on (owners).", .tool = "set_salaried_person"},
+    {.family = "money", .name = "set_cost", .tool = "set_cost",
+     .summary = "Enter or correct what a cost line cost on a night or month (owners)."},
 
 #endif

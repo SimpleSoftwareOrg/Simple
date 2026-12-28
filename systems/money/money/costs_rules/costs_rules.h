@@ -25,6 +25,11 @@ enum { COSTS_WHY_NONE = 0, COSTS_WHY_NOT_KNOWN, COSTS_WHY_NO_RATE, COSTS_WHY_TWO
 enum { COSTS_FLAG_GONE = 1, COSTS_FLAG_AFTER_END = 2, COSTS_FLAG_PAY_DIFFERS = 4, COSTS_FLAG_CREDIT_LOOSE = 8 };
 enum { COSTS_RATE_SILENT = 0, COSTS_RATE_AMOUNT, COSTS_RATE_NONE, COSTS_RATE_END };
 enum { COSTS_SHARES_DONE = 0, COSTS_SHARES_UNKNOWN_WEIGHT, COSTS_SHARES_BAD };
+enum {
+    COSTS_ENTRY_STANDS = 0, COSTS_ENTRY_NOT_NUMBERED, COSTS_ENTRY_NO_LINE, COSTS_ENTRY_BAD_FIGURES, COSTS_ENTRY_BAD_DAY,
+    COSTS_ENTRY_EVENT_MISSING, COSTS_ENTRY_EVENT_UNWANTED, COSTS_ENTRY_NOT_MONTH_START, COSTS_ENTRY_BACK_WITH_FIGURES,
+    COSTS_ENTRY_NOT_LIVING, COSTS_ENTRY_BACK_ELSEWHERE, COSTS_ENTRY_PLACE_TAKEN, COSTS_ENTRY_BILLED, COSTS_ENTRY_FULL
+};
 
 typedef struct money_costs_bill_row {
     int32_t day;
@@ -232,6 +237,13 @@ bool costs_same_id(const uint8_t left[MONEY_COSTS_ID_BYTES], const uint8_t right
 bool costs_no_id(const uint8_t identity[MONEY_COSTS_ID_BYTES]);
 const money_costs_bill_row *costs_billed(const costs_book *book, const costs_place *place, uint32_t *fact);
 const costs_entry *costs_entered(const costs_book *book, const costs_place *place);
+
+uint8_t costs_entry_refused(const costs_book *book, const money_costs_entry_set *said);
+uint32_t costs_entry_last(const costs_book *book);
+uint32_t costs_entry_newest(const costs_book *book, uint32_t line);
+const costs_entry *costs_entry_living(const costs_book *book, uint32_t line, uint32_t fact);
+uint32_t costs_entry_holder(const costs_book *book, const costs_place *place);
+costs_source costs_entry_source(const money_costs_entry_set *said);
 
 bool costs_other_part(const costs_book *book, const costs_place *place);
 bool costs_month_start(int32_t day);

@@ -13,6 +13,7 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
         "//systems/money/money/costs_ask:costs_ask",
+        "//systems/money/money/costs_enter:costs_enter",
         "//systems/money/money/costs_words:costs_words",
     ],
     exported_deps = [
@@ -99,6 +100,12 @@ c_test(
 c_test(
     name = "ask_money_costs_test",
     srcs = ["tests/ask_money_costs_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "ask_money_entry_test",
+    srcs = ["tests/ask_money_entry_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
