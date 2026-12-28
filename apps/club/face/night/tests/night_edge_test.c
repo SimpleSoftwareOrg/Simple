@@ -280,8 +280,8 @@ static void t_rule_nine_over_shift_rules(ctest_t *test) {
     json = night_kit_to_json(&edge_out);
     CHECK(test, night_kit_json_has(json, "\"text\":\"You work: barman\""));
     CHECK(test, night_kit_json_has(json, "\"text\":\"Second work\""));
-    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\""));
-    CHECK(test, !night_kit_json_has(json, "\"id\":\"over-no-shift\",\"title\":\"NoShift\",\"time_words\""));
+    CHECK(test, night_kit_json_has(json, "\"id\":\"over-no-shift\",\"head\":[{\"title\":\"NoShift\"}]"));
+    CHECK(test, !night_kit_json_has(json, "\"title\":\"NoShift\",\"time_words\""));
 }
 
 static void edge_fill_hostile_cal(rows *builder, const void *subject) {
@@ -303,7 +303,7 @@ static void t_hostile_bytes_pass_through_unchanged(ctest_t *test) {
     CHECK(test, edge_collect(edge_fill_hostile_cal, NULL, &edge_cal));
     CHECK(test, edge_collect(edge_fill_empty, NULL, &edge_shifts));
     CHECK(test, edge_join(NIGHT_READ, NIGHT_READ, true));
-    CHECK(test, rows_data_open(&out_data, edge_out.place, edge_out.bytes, &night_table));
+    CHECK(test, rows_data_open(&out_data, edge_out.place, edge_out.bytes, &night_plan_table));
     CHECK(test, rows_data_next(&out_data, &root));
     for (uint32_t offset = 0; offset + sizeof wanted <= edge_out.bytes; offset++) {
         if (memcmp(edge_out.place + offset, wanted, sizeof wanted) == 0) found = true;

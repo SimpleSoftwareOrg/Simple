@@ -13,8 +13,8 @@ static void t_tonight_shows_the_event_and_the_own_shift(ctest_t *test) {
         face_day_kit *kit = face_day_kit_begin("tonight");
         kit->ask.wide = face_day_kit_widths[index];
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, face_day_kit_says("Lantern Night"));
-        CHECK(test, face_day_kit_says("You work: Bar, 22:00 to 04:00"));
+        CHECK(test, !face_day_kit_says("Lantern Night"));
+        CHECK(test, face_day_kit_says("You: Bar, 22:00 to 04:00."));
         CHECK(test, face_day_kit_says("\"to\":\"/night/2027-01-15\""));
         CHECK(test, !face_day_kit_says("Velvet Hour"));
         CHECK(test, !face_day_kit_says("Still running"));
@@ -25,10 +25,10 @@ static void t_a_party_that_still_runs_after_seven_has_its_own_part(ctest_t *test
     face_day_kit *kit = face_day_kit_begin("tonight");
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 8);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), 1);
-    CHECK(test, face_day_kit_says("\"title\":\"Paper Moon\""));
+    CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
+    CHECK(test, !face_day_kit_says("Paper Moon"));
     CHECK(test, face_day_kit_says("As of 08:00") && face_day_kit_says("Friday 15 January"));
-    CHECK(test, face_day_kit_says("You work: Bar, 22:00 to 09:00"));
+    CHECK(test, face_day_kit_says("You: Bar, until 09:00."));
     CHECK(test, face_day_kit_says("Lantern Night"));
 }
 
@@ -49,6 +49,30 @@ static void t_an_event_that_is_over_is_said_and_not_left_out(ctest_t *test) {
     CHECK(test, face_day_kit_says("Lantern Night"));
 }
 
+static void t_a_night_leads_to_the_nights_with_an_event_beside_it(ctest_t *test) {
+    static const struct {
+        const char *night;
+        const char *before;
+        const char *after;
+    } cases[] = {{"2027-01-15", "Before: Thu 14 Jan", "After: Sat 16 Jan"},
+                 {"2027-01-14", NULL, "After: Fri 15 Jan"},
+                 {"2027-01-23", "Before: Fri 22 Jan", NULL},
+                 {"2027-09-01", NULL, NULL}};
+    for (uint32_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        face_day_kit *kit = face_day_kit_begin("night_plan");
+        kit->night = core_str_from_cstr(cases[index].night);
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        CHECK(test, cases[index].before != NULL ? face_day_kit_says(cases[index].before) : !face_day_kit_says("Before: "));
+        CHECK(test, cases[index].after != NULL ? face_day_kit_says(cases[index].after) : !face_day_kit_says("After: "));
+    }
+}
+
+static void t_tonight_has_no_way_to_other_nights(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("tonight");
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, !face_day_kit_says("Before: ") && !face_day_kit_says("After: "));
+}
+
 static void t_a_night_without_events_says_so(ctest_t *test) {
     static const char *const blocks[] = {"tonight", "night_plan"};
     for (uint32_t index = 0; index < 2 * DAY_KIT_WIDTHS; index++) {
@@ -57,7 +81,7 @@ static void t_a_night_without_events_says_so(ctest_t *test) {
         kit->night = core_str_from_cstr("2027-01-18");
         CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
         CHECK(test, face_day_kit_says("No event"));
-        CHECK(test, !face_day_kit_says("/night/2027"));
+        CHECK(test, face_day_kit_says("/night/2027") == (index >= DAY_KIT_WIDTHS));
     }
 }
 
@@ -88,6 +112,12 @@ static void t_without_the_right_to_the_team_one_sees_only_the_own_shift(ctest_t 
     }
 }
 
+static void test_check_shift_missing(ctest_t *test, face_day_kit *kit, bool is_tonight) {
+    CHECK(test, face_day_kit_run(kit));
+    CHECK(test, face_day_kit_says("Your own shift could not be read just now."));
+    CHECK(test, is_tonight ? !face_day_kit_says("Lantern Night") : face_day_kit_says("Lantern Night"));
+}
+
 static void t_a_night_that_cannot_be_read_says_so(ctest_t *test) {
     static const char *const states[] = {"venue.calendar", "staff.roster", "venue.people"};
     for (uint32_t index = 0; index < 2 * DAY_KIT_WIDTHS; index++) {
@@ -98,9 +128,7 @@ static void t_a_night_that_cannot_be_read_says_so(ctest_t *test) {
         CHECK(test, face_day_kit_says("could not be read just now."));
         CHECK(test, !face_day_kit_says("No event") && !face_day_kit_says("Lantern Night"));
         kit->stage->without = states[1 + index % 2];
-        CHECK(test, face_day_kit_run(kit));
-        CHECK(test, face_day_kit_says("Your own shift could not be read just now."));
-        CHECK(test, face_day_kit_says("Lantern Night"));
+        test_check_shift_missing(test, kit, index < DAY_KIT_WIDTHS);
     }
 }
 
@@ -123,7 +151,7 @@ static void t_line_up_dress_and_prices_stand_under_the_event(ctest_t *test) {
     face_day_stage_sell_out(STAGE_TODAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("Aster and Birch") + face_day_kit_count("Early entry"), 2);
-    CHECK_EQ_U64(test, face_day_kit_count("\"dress\":\"black\"") + face_day_kit_count("two bars open"), 2);
+    CHECK_EQ_U64(test, face_day_kit_count("Dress: black") + face_day_kit_count("two bars open"), 2);
     CHECK_EQ_U64(test, face_day_kit_count("Sold out"), 1);
     CHECK_EQ_U64(test, face_day_kit_count("15.00") + face_day_kit_count("30.00"), 2);
     CHECK_EQ_U64(test, face_day_kit_count("Not in the calendar yet") + face_day_kit_count("have not arrived"), 0);
@@ -138,6 +166,8 @@ CTEST_SUITE("face_day_night", {"line_up_dress_and_prices_stand_under_the_event",
             {"a_running_party_that_is_removed_is_not_told", t_a_running_party_that_is_removed_is_not_told},
             {"an_event_that_is_over_is_said_and_not_left_out", t_an_event_that_is_over_is_said_and_not_left_out},
             {"a_night_without_events_says_so", t_a_night_without_events_says_so},
+            {"a_night_leads_to_the_nights_with_an_event_beside_it", t_a_night_leads_to_the_nights_with_an_event_beside_it},
+            {"tonight_has_no_way_to_other_nights", t_tonight_has_no_way_to_other_nights},
             {"a_night_shows_all_its_events_and_the_own_shifts", t_a_night_shows_all_its_events_and_the_own_shifts},
             {"without_the_right_to_the_team_one_sees_only_the_own_shift", t_without_the_right_to_the_team_one_sees_only_the_own_shift},
             {"a_night_that_cannot_be_read_says_so", t_a_night_that_cannot_be_read_says_so},

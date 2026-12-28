@@ -4,18 +4,17 @@ c_library(
     name = "approval_words",
     srcs = [
         "src/approval_after.c",
-        "src/approval_look.c",
-        "src/approval_look_lines.c",
         "src/approval_nowhere.c",
         "src/approval_online.c",
         "src/approval_post.c",
+        "src/approval_quiet.c",
         "src/approval_setup.c",
         "src/approval_sheet.c",
         "src/approval_sheet_sum.c",
         "src/approval_where.c",
         "src/approval_words.c",
     ],
-    headers = ["approval_words.h", "src/approval_look.h", "src/approval_sheet_sum.h"],
+    headers = ["approval_words.h", "src/approval_sheet_sum.h"],
     deps = [
         "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
@@ -36,7 +35,6 @@ c_library(
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",
-        "//systems/posting/editorial/text_look:text_look",
         "//systems/posting/editorial/text_signs:text_signs",
         "//systems/posting/shared/posting_content:posting_content",
     ],
@@ -59,12 +57,6 @@ c_test(
 )
 
 c_test(
-    name = "approval_look_test",
-    srcs = ["tests/approval_look_test.c"],
-    deps = [":approval_words", "//systems/posting/shared/posting_approval:posting_approval"],
-)
-
-c_test(
     name = "approval_setup_test",
     srcs = ["tests/approval_setup_test.c"],
     deps = [":approval_words", "//systems/posting/shared/posting_approval:posting_approval"],
@@ -77,6 +69,15 @@ c_test(
         ":approval_words",
         "//systems/posting/shared/posting_phase:posting_phase",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
+    ],
+)
+
+c_test(
+    name = "approval_words_advice_test",
+    srcs = ["tests/approval_words_advice_test.c"],
+    deps = [
+        ":approval_words",
+        "//systems/posting/shared/posting_phase:posting_phase",
     ],
 )
 

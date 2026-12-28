@@ -48,9 +48,16 @@ False means that this body is not sound or too long; `blockpage_close` still wri
 - `missing` is one sentence about what is left out of the block, such as a column this person may not see. It stands with the states, is data, and a quiet
   block that has one is drawn. A denied block does not say it.
 - The title, the foot and the line are data (`/b12/_title`, `_foot`, `_line`, `_open`), so other words leave the page as it is.
-  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. A line stands between two blocks that are
-  both shown. Behind a block that always stands it is a part of the page; while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays
-  when one of them gets something to show.
+  `fresh` puts "New" behind the title. `self_titled` leaves the title to the document. With `counts` (unless denied, folded or `self_titled`),
+  the heading is `Row` (`_b12__head`) of the title `Text` (`_b12__title`, `weight` 1) and a quiet `Text` (`_b12__count`, `juiTone` `quiet`,
+  `juiVerbatim` true) bound to `/b12/_count`, holding the count of `sources[0]` rows and of those `before` them on earlier pages (with `+` when `cut`), or `""` when empty or unread.
+  The count is data only, so changing rows and count refreshes in place with the same stamp.
+- **A card** (`card`): everything of the block is inside one `Card` (title or head, states, document, "Show 3 more", foot): `_b12` is the `Card`, `_b12__in`
+  the `Column` of the block. A quiet one keeps `_b12` as the `Column` over `/b12/_seen` with `_b12__body` as the `Card`, so with nothing to show there
+  is no card and no empty frame. A line (folded, or it failed) is a card too.
+- A line (`Divider`) stands between two blocks that are both shown and both not cards. Behind a block that always stands it is a part of the page;
+  while all blocks before are quiet it is data (`/b13/_rule`), so the stamp stays when one of them gets something to show. Where no line may stand
+  there is neither.
 - Pictures are counted over the whole page: `SCREENFRAME_PICTURES_MAX`.
 
 ## Words that are not sound
@@ -66,7 +73,7 @@ limit. One line at the end says so: "Left out here: 1 entry of the menu, 2 notes
 
 The first 8 bytes of the SHA-256 over all parts, as 16 letters. **The parts depend on the page, its arrangement, the rights and the width, never on
 the number of rows, a state or a note.** So a page with the same stamp is refreshed by its data alone, and nobody loses his place or what he typed.
-The head of a list, `b12__list__head`, is always there, so "Show the next ones" does not change it either. What does: a block that became a line, a
+The head of a list, `b12__list__head`, is always there, so "Show the next ones" / "Show 3 more" does not change it either. What does: a block that became a line, a
 foot that comes or goes, a notice that a block may not be read any more, another menu or way.
 
 | `build->how` | When | What goes out |
@@ -118,12 +125,21 @@ reader hears the day behind each.
 The blocks stand in one column of about 840 right beside the menu; what is left of the width stays free at its right. It changes in steps of 40, so a window that becomes a little
 wider keeps its page. A finished body has the whole width.
 
+**Two columns** (`beside`, `page.pair`): from `BLOCKPAGE_PAIR_FROM` (1,200) on, without a finished body, and with at least one block with `beside` and
+one without, the blocks stand in `_pair`, a `Row` of `_pair__main` (those without `beside`) and `_pair__side` (those with it), each in the order of the
+page and each with `weight` 1. A screen reader and Tab go through the whole left column, then the right one. The two take up to `BLOCKPAGE_ROOM_PAIR`
+(1,040) in place of 840. `pair` is set by the caller before the first block, from all blocks of the page, because a block is written before the ones
+behind it are known: then no block has a line. With `pair` set and one column empty, the blocks stand in one column. The two lists are written by
+`lib/view/blockpage/columns/`.
+
 `blockpage_room` says what a block has beside the menu: 256 less with the menu at the side, at most 840 (one column),
 rounded down to 40, at least 200.
 
+One entry is always lit: the page itself; else the page its way back leads to, such as *Nights* for a single night; else *More* or *All pages*.
 *More* and *All pages* lead to `/menu`. With one entry or none there is no menu. A sign that the renderer's menu does not know is left out.
-With `page.lists_pages` a button for every entry stands above the blocks, at every width: for the page behind *More*, because the bar of a phone shows only the first entries. It is the
-same list as the menu's, so it shows what the caller put into the menu for this person and nothing else. Such a page does not say that there is nothing on it.
+- **Head and menu**: "As of 23:40" uses `"variant": "caption"` and `"juiTone": "quiet"`, keeping `"As of 23:40. Read again"` for screen readers.
+- **More rows** (`lib/view/blockpage/rest/`): When the page can fetch more rows (`next_answered`), `_more` draws a single borderless button with data-bound words: `"Show <N> more"` when `1 <= N <= rows`, `"Show the next <rows> of <N>"` when `N > rows` (where `rows` is the source's configured `rows`, defaulting to `40`), or `"Show the next ones"` when the remaining count is unknown. The words of the button have the tone `accent`, the sentence has none. `note` is empty, so no sentence stands beside it and a screen reader hears only the button words. When it cannot fetch more, it keeps the caption sentence (`"<N> more <one|many>. Ask Claude for the whole list."` or `"There are more <many>. Ask Claude for the whole list."`). With nothing left, `more` is empty.
+- **All pages**: With `page.lists_pages`, only entries not already shown in the bar or side menu are listed above the blocks; on a wide window (`>= BLOCKPAGE_NARROW_BELOW`), the side menu holds all entries so none are repeated, and `"Signed in as"` stays shown. When nothing is left to list and there are no blocks, `page.empty` is shown.
 
 ## What a page can send
 
@@ -148,11 +164,14 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | Test | What it holds |
 |---|---|
 | `blockpage_test` | twelve blocks and thirteen, order, the stamp, a block that fails, names, titles, lines, states, denied blocks, cleaned words |
+| `blockpage_count_test` | heading count row, `1`/`10`/`10+`/empty/unread, denied/self-titled/folded, two renders, refresh in place, room weight |
 | `blockpage_lists_test` | more rows, a later start, pictures, notes |
 | `blockpage_link_test` | links out of the club: the address of the page, a name without one, unsafe addresses, 200 bytes |
 | `blockpage_send_test` | the three ways to send a page, 512 parts and 513, the page below |
 | `blockpage_room_test` | twelve full lists, folding, the first block, the largest frame, computed letters, drawn parts with their rows |
 | `blockpage_pages_test` | the buttons for all pages, and that a page without `lists_pages` is byte for byte as before |
 | `blockpage_menu_test` | bar and side at 320, 359, 360, 390, 599, 600 and 1280, the head, one filled button |
+| `blockpage_card_test` | cards: whole, quiet, a line, denied, no line beside a card, the stamp, a block that folds as a card |
+| `blockpage_pair_test` | two columns at 1,200 and not at 1,199, an empty column, no line in two columns, the stamp |
 | `blockpage_body_test` | a finished body, what it may not name, 380 parts and 1,000 values |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |

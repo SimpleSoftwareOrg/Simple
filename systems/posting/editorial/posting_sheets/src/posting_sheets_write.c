@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
+#include "systems/posting/editorial/yes_rows/yes_rows.h"
 
 typedef struct sheet_state_keys {
     uint8_t state;
@@ -97,18 +98,43 @@ static void put_row(rows *builder, uint16_t shape, const posting_columns_waiting
     else posting_sheets_put_waiting(builder, row);
 }
 
+static void gather_list_row(const posting_page_wait_source *source, uint32_t index, posting_sheets_source *said, posting_columns_waiting *row) {
+    if (source->chosen[index].kind == POSTING_PAGE_ROW_LEFT) {
+        posting_sheets_gather_left(source, source->chosen[index].slot, said, row);
+        return;
+    }
+    posting_sheets_gather(source, index, said, row);
+}
+
+static uint8_t channel_of_row(const posting_page_wait_source *source, uint32_t index, const posting_sheets_viewer *viewer) {
+    const posting_order_key *item = &source->chosen[index];
+    if (item->kind != POSTING_PAGE_ROW_LEFT) return source->channel_of == NULL ? 0u : source->channel_of(source->ctx, item);
+    if (viewer == NULL || viewer->goes.content == NULL || item->slot >= POSTING_CONTENT_POSTS_CAP) return 0u;
+    return viewer->goes.content->posts[item->slot].channel;
+}
+
+static bool posting_sheets_list_many_channels(const posting_page_wait_source *source, const posting_sheets_viewer *viewer) {
+    uint8_t first = 0u;
+    for (uint32_t index = 0u; index < source->chosen_count; index++) {
+        const uint8_t channel = channel_of_row(source, index, viewer);
+        if (first != 0u && channel != 0u && channel != first) return true;
+        if (first == 0u) first = channel;
+    }
+    return false;
+}
+
 static void put_list(rows *builder, const posting_page_wait_source *source, uint16_t shape, const posting_sheets_viewer *viewer) {
     const uint64_t shown = (uint64_t)source->offset + source->chosen_count;
-    uint64_t rest = source->total > shown ? source->total - shown : 0u;
-    if (shape == POSTING_SHEETS_SHAPE_WAITING && source->offset == 0u) rest += posting_sheets_put_left(builder, viewer);
+    const bool many_channels = posting_sheets_list_many_channels(source, viewer);
+    const uint64_t rest = source->total > shown ? source->total - shown : 0u;
     for (uint32_t index = 0u; index < source->chosen_count; index++) {
         posting_sheets_source said = {.viewer = viewer};
         posting_columns_waiting row;
-        posting_sheets_gather(source, index, &said, &row);
-        if (shape == POSTING_SHEETS_SHAPE_WAITING && row.item.state == POSTING_COLUMNS_STATE_STILL_ONLINE) continue;
+        gather_list_row(source, index, &said, &row);
         if (shape == POSTING_SHEETS_SHAPE_NOT_SENT) row.item.state = POSTING_COLUMNS_STATE_NOT_SENT;
         put_row(builder, shape, &row);
         posting_sheets_say_row(builder, shape, &row, &said);
+        posting_sheets_put_channel_line(builder, row.item.channel, many_channels);
     }
     if (rest > 0u) rows_rest(builder, shape, rest);
 }
@@ -275,4 +301,6 @@ void posting_sheets_fill_post(rows *builder, const posting_page_show_source *sou
     put_places(builder, source, plan.places_fit);
     put_notes(builder, work, &plan, &said);
     put_about_text(builder, &work->show, said.content, look_room);
+    yes_rows_put(builder, viewer == NULL ? NULL : viewer->posts, viewer == NULL ? NULL : viewer->goes.content,
+                 source->input->base.has_post_id != 0u ? source->input->base.post_id : NULL);
 }

@@ -85,11 +85,29 @@ nor the POS count); `has` bits other than the four parts are ignored, a forecast
 status other than 3 is not cancelled; a time is clamped before any date is formed; a night or a range of an answer is checked
 before any state is read. No test needs `refold_gives_the_same_state` or `stored_fold_outside_the_array...`: the module has no fold.
 
+## The money of one night for a page
+
+`view_money_night_sheet.h` gives `view_money_sheet_night_table` and `view_money_sheet_night_collect`, a pure function of
+`money.sales_shared`, `money.bank`, a night (2000-01-01 to 2099-12-31) and the time now. It is no tool and no part of the module's replies. One
+row, every column of the money class: `id` (the date), `day_words`, and the lists
+
+| List | Content |
+|---|---|
+| `total` | at most one: the income, VAT included, and a sentence that says whether all receipts are in, the night is over with receipts still open, or only bar and door are known |
+| `parts` | Bar, Door, and Other tills when it is not 0; they add to the total |
+| `paid` | at most one, receipt nights only: cash, card, and other ways when not 0, tips included |
+| `tips` | the tips at the till (receipt nights, 0 is a true 0) and on the card terminal ("so far" until the bank is past the night; 0 is a true 0); never added up |
+| `notes` | not begun, no income known, receipts still open, corrections refused as too late, tips not known |
+| `more` | at most one, only when the caller asks (`lead`): the way to the money page of this night (`open`) and what the way says (`words`), with the date as `id`. Only a night known from receipts has it: for a night entered by hand, a coming night and a night with nothing known both cards of that page would only say that what was sold is not known. The row comes back for every night when the costs are on the page |
+
+It holds nothing about costs or pay. Sums saturate.
+
 ## Files
 
 | File | Content |
 |---|---|
 | `view_money.h` | shapes, keys, limits, the descriptor |
+| `view_money_night_sheet.h`, `src/view_money_sheet*` | the money of one night as a table of rows for a page |
 | `src/view_money_on.c` | the handler and the plan (which text, error or not, broken) |
 | `src/view_money_get.c` | `get_night_income`: the night |
 | `src/view_money_list.c`, `src/view_money_line.c` | `list_income`: totals, trailer, budget, the night lines |
@@ -103,6 +121,7 @@ before any state is read. No test needs `refold_gives_the_same_state` or `stored
 | `tests/view_money_get_test.c`, `_text_test.c` | the reply cases of `moneytool_get_test.c` and `moneytool_text_test.c` |
 | `tests/view_money_list_test.c` | the cases of `moneytool_list_test.c` |
 | `tests/view_money_set_test.c` | the reply cases of `moneytool_set_test.c` |
+| `tests/view_money_sheet_kit.c`, `.h`, `_sheet_test.c`, `_sheet_fuzz.c` | staged states, the cases and the fuzz target of the night's table |
 | `tests/view_money_income_test.c` | the answers of `set_night_income`, the visitors in the two reads |
 | `tests/view_money_reply_test.c`, `_stored_test.c`, `_user_test.c` | one reply per answer, argument and broken texts, every combination, call time, descriptor; stored extremes; user texts byte for byte |
 | `tests/view_money_model*.c`, `.h`, `tests/view_money_fuzz.c` | the model in plain C written from `moneytool` (its own scans of the three tables, its own text code) and the fuzz target |

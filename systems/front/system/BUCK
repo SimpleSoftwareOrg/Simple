@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "system",
-    srcs = ["front_system.c"],
-    headers = ["front_binds_house.h", "front_binds_inbox.h", "front_binds_trade.h", "front_system.h"],
+    srcs = ["front_press.c", "front_system.c"],
+    headers = ["front_binds_house.h", "front_binds_inbox.h", "front_binds_trade.h", "front_press.h", "front_system.h"],
     deps = [
         ":table",
         "//lib/mod/caller:caller",
@@ -25,7 +25,7 @@ c_library(
         "//systems/front/notify/notify_view:notify_view",
         "//systems/front/shared/front_people:front_people",
     ],
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    exported_deps = ["//lib/mod/press:press", "//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
 
@@ -42,6 +42,7 @@ c_library(
         "front_actions_f537.h",
         "front_actions_f538.h",
         "front_actions_house.h",
+        "front_actions_costs.h",
         "front_actions_inbox.h",
         "front_actions_restock.h",
         "front_actions_scheme.h",

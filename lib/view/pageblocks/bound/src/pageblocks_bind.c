@@ -100,14 +100,24 @@ static bool bind_sends_ids(bind_work *work, uint32_t place, uint32_t shape) {
     return rows_table_ids(&sent, shape);
 }
 
+static bool bind_only_leads(const screendoc_part *part) {
+    const json_value_t *action = json_obj_get(part->value, core_str_from_cstr("action"));
+    const json_value_t *event = json_obj_get(action, core_str_from_cstr("event"));
+    core_str_t name = {0};
+    return json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name) && core_str_eq(name, core_str_from_cstr("_go"));
+}
+
 static bool bind_buttons(bind_work *work, uint32_t place) {
     for (uint32_t index = 0; index < work->doc->part_count; index++) {
         const screendoc_part *part = &work->doc->parts[index];
         core_str_t component = {0};
         (void)json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component);
         if (part->source != place || part->scope != SCREENDOC_ROW || !core_str_eq(component, core_str_from_cstr("Button"))) continue;
-        if (!bind_sends_ids(work, place, part->shape)) return false;
-        work->bound->sources[place].pressed = true;
+        if (bind_sends_ids(work, place, part->shape)) {
+            work->bound->sources[place].pressed = true;
+        } else if (!bind_only_leads(part)) {
+            return false;
+        }
     }
     return true;
 }

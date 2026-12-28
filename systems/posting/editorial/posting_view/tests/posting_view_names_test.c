@@ -118,12 +118,13 @@ static void t_cyrillic_title_of_56_bytes_is_whole(ctest_t *test) {
 
 static void t_a_post_without_an_event_never_moves_behind_the_ended_ones(ctest_t *test) {
     const posting_view_facts facts = {.content = posting_view_bench_content()};
+    const post_known_books books = posting_facts_books(&facts);
     posts_entry *entry;
     names_open(test);
     entry = names_post(1u, EDITORIAL_POST_DRAFT, 1800000000);
-    CHECK(test, posting_names_rank(&facts, entry, 1800000001) != 1800000000);
+    CHECK(test, post_known_rank(&books, entry, 1800000001) != 1800000000);
     posting_approval_mark_no_event(entry->event_id);
-    CHECK_EQ_I64(test, posting_names_rank(&facts, entry, 1800000001), 1800000000);
+    CHECK_EQ_I64(test, post_known_rank(&books, entry, 1800000001), 1800000000);
 }
 
 static void t_composed_post_is_written_by_a_person(ctest_t *test) {

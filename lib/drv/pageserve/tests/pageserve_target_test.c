@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -14,7 +15,7 @@ static bool pageserve_target_text(const char *query) {
     core_str_t text = core_str_from_cstr(query);
     webhead_bytes bytes = {.bytes = NULL, .len = text.len};
     memcpy(&bytes.bytes, &text.ptr, sizeof bytes.bytes);
-    return pageserve_target_read(bytes, &target);
+    return pageserve_query_read(bytes, &target);
 }
 
 static const char *pageserve_target_repeat(const char *front, size_t count, const char *back) {
@@ -157,6 +158,53 @@ static void pageserve_the_engines_own_name_is_passed_over(ctest_t *test) {
     CHECK(test, !pageserve_target_text("at=/&wide=412&line=38&a2uiRendererCapabilities=\x7f"));
 }
 
+static const char WAS_ONE[] = "0123456789abcdef0123456789abcdef";
+static const char WAS_OTHER[] = "00000000000000000000000000000000";
+
+static bool pageserve_was_query(const char *value) {
+    static char query[TARGET_ROOM];
+    core_buf_t text;
+    if (!core_buf_init(&text, query, sizeof query)) return false;
+    core_buf_put_str(&text, core_str_from_cstr("at=/&wide=412&line=38&was="));
+    core_buf_put_str(&text, core_str_from_cstr(value));
+    return pageserve_target_text(query);
+}
+
+static const char *pageserve_was_numbers(uint32_t count) {
+    static char was[TARGET_ROOM];
+    core_buf_t text;
+    if (!core_buf_init(&text, was, sizeof was)) return "";
+    for (uint32_t index = 0; index < count; index++) {
+        if (index > 0) core_buf_put_char(&text, '.');
+        for (uint32_t sign = 0; sign < 31; sign++) core_buf_put_char(&text, 'f');
+        core_buf_put_u64(&text, index);
+    }
+    return was;
+}
+
+static void pageserve_was_holds_one_to_eight_numbers(ctest_t *test) {
+    CHECK(test, pageserve_was_query(WAS_ONE));
+    CHECK_EQ_U64(test, target.was_len, 32);
+    CHECK_EQ_MEM(test, target.was, target.was_len, WAS_ONE, 32);
+    CHECK(test, pageserve_was_query(pageserve_was_numbers(8)));
+    CHECK_EQ_U64(test, target.was_len, 263);
+    CHECK(test, !pageserve_was_query(pageserve_was_numbers(9)));
+    CHECK(test, pageserve_target_text("at=/&wide=412&line=38"));
+    CHECK_EQ_U64(test, target.was_len, 0);
+}
+
+static void pageserve_was_takes_nothing_else(ctest_t *test) {
+    static const char *const wrong[] = {
+        "", ".", "0123456789abcdef0123456789abcde", "0123456789abcdef0123456789abcdef0", "0123456789ABCDEF0123456789abcdef",
+        "0123456789abcdeg0123456789abcdef", "0123456789abcdef0123456789abcdef.", ".0123456789abcdef0123456789abcdef",
+        "0123456789abcdef0123456789abcdef..00000000000000000000000000000000",
+        "0123456789abcdef0123456789abcdef.0123456789abcdef0123456789abcdef", "0123456789abcdef0123456789abcdef,1"};
+    char twice[128];
+    for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) CHECK(test, !pageserve_was_query(wrong[index]));
+    (void)snprintf(twice, sizeof twice, "%s&was=%s", WAS_ONE, WAS_OTHER);
+    CHECK(test, !pageserve_was_query(twice));
+}
+
 typedef struct pageserve_emoji_case {
     const char *query;
     bool allowed;
@@ -226,6 +274,8 @@ CTEST_SUITE("pageserve_target", {"a_whole_target_reaches_the_club", pageserve_a_
             {"a_hold_has_five_parts", pageserve_a_hold_has_five_parts},
             {"trouble_names_1_to_8_once_each", pageserve_trouble_names_1_to_8_once_each},
             {"the_engines_own_name_is_passed_over", pageserve_the_engines_own_name_is_passed_over},
+            {"was_holds_one_to_eight_numbers", pageserve_was_holds_one_to_eight_numbers},
+            {"was_takes_nothing_else", pageserve_was_takes_nothing_else},
             {"emoji_is_only_a_single_one", pageserve_emoji_is_only_a_single_one},
             {"emoji_stands_anywhere_and_with_all_names", pageserve_emoji_stands_anywhere_and_with_all_names},
             {"emoji_reaches_the_club_and_is_not_kept", pageserve_emoji_reaches_the_club_and_is_not_kept})

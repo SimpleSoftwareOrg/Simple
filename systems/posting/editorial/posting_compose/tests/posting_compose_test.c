@@ -115,7 +115,8 @@ static void t_posting_compose_answers_with_the_post_and_next_action(ctest_t *tes
     posting_compose_test_shown_id(compose_draft.wanted.post_id, shown);
     (void)snprintf(compose_expected, sizeof compose_expected,
                    "post: %s\nrevision: 1\nnext: show the post, then approve it with the content hash shown\n"
-                   "watched: a change to an event of 2027-01-15 to 2027-01-21 is listed in alerts\n", shown);
+                   "followed: a change to an event of 2027-01-15 to 2027-01-21 holds this post until it is approved again,"
+                   " and is listed in alerts\n", shown);
     CHECK(test, posting_compose_bench_reply(compose_reply_text, &is_error));
     CHECK_EQ_U64(test, is_error, 0);
     CHECK_EQ_STR(test, compose_reply_text, compose_expected);

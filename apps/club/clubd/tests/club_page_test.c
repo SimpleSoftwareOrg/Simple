@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "apps/club/clubd/club_emoji.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
@@ -19,6 +20,10 @@ static core_str_t club_html(void) {
 
 static core_str_t club_js(void) {
     return (core_str_t){.ptr = (const char *)clubd_club_script, .len = clubd_club_script_len};
+}
+
+static core_str_t club_emoji(void) {
+    return (core_str_t){.ptr = (const char *)clubd_club_emoji, .len = clubd_club_emoji_len};
 }
 
 static core_str_t club_css(void) {
@@ -42,19 +47,35 @@ static uint32_t club_count(core_str_t text, const char *words) {
 static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, clubd_club_page_len > 0 && clubd_club_page_len <= 4096);
     CHECK(test, clubd_club_script_len > 0 && clubd_club_script_len <= 24576);
+    CHECK(test, clubd_club_emoji_len > 0 && clubd_club_emoji_len <= 4096);
     CHECK(test, clubd_club_style_len > 0 && clubd_club_style_len <= 8192);
 }
 
 static const char *const club_never[] = {"http:", "https:", "\"//", "url(", "@import", "<style", "style=", "onclick", "onload", "innerHTML",
-                                         "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function", "localStorage",
+                                         "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function",
                                          "sessionStorage", "indexedDB", "document.cookie", "serviceWorker", "caches", "clipboard", "console."};
 
 static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_never / sizeof club_never[0]; index++) {
         CHECK_EQ_U64(test, club_count(club_html(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_js(), club_never[index]), 0);
+        CHECK_EQ_U64(test, club_count(club_emoji(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_css(), club_never[index]), 0);
     }
+    CHECK_EQ_U64(test, club_count(club_html(), "localStorage") + club_count(club_css(), "localStorage"), 0);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "localStorage"), 0);
+}
+
+static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
+                                         "localStorage.removeItem(`was.${number}`);", "if (!key.startsWith(\"was.\")) continue;",
+                                         "const note = { t: Date.now(), m: here.me ?? me ?? \"\", p: here.at, ",
+                                         "n: String((named === true ? here.title : kind) ?? \"\").slice(0, 80) };"};
+
+static void t_the_script_keeps_only_the_notes_of_presses(ctest_t *test) {
+    for (size_t index = 0; index < sizeof club_keeps / sizeof club_keeps[0]; index++) {
+        CHECK_EQ_U64(test, club_count(club_js(), club_keeps[index]), 1);
+    }
+    CHECK_EQ_U64(test, club_count(club_js(), "localStorage.setItem"), 1);
 }
 
 static void t_the_club_page_loads_only_its_own_script_and_style(ctest_t *test) {
@@ -159,8 +180,8 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
     }
 }
 
-static const char *const club_steps[] = {"  settled();\n  const mine = asking = new AbortController();\n",
-                                         "  const answer = await request(address(), mine);\n  if (mine !== asking) return;\n  settled();\n",
+static const char *const club_steps[] = {"  settled();\n  const stop = asking = new AbortController();\n",
+                                         "  const answer = await request(sent, stop);\n  if (stop !== asking) return;\n  settled();\n",
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};
 
 static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t *test) {
@@ -172,7 +193,7 @@ static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t
 static void t_the_renderer_gets_no_address_it_could_send_its_recording_to(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "replay:") + club_count(club_js(), "actions:") + club_count(club_js(), "stream:"), 0);
     CHECK_EQ_U64(test, club_count(club_js(), "startJui("), 1);
-    CHECK_EQ_U64(test, club_count(club_js(), "page: false"), 1);
+    CHECK_EQ_U64(test, club_count(club_js(), "page: true"), 1);
 }
 
 static core_str_t club_body(core_str_t script, const char *head) {
@@ -190,10 +211,11 @@ static void t_the_script_asks_about_emoji(ctest_t *test) {
     CHECK(test, club_next(script, "&emoji=1", 0) < club_next(script, "&trouble=", 0));
     CHECK_EQ_U64(test, club_count(script, "const emoji ="), 0);
     CHECK_EQ_U64(test, club_count(script, "let emoji = null;"), 1);
-    CHECK_EQ_U64(test, club_count(script, "signs.js"), 1);
-    CHECK_EQ_U64(test, club_count(script, "navigator.userAgent"), 0);
-    CHECK_EQ_U64(test, club_count(script, "document.fonts"), 0);
-    CHECK_EQ_U64(test, club_count(script, "queryLocalFonts"), 0);
+    CHECK_EQ_U64(test, club_count(script, "signs.js"), 0);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "signs.js"), 1);
+    CHECK_EQ_U64(test, club_count(script, "navigator.userAgent") + club_count(club_emoji(), "navigator.userAgent"), 0);
+    CHECK_EQ_U64(test, club_count(script, "document.fonts") + club_count(club_emoji(), "document.fonts"), 0);
+    CHECK_EQ_U64(test, club_count(script, "queryLocalFonts") + club_count(club_emoji(), "queryLocalFonts"), 0);
 }
 
 static const char club_colours_text[] =
@@ -229,28 +251,32 @@ static const char club_colours_text[] =
     "}";
 
 static void t_the_emoji_check_judges_three_signs_and_their_width(ctest_t *test) {
-    core_str_t body = club_body(club_js(), "function colours()");
+    core_str_t body = club_body(club_emoji(), "function colours()");
     CHECK_EQ_MEM(test, body.ptr, body.len, club_colours_text, sizeof club_colours_text - 1);
 }
 
 static const char club_probe_text[] =
     "async function probeEmoji() {\n"
-    "  const now = performance.now();\n"
-    "  if (!shown || emoji !== null || emojiTries >= 3"
-    " || (emojiTries > 0 && now - emojiAt < EMOJI_AGAIN_MS)) return;\n"
-    "  emojiTries++;\n"
-    "  emojiAt = now;\n"
+    "  if (!shown || emoji !== null || emojiLost > 2) return;\n"
     "  try {\n"
-    "    const answer = await request(`${uiBase()}js/signs.js`, new AbortController(), true);\n"
-    "    if (emoji !== null || !answer.ok || answer.text.length === 0) return;\n"
-    "    const judge = () => {\n"
-    "      if (emoji === null) emoji = colours();\n"
-    "    };\n"
-    "    if (typeof requestIdleCallback === \"function\") requestIdleCallback(judge);\n"
-    "    else setTimeout(judge, 200);\n"
+    "    const { probe } = await import(\"./emoji.js\");\n"
+    "    const told = await probe(request, uiBase());\n"
+    "    if (emoji === null) emoji = told;\n"
     "  } catch {\n"
-    "    return;\n"
+    "    emojiLost++;\n"
     "  }\n"
+    "}";
+
+static const char club_judge_text[] =
+    "export async function probe(request, base) {\n"
+    "  const now = performance.now();\n"
+    "  if (tries >= 3 || (tries > 0 && now - last < AGAIN_MS)) return null;\n"
+    "  tries++;\n"
+    "  last = now;\n"
+    "  const answer = await request(`${base}js/signs.js`, new AbortController(), true);\n"
+    "  if (!answer.ok || answer.text.length === 0) return null;\n"
+    "  await idle();\n"
+    "  return colours();\n"
     "}";
 
 static const char *const club_signs_checks[] = {
@@ -261,9 +287,11 @@ static const char *const club_signs_checks[] = {
 static void t_the_emoji_claim_waits_for_the_first_picture_and_signs_file(ctest_t *test) {
     core_str_t script = club_js();
     core_str_t probe = club_body(script, "async function probeEmoji()");
+    core_str_t judge = club_body(club_emoji(), "export async function probe(");
     core_str_t request_body = club_body(script, "async function request(");
     CHECK(test, request_body.len > 0);
     CHECK_EQ_MEM(test, probe.ptr, probe.len, club_probe_text, sizeof club_probe_text - 1);
+    CHECK_EQ_MEM(test, judge.ptr, judge.len, club_judge_text, sizeof club_judge_text - 1);
     for (size_t index = 0; index < sizeof club_signs_checks / sizeof club_signs_checks[0]; index++) {
         CHECK_EQ_U64(test, club_count(request_body, club_signs_checks[index]), 1);
     }
@@ -273,11 +301,11 @@ static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
     core_str_t script = club_js();
     core_str_t look = club_body(script, "async function look(next)");
     core_str_t pictured = club_body(script, "function pictured()");
-    size_t taken = club_next(look, "  try {\n    await take(answer.text);\n    probeEmoji();\n", 0);
+    size_t taken = club_next(look, "  try {\n    await take(answer.text, sent, began);\n    probeEmoji();\n", 0);
     CHECK(test, look.len > 0 && pictured.len > 0);
-    CHECK_EQ_U64(test, club_count(script, "const EMOJI_AGAIN_MS = 60000;"), 1);
-    CHECK_EQ_U64(test, club_count(script, "let emojiTries = 0;"), 1);
-    CHECK_EQ_U64(test, club_count(script, "let emojiAt = 0;"), 1);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "const AGAIN_MS = 60000;"), 1);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "let tries = 0;\nlet last = 0;\n"), 1);
+    CHECK_EQ_U64(test, club_count(script, "let emojiLost = 0;"), 1);
     CHECK_EQ_U64(test, club_count(script, "probeEmoji();"), 2);
     CHECK(test, club_next(pictured, "shown = true;", 0) < club_next(pictured, "probeEmoji();", 0));
     CHECK(test, club_next(pictured, "probeEmoji();", 0) < pictured.len);
@@ -286,7 +314,7 @@ static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
 
 static const char *const club_emoji_sets[] = {
     "let emoji = null;",
-    "if (emoji === null) emoji = colours();",
+    "if (emoji === null) emoji = told;",
     "emoji = false;"};
 
 static const char *const club_emoji_other[] = {"emoji ?\?=", "emoji ||=", "emoji &&=", "emoji++"};
@@ -306,9 +334,10 @@ static void t_emoji_is_set_only_in_its_three_places(ctest_t *test) {
 static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     core_str_t look = club_body(club_js(), "async function look(next)");
     size_t claim = club_next(look, "  const claimed = emoji === true;\n", 0);
-    size_t ask = club_next(look, "  const answer = await request(address(), mine);\n", 0);
-    size_t drop = club_next(look, "  if (answer.status === 400 && claimed) {\n    emoji = false;\n    return look(goal);\n  }\n", 0);
-    size_t refuse = club_next(look, "  if (answer.status !== 200) return refused(answer.status);\n", 0);
+    size_t ask = club_next(look, "  const answer = await request(sent, stop);\n", 0);
+    size_t drop = club_next(look, "  if (answer.status === 400 && (claimed || sent.includes(\"&was=\"))) {\n    if (claimed) emoji = false;\n"
+                                  "    older ||= sent.includes(\"&was=\");\n    return look(goal);\n  }\n", 0);
+    size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
@@ -329,10 +358,50 @@ static void t_the_page_stays_when_the_file_for_typing_does_not_come(ctest_t *tes
     CHECK_EQ_U64(test, club_count(failing, "else if (shown && FIELDS.test(message.error)) trouble(\"package\");\n  else cannot();"), 1);
 }
 
-CTEST_SUITE("clubd_club_page", {"the_page_is_dark_on_every_device", t_the_page_is_dark_on_every_device},
+static const char *const club_press_pieces[] = {
+    "const NO_BUTTON = \"This button does not work now. Look at the page.\";",
+    "crypto.getRandomValues(new Uint8Array(16))",
+    "if (notes.cannot) return;",
+    "say(\"refused\", BUSY, \"OK\", calm);",
+    "const { status, text } = await request(\"/press\", new AbortController(), 0, JSON.stringify(here.me ? { ...sent, who: here.me } : sent));",
+    "method: body ? \"POST\" : \"GET\", body, credentials: \"same-origin\", redirect: \"manual\",",
+    "headers: body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
+    "if (!keep(sent.number, note) && sent.tap !== \"knowhow.read\") {",
+    "const end = status === 200 ? data?.outcome : shut && \"not_done\";",
+    "if (end === \"done\") await look(goal);",
+    "else if ([401, 429].includes(status)) refused(status);",
+    "const shut = [403, 404].includes(status);",
+    "else if (!end && words) say(\"refused\", words, \"OK\", calm);",
+    "return release(here, tag, end === \"done\");",
+    "if (asking || notes.cannot || top()?.at !== here.at) return;",
+    "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
+    "if (tag) out.push(`{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`);",
+    "if (out.length) feed(out);",
+    "const { tap, thing, seen } = action.context;",
+    "const raw = action.metadata?.extensions?.org_simplesoftware_jui_press;",
+    "const hit = /^([0-9a-f]{16})-([1-9]\\d{0,9})$/.exec(typeof raw === \"string\" ? raw : \"\");",
+    "const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);",
+    "press({ tap, thing, seen, number: num || hex() }, num && raw, action.context);"};
+
+static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
+    core_str_t script = club_js();
+    core_str_t press = club_body(script, "async function press(sent, tag, { named, kind })");
+    CHECK(test, press.len > 0);
+    for (size_t index = 0; index < sizeof club_press_pieces / sizeof club_press_pieces[0]; index++) {
+        CHECK_EQ_U64(test, club_count(script, club_press_pieces[index]), 1);
+    }
+    CHECK_EQ_U64(test, club_count(press, "Done."), 0);
+    CHECK_EQ_U64(test, club_count(press, "body ? LONG_MS"), 0);
+    CHECK_EQ_U64(test, club_count(club_body(script, "async function request("), "body ? LONG_MS : READ_MS"), 1);
+}
+
+CTEST_SUITE("clubd_club_page",
+            {"the_press_script_sends_and_handles_one_press", t_the_press_script_sends_and_handles_one_press},
+            {"the_page_is_dark_on_every_device", t_the_page_is_dark_on_every_device},
             {"the_page_stays_when_the_file_for_typing_does_not_come", t_the_page_stays_when_the_file_for_typing_does_not_come},
             {"the_files_of_the_club_page_stay_small", t_the_files_of_the_club_page_stay_small},
             {"the_club_page_names_no_other_address_and_keeps_nothing", t_the_club_page_names_no_other_address_and_keeps_nothing},
+            {"the_script_keeps_only_the_notes_of_presses", t_the_script_keeps_only_the_notes_of_presses},
             {"the_club_page_loads_only_its_own_script_and_style", t_the_club_page_loads_only_its_own_script_and_style},
             {"the_version_of_the_renderer_stands_in_one_file", t_the_version_of_the_renderer_stands_in_one_file},
             {"the_signs_of_the_renderer_in_use_are_known", t_the_signs_of_the_renderer_in_use_are_known},

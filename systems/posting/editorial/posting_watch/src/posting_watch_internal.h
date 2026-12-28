@@ -57,10 +57,10 @@ typedef struct posting_watch_walk_row {
     uint8_t alert_kind;
     uint8_t severity;
     uint8_t channel;
+    posting_alert_step step;
     uint8_t has_post;
-    uint8_t step;
     uint8_t force_missed;
-    uint8_t reserved;
+    uint8_t reserved[6];
     uint8_t item_id[EDITORIAL_ID_BYTES];
 } posting_watch_walk_row;
 
@@ -104,7 +104,9 @@ bool posting_watch_leaving_asks_nothing(const posting_view_facts *facts, const p
 void posting_watch_put_leaving_alert(posting_view_buf *buf, const posting_view_facts *facts, const publications_record *rec);
 const uint8_t *posting_watch_event_of(const posting_view_facts *facts, const posting_alert_record *record);
 
-bool posting_watch_held_too_late(const posting_view_facts *facts, const publications_record *rec);
+void posting_watch_shut_row(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, uint8_t channel);
+uint8_t posting_watch_opens_first(const posting_view_facts *facts, const posts_entry *entry, uint8_t channel);
+bool posting_watch_is_held_item(const posting_view_facts *facts, const publications_record *rec);
 uint32_t posting_watch_more_alerts(const posting_watch_ctx *ctx);
 void posting_watch_more_put(posting_view_buf *buf, const posting_watch_ctx *ctx, uint32_t slot);
 uint32_t posting_watch_rank_planned(const posting_watch_ctx *ctx);

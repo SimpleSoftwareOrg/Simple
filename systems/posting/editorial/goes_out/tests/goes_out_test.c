@@ -3,6 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/alert_book/alert_book_write.h"
 #include "systems/posting/editorial/goes_out/goes_out.h"
+#include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_kit.h"
 
 enum { GOES_CHANNEL = 3, GOES_NOW = 1800000000, GOES_START = 1800172800, GOES_DUE = 1800086400, GOES_LIVE_KEY = 2,
@@ -70,6 +71,45 @@ static void t_an_older_message_that_is_online_holds_it(ctest_t *test) {
     CHECK_EQ_U64(test, goes_now(), GOES_OUT_BY_ITSELF);
 }
 
+static void goes_open_a_correction(ctest_t *test) {
+    goes_open(test);
+    goes_content.channels[GOES_CHANNEL - 1u].desc.flags = EDITORIAL_CHAN_CAN_EDIT;
+    goes_content.pubs[0] = (posting_content_pub){.pub_id = {3}, .post_id = {9}, .revision = 7u, .channel = GOES_CHANNEL, .used = 1u,
+                                                 .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_LIVE};
+    posting_content_kit_sent_here(&goes_content);
+    CHECK(test, posting_content_kit_approve(&goes_content, GOES_POST));
+    goes_content.pubs[1] = (posting_content_pub){.pub_id = {4}, .post_id = {9}, .revision = 1u, .channel = GOES_CHANNEL, .used = 1u,
+                                                 .mode = EDITORIAL_MODE_API, .state = EDITORIAL_PUB_DUE_STATE};
+}
+
+typedef struct goes_own {
+    posting_content_pub pub;
+    posting_out_own own;
+    goes_out_why why;
+} goes_own;
+
+static void t_only_a_correction_that_may_still_leave_is_promised(ctest_t *test) {
+    static const goes_own cases[] = {
+        {{.used = 0u}, POSTING_OUT_OWN_NONE, GOES_OUT_BY_ITSELF},
+        {{.used = 1u, .state = EDITORIAL_PUB_DUE_STATE}, POSTING_OUT_OWN_OPEN, GOES_OUT_BY_ITSELF},
+        {{.used = 1u, .state = EDITORIAL_PUB_DUE_STATE, .is_lost = 1u}, POSTING_OUT_OWN_WENT, GOES_OUT_OLD_ONLINE},
+        {{.used = 1u, .state = EDITORIAL_PUB_DUE_STATE, .is_call_out = 1u}, POSTING_OUT_OWN_WENT, GOES_OUT_OLD_ONLINE},
+        {{.used = 1u, .state = EDITORIAL_PUB_DUE_STATE, .change = POSTING_BOOK_CHANGE_UNSENT}, POSTING_OUT_OWN_UNSENT, GOES_OUT_OLD_ONLINE},
+        {{.used = 1u, .state = EDITORIAL_PUB_LIVE_STATE}, POSTING_OUT_OWN_LIVE, GOES_OUT_OLD_ONLINE}};
+    for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
+        const goes_own *item = &cases[index];
+        goes_open_a_correction(test);
+        goes_content.pubs[1].used = item->pub.used;
+        goes_content.pubs[1].state = item->pub.state;
+        goes_content.pubs[1].change = item->pub.change;
+        goes_content.pubs[1].is_lost = item->pub.is_lost;
+        goes_content.pubs[1].is_call_out = item->pub.is_call_out;
+        CHECK_EQ_U64(test, posting_out_text_of(&goes_content, GOES_POST).own, item->own);
+        CHECK_EQ_U64(test, goes_now(), item->why);
+        CHECK_EQ_U64(test, goes_out_promise(&goes_facts, &goes_plan) == GOES_OUT_SAY_NOT, item->why == GOES_OUT_OLD_ONLINE);
+    }
+}
+
 static void t_a_pause_makes_it_later(ctest_t *test) {
     goes_open(test);
     posting_stops_pause(&goes_alerts.stops, GOES_CHANNEL, (int64_t)GOES_NOW * 1000000, GOES_PAUSE_S);
@@ -97,6 +137,8 @@ static void t_a_pause_past_the_last_moment_loses_it(ctest_t *test) {
     CHECK(test, goes_now() != GOES_OUT_PAUSED);
     goes_content.posts[0].event_start_utc -= 1;
     CHECK_EQ_U64(test, goes_now(), GOES_OUT_PAUSED);
+    goes_facts.keys_gone = goes_out_key_bit(GOES_LIVE_KEY);
+    CHECK_EQ_U64(test, goes_now(), GOES_OUT_NO_KEY);
 }
 
 static void t_the_text_is_longer_than_the_channel_takes(ctest_t *test) {
@@ -158,6 +200,7 @@ CTEST_SUITE("goes_out", {"a_planned_post_goes_out", t_a_planned_post_goes_out},
             {"the_channel_holds_it_and_lets_it_go", t_the_channel_holds_it_and_lets_it_go},
             {"a_channel_without_an_address_gets_nothing", t_a_channel_without_an_address_gets_nothing},
             {"an_older_message_that_is_online_holds_it", t_an_older_message_that_is_online_holds_it},
+            {"only_a_correction_that_may_still_leave_is_promised", t_only_a_correction_that_may_still_leave_is_promised},
             {"a_pause_makes_it_later", t_a_pause_makes_it_later},
             {"a_pause_past_the_last_moment_loses_it", t_a_pause_past_the_last_moment_loses_it},
             {"the_text_is_longer_than_the_channel_takes", t_the_text_is_longer_than_the_channel_takes},

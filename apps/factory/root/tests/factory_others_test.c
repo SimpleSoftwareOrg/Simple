@@ -41,7 +41,7 @@ static const factory_programs_spec others_plain = {
     .clone = {.git = "/usr/bin/git", .usage = "/usr/bin/du", .mirror = "/srv/work/mirror", .hooks = "/srv/work/hooks",
               .gate = "/srv/work/gate-mirror", .blobs = "/srv/blobs"},
     .brief = {.github = "/usr/bin/gh", .git = "/usr/bin/git", .install = "/usr/bin/install", .home = "/srv/work/gh",
-              .config = "/srv/gh", .blobs = "/srv/blobs", .repository = "someone/first"},
+              .config = "/srv/gh", .blobs = "/srv/blobs", .repository = "someone/first", .people = "firstman"},
     .issues = {.github = "/usr/bin/gh", .home = "/srv/work/gh", .config = "/srv/gh", .label = "factory",
                .repository = "someone/first"},
     .publish = {.git = "/usr/bin/git", .hub = "/usr/bin/gh", .blobs = "/srv/blobs", .home = "/srv/work/gh", .config = "/srv/gh",
@@ -53,7 +53,7 @@ static const factory_programs_spec others_plain = {
 static void first_rows(void) {
     whole = others_plain;
     whole.container = factory_agent_spec(&agent);
-    whole.second = factory_agent_second(&agent);
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) whole.beside[index] = factory_agent_beside(&agent, index);
     whole.scan = factory_agent_scan(&agent, "/srv/blobs");
     whole.said = factory_agent_said(&agent, "/srv/blobs");
     whole.disk = factory_agent_disk(&agent, "/srv/work", "");
@@ -67,6 +67,7 @@ static projects_row *clock_project(uint32_t number) {
     memcpy(row->repository, "someone/clock", sizeof "someone/clock");
     memcpy(row->branch, "main", sizeof "main");
     memcpy(row->label, "ready", sizeof "ready");
+    memcpy(row->people, "ann", sizeof "ann");
     memcpy(row->gate_repository, "someone/gate", sizeof "someone/gate");
     memcpy(row->gate_branch, "main", sizeof "main");
     memcpy(row->tools, "/srv/clock-tools", sizeof "/srv/clock-tools");
@@ -110,16 +111,18 @@ static bool all_say(const others_word *words, size_t count, bool said) {
 }
 
 static void t_another_project_gets_its_own_image_tools_and_mirrors(ctest_t *test) {
-    static const others_word own[] = {{"docker-p2", box_image}, {"docker-2-p2", box_image}, {"docker-p2", "/srv/clock-tools"},
+    static const others_word own[] = {{"docker-p2", box_image}, {"docker-2-p2", box_image}, {"docker-4-p2", box_image}, {"docker-p2", "/srv/clock-tools"},
                                       {"docker-p2", "/work/repo/gate/toolchains/prefetched"},
                                       {"docker-p2", "/srv/secrets/model.key"}, {"docker-p2", "/srv/work/runs"},
                                       {"git-clone-p2", "/srv/work/mirror-p2"}, {"git-gate-p2", "/srv/work/gate-mirror-p2"},
                                       {"gh-issues-p2", "ready"}, {"gh-issues-p2", "someone/clock"},
-                                      {"gh-issue-p2", "name:\"clock\""}, {"git-remote-ref-p2", "someone/clock"},
+                                      {"gh-issue-p2", "name:\"clock\""}, {"gh-issue-p2", "[\"ann\"]as$people"},
+                                      {"gh-issue", "[\"firstman\"]as$people"}, {"git-remote-ref-p2", "someone/clock"},
                                       {"git-push-p2", "someone/clock"}, {"git-fetch-p2", "someone/clock"},
                                       {"gh-pull-find-p2", "someone/clock"}, {"gh-pull-make-p2", "someone/clock"},
                                       {"gh-pull-p2", "someone/clock"}, {"docker", "/srv/first-tools"}};
-    static const others_word foreign[] = {{"docker-p2", "first"}, {"docker-2-p2", "first"}, {"docker", "clock"}};
+    static const others_word foreign[] = {{"docker-p2", "first"}, {"gh-issue-p2", "firstman"}, {"docker-2-p2", "first"},
+                                         {"docker-3-p2", "first"}, {"docker", "clock"}};
     (void)clock_project(2);
     CHECK(test, built_with(first_image, "/srv/first-tools"));
     CHECK(test, all_say(own, sizeof own / sizeof own[0], true));

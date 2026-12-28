@@ -34,6 +34,7 @@ c_library(
         "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/drafting_book:drafting_book",
         "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/live_words:live_words",
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/need_words:need_words",
@@ -67,6 +68,7 @@ c_test(
     deps = [
         ":posting_answer_lines",
         "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_when:posting_when",

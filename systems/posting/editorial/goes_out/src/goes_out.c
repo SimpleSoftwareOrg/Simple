@@ -55,6 +55,16 @@ uint32_t goes_out_keys_gone(const posting_alerts_state *alerts) {
     return mask;
 }
 
+change_held_why goes_out_key_over_pause(const goes_out_facts *facts, uint8_t channel, change_held_why why) {
+    if (why != CHANGE_HELD_PAUSED || goes_out_key_of(facts, channel) != GOES_OUT_KEY_MISSING) return why;
+    return CHANGE_HELD_NO_KEY;
+}
+
+bool goes_out_only_lacks_key(const goes_out_facts *facts, uint8_t channel) {
+    const change_held_why why = facts->content == NULL ? CHANGE_HELD_OFF : change_held_by_channel(&facts->held, channel);
+    return (why == CHANGE_HELD_NOT || why == CHANGE_HELD_PAUSED) && goes_out_key_of(facts, channel) == GOES_OUT_KEY_MISSING;
+}
+
 goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan) {
     const goes_out_why why = goes_out_as_things_stand(facts, plan);
     const goes_out_key key = goes_out_key_of(facts, plan->channel);
@@ -83,6 +93,15 @@ static bool may_change_it(const goes_out_facts *facts, const goes_out_plan *plan
 bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan) {
     const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
     return text.is_change != 0u && text.own == POSTING_OUT_OWN_OPEN && may_change_it(facts, plan, &text);
+}
+
+bool goes_out_approval_is_stale(const goes_out_facts *facts, const goes_out_plan *plan, bool *is_change) {
+    posting_content_approval found;
+    if (is_change != NULL) *is_change = false;
+    if (facts == NULL || facts->content == NULL || plan == NULL || plan->post_id == NULL) return false;
+    if (!posting_content_approval_of(facts->content, plan->post_id, &found)) return false;
+    if (is_change != NULL) *is_change = found.edits_live != 0u;
+    return found.edit_why != POSTING_APPROVAL_OK;
 }
 
 static goes_out_why why_by_pause(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
@@ -116,6 +135,10 @@ static bool lacks_its_key(const goes_out_facts *facts, const goes_out_plan *plan
     return (facts->keys_gone & goes_out_key_bit(is_test ? POSTING_KEYS_TELEGRAM_BOT_TEST : POSTING_KEYS_TELEGRAM_BOT_LIVE)) != 0u;
 }
 
+static bool lacks_a_bot_key(const goes_out_facts *facts, const goes_out_plan *plan) {
+    return facts->content->channels[plan->channel - 1u].desc.service == GOES_OUT_SERVICE_BOT && lacks_its_key(facts, plan);
+}
+
 static bool is_refused_by_the_rules(const goes_out_facts *facts, const goes_out_plan *plan) {
     const posting_content_post *post = &facts->content->posts[posting_book_find_post(facts->content->posts, plan->post_id)];
     return facts->refuses != NULL && facts->refuses(facts->rules, (core_str_t){post->text, post->text_bytes}, plan->channel);
@@ -127,13 +150,17 @@ static goes_out_why why_by_message(const goes_out_facts *facts, const goes_out_p
     if (is_refused_by_the_rules(facts, plan)) return GOES_OUT_NOT_ALLOWED;
     if (channel->has_desc == 0u) return GOES_OUT_BY_ITSELF;
     if (!goes_out_text_fits(&channel->desc, (core_str_t){post->text, post->text_bytes}, post->image_count > 0u)) return GOES_OUT_TOO_LONG;
-    return channel->desc.service == GOES_OUT_SERVICE_BOT && lacks_its_key(facts, plan) ? GOES_OUT_NO_KEY : GOES_OUT_BY_ITSELF;
+    return lacks_a_bot_key(facts, plan) ? GOES_OUT_NO_KEY : GOES_OUT_BY_ITSELF;
+}
+
+static bool may_still_leave(const posting_out_text *text) {
+    return text->own == POSTING_OUT_OWN_NONE || text->own == POSTING_OUT_OWN_OPEN;
 }
 
 static goes_out_why why_by_change(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t edit_why, goes_out_why held) {
     const goes_out_why why = why_by_message(facts, plan);
     const posting_out_text text = posting_out_text_of(facts->content, plan->post_id);
-    if (!may_change_it(facts, plan, &text)) return GOES_OUT_OLD_ONLINE;
+    if (!may_still_leave(&text) || !may_change_it(facts, plan, &text)) return GOES_OUT_OLD_ONLINE;
     if (why != GOES_OUT_BY_ITSELF) return why;
     if (edit_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
     return held == GOES_OUT_PAUSED ? GOES_OUT_LATER : held;
@@ -143,7 +170,7 @@ static goes_out_why why_by_send(const goes_out_facts *facts, const goes_out_plan
     goes_out_why why = why_by_plan(facts, plan);
     if (posting_content_goes_nowhere(facts->content, plan->post_id)) return GOES_OUT_NO_PLACE;
     if (why != GOES_OUT_BY_ITSELF) return why;
-    if (held == GOES_OUT_PAUSED) return held;
+    if (held == GOES_OUT_PAUSED) return lacks_a_bot_key(facts, plan) ? GOES_OUT_NO_KEY : held;
     if (send_why != POSTING_APPROVAL_OK) return GOES_OUT_NO_YES;
     why = why_by_message(facts, plan);
     return why != GOES_OUT_BY_ITSELF ? why : held;
@@ -153,13 +180,18 @@ static bool is_held_by_channel(goes_out_why why) {
     return why != GOES_OUT_BY_ITSELF && why != GOES_OUT_PAUSED && why != GOES_OUT_LATER;
 }
 
-static goes_out_why why_by_service(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
-    const goes_out_why held = why_by_channel(facts, plan, post);
+static goes_out_why why_by_yes(const goes_out_facts *facts, const goes_out_plan *plan, goes_out_why held) {
     posting_content_approval found;
-    if (is_held_by_channel(held)) return held;
     if (!posting_content_approval_of(facts->content, plan->post_id, &found)) return GOES_OUT_NO_YES;
     if (found.edits_live != 0u) return why_by_change(facts, plan, found.edit_why, held);
     return why_by_send(facts, plan, found.send_why, held);
+}
+
+static goes_out_why why_by_service(const goes_out_facts *facts, const goes_out_plan *plan, const posting_content_post *post) {
+    const goes_out_why held = why_by_channel(facts, plan, post);
+    const goes_out_why open = why_by_yes(facts, plan, GOES_OUT_BY_ITSELF);
+    if (open == GOES_OUT_QUIET_DAY || open == GOES_OUT_TOO_LONG) return open;
+    return is_held_by_channel(held) ? held : why_by_yes(facts, plan, held);
 }
 
 static goes_out_why why_by_person(const goes_out_facts *facts, const goes_out_plan *plan, uint8_t mode) {
@@ -176,7 +208,21 @@ goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_ou
     if (channel != NULL && (channel->mode == EDITORIAL_MODE_MANUAL || channel->mode == EDITORIAL_MODE_DESK)) {
         return why_by_person(facts, plan, channel->mode);
     }
+    if (posting_out_is_handed(facts->content, plan->post_id)) return GOES_OUT_HANDED_OVER;
     return why_by_service(facts, plan, &facts->content->posts[slot]);
+}
+
+goes_out_why goes_out_when_open(const goes_out_facts *facts, const goes_out_plan *plan) {
+    goes_out_facts open = *facts;
+    open.keys_gone = 0u;
+    if (posting_book_find_post(facts->content->posts, plan->post_id) >= POSTING_CONTENT_POSTS_CAP) return GOES_OUT_BY_ITSELF;
+    if (plan->channel == 0u || plan->channel > EDITORIAL_CHANNELS_MAX) return GOES_OUT_BY_ITSELF;
+    if (posting_out_is_handed(facts->content, plan->post_id)) return GOES_OUT_HANDED_OVER;
+    return why_by_yes(&open, plan, GOES_OUT_BY_ITSELF);
+}
+
+bool goes_out_is_handed_over(const goes_out_facts *facts, const goes_out_plan *plan) {
+    return goes_out_as_things_stand(facts, plan) == GOES_OUT_HANDED_OVER;
 }
 
 const char *goes_out_words(goes_out_why why) {
@@ -194,6 +240,7 @@ const char *goes_out_words(goes_out_why why) {
                                                      "somebody has to post it by hand",
                                                      "somebody has to post it at the desk",
                                                      "the channel asked for a pause",
-                                                     "the club's rules do not allow its text now"};
+                                                     "the club's rules do not allow its text now",
+                                                     "the channel was set to be worked by hand before it left"};
     return (size_t)why < GOES_OUT_WHYS ? WORDS[why] : "";
 }

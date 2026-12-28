@@ -221,9 +221,8 @@ static void lost_words_check_rule_term(ctest_t *test) {
     CHECK(test, strstr(todo, "or withdraw it") != NULL);
 }
 
-static void lost_words_check_rule_online_and_price(ctest_t *test) {
+static void lost_words_check_rule_online(ctest_t *test) {
     static const char term_text[] = "Come for free drinks tonight";
-    static const char price_text[] = "Entry 20 EUR tonight";
     const char *todo = NULL;
     posting_view_buf buf = {.data = lost_room, .cap = sizeof lost_room - 1u};
     lost_words_rule rule = {.text = term_text, .text_len = sizeof term_text - 1u, .match_offset = 9u,
@@ -232,11 +231,16 @@ static void lost_words_check_rule_online_and_price(ctest_t *test) {
     memset(lost_room, 0, sizeof lost_room);
     CHECK(test, lost_words_rule_why(&buf, &rule) && strstr(lost_room, "change the event name") == NULL);
     CHECK(test, lost_words_rule_todo_of(&rule, &todo) && strstr(todo, "change the event name in the calendar") != NULL);
-    CHECK(test, strstr(todo, "or reject it") != NULL && strstr(todo, "withdraw") == NULL);
-    buf = (posting_view_buf){.data = lost_room, .cap = sizeof lost_room - 1u};
+    CHECK(test, strstr(todo, "or leave it as it is") != NULL && strstr(todo, "reject") == NULL);
+    CHECK(test, strstr(todo, "withdraw") == NULL);
+}
+
+static void lost_words_check_rule_price(ctest_t *test) {
+    static const char price_text[] = "Entry 20 EUR tonight";
+    posting_view_buf buf = {.data = lost_room, .cap = sizeof lost_room - 1u};
+    lost_words_rule rule = {.text = price_text, .text_len = sizeof price_text - 1u, .match_offset = 6u,
+                            .match_len = 6u, .reason = POSTING_REASON_FORBIDDEN_PRICE};
     memset(lost_room, 0, sizeof lost_room);
-    rule = (lost_words_rule){.text = price_text, .text_len = sizeof price_text - 1u, .match_offset = 6u,
-                             .match_len = 6u, .reason = POSTING_REASON_FORBIDDEN_PRICE};
     CHECK(test, lost_words_rule_parts(&buf, &rule));
     CHECK(test, strstr(lost_room, "reason=the text contains \"20 EUR\", and this channel takes no prices since then") != NULL);
     CHECK(test, strstr(lost_room, "do=change the text with edit") != NULL);
@@ -244,7 +248,42 @@ static void lost_words_check_rule_online_and_price(ctest_t *test) {
 
 static void t_lost_words_rule_term_and_price_sentences(ctest_t *test) {
     lost_words_check_rule_term(test);
-    lost_words_check_rule_online_and_price(test);
+    lost_words_check_rule_online(test);
+    lost_words_check_rule_price(test);
+}
+
+static void t_lost_words_quiet_text_keeps_the_other_words(ctest_t *test) {
+    lost_words_step step;
+    lost_open(LOST_CONTENT);
+    step = lost_words_next(&lost_content, lost_post, EDITORIAL_POST_STALE_STATE);
+    step = lost_words_quiet_text(true, step);
+    CHECK_EQ_STR(test, step.todo, "look at it with show, then call edit, approve it; every day left before the event is a quiet day; or withdraw it");
+    CHECK(test, strstr(step.todo, "schedule") == NULL && step.sends == 0u);
+    lost_open(LOST_CONTENT);
+    step = lost_words_next(&lost_content, lost_post, EDITORIAL_POST_APPROVED_STATE);
+    step = lost_words_quiet_text(true, step);
+    CHECK_EQ_STR(test, step.todo, "every day left before the event is a quiet day; or withdraw it");
+    CHECK(test, strstr(step.todo, "schedule") == NULL && step.sends == 0u);
+}
+
+static void t_lost_words_quiet_text_keeps_the_reason_of_a_long_text(ctest_t *test) {
+    const lost_words_step step = {
+        .action = "edit", .todo = "call edit, then approve and schedule it (shorten the text first)",
+        .names_a_day = 1u, .sends = POSTING_SENDS, .quiet_kind = LOST_WORDS_QUIET_TOO_LONG_STALE};
+    const lost_words_step quiet = lost_words_quiet_text(true, step);
+    CHECK_EQ_STR(test, quiet.todo, "call edit, then approve (shorten the text first); every day left before the event is a quiet day");
+    CHECK_EQ_U64(test, quiet.sends, 0u);
+    CHECK(test, strstr(quiet.todo, "schedule") == NULL);
+}
+
+static void t_lost_words_quiet_text_keeps_the_reason_of_a_banned_word(ctest_t *test) {
+    static const char text[] = "Come for free drinks tonight";
+    const lost_words_rule rule = {.text = text, .text_len = sizeof text - 1u, .match_offset = 9u,
+                                  .match_len = 11u, .reason = POSTING_REASON_RESTRICTED_TERM, .all_quiet = 1u};
+    const char *todo = NULL;
+    CHECK(test, lost_words_rule_todo_of(&rule, &todo));
+    CHECK(test, strstr(todo, "every day left before the event is a quiet day") != NULL);
+    CHECK(test, strstr(todo, "schedule") == NULL);
 }
 
 CTEST_SUITE("lost_words",
@@ -260,4 +299,7 @@ CTEST_SUITE("lost_words",
             {"fall_back_to_the_reason_of_the_post", t_lost_words_fall_back_to_the_reason_of_the_post},
             {"send_no_approved_post_of_a_moved_event", t_lost_words_send_no_approved_post_of_a_moved_event},
             {"name_the_next_step", t_lost_words_name_the_next_step},
-            {"ask_for_an_approval_when_a_setting_changed", t_lost_words_ask_for_an_approval_when_a_setting_changed})
+            {"ask_for_an_approval_when_a_setting_changed", t_lost_words_ask_for_an_approval_when_a_setting_changed},
+            {"quiet_text_keeps_the_other_words", t_lost_words_quiet_text_keeps_the_other_words},
+            {"quiet_text_keeps_the_reason_of_a_long_text", t_lost_words_quiet_text_keeps_the_reason_of_a_long_text},
+            {"quiet_text_keeps_the_reason_of_a_banned_word", t_lost_words_quiet_text_keeps_the_reason_of_a_banned_word})

@@ -9,7 +9,7 @@
 #include "systems/factory_work/run/run_screen/run_screen.h"
 #include "systems/factory_work/run/viewlog/viewlog.h"
 
-enum { RUN_SCREEN_COMPS = 151, RUN_SCREEN_PROPS = 292, RUN_SCREEN_DATA = 33, RUN_SCREEN_TEXT = 40960 };
+enum { RUN_SCREEN_COMPS = 152, RUN_SCREEN_PROPS = 294, RUN_SCREEN_DATA = 33, RUN_SCREEN_TEXT = 40960 };
 
 enum { RUN_SCREEN_SAID_NONE = VIEWLOG_SAID_NONE, RUN_SCREEN_SAID_UNIT = VIEWLOG_SAID_UNIT, RUN_SCREEN_SAID_ROOM = VIEWLOG_SAID_ROOM };
 
@@ -17,6 +17,7 @@ typedef viewlog_said run_screen_said;
 typedef viewlog_cursor run_screen_cursor;
 typedef viewlog_out run_screen_out;
 
+void run_screen_say_first(core_buf_t *into, core_str_t stored);
 a2ui_view_rc_t run_screen_render(const uiscreens_draw *draw);
 
 run_screen_said run_screen_append(const run_view *view, run_screen_cursor *cursor, run_screen_out *out);

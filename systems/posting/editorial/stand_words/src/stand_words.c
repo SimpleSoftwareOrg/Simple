@@ -38,7 +38,12 @@ static const char WEEK_AFTER_PLACE[] = "read the post: if its text is now wrong,
                                        " its week";
 static const char WEEK_BY_HAND[] = "read the post: if its text is now wrong, correct it there by hand; this row ends with its week";
 
-static const stand_words_step WEEK_ROWS[] = {{.row = POST_STEP_ROW_PLACE_MOVED_STAYS, .action = "show", .todo = WEEK_AFTER_PLACE},
+static const char WEEK_AFTER_ANSWER[] = "first settle the last change of this post, as the row with resolve says; then this row says what to do";
+
+static const stand_words_step WEEK_ROWS[] = {{.row = POST_STEP_ROW_ANSWER_LOST, .action = "show", .todo = WEEK_AFTER_ANSWER},
+                                             {.row = POST_STEP_ROW_PLACE_MOVED_STAYS, .action = "show", .todo = WEEK_AFTER_PLACE, .sends = POSTING_SENDS},
+                                             {.row = POST_STEP_ROW_NEW_VERSION, .when = {[POST_STEP_NUMBER] = POST_STEP_NUMBER_TYPED}, .action = "show",
+                                              .todo = WEEK_BY_HAND},
                                              {.row = POST_STEP_ROW_STAYS, .action = "show", .todo = WEEK_BY_HAND}};
 
 static const stand_words_step ROWS[] = {
@@ -47,14 +52,15 @@ static const stand_words_step ROWS[] = {
     {.row = POST_STEP_ROW_CHANGE_REFUSED,
      .when = {[POST_STEP_DELETES] = POST_STEP_YES, [POST_STEP_EVENT] = POST_STEP_EVENT_AHEAD | POST_STEP_EVENT_HIDDEN},
      .action = "resolve",
-     .todo = CORRECT_OR_WITHDRAW},
+     .todo = CORRECT_OR_WITHDRAW, .sends = POSTING_SENDS},
     {.row = POST_STEP_ROW_CHANGE_REFUSED,
      .when = {[POST_STEP_EVENT] = POST_STEP_EVENT_AHEAD | POST_STEP_EVENT_HIDDEN},
      .action = "resolve",
-     .todo = CORRECT_OR_DELETE},
+     .todo = CORRECT_OR_DELETE, .sends = POSTING_SENDS},
     {.row = POST_STEP_ROW_CHANGE_REFUSED, .when = {[POST_STEP_DELETES] = POST_STEP_YES}, .action = "resolve", .todo = CORRECT_OR_END},
     {.row = POST_STEP_ROW_CHANGE_REFUSED, .action = "resolve", .todo = CORRECT_OR_END_THERE},
-    {.row = POST_STEP_ROW_PLACE_MOVED, .when = {[POST_STEP_TEXT] = POST_STEP_TEXT_DRAFT}, .action = "reject", .todo = APPROVE_AFTER_PLACE},
+    {.row = POST_STEP_ROW_PLACE_MOVED, .when = {[POST_STEP_TEXT] = POST_STEP_TEXT_DRAFT}, .action = "reject", .todo = APPROVE_AFTER_PLACE,
+     .sends = POSTING_SENDS},
     {.row = POST_STEP_ROW_PLACE_MOVED,
      .when = {[POST_STEP_TEXT] = POST_STEP_TEXT_APPROVED, [POST_STEP_EVENT] = POST_STEP_EVENT_HIDDEN | POST_STEP_EVENT_COMPLETED},
      .action = "reject",
@@ -62,11 +68,11 @@ static const stand_words_step ROWS[] = {
     {.row = POST_STEP_ROW_PLACE_MOVED_STAYS,
      .when = {[POST_STEP_EVENT] = POST_STEP_EVENT_AHEAD | POST_STEP_EVENT_BEGUN | POST_STEP_EVENT_COMPLETED},
      .action = "show",
-     .todo = EDIT_AFTER_PLACE},
+     .todo = EDIT_AFTER_PLACE, .sends = POSTING_SENDS},
     {.row = POST_STEP_ROW_EVENT_HIDDEN,
      .when = {[POST_STEP_MESSAGE] = POST_STEP_MESSAGE_ONLINE},
      .action = "show",
-     .todo = "publish it there first; then edit and approve"},
+     .todo = "publish it there first; then edit and approve", .sends = POSTING_SENDS},
     {.row = POST_STEP_ROW_CANNOT_CHANGE,
      .when = {[POST_STEP_TEXT] = POST_STEP_TEXT_DRAFT, [POST_STEP_EVENT] = POST_STEP_EVENT_BEGUN | POST_STEP_EVENT_COMPLETED},
      .action = "reject",
@@ -78,19 +84,20 @@ static const stand_words_step ROWS[] = {
     {.row = POST_STEP_ROW_CANNOT_CHANGE,
      .when = {[POST_STEP_TEXT] = POST_STEP_TEXT_DRAFT, [POST_STEP_DELETES] = POST_STEP_YES},
      .action = "reject",
-     .todo = DROP_OR_WITHDRAW},
-    {.row = POST_STEP_ROW_CANNOT_CHANGE, .when = {[POST_STEP_TEXT] = POST_STEP_TEXT_DRAFT}, .action = "reject", .todo = DROP_OR_DELETE},
+     .todo = DROP_OR_WITHDRAW, .sends = POSTING_SENDS},
+    {.row = POST_STEP_ROW_CANNOT_CHANGE, .when = {[POST_STEP_TEXT] = POST_STEP_TEXT_DRAFT}, .action = "reject", .todo = DROP_OR_DELETE, .sends = POSTING_SENDS},
     {.row = POST_STEP_ROW_APPROVE_CHANGE,
      .when = {[POST_STEP_CHANGES] = POST_STEP_YES, [POST_STEP_DELETES] = POST_STEP_YES},
      .action = "approve",
-     .todo = REPLACE_OR_WITHDRAW},
-    {.row = POST_STEP_ROW_APPROVE_CHANGE, .when = {[POST_STEP_CHANGES] = POST_STEP_YES}, .action = "approve", .todo = REPLACE_OR_DELETE},
+     .todo = REPLACE_OR_WITHDRAW, .sends = POSTING_SENDS},
+    {.row = POST_STEP_ROW_APPROVE_CHANGE, .when = {[POST_STEP_CHANGES] = POST_STEP_YES}, .action = "approve", .todo = REPLACE_OR_DELETE,
+     .sends = POSTING_SENDS},
     {.row = POST_STEP_ROW_APPROVE_CHANGE, .when = {[POST_STEP_NUMBER] = POST_STEP_NUMBER_TYPED}, .action = "approve", .todo = APPROVE_TYPED},
     {.row = POST_STEP_ROW_STAYS,
      .when = {[POST_STEP_EVENT] = POST_STEP_EVENT_AHEAD, [POST_STEP_DELETES] = POST_STEP_YES},
      .action = "show",
-     .todo = STAYS_OR_WITHDRAW},
-    {.row = POST_STEP_ROW_STAYS, .when = {[POST_STEP_EVENT] = POST_STEP_EVENT_AHEAD}, .action = "show", .todo = STAYS_OR_DELETE},
+     .todo = STAYS_OR_WITHDRAW, .sends = POSTING_SENDS},
+    {.row = POST_STEP_ROW_STAYS, .when = {[POST_STEP_EVENT] = POST_STEP_EVENT_AHEAD}, .action = "show", .todo = STAYS_OR_DELETE, .sends = POSTING_SENDS},
     {.row = POST_STEP_ROW_STAYS,
      .when = {[POST_STEP_EVENT] = POST_STEP_EVENT_BEGUN | POST_STEP_EVENT_COMPLETED},
      .action = "show",
@@ -117,9 +124,10 @@ const stand_words_step *stand_words_of_week(const post_step_facts *facts) {
     post_step_facts outdated = *facts;
     const post_step_row *row;
     outdated.value[POST_STEP_TEXT] = POST_STEP_TEXT_OUTDATED;
+    if (facts->value[POST_STEP_RECORD] == POST_STEP_RECORD_WAITS) outdated.value[POST_STEP_RECORD] = POST_STEP_RECORD_NONE;
     row = post_step_of(&outdated);
     for (size_t index = 0; row != NULL && index < sizeof WEEK_ROWS / sizeof WEEK_ROWS[0]; index++) {
-        if (WEEK_ROWS[index].row == row->number) return &WEEK_ROWS[index];
+        if (WEEK_ROWS[index].row == row->number && post_step_fits(WEEK_ROWS[index].when, outdated.value)) return &WEEK_ROWS[index];
     }
     return NULL;
 }

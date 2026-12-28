@@ -1,0 +1,21 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "press",
+    srcs = ["clubd_press.c"],
+    headers = ["clubd_press.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/clubd/press_ask:press_ask",
+        "//lib/base/core:core",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/system:system",
+    ],
+    exported_deps = [
+        "//lib/base/ports:ports",
+        "//lib/drv/pageserve:pageserve",
+        "//lib/mod/press:press",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)

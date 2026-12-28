@@ -12,7 +12,9 @@
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "lib/drv/secrets/secrets.h"
+#include "lib/mod/project/catalog/project_book.h"
 #include "lib/sim/simfs/simfs.h"
+#include "systems/factory_work/projects/catalog/projects_kinds.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
@@ -82,7 +84,7 @@ static uint8_t verdict_of(const char *file, uint32_t held) {
 
 static void t_the_number_of_runs_is_posted_when_it_differs(ctest_t *test) {
     CHECK_EQ_U64(test, verdict_of("FACTORY_RUNS_AT_ONCE=2\n", 0u), ROOT_SETTING_POST);
-    CHECK_EQ_U64(test, payload[0], RUN_RUNS_MAX);
+    CHECK_EQ_U64(test, payload[0], 2u);
     CHECK_EQ_U64(test, verdict_of("FACTORY_RUNS_AT_ONCE=2\n", 2u), ROOT_SETTING_SAME);
     CHECK_EQ_U64(test, verdict_of("FACTORY_RUNS_AT_ONCE=1\n", 2u), ROOT_SETTING_POST);
     CHECK_EQ_U64(test, payload[0], RUN_RUNS_DEFAULT);
@@ -95,7 +97,7 @@ static void t_one_run_is_the_default_and_posts_nothing(ctest_t *test) {
 }
 
 static void t_another_value_is_refused_by_name(ctest_t *test) {
-    static const char *const files[] = {"FACTORY_RUNS_AT_ONCE=0\n", "FACTORY_RUNS_AT_ONCE=3\n",
+    static const char *const files[] = {"FACTORY_RUNS_AT_ONCE=0\n", "FACTORY_RUNS_AT_ONCE=5\n",
                                         "FACTORY_RUNS_AT_ONCE=22\n", "FACTORY_RUNS_AT_ONCE=two\n"};
     for (uint32_t index = 0; index < sizeof files / sizeof files[0]; index++) {
         CHECK_EQ_U64(test, verdict_of(files[index], 0u), ROOT_SETTING_REFUSED);
@@ -105,16 +107,27 @@ static void t_another_value_is_refused_by_name(ctest_t *test) {
 
 static void t_agy_works_on_two_runs_as_opencode_does(ctest_t *test) {
     CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=2\n", 0u), ROOT_SETTING_POST);
-    CHECK_EQ_U64(test, payload[0], RUN_RUNS_MAX);
+    CHECK_EQ_U64(test, payload[0], 2u);
     CHECK_EQ_U64(test, verdict_of("FACTORY_ENGINE=agy\nFACTORY_RUNS_AT_ONCE=2\n", 2u), ROOT_SETTING_SAME);
 }
 
 static void t_the_row_posts_run_limit_to_the_factory(ctest_t *test) {
-    CHECK_EQ_U64(test, FACTORY_SETTINGS, 2u);
+    CHECK_EQ_U64(test, FACTORY_SETTINGS, 7u);
     CHECK_EQ_STR(test, factory_settings[0].selector, "run.ledger");
     CHECK_EQ_U64(test, factory_settings[0].system, FACTORY_TASK);
     CHECK_EQ_U64(test, factory_settings[0].kind, RUN_LIMIT);
     CHECK_EQ_U64(test, factory_settings[0].state_bytes, sizeof book);
+}
+
+static void t_the_other_rows_are_the_watch_and_the_projects(ctest_t *test) {
+    CHECK_EQ_STR(test, factory_settings[1].selector, "run.disk");
+    CHECK_EQ_U64(test, factory_settings[1].kind, RUN_DISK_WATCH);
+    for (uint32_t row = 2; row < FACTORY_SETTINGS; row++) {
+        CHECK_EQ_STR(test, factory_settings[row].selector, "projects.book");
+        CHECK_EQ_U64(test, factory_settings[row].system, FACTORY_TASK);
+        CHECK_EQ_U64(test, factory_settings[row].kind, PROJECTS_SET);
+        CHECK_EQ_U64(test, factory_settings[row].state_bytes, sizeof(project_book));
+    }
 }
 
 static uint8_t watch_verdict(uint8_t value, uint8_t held, bool with_state) {
@@ -210,6 +223,7 @@ CTEST_SUITE("factory_settings",
             {"another_value_is_refused_by_name", t_another_value_is_refused_by_name},
             {"agy_works_on_two_runs_as_opencode_does", t_agy_works_on_two_runs_as_opencode_does},
             {"the_row_posts_run_limit_to_the_factory", t_the_row_posts_run_limit_to_the_factory},
+            {"the_other_rows_are_the_watch_and_the_projects", t_the_other_rows_are_the_watch_and_the_projects},
             {"the_row_posts_run_disk_watch_to_the_factory", t_the_row_posts_run_disk_watch_to_the_factory},
             {"the_disk_watch_matches_only_when_equal", t_the_disk_watch_matches_only_when_equal},
             {"the_disk_watch_check_with_no_state_passes_for_zero",

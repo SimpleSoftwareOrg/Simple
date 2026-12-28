@@ -4,9 +4,6 @@
 #include "systems/factory_work/run/run_parts/run_parts.h"
 #include "systems/factory_work/run/run_parts/src/run_parts_again.h"
 
-static const run_screen_prop root_props[] = {
-    {"child", "\"run_page\""},
-};
 static const run_screen_prop run_title_props[] = {
     {"@catalogId", "\"io.github.simplesoftwareorg.jui.table.v1\""},
     {"title", "\"Run an agent on an issue\""},
@@ -300,6 +297,7 @@ static const run_screen_prop patch_facts_props[] = {
 static const run_screen_prop patch_note_props[] = {
     {"text", "{\"@path\":\"/patch/note\"}"},
 };
+static const run_screen_prop patch_guard_props[] = {{"text", "{\"@path\":\"/patch/guard\"}"}, {"juiVerbatim", "true"}};
 static const run_screen_prop patch_words_props[] = {
     {"text", "{\"@path\":\"/patch/words\"}"},
 };
@@ -386,7 +384,7 @@ static const run_screen_prop run_log_props[] = {
 };
 
 static const run_screen_part run_screen_parts[] = {
-    {"root", "Card", root_props, sizeof root_props / sizeof root_props[0], RUN_SCREEN_FIXED},
+    {"root", "Card", NULL, 0, RUN_SCREEN_LIVE_ROOT},
     {"run_page", "Column", NULL, 0, RUN_SCREEN_LIVE_PAGE},
     {"run_title", "Descriptions", run_title_props, sizeof run_title_props / sizeof run_title_props[0], RUN_SCREEN_FIXED},
     {"run_form", "Row", run_form_props, sizeof run_form_props / sizeof run_form_props[0], RUN_SCREEN_FIXED},
@@ -467,6 +465,7 @@ static const run_screen_part run_screen_parts[] = {
     {"patch_name", "Text", patch_name_props, sizeof patch_name_props / sizeof patch_name_props[0], RUN_SCREEN_FIXED},
     {"patch_facts", "Text", patch_facts_props, sizeof patch_facts_props / sizeof patch_facts_props[0], RUN_SCREEN_FIXED},
     {"patch_note", "Text", patch_note_props, sizeof patch_note_props / sizeof patch_note_props[0], RUN_SCREEN_FIXED},
+    {"patch_guard", "Text", patch_guard_props, sizeof patch_guard_props / sizeof patch_guard_props[0], RUN_SCREEN_FIXED},
     {"patch_words", "Text", patch_words_props, sizeof patch_words_props / sizeof patch_words_props[0], RUN_SCREEN_FIXED},
     {"patch_buttons", "Row", NULL, 0, RUN_SCREEN_LIVE_PARTS},
     {"patch_publish", "Button", patch_publish_props, sizeof patch_publish_props / sizeof patch_publish_props[0], RUN_SCREEN_LIVE_PUBLISH},

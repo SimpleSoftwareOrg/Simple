@@ -1,0 +1,26 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "desk",
+    srcs = [
+        "src/loopwork_cause.c",
+        "src/loopwork_factory.c",
+        "src/loopwork_github.c",
+        "src/loopwork_say.c",
+    ],
+    headers = ["loopdesk.h"],
+    deps = [
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//apps/factory/loop/book:book",
+        "//apps/factory/loop/box:box",
+        "//apps/factory/loop/change:change",
+        "//apps/factory/loop/clean:clean",
+        "//apps/factory/loop/issue:issue",
+        "//apps/factory/loop/read:read",
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)

@@ -4,9 +4,9 @@
 
 #include "apps/factory/app/factory_app.h"
 #include "apps/factory/app/factory_programs.h"
+#include "apps/factory/keyfiles/factory_login.h"
 #include "apps/factory/root/factory_agent.h"
 #include "apps/factory/root/factory_dirs.h"
-#include "apps/factory/root/factory_login.h"
 #include "apps/factory/root/factory_others.h"
 #include "apps/factory/root/factory_projects.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
@@ -256,7 +256,7 @@ static bool factory_procs_login(const root_crew *crew) {
 static void factory_procs_code_rows(factory_programs_spec *spec) {
     char(*places)[ROOT_PATH_BYTES] = factory_procs.places;
     spec->container = factory_agent_spec(&factory_procs.agent);
-    spec->second = factory_agent_second(&factory_procs.agent);
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) spec->beside[index] = factory_agent_beside(&factory_procs.agent, index);
     spec->clone = (clone_rows_spec){.git = FACTORY_GIT, .usage = FACTORY_USAGE, .mirror = places[FACTORY_PLACE_MIRROR],
                                     .hooks = places[FACTORY_PLACE_HOOKS], .gate = places[FACTORY_PLACE_GATE],
                                     .blobs = places[FACTORY_PLACE_BLOBS]};
@@ -272,8 +272,9 @@ static void factory_procs_hub_rows(factory_programs_spec *spec) {
     const char *blobs = places[FACTORY_PLACE_BLOBS];
     const char *config = factory_procs_hub_config();
     const char *repository = factory_projects_first(&factory_procs.projects)->repository;
+    const char *people = factory_projects_first(&factory_procs.projects)->people;
     spec->brief = (brief_rows_spec){.github = FACTORY_GH, .git = FACTORY_GIT, .install = FACTORY_INSTALL, .home = home,
-                                    .config = config, .blobs = blobs, .repository = repository};
+                                    .config = config, .blobs = blobs, .repository = repository, .people = people};
     spec->issues = (list_rows_spec){.github = FACTORY_GH, .home = home, .config = config, .label = factory_procs.label,
                                     .repository = repository};
     spec->pull = (pull_rows_spec){.program = FACTORY_GH, .home = home, .config = config, .repository = repository};

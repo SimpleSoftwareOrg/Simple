@@ -14,13 +14,13 @@ static const uint64_t full_text_hash = 630708814012868935u;
 
 static const char golden_columns[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000001\",\"title\":\"Spring social\",\"day_words\":\"Tomorrow, 2"
-    "2:00\",\"start\":\"22:00\",\"end_words\":\"Sold out\",\"day_short\":\"Sat 5\",\"id\":\"e1000000-0000-0000-0000-"
+    "2:00\",\"start\":\"22:00\",\"end_words\":\"Sold out\",\"day_short\":\"Sat 5\",\"title_short\":\"Spring social\",\"id\":\"e1000000-0000-0000-0000-"
     "000000000001\",\"night\":20792,\"end\":240,\"kind\":\"Social\",\"series\":\"\",\"state\":\"sold_out\","
-    "\"state_words\":\"Sold out\",\"to\":\"night:2026-12-05\",\"begins\":[{\"text\":\"This week\"}]},"
+    "\"state_words\":\"Sold out\",\"to\":\"night:2026-12-05\",\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]},"
     "{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Odd \\\"night\\\"\",\"day_words\":\"Sun 6 De"
-    "c, 23:00\",\"start\":\"23:00\",\"end_words\":\"23:00\",\"day_short\":\"Sun 6\",\"id\":\"e1000000-0000-0000-0000-"
+    "c, 23:00\",\"start\":\"23:00\",\"end_words\":\"23:00\",\"day_short\":\"Sun 6\",\"title_short\":\"Odd \\\"night\\\"\",\"id\":\"e1000000-0000-0000-0000-"
     "000000000002\",\"night\":20793,\"end\":300,\"kind\":\"Party\",\"series\":\"\",\"state\":\"open\","
-    "\"state_words\":\"\",\"to\":\"night:2026-12-06\",\"begins\":[]}]";
+    "\"state_words\":\"\",\"to\":\"night:2026-12-06\",\"begins_this\":[],\"begins_next\":[],\"begins_later\":[]}]";
 
 static const char golden_upcoming[] =
     "{\"now_utc\":\"2026-12-04T10:00:00Z\",\"count\":2,\"events\":[{\"name\":\"Spring social\",\"start_utc\":\"2026"
@@ -167,7 +167,7 @@ static void t_this_day_and_the_later_ones_come_apart(ctest_t *test) {
     CHECK(test, upcoming_days(CALENDAR_VIEW_EVERY_DAY, 1) && upcoming_left_out() == 1);
     CHECK(test, upcoming_days(CALENDAR_VIEW_FROM_THIS_DAY, 1) && upcoming_left_out() == 1);
     CHECK(test, strstr(upcoming_written(), "Spring social") != NULL);
-    CHECK(test, !upcoming_days(4, 1));
+    CHECK(test, !upcoming_days(5, 1));
 }
 
 typedef struct upcoming_case {
@@ -238,6 +238,8 @@ static void t_a_night_of_an_earlier_day_says_since_when_it_runs(ctest_t *test) {
     CHECK(test, upcoming_says_start("2026-12-31 21:59:59", "\"22:00\"") && upcoming_says_start("2027-01-01 00:00:00", "\"22:00\""));
     CHECK(test, upcoming_says_start("2027-01-01 06:59:59", "\"22:00\""));
     CHECK(test, upcoming_says_start("2027-01-01 07:00:00", "\"since 22:00\""));
+    CHECK(test, strstr(upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 08:59:59"), "The one") != NULL);
+    CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_FROM_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
     CHECK(test, upcoming_says_start("2027-01-01 08:59:59", "\"since 22:00\""));
     CHECK_EQ_STR(test, upcoming_block(CALENDAR_VIEW_THIS_DAY, "2027-01-01 09:00:00"), NOT_THERE);
 }

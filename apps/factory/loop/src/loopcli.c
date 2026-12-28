@@ -2,10 +2,11 @@
 
 #include <string.h>
 
+#include "apps/factory/loop/read/looprules.h"
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/src/loopcli_verdict.h"
 
-enum { LOOPCLI_MODE = 0644, LOOPCLI_SECOND = 1000, LOOPCLI_NOTHING = 0 };
+enum { LOOPCLI_MODE = 0644, LOOPCLI_SECOND = 1000, LOOPCLI_NOTHING = 0, LOOPCLI_STOP_WORDS = 150 };
 
 typedef loopcli_end (*loopcli_action)(const loopcli *cli, const char *what, const loopcli_words *more);
 
@@ -19,6 +20,7 @@ static const char loopcli_text[] =
     "factory-loop HOME once            one round\n"
     "factory-loop HOME status          what it does now, each ticket and its state\n"
     "factory-loop HOME stop [WORDS]    nothing new is started, published or queued; `stop --runs` ends its runs at work too\n"
+    "factory-loop HOME stop --starts [WORDS]   nothing new is asked of the factory; pull requests that are open go on\n"
     "factory-loop HOME go              takes the stop away, also one the loop gave itself\n"
     "factory-loop HOME verdict RUN DIGEST yes|no --reader|--person NAME [--closes] [NOTEFILE]\n"
     "factory-loop HOME retry ISSUE     a ticket that was set aside is new again\n"
@@ -34,19 +36,40 @@ static loopcli_end loopcli_trouble(const loopcli *cli, const char *words) {
     return LOOPCLI_WRONG;
 }
 
+static bool loopcli_says(const loopcli_words *more, const char *option) {
+    return more->count > 0 && strcmp(more->word[0], option) == 0;
+}
+
+static core_str_t loopcli_join(const loopcli_words *more, uint32_t first, core_buf_t *into) {
+    for (uint32_t index = first; index < more->count; index++) {
+        if (index > first) core_buf_put_char(into, ' ');
+        looptext_put(into, more->word[index]);
+    }
+    return looptext_cut(core_str_trim(core_buf_str(into)), LOOPCLI_STOP_WORDS);
+}
+
+static core_str_t loopcli_stop_text(const loopcli *cli, const loopcli_words *more) {
+    const bool starts = loopcli_says(more, "--starts");
+    core_buf_t into;
+    core_str_t words;
+    if (loopcli_says(more, "--runs")) return core_str_from_cstr(looprules_ends_runs);
+    (void)core_buf_init(&into, cli->work->why, sizeof cli->work->why);
+    words = loopcli_join(more, starts ? 1 : 0, &into);
+    (void)core_buf_init(&into, cli->work->hold, sizeof cli->work->hold);
+    if (starts) {
+        looptext_put(&into, looprules_only_starts);
+    } else if (words.len == 0 || looptext_begins(words, looprules_only_starts) || looptext_is(words, looprules_ends_runs)) {
+        looptext_put(&into, "stop");
+    }
+    if (core_buf_len(&into) > 0 && words.len > 0) looptext_put(&into, starts ? " " : ": ");
+    core_buf_put_str(&into, words);
+    return core_buf_str(&into);
+}
+
 static loopcli_end loopcli_stop(const loopcli *cli, const char *what, const loopcli_words *more) {
     const ports_kfs_t *home = &cli->world->home;
-    core_buf_t into;
-    core_str_t text;
+    const core_str_t text = loopcli_stop_text(cli, more);
     (void)what;
-    (void)core_buf_init(&into, cli->work->why, sizeof cli->work->why);
-    for (uint32_t index = 0; index < more->count; index++) {
-        if (index > 0) core_buf_put_char(&into, ' ');
-        looptext_put(&into, more->word[index]);
-    }
-    text = core_buf_str(&into);
-    if (more->count > 0 && strcmp(more->word[0], "--runs") == 0) text = core_str_from_cstr("runs");
-    if (text.len == 0) text = core_str_from_cstr("stop");
     if (home->ops->replace(home->ctx, core_str_from_cstr("STOP"), text.ptr, text.len, LOOPCLI_MODE) == PORTS_KFS_OK) return LOOPCLI_DONE;
     return loopcli_trouble(cli, "the stop cannot be written");
 }
@@ -107,7 +130,7 @@ static loopcli_end loopcli_tell_no(const loopcli *cli, const char *number) {
     for (uint32_t index = 0; index < cli->work->book.tickets; index++) {
         const loopbook_ticket *ticket = &cli->work->book.ticket[index];
         if (ticket->run != (int64_t)run) continue;
-        if (ticket->state == LOOPBOOK_READING || ticket->state == LOOPBOOK_YES) return LOOPCLI_DONE;
+        if (ticket->state == LOOPBOOK_READING || ticket->state == LOOPBOOK_YES || loopbook_is_open(ticket)) return LOOPCLI_DONE;
         if (loopcli_has_begun(ticket->state)) words = "too late, publishing has begun";
     }
     (void)loopcli_trouble(cli, words);

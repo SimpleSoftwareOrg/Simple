@@ -20,4 +20,8 @@ entry returns `STANDS_NOW_NO_ROOM` without clearing it.
 `GOES_OUT_NO_YES` produces nothing because `show` already names the lost approval on its `cannot go out:` or `online:` line.
 `GOES_OUT_QUIET_DAY` produces a sentence because `show` has no quiet-day line of its own.
 
+A post whose own message is already in the sending queue gets no sentence, except when a person has to act:
+its channel was set to be worked by hand while it waited (`goes_out_is_handed_over`).
+An open manual pack of an older text says so and names `manual_posted` or what `alerts` says; the fact comes from
+`posting_out_has_open_pack`, one scan bounded by `POSTING_CONTENT_PUBS_CAP` (4096) with constant work per slot.
 Search bounds: `stands_now_own_pub_exists` performs one linear scan bounded by `POSTING_BOOK_PUBS` (4096) with constant work per slot.

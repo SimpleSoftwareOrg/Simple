@@ -98,6 +98,8 @@ program starts: the plan gives `part` instead of `bound`, and `document(context,
 
 A column of the kind link holds `<thing>:<id>` and names in the table the one thing it leads to. A button takes it: `_go` with `to`.
 
+- A button in rows that only leads (`_go`) sends nothing, so a table whose rows cannot all send their `id` takes it too. Any
+  other button there needs the `id` of its row and of each row around it.
 - `leads(context, ask, page)` says whether this person may open that page. It is asked **once for each page a block links to**, never for a row, in the
   look's own steps; when the page begins anew it is asked again. Without `leads` nothing is a link.
 - Open: the cell becomes the address of the page row with that `thing`, whose pattern has exactly one value.
@@ -161,7 +163,7 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 
 `PAGEBLOCKS_TEXT_BYTES` (16,384 encoded JSON bytes per source) and `PAGEBLOCKS_KEPT_BYTES / open` (8,192 at 12 sources) bound the JSON-encoded kept rows; a row that does not fit is reported by `cut` or a failed block. `PAGEBLOCKS_MASKED_BYTES` (4,096) similarly fails a spaced/masked cell longer than 4,096 bytes.
 
-Not served yet: `hide`.
+Not served yet: `hide`. `pageblocks_block.counts` passes through to `blockpage_block.counts`, so the block's heading shows the count from its own first source read without a second read.
 
 Twelve blocks of long lists need less than 400,000 bytes of the arena.
 

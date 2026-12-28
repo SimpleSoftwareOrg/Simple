@@ -52,8 +52,21 @@ static void put_queued(posting_view_buf *buf, const stopped_words_case *item) {
     posting_view_buf_cstr(buf, "; to stop it, withdraw it");
 }
 
+static void put_key_step(posting_view_buf *buf, const stopped_words_case *item) {
+    if (posting_view_buf_put_read_step(buf)) return;
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "show");
+    posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
+    posting_view_buf_u64(buf, item->channel);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "put the key for this channel in place on the server: then ");
+    posting_view_buf_cstr(buf, item->is_for_a_person ? "`alerts` says what a person has to do" : "it goes out by itself");
+    if (!item->is_for_a_person) put_unless_late(buf, item);
+}
+
 static void put_channel_step(posting_view_buf *buf, const stopped_words_case *item) {
     const bool is_disabled = item->why == CHANGE_HELD_DISABLED;
+    if (posting_view_buf_put_read_step(buf)) return;
     posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
     posting_view_buf_cstr(buf, is_disabled ? "channel_set" : "switch_set");
     posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
@@ -65,9 +78,59 @@ static void put_channel_step(posting_view_buf *buf, const stopped_words_case *it
     if (!item->is_for_a_person) put_unless_late(buf, item);
 }
 
+static void put_by_hand(posting_view_buf *buf, const stopped_words_case *item) {
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "show");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
+    posting_view_buf_hex(buf, item->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "this approved correction has to be made by hand in the channel: make it there; `alerts` names the step that ends it "
+                               "when the channel runs again");
+}
+
+static void put_quiet(posting_view_buf *buf, const stopped_words_case *item) {
+    put_withdraw(buf, item);
+    posting_view_buf_cstr(buf, "today became a quiet day, so it does not go out unless that is taken back: withdraw it");
+    posting_view_buf_cstr(buf, item->is_always_quiet ? "; every day left before the event is a quiet day"
+                                                     : "; to post it on another day, then call edit, approve and schedule");
+}
+
+static void put_handed_over(posting_view_buf *buf) {
+    posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=", "none");
+    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=",
+                               "leave the channel as it is: it was set to be worked by hand before this text left, so this text"
+                               " does not go out any more; alerts says soon what to do");
+}
+
+static void put_goes_no_more(posting_view_buf *buf, const stopped_words_case *item) {
+    if (item->goes_no_more == STOPPED_WORDS_HANDED_OVER) {
+        put_handed_over(buf);
+        return;
+    }
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, "show");
+    posting_view_buf_part(buf, POSTING_PART_OTHER, " post_id=");
+    posting_view_buf_hex(buf, item->post_id, EDITORIAL_ID_BYTES);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, "leave the channel as it is: this text does not go out any more; `show` says why and what to do");
+}
+
 void stopped_words_put_step(posting_view_buf *buf, const stopped_words_case *item) {
+    if (item->is_change && item->is_for_a_person) {
+        put_by_hand(buf, item);
+        return;
+    }
     if (put_too_late(buf, item)) return;
+    if (item->is_quiet) {
+        put_quiet(buf, item);
+        return;
+    }
+    if (item->goes_no_more != 0u) {
+        put_goes_no_more(buf, item);
+        return;
+    }
     if (item->why == CHANGE_HELD_QUEUED) put_queued(buf, item);
     else if (item->why == CHANGE_HELD_PAUSED) put_after_pause(buf, item);
+    else if (item->why == CHANGE_HELD_NO_KEY) put_key_step(buf, item);
     else put_channel_step(buf, item);
 }

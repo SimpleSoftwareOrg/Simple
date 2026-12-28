@@ -27,7 +27,8 @@ change_held_why change_held_of(const change_held_facts *facts, const uint8_t pub
 
 const char *change_held_words(change_held_why why) {
     static const char *const WORDS[] = {"", "the channel is switched off", "the channel is stopped", "the channel asked for a pause",
-                                        "the channel is disabled", "the bot takes no call for this channel now"};
+                                        "the channel is disabled", "the bot takes no call for this channel now",
+                                        "the key of the channel's bot is missing"};
     const size_t index = (size_t)why;
     return index < sizeof WORDS / sizeof WORDS[0] ? WORDS[index] : "";
 }

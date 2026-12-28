@@ -8,6 +8,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/view/blockpage/words/blockpage_sound.h"
 #include "lib/view/blockpage/words/blockpage_words.h"
 #include "lib/view/screendoc/screendoc.h"
 #include "lib/view/screenframe/screenframe.h"
@@ -26,9 +27,9 @@ enum {
     BLOCKPAGE_ROOM_LEAST = 200,
     BLOCKPAGE_ROOM_STEP = 40,
     BLOCKPAGE_ROOM_MOST = 840,
-    BLOCKPAGE_KEY = 8,
+    BLOCKPAGE_PAIR_FROM = 1200,
+    BLOCKPAGE_ROOM_PAIR = 1040,
     BLOCKPAGE_TITLE_BYTES = 160,
-    BLOCKPAGE_ADDRESS_BYTES = 200,
     BLOCKPAGE_WORDS_BYTES = 512,
     BLOCKPAGE_ACTION_BYTES = 64,
     BLOCKPAGE_NAME_BYTES = 32,
@@ -63,7 +64,10 @@ typedef struct blockpage_block {
     bool fresh;
     bool self_titled;
     uint8_t quiet;
-    uint8_t reserved[4];
+    bool counts;
+    bool card;
+    bool beside;
+    uint8_t reserved[1];
 } blockpage_block;
 
 typedef struct blockpage_entry {
@@ -111,6 +115,7 @@ typedef struct blockpage_page {
     core_str_t closed;
     core_str_t empty;
     core_str_t stamp;
+    core_str_t under;
     blockpage_way back;
     blockpage_way earlier;
     blockpage_way later;
@@ -128,7 +133,8 @@ typedef struct blockpage_page {
     uint32_t link_count;
     bool next_answered;
     bool lists_pages;
-    uint8_t reserved[6];
+    bool pair;
+    uint8_t reserved[5];
 } blockpage_page;
 
 typedef struct blockpage_body {
@@ -165,7 +171,9 @@ typedef struct blockpage_piece {
     bool filled;
     bool line;
     bool absent;
-    uint8_t reserved[7];
+    bool card;
+    bool beside;
+    uint8_t reserved[5];
     char key[BLOCKPAGE_KEY];
     char title[BLOCKPAGE_TITLE_BYTES];
 } blockpage_piece;

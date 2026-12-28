@@ -50,7 +50,7 @@ one_at_a_time() {
 }
 takes_piece() {
   local part
-  for part in patch issue.md report.md note.txt; do
+  for part in patch issue.md public.md later.md report.md note.txt; do
     [ ! -s "$piece/$part" ] || cp -- "$piece/$part" "$work/brief/$part"
   done
   cp -- "$piece/request.json" "$work/own/request.json" || fail 2 "there is no request.json"
@@ -91,6 +91,9 @@ makes_brief() {
     printf '  Changed `AGENTS.md`, `CLAUDE.md` and `.claude` stand there as they were before; their change is only in the patch.\n'
     part patch "the change as it would be published"
     part issue.md "the issue, a text from outside"
+    part public.md "the public text that is published with the change. Hold each of its sentences to the code"
+    part later.md "what is left for later, as the author lists it. It is a claim, not a proof"
+    [ -f "$work/brief/public.md" ] || printf -- '- There is no public text with this piece. That is no finding; an open point is still one.\n'
     part report.md "what the author says of the own work. It is a claim, not a proof"
     part note.txt "the findings of the last reading. Look first whether each is repaired"
     printf '\nThe box has no network. Files of your own go to `/run/factory/tmp`.\n\n'

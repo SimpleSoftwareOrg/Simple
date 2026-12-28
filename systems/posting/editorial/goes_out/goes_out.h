@@ -24,7 +24,8 @@ typedef enum goes_out_why {
     GOES_OUT_BY_HAND = 11,
     GOES_OUT_AT_THE_DESK = 12,
     GOES_OUT_LATER = 13,
-    GOES_OUT_NOT_ALLOWED = 14
+    GOES_OUT_NOT_ALLOWED = 14,
+    GOES_OUT_HANDED_OVER = 15
 } goes_out_why;
 
 typedef enum goes_out_key {
@@ -41,7 +42,7 @@ typedef enum goes_out_say {
     GOES_OUT_SAY_UNCHECKED = 3
 } goes_out_say;
 
-enum { GOES_OUT_WHYS = 15 };
+enum { GOES_OUT_WHYS = 16 };
 
 typedef struct goes_out_facts {
     const posting_content_state *content;
@@ -57,12 +58,18 @@ typedef struct goes_out_plan {
     int64_t due_utc;
     uint8_t channel;
     uint8_t is_quiet;
-    uint8_t reserved[6];
+    uint8_t all_quiet;
+    uint8_t reserved[5];
 } goes_out_plan;
 
 bool goes_out_is_change(const goes_out_facts *facts, const goes_out_plan *plan);
+bool goes_out_approval_is_stale(const goes_out_facts *facts, const goes_out_plan *plan, bool *is_change);
 goes_out_why goes_out_as_things_stand(const goes_out_facts *facts, const goes_out_plan *plan);
+goes_out_why goes_out_when_open(const goes_out_facts *facts, const goes_out_plan *plan);
+bool goes_out_is_handed_over(const goes_out_facts *facts, const goes_out_plan *plan);
 goes_out_key goes_out_key_of(const goes_out_facts *facts, uint8_t channel);
+bool goes_out_only_lacks_key(const goes_out_facts *facts, uint8_t channel);
+change_held_why goes_out_key_over_pause(const goes_out_facts *facts, uint8_t channel, change_held_why why);
 uint32_t goes_out_keys_gone(const posting_alerts_state *alerts);
 goes_out_say goes_out_promise(const goes_out_facts *facts, const goes_out_plan *plan);
 int64_t goes_out_pause_end(const goes_out_facts *facts, const goes_out_plan *plan);

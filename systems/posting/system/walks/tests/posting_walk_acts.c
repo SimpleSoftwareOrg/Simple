@@ -23,7 +23,7 @@ void walk_name_post(char post_hex[WALK_HEX]) {
 bool walk_is_of_another_post(const char *row) {
     char post_hex[WALK_HEX];
     if (!walk_has_no_event() && walk_now()->kind != WALK_BY_HAND) return false;
-    if (strstr(row, "kind=draft_wait") == NULL && strncmp(row, "post ", 5) != 0) return false;
+    if (strstr(row, "draft") == NULL && strncmp(row, "post ", 5) != 0) return false;
     walk_name_post(post_hex);
     return strstr(row, post_hex) == NULL;
 }
@@ -372,7 +372,7 @@ static const walk_letter WALK_LETTERS[] = {
     {'I', walk_worked_by_hand}, {'K', walk_open_the_pack}, {'L', walk_schedule_anew}, {'A', walk_back_at_the_api}, {'u', walk_answers_falsely},
     {'V', walk_place_changes}, {'d', walk_place_goes_away}, {'G', walk_place_on_a_wrong_route}, {'U', walk_place_is_set},
     {'q', walk_ban_draft_word}, {'J', walk_edit_price}, {'F', walk_forbid_prices},
-    {'s', walk_switch_publishing}, {'<', walk_shorter_text_limit}, {'~', walk_quiet_day_added},
+    {'s', walk_switch_publishing}, {'<', walk_shorter_text_limit}, {'~', walk_quiet_day_added}, {'+', walk_schedule_another_day},
     {'^', walk_service_pause}, {'-', walk_unban_draft_word}};
 
 static bool walk_do(ctest_t *test, const walk_letter *step) {
@@ -388,6 +388,7 @@ static bool walk_do(ctest_t *test, const walk_letter *step) {
 }
 
 bool walk_act(ctest_t *test, char letter) {
+    if (strchr("567890", letter) != NULL) return walk_held_act(test, letter);
     if (walk_has_no_event() && strchr("mRHEPkz", letter) != NULL) return false;
     for (size_t index = 0; index < sizeof WALK_LETTERS / sizeof WALK_LETTERS[0]; index++) {
         if (WALK_LETTERS[index].letter == letter) return walk_do(test, &WALK_LETTERS[index]);
@@ -465,6 +466,7 @@ static void walk_open(ctest_t *test, uint8_t channel, uint8_t kind, bool has_twi
     if (kind == WALK_BY_HAND) approval_kit_schedule(test, walk_now()->channel, POSTING_BENCH_START_UTC + 50);
     if (walk_is_in_a_week()) walk_open_the_week(test);
     if (has_twin) walk_open_the_twin(test);
+    if (walk_has_no_event()) walk_held_open(test);
     if (walk_has_no_event()) walk_draft_without_event(test, channel, APPROVAL_KIT_EVENT, "Come and dance");
     if (kind == 0 || kind == WALK_FOR_LATER || kind == WALK_IN_A_WEEK) walk_simple_drafts(test);
     if (kind != WALK_BY_HAND) walk_plan(test);

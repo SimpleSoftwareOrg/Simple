@@ -142,10 +142,12 @@ typedef struct knowhow_keep_read {
     uint32_t person;
     uint32_t article;
     uint32_t line;
+    uint32_t begun;
     uint32_t before;
     uint8_t rows;
     bool to_read;
-    uint8_t reserved[6];
+    bool looks;
+    bool may_press;
 } knowhow_keep_read;
 
 _Static_assert(sizeof(knowhow_keep_version) == KNOWHOW_KEEP_VERSION_BYTES, "a kept version is 80 bytes");
@@ -188,6 +190,7 @@ bool knowhow_keep_list_collect(const knowhow_keep_read *read, unsigned char *pla
 bool knowhow_keep_list_before(const knowhow_keep_read *read, core_str_t after, uint32_t *before);
 bool knowhow_keep_article_collect(const knowhow_keep_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
 bool knowhow_keep_sees(const knowhow_keep_read *read);
-bool knowhow_keep_from_text(core_str_t text, uint32_t *article, uint32_t *line);
+core_str_t knowhow_keep_title(const knowhow_keep_read *read);
+bool knowhow_keep_from_text(core_str_t text, knowhow_keep_read *read);
 
 #endif

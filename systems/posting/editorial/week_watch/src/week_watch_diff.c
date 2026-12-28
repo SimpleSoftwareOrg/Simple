@@ -26,7 +26,7 @@ static week_watch_kind week_watch_compare(const week_watch_event *before, const 
 }
 
 static bool week_watch_over(const week_watch_event *before, const week_watch_event *after, int64_t now_utc) {
-    return before->start_utc <= now_utc && (after == NULL || after->start_utc <= now_utc);
+    return before->end_utc < now_utc && (after == NULL || after->end_utc < now_utc);
 }
 
 static void week_watch_old_events(const week_watch_state *state, const week_watch_mark *mark, int64_t now_utc,

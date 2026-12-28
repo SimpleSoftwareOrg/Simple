@@ -65,8 +65,10 @@ static void send_table_refusal(const posting_view_ctx *ctx) {
         posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);
         return;
     }
-    if (stale != NULL) posting_view_buf_cstr(&buf, stale);
-    else answer_words_reason(&buf, ctx->answer->reason);
+    if (!posting_view_put_withdrawn_refusal(ctx, &buf)) {
+        if (stale != NULL) posting_view_buf_cstr(&buf, stale);
+        else answer_words_reason(&buf, ctx->answer->reason);
+    }
     posting_view_buf_raw(&buf, "\n", 1u);
     posting_view_append_rights(ctx, &buf, posting_view_rights_refused_schedule(ctx));
     posting_reply_pages_send_text(ctx->reply_io, (core_str_t){buf.data, buf.used}, 1u);
@@ -109,8 +111,7 @@ void posting_view_send_reply(const posting_reply_io *reply_io, const rows_reply 
     ev_commit(reply_io->out);
 }
 
-void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
-                                      const editorial_posting_answered *event, ev_out *out) {
+void posting_view_on_posting_answered(const ev_view *view, const ev_head *head, const editorial_posting_answered *event, ev_out *out) {
     posting_reply_io reply_io;
     posting_view_ctx ctx = {.answer = event, .out = out, .now_us = head != NULL ? head->time_us : INT64_MIN};
     if (view == NULL || event == NULL || out == NULL || posting_reply_pages_is_watch_answer(event)) return;
@@ -131,8 +132,7 @@ void posting_view_on_posting_answered(const ev_view *view, const ev_head *head,
     send_refusal(&ctx);
 }
 
-void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head,
-                                    const io_blob_stored *event, ev_out *out) {
+void posting_view_on_io_blob_stored(const ev_view *view, const ev_head *head, const io_blob_stored *event, ev_out *out) {
     (void)view;
     (void)head;
     (void)event;

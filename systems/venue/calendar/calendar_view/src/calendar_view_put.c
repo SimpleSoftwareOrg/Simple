@@ -5,6 +5,8 @@
 #include "lib/fmt/jutf8/jutf8.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
+enum { SHORT_LETTERS = 40, SHORT_LEAST_BYTES = 20 };
+
 core_str_t calendar_view_padded(const char *bytes, size_t capacity) {
     size_t length = 0;
     while (length < capacity && bytes[length] != '\0') length++;
@@ -89,13 +91,27 @@ calendar_view_title calendar_view_name(const venue_calendar_entry *entry) {
     core_str_t raw = calendar_view_padded(entry->name, sizeof entry->name);
     if (raw.len == 0u) return calendar_view_copy_title(empty, sizeof empty - 1u, false);
     size_t prefix = calendar_view_utf8_prefix(raw);
-    if (raw.len < VENUE_CALENDAR_TEXT) {
-        if (prefix < raw.len) return calendar_view_copy_title(broken, sizeof broken - 1u, false);
-        return calendar_view_copy_title(raw.ptr, raw.len, false);
-    }
     const unsigned char *bytes = (const unsigned char *)raw.ptr;
-    if (prefix < raw.len && !calendar_view_cut_tail(bytes + prefix, raw.len - prefix)) {
-        return calendar_view_copy_title(broken, sizeof broken - 1u, false);
+    bool torn = raw.len == VENUE_CALENDAR_TEXT && calendar_view_cut_tail(bytes + prefix, raw.len - prefix);
+    if (prefix < raw.len && !torn) return calendar_view_copy_title(broken, sizeof broken - 1u, false);
+    size_t kept = 0;
+    bool cut = venue_calendar_name_cut(raw, &kept);
+    return calendar_view_copy_title(raw.ptr, kept, cut);
+}
+
+void calendar_view_shorten(calendar_view_title *name) {
+    static const char mark[] = "\xE2\x80\xA6";
+    const unsigned char *bytes = (const unsigned char *)name->bytes;
+    size_t place = 0;
+    for (size_t letters = 0; letters < SHORT_LETTERS && place < name->len; letters++) {
+        size_t step = json_utf8_seq_len(bytes + place, name->len - place);
+        if (step == 0u) return;
+        place += step;
     }
-    return calendar_view_copy_title(raw.ptr, calendar_view_trim_end(raw.ptr, prefix), true);
+    if (place >= name->len) return;
+    size_t word = calendar_view_is_blank(name->bytes[place]) ? place : calendar_view_trim_end(name->bytes, place);
+    name->len = word < SHORT_LEAST_BYTES ? place : word;
+    if (name->len + sizeof mark - 1u > sizeof name->bytes) return;
+    memcpy(name->bytes + name->len, mark, sizeof mark - 1u);
+    name->len += sizeof mark - 1u;
 }

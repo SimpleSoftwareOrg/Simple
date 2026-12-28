@@ -95,6 +95,12 @@ static bool slow_said_lately(const drvloop *loop, uint8_t index) {
     return said != 0 && now >= said && now - said < DRVLOOP_SLOW_EVERY_MS;
 }
 
+static uint32_t outside_since(drvloop *loop, uint8_t index) {
+    uint64_t since = loop->outside_ms - loop->outside_told_ms[index];
+    loop->outside_told_ms[index] = loop->outside_ms;
+    return since > UINT32_MAX ? UINT32_MAX : since & UINT32_MAX;
+}
+
 static void note_slow_turn(drvloop *loop, uint8_t index, uint32_t spent) {
     const drvloop_slow_port *slow = &loop->slow;
     if (spent <= DRVLOOP_SLOW_MS || slow->say == NULL || slow_said_lately(loop, index)) return;
@@ -110,11 +116,13 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     turn.starts = evhost_starts(loop->config.host);
     turn.accept = !any_busy(loop);
     turn.low_space = loop->low_space;
+    turn.outside_ms = outside_since(loop, index);
     turn.watch_count = loop->watch_count[index];
     turn.watches = turn.watch_count == 0 ? NULL : &loop->watches[loop->watch_offset[index]];
     driver->turn(driver->self, &turn);
     ended = drvloop_now(loop);
     loop->turn_ended_ms[index] = ended > 0 ? (uint64_t)ended : 0;
+    if (index + 1u == loop->config.outside) loop->outside_ms += time_spent(began, ended, wait_ms);
     note_slow_turn(loop, index, time_spent(began, ended, wait_ms));
 }
 

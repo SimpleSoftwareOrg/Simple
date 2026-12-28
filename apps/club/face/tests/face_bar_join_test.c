@@ -76,7 +76,16 @@ static void t_a_product_that_is_gone_says_so_and_keeps_its_own_recipe(ctest_t *t
     CHECK(test, face_day_kit_says("Gone from the till") && !face_day_kit_says("Birch") && !face_day_kit_says("123.45"));
 }
 
+static void t_a_part_that_is_not_on_the_menu_opens_nothing(ctest_t *test) {
+    face_day_kit *kit = join_kit("300");
+    CHECK(test, face_bar_stage_item(JOIN_KEY, JOIN_NUMBER, "Aster") && face_bar_stage_recipe(JOIN_NUMBER, 11));
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK(test, face_day_kit_says("\"parts\":[],\"plain\":[{") && face_day_kit_says("\"amount\":\"11\""));
+    CHECK_EQ_U64(test, face_day_kit_count("\"open\":"), 0);
+}
+
 CTEST_SUITE("face_bar_join",
+            {"a_part_that_is_not_on_the_menu_opens_nothing", t_a_part_that_is_not_on_the_menu_opens_nothing},
             {"price_and_recipe_are_of_the_same_drink_when_number_and_key_cross", t_price_and_recipe_are_of_the_same_drink_when_number_and_key_cross},
             {"a_product_without_a_recipe_never_borrows_the_one_of_its_key", t_a_product_without_a_recipe_never_borrows_the_one_of_its_key},
             {"a_product_without_a_number_shows_no_recipe", t_a_product_without_a_number_shows_no_recipe},

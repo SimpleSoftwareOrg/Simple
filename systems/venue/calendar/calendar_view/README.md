@@ -128,8 +128,10 @@ when the end is above the start.
 columns are `calendar_view_upcoming_table`: `event`, `id`, `title`, `day_words` ("Tonight, 22:00", "Tomorrow, 22:00", "Sun 6 Dec, 23:00"),
 `start`, the hour alone ("22:00") for a list whose heading already says the day; a night that still runs and began on an earlier day than the one
 shown has "since 22:00" there, so that it is told from the one of the coming evening; `day_short` ("Today"/"Tonight" on the shown day,
-"Sat 16" in this and the next calendar week, "Fri 5 Feb" later, never "Tomorrow"); `end_words` (the state in words when there is one,
-else `start`); and the child list `begins` (`text`: "This week", "Next week" or "Later") on the first row of each group on a page. Both
+"Sat 16" in this and the next calendar week, "Fri 5 Feb" later, never "Tomorrow"); `title_short`, the title cut after a word at 40
+letters at most with "…" behind it, so that a list on a phone needs two lines for it; `end_words` (the state in words when there is one,
+else `start`); and the child lists `begins_this`, `begins_next` and `begins_later` (`text`: "This week", "Next week", "Later"), of which the first
+row of each group on a page has one; three lists, because a heading on a page is written in the page and never comes from the data. Both
 clocks are venue time. `id` is the event's id as text once more, under the name that the frame of a page looks for. It writes at most
 `rows` (1 to 50) of them, in the order of `list_upcoming_events`, and counts the rest.
 

@@ -13,11 +13,15 @@
 #include "systems/front/notify/notify_ask/notify_ask.h"
 #include "systems/front/notify/notify_view/notify_view.h"
 #include "systems/front/shared/front_people/front_people.h"
+#include "systems/front/system/front_press.h"
 #include "systems/front/system/front_system.h"
+
+enum { FRONT_QUEUE_PLACE = 8, FRONT_PRESS_PLACE = 9 };
 
 static const char *const instance_names[FRONT_INSTANCES] = {
     "http.route",       "mcpserve.serve", "mcpserve.reply", "caller.directory", "endpoints.table",
-    "declare.rows",     "signin.check",   "signin.fetch",   "outcall.queue"};
+    "declare.rows",     "signin.check",   "signin.fetch",   "outcall.queue",
+    "press.book"};
 
 static const ev_subsystem *front_mcp(void) {
     return &front_system.subsystems[0];
@@ -54,7 +58,7 @@ static void t_the_shared_instance_is_front_people(ctest_t *test) {
     CHECK(test, front_system.shared[0].state != NULL);
 }
 
-static void t_the_nine_instances_are_in_the_order_of_d9(ctest_t *test) {
+static void t_the_nine_instances_of_d9_come_first_and_the_press_last(ctest_t *test) {
     CHECK_EQ_U64(test, front_mcp()->instance_count, FRONT_INSTANCES);
     for (uint16_t index = 0; index < FRONT_INSTANCES; index++) {
         CHECK_EQ_STR(test, front_mcp()->instances[index].module->name, instance_names[index]);
@@ -69,11 +73,16 @@ static void t_each_state_object_is_as_big_as_its_module_says(ctest_t *test) {
     }
 }
 
+static uint16_t front_binds_wanted(uint16_t index) {
+    if (index == 1u) return FRONT_SERVE_BINDS + FRONT_BLOB_BINDS;
+    return index == FRONT_PRESS_PLACE ? FRONT_PRESS_BINDS : 0u;
+}
+
 static void t_the_serve_slots_of_systems_1_to_4_are_bound(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_2, MCP_CALL_REQUEST_3, MCP_CALL_REQUEST_4};
     const ev_instance *serve = &front_mcp()->instances[1];
     for (uint16_t index = 0; index < FRONT_INSTANCES; index++) {
-        CHECK_EQ_U64(test, front_mcp()->instances[index].bind_count, index == 1u ? FRONT_SERVE_BINDS + FRONT_BLOB_BINDS : 0u);
+        CHECK_EQ_U64(test, front_mcp()->instances[index].bind_count, front_binds_wanted(index));
     }
     for (uint16_t slot = 0; slot < FRONT_LEGACY_SERVE_BINDS; slot++) {
         CHECK_EQ_U64(test, serve->binds[slot].slot, MCPSERVE_ENVELOPE_SLOT_FIRST + slot);
@@ -108,15 +117,16 @@ static void t_the_serve_send_blob_slot_is_bound_and_blobs_are_outlets(ctest_t *t
     CHECK(test, front_system.outlets[8].entry == &io_blob_close_entry);
 }
 
-static void t_inputs_are_the_eight_that_have_a_subscriber(ctest_t *test) {
+static void t_inputs_are_the_nine_that_have_a_subscriber(ctest_t *test) {
     static const uint16_t kinds[] = {MCP_HTTP_RECEIVED, MCP_HTTP_REFUSED,     MCP_HTTP_CLOSED,   MCP_CLOCK_TICK,
-                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER, MCP_IO_BLOB_STORED, MCP_SIGNIN_HOLD};
-    CHECK_EQ_U64(test, front_system.input_count, 8);
-    for (uint16_t index = 0; index < 8; index++) CHECK_EQ_U64(test, front_system.inputs[index].kind, kinds[index]);
+                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER, MCP_IO_BLOB_STORED, MCP_SIGNIN_HOLD,
+                                     MCP_PRESS_ASKED};
+    CHECK_EQ_U64(test, front_system.input_count, 9);
+    for (uint16_t index = 0; index < 9; index++) CHECK_EQ_U64(test, front_system.inputs[index].kind, kinds[index]);
 }
 
 static void t_front_declares_io_blob_stored(ctest_t *test) {
-    const ev_instance *queue = &front_mcp()->instances[FRONT_INSTANCES - 1u];
+    const ev_instance *queue = &front_mcp()->instances[FRONT_QUEUE_PLACE];
     const outcall_state *initial = queue->initial;
     CHECK(test, front_system.inputs[6].entry == &io_blob_stored_entry);
     CHECK_EQ_U64(test, front_system.inputs[6].kind, MCP_IO_BLOB_STORED);
@@ -146,7 +156,7 @@ static void t_budgets_are_those_of_7_3(ctest_t *test) {
 
 CTEST_SUITE("front_instances",
             {"the_system_is_front_with_mcp_and_notify", t_the_system_is_front_with_mcp_and_notify},
-            {"the_nine_instances_are_in_the_order_of_d9", t_the_nine_instances_are_in_the_order_of_d9},
+            {"the_nine_instances_of_d9_come_first_and_the_press_last", t_the_nine_instances_of_d9_come_first_and_the_press_last},
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
             {"the_serve_slots_of_systems_1_to_4_are_bound", t_the_serve_slots_of_systems_1_to_4_are_bound},
             {"fragment_binds_follow_in_slot_order_within_the_served_slots", t_fragment_binds_follow_in_slot_order_within_the_served_slots},
@@ -154,7 +164,7 @@ CTEST_SUITE("front_instances",
              t_the_serve_send_blob_slot_is_bound_and_blobs_are_outlets},
             {"the_notify_instances_are_alerts_ask_and_view", t_the_notify_instances_are_alerts_ask_and_view},
             {"the_shared_instance_is_front_people", t_the_shared_instance_is_front_people},
-            {"inputs_are_the_eight_that_have_a_subscriber", t_inputs_are_the_eight_that_have_a_subscriber},
+            {"inputs_are_the_nine_that_have_a_subscriber", t_inputs_are_the_nine_that_have_a_subscriber},
             {"front_declares_io_blob_stored", t_front_declares_io_blob_stored},
             {"outlets_are_the_five_after_ax3_and_the_clock_wake", t_outlets_are_the_five_after_ax3_and_the_clock_wake},
             {"outlets_include_http_refused", t_outlets_include_http_refused},

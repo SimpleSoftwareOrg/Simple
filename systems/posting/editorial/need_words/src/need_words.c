@@ -80,6 +80,10 @@ const char *need_words_do(uint8_t need) {
     return STEPS[need <= NEED_WORDS_MAX ? need : NEED_WORDS_NOTHING];
 }
 
+uint8_t need_words_sends(uint8_t need) {
+    return need == NEED_WORDS_GONE || need == NEED_WORDS_REJECTED ? POSTING_SENDS : 0u;
+}
+
 const char *need_words_gone_core(bool has_begun) {
     return has_begun ? NEED_WORDS_GONE_BEGUN_CORE : NEED_WORDS_GONE_CORE;
 }
@@ -112,6 +116,14 @@ bool need_words_lacks_part(uint8_t need) {
 const char *need_words_pack(bool event_ahead) {
     if (event_ahead) return "post it by hand, manual_pack shows it; then call manual_posted, or manual_skip if it will not be posted";
     return "the event has begun or is over: call manual_posted if it was posted, else manual_skip";
+}
+
+const char *need_words_older_pack(void) {
+    return "the post has a newer text, do not post this one: call manual_skip, or manual_posted only if it is online already";
+}
+
+const char *need_words_held_pack(void) {
+    return "this post is held, do not post it by hand: call manual_skip, or manual_posted only if it is online already";
 }
 
 static void need_words_put_draft_counts(posting_view_buf *buf, const need_words_drafts *drafts) {

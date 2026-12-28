@@ -41,6 +41,15 @@ colour depends on its state is a short list for each state.
   `screendoc_press.shown` names the taken column with the state, such as a hash of the content, and the server refuses when the thing has another
   state by then. `screendoc_rules_sound` is false without it, and for an action that names a screen with it. **That alone does not prove what the
   person saw:** the value is read when the finger lifts. It does so only together with an `id` that changes with the state (see `rows`).
+- **A `_press` button waits from the press on.** A `Button` whose event is `_press` needs `"juiBusyOnPress": true`, written literally in the
+  screen, and no other part or button may carry it. It is checked alongside `juiVerbatim` rather than in the generated `src/screendoc_parts_table.c`.
+
+**A button out of use.** `"@checks": [{"condition": {"@path": "waits"}, "message": "..."}]` on a `Button`: one check, its condition is a switch
+column of the row, its message is written. The button keeps its place and its height while it cannot be pressed. This is only what a person sees:
+the server refuses the press by itself.
+
+**What a reader does not hear.** `"@accessibility": {"hidden": true}` is taken only on a `Text` with fixed words, such as the dot between two
+values. A value is never hidden from a screen reader, and `hidden` stands alone.
 
 Written words can still say something wrong, and the `label` for screen readers can differ from the text. That is acceptable only because
 the server asks on a page of its own before anything happens. An application must not start an action from a screen without that page.
@@ -66,6 +75,7 @@ another kind, is refused with the name. The value itself never stands in the doc
 
 With `screendoc_rules.moves` a button may also start one of five moves: `_go` with `{"to":{"@path":"open"}}`, where the column is a link of the
 row (`ROWS_COLUMN_LINK`), or with `{"to":"link:staff"}`, a name of `screendoc_rules.links` (at most 8, 24 bytes each) for a page outside, and `_back`, `_again`, `_next`, `_first` without a context. No action of the caller may have one of these names.
+`_press` takes `tap`, `thing` and `seen` from the row and may carry `named` or `kind`, what the browser may call the page of the press; which button may have which, `tools/screenblocks.py` decides.
 A column that is a link is never shown as text.
 Without parameters and without `moves` a document is judged as before.
 

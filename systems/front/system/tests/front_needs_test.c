@@ -61,7 +61,7 @@ static void need_in_words(char *text, const char *action) {
 }
 
 static void t_the_needs_are_the_ones_written_here(ctest_t *test) {
-    CHECK_EQ_U64(test, PINNED_ROWS, 230);
+    CHECK_EQ_U64(test, PINNED_ROWS, 238);
     for (size_t index = 0; index < PINNED_ROWS; index++) {
         char text[NEED_TEXT_BYTES];
         char wanted[NEED_TEXT_BYTES];
@@ -85,25 +85,28 @@ static uint32_t looks_of_the_viewer(ctest_t *test, const may_needs *needs, uint8
     return allowed;
 }
 
-static void t_the_viewer_opens_the_coming_nights_and_nothing_else(ctest_t *test) {
+static const char *const viewer_opens[] = {
+    "calendar.upcoming", "calendar.night", "shifts.mine",  "pos.list_categories",    "pos.list_products",     "pos.product",           "pos.check_changes",
+    "pos.waiting_groups", "recipes.get",   "knowhow.list", "knowhow.get",            "posting.not_sent_posts", "posting.waiting_posts", "posting.planned_posts",
+    "posting.one_post",   "money.night"};
+enum { VIEWER_OPENS = sizeof viewer_opens / sizeof viewer_opens[0], VIEWER_ACTIONS = 9 };
+
+static void t_the_viewer_opens_the_reads_written_here_and_nothing_else(ctest_t *test) {
     may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
-    CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_PAGE), 1);
+    CHECK_EQ_U64(test, front_needs.viewer_count, VIEWER_OPENS);
+    for (size_t index = 0; index < VIEWER_OPENS; index++) {
+        CHECK_EQ_STR(test, index < front_needs.viewer_count ? front_needs.viewer[index] : "", viewer_opens[index]);
+        CHECK(test, may_decide(&front_needs, &asking, core_str_from_cstr(viewer_opens[index])).allowed);
+    }
+    CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_PAGE), VIEWER_ACTIONS);
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &front_needs, MAY_DOOR_CLAUDE), 0);
-    CHECK(test, may_decide(&front_needs, &asking, core_str_from_cstr("calendar.upcoming")).allowed);
 }
 
-static void t_no_read_of_the_blocks_opens_for_the_viewer(ctest_t *test) {
-    static const char *const closed[] = {"calendar.night", "shifts.mine", "club.night", "club.shifts"};
-    static const char *const given[][2] = {{"calendar.night", "night"}, {"shifts.mine", "night"}, {"shifts.mine", "days"}};
-    may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER};
-    for (uint8_t door = MAY_DOOR_CLAUDE; door <= MAY_DOOR_PAGE; door++) {
-        asking.door = door;
-        for (size_t index = 0; index < sizeof closed / sizeof closed[0]; index++) {
-            const char *opened = may_decide(&front_needs, &asking, core_str_from_cstr(closed[index])).allowed ? closed[index] : "";
-            CHECK_EQ_STR(test, opened, "");
-        }
-        for (size_t index = 0; index < sizeof given / sizeof given[0]; index++) {
-            CHECK(test, !may_argument(&front_needs, &asking, core_str_from_cstr(given[index][0]), core_str_from_cstr(given[index][1])));
+static void t_guests_cases_and_the_inbox_stay_closed_for_the_viewer(ctest_t *test) {
+    static const char *const closed[] = {"cases.", "inbox.", "reservations.", "people.", "feedback.", "cash.", "bank.", "labour."};
+    for (size_t index = 0; index < front_needs.viewer_count; index++) {
+        for (size_t family = 0; family < sizeof closed / sizeof closed[0]; family++) {
+            CHECK(test, !core_str_starts_with(core_str_from_cstr(front_needs.viewer[index]), core_str_from_cstr(closed[family])));
         }
     }
 }
@@ -115,19 +118,20 @@ static void t_no_changing_action_opens_for_the_viewer_even_when_named(ctest_t *t
     for (size_t index = 0; index < PINNED_ROWS; index++) {
         const may_need *need = may_need_of(&front_needs, core_str_from_cstr(needs_pinned[index].action));
         names[index] = needs_pinned[index].action;
-        looks += need != NULL && need->kind == MAY_BASIC && need->writes == 0 ? 1u : 0u;
+        looks += need != NULL && need->writes == 0 ? 1u : 0u;
     }
     all.viewer = names;
     all.viewer_count = PINNED_ROWS;
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_PAGE), looks);
     CHECK_EQ_U64(test, looks_of_the_viewer(test, &all, MAY_DOOR_CLAUDE), 0);
-    CHECK_EQ_U64(test, looks, 14);
+    CHECK_EQ_U64(test, looks, 95);
 }
 
 static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *test) {
     static const char *const pinned[] = {
         "calendar.night looks: basic",         "pos.product looks: basic",           "pos.waiting_groups looks: owner", "posting.not_sent_posts looks: owner",
-        "posting.waiting_posts looks: owner", "posting.planned_posts looks: owner", "posting.one_post looks: owner"};
+        "posting.waiting_posts looks: owner", "posting.planned_posts looks: owner", "posting.one_post looks: owner",
+        "money.night looks: owner",           "money.night_bar looks: owner",       "money.night_door looks: owner"};
     CHECK_EQ_U64(test, FRONT_PAGE_READS, sizeof pinned / sizeof pinned[0]);
     for (size_t index = 0; index < FRONT_PAGE_READS; index++) {
         char text[NEED_TEXT_BYTES];
@@ -149,7 +153,7 @@ static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
                                           "reservations.update notes contacts",    "reservations.book phone contacts",
                                           "reservations.book email contacts",      "reservations.book notes contacts",
                                           "cash.add replaces_entry_id night"};
-    CHECK_EQ_U64(test, front_needs.argument_count, 22);
+    CHECK_EQ_U64(test, front_needs.argument_count, 26);
     for (size_t index = 0; index < front_needs.argument_count && index < 7; index++) {
         char text[NEED_TEXT_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];
@@ -165,23 +169,25 @@ static bool argument_open(const may_person *person, const char *action, const ch
     return may_argument(&front_needs, &asking, core_str_from_cstr(action), core_str_from_cstr(argument));
 }
 
-static void t_fifteen_arguments_need_no_more_than_their_action(ctest_t *test) {
-    static const char *const pinned[15][2] = {
-        {"calendar.upcoming", "limit"},   {"calendar.upcoming", "later"},    {"calendar.night", "night"}, {"shifts.mine", "night"},    {"shifts.mine", "days"},
+static void t_seventeen_arguments_need_no_more_than_their_action(ctest_t *test) {
+    static const char *const pinned[17][2] = {
+        {"calendar.upcoming", "limit"},   {"calendar.upcoming", "later"},    {"calendar.upcoming", "past"},
+        {"calendar.night", "night"},      {"shifts.mine", "night"},            {"shifts.mine", "days"},
         {"pos.list_categories", "group"}, {"pos.list_products", "category"}, {"pos.product", "product"},  {"recipes.get", "product"},
         {"knowhow.list", "to_read"},      {"knowhow.get", "article"},          {"posting.one_post", "post"},
-        {"posting.not_sent_posts", "limit"}, {"posting.waiting_posts", "limit"}, {"posting.planned_posts", "limit"}};
+        {"posting.not_sent_posts", "limit"}, {"posting.waiting_posts", "limit"}, {"posting.planned_posts", "limit"},
+        {"money.night", "night"}};
     static const may_person person = {.person = 1, .flags = MAY_IS_ACTIVE};
     static const may_person owner = {.person = 1, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
     static const may_person nobody = {.person = 1};
-    for (size_t index = 0; index < 15; index++) {
+    for (size_t index = 0; index < 17; index++) {
         const may_argument_row *row = &front_needs.arguments[7 + index];
         CHECK_EQ_STR(test, row->action, pinned[index][0]);
         CHECK_EQ_STR(test, row->argument, pinned[index][1]);
         CHECK_EQ_U64(test, row->term.area, 0);
         CHECK_EQ_U64(test, row->term.level, 0);
         CHECK(test, argument_open(&owner, row->action, row->argument));
-        CHECK(test, argument_open(&person, row->action, row->argument) == (index < 11));
+        CHECK(test, argument_open(&person, row->action, row->argument) == (index < 12));
         CHECK(test, !argument_open(&nobody, row->action, row->argument));
     }
 }
@@ -268,13 +274,13 @@ static void t_a_reason_is_one_sentence_of_at_most_eighty_bytes(ctest_t *test) {
 CTEST_SUITE("front_needs", {"every_action_of_the_club_has_one_need_and_one_reason", t_every_action_of_the_club_has_one_need_and_one_reason},
             {"the_needs_are_sound", t_the_needs_are_sound},
             {"the_needs_are_the_ones_written_here", t_the_needs_are_the_ones_written_here},
-            {"the_viewer_opens_the_coming_nights_and_nothing_else", t_the_viewer_opens_the_coming_nights_and_nothing_else},
-            {"no_read_of_the_blocks_opens_for_the_viewer", t_no_read_of_the_blocks_opens_for_the_viewer},
+            {"the_viewer_opens_the_reads_written_here_and_nothing_else", t_the_viewer_opens_the_reads_written_here_and_nothing_else},
+            {"guests_cases_and_the_inbox_stay_closed_for_the_viewer", t_guests_cases_and_the_inbox_stay_closed_for_the_viewer},
             {"no_changing_action_opens_for_the_viewer_even_when_named", t_no_changing_action_opens_for_the_viewer_even_when_named},
             {"the_reads_of_a_page_alone_need_what_their_family_needs", t_the_reads_of_a_page_alone_need_what_their_family_needs},
             {"no_need_is_tied_to_a_door_yet", t_no_need_is_tied_to_a_door_yet},
             {"seven_arguments_need_more_than_their_action", t_seven_arguments_need_more_than_their_action},
-            {"fifteen_arguments_need_no_more_than_their_action", t_fifteen_arguments_need_no_more_than_their_action},
+            {"seventeen_arguments_need_no_more_than_their_action", t_seventeen_arguments_need_no_more_than_their_action},
             {"an_argument_without_a_row_stays_refused", t_an_argument_without_a_row_stays_refused},
             {"a_read_of_pages_only_has_a_need_and_is_no_action", t_a_read_of_pages_only_has_a_need_and_is_no_action},
             {"a_missing_or_double_need_breaks_the_rules", t_a_missing_or_double_need_breaks_the_rules},

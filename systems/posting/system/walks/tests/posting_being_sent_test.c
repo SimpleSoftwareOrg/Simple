@@ -116,7 +116,7 @@ static void t_after_a_success_waiting_names_the_new_text(ctest_t *test) {
         sent_open(test, &SENT_CASES[index]);
         CHECK(test, walk_act(test, 'e'));
         CHECK(test, walk_act(test, 'l'));
-        CHECK(test, sent_waiting_says(test, " action=approve "));
+        CHECK(test, sent_waiting_says(test, SENT_CASES[index].change == sent_place_changes ? " action=reject " : " action=approve "));
         CHECK(test, walk_act(test, 'a'));
     }
 }
@@ -227,7 +227,19 @@ static void t_after_a_pause_only_the_new_text_goes_out(ctest_t *test) {
     CHECK_EQ_U64(test, walk_now()->messages[0].text, walk_now()->draft_text);
 }
 
+static void t_edit_says_that_the_post_is_on_its_way(ctest_t *test) {
+    static const char *const STARTS[] = {"c", "3c", "4c"};
+    for (size_t index = 0u; index < sizeof STARTS / sizeof STARTS[0]; index++) {
+        CHECK(test, walk_play(test, STARTS[index]));
+        CHECK(test, !walk_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Another\""));
+        CHECK(test, approval_kit_says("Not changed: this post is being sent right now, and the channel has not answered yet. Wait a minute,"
+                                      " then call show: it says where the post stands."));
+        CHECK(test, !approval_kit_says("call withdraw"));
+    }
+}
+
 CTEST_SUITE("posting_being_sent",
+            {"edit_says_that_the_post_is_on_its_way", t_edit_says_that_the_post_is_on_its_way},
             {"nobody_is_asked_while_a_call_is_out", t_nobody_is_asked_while_a_call_is_out},
             {"no_wanted_post_is_to_be_withdrawn_after_the_answer", t_no_wanted_post_is_to_be_withdrawn_after_the_answer},
             {"after_a_refusal_the_new_text_goes_out", t_after_a_refusal_the_new_text_goes_out},

@@ -45,7 +45,7 @@ static void t_codes_are_those_of_the_packages_that_judge(ctest_t *test) {
     expect_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
 }
 
-static void t_reasons_of_the_door_are_those_of_landdoor_and_one_more(ctest_t *test) {
+static void t_reasons_of_the_door_are_those_of_landdoor_and_more(ctest_t *test) {
     static const pair pairs[] = {
         {LANDING_REASON_NONE, LANDDOOR_NO_REASON, 0},
         {LANDING_REASON_OTHER_WRITER, LANDDOOR_OTHER_WRITER, 1},
@@ -56,6 +56,9 @@ static void t_reasons_of_the_door_are_those_of_landdoor_and_one_more(ctest_t *te
         {LANDING_REASON_STOPPED, LANDDOOR_STOPPED, 6},
         {LANDING_REASON_GOOD_BEHIND, LANDDOOR_GOOD_BEHIND, 7},
         {LANDING_REASON_NOT_TOLD, LANDDOOR_GOOD_BEHIND + 1, 8},
+        {LANDING_REASON_NO_SETTINGS, LANDDOOR_GOOD_BEHIND + 2, 9},
+        {LANDING_REASON_LATEST_NOT_HERE, LANDDOOR_GOOD_BEHIND + 3, 10},
+        {LANDING_REASON_TRIALS_SILENT, LANDDOOR_GOOD_BEHIND + 4, 11},
     };
     expect_pairs(test, pairs, sizeof pairs / sizeof pairs[0]);
 }
@@ -84,10 +87,11 @@ static void t_codes_of_a_change_keep_their_numbers(ctest_t *test) {
         {LANDING_REFUSED_SAME_COMMIT, 10}, {LANDING_REFUSED_FOLDER_NOT_NAMED, 11}, {LANDING_REFUSED_OTHER_PERSON, 12},
         {LANDING_REFUSED_NOT_YET, 13},
         {LANDING_HELD_NOT, 0}, {LANDING_HELD_NO_FIT, 1}, {LANDING_HELD_RED_AHEAD, 2}, {LANDING_HELD_TWO_READERS, 3},
-        {LANDING_HELD_OWNER, 4}, {LANDING_LEFT_WITHDRAWN, 1}, {LANDING_LEFT_RED, 2}, {LANDING_LEFT_RED_TOGETHER, 3},
+        {LANDING_HELD_OWNER, 4}, {LANDING_HELD_NO_ANSWER, 5}, {LANDING_LEFT_WITHDRAWN, 1}, {LANDING_LEFT_RED, 2}, {LANDING_LEFT_RED_TOGETHER, 3},
         {LANDING_LEFT_NO_FIT, 4}, {LANDING_LEFT_SLOW, 5}, {LANDING_LEFT_UNSTEADY, 6}, {LANDING_LEFT_NEW_VERSION, 7},
         {LANDING_LEFT_READER_NO, 8}, {LANDING_LEFT_REFUSED, 9}, {LANDING_LEFT_STOPPED, 10}, {LANDING_LEFT_RULE, 11},
-        {LANDING_LEFT_NOT_HERE, 12},
+        {LANDING_LEFT_NOT_HERE, 12}, {LANDING_LEFT_PROTECTED, 13}, {LANDING_LEFT_NO_PROOF, 14}, {LANDING_LEFT_NO_ANSWER, 15},
+        {LANDING_LEFT_NO_MOVE, 16},
     };
     expect_codes(test, codes, sizeof codes / sizeof codes[0]);
 }
@@ -96,13 +100,15 @@ static void t_codes_of_a_trial_keep_their_numbers(ctest_t *test) {
     static const code codes[] = {
         {LANDING_PLACE_NONE, 0}, {LANDING_PLACE_AHEAD, 1}, {LANDING_FIT_TREES, 1}, {LANDING_FIT_COMMITS, 2},
         {LANDING_FIT_UNDO, 3}, {LANDING_RUN_ENDED, 1}, {LANDING_RUN_SIGNAL, 2}, {LANDING_RUN_TIME_OVER, 3},
-        {LANDING_RUN_NOT_STARTED, 4}, {LANDING_RUN_NOT_KNOWN, 5}, {LANDING_FITTED_FITS, 1},
+        {LANDING_RUN_NOT_STARTED, 4}, {LANDING_RUN_NOT_KNOWN, 5}, {LANDING_RUN_HANGS, 6}, {LANDING_FITTED_FITS, 1},
         {LANDING_FITTED_NOT_LATEST, 2}, {LANDING_FITTED_NOT_AHEAD, 3}, {LANDING_FITTED_MAKE_AGAIN, 4},
-        {LANDING_FITTED_NOT_KNOWN, 5}, {LANDING_FITTED_NOT_HERE, 6}, {LANDING_BUILT_ON_NOT_KNOWN, 0},
+        {LANDING_FITTED_NOT_KNOWN, 5}, {LANDING_FITTED_NOT_HERE, 6}, {LANDING_FITTED_LATEST_NOT_HERE, 7},
+        {LANDING_BUILT_ON_NOT_KNOWN, 0},
         {LANDING_BUILT_ON_NOTHING, 1}, {LANDING_BUILT_ON_SAME_FOLDERS, 2}, {LANDING_BUILT_ON_USERS, 3},
         {LANDING_LAYOUT_NOT_KNOWN, 0}, {LANDING_LAYOUT_SAME, 1}, {LANDING_LAYOUT_CHANGED, 2},
         {LANDING_GUARD_NOT_KNOWN, 0}, {LANDING_GUARD_NOBODY, 1}, {LANDING_GUARD_TWO_READERS, 2},
         {LANDING_GUARD_OWNER, 3}, {LANDING_GUARD_JUDGE, 4}, {LANDING_FORM_GREEN, 1}, {LANDING_FORM_LIST, 2},
+        {LANDING_FORM_HOSTED, 3},
         {LANDING_ASKS_ALONE, 1}, {LANDING_ASKS_STACK, 2}, {LANDING_ASKS_WHOSE_RED, 3}, {LANDING_ASKS_WHOLE, 4},
         {LANDING_ASKS_AGAIN, 5}, {LANDING_ASKS_REPAIRS, 6}, {LANDING_CAME_ANSWER, 1}, {LANDING_CAME_WITHDRAWN, 2},
         {LANDING_CAME_NOT_READABLE, 3}, {LANDING_VERDICT_NO_ANSWER, 5}, {LANDING_VERDICT_OTHER_QUESTION, 6},
@@ -146,7 +152,7 @@ static void t_codes_of_a_line_keep_their_numbers(ctest_t *test) {
 
 CTEST_SUITE("landing_codes",
             {"codes_are_those_of_the_packages_that_judge", t_codes_are_those_of_the_packages_that_judge},
-            {"reasons_of_the_door_are_those_of_landdoor_and_one_more", t_reasons_of_the_door_are_those_of_landdoor_and_one_more},
+            {"reasons_of_the_door_are_those_of_landdoor_and_more", t_reasons_of_the_door_are_those_of_landdoor_and_more},
             {"codes_of_a_change_keep_their_numbers", t_codes_of_a_change_keep_their_numbers},
             {"codes_of_a_trial_keep_their_numbers", t_codes_of_a_trial_keep_their_numbers},
             {"codes_of_a_line_keep_their_numbers", t_codes_of_a_line_keep_their_numbers})

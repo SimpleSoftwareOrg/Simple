@@ -14,11 +14,6 @@ static void put_looking(posting_view_buf *buf, const posting_view_facts *facts, 
     if (until_utc > facts->now_utc) (void)posting_names_append_time(buf, facts, until_utc, ", until about ");
 }
 
-bool posting_facts_put_answer_step(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
-    const post_known_books books = posting_facts_books(facts);
-    return post_known_put_answer_step(&books, buf, record);
-}
-
 bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record,
                                     const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
     const publications_record *pub = pub_id == NULL ? NULL : publications_by_id(facts->pubs, pub_id);
@@ -27,8 +22,6 @@ bool posting_facts_put_settle_first(posting_view_buf *buf, const posting_view_fa
         put_looking(buf, facts, pub);
         return true;
     }
-    if (record->kind != POSTING_ALERT_APPROVAL_LOST || !posting_answer_lines_has_own_alert(facts->alerts, pub->pub_id)) return false;
-    posting_answer_lines_put_settle_show(buf, record->post_id, pub->pub_id);
-    posting_view_buf_mark_step(buf, "show");
-    return true;
+    const post_known_books books = posting_facts_books(facts);
+    return post_known_put_settle_show(&books, buf, record, pub->pub_id);
 }

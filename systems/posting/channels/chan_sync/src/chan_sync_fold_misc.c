@@ -166,7 +166,7 @@ static void set_mode(chan_sync_book *book, uint8_t channel, uint8_t said) {
     chan_sync_channel *chan = &book->channels[channel - 1];
     chan->mode_said = said;
     chan->mode = posting_channel_mode_of(said);
-    if (chan->mode == EDITORIAL_MODE_API) return;
+    if (!posting_channel_mode_hands_over(chan->mode)) return;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
         chan_sync_item *item = &book->items[index];
         if (item->channel == channel && item->phase != CHAN_PHASE_FREE) item->is_for_a_hand = 1;
@@ -200,4 +200,14 @@ void chan_sync_book_on_channel_set(chan_sync_book *book, const ev_head *head, co
     chan->channel = event->channel;
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     set_mode(book, event->channel, posting_channel_mode_by_setting(chan->mode_said, event->mode));
+}
+
+void chan_sync_book_on_picture_wanted(chan_sync_book *book, const ev_head *head, const channels_picture_wanted *event) {
+    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return;
+    chan_sync_picture_on_wanted(&book->pictures[event->channel - 1], head, event);
+}
+
+void chan_sync_book_on_picture_said(chan_sync_book *book, const ev_head *head, const channels_picture_said *event) {
+    if (event->channel < 1 || event->channel > CHANNELS_CHANNELS_MAX) return;
+    chan_sync_picture_on_said(&book->pictures[event->channel - 1], head, event);
 }

@@ -5,6 +5,7 @@
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_facts/src/posting_facts_internal.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
+#include "systems/posting/editorial/sent_place/sent_place.h"
 #include "systems/posting/editorial/stand_words/stand_words.h"
 
 static bool event_is_news(const posting_view_facts *facts, const posts_entry *entry) {
@@ -16,20 +17,22 @@ static bool event_is_news(const posting_view_facts *facts, const posts_entry *en
 }
 
 static bool is_not_found(const posting_view_facts *facts, const posts_entry *entry) {
+    const post_known_books books = posting_facts_books(facts);
     const posting_alert_record *after = posting_alerts_after_live(facts->alerts, entry->post_id);
     if (posting_facts_is_gone(facts, entry->post_id)) return true;
     if (after == NULL) return false;
-    return after->kind != POSTING_ALERT_POST_GONE || posting_facts_typed_number(facts, after->subject).len == 0u;
+    return after->kind != POSTING_ALERT_POST_GONE || post_known_typed_number(&books, after->subject).len == 0u;
 }
 
 static post_stand stand_of(const posting_view_facts *facts, const posts_entry *entry, bool lacks_part) {
+    const post_known_books books = posting_facts_books(facts);
     const change_held_facts held = {.alerts = facts->alerts, .follow = facts->follow, .channels = facts->pubs->channels, .now_utc = facts->now_utc};
     const post_stand_source source = {.follow = facts->follow,
                                       .content = facts->content,
                                       .entry = entry,
                                       .pubs = pub_follow_list_of(facts->pubs),
                                       .held = change_held_by_channel(&held, entry->channel),
-                                      .phase = posting_names_phase(facts, entry),
+                                      .phase = post_known_phase(&books, entry, facts->now_utc),
                                       .is_outdated = event_is_news(facts, entry),
                                       .is_not_found = is_not_found(facts, entry),
                                       .lacks_part = lacks_part};
@@ -42,12 +45,6 @@ post_stand posting_facts_stand(const posting_view_facts *facts, const posts_entr
 
 post_stand posting_facts_stand_of_a_message(const posting_view_facts *facts, const posts_entry *entry) {
     return stand_of(facts, entry, false);
-}
-
-static bool is_about(const post_stand *stand, const posting_alert_record *record) {
-    if (record->kind == POSTING_ALERT_DRAFT_WAIT) return true;
-    if (record->kind != POSTING_ALERT_PUB_ATTENTION || stand->message == NULL) return false;
-    return memcmp(stand->message->pub_id, record->subject, EDITORIAL_ID_BYTES) == 0;
 }
 
 static bool says_enough(const posting_view_facts *facts, const posting_alert_record *record, const post_stand *stand, uint8_t row) {
@@ -64,7 +61,7 @@ bool posting_facts_has_to_go(const posting_view_facts *facts, const posting_aler
     if (record->kind != POSTING_ALERT_PUB_ATTENTION || posting_facts_gone_step(facts, record).action == NULL) return false;
     stand = posting_facts_stand(facts, entry);
     row = post_step_of(&stand.facts);
-    return is_about(&stand, record) && row != NULL && (row->kind == POST_STEP_DO_DELETE_THERE || row->kind == POST_STEP_DO_WITHDRAW);
+    return post_known_is_about(&stand, record) && row != NULL && (row->kind == POST_STEP_DO_DELETE_THERE || row->kind == POST_STEP_DO_WITHDRAW);
 }
 
 bool posting_facts_put_stand_reason(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
@@ -80,24 +77,86 @@ bool posting_facts_put_stand_reason(posting_view_buf *buf, const posting_view_fa
 }
 
 static core_str_t number_of(const posting_view_facts *facts, const post_stand *stand) {
-    return stand->message == NULL ? (core_str_t){NULL, 0} : posting_facts_typed_number(facts, stand->message->pub_id);
+    const post_known_books books = posting_facts_books(facts);
+    return stand->message == NULL ? (core_str_t){NULL, 0} : post_known_typed_number(&books, stand->message->pub_id);
+}
+
+static bool put_step_to_a_yes(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry, const lost_words_step *step) {
+    const post_known_books books = posting_facts_books(facts);
+    const bool is_refused = entry->state == EDITORIAL_POST_STALE_STATE && posting_facts_may_approve(facts, entry) == POSTING_APPROVE_REFUSES;
+    if (step == NULL) return false;
+    posting_answer_lines_put_step(buf, is_refused ? post_known_refused_yes(&books, entry) : step, entry->post_id);
+    return true;
 }
 
 bool posting_facts_put_week_action(posting_view_buf *buf, const posting_view_facts *facts, const posting_alert_record *record) {
+    const post_known_books books = posting_facts_books(facts);
     const posts_entry *entry = posts_find(facts->posts, record->post_id);
     const stand_words_step *words;
     post_stand stand;
     if (entry == NULL || facts->follow == NULL || record->kind != POSTING_ALERT_WEEK_CHANGED) return false;
+    if (!posting_facts_is_online(facts, entry->post_id) && put_step_to_a_yes(buf, facts, entry, post_known_week_step(&books, entry))) return true;
     stand = posting_facts_stand(facts, entry);
     words = stand.message == NULL ? NULL : stand_words_of_week(&stand.facts);
-    if (words == NULL) return false;
+    if (words == NULL) return put_step_to_a_yes(buf, facts, entry, post_known_held_step(&books, entry));
     posting_answer_lines_put_step_of(buf, &stand, words->action, entry->post_id);
     posting_answer_lines_put_stand_step(buf, &stand, words, number_of(facts, &stand));
     return true;
 }
 
+typedef struct stand_choice_ask {
+    const posting_view_facts *facts;
+    const posts_entry *entry;
+    const post_stand *stand;
+    const stand_words_step *words;
+} stand_choice_ask;
+
+static bool put_stand_choice(posting_view_buf *buf, const stand_choice_ask *ask) {
+    const lost_words_step denied = posting_answer_lines_guard_draft(
+        (lost_words_step){.action = "approve"}, EDITORIAL_POST_DRAFT, POSTING_ANSWER_LINES_APPROVE_REFUSES, 0u);
+    if (ask->words->row == POST_STEP_ROW_PLACE_MOVED && ask->entry->state == EDITORIAL_POST_DRAFT &&
+        posting_facts_may_approve(ask->facts, ask->entry) == POSTING_APPROVE_REFUSES) {
+        posting_answer_lines_put_step_of(buf, ask->stand, "reject", ask->entry->post_id);
+        posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", stand_words_why(&ask->stand->facts));
+        posting_view_buf_cstr(buf, "; ");
+        posting_view_buf_cstr(buf, denied.todo);
+        return true;
+    }
+    posting_answer_lines_put_step_of(buf, ask->stand, ask->words->action, ask->entry->post_id);
+    posting_answer_lines_put_stand_step(buf, ask->stand, ask->words, number_of(ask->facts, ask->stand));
+    return false;
+}
+
+static const stand_words_step *wait_moved_words(const posting_view_facts *facts, const posts_entry *entry,
+                                                post_stand *stand) {
+    const sent_place_source place = {.content = facts->content};
+    const stand_words_step *words;
+    if (entry->state != EDITORIAL_POST_DRAFT || facts->follow == NULL || facts->pubs == NULL) return NULL;
+    *stand = posting_facts_stand(facts, entry);
+    if (stand->message == NULL || sent_place_stands(&place, stand->message) != SENT_PLACE_MOVED) return NULL;
+    words = stand_words_of(&stand->facts);
+    return words != NULL && words->row == POST_STEP_ROW_PLACE_MOVED ? words : NULL;
+}
+
+lost_words_step posting_facts_wait_stand_step(const posting_view_facts *facts, const posts_entry *entry) {
+    post_stand stand;
+    const stand_words_step *words = wait_moved_words(facts, entry, &stand);
+    if (words == NULL) return (lost_words_step){0};
+    return (lost_words_step){.action = "reject", .todo = posting_facts_may_approve(facts, entry) == POSTING_APPROVE_REFUSES
+                                                             ? stand_words_why(&stand.facts) : words->todo};
+}
+
+bool posting_facts_put_wait_stand(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
+    post_stand stand;
+    const stand_words_step *words = wait_moved_words(facts, entry, &stand);
+    const stand_choice_ask ask = {.facts = facts, .entry = entry, .stand = &stand, .words = words};
+    if (words == NULL) return false;
+    (void)put_stand_choice(buf, &ask);
+    return true;
+}
+
 static const stand_words_step *words_of(const posting_view_facts *facts, const posting_alert_record *record, const post_stand *stand) {
-    const stand_words_step *words = is_about(stand, record) ? stand_words_of(&stand->facts) : NULL;
+    const stand_words_step *words = post_known_is_about(stand, record) ? stand_words_of(&stand->facts) : NULL;
     return words == NULL || says_enough(facts, record, stand, words->row) ? NULL : words;
 }
 
@@ -110,10 +169,9 @@ bool posting_facts_put_stand_action(posting_view_buf *buf, const posting_view_fa
     stand = posting_facts_stand(facts, entry);
     words = words_of(facts, record, &stand);
     if (words == NULL) return false;
-    posting_answer_lines_put_step_of(buf, &stand, words->action, entry->post_id);
-    posting_answer_lines_put_stand_step(buf, &stand, words, number_of(facts, &stand));
+    if (put_stand_choice(buf, &(stand_choice_ask){.facts = facts, .entry = entry, .stand = &stand, .words = words})) return true;
     if (post_known_may_keep_the_old(&books, entry, words)) posting_view_buf_cstr(buf, "; or call reject if the old text is right");
-    if (words->row != POST_STEP_ROW_CHANGE_REFUSED || posting_facts_typed_number(facts, record->subject).len == 0u) return true;
+    if (words->row != POST_STEP_ROW_CHANGE_REFUSED || post_known_typed_number(&books, record->subject).len == 0u) return true;
     posting_answer_lines_put_right_event(buf, facts->content, record);
     return true;
 }

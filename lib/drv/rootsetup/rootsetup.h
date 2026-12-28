@@ -178,6 +178,8 @@ typedef struct root_pages {
     core_str_t viewer;
     root_page_link links[ROOT_PAGE_LINKS];
     size_t link_count;
+    uint64_t off;
+    uint64_t press;
     uint16_t port;
     uint8_t table_count;
     bool planned;

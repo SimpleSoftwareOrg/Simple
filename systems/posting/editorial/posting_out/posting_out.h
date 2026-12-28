@@ -21,6 +21,12 @@ typedef enum posting_out_own {
     POSTING_OUT_OWN_LIVE = 4
 } posting_out_own;
 
+typedef enum posting_out_pack {
+    POSTING_OUT_PACK_FREE = 0,
+    POSTING_OUT_PACK_OLDER = 1,
+    POSTING_OUT_PACK_HELD = 2
+} posting_out_pack;
+
 typedef struct posting_out_text {
     const uint8_t *old_pub_id;
     posting_book_out out;
@@ -34,7 +40,9 @@ typedef struct posting_out_text {
     uint8_t can_edit;
     uint8_t can_delete;
     uint8_t is_by_person;
-    uint8_t reserved[7];
+    uint8_t is_older_pack;
+    uint8_t is_turned_away;
+    uint8_t reserved[5];
 } posting_out_text;
 
 posting_content_busy posting_content_busy_of(const posting_content_state *state, uint8_t channel);
@@ -45,7 +53,10 @@ bool posting_content_has_no_place(const posting_content_state *state, const uint
 bool posting_content_waits_for_its_place(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_out_is_held_back(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES], uint32_t near_slot);
 bool posting_out_is_online(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_out_is_handed(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 bool posting_out_way_is_free(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+bool posting_out_has_open_pack(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
+posting_out_pack posting_out_pack_of(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 bool posting_out_may_drop_text(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 posting_out_text posting_out_text_of(const posting_content_state *state, const uint8_t post_id[EDITORIAL_ID_BYTES]);
 

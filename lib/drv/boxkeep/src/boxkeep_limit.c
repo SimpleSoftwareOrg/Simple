@@ -1,6 +1,6 @@
 #include "lib/drv/boxkeep/src/boxkeep_parts.h"
 
-static uint64_t boxkeep_after(uint64_t now_ms, uint64_t span_ms) {
+uint64_t boxkeep_after(uint64_t now_ms, uint64_t span_ms) {
     return span_ms < UINT64_MAX - now_ms ? now_ms + span_ms : UINT64_MAX;
 }
 

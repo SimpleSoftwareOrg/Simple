@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "short_title",
+    srcs = ["src/short_title.c"],
+    headers = ["short_title.h"],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "short_title_test",
+    srcs = ["tests/short_title_test.c"],
+    deps = [":short_title", "//lib/fmt/jutf8:jutf8"],
+)

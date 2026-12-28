@@ -69,7 +69,7 @@ static void t_without_a_list_nothing_is_known(ctest_t *test) {
 static void t_a_list_it_cannot_read_leaves_nothing_known(ctest_t *test) {
     static const char *const bad[] = {
         "a\n", "a\t\n", "a\topen\n", "a\tlines_open", "\tsealed\n", "/a\tsealed\n", "a//b\tsealed\n", "./a\tsealed\n", "a/../b\tsealed\n",
-        "a\tsealed words=1\n", "a\tjudge x\n", "a\tnumbers_max numbers=1\n", "a\tlines_shut numbers=1\n", "a\tlines_open columns=1\n",
+        "a\tsealed words=1\n", "a\twatched words=1\n", "a\tjudge x\n", "a\tnumbers_max numbers=1\n", "a\tlines_shut numbers=1\n", "a\tlines_open columns=1\n",
         "a\tlines_open numbers=\n", "a\tlines_open numbers=0\n", "a\tlines_open numbers=33\n", "a\tlines_open numbers=1,1\n",
         "a\tlines_open numbers=1 numbers=2\n", "a\tlines_open words=1 words=2\n", "a\tlines_open words=1,2\n",
         "a\tlines_open words=1 numbers=1\n", "a\ttoml_lists x\n", "a\ttoml_lists x=wide\n", "a\ttoml_lists =open\n",
@@ -150,6 +150,31 @@ static void t_the_judge_and_a_sealed_file_are_not_compared(ctest_t *test) {
     CHECK_EQ_U64(test, one(list, "ci/run.sh", "x\n", "x\n"), GUARDFILES_NOT_KNOWN);
 }
 
+static void t_a_watched_text_asks_a_second_reader_whatever_changes(ctest_t *test) {
+    static const char watch[] = "a\twatched\n";
+    static const char *const versions[] = {"x\n", "", "x\ny\n", "9 9\n"};
+    for (size_t before = 0; before < sizeof versions / sizeof versions[0]; before++) {
+        for (size_t after = 0; after < sizeof versions / sizeof versions[0]; after++) {
+            CHECK_EQ_U64(test, one(watch, "a/b", versions[before], versions[after]), GUARDFILES_STRICTER);
+        }
+        CHECK_EQ_U64(test, one(watch, "a/b", NULL, versions[before]), GUARDFILES_STRICTER);
+        CHECK_EQ_U64(test, one(watch, "a/b", versions[before], NULL), GUARDFILES_LOOSER);
+    }
+    CHECK_EQ_U64(test, one(watch, "a/b", "x\n", "\001"), GUARDFILES_NOT_KNOWN);
+    CHECK_EQ_U64(test, one(watch, "a/b", "\001", "x\n"), GUARDFILES_NOT_KNOWN);
+    CHECK_EQ_U64(test, one(watch, "a/b", NULL, "\001"), GUARDFILES_NOT_KNOWN);
+    CHECK_EQ_U64(test, one(watch, "a/b", "x\n", "half"), GUARDFILES_NOT_KNOWN);
+    CHECK_EQ_U64(test, one(watch, "b", "x\n", "y\n"), GUARDFILES_NOT_PROTECTED);
+}
+
+static void t_watched_never_takes_an_answer_away(ctest_t *test) {
+    CHECK_EQ_U64(test, one("a\twatched\na\tsealed\n", "a", "x\n", "y\n"), GUARDFILES_NOT_KNOWN);
+    CHECK_EQ_U64(test, one("a\tlines_shut\na\twatched\n", "a", "x\ny\n", "x\n"), GUARDFILES_LOOSER);
+    CHECK_EQ_U64(test, one("a\tjudge\na\twatched\n", "a", "x\n", "y\n"), GUARDFILES_JUDGE);
+    CHECK_EQ_U64(test, one("a\tsealed\n", GUARDFILES_KIT_LIST, "a\tsealed\n", "a\twatched\n"), GUARDFILES_LOOSER);
+    CHECK_EQ_U64(test, one("a\tsealed\n", GUARDFILES_KIT_LIST, "a\tsealed\n", "a\tsealed\na\twatched\n"), GUARDFILES_STRICTER);
+}
+
 static void t_the_worst_answer_over_all_files_counts(ctest_t *test) {
     const guardfiles_change changes[] = {
         guardfiles_kit_change("other", "x\n", "y\n"),    guardfiles_kit_change("limits/b", "x\n", "# c\nx\n"),
@@ -193,6 +218,8 @@ CTEST_SUITE("guardfiles_list",
             {"a_renamed_file_is_looser", t_a_renamed_file_is_looser},
             {"a_new_file_is_compared_with_an_empty_one", t_a_new_file_is_compared_with_an_empty_one},
             {"the_judge_and_a_sealed_file_are_not_compared", t_the_judge_and_a_sealed_file_are_not_compared},
+            {"a_watched_text_asks_a_second_reader_whatever_changes", t_a_watched_text_asks_a_second_reader_whatever_changes},
+            {"watched_never_takes_an_answer_away", t_watched_never_takes_an_answer_away},
             {"the_worst_answer_over_all_files_counts", t_the_worst_answer_over_all_files_counts},
             {"a_better_answer_after_a_worse_one_changes_nothing", t_a_better_answer_after_a_worse_one_changes_nothing},
             {"looser_and_not_known_ask_for_the_owner", t_looser_and_not_known_ask_for_the_owner})

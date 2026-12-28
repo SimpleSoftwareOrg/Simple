@@ -5,6 +5,10 @@
 static const char block_state[] = ",{'id':'_~__state','component':'Column','children':{'path':'/~/_state','componentId':'_state'}}";
 
 static const char block_title[] = ",{'id':'_~__title','component':'Text','text':{'@path':'/~/_title'}}";
+static const char block_count[] =
+    ",{'id':'_~__head','component':'Row','align':'center','children':['_~__title','_~__count']}"
+    ",{'id':'_~__title','component':'Text','weight':1,'text':{'@path':'/~/_title'}}"
+    ",{'id':'_~__count','component':'Text','juiTone':'quiet','juiVerbatim':true,'text':{'@path':'/~/_count'}}";
 static const char block_foot[] = ",{'id':'_~__foot','component':'Text','variant':'caption','juiVerbatim':true,'text':{'@path':'/~/_foot'}}";
 static const char block_open[] =
     ",{'id':'_~__open_t','component':'Text','text':'Open'}"
@@ -47,6 +51,8 @@ bool blockpage_block_name(blockpage_work *work) {
     piece->key_bytes = core_buf_len(&key);
     memcpy(piece->key, bytes, piece->key_bytes);
     work->key = (core_str_t){.ptr = piece->key, .len = piece->key_bytes};
+    piece->card = work->block->card;
+    piece->beside = work->block->beside;
     block_title_clean(work);
     return sound;
 }
@@ -58,8 +64,17 @@ bool blockpage_rule_waits(const blockpage_work *work) {
     return work->index > 0;
 }
 
+bool blockpage_pair_asked(const blockpage *build) {
+    return build->page.pair && build->page.wide >= BLOCKPAGE_PAIR_FROM && !build->has_body;
+}
+
+bool blockpage_ruled(const blockpage_work *work) {
+    if (work->index == 0 || work->block->card || blockpage_pair_asked(work->build)) return false;
+    return !work->build->pieces[work->index - 1].card;
+}
+
 static void block_rule(blockpage_work *work) {
-    if (work->index == 0) return;
+    if (!blockpage_ruled(work)) return;
     if (!blockpage_rule_waits(work)) {
         frame_put(&work->parts, ",{'id':'_~__rule','component':'Divider'}", work->key);
         return;
@@ -68,12 +83,20 @@ static void block_rule(blockpage_work *work) {
     frame_put(&work->parts, ",{'id':'_~__ruled','component':'Divider'}", work->key);
 }
 
+static void block_box(blockpage_work *work, bool quiet) {
+    const char *outer = quiet ? ",{'id':'_~__body'" : ",{'id':'_~'";
+    frame_put(&work->parts, outer, work->key);
+    if (work->block->card) frame_put(&work->parts, ",'component':'Card','child':'_~__in'},{'id':'_~__in'", work->key);
+}
+
 static void block_children(blockpage_work *work) {
     const blockpage_block *block = work->block;
-    frame_put(&work->parts, block->quiet ? ",{'id':'_~__body'" : ",{'id':'_~'", work->key);
+    block_box(work, block->quiet);
     frame_put(&work->parts, ",'component':'Column','children':[", work->key);
-    if (work->index > 0) frame_put(&work->parts, "'_~__rule',", work->key);
-    if (!block->self_titled || work->denied) frame_put(&work->parts, "'_~__title',", work->key);
+    if (blockpage_ruled(work)) frame_put(&work->parts, "'_~__rule',", work->key);
+    if (!block->self_titled || work->denied) {
+        frame_put(&work->parts, block->counts && !work->denied ? "'_~__head'," : "'_~__title',", work->key);
+    }
     frame_put(&work->parts, "'_~__state'", work->key);
     if (!work->denied) frame_put(&work->parts, ",'~__root'", work->key);
     frame_put(&work->parts, blockpage_says(block->foot) && !work->denied ? ",'_~__foot']}" : "]}", work->key);
@@ -84,7 +107,9 @@ static void block_parts(blockpage_work *work) {
     if (block->quiet) frame_put(&work->parts, ",{'id':'_~','component':'Column','children':{'path':'/~/_seen','componentId':'_~__body'}}", work->key);
     block_children(work);
     block_rule(work);
-    if (!block->self_titled || work->denied) frame_put(&work->parts, block_title, work->key);
+    if (!block->self_titled || work->denied) {
+        frame_put(&work->parts, block->counts && !work->denied ? block_count : block_title, work->key);
+    }
     frame_put(&work->parts, block_state, work->key);
     if (work->denied) return;
     blockpage_document(work);
@@ -93,7 +118,7 @@ static void block_parts(blockpage_work *work) {
 
 static void block_view(blockpage_work *work) {
     const blockpage_block *block = work->block;
-    work->view = (screenframe_page){0};
+    memset(&work->view, 0, sizeof work->view);
     work->view.doc = block->doc;
     work->view.sources = block->sources;
     work->view.source_count = block->source_count;
@@ -157,8 +182,9 @@ static core_str_t block_why(blockpage_work *work, const char *why) {
 }
 
 static void block_line_parts(blockpage_work *work, bool open) {
-    frame_put(&work->parts, ",{'id':'_~','component':'Column','align':'start','children':[", work->key);
-    if (work->index > 0) frame_put(&work->parts, "'_~__rule',", work->key);
+    block_box(work, false);
+    frame_put(&work->parts, ",'component':'Column','align':'start','children':[", work->key);
+    if (blockpage_ruled(work)) frame_put(&work->parts, "'_~__rule',", work->key);
     frame_put(&work->parts, open ? "'_~__line','_~__open']}" : "'_~__line']}", work->key);
     block_rule(work);
     frame_put(&work->parts, ",{'id':'_~__line','component':'Text','juiVerbatim':true,'text':{'@path':'/~/_line'}}", work->key);

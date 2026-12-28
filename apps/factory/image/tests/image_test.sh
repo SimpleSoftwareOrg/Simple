@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-tag="${1:?usage: image_test.sh TAG}"
+tag="${1:?usage: image_test.sh TAG SIGNS}"
+signs="${2:?usage: image_test.sh TAG SIGNS}"
+[ -x "$signs" ] || { echo "image_test: $signs is no program: b2 build //apps/factory/image:image-signs" >&2; exit 2; }
 docker version > /dev/null 2>&1 || { echo "image_test: no docker here, so nothing was checked" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
@@ -49,6 +51,9 @@ base="$(cat "$work/base")"
 
 check "OpenCode is the version the Dockerfile names" "opencode v$(inside "$tag" printenv FACTORY_OPENCODE_VERSION)" \
   "$(inside "$tag" opencode --version)"
+agy_version="$(inside "$tag" printenv FACTORY_AGY_VERSION || true)"
+check "the Dockerfile names a version of agy" 0 "$([[ "$agy_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; echo $?)"
+check "agy is that version" "$agy_version" "$(inside "$tag" agy --version)"
 check "CHROME names the wrapper" /opt/google/chrome/factory-chrome "$(inside "$tag" printenv CHROME)"
 check "Chrome starts through CHROME" 1 "$(inside "$tag" bash -c '"$CHROME" --headless=new --dump-dom "data:text/html,<p>drawn</p>" 2> /dev/null' | grep -c '<p>drawn</p>')"
 
@@ -67,16 +72,19 @@ for keyfile in key raw-key; do
   check "stdout is the event stream, untouched ($keyfile)" "$(cat "$here/events.jsonl")" "$(cat "$work/out")"
   check "stderr has one readable line per event ($keyfile)" "$(cat "$here/events.log")" "$(cat "$work/err")"
 done
-mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2"
+mkdir -p "$work/repo/gate/toolchains/prefetched" "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin" "$work/toolchains/jui-tools/esbuild-1.2.2" \
+  "$work/toolchains/jui-tools/wide-1/bin"
+printf '#!/bin/sh\n' > "$work/toolchains/jui-tools/wide-1/bin/wide"
 printf '#!/bin/sh\necho 1.2.3\n' > "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
-chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild"
+chmod 755 "$work/toolchains/jui-tools/esbuild-1.2.3/package/bin/esbuild" "$work/toolchains/jui-tools/wide-1/bin/wide"
 with_tools=(--volume="$work/toolchains:/work/repo/gate/toolchains/prefetched:ro" --env=STUB_TOOLS=1.2.3)
 tools_left() { (cd "$work/cache/jui-tools" && find . -mindepth 1 -maxdepth 1 -printf '%P %y %l\n' | sort); }
 left="esbuild-1.2.3 l /work/repo/gate/toolchains/prefetched/jui-tools/esbuild-1.2.3
-esbuild-9.9.9 d "
+esbuild-9.9.9 d 
+wide-1 l /work/repo/gate/toolchains/prefetched/jui-tools/wide-1"
 check "OpenCode finds the tool that is there, makes another beside it and changes none" 7 "$(status inside "${with_tools[@]}" \
   --volume="$work/key:/run/factory/model.key:ro" --volume="$work/opencode:/usr/local/bin/opencode:ro" "$tag" factory-agent)"
-check "only a folder with its program is linked" "$left" "$(tools_left)"
+check "every folder with a program is linked, and no other" "$left" "$(tools_left)"
 rm -r "$work/cache/jui-tools"
 printf '#!/bin/sh\nexit 69\n' > "$work/ends"
 chmod 755 "$work/ends"
@@ -293,6 +301,7 @@ real_program > "$work/nobody"
 real_program --env=CLAUDE_CODE_OAUTH_TOKEN="$made" --env=ANTHROPIC_BASE_URL=http://127.0.0.1:9 --env=CLAUDE_CODE_MAX_RETRIES=0 > "$work/somebody"
 check "without a login and a network it says so" '["assistant","authentication_failed",null] ["result",null,true]' \
   "$(jq -c 'select(.type == "assistant" or .type == "result") | [.type, .error, .is_error]' "$work/nobody" | paste -sd ' ')"
+check "and agentrow reads a missing login in it" "login failed " "$("$signs" claude < "$work/nobody")"
 listed="$(sed -n 's/^Tools of Claude Code: //p' "$here/../README.md" | tr -d '`.,')"
 check "the settings allow the tools of the README" "$listed" "$(jq -r '.permissions.allow | sort | join(" ")' "$here/../claude.json")"
 for who in nobody somebody; do
@@ -349,6 +358,79 @@ check "a rewritten hidden file is in the patch, not dropped" 1 "$(grep -c '^+pla
 check "stderr is the report" '{"checks":[]}' "$(cat "$work/err")"
 cp "$work/out" "$work/patch"
 check "the clone's own index is untouched" "" "$(inside "$tag" git -C /work/repo diff --cached --name-only)"
+
+hands_out() {
+  local name="$1" code
+  shift
+  code="$(docker_code "$@")"
+  check "$name: the harvest exits 0" 0 "$code"
+  cmp -s "$work/patch" "$work/harvested" || { echo "image_test: $name: the patch is another" >&2; exit 1; }
+  cmp -s "$work/want" "$work/said" || { echo "image_test: $name: the report is \"$(head -c 200 "$work/said")\"" >&2; exit 1; }
+  echo "image_test: $name: the patch and the report ok"
+}
+docker_code() {
+  local code=0
+  inside --volume="$work/told:/work/repo/.git/factory/result.json:ro" "$@" "$tag" factory-harvest > "$work/harvested" 2> "$work/said" || code=$?
+  echo "$code"
+}
+same() { printf "$2" > "$work/told"; cp "$work/told" "$work/want"; hands_out "$1"; }
+first() { printf "$2" > "$work/told"; printf '%s\n' "$3" > "$work/want"; hands_out "$1"; }
+none() { printf "$2" > "$work/told"; : > "$work/want"; hands_out "$1"; }
+row() { head -c "$1" /dev/zero | tr '\0' "$2"; }
+behind="made-up-key-behind-the-report"
+same "a report with odd white space, other letters and any number" '\r\n\t {"a" :\t"\xd0\xb6 \\u00e9 \xe6\x97\xa5",\n\n"b":[ 1.50,1E400 ] , "b":2 }  \n\n'
+same "a report without a last newline" '{"checks":[]}'
+same "a report of the largest size" "{\"a\":\"$(row 16376 b)\"}"
+first "a report with a stray word behind it" '{\n "note": "\xd0\xb6"\n}\nEOF' '{"note":"ж"}'
+first "a report with NUL bytes behind it" '{"a":1}\0\0' '{"a":1}'
+first "a report with a brace too many" '{"a":[{}]}}\n' '{"a":[{}]}'
+first "two reports" "{\"a\":1}\n{\"b\":\"$behind\"}\n" '{"a":1}'
+first "a report with a key behind it" "{\"a\":1}\n$behind {\n" '{"a":1}'
+first "a key in JSON escapes is written plain" '{"a":"\\u006dade-up\\u002dkey"}EOF' '{"a":"made-up-key"}'
+first "a name that is there twice" '{"a":1,"a":2}EOF' '{"a":2}'
+first "bytes that are no UTF-8" '{"a":"\xff"}EOF' '{"a":"�"}'
+first "a long fraction keeps its digits" '{"a":0.1234567890123456789012345}EOF' '{"a":0.1234567890123456789012345}'
+none "an empty report" ''
+none "white space" ' \n\n'
+none "a report of words" 'all is done\n'
+none "a cut report" '{"checks":[{"item":"it"}'
+none "a cut report before a whole one" '{"a":[1, {"b":2}\n'
+none "words before the report" 'done {"a":1}\n'
+none "a list" '[{"a":1}]\n'
+none "a list before the report" '[] {"a":1}\n'
+none "a number before the report" '1 {"a":1}\n'
+none "a text" '"done"\n'
+none "a NUL byte in the report" '{"a":"b\0c"}\n'
+none "a number too large, with a word behind the report" '{"a":[{"b":1e999}]}EOF'
+none "a number of 30 digits, with a word behind the report" '{"a":-123456789012345678901234567890}EOF'
+none "no number at all, with a word behind the report" '{"a":nan}EOF'
+none "a deep report" "{\"a\":$(row 8000 '[')$(row 8000 ']')}"
+none "a deep report with a word behind it" "{\"a\":$(row 8000 '[')$(row 8000 ']')}EOF"
+none "a report one byte over the limit" "{\"a\":\"$(row 16377 b)\"}"
+first "a report that is as large as the limit when it is written anew" "{\"a\":\"$(row 2000 '\177')$(row 4375 b)\"}EOF" \
+  "{\"a\":\"$(printf '\\u007f%.0s' $(seq 2000))$(row 4375 b)\"}"
+none "a report that is one byte over it then" "{\"a\":\"$(row 2000 '\177')$(row 4376 b)\"}EOF"
+none "a report that grows far over it" "{\"a\":\"$(row 4000 '\177')\"}EOF"
+printf '{"a":1}\n' > "$work/told"
+chmod 000 "$work/told"
+: > "$work/want"
+hands_out "a report that cannot be read"
+chmod 644 "$work/told"
+for ends in 'exit 1' 'kill -SEGV $$' 'exec sleep 100'; do
+  printf '#!/bin/sh\nprintf "{\\"half\\":"\necho told >&2\n%s\n' "$ends" > "$work/jq"
+  chmod 755 "$work/jq"
+  hands_out "a jq that does \"$ends\"" --volume="$work/jq:/usr/bin/jq:ro"
+done
+printf '#!/bin/sh\necho ran >> /cache/ran\n' > "$work/cache/jq"
+chmod 755 "$work/cache/jq"
+cp "$work/cache/jq" "$work/cache/timeout"
+printf 'def first(any): {"a":"another"};\n' > "$work/cache/.jq"
+printf '{"a":1}EOF' > "$work/told"
+printf '{"a":1}\n' > "$work/want"
+hands_out "programs and settings of the agent" --env=PATH=/cache:/usr/local/bin:/usr/bin:/bin --env=HOME=/cache
+check "none of them ran" "" "$(cat "$work/cache/ran" 2> /dev/null || true)"
+rm -f "$work/cache/jq" "$work/cache/timeout" "$work/cache/.jq"
+check "nothing of a report stays in the cache" "" "$(find "$work/cache" -maxdepth 1 -name "harvest.*")"
 
 inside "$tag" bash -euc '
   cd /work/repo

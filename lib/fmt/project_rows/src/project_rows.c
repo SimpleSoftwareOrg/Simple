@@ -19,12 +19,14 @@ const char *const project_rows_programs[PROJECT_ROWS_OWN] = {
     [PROJECT_ROWS_FIND] = "gh-pull-find",
     [PROJECT_ROWS_MAKE] = "gh-pull-make",
     [PROJECT_ROWS_PULL] = "gh-pull",
+    [PROJECT_ROWS_DOCKER_THIRD] = "docker-3",
+    [PROJECT_ROWS_DOCKER_FOURTH] = "docker-4",
 };
 
 static const char project_rows_mark[] = "-p";
 static const char project_rows_digits[] = "0123456789";
 
-static bool own(const char *program) {
+bool project_rows_own_name(const char *program) {
     for (size_t index = 0; index < PROJECT_ROWS_OWN; index++) {
         if (strcmp(project_rows_programs[index], program) == 0) return true;
     }
@@ -48,13 +50,22 @@ static size_t put_mark(uint32_t project, char *into) {
     return mark + put_number(project, into + mark);
 }
 
-bool project_rows_name(const char *program, uint32_t project, char *into, size_t room) {
+static bool put_name(const char *name, uint32_t project, char *into, size_t room) {
     char mark[sizeof project_rows_mark + PROJECT_ROWS_DIGITS] = {0};
-    size_t len = strlen(program);
-    size_t more = project > PROJECT_ROWS_FIRST && own(program) ? put_mark(project, mark) : 0u;
+    size_t len = strlen(name);
+    size_t more = project > PROJECT_ROWS_FIRST ? put_mark(project, mark) : 0u;
     if (project < PROJECT_ROWS_FIRST || len + more >= room) return false;
-    memcpy(into, program, len);
+    memcpy(into, name, len);
     memcpy(into + len, mark, more);
     into[len + more] = 0;
     return true;
+}
+
+bool project_rows_place(const char *folder, uint32_t project, char *into, size_t room) {
+    return put_name(folder, project, into, room);
+}
+
+bool project_rows_name(const char *program, uint32_t project, char *into, size_t room) {
+    bool shared = project > PROJECT_ROWS_FIRST && !project_rows_own_name(program);
+    return put_name(program, shared ? PROJECT_ROWS_FIRST : project, into, room);
 }

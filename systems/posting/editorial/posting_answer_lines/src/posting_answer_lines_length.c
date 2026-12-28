@@ -19,9 +19,10 @@ lost_words_step posting_answer_lines_too_long_step(uint8_t state) {
         return (lost_words_step){.action = "edit", .todo = "call edit, then approve it (shorten the text first)"};
     }
     if (state == EDITORIAL_POST_STALE_STATE) {
-        return (lost_words_step){.action = "edit", .todo = "call edit, then approve and schedule it (shorten the text first)"};
+        return (lost_words_step){.action = "edit", .names_a_day = 1u,
+         .sends = POSTING_SENDS, .todo = "call edit, then approve and schedule it (shorten the text first)"};
     }
-    return (lost_words_step){.action = "withdraw",
+    return (lost_words_step){.action = "withdraw", .names_a_day = 1u, .sends = POSTING_SENDS,
                              .todo = "call withdraw, then edit with a shorter text, approve and schedule it"};
 }
 
@@ -37,28 +38,22 @@ bool posting_answer_lines_text_too_long(const posting_content_state *content, co
     return !goes_out_text_fits(&found.desc, text, entry->image_count > 0u);
 }
 
-static void posting_answer_lines_put_counts(posting_view_buf *buf, const editorial_channel_desc *desc,
-                                            core_str_t text, bool has_picture) {
+void posting_answer_lines_fill_too_long(const posting_content_state *content, const posts_entry *entry, core_str_t text,
+                                        answer_words_item *item) {
+    posting_content_channel found;
     uint64_t units = 0u;
-    uint32_t limit = goes_out_text_limit(desc, has_picture);
-    if (!posting_length_units(desc->service, text, &units) || units <= limit) return;
-    posting_view_buf_cstr(buf, " (");
-    posting_view_buf_u64(buf, units);
-    posting_view_buf_cstr(buf, " characters, the channel takes ");
-    posting_view_buf_u64(buf, limit);
-    posting_view_buf_cstr(buf, ")");
+    if (content == NULL || entry == NULL || !posting_content_channel_of(content, entry->channel, &found)) return;
+    if (found.has_desc == 0u || !posting_length_units(found.desc.service, text, &units) || units > UINT32_MAX) return;
+    item->count = units & UINT32_MAX;
+    item->most = goes_out_text_limit(&found.desc, entry->image_count > 0u);
 }
 
 void posting_answer_lines_refuse_too_long(posting_view_buf *buf, const posting_content_state *content,
                                           const posts_entry *entry, core_str_t text) {
-    posting_content_channel found;
+    answer_words_item item = {0};
+    posting_answer_lines_fill_too_long(content, entry, text, &item);
     posting_view_buf_cstr(buf, "Refused: ");
-    posting_view_buf_cstr(buf, goes_out_words(GOES_OUT_TOO_LONG));
-    if (content != NULL && entry != NULL && posting_content_channel_of(content, entry->channel, &found) &&
-        found.has_desc != 0u) {
-        posting_answer_lines_put_counts(buf, &found.desc, text, entry->image_count > 0u);
-    }
-    posting_view_buf_cstr(buf, ". Call edit with a shorter text.");
+    answer_words_too_long(buf, item.count, item.most);
 }
 
 void posting_answer_lines_put_too_long_row(posting_view_buf *buf, const posts_entry *entry) {
@@ -79,10 +74,11 @@ lost_words_step posting_answer_lines_plan_step(const posting_content_state *cont
                                  .reason = entry->reason};
     if (approval_words_may_plan(&post, found)) return step;
     if (found->send_why == POSTING_APPROVAL_OLD_CAME) {
-        return (lost_words_step){.action = "show", .todo = "look at it with show, then approve it again for that message"};
+        return (lost_words_step){.action = "show", .sends = POSTING_SENDS, .todo = "look at it with show, then approve it again for that message"};
     }
     if (found->send_why == POSTING_APPROVAL_NO_TEXT) return posting_answer_lines_too_long_step(EDITORIAL_POST_DRAFT);
-    return (lost_words_step){.action = "withdraw", .todo = "call withdraw, then edit, approve and schedule"};
+    return (lost_words_step){.action = "withdraw", .names_a_day = 1u, .sends = POSTING_SENDS,
+                             .todo = "call withdraw, then edit, approve and schedule"};
 }
 
 approval_words_will posting_answer_lines_refuse_will(uint8_t why, bool may, bool is_too_long) {
@@ -109,7 +105,7 @@ bool posting_answer_lines_is_text_reason(uint8_t reason) {
 void posting_answer_lines_put_quiet_row(posting_view_buf *buf, uint8_t state,
                                         const uint8_t post_id[EDITORIAL_ID_BYTES], const lost_words_step *step) {
     const char *why = state == EDITORIAL_POST_APPROVED_STATE
-                          ? "its day is a quiet day"
+                          ? "every day until its event starts is a quiet day"
                           : "its day became a quiet day after its time was set, so it does not go out on that day";
     posting_view_buf_part_cstr(buf, POSTING_PART_REASON, " reason=", why);
     posting_answer_lines_put_step(buf, step, post_id);
@@ -133,10 +129,37 @@ void posting_answer_lines_put_wait_head(posting_view_buf *buf, const posting_ans
     posting_lines_put_wait_head(buf, head->revision, head->channel, head->state);
 }
 
+static const char *leaving_action(change_held_why why) {
+    if (why == CHANGE_HELD_NO_KEY) return "show";
+    return why == CHANGE_HELD_DISABLED ? "channel_set" : "switch_set";
+}
+
+static const char *leaving_todo(change_held_why why) {
+    if (why == CHANGE_HELD_NO_KEY) return "put the key for this channel in place on the server";
+    return why == CHANGE_HELD_DISABLED ? "enable the channel again" : "switch publishing on with switch_set";
+}
+
+void posting_answer_lines_step_leaving(posting_view_buf *buf, const posting_answer_lines_leaving_wait *wait) {
+    if (wait->asks_nothing != 0u || wait->goes_alone == 0u) {
+        posting_lines_put_leaving_step(buf, wait->pub_id, wait->asks_nothing != 0u);
+        return;
+    }
+    if (posting_view_buf_put_read_step(buf)) return;
+    posting_view_buf_part(buf, POSTING_PART_ACTION, " action=");
+    posting_view_buf_cstr(buf, leaving_action(wait->why));
+    posting_view_buf_part(buf, POSTING_PART_CHANNEL, " channel=");
+    posting_view_buf_u64(buf, wait->channel);
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    if ((buf->shut & (buf->shut - 1u)) != 0u) posting_view_buf_put_closed(buf);
+    else posting_view_buf_cstr(buf, leaving_todo(wait->why));
+    posting_view_buf_cstr(buf, ": then Simple deletes it by itself, and all that waits goes out too");
+    posting_view_buf_mark_step(buf, leaving_action(wait->why));
+}
+
 void posting_answer_lines_leaving_notice(posting_view_buf *buf, const posting_answer_lines_leaving_wait *wait) {
     posting_view_buf_cstr(buf, "the message is still online, its deletion waits: ");
     posting_view_buf_cstr(buf, change_held_words(wait->why));
-    posting_lines_put_leaving_step(buf, wait->pub_id, wait->asks_nothing != 0u, wait->goes_alone != 0u);
+    posting_answer_lines_step_leaving(buf, wait);
 }
 
 bool posting_answer_lines_put_edit_tail(posting_view_buf *buf, const text_signs_found *signs,
@@ -163,11 +186,11 @@ void posting_answer_lines_put_lost_do(posting_view_buf *buf, const lost_words_st
 }
 
 uint8_t posting_answer_lines_refuse_edit_head(posting_view_buf *buf, const posting_content_state *content,
-                                              const editorial_post_drafted *fact, core_str_t text) {
-    if (fact->image_count != 0u && approval_words_no_new_picture(buf, content, fact->post_id)) {
+                                              const posting_answer_lines_edit *edit) {
+    if (edit->is_new_picture && approval_words_no_new_picture(buf, content, edit->fact->post_id)) {
         return POSTING_REASON_APPROVAL_REFUSED;
     }
-    if (posting_length_caption_over(content, fact, text.ptr, buf)) return POSTING_REASON_TOO_LONG;
+    if (posting_length_caption_over(content, edit->fact, edit->text, buf)) return POSTING_REASON_TOO_LONG;
     return POSTING_REASON_OK;
 }
 

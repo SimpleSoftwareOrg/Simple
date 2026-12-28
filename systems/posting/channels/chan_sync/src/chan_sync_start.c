@@ -88,6 +88,13 @@ void chan_sync_on_switch_set(const ev_view *view, const ev_head *head, const cha
     chan_sync_wake_after_step(out);
 }
 
+void chan_sync_on_picture_said(const ev_view *view, const ev_head *head, const channels_picture_said *event, ev_out *out) {
+    chan_sync_after *after = chan_sync_begin(view, head, out);
+    if (after == NULL) return;
+    chan_sync_book_on_picture_said(&after->book, head, event);
+    chan_sync_wake_after_step(out);
+}
+
 void chan_sync_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out) {
     chan_sync_after *after = chan_sync_begin(view, head, out);
     if (after == NULL) return;

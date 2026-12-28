@@ -35,6 +35,12 @@ typedef enum loopevent_what {
     LOOPEVENT_REFUSED,
     LOOPEVENT_PUBLISHED,
     LOOPEVENT_DISCARDED,
+    LOOPEVENT_RED,
+    LOOPEVENT_LEAVES,
+    LOOPEVENT_LEFT,
+    LOOPEVENT_BESIDE,
+    LOOPEVENT_KEPT,
+    LOOPEVENT_TAKEN_BACK,
     LOOPEVENT_WHATS
 } loopevent_what;
 
@@ -71,7 +77,7 @@ typedef enum loopevent_number {
 
 typedef enum loopevent_answer { LOOPEVENT_NOT_SAID = 0, LOOPEVENT_FALSE, LOOPEVENT_TRUE } loopevent_answer;
 
-typedef enum loopevent_flag { LOOPEVENT_BAD = 0, LOOPEVENT_CLOSES, LOOPEVENT_ON, LOOPEVENT_FOUND, LOOPEVENT_FLAGS } loopevent_flag;
+typedef enum loopevent_flag { LOOPEVENT_BAD = 0, LOOPEVENT_CLOSES, LOOPEVENT_ON, LOOPEVENT_FOUND, LOOPEVENT_AGENT, LOOPEVENT_FLAGS } loopevent_flag;
 
 typedef struct loopevent {
     loopevent_what what;

@@ -43,6 +43,20 @@ static int64_t looppick_fresh(const loopread_rows *rows, const loopbook *book) {
     return count;
 }
 
+static bool looppick_is_checked(const loopread_rows *rows, const loopbook_ticket *ticket) {
+    if (ticket->state != LOOPBOOK_WORKS) return false;
+    for (uint32_t index = 0; index < rows->count; index++) {
+        if (rows->row[index].run == (uint64_t)ticket->run) return !rows->row[index].works;
+    }
+    return false;
+}
+
+static int64_t looppick_checked(const loopread_rows *rows, const loopbook *book) {
+    int64_t count = 0;
+    for (uint32_t index = 0; index < book->tickets; index++) count += looppick_is_checked(rows, &book->ticket[index]) ? 1 : 0;
+    return count;
+}
+
 static int64_t looppick_waiting(const loopbook *book) {
     int64_t count = 0;
     for (uint32_t index = 0; index < book->tickets; index++) {
@@ -59,17 +73,22 @@ static int64_t looppick_unread(const loopbook *book) {
     return count;
 }
 
+static int64_t looppick_today(const looppick_view *view, const loopbook *book) {
+    return loopbook_starts_after(book, view->now - LOOPPICK_DAY);
+}
+
 static bool looppick_has_room(const looppick_view *view, const loopbook *book, core_buf_t *why) {
     const int64_t *limit = view->conf->number;
-    const int64_t starts = loopbook_starts_after(book, view->now - LOOPPICK_DAY);
-    const int64_t unread = looppick_unread(book);
-    const int64_t waiting = looppick_waiting(book);
+    const int64_t checked = looppick_checked(view->rows, book);
+    const int64_t unread = looppick_unread(book) + checked;
+    const int64_t waiting = looppick_waiting(book) + checked;
     const int64_t at_work = looppick_at_work(view->rows) + looppick_fresh(view->rows, book);
     const looppick_room rooms[] = {
         {"only ", view->disk_gb, " GB free on the disk", view->disk_gb >= limit[LOOPCONF_DISK_FLOOR]},
         {"only ", view->memory_gb, " GB of memory free", view->memory_gb >= limit[LOOPCONF_MEMORY_FLOOR]},
         {"all places are taken: ", limit[LOOPCONF_RUNS_AT_ONCE], "", at_work < limit[LOOPCONF_RUNS_AT_ONCE]},
-        {"the budget of ", limit[LOOPCONF_STARTS_A_DAY], " runs in 24 hours is used", starts < limit[LOOPCONF_STARTS_A_DAY]},
+        {"the factory has ", 0, " free places, it is asked again when a run has ended or after a short wait", view->now >= view->full_until},
+        {"the budget of ", limit[LOOPCONF_STARTS_A_DAY], " runs in 24 hours is used", looppick_today(view, book) < limit[LOOPCONF_STARTS_A_DAY]},
         {"", unread, " patches wait for their reading", unread < view->conf->unread_at_once},
         {"", waiting, " finished pieces wait to be read or to land", waiting < limit[LOOPCONF_OPEN_AT_ONCE]},
     };

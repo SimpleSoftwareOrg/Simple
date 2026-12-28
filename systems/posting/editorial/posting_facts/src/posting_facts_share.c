@@ -28,10 +28,3 @@ bool posting_facts_is_near(const posting_view_facts *facts, rules_state *plan_ro
     if (plan.has_whole_week != 0) leaves_utc = plan.whole_week.utc;
     return plan.kind == POSTING_WHEN_PLAN_NO_TIME || leaves_utc - facts->now_utc <= (int64_t)posting_missed_limit(facts->alerts->missed_limit_s);
 }
-
-void posting_facts_put_follow(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
-    const char *word = pub_follow_word(facts->follow, item->pub_id, item->channel);
-    if (word == NULL) return;
-    posting_view_buf_cstr(buf, " ");
-    posting_view_buf_cstr(buf, word);
-}

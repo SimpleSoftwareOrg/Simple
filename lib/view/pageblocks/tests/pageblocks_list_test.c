@@ -35,10 +35,10 @@ static void t_the_rest_of_a_list_is_counted(ctest_t *test) {
     kit->reads[BLOCKS_LOANS].rest = 17;
     kit->reads[BLOCKS_DAYS].rest = 1;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("\"17 more loans.\"") && blocks_kit_says("\"1 more day.\""));
+    CHECK(test, blocks_kit_says("\"Show 17 more\"") && blocks_kit_says("\"Show 1 more\""));
     kit->reads[BLOCKS_LOANS].rest = UINT32_MAX;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("\"There are more loans.\""));
+    CHECK(test, blocks_kit_says("\"Show the next ones\""));
 }
 
 static void t_a_name_that_is_no_list_starts_at_the_first_row(ctest_t *test) {

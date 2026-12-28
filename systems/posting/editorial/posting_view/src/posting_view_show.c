@@ -2,7 +2,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
-#include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/approval_look/approval_look.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/week_words/week_words.h"
@@ -28,24 +28,23 @@ static void append_pub_step(posting_view_buf *buf, const posting_view_facts *fac
     }
 }
 
-static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts,
-                           const publications_channel_view *item) {
-    const pub_marks_books books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
+static void append_pub_row(posting_view_buf *buf, const posting_view_facts *facts, const publications_channel_view *item) {
+    const post_known_books books = posting_facts_books(facts);
+    const pub_marks_books mark_books = {.marks = facts->marks, .follow = facts->follow, .pubs = facts->pubs};
     const posting_answer_lines_pub_row row = {.pub_id = item->pub_id, .revision = item->revision, .channel = item->channel};
     posting_answer_lines_put_pub_prefix(buf, &row);
-    if (!posting_view_append_stopped(buf, facts, item->pub_id)) {
-        posting_view_buf_cstr(buf, pub_marks_pub_word(&books, item));
+    if (!post_known_append_stopped(&books, buf, item->pub_id, facts->now_utc)) {
+        posting_view_buf_cstr(buf, pub_marks_pub_word(&mark_books, item));
     }
     posting_facts_put_seen(buf, facts, item);
     append_pub_step(buf, facts, item);
-    posting_facts_put_follow(buf, facts, item);
+    post_known_put_follow(&books, buf, item);
     posting_lines_put_address(buf, item->url);
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
 static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry) {
-    size_t total = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views,
-                                        POSTING_VIEW_INLINE_MAX);
+    size_t total = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
     size_t shown = total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX;
     if (total == 0) { posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "publications: ", "none"); posting_lines_put_row_end(buf); return; }
     posting_view_buf_part(buf, POSTING_PART_OTHER, "publications:");
@@ -55,50 +54,42 @@ static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf,
 }
 
 bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *facts, const uint8_t *post_id, const char *lead) {
-    const week_words_ask ask = {.post_id = post_id, .now_utc = facts->now_utc, .lead = lead};
+    const posts_entry *entry = posts_find(facts->posts, post_id);
+    const bool has_days = entry != NULL && posting_approval_has_no_event(entry->event_id);
+    const week_words_ask ask = {.post_id = post_id, .now_utc = facts->now_utc, .lead = lead, .due_utc = entry == NULL ? 0 : entry->due_utc,
+                                .start_utc = has_days ? entry->event_start_utc : 0};
     return facts->alerts != NULL && week_words_put(buf, &facts->alerts->week, &ask);
-}
-
-static void append_show_notes(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_view_put_lost_plan(buf, facts, entry);
-    posting_view_put_refused(buf, facts, entry);
-    if (posting_view_put_week(buf, facts, entry->post_id, "week: ")) posting_view_buf_raw(buf, "\n", 1u);
 }
 
 static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
     const posting_view_facts *facts = &ctx->facts;
-    const posting_alert_record *missed = posting_view_missed(facts, entry);
+    const post_known_books books = posting_facts_books(facts);
+    const posting_alert_record *missed = post_known_missed_of(&books, entry);
     posting_answer_lines_put_show_head(buf, entry);
     if (missed == NULL) posting_view_put_post_state(buf, facts, entry);
     else posting_view_append_missed(buf, facts, missed);
     posting_lines_put_row_end(buf);
     if (missed == NULL && ctx->for_page == 0u) posting_facts_stands(buf, facts, entry, STANDS_NOW_SHOW);
-    append_show_notes(buf, facts, entry);
+    posting_view_put_lost_plan(buf, facts, entry);
+    posting_view_put_refused(buf, facts, entry);
+    if (posting_view_put_week(buf, facts, entry->post_id, "week: ")) posting_view_buf_raw(buf, "\n", 1u);
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
-}
-
-static void append_wanted_again(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_answer_lines_put_wanted_again(buf, facts->content, posting_facts_wanted_since_us(facts, entry->post_id),
-                                          posting_facts_withdrawn_for(facts, entry->post_id));
-}
-
-static void put_approval(const posting_view_ctx *ctx, const posts_entry *entry, const approval_words_post *post,
-                         posting_view_buf *reply) {
-    const core_str_t text = posts_text_of(ctx->facts.posts, entry->post_id);
-    if (ctx->look_apart != 0u) approval_words_show_apart(reply, post, text, &ctx->scratch->look_room);
-    else approval_words_show_look(reply, post, text, &ctx->scratch->look_room);
 }
 
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
+    const post_known_books books = posting_facts_books(&ctx->facts);
+    const approval_look_sheet sheet = {.text = posts_text_of(ctx->facts.posts, entry->post_id), .room = &ctx->scratch->look_room,
+                                       .all_quiet = posting_facts_all_days_quiet(&ctx->facts, entry), .is_apart = ctx->look_apart != 0u};
     const posting_ask_outlook *after;
     if (posting_view_no_step(&ctx->facts, entry) != NULL) return;
     after = posting_view_after_approve(ctx, entry);
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
     posting_view_say_proposed(reply, ctx, entry, after);
-    put_approval(ctx, entry, &after->post, reply);
+    approval_look_show(reply, &after->post, &sheet);
     posting_page_put_taken_down(reply, &after->post);
-    append_wanted_again(reply, &ctx->facts, entry);
+    posting_answer_lines_put_wanted_again(reply, ctx->facts.content, posting_facts_wanted_since_us(&ctx->facts, entry->post_id),
+                                          post_known_withdrawn_for(&books, entry->post_id));
 }
 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
@@ -117,8 +108,7 @@ static void emit_show_hash(const posting_view_ctx *ctx, const unsigned char *byt
     else (void)sha256_of(bytes, text_len, ctx->scratch->blob_hash);
 }
 
-static void append_show_tail(const posting_view_ctx *ctx, const posts_entry *entry,
-                             posting_view_buf *reply, core_str_t text) {
+static void append_show_tail(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply, core_str_t text) {
     uint32_t text_len = 0;
     if (!posting_view_narrow_u32(text.len, &text_len)) return;
     posting_names_append_show(reply, &ctx->facts, entry);
@@ -158,8 +148,7 @@ bool posting_view_show_sheet(const posting_view_facts *facts, posting_view_scrat
     return true;
 }
 
-void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry,
-                                 posting_view_buf *sheet, uint8_t *deed_kind) {
+void posting_view_fill_show_sheet(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *sheet, uint8_t *deed_kind) {
     posting_view_ctx sheet_ctx = *ctx;
     sheet_ctx.out = NULL;
     sheet_ctx.for_page = 1u;
@@ -175,11 +164,6 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
                                   const posting_page_show_input *input, const posting_view_show_cbs *cbs) {
     posting_view_scratch *scratch = ctx->scratch;
     posting_page_show_room room = {
-        .wait = {.row_text = scratch->wait_text, .row_text_cap = sizeof scratch->wait_text,
-                 .channel = scratch->wait_channel, .channel_cap = sizeof scratch->wait_channel,
-                 .beginning = scratch->wait_beginning, .beginning_cap = sizeof scratch->wait_beginning,
-                 .moment = scratch->wait_moment, .moment_cap = sizeof scratch->wait_moment,
-                 .lang = scratch->wait_lang, .picture = &scratch->wait_picture, .parts = &scratch->wait_parts},
         .place_ctx = ctx, .get_place = cbs->get_place, .get_ticket = cbs->get_ticket,
         .prices = ctx->show_prices, .prices_cap = POSTING_PAGE_PRICES_MAX,
         .ticket = scratch->show_ticket, .ticket_cap = sizeof scratch->show_ticket,
@@ -187,6 +171,7 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
         .place_chan = scratch->show_place_chan[0], .place_chan_cap = sizeof scratch->show_place_chan[0],
         .work = ctx->show_work};
     posting_page_show_source src = {.input = input, .sheet = sheet, .room = &room};
+    posting_view_wait_room(scratch, &room.wait);
     cbs->visit(&src, cbs->user);
 }
 

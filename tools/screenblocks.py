@@ -34,6 +34,7 @@ WAY_OUT = f"take the lock of main, then run write again (git checkout origin/mai
 KINDS = ("block", "page", "setting", "source")
 FILE_LINES, LITERAL, LINE_BYTES = 400, 120, 160
 DOCUMENT_BYTES, DOCUMENT_PARTS = 4096, 60
+NAMED_FAMILIES, KIND_BYTES = {"knowhow"}, 40
 MOST = {"parts": 480, "kept": 24576, "drawn": 380}
 NAME = re.compile(r"[a-z][a-z0-9_]{0,23}")
 HEADER = re.compile(r"[a-z0-9_]+(/[a-z0-9_]+)*\.h")
@@ -42,7 +43,8 @@ NUMBER_MOST, ROWS_MOST = 65535, 100
 READ = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*")
 BLOCK_KEYS = {"name": str, "title": str, "says": str, "family": str, "need": list, "pages": list, "needs_place": str,
               "self_titled": bool, "quiet": bool, "settings": list, "sources": list}
-BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "icon": str}
+BLOCK_MAY = {"any": bool, "weight": list, "join": dict, "document": list, "narrow": list, "pressed": list, "icon": str,
+             "card": bool, "beside": bool}
 PAGE_KEYS = {"name": str, "title": str, "family": str, "need": list, "most": int, "sheet": list}
 SETTING_KEYS = {"key": str, "title": str, "counts": str, "first": str}
 SETTING_MAY = {"least": int, "most": int, "step": int, "choices": list, "read": str}
@@ -140,7 +142,34 @@ def check_source(source, joined, where):
         raise InputError(f"{where}: 'rows' is a number from 1 to {ROWS_MOST}")
 
 
+def presses_of(value):
+    if isinstance(value, list):
+        return [told for one in value for told in presses_of(one)]
+    if not isinstance(value, dict):
+        return []
+    own = [value.get("context") or {}] if value.get("name") == "_press" else []
+    return own + [told for one in value.values() for told in presses_of(one)]
+
+
+def check_presses(block, where):
+    """What the browser may keep of a press and say on another page: the name of the page only for articles, else a kind in fixed words."""
+    families = {source["read"].split(".")[0] for source in block["sources"]} | ({block["join"]["read"].split(".")[0]} if "join" in block else set())
+    for told in presses_of([block.get(key, []) for key in ("document", "narrow", "pressed")]):
+        if "named" in told and (told["named"] is not True or "kind" in told):
+            raise InputError(f"{where}: a button has 'named': true or a 'kind', not both")
+        if "named" in told and (not families or families - NAMED_FAMILIES):
+            raise InputError(f"{where}: only a button of {' or '.join(sorted(NAMED_FAMILIES))} is 'named'; say its 'kind', such as "
+                             "\"The case you had open\"")
+        kind = told.get("kind", "")
+        if "named" not in told and (not isinstance(kind, str) or not 1 <= len(kind.encode()) <= KIND_BYTES):
+            raise InputError(f"{where}: a button that is not 'named' says its 'kind' in fixed words of at most {KIND_BYTES} bytes")
+
+
 def check_drawing(block, where):
+    for key in ("narrow", "pressed"):
+        if key in block:
+            other_parts(block, key)
+    check_presses(block, where)
     if "weight" in block or "document" in block:
         if len(block.get("weight", [])) != 3:
             raise InputError(f"{where}: a block with a document has a 'weight' of three numbers")
@@ -338,6 +367,11 @@ def lists_of(block, name):
     return lines + [""] if lines else []
 
 
+def look_words(block):
+    """How the block stands on its page; only what is true is written, so the row of any other block keeps its bytes."""
+    return "".join(f" .{word} = true," for word in ("card", "beside") if block.get(word))
+
+
 def row_lines(block, lock, name):
     where = f"{BLOCKS}/{block['name']}.json"
     weight = "{" + ", ".join(f".{key} = {value}" for key, value in zip(MOST, block.get("weight", [0, 0, 0]))) + "}"
@@ -347,7 +381,7 @@ def row_lines(block, lock, name):
             f"     .says = {literal(block['says'])},",
             f"     .number = {lock.numbers['block'][block['name']]}, .since = {lock.places['block', block['name']]}, "
             f".reads = {len(block['sources'])}, .self_titled = {str(block['self_titled']).lower()}, "
-            f".quiet = {str(block['quiet']).lower()},",
+            f".quiet = {str(block['quiet']).lower()},{look_words(block)}",
             f"     .need = {need_words(block['need'], block.get('any', False), where)},",
             f"     .weight = {weight}, .needs_place = {literal(block['needs_place'])},",
             f"     .pages = {pages}, .page_count = {len(block['pages'])}, .settings = {settings}, "
@@ -404,7 +438,46 @@ def words_file(blocks, pages, gone, lock):
     return "".join(line + "\n" for line in lines)
 
 
-def document_of(block):
+def parts_named(part):
+    """The parts a part draws: its child, its children, the form of its rows."""
+    children = part.get("children", [])
+    named = [children["componentId"]] if isinstance(children, dict) else list(children)
+    return named + ([part["child"]] if "child" in part else [])
+
+
+def paths_of(value):
+    if isinstance(value, list):
+        return set().union(*map(paths_of, value))
+    if not isinstance(value, dict):
+        return set()
+    own = {value[key] for key in ("@path", "path") if isinstance(value.get(key), str)}
+    return own | set().union(*map(paths_of, value.values()))
+
+
+def other_parts(block, key):
+    """The document of a narrow window, or of a page whose buttons are on: the parts of `key` in place of those with the same id, without what then
+    stands nowhere."""
+    where = f"{BLOCKS}/{block['name']}.json: '{key}'"
+    if "document" not in block:
+        raise InputError(f"{where} needs a 'document'")
+    parts = {part["id"]: part for part in block["document"] + block[key]}
+    standing, open_names = [], ["root"]
+    while open_names:
+        name = open_names.pop(0)
+        if name not in parts or name in standing:
+            raise InputError(f"{where}: the part \"{name}\" is missing, or stands twice")
+        standing.append(name)
+        open_names += parts_named(parts[name])
+    unused = [part["id"] for part in block[key] if part["id"] not in standing]
+    if unused:
+        raise InputError(f"{where}: {', '.join(unused)} stands nowhere")
+    kept = [part for name, part in parts.items() if name in standing]
+    if paths_of(kept) != paths_of(block["document"]):
+        raise InputError(f"{where}: shows other columns than the document")
+    return kept
+
+
+def document_of(block, components):
     sources = {}
     for source in [block["join"]] if "join" in block else block["sources"]:
         sources[source["name"]] = {"read": source["read"]}
@@ -414,10 +487,10 @@ def document_of(block):
             sources[source["name"]]["rows"] = source["rows"]
     screen = {"title": block["title"], "icon": block.get("icon", "home"), "sources": sources}
     whole = {"surfaceId": block["name"], "catalogId": CATALOG, "metadata": {"extensions": {"simple_screen": screen}},
-             "components": block["document"]}
+             "components": components}
     text = json.dumps(whole, ensure_ascii=False, separators=(",", ":"))
-    if len(text.encode()) > DOCUMENT_BYTES or len(block["document"]) > DOCUMENT_PARTS:
-        raise InputError(f"{BLOCKS}/{block['name']}.json: the document has {len(text.encode())} bytes and {len(block['document'])} parts, "
+    if len(text.encode()) > DOCUMENT_BYTES or len(components) > DOCUMENT_PARTS:
+        raise InputError(f"{BLOCKS}/{block['name']}.json: the document has {len(text.encode())} bytes and {len(components)} parts, "
                          f"at most {DOCUMENT_BYTES} and {DOCUMENT_PARTS}")
     return text
 
@@ -466,7 +539,9 @@ def source_lines(block, name):
 
 
 def drawn_row(block, lock, name):
-    parts = [f".name = {literal(block['name'])}", f".document = {name}_document", f".sources = {name}_sources" if block["sources"] else ".sources = NULL"]
+    parts = [f".name = {literal(block['name'])}", f".document = {name}_document"]
+    parts += [f".{key} = {name}_{key}" for key in ("narrow", "pressed") if key in block]
+    parts.append(f".sources = {name}_sources" if block["sources"] else ".sources = NULL")
     if "join" in block:
         parts += [f".join = {block['join']['fill']}", f".joined = &{block['join']['table']}"]
     return laid_out(parts + [f".number = {lock.numbers['block'][block['name']]}", f".source_count = {len(block['sources'])}"])
@@ -479,8 +554,12 @@ def drawn_parts(blocks, lock):
         if "document" not in block:
             continue
         name = f"face_block_{block['name']}"
-        text = [f"static const char {name}_document[] ="] + literal_lines(document_of(block))
+        text = [f"static const char {name}_document[] ="] + literal_lines(document_of(block, block["document"]))
         text[-1] += ";"
+        for key in ("narrow", "pressed"):
+            if key in block:
+                text += [f"static const char {name}_{key}[] ="] + literal_lines(document_of(block, other_parts(block, key)))
+                text[-1] += ";"
         text += source_lines(block, name) + [""]
         if used + len(text) + 2 > FILE_LINES:
             parts.append([])

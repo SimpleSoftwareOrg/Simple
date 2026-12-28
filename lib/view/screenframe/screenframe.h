@@ -161,12 +161,14 @@ typedef struct screenframe_source {
     core_str_t calm;
     core_str_t one;
     core_str_t many;
+    core_str_t more;
     uint32_t before;
     uint32_t rest;
     uint8_t state;
     bool cut;
     bool gone;
-    uint8_t reserved[5];
+    uint8_t batch;
+    uint8_t reserved[4];
 } screenframe_source;
 
 typedef struct screenframe_tab {

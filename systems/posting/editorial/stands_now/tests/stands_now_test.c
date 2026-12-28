@@ -62,9 +62,11 @@ static const char *const STANDS_EXPECTED[GOES_OUT_WHYS] = {
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_NOT_ALLOWED] =
         "nothing goes out: the club's rules do not allow a word or a price in this text now; "
-        "call `edit` with another text, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with another text, then `approve` and `schedule`",
     [GOES_OUT_LATER] =
-        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
+        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
+    [GOES_OUT_HANDED_OVER] =
+        "nothing goes out: this channel was set to be worked by hand before it left, `alerts` says in a moment what to do"};
 
 static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
     [GOES_OUT_BY_ITSELF] = "",
@@ -101,9 +103,10 @@ static const char *const STANDS_SCHED_EXPECTED[GOES_OUT_WHYS] = {
         "this channel is not posted through its API, so somebody has to put it up there",
     [GOES_OUT_NOT_ALLOWED] =
         "nothing goes out: the club's rules do not allow a word or a price in this text now; "
-        "call `edit` with another text, then `approve` and `schedule`",
+        "call `withdraw`, then `edit` with another text, then `approve` and `schedule`",
     [GOES_OUT_LATER] =
-        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00"};
+        "it goes out later than planned: this channel asked for a pause until Friday, 15 January 2027 at 11:00",
+    [GOES_OUT_HANDED_OVER] = ""};
 
 static void stands_open(ctest_t *test) {
     static const posting_route_ids place = {.present = 1u, .count = 1u, .channel = STANDS_CHANNEL,
@@ -152,6 +155,12 @@ static void stands_forbid_the_text(void) {
     stands_facts.refuses = rules_refuse_text;
 }
 
+static void stands_hand_it_over(void) {
+    stands_content.pubs[0] = (posting_content_pub){.pub_id = {4}, .post_id = {9}, .revision = 1u,
+                                                   .channel = STANDS_CHANNEL, .used = 1u, .is_handed = 1u,
+                                                   .mode = EDITORIAL_MODE_API, .state = POSTING_BOOK_PUB_DUE};
+}
+
 static void stands_make_more(goes_out_why why) {
     if (why == GOES_OUT_PAUSED || why == GOES_OUT_LATER) {
         posting_stops_pause(&stands_alerts.stops, STANDS_CHANNEL, (int64_t)STANDS_NOW * 1000000, STANDS_PAUSE_S);
@@ -174,6 +183,7 @@ static void stands_make_more(goes_out_why why) {
 
 static void stands_make_reason(ctest_t *test, goes_out_why why) {
     stands_open(test);
+    if (why == GOES_OUT_HANDED_OVER) stands_hand_it_over();
     if (why == GOES_OUT_DISABLED) {
         stands_channels[STANDS_CHANNEL - 1u].enabled = 0u;
     } else if (why == GOES_OUT_OFF) {
@@ -198,7 +208,7 @@ static void stands_make_reason(ctest_t *test, goes_out_why why) {
     }
 }
 
-static void t_all_fifteen_reasons_are_accounted_for(ctest_t *test) {
+static void t_all_reasons_are_accounted_for(ctest_t *test) {
     for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
         posting_view_buf buf = stands_reset();
         stands_now_outcome outcome;
@@ -208,7 +218,7 @@ static void t_all_fifteen_reasons_are_accounted_for(ctest_t *test) {
         CHECK_EQ_U64(test, outcome, STANDS_EXPECTED[why][0] != '\0' ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE);
         stands_check_buf(test, &buf, STANDS_EXPECTED[why]);
     }
-    CHECK_EQ_U64(test, GOES_OUT_WHYS, 15u);
+    CHECK_EQ_U64(test, GOES_OUT_WHYS, 16u);
 }
 
 static void stands_check_show_and_where(ctest_t *test, goes_out_why why) {
@@ -243,7 +253,7 @@ static void stands_set_key_state(uint8_t state, bool is_bot) {
     }
 }
 
-static void t_all_fifteen_compare_show_where_and_schedule(ctest_t *test) {
+static void t_all_compare_show_where_and_schedule(ctest_t *test) {
     for (uint32_t why = 0u; why < GOES_OUT_WHYS; why++) {
         posting_view_buf sched_buf;
         stands_now_outcome sched_res;
@@ -255,7 +265,7 @@ static void t_all_fifteen_compare_show_where_and_schedule(ctest_t *test) {
         CHECK_EQ_U64(test, sched_res, STANDS_SCHED_EXPECTED[why][0] != '\0' ? STANDS_NOW_WRITTEN : STANDS_NOW_NONE);
         stands_check_buf(test, &sched_buf, STANDS_SCHED_EXPECTED[why]);
     }
-    CHECK_EQ_U64(test, GOES_OUT_WHYS, 15u);
+    CHECK_EQ_U64(test, GOES_OUT_WHYS, 16u);
 }
 
 static void t_key_states_drive_promise_and_words(ctest_t *test) {
@@ -458,9 +468,24 @@ static void t_full_pubs_table_stays_bounded(ctest_t *test) {
     CHECK_EQ_U64(test, POSTING_BOOK_PUBS, 4096u);
 }
 
+static void t_no_day_left_names_no_schedule(ctest_t *test) {
+    static const char ending[] = "then `approve`; every day left before the event is a quiet day";
+    const goes_out_why whys[] = {GOES_OUT_TOO_LONG, GOES_OUT_NOT_ALLOWED};
+    for (size_t index = 0u; index < sizeof whys / sizeof whys[0]; index++) {
+        posting_view_buf buf = stands_reset();
+        stands_make_reason(test, whys[index]);
+        stands_plan.all_quiet = 1u;
+        CHECK_EQ_U64(test, stands_now_write(&buf, &stands_facts, &stands_plan, false), STANDS_NOW_WRITTEN);
+        CHECK(test, buf.used > sizeof ending - 1u);
+        CHECK_EQ_STR(test, buf.data + buf.used - (sizeof ending - 1u), ending);
+        CHECK(test, strstr(stands_out, "`schedule`") == NULL);
+    }
+}
+
 CTEST_SUITE("stands_now",
-            {"all_fifteen_reasons_are_accounted_for", t_all_fifteen_reasons_are_accounted_for},
-            {"all_fifteen_compare_show_where_and_schedule", t_all_fifteen_compare_show_where_and_schedule},
+            {"no_day_left_names_no_schedule", t_no_day_left_names_no_schedule},
+            {"all_reasons_are_accounted_for", t_all_reasons_are_accounted_for},
+            {"all_compare_show_where_and_schedule", t_all_compare_show_where_and_schedule},
             {"key_states_drive_promise_and_words", t_key_states_drive_promise_and_words},
             {"what_was_not_checked_is_no_promise", t_what_was_not_checked_is_no_promise},
             {"show_and_where_wrappers_and_non_scheduled", t_show_and_where_wrappers_and_non_scheduled},

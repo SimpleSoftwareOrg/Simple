@@ -59,6 +59,7 @@ static bool set_row(shrun *run, core_str_t path, const treerows_row *row) {
 }
 
 static void drop_old_made(shrun *run, core_str_t path, core_str_t content, const uint8_t digest[TREEROWS_DIGEST_BYTES]) {
+    if (run->defer_drop) return;
     const treerows_row *old = shrun_overlay_row(&run->overlay, path);
     if (old == NULL || old->mode == TREEROWS_GONE || same_digest(old->content, digest)) return;
     if (!can_reuse_last(run, path, old->content)) return;
@@ -180,6 +181,16 @@ static bool take_note(shrun *run, core_str_t content, core_str_t word) {
     if (!save_note_bytes(run, content, &run->notes[run->note_count])) return false;
     run->note_count++;
     return true;
+}
+
+void shrun_change_drop_unused(shrun *run) {
+    while (run->made_count != 0) {
+        const shrun_made *last = &run->made[run->made_count - 1u];
+        if (last->content.ptr + last->content.len != run->contents + run->made_bytes) return;
+        if (digest_used_by_other(run, (core_str_t){0}, last->digest)) return;
+        run->made_bytes -= last->content.len;
+        run->made_count--;
+    }
 }
 
 bool shrun_change_take(shrun *run, const shrun_change *change, core_str_t word) {

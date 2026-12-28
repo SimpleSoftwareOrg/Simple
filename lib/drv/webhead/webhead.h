@@ -15,7 +15,9 @@ enum {
     WEBHEAD_BAD_REQUEST = 400,
     WEBHEAD_UNAUTHORIZED = 401,
     WEBHEAD_FORBIDDEN = 403,
-    WEBHEAD_TOO_LARGE = 413
+    WEBHEAD_METHOD = 405,
+    WEBHEAD_TOO_LARGE = 413,
+    WEBHEAD_MEDIA_TYPE = 415
 };
 
 typedef enum webhead_end_rc { WEBHEAD_END_MORE = 0, WEBHEAD_END_FOUND = 1, WEBHEAD_END_OVERSIZE = 2 } webhead_end_rc;
@@ -113,6 +115,9 @@ __attribute__((warn_unused_result)) bool webhead_site_sound(const webhead_site *
 
 __attribute__((warn_unused_result)) uint16_t webhead_length_check(const webhead_fields *fields, size_t length_max, bool empty_allowed,
                                                                  size_t *length);
+
+__attribute__((warn_unused_result)) uint16_t webhead_write_check(const webhead_fields *fields, core_str_t origin, size_t length_max,
+                                                                size_t *length);
 
 void webhead_wipe(unsigned char *bytes, size_t len, edgetoken_result_t *result);
 

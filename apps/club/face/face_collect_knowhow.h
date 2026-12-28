@@ -7,5 +7,6 @@
 
 bool face_is_knowhow(const face_look *look);
 bool face_collect_knowhow(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer);
+core_str_t face_knowhow_title(const face_day_from *from, const face_day_ask *ask);
 
 #endif

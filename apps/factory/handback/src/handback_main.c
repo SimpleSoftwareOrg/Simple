@@ -39,6 +39,6 @@ int32_t handback_main(const handback_plan *plan, int32_t count, char *const *wor
     paths.work = words[4];
     evhandback_verdict verdict = handback_check(plan, &paths, &main_report);
     (void)printf("old program: %s\n", paths.old_program);
-    bool said = handback_say(stdout, plan, &main_report);
+    bool said = handback_say(stdout, plan, &main_report, handback_held_words());
     return said && verdict == EVHANDBACK_CAN_GO_BACK ? HANDBACK_CAN : HANDBACK_CANNOT;
 }

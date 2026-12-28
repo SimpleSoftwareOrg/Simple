@@ -78,10 +78,9 @@ static void knowhow_read_fuzz_build(knowhow_read_fuzz_reader *reader) {
 }
 
 static void knowhow_read_fuzz_check_id(core_str_t text, bool is_staff) {
-    uint32_t number = 0;
-    uint32_t piece = 0;
-    knowhow_read_fuzz_require(knowhow_keep_from_text(text, &number, &piece));
-    if (is_staff) knowhow_read_fuzz_require(!knowhow_read_fuzz_is_secret(number));
+    knowhow_keep_read read = {0};
+    knowhow_read_fuzz_require(knowhow_keep_from_text(text, &read));
+    if (is_staff) knowhow_read_fuzz_require(!knowhow_read_fuzz_is_secret(read.article));
 }
 
 static core_str_t knowhow_read_fuzz_keep(void *context, uint8_t kind, core_str_t text) {
@@ -168,6 +167,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     read.line = knowhow_read_fuzz_byte(&reader) % 10u;
     read.before = knowhow_read_fuzz_byte(&reader) % 30u;
     read.to_read = (knowhow_read_fuzz_byte(&reader) & 1u) != 0u;
+    read.may_press = (knowhow_read_fuzz_byte(&reader) & 1u) != 0u;
     capacity = ((uint32_t)knowhow_read_fuzz_byte(&reader) * 32u) % (FUZZ_CAPACITY + 1u);
     knowhow_read_fuzz_run_reads(&read, capacity, opens, is_staff);
     return 0;

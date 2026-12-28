@@ -81,18 +81,18 @@ void posting_page_put_lang(const posting_page_wait_row *input, posting_page_room
 
 static core_str_t posting_page_refuse_step(core_str_t full) {
     static const char *const leads[] = {
-        "To post it after all, ", "Nothing goes out for it", "Change the pictures with edit,",
+        "To post it after all, ", "Publish it there first.", "Nothing goes out for it", "Change the pictures with edit,",
         "Give the event a .jpg", "An owner sets ", "Give another picture with compose,",
         "Take the old post down first:", "If `alerts` says ", "Call edit with text set",
         "Call withdraw to close", "Call reject to close", "The post that is online stays",
         "Look at it with show,", "This channel cannot take", "If it is online, correct",
         "Wait a minute, then call waiting", "Tell the operator;", "To send it as a new post,",
-        "To post it all the same, write it with compose.", "Settle that first: call resolve with "};
+        "To post it all the same, write it with compose.", "Settle that first: call resolve with ",
+        "Simple is still looking whether it is online,"};
     size_t total = sizeof leads / sizeof leads[0];
     for (size_t pos = 0u; pos + 2u < full.len; pos++) {
-        core_str_t rest;
         if (full.ptr[pos] != '.' || full.ptr[pos + 1u] != ' ') continue;
-        rest = (core_str_t){full.ptr + pos + 2u, full.len - pos - 2u};
+        const core_str_t rest = {full.ptr + pos + 2u, full.len - pos - 2u};
         for (size_t idx = 0u; idx < total; idx++) {
             if (posting_page_said_starts(rest, leads[idx])) return rest;
         }

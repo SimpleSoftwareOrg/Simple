@@ -292,6 +292,10 @@ jobs:
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
+      - name: The cases of the library sheet, on a tree of its own (tools/librarysheet/tests/librarysheet_test.sh)
+        if: env.TESTED != 'true'
+        run: |
+          sh tools/librarysheet/tests/librarysheet_test.sh
       - name: The factory launcher and factory-call, with stand-ins and the real git (apps/factory/launch/tests/launch_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/launch/tests/launch_test.sh
@@ -301,6 +305,9 @@ jobs:
       - name: The git commands of a follow-up clone on the real git (apps/factory/clone_rows/tests/follow_git_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/clone_rows/tests/follow_git_test.sh
+      - name: The club's page script in node, its presses, their notes and the emoji file (apps/club/clubd/tests/club_js_*_test.mjs)
+        if: env.TESTED != 'true'
+        run: for name in press was emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done
       - name: Base to check against
         env:
           BEFORE: ${{ github.event.before }}
@@ -352,14 +359,14 @@ jobs:
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |
-          if git diff --quiet "$BASE" HEAD -- .github/ci/select.sh .github/ci/select-test.sh .github/ci/local.buckconfig .buckconfig gate; then
+          if git diff --ignore-submodules=none --quiet "$BASE" HEAD -- .github/ci/select.sh .github/ci/select-test.sh .github/ci/local.buckconfig .buckconfig .gitmodules gate; then
             echo "nothing the selection rests on changed"
           else .github/ci/select-test.sh; fi
       - name: Does the gate-debt ratchet judge this change (a file of lib, apps or systems changed)
         id: debt
         if: env.TESTED != 'true'
         run: |
-          if git diff --quiet "$BASE" HEAD -- lib apps systems; then
+          if git diff --ignore-submodules=none --quiet "$BASE" HEAD -- lib apps systems; then
             echo "no file of lib, apps or systems changed: tools/debtcheck.sh has nothing to judge"
             echo "needed=false" >> "$GITHUB_OUTPUT"
           else

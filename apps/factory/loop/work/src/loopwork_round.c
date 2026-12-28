@@ -3,7 +3,7 @@
 #include "apps/factory/loop/read/looptext.h"
 #include "apps/factory/loop/work/src/loopwork_parts.h"
 
-enum { LOOPWORK_TICKET_SAID = 150, LOOPWORK_ALL_SAID = 600, LOOPWORK_HANGS_MS = 1200000 };
+enum { LOOPWORK_TICKET_SAID = 150, LOOPWORK_ALL_SAID = 600, LOOPWORK_HANGS_MS = 1200000, LOOPWORK_UNTOLD_MS = 120000 };
 
 typedef bool (*loopwork_step)(loopwork *work, loopbook_ticket *ticket);
 
@@ -31,37 +31,108 @@ static bool loopwork_ask_aside(loopwork *work, const loopbook_ticket *ticket, lo
     looptext_put(&work->asks, " (");
     core_buf_put_str(&work->asks, loopwork_run_state(work));
     looptext_put(&work->asks, ")");
+    if (ticket->ends > LOOPBOOK_ENDS) {
+        looptext_put(&work->asks, ", ");
+        core_buf_put_u64(&work->asks, ticket->ends);
+        looptext_put(&work->asks, " runs of this ticket have ended, whatever their reasons");
+    }
     return loopwork_ask(work);
+}
+
+static bool loopwork_say_halt(loopwork *work, const char *why) {
+    loopwork_event(work, LOOPEVENT_HALT, NULL)->text[LOOPEVENT_WHY] = core_str_from_cstr(why);
+    return loopwork_tell(work);
+}
+
+static bool loopwork_say_not_ready(loopwork *work, const loopbook_ticket *ticket) {
+    static const char why[] = "three runs ended with 66 before their agent started and none between them reached its agent: "
+                              "the machine is not ready for this project";
+    if (work->book.halt[0] == '\0' && !loopwork_say_halt(work, why)) return false;
+    loopwork_begin_ask(work, "PERSON", ticket);
+    looptext_put(&work->asks, ": ");
+    looptext_put(&work->asks, why);
+    looptext_put(&work->asks, "; give it what the boxes of the project need, then `go`");
+    return loopwork_ask(work);
+}
+
+static bool loopwork_ask_machine(loopwork *work, const loopbook_ticket *ticket) {
+    loopwork_begin_ask(work, "PERSON", ticket);
+    looptext_put(&work->asks, ": ");
+    core_buf_put_u64(&work->asks, ticket->machines);
+    looptext_put(&work->asks, " of its runs ended with 66 before their agent started, it is set aside; give the machine what its boxes need, then `retry ");
+    core_buf_put_u64(&work->asks, (uint64_t)ticket->issue);
+    core_buf_put_char(&work->asks, '`');
+    return loopwork_ask(work);
+}
+
+static bool loopwork_after_66(loopwork *work, const loopbook_ticket *ticket, looprules_then then) {
+    const bool machine = looprules_rule(LOOPRULES_MACHINE, ticket->machines - 1u).then == LOOPRULES_ASIDE;
+    if (then == LOOPRULES_ASIDE && !(machine ? loopwork_ask_machine(work, ticket) : loopwork_ask_aside(work, ticket, LOOPRULES_MACHINE))) return false;
+    return !loopbook_machine_is_down(&work->book) || loopwork_say_not_ready(work, ticket);
+}
+
+static bool loopwork_after_end(loopwork *work, const loopbook_ticket *ticket, looprules_kind kind, looprules_then then) {
+    if (kind == LOOPRULES_MACHINE) return loopwork_after_66(work, ticket, then);
+    if (then == LOOPRULES_STOP && !loopwork_say_halt(work, "the sign-in of the agent failed again and again")) return false;
+    return (then != LOOPRULES_STOP && then != LOOPRULES_ASIDE) || loopwork_ask_aside(work, ticket, kind);
+}
+
+static const char *loopwork_then(looprules_then then) {
+    if (then == LOOPRULES_ON) return "no";
+    return then == LOOPRULES_STOP || then == LOOPRULES_ASIDE ? "aside" : "again";
 }
 
 static bool loopwork_say_ended(loopwork *work, const loopbook_ticket *ticket, looprules_kind kind) {
     const looprules_next after = looprules_rule(kind, loopbook_so_far(ticket, kind));
-    const bool stops = after.then == LOOPRULES_STOP;
-    const bool aside = stops || after.then == LOOPRULES_ASIDE;
-    loopevent *event = loopwork_event(work, LOOPEVENT_ENDED, ticket);
+    core_buf_t note;
+    loopevent *event;
+    if (after.then == LOOPRULES_ON && !loopwork_steps_note(work, ticket, &note)) return loopwork_no_issue(work, ticket);
+    event = loopwork_event(work, LOOPEVENT_ENDED, ticket);
+    if (after.then == LOOPRULES_ON) event->text[LOOPEVENT_NOTE] = core_buf_str(&note);
     event->number[LOOPEVENT_RUN] = ticket->run;
     event->number[LOOPEVENT_WAIT] = after.wait;
     event->number[LOOPEVENT_SECONDS] = work->seen ? (int64_t)work->view.seconds : 0;
     event->text[LOOPEVENT_KIND] = core_str_from_cstr(looprules_name(kind));
-    event->text[LOOPEVENT_THEN] = core_str_from_cstr(aside ? "aside" : "again");
+    event->text[LOOPEVENT_THEN] = core_str_from_cstr(loopwork_then(after.then));
     event->text[LOOPEVENT_STATE] = loopwork_run_state(work);
     event->text[LOOPEVENT_CAUSE] = work->seen ? work->view.cause : core_str_from_cstr("");
     event->flag[LOOPEVENT_BAD] = loopevent_flag_of(after.bad);
-    if (!loopwork_tell(work)) return false;
-    if (stops) {
-        loopwork_event(work, LOOPEVENT_HALT, NULL)->text[LOOPEVENT_WHY] = core_str_from_cstr("the sign-in of the agent failed again and again");
-        if (!loopwork_tell(work)) return false;
-    }
-    return aside ? loopwork_ask_aside(work, ticket, kind) : true;
+    if (work->seen && work->view.agent) event->flag[LOOPEVENT_AGENT] = LOOPEVENT_TRUE;
+    return loopwork_tell(work) && loopwork_after_end(work, ticket, kind, after.then);
+}
+
+int64_t loopwork_since_end(loopwork *work, const loopbook_ticket *ticket) {
+    loopwork_clock *clock = &work->ended[ticket - work->book.ticket];
+    const int64_t now = work->world->ops->now_ms(work->world->context);
+    if (clock->run != ticket->run) *clock = (loopwork_clock){.run = ticket->run, .from_ms = now};
+    clock->last_ms = now;
+    return now - clock->from_ms;
+}
+
+void loopwork_wait_on(loopwork *work, const loopbook_ticket *ticket) {
+    loopwork_clock *clock = &work->ended[ticket - work->book.ticket];
+    const loopwork_clock before = *clock;
+    (void)loopwork_since_end(work, ticket);
+    if (before.run == ticket->run) clock->from_ms += clock->last_ms - before.last_ms;
+}
+
+static bool loopwork_is_untold(loopwork *work, const loopbook_ticket *ticket) {
+    return work->seen && work->view.untold && loopwork_since_end(work, ticket) < LOOPWORK_UNTOLD_MS;
+}
+
+static bool loopwork_has_patch(looprules_kind kind) {
+    return kind == LOOPRULES_PUBLISHED || kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISH;
 }
 
 static bool loopwork_at_works(loopwork *work, loopbook_ticket *ticket) {
     looprules_kind kind;
     if (!loopwork_look_at(work, ticket->run)) return false;
+    if (loopwork_is_untold(work, ticket)) return true;
     kind = loopwork_ending(work);
     if (kind == LOOPRULES_PERSON && ticket->stopping) kind = LOOPRULES_LOST;
     if (kind == LOOPRULES_WORKS) return true;
-    if (kind == LOOPRULES_GOOD || kind == LOOPRULES_PUBLISHED || kind == LOOPRULES_PUBLISH) return loopwork_ask_reading(work, ticket);
+    if (kind == LOOPRULES_PUBLISHED && !loopwork_checks_first(work, ticket)) return loopwork_ask_reading(work, ticket);
+    if (loopwork_has_patch(kind)) return loopwork_check(work, ticket);
     return loopwork_say_ended(work, ticket, kind);
 }
 
@@ -122,6 +193,18 @@ static bool loopwork_read_rows(loopwork *work) {
            || loopwork_fail(work, "runs", core_str_from_cstr("too many lines"));
 }
 
+static looppick_view loopwork_view(const loopwork *work) {
+    const uint32_t at_work = loopread_count_working(core_str_from_cstr(work->runs_text));
+    const int64_t full_until = at_work < work->state.at_work ? 0 : work->state.full_until;
+    return (looppick_view){.conf = &work->conf,
+                           .order = &work->order,
+                           .rows = &work->rows,
+                           .hold = core_str_from_cstr(work->hold),
+                           .now = loopwork_now(work),
+                           .full_until = full_until,
+                           .at_work = at_work};
+}
+
 static bool loopwork_look(loopwork *work) {
     loopworld_room room;
     core_str_t text;
@@ -133,8 +216,7 @@ static bool loopwork_look(loopwork *work) {
         return loopwork_fail(work, "the room is not known", work->conf.text[LOOPCONF_DISK]);
     }
     (void)loopwork_read_hold(work);
-    work->state = (looppick_view){.conf = &work->conf, .order = &work->order, .rows = &work->rows, .hold = core_str_from_cstr(work->hold)};
-    work->state.now = loopwork_now(work);
+    work->state = loopwork_view(work);
     work->state.disk_gb = room.disk_gb;
     work->state.memory_gb = room.memory_gb;
     return true;
@@ -163,7 +245,7 @@ static bool loopwork_adopt(loopwork *work) {
 }
 
 static bool loopwork_end_runs(loopwork *work) {
-    if (!looptext_begins(work->state.hold, "runs")) return true;
+    if (!looptext_is(work->state.hold, looprules_ends_runs)) return true;
     for (uint32_t index = 0; index < work->book.tickets; index++) {
         const loopbook_ticket *ticket = &work->book.ticket[index];
         const loopwork_wish wish = {.run = ticket->run};
@@ -221,19 +303,29 @@ static void loopwork_watch(loopwork *work, uint32_t index, bool goes_on) {
     if (!work->said_stuck[index]) work->said_stuck[index] = loopwork_ask_hang(work, &work->book.ticket[index]);
 }
 
+static bool loopwork_go_on(loopwork *work, loopbook_ticket *ticket) {
+    loopwork_step step;
+    if (loopwork_steps[ticket->state] == NULL) return true;
+    if (!loopwork_leave_pull(work, ticket)) return false;
+    step = loopwork_steps[ticket->state];
+    return step == NULL || step(work, ticket);
+}
+
 static void loopwork_walk(loopwork *work, core_buf_t *troubles) {
     const uint32_t count = work->book.tickets;
     work->hangs = 0;
+    work->unchecked = 0;
     for (uint32_t index = 0; index < count; index++) {
         loopbook_ticket *ticket = &work->book.ticket[index];
-        const loopwork_step step = loopwork_steps[ticket->state];
         bool goes_on;
         work->held = false;
         work->rested = false;
         work->quiet = false;
-        if (step == NULL) continue;
+        work->box.said[0] = '\0';
+        if (loopwork_steps[ticket->state] == NULL && ticket->open_run == 0) continue;
         loopwork_say_looks(work, ticket->issue);
-        goes_on = step(work, ticket) || work->held;
+        goes_on = loopwork_go_on(work, ticket) || work->held;
+        goes_on = loopwork_withdraw(work, ticket) && goes_on;
         if (!goes_on) loopwork_add_trouble(work, troubles, ticket->issue);
         loopwork_watch(work, index, goes_on);
     }
@@ -263,6 +355,12 @@ static void loopwork_put_unknown(const loopwork *work, core_buf_t *into) {
     loopwork_put_issue(into, work->unknown_neighbour);
 }
 
+static void loopwork_put_unchecked(const loopwork *work, core_buf_t *into) {
+    if (work->unchecked == 0) return;
+    looptext_put(into, "; finished runs that wait for their checks: ");
+    core_buf_put_u64(into, work->unchecked);
+}
+
 static void loopwork_finish(loopwork *work, core_str_t troubles) {
     core_buf_t into;
     core_buf_t state;
@@ -274,6 +372,7 @@ static void loopwork_finish(loopwork *work, core_str_t troubles) {
     (void)core_buf_init(&into, work->patch, sizeof work->patch);
     looptext_put(&into, work->why);
     loopwork_put_unknown(work, &into);
+    loopwork_put_unchecked(work, &into);
     core_buf_put_str(&into, troubles);
     all = core_buf_str(&into);
     if (looptext_begins(all, "; ")) all = looptext_rest(all, strlen("; "));

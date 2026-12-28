@@ -1,0 +1,400 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/club/clubd/plan/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_reads.h"
+#include "apps/club/clubd/tests/posts_kit.h"
+#include "apps/club/clubd/tests/till_kit.h"
+#include "ctest/ctest.h"
+#include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
+#include "lib/fmt/jdom/jdom.h"
+#include "lib/view/pageaddress/pageaddress.h"
+#include "lib/view/pageblocks/pageblocks.h"
+#include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/money/money/view_money/view_money_night_sheet.h"
+
+enum { ALL_ARENA_BYTES = 4194304, ALL_LINES_BYTES = 1024, ALL_PATHS = 256, ALL_PATH_BYTES = 64, ALL_DEEP = 12, ALL_TARGET_BYTES = 128, ALL_LOOKS = 9 };
+
+typedef struct all_page {
+    const char *address;
+    const char *columns;
+} all_page;
+
+static const char ALL_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n"
+                                 "PAGE_NOTE=Owner Example runs this\n"
+                                 "PAGE_LINKS=keys=https://keys.example.org;staff:everyone=https://staff.example.org;"
+                                 "shift_sheet=https://sheet.example.org;site=https://www.example.org\n";
+static const char *const ALL_NEVER[] = {"Owner Example", "Bar Example", "Door Example", "Coat Example", "caller0", "page01", "@example.org",
+                                        "Must read", "I have read", "You work", "runs this", "//keys.", "//staff.", "//sheet.",
+                                        "Give me", "you need"};
+static char all_paths[ALL_PATHS][ALL_PATH_BYTES];
+static uint32_t all_path_count;
+static uint32_t all_numbers[2];
+static char all_joined[ALL_PATHS * ALL_PATH_BYTES];
+
+static void all_admit(void) {
+    clubd_kit_sim.memory.pages.viewer = hostsim_setting("reader_client_id");
+    clubd_kit_sim.memory.pages.server.config.signin.site.token.audience = hostsim_setting("audience");
+}
+
+static uint16_t all_get(const char *address, const char *token) {
+    char target[ALL_TARGET_BYTES];
+    (void)snprintf(target, sizeof target, "/look?at=%s&wide=412&line=38", address);
+    clubd_kit_sim.client_count = 0;
+    return page_kit_get(target, token);
+}
+
+static void all_note(const char *path) {
+    for (uint32_t index = 0; index < all_path_count; index++) {
+        if (strcmp(all_paths[index], path) == 0) return;
+    }
+    if (all_path_count < ALL_PATHS) (void)snprintf(all_paths[all_path_count++], ALL_PATH_BYTES, "%s", path);
+}
+
+static void all_step(const json_value_t *value, size_t index, const char *path, char next[ALL_PATH_BYTES]) {
+    bool list = json_type(value) == JSON_ARRAY;
+    core_str_t key = list ? core_str_from_cstr("") : json_key_at(value, index);
+    (void)snprintf(next, ALL_PATH_BYTES, "%s%s%.*s", path, list || path[0] == '\0' ? "" : ".", (int)key.len, key.ptr);
+}
+
+static void all_walk(const json_value_t *value, const char *path, uint32_t deep) {
+    if (value == NULL || deep > ALL_DEEP) return;
+    if (json_type(value) != JSON_ARRAY && json_type(value) != JSON_OBJECT) {
+        all_note(path);
+        return;
+    }
+    for (size_t index = 0; index < json_len(value); index++) {
+        char next[ALL_PATH_BYTES];
+        all_step(value, index, path, next);
+        all_walk(json_at(value, index), next, deep + 1);
+    }
+}
+
+static const char *all_columns(void) {
+    static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char bytes[ALL_ARENA_BYTES];
+    core_str_t rest = core_str_from_cstr(page_kit_reply);
+    core_str_t line = {0};
+    core_arena_t arena;
+    json_limits_t limits = json_limits_default();
+    all_path_count = 0;
+    all_joined[0] = '\0';
+    if (!core_arena_init(&arena, bytes, sizeof bytes)) return "no room";
+    while (core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
+        const json_value_t *root = NULL;
+        if (json_parse(&arena, line, &limits, &root, NULL) != JSON_OK) return "no lines";
+        all_walk(json_obj_get(json_obj_get(root, core_str_from_cstr("createSurface")), core_str_from_cstr("dataModel")), "", 0);
+    }
+    for (uint32_t index = 0; index < all_path_count; index++) {
+        (void)strncat(strncat(all_joined, index == 0 ? "" : " ", 2), all_paths[index], ALL_PATH_BYTES);
+    }
+    return all_joined;
+}
+
+static bool all_only_looks(void) {
+    static const char event[] = "\"event\":{\"name\":\"";
+    uint32_t count = 0;
+    for (const char *found = strstr(page_kit_reply, event); found != NULL; found = strstr(found + 1, event)) {
+        if (found[sizeof event - 1u] != '_') return false;
+        count++;
+    }
+    return count > 0;
+}
+
+static void all_see(ctest_t *test, const all_page *page) {
+    CHECK_EQ_U64(test, all_get(page->address, "service_reader"), 200);
+    CHECK_EQ_STR(test, all_columns(), page->columns);
+    CHECK(test, all_only_looks() && !page_kit_says("Not for this login"));
+    CHECK(test, page_kit_says("Signed in as Viewer, look only") == (strcmp(page->address, "/menu") == 0));
+    CHECK(test, !page_kit_says("There is no such page"));
+    for (size_t index = 0; index < sizeof ALL_NEVER / sizeof ALL_NEVER[0]; index++) {
+        CHECK_EQ_STR(test, page_kit_says(ALL_NEVER[index]) ? ALL_NEVER[index] : "", "");
+    }
+}
+
+static const all_page all_day[] = {{"/",
+     "_.title _.as_of _.again nav.route b1.night.rows.id b1.night.rows.events.id b1.night.rows.ways.id "
+     "b1.night.rows.lead.id b1.night.rows.lead.open_rows.id b1.night.rows.lead.open_rows.text "
+     "b1.night.rows.lead.open_rows.to b1.night.rows.lead.lines.text b3._title b3.shifts.none.text b6._title "
+     "b6.nights.rows.end_words b6.nights.rows.day_short b6.nights.rows.title_short b6.nights.rows.id b6.nights.rows.to "
+     "b6.nights.more.id b6.nights.more.words b6.nights.more.next.id b6.nights.more.next.list "
+     "b6.nights.more.next.after b6.nights.more.next.words"}, {"/nights",
+     "_.title _.as_of _.again nav.route b7._title b7.nights.none.text b4.nights.rows.end_words b4.nights.rows.day_short b4.nights.rows.title_short "
+     "b4.nights.rows.id b4.nights.rows.to b4.nights.rows.begins_this.text b4.nights.rows.begins_next.text"}, {"/night/2027-01-16",
+     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id b2.night.rows.events.head.title "
+     "b2.night.rows.events.head.time_words b2.night.rows.ways.id b2.night.rows.sides.id b2.night.rows.sides.to "
+     "b2.night.rows.sides.text b41._title "
+     "b41.money.rows.notes.text"}, {"/shifts",
+     "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
+     "_.title _.who _.as_of _.again nav.route b5._title"}};
+static const all_page all_bar[] = {{"/bar",
+     "_.title _.as_of _.again nav.route b24._title b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
+     "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
+     "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
+     "_.title _.as_of _.again nav.route b22.group.rows.name b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
+     "b22.drinks.rows.end_words"}, {"/bar/101",
+     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
+     "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
+     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.notes.words "
+     "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
+     "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
+     "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
+     "_.title _.as_of _.again _.quiet.text nav.route b26._title b26._count b26.unread.none.text b25._title b25.articles.rows.id "
+     "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.end_words"}};
+static const char all_article_columns[] = "_.title _.as_of _.again nav.route b27.article.rows.id "
+    "b27.article.rows.notes.words b27.article.rows.text.words";
+static const all_page all_posts[] = {{"/posts",
+     "_.title _.as_of _.again nav.route b84._title b84._count b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night "
+     "b84.posts.rows.title_short b84.posts.rows.state_bad.id b84.posts.rows.state_bad.text b81._title b81._count "
+     "b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night b81.posts.rows.title_short "
+     "b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
+     "b81.posts.more.next.id b81.posts.more.next.list b81.posts.more.next.after b81.posts.more.next.words b82._title "
+     "b82.posts.rows.id b82.posts.rows.open b82.posts.rows.night b82.posts.rows.leaves b82.posts.rows.title_short"}, {"",
+     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.way "
+     "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
+     "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
+     "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}, {"",
+     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.about.id "
+     "b83.post.rows.about.text b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
+     "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_calm.id b83.post.rows.state_calm.text"}};
+
+static void t_the_days_with_exactly_these_columns(ctest_t *test) {
+    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    all_admit();
+    for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_see(test, &all_day[index]);
+    CHECK_EQ_U64(test, all_get("/menu", "service_reader"), 200);
+    CHECK(test, page_kit_says("https://www.example.org"));
+}
+
+static const all_page all_earned = {"/night/2027-01-13",
+     "_.title _.as_of _.again nav.route b2.night.rows.id b2.night.rows.calm.text b2.night.rows.sides.id "
+     "b2.night.rows.sides.to b2.night.rows.sides.text b41._title "
+     "b41.money.rows.total.amount b41.money.rows.total.text b41.money.rows.parts.name b41.money.rows.parts.amount b41.money.rows.notes.text"};
+
+static bool all_says_no_pay(void) {
+    static const char *const pay[] = {"123.45", "12345", "234.56", "23456"};
+    for (size_t place = 0; place < sizeof pay / sizeof pay[0]; place++) {
+        if (page_kit_says(pay[place])) return false;
+    }
+    return true;
+}
+
+static void all_look_for_pay(ctest_t *test, const char *address) {
+    CHECK_EQ_U64(test, all_get(address, "service_reader"), 200);
+    CHECK(test, all_says_no_pay());
+}
+
+static void all_earn(ctest_t *test) {
+    CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Bar\",\"pay_cents\":12345"));
+    CHECK(test, keys_kit_call("caller01", "shifts", "\"action\":\"add\",\"event_id\":\"e1000000-0000-0000-0000-000000000001\","
+                                                    "\"position\":\"Door\",\"person\":3,\"pay_cents\":23456"));
+    CHECK(test, keys_kit_call("caller01", "money", "\"action\":\"set_income\",\"date\":\"2027-01-13\",\"bar\":700,\"door\":280"));
+}
+
+static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *test) {
+    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    all_earn(test);
+    all_admit();
+    all_see(test, &all_earned);
+    CHECK(test, page_kit_says("980.00") && page_kit_says("700.00") && page_kit_says("280.00"));
+    all_look_for_pay(test, all_earned.address);
+    all_look_for_pay(test, "/night/2027-01-15");
+    for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_look_for_pay(test, all_day[index].address);
+}
+
+static bool all_article(uint32_t place, const char *arguments, const char *after) {
+    char words[ALL_TARGET_BYTES];
+    if (!keys_kit_call("caller01", "knowhow", arguments)) return false;
+    const knowhow_book *book = clubd_page_state(&clubd_kit_sim.memory, "knowhow.book", sizeof(knowhow_book));
+    if (book == NULL || book->count != place + 1) return false;
+    all_numbers[place] = book->articles[place].article;
+    (void)snprintf(words, sizeof words, "\"action\":\"require\",\"everyone\":true,\"article\":%u", all_numbers[place]);
+    return after == NULL || keys_kit_call("caller01", "knowhow", words);
+}
+
+static bool all_shelf(void) {
+    return all_article(0, "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Wipe the counter.\"", "asked") &&
+           all_article(1, "\"action\":\"create\",\"title\":\"The safe\",\"body\":\"Behind the mirror.\",\"access\":\"owners\"", NULL) &&
+           keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":1234");
+}
+
+static void all_see_article(ctest_t *test, uint32_t place, const char *words) {
+    static char address[ALL_TARGET_BYTES];
+    (void)snprintf(address, sizeof address, "/knowhow/%u", all_numbers[place]);
+    all_see(test, &(all_page){.address = address, .columns = all_article_columns});
+    CHECK(test, page_kit_says(words));
+}
+
+static void t_the_bar_and_the_know_how_with_exactly_these_columns(ctest_t *test) {
+    CHECK(test, till_kit_club(ALL_VIEWED) && all_shelf());
+    all_admit();
+    for (size_t index = 0; index < sizeof all_bar / sizeof all_bar[0]; index++) all_see(test, &all_bar[index]);
+    all_see_article(test, 0, "Wipe the counter.");
+    all_see_article(test, 1, "Behind the mirror.");
+}
+
+static void t_the_posts_with_exactly_these_columns(ctest_t *test) {
+    static char lines[ALL_LINES_BYTES];
+    static char link[ALL_TARGET_BYTES];
+    (void)snprintf(lines, sizeof lines, "%s%s", ALL_VIEWED, keys_kit_lines);
+    CHECK(test, posts_kit_club(lines));
+    all_admit();
+    all_see(test, &all_posts[0]);
+    (void)snprintf(link, sizeof link, "/posts/%s", posts_kit_numbers[POSTS_KIT_WAITING]);
+    all_see(test, &(all_page){.address = link, .columns = all_posts[1].columns});
+    (void)snprintf(link, sizeof link, "/posts/%s", posts_kit_numbers[POSTS_KIT_PLANNED]);
+    all_see(test, &(all_page){.address = link, .columns = all_posts[2].columns});
+}
+
+static bool all_run(uint32_t looks, page_kit_record *record) {
+    if (!page_kit_start(ALL_VIEWED) || !page_kit_club()) return false;
+    all_admit();
+    for (uint32_t look = 0; look < ALL_LOOKS; look++) {
+        char target[ALL_TARGET_BYTES];
+        (void)snprintf(target, sizeof target, "/look?at=%s&wide=412&line=38", all_day[look % (sizeof all_day / sizeof all_day[0])].address);
+        clubd_kit_sim.client_count = 0;
+        if (look < looks && page_kit_ask(target, "service_reader") == 0) return false;
+        if (!page_kit_wait() || (look < looks && page_kit_status(1) != 200)) return false;
+    }
+    return page_kit_stop(record);
+}
+
+static void t_its_looks_leave_no_event_and_no_state(ctest_t *test) {
+    static page_kit_record without;
+    static page_kit_record with;
+    CHECK(test, all_run(0, &without) && all_run(ALL_LOOKS, &with));
+    CHECK(test, without.next_seq[0] > 1 && without.log_bytes > 0 && without.state_count > 20);
+    CHECK_EQ_MEM(test, with.next_seq, sizeof with.next_seq, without.next_seq, sizeof without.next_seq);
+    CHECK_EQ_MEM(test, with.log, sizeof with.log, without.log, sizeof without.log);
+    CHECK_EQ_MEM(test, with.states, sizeof with.states, without.states, sizeof without.states);
+}
+
+static const char *all_columns_of(const rows_table *table) {
+    core_buf_t text;
+    if (!core_buf_init(&text, all_joined, sizeof all_joined)) return "no room";
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        const rows_field *column = &table->columns[index];
+        core_buf_put_str(&text, core_str_from_cstr(index > 0 ? " " : ""));
+        core_buf_put_str(&text, core_str_from_cstr(column->name));
+        core_buf_put_str(&text, core_str_from_cstr(column->class == ROWS_CLASS_PAY ? ":pay" : column->class == ROWS_CLASS_MONEY ? ":money" : ":open"));
+    }
+    return core_buf_cstr(&text);
+}
+
+static void t_the_money_of_a_night_names_what_the_login_may_not_read(ctest_t *test) {
+    CHECK_EQ_STR(test, all_columns_of(&view_money_sheet_night_table),
+                 "id:money day_words:money amount:money text:money name:money amount:money text:money "
+                 "name:money amount:money text:money id:money open:money words:money");
+}
+
+static void t_what_no_page_shows_yet_stays_closed(ctest_t *test) {
+    static const char *const closed[] = {"/guests", "/cases", "/cases/12", "/inbox", "/money", "/night/2027-13-45"};
+    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    all_admit();
+    for (size_t index = 0; index < sizeof closed / sizeof closed[0]; index++) {
+        CHECK_EQ_U64(test, all_get(closed[index], "service_reader"), 200);
+        CHECK(test, page_kit_says("There is no such page for you.") && !page_kit_says("Masks and Mirrors"));
+    }
+}
+
+static bool all_open(const char *name) {
+    static const char *const open[] = {"tonight", "nights", "night", "shifts", "bar", "group", "product", "knowhow", "article", "posts", "post", "menu"};
+    for (size_t index = 0; index < sizeof open / sizeof open[0]; index++) {
+        if (strcmp(open[index], name) == 0) return true;
+    }
+    return false;
+}
+
+static const all_page all_drawn[] = {
+    {"/",
+     "tonight: id text id text id title time_words id text id title time_words text text id name price_words text id text "
+     "text id id id text to text; my_shifts: id id title day_words time_words position to text id day_words time_words "
+     "position text; next_nights: id to day_short title_short end_words; "},
+    {"/nights",
+     "earlier_nights: id to day_short title_short end_words; coming: id to day_short title_short end_words text text text; "},
+    {"/night/2027-01-16",
+     "night_plan: id text id text id title time_words text id text id title time_words text text text id name price_words "
+     "text id text text id id id id to text; night_money: amount text name amount text name amount text open words; "},
+    {"/shifts",
+     "my_shifts: id id title day_words time_words position to text id day_words time_words position text; "},
+    {"/bar",
+     "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
+    {"/bar/group/10",
+     "products: name words: id open name end_words; "},
+    {"/bar/101",
+     "product: name price words: id words id open amount name id amount name; "},
+    {"/knowhow",
+     "must_read: id open title; articles: id open title end_words; "},
+    {"/knowhow/1",
+     "article: id tags words words words id words tap thing seen waits words open id title open id title; "},
+    {"/posts",
+     "posts_not_sent: id open night title_short id text id text id text; posts_waiting: id open night title_short id "
+     "text id text id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
+    {"/posts/10000000000000000000000000000001",
+     "post: id text id name id channel state_words since id text id text id label words id label at where way id text "
+     "id text id text id text id text id text; "},
+    {"/menu",
+     ""}};
+
+static void all_put_drawn(core_buf_t *out, const pageblocks_bound *bound) {
+    core_buf_put_str(out, core_str_from_cstr(bound->part->drawn->name));
+    for (uint32_t place = 0; place < pageblocks_shown(bound->part); place++) {
+        const rows_table *table = pageblocks_table(bound, place);
+        core_buf_put_char(out, ':');
+        for (uint32_t index = 0; index < table->column_count; index++) {
+            if ((bound->sources[place].columns[index / 64U] >> (index % 64U) & 1U) == 0U) continue;
+            core_buf_put_char(out, ' ');
+            core_buf_put_str(out, core_str_from_cstr(table->columns[index].name));
+        }
+    }
+    core_buf_put_str(out, core_str_from_cstr("; "));
+}
+
+static bool all_plan_drawn(core_buf_t *out, const char *address) {
+    static pageblocks_plan plan;
+    static pageaddress read;
+    const may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
+    const clubd_plan_facts facts = {.memory = &clubd_kit_sim.memory, .viewer = true};
+    const pageblocks_ask ask = {.asking = &asking, .address = core_str_from_cstr(address), .now_utc = 1800000000};
+    memset(&plan, 0, sizeof plan);
+    if (!pageaddress_read(clubd_plan_rules.addresses, clubd_plan_rules.address_count, ask.address, &read)) return false;
+    if (clubd_plan_page(&facts, &read, &ask, &plan) != PAGEBLOCKS_PAGE) return false;
+    for (uint32_t index = 0; index < plan.block_count; index++) {
+        if (plan.blocks[index].bound == NULL) return false;
+        all_put_drawn(out, plan.blocks[index].bound);
+    }
+    return true;
+}
+
+static void t_the_blocks_can_draw_exactly_these_columns(ctest_t *test) {
+    CHECK(test, page_kit_start(ALL_VIEWED) && page_kit_club());
+    for (size_t index = 0; index < sizeof all_drawn / sizeof all_drawn[0]; index++) {
+        static char drawn[ALL_LINES_BYTES];
+        core_buf_t out;
+        CHECK(test, core_buf_init(&out, drawn, sizeof drawn) && all_plan_drawn(&out, all_drawn[index].address));
+        core_buf_put_char(&out, '\0');
+        CHECK(test, !core_buf_overflow(&out));
+        CHECK_EQ_STR(test, drawn, all_drawn[index].columns);
+    }
+}
+
+static void t_a_new_page_or_class_is_closed_until_it_is_written_here(ctest_t *test) {
+    const may_asking asking = {.now_s = 1800000000, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
+    CHECK_EQ_U64(test, clubd_plan_rules.viewer_classes, 1U << ROWS_CLASS_OPEN | 1U << ROWS_CLASS_MONEY);
+    for (uint32_t index = 0; index < clubd_plan_rules.address_count; index++) {
+        const pageaddress_row *page = &clubd_plan_rules.addresses[index];
+        CHECK_EQ_STR(test, clubd_plan_leads(&asking, page) != all_open(page->name) ? page->name : "", "");
+    }
+}
+
+CTEST_SUITE("clubd_page_viewer_all", {"the_blocks_can_draw_exactly_these_columns", t_the_blocks_can_draw_exactly_these_columns},
+            {"a_new_page_or_class_is_closed_until_it_is_written_here", t_a_new_page_or_class_is_closed_until_it_is_written_here},
+             {"its_looks_leave_no_event_and_no_state", t_its_looks_leave_no_event_and_no_state},
+            {"the_money_of_a_night_names_what_the_login_may_not_read", t_the_money_of_a_night_names_what_the_login_may_not_read},
+            {"the_income_is_told_and_the_pay_is_nowhere_in_the_answers", t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers},
+            {"what_no_page_shows_yet_stays_closed", t_what_no_page_shows_yet_stays_closed},
+            {"the_days_with_exactly_these_columns", t_the_days_with_exactly_these_columns},
+            {"the_bar_and_the_know_how_with_exactly_these_columns", t_the_bar_and_the_know_how_with_exactly_these_columns},
+            {"the_posts_with_exactly_these_columns", t_the_posts_with_exactly_these_columns})

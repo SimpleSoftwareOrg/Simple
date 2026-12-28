@@ -43,10 +43,10 @@ static bool coming_four_across_weeks(void) {
 static void t_groups_start_once_each_and_day_short_never_says_tomorrow(ctest_t *test) {
     CHECK(test, coming_four_across_weeks());
     const char *shown = coming_read_at("2027-01-15 12:00:00", COMING_ROWS, 0);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[{\"text\":\"This week\"}]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[{\"text\":\"Next week\"}]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[{\"text\":\"Later\"}]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[]"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[],\"begins_later\":[{\"text\":\"Later\"}]"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[],\"begins_later\":[]"), 1);
     CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Tonight\""));
     CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Sat 16\""));
     CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Mon 18\""));
@@ -58,9 +58,9 @@ static void t_a_page_in_the_middle_of_a_group_names_its_group_again(ctest_t *tes
     CHECK(test, coming_four_across_weeks());
     const char *shown = coming_read_at("2027-01-15 12:00:00", 2, 1);
     CHECK(test, calendar_view_kit_holds(shown, "\"title\":\"Velvet\""));
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[{\"text\":\"This week\"}]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[{\"text\":\"Next week\"}]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[{\"text\":\"Later\"}]"), 0);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[],\"begins_later\":[{\"text\":\"Later\"}]"), 0);
 }
 
 static void t_one_event_and_no_events_give_matching_begins(ctest_t *test) {
@@ -68,8 +68,8 @@ static void t_one_event_and_no_events_give_matching_begins(ctest_t *test) {
     CHECK_EQ_STR(test, coming_read_at("2027-01-15 12:00:00", COMING_ROWS, 0), "[]");
     CHECK(test, coming_add(1, "2027-01-18 21:30:00", "2027-01-19 03:00:00", "Alone"));
     const char *shown = coming_read_at("2027-01-15 12:00:00", COMING_ROWS, 0);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[{\"text\":\"Next week\"}]"), 1);
-    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins\":[]"), 0);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"), 1);
+    CHECK_EQ_U64(test, coming_count_in(shown, "\"begins_this\":[],\"begins_next\":[],\"begins_later\":[]"), 0);
 }
 
 static bool coming_add_two(const char *first_start, const char *first_end,
@@ -83,13 +83,13 @@ static void t_shown_day_on_monday_and_sunday_changes_at_seven(ctest_t *test) {
     CHECK(test, vb_standard());
     CHECK(test, coming_add(1, "2027-01-18 21:30:00", "2027-01-19 03:00:00", "Monday"));
     const char *before = coming_read_at("2027-01-18 06:59:59", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(before, "\"begins\":[{\"text\":\"Next week\"}]"));
+    CHECK(test, calendar_view_kit_holds(before, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"));
     CHECK(test, calendar_view_kit_holds(before, "\"day_short\":\"Mon 18\""));
     const char *after = coming_read_at("2027-01-18 07:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(after, "\"begins\":[{\"text\":\"This week\"}]"));
+    CHECK(test, calendar_view_kit_holds(after, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"));
     CHECK(test, calendar_view_kit_holds(after, "\"day_short\":\"Tonight\""));
     const char *sunday = coming_read_at("2027-01-17 12:00:00", COMING_ROWS, 0);
-    CHECK(test, calendar_view_kit_holds(sunday, "\"begins\":[{\"text\":\"Next week\"}]"));
+    CHECK(test, calendar_view_kit_holds(sunday, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"));
     CHECK(test, calendar_view_kit_holds(sunday, "\"day_short\":\"Mon 18\""));
 }
 
@@ -98,9 +98,9 @@ static void t_weeks_over_new_year(ctest_t *test) {
                                "2027-01-04 22:00:00", "2027-01-05 03:00:00"));
     const char *new_year = coming_read_at("2026-12-31 12:00:00", COMING_ROWS, 0);
     CHECK(test, calendar_view_kit_holds(new_year, "\"day_short\":\"Sun 3\""));
-    CHECK(test, calendar_view_kit_holds(new_year, "\"begins\":[{\"text\":\"This week\"}]"));
+    CHECK(test, calendar_view_kit_holds(new_year, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"));
     CHECK(test, calendar_view_kit_holds(new_year, "\"day_short\":\"Mon 4\""));
-    CHECK(test, calendar_view_kit_holds(new_year, "\"begins\":[{\"text\":\"Next week\"}]"));
+    CHECK(test, calendar_view_kit_holds(new_year, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"));
 }
 
 static void t_weeks_over_summer_time(ctest_t *test) {
@@ -108,8 +108,8 @@ static void t_weeks_over_summer_time(ctest_t *test) {
                                "2027-03-29 22:00:00", "2027-03-30 03:00:00"));
     const char *summer = coming_read_at("2027-03-28 06:59:59", COMING_ROWS, 0);
     CHECK(test, calendar_view_kit_holds(summer, "\"day_short\":\"Sun 28\""));
-    CHECK(test, calendar_view_kit_holds(summer, "\"begins\":[{\"text\":\"This week\"}]"));
-    CHECK(test, calendar_view_kit_holds(summer, "\"begins\":[{\"text\":\"Next week\"}]"));
+    CHECK(test, calendar_view_kit_holds(summer, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"));
+    CHECK(test, calendar_view_kit_holds(summer, "\"begins_this\":[],\"begins_next\":[{\"text\":\"Next week\"}],\"begins_later\":[]"));
     const char *later = coming_read_at("2027-03-28 07:00:00", COMING_ROWS, 0);
     CHECK(test, calendar_view_kit_holds(later, "\"day_short\":\"Tonight\""));
 }
@@ -119,7 +119,7 @@ static void t_a_running_event_from_yesterday_is_this_week_with_since(ctest_t *te
     const char *shown = coming_read_at("2027-01-18 08:00:00", COMING_ROWS, 0);
     CHECK(test, calendar_view_kit_holds(shown, "\"day_short\":\"Tonight\""));
     CHECK(test, calendar_view_kit_holds(shown, "\"end_words\":\"since 22:00\""));
-    CHECK(test, calendar_view_kit_holds(shown, "\"begins\":[{\"text\":\"This week\"}]"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"begins_this\":[{\"text\":\"This week\"}],\"begins_next\":[],\"begins_later\":[]"));
 }
 
 static void t_end_words_shows_state_or_start_hour(ctest_t *test) {
@@ -154,9 +154,47 @@ static void t_names_cut_at_blank_without_comma_or_broken_utf8(ctest_t *test) {
     coming_check_name(test, short_55, 55, short_55);
     coming_check_name(test, full_56, 56, "Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6");
     coming_check_name(test, comma_56, 56, "Slow Music and Long Letters: an evening for every\xE2\x80\xA6");
-    coming_check_name(test, no_blank, 56, "\xE2\x80\xA6");
+    coming_check_name(test, no_blank, 56, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xE2\x80\xA6");
     coming_check_name(test, cut_utf8, 56, "Masks and Mirrors: an evening for everybody who\xE2\x80\xA6");
     coming_check_name(test, bad_mid, 56, "(cannot be shown)");
+}
+
+static void t_a_name_cut_between_two_letters_gets_the_sign_too(ctest_t *test) {
+    static const char cyrillic[] =
+        "\320\222\320\265\321\207\320\265\321\200 \320\275\320\260 \320\261\320\260\320\262\320\275\320\260\321\202\320\260 \320\274\321\203\320\267\320"
+        "\270\320\272\320\260 \320\270 \320\264\321\212\320\273\320\263";
+    static const char wanted[] =
+        "\320\222\320\265\321\207\320\265\321\200 \320\275\320\260 \320\261\320\260\320\262\320\275\320\260\321\202\320\260 \320\274\321\203\320\267\320"
+        "\270\320\272\320\260 \320\270\xE2\x80\xA6";
+    static const char one_word[] =
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217"
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217";
+    static const char one_word_cut[] =
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217"
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\xE2\x80\xA6";
+    static const char short_of_it[] =
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217"
+        "\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217\321\217";
+    coming_check_name(test, cyrillic, sizeof cyrillic - 1u, wanted);
+    coming_check_name(test, one_word, sizeof one_word - 1u, one_word_cut);
+    coming_check_name(test, short_of_it, sizeof short_of_it - 1u, short_of_it);
+}
+
+static void coming_check_short(ctest_t *test, const char *raw, const char *wanted) {
+    calendar_view_title name = {0};
+    name.len = strlen(raw);
+    memcpy(name.bytes, raw, name.len);
+    calendar_view_shorten(&name);
+    CHECK_EQ_MEM(test, name.bytes, name.len, wanted, strlen(wanted));
+}
+
+static void t_a_short_name_ends_after_a_word_at_forty_letters(ctest_t *test) {
+    coming_check_short(test, "", "");
+    coming_check_short(test, "aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb", "aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb");
+    coming_check_short(test, "aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb c", "aaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbb\xE2\x80\xA6");
+    coming_check_short(test, "aaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbb,c", "aaaaaaaaaaaaaaaaaaaaa\xE2\x80\xA6");
+    coming_check_short(test, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xE2\x80\xA6");
+    coming_check_short(test, "Slow Music and Long Letters: an evening for everybody\xE2\x80\xA6", "Slow Music and Long Letters: an evening\xE2\x80\xA6");
 }
 
 static void t_night_page_and_coming_share_cut_name(ctest_t *test) {
@@ -178,7 +216,14 @@ static void t_night_page_and_coming_share_cut_name(ctest_t *test) {
     CHECK(test, calendar_view_kit_holds(calendar_view_kit_written(&coming_reply, &calendar_view_night_table), wanted));
 }
 
+static void t_a_name_whose_last_word_starts_early_is_cut_inside_that_word(ctest_t *test) {
+    static const char name[] = "DJ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    static const char wanted[] = "DJ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\xE2\x80\xA6";
+    coming_check_name(test, name, sizeof name - 1u, wanted);
+}
+
 CTEST_SUITE("calendar_view_coming",
+            {"a_name_cut_between_two_letters_gets_the_sign_too", t_a_name_cut_between_two_letters_gets_the_sign_too},
             {"groups_start_once_each_and_day_short_never_says_tomorrow",
              t_groups_start_once_each_and_day_short_never_says_tomorrow},
             {"a_page_in_the_middle_of_a_group_names_its_group_again",
@@ -191,4 +236,6 @@ CTEST_SUITE("calendar_view_coming",
              t_a_running_event_from_yesterday_is_this_week_with_since},
             {"end_words_shows_state_or_start_hour", t_end_words_shows_state_or_start_hour},
             {"names_cut_at_blank_without_comma_or_broken_utf8", t_names_cut_at_blank_without_comma_or_broken_utf8},
-            {"night_page_and_coming_share_cut_name", t_night_page_and_coming_share_cut_name})
+            {"a_short_name_ends_after_a_word_at_forty_letters", t_a_short_name_ends_after_a_word_at_forty_letters},
+            {"night_page_and_coming_share_cut_name", t_night_page_and_coming_share_cut_name},
+            {"a_name_whose_last_word_starts_early_is_cut_inside_it", t_a_name_whose_last_word_starts_early_is_cut_inside_that_word})

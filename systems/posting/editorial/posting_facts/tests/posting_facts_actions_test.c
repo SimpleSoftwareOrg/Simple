@@ -136,14 +136,26 @@ static void t_facts_act_settle_and_answer_lines(ctest_t *test) {
     buf = facts_act_buf();
     CHECK(test, posting_facts_put_settle_first(&buf, &facts, &alert, facts_act_pub_id));
     facts_act_check_buf(test, &buf);
-    alert.kind = POSTING_ALERT_UNKNOWN_GAVE_UP;
+}
+
+static void t_facts_act_answer_steps(ctest_t *test) {
+    posting_view_facts facts = facts_act_facts();
+    const post_known_books books = posting_facts_books(&facts);
+    posting_alert_record alert = {.active = 1u, .channel = 1u, .kind = POSTING_ALERT_UNKNOWN_GAVE_UP};
+    posting_view_buf buf;
+    facts_act_reset(EDITORIAL_POST_DRAFT);
+    facts_act_add_pub(0u, 1u, EDITORIAL_PUB_WAITS_PERSON_STATE, 1800003600);
+    memcpy(alert.post_id, facts_act_post_id, EDITORIAL_ID_BYTES);
+    memcpy(alert.subject, facts_act_pub_id, EDITORIAL_ID_BYTES);
+    facts_act_pubs.records[0].mode = EDITORIAL_MODE_MANUAL;
+    facts_act_pubs.records[0].reason = EDITORIAL_WAIT_UNKNOWN;
     buf = facts_act_buf();
-    CHECK(test, posting_facts_put_answer_step(&buf, &facts, &alert));
+    CHECK(test, post_known_put_answer_step(&books, &buf, &alert));
     facts_act_check_buf(test, &buf);
     facts_act_pubs.records[0].state = EDITORIAL_PUB_UNKNOWN_STATE;
     facts_act_pubs.records[0].mode = EDITORIAL_MODE_API;
     buf = facts_act_buf();
-    CHECK(test, posting_facts_put_answer_step(&buf, &facts, &alert));
+    CHECK(test, post_known_put_answer_step(&books, &buf, &alert));
     facts_act_check_buf(test, &buf);
 }
 
@@ -228,6 +240,7 @@ static void t_facts_act_kept_held_quiet_hand(ctest_t *test) {
     facts_act_alert = (posting_alert_record){.active = 1u, .channel = 1u,
                                              .kind = POSTING_ALERT_PUB_ATTENTION};
     facts_act_check_name(test, posting_answer_lines_quiet_step().action);
+    facts_act_check_name(test, posting_answer_lines_quiet_all_step().action);
     facts_act_check_name(test, posting_facts_missing_beside(&facts, &facts_act_posts.entries[0]).step.action);
     facts_act_posts.entries[0].revision = 2u;
     facts_act_content.posts[0].revision = 2u;
@@ -420,6 +433,7 @@ static void t_facts_act_neighbour_forbidden_word_and_empty_text(ctest_t *test) {
 
 CTEST_SUITE("posting_facts_actions",
             {"settle_and_answer_lines", t_facts_act_settle_and_answer_lines},
+            {"answer_steps", t_facts_act_answer_steps},
             {"wait_and_group_steps", t_facts_act_wait_and_group_steps},
             {"kept_held_quiet_hand", t_facts_act_kept_held_quiet_hand},
             {"hand_and_missed_and_double", t_facts_act_hand_and_missed_and_double},

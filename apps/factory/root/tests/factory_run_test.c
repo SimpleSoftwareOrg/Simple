@@ -8,6 +8,7 @@
 #include "apps/factory/root/tests/procs_twin.h"
 #include "apps/factory/root/tests/ui_tap.h"
 #include "ctest/ctest.h"
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/sim/hostsim/hostsim.h"
 #include "lib/sim/hostsim/hostsim_unix.h"
@@ -19,11 +20,13 @@ enum {
     RUN_MS = 15000,
     LATE_MS = 1000,
     OPEN_AT = 10,
-    START_AT = 300,
+    START_AT = 500,
+    NAMED_MS = 1000,
+    LINE_BYTES = 256,
     STOP_AT = 12000,
     PUBLISH_AT = 14000,
     END_AT = 14500,
-    SHORT_END = 300,
+    SHORT_END = 600,
     FIRST_MS = 100,
     SECOND_MS = 3100,
     THIRD_MS = 6100,
@@ -43,20 +46,18 @@ static const char START[] =
     "{\"version\":\"1.0\",\"action\":{\"name\":\"start\",\"surfaceId\":\"run\","
     "\"sourceComponentId\":\"run_start\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
     "\"context\":{\"issue\":\"576\"}}}\n";
-static const char STOP[] =
-    "{\"version\":\"1.0\",\"action\":{\"name\":\"stop\",\"surfaceId\":\"run\","
-    "\"sourceComponentId\":\"run_stop\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-    "\"context\":{\"run\":\"66\"}}}\n";
-static const char PUBLISH[] =
-    "{\"version\":\"1.0\",\"action\":{\"name\":\"publish\",\"surfaceId\":\"run\","
-    "\"sourceComponentId\":\"run_publish\",\"timestamp\":\"1970-01-01T00:00:01.000Z\","
-    "\"context\":{\"run\":\"66\"}}}\n";
+static const char ACTION_NAME[] = "{\"version\":\"1.0\",\"action\":{\"name\":\"";
+static const char ACTION_FROM[] = "\",\"surfaceId\":\"run\",\"sourceComponentId\":\"run_";
+static const char ACTION_RUN[] = "\",\"timestamp\":\"1970-01-01T00:00:01.000Z\",\"context\":{\"run\":\"";
 static const char HIDDEN[] = "only for the harvest";
+static char stop_line[LINE_BYTES];
+static char publish_line[LINE_BYTES];
+static char run_part[LINE_BYTES];
 
 static const char *const live_parts[] = {
-    look_golden_open, "\"phase\":\"\"", look_golden_first, look_golden_second, look_golden_third, look_golden_fourth,
-    look_golden_fifth, "\"path\":\"/active\",\"value\":true",
-    "\"path\":\"/can/stop\",\"value\":true", "\"path\":\"/run\",\"value\":\"66\"", "\"value\":\"Issue #576", "\"path\":\"/phase\",\"value\":\"Running\"",
+    look_golden_open, "\"phase\":\"\"", "\"child\":\"first_tabs\"", look_golden_second, look_golden_third, look_golden_fourth,
+    "\"id\":\"first_tabs\"", "\"path\":\"/active\",\"value\":true",
+    "\"path\":\"/can/stop\",\"value\":true", run_part, "\"value\":\"Issue #576", "\"path\":\"/phase\",\"value\":\"Running\"",
     "\"lines\":[\"one\"]}}\n", "\"lines\":[\"two\"]}}\n", "\"lines\":[\"three\"]}}\n",
     "\"path\":\"/stopping\",\"value\":true", "\"path\":\"/phase\",\"value\":\"Stopping\"", "stopped on request",
     "\"path\":\"/active\",\"value\":false", "\"path\":\"/can/retry\",\"value\":true",
@@ -128,8 +129,6 @@ static bool start_factory(void) {
 static uint32_t client_running(uint64_t begin) {
     uint32_t client = hostsim_unix_client_at(&twin, begin + OPEN_AT, NULL, 0);
     (void)hostsim_unix_client_more(&twin, client, begin + START_AT, (hostsim_unix_span){START, sizeof START - 1u});
-    (void)hostsim_unix_client_more(&twin, client, begin + STOP_AT, (hostsim_unix_span){STOP, sizeof STOP - 1u});
-    (void)hostsim_unix_client_more(&twin, client, begin + PUBLISH_AT, (hostsim_unix_span){PUBLISH, sizeof PUBLISH - 1u});
     (void)hostsim_unix_client_end(&twin, client, begin + END_AT);
     return client;
 }
@@ -147,6 +146,35 @@ static const run_view *the_view(void) {
     return view != NULL && bytes == sizeof *view ? view : NULL;
 }
 
+static void put_words(char *line, const char *const *words, uint32_t count, uint64_t run_id) {
+    core_buf_t text;
+    memset(line, 0, LINE_BYTES);
+    (void)core_buf_init(&text, line, LINE_BYTES - 1u);
+    for (uint32_t index = 0; index < count; index++) core_buf_put_str(&text, core_str_from_cstr(words[index]));
+    core_buf_put_u64(&text, run_id);
+}
+
+static bool press(uint32_t client, uint64_t at_ms, char *line, const char *name) {
+    const char *const words[] = {ACTION_NAME, name, ACTION_FROM, name, ACTION_RUN};
+    size_t used;
+    put_words(line, words, sizeof words / sizeof words[0], the_view()->run_id);
+    used = strlen(line);
+    if (used + sizeof "\"}}}\n" > LINE_BYTES) return false;
+    memcpy(line + used, "\"}}}\n", sizeof "\"}}}\n");
+    return hostsim_unix_client_more(&twin, client, at_ms, (hostsim_unix_span){line, strlen(line) & UINT32_MAX});
+}
+
+static bool followed(void) {
+    static const char *const path[] = {"\"path\":\"/run\",\"value\":\""};
+    uint64_t begin = hostsim_now(&sim_host);
+    uint32_t client = client_running(begin);
+    ui_tap_open(&tap, client);
+    if (!ui_tap_run(&world, &tap, 1, NAMED_MS) || the_view() == NULL || the_view()->run_id == 0u) return false;
+    put_words(run_part, path, 1, the_view()->run_id);
+    if (!press(client, begin + STOP_AT, stop_line, "stop") || !press(client, begin + PUBLISH_AT, publish_line, "publish")) return false;
+    return ui_tap_run(&world, &tap, 1, RUN_MS - NAMED_MS);
+}
+
 static bool stopped_with_three_lines(void) {
     uint32_t bytes = 0;
     const run_view *view = the_view();
@@ -162,8 +190,7 @@ static bool shows_hidden(void) {
 
 static void t_start_three_chunks_stop(ctest_t *test) {
     CHECK(test, start_factory());
-    ui_tap_open(&tap, client_running(hostsim_now(&sim_host)));
-    CHECK(test, ui_tap_run(&world, &tap, 1, RUN_MS));
+    CHECK(test, followed());
     CHECK(test, ui_tap_follows(&tap, live_parts, sizeof live_parts / sizeof live_parts[0]));
     CHECK(test, !shows_hidden());
     CHECK(test, stopped_with_three_lines());
@@ -173,8 +200,7 @@ static void t_start_three_chunks_stop(ctest_t *test) {
 static void t_a_late_client_gets_the_state_and_the_tail(ctest_t *test) {
     evreplay_report report;
     CHECK(test, start_factory());
-    ui_tap_open(&tap, client_running(hostsim_now(&sim_host)));
-    CHECK(test, ui_tap_run(&world, &tap, 1, RUN_MS));
+    CHECK(test, followed());
     CHECK_EQ_I64(test, hostsim_stop(&sim_host), ROOT_EXIT_OK);
     memset(&report, 0, sizeof report);
     CHECK_EQ_I64(test, hostsim_replay(&sim_host, &report), EVREPLAY_SAME);

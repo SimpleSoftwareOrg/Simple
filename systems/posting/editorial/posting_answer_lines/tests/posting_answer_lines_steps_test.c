@@ -2,6 +2,7 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/alert_book/alert_book.h"
+#include "systems/posting/editorial/held_words/held_words.h"
 #include "systems/posting/editorial/lost_words/lost_words.h"
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
@@ -71,13 +72,15 @@ static void t_steps_message_and_refused_predicates(ctest_t *test) {
     CHECK(test, !posting_answer_lines_is_refused_change(&record));
 }
 
-static void t_steps_draft_text_and_changed_predicates(ctest_t *test) {
-    posting_alert_record record = {.kind = POSTING_ALERT_DRAFT_WAIT};
-    posts_entry entry = {.state = EDITORIAL_POST_DRAFT};
+static void t_steps_draft_text_predicates(ctest_t *test) {
+    static posting_alert_record record;
+    static posts_entry entry;
     static const uint8_t text_kinds[5] = {
         POSTING_ALERT_POST_FAILED, POSTING_ALERT_POST_MISSED, POSTING_ALERT_APPROVAL_LOST,
         POSTING_ALERT_DRAFT_WAIT, POSTING_ALERT_CHANNEL_HALTED};
     static const bool text_want[5] = {true, true, true, true, false};
+    record.kind = POSTING_ALERT_DRAFT_WAIT;
+    entry.state = EDITORIAL_POST_DRAFT;
     CHECK(test, posting_answer_lines_is_waiting_draft(&record, &entry));
     entry.state = EDITORIAL_POST_SCHEDULED_STATE;
     CHECK(test, !posting_answer_lines_is_waiting_draft(&record, &entry));
@@ -88,7 +91,10 @@ static void t_steps_draft_text_and_changed_predicates(ctest_t *test) {
         record.kind = text_kinds[idx];
         CHECK_EQ_I64(test, posting_answer_lines_about_text(&record, &entry) ? 1 : 0, text_want[idx] ? 1 : 0);
     }
-    record.kind = POSTING_ALERT_PUB_ATTENTION;
+}
+
+static void t_steps_changed_event_predicate(ctest_t *test) {
+    posting_alert_record record = {.kind = POSTING_ALERT_PUB_ATTENTION};
     record.reason = POSTING_ALERT_REASON_EVENT;
     CHECK(test, posting_answer_lines_tells_a_changed_event(&record));
     record.reason = POSTING_ALERT_REASON_ADDRESS;
@@ -214,12 +220,23 @@ static void t_steps_too_long_limit_and_modes(ctest_t *test) {
     CHECK_EQ_U64(test, posting_answer_lines_refuse_will(POSTING_REASON_TOO_LONG, true, false).is_channel_too_long, 0u);
 }
 
+static void t_steps_held_day_mark_matches_the_sentence(ctest_t *test) {
+    for (uint32_t index = 0u; index < HELD_WORDS_ROWS; index++) {
+        const held_words_row row = (held_words_row)index;
+        const held_words_step held = held_words_step_of(row);
+        const bool names_a_day = held.todo != NULL && strstr(held.todo, "schedule") != NULL;
+        CHECK(test, posting_answer_lines_held_names_a_day(row) == names_a_day);
+    }
+}
+
 CTEST_SUITE("posting_answer_lines_steps",
             {"put_step_and_missed_mark", t_steps_put_step_and_missed_mark},
             {"message_and_refused_predicates", t_steps_message_and_refused_predicates},
-            {"draft_text_and_changed_predicates", t_steps_draft_text_and_changed_predicates},
+            {"draft_text_predicates", t_steps_draft_text_predicates},
+            {"changed_event_predicate", t_steps_changed_event_predicate},
             {"put_proposed", t_steps_put_proposed},
             {"on_its_way_and_may_change", t_steps_on_its_way_and_may_change},
             {"can_go_out_beside_and_new_post", t_steps_can_go_out_beside_and_new_post},
             {"right_event_and_changes_live", t_steps_right_event_and_changes_live},
-            {"too_long_limit_and_modes", t_steps_too_long_limit_and_modes})
+            {"too_long_limit_and_modes", t_steps_too_long_limit_and_modes},
+            {"held_day_mark_matches_the_sentence", t_steps_held_day_mark_matches_the_sentence})

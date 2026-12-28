@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "systems/posting/editorial/posting_compose/src/posting_compose_internal.h"
+#include "systems/posting/editorial/posting_values/posting_values.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/shared/posting_phase/posting_phase.h"
 #include "systems/posting/shared/posting_zone/posting_zone.h"
@@ -36,8 +37,7 @@ static posting_zone_setting posting_compose_week_zone(const posting_compose_run 
 
 static bool posting_compose_week_year_u16(int32_t year, uint16_t *out) {
     if (year < POSTING_ZONE_FIRST_YEAR || year > POSTING_ZONE_LAST_YEAR) return false;
-    *out = (uint16_t)year;
-    return true;
+    return posting_values_narrow_u16((size_t)year, out);
 }
 
 static posting_when_moment posting_compose_week_moment(int32_t local_day) {
@@ -203,8 +203,10 @@ static bool posting_compose_week_in_week(const post_local_date *start, int32_t w
     return night_day >= week_day && night_day < week_day + WEEK_TEXT_DAYS;
 }
 
-static void posting_compose_week_take_row(const posting_compose_run *run, uint8_t slot,
-                                          const posting_compose_input *input, const posting_zone_setting *zone) {
+static __attribute__((noinline)) void posting_compose_week_take_row(const posting_compose_run *run,
+                                                                    uint8_t slot,
+                                                                    const posting_compose_input *input,
+                                                                    const posting_zone_setting *zone) {
     const drafting_event *event = &run->drafting->events[slot];
     post_local_date start = {0};
     const char *reason;
@@ -238,8 +240,9 @@ static void posting_compose_week_sort_skips(posting_compose_week_room *room) {
     }
 }
 
-static void posting_compose_week_collect(const posting_compose_run *run, const posting_compose_input *input,
-                                         const posting_zone_setting *zone) {
+static __attribute__((noinline)) void posting_compose_week_collect(const posting_compose_run *run,
+                                                                   const posting_compose_input *input,
+                                                                   const posting_zone_setting *zone) {
     memset(&run->scratch->week, 0, sizeof run->scratch->week);
     for (uint8_t slot = 0u; slot < DRAFTING_EVENTS_CAP; slot++) {
         posting_compose_week_take_row(run, slot, input, zone);
@@ -370,8 +373,9 @@ static void posting_compose_week_put_body(posting_view_buf *buf, const posting_c
     answer->reason = built->outcome == WEEK_TEXT_TOO_LONG ? POSTING_REASON_TOO_LONG : POSTING_REASON_BAD_ARGS;
 }
 
-static void posting_compose_week_reply(const posting_compose_run *run, const posting_compose_input *input,
-                                       const week_text_out *built) {
+static __attribute__((noinline)) void posting_compose_week_reply(const posting_compose_run *run,
+                                                                 const posting_compose_input *input,
+                                                                 const week_text_out *built) {
     posting_compose_week_room *room = &run->scratch->week;
     posting_view_buf buf = {.data = room->head, .cap = sizeof room->head};
     posting_compose_answer answer = {.audit_outcome = POSTING_AUDIT_ALLOWED, .reason = POSTING_REASON_OK};

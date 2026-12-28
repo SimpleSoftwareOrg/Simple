@@ -27,7 +27,8 @@ typedef struct face_day_kit {
     const char *later;
     bool tonight_drawn;
     bool has_posts;
-    uint8_t reserved[2];
+    bool may_press;
+    bool has_money;
     char days[DAY_KIT_NUMBER_BYTES];
     char calm[DAY_KIT_WORDS_BYTES];
     char title[DAY_KIT_WORDS_BYTES];

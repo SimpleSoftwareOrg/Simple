@@ -54,8 +54,8 @@ make_version() {
   local name="$1" body="$2" replay="$3" back="$4" digest
   : > "$work/parts"
   part factory-check <<< "[ -s \"\$2/events.raw\" ] && [ -d \"\$2/blobs\" ] || exit 9; echo $name $replay; exit $replay"
-  [ "$name" = nohand ] || part factory-handback <<< "[ \"\$1\" = check ] && [ -x \"\$2\" ] && [ -s \"\$3/events.raw\" ] || exit 9; echo $name $back; exit $back"
-  part factory-call <<< "[ \"\$(cat \"\$WORK/lives\")\" = $name ] && [ ! -e \"\$WORK/silent-$name\" ] || exit 2; cat \"\$WORK/runs\""
+  [ "$name" = nohand ] || part factory-handback <<< "[ \"\$1\" = check ] && [ -x \"\$2\" ] && [ -s \"\$3/events.raw\" ] || exit 9; [ ! -e \"\$WORK/forgets-$name\" ] || . \"\$WORK/forgets-$name\"; echo $name $back; exit $back"
+  part factory-call <<< "echo $name >> \"\$WORK/tried\"; [ \"\$(cat \"\$WORK/lives\")\" = $name ] && [ ! -e \"\$WORK/silent-$name\" ] || exit 2; echo \"\$3\" >> \"\$WORK/asked\"; . \"\$WORK/sick-$name\" 2> /dev/null || true; cat \"\$WORK/runs\""
   program "$work/start" < <(
     printf '%s\n' "$(< "$work/parts")"
     echo "case \"\${1:-}\" in look) [ ! -e \"\$WORK/torn-$name\" ] || { echo part is missing >&2; exit 2; }; exit 0 ;; settle) echo $name >> \"\$WORK/settled\"; exit 0 ;; esac"
@@ -69,6 +69,10 @@ make_version() {
 docker() {
   [ ! -e "$WORK/no-docker" ] || return 1
   [ ! -e "$WORK/containers" ] || cat "$WORK/containers"
+}
+timeout() { # a tenth of the time before the hard end
+  [ "$1" != -k ] || set -- -k "$(($2 / 10)).$(($2 % 10))" "${@:3}"
+  command timeout "$@"
 }
 cp() {
   [ ! -e "$WORK/full" ] || [[ "$*" != *events.raw* ]] || return 1
@@ -91,7 +95,7 @@ die_at() {
 
 set_up() {
   mkdir -p "$home/app" "$home/parts" "$dir/blobs"
-  export WORK="$work" RELEASER_PAUSE_S=0.1 RELEASER_WATCH_S=20
+  export WORK="$work" RELEASER_PAUSE_S=0.1 RELEASER_ASK_S=0 RELEASER_WATCH_S=20
   cp "$1" "$work/real-starter"
   export -f docker cp sync mv die_at
   program "$home/starter" <<< 'case "$2" in take | back) die_at before ;; esac; if [ "$2" = back ] && [ -e "$WORK/fail-back" ]; then rm "$WORK/fail-back"; exit 1; fi; if [ "$2" = take ] && [ -e "$WORK/lose-take" ]; then "$WORK/real-starter" "$@" > /dev/null; exit 1; fi; "$WORK/real-starter" "$@"; code=$?; case "$2" in take | back) die_at after ;; esac; exit $code'
@@ -100,7 +104,7 @@ set_up() {
 }
 
 need() {
-  local live="trap 'exit 0' TERM; echo $1 > \"\$WORK/lives\"; echo ready >&3; while :; do sleep 1 & wait \$!; done"
+  local live="trap 'exit 0' TERM; echo $1 > \"\$WORK/lives\"; echo ready >&3; while kill -0 \$PPID 2> /dev/null; do sleep 1 & wait \$!; done"
   local change="printf x | dd of=\"$dir/events.raw\" conv=notrunc status=none"
   [ -z "${version[$1]:-}" ] || return 0
   case "$1" in
@@ -108,7 +112,7 @@ need() {
     noway) make_version "$1" "$live" 0 1 ;;
     other) make_version "$1" "$live" 1 0 ;;
     ends) make_version "$1" 'exit 3' 0 0 ;;
-    mute) make_version "$1" 'trap "exit 0" TERM; while :; do sleep 1 & wait $!; done' 0 0 ;;
+    mute) make_version "$1" 'trap "exit 0" TERM; while kill -0 $PPID 2> /dev/null; do sleep 1 & wait $!; done' 0 0 ;;
     silent) make_version "$1" "touch \"\$WORK/silent-silent\"; $live" 0 0 ;;
     late) make_version "$1" 'trap "exit 0" TERM; echo late > "$WORK/lives"; echo ready >&3; sleep 0.4; exit 5' 0 0 ;;
     biter) make_version "$1" "$change; exit 3" 0 0 ;;
@@ -138,7 +142,7 @@ begin_with_old() {
   need old
   stop_starter
   rm -rf -- "$home/run" "$home/pipe" "$home/socket" "$home/lock" "$home/release" "$home/app/journal" "$home/app/versions"
-  rm -f "$work/starts" "$work/settled" "$work/said" "$work"/silent-* "$work/containers" "$work"/die.* "$work/hold" "$work/releaser.pid" "$work"/torn-* "$work/no-docker" "$work/full"
+  rm -f "$work/starts" "$work/settled" "$work/said" "$work"/silent-* "$work"/sick-* "$work"/forgets-* "$work/odd" "$work/tried" "$work/containers" "$work"/die.* "$work/hold" "$work/releaser.pid" "$work"/torn-* "$work/no-docker" "$work/full"
   echo "no runs" > "$work/runs"
   head -c 4096 /dev/zero | tr '\0' e > "$dir/events.raw"
   "$work/real-starter" "$home" take "${version[old]}" > /dev/null
@@ -189,11 +193,15 @@ leaves_old() {
   [ ! -e "$work/settled" ] || fail "a bad version was settled"
 }
 
-part_late() {
+begin_long() {
   begin_with_old
   stop_starter
-  begin_starter 4000
+  begin_starter "$1"
   await grep -q "^run [0-9]* ready " "$home/run"
+}
+
+part_late() {
+  begin_long 4000
   order_for late
   [ "$(cat "$work/code")" = 1 ] || fail "version late: the code is $(cat "$work/code"), not 1"
   [ "$(cat "$work/lives")" = old ] && [ ! -e "$work/hold" ] || fail "version late: $(cat "$work/lives") runs, not old, or the hold is still there"
@@ -238,6 +246,108 @@ part_broken_off() {
   is "a release that was broken off goes on" 1 old
 }
 
+part_asks() {
+  begin_long 3000
+  rm -f "$work/asked"
+  RELEASER_ASK_S=1 order_for good
+  is "a version that answers seldom asked stays" 0 good
+  [ "$(grep -cx runs "$work/asked")" = 4 ] || fail "the runs are asked $(grep -cx runs "$work/asked") times, not twice of each version"
+  [[ "$(grep -cx status "$work/asked")" =~ ^[1-3]$ ]] || fail "the new version is asked $(grep -cx status "$work/asked") times in its trial of three seconds"
+}
+
+sick() {
+  echo "$2" > "$work/sick-good"
+  order_for good
+  is "a version that $1" "$3" "$4"
+}
+
+tried() { [ "$(grep -cx "$1" "$work/tried")" = "$2" ] || fail "$1 was asked $(grep -cx "$1" "$work/tried") times, not $2"; }
+
+part_tells_no_runs() {
+  begin_with_old
+  sick "does not tell its runs is left" '[ "$3" != runs ] || exit 2' 1 old
+  tried good 3
+}
+
+part_falls_silent() {
+  begin_long 1500
+  sick "falls silent in the middle is left" 'touch "$WORK/silent-good"' 1 old
+  tried good 4
+}
+
+forgets() { # ANSWER : what the check of the new version says once that version has run
+  begin_with_old
+  printf '%s\n' '! grep -qx good "$WORK/starts" || {' 'echo "asked while $(tail -n 1 "$WORK/starts") runs" >> "$WORK/forgets-asked"' 'echo "old program: $2"' "$1" '}' > "$work/forgets-good"
+  sick "$2" '[ "$3" != runs ] || exit 2' 1 old
+  [ "$(cat "$work/forgets-asked")" = "asked while old runs" ] || fail "asked: $(cat "$work/forgets-asked")"
+  tail -n 1 "$home/release/log" | grep -q " left $3" || fail "the last line is not: $3"
+  [ ! -e "$home/release/forgets" ] || fail "the copy for the question is still there"
+}
+
+part_forgets() {
+  forgets 'echo "way back: different; project 2 Second is held by a person: open it and lift every hold first"; exit 1' "is left while a person holds a project" \
+    ".*THE OLD VERSION DOES NOT KNOW this and may start runs there: project 2 Second is held by a person\. it runs but does not answer$"
+}
+
+part_forgets_nothing() {
+  forgets 'echo "way back: can go back"; exit 0' "is left and nothing is forgotten" ".* it runs but does not answer$"
+}
+
+asks_on_the_way_back() { # VERSION WHAT : begins at the last step, as after a kill, so that the question alone takes time
+  need "$1"
+  mkdir -p "$home/release"
+  printf '%s\n' "step back" "new ${version[$1]}" "old ${version[old]}" "dir $dir" "why it runs but does not answer" hold own_hold past parts_read mark bytes sum > "$home/release/order"
+  release go-on
+  is "$2" 1 old
+  [ ! -e "$home/release/forgets" ] || fail "the copy for the question is still there"
+}
+
+not_known() { tail -n 1 "$home/release/log" | grep -q " left .* it runs but does not answer\. What the old version forgets is not known: $1$" || fail "the last line does not say: $1"; }
+
+part_forgets_unknown() {
+  begin_with_old
+  echo 'echo "way back: io error"; exit 1' > "$work/forgets-good"
+  asks_on_the_way_back good "a version that is left and its check cannot read"
+  not_known "way back: io error"
+}
+
+part_forgets_nobody() {
+  begin_with_old
+  asks_on_the_way_back nohand "a version that is left and nobody can be asked"
+  not_known "nobody could be asked"
+}
+
+part_forgets_otherwise() {
+  forgets 'echo "way back: different"; exit 1' "is left and the old one answers otherwise" ".* THE OLD VERSION tells the runs, the tasks or the presses otherwise\. it runs but does not answer$"
+}
+
+part_forgets_again() {
+  begin_with_old
+  printf '%s\n' '! grep -qx good "$WORK/starts" || {' '[ -e "$WORK/forgets-once" ] || { : > "$WORK/forgets-once"; kill -KILL "$(cat "$WORK/releaser.pid")"; exit 1; }' \
+    'echo "way back: different; project 2 Second is held by a person: open it"; exit 1' '}' > "$work/forgets-good"
+  echo '[ "$3" != runs ] || exit 2' > "$work/sick-good"
+  order_for good || true
+  [ -e "$home/release/forgets" ] || fail "the release was not killed while it asked"
+  release go-on
+  is "a release that was killed while it asked asks again" 1 old
+  tail -n 1 "$home/release/log" | grep -q " left .*DOES NOT KNOW.*project 2 Second is held by a person" || fail "after the kill it is not named"
+  [ ! -e "$home/release/forgets" ] || fail "the copy for the question is still there"
+}
+
+part_forgets_hangs() {
+  begin_with_old
+  echo 'trap "" TERM; for i in {1..60}; do sleep 0.1; done; : > "$WORK/forgets-end"' > "$work/forgets-good"
+  export -f timeout
+  RELEASER_FORGETS_S=0.2 asks_on_the_way_back good "a version that is left and its check hangs"
+  not_known "no answer in 0.2 s"
+  [ ! -e "$work/forgets-end" ] || fail "the check was not ended"
+}
+
+part_misses_some() {
+  begin_long 1500
+  sick "misses every second question stays" 'if [ -e "$WORK/odd" ]; then rm "$WORK/odd"; exit 2; else touch "$WORK/odd"; fi' 0 good
+}
+
 part_failed_back() {
   begin_with_old
   touch "$work/fail-back"
@@ -254,6 +364,7 @@ part_person() {
   "$work/real-starter" "$home" take "${version[other]}" > /dev/null
   wait "$!"
   is "a version that a person takes meanwhile stays" 1 other
+  tail -n 1 "$home/release/log" | grep -q "What that one forgets is not known$" || fail "it is not said that the third version was not asked"
 }
 
 part_settle() {
@@ -420,7 +531,7 @@ else
   part_good
   for name in ends mute silent; do part_bad "$name"; done
   for name in eater biter; do part_changes "$name"; done
-  for part in late lost_take lost_row broken_off failed_back person settle hold refuses_versions refuses_torn refuses_runs refuses_publish refuses_copy refuses_folder refuses_way past_unproven old_on_trial; do "part_$part"; done
+  for part in late lost_take lost_row broken_off asks tells_no_runs falls_silent forgets forgets_nothing forgets_unknown forgets_nobody forgets_otherwise forgets_again forgets_hangs misses_some failed_back person settle hold refuses_versions refuses_torn refuses_runs refuses_publish refuses_copy refuses_folder refuses_way past_unproven old_on_trial; do "part_$part"; done
   for name in good ends; do
     for at in {1..18}; do part_killed "$name" "$at"; done
   done

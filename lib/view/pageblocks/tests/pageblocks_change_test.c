@@ -121,7 +121,7 @@ static void t_the_texts_of_a_plan_may_go_after_the_step_that_took_them(ctest_t *
     kit->asks.plan = change_plan;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("All loans") && blocks_kit_says("Welcome back") && blocks_kit_says("Two more are drafts"));
-    CHECK(test, blocks_kit_says("ore of ours") && blocks_kit_says("https://keys.example.org/"));
+    CHECK(test, blocks_kit_says("Show ") && blocks_kit_says("https://keys.example.org/"));
     memcpy(first, blocks_kit_lines(), sizeof first);
     CHECK(test, blocks_kit_start(kit));
     pageblocks_turn turn = blocks_kit_step(kit);
@@ -280,9 +280,9 @@ static core_str_t change_long(void) {
 
 static void change_fill_blocks(pageblocks_plan *plan) {
     static char own_text[CHANGE_LONG + 1];
-    static const pageblocks_words words[SCREENBLOCK_SOURCES] = {{own_text, own_text, own_text, own_text, own_text},
-                                                                 {own_text, own_text, own_text, own_text, own_text},
-                                                                 {own_text, own_text, own_text, own_text, own_text}};
+    static const pageblocks_words words[SCREENBLOCK_SOURCES] = {{own_text, own_text, own_text, own_text, own_text, NULL},
+                                                                 {own_text, own_text, own_text, own_text, own_text, NULL},
+                                                                 {own_text, own_text, own_text, own_text, own_text, NULL}};
     memset(own_text, 'v', CHANGE_LONG);
     for (uint32_t index = 0; index < plan->block_count; index++) {
         pageblocks_block *block = &plan->blocks[index];

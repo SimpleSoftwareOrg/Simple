@@ -36,12 +36,20 @@ The reply buffer and the picture lines are in `../posting_lines`, the words that
 function of the caller; nothing is sent. The list begins behind the row `after`, or at the first row if that row is not in the list any more. The answers of this module go the same way, so both show the same. What the caller gets lives only
 until its function returns: it points into the scratch. The room for a post is the memory of one `posting_view_scratch`. The time is the whole second in `facts->now_utc`.
 
+## The question before a yes
+
+`posting_view_question_of` (`posting_view_question.h`) is the one door for a caller outside posting that asks a person before an approval. It takes the 32 signs of a post, finds it, builds the sheet of `show` and hands out the sheet's rows, the text, the hash (bytes and signs, empty when the sheet has none), the channel's number and words, whether it can be approved and whether it was read whole. `false` means no such post, or signs in a wrong form. `rows`, `text` and `shown_hex` point into the scratch of the caller and live until its next use; `channel` may point into the answer itself, so a copy of the answer keeps reading the first one.
+
+A sheet is read whole when it did not overflow and no part but the prices and the day is unread (`posting_view_question_is_whole`). `posting_view_question_hex` writes bytes as signs, two for each, without an end byte.
+
 ## The reads of the posts pages
 
 `posting_view_sheets.h`, for the pages of the club and for nothing else; no tool of Claude calls it.
 
 - `posting_view_collect_list`: up to `rows` rows of the waiting list, of the posts that go out by themselves, or of those that were not sent, behind the row `item`. If that number is unknown, broken or the last one, the list
   begins anew and `gone` says so. `before` is the number of rows above.
+- On the waiting list of the club (`POSTING_VIEW_LIST_WAITING`), `NOT_SURE` and `NEEDS_HELP` rows stand before all others, then taken-back posts still online (`POSTING_PAGE_ROW_LEFT`), then the remaining waiting rows, each group in its existing order. Claude's `waiting` tool uses `order_waiting` and stays unchanged.
+- `posting_view_count_waiting` (`posting_view_visit.h`): the number of rows of the waiting list for one viewer, without building a row or a page; `false` when a needed fact, the viewer or its content is missing, and `count` stays untouched. The right to read is the caller's, as for `posting_view_collect_list`. The list choice, order, merging of doubles and left posts go through the same `posting_view_prepare_waiting_list` as `posting_view_visit_waiting`.
 - `posting_view_collect_post`: one post. An unknown or broken number gives no bytes and is no error.
 - A post is planned when its state is scheduled, it is in no waiting group, and its publication is not on its way yet. Next first.
 - A post was not sent when its current text is approved or scheduled, the publication of that text failed, neither is in a waiting group, and the event is
@@ -51,8 +59,22 @@ until its function returns: it points into the scratch. The room for a post is t
   `posting_lists_test` in `systems/posting/system` holds this over stories of real events.
 - Both answer false only when the page has no room or the call is wrong. The cells are those of `posting_sheets`; the rights are the caller's business.
 
-Cost: every row looks through all posts for the next one. `posting_view_sheets_cost_test` holds ten rows of 300 posts. At 1,000 posts the search needs an
-index.
+Cost: a page of `posting_view_visit_waiting` (and `posting_view_collect_list`) uses `posting_order_page_init` and
+`posting_order_page_offer`, called by `../posting_pick`, in `posting_view_order`'s scratch buffers (`page_keys`, `first_keys`) so a page without `after`
+or with an unknown `after` takes 1 pass over `POSTS_CAP + PUBLICATIONS_CAP` (6,144 places), and a page with a known
+`after` (including the last item wrap) takes 2 passes (12,288 places). Every pass is bounded by `POSTS_CAP + PUBLICATIONS_CAP`
+and counted in `looked_at`. Numeric `offset` in `render_waiting_page` and `collect_waiting_rows` skips in batches of up to
+`POSTING_ORDER_PAGE_MAX` (41) keys per pass. `posting_view_sheets_cost_test` checks both exact `looked_at` counts.
+`posting_view_page_cost_test` counts the instructions of the first page beside 1,000 posts online: at most 20 million with ten waiting posts, 40
+million with twenty. It needs a release build and the counter of the machine; without them it says that the limit was not checked.
+Deduplication of waiting rows by post (`posting_page_dedup_list` in `../posting_page/src/posting_page_dedup.c`) uses an 8,192-slot open-addressed table inside `scratch->list_buf`
+(`POSTS_CAP + PUBLICATIONS_CAP < 8192`), probing at most 8,192 slots per row (1 probe when rows share a post).
+What the page of the waiting list knows of every post stands in `scratch->list_buf` after that table; `../posting_left` fills it. A sending or a deletion in doubt, or one under way,
+can stand on a draft: the rows that read "Not sure" or need help stand on top by this word. The posts that were taken back and are still online are rows of the list like all others,
+looked at in the same pass (2,048 more places in `looked_at` when there is one). `posting_view_top_test` holds the order.
+
+`posting_view_count_waiting` builds no proposal, no row and no page, but it makes the same choice as the list, and that has a price: about 0.8 M instructions for an empty book, 1.7 M with
+140 drafts, and about half a million more for each post that was ever sent, because each of them is judged anew. It is not a read for a page that is drawn all the time.
 
 ## Small answers and blob references
 
@@ -99,7 +121,7 @@ index.
   a deletion whose call has started and not left has no row.
   A planned post whose day became quiet after it got its time has a row with `reason=its day became a quiet day after its time was set`
   and `action=withdraw post_id=<hex>`; it does not go out on that day, but it may be scheduled for a day that is not quiet.
-  A post that was due already does not go out either. While it waits for another reason, its row ends with `quiet_day=today became a quiet day, ...`;
+  A post that was due already does not go out either. While it waits for another reason, its row says `do=today became a quiet day, ...` with `action=withdraw`, and `alerts` counts it as a post that does not go out;
   when its turn comes it ends as `failed`, with a `post_failed` alert.
   The message of a withdrawn post that Simple cannot delete now, because the channel is disabled, off, stopped or wants a pause, has its row too:
   `state=the message is still online, its deletion waits: <why> action=resolve pub_id=<hex> do=...`, or `action=none` during a pause. A
@@ -132,7 +154,7 @@ index.
   no `io.blob_close`, no header lines before rows, `limit` ignored, at most 40 rows from `offset`, remainder reported
   via `rows_rest`). It chooses items once using `posting_view_note_waiting`, ranks and `posting_order_consider`, calls
   `posting_view_fill_wait_row` once per row per pass (`rows_prepare` / `rows_fill_asked`) to extract `REASON`, `DO` and
-  `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Waits for a yes"`.
+  `PROPOSED` via `posting_parts`, and builds cells via `../posting_page`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Needs a yes"`.
   `can_approve` calls `posting_view_after_approve`, `approval_words_sheet_hash` and `approval_words_sheet_why` (for drafts and posts with `approve_again != 0`).
   `posting.show` and `posting.waiting` read the same `pub_marks_pub_word_kind` / `pub_marks_gone_word_kind` verdicts as
   the text answers (a place whose message a look did not find is `gone` or `not_sure` too, although the line of the place
@@ -256,3 +278,7 @@ alone.
 - `mail.waiting_for_posting` fields: `waiting_count` above 1024 or `replies_pending_count` above 256 is ignored and the
   previous summary stays; `oldest_age_s` is 0 when the count is 0, when the oldest time is `INT64_MIN`, or when it is
   later than the answer's time.
+
+## Posts that are online
+
+`posting_view_note_waiting` asks `../posting_sent` first. A post or publication that is finished there is `POSTING_VIEW_GROUP_NONE`; every other one is judged by `posting_view_group_of_post` or `posting_view_group_of_pub`.

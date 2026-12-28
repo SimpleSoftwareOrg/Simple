@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_test")
+
+c_test(
+    name = "factory_project_two_test",
+    srcs = ["tests/factory_project_two_test.c"],
+    deps = [
+        "//apps/factory/app:app",
+        "//apps/factory/projects:projects",
+        "//apps/factory/root:root",
+        "//apps/factory/root:ui_tap",
+        "//lib/base/core:core",
+        "//lib/fmt/said:said",
+        "//lib/sim/hostsim:hostsim",
+        "//lib/sim/hostsim:hostsim_unix",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simproc:simproc",
+        "//systems/factory_work/run/run_ledger:run_ledger",
+    ],
+)

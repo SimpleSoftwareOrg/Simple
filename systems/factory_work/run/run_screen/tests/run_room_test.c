@@ -203,7 +203,7 @@ static void t_a_second_working_run_leaves_room_too(ctest_t *test) {
         look_kit_ledger.rows[index].run_id = INT64_MAX - RUN_LEDGER_ROWS + index;
     }
     look_kit_ledger.used = RUN_LEDGER_ROWS;
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     look_kit_ledger.rows[0].phase = RUN_PHASE_HARVESTING;
     look_kit_view.run_id = look_kit_ledger.rows[RUN_LEDGER_ROWS - 1].run_id;
     room_kit_pull(&look_kit_ledger.rows[RUN_LEDGER_ROWS - 1]);
@@ -227,7 +227,7 @@ static void open_beside(uint8_t card, uint8_t beside) {
         look_kit_ledger.rows[index].phase = RUN_PHASE_READY;
     }
     look_kit_ledger.used = RUN_LEDGER_ROWS;
-    look_kit_ledger.limit = RUN_RUNS_MAX;
+    look_kit_ledger.limit = 2u;
     newest->phase = card;
     older->phase = beside;
     older->beside = 1;
@@ -357,7 +357,34 @@ static void t_a_row_says_only_what_is_counted(ctest_t *test) {
     CHECK(test, said > 0u);
 }
 
+static void t_two_projects_with_long_names_leave_room(ctest_t *test) {
+    look_kit_two_projects(PROJECT_REPOSITORY_MOST);
+    t_the_fullest_screen_leaves_room_for_the_log(test);
+    t_earlier_runs_leave_room_too(test);
+    t_earlier_runs_that_failed_leave_room_too(test);
+    t_a_second_working_run_leaves_room_too(test);
+    t_every_card_beside_a_working_run_leaves_room(test);
+    look_kit_two_projects(0);
+}
+
+static void t_pages_of_two_projects_with_long_names_leave_room(ctest_t *test) {
+    look_kit_two_projects(PROJECT_REPOSITORY_MOST);
+    t_a_patch_page_leaves_room_for_its_rows(test);
+    t_the_log_page_of_an_older_run_leaves_that_room(test);
+    CHECK(test, look_kit_has(" of project 2 (WWWW") && look_kit_has("WWWW...)"));
+    look_kit_two_projects(0);
+}
+
+static void t_chains_of_two_projects_with_long_names_leave_room(ctest_t *test) {
+    look_kit_two_projects(PROJECT_REPOSITORY_MOST);
+    t_rows_that_name_a_later_run_leave_room(test);
+    look_kit_two_projects(0);
+}
+
 CTEST_SUITE("run_room",
+            {"two_projects_with_long_names_leave_room", t_two_projects_with_long_names_leave_room},
+            {"pages_of_two_projects_with_long_names_leave_room", t_pages_of_two_projects_with_long_names_leave_room},
+            {"chains_of_two_projects_with_long_names_leave_room", t_chains_of_two_projects_with_long_names_leave_room},
             {"a_follow_up_that_never_started_leaves_that_room", t_a_follow_up_that_never_started_leaves_that_room},
             {"a_row_says_only_what_is_counted", t_a_row_says_only_what_is_counted},
             {"a_patch_page_leaves_room_for_its_rows", t_a_patch_page_leaves_room_for_its_rows},

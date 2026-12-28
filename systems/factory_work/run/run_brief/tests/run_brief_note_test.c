@@ -8,13 +8,14 @@
 #include "systems/factory_work/run/brief/issue_42.h"
 #include "systems/factory_work/run/run_brief/tests/brief_bench.h"
 
-enum { RUN = 1000, OTHER = 2000, THIRD = 3000, FOURTH = 4000, LATER = 5000, NOTE_FULL = RUN_NOTE_MAX, STORED = 700 };
+enum { NEXT = 1100, AFTER = 1200, RUN = 1000, OTHER = 2000, THIRD = 3000, FOURTH = 4000, LATER = 5000, NOTE_FULL = RUN_NOTE_MAX, STORED = 700 };
 
 static const char base_one[] = "fedcba9876543210fedcba9876543210fedcba98";
 static const char base_two[] = "0011223344556677889900112233445566778899";
 static const char note_one[] = "Keep the grey WALRUS state.";
 static const char note_two[] = "Check the border PELICAN too.";
-static const char rules_tail[] = "git-rulesmirrorfedcba9876543210fedcba9876543210fedcba98";
+static const char rules_tail[] = "git-rulesmirrorfedcba9876543210fedcba9876543210fedcba98\0"
+                                 "fedcba9876543210fedcba9876543210fedcba98";
 static const char scan_tail[] = "factory-scan-textmirror"
                                 "abababababababababababababababababababababababababababababababab";
 static const char put_tail[] = "install-briefbriefs/1000"
@@ -128,14 +129,19 @@ static void t_a_stop_or_a_restart_ends_the_scan(ctest_t *test) {
     CHECK(test, failed_with(RUN, BRIEF_STEP_SCAN, RUN_BRIEF_WHY_ENDED) && nothing_goes_on());
 }
 
-static void t_two_at_once_keep_their_own_notes(ctest_t *test) {
+static bool two_more(void) {
+    return begin(NEXT, base_one, "next") && begin(AFTER, base_two, "after");
+}
+
+static bool has_no_place(uint64_t run_id) {
+    return begin(run_id, base_one, "one too many") && failed_with(run_id, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_FULL);
+}
+
+static void t_four_at_once_keep_their_own_notes(ctest_t *test) {
     uint16_t kind = 0;
     CHECK(test, brief_bench_open());
-    CHECK(test, begin(RUN, base_one, note_one) && begin(OTHER, base_two, note_two));
-    CHECK(test, begin(THIRD, base_one, "third"));
-    CHECK(test, failed_with(THIRD, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_FULL));
-    CHECK(test, begin(FOURTH, base_one, "fourth"));
-    CHECK(test, failed_with(FOURTH, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_FULL));
+    CHECK(test, begin(RUN, base_one, note_one) && begin(OTHER, base_two, note_two) && two_more());
+    CHECK(test, has_no_place(THIRD) && has_no_place(FOURTH));
     CHECK_EQ_U64(test, brief_bench_kinds(RUN_WANTED), 0u);
     CHECK(test, until_store(OTHER));
     CHECK_EQ_U64(test, brief_bench_holding("PELICAN", &kind), 1u);
@@ -148,7 +154,8 @@ static void t_two_at_once_keep_their_own_notes(ctest_t *test) {
 
 static void t_a_freed_place_serves_the_next_run(ctest_t *test) {
     CHECK(test, brief_bench_open());
-    CHECK(test, begin(RUN, base_one, note_one) && begin(OTHER, base_two, note_two) && begin(THIRD, base_one, "third"));
+    CHECK(test, begin(RUN, base_one, note_one) && begin(OTHER, base_two, note_two) && two_more());
+    CHECK(test, begin(THIRD, base_one, "third"));
     CHECK_EQ_I64(test, brief_bench_stop(RUN), EVTEST_OK);
     CHECK_EQ_I64(test, brief_bench_want(THIRD, BRIEF_BENCH_ISSUE), EVTEST_OK);
     CHECK(test, failed_with(THIRD, BRIEF_STEP_ISSUE, RUN_BRIEF_WHY_FULL));
@@ -221,7 +228,7 @@ CTEST_SUITE("run_brief_note",
             {"the_put_asks_the_clone_at_the_parents_base", t_the_put_asks_the_clone_at_the_parents_base},
             {"no_other_end_of_the_scan_goes_on", t_no_other_end_of_the_scan_goes_on},
             {"a_stop_or_a_restart_ends_the_scan", t_a_stop_or_a_restart_ends_the_scan},
-            {"two_at_once_keep_their_own_notes", t_two_at_once_keep_their_own_notes},
+            {"four_at_once_keep_their_own_notes", t_four_at_once_keep_their_own_notes},
             {"a_freed_place_serves_the_next_run", t_a_freed_place_serves_the_next_run},
             {"a_bad_base_fails_at_the_head", t_a_bad_base_fails_at_the_head},
             {"a_full_note_is_whole_in_the_brief", t_a_full_note_is_whole_in_the_brief},

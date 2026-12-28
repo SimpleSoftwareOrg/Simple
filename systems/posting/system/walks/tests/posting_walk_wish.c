@@ -28,6 +28,7 @@ static void walk_remember_the_yes_before(uint32_t text) {
     world->has_yes_before = 1;
     world->text_before = world->approved_text;
     world->version_before = world->approved_version;
+    world->agreed_version_before = world->agreed_version;
     world->place_before = world->approved_place;
 }
 
@@ -46,6 +47,7 @@ void walk_give_up_what_waits(void) {
     if (walk_online() == 0 || walk_may_be_the_text_online(world->approved_text)) return;
     world->approved_text = world->text_before;
     world->approved_version = world->version_before;
+    world->agreed_version = world->agreed_version_before;
     world->approved_place = world->place_before;
     world->has_yes_before = 0;
 }
@@ -54,6 +56,7 @@ void walk_approved_as_shown(void) {
     walk_world *world = walk_now();
     walk_remember_the_yes_before(walk_shown_text(world->shown));
     world->approved_version = world->shown_version;
+    world->agreed_version = world->week_version;
     world->approved_place = world->shown_place;
     world->approved_text = walk_shown_text(world->shown);
     world->is_unapproved = 0;
@@ -127,6 +130,9 @@ void walk_judge_words_sent(const walk_call *call, const walk_message *message) {
     if (call->method != WALK_SEND && call->method != WALK_EDIT) return;
     if (call->method == WALK_SEND && walk_now()->is_withdrawn != 0) walk_note(WALK_RULE_WITHDRAW, "a withdrawn post is sent", "");
     if (call->text != walk_now()->approved_text) walk_note(WALK_RULE_SHOWN, "a text goes out that is not the approved one", "");
+    if (walk_now()->agreed_version != walk_now()->week_version) {
+        walk_note(WALK_RULE_SHOWN, "a text goes out although an event of its week changed after the yes", "");
+    }
     if (call->method != WALK_EDIT || message == NULL || message->is_taken_back == 0) return;
     walk_note(WALK_RULE_WITHDRAW, "a withdrawn post is changed, and no sheet said so", "");
 }
@@ -135,6 +141,7 @@ bool walk_is_fair_to_withdraw(const char *row) {
     const bool can_edit = (walk_now()->flags & EDITORIAL_CHAN_CAN_EDIT) != 0;
     if (!walk_is_wanted() || (walk_says(row, "if its text is right") && !can_edit && walk_online() > 0)) return true;
     if (walk_says(row, "by hand") && walk_by_hand_is_fair()) return true;
+    if (walk_names_its_quiet_day(row)) return true;
     return walk_says(row, "edit") && (walk_online() == 0 || walk_old_words() != NULL);
 }
 
@@ -154,7 +161,8 @@ const char *walk_what_to_do(const char *row) {
 }
 
 bool walk_notice_lasts(const char *row) {
-    return walk_says(row, "this notice stays until the event is over");
+    if (walk_says(row, "this notice stays until the event is over")) return true;
+    return walk_says(row, "this row ends with its week");
 }
 
 static bool walk_notice_is_out_of_reach(const walk_message *message) {

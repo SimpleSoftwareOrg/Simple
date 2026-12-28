@@ -1,7 +1,13 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "ctest/ctest.h"
+#include "lib/view/screendoc/channels_json.h"
 #include "lib/view/screendoc/today_json.h"
 #include "lib/view/screendoc/week_json.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
+
+enum { REFUSALS_CHECKED_BYTES = 32768 };
 
 typedef struct refusals_case {
     const char *old;
@@ -138,6 +144,12 @@ static const refusals_case refusals_settings[] = {
     {"{\"id\":\"alert\",\"component\":\"Card\"", "{\"id\":\"alert\",\"component\":\"Card\",\"@catalogId\":\"x\"", "part alert: takes no \"@catalogId\"."},
     {"\"title\":\"Needs you\",\"children\":[]", "\"title\":\"Needs you\",\"children\":[],\"@catalogId2\":1",
      "part alerts_head, @catalogId2: is not known here."},
+    {"\"text\":{\"@path\":\"what\"},\"weight\":1", "\"text\":\"-\",\"@accessibility\":{\"hidden\":true},\"weight\":1", ""},
+    {"\"text\":{\"@path\":\"what\"},\"weight\":1", "\"text\":{\"@path\":\"what\"},\"@accessibility\":{\"hidden\":true},\"weight\":1",
+     "part alert_what, @accessibility: \"hidden\" is not known."},
+    {"\"text\":{\"@path\":\"what\"},\"weight\":1", "\"text\":\"-\",\"@accessibility\":{\"hidden\":false},\"weight\":1",
+     "part alert_what, @accessibility: \"hidden\" is not known."},
+    {"\"@accessibility\":{\"label\"", "\"@accessibility\":{\"hidden\":true,\"label\"", "part post_look, @accessibility: \"hidden\" is not known."},
     {"\"@accessibility\":{\"label\"", "\"@accessibility\":{\"role\":\"alert\",\"label\"", "part post_look, @accessibility: \"role\" is not known."},
     {"\"@accessibility\":{\"label\":{\"@path\":\"words_long\"}}", "\"@accessibility\":{\"label\":\"call 0888 123 456\"}",
      "part post_look, @accessibility: holds digits that look like a telephone number."},
@@ -387,7 +399,47 @@ static void t_what_a_document_says_comes_back_only_in_plain_letters(ctest_t *tes
     CHECK(test, screendoc_kit_holds(said, "icon: there is no icon \"a???\?'b?\?\".\n"));
 }
 
-CTEST_SUITE("screendoc_refusals", {"wrong_values_are_refused_at_every_level", t_wrong_values_are_refused_at_every_level},
+static const refusals_case refusals_checks[] = {
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":\"It is off.\"}]",
+     ""},
+    {"\"@checks\":[]", "\"@checks\":true",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[]",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"}}]",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":{\"@path\":\"words\"}}]",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":\"a\"},{\"condition\":{\"@path\":\"enabled\"},\"message\":\"a\"}]",
+     "part channel_switch, @checks: is a list of one check: a condition from the data and a written message."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"words\"},\"message\":\"It is off.\"}]",
+     "part channel_switch, @checks: its condition must be a switch of the row."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":false,\"message\":\"It is off.\"}]",
+     "part channel_switch, @checks: its condition must be a switch of the row."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\",\"else\":1},\"message\":\"It is off.\"}]",
+     "part channel_switch, @checks: its condition must be a switch of the row."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"nobody\"},\"message\":\"It is off.\"}]",
+     "part channel_switch, @checks: the row has no \"nobody\"."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":\"See evil.example\"}]",
+     "part channel_switch, @checks: holds a web or e-mail address."},
+    {"\"@checks\":[]", "\"@checks\":[{\"condition\":{\"@path\":\"enabled\"},\"message\":\"a\",\"code\":1}]",
+     "part channel_switch, @checks: \"code\" is not known."},
+};
+
+static void t_a_button_is_put_out_of_use_only_by_a_switch_of_its_row(ctest_t *test) {
+    static char edited[REFUSALS_CHECKED_BYTES];
+    screendoc_kit_edit put = {"\"child\":\"channel_switch_t\"", "\"child\":\"channel_switch_t\",\"@checks\":[]"};
+    const char *with = screendoc_kit_edited((const char *)channels_json, put);
+    CHECK(test, strlen(with) < sizeof edited);
+    (void)snprintf(edited, sizeof edited, "%s", with);
+    refusals_each(test, (refusals_base){edited, "channels"}, refusals_checks, sizeof refusals_checks / sizeof *refusals_checks);
+    screendoc_kit_edit text = {"\"id\":\"channel_switch_t\"", "\"id\":\"channel_switch_t\",\"@checks\":[]"};
+    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(screendoc_kit_edited((const char *)channels_json, text), "channels"),
+                                    "part channel_switch_t, @checks: is not known here."));
+}
+
+CTEST_SUITE("screendoc_refusals", {"a_button_is_put_out_of_use_only_by_a_switch_of_its_row", t_a_button_is_put_out_of_use_only_by_a_switch_of_its_row},
+            {"wrong_values_are_refused_at_every_level", t_wrong_values_are_refused_at_every_level},
             {"arguments_stay_inside_the_limits_of_the_read", t_arguments_stay_inside_the_limits_of_the_read},
             {"settings_paths_and_places_are_closed", t_settings_paths_and_places_are_closed},
             {"addresses_are_not_written", t_addresses_are_not_written},

@@ -28,10 +28,12 @@ static const face_state posting_columns_state_rows[] = {
     {.word = "gone", .shown = "Gone", .tone = FACE_BROKEN},
     {.word = "needs_help", .shown = "Needs help", .tone = FACE_BROKEN},
     {.word = "still_online", .shown = "Taken back, but still online", .tone = FACE_BROKEN},
+    {.word = "too_long", .shown = "Too long", .tone = FACE_BROKEN},
+    {.word = "no_key", .shown = "No key", .tone = FACE_BROKEN},
 };
 
 static const char *const posting_columns_state_longs[] = {
-    "Waits for a yes",
+    "Needs a yes",
     "The event has changed, the text is old",
     "Approved, waits for the others of the week",
     "Planned",
@@ -55,6 +57,8 @@ static const char *const posting_columns_state_longs[] = {
     "The message is no longer on the channel",
     "The sending stopped and waits for help",
     "Taken back, but still online. Somebody has to delete it on the channel.",
+    "Its text is longer than the channel takes",
+    "The key for the channel is missing",
 };
 
 static const uint8_t posting_columns_group_states[] = {
@@ -90,9 +94,9 @@ static const posting_columns_channel_pair posting_columns_channel_rows[] = {
 };
 
 _Static_assert(sizeof posting_columns_state_rows / sizeof posting_columns_state_rows[0] == POSTING_COLUMNS_STATE_COUNT,
-               "posting_columns_state_rows holds 23 entries");
+               "posting_columns_state_rows holds an entry for each state");
 _Static_assert(sizeof posting_columns_state_longs / sizeof posting_columns_state_longs[0] == POSTING_COLUMNS_STATE_COUNT,
-               "posting_columns_state_longs holds 23 entries");
+               "posting_columns_state_longs holds an entry for each state");
 _Static_assert(sizeof posting_columns_group_states / sizeof posting_columns_group_states[0] == POSTING_COLUMNS_GROUPS,
                "posting_columns_group_states holds 21 entries");
 _Static_assert(sizeof posting_columns_channel_rows / sizeof posting_columns_channel_rows[0] == POSTING_COLUMNS_CHANNEL_DISABLED,

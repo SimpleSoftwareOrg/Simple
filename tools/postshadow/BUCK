@@ -6,10 +6,14 @@ c_library(
         "src/postshadow_channel.c",
         "src/postshadow_compare.c",
         "src/postshadow_export.c",
+        "src/postshadow_held.c",
         "src/postshadow_print.c",
         "src/postshadow_run.c",
+        "src/postshadow_scope.c",
         "src/postshadow_text.c",
         "src/postshadow_time.c",
+        "src/postshadow_week.c",
+        "src/postshadow_weekly.c",
     ],
     headers = [
         "postshadow.h",
@@ -24,6 +28,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
     ],
@@ -37,15 +42,38 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/schedule:schedule",
+        "//systems/posting/shared/posting_zone:posting_zone",
         "//systems/posting/system:system",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "house",
+    srcs = ["src/postshadow_house.c"],
+    headers = ["postshadow_house.h"],
+    deps = ["//apps/club/app:app"],
+    exported_deps = ["//lib/rt/evreplay:evreplay"],
+)
+
+c_library(
+    name = "app_kit",
+    srcs = ["tests/postshadow_app_kit.c"],
+    headers = ["tests/postshadow_app_kit.h"],
+    deps = [":house"],
+    exported_deps = [
+        ":postshadow_lib",
+        "//lib/base/ports:ports",
+        "//systems/posting/editorial/catalog:catalog",
+    ],
+    visibility = ["//apps/club/app/..."],
 )
 
 c_binary(
     name = "postshadow",
     srcs = ["src/postshadow_main.c"],
     deps = [
+        ":house",
         ":postshadow_lib",
         "//lib/io/posix_fs:posix_fs",
     ],
@@ -53,7 +81,10 @@ c_binary(
 
 c_library(
     name = "test_kit",
-    srcs = ["tests/postshadow_test_kit.c"],
+    srcs = [
+        "tests/postshadow_test_kit.c",
+        "tests/postshadow_weekly_kit.c",
+    ],
     headers = ["tests/postshadow_test_kit.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
@@ -65,6 +96,7 @@ c_library(
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
         "//systems/posting/system:system",
         "//systems/venue/calendar/catalog:catalog",
@@ -97,6 +129,45 @@ c_test(
     name = "postshadow_cli_test",
     srcs = ["tests/postshadow_cli_test.c"],
     deps = [":test_kit"],
+)
+
+c_test(
+    name = "postshadow_weekly_test",
+    srcs = ["tests/postshadow_weekly_test.c"],
+    deps = [
+        ":test_kit",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "postshadow_order_test",
+    srcs = ["tests/postshadow_order_test.c"],
+    deps = [
+        ":test_kit",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+)
+
+c_test(
+    name = "postshadow_weekly_cli_test",
+    srcs = ["tests/postshadow_weekly_cli_test.c"],
+    deps = [":test_kit"],
+)
+
+c_test(
+    name = "postshadow_held_test",
+    srcs = ["tests/postshadow_held_test.c"],
+    deps = [":test_kit"],
+)
+
+c_test(
+    name = "postshadow_house_test",
+    srcs = ["tests/postshadow_house_test.c"],
+    deps = [
+        ":house",
+        ":test_kit",
+    ],
 )
 
 c_fuzz(

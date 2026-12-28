@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "systems/posting/editorial/posting_sheets/tests/claims_words.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/walks/tests/posting_claims_page.h"
 #include "systems/posting/system/walks/tests/posting_walk_rules.h"
@@ -35,6 +36,7 @@ typedef struct claims_truth {
 static uint8_t claims_key;
 static uint32_t claims_changes;
 static uint32_t claims_seen;
+static uint32_t claims_waited_unsent;
 static uint32_t claims_excused[CLAIMS_EXCUSE_COUNT];
 static bool claims_by_person;
 static claims_page claims_said;
@@ -163,8 +165,8 @@ static void claims_fault(ctest_t *test, const char *story, const char *fault) {
         claims_excused[index] += CLAIMS_EXCUSES[index].reason[0] != '\0' ? 1u : 0u;
         return;
     }
-    (void)snprintf(claims_words, sizeof claims_words, "%s: %s [%s|%s|%s|%s|row %s] sent %u", story, fault, claims_said.state, claims_said.label,
-                   claims_said.held, claims_said.warning, claims_said.row, (unsigned)claims_done.sent);
+    (void)snprintf(claims_words, sizeof claims_words, "%s: %s [%s|yes %s|%s|%s|%s|row %s] sent %u", story, fault, claims_said.state,
+                   claims_said.approval, claims_said.label, claims_said.held, claims_said.warning, claims_said.row, (unsigned)claims_done.sent);
     CHECK_EQ_STR(test, claims_words, "");
     (void)fprintf(stderr, "CLAIM %s\n", claims_words);
 }
@@ -175,11 +177,15 @@ static uint32_t claims_class(const char *state) {
     while (index < sizeof apart / sizeof apart[0] && strcmp(apart[index], state) != 0) index += 1u;
     return index;
 }
+static bool claims_names_a_doubt(void) {
+    return claims_said.is_not_sure || claims_words_in(CLAIMS_WORDS_DOUBT, claims_said.held);
+}
 
 static void claims_compare_state(ctest_t *test, const char *story) {
     const bool is_lost = claims_is_lost();
     if (claims_said.is_by_hand && is_lost) claims_fault(test, story, "by hand, but an answer is lost");
     if (claims_said.is_by_hand && walk_online() > 0u) claims_fault(test, story, "by hand, but it is online");
+    if (is_lost && !claims_names_a_doubt()) claims_fault(test, story, "an answer is lost, and the page does not say so");
     if (claims_said.is_not_sure && !is_lost) claims_fault(test, story, "not known, but every answer came");
     if (claims_said.is_not_sure != claims_said.is_doubted) claims_fault(test, story, "the warning is not the state's");
 }
@@ -192,14 +198,57 @@ static void claims_compare_message(ctest_t *test, const char *story, bool is_gon
     if (claims_said.says_still_online && is_absent) claims_fault(test, story, "still online, but it is not");
 }
 
+static void claims_compare_sense(ctest_t *test, const char *story) {
+    const bool is_off = strcmp(claims_said.state, "switched_off") == 0;
+    const bool is_planned = strcmp(claims_said.label, "Planned for") == 0;
+    if (claims_said.rows > 1u) claims_fault(test, story, "the post stands twice in one list");
+    if (is_off && walk_online() > 0u && !claims_said.says_still_online) claims_fault(test, story, "switched off, and the old text is not named");
+    if (claims_said.is_not_sure && is_planned && claims_said.at_utc > 0 && claims_said.at_utc <= walk_clock()) {
+        claims_fault(test, story, "planned for a time that has passed");
+    }
+}
+
+static bool claims_state_is_one_of(const char *const *states, uint32_t count) {
+    for (uint32_t index = 0u; index < count; index++) {
+        if (strcmp(states[index], claims_said.state) == 0) return true;
+    }
+    return false;
+}
+
+static void claims_compare_none(ctest_t *test, const char *story) {
+    static const char *const out[] = {"being_sent", "posted"};
+    if (strcmp(claims_said.state, "needs_a_new_yes") == 0) claims_fault(test, story, "nobody approved it, and the page asks for a new yes");
+    if (!claims_said.approval_has_why && claims_state_is_one_of(out, sizeof out / sizeof out[0])) {
+        claims_fault(test, story, "nobody approved it, and the page does not say why something of it is out");
+    }
+}
+
+static void claims_compare_approval(ctest_t *test, const char *story) {
+    static const char *const asks[] = {"needs_a_yes", "needs_a_new_yes", "text_is_old", "out_of_date"};
+    static const char *const goes[] = {"planned", "waits_for_the_others", "no_time_yet"};
+    const bool counts = strcmp(claims_said.approval, "counts") == 0;
+    if (claims_said.approval[0] == '\0') claims_fault(test, story, "the page does not say whether somebody approved it");
+    if (counts && claims_state_is_one_of(asks, sizeof asks / sizeof asks[0])) claims_fault(test, story, "the yes counts, and the page asks for one");
+    if (!counts && claims_state_is_one_of(goes, sizeof goes / sizeof goes[0])) claims_fault(test, story, "no yes counts, and the page says it goes out");
+    if (strcmp(claims_said.approval, "none") == 0) claims_compare_none(test, story);
+}
+
 static bool claims_is_in_the_air(void) {
     return walk_now()->call.is_open != 0 && walk_now()->call.method != WALK_DELETE;
+}
+
+static void claims_compare_reason(ctest_t *test, const char *story) {
+    if (strcmp(claims_said.row, "not_sent") != 0 || claims_said.reason[0] != '\0') return;
+    claims_fault(test, story, "a list says that it was not sent, and does not say why");
 }
 
 static void claims_compare_now(ctest_t *test, const char *story) {
     const bool is_gone = claims_said.is_not_online && !claims_said.says_still_online;
     claims_compare_state(test, story);
+    claims_compare_reason(test, story);
     claims_compare_message(test, story, is_gone);
+    claims_compare_sense(test, story);
+    claims_compare_approval(test, story);
     if (claims_is_in_the_air() && claims_said.kind != CLAIMS_IS_BEING_SENT && !is_gone) {
         claims_fault(test, story, "in the air, and the page does not say so");
     }
@@ -245,6 +294,7 @@ static bool claims_play(ctest_t *test, const char *base, const char *steps) {
     (void)snprintf(story, sizeof story, "%s %s", base, steps);
     CHECK(test, claims_read(&claims_said));
     claims_seen += 1u;
+    claims_waited_unsent += claims_said.waits_unsent ? 1u : 0u;
     claims_compare_now(test, story);
     claims_compare_then(test, story);
     CHECK(test, claims_read(&claims_said));
@@ -255,6 +305,7 @@ static bool claims_play(ctest_t *test, const char *base, const char *steps) {
 static void claims_after(ctest_t *test, const char *base, uint32_t part) {
     char steps[3] = {0};
     claims_seen = 0u;
+    claims_waited_unsent = 0u;
     if (part == 0u) CHECK(test, claims_play(test, base, ""));
     for (uint32_t first = part * CLAIMS_PART; first < (part + 1u) * CLAIMS_PART; first++) {
         steps[0] = CLAIMS_LETTERS[first];
@@ -268,12 +319,20 @@ static void claims_after(ctest_t *test, const char *base, uint32_t part) {
     CHECK(test, claims_seen >= 1u || part != 0u);
 }
 
-static void t_claims_after_a_post_of_an_event_0(ctest_t *test) { claims_after(test, "", 0u); }
+static void t_claims_after_a_post_of_an_event_0(ctest_t *test) {
+    claims_after(test, "", 0u);
+    CHECK(test, claims_waited_unsent > 0u);
+}
+
 static void t_claims_after_a_post_of_an_event_1(ctest_t *test) { claims_after(test, "", 1u); }
 static void t_claims_after_a_post_of_an_event_2(ctest_t *test) { claims_after(test, "", 2u); }
 static void t_claims_after_a_post_of_an_event_3(ctest_t *test) { claims_after(test, "", 3u); }
 static void t_claims_after_a_post_of_an_event_4(ctest_t *test) { claims_after(test, "", 4u); }
-static void t_claims_after_a_post_without_event_0(ctest_t *test) { claims_after(test, "n", 0u); }
+static void t_claims_after_a_post_without_event_0(ctest_t *test) {
+    claims_after(test, "n", 0u);
+    CHECK(test, claims_waited_unsent > 0u);
+}
+
 static void t_claims_after_a_post_without_event_1(ctest_t *test) { claims_after(test, "n", 1u); }
 static void t_claims_after_a_post_without_event_2(ctest_t *test) { claims_after(test, "n", 2u); }
 static void t_claims_after_a_post_without_event_3(ctest_t *test) { claims_after(test, "n", 3u); }

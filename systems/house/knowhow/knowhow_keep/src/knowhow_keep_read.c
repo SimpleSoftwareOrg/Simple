@@ -7,7 +7,7 @@
 #include "systems/house/knowhow/knowhow_keep/src/knowhow_keep_glue.h"
 #include "systems/house/shared/house_access/house_access.h"
 
-enum { KNOWHOW_KEEP_ID_ROOM = 16, KNOWHOW_KEEP_TEN = 10, KNOWHOW_KEEP_ZERO = '0' };
+enum { KNOWHOW_KEEP_ID_ROOM = 16, KNOWHOW_KEEP_TEN = 10, KNOWHOW_KEEP_ZERO = '0', KNOWHOW_KEEP_ADDRESS_NUMBERS = 3 };
 
 typedef struct knowhow_keep_shown {
     const knowhow_keep_read *read;
@@ -19,19 +19,25 @@ typedef struct knowhow_keep_shown {
 static bool knowhow_keep_opens(const knowhow_keep_read *read, house_caller *caller) {
     if (read == NULL || read->roles == NULL || read->book == NULL || read->text == NULL) return false;
     if (read->receipts == NULL || read->scratch == NULL) return false;
+    if (read->looks) return read->person == 0u;
     call_ticket ticket = {.person = read->person, .caller = CALL_CALLER_PERSON};
     *caller = house_roles_caller(read->roles, &ticket);
     return house_access_knowhow_opens(caller);
 }
 
-static bool knowhow_keep_may_see(const house_caller *caller, const knowhow_keep_article *article) {
+static bool knowhow_keep_may_see(const knowhow_keep_read *read, const house_caller *caller, const knowhow_keep_article *article) {
+    if (read->looks) return article->access == KNOWHOW_ACCESS_STAFF || article->access == KNOWHOW_ACCESS_OWNERS;
     house_article_facts facts = {.access = article->access};
     house_knowhow_ask ask = {.article = &facts, .action = HOUSE_KNOWHOW_GET};
     return house_access_knowhow(caller, &ask).answer == HOUSE_ALLOWED;
 }
 
+static bool knowhow_keep_asks(const knowhow_keep_read *read, const knowhow_keep_article *article) {
+    return !read->looks && knowhow_keep_asked_of(article, read->person);
+}
+
 static bool knowhow_keep_unread(const knowhow_keep_read *read, const knowhow_keep_article *article) {
-    if (!knowhow_keep_asked_of(article, read->person)) return false;
+    if (!knowhow_keep_asks(read, article)) return false;
     return !knowhow_keep_has_read(read->receipts, article->article, article->latest, read->person);
 }
 
@@ -57,7 +63,7 @@ static uint32_t knowhow_keep_select(const knowhow_keep_read *read, const house_c
     uint32_t count = 0;
     for (uint32_t index = 0; index < total && count < KNOWHOW_KEEP_ARTICLES; index++) {
         const knowhow_keep_article *article = &read->book->articles[index];
-        if (article->marks.archived != 0u || !knowhow_keep_may_see(caller, article)) continue;
+        if (article->marks.archived != 0u || !knowhow_keep_may_see(read, caller, article)) continue;
         if (read->to_read && !knowhow_keep_unread(read, article)) continue;
         read->scratch->matches[count] = index & UINT16_MAX;
         count++;
@@ -80,7 +86,7 @@ static void knowhow_keep_describe(const knowhow_keep_read *read, const knowhow_k
     row->tags = parts->parts[KNOWHOW_PART_TAGS];
     row->changed_day = knowhow_columns_today(article->changed_us);
     row->owners_only = knowhow_keep_flag(article->access == KNOWHOW_ACCESS_OWNERS);
-    row->asked = knowhow_keep_flag(knowhow_keep_asked_of(article, read->person));
+    row->asked = knowhow_keep_flag(knowhow_keep_asks(read, article));
     row->read = knowhow_keep_flag(!knowhow_keep_unread(read, article));
     row->everyone = knowhow_keep_flag(article->marks.everyone != 0u);
     row->you = knowhow_keep_flag(knowhow_keep_named(article, read->person));
@@ -142,7 +148,7 @@ static void knowhow_keep_fill_links(rows *builder, const knowhow_keep_shown *sho
     for (uint32_t place = 0; place < count; place++) {
         const knowhow_keep_article *target = knowhow_keep_find(shown->read->book, shown->article->marks.links[place]);
         knowhow_keep_parts parts = {0};
-        if (target == NULL || target->marks.archived != 0u || !knowhow_keep_may_see(&shown->caller, target)) continue;
+        if (target == NULL || target->marks.archived != 0u || !knowhow_keep_may_see(shown->read, &shown->caller, target)) continue;
         knowhow_columns_link_item item = {.article = target->article};
         const knowhow_keep_version *version = knowhow_keep_latest(target);
         item.has_text = knowhow_keep_flag(version != NULL && knowhow_keep_text_of(shown->read->text, target->article, version, &parts));
@@ -153,6 +159,18 @@ static void knowhow_keep_fill_links(rows *builder, const knowhow_keep_shown *sho
     }
 }
 
+static bool knowhow_keep_receipts_full(const knowhow_receipts *receipts, uint32_t article, uint32_t person) {
+    if (receipts == NULL || !knowhow_keep_reader_room(receipts, person)) return true;
+    return knowhow_keep_receipt(receipts, article) == NULL && receipts->count >= KNOWHOW_KEEP_ARTICLES;
+}
+
+static bool knowhow_keep_may_press(const knowhow_keep_read *read, const knowhow_keep_article *article, const knowhow_columns_article *row) {
+    const knowhow_keep_version *version = knowhow_keep_latest(article);
+    if (!read->may_press || read->looks || read->person == 0u) return false;
+    if (row->has_text == 0u || version == NULL || version->number != article->latest || article->latest == 0u) return false;
+    return !knowhow_keep_receipts_full(read->receipts, article->article, read->person);
+}
+
 static void knowhow_keep_fill_article(rows *builder, const void *subject) {
     const knowhow_keep_shown *shown = subject;
     knowhow_columns_article row;
@@ -160,14 +178,17 @@ static void knowhow_keep_fill_article(rows *builder, const void *subject) {
     knowhow_keep_describe(shown->read, shown->article, &row, &parts);
     knowhow_columns_page page = {.article = &row, .steps = parts.parts[KNOWHOW_PART_STEPS], .body = parts.parts[KNOWHOW_PART_BODY],
                                  .plain = shown->read->scratch->plain, .plain_room = sizeof shown->read->scratch->plain,
-                                 .line = shown->read->line, .archived = shown->article->marks.archived};
+                                 .line = shown->read->line, .begun = shown->read->begun, .archived = shown->article->marks.archived};
+    page.may_press = knowhow_keep_flag(knowhow_keep_may_press(shown->read, shown->article, &row));
+    page.has_read = knowhow_keep_flag(knowhow_keep_has_read(shown->read->receipts, shown->article->article,
+                                                            shown->article->latest, shown->read->person));
     knowhow_columns_put_page(builder, &page);
     knowhow_keep_fill_links(builder, shown);
 }
 
 static const knowhow_keep_article *knowhow_keep_seen_by(const knowhow_keep_read *read, const house_caller *caller) {
     const knowhow_keep_article *article = knowhow_keep_find(read->book, read->article);
-    return article != NULL && knowhow_keep_may_see(caller, article) ? article : NULL;
+    return article != NULL && knowhow_keep_may_see(read, caller, article) ? article : NULL;
 }
 
 bool knowhow_keep_article_collect(const knowhow_keep_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
@@ -185,6 +206,15 @@ bool knowhow_keep_sees(const knowhow_keep_read *read) {
     return knowhow_keep_opens(read, &caller) && knowhow_keep_seen_by(read, &caller) != NULL;
 }
 
+core_str_t knowhow_keep_title(const knowhow_keep_read *read) {
+    house_caller caller;
+    knowhow_keep_parts parts = {0};
+    const knowhow_keep_article *article = knowhow_keep_opens(read, &caller) ? knowhow_keep_seen_by(read, &caller) : NULL;
+    if (article == NULL) return (core_str_t){0};
+    const bool has_text = knowhow_keep_text_of(read->text, article->article, knowhow_keep_latest(article), &parts);
+    return has_text && parts.parts[KNOWHOW_PART_TITLE].len > 0u ? parts.parts[KNOWHOW_PART_TITLE] : core_str_from_cstr("(text not available)");
+}
+
 static bool knowhow_keep_number(core_str_t text, uint32_t *value) {
     uint32_t result = 0;
     if (text.ptr == NULL || text.len == 0u || text.ptr[0] == '0') return false;
@@ -199,21 +229,22 @@ static bool knowhow_keep_number(core_str_t text, uint32_t *value) {
     return true;
 }
 
-bool knowhow_keep_from_text(core_str_t text, uint32_t *article, uint32_t *line) {
-    core_str_t head = text;
-    core_str_t tail = {0};
-    uint32_t number = 0;
-    uint32_t from = 0;
-    if (article == NULL || line == NULL) return false;
-    *article = 0;
-    *line = 0;
-    if (core_str_split_once(text, core_str_from_cstr("."), &head, &tail)) {
-        if (!knowhow_keep_number(tail, &from)) return false;
-    } else {
-        head = text;
+bool knowhow_keep_from_text(core_str_t text, knowhow_keep_read *read) {
+    uint32_t numbers[KNOWHOW_KEEP_ADDRESS_NUMBERS] = {0};
+    bool more = true;
+    if (read == NULL) return false;
+    read->article = 0;
+    read->line = 0;
+    read->begun = 0;
+    for (uint32_t count = 0; more; count++) {
+        core_str_t head = {0};
+        core_str_t tail = {0};
+        more = core_str_split_once(text, core_str_from_cstr("."), &head, &tail);
+        if (count == KNOWHOW_KEEP_ADDRESS_NUMBERS || !knowhow_keep_number(more ? head : text, &numbers[count])) return false;
+        text = tail;
     }
-    if (!knowhow_keep_number(head, &number)) return false;
-    *article = number;
-    *line = from;
+    read->article = numbers[0];
+    read->line = numbers[1];
+    read->begun = numbers[2];
     return true;
 }

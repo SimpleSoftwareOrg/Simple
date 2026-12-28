@@ -41,7 +41,7 @@ then, only when the writer's families hold `DUMP_NEW_VENUE` (`dump_new_config.fa
 families (T617c: `feedback.*`, `shifts.*`, `contracts.*`, the same lines as `tools/dump/old` prints with `DUMP_OLD_VENUE`, then the derived
 `labour.*` and `money.venue_*` lines, which have no old counterpart), then `notify.*` and `front.*` with `DUMP_NEW_NOTIFY`, then
 Money's lines with `DUMP_NEW_MONEY` (T651d: printed by `money/`, set as `dump_new_config.money`; without it `DUMP_NEW_ARG`), the
-`viva_sync.*`, `outside_venue.*` and `outside_money.*` lines with `DUMP_NEW_OUTSIDE` (T678b), the four `sync.*` lines, then one `initial` line per
+`viva_sync.*`, `outside_venue.*` and `outside_money.*` lines with `DUMP_NEW_OUTSIDE` (T678b; `press.row` and `press.counts` follow `front.*` only with `DUMP_NEW_PRESS`), the four `sync.*` lines, then one `initial` line per
 starting-empty selector. The default (`DUMP_NEW_PHASE3`, 0) prints what T607b printed, because the committed golden texts are pinned to it.
 
 | Line | Source |
@@ -63,6 +63,7 @@ starting-empty selector. The default (`DUMP_NEW_PHASE3`, 0) prints what T607b pr
 | `money_venue.event`, `money_venue.person`, `money_venue.counts` | `money.venue` (derived copy of Venue's calendar and people; the event and person lines have the keys of `calendar.event` and `people.person`) |
 | `notify.record`, `notify.counts` | `notify.list` (`alerts_*` accessors; T635c, only with `DUMP_NEW_NOTIFY`): keys, order and escapes of the old dump (`tools/dump/old/README.md` at the tag `wave5-old-final`); `rejected` is the list's `n_refused` |
 | `front.person`, `front.people_counts` | `front.people` (derived copy of Venue's people; T635c, only with `DUMP_NEW_NOTIFY`): `front.person` has the keys of `people.person`, `front.people_counts` has people and rejected (the copy's own unapplied count); no old line, the person lines are compared with `people.person` |
+| `press.row`, `press.counts` (only with `DUMP_NEW_PRESS`) | `press.book` (derived): one row per press, oldest first (`born`), with number, person, family, action, outcome, `args`, `not_kept` (the arguments were too long to keep), `reason` (the tool's refusal, at most 200 bytes) and `cut`; then `used`, `open` and `taken` (presses ever taken); no old line |
 | `sync.icash`, `sync.d1`, `sync.access`, `sync.viva` | constants `initial=1`: Money and Outside are placeholders in phase 3 (ruling AZ1) with no state to check; phase 4 replaces each by the check of its selector |
 | `initial system="<system>" selector="<subsystem>/<name>" bytes=<n> initial=<0 or 1>` | one per starting-empty selector; `initial=1` when the state equals the instance's initial content (zeroes when it has none) |
 
@@ -99,6 +100,8 @@ printed or compared here, and are checked by their own package tests; each such 
 | `signin.keys`, `signin.limiter`, `signin.pace` | Front (`signin`, `signin.fetch`) | starting empty | `initial` |
 | `outcall.calls`, `outcall.blobs` | Front (`outcall`: 7.3's `outcall.queue`) | starting empty | `initial` |
 | `mcpserve.calls`, `mcpserve.kept` | Front | starting empty | `initial` |
+| `press.settings` | Front (`press`) | starting empty | `initial` |
+| `press.book` | Front (`press`) | derived: the presses of the club's pages, which the old application never had | `press.counts`, `press.row` (only with `DUMP_NEW_PRESS`) |
 | `feedback.book` | Venue `feedback/requests` | compared (7.3: `requests`) | `feedback.*` (T617c) |
 | `staff.roster`, `staff.contracts` | Venue `staff/shifts`, `staff/contracts` | compared (7.3: `shifts`, `contracts`) | `shifts.*`, `contracts.*` (T617c) |
 | `staff.labourwatch_raises` | Venue `staff/labourwatch` | derived (7.3: a raiser's raised set) | `labour.*` (T617c) |
@@ -174,7 +177,7 @@ convert the seed meet the same record.
 
 `dump_new.h` (the interface), `src/dump_new_line.c` (the writer), `src/dump_new_classes.c` (the table), `src/dump_new_walk.c`
 (every selector), `src/dump_new_initial.c` (classification and `initial` lines), `src/dump_new_state.c` (a state by name),
-`src/dump_new_calendar.c`, `_calendar_content.c`, `_people.c`, `_reservations.c`, `_feedback.c`, `_shifts.c`, `_roster.c`, `_contracts.c`, `_labour.c`, `_money.c` (printers; `src/dump_new_staff.h` is shared by the two roster files), `src/dump_new_sync.c`, `src/dump_new_run.c`.
+`src/dump_new_press.c`, `src/dump_new_calendar.c`, `_calendar_content.c`, `_people.c`, `_reservations.c`, `_feedback.c`, `_shifts.c`, `_roster.c`, `_contracts.c`, `_labour.c`, `_money.c` (printers; `src/dump_new_staff.h` is shared by the two roster files), `src/dump_new_sync.c`, `src/dump_new_run.c`.
 `money/` (T651d) holds Money's printers in a package of its own (it keeps `dump_new` under the module size; read `money/README.md`).
 `golden/` the goldens and their old half, `tests/` the new tests, `tests/data/` the recorded worlds (above),
 and `tests/dumpkit.c`, the test kit (places a recorded world on a simulated file, dumps it, compares with a golden).

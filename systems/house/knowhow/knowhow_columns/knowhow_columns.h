@@ -26,7 +26,9 @@ enum {
     KNOWHOW_COLUMNS_SHAPE_PAGE_LINE = 11,
     KNOWHOW_COLUMNS_SHAPE_PAGE_LINK = 12,
     KNOWHOW_COLUMNS_SHAPE_PAGE_WAY = 13,
-    KNOWHOW_COLUMNS_SHAPE_PAGE_ALSO = 14
+    KNOWHOW_COLUMNS_SHAPE_PAGE_ALSO = 14,
+    KNOWHOW_COLUMNS_SHAPE_PAGE_ASKED = 15,
+    KNOWHOW_COLUMNS_SHAPE_PAGE_MINE = 16
 };
 
 enum {
@@ -46,7 +48,12 @@ enum {
 enum {
     KNOWHOW_COLUMNS_KEY_WORDS = 2,
     KNOWHOW_COLUMNS_KEY_LINK_STATE = 4,
-    KNOWHOW_COLUMNS_KEY_LINK_STATE_WORDS = 5
+    KNOWHOW_COLUMNS_KEY_LINK_STATE_WORDS = 5,
+    KNOWHOW_COLUMNS_KEY_END_WORDS = 24,
+    KNOWHOW_COLUMNS_KEY_TAP = 25,
+    KNOWHOW_COLUMNS_KEY_THING = 26,
+    KNOWHOW_COLUMNS_KEY_SEEN = 27,
+    KNOWHOW_COLUMNS_KEY_WAITS = 28
 };
 
 enum {
@@ -212,8 +219,11 @@ typedef struct knowhow_columns_page {
     char *plain;
     size_t plain_room;
     uint32_t line;
+    uint32_t begun;
     uint8_t archived;
-    uint8_t reserved[3];
+    uint8_t may_press;
+    uint8_t has_read;
+    uint8_t reserved[5];
 } knowhow_columns_page;
 
 int32_t knowhow_columns_today(int64_t time_us);

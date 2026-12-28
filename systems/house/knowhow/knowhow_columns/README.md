@@ -8,7 +8,7 @@ visibility and privacy before calling.
 
 Shapes defined in `knowhow_columns.h`: `KNOWHOW_COLUMNS_SHAPE_LINE` (1), `KNOWHOW_COLUMNS_SHAPE_ARTICLE` (2),
 `KNOWHOW_COLUMNS_SHAPE_PIECE` (3), `KNOWHOW_COLUMNS_SHAPE_HEADING` (4), `KNOWHOW_COLUMNS_SHAPE_BODY` (5),
-`KNOWHOW_COLUMNS_SHAPE_LINK` (6) and `KNOWHOW_COLUMNS_SHAPE_FOUND` (7) are in use; shape 8 is reserved. Shapes 9 to 12 are the ones of a page.
+`KNOWHOW_COLUMNS_SHAPE_LINK` (6) and `KNOWHOW_COLUMNS_SHAPE_FOUND` (7) are in use; shape 8 is reserved. Shapes 9 to 17 are the ones of a page.
 
 ## List columns (`knowhow_columns_list_table`, shape 2)
 
@@ -63,10 +63,10 @@ counted); the first piece always goes in. `knowhow_columns_put_detail` makes two
 (one to count and find `next`, bounded by `KNOWHOW_PIECES_MAX` = 4,096; one to emit up to `next`, calling
 `knowhow_pieces_plain` at most 41 times to plan and 40 times to emit).
 
-## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `ways`, `also`, `links`)
+## Page columns (`knowhow_keep_page_table`, shape 9 with lists `notes`, `text`, `asked`, `mine`, `ways`, `also`, `links`)
 
-For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`
-and `version`. This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
+For the pages of the club, in lists and for one article. It holds no name of a person: `id`, `open`, `title`, `tags`, `changed`,
+`version`, and `end_words` (class `open`: in lists, `Must read` when `!to_read` and unread and `Owners only`, joined with `, `; tags are left out; max 85 bytes). This package writes the cells; `knowhow_keep` fills the rows and owns the table, because the club may use modules only.
 
 - `notes`: `Archived`, `Owners only`, `Required for the bar` (the words of `for_whom`), `Must read`. On the page of the article the last one also says how to confirm the reading, with the title and
   the version: Claude finds the number `mark_knowhow_read` takes with `search_knowhow`, and an old version is refused. The number stands there instead when the page would not
@@ -75,7 +75,11 @@ and `version`. This package writes the cells; `knowhow_keep` fills the rows and 
 - `text`: one row for each line that is written, because a page turns a line break inside a cell into a space. Marks are taken off
   as in the pieces of the tool. Only a single line above 800 bytes is cut, at a sentence or a word.
 - One look shows up to 40 lines or 6,000 bytes, so that it fits into the 16,384 bytes a page keeps for a block.
-- `ways`: `id`, `open`, `title`: "Read on" (`105.41`) while there is more, "From the beginning" (`105`) when the look did not begin there.
+- `asked`: `words`, one line above the button, emitted with it: `You have read this version.`, `You are asked to read this.` (required, unread, not archived) or `You have not marked this as read.`
+- When the article is no longer in the version `begun` names, `notes` says that it has changed and is to be read again, and the last page has, in place of the button,
+  `To mark it as read, start again from the beginning.` in `asked`. An address without a version (`105.41`) has only the second line. "Read on" keeps the old version, so no later page takes a yes.
+- `mine`: `id` (`<article>.<version>`), `words` (`I have read this`, once it is read `Done`), `waits` (switch: false once it is read), `tap` (`knowhow.read`), `thing` (`<article>`), `seen` (`<version>`), emitted on the last page when `may_press` is set and the reading began with the latest version (or it is read already). With `may_press` no page has the `tell Claude` note, and the pages before the last say nothing about the button. The row stays after the press, so nothing on the page moves.
+- `ways`: `id`, `open`, `title`: "Read on" (`105.41.2`: line 41, begun in version 2) while there is more, "From the beginning" (`105`) when the look did not begin there.
 - `also`: the words `See also`, once, only when a link follows.
 - `links`: `id`, `open`, `title` of the articles to see also.
 

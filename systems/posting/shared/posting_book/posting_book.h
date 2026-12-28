@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "systems/posting/shared/posting_approval/posting_button.h"
+#include "systems/posting/shared/posting_channel_mode/posting_channel_mode.h"
 #include "systems/posting/shared/posting_route/posting_route.h"
 
 enum {
@@ -15,6 +16,7 @@ enum {
     POSTING_BOOK_AROUND_BYTES = 16,
     POSTING_BOOK_LANG_BYTES = 2,
     POSTING_BOOK_IMAGES_BYTES = 128,
+    POSTING_BOOK_PICTURE_SETS = 4,
     POSTING_BOOK_TEXT_MAX = 8192,
     POSTING_BOOK_REMOTE_ID_MAX = 128,
     POSTING_BOOK_LIVE_KEPT = 2,
@@ -100,13 +102,23 @@ typedef struct posting_book_kept_hash {
     uint8_t reserved[7];
 } posting_book_kept_hash;
 
+typedef struct posting_book_picture_set {
+    uint64_t mark;
+    int64_t since_utc;
+} posting_book_picture_set;
+
 typedef struct posting_book_post {
     uint8_t post_id[POSTING_BOOK_ID_BYTES];
     uint8_t event_id[POSTING_BOOK_ID_BYTES];
     uint8_t approved_hash[POSTING_BOOK_HASH_BYTES];
     uint8_t approved_around[POSTING_BOOK_AROUND_BYTES];
     uint64_t order;
+    uint64_t week_events;
     int64_t event_start_utc;
+    int64_t due_utc;
+    int64_t pictures_utc;
+    int64_t picture_since_utc;
+    posting_book_picture_set picture_sets[POSTING_BOOK_PICTURE_SETS];
     uint32_t revision;
     uint16_t text_bytes;
     uint8_t channel;
@@ -130,6 +142,7 @@ typedef struct posting_book_post {
     uint8_t live_picture;
     uint8_t sent_again;
     uint8_t held;
+    uint8_t is_kept_back;
     posting_route_setup setup;
     posting_book_kept_hash kept;
 } posting_book_post;
@@ -190,9 +203,12 @@ typedef struct posting_book_pub {
     uint8_t deletion;
     uint8_t is_replaced;
     uint8_t change;
+    uint8_t is_handed;
     char remote_id[POSTING_BOOK_REMOTE_ID_MAX];
     posting_book_sent sent;
 } posting_book_pub;
+
+bool posting_book_is_looked_for(uint8_t pub_state, uint8_t mode);
 
 typedef struct posting_book_answer {
     const posting_book_pub *pub;
@@ -268,6 +284,9 @@ void posting_book_note_settled(posting_book_pub *pub);
 void posting_book_note_arrived(posting_book_pub *pub);
 void posting_book_note_deletion(posting_book_pub *pub, posting_book_deletion deletion);
 void posting_book_note_unwanted(posting_book_pub *pubs, const uint8_t post_id[POSTING_BOOK_ID_BYTES], bool can_delete);
+void posting_book_note_handed(posting_book_pub *pubs, uint8_t channel);
+void posting_book_plan(posting_book_post *post, int64_t due_utc);
+void posting_book_keep_back(posting_book_post *posts, uint8_t channel, const posting_channel_mode_change *change);
 void posting_book_note_late_change(posting_book_pub *pubs, posting_book_pub *change);
 void posting_book_note_change(posting_book_pub *pub, posting_book_change change);
 void posting_book_note_given_up(posting_book_pub *pub);

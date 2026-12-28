@@ -17,12 +17,13 @@ static void put_system_text(posting_view_buf *buf, const posting_view_ctx *ctx, 
 }
 
 void posting_view_append_kept(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry, core_str_t text) {
+    const post_known_books books = posting_facts_books(&ctx->facts);
     const drafting_event *event = drafting_event_find(ctx->facts.drafting, entry->event_id);
     const drafting_post *post = drafting_post_find(ctx->facts.drafting, entry->post_id);
     kept_words_case kept = {.content = ctx->facts.content, .text = text, .stale_reason = entry->reason,
                             .room = ctx->scratch->fresh.text, .room_cap = sizeof ctx->scratch->fresh.text,
                             .keep_free = text.len + POSTING_VIEW_KEPT_FREE, .start_before = entry->event_start_utc};
-    if (event == NULL || !posting_view_is_kept(&ctx->facts, entry)) return;
+    if (event == NULL || !post_known_is_kept(&books, entry)) return;
     kept.start_after = event->has_core != 0 ? event->core.start_utc : kept.start_before;
     kept.changed = post != NULL ? post->changed : 0u;
     kept_words_put(buf, &kept);

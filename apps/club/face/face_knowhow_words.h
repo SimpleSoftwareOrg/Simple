@@ -5,6 +5,7 @@
 
 extern const pageblocks_words face_words_articles[1];
 extern const pageblocks_words face_words_must_read[1];
+extern const pageblocks_words face_words_viewer_must_read[1];
 extern const pageblocks_words face_words_article[1];
 
 #endif

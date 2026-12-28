@@ -83,6 +83,16 @@ static void describe_listing(const items_menu *menu, uint32_t slot, items_catego
     result->stand_name = items_text(entry->stand_name, POS_STAND_BYTES);
 }
 
+bool items_till_group_name(const items_menu *menu, uint32_t group, core_str_t *name) {
+    if (name == NULL) return false;
+    *name = items_empty_text();
+    if (menu == NULL || group == 0 || items_group_is_local(group)) return false;
+    uint32_t slot = items_group_at(menu, group);
+    if (slot == ITEMS_MISSING || items_entry_is(&menu->categories.entries[slot], POS_CATEGORY_FLAG_LOCAL)) return false;
+    *name = items_text(menu->groups[slot].name, POS_NAME_BYTES);
+    return true;
+}
+
 bool items_category_describe(const items_menu *menu, uint32_t group, items_category_info *result) {
     if (menu == NULL || group == 0 || result == NULL) return false;
     uint32_t slot = items_group_at(menu, group);

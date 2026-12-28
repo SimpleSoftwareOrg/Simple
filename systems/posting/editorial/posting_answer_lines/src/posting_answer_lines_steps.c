@@ -9,7 +9,7 @@
 void posting_answer_lines_put_step(posting_view_buf *buf, const lost_words_step *step,
                                    const uint8_t post_id[EDITORIAL_ID_BYTES]) {
     lost_words_put_action(buf, step, post_id);
-    if (step->todo != NULL) posting_lines_put_todo(buf, step->typed_number, step->todo);
+    if (step->todo != NULL) posting_lines_put_todo(buf, lost_words_number(step), step->todo, step->sends);
     posting_view_buf_mark_step(buf, step->action);
 }
 
@@ -110,6 +110,7 @@ void posting_answer_lines_put_stand_step(posting_view_buf *buf, const post_stand
     if (number.len > 0u && words->row == POST_STEP_ROW_CHANGE_REFUSED) {
         posting_view_buf_cstr(buf, "; if this post has another number, give resolve that number as message");
     }
+    posting_view_buf_put_shut(buf, words->sends);
     posting_view_buf_mark_step(buf, words->action);
 }
 

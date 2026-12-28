@@ -5,8 +5,10 @@ c_library(
     srcs = [
         "src/night_emit.c",
         "src/night_join.c",
+        "src/night_lead.c",
         "src/night_read.c",
         "src/night_running.c",
+        "src/night_side.c",
         "src/night_table.c",
     ],
     headers = [
@@ -14,13 +16,16 @@ c_library(
         "src/night_internal.h",
     ],
     deps = [
+        "//apps/club/face/lead:lead",
         "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
         "//lib/view/words:words",
         "//systems/venue/calendar/calendar_view:calendar_view",
         "//systems/venue/staff/view_shifts:view_shifts",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     visibility = ["PUBLIC"],
 )
@@ -72,6 +77,12 @@ c_test(
 c_test(
     name = "night_running_test",
     srcs = ["tests/night_running_test.c"],
+    deps = [":night_kit"],
+)
+
+c_test(
+    name = "night_lead_test",
+    srcs = ["tests/night_lead_test.c"],
     deps = [":night_kit"],
 )
 

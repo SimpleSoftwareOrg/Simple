@@ -22,16 +22,22 @@ static uint32_t earliest_ended_seat(const posting_event_seats *seats, int64_t no
     return best;
 }
 
-static uint32_t oldest_arrived_seat(const posting_event_seats *seats) {
+static uint32_t farthest_seat(const posting_event_seats *seats, int64_t end_utc) {
     uint32_t best = seats->count;
-    uint64_t order = 0;
+    int64_t farthest = end_utc;
     for (uint32_t index = 0; index < seats->count; index++) {
         posting_event_seat seat = seats->seat_at(seats->state, index);
-        if (seat.is_pinned != 0 || (best != seats->count && seat.order >= order)) continue;
+        if (seat.is_pinned != 0 || seat.has_core == 0 || seat.end_utc <= farthest) continue;
         best = index;
-        order = seat.order;
+        farthest = seat.end_utc;
     }
     return best;
+}
+
+static int64_t fact_end(const posting_event_times *times, const posting_event_fact *fact) {
+    int64_t end_utc = fact->end_utc;
+    if (fact->kind != POSTING_EVENT_CORE) (void)posting_event_times_end(times, fact->event_id, &end_utc);
+    return end_utc;
 }
 
 uint32_t posting_event_seats_free(const posting_event_times *times, const posting_event_seats *seats, const posting_event_fact *fact) {
@@ -47,5 +53,5 @@ uint32_t posting_event_seats_free(const posting_event_times *times, const postin
         return phase == POSTING_EVENT_ENDED && seat.has_core != 0 && seat.end_utc > fact->end_utc ? seats->count : index;
     }
     if (phase != POSTING_EVENT_UPCOMING) return seats->count;
-    return late ? earliest_ended_seat(seats, now_utc, false, true) : oldest_arrived_seat(seats);
+    return late ? earliest_ended_seat(seats, now_utc, false, true) : farthest_seat(seats, fact_end(times, fact));
 }

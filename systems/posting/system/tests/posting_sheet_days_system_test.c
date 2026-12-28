@@ -362,14 +362,12 @@ static void days_many(ctest_t *test, uint32_t first_call) {
     }
 }
 
-static void days_timed_call(ctest_t *test, const char *name, uint32_t least_planned) {
+static void days_call_and_count(ctest_t *test, const char *name, uint32_t least_planned) {
     for (uint32_t num = 0; num < week.count; num++) week.order[num] = num;
     for (uint32_t num = 0; num < week.count; num++) {
         if (week.asked[num]) days_read_sheet(test, num);
     }
-    const clock_t before = clock();
     days_approve(test);
-    (void)fprintf(stderr, "%s: the call took %ld ms\n", name, (long)((clock() - before) * 1000 / CLOCKS_PER_SEC));
     counted = (days_counts){0};
     for (uint32_t num = 0; num < week.count; num++) CHECK(test, days_post_agrees(num));
     (void)fprintf(stderr, "%s: %u planned, %u refused, %u held\n", name, (unsigned)counted.planned,
@@ -379,12 +377,12 @@ static void days_timed_call(ctest_t *test, const char *name, uint32_t least_plan
 
 static void t_sixty_four_posts_over_eight_weeks_in_one_call(ctest_t *test) {
     days_many(test, DAYS_MANY);
-    days_timed_call(test, "64 in one call", DAYS_MANY);
+    days_call_and_count(test, "64 in one call", DAYS_MANY);
 }
 
 static void t_forty_late_posts_in_one_call_are_all_planned(ctest_t *test) {
     days_many(test, DAYS_WEEKS * DAYS_EARLY);
-    days_timed_call(test, "32 first", DAYS_WEEKS * DAYS_EARLY);
+    days_call_and_count(test, "32 first", DAYS_WEEKS * DAYS_EARLY);
     week.count = DAYS_WEEKS * DAYS_EARLY + DAYS_LATE;
     for (uint32_t num = 0; num < week.count; num++) week.asked[num] = num >= DAYS_WEEKS * DAYS_EARLY;
     week.max_per_day[0] = 8u;
@@ -394,7 +392,7 @@ static void t_forty_late_posts_in_one_call_are_all_planned(ctest_t *test) {
         week.channel[num] = 1;
         days_draft(test, num, POSTING_BENCH_START_UTC + DAYS_DAY_S * day);
     }
-    days_timed_call(test, "40 late", DAYS_LATE);
+    days_call_and_count(test, "40 late", DAYS_LATE);
 }
 
 static void t_twenty_weeks_in_one_call_are_all_planned(ctest_t *test) {
@@ -405,7 +403,7 @@ static void t_twenty_weeks_in_one_call_are_all_planned(ctest_t *test) {
         week.asked[num] = true;
         days_draft(test, num, POSTING_BENCH_START_UTC + DAYS_DAY_S * (10 + 7 * (int64_t)num));
     }
-    days_timed_call(test, "20 weeks", DAYS_MANY_WEEKS);
+    days_call_and_count(test, "20 weeks", DAYS_MANY_WEEKS);
 }
 
 CTEST_SUITE("posting_sheet_days_system",

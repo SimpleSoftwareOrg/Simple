@@ -121,8 +121,7 @@ static void t_view_said_exact_taking_down(ctest_t *test) {
     view_said_kit_apply(VIEW_SAID_CHANGE_TAKING_DOWN);
     CHECK(test, view_said_oracle_render(&view_said_bench, &arena, &info));
     CHECK(test, view_said_oracle_has_note(&info, "online_2",
-                                          "online: the post was withdrawn and its message is being taken down. "
-                                          "What you approve now goes out as a new post."));
+                                          "online: the post was withdrawn and its message is being taken down."));
 }
 
 static void t_view_said_exact_picture_stays(ctest_t *test) {

@@ -4,8 +4,6 @@
 #include "systems/posting/editorial/posting_lines/posting_lines.h"
 #include "systems/posting/editorial/posting_sheets/src/posting_sheets_internal.h"
 
-enum { LEFT_ROWS = 5 };
-
 static core_str_t name_of(const posting_content_state *content, const posting_content_post *post) {
     const posting_content_event *event = posting_lines_event(content, post->event_id);
     if (event == NULL || event->has_name == 0u) return (core_str_t){0};
@@ -20,28 +18,42 @@ static uint8_t state_left(const posting_content_state *content, const posting_co
     return state;
 }
 
-static void put_one(rows *builder, const posting_content_post *post, const posting_sheets_viewer *viewer) {
-    char channel[POSTING_COLUMNS_CHANNEL_BYTES];
-    const posting_sheets_source source = {.viewer = viewer, .content = viewer->goes.content, .event_id = post->event_id,
-                                          .text = {post->text, post->text_bytes}, .base_offset_s = viewer->base_offset_s,
-                                          .post_state = post->state, .channel = post->channel};
-    posting_columns_waiting row = {.item = {.has_item_id = 1u, .has_post_id = 1u, .state = state_left(viewer->goes.content, post, viewer)}};
-    const core_str_t name = viewer->names == NULL ? (core_str_t){0} : post_names_channel(viewer->names, post->channel);
-    row.item.channel = posting_columns_channel_words(name, post->channel, channel, sizeof channel);
-    row.item.title = name_of(viewer->goes.content, post);
-    memcpy(row.item.item_id, post->post_id, EDITORIAL_ID_BYTES);
-    memcpy(row.item.post_id, post->post_id, EDITORIAL_ID_BYTES);
-    posting_sheets_put_waiting(builder, &row);
-    posting_sheets_say_row(builder, POSTING_SHEETS_SHAPE_WAITING, &row, &source);
+static posting_book_out left_out_enum(uint8_t out) {
+    if (out == POSTING_BOOK_OUT_LEAVING) return POSTING_BOOK_OUT_LEAVING;
+    if (out == POSTING_BOOK_OUT_ONLINE) return POSTING_BOOK_OUT_ONLINE;
+    return out == POSTING_BOOK_OUT_MAYBE ? POSTING_BOOK_OUT_MAYBE : POSTING_BOOK_OUT_NONE;
 }
 
-uint32_t posting_sheets_put_left(rows *builder, const posting_sheets_viewer *viewer) {
-    uint32_t count = 0u;
+uint8_t posting_sheets_state_of_pub(const posting_content_state *content, const posting_content_pub *pub,
+                                    uint8_t out, const posting_sheets_viewer *viewer) {
+    const bool unwanted = out == POSTING_BOOK_OUT_ONLINE && pub->deletion >= POSTING_BOOK_DELETION_REFUSED &&
+                          pub->deletion != POSTING_BOOK_DELETION_KEPT;
+    const posting_book_answer found = {.pub = pub, .out = left_out_enum(out), .is_unwanted = unwanted ? 1u : 0u};
+    return posting_sheets_state_message(&found, content, viewer);
+}
+
+bool posting_sheets_is_left_post(const uint8_t post_id[EDITORIAL_ID_BYTES], const posting_sheets_viewer *viewer) {
     const posting_content_state *content = viewer == NULL ? NULL : viewer->goes.content;
-    for (uint32_t slot = 0u; content != NULL && slot < POSTING_CONTENT_POSTS_CAP; slot++) {
-        if (state_left(content, &content->posts[slot], viewer) == POSTING_COLUMNS_STATE_NONE) continue;
-        if (count < LEFT_ROWS) put_one(builder, &content->posts[slot], viewer);
-        count += 1u;
-    }
-    return count > LEFT_ROWS ? count - LEFT_ROWS : 0u;
+    const uint32_t slot = content == NULL ? POSTING_CONTENT_POSTS_CAP : posting_book_find_post(content->posts, post_id);
+    return slot < POSTING_CONTENT_POSTS_CAP && state_left(content, &content->posts[slot], viewer) != POSTING_COLUMNS_STATE_NONE;
+}
+
+void posting_sheets_gather_left(const posting_page_wait_source *source, uint32_t slot,
+                                posting_sheets_source *said, posting_columns_waiting *row) {
+    const posting_sheets_viewer *viewer = said->viewer;
+    const posting_content_state *content = viewer == NULL ? NULL : viewer->goes.content;
+    const posting_content_post *post = content == NULL || slot >= POSTING_CONTENT_POSTS_CAP ? NULL : &content->posts[slot];
+    core_str_t raw;
+    *row = (posting_columns_waiting){0};
+    if (post == NULL) return;
+    raw = viewer->names == NULL ? (core_str_t){0} : post_names_channel(viewer->names, post->channel);
+    *said = (posting_sheets_source){.viewer = viewer, .content = content, .event_id = post->event_id,
+                                    .text = {post->text, post->text_bytes}, .base_offset_s = viewer->base_offset_s,
+                                    .post_state = post->state, .channel = post->channel};
+    row->item = (posting_columns_item){.has_item_id = 1u, .has_post_id = 1u, .state = state_left(content, post, viewer),
+                                       .channel = posting_columns_channel_words(raw, post->channel, source->room->channel,
+                                                                                source->room->channel_cap),
+                                       .title = name_of(content, post)};
+    memcpy(row->item.item_id, post->post_id, EDITORIAL_ID_BYTES);
+    memcpy(row->item.post_id, post->post_id, EDITORIAL_ID_BYTES);
 }

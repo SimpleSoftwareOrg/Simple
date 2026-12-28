@@ -18,3 +18,9 @@ c_test(
     srcs = ["tests/publications_book_test.c"],
     deps = [":publications_book"],
 )
+
+c_test(
+    name = "publications_book_search_test",
+    srcs = ["tests/publications_book_search_test.c"],
+    deps = [":publications_book"],
+)

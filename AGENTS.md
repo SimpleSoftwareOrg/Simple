@@ -15,3 +15,7 @@ Repository-specific additions:
 5. **This repository is public.** No token, key, password, real address, hostname, tunnel or account identifier,
    deployment schedule or personal data in the repo, its tests, fixtures, logs or reports. Fakes only. Deployment
    instances live in a separate private repository.
+
+**Before you write a container or a helper, look whether it exists.** Run
+`sh tools/librarysheet/librarysheet.sh index` (one line per module of `lib/`; `index ds fmt` for some tiers),
+then `sh tools/librarysheet/librarysheet.sh show NAME...` for signatures.

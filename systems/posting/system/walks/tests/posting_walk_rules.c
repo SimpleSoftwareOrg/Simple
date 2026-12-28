@@ -11,6 +11,7 @@ typedef struct walk_lists {
     walk_step steps[WALK_STEPS];
     uint32_t count;
     uint32_t looks;
+    uint32_t simple_deletes;
     uint32_t neighbours;
     uint32_t twins;
     uint32_t own;
@@ -69,7 +70,8 @@ static bool walk_has_step(const walk_step *step) {
 }
 
 static const char *walk_id_after(const char *row) {
-    static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id ", "action=manual_posted pub_id="};
+    static const char *const WORDS[] = {"action=resolve pub_id=", "outcome \"online\" and pub_id ", "action=manual_posted pub_id=",
+                                        "action=manual_skip pub_id="};
     if (strncmp(row, "pub ", 4) == 0 && strstr(row, WORDS[0]) == NULL) return row + 4;
     for (size_t index = 0; index < sizeof WORDS / sizeof WORDS[0]; index++) {
         const char *found = strstr(row, WORDS[index]);
@@ -103,6 +105,7 @@ static bool walk_is_an_act(const char *name) {
 
 static const char *walk_called_act(const char *row) {
     const char *call = walk_says(row, "do not call") ? NULL : strstr(row, "call ");
+    if (walk_says(row, "approve it again")) return "call approve";
     while (call != NULL && !walk_is_an_act(call + 5)) call = strstr(call + 5, "call ");
     if (call == NULL && walk_says(row, "then approve it")) return "call approve";
     return call;
@@ -124,6 +127,7 @@ static void walk_read_own_row(const char *row, uint8_t is_alert) {
     const char *action = strstr(row, " action=");
     if (walk_is_the_neighbour(row) || walk_says(row, "kind=week_batch_incomplete")) return;
     if (walk_is_a_row(row)) lists.own += 1u;
+    if (is_alert != 0 && walk_is_held_now() && walk_says(row, "then Simple deletes it by itself")) lists.simple_deletes += 1u;
     if (action != NULL) walk_read_action(row, action + 8, is_alert);
 }
 
@@ -165,6 +169,7 @@ static void walk_read_list(ctest_t *test, uint16_t tool, uint8_t is_alert) {
     const char *line;
     posting_kit_true(test, approval_kit_tool(test, tool, "{}"), __LINE__);
     walk_read_nothing_to_do(is_alert != 0 ? "alerts: " : "waiting: ");
+    walk_hear_by_hand(is_alert != 0);
     if (is_alert != 0 && walk_strict_mode) {
         (void)snprintf(walk_alerts_reply, sizeof walk_alerts_reply, "%s", approval_kit_reply());
     }
@@ -179,6 +184,7 @@ static void walk_read_lists(ctest_t *test) {
     memset(&lists, 0, sizeof lists);
     walk_read_list(test, POSTING_TOOL_ALERTS, 1);
     walk_read_list(test, POSTING_TOOL_WAITING, 0);
+    if (walk_wrong_by_hand() != NULL) walk_keep(WALK_RULE_SHOWN, walk_wrong_by_hand(), "");
 }
 
 static bool walk_names_an_act(const walk_step *step) {
@@ -247,10 +253,10 @@ static const char *walk_lost_post(const walk_world *world) {
 static bool walk_tells_how_to_end(void) {
     for (uint32_t index = 0; index < lists.count; index++) {
         const walk_step *step = &lists.steps[index];
-        if (step->is_alert == 0 || walk_is_of_a_draft(step) || strcmp(step->name, "manual_posted") == 0) continue;
+        if (step->is_alert == 0 || walk_is_of_a_draft(step) || strncmp(step->name, "manual_", 7) == 0) continue;
         if (strcmp(step->name, "withdraw") == 0 || strcmp(step->name, "resolve") == 0 || walk_says(step->row, "by hand")) return true;
     }
-    return lists.looks > 0;
+    return lists.looks > 0 || lists.simple_deletes > 0;
 }
 
 static void walk_judge_end(ctest_t *test, const char *when) {
@@ -278,7 +284,7 @@ static void walk_judge_rows_left(const char *first) {
         const walk_step *step = &lists.steps[index];
         if (step->is_alert == 0 || walk_notice_lasts(step->row) || walk_says(step->row, "the event has begun, nothing to do") ||
             walk_says(step->row, "alert kind=planned_key_unknown ") ||
-            walk_says(step->row, "publish the event in the calendar first")) continue;
+            walk_says(step->row, "publish the event in the calendar first") || walk_may_be_made_by_hand(step->row)) continue;
         walk_keep(WALK_RULE_NO_END, words, step->row);
     }
 }
@@ -310,6 +316,7 @@ static const char *walk_lasting_row(void) {
 static void walk_judge_a_lasting_notice(ctest_t *test) {
     const char *row = walk_lasting_row();
     if (row == NULL) return;
+    if (walk_says(row, "this row ends with its week")) return;
     if (!walk_may_leave_a_notice()) walk_keep(WALK_RULE_NO_END, "a notice stays, and Simple or a call could end it: ", walk_what_to_do(row));
     walk_correct_by_hand();
     if (!walk_event_is_over() && !walk_act(test, 'O')) return;

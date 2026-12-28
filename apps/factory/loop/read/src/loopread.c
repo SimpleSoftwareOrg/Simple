@@ -40,16 +40,45 @@ static void loopread_pull(core_str_t rest, loopread_row *row) {
     row->pull = 0;
 }
 
+static bool loopread_state_works(core_str_t rest) {
+    return loopread_working(loopread_until(loopread_until(rest, ","), " "));
+}
+
+static bool loopread_project(core_str_t *line, loopread_row *row) {
+    core_str_t rest;
+    if (!looptext_take(line, " of project ")) return true;
+    if (!looptext_take_number(line, &row->project)) return false;
+    if (!looptext_take(line, " (")) return true;
+    if (!core_str_split_once(*line, core_str_from_cstr("), "), NULL, &rest)) return false;
+    *line = looptext_rest(*line, line->len - rest.len - strlen(", "));
+    return true;
+}
+
 static bool loopread_line(core_str_t line, loopread_row *row) {
     *row = (loopread_row){.project = LOOPREAD_FIRST_PROJECT};
     if (!looptext_take(&line, "run ") || !looptext_take_number(&line, &row->run)) return false;
     if (!looptext_take(&line, ": issue ") || !looptext_take_number(&line, &row->issue)) return false;
-    if (looptext_take(&line, " of project ") && !looptext_take_number(&line, &row->project)) return false;
-    if (!looptext_take(&line, ", ")) return false;
+    if (!loopread_project(&line, row) || !looptext_take(&line, ", ")) return false;
     loopread_pull(line, row);
     row->conflict = looptext_has(line, "conflicts with main");
-    row->works = loopread_working(loopread_until(loopread_until(line, ","), " "));
+    row->works = loopread_state_works(line);
     return true;
+}
+
+uint32_t loopread_count_working(core_str_t text) {
+    core_str_t line;
+    core_str_t rest;
+    loopread_row row;
+    uint32_t count = 0;
+    while (looptext_line(&text, &line)) {
+        if (loopread_line(line, &row)) {
+            count += row.works ? 1u : 0u;
+            continue;
+        }
+        if (!looptext_begins(line, "run ") || !core_str_split_once(line, core_str_from_cstr(", "), NULL, &rest)) continue;
+        count += loopread_state_works(rest) ? 1u : 0u;
+    }
+    return count;
 }
 
 bool loopread_runs(core_str_t text, uint64_t project, loopread_rows *rows) {
@@ -121,6 +150,38 @@ static bool loopread_can(core_str_t can, const char *word) {
     return false;
 }
 
+static bool loopread_has_digit(core_str_t text) {
+    for (size_t index = 0; index < text.len; index++) {
+        if (core_str_find(core_str_from_cstr("123456789"), (core_str_t){text.ptr + index, 1}) != CORE_NPOS) return true;
+    }
+    return false;
+}
+
+static bool loopread_has_line(core_str_t text, const char *wanted) {
+    core_str_t line;
+    while (looptext_line(&text, &line)) {
+        if (looptext_is(line, wanted)) return true;
+    }
+    return false;
+}
+
+static bool loopread_no_patch(core_str_t patch) {
+    return looptext_is(patch, "none") || looptext_is(patch, "0 files +0 -0, 0 bytes, patch refused (empty)");
+}
+
+static bool loopread_ended_early(core_str_t text, const loopread_view *view) {
+    return looptext_is(loopread_field(text, "exit code"), "66") && looptext_is(view->cause, "exit code") && loopread_no_patch(view->patch)
+           && looptext_begins(view->tokens, "input 0") && !view->agent;
+}
+
+static void loopread_early(core_str_t text, loopread_view *view) {
+    view->agent = loopread_has_digit(view->tokens);
+    if (!loopread_ended_early(text, view)) return;
+    view->not_ready = loopread_has_line(text, "According to the agent's output: no last message, 0 commands");
+    view->untold = loopread_has_line(text, "The agent's output is being read")
+                   || loopread_has_line(text, "The agent's output was not read: an older version made the run, or too many were open");
+}
+
 void loopread_run(core_str_t text, loopread_view *view) {
     *view = (loopread_view){0};
     view->state = loopread_field(text, "state");
@@ -133,4 +194,5 @@ void loopread_run(core_str_t text, loopread_view *view) {
     view->can_discard = loopread_can(loopread_field(text, "possible now"), "discard");
     loopread_patch(view);
     loopread_numbers(text, view);
+    loopread_early(text, view);
 }

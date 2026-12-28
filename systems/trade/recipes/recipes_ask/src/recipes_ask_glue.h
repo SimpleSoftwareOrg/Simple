@@ -111,6 +111,7 @@ void recipes_ask_fill_shown(rows *builder, const void *subject);
 void recipes_ask_data_id(rows *builder, uint8_t key, uint32_t number);
 void recipes_ask_data_item_name(rows *builder, const recipes_item *item);
 void recipes_ask_data_open(rows *builder, const recipes_book *book, uint32_t stock);
+void recipes_ask_page_row(rows *builder, const recipes_book *book, uint32_t product);
 void recipes_ask_data_put_amount(core_buf_t *buffer, int64_t milli);
 void recipes_ask_data_put_unit(core_buf_t *buffer, uint8_t unit, int64_t milli);
 void recipes_ask_data_put_size(core_buf_t *buffer, const trade_drain_size *size);
@@ -122,6 +123,7 @@ void recipes_ask_data_summary_add(recipes_ask_summary_buf *summary, core_str_t p
 core_str_t recipes_ask_data_summary_finish(const recipes_ask_summary_buf *summary);
 core_str_t recipes_ask_data_summary(const recipes_book *book, const trade_drain_recipe *recipe, char *place, size_t capacity);
 
+void recipes_ask_page_users(rows *builder, const recipes_book *book, uint32_t stock);
 void recipes_ask_fill_get_data(rows *builder, const void *subject);
 void recipes_ask_fill_list_data(rows *builder, const void *subject);
 

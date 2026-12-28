@@ -25,7 +25,7 @@ The rows that the posts pages of the club show: the list of what waits, and one 
   another sign, or a word of 24 signs. Our own numbers of 32 hexadecimal signs, our dates ("2027-01-16 08:00") and plain web addresses pass. The text of
   a post itself is never touched.
 - One exception to that net: on the page of a post for which `show` names finds (before a yes), the notes `text_look_NN` name the links, contacts and long dashes of the
-  text as `show` does (`approval_words_look_line`). Only `posting_sheets_put_look` writes them, from the text of the revision on the page and nothing
+  text as `show` does (`approval_look_line`). Only `posting_sheets_put_look` writes them, from the text of the revision on the page and nothing
   else, and not when the text is not shown whole. The render behind the page writes none of the look lines of `show`
   (`approval_words_show_apart`), so each find stands there once. They have nothing to press. Every other note stays behind the net.
 - The address of a picture; its name is there.
@@ -46,7 +46,10 @@ A page is believed. So the state on it comes from the book of the publications (
   answered yet and that it is not known whether the post is online. It says neither stopped nor by hand.
 - **A lost answer** is "Not sure", with a warning that names what is not known: the post, its new text, or its deletion. The step is to look and tell Claude.
 - **Taken back, but still online.** A withdrawn or rejected post whose message is still there and which nothing will delete by itself has a state of its own
-  and a row at the top of the waiting list (`posting_sheets_put_left`, at most five; the others are counted). While the deletion runs, its page says that the message is still there.
+  and appears in the waiting list through the same paging and "Show more" cursor (`POSTING_PAGE_ROW_LEFT`, ordered after `not_sure`/`needs_help` and before
+  normal waiting rows; bounded by `POSTING_CONTENT_POSTS_CAP`). While the deletion runs, its page says that the message is still there. When a new text is
+  written or approved while an older withdrawn message must still be deleted by a person (`posting_sheets_unwanted_online`), the row and the post's page show
+  the `still_online` warning sentence from `posting_columns_state_long(POSTING_COLUMNS_STATE_STILL_ONLINE)` until the old message is gone or reported gone.
 - **A pause that the channel asked for** is no stop: the post goes out after it, and the page says until when.
 - **A refused correction** leaves the old text online, and the page says so.
 - **Waits for the others of its week**: the page names the latest time, at which it goes out without them.
@@ -61,6 +64,9 @@ These cells and lists hold sentences for people. Claude has none of them, and no
 | Where | What it says |
 | --- | --- |
 | `heading` | The name of the event. Without an event, or when the event has no name here, the first line of the text, cut at a word (90 bytes) |
+| `title_short` | On list rows: `heading` shortened to at most 60 letters at a whole word boundary with `…`, matching `calendar_view_shorten` |
+| `state_bad`, `state_asks`, `state_calm` | Exactly one filled per state: `error` (`not_sure`, `not_sent`, `stopped`, `too_late`, `needs_help`, `still_online`), `warning` (`needs_a_yes`, `by_hand`, `no_address`, `needs_a_new_yes`, `no_text`, `too_long`, `no_key`), or `quiet` (the rest). Carries `posting_columns_state_word` as `id` and `posting_columns_state_short` as `text` |
+| `channels` | On list rows, filled only when the list shows more than one distinct channel name (bounded by `chosen_count` and at most five `left` rows) |
 | `about` | Below it: the first words of the text when they are not the name; or "Without an event"; or what is wrong with the event |
 | `where` | The service and the channel: "Telegram, Tg main". A service without a name here is left out |
 | `reasons` | What is missing, in the list of what waits, unless it only says the state again |

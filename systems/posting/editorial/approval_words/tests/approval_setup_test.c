@@ -97,8 +97,9 @@ static void t_a_brand_without_a_place_is_named(ctest_t *test) {
 static void t_an_event_posting_does_not_hold_gets_no_wrong_advice(ctest_t *test) {
     setup_open(true);
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_NO_ROOM, 0, 0,
-                           "the event is in the calendar, but posting has no room for it (it holds 64). Nothing goes out for it for"
-                           " now."));
+                           "an event of this post is in the calendar, but posting has no room for it (it holds 64). Once fewer are coming, change"
+                           " that event in the calendar: then it is taken in."
+                           " Nothing goes out for it for now."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_UNKNOWN, 0, 0,
                            "posting does not hold this event; it may have been removed, or there was no room for it (it holds 64)."
                            " Nothing goes out for it for now."));
@@ -151,6 +152,9 @@ static void t_the_test_bot_is_named_after_the_place(ctest_t *test) {
     CHECK(test, setup_goes("goes to the place set for brand 2, as a feed post, with the TEST bot"));
     setup_found.route.is_story = 1;
     CHECK(test, setup_goes("goes to the place set for brand 2, as a story, with the TEST bot"));
+    setup_found.subject.channel = 1;
+    setup_content.channels[0].mode = EDITORIAL_MODE_MANUAL;
+    CHECK(test, setup_goes("goes to the place set for brand 2, as a story"));
     setup_found.is_live = 1;
     CHECK(test, setup_goes("is online already"));
 }
@@ -184,9 +188,9 @@ static void t_a_live_post_asks_for_nothing(ctest_t *test) {
     setup_found.can_edit = 0;
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_OVER, 1, EDITORIAL_POST_STALE_STATE,
                            "the event is over. Nothing has to be done unless the text online is wrong. To correct it, change it by"
-                           " hand in the channel, or call withdraw, then edit, approve and schedule to send a new one."));
+                           " hand in the channel, or withdraw this post, then edit, approve and schedule it to send a new one."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_CANCELLED, 1, EDITORIAL_POST_STALE_STATE,
-                           "the event was cancelled. If it should not stay online, call withdraw to take it down."));
+                           "the event was cancelled. If it should not stay online, withdraw this post, which takes it down."));
     CHECK(test, setup_says(POSTING_APPROVAL_EVENT_CANCELLED, 1, EDITORIAL_POST_WITHDRAWN_STATE,
                            "the event was cancelled. If it should not stay online, delete it there by hand, then call resolve as `alerts` says."));
 }

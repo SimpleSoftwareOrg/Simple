@@ -28,8 +28,9 @@ static const char *gone_todo(const posting_view_facts *facts, const publications
 }
 
 static lost_words_step gone_step(const posting_view_facts *facts, const publications_record *left, const posts_entry *entry) {
-    return (lost_words_step){.action = "resolve", .pub_id = left->pub_id, .typed_number = posting_facts_typed_number(facts, left->pub_id),
-                             .todo = gone_todo(facts, left, entry)};
+    const post_known_books books = posting_facts_books(facts);
+    return lost_words_with_number((lost_words_step){.action = "resolve", .pub_id = left->pub_id, .todo = gone_todo(facts, left, entry)},
+                                  post_known_typed_number(&books, left->pub_id));
 }
 
 lost_words_step posting_facts_gone_step(const posting_view_facts *facts, const posting_alert_record *record) {
@@ -45,8 +46,8 @@ lost_words_step posting_facts_kept_step(const posting_view_facts *facts, const p
     const post_known_books books = posting_facts_books(facts);
     lost_words_step step = posting_answer_lines_step_on_its_way(facts->content, entry);
     if (post_known_is_being_sent(&books, entry)) return IS_SENT;
-    uint32_t count = facts->follow == NULL ? 0u : publications_count(facts->pubs);
-    for (uint32_t index = 0; index < count; index++) {
+    uint32_t index = facts->follow == NULL ? PUBLICATIONS_CAP : publications_next_of(facts->pubs, entry->post_id, 0u);
+    for (; index < PUBLICATIONS_CAP; index = publications_next_of(facts->pubs, entry->post_id, index + 1u)) {
         const publications_record *record = publications_at(facts->pubs, index);
         if (!pub_follow_left_of_post(record, entry)) continue;
         if (counts_as_online(facts, record, entry)) {

@@ -24,6 +24,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 | `schedule_on_tick` | Emits up to 16 `editorial.pub_due` facts, reports up to 16 missed posts, and returns the next wake. |
 | `schedule_planned_at` | The place in the log of the approval or of the time, whichever came last. |
 | `schedule_day_turned_quiet` | Says whether a local day became quiet for the channel after the post got its time. |
+| `schedule_choice_all_days_quiet` | Says whether every day left before the event of a post is a quiet day for its channel (`schedule_choice.h`). |
 | `schedule_find` | Looks up a post entry by `post_id`. |
 | `schedule_due_utc` | Returns the UTC due second for a waiting scheduled post. |
 | `schedule_earliest_due` | Returns the earliest UTC due second among waiting scheduled posts. |
@@ -112,7 +113,9 @@ the asked day. Only the form without a time still counts back from the post's ow
 `rules_state` knows only slots set by hand. `src/schedule_days.c` copies it into the caller's room and adds, for the days from
 today to the event's day, the channel's scheduled posts and its publications, and the same event's posts on other channels for
 the channel order. The post itself, failed publications and posts that missed their time do not count. A scheduled post and
-its publication have the same key and count once.
+its publication have the same key and count once. Before `day_in_span` works out a publication's local day, `book_sent` leaves
+out a publication whose UTC day is more than two days before or after the span, and falls through to `day_in_span` near the ends of
+`int64_t`; every search is bounded by `PUBLICATIONS_CAP` (4,096).
 
 Its tests are `tests/schedule_choice_local_test.c`, `..._rhythm_test.c`, `..._full_test.c`, `..._words_test.c` and
 `..._fuzz.c`: the chosen time, both clock changes, the daily limit, every sentence, and that an accepted time is never past

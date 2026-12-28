@@ -9,6 +9,8 @@ static knowhow_keep_read know_read(const face_day_from *from, const face_day_ask
                                .receipts = from->state(from->context, "knowhow.receipts", sizeof(knowhow_receipts)),
                                .scratch = &from->scratch->knowhow,
                                .person = ask->person,
+                               .looks = ask->viewer,
+                               .may_press = ask->may_press && !ask->viewer,
                                .rows = (ask->rows < ROWS_PAGE_ROWS ? ask->rows : ROWS_PAGE_ROWS) & UINT8_MAX};
 }
 
@@ -33,7 +35,7 @@ static bool know_article(const face_day_from *from, const face_day_ask *ask, fac
     knowhow_keep_read read = know_read(from, ask);
     core_str_t text = {0};
     if (!json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("article")), &text)) return false;
-    (void)knowhow_keep_from_text(text, &read.article, &read.line);
+    (void)knowhow_keep_from_text(text, &read);
     return knowhow_keep_article_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
@@ -43,4 +45,10 @@ bool face_is_knowhow(const face_look *look) {
 
 bool face_collect_knowhow(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     return ask->look == &club_look_knowhow_list ? know_list(from, ask, answer) : know_article(from, ask, answer);
+}
+
+core_str_t face_knowhow_title(const face_day_from *from, const face_day_ask *ask) {
+    knowhow_keep_read read = know_read(from, ask);
+    if (!knowhow_keep_from_text(ask->after, &read)) return (core_str_t){0};
+    return knowhow_keep_title(&read);
 }

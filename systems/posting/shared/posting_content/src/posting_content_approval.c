@@ -31,9 +31,15 @@ static posting_send_channel pc_send_channel(const posting_content_state *state, 
 posting_send_facts pc_facts_of(const posting_content_state *state, uint8_t channel) {
     posting_send_facts facts = {.posts = state->posts, .pubs = state->pubs, .events = state->events, .times = &state->times,
                                 .places = &state->places, .pictures = &state->pictures, .image_base = posting_content_image_base(state),
-                                .counts = state->changes, .channel = pc_send_channel(state, channel)};
+                                .counts = state->changes, .zone = pc_zone_setting(&state->zone), .channel = pc_send_channel(state, channel)};
     facts.counts.prefix = posting_route_prefix_changes(&state->places, channel);
     return facts;
+}
+
+bool posting_content_picture_out(const posting_content_state *state, const posting_content_picture *picture,
+                                 posting_route_address *dest) {
+    const posting_send_facts facts = pc_facts_of(state, picture->channel);
+    return posting_send_picture_out(&facts, picture, dest);
 }
 
 void pc_check_approval(const posting_content_state *state, const posting_content_post *post, posting_content_approval *dest) {
@@ -75,6 +81,11 @@ const uint8_t *posting_content_unclear_pub(const posting_content_state *state, c
                                            uint32_t revision) {
     posting_book_send send = {.post_id = post_id, .revision = revision};
     return state == NULL || post_id == NULL ? NULL : posting_book_other_send(state->pubs, &send);
+}
+
+bool posting_content_is_looked_for(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {
+    uint32_t pub = state == NULL || pub_id == NULL ? PC_NO_SLOT : posting_book_find_pub(state->pubs, pub_id);
+    return pub != PC_NO_SLOT && posting_book_is_looked_for(state->pubs[pub].state, state->pubs[pub].mode);
 }
 
 const posting_route_ids *posting_content_sent_place(const posting_content_state *state, const uint8_t pub_id[EDITORIAL_ID_BYTES]) {

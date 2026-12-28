@@ -12,7 +12,7 @@ of a `call.asked` with `lib/view/args`, `argday`, `argnum` and `argtext` in the 
 | module name | `money.ask_money`; descriptor `ask_money_module` (`src/ask_money_glue.c`) |
 | handles | `call.asked` (`MONEY_CALL_ASKED`, with its tail: the arguments object) |
 | emits | `money.forecast_put`, `money.sales_put_night_income` or `money.answered_money`, exactly one record per call that is not dropped or left to `ask_cash` |
-| reads | `money.venue` (`money_venue_venue`: `money_venue_event_of`, `money_venue_event_night`) |
+| reads | `money.venue` (`money_venue_venue`: `money_venue_event_of`, `money_venue_event_night`, `money_venue_person_owner`) |
 | state | none; scratch `ask_money_scratch` (arena 262,144 and text 4,096 bytes, 266,240) |
 | tool index | `call.ticket.tool` is the row of `money_table`: 0 `get_night_income`, 1 `list_income`, 2 `set_night_forecast`, 11 `set_night_income` (`MONEY_TOOL_*`) |
 
@@ -20,6 +20,17 @@ The module is pure: no writable data, no I/O, no call into another module, no al
 read `money.sales_shared` (the row lists T642a): no argument check of the old tool read the sales slice, and a read
 would digest 3,801,120 bytes in every step for nothing (AW4). The old bind refused to start without the sales slice;
 the selectors a module reads are the plan's to give, so that check has no counterpart.
+
+## Money tools check for owners
+
+`set_night_forecast` and `set_night_income` are for a caller of class person whose person is an owner
+(`money_venue_person_owner`). Everybody else, the service reader and a logged call too, gets
+`money.answered_money {BAD_ARGUMENTS}` with the text `Refused: only an owner signed in as a person can change this.`,
+before any argument is read. The eight tools of the costs, `list_costs` too, are refused the same way with the text
+`Refused: only owners signed in as a person can see or change costs; nothing was changed.`. `get_night_income` and
+`list_income` have no such check. The tables in `src/ask_money_on.c` name the check of each tool; a tool that names
+none is for owners only. The row of `set_forecast` that pages ask (`front_needs`) says less
+than this; the tool itself is the stricter of the two.
 
 ## Order of checks
 

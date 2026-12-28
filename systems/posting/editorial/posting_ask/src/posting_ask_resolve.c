@@ -275,7 +275,7 @@ static void settle_unsent(const posting_ask_run *run, posting_ask_unclear *item)
 static void settle_unclear(const posting_ask_run *run, posting_ask_unclear *item) {
     static const posting_ask_settle_fn SETTLE[] = {settle_look, settle_online, settle_again, settle_left};
     uint32_t outcome = (uint32_t)item->request.outcome;
-    if (item->record->state == EDITORIAL_PUB_UNKNOWN_STATE && item->record->mode == EDITORIAL_MODE_API) {
+    if (posting_book_is_looked_for(item->record->state, item->record->mode)) {
         posting_ask_why_no(run, item, RESOLVE_WORDS_NO_LOOKING, POSTING_REASON_BAD_TRANSITION);
     } else if (outcome < sizeof SETTLE / sizeof SETTLE[0]) {
         SETTLE[outcome](run, item);

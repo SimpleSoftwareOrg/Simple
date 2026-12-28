@@ -147,7 +147,7 @@ static void ref_check(ctest_t *test, const char *want_prefix) {
 static void t_refuse_leads_group_one(ctest_t *test) {
     ref_reset();
     ref_content.events[0].status = 0u;
-    ref_check(test, "To post it after all, ");
+    ref_check(test, "Publish it there first.");
     ref_reset();
     ref_content.events[0].status = POSTING_CONTENT_STATUS_CANCELLED;
     ref_check(test, "Nothing goes out for it");
@@ -270,6 +270,8 @@ static void t_refuse_leads_group_four(ctest_t *test) {
     ref_reset();
     ref_add_pub(1u, EDITORIAL_PUB_UNKNOWN_STATE, 0u);
     ref_content.pubs[0].due_utc = 1800000600;
+    ref_check(test, "Simple is still looking whether it is online, ");
+    ref_content.pubs[0].mode = POSTING_BOOK_MODE_DESK;
     ref_check(test, "Settle that first: call resolve with ");
 }
 
@@ -315,7 +317,7 @@ static void t_refuse_general_step_yields_to_better(ctest_t *test) {
         "look at it with show; `approve` refuses this post now, and show says why";
     ref_reset();
     ref_content.events[0].status = 0u;
-    ref_check_with_step(test, general, 1u, "To post it after all, ");
+    ref_check_with_step(test, general, 1u, "Publish it there first.");
     ref_reset();
     ref_content.events[0].status = 0u;
     ref_check_with_step(test, "Keep this specific step.", 0u, "Keep this specific step.");

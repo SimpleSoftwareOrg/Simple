@@ -3,17 +3,21 @@
 #include <string.h>
 
 #include "apps/factory/app/factory_app.h"
+#include "apps/factory/projects/projects_setting.h"
 #include "apps/factory/root/factory_procs.h"
 #include "lib/base/core/buf.h"
 #include "lib/drv/secrets/secrets.h"
+#include "lib/mod/project/catalog/project_book.h"
+#include "systems/factory_work/projects/catalog/projects_kinds.h"
 #include "systems/factory_work/run/catalog/run_catalog.h"
 #include "systems/factory_work/run/run_disk/run_disk.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 
 static const char factory_runs_setting[] = "FACTORY_RUNS_AT_ONCE";
-static const char factory_runs_refused[] = "FACTORY_RUNS_AT_ONCE must be 1 or 2";
+static const char factory_runs_refused[] = "FACTORY_RUNS_AT_ONCE must be 1, 2, 3 or 4";
 static const char factory_disk_unset_refused[] = "factory disk watch state was not checked before start";
-static const char runs_digits[] = "012";
+static const char runs_digits[] = "01234";
+_Static_assert(PROJECTS_MOST == 5, "a setting for every project");
 _Static_assert(sizeof runs_digits == RUN_RUNS_MAX + 2, "a digit for every number of runs");
 
 static uint32_t runs_given(core_str_t value) {
@@ -64,9 +68,41 @@ static uint8_t make_watch(root_setting_job *job) {
     return factory_settings_watch(job, factory_procs_disk_watch());
 }
 
-const root_setting factory_settings[FACTORY_SETTINGS] = {
+static uint8_t make_first(root_setting_job *job) {
+    return projects_setting(factory_procs_view().projects, 0, job);
+}
+
+static uint8_t make_second(root_setting_job *job) {
+    return projects_setting(factory_procs_view().projects, 1, job);
+}
+
+static uint8_t make_third(root_setting_job *job) {
+    return projects_setting(factory_procs_view().projects, 2, job);
+}
+
+static uint8_t make_fourth(root_setting_job *job) {
+    return projects_setting(factory_procs_view().projects, 3, job);
+}
+
+static uint8_t make_fifth(root_setting_job *job) {
+    return projects_setting(factory_procs_view().projects, 4, job);
+}
+
+const root_setting factory_settings[] = {
     {.make = make_limit, .selector = "run.ledger", .state_bytes = sizeof(run_ledger_book), .system = FACTORY_TASK,
      .kind = RUN_LIMIT},
     {.make = make_watch, .selector = "run.disk", .state_bytes = sizeof(run_disk_state), .system = FACTORY_TASK,
      .kind = RUN_DISK_WATCH},
+    {.make = make_first, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
+    {.make = make_second, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
+    {.make = make_third, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
+    {.make = make_fourth, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
+    {.make = make_fifth, .selector = "projects.book", .state_bytes = sizeof(project_book), .system = FACTORY_TASK,
+     .kind = PROJECTS_SET},
 };
+
+_Static_assert(sizeof factory_settings / sizeof factory_settings[0] == FACTORY_SETTINGS, "every setting has its place");

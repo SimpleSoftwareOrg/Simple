@@ -129,7 +129,7 @@ static void t_alert_words_shared_lost_and_seen_sentences(ctest_t *test) {
 static void t_alert_words_every_step_has_a_tool(ctest_t *test) {
     posting_alert_tool none_tool = posting_alerts_step_tool(POSTING_ALERT_STEP_NONE);
     posting_alert_tool over_tool = posting_alerts_step_tool((posting_alert_step)(POSTING_ALERT_STEP_MAX + 1));
-    CHECK_EQ_U64(test, POSTING_ALERT_STEP_MAX, 18u);
+    CHECK_EQ_U64(test, POSTING_ALERT_STEP_MAX, 19u);
     CHECK_EQ_U64(test, none_tool.kind, POSTING_ALERT_TOOL_NONE);
     CHECK_EQ_U64(test, over_tool.kind, POSTING_ALERT_TOOL_NONE);
     CHECK_EQ_STR(test, posting_alerts_step_name((posting_alert_step)(POSTING_ALERT_STEP_MAX + 1)), "none");
@@ -151,7 +151,7 @@ static bool alert_words_has_step_name(const char *wanted) {
 
 static void t_alert_words_every_listed_action_is_in_step_table(ctest_t *test) {
     size_t count = posting_lines_action_count();
-    CHECK_EQ_U64(test, count, 19u);
+    CHECK_EQ_U64(test, count, 20u);
     for (size_t idx = 0u; idx < count; idx++) {
         CHECK(test, alert_words_has_step_name(posting_lines_action_at(idx)));
     }
@@ -174,7 +174,20 @@ static void t_alert_words_step_tools_match_rights(ctest_t *test) {
     CHECK_EQ_U64(test, posting_alerts_step_tool(POSTING_ALERT_STEP_SWITCH_SET).kind, POSTING_ALERT_TOOL_OWNER);
 }
 
+static void t_alert_words_advice_is_marked_where_it_ends_in_sending(ctest_t *test) {
+    static const uint8_t sending[] = {POSTING_ALERT_POST_GONE, POSTING_ALERT_REJECTED_AFTER, POSTING_ALERT_POST_MISSED,
+                                      POSTING_ALERT_LOOK_FAILED, POSTING_ALERT_WEEK_CHANGED};
+    size_t next = 0u;
+    for (uint8_t kind = 0u; kind <= POSTING_ALERT_MAX; kind++) {
+        const bool is_sending = next < sizeof sending && sending[next] == kind;
+        if (is_sending) next++;
+        CHECK_EQ_U64(test, posting_alerts_advice_sends(kind), is_sending ? (uint8_t)POSTING_SENDS : (uint8_t)0u);
+    }
+    CHECK_EQ_U64(test, next, sizeof sending);
+}
+
 CTEST_SUITE("alert_words",
+            {"advice_is_marked_where_it_ends_in_sending", t_alert_words_advice_is_marked_where_it_ends_in_sending},
             {"every_step_has_a_tool", t_alert_words_every_step_has_a_tool},
             {"every_listed_action_is_in_step_table", t_alert_words_every_listed_action_is_in_step_table},
             {"step_tools_match_rights", t_alert_words_step_tools_match_rights},

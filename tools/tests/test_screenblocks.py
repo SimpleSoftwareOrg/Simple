@@ -81,6 +81,19 @@ class ScreenblocksTest(unittest.TestCase):
         self.assertIn(part, said)
         self.assertEqual(self.club.everything(), before)
 
+    def test_a_card_beside_the_others_is_written_and_no_other_row_changes(self):
+        self.written()
+        before = self.club.read(screenblocks.WORDS.format(1))
+        self.assertNotIn(".card", before)
+        self.assertNotIn(".beside", before)
+        self.club.block("books", card=True, beside=True)
+        self.written()
+        after = self.club.read(screenblocks.WORDS.format(1))
+        self.assertEqual(after, before.replace(".quiet = false,", ".quiet = false, .card = true, .beside = true,"))
+        self.club.block("books", card=False, beside=False)
+        self.written()
+        self.assertEqual(self.club.read(screenblocks.WORDS.format(1)), before)
+
     def test_written_twice_gives_the_same_bytes(self):
         self.club.block("days", settings=[{"key": "rows", "title": "How many", "counts": "days", "first": "5", "least": 3, "most": 40}])
         self.written()
@@ -315,6 +328,59 @@ class ScreenblocksTest(unittest.TestCase):
             self.assertEqual([word.strip() for word in array.strip().strip(",").split(",")], [f'"{word}"' for word in held])
             self.assertEqual("\n" not in array, own)
             self.assertLessEqual(max(len(line) for line in drawn.split("\n")), 160)
+
+    def test_a_narrow_document_puts_its_parts_in_place_of_those_with_the_same_id(self):
+        wide = [{"id": "root", "component": "Row", "children": ["name", "day"]},
+                {"id": "name", "component": "Text", "text": {"@path": "/books/none/name"}}, {"id": "day", "component": "Text", "text": "Today"}]
+        under = {"id": "under", "component": "Text", "text": "Below"}
+        self.club.block("books", document=wide, narrow=[wide[0] | {"component": "Column", "children": ["name", "under"]}, under], weight=[3, 64, 3])
+        self.written()
+        narrow = self.club.read(screenblocks.DRAWN.format(1)).split("_narrow[] =")[1].split("static const")[0].replace('\\"', '"').replace('"\n    "', "")
+        self.assertIn('{"id":"root","component":"Column","children":["name","under"]}', narrow)
+        self.assertNotIn('"id":"day"', narrow)
+        self.assertIn(".narrow = face_block_books_narrow", self.club.read(screenblocks.DRAWN.format(1)))
+        for parts, reason in (([under], "under stands nowhere"), ([wide[0] | {"children": ["gone"]}], '"gone" is missing'),
+                              ([wide[0] | {"children": ["name", "name"]}], "stands twice"), ([wide[0] | {"children": ["day"]}], "other columns")):
+            self.club.block("books", document=wide, narrow=parts, weight=[3, 64, 3])
+            self.refused(reason)
+        self.club.block("books", narrow=[under])
+        self.refused("needs a 'document'")
+
+    def test_a_block_whose_button_is_on_may_say_other_words(self):
+        foot = {"id": "root", "component": "Text", "text": "Tell somebody"}
+        self.club.block("books", document=TEXT, pressed=[foot], weight=[1, 64, 1])
+        self.written()
+        drawn = self.club.read(screenblocks.DRAWN.format(1))
+        self.assertIn("Tell somebody", drawn.split("face_block_books_pressed[] =")[1].split("static const")[0])
+        self.assertNotIn("Tell somebody", drawn.split("face_block_books_document[] =")[1].split("static const")[0])
+        self.assertIn(".pressed = face_block_books_pressed", drawn)
+        self.club.block("books", document=TEXT, pressed=[foot | {"id": "gone"}], weight=[1, 64, 1])
+        self.refused("'pressed': gone stands nowhere")
+
+    def pressed_block(self, read, **told):
+        button = {"id": "root", "component": "Button", "child": "words", "action": {"event": {"name": "_press", "context": {"tap": "a"} | told}}}
+        words = {"id": "words", "component": "Text", "text": "Yes"}
+        self.club.block("books", document=[button, words], weight=[1, 64, 1], sources=[{"name": "rows", "read": read}])
+
+    def test_a_button_names_its_page_only_for_an_article(self):
+        self.pressed_block("knowhow.get", named=True)
+        self.written()
+        self.pressed_block("cases.get", named=True)
+        self.refused("only a button of knowhow is 'named'")
+        self.pressed_block("cases.get", kind="The case you had open")
+        self.written()
+        button = {"action": {"event": {"name": "_press", "context": {"named": True}}}}
+        for reads in (["posting.one_post"], ["guests.find"], ["people.get"], ["money.night"], ["knowhow.get", "cases.get"], []):
+            with self.assertRaises(screenblocks.InputError, msg=reads):
+                screenblocks.check_presses(block("one", pressed=[button], sources=[{"read": read} for read in reads]), "one")
+
+    def test_a_button_that_says_nothing_or_no_fixed_words_is_refused(self):
+        for told in ({}, {"kind": ""}, {"kind": {"@path": "title"}}, {"kind": "x" * 41}):
+            self.pressed_block("knowhow.get", **told)
+            self.refused("says its 'kind' in fixed words of at most 40 bytes")
+        for told in ({"named": False}, {"named": {"@path": "named"}}, {"named": 1}, {"named": True, "kind": "The article"}):
+            self.pressed_block("knowhow.get", **told)
+            self.refused("'named': true or a 'kind', not both")
 
     def test_a_joined_block_names_its_join_and_its_sources(self):
         join = {"header": "apps/club/face/pair/pair.h", "fill": "pair_fill", "table": "pair_table", "name": "pair", "read": "library.pair", "rows": 1}

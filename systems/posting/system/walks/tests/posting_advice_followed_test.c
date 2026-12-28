@@ -1,388 +1,132 @@
-#include <stdio.h>
-#include <string.h>
-
 #include "ctest/ctest.h"
 #include "systems/posting/system/walks/tests/posting_advice_kit.h"
-
-static const advice_known_row ADVICE_FOLLOWED_KNOWN[] = {
-    {.history = "Zq~", .delay_s = 0u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "Zq~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZF~", .delay_s = 0u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZF~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hEq", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "the event is over",
-     .place = "systems/posting/editorial/approval_words/src/approval_words.c:14"},
-    {.history = "hEw", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "the event is over",
-     .place = "systems/posting/editorial/approval_words/src/approval_words.c:14"},
-    {.history = "hEw", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "the event is over",
-     .place = "systems/posting/editorial/approval_words/src/approval_words.c:14"},
-    {.history = "hmH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hmH", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hm~", .delay_s = 0u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hm~", .delay_s = 0u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "the event was moved",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hm~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hm~", .delay_s = 5u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hm~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "the event was moved",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hm~", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hm~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hRH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hRH", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hR~", .delay_s = 0u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hR~", .delay_s = 0u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "no longer the approved one",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hR~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hR~", .delay_s = 5u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hR~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "no longer the approved one",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hR~", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hR~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHq", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHq", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHm", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHm", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHR", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHR", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHV", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHV", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHd", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHd", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHF", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHF", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHe", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHe", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHS", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHS", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHs", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hHs", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hH~", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hH~", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hH<", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hH<", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hVH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hVH", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hV~", .delay_s = 0u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hV~", .delay_s = 0u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "the place this post goes to was changed",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hV~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hV~", .delay_s = 5u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hV~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "the place this post goes to was changed",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hV~", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hV~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hdH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hdH", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hd~", .delay_s = 0u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hd~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hd~", .delay_s = 5u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hd~", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hd~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hCH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hCH", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hC~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "lead", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "edit", .needle = "this post is live",
-     .place = "systems/posting/editorial/approval_words/src/approval_words.c:14"},
-    {.history = "lead", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "another destination since then",
-     .place = "systems/posting/editorial/approval_words/src/approval_online.c:187"},
-    {.history = "lea~", .delay_s = 0u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "lea~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "leqV", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "club's list",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:167"},
-    {.history = "leqV", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "club's list",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:167"},
-    {.history = "leqd", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "club's list",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:167"},
-    {.history = "leqd", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "club's list",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:167"},
-    {.history = "lwH", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "lwH", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "lw~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "lw~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hqH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hqH", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hq~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hFH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hFH", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hF~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZV~", .delay_s = 0u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZV~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZV~", .delay_s = 5u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZV~", .delay_s = 0u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "the place this post goes to was changed",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZV~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "the place this post goes to was changed",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZV~", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZV~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "Zd~", .delay_s = 0u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "Zd~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "Zd~", .delay_s = 5u, .tool = 1u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "Zd~", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "Zd~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "ZwH", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "ZwH", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "Zw~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "Zw~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hwH", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hwH", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hw~", .delay_s = 0u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hw~", .delay_s = 5u, .tool = 7u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"},
-    {.history = "hSH", .delay_s = 0u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hSH", .delay_s = 5u, .tool = 19u, .kind = 3u,
-     .setup = 0u, .step_name = "approve", .needle = "not published in the calendar",
-     .place = "systems/posting/editorial/lost_words/src/lost_words.c:151"},
-    {.history = "hS~", .delay_s = 5u, .tool = 0u, .kind = 3u,
-     .setup = 0u, .step_name = "schedule", .needle = "is a quiet day",
-     .place = "systems/posting/editorial/posting_facts/src/posting_facts_quiet.c:25"}
-};
-
-static const char ADVICE_FOLLOWED_SECONDS[] = "qmRHPVdUFwerSs~<";
-
-static void advice_followed_run_pairs(ctest_t *test, const char *start, const char *firsts) {
-    size_t known_len = sizeof ADVICE_FOLLOWED_KNOWN / sizeof ADVICE_FOLLOWED_KNOWN[0];
-    advice_stats_reset();
-    advice_set_known_table(ADVICE_FOLLOWED_KNOWN, known_len);
-    advice_set_reporter(NULL);
-    advice_check_followed_slice(test, start, firsts, ADVICE_FOLLOWED_SECONDS);
-    CHECK(test, advice_stats_get()->ways > 0u);
-    CHECK(test, advice_stats_get()->calls > 0u);
-}
 
 static void t_the_histories_a_reader_found(ctest_t *test) {
     static const char *const STORIES[] = {
         "hd", "hV", "Zd", "ZV", "hdU", "hCqm", "hSOR", "hHPd", "Zq", "hq", "Wq", "ZJaF", "hJaF"
     };
-    size_t known_len = sizeof ADVICE_FOLLOWED_KNOWN / sizeof ADVICE_FOLLOWED_KNOWN[0];
     advice_stats_reset();
-    advice_set_known_table(ADVICE_FOLLOWED_KNOWN, known_len);
     advice_set_reporter(NULL);
     advice_check_followed_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0]);
     CHECK(test, advice_stats_get()->ways > 20u);
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "the_histories_a_reader_found");
 }
 
-static void t_planned_rules(ctest_t *test) { advice_followed_run_pairs(test, "h", "qJF"); }
-static void t_planned_event(ctest_t *test) { advice_followed_run_pairs(test, "h", "mRH"); }
-static void t_planned_ends(ctest_t *test) { advice_followed_run_pairs(test, "h", "EkzP"); }
-static void t_planned_place(ctest_t *test) { advice_followed_run_pairs(test, "h", "VdC"); }
-static void t_planned_person(ctest_t *test) { advice_followed_run_pairs(test, "h", "werS"); }
-static void t_no_event_rules(ctest_t *test) { advice_followed_run_pairs(test, "Z", "qJF"); }
-static void t_no_event_place(ctest_t *test) { advice_followed_run_pairs(test, "Z", "Vdwe"); }
-static void t_online_rules(ctest_t *test) { advice_followed_run_pairs(test, "le", "aqF"); }
-static void t_online_event(ctest_t *test) { advice_followed_run_pairs(test, "l", "mR"); }
-static void t_online_event_late(ctest_t *test) { advice_followed_run_pairs(test, "l", "He"); }
-static void t_online_place(ctest_t *test) { advice_followed_run_pairs(test, "l", "VdCw"); }
-static void t_weekly_plain(ctest_t *test) { advice_followed_run_pairs(test, "Q", "s~<qVd"); }
-static void t_weekly_neighbour(ctest_t *test) { advice_followed_run_pairs(test, "QN", "s~<qVd"); }
-static void t_weekly_batch(ctest_t *test) { advice_followed_run_pairs(test, "QB", "s~<qVd"); }
+static void t_planned_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "q");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_word");
+}
+static void t_planned_prices(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "JF");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_prices");
+}
+static void t_planned_event_moved(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "m");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_event_moved");
+}
+static void t_planned_event_named(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "RH");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_event_named");
+}
+static void t_planned_ends(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "EkzP");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_ends");
+}
+static void t_planned_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "V");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_place_changed");
+}
+static void t_planned_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "d");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_place_gone");
+}
+static void t_planned_place_and_edit(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "C");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_place_and_edit");
+}
+static void t_planned_person(ctest_t *test) {
+    advice_run_followed_pairs(test, "h", "werS");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "planned_person");
+}
+static void t_no_event_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "q");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_word");
+}
+static void t_no_event_prices(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "JF");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_prices");
+}
+static void t_no_event_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "V");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_place_changed");
+}
+static void t_no_event_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "d");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_place_gone");
+}
+static void t_no_event_person(ctest_t *test) {
+    advice_run_followed_pairs(test, "Z", "we");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "no_event_person");
+}
+static void t_online_approved(ctest_t *test) {
+    advice_run_followed_pairs(test, "le", "a");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_approved");
+}
+static void t_online_word(ctest_t *test) {
+    advice_run_followed_pairs(test, "le", "q");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_word");
+}
+static void t_online_prices(ctest_t *test) {
+    advice_run_followed_pairs(test, "le", "F");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_prices");
+}
+static void t_online_event_moved(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "m");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_event_moved");
+}
+static void t_online_event_named(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "R");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_event_named");
+}
+static void t_online_event_late(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "He");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_event_late");
+}
+static void t_online_place_changed(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "V");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_place_changed");
+}
+static void t_online_place_gone(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "d");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_place_gone");
+}
+static void t_online_person(ctest_t *test) {
+    advice_run_followed_pairs(test, "l", "Cw");
+    advice_case_done(test, ADVICE_PROGRAM_FOLLOWED, "online_person");
+}
 
 CTEST_SUITE("posting_advice_followed",
             {"the_histories_a_reader_found", t_the_histories_a_reader_found},
-            {"planned_rules", t_planned_rules},
-            {"planned_event", t_planned_event},
+            {"planned_word", t_planned_word},
+            {"planned_prices", t_planned_prices},
+            {"planned_event_moved", t_planned_event_moved},
+            {"planned_event_named", t_planned_event_named},
             {"planned_ends", t_planned_ends},
-            {"planned_place", t_planned_place},
+            {"planned_place_changed", t_planned_place_changed},
+            {"planned_place_gone", t_planned_place_gone},
+            {"planned_place_and_edit", t_planned_place_and_edit},
             {"planned_person", t_planned_person},
-            {"no_event_rules", t_no_event_rules},
-            {"no_event_place", t_no_event_place},
-            {"online_rules", t_online_rules},
-            {"online_event", t_online_event},
+            {"no_event_word", t_no_event_word},
+            {"no_event_prices", t_no_event_prices},
+            {"no_event_place_changed", t_no_event_place_changed},
+            {"no_event_place_gone", t_no_event_place_gone},
+            {"no_event_person", t_no_event_person},
+            {"online_approved", t_online_approved},
+            {"online_word", t_online_word},
+            {"online_prices", t_online_prices},
+            {"online_event_moved", t_online_event_moved},
+            {"online_event_named", t_online_event_named},
             {"online_event_late", t_online_event_late},
-            {"online_place", t_online_place},
-            {"weekly_plain", t_weekly_plain},
-            {"weekly_neighbour", t_weekly_neighbour},
-            {"weekly_batch", t_weekly_batch})
+            {"online_place_changed", t_online_place_changed},
+            {"online_place_gone", t_online_place_gone},
+            {"online_person", t_online_person})

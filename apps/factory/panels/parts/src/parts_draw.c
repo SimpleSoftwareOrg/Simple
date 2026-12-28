@@ -15,11 +15,22 @@ static void draw_two(panels_pen *pen, const char *part, const char *first, const
     panels_children(pen, core_buf_cstr(&both));
 }
 
+static uint32_t draw_plain(panels_pen *pen, const panel_row *row, const panel_head *head) {
+    char bytes[PANEL_WHERE_MOST];
+    core_buf_t line;
+    (void)core_buf_init(&line, bytes, sizeof bytes);
+    panels_children(pen, panel_news_of(head) == PANEL_THERE ? "" : "head_says");
+    panel_put_sentence(&line, row, head);
+    parts_words(pen, "head_says", core_buf_str(&line), "");
+    return 2;
+}
+
 uint32_t parts_head(panels_pen *pen, const panel_row *row, const panel_head *head) {
     char bytes[PANEL_WHERE_MOST];
     core_buf_t line;
     if (row == NULL || !panel_sound(head) || !core_buf_init(&line, bytes, sizeof bytes)) return parts_fail(pen);
     panels_part(pen, "head", "Column");
+    if (head->plain) return draw_plain(pen, row, head);
     panels_children(pen, "head_says head_where");
     panel_put_sentence(&line, row, head);
     parts_words(pen, "head_says", core_buf_str(&line), "");

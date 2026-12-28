@@ -23,11 +23,12 @@ static bool posting_watch_waits_in_line(const posting_watch_ctx *ctx, const post
 
 static void posting_watch_rank_alerts(const posting_watch_ctx *ctx) {
     const posting_view_facts *facts = &ctx->facts;
+    const post_known_books books = posting_facts_books(facts);
     for (uint32_t slot = 0u; slot < POSTING_ALERTS_CAP; slot++) {
         const posting_alert_record *record = &facts->alerts->records[slot];
         const posts_entry *entry = posting_alerts_has_post(record) ? posts_find(facts->posts, record->post_id) : NULL;
         bool shown = posting_rows_alert_shown(facts, record);
-        facts->order->alert_rank[slot] = shown ? posting_names_rank(facts, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
+        facts->order->alert_rank[slot] = shown ? post_known_rank(&books, entry, facts->now_utc) : POSTING_ORDER_HIDDEN;
         facts->order->draft_member[slot] = shown && posting_watch_waits_in_line(ctx, record) ? record->channel : 0u;
     }
 }
@@ -56,7 +57,7 @@ static void posting_watch_fill_pub_counts(const posting_watch_ctx *ctx) {
     for (uint32_t slot = 0u; slot < PUBLICATIONS_CAP; slot++) {
         const publications_record *rec = &facts->pubs->records[slot];
         if (rec->channel == 0u || rec->channel > EDITORIAL_CHANNELS_MAX) continue;
-        if (posting_watch_held_too_late(facts, rec) && counts->held_count[rec->channel] < UINT16_MAX) {
+        if (posting_watch_is_held_item(facts, rec) && counts->held_count[rec->channel] < UINT16_MAX) {
             counts->held_count[rec->channel] += 1u;
         }
     }
@@ -115,7 +116,7 @@ static void posting_watch_fill_alert_single(const posting_watch_ctx *ctx, const 
     dst->has_post = has_post ? 1u : 0u;
     dst->post_id = has_post ? record->post_id : NULL;
     dst->entry = has_post ? posts_find(ctx->facts.posts, record->post_id) : NULL;
-    dst->step = (uint8_t)posting_alerts_step_of(record->kind, record->reason, has_post);
+    dst->step = posting_alerts_step_of(record->kind, record->reason, has_post);
     dst->force_missed = record->kind == POSTING_ALERT_POST_MISSED ? 1u : 0u;
     if (record->kind == POSTING_ALERT_DRAFT_WAIT && dst->entry != NULL) dst->due_utc = posting_watch_draft_utc(ctx, dst->entry);
     else dst->due_utc = record->due_utc > 0 ? record->due_utc : 0;
@@ -217,7 +218,7 @@ static void posting_watch_fill_planned_row(const posting_watch_ctx *ctx, uint32_
     dst->alert_kind = POSTING_ALERT_POST_MISSED;
     dst->severity = POSTING_ALERT_SEVERITY_PERSON;
     dst->channel = entry->channel;
-    dst->step = (uint8_t)posting_watch_planned_step(group);
+    dst->step = posting_watch_planned_step(group);
     memcpy(dst->item_id, entry->post_id, EDITORIAL_ID_BYTES);
 }
 

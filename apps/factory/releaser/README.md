@@ -17,7 +17,7 @@ output says what to do, mostly `go-on`).
 |---|---|---|
 | `check` | writes the hold file; the conditions below; `look` of both versions; replay of a copy of the past, and the way back | `change`, `refused` |
 | `change` | the conditions again; sum of the events so far; `starter take` | `watch`, `refused` |
-| `watch` | until the starter calls the trial passed: every 5 s the version must answer and the old events must keep their sum | `settle`, `back` |
+| `watch` | until the starter calls the trial passed: every 5 s the old events must keep their sum, every 15 s the version must answer: `runs` until it has once, then `status`, and `runs` again at the end | `settle`, `back` |
 | `back` | `starter back`, again and again, unless the starter did it already; waits for the old version | `left` |
 | `settle` | asks once more whether the new version runs and has passed; `DIGEST settle` raises the lowest number that may run | `stays` |
 
@@ -27,6 +27,11 @@ parts, so all of them must be opened again. The factory shows its newest 20 runs
 
 **Old events that were changed.** The sum is also asked at the end of a release that did not stay. When it differs, the copy from before is kept in
 `FOLDER/release/before-change`, the last line of the log says so, and no release begins until a person has moved that folder away.
+
+**What a way back forgets.** When the old version runs and is ready again and the hold file is gone, the new version's `factory-handback` is asked on a copy
+of the events whether the old one goes on in the same way. The question is ended hard after 61 s. What the old one does not know, such as a project that
+a person holds, stands first behind `left` in the log; "not known", with the reason, stands last. No word about it: nothing is forgotten. It changes
+neither the ending nor what runs, only the line `left` comes that much later. Killed meanwhile, `go-on` asks again.
 
 **The past.** `factory-check replay` of the new version must answer "same". A past that several versions wrote seldom does. `--past-unproven REASON`
 goes on all the same; the reason of the person stands in the log. The way back has no such word: `factory-handback` of the new version, with the
@@ -42,6 +47,6 @@ itself yet.
 
 `tests/releaser_trial.sh STARTER` needs the built starter: scripts as versions, the outcomes and refusals above, lost answers, a person in between,
 and two releases killed before and after every step and every order to the starter. The tests of this folder run it in parts, each beside a starter
-that is the test program itself; `tests/rescue_test.c` does the same for `apps/factory/rescue`.
+that is the test program itself; `rescue_test.c` and the `rescue_forgets` tests do the same for `apps/factory/rescue`.
 
 Not here: building and putting a version into `FOLDER`, a run of an invented ticket, two versions side by side, orders from the factory's page.

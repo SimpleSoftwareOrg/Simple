@@ -1,0 +1,8 @@
+{
+  "name": "money_night",
+  "title": "The money of this night",
+  "family": "money",
+  "need": ["owner"],
+  "most": 12,
+  "sheet": ["order night_money night_bar night_door"]
+}

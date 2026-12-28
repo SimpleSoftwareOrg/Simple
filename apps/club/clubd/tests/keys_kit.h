@@ -26,6 +26,7 @@ typedef struct keys_kit_net {
     const char *const *nights;
     bool (*before_due)(void);
     core_str_t (*till)(core_str_t path);
+    core_str_t (*till_form)(core_str_t path, core_str_t form);
 } keys_kit_net;
 
 typedef struct keys_kit_ask {
@@ -57,5 +58,6 @@ uint16_t keys_kit_change(const char *method, const char *tail, const char *body)
 bool keys_kit_channel_ready(void);
 bool keys_kit_post_due(uint32_t event);
 uint32_t keys_kit_found(const char *text);
+https_outcome keys_kit_serve(void *context, const https_exchange *call, https_reply *reply);
 
 #endif

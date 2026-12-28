@@ -11,7 +11,7 @@ static bool ports_valid(const drvloop_config *config) {
 }
 
 static bool drivers_valid(const drvloop_config *config) {
-    if (config->driver_count > DRVLOOP_DRIVERS) return false;
+    if (config->driver_count > DRVLOOP_DRIVERS || config->outside > config->driver_count) return false;
     if (config->driver_count > 0 && config->drivers == NULL) return false;
     for (uint8_t index = 0; index < config->driver_count; index++) {
         const drv *driver = &config->drivers[index];

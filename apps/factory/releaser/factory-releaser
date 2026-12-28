@@ -188,7 +188,8 @@ ready() {
   runs_now "$1" && grep -qE "^run ${told[run]:-} ready " <<< "$note" && grep -qE "^(trial|proven) $1\$" <<< "$note"
 }
 proven() { ready "$1" && [ "${told[trial]:-}" = passed ]; }
-answers() { timeout 70 "$(part_of "$1" factory-call)" --dir "${order[dir]}" runs > /dev/null 2>&1 9>&-; }
+answers() { timeout 70 "$(part_of "$1" factory-call)" --dir "${order[dir]}" "$2" > /dev/null 2>&1 9>&-; }
+time_to_ask() { [ "$((SECONDS - $1))" -ge "${RELEASER_ASK_S:-15}" ] || proven "${order[new]}"; }
 
 go_back() {
   order[why]="$1"
@@ -196,7 +197,7 @@ go_back() {
 }
 
 do_watch() {
-  local silent=0 end=$((SECONDS + ${RELEASER_WATCH_S:-1800}))
+  local silent=0 what=runs asked=-1000 end=$((SECONDS + ${RELEASER_WATCH_S:-1800}))
   while :; do
     look_at_starter
     if [ -n "$now" ] && [ "${told[version]:-}" != "${order[new]}" ]; then
@@ -204,8 +205,10 @@ do_watch() {
       return
     fi
     old_events_stay || { go_back "it changed old events"; return; }
-    if ready "${order[new]}"; then
-      if answers "${order[new]}"; then silent=0; else silent=$((silent + 1)); fi
+    if ready "${order[new]}" && time_to_ask "$asked"; then
+      asked="$SECONDS"
+      ! proven "${order[new]}" || what=runs
+      if answers "${order[new]}" "$what"; then silent=0 what=status; else silent=$((silent + 1)); fi
       [ "$silent" -lt 3 ] || { go_back "it runs but does not answer"; return; }
       [ "$silent" != 0 ] || ! proven "${order[new]}" || break
     fi
@@ -213,6 +216,22 @@ do_watch() {
     sleep "${RELEASER_PAUSE_S:-5}" 9>&-
   done
   step settle
+}
+
+say_what_is_forgotten() {
+  local check old verdict code=0 limit="${RELEASER_FORGETS_S:-60}" asked="$place/forgets" unknown=". What the old version forgets is not known: "
+  check="$(part_of "${order[new]}" factory-handback)" && old="$(part_of "${order[old]}" factory-handback)" || { order[why]+="${unknown}nobody could be asked"; return 0; }
+  timeout -k 1 "$limit" bash -c 'rm -rf -- "$3" && mkdir "$3" "$3/now" "$3/back" && cp "$4/events.raw" "$3/now/" && exec "$1" check "$2" "$3/now" "$3/back" > "$3/said" 2>&1' \
+    ask "$check" "$old" "$asked" "${order[dir]}" < /dev/null > /dev/null 2>&1 9>&- || code=$?
+  verdict="$(grep -a -m 1 '^way back: ' "$asked/said" 2> /dev/null | tr -d '\000-\037' | cut -c 1-300)" || verdict=""
+  timeout -k 2 20 rm -rf -- "$asked" 2> /dev/null 9>&- || order[why]+=". Delete $asked by hand"
+  case "$code $verdict" in
+    "0 way back: can go back"*) ;;
+    "1 way back: different; "*) verdict="${verdict#*different; }" order[why]="THE OLD VERSION DOES NOT KNOW this and may start runs there: ${verdict%%: open it*}. ${order[why]}" ;;
+    "1 way back: different"*) order[why]="THE OLD VERSION tells the runs, the tasks or the presses otherwise. ${order[why]}" ;;
+    124* | 137*) order[why]+="${unknown}no answer in $limit s" ;;
+    *) order[why]+="$unknown${verdict:-no answer, or no room for a copy of the events}" ;;
+  esac
 }
 
 end_left() {
@@ -223,6 +242,7 @@ end_left() {
     [ ! -e "$place/past" ] || mv -T "$place/past" "$place/before-change"
     order[why]+=". OLD EVENTS WERE CHANGED: the copy from before is $place/before-change; stop the factory and look before anything else"
   fi
+  [ "${1:-}" != asks ] || say_what_is_forgotten
   step left "${order[why]}"
   finish 1
 }
@@ -235,10 +255,10 @@ do_back() {
     if [ "$version" = "${order[new]}" ]; then
       ask back > /dev/null || pause="${RELEASER_PAUSE_S:-5}"
     elif [ -n "$version" ] && [ "$version" != "${order[old]}" ]; then
-      order[why]+=". Neither the new nor the old version is the current one now, but $version"
+      order[why]+=". Neither the new nor the old version is the current one now, but $version. What that one forgets is not known"
       end_left
     fi
-    ! ready "${order[old]}" || end_left
+    ! ready "${order[old]}" || end_left asks
     [ "$SECONDS" -lt "$end" ] || die "the old version does not get ready: use factory-rescue $folder start pinned, then go-on"
     sleep "$pause" 9>&-
   done

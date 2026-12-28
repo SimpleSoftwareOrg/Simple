@@ -17,15 +17,20 @@ typedef enum claims_kind {
 typedef struct claims_page {
     int64_t at_utc;
     claims_kind kind;
+    uint32_t rows;
     bool is_by_hand;
     bool is_not_sure;
     bool is_online;
     bool is_not_online;
     bool says_still_online;
     bool is_doubted;
+    bool approval_has_why;
+    bool waits_unsent;
     char state[32];
     char label[32];
     char row[32];
+    char reason[CLAIMS_WORDS];
+    char approval[32];
     char says[CLAIMS_WORDS];
     char held[CLAIMS_WORDS];
     char warning[CLAIMS_WORDS];

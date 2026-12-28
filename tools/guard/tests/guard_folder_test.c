@@ -99,6 +99,24 @@ static void t_a_file_over_1_mib_is_not_known(ctest_t *test) {
     CHECK_EQ_I64(test, guard_kit_run("free.tsv\n"), GUARD_NOBODY);
 }
 
+static void t_a_watched_file_that_nobody_can_read_asks_the_owner(ctest_t *test) {
+    memset(g_large, 'a', sizeof g_large - 1);
+    g_large[GUARD_FILE_BYTES] = '\n';
+    CHECK(test, guard_kit_begin("day.tsv\twatched\nlink.tsv\twatched\nfolder.tsv\twatched\n"));
+    CHECK(test, guard_kit_both("day.tsv", "a\n", "b\n"));
+    CHECK_EQ_I64(test, guard_kit_run("day.tsv\n"), GUARD_TWO_READERS);
+    CHECK(test, guard_kit_both("day.tsv", "a\n", g_large));
+    CHECK_EQ_I64(test, guard_kit_run("day.tsv\n"), GUARD_OWNER);
+    CHECK(test, guard_kit_both("day.tsv", g_large, "a\n"));
+    CHECK_EQ_I64(test, guard_kit_run("day.tsv\n"), GUARD_OWNER);
+    CHECK(test, guard_kit_put(GUARD_KIT_OLD, "link.tsv", "a\n"));
+    CHECK(test, link_to(GUARD_KIT_NEW, "link.tsv", "day.tsv"));
+    CHECK_EQ_I64(test, guard_kit_run("link.tsv\n"), GUARD_OWNER);
+    CHECK(test, guard_kit_put(GUARD_KIT_OLD, "folder.tsv", "a\n"));
+    CHECK(test, guard_kit_put(GUARD_KIT_NEW, "folder.tsv/one", "a\n"));
+    CHECK_EQ_I64(test, guard_kit_run("folder.tsv\n"), GUARD_OWNER);
+}
+
 CTEST_SUITE("guard_folder",
             {"a_file_that_cannot_be_read_gives_no_answer", t_a_file_that_cannot_be_read_gives_no_answer},
             {"a_protected_file_that_is_gone_asks_the_owner", t_a_protected_file_that_is_gone_asks_the_owner},
@@ -106,4 +124,5 @@ CTEST_SUITE("guard_folder",
             {"a_link_is_never_followed", t_a_link_is_never_followed},
             {"a_folder_that_became_a_link_has_lost_its_files", t_a_folder_that_became_a_link_has_lost_its_files},
             {"a_folder_and_a_pipe_are_no_files", t_a_folder_and_a_pipe_are_no_files},
-            {"a_file_over_1_mib_is_not_known", t_a_file_over_1_mib_is_not_known})
+            {"a_file_over_1_mib_is_not_known", t_a_file_over_1_mib_is_not_known},
+            {"a_watched_file_that_nobody_can_read_asks_the_owner", t_a_watched_file_that_nobody_can_read_asks_the_owner})

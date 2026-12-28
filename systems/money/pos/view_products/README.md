@@ -156,16 +156,25 @@ Left out on purpose for changes and single-product answers: tax group (`tax_grou
 
 `view_products_list_collect`, `_one_collect` and `_changes_collect` fill the rows of a page straight from the state; no event is
 written. `_before` finds the place after the last row a reader has seen. A list and one product share `view_products_page_table`:
-number, link, name, price and two inner lists of notes. The table is not the one of the tools, on purpose:
+number, link, name, price, `end_words` (class `open`: state notes before the price, joined with ", "; `waits` is left out so the class stays `open`) and two inner lists of notes. The table is not the one of the tools, on purpose:
 
-What waits has a table of its own, `view_products_waiting_table`: number, link, name, `asked` (one sentence for each part of the change, a price
-with its currency) and `notes` (where it stands at the till, and the reason of a refusal, when there is one). The tools keep
+What waits has a table of its own, `view_products_waiting_table`: number, link, name, `end_words` (class `open`, at most 120 bytes:
+state first when not waiting, then wishes without colons joined with ", "; "Not in the till yet" omitted; when an update has a value
+in the till, each new price, name or group carries ` (now ...)` with `(no name)` for an empty old name and `no group` for none, and if
+`end_words` would exceed 120 bytes with the brackets all brackets are left out there; cut in one forward UTF-8 pass at a blank before
+byte 117 with `…`), `asked` (one sentence for each part of the change, a price with its currency, always carrying ` (now ...)` for
+an update) and `notes` (where it stands at the till, the reason of a refusal when there is one, and for a refusal one
+sentence saying what a person can do: `Ask for it again or drop it` for a new product, `Ask for the change again, or ask for the old value to leave it as it is`
+for a change of an existing product, `Ask for the group again or choose another` when its group was refused). In `end_words`
+the sentence stands right behind the state and before the reason, with the short form `Ask again or ask for the old value`
+for a change of an existing product. The tools keep
 `view_products_changes_table`.
 
 | On a page | Why |
 |---|---|
 | The price is the one the till holds | that is what is charged; while a new price waits, `pos.list_products` shows the asked one |
 | A product the till no longer has or has deleted shows no price | nothing is charged for it any more |
+| A product in a category whose name starts with `Stock: ` shows no price while the till holds 0 | it is not sold; a free drink still says 0.00 € |
 | A product the till does not have shows no price and "Not in the till yet" | the asked price is not charged anywhere |
 | A waiting name or category shows with "Change not in the till yet" | it is shown as asked, so the note says so |
 | A product that is to leave the sale, or to return to it, says what the till does until then | the list already leaves it out, or has it, as the tools do |

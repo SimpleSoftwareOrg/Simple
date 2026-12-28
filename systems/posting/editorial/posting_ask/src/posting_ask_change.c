@@ -15,10 +15,9 @@ static void posting_ask_emit_ok_reply(const posting_ask_run *run, const editoria
 static void put_withdraw_words(const posting_ask_run *run, const posts_entry *withdrawn, posting_view_buf *words) {
     const uint8_t *unclear = posting_ask_unclear_pub(run, withdrawn->post_id);
     const pub_follow_facts facts = {.follow = run->facts.follow, .pubs = run->facts.pubs, .content = run->facts.content};
-    if (posting_ask_settle(run, withdrawn, words) == 0u && !posting_ask_tell_held(run, withdrawn, words)) {
-        pub_follow_left_tell(words, &facts, withdrawn);
-    }
-    if (unclear != NULL) resolve_words_blocked(words, words->used > 0 ? " Look at the channel: " : "Look at the channel: ", unclear);
+    if (posting_ask_settle(run, withdrawn, words) == 0u && !posting_ask_tell_held(run, withdrawn, words)) pub_follow_left_tell(words, &facts, withdrawn);
+    const char *lead = words->used > 0 ? " Look at the channel: " : "Look at the channel: ";
+    if (unclear != NULL) resolve_words_blocked(words, lead, unclear, posting_content_is_looked_for(run->facts.content, unclear));
 }
 
 static void emit_note_and_reply(const posting_ask_run *run, const editorial_note_wanted *event,
@@ -61,6 +60,19 @@ static bool posting_ask_clear_withdrawn(const posting_ask_run *run, editorial_no
     return true;
 }
 
+static bool say_reject_stale(const posting_ask_run *run, const posts_entry *entry, bool is_withdraw) {
+    posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    approval_words_post post;
+    bool all_quiet;
+    if (is_withdraw || entry->state != EDITORIAL_POST_STALE_STATE) return false;
+    post = posting_ask_judge(run, entry)->post;
+    all_quiet = schedule_choice_all_days_quiet(run->facts.rules, run->facts.content, entry, run->now_us / 1000000);
+    post.for_send = 0u;
+    if (!approval_words_refuse_stale_reject(&words, &post, &run->scratch->gate.approval, all_quiet)) return false;
+    posting_ask_refuse_saying(run, entry->post_id, POSTING_REASON_BAD_TRANSITION, &words);
+    return true;
+}
+
 static void submit_note_target(const posting_ask_run *run, editorial_note_wanted *event,
                                core_str_t note, bool is_withdraw) {
     const posts_entry *entry = posts_find(run->facts.posts, event->post_id);
@@ -71,6 +83,7 @@ static void submit_note_target(const posting_ask_run *run, editorial_note_wanted
     if (is_withdraw && posting_ask_refuse_out_of_reach(run, entry, "Not withdrawn: ")) return;
     if (is_withdraw && posting_ask_clear_withdrawn(run, event, entry)) return;
     if (!posting_ask_note_state_ok(run, entry, is_withdraw)) {
+        if (say_reject_stale(run, entry, is_withdraw)) return;
         posting_ask_refuse(run, event->post_id, POSTING_OUTCOME_REFUSED, POSTING_REASON_BAD_TRANSITION);
         return;
     }

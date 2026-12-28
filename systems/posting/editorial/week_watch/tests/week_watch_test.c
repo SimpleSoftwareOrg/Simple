@@ -2,17 +2,38 @@
 
 #include "ctest/ctest.h"
 #include "systems/posting/editorial/week_watch/week_watch.h"
+#include "systems/posting/shared/posting_pub_derive/posting_pub_derive.h"
 
 enum { KIT_MONDAY = 1800230400, KIT_NOW = KIT_MONDAY, KIT_FRIDAY = KIT_MONDAY + 4 * 86400, KIT_HOUR = 3600 };
+
+static const int64_t KIT_NOW_US = INT64_C(1800230400) * 1000000;
 
 static week_watch_state kit_state;
 static week_watch_change kit_changes[8];
 static const uint8_t kit_post[WEEK_WATCH_ID_BYTES] = {9};
+static uint64_t kit_source;
 
 static void kit_event(uint8_t num, int64_t start_utc, uint8_t status) {
     week_watch_event core = {.start_utc = start_utc, .end_utc = start_utc + KIT_HOUR, .status = status, .brand = 1u};
     core.event_id[0] = num;
-    week_watch_event_core(&kit_state, &core);
+    kit_source += 1u;
+    posting_event_fact fact = {.event_id = core.event_id, .source_seq = kit_source, .time_us = KIT_NOW_US,
+                               .end_utc = core.end_utc, .kind = POSTING_EVENT_CORE};
+    week_watch_event_core(&kit_state, &fact, &core);
+}
+
+static void kit_name(const uint8_t *event_id, const char *name, uint32_t len) {
+    kit_source += 1u;
+    posting_event_fact fact = {.event_id = event_id, .source_seq = kit_source, .time_us = KIT_NOW_US,
+                               .kind = POSTING_EVENT_NAME};
+    week_watch_event_name(&kit_state, &fact, name, len);
+}
+
+static void kit_remove(const uint8_t *event_id) {
+    kit_source += 1u;
+    posting_event_fact fact = {.event_id = event_id, .source_seq = kit_source, .time_us = KIT_NOW_US,
+                               .kind = POSTING_EVENT_REMOVED};
+    week_watch_event_removed(&kit_state, &fact);
 }
 
 static void kit_write(uint8_t text) {
@@ -22,11 +43,16 @@ static void kit_write(uint8_t text) {
     week_watch_text(&kit_state, &written);
 }
 
+static void kit_online(uint32_t revision) {
+    uint8_t pub_id[WEEK_WATCH_ID_BYTES] = {0};
+    if (publications_key(kit_post, revision, 1u, pub_id)) week_watch_online(&kit_state, kit_post, pub_id);
+}
+
 static void kit_open(void) {
     static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
     memset(&kit_state, 0, sizeof kit_state);
     kit_event(1u, KIT_FRIDAY, WEEK_WATCH_PUBLISHED);
-    week_watch_event_name(&kit_state, first, "Lantern Supper", 14u);
+    kit_name(first, "Lantern Supper", 14u);
     kit_write(1u);
     week_watch_approved(&kit_state, kit_post);
 }
@@ -71,6 +97,59 @@ static void t_only_public_events_count(ctest_t *test) {
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_NOT_PUBLIC);
 }
 
+static uint32_t kit_row_at(int64_t now_utc) {
+    const week_watch_post *post = week_watch_find(&kit_state, kit_post);
+    return week_watch_changes(&kit_state, &(week_watch_since){.post = post, .mark = week_watch_row_mark(post), .now_utc = now_utc}, kit_changes, 8u);
+}
+
+static void t_a_change_is_named_until_the_event_has_ended(ctest_t *test) {
+    uint8_t before[WEEK_WATCH_HASH_BYTES] = {0};
+    uint8_t after[WEEK_WATCH_HASH_BYTES] = {0};
+    kit_open();
+    CHECK(test, !week_watch_sheet_sum(&kit_state, kit_post, KIT_FRIDAY + 60, before));
+    kit_event(1u, KIT_FRIDAY, WEEK_WATCH_CANCELLED);
+    CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + 60), 1u);
+    CHECK(test, week_watch_changed_after_yes(&kit_state, kit_post, KIT_FRIDAY + 60));
+    CHECK(test, week_watch_sheet_sum(&kit_state, kit_post, KIT_FRIDAY + 60, after));
+    CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + KIT_HOUR), 1u);
+    CHECK_EQ_U64(test, kit_row_at(KIT_FRIDAY + KIT_HOUR + 1), 0u);
+    CHECK(test, !week_watch_changed_after_yes(&kit_state, kit_post, KIT_FRIDAY + KIT_HOUR + 1));
+}
+
+static uint8_t kit_newest(void) {
+    return week_watch_find(&kit_state, kit_post)->newest;
+}
+
+static void t_only_a_new_text_beside_an_online_one_is_held(ctest_t *test) {
+    kit_open();
+    CHECK(test, !week_watch_held(&kit_state, kit_post));
+    kit_online(1u);
+    CHECK(test, !week_watch_held(&kit_state, kit_post));
+    CHECK_EQ_U64(test, kit_newest(), WEEK_WATCH_NEWEST_ONLINE);
+    kit_write(2u);
+    CHECK(test, week_watch_held(&kit_state, kit_post));
+    CHECK_EQ_U64(test, kit_newest(), WEEK_WATCH_NEWEST_HELD);
+    week_watch_approved(&kit_state, kit_post);
+    CHECK_EQ_U64(test, kit_newest(), WEEK_WATCH_NEWEST_WAITS);
+    CHECK(test, week_watch_held(&kit_state, kit_post));
+    kit_online(1u);
+    CHECK_EQ_U64(test, kit_newest(), WEEK_WATCH_NEWEST_HELD);
+    kit_online(2u);
+    CHECK_EQ_U64(test, kit_newest(), WEEK_WATCH_NEWEST_ONLINE);
+}
+
+static void t_a_refused_or_newer_text_is_held_no_longer(ctest_t *test) {
+    kit_open();
+    kit_online(1u);
+    kit_write(2u);
+    CHECK(test, week_watch_held(&kit_state, kit_post) && week_watch_rejected(&kit_state, kit_post));
+    CHECK_EQ_U64(test, kit_newest(), WEEK_WATCH_NEWEST_ONLINE);
+    kit_write(3u);
+    CHECK(test, week_watch_held(&kit_state, kit_post));
+    kit_write(4u);
+    CHECK_EQ_U64(test, kit_newest(), WEEK_WATCH_NEWEST_WAITS);
+}
+
 static uint8_t kit_sums[2][WEEK_WATCH_HASH_BYTES];
 
 static bool kit_sum(uint32_t which) {
@@ -106,25 +185,25 @@ static void t_the_ninth_change_counts_in_the_sum(ctest_t *test) {
 
 static void t_the_online_text_keeps_its_row_until_the_new_one_is_online(ctest_t *test) {
     kit_open();
-    week_watch_online(&kit_state, kit_post);
+    kit_online(1u);
     kit_event(1u, KIT_FRIDAY + KIT_HOUR, WEEK_WATCH_PUBLISHED);
     kit_write(2u);
     CHECK_EQ_U64(test, kit_row(), 1u);
     week_watch_approved(&kit_state, kit_post);
     CHECK_EQ_U64(test, kit_row(), 1u);
-    week_watch_online(&kit_state, kit_post);
+    kit_online(1u);
     CHECK_EQ_U64(test, kit_row(), 0u);
 }
 
 static void t_a_rejected_new_text_leaves_the_online_one_watched(ctest_t *test) {
     kit_open();
-    week_watch_online(&kit_state, kit_post);
+    kit_online(1u);
     kit_event(1u, KIT_FRIDAY + KIT_HOUR, WEEK_WATCH_PUBLISHED);
     kit_write(2u);
     week_watch_approved(&kit_state, kit_post);
     CHECK(test, week_watch_rejected(&kit_state, kit_post));
     CHECK_EQ_U64(test, kit_row(), 1u);
-    week_watch_online(&kit_state, kit_post);
+    kit_online(1u);
     CHECK_EQ_U64(test, kit_row(), 1u);
 }
 
@@ -141,7 +220,7 @@ static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *te
     kit_event(1u, KIT_FRIDAY + KIT_HOUR, WEEK_WATCH_PUBLISHED);
     kit_write(1u);
     CHECK_EQ_U64(test, kit_row(), 1u);
-    week_watch_event_removed(&kit_state, first);
+    kit_remove(first);
     CHECK_EQ_U64(test, kit_row(), 1u);
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_REMOVED);
     week_watch_drop(&kit_state, kit_post);
@@ -151,10 +230,12 @@ static void t_an_unchanged_text_keeps_the_mark_and_a_removal_is_told(ctest_t *te
 static void t_an_event_pushed_out_is_never_removed(ctest_t *test) {
     static const uint8_t first[WEEK_WATCH_ID_BYTES] = {1};
     kit_open();
-    for (uint8_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) kit_event(num, KIT_FRIDAY + 30 * 86400, WEEK_WATCH_PUBLISHED);
+    for (uint8_t num = 2u; num < 2u + WEEK_WATCH_EVENTS; num++) {
+        kit_event(num, KIT_MONDAY - KIT_HOUR, WEEK_WATCH_PUBLISHED);
+    }
     CHECK_EQ_U64(test, kit_row(), 1u);
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_UNWATCHED);
-    week_watch_event_removed(&kit_state, first);
+    kit_remove(first);
     CHECK_EQ_U64(test, kit_row(), 1u);
     CHECK_EQ_U64(test, kit_changes[0].kind, WEEK_WATCH_REMOVED);
 }
@@ -193,6 +274,9 @@ static void t_a_passed_week_makes_room(ctest_t *test) {
 }
 
 CTEST_SUITE("week_watch",
+            {"a_change_is_named_until_the_event_has_ended", t_a_change_is_named_until_the_event_has_ended},
+            {"only_a_new_text_beside_an_online_one_is_held", t_only_a_new_text_beside_an_online_one_is_held},
+            {"a_refused_or_newer_text_is_held_no_longer", t_a_refused_or_newer_text_is_held_no_longer},
             {"a_sum_only_while_there_is_a_line", t_a_sum_only_while_there_is_a_line},
             {"the_ninth_change_counts_in_the_sum", t_the_ninth_change_counts_in_the_sum},
             {"a_passed_week_makes_room", t_a_passed_week_makes_room},

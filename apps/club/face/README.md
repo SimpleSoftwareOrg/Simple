@@ -7,6 +7,7 @@ The pages of the club: what their blocks are built from.
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
   Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
 - `addresses.c`: the one table of addresses, for the server and, as one expression, for the script of the page: `/`, `/nights`, `/night/{night}`,
+  `/night/{night}/money` (the money of one night, for owners; the night page leads there from the income card),
   `/shifts`, `/bar`, `/bar/group/{till}`, `/bar/{till}`, `/knowhow`, `/knowhow/{line}`,
   `/posts`, `/posts/{form}`, `/menu`. `thing` says which links of a list lead to a page, `parent` where Back leads. A new page is a new row, and the line `ADDRESS` in
   `apps/club/clubd/page/club.js` with it; `page_addresses_test` in `apps/club/clubd` compares them.
@@ -59,10 +60,16 @@ source.
 `tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
-  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; with a document
+  `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside)
+  and `beside` (in a wide window it stands in the right column, see `lib/view/blockpage`); with a document
   also `document` (its parts), `weight` (parts, kept bytes, drawn parts), and `join` when several reads become one list. A source of a joined block takes
   its values by `given` (`[["days", "days"]]`: argument, name of the value), any other one by `arguments`; the document of a joined block sees one
   source, `name` and `read` of `join`.
+- **`narrow`** beside `document` is for a window below 600 points: its parts take the place of those with the same `id`, or are new; a part that
+  then stands nowhere is left out. It must show the same columns as `document`, so the rights and the reads of a block never depend on the
+  window. A row of a night or a post has two lines there: the name, and under it the day and the state. `weight` is that of the heavier one.
+- **`pressed`** beside `document` takes its place in the same way while the buttons of the know-how are on (`PAGE_PRESS`), for words that are true
+  only then: "Must read" says how a person says that an article is read.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
 - **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.
@@ -90,21 +97,7 @@ check that a name of the lock is used by a block or a page.
 
 The ranges may be changed until a stored sheet can name a block.
 
-## What a page may do (`deeds_all.h`, target `deeds`)
-
-`club_deeds` has one row (`face_deed`, see `lib/view/face`) for each action of the club that changes something: its verb, how dangerous
-it is, what a second press would do, the read with the state before, and for a grave one the warning and the word to type.
-
-- A row without a button (`served` 0) has a whole sentence in `ask` that says how to ask Claude, with an invented example.
-- 25 rows are never offered (`FACE_NOT_OFFERED`); each has its reason, which a page may show.
-- `deeds_rest.c` holds the rows of all families whose own file does not exist yet. Whoever writes the file of a family takes its rows out of
-  there, lowers `CLUB_DEEDS_REST` and adds the new part to `club_deed_parts`; nothing else changes.
-- An action that is new in Front needs its row in the same change. The danger of each action, what a second press does, when it is
-  finished, its form number and what raises its danger are written a second time in `tests/deeds_pinned.h`: danger may be raised in any
-  change, and lowered only when the owners say so.
-- `club_deeds_exact` names the actions that must send the exact ids of the thing on the page.
-
-`deeds_all_test` compares the rows with the actions Front declares and judges them with `face_deeds_check`.
+What a page may do stands in the package `deeds`.
 
 ## The reads of a day (`looks.h`, `face_collect_day.h`)
 
@@ -163,10 +156,10 @@ does not have yet shows no price. Whoever is no owner gets the same bytes whethe
 | Read | Arguments of a page | Means |
 |---|---|---|
 | `knowhow.list` | `to_read`, 0 or 1 | the articles in use for this person, the latest change first, 40 at most, and it goes on after a row; 1: only what this person must read and has not confirmed |
-| `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17` |
+| `knowhow.get` | `article`, required | one article, as `105`, or from its line 17 on, as `105.17`; `105.17.2` when the reading began in version 2 |
 
 An article that is hidden from this person gives the same bytes as one that does not exist. An archived one is in no list, but its page still opens
-and says so. The page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say.
+and says so. When `may_press` is off (or for the viewer), the page writes nothing: a reading is confirmed by telling Claude, and the article names the number and the version to say. When `may_press` is on for a person and the receipt book has room, the `article` block shows on the last page `I have read this` (with `_press`: `tap`, `thing`, `seen`) above the links, `You are asked to read this.` when required, or `You have read this version.` once marked read.
 `face_know_blocks_test` follows "Read on" through an article of 200 lines and finds each line once.
 
 ## The reads of the posts (`posts.c`, `face_collect_posts.h`)
@@ -185,7 +178,9 @@ Posting has roles of its own. An owner without one gets an empty answer, never a
 so in one sentence. A state that is missing is `false`, also the one of the roles. What is left out of the rows stands in `posting_sheets`. The scratch of these reads
 is 343 KB, the largest one in `face_day_scratch`.
 
-The pages: `posts` has the blocks `posts_not_sent` (quiet, first), `posts_waiting` and `posts_planned`; `post` has the block `post`. They only show; nothing
+The pages: `posts` has the blocks `posts_not_sent` (quiet, first), `posts_waiting` and `posts_planned`, each as one borderless `juiRows` line per row
+(night and optional channel when more than one channel is present, `title_short`, toned state or planned time, plus warnings when present); `post` has
+the block `post` (state with icon and tone, warnings, what to do and hints, text, times, facts, places, notes, about and channel). They only show; nothing
 on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
 reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which. For
 that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).
@@ -194,3 +189,11 @@ that owner the page `posts` keeps only `posts_waiting`, so that no empty list sa
 
 Each read names the states it asks for. The server derives from it which systems a page depends on, and refuses a state that is not named
 (`page_bar_test`).
+
+## What the look-only login gets (`reach/face_blocks_at.h`)
+
+It gets a block only when every read of the block is on its own list (`front_needs.viewer`). A read that is not found, or a source without a read, closes
+the block with its title and frame, and nothing of it is read. The rule covers reads, not columns: a card with a column of the class pay, or a figure pay
+can be worked out from, needs a second check of its columns.
+A block without a read passes; if it says something not meant for this login, it has to be closed by hand (today only `links`, which has its
+own check).

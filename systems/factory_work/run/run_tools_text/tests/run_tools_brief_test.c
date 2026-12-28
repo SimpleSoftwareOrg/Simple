@@ -15,12 +15,12 @@ static void t_a_brief_that_failed_before_says_the_same(ctest_t *test) {
         "a step failed",
         "a step was ended",
         "unexpected output",
-        "the issue cannot be used",
+        "the issue cannot be used: it cannot be read, is too long, or has more comments than a run reads",
         "the issue has no Done-when list",
         "the rules cannot be read",
         "the brief cannot be stored",
         "stopped by order",
-        "the issue was written by someone outside the repository",
+        "the issue was written by someone outside the repository, or written or changed by someone not among its people",
         "the number belongs to a pull request, not to an issue"};
     for (uint32_t reason = 0; reason < sizeof words / sizeof words[0]; reason++) {
         CHECK_EQ_STR(test, run_tools_reason_word(RUN_STAGE_BRIEF, reason & UINT8_MAX), words[reason]);

@@ -14,7 +14,9 @@ enum {
     PARTS_QUESTION = 8,
     PARTS_LIST_FRAME = 2,
     PARTS_LIST_ROW = 6,
-    PARTS_LIST = PARTS_LIST_FRAME + PANEL_LIST_MOST * PARTS_LIST_ROW,
+    PARTS_LIST_SAYS = 1,
+    PARTS_LIST_BESIDE = 1,
+    PARTS_LIST = PARTS_LIST_FRAME + PANEL_LIST_MOST * (PARTS_LIST_ROW + PARTS_LIST_SAYS),
     PARTS_VALUES_MOST = 4
 };
 
@@ -40,6 +42,7 @@ typedef struct parts_press {
 typedef struct parts_row {
     uint64_t key;
     core_str_t title;
+    core_str_t says;
     uint8_t state;
     uint8_t reserved[7];
 } parts_row;
@@ -52,6 +55,9 @@ typedef struct parts_rows {
     const char *open;
     uint32_t count;
     uint32_t total;
+    bool says;
+    bool plain;
+    uint8_t reserved[6];
 } parts_rows;
 
 typedef struct parts_figure_of {

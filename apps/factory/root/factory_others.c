@@ -31,6 +31,7 @@ static bool others_code(factory_others_room *room, factory_project_spec *spec, c
 
 static void others_hub(factory_project_spec *spec, const projects_row *row) {
     spec->brief.repository = row->repository;
+    spec->brief.people = row->people;
     spec->issues.repository = row->repository;
     spec->issues.label = row->label;
     spec->publish.repository = row->repository;
@@ -46,10 +47,12 @@ static void others_shared(factory_project_spec *spec, const factory_programs_spe
 }
 
 static void others_box(factory_others_room *room, factory_project_spec *spec, const factory_agent *agent, const projects_row *row) {
-    room->tools = agent->real ? row->tools : "";
+    room->tools = agent->real && row->state != PROJECT_CLOSED ? row->tools : "";
     factory_agent_box_of(agent, row->image, row->tools, &room->box);
     spec->container = factory_agent_box_spec(agent, &room->box);
-    spec->second = factory_agent_box_second(agent, &room->box);
+    for (uint32_t index = 0; index < CONTAINER_BESIDE; index++) {
+        spec->beside[index] = factory_agent_box_beside(agent, &room->box, index);
+    }
 }
 
 bool factory_others_specs(factory_others *others, const projects_list *list, const factory_agent *agent,

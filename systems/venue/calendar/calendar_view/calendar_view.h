@@ -22,7 +22,9 @@ enum {
     CALENDAR_VIEW_SHAPE_NIGHT_TICKET = 8,
     CALENDAR_VIEW_SHAPE_NIGHT_NOTE = 9,
     CALENDAR_VIEW_SHAPE_NIGHT_CALM = 10,
-    CALENDAR_VIEW_SHAPE_UPCOMING_BEGINS = 11
+    CALENDAR_VIEW_SHAPE_UPCOMING_THIS_WEEK = 11,
+    CALENDAR_VIEW_SHAPE_UPCOMING_NEXT_WEEK = 12,
+    CALENDAR_VIEW_SHAPE_UPCOMING_LATER = 13
 };
 
 enum {
@@ -58,7 +60,10 @@ enum {
     CALENDAR_VIEW_KEY_PRICE = 30,
     CALENDAR_VIEW_KEY_PRICE_WORDS = 31,
     CALENDAR_VIEW_KEY_DAY_SHORT = 32,
-    CALENDAR_VIEW_KEY_END_WORDS = 33
+    CALENDAR_VIEW_KEY_END_WORDS = 33,
+    CALENDAR_VIEW_KEY_TITLE_SHORT = 34,
+    CALENDAR_VIEW_KEY_FOUND_EARLIER = 35,
+    CALENDAR_VIEW_KEY_FOUND_LATER = 36
 };
 
 enum {
@@ -89,7 +94,7 @@ typedef struct calendar_view_scratch {
 _Static_assert(sizeof(calendar_view_scratch) == 12928, "the view scratch is 12,928 bytes");
 _Static_assert(CALENDAR_VIEW_TOOL_CONTENT + 1 == CALENDAR_TOOLS, "one reply per tool row of calendar_table");
 
-enum { CALENDAR_VIEW_EVERY_DAY = 0, CALENDAR_VIEW_THIS_DAY = 1, CALENDAR_VIEW_LATER_DAYS = 2, CALENDAR_VIEW_FROM_THIS_DAY = 3 };
+enum { CALENDAR_VIEW_EVERY_DAY = 0, CALENDAR_VIEW_THIS_DAY = 1, CALENDAR_VIEW_LATER_DAYS = 2, CALENDAR_VIEW_FROM_THIS_DAY = 3, CALENDAR_VIEW_PAST_DAYS = 4 };
 
 typedef struct calendar_view_upcoming_read {
     const venue_calendar_calendar *calendar;
@@ -139,6 +144,7 @@ typedef struct calendar_view_title {
 } calendar_view_title;
 
 calendar_view_title calendar_view_name(const venue_calendar_entry *entry);
+void calendar_view_shorten(calendar_view_title *name);
 
 extern const ev_module calendar_view_module;
 

@@ -8,6 +8,7 @@ c_library(
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_out:posting_out",
         "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_phase:posting_phase",
@@ -50,6 +51,15 @@ c_test(
     name = "schedule_ontime_test",
     srcs = ["tests/schedule_ontime_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "schedule_all_quiet_test",
+    srcs = ["tests/schedule_all_quiet_test.c"],
+    deps = [
+        ":schedule",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
 )
 
 c_test(
@@ -142,6 +152,12 @@ c_test(
     name = "schedule_choice_words_test",
     srcs = ["tests/schedule_choice_words_test.c"],
     deps = [":choice_bench"],
+)
+
+c_test(
+    name = "schedule_days_book_test",
+    srcs = ["tests/schedule_days_book_test.c"],
+    deps = [":schedule"],
 )
 
 c_fuzz(

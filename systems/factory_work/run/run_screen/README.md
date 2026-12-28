@@ -2,10 +2,10 @@
 
 The run screen's module of the `run` subsystem of the `factory` system (#294, #302, #309). It is pure: no I/O, no allocation. It
 decides nothing: a press becomes `run.asked` in `screen.run`, and `run.order` answers it. What a run is doing is in
-`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (63,792 bytes) with the screen's run, the last
+`run.ledger`; this module keeps only what the ledger has not: selector `run.screen` (64,944 bytes) with the screen's run, the last
 48 lines of the stderr of the run it follows, the rows of its patch (whole lines, at most 2,048 bytes), the last refused press, the time of the last
 tick, the open part of a patch or of the agent's words, and the
-notes of the four newest follow-ups.
+notes of the four newest follow-ups, and the protected files of the four newest patches.
 
 | Handles | Emits | When |
 |---|---|---|
@@ -66,6 +66,13 @@ before Stop, so that it does not take the place of Stop when the run ends.
 `RUN_SCREEN_COMPS`, `_PROPS`, `_DATA` and `_TEXT` are the room a surface needs.
 
 The components and their fixed properties are the table of `../run_parts`.
+
+`sight.front` names a component that a page around this one draws itself; it stands in `root` instead of `run_page` while no patch, log, report or disk
+page is open (`run_screen_in_front`). NULL draws the page as it is.
+
+`run_screen_say_first(into, stored)` writes the first sentence of a stored agent's report, and the second one too when the first is shorter
+than 40 bytes ("Done.", "Not done."), with a full stop between them when the first has none: no heading and no table, of a link only its words, at most about 240 bytes. Keys and paths are looked for in the
+whole message, before a sentence is cut out of it. Known limit: a heading is skipped, so what only a heading says ("## Not met") is not in the sentence. Nothing for a report without a message.
 
 The page is a card, for a margin at the window's edge; the current run is a card of its own inside it. From the top: the other
 run's row, the run's card, then the heading with the form, the open issues and the earlier runs; what comes and goes stands below, so
@@ -165,7 +172,7 @@ refuses it too), a run that went on from it at any remove is published, publishi
 The answer to such a press has the verb retry. `again` in the selector tells the two apart: the ask of the window sets it, the next answer to
 a retry settles it, an answer to another press leaves it, and a start of the program forgets an ask without an answer. Only this answer stands beside the
 field too, as "Trying again from run N was refused: ..." (`again_run`, because a busy answer names the run in the way); an answer to another press
-stands with the lines. On a patch page a refusal stands only when it is about that run: a refused note, Publish or Discard of run A is not shown on the
+stands with the lines. A plain Retry keeps its run in `again_run` too, so a refusal can tell issue 12 of one project from issue 12 of another. On a patch page a refusal stands only when it is about that run: a refused note, Publish or Discard of run A is not shown on the
 page of run B. A refused Start, which is about no run, stands on any page. The field needs a window with `NavHost` and with
 typed texts counted once: JUI 46d8aa0b or newer.
 

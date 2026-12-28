@@ -1,7 +1,7 @@
 #include "apps/club/face/looks.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
-enum { KNOWHOW_THING_BYTES = 24 };
+enum { KNOWHOW_THING_BYTES = 32 };
 
 static const face_argument knowhow_list_arguments[] = {{.name = "to_read", .least = 0, .most = 1, .kind = FACE_ARGUMENT_NUMBER}};
 static const face_argument knowhow_get_arguments[] = {

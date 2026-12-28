@@ -211,11 +211,11 @@ static void t_posting_lines_parts_writer_marks(ctest_t *test) {
     posting_lines_parts_check_mark(test, &buf, 2u);
     parts = (posting_parts){0};
     buf = (posting_view_buf){.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
-    posting_lines_put_leaving_step(&buf, pub_id, true, false);
+    posting_lines_put_leaving_step(&buf, pub_id, true);
     posting_lines_parts_check_mark(test, &buf, 2u);
     parts = (posting_parts){0};
     buf = (posting_view_buf){.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};
-    posting_lines_put_leaving_step(&buf, pub_id, false, true);
+    posting_lines_put_leaving_step(&buf, pub_id, false);
     posting_lines_parts_check_mark(test, &buf, 2u);
     parts = (posting_parts){0};
     buf = (posting_view_buf){.data = posting_lines_parts_room, .cap = sizeof posting_lines_parts_room - 1u, .parts = &parts};

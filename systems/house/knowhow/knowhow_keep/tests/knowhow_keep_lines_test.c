@@ -89,6 +89,7 @@ static bool lines_look(core_str_t *onward, core_str_t *first) {
     rows_place place = {0};
     uint32_t bytes = 0;
     read.line = lines_from;
+    read.begun = lines_from > 0u ? 1u : 0u;
     *onward = (core_str_t){0};
     *first = (core_str_t){0};
     if (!knowhow_keep_article_collect(&read, lines_place, sizeof lines_place, &bytes)) return false;
@@ -102,12 +103,11 @@ static bool lines_look(core_str_t *onward, core_str_t *first) {
 
 static bool lines_read_on(core_str_t link) {
     static const char lead[] = "article:";
-    uint32_t article = 0;
-    uint32_t line = 0;
+    knowhow_keep_read read = {0};
     if (link.len < sizeof lead || memcmp(link.ptr, lead, sizeof lead - 1u) != 0) return false;
     core_str_t thing = {link.ptr + sizeof lead - 1u, link.len - sizeof lead + 1u};
-    if (!knowhow_keep_from_text(thing, &article, &line) || article != LINES_ARTICLE || line != lines_rows) return false;
-    lines_from = line;
+    if (!knowhow_keep_from_text(thing, &read) || read.article != LINES_ARTICLE || read.line != lines_rows || read.begun != 1u) return false;
+    lines_from = read.line;
     return true;
 }
 

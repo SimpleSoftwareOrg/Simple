@@ -18,6 +18,7 @@ typedef struct alert_kind {
     const char *name;
     const char *reason;
     const char *advice;
+    uint8_t sends;
     uint8_t step;
     uint8_t arg;
     uint8_t severity;
@@ -45,6 +46,7 @@ static const alert_step_info STEP_INFO[POSTING_ALERT_STEP_MAX + 1] = {
     [POSTING_ALERT_STEP_SHOW] = {"show", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
     [POSTING_ALERT_STEP_SWITCH_SET] = {"switch_set", POSTING_ALERT_TOOL_OWNER, 0u, {0}},
     [POSTING_ALERT_STEP_WITHDRAW] = {"withdraw", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_WITHDRAW, {0}},
+    [POSTING_ALERT_STEP_MANUAL_SKIP] = {"manual_skip", POSTING_ALERT_TOOL_POSTING, POSTING_TOOL_EDIT, {0}},
 };
 
 static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
@@ -96,7 +98,8 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_POST_MISSED] = {.name = "post_missed", .reason = "it was too late to send it",
         .step = POSTING_ALERT_STEP_SCHEDULE, .arg = POSTING_ALERT_ARG_POST,
         .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_POST,
-        .advice = "schedule it again with at=now or a new time, or withdraw it"},
+        .advice = "schedule it again with at=now or a new time, or withdraw it",
+        .sends = POSTING_SENDS},
     [POSTING_ALERT_APPROVAL_LOST] = {.name = "approval_lost", .reason = "a planned post lost its approval",
         .step = POSTING_ALERT_STEP_SHOW, .arg = POSTING_ALERT_ARG_POST,
         .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_POST},
@@ -107,6 +110,7 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
         .reason = "for about a day no live post of this channel could be looked at",
         .advice = "look yourself whether the posts are online and check the key of the channel, then switch the channel on again; "
                   "a look that finds a post closes this alert too",
+        .sends = POSTING_SENDS,
         .step = POSTING_ALERT_STEP_SWITCH_SET, .arg = POSTING_ALERT_ARG_CHANNEL,
         .severity = POSTING_ALERT_SEVERITY_PERSON},
     [POSTING_ALERT_NOT_SEEN] = {.name = "not_seen",
@@ -123,6 +127,7 @@ static const alert_kind KINDS[POSTING_ALERT_MAX + 1] = {
     [POSTING_ALERT_WEEK_CHANGED] = {.name = "week_changed",
         .reason = "an event of the week this post is about changed since its text was written",
         .advice = "read the post: if its text is now wrong, call edit, then approve",
+        .sends = POSTING_SENDS,
         .step = POSTING_ALERT_STEP_SHOW, .arg = POSTING_ALERT_ARG_POST,
         .severity = POSTING_ALERT_SEVERITY_PERSON, .closes = POSTING_ALERT_CLOSES_WITH_POST}
 };
@@ -256,6 +261,12 @@ const char *posting_alerts_advice(uint8_t kind) {
     return kind <= POSTING_ALERT_MAX ? KINDS[kind].advice : NULL;
 }
 
+uint8_t posting_alerts_advice_sends(uint8_t kind) {
+    if (kind == POSTING_ALERT_POST_GONE) return need_words_sends(NEED_WORDS_GONE);
+    if (kind == POSTING_ALERT_REJECTED_AFTER) return need_words_sends(NEED_WORDS_REJECTED);
+    return kind <= POSTING_ALERT_MAX ? KINDS[kind].sends : 0u;
+}
+
 const char *posting_alerts_step_name(posting_alert_step step) {
     if (step > POSTING_ALERT_STEP_MAX) return "none";
     return STEP_INFO[step].name != NULL ? STEP_INFO[step].name : "none";
@@ -276,7 +287,7 @@ static bool post_target_kind(uint8_t kind) {
 
 static posting_alert_step changed_step(uint8_t reason) {
     if (reason == POSTING_ALERT_REASON_ADDRESS) return POSTING_ALERT_STEP_EDIT;
-    return reason == POSTING_ALERT_REASON_EVENT ? POSTING_ALERT_STEP_SHOW : (posting_alert_step)KINDS[POSTING_ALERT_PUB_ATTENTION].step;
+    return reason == POSTING_ALERT_REASON_EVENT ? POSTING_ALERT_STEP_SHOW : KINDS[POSTING_ALERT_PUB_ATTENTION].step;
 }
 
 posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has_post) {
@@ -284,7 +295,7 @@ posting_alert_step posting_alerts_step_of(uint8_t kind, uint8_t reason, bool has
     if (post_target_kind(kind) && !has_post) return POSTING_ALERT_STEP_REVIEW;
     if (kind == 0u || kind > POSTING_ALERT_MAX) return POSTING_ALERT_STEP_REVIEW;
     if (kind == POSTING_ALERT_PUB_ATTENTION) return changed_step(reason);
-    return (posting_alert_step)KINDS[kind].step;
+    return KINDS[kind].step;
 }
 
 posting_alert_action posting_alerts_action(uint8_t kind, uint8_t reason, bool has_post) {

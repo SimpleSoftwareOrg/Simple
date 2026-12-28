@@ -1,0 +1,50 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "hands",
+    srcs = [
+        "src/hands_book.c",
+        "src/hands_desk.c",
+        "src/hands_fit.c",
+        "src/hands_fold.c",
+        "src/hands_glue.c",
+        "src/hands_move.c",
+        "src/hands_on.c",
+        "src/hands_rules.c",
+        "src/hands_step.c",
+        "src/hands_text.c",
+    ],
+    headers = ["hands.h", "src/hands_part.h"],
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/buildask:buildask",
+        "//lib/fmt/landask:landask",
+        "//lib/fmt/landorder:landorder",
+        "//lib/fmt/landquestion:landquestion",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/landing/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/landing:landing",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "hands_kit",
+    srcs = ["tests/hands_kit.c", "tests/hands_kit_say.c"],
+    headers = ["tests/hands_kit.h"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/mod/landing/catalog:checks"],
+    exported_deps = [":hands", "//lib/rt/evtest:evtest"],
+)
+
+c_test(name = "hands_fit_test", srcs = ["tests/hands_fit_test.c"], deps = [":hands_kit"])
+c_test(name = "hands_move_test", srcs = ["tests/hands_move_test.c"], deps = [":hands_kit", "//lib/ds/landproof:landproof"])
+c_test(name = "hands_word_test", srcs = ["tests/hands_word_test.c"], deps = [":hands_kit"])
+c_test(name = "hands_end_test", srcs = ["tests/hands_end_test.c"], deps = [":hands_kit"])
+c_test(name = "hands_desk_test", srcs = ["tests/hands_desk_test.c"], deps = [":hands_kit"])
+c_test(name = "hands_clock_test", srcs = ["tests/hands_clock_test.c"], deps = [":hands_kit"])
+c_fuzz(name = "hands_fuzz", srcs = ["tests/hands_fuzz.c"], deps = [":hands_kit"])

@@ -5,13 +5,13 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
-#include "apps/club/clubd/clubd_page_plan.h"
-#include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_plan.h"
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/tests/look_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
 #include "apps/club/face/face_blocks.h"
 #include "apps/club/face/face_collect_day.h"
-#include "apps/club/face/face_states.h"
+#include "apps/club/face/reach/face_states.h"
 #include "apps/club/face/looks.h"
 #include "ctest/ctest.h"
 
@@ -123,16 +123,17 @@ static void t_the_reads_of_the_posts_find_the_states_they_name(ctest_t *test) {
 }
 
 static void t_a_page_counts_the_systems_its_blocks_read(ctest_t *test) {
-    static const char *const live[] = {"tonight", "nights", "night", "shifts", "menu"};
+    static const char *const live[] = {"tonight", "nights", "shifts", "menu"};
     const uint32_t venue = UINT32_C(1) << CLUB_VENUE;
     const uint32_t menu = venue | UINT32_C(1) << CLUB_MONEY;
     for (size_t index = 0; index < sizeof live / sizeof live[0]; index++) CHECK_EQ_U64(test, clubd_plan_homes(live[index]), venue);
+    CHECK_EQ_U64(test, clubd_plan_homes("night"), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes("bar"), menu);
     CHECK_EQ_U64(test, clubd_plan_homes("group"), menu);
     CHECK_EQ_U64(test, clubd_plan_homes("product"), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes("knowhow"), venue | UINT32_C(1) << CLUB_HOUSE);
     CHECK_EQ_U64(test, clubd_plan_homes("article"), venue | UINT32_C(1) << CLUB_HOUSE);
-    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17")), venue);
+    CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/night/2027-01-17")), menu | UINT32_C(1) << CLUB_TRADE);
     CHECK_EQ_U64(test, clubd_plan_homes_at(core_str_from_cstr("/no/such/page")), venue);
 }
 
@@ -149,6 +150,7 @@ static void t_a_change_moves_the_number_of_the_pages_that_read_it(ctest_t *test)
     uint64_t bar = bar_store("bar");
     uint64_t product = bar_store("product");
     uint64_t live = bar_store("tonight");
+    uint64_t night = bar_store("night");
     uint64_t money = bar_events(CLUB_MONEY);
     uint64_t trade = bar_events(CLUB_TRADE);
     uint64_t venue = bar_events(CLUB_VENUE);
@@ -159,6 +161,7 @@ static void t_a_change_moves_the_number_of_the_pages_that_read_it(ctest_t *test)
     venue = bar_events(CLUB_VENUE) - venue;
     CHECK(test, money > 0 && trade > 0);
     CHECK_EQ_U64(test, bar_store("tonight") - live, venue);
+    CHECK_EQ_U64(test, bar_store("night") - night, venue + money + trade);
     CHECK_EQ_U64(test, bar_store("bar") - bar, venue + money);
     CHECK_EQ_U64(test, bar_store("product") - product, venue + money + trade);
 }
@@ -185,7 +188,7 @@ static void bar_check_alone(ctest_t *test, const char *address, uint32_t steps, 
 }
 
 static void t_a_change_of_the_menu_leaves_the_live_pages_alone(ctest_t *test) {
-    static const char *const addresses[] = {"/", "/nights", "/night/2027-01-17", "/shifts", "/menu"};
+    static const char *const addresses[] = {"/", "/nights", "/shifts", "/menu"};
     CHECK(test, bar_club());
     for (size_t index = 0; index < sizeof addresses / sizeof addresses[0]; index++) {
         uint32_t before = clubd_blocks_reads();

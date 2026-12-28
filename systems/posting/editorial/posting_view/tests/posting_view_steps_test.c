@@ -76,6 +76,7 @@ static const steps_row steps_table[] = {
     {.prefix = "schedule it again with at=now or a new time, or", .mark = 2u},
     {.prefix = "if its text is wrong, correct it there by hand, or", .mark = 2u},
     {.prefix = "nothing, this row ends with the event; to", .mark = 2u},
+    {.prefix = "settle the older text first, its row in waiting says how; then plan this one with schedule", .mark = 2u, .full = 1u},
     {.prefix = "call edit, then approve ", .mark = 2u},
     {.prefix = "correct the text there by hand, then call resolve with outcome \"online\"", .mark = 2u, .full = 1u},
     {.prefix = "correct the text there by hand, then call resolve with outcome \"online\"; or call withdraw to take it "

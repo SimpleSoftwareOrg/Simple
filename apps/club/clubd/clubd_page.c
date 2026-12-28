@@ -4,12 +4,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/club/clubd/club_emoji.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
-#include "apps/club/clubd/clubd_page_need.h"
-#include "apps/club/clubd/clubd_page_reads.h"
+#include "apps/club/clubd/plan/clubd_page_need.h"
+#include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/page_first.h"
 #include "apps/club/clubd/page_first_narrow.h"
 #include "lib/view/may/may.h"
@@ -215,7 +216,9 @@ static uint64_t clubd_page_now(const clubd_page_desk *desk) {
 
 static bool clubd_page_open(const clubd_page_desk *desk, const pagelook_ask *ask, const pagelook_source *source) {
     const may_asking asking = {.now_s = ask->now_utc, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE};
-    return !desk->viewer || may_decide(&front_needs, &asking, core_str_from_cstr(source->read->name)).allowed;
+    core_str_t read = core_str_from_cstr(source->read->name);
+    if (!desk->viewer) return true;
+    return core_str_eq(read, core_str_from_cstr("calendar.upcoming")) && may_decide(&front_needs, &asking, read).allowed;
 }
 
 static pagelook_state clubd_page_asked(void *context, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer) {
@@ -306,6 +309,7 @@ static pageserve_read clubd_page_slowest(void *context) {
 static const pageserve_file clubd_page_files[] = {
     {.name = "club.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_script, .len = CLUBD_CLUB_SCRIPT_BYTES},
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style, .len = CLUBD_CLUB_STYLE_BYTES},
+    {.name = "emoji.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_emoji, .len = CLUBD_CLUB_EMOJI_BYTES},
 };
 
 const root_club_page clubd_app_page = {

@@ -97,7 +97,9 @@ void posting_answer_lines_put_leaving_alert(posting_view_buf *buf, const posting
     posting_view_buf_cstr(buf, POSTING_ANSWER_LINES_STILL_ONLINE);
     posting_view_buf_cstr(buf, change_held_words(info->why));
     posting_alerts_put_times(buf, &row);
-    posting_lines_put_leaving_step(buf, info->pub_id, info->asks_nothing != 0u, info->goes_alone != 0u);
+    const posting_answer_lines_leaving_wait step = {.pub_id = info->pub_id, .why = info->why, .channel = info->channel,
+                                                    .asks_nothing = info->asks_nothing, .goes_alone = info->goes_alone};
+    posting_answer_lines_step_leaving(buf, &step);
 }
 
 bool posting_answer_lines_has_own_alert(const posting_alerts_state *alerts,
@@ -164,7 +166,7 @@ void posting_answer_lines_put_seen_not_found(posting_view_buf *buf, bool with_st
     posting_view_buf_cstr(buf, SEEN_NOT_FOUND_STEP);
 }
 
-void posting_answer_lines_put_seen_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
+void posting_answer_lines_not_found_row(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                                  const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t channel) {
     posting_view_buf_id(buf, "seen_not_found pub_id=", pub_id);
     posting_view_buf_id(buf, " post_id=", post_id);
@@ -188,7 +190,9 @@ bool posting_answer_lines_put_missed_action(posting_view_buf *buf, const posting
     posting_view_buf_part_cstr(buf, POSTING_PART_ACTION, " action=",
                                posting_alerts_action(record->kind, record->reason, true).name);
     posting_view_buf_part_id(buf, POSTING_PART_OTHER, " post_id=", record->post_id);
-    posting_view_buf_part_cstr(buf, POSTING_PART_DO, " do=", posting_alerts_advice(record->kind));
+    posting_view_buf_part(buf, POSTING_PART_DO, " do=");
+    posting_view_buf_cstr(buf, posting_alerts_advice(record->kind));
+    posting_view_buf_put_shut(buf, posting_alerts_advice_sends(record->kind));
     return true;
 }
 

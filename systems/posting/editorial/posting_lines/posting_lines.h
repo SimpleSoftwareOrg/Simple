@@ -89,12 +89,30 @@ typedef struct posting_lines_yes_out {
 
 _Static_assert(sizeof(posting_parts) == 128, "posting_parts is 128 bytes");
 
+enum {
+    POSTING_SHUT_DISABLED = 1,
+    POSTING_SHUT_OFF = 2,
+    POSTING_SHUT_NO_KEY = 4,
+    POSTING_SHUT_STOPPED = 8
+};
+
+enum {
+    POSTING_SENDS = POSTING_SHUT_DISABLED | POSTING_SHUT_OFF | POSTING_SHUT_NO_KEY,
+    POSTING_SENDS_NAMES_DISABLED = POSTING_SHUT_OFF | POSTING_SHUT_NO_KEY,
+    POSTING_SENDS_NAMES_OFF = POSTING_SHUT_DISABLED | POSTING_SHUT_NO_KEY,
+    POSTING_SENDS_NAMES_KEY = POSTING_SHUT_DISABLED | POSTING_SHUT_OFF
+};
+
 typedef struct posting_view_buf {
     char *data;
     size_t cap;
     size_t used;
     bool overflow;
-    uint8_t pad[7];
+    uint8_t shut;
+    uint8_t unread_more;
+    uint8_t has_unread;
+    bool is_unread_online;
+    uint8_t pad[3];
     posting_parts *parts;
 } posting_view_buf;
 
@@ -126,6 +144,13 @@ typedef struct posting_lines_pictures {
     uint8_t reserved[7];
 } posting_lines_pictures;
 
+void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends);
+void posting_view_buf_put_closed(posting_view_buf *buf);
+void posting_view_buf_put_again(posting_view_buf *buf);
+bool posting_view_buf_put_read_step(posting_view_buf *buf);
+void posting_view_buf_keep_unread(posting_view_buf *buf, const uint8_t *post_id, uint8_t more, bool is_online);
+void posting_view_buf_drop_unread(posting_view_buf *buf);
+const uint8_t *posting_view_buf_unread(const posting_view_buf *buf);
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);
@@ -178,15 +203,13 @@ void posting_lines_put_text(posting_view_buf *buf, const char *label, core_str_t
 void posting_lines_put_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state);
 void posting_lines_put_wait_ids(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
                                 const uint8_t post_id[EDITORIAL_ID_BYTES]);
-void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo);
+void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, const char *todo, uint8_t sends);
 void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                bool is_approve);
-void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES],
-                                    bool asks_nothing, bool goes_alone);
+void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool asks_nothing);
 const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
 const char *posting_lines_too_late_todo(void);
 void posting_lines_put_too_late(posting_view_buf *buf);
-void posting_lines_put_quiet_note(posting_view_buf *buf);
 void posting_lines_put_row_end(posting_view_buf *buf);
 
 uint64_t posting_lines_stream_from_hash(const uint8_t hash[IO_HASH_BYTES]);

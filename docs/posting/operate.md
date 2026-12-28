@@ -177,7 +177,8 @@ Do steps 1 through 10 in order.
    `test_account` says which bot a Telegram channel posts with: `{"kind":"test_account","channel":1,"enabled":true}` is the test bot
    (`TELEGRAM_BOT_TOKEN_TEST`), `false` the live bot (`TELEGRAM_BOT_TOKEN`). Without this setting it is the live bot. A missing key is never
    replaced by the other one: nothing goes out, and the channel stops as `not configured`. `setup_show` has `account=TEST`, `waiting` and
-   `where` have `bot=TEST`, and `show` and the answer of `approve` end the place with `with the TEST bot`; the live bot is not named.
+   `where` have `bot=TEST`, and `show` and the answer of `approve` end the place with `with the TEST bot`; the live bot is not named. A channel that is
+   worked by hand names no bot there: a person puts the post up.
    Two channels, one for each bot, are the usual way: the test bot in a test chat, the live bot in the real one. To change the bot of one
    channel: switch the channel off, save the key of the new bot on the key page, add that bot to the chat as an administrator, set
    `test_account`, approve the posts again, switch the channel on. The setting is refused while posts of the channel wait for their time, are being
@@ -297,11 +298,21 @@ because the channel is switched off action=waiting do=look at waiting and withdr
 `posting_schedule` for it with a new time. The line goes when each of these posts is withdrawn or planned again; after switching on,
 `kind=posts_not_sent` stands in its place until then. A disabled channel has the same line with `because the channel is disabled`; once it is
 enabled again, each of its posts has a `post_missed` row.
+
+**What the rows of `alerts` say while a channel is closed** (disabled, switched off, or its key missing): the step stands first, and
+what is closed stands behind it: `do=<step>; at the end switch publishing on with switch_set, until then nothing goes out there`. Two
+closed things are joined with ` and `. While a post of the channel would leave by itself once it is opened and has an open
+`week_changed` row, no row names the switch. A row says `nothing goes out there yet, and post <id> has to be read before it does: see
+its row`, and a row whose point is the switch (also a row of `waiting`) says `first read post <id> with show: ...; then <what is
+closed>`. The `week_changed` row of an approved or planned post says `call withdraw, then edit, approve and schedule` if its text is now
+wrong: `edit` refuses an approved post.
 A call that has left finishes and settles normally (`live`, `failed`, or `unknown`). A new post whose call is started but still waits to leave does
 not leave: Simple looks at the switch once more at the last moment and puts the post back to the others that wait. A correction or a deletion whose
 call has started still goes, so a message that is online comes down.
 The same last look holds a post that is later than `missed_limit_s` by then, or whose day was made quiet after it was due. Such a post is not put
-back: it ends as not sent, with a row in `posting_alerts` and in `posting_waiting` that says why (`state=failed action=show reason=not sent: ...`). A disabled channel holds a
+back: it ends as not sent. When its day became quiet while the channel was held, the line in `posting_alerts` says so before the channel runs again
+(`1 approved post does not go out, also when the channel runs again: today became a quiet day`), and its row in `posting_waiting` names the step.
+Afterwards it has a row in `posting_alerts` and in `posting_waiting` that says why (`state=failed action=show reason=not sent: ...`). A disabled channel holds a
 post like a switched off one.
 The switch holds back everything whose call has not started: new posts, corrections and deletions. So a message that is withdrawn while the
 channel is off stays online until the channel is on again. The answer to `posting_withdraw` says so, `posting_waiting` and `posting_alerts`
@@ -424,6 +435,7 @@ when the text was approved, rejected or withdrawn since. `show` prints `written:
 
 Put the finished poster in the picture folder (the `image_base` of `posting_setup`) under a new file name. A picture never changes
 behind an address: another picture is always another address.
+On a channel that asks the picture store, a new file under an old address holds the post: use `edit`, then approve and schedule it again.
 
 1. "Make this week's post with this picture." Call `compose` with the arguments above and
    `"image_url":"https://media.example.test/poster/week-2030-01-07.jpg"`. Nothing fetches the picture, so open the address and look at it.
@@ -668,6 +680,8 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
 - **While Simple still looks,** `resolve` refuses, and no alert asks for it: the row of the post says `Simple is still looking whether the post
   is online, until about ...`. After that, a post that also lost its approval has two alerts. The one of kind `approval_lost` names no
   call of its own: it names the `pub_id` of the other one, which is settled first.
+  Meanwhile `edit`, `schedule` and `withdraw` say that Simple is still looking, and name `resolve` only when a person is needed.
+- **While a post is being sent,** `edit` says so and names no step but to wait a minute and then call `show`.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
   is. `alerts`, `show`, and `waiting` say `the channel's answer was lost; the old text is online, the new one may be`. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
   `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over. Until then `show`

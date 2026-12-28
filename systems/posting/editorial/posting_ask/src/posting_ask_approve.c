@@ -5,8 +5,7 @@
 #include "systems/posting/editorial/posting_answer_lines/posting_answer_lines.h"
 #include "systems/posting/editorial/posting_ask/src/posting_ask_internal.h"
 
-static uint8_t check_rules_for_post(const posting_ask_facts *facts, posting_ask_refuse_room *room,
-                                    const posts_entry *entry) {
+static uint8_t check_rules_for_post(const posting_ask_facts *facts, posting_ask_refuse_room *room, const posts_entry *entry) {
     core_str_t text = posts_text_of(facts->posts, entry->post_id);
     const publications_channel *channel = publications_channel_of(facts->pubs, entry->channel);
     rules_post_text_req req = {.bytes = (const uint8_t *)text.ptr, .length = text.len, .channel = entry->channel};

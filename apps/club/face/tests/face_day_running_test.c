@@ -3,7 +3,7 @@
 #include "apps/club/face/tests/face_day_kit.h"
 #include "ctest/ctest.h"
 
-enum { TEST_CLEAN_UP_MINUTES = 120, TEST_SHORT_HOURS = 9, TEST_CHANGES = 2 };
+enum { TEST_CLEAN_UP_MINUTES = 120, TEST_SHORT_HOURS = 9, TEST_CHANGES = 2, TEST_MORE_NIGHTS = 9 };
 
 typedef struct test_clock {
     const char *eve;
@@ -55,9 +55,10 @@ static void t_a_page_with_tonight_tells_the_running_shift_once(ctest_t *test) {
     face_day_kit_block(kit, "my_shifts");
     kit->tonight_drawn = true;
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon"), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("22:00 to 09:00"), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("Paper Moon"), 0);
+    CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("You: Bar, until 09:00."), 1);
+    CHECK(test, !face_day_kit_says("22:00 to 09:00"));
     CHECK(test, !face_day_kit_says(test_still));
 }
 
@@ -81,8 +82,8 @@ static void t_a_sold_out_party_that_still_runs_is_told(ctest_t *test) {
     face_day_kit *kit = test_at_eight("tonight");
     face_day_stage_sell_out(STAGE_YESTERDAY);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), 1);
-    CHECK(test, face_day_kit_says("\"title\":\"Paper Moon\"") && face_day_kit_says("You work: Bar, 22:00 to 09:00"));
+    CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), 1);
+    CHECK(test, !face_day_kit_says("Paper Moon") && face_day_kit_says("You: Bar, until 09:00."));
 }
 
 static face_day_kit *test_change(const char *block, const test_clock *change, int32_t hour) {
@@ -100,8 +101,8 @@ static void t_tonight_is_right_on_both_nights_of_the_clock_change(ctest_t *test)
             if (hour > 9 && hour < 23) continue;
             face_day_kit *kit = test_change("tonight", &test_changes[index], hour);
             CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-            CHECK_EQ_U64(test, face_day_kit_count("You work: Bar, 22:00 to 09:00"), 1);
-            CHECK_EQ_U64(test, face_day_kit_count("Still running, since 22:00 until 09:00"), hour == 8 ? 1 : 0);
+            CHECK_EQ_U64(test, face_day_kit_count(hour == 8 ? "You: Bar, until 09:00." : "You: Bar, 22:00 to 09:00."), 1);
+            CHECK_EQ_U64(test, face_day_kit_count("Open until 09:00. One more event tonight."), hour == 8 ? 1 : 0);
             CHECK_EQ_U64(test, face_day_kit_count("You work: Bar, 22:00 to 04:00"), hour == 8 ? 1 : 0);
         }
     }
@@ -129,6 +130,32 @@ static void t_my_shifts_are_right_on_both_nights_of_the_clock_change(ctest_t *te
     }
 }
 
+static const char test_calm[] = "No event on this night.";
+
+static void t_a_later_night_still_says_that_it_has_no_event(ctest_t *test) {
+    face_day_kit *kit = face_day_kit_begin("tonight");
+    face_day_stage_remove(STAGE_TOMORROW);
+    face_day_stage_remove(STAGE_TOMORROW_LATE);
+    kit->night = core_str_from_cstr("2027-01-16");
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says(test_calm));
+}
+
+static void t_an_event_that_runs_over_two_nights_takes_the_calm_line_away(ctest_t *test) {
+    face_day_kit *kit = test_at_eight("tonight");
+    face_day_stage_move(STAGE_YESTERDAY, "2027-01-13", 22, 37);
+    face_day_stage_remove(STAGE_TODAY);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Open until 11:00."));
+    CHECK(test, !face_day_kit_says(test_calm));
+}
+
+static void t_events_that_are_not_shown_are_told_while_last_night_runs(ctest_t *test) {
+    face_day_kit *kit = test_at_eight("tonight");
+    face_day_stage_nights(TEST_MORE_NIGHTS);
+    for (uint32_t night = 0; night < TEST_MORE_NIGHTS; night++) face_day_stage_move(STAGE_EVENTS + night, "2027-01-15", 20, 2);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("Open until 09:00."));
+    CHECK(test, face_day_kit_says("not shown here"));
+}
+
 static void t_nobody_sees_the_running_shift_of_another(ctest_t *test) {
     face_day_kit *kit = test_at_eight("my_shifts");
     kit->person = (may_person){.person = STAGE_BORIS, .flags = MAY_IS_ACTIVE};
@@ -143,4 +170,7 @@ CTEST_SUITE("face_day_running", {"a_shift_that_still_runs_is_the_first_of_my_shi
             {"a_sold_out_party_that_still_runs_is_told", t_a_sold_out_party_that_still_runs_is_told},
             {"tonight_is_right_on_both_nights_of_the_clock_change", t_tonight_is_right_on_both_nights_of_the_clock_change},
             {"my_shifts_are_right_on_both_nights_of_the_clock_change", t_my_shifts_are_right_on_both_nights_of_the_clock_change},
+            {"a_later_night_still_says_that_it_has_no_event", t_a_later_night_still_says_that_it_has_no_event},
+            {"an_event_that_runs_over_two_nights_takes_the_calm_line_away", t_an_event_that_runs_over_two_nights_takes_the_calm_line_away},
+            {"events_that_are_not_shown_are_told_while_last_night_runs", t_events_that_are_not_shown_are_told_while_last_night_runs},
             {"nobody_sees_the_running_shift_of_another", t_nobody_sees_the_running_shift_of_another})

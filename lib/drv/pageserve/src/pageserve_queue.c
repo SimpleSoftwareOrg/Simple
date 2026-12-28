@@ -34,7 +34,7 @@ void pageserve_turn_to(const pageserve *driver, uint32_t index) {
 static bool pageserve_place_taken(const pageserve *driver, uint32_t place) {
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
         const pageserve_slot *slot = &driver->slots[index];
-        if (slot->phase == PAGESERVE_WORKING && slot->place == place) return true;
+        if (!slot->press && slot->phase == PAGESERVE_WORKING && slot->place == place) return true;
     }
     return false;
 }
@@ -56,17 +56,27 @@ static bool pageserve_look_begins(const pageserve *driver, const pageserve_slot 
     return left > (pageserve_viewing(slot) && pageserve_places(driver) > 1 ? 1u : 0u);
 }
 
+static bool pageserve_slot_ready(const pageserve *driver, const pageserve_slot *slot, uint64_t now, uint32_t left) {
+    if (slot->phase == PAGESERVE_WORKING) return now >= slot->again_ms;
+    return slot->press ? slot->phase == PAGESERVE_WAITING : pageserve_look_begins(driver, slot, left);
+}
+
+static void pageserve_pick_better(const pageserve *driver, uint32_t index, uint32_t *best) {
+    if (*best == PAGESERVE_CONNECTIONS || driver->slots[index].order < driver->slots[*best].order) *best = index;
+}
+
 static uint32_t pageserve_look_next(const pageserve *driver) {
-    uint32_t found = PAGESERVE_CONNECTIONS;
+    uint32_t best_look = PAGESERVE_CONNECTIONS;
+    uint32_t best_press = PAGESERVE_CONNECTIONS;
     uint64_t now = pageserve_now(driver);
     uint32_t left = pageserve_places_left(driver);
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
         const pageserve_slot *slot = &driver->slots[index];
-        bool ready = (slot->phase == PAGESERVE_WORKING && now >= slot->again_ms) || pageserve_look_begins(driver, slot, left);
-        if (!ready) continue;
-        if (found == PAGESERVE_CONNECTIONS || slot->order < driver->slots[found].order) found = index;
+        if (!pageserve_slot_ready(driver, slot, now, left)) continue;
+        pageserve_pick_better(driver, index, slot->press ? &best_press : &best_look);
     }
-    return found;
+    if (best_press < PAGESERVE_CONNECTIONS && (best_look == PAGESERVE_CONNECTIONS || driver->press_turn)) return best_press;
+    return best_look;
 }
 
 bool pageserve_look_due(const pageserve *driver) {
@@ -79,6 +89,7 @@ static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
     pageserve_ask ask = {.address = {.ptr = target->address, .len = target->address_len},
                          .from = {.ptr = target->from, .len = target->from_len},
                          .holds = {.ptr = target->holds, .len = target->holds_len},
+                         .was = {.ptr = target->was, .len = target->was_len},
                          .email = {.ptr = slot->email, .len = slot->email_len},
                          .person = slot->person, .wide = target->wide, .line = target->line, .ground = target->ground, .emoji = target->emoji,
                          .now_utc = slot->now_utc, .starts = driver->starts, .counter = slot->order};
@@ -124,6 +135,12 @@ static void pageserve_look_step(pageserve *driver, uint32_t index) {
 void pageserve_look_work(pageserve *driver) {
     uint32_t index = pageserve_look_next(driver);
     if (index == PAGESERVE_CONNECTIONS) return;
+    if (driver->slots[index].press) {
+        driver->press_turn = false;
+        pageserve_press_work(driver, index);
+        return;
+    }
+    driver->press_turn = true;
     if (driver->slots[index].phase == PAGESERVE_WAITING && !pageserve_look_begin(driver, index)) {
         if (!pageserve_viewing(&driver->slots[index])) pageserve_tally_refused(driver, PAGESERVE_BAD_REQUEST);
         pageserve_refuse(driver, index, PAGESERVE_BAD_REQUEST);

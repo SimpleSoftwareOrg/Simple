@@ -4,6 +4,10 @@ const pageblocks_words face_words_my_shifts[1] = {
     {.name = "Your shifts", .area = "the shifts", .calm = "No shift in the next days.", .one = "shift", .many = "shifts"},
 };
 
+const pageblocks_words face_words_viewer_shifts[1] = {
+    {.name = "Your shifts", .area = "the shifts", .calm = "This login is no person, so it has no shifts.", .one = "shift", .many = "shifts"},
+};
+
 const pageblocks_words face_words_night[1] = {{.name = "The events of this night", .area = "the calendar", .calm = "No event on this night."}};
 
 const pageblocks_words face_words_coming[1] = {
@@ -12,6 +16,11 @@ const pageblocks_words face_words_coming[1] = {
 
 const pageblocks_words face_words_coming_later[1] = {
     {.name = "The coming nights", .area = "the calendar", .calm = "No event after tonight in the calendar.", .one = "event", .many = "events"},
+};
+
+const pageblocks_words face_words_earlier[1] = {
+    {.name = "Earlier nights", .area = "the calendar", .calm = "No night is over yet.", .one = "night", .many = "nights",
+     .more = "Show earlier nights"},
 };
 
 bool face_day_no_shift(uint32_t days, bool works_tonight, core_buf_t *out) {

@@ -6,7 +6,7 @@ on `posting_facts`; callers pass plain structures (`posting_columns_item`, `post
 `posting_columns_show`, `posting_columns_picture`, `posting_columns_place`).
 
 Shapes: `POSTING_COLUMNS_SHAPE_WAITING` (2), `POSTING_COLUMNS_SHAPE_SHOW` (3), `POSTING_COLUMNS_SHAPE_PICTURE` (4),
-`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..18 are shared by `WAITING` and `SHOW`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Waits for a yes"` (via `posting_columns_state_waiting`).
+`POSTING_COLUMNS_SHAPE_PLACE` (5), `POSTING_COLUMNS_SHAPE_NOTE` (6). Keys start at 1 in each shape; keys 1..18 are shared by `WAITING` and `SHOW`. A post gets a yes (`can_approve` 1) only when the real `approve` accepts it and every action advised in `step`, the list, `refused:`, or `online:` is `approve` (or `edit` when the writer marked `"approve this new text"`). Only `posting.show` decides and carries `can_approve`. `posting.waiting` only says what waits, using `"Needs a look"` instead of `"Needs a yes"` (via `posting_columns_state_waiting`).
 
 ## States (`posting_columns_states`)
 
@@ -16,7 +16,7 @@ every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 
 | No. | Group(s) / Name | Word of the cell | Short | Long | Tone |
 |---:|---|---|---|---|---|
-| 1 | 1, 2 | `needs_a_yes` | Needs a yes | Waits for a yes | needed (2) |
+| 1 | 1, 2 | `needs_a_yes` | Needs a yes | Needs a yes | needed (2) |
 | 2 | 3 | `text_is_old` | Text is old | The event has changed, the text is old | needed (2) |
 | 3 | 4 | `waits_for_the_others` | Waits for the others | Approved, waits for the others of the week | needed (2) |
 | 4 | PLANNED | `planned` | Planned | Planned | normal (1) |
@@ -40,6 +40,8 @@ every group >= 21. `posting_columns_state_word`, `_short`, `_long`, `_tone` retu
 | 22 | GONE | `gone` | Gone | The message is no longer on the channel | broken (3) |
 | 23 | 5 | `needs_help` | Needs help | The sending stopped and waits for help | broken (3) |
 | 24 | none | `still_online` | Taken back, but still online | Taken back, but still online. Somebody has to delete it on the channel. | broken (3) |
+| 25 | none | `too_long` | Too long | Its text is longer than the channel takes | broken (3) |
+| 26 | none | `no_key` | No key | The key for the channel is missing | broken (3) |
 
 Group 5 is every sending that waits for a person. `posting_page` tells them apart by why they wait: a lost answer is state 7, and only a post that
 somebody has to post is state 12.

@@ -49,13 +49,16 @@ typedef enum held_words_row {
     HELD_WORDS_STALE_BEGUN = 18,
     HELD_WORDS_STALE_PUBLIC = 19,
     HELD_WORDS_BY_A_PERSON = 20,
-    HELD_WORDS_ROWS = 21
+    HELD_WORDS_OLDER_PACK = 21,
+    HELD_WORDS_ROWS = 22
 } held_words_row;
 
 typedef struct held_words_step {
     const char *reason;
     const char *action;
     const char *todo;
+    uint8_t sends;
+    uint8_t reserved[7];
 } held_words_step;
 
 held_words_row held_words_row_of(const held_words_case *item);

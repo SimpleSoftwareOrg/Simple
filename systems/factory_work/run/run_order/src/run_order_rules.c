@@ -9,8 +9,8 @@ static bool starts(uint8_t verb) {
     return verb == RUN_VERB_START || verb == RUN_VERB_RETRY;
 }
 
-static const run_ledger_row *in_the_way(const run_ledger_book *book, uint32_t issue) {
-    const run_ledger_row *same = run_ledger_working_on(book, issue);
+static const run_ledger_row *in_the_way(const run_ledger_book *book, uint32_t project, uint32_t issue) {
+    const run_ledger_row *same = run_ledger_working_on(book, project, issue);
     if (same != NULL) return same;
     if (run_ledger_working(book) < run_ledger_limit(book)) return NULL;
     return run_ledger_working_newest(book);
@@ -31,20 +31,33 @@ static void take_limits(run_order_choice *choice, const run_order_ask *ask) {
 run_order_ask run_order_of_asked(const run_asked *asked) {
     uint8_t given = asked->wall_limit_ms > 0u ? RUN_GIVEN_WALL : 0;
     return (run_order_ask){.call_seq = asked->call_seq, .run_id = asked->run_id, .issue = asked->issue,
-                           .wall_limit_ms = asked->wall_limit_ms, .given = given, .verb = asked->verb, .source = asked->source};
+                           .project = RUN_PROJECT_FIRST, .wall_limit_ms = asked->wall_limit_ms, .given = given, .verb = asked->verb, .source = asked->source};
 }
 
 run_order_ask run_order_of_start(const run_start_asked *asked) {
     return (run_order_ask){.call_seq = asked->call_seq, .issue = asked->issue, .wall_limit_ms = asked->wall_limit_ms,
-                           .steps = asked->steps, .given = asked->given, .verb = RUN_VERB_START, .source = asked->source};
+                           .project = RUN_PROJECT_FIRST, .steps = asked->steps, .given = asked->given, .verb = RUN_VERB_START,
+                           .source = asked->source};
+}
+
+run_order_ask run_order_of_project(const run_project_asked *asked) {
+    return (run_order_ask){.named = asked, .call_seq = asked->call_seq, .project = asked->project, .issue = asked->issue,
+                           .wall_limit_ms = asked->wall_limit_ms, .steps = asked->steps, .given = asked->given,
+                           .verb = RUN_VERB_START, .source = asked->source};
+}
+
+static bool is_offered(const run_order_ask *ask) {
+    return ask->named == NULL || (ask->named->role == RUN_ROLE_BUILDING && ask->named->program == RUN_PROGRAM_OF_SETTINGS);
 }
 
 static uint8_t free_place(const run_ledger_book *book) {
-    return run_ledger_holds_place(book, RUN_PLACE_FIRST) ? RUN_PLACE_SECOND : RUN_PLACE_FIRST;
+    uint8_t place = RUN_PLACE_FIRST;
+    while (place < RUN_PLACE_LAST && run_ledger_holds_place(book, place)) place++;
+    return place;
 }
 
 static void choose_new(run_order_choice *choice, const run_ledger_book *book, uint64_t new_id) {
-    const run_ledger_row *other = in_the_way(book, choice->issue);
+    const run_ledger_row *other = in_the_way(book, choice->project, choice->issue);
     choice->run_id = 0;
     if (choice->issue == 0u || choice->issue > RUN_ORDER_ISSUE_MAX) choice->answer = RUN_ANSWER_BAD_ISSUE;
     else if (!limits_fit(choice)) choice->answer = RUN_ANSWER_BAD_LIMIT;
@@ -84,6 +97,7 @@ static void choose_row(run_order_choice *choice, const run_ledger_book *book, co
     }
     choice->run_id = row->run_id;
     choice->issue = row->issue;
+    choice->project = run_ledger_project(row);
     bool published = asked->verb == RUN_VERB_PUBLISH && run_ledger_published_after(book, row->run_id) != NULL;
     if (!run_ledger_can(row, asked->verb) || published) choice->answer = RUN_ANSWER_WRONG_STATE;
     else if (asked->verb == RUN_VERB_PUBLISH) check_publish_busy(choice, book, row);
@@ -95,7 +109,7 @@ static bool same_patch(const run_ledger_row *row, const unsigned char *patch) {
 }
 
 static void check_again_busy(run_order_choice *choice, const run_ledger_book *book, const run_ledger_row *row) {
-    const run_ledger_row *other = in_the_way(book, row->issue);
+    const run_ledger_row *other = in_the_way(book, run_ledger_project(row), row->issue);
     if (other == NULL) return;
     choice->answer = RUN_ANSWER_BUSY;
     choice->run_id = other->run_id;
@@ -104,6 +118,7 @@ static void check_again_busy(run_order_choice *choice, const run_ledger_book *bo
 static void check_again_row(run_order_choice *choice, const run_ledger_book *book, const run_again_asked *asked) {
     const run_ledger_row *row = choice->row;
     choice->issue = row->issue;
+    choice->project = run_ledger_project(row);
     keep_limits(choice, row);
     if (!run_ledger_may_follow(row) || !same_patch(row, asked->patch)) choice->answer = RUN_ANSWER_WRONG_STATE;
     else if (row->tries >= RUN_TRIES_MAX) choice->answer = RUN_ANSWER_TRIES;
@@ -134,9 +149,10 @@ bool run_order_frees(const run_ledger_row *row, const run_pull_seen *event) {
 }
 
 run_order_choice run_order_choose(const run_ledger_book *book, const run_order_ask *ask, uint64_t new_id) {
-    run_order_choice choice = {.issue = ask->issue, .answer = RUN_ANSWER_TAKEN};
+    run_order_choice choice = {.project = ask->project == 0u ? RUN_PROJECT_FIRST : ask->project, .issue = ask->issue, .answer = RUN_ANSWER_TAKEN};
     take_limits(&choice, ask);
     if (ask->verb == RUN_VERB_ISSUES) return choice;
+    if (!is_offered(ask)) choice.answer = RUN_ANSWER_REFUSED;
     if (ask->verb != RUN_VERB_START) choose_row(&choice, book, ask);
     if (choice.answer == RUN_ANSWER_TAKEN && starts(ask->verb)) choose_new(&choice, book, new_id);
     return choice;
