@@ -373,6 +373,17 @@ static void advice_check_line(ctest_t *test, advice_context *context, const char
     advice_follow_ways(test, context, line, way_count);
 }
 
+void advice_check_quiet_line(ctest_t *test, advice_context *context, const char *line) {
+    if (strstr(line, "is a quiet day") == NULL) {
+        return;
+    }
+    if (advice_quiet_claim_right(line)) {
+        return;
+    }
+    (void)snprintf(advice_note_buf, sizeof advice_note_buf, "quiet day without every day quiet: %.150s", line);
+    advice_emit_finding(test, context, ADVICE_FIND_QUIET_CLAIM, advice_note_buf);
+}
+
 void advice_check_reply(ctest_t *test, advice_context *context, const char *reply) {
     advice_case_mark();
     const char *cursor = reply;
@@ -382,6 +393,7 @@ void advice_check_reply(ctest_t *test, advice_context *context, const char *repl
         memcpy(advice_line_buf, cursor, copy);
         advice_line_buf[copy] = '\0';
         cursor += len + (cursor[len] == '\n' ? 1u : 0u);
+        advice_check_quiet_line(test, context, advice_line_buf);
         advice_check_line(test, context, advice_line_buf);
     }
 }

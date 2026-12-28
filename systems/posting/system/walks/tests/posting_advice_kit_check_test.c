@@ -55,8 +55,8 @@ static void t_advice_kit_unknown_kind_is_red(ctest_t *test) {
 
 static void t_advice_kit_row_count_too_high_is_red(ctest_t *test) {
     advice_kit_reset_log();
-    advice_kit_fill(5u, 3u, 54u, 1u);
-    advice_case_done(test, ADVICE_PROGRAM_EVERY, "singles_base_head");
+    advice_kit_fill(19u, 0u, 0u, 1u);
+    advice_case_done(test, ADVICE_PROGRAM_EVERY, "singles_later_tail_last");
     CHECK_EQ_U64(test, advice_kit_red_calls, 1u);
     CHECK_EQ_U64(test, advice_kit_count_calls, 1u);
     CHECK_EQ_U64(test, advice_kit_last_observed, 1u);

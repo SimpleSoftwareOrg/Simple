@@ -14,6 +14,7 @@ c_library(
     ],
     exported_deps = [
         "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/shared/posting_content:posting_content",
     ],

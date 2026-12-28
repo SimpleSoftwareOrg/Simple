@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "systems/posting/editorial/schedule/schedule_choice.h"
 #include "systems/posting/system/tests/posting_kit_checks.h"
 
 enum {
@@ -111,4 +112,58 @@ bool advice_row_is_other_post(const char *row) {
         return false;
     }
     return !advice_row_pub_is_own(pub);
+}
+
+static bool advice_quiet_pub_id(const char *pub, uint8_t out[EDITORIAL_ID_BYTES]) {
+    uint8_t pub_bytes[EDITORIAL_ID_BYTES];
+    const publications_book *book;
+    const publications_record *record;
+    if (!advice_row_hex_at(pub)) return false;
+    book = posting_bench_pubs(approval_kit_bench());
+    advice_row_parse_pub(pub, pub_bytes);
+    if (book == NULL) return false;
+    record = publications_by_id(book, pub_bytes);
+    if (record == NULL) return false;
+    memcpy(out, record->post_id, EDITORIAL_ID_BYTES);
+    return true;
+}
+
+static bool advice_quiet_row_id(const char *row, uint8_t out[EDITORIAL_ID_BYTES]) {
+    const char *direct = advice_row_direct_post(row);
+    const char *pub = advice_row_find_label(row, "pub_id=", 7u);
+    char own_hex[WALK_HEX];
+    if (direct != NULL) {
+        advice_row_parse_pub(direct, out);
+        return true;
+    }
+    if (pub != NULL && advice_quiet_pub_id(pub, out)) return true;
+    walk_name_post(own_hex);
+    advice_row_parse_pub(own_hex, out);
+    return false;
+}
+
+static const posts_entry *advice_quiet_post_entry(const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    const posts_state *posts = posting_bench_posts(approval_kit_bench());
+    if (posts == NULL) {
+        return NULL;
+    }
+    for (uint32_t index = 0u; index < posts->count && index < POSTS_CAP; index++) {
+        if (memcmp(posts->entries[index].post_id, post_id, EDITORIAL_ID_BYTES) == 0) {
+            return &posts->entries[index];
+        }
+    }
+    return NULL;
+}
+
+bool advice_quiet_claim_right(const char *row) {
+    uint8_t post_id[EDITORIAL_ID_BYTES];
+    const posts_entry *entry;
+    const rules_state *rules = posting_bench_rules(approval_kit_bench());
+    const posting_content_state *content = posting_bench_content(approval_kit_bench());
+    (void)advice_quiet_row_id(row, post_id);
+    entry = advice_quiet_post_entry(post_id);
+    if (entry == NULL || rules == NULL || content == NULL) {
+        return false;
+    }
+    return schedule_choice_all_days_quiet(rules, content, entry, walk_clock());
 }

@@ -72,11 +72,17 @@ the other-post count and the kept outside-tool leads.
   at 8192 bytes; each line is clipped to 639 bytes before parsing.
 - The way pool and the current way hold at most 10 ways, each with at most
   10 steps (`ADVICE_MAX_STEPS`); `advice_push_step` drops extra steps.
-- The audit has 25 kinds and 104 count rows. `advice_case_done` scans at most
-  104 rows; each matching row scans at most 512 stored findings and at most 25
+- The audit has 15 kinds and 42 count rows. `advice_case_done` scans at most
+  42 rows; each matching row scans at most 512 stored findings and at most 15
   kinds. The unknown scan visits at most 512 findings; for each, the earlier
-  scan is bounded by its position (at most 512), the row scan by 104 rows, and
+  scan is bounded by its position (at most 512), the row scan by 42 rows, and
   the shortest-history scan by 512 findings. All are fixed kit bounds.
+- Every reply line, clipped to 639 bytes, is checked once for "is a quiet day"
+  with one `strstr`. A row with the phrase is read once through four fixed
+  labels, at most 639 bytes per label; a `pub_id=` does one publication lookup.
+  The post is found in at most `POSTS_CAP` rows, and
+  `schedule_choice_all_days_quiet` visits at most `RULES_QUIET_DATES_MAX + 7`
+  days or the seven weekdays.
 - `advice_row_find_label` scans the row (at most 639 bytes) once per label
   (`post `, `post_id=`, `post=`, `pub_id=`), moving past each hit and checking
   at most 32 hex bytes; `advice_row_pub_is_own` does one hash lookup in the
