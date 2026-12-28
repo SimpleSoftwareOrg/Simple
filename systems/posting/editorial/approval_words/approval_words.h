@@ -73,7 +73,8 @@ typedef struct approval_words_case {
     uint8_t is_sending;
     uint8_t all_quiet;
     uint8_t said_change;
-    uint8_t reserved[3];
+    uint8_t is_gone;
+    uint8_t reserved[2];
     approval_words_will will;
 } approval_words_case;
 

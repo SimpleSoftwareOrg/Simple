@@ -246,8 +246,8 @@ static const char *way_to_a_new_text(const approval_words_post *post, const post
 
 static const char *way_of_a_text_on_its_way(const approval_words_post *post, const posting_content_approval *found) {
     if (posting_content_stays_online(found) || !posting_book_is_being_sent(post->content->pubs, post->post_id, 0u)) return NULL;
-    return "Not changed: this post is being sent right now, and the channel has not answered yet. Wait a minute, then call waiting:"
-           " it names the next step.";
+    return "Not changed: this post is being sent right now, and the channel has not answered yet. Wait a minute, then call show:"
+           " it says where the post stands.";
 }
 
 bool approval_words_closed_for_edit(posting_view_buf *buf, const approval_words_post *post) {

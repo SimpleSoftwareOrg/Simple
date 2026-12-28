@@ -233,7 +233,7 @@ static void t_edit_says_that_the_post_is_on_its_way(ctest_t *test) {
         CHECK(test, walk_play(test, STARTS[index]));
         CHECK(test, !walk_post_tool(test, POSTING_TOOL_EDIT, ",\"text\":\"Another\""));
         CHECK(test, approval_kit_says("Not changed: this post is being sent right now, and the channel has not answered yet. Wait a minute,"
-                                      " then call waiting: it names the next step."));
+                                      " then call show: it says where the post stands."));
         CHECK(test, !approval_kit_says("call withdraw"));
     }
 }

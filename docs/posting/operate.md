@@ -681,7 +681,7 @@ its own. Google, Facebook and Instagram are looked at first; when that does not 
   is online, until about ...`. After that, a post that also lost its approval has two alerts. The one of kind `approval_lost` names no
   call of its own: it names the `pub_id` of the other one, which is settled first.
   Meanwhile `edit`, `schedule` and `withdraw` say that Simple is still looking, and name `resolve` only when a person is needed.
-- **While a post is being sent,** `edit` says so and names no step but to wait a minute and then call `waiting`.
+- **While a post is being sent,** `edit` says so and names no step but to wait a minute and then call `show`.
 - **A correction whose answer was lost** is settled the same way: `online` when the new text is there, `not_online` when the old one
   is. `alerts`, `show`, and `waiting` say `the channel's answer was lost; the old text is online, the new one may be`. Here `not_online` means only that the change did not arrive, not that the post is gone: it still counts as online, with its old text.
   `send_again` is refused. After `not_online`, `edit` and `approve` send the new text once more, until the event is over. Until then `show`
