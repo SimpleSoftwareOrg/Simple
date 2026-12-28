@@ -49,6 +49,21 @@ static void t_an_empty_argument_text_is_a_newline(ctest_t *test) {
     CHECK(test, vmb_reset() && vmb_reply_is(&answered, "", &reply));
 }
 
+static void t_every_costs_tool_answers_with_its_own_text(ctest_t *test) {
+    const vmb_reply changed = {false, "Said by the tool.\n"};
+    const vmb_reply refused = {true, "Said by the tool.\n"};
+    const vmb_reply broken = {true, unavailable};
+    money_answered_money after = vmb_answered(MONEY_TOOLS, MONEY_OUTCOME_CHANGED);
+    CHECK(test, vmb_reset());
+    for (uint16_t tool = MONEY_TOOL_ADD_COST_LINE; tool < MONEY_TOOLS; tool++) {
+        money_answered_money answered = vmb_answered(tool, MONEY_OUTCOME_CHANGED);
+        CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &changed));
+        answered = vmb_answered(tool, MONEY_OUTCOME_REFUSED);
+        CHECK(test, vmb_reply_is(&answered, "Said by the tool.", &refused));
+    }
+    CHECK(test, vmb_reply_is(&after, "Said by the tool.", &broken));
+}
+
 static void t_a_broken_answer_gives_the_unavailable_text_for_every_tool(ctest_t *test) {
     const uint16_t tools[] = {0, 1, 2, 3, 10, 11, 100, 159};
     const vmb_reply reply = {true, unavailable};
@@ -189,6 +204,7 @@ CTEST_SUITE("view_money_reply",
             {"an_argument_text_is_the_tail_with_a_newline_and_an_error",
              t_an_argument_text_is_the_tail_with_a_newline_and_an_error},
             {"an_empty_argument_text_is_a_newline", t_an_empty_argument_text_is_a_newline},
+            {"every_costs_tool_answers_with_its_own_text", t_every_costs_tool_answers_with_its_own_text},
             {"a_broken_answer_gives_the_unavailable_text_for_every_tool",
              t_a_broken_answer_gives_the_unavailable_text_for_every_tool},
             {"outcomes_a_tool_cannot_give_are_broken", t_outcomes_a_tool_cannot_give_are_broken},
