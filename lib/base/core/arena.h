@@ -29,6 +29,18 @@ typedef struct core_arena_t {
  * `buf` is NULL and `cap > 0`. `buf == NULL` with `cap == 0` is valid (an arena that always fails). */
 bool core_arena_init(core_arena_t *a, void *buf, size_t cap);
 
+/* The same for memory that is an array the caller names: this cannot fail, so there is no result to look at.
+ * A pointer or an array without a byte does not compile. A NULL `arena`: no effect. */
+#define CORE_ARENA_START(arena, room) \
+    (core_arena_start_sized((arena), (room), sizeof(struct { \
+        _Static_assert(_Generic(&(room), unsigned char(*)[sizeof(room)] : 1, default : 0) == 1 && sizeof(room) > 0, \
+                       "an array of unsigned char with room in it"); \
+        unsigned char bytes[sizeof(room)]; \
+    })))
+
+/* What CORE_ARENA_START calls; not for other use. */
+void core_arena_start_sized(core_arena_t *arena, unsigned char *room, size_t cap);
+
 /* Allocate `size` bytes whose ADDRESS is a multiple of `align`.
  * `align` must be a power of two in [1, CORE_ARENA_MAX_ALIGN]. The block starts at the lowest
  * correctly aligned address at or after the current end of the used region; the skipped padding

@@ -30,6 +30,17 @@ typedef struct core_buf_t {
  * when `b` is NULL or (`storage` is NULL and cap > 0). `storage == NULL` with cap == 0 is valid. */
 bool core_buf_init(core_buf_t *b, char *storage, size_t cap);
 
+/* The same for memory that is an array the caller names: this cannot fail, so there is no result to look at.
+ * A pointer or an array without a byte does not compile. A NULL `builder`: no effect. */
+#define CORE_BUF_START(builder, room) \
+    (core_buf_start_sized((builder), (room), sizeof(struct { \
+        _Static_assert(_Generic(&(room), char(*)[sizeof(room)] : 1, default : 0) == 1 && sizeof(room) > 0, "an array of char with room in it"); \
+        char bytes[sizeof(room)]; \
+    })))
+
+/* What CORE_BUF_START calls; not for other use. */
+void core_buf_start_sized(core_buf_t *builder, char *storage, size_t cap);
+
 /* Append n bytes from p. n == 0 is a successful no-op (p may then be NULL). p == NULL with n > 0
  * counts as a failed append (overflow set, nothing written). NULL `b`: no effect. */
 void core_buf_put(core_buf_t *b, const void *p, size_t n);
