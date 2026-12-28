@@ -105,6 +105,11 @@ the whole memory of the process.
 the driver, the stack and the log for eight bytes in a row of any key, token or sign-in after every one of these endings. `keystore_try` asks a real store
 (`keystore_try SOCKET`; role, secret and orders on the standard input) and is for made-up keys only.
 
+## Cost
+
+One fetch, a sign-in and one read against a real OpenBao 2.7.4 on a Unix socket: 200,650 instructions of the program (release, `instructions:u`,
+the difference between 1,000 and 2,000 fetches), without what the kernel and the store do for it.
+
 ## Limits
 
 - A value of at most 1,024 bytes, a token of at most 1,024, an answer of at most 256 KiB (custom metadata can be long; it is passed over).
