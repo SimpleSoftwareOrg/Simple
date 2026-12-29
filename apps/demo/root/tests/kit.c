@@ -91,7 +91,7 @@ uint16_t kit_status_of(uint32_t client) {
     if (answer.len < 12 || !core_str_starts_with(answer, core_str_from_cstr("HTTP/1.1 "))) return 0;
     for (size_t index = 9; index < 12; index++) {
         if (answer.ptr[index] < '0' || answer.ptr[index] > '9') return 0;
-        status = testfit_u16(status * 10u + (uint16_t)(answer.ptr[index] - '0'));
+        status = testfit_u16(status * 10u + testfit_signed_u16(answer.ptr[index] - '0'));
     }
     return status;
 }

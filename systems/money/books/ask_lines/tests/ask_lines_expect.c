@@ -25,7 +25,7 @@ bool bench_sends_statement(const char *arguments, const books_submit_statement *
 bool bench_sends_lines(const char *arguments, const books_submit_lines *batch, const books_line_put *lines) {
     books_submit_lines fixed = *batch;
     uint32_t tail = testfit_u32(batch->line_count * sizeof(books_line_put));
-    evtest_expect want = {.kind = BOOKS_SUBMIT_LINES, .payload = batch_bytes, .len = (uint32_t)sizeof fixed + tail};
+    evtest_expect want = {.kind = BOOKS_SUBMIT_LINES, .payload = batch_bytes, .len = testfit_u32(sizeof fixed) + tail};
     if (batch->line_count > BOOKS_SUBMIT_LINES_MAX) return false;
     fixed.call = ask_lines_bench_call(ASK_LINES_TOOL_SUBMIT_LINES, testfit_u32(strlen(arguments)));
     memcpy(batch_bytes, &fixed, sizeof fixed);

@@ -241,7 +241,7 @@ void ask_lines_model_put(model_expect *want, uint16_t kind, const void *fixed, u
 void ask_lines_model_append(model_expect *want, const void *bytes, size_t length) {
     if (length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, bytes, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 void ask_lines_model_answer(const model_run *run, model_expect *want, const books_answered *answered) {

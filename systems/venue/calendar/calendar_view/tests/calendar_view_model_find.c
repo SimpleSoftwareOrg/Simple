@@ -69,13 +69,13 @@ static void put_span(vm_result *out, int64_t start, int64_t end) {
     char text[16];
     clock_of(start, &start_day, &start_minute);
     clock_of(end, &end_day, &end_minute);
-    (void)snprintf(text, sizeof text, "%02d:%02d-", (int)(start_minute / 60), (int)(start_minute % 60));
+    (void)snprintf(text, sizeof text, "%02d:%02d-", testfit_signed_i32(start_minute / 60), testfit_signed_i32(start_minute % 60));
     calendar_view_vm_text(out, text);
     if (end_day != start_day && end_day != start_day + 1) {
         put_day(out, end_day);
         calendar_view_vm_text(out, " ");
     }
-    (void)snprintf(text, sizeof text, "%02d:%02d", (int)(end_minute / 60), (int)(end_minute % 60));
+    (void)snprintf(text, sizeof text, "%02d:%02d", testfit_signed_i32(end_minute / 60), testfit_signed_i32(end_minute % 60));
     calendar_view_vm_text(out, text);
 }
 

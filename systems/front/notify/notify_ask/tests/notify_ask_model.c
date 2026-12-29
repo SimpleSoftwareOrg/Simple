@@ -79,8 +79,8 @@ static void fail(model_reader *reader, const char *text) {
 }
 
 static void list_dates(const model_call *call, model_reader *reader, notify_answered *answered) {
-    answered->from_day = call->from->shape == MODEL_GOOD ? (int32_t)call->from->number : 0;
-    answered->to_day = call->until->shape == MODEL_GOOD ? (int32_t)call->until->number : MODEL_NO_UPPER_DAY;
+    answered->from_day = call->from->shape == MODEL_GOOD ? testfit_signed_i32(call->from->number) : 0;
+    answered->to_day = call->until->shape == MODEL_GOOD ? testfit_signed_i32(call->until->number) : MODEL_NO_UPPER_DAY;
     if (call->from->shape == MODEL_WRONG) {
         fail(reader, "from_date: give a date as YYYY-MM-DD between 2000-01-01 and 2099-12-31.");
     }

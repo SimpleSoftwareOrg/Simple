@@ -87,7 +87,7 @@ static void model_answer(model_output *output, const model_asked *asked, books_a
     memset(bytes, 0, sizeof bytes);
     memcpy(bytes, answered, sizeof *answered);
     memcpy(bytes + sizeof *answered, asked->text, asked->text_bytes);
-    model_add(output, asked->kind, bytes, (uint32_t)sizeof *answered + asked->text_bytes);
+    model_add(output, asked->kind, bytes, testfit_u32(sizeof *answered) + asked->text_bytes);
 }
 
 static void model_finish(model_output *output, const model_asked *asked, books_answered *answered,

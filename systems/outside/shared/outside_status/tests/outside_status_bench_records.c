@@ -2,7 +2,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/shared/outside_status/tests/outside_status_bench.h"
 
 static void pack(outside_status_bench_sample *sample, uint16_t kind, const void *record, uint32_t size) {
@@ -43,7 +42,7 @@ static void viva_end(const outside_status_bench_result *end, outside_status_benc
 static void d1_end(const outside_status_bench_result *end, outside_status_bench_sample *sample) {
     d1_ended ended = {.call = end->call, .operation = end->operation, .outcome = end->outcome,
                       .http_status = end->http_status};
-    d1_done_page done = {.verdict = end->answer, .skipped = testfit_u16(end->skipped)};
+    d1_done_page done = {.verdict = end->answer, .skipped = end->skipped & UINT16_MAX};
     memcpy(ended.done, &done, sizeof done);
     pack(sample, D1_ENDED, &ended, sizeof ended);
 }

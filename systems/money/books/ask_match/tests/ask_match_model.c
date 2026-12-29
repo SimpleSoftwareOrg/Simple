@@ -116,7 +116,7 @@ void ask_match_model_put(model_expect *want, uint16_t kind, const void *fixed, u
 void ask_match_model_append(model_expect *want, const void *bytes, size_t length) {
     if (want->bytes + length > sizeof want->payload) return;
     if (length > 0u) memcpy(want->payload + want->bytes, bytes, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 void ask_match_model_refused(const model_run *run) {
@@ -143,7 +143,7 @@ static void model_suggest(model_run *run) {
     request.offset = testfit_signed_u32(run->call->picks[3]->number);
     if (request.account != 0u && request.source == BOOKS_FROM_CASH) ask_match_model_fail(run, "account: not with source cash.");
     if (run->failed) return;
-    request.from_day = ask_match_model_given(run->call->picks[0]) ? (int32_t)run->call->picks[0]->number : 20758;
+    request.from_day = ask_match_model_given(run->call->picks[0]) ? testfit_signed_i32(run->call->picks[0]->number) : 20758;
     request.to_day = model_month_last(request.from_day);
     request.month_given = 1;
     ask_match_model_put(run->want, BOOKS_SUGGEST, &request, sizeof request);

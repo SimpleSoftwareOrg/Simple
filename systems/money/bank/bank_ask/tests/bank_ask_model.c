@@ -88,7 +88,7 @@ void bank_ask_model_put(model_expect *want, uint16_t kind, const void *fixed, si
 void bank_ask_model_append(model_expect *want, const char *text, size_t length) {
     if (length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, text, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 void model_put_requests(model_expect *want, const call_request *prefix, bank_answered_requests *answered,

@@ -105,9 +105,9 @@ void credpair_build(credpair *pair, const uint8_t *data, size_t size) {
 }
 
 static int hex_value(char symbol) {
-    char lower = symbol >= 'A' && symbol <= 'F' ? (char)(symbol + ('a' - 'A')) : symbol;
+    char lower = symbol >= 'A' && symbol <= 'F' ? testfit_ascii(symbol + ('a' - 'A')) : symbol;
     const char *found = lower != '\0' ? strchr(g_lower_hex, lower) : NULL;
-    return found == NULL ? NO_SYMBOL : (int)(found - g_lower_hex);
+    return found == NULL ? NO_SYMBOL : testfit_signed_i32(found - g_lower_hex);
 }
 
 static int simple_escape(char kind) {
@@ -218,8 +218,8 @@ bool credpair_model_shares(core_str_t text, core_str_t secret) {
 }
 
 static core_str_t pair_body(const credpair *pair) {
-    int written = snprintf(g_body, sizeof g_body, "{\"tok\":\"%.*s\",\"p\":\"%.*s\"}", (int)pair->secret_len, pair->secret,
-                           (int)pair->text_len, pair->text);
+    int written = snprintf(g_body, sizeof g_body, "{\"tok\":\"%.*s\",\"p\":\"%.*s\"}", testfit_i32(pair->secret_len), pair->secret,
+                           testfit_i32(pair->text_len), pair->text);
     if (written <= 0 || (size_t)written >= sizeof g_body) {
         return (core_str_t){NULL, 0};
     }

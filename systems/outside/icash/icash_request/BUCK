@@ -29,6 +29,7 @@ c_library(
         "tests/icash_request_fill.c",
         "tests/icash_request_money.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/icash_request_bench.h", "tests/icash_request_direct.h"],
     exported_deps = [
         ":icash_request",

@@ -45,7 +45,7 @@ bool folded_person(uint32_t number, const char *name) {
     memset(payload, 0, sizeof payload);
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
-    return fold(FRONT_FOREIGN_PEOPLE_ADDED, (uint32_t)sizeof added + added.name_bytes, 1);
+    return fold(FRONT_FOREIGN_PEOPLE_ADDED, testfit_u32(sizeof added) + added.name_bytes, 1);
 }
 
 bool folded_opened(const folded_raise *raise) {
@@ -55,7 +55,7 @@ bool folded_opened(const folded_raise *raise) {
     memset(payload, 0, sizeof payload);
     memcpy(payload, &opened, sizeof opened);
     memcpy(payload + sizeof opened, raise->title, opened.title_bytes);
-    return fold(NOTIFY_OPENED, (uint32_t)sizeof opened + opened.title_bytes, raise->raised_utc);
+    return fold(NOTIFY_OPENED, testfit_u32(sizeof opened) + opened.title_bytes, raise->raised_utc);
 }
 
 bool folded_closed(const folded_done *done) {
@@ -64,7 +64,7 @@ bool folded_closed(const folded_done *done) {
     memset(payload, 0, sizeof payload);
     memcpy(payload, &record, sizeof record);
     if (record.note_bytes > 0u) memcpy(payload + sizeof record, done->note, record.note_bytes);
-    return fold(NOTIFY_DONE, (uint32_t)sizeof record + record.note_bytes, done->done_utc);
+    return fold(NOTIFY_DONE, testfit_u32(sizeof record) + record.note_bytes, done->done_utc);
 }
 
 const alerts_list *folded_list(void) {

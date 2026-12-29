@@ -54,7 +54,7 @@ bool ask_bench_sends_match(const char *arguments, const books_match *request, co
     fixed.member_count = count;
     if (ask_match_ask_bench_ask(ASK_MATCH_MATCH, arguments) != EVTEST_OK) return false;
     ask_bench_record record = {.fixed = &fixed, .fixed_bytes = sizeof fixed, .tail = members,
-                                 .tail_bytes = count * (uint32_t)sizeof *members};
+                                 .tail_bytes = count * testfit_u32(sizeof *members)};
     return ask_bench_only(BOOKS_MATCH, &record);
 }
 

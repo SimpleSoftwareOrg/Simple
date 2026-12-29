@@ -76,7 +76,7 @@ static uint32_t pack_file(uint32_t invoice, int64_t seen_s) {
     memcpy(packed, &file, sizeof file);
     memcpy(packed + sizeof file, bench_path, file.path_len);
     memcpy(packed + sizeof file + file.path_len, bench_drive_id, file.drive_id_len);
-    return (uint32_t)sizeof file + file.path_len + file.drive_id_len;
+    return testfit_u32(sizeof file) + file.path_len + file.drive_id_len;
 }
 
 uint32_t bench_add_at(int64_t seen_s) {
@@ -94,7 +94,7 @@ uint32_t watch_bench_add(void) {
 static uint16_t put_word(uint32_t *place, const char *word) {
     size_t length = word == NULL ? 0u : strlen(word);
     if (length != 0) memcpy(packed + *place, word, length);
-    *place += (uint32_t)length;
+    *place += testfit_u32(length);
     return testfit_u16(length);
 }
 

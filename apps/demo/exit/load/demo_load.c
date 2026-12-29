@@ -11,7 +11,7 @@ void demo_load_random(simrng_t *rng, uint32_t request, demo_load_ask *ask) {
     memset(ask, 0, sizeof *ask);
     ask->request = request;
     ask->counter = testfit_u32(1u + simrng_below(rng, DEMO_LOAD_COUNTERS));
-    ask->amount = (int32_t)simrng_below(rng, 2u * DEMO_LOAD_AMOUNT_SPAN + 1u) - DEMO_LOAD_AMOUNT_SPAN;
+    ask->amount = testfit_i32(simrng_below(rng, 2u * DEMO_LOAD_AMOUNT_SPAN + 1u)) - DEMO_LOAD_AMOUNT_SPAN;
     ask->label_bytes = testfit_u16(simrng_below(rng, DESK_LABEL_MAX + 1u));
     for (uint16_t index = 0; index < ask->label_bytes; index++) {
         ask->label[index] = "abcdefghijklmnopqrstuvwxyz"[simrng_below(rng, 26u)];
@@ -22,7 +22,7 @@ uint32_t demo_load_payload(const demo_load_ask *ask, unsigned char *payload, uin
     desk_ask fixed = {.request = ask->request, .counter = ask->counter, .amount = ask->amount,
                       .label_bytes = ask->label_bytes, .reserved = {0, 0}};
     uint32_t label = ask->label_bytes > DESK_LABEL_MAX ? DESK_LABEL_MAX : ask->label_bytes;
-    uint32_t len = (uint32_t)sizeof fixed + label;
+    uint32_t len = testfit_u32(sizeof fixed) + label;
     if (cap < len) return 0;
     memset(payload, 0, cap);
     memcpy(payload, &fixed, sizeof fixed);

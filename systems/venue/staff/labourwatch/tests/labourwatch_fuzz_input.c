@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/labourwatch/tests/labourwatch_fuzz.h"
 
 enum { WINDOW_S = 50 * 86400, EARLY_S = 30 * 86400, SMALL_SEQS = 7, FILL_ONE_IN = 16, MICROSECONDS = 1000000 };
@@ -48,7 +49,7 @@ void labourwatch_fuzz_subject(fuzz_reader *input, uint16_t *kind, uint8_t subjec
         return;
     }
     fuzz_world_subject(labourwatch_fuzz_byte(input), kind, subject);
-    if (choice % 4u == 2u) subject[labourwatch_fuzz_byte(input) % NOTIFY_SUBJECT_BYTES] ^= (uint8_t)(1u + labourwatch_fuzz_byte(input) % 255u);
+    if (choice % 4u == 2u) subject[labourwatch_fuzz_byte(input) % NOTIFY_SUBJECT_BYTES] ^= testfit_u8(1u + labourwatch_fuzz_byte(input) % 255u);
 }
 
 uint64_t fuzz_seq(fuzz_reader *input) {

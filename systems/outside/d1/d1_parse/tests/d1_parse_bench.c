@@ -249,7 +249,7 @@ evtest_rc d1_parse_bench_answered(const outcall_answered *fixed, core_str_t body
     if (copy.in_blob == 0) copy.body_bytes = tail;
     memcpy(bench_record_room, &copy, sizeof copy);
     if (tail > 0) memcpy(bench_record_room + sizeof copy, body.ptr, tail);
-    return step(D1_OUTCALL_ANSWERED, bench_record_room, (uint32_t)sizeof copy + tail);
+    return step(D1_OUTCALL_ANSWERED, bench_record_room, testfit_u32(sizeof copy) + tail);
 }
 
 evtest_rc d1_parse_bench_answer(uint16_t status, core_str_t body) {

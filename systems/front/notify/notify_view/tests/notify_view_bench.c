@@ -137,7 +137,7 @@ bool view_bench_close(uint32_t notification, uint32_t person, int64_t done_utc, 
     memcpy(list_state.pool + list_state.note_used, note, length);
     record->note_at = list_state.note_used;
     record->note_bytes = testfit_u16(length);
-    list_state.note_used += (uint32_t)length;
+    list_state.note_used += testfit_u32(length);
     return true;
 }
 

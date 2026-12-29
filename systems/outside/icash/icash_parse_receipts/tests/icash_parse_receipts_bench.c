@@ -288,7 +288,7 @@ evtest_rc receipts_bench_answer_inline(const outcall_answered *answered, const c
     fixed.in_blob = 0;
     fixed.body_bytes = length;
     memcpy(bench_answer, &fixed, sizeof fixed);
-    return step(ICASH_OUTCALL_ANSWERED, bench_answer, (uint32_t)sizeof fixed + length);
+    return step(ICASH_OUTCALL_ANSWERED, bench_answer, testfit_u32(sizeof fixed) + length);
 }
 
 evtest_rc receipts_bench_tick(void) {

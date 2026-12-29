@@ -102,7 +102,7 @@ static void keep_texts(model_line *line, const model_texts *texts, books_line_re
             result->stopped_reason = BOOKS_BANKBOOK_REJECT_BAD_FIELD;
         }
         line->lengths[place] = 0;
-        line->missing |= (uint8_t)(1u << place);
+        line->missing |= testfit_u8(1u << place);
     }
 }
 

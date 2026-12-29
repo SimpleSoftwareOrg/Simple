@@ -204,7 +204,7 @@ bench_tail bench_tail_of(const char *first, const char *second, const char *thir
     for (uint32_t index = 0; index < 4; index++) {
         size_t length = parts[index] == NULL ? 0 : strlen(parts[index]);
         if (length > 0) memcpy(where + tail.length, parts[index], length);
-        tail.length += (uint32_t)length;
+        tail.length += testfit_u32(length);
     }
     return tail;
 }

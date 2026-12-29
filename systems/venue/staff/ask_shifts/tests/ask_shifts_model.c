@@ -151,7 +151,7 @@ void model_position_name(model_run *run, char *out, size_t capacity, uint8_t pos
         return;
     }
     end = memchr(held->name, 0, sizeof held->name);
-    (void)snprintf(out, capacity, "%.*s", (int)(end == NULL ? sizeof held->name : (size_t)(end - held->name)), held->name);
+    (void)snprintf(out, capacity, "%.*s", testfit_i32(end == NULL ? sizeof held->name : (size_t)(end - held->name)), held->name);
 }
 
 static bool list_forbidden(const model_run *run, const staff_answered_shifts *answered) {

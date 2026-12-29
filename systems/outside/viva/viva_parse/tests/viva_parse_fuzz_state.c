@@ -188,7 +188,7 @@ static uint32_t final_answer(fuzz_reader *reader) {
     tail = answered_body(reader, &answered);
     memcpy(final_bytes, &answered, sizeof answered);
     if (tail > 0) memcpy(final_bytes + sizeof answered, small_body.ptr, tail);
-    return (uint32_t)sizeof answered + tail;
+    return testfit_u32(sizeof answered) + tail;
 }
 
 static uint32_t final_slice(fuzz_reader *reader) {

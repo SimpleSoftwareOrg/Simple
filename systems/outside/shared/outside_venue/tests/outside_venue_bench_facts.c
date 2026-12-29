@@ -31,7 +31,7 @@ bool outside_venue_bench_text(uint16_t kind, unsigned number, const char *text) 
     outside_venue_bench_id(head.event_id, number);
     memcpy(fact_payload, &head, sizeof head);
     memcpy(fact_payload + sizeof head, text, head.text_bytes);
-    return fold(kind, fact_payload, (uint32_t)sizeof head + head.text_bytes);
+    return fold(kind, fact_payload, testfit_u32(sizeof head) + head.text_bytes);
 }
 
 bool outside_venue_bench_remove_event(unsigned number) {
@@ -52,7 +52,7 @@ bool outside_venue_bench_series(unsigned number, const char *name) {
     outside_venue_bench_series_id(head.series_id, number);
     memcpy(fact_payload, &head, sizeof head);
     memcpy(fact_payload + sizeof head, name, head.name_bytes);
-    return fold(OUTSIDE_FOREIGN_CALENDAR_SERIES_SET, fact_payload, (uint32_t)sizeof head + head.name_bytes);
+    return fold(OUTSIDE_FOREIGN_CALENDAR_SERIES_SET, fact_payload, testfit_u32(sizeof head) + head.name_bytes);
 }
 
 bool outside_venue_bench_drop_series(unsigned number) {

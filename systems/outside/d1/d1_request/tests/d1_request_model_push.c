@@ -84,7 +84,7 @@ static bool cancel_params(model_request *out, const outside_venue_outbound *outb
     return true;
 }
 
-static char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? (char)(letter - 'A' + 'a') : letter; }
+static char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? testfit_ascii(letter - 'A' + 'a') : letter; }
 
 static bool is_space(char letter) { return letter == ' ' || (letter >= '\t' && letter <= '\r'); }
 

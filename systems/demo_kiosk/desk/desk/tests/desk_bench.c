@@ -67,7 +67,7 @@ static evtest_rc ask_as(const desk_ask *header, const char *label, bool stored) 
     ask.label_bytes = testfit_u16(strlen(label));
     memcpy(payload, &ask, sizeof ask);
     memcpy(payload + sizeof ask, label, ask.label_bytes);
-    return desk_bench_deliver(DESK_ASK, payload, (uint32_t)sizeof ask + ask.label_bytes, stored);
+    return desk_bench_deliver(DESK_ASK, payload, testfit_u32(sizeof ask) + ask.label_bytes, stored);
 }
 
 evtest_rc desk_bench_ask(uint32_t request, uint32_t counter, int32_t amount, const char *label) {

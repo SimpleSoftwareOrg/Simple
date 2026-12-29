@@ -157,7 +157,7 @@ uint32_t money_bank_bench_pack_added(const money_bank_bench_given_request *given
     bank_payreq_added added = money_bank_bench_request(given);
     memcpy(out, &added, sizeof added);
     memcpy(out + sizeof added, given->reason, added.reason_len);
-    return (uint32_t)sizeof added + added.reason_len;
+    return testfit_u32(sizeof added) + added.reason_len;
 }
 
 evtest_rc money_bank_bench_put_added(const money_bank_bench_given_request *given) {

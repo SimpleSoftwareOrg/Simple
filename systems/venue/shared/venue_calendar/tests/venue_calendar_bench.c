@@ -79,7 +79,7 @@ bool bench_text_of(uint16_t kind, unsigned number, const char *text, uint32_t by
     calendar_bench_id(head.event_id, number);
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, text, bytes);
-    return fold(kind, buffer, (uint32_t)sizeof head + bytes);
+    return fold(kind, buffer, testfit_u32(sizeof head) + bytes);
 }
 
 bool calendar_bench_text(uint16_t kind, uint32_t number, const char *text) {
@@ -94,7 +94,7 @@ bool bench_brand(uint8_t brand, const char *name, const char *url) {
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, name, name_bytes);
     memcpy(buffer + sizeof head + name_bytes, url, url_bytes);
-    return fold(CALENDAR_BRAND_SET, buffer, (uint32_t)sizeof head + name_bytes + url_bytes);
+    return fold(CALENDAR_BRAND_SET, buffer, testfit_u32(sizeof head) + name_bytes + url_bytes);
 }
 
 bool bench_remove_event(unsigned number) {
@@ -122,7 +122,7 @@ bool bench_series_of(unsigned number, const char *name, uint32_t bytes) {
     venue_calendar_bench_series_id(head.series_id, number);
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, name, bytes);
-    return fold(CALENDAR_SERIES_SET, buffer, (uint32_t)sizeof head + bytes);
+    return fold(CALENDAR_SERIES_SET, buffer, testfit_u32(sizeof head) + bytes);
 }
 
 bool venue_calendar_bench_series(uint32_t number, const char *name) {

@@ -45,7 +45,7 @@ evtest_rc venue_people_bench_texts(uint32_t person, const char *name, const char
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
     memcpy(payload + sizeof added + added.name_bytes, email, added.email_bytes);
-    return venue_people_bench_fold(PEOPLE_ADDED, payload, (uint32_t)sizeof added + added.name_bytes + added.email_bytes, stored);
+    return venue_people_bench_fold(PEOPLE_ADDED, payload, testfit_u32(sizeof added) + added.name_bytes + added.email_bytes, stored);
 }
 
 evtest_rc venue_people_bench_added(uint32_t person, const char *name, const char *email) {
@@ -57,7 +57,7 @@ evtest_rc venue_people_bench_named(uint32_t person, const char *name) {
     people_named named = {.person = person, .name_bytes = testfit_u16(strlen(name))};
     memcpy(payload, &named, sizeof named);
     memcpy(payload + sizeof named, name, named.name_bytes);
-    return venue_people_bench_fold(PEOPLE_NAMED, payload, (uint32_t)sizeof named + named.name_bytes, true);
+    return venue_people_bench_fold(PEOPLE_NAMED, payload, testfit_u32(sizeof named) + named.name_bytes, true);
 }
 
 evtest_rc venue_people_bench_email_set(uint32_t person, const char *email) {
@@ -65,7 +65,7 @@ evtest_rc venue_people_bench_email_set(uint32_t person, const char *email) {
     people_email_set event = {.person = person, .email_bytes = testfit_u16(strlen(email))};
     memcpy(payload, &event, sizeof event);
     memcpy(payload + sizeof event, email, event.email_bytes);
-    return venue_people_bench_fold(PEOPLE_EMAIL_SET, payload, (uint32_t)sizeof event + event.email_bytes, true);
+    return venue_people_bench_fold(PEOPLE_EMAIL_SET, payload, testfit_u32(sizeof event) + event.email_bytes, true);
 }
 
 evtest_rc venue_people_bench_removed(uint32_t person) {

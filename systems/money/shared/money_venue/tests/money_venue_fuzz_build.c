@@ -39,7 +39,7 @@ static uint32_t build_calendar(uint16_t kind, const uint8_t *record, bool direct
     if (kind == MONEY_FOREIGN_CALENDAR_EVENT_REMOVED) return 16;
     memcpy(payload, &head, sizeof head);
     memset(payload + sizeof head, record[3], present);
-    return (uint32_t)sizeof head + present;
+    return testfit_u32(sizeof head) + present;
 }
 
 static uint32_t person_of(uint8_t selector, uint32_t raw) {
@@ -89,7 +89,7 @@ static uint32_t build_defaults(const uint8_t *record, bool direct, unsigned char
     }
     memcpy(payload, &head, sizeof head);
     memcpy(payload + sizeof head, lines, present * sizeof lines[0]);
-    return (uint32_t)sizeof head + present * (uint32_t)sizeof lines[0];
+    return testfit_u32(sizeof head) + present * testfit_u32(sizeof lines[0]);
 }
 
 static uint32_t build_roster(uint16_t kind, const uint8_t *record, bool direct, unsigned char *payload) {

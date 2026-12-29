@@ -228,7 +228,7 @@ bool money_venue_bench_text_of(uint16_t kind, unsigned number, const char *text,
     memset(bench_payload, 0, sizeof bench_payload);
     memcpy(bench_payload, &head, sizeof head);
     memcpy(bench_payload + sizeof head, text, bytes);
-    return fold(kind, bench_payload, (uint32_t)sizeof head + bytes);
+    return fold(kind, bench_payload, testfit_u32(sizeof head) + bytes);
 }
 
 bool money_venue_bench_text(uint16_t kind, unsigned number, const char *text) {
@@ -294,7 +294,7 @@ evtest_rc money_venue_bench_named(uint32_t person, const char *name) {
     memset(bench_payload, 0, sizeof bench_payload);
     memcpy(bench_payload, &named, sizeof named);
     memcpy(bench_payload + sizeof named, name, named.name_bytes);
-    return money_venue_bench_fold(MONEY_FOREIGN_PEOPLE_NAMED, bench_payload, (uint32_t)sizeof named + named.name_bytes, true);
+    return money_venue_bench_fold(MONEY_FOREIGN_PEOPLE_NAMED, bench_payload, testfit_u32(sizeof named) + named.name_bytes, true);
 }
 
 evtest_rc money_venue_bench_email_set(uint32_t person, const char *email) {
@@ -303,7 +303,7 @@ evtest_rc money_venue_bench_email_set(uint32_t person, const char *email) {
     memcpy(bench_payload, &event, sizeof event);
     memcpy(bench_payload + sizeof event, email, event.email_bytes);
     return money_venue_bench_fold(MONEY_FOREIGN_PEOPLE_EMAIL_SET, bench_payload,
-                                  (uint32_t)sizeof event + event.email_bytes, true);
+                                  testfit_u32(sizeof event) + event.email_bytes, true);
 }
 
 evtest_rc money_venue_bench_removed(uint32_t person) {
@@ -343,7 +343,7 @@ bool money_venue_bench_defaults_at(unsigned series, const money_venue_line *line
     memcpy(bench_payload, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(bench_payload + sizeof fact, lines, tail_bytes);
     return money_venue_bench_fold_at(MONEY_FOREIGN_STAFF_SHIFTS_DEFAULTS_SET, bench_payload,
-                                     (uint32_t)sizeof fact + tail_bytes, since_s * 1000000) == EVTEST_OK;
+                                     testfit_u32(sizeof fact) + tail_bytes, since_s * 1000000) == EVTEST_OK;
 }
 
 bool money_venue_bench_defaults(unsigned series, const money_venue_line *lines, unsigned count) {

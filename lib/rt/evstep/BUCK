@@ -76,6 +76,7 @@ c_test(name = "evstep_blob_test", srcs = ["tests/evstep_blob_test.c"] + _TEST_SR
 c_library(
     name = "fill",
     srcs = ["tests/fill.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/fill.h"],
     exported_deps = [
         "//lib/rt/evcontract:evcontract",

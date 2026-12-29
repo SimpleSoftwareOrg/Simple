@@ -34,7 +34,7 @@ static uint32_t model_append(model_expect *want, uint32_t used, const model_pick
     model_text value = model_value(pick);
     if (value.len == 0u || used + value.len > sizeof want->payload) return used;
     memcpy(want->payload + used, value.ptr, value.len);
-    return used + (uint32_t)value.len;
+    return used + testfit_u32(value.len);
 }
 
 void model_book_request(const model_call *call, model_expect *want) {

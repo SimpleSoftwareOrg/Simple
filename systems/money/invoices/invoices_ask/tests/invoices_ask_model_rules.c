@@ -43,7 +43,7 @@ static bool read_only(const model_slot *slot) {
 
 static void note_value(model_run *run, uint8_t index, const model_pick *pick) {
     uint8_t field = testfit_u8(index - (run->call->tool == MODEL_TOOL_READING ? 3u : 1u));
-    run->given |= (uint16_t)(1u << field);
+    run->given |= testfit_u16(1u << field);
     if (field < MODEL_WORDS) run->words[field] = pick->shape == MODEL_CLEAR ? "" : pick->text;
     else run->numbers[field] = pick->shape == MODEL_CLEAR ? 0 : pick->number;
 }
@@ -53,7 +53,7 @@ static void take(model_run *run, uint8_t index, const model_slot *slot, const mo
     if (slot->role == MODEL_ROLE_OUTCOME) run->outcome = testfit_signed_u8(pick->number);
     if (strcmp(slot->name, "confidence") == 0) run->confidence = testfit_signed_u32(pick->number);
     if (strcmp(slot->name, "needs_review") == 0) run->review = testfit_signed_u16(pick->number);
-    if (strcmp(slot->name, "extractors") == 0) run->flags |= (uint8_t)pick->number;
+    if (strcmp(slot->name, "extractors") == 0) run->flags |= testfit_signed_u8(pick->number);
     run->seen[index] = pick;
 }
 
@@ -133,7 +133,7 @@ void invoices_ask_model_put(model_expect *want, uint16_t kind, const void *fixed
 void invoices_ask_model_append(model_expect *want, const char *text, size_t length) {
     if (text == NULL || length == 0u || want->bytes + length > sizeof want->payload) return;
     memcpy(want->payload + want->bytes, text, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 static void closing(const model_run *run, uint8_t outcome, const char *text, model_expect *want) {

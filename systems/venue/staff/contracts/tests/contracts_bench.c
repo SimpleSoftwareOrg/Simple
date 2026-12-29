@@ -166,7 +166,7 @@ bool bench_fold_planned(const staff_planned *planned, const staff_schedule_row *
     memset(sent, 0, sizeof sent);
     memcpy(sent, planned, sizeof *planned);
     memcpy(sent + sizeof *planned, rows, tail_bytes);
-    return contracts_bench_fold(STAFF_CONTRACTS_PLANNED_SET, sent, (uint32_t)sizeof *planned + tail_bytes);
+    return contracts_bench_fold(STAFF_CONTRACTS_PLANNED_SET, sent, testfit_u32(sizeof *planned) + tail_bytes);
 }
 
 void contracts_bench_event_id(uint8_t identity[STAFF_ID_BYTES], uint32_t number) {
@@ -386,7 +386,7 @@ evtest_rc bench_send_role(uint8_t position, uint8_t role) {
 
 evtest_rc bench_send_approve(const bench_approval *approval) {
     bench_payload payload = {&approval->request, sizeof approval->request, approval->rows,
-                             (uint32_t)approval->request.row_count * (uint32_t)sizeof(staff_schedule_row)};
+                             (uint32_t)approval->request.row_count * testfit_u32(sizeof(staff_schedule_row))};
     return bench_send_full(STAFF_CONTRACTS_APPROVE, &payload,
                            approval->time_unknown ? INT64_MIN : contracts_bench_seconds(approval->decided_s));
 }

@@ -162,7 +162,7 @@ void signin_bench_issuer_record(signin_bench_record *record, const void *host, u
     fixed.host_bytes = testfit_u16(host_bytes);
     memcpy(record->bytes, &fixed, sizeof fixed);
     if (host_bytes > 0u) memcpy(record->bytes + sizeof fixed, host, host_bytes);
-    record->length = (uint32_t)sizeof fixed + host_bytes;
+    record->length = testfit_u32(sizeof fixed) + host_bytes;
 }
 
 void signin_bench_fetched_record(signin_bench_record *record, const char *issuer, const void *keys, uint32_t bytes) {

@@ -38,7 +38,7 @@ static void extras(model_run *run, model_shift *shift) {
     shift->end_given = end != NULL;
     shift->end_minute = end == NULL ? 0 : end->number;
     shift->pay_given = pay != NULL;
-    shift->pay = pay == NULL ? 0 : (int32_t)pay->number;
+    shift->pay = pay == NULL ? 0 : testfit_signed_i32(pay->number);
     shift->note_given = note != NULL;
     shift->note = note == NULL ? "" : note->ident;
 }

@@ -105,7 +105,7 @@ static void put_products(model_expect *want, pos_answered_products *answered, co
     answered->text_bytes = testfit_u16(bytes);
     put_record(want, POS_ANSWERED_PRODUCTS, answered, sizeof *answered);
     if (bytes > 0u) memcpy(want->payload + sizeof *answered, text, bytes);
-    want->bytes += (uint32_t)bytes;
+    want->bytes += testfit_u32(bytes);
 }
 
 static void put_categories(model_expect *want, pos_answered_categories *answered, const char *text) {
@@ -113,7 +113,7 @@ static void put_categories(model_expect *want, pos_answered_categories *answered
     answered->text_bytes = testfit_u16(bytes);
     put_record(want, POS_ANSWERED_CATEGORIES, answered, sizeof *answered);
     if (bytes > 0u) memcpy(want->payload + sizeof *answered, text, bytes);
-    want->bytes += (uint32_t)bytes;
+    want->bytes += testfit_u32(bytes);
 }
 
 static void copy_name(char name[POS_NAME_BYTES], const model_values *values) {

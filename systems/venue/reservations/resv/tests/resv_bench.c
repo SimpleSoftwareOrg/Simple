@@ -261,7 +261,7 @@ static uint32_t place_texts(unsigned char *tail, uint16_t *lengths[RESV_TEXT_FIE
         if (used + length > PAYLOAD_BYTES - 256) length = 0;
         *lengths[field] = testfit_u16(length);
         if (length > 0) memcpy(tail + used, text, length);
-        used += (uint32_t)length;
+        used += testfit_u32(length);
     }
     return used;
 }
@@ -272,7 +272,7 @@ static uint32_t core_payload(const reservations_core *core, const bench_texts *t
                                            &made.reason_bytes};
     uint32_t used = place_texts(payload_buffer + sizeof made, lengths, texts);
     memcpy(payload_buffer, &made, sizeof made);
-    return (uint32_t)sizeof made + used;
+    return testfit_u32(sizeof made) + used;
 }
 
 uint32_t resv_bench_put(const reservations_core *core, const bench_texts *texts) {
@@ -283,7 +283,7 @@ static uint8_t texts_bits(const bench_texts *texts) {
     uint8_t bits = 0;
     for (size_t field = 0; texts != NULL && field < RESV_TEXT_FIELDS; field++) {
         const char *text = texts->text[field];
-        if (text != NULL && text[0] != '\0') bits |= (uint8_t)(1u << field);
+        if (text != NULL && text[0] != '\0') bits |= testfit_u8(1u << field);
     }
     return bits;
 }

@@ -198,7 +198,7 @@ void ask_labour_model_text(model_expect *want, const call_request *prefix, bool 
         staff_answered_report answered = {.call = *prefix, .outcome = STAFF_OUTCOME_BAD_ARGUMENTS,
                                           .text_bytes = testfit_u16(length)};
         want->kind = STAFF_ANSWERED_REPORT;
-        want->bytes = (uint32_t)sizeof answered + length;
+        want->bytes = testfit_u32(sizeof answered) + length;
         memcpy(want->payload, &answered, sizeof answered);
         memcpy(want->payload + sizeof answered, text, length);
         return;
@@ -206,7 +206,7 @@ void ask_labour_model_text(model_expect *want, const call_request *prefix, bool 
     staff_answered_records answered = {.call = *prefix, .outcome = STAFF_OUTCOME_BAD_ARGUMENTS,
                                        .text_bytes = testfit_u16(length)};
     want->kind = STAFF_ANSWERED_RECORDS;
-    want->bytes = (uint32_t)sizeof answered + length;
+    want->bytes = testfit_u32(sizeof answered) + length;
     memcpy(want->payload, &answered, sizeof answered);
     memcpy(want->payload + sizeof answered, text, length);
 }

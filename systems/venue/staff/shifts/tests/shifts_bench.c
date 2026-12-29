@@ -194,7 +194,7 @@ bool bench_defaults(unsigned series, const shifts_line *lines, unsigned count, i
     shifts_bench_series_id(fact.series, series);
     memcpy(sent, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(sent + sizeof fact, lines, tail_bytes);
-    return shifts_bench_fold_at(STAFF_SHIFTS_DEFAULTS_SET, sent, (uint32_t)sizeof fact + tail_bytes, shifts_bench_seconds(since_s));
+    return shifts_bench_fold_at(STAFF_SHIFTS_DEFAULTS_SET, sent, testfit_u32(sizeof fact) + tail_bytes, shifts_bench_seconds(since_s));
 }
 
 staff_shift_row bench_row_fact(unsigned event, shifts_place place, uint8_t flags, uint32_t person) {
@@ -225,7 +225,7 @@ bool bench_note(unsigned event, uint8_t position, uint8_t slot, const char *text
     memset(sent, 0, sizeof sent);
     memcpy(sent, &note, sizeof note);
     memcpy(sent + sizeof note, text, note.note_bytes);
-    return shifts_bench_fold(STAFF_SHIFTS_NOTE_SET, sent, (uint32_t)sizeof note + note.note_bytes);
+    return shifts_bench_fold(STAFF_SHIFTS_NOTE_SET, sent, testfit_u32(sizeof note) + note.note_bytes);
 }
 
 bool bench_frozen(unsigned event, unsigned series, int64_t start, int64_t end) {
@@ -350,7 +350,7 @@ evtest_rc bench_put_defaults(unsigned series, const shifts_line *lines, unsigned
     memset(sent, 0, sizeof sent);
     memcpy(sent, &request, sizeof request);
     if (tail_bytes > 0) memcpy(sent + sizeof request, lines, tail_bytes);
-    evtest_event event = {.kind = STAFF_SHIFTS_PUT_DEFAULTS, .len = (uint32_t)sizeof request + tail_bytes,
+    evtest_event event = {.kind = STAFF_SHIFTS_PUT_DEFAULTS, .len = testfit_u32(sizeof request) + tail_bytes,
                           .payload = sent, .time_us = shifts_bench_seconds(BENCH_NOW), .stored = true};
     return evtest_kit_deliver(&kit, &event);
 }
@@ -425,7 +425,7 @@ bool bench_is_defaults_set(uint32_t index, unsigned series, const shifts_line *l
     shifts_bench_series_id(fact.series, series);
     memcpy(sent, &fact, sizeof fact);
     if (tail_bytes > 0) memcpy(sent + sizeof fact, lines, tail_bytes);
-    return matches(index, STAFF_SHIFTS_DEFAULTS_SET, sent, (uint32_t)sizeof fact + tail_bytes);
+    return matches(index, STAFF_SHIFTS_DEFAULTS_SET, sent, testfit_u32(sizeof fact) + tail_bytes);
 }
 
 bool bench_is_rejected(uint32_t index, uint8_t command, uint8_t reason) {

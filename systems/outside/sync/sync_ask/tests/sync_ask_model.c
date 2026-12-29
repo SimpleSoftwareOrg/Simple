@@ -85,7 +85,7 @@ static bool model_same_ignoring_case(const char *given, const char *name) {
     size_t length = strlen(name);
     if (strlen(given) != length) return false;
     for (size_t index = 0; index < length; index++) {
-        char left = given[index] >= 'A' && given[index] <= 'Z' ? (char)(given[index] + 32) : given[index];
+        char left = given[index] >= 'A' && given[index] <= 'Z' ? testfit_ascii(given[index] + 32) : given[index];
         if (left != name[index]) return false;
     }
     return true;

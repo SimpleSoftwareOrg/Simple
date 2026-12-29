@@ -100,7 +100,7 @@ static uint32_t note_set_record(const uint8_t *seed) {
     assign_fuzz_event_id(seed[1], note.event);
     memcpy(fuzz_payload, &note, sizeof note);
     memset(fuzz_payload + sizeof note, 'n', note.note_bytes);
-    return (uint32_t)sizeof note + note.note_bytes;
+    return testfit_u32(sizeof note) + note.note_bytes;
 }
 
 static uint32_t frozen_record(const uint8_t *seed) {
@@ -167,7 +167,7 @@ static uint32_t shift_record(const uint8_t *seed, uint16_t kind) {
     assign_fuzz_event_id(seed[1], put.event);
     tail_bytes = note_tail(seed, &put);
     memcpy(fuzz_payload, &put, sizeof put);
-    return (uint32_t)sizeof put + tail_bytes;
+    return testfit_u32(sizeof put) + tail_bytes;
 }
 
 static uint32_t key_record(const uint8_t *seed) {

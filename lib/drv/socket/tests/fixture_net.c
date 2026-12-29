@@ -148,7 +148,7 @@ static int64_t sys_send(void *context, int handle, const void *buffer, size_t le
     moves++;
     if (len > room) len = (size_t)room;
     memcpy(conn->out + conn->out_len, buffer, len);
-    conn->out_len += (uint32_t)len;
+    conn->out_len += testfit_u32(len);
     return (int64_t)len;
 }
 

@@ -51,7 +51,7 @@ static void put_payload(model_expect *want, const void *fixed, uint32_t fixed_by
     want->bytes = fixed_bytes;
     for (size_t index = 0; index < 2u; index++) {
         memcpy(want->payload + want->bytes, parts[index].bytes, parts[index].length);
-        want->bytes += (uint32_t)parts[index].length;
+        want->bytes += testfit_u32(parts[index].length);
     }
 }
 

@@ -128,7 +128,7 @@ void ask_close_model_put(model_expect *want, uint16_t kind, const void *fixed, u
 void ask_close_model_append(model_expect *want, const void *bytes, size_t length) {
     if (want->bytes + length > sizeof want->payload) return;
     if (length > 0u) memcpy(want->payload + want->bytes, bytes, length);
-    want->bytes += (uint32_t)length;
+    want->bytes += testfit_u32(length);
 }
 
 uint16_t model_answer_kind(uint16_t tool) {
@@ -155,7 +155,7 @@ static books_answered model_blank(uint8_t outcome) {
 }
 
 static int32_t model_month(const model_run *run, uint8_t slot, int32_t absent) {
-    return ask_close_model_given(run, slot) ? (int32_t)model_picked(run, slot)->number : absent;
+    return ask_close_model_given(run, slot) ? testfit_signed_i32(model_picked(run, slot)->number) : absent;
 }
 
 static void model_month_read(model_run *run) {

@@ -64,7 +64,7 @@ static void expect_split(money_sales_shared_night *night, const money_sales_rece
     split->tip_cents += sign * receipt->tip_cents;
     if (sign < 0) split->refund_cents += paid;
     if (sign > 0) hour->receipts++;
-    hour->cents += (int32_t)(sign * (paid - receipt->tip_cents));
+    hour->cents += testfit_signed_i32(sign * (paid - receipt->tip_cents));
 }
 
 static void expect_complete(money_sales_shared_night *night, const money_sales_receipt *receipt, int64_t sign) {

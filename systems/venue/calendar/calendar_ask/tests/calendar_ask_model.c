@@ -45,8 +45,8 @@ static bool same_letters(const char *stored, size_t capacity, const char *asked)
     while (length < capacity && stored[length] != '\0') length++;
     if (length != strlen(asked)) return false;
     for (size_t index = 0; index < length; index++) {
-        char left = stored[index] >= 'A' && stored[index] <= 'Z' ? (char)(stored[index] + 32) : stored[index];
-        char right = asked[index] >= 'A' && asked[index] <= 'Z' ? (char)(asked[index] + 32) : asked[index];
+        char left = stored[index] >= 'A' && stored[index] <= 'Z' ? testfit_ascii(stored[index] + 32) : stored[index];
+        char right = asked[index] >= 'A' && asked[index] <= 'Z' ? testfit_ascii(asked[index] + 32) : asked[index];
         if (left != right) return false;
     }
     return true;

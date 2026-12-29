@@ -147,7 +147,7 @@ static bool lines_match(const model *held, const money_ledger_shared_ledger *sta
         uint16_t line = held->order[index];
         bool is_count = (line & MODEL_COUNT_LINE) != 0;
         if ((views[index].count != 0) != is_count) return false;
-        if (views[index].balance_cents != ledger_shared_model_balance_before(held, (uint32_t)index + 1u)) return false;
+        if (views[index].balance_cents != ledger_shared_model_balance_before(held, testfit_u32(index) + 1u)) return false;
     }
     return true;
 }

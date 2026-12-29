@@ -167,7 +167,7 @@ static bool token_holds(const viva_sync_sync *after, const viva_sync_sync *befor
 
 static bool halved(const viva_sync_sync *before, const viva_sync_sync *after) {
     int64_t half = clamped(before->window_s) / 2;
-    return after->window_s == (uint32_t)(half > HALF_MIN ? half : HALF_MIN);
+    return after->window_s == testfit_signed_u32(half > HALF_MIN ? half : HALF_MIN);
 }
 
 static bool token_dropped(const viva_sync_sync *before, const viva_sync_sync *after, const viva_ended *ended) {

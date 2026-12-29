@@ -48,7 +48,7 @@ static uint32_t pack_notify(uint16_t kind, uint32_t invoice, const char *title) 
     memcpy(raise.subject, &invoice, SUBJECT_NUMBER_BYTES);
     memcpy(packed, &raise, sizeof raise);
     memcpy(packed + sizeof raise, title, raise.title_bytes);
-    return (uint32_t)sizeof raise + raise.title_bytes;
+    return testfit_u32(sizeof raise) + raise.title_bytes;
 }
 
 evtest_rc watch_bench_opened(uint16_t kind, uint32_t invoice) {

@@ -164,7 +164,7 @@ bool assign_bench_position(uint8_t number, const char *name, int32_t pay_cents) 
 bool assign_bench_defaults(uint32_t series, const shifts_line *lines, uint32_t count, int64_t since_s) {
     staff_defaults fact = {.line_count = testfit_u16(count)};
     uint32_t tail_bytes = testfit_u32(count * sizeof lines[0]);
-    evtest_event event = {.kind = STAFF_SHIFTS_DEFAULTS_SET, .len = (uint32_t)sizeof fact + tail_bytes,
+    evtest_event event = {.kind = STAFF_SHIFTS_DEFAULTS_SET, .len = testfit_u32(sizeof fact) + tail_bytes,
                           .payload = sent, .time_us = assign_bench_seconds(since_s), .stored = true};
     memset(sent, 0, sizeof sent);
     assign_bench_series_id(fact.series, series);
@@ -186,7 +186,7 @@ bool assign_bench_note(uint32_t event, uint8_t position, uint8_t slot, const cha
     memset(sent, 0, sizeof sent);
     memcpy(sent, &note, sizeof note);
     memcpy(sent + sizeof note, text, note.note_bytes);
-    return assign_bench_fold(STAFF_SHIFTS_NOTE_SET, sent, (uint32_t)sizeof note + note.note_bytes);
+    return assign_bench_fold(STAFF_SHIFTS_NOTE_SET, sent, testfit_u32(sizeof note) + note.note_bytes);
 }
 
 static venue_calendar_entry *calendar_slot(unsigned number) {

@@ -57,7 +57,7 @@ uint32_t socket_kit_bare(uint16_t status, uint8_t allow, unsigned char *into, ui
 }
 
 static void emit_part(ev_out *out, const http_send *record, const unsigned char *bytes) {
-    unsigned char *place = ev_reserve(out, KIND_SEND, (uint32_t)sizeof *record + record->bytes);
+    unsigned char *place = ev_reserve(out, KIND_SEND, testfit_u32(sizeof *record) + record->bytes);
     if (place == NULL) return;
     memcpy(place, record, sizeof *record);
     if (record->bytes > 0) memcpy(place + sizeof *record, bytes, record->bytes);
@@ -108,7 +108,7 @@ static void on_received(const ev_view *view, const ev_head *head, const unsigned
     uint32_t before;
     (void)view;
     memcpy(&record, payload, sizeof record);
-    before = (uint32_t)sizeof record + record.path_bytes + record.kid_bytes + record.email_bytes + record.claim_bytes +
+    before = testfit_u32(sizeof record) + record.path_bytes + record.kid_bytes + record.email_bytes + record.claim_bytes +
              record.version_bytes + record.method_bytes + record.name_bytes;
     if ((uint64_t)before + record.body_bytes > head->len) return;
     answer_plan(out, record.conn, payload + before, record.body_bytes);

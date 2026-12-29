@@ -17,7 +17,7 @@ static void pack_run(endpoints_state *state, uint8_t row_kind, uint16_t slot) {
         if (text.len == 0) continue;
         memcpy(state->texts.bytes + state->texts.used, text.ptr, text.len);
         places->spans[index] = (endpoints_text){state->texts.used, testfit_u32(text.len)};
-        state->texts.used += (uint32_t)text.len;
+        state->texts.used += testfit_u32(text.len);
     }
 }
 

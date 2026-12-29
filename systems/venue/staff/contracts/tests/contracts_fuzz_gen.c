@@ -197,5 +197,5 @@ uint32_t fuzz_stored_planned(const uint8_t *seed, unsigned char *bytes) {
     memset(bytes, 0, FUZZ_FACT_BYTES);
     memcpy(bytes, &planned, sizeof planned);
     memcpy(bytes + sizeof planned, rows, tail < sizeof rows ? tail : sizeof rows);
-    return (uint32_t)sizeof planned + (seed[9] % 16u == 0 ? tail / 2u : tail);
+    return testfit_u32(sizeof planned) + (seed[9] % 16u == 0 ? tail / 2u : tail);
 }

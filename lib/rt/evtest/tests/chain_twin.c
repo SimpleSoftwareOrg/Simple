@@ -87,7 +87,7 @@ bool chain_twin_fold_journal(const unsigned char *journal, uint32_t used) {
         len = testfit_u32(load(journal + offset + 4, 4));
         size = TWIN_HEAD_BYTES + (((uint64_t)len + 7u) / 8u) * 8u;
         if (size > used - offset || !twin_apply(journal + offset, len)) return false;
-        offset += (uint32_t)size;
+        offset += testfit_u32(size);
     }
     return true;
 }

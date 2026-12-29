@@ -39,12 +39,12 @@ static void op_first(script_run *run) {
     uint16_t act = next_byte(run) % 2u == 0 ? FIRST_QUIET : FIRST_SCRIPT;
     probe_first first = {.index = index, .seen = 0, .act = act, .note_bytes = testfit_u16(note)};
     uint32_t copied = run->bytes - run->cursor < note ? run->bytes - run->cursor : note;
-    unsigned char *bytes = ev_reserve(run->out, PROBE_FIRST, (uint32_t)sizeof first + note);
+    unsigned char *bytes = ev_reserve(run->out, PROBE_FIRST, testfit_u32(sizeof first) + note);
     if (bytes == NULL) return;
     memcpy(bytes, &first, sizeof first);
     if (copied > 0) memcpy(bytes + sizeof first, run->script + run->cursor, copied);
     run->cursor += copied;
-    remember(run, bytes, (uint32_t)sizeof first + note);
+    remember(run, bytes, testfit_u32(sizeof first) + note);
 }
 
 static void op_second(script_run *run) {

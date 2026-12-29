@@ -217,7 +217,7 @@ bool bench_approve_is(const char *arguments, const staff_approve *request, const
     fixed.call = labour_bench_call(STAFF_TOOL_APPROVE_SCHEDULE, testfit_u32(strlen(arguments)));
     if (labour_bench_ask(STAFF_TOOL_APPROVE_SCHEDULE, arguments) != EVTEST_OK) return false;
     return only(STAFF_CONTRACTS_APPROVE, (bench_piece){&fixed, sizeof fixed},
-                (bench_piece){rows, request->row_count * (uint32_t)sizeof rows[0]});
+                (bench_piece){rows, request->row_count * testfit_u32(sizeof rows[0])});
 }
 
 bool labour_bench_silent(uint16_t tool, const char *arguments) {

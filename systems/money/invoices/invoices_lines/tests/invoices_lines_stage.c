@@ -177,7 +177,7 @@ uint32_t ilb_cash(const ilb_cash_entry *made) {
                                                                        .counterparty_len = testfit_u8(length),
                                                                        .state = LEDGER_SHARED_TEXT_STORED};
     memcpy(&ilb_ledger()->pool[ilb_ledger()->pool_used], made->counterparty, length);
-    ilb_ledger()->pool_used += (uint32_t)length;
+    ilb_ledger()->pool_used += testfit_u32(length);
     ilb_ledger()->n_entries = entry;
     return entry;
 }

@@ -95,7 +95,7 @@ static uint32_t pack(const money_sales_night_figures *fixed, const venue_money_h
     memset(bench_payload, 0, sizeof bench_payload);
     memcpy(bench_payload, fixed, sizeof *fixed);
     if (bytes > 0) memcpy(bench_payload + sizeof *fixed, hours, bytes);
-    return (uint32_t)sizeof *fixed + bytes;
+    return testfit_u32(sizeof *fixed) + bytes;
 }
 
 evtest_rc venue_money_bench_figures_raw(const money_sales_night_figures *fixed, const venue_money_hour *hours,

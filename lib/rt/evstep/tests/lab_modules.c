@@ -7,7 +7,7 @@
 #include "lib/sim/testfit/testfit.h"
 
 unsigned char *probe_emit_first(ev_out *out, const probe_first *event, uint32_t note_bytes) {
-    unsigned char *bytes = ev_reserve(out, PROBE_FIRST, (uint32_t)sizeof *event + note_bytes);
+    unsigned char *bytes = ev_reserve(out, PROBE_FIRST, testfit_u32(sizeof *event) + note_bytes);
     if (bytes == NULL) return NULL;
     memcpy(bytes, event, sizeof *event);
     return bytes + sizeof *event;

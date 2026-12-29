@@ -66,7 +66,7 @@ void caller_bench_known_record(caller_bench_record *record, uint32_t person, con
     memset(record, 0, sizeof *record);
     memcpy(record->bytes, &fixed, sizeof fixed);
     if (carried > 0u) memcpy(record->bytes + sizeof fixed, email, carried);
-    record->length = (uint32_t)sizeof fixed + carried;
+    record->length = testfit_u32(sizeof fixed) + carried;
 }
 
 void caller_bench_gone_record(caller_bench_record *record, uint32_t person) {

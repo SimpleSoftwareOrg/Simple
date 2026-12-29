@@ -85,7 +85,7 @@ uint32_t bench_reply_tail(const bench_text *spec, call_reply *fixed, unsigned ch
 evtest_rc bench_reply_raw(const call_reply *fixed, const unsigned char *tail, uint32_t tail_bytes) {
     memcpy(payload_room, fixed, sizeof *fixed);
     if (tail_bytes > 0u) memcpy(payload_room + sizeof *fixed, tail, tail_bytes);
-    return reply_bench_step_at(BENCH_REPLY, payload_room, (uint32_t)sizeof *fixed + tail_bytes, reply_bench_time());
+    return reply_bench_step_at(BENCH_REPLY, payload_room, testfit_u32(sizeof *fixed) + tail_bytes, reply_bench_time());
 }
 
 evtest_rc bench_reply(uint64_t conn, const char *text, uint8_t is_error) {

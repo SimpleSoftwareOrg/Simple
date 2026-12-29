@@ -224,7 +224,7 @@ static bool direct_answers(const pair_state *state, pair_outcome *outcome) {
     head.time_us = state->time % PAIR_TIMES == 0u ? bench_t0 : INT64_MIN;
     if (head.len == 0u || !pair_opened) return false;
     view.tail = pair_room + sizeof(http_received);
-    view.tail_bytes = head.len - (uint32_t)sizeof(http_received);
+    view.tail_bytes = head.len - testfit_u32(sizeof(http_received));
     memcpy(&direct_table.rows, &variant_rows[state->table % PAIR_TABLES], sizeof direct_table.rows);
     outcome->served = direct_run(&mcpserve_module, &view, &head);
     view.reads = routed_reads;

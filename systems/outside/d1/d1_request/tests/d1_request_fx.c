@@ -93,7 +93,7 @@ uint32_t fx_requested(reservations_requested *fixed, uint32_t change, const char
     for (size_t field = 0; field < BENCH_TEXT_FIELDS; field++) {
         const char *text = texts == NULL ? NULL : texts[field];
         *lengths[field] = testfit_u16(text == NULL ? 0 : strlen(text));
-        if (*lengths[field] > 0) fixed->texts |= (uint8_t)(1u << field);
+        if (*lengths[field] > 0) fixed->texts |= testfit_u8(1u << field);
         if (*lengths[field] > 0 && length + *lengths[field] <= sizeof fact_room) memcpy(fact_room + length, text, *lengths[field]);
         length += *lengths[field];
     }

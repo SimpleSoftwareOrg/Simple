@@ -60,7 +60,7 @@ static void fold_pending(void *state, const ev_head *head, const unsigned char *
     reply_calls *calls = state;
     mcpserve_pending event;
     uint32_t free_place = free_index(calls);
-    uint32_t tail_bytes = head->len - (uint32_t)sizeof event;
+    uint32_t tail_bytes = head->len - testfit_u32(sizeof event);
     memcpy(&event, payload, sizeof event);
     if (free_place >= REPLY_CALLS_MAX || index_of(calls, event.conn) < REPLY_CALLS_MAX) return;
     if (!sound(&event, tail_bytes)) return;

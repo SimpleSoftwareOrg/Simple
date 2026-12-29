@@ -71,7 +71,7 @@ void kit_go(lab_kit *kit, const probe_go *order, const unsigned char *tail) {
     memset(kit->payload, 0, sizeof kit->payload);
     memcpy(kit->payload, order, sizeof *order);
     if (tail != NULL && order->script_bytes > 0) memcpy(kit->payload + sizeof *order, tail, order->script_bytes);
-    set_input(kit, PROBE_GO, (uint32_t)sizeof *order + order->script_bytes);
+    set_input(kit, PROBE_GO, testfit_u32(sizeof *order) + order->script_bytes);
 }
 
 void kit_started(lab_kit *kit, uint64_t starts) {

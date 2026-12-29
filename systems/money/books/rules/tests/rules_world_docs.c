@@ -16,7 +16,7 @@ static bool world_put_number(money_invoices_record *record, const char *number) 
     ref->offset = slice->text_used;
     ref->length = testfit_u16(bytes);
     ref->capacity = testfit_u16(bytes);
-    slice->text_used += (uint32_t)bytes;
+    slice->text_used += testfit_u32(bytes);
     return true;
 }
 

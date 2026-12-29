@@ -210,7 +210,7 @@ static int64_t model_seconds(int64_t time_us) {
 static void model_fold_opened(model_list *list, const model_record *record, int64_t time_us) {
     notify_opened opened;
     const char *title = (const char *)record->bytes + sizeof opened;
-    uint32_t tail_bytes = record->length - (uint32_t)sizeof opened;
+    uint32_t tail_bytes = record->length - testfit_u32(sizeof opened);
     notify_raise as_raise;
     model_entry *entry;
     memcpy(&opened, record->bytes, sizeof opened);
@@ -237,7 +237,7 @@ static void model_fold_opened(model_list *list, const model_record *record, int6
 
 static void model_keep_note(model_list *list, model_entry *entry, const model_record *record) {
     notify_done done;
-    uint32_t tail_bytes = record->length - (uint32_t)sizeof done;
+    uint32_t tail_bytes = record->length - testfit_u32(sizeof done);
     memcpy(&done, record->bytes, sizeof done);
     if (done.note_bytes == 0u) return;
     if (done.note_bytes > MODEL_NOTE || tail_bytes != done.note_bytes || list->note_used > MODEL_POOL ||

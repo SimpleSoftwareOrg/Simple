@@ -287,7 +287,7 @@ evtest_rc bench_answer_inline(const outcall_answered *answered, const char *json
     fixed.in_blob = 0;
     fixed.body_bytes = length;
     memcpy(bench_answer, &fixed, sizeof fixed);
-    return step(ICASH_OUTCALL_ANSWERED, bench_answer, (uint32_t)sizeof fixed + length);
+    return step(ICASH_OUTCALL_ANSWERED, bench_answer, testfit_u32(sizeof fixed) + length);
 }
 
 evtest_rc bench_answer_plain(const outcall_answered *answered, const char *status, const char *message) {
@@ -301,7 +301,7 @@ evtest_rc bench_answer_plain(const outcall_answered *answered, const char *statu
     memcpy(bench_answer, &fixed, sizeof fixed);
     memcpy(bench_answer + sizeof fixed, status, status_bytes);
     if (message_bytes > 0) memcpy(bench_answer + sizeof fixed + status_bytes, message, message_bytes);
-    return step(ICASH_OUTCALL_ANSWERED, bench_answer, (uint32_t)sizeof fixed + status_bytes + message_bytes);
+    return step(ICASH_OUTCALL_ANSWERED, bench_answer, testfit_u32(sizeof fixed) + status_bytes + message_bytes);
 }
 
 evtest_rc menu_bench_tick(void) {

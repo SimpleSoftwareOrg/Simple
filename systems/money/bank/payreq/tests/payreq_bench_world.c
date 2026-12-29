@@ -60,7 +60,7 @@ uint32_t bench_pack_request(const bank_payreq_request *request, const char *reas
     if (made.reason_len == 0) made.reason_len = testfit_u16(length);
     memcpy(out, &made, sizeof made);
     memcpy(out + sizeof made, reason, length);
-    return (uint32_t)sizeof made + length;
+    return testfit_u32(sizeof made) + length;
 }
 
 evtest_rc bench_ask_at(const bank_payreq_request *request, const char *reason, int64_t time_us) {

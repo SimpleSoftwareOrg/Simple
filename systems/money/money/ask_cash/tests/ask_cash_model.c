@@ -56,7 +56,7 @@ void ask_cash_model_put_u64(model_line *line, uint64_t value) {
 
 void ask_cash_model_put_date(model_line *line, int64_t day) {
     char text[16] = {0};
-    int32_t clamped = day < FIRST_DAY ? FIRST_DAY : (day > LAST_DAY ? LAST_DAY : (int32_t)day);
+    int32_t clamped = day < FIRST_DAY ? FIRST_DAY : (day > LAST_DAY ? LAST_DAY : testfit_signed_i32(day));
     ask_cash_model_put_bytes(line, text, eutime_day_to_text(clamped, text, sizeof text));
 }
 
@@ -104,7 +104,7 @@ void model_emit(model_run *run, uint16_t kind, const void *fixed, size_t fixed_b
 void model_emit_tail(model_run *run, const char *bytes, size_t length) {
     if (length == 0u) return;
     memcpy(run->want->payload + run->want->bytes, bytes, length);
-    run->want->bytes += (uint32_t)length;
+    run->want->bytes += testfit_u32(length);
 }
 
 void ask_cash_model_refuse(model_run *run) {
@@ -144,7 +144,7 @@ int32_t model_write_night(model_run *run, const char *missing, bool *given) {
     *given = pick->shape == MODEL_GOOD;
     if (pick->shape == MODEL_ABSENT && missing != NULL) ask_cash_model_fail(run, missing);
     if (pick->shape == MODEL_WRONG) ask_cash_model_fail(run, run->late.bytes);
-    return *given ? (int32_t)pick->number : 0;
+    return *given ? testfit_signed_i32(pick->number) : 0;
 }
 
 bool model_write_night_ok(model_run *run, int32_t night) {
@@ -190,7 +190,7 @@ static void listing_night(model_run *run, uint8_t key, const char *missing, int3
 
 static int32_t clamp_night(int64_t night) {
     if (night < MONEY_NIGHT_MIN) return MONEY_NIGHT_MIN;
-    return night > MONEY_NIGHT_MAX ? MONEY_NIGHT_MAX : (int32_t)night;
+    return night > MONEY_NIGHT_MAX ? MONEY_NIGHT_MAX : testfit_signed_i32(night);
 }
 
 static void range_fits(model_run *run, int32_t first, int32_t last) {

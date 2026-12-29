@@ -74,7 +74,7 @@ static void expect_batches(const staff_approve *request, const staff_schedule_ro
         staff_planned planned = {.month_day = request->month_day, .index = testfit_u16(offset), .row_count = testfit_u16(part)};
         fuzz_fact *fact = &fuzz_wanted.fact[fuzz_wanted.fact_count++];
         fact->kind = STAFF_CONTRACTS_PLANNED_SET;
-        fact->len = (uint32_t)sizeof planned + part * 32u;
+        fact->len = testfit_u32(sizeof planned) + part * 32u;
         memcpy(fact->bytes, &planned, sizeof planned);
         memcpy(fact->bytes + sizeof planned, &rows[offset], part * 32u);
     }

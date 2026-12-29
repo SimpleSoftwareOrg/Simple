@@ -107,7 +107,7 @@ static bool world_put_text(bankbook_line *held, uint32_t place, const char *text
     if (bytes > UINT8_MAX || book->pool_used + bytes > BANKBOOK_POOL_BYTES) return false;
     memcpy(book->pool + book->pool_used, text, bytes);
     held->text_at[place] = book->pool_used;
-    book->pool_used += (uint32_t)bytes;
+    book->pool_used += testfit_u32(bytes);
     *length = testfit_u8(bytes);
     return true;
 }

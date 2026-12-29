@@ -103,7 +103,7 @@ static uint32_t model_put(char *out, uint32_t place, const char *text) {
     size_t length = strlen(text);
     if (place + length >= HTTP_MODEL_ROOM) return HTTP_MODEL_ROOM;
     memcpy(out + place, text, length);
-    return place + (uint32_t)length;
+    return place + testfit_u32(length);
 }
 
 static uint32_t model_put_allow(char *out, uint32_t place, uint8_t allow) {

@@ -101,6 +101,7 @@ c_library(
 c_library(
     name = "fuzzkit",
     srcs = ["tests/outside_venue_fuzz_build.c", "tests/outside_venue_fuzz_check.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/outside_venue_fuzz.h"],
     exported_deps = [":bench", ":model"],
 )

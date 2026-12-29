@@ -147,7 +147,7 @@ static uint32_t view_run(const model_case *current, bool list_only) {
     uint32_t total = 0;
     if (current->retired || (row_kind == DECLARE_SERVER && list_only)) return 0;
     if (row_kind == DECLARE_TOOL && list_only) return testfit_u32(current->view.texts[3].len);
-    for (int index = 0; index < endpoints_model_count(row_kind); index++) total += (uint32_t)current->view.texts[index].len;
+    for (int index = 0; index < endpoints_model_count(row_kind); index++) total += testfit_u32(current->view.texts[index].len);
     return total;
 }
 
@@ -170,7 +170,7 @@ static bool pool_put(model_text *text, core_str_t value) {
     if (value.len > MODEL_POOL_BYTES - model_table.pool_used) return false;
     memcpy(model_pool + model_table.pool_used, value.ptr, value.len);
     *text = (model_text){model_table.pool_used, testfit_u32(value.len)};
-    model_table.pool_used += (uint32_t)value.len;
+    model_table.pool_used += testfit_u32(value.len);
     return true;
 }
 

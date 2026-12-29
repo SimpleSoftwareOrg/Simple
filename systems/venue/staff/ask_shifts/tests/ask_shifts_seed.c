@@ -120,7 +120,7 @@ bool ask_shifts_bench_defaults(const char *series, const staff_default_line *lin
     memset(folded, 0, sizeof folded);
     memcpy(folded, &fact, sizeof fact);
     if (tail_bytes > 0u) memcpy(folded + sizeof fact, lines, tail_bytes);
-    return ask_shifts_bench_fold(STAFF_SHIFTS_DEFAULTS_SET, folded, (uint32_t)sizeof fact + tail_bytes);
+    return ask_shifts_bench_fold(STAFF_SHIFTS_DEFAULTS_SET, folded, testfit_u32(sizeof fact) + tail_bytes);
 }
 
 bool ask_shifts_bench_row(const char *event, const staff_shift_row *row) {
@@ -134,7 +134,7 @@ bool ask_shifts_bench_note(const char *event, uint8_t position, uint8_t slot, co
     memset(folded, 0, sizeof folded);
     memcpy(folded, &note, sizeof note);
     memcpy(folded + sizeof note, text, note.note_bytes);
-    return ask_shifts_bench_fold(STAFF_SHIFTS_NOTE_SET, folded, (uint32_t)sizeof note + note.note_bytes);
+    return ask_shifts_bench_fold(STAFF_SHIFTS_NOTE_SET, folded, testfit_u32(sizeof note) + note.note_bytes);
 }
 
 static void scene_people(void) {

@@ -51,7 +51,7 @@ static void calls_why(books_match *event, const scene_why *why) {
 
 const books_answered *direct_match(const books_match_member *members, uint32_t count, const scene_why *why) {
     books_match event;
-    uint32_t tail = count * (uint32_t)sizeof *members;
+    uint32_t tail = count * testfit_u32(sizeof *members);
     memset(&event, 0, sizeof event);
     event.call = direct_call();
     event.member_count = testfit_u8(count);
@@ -59,7 +59,7 @@ const books_answered *direct_match(const books_match_member *members, uint32_t c
     if (sizeof event + tail > sizeof request) return direct_answer();
     memcpy(request, &event, sizeof event);
     if (tail > 0) memcpy(request + sizeof event, members, tail);
-    (void)direct_handle(BOOKS_MATCH, request, (uint32_t)sizeof event + tail);
+    (void)direct_handle(BOOKS_MATCH, request, testfit_u32(sizeof event) + tail);
     return direct_answer();
 }
 

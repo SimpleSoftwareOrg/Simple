@@ -14,7 +14,7 @@ static void pack(outside_venue_bench_sample *sample, uint16_t kind, const void *
 
 static void tail(outside_venue_bench_sample *sample, const char *text) {
     memcpy(sample->bytes + sample->length, text, strlen(text));
-    sample->length += (uint32_t)strlen(text);
+    sample->length += testfit_u32(strlen(text));
 }
 
 static void event_sample(outside_venue_bench_sample *sample, unsigned number) {

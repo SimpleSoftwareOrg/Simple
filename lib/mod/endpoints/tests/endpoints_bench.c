@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/declare/declare.h"
 
 enum { BENCH_DIGEST_BYTES = 16, BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 6291456, BENCH_MARKS = ENDPOINTS_TEXT_MAX / 8 };
@@ -61,7 +62,7 @@ evtest_rc endpoints_bench_take(bench_how how, const bench_record *record, uint32
     if (tail_bytes > DECLARE_WIRE_MAX) return EVTEST_ARG;
     memcpy(bench_payload, &record->row, sizeof record->row);
     memcpy(bench_payload + sizeof record->row, record->wire, tail_bytes);
-    event.len = (uint32_t)sizeof record->row + tail_bytes;
+    event.len = testfit_u32(sizeof record->row) + tail_bytes;
     if (how == BENCH_DELIVER) return evtest_kit_deliver(&kit, &event);
     if (how == BENCH_FOLD) return evtest_kit_fold(&kit, &event);
     return evtest_kit_step(&kit, &event);

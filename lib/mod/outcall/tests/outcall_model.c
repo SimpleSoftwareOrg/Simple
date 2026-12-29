@@ -35,7 +35,7 @@ static void bump(uint32_t *counter) {
 static uint32_t after(uint32_t left, uint8_t fresh, uint32_t missed) {
     uint64_t passed = (uint64_t)missed + 1u;
     if (fresh != 0u) return left;
-    return (uint64_t)left <= passed ? 0u : left - (uint32_t)passed;
+    return (uint64_t)left <= passed ? 0u : left - testfit_u32(passed);
 }
 
 static bool in_air(const outcall_slot *slot) {
@@ -390,7 +390,7 @@ static void on_started(model_run *run, uint64_t cause) {
 static void codec_go(model_run *run, const ev_head *head, const unsigned char *payload) {
     outcall_go sent;
     outcall_request request;
-    unsigned char *place = emit(run, OUTCALL_BENCH_REQUEST, (uint32_t)sizeof request + MODEL_TAIL_BYTES, head->seq);
+    unsigned char *place = emit(run, OUTCALL_BENCH_REQUEST, testfit_u32(sizeof request) + MODEL_TAIL_BYTES, head->seq);
     memcpy(&sent, payload, sizeof sent);
     memset(&request, 0, sizeof request);
     request.starts = sent.starts;

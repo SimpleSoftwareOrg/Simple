@@ -183,7 +183,7 @@ static int64_t seconds(int64_t time_us) {
 static void file_added(const model_fact *fact) {
     invoices_file_added event;
     const unsigned char *tail = fact->bytes + sizeof event;
-    uint32_t tail_length = fact->length - (uint32_t)sizeof event;
+    uint32_t tail_length = fact->length - testfit_u32(sizeof event);
     money_invoices_record *record;
     uint16_t missing = 0;
     memcpy(&event, fact->bytes, sizeof event);
@@ -433,7 +433,7 @@ int32_t model_due_day(uint32_t invoice) {
     if (record->due_day != 0) return record->due_day;
     if (record->issued_day == 0) return 0;
     due = (int64_t)record->issued_day + 14;
-    return due > INT32_MAX ? INT32_MAX : (int32_t)due;
+    return due > INT32_MAX ? INT32_MAX : testfit_signed_i32(due);
 }
 
 int64_t money_invoices_model_gross(uint32_t invoice) {

@@ -113,7 +113,7 @@ static void go_head_tamper(const go_call *call) {
     unsigned char *bytes = ev_reserve(call->out, PROBE_SECOND, sizeof second);
     if (bytes == NULL) return;
     memcpy(bytes, &second, sizeof second);
-    bytes[-(int)(EV_HEAD_BYTES - offsetof(ev_head, cause))] ^= 1;
+    bytes[-testfit_i32(EV_HEAD_BYTES - offsetof(ev_head, cause))] ^= 1;
     ev_commit(call->out);
 }
 

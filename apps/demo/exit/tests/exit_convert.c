@@ -46,7 +46,7 @@ bool exit_conv_put(const exit_conv_record *record, exit_conv_placed *placed) {
     if (record->system >= CONV_SYSTEMS) return false;
     event.head = (ev_head){.len = record->len, .kind = record->kind, .reserved = 0,
                            .seq = conv_next_seq[record->system], .cause = record->cause, .time_us = record->time_us};
-    size = rawfile_put_event(conv_group + conv_used, (uint32_t)sizeof conv_group - conv_used, &event);
+    size = rawfile_put_event(conv_group + conv_used, testfit_u32(sizeof conv_group) - conv_used, &event);
     if (size == 0) return false;
     memcpy(conv_group + conv_used + head_at + EV_HEAD_BYTES, record->payload, record->len);
     if (!rawfile_seal(conv_group + conv_used, size)) return false;

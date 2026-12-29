@@ -34,7 +34,7 @@ static void stored_member(fuzz_cursor *cursor) {
     member.amount_cents = fuzz_cents(cursor);
     member.note_len = testfit_u8(stored_text(cursor, sizeof member));
     memcpy(stored_bytes, &member, sizeof member);
-    (void)planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, stored_bytes, (uint32_t)sizeof member + member.note_len);
+    (void)planner_scene_fold(BOOKS_RECON_MEMBER_ADDED, stored_bytes, testfit_u32(sizeof member) + member.note_len);
 }
 
 static void stored_dissolved(fuzz_cursor *cursor) {
@@ -44,7 +44,7 @@ static void stored_dissolved(fuzz_cursor *cursor) {
     dissolved.person = fuzz_word(cursor);
     dissolved.reason_len = testfit_u8(stored_text(cursor, sizeof dissolved));
     memcpy(stored_bytes, &dissolved, sizeof dissolved);
-    (void)planner_scene_fold(BOOKS_RECON_DISSOLVED, stored_bytes, (uint32_t)sizeof dissolved + dissolved.reason_len);
+    (void)planner_scene_fold(BOOKS_RECON_DISSOLVED, stored_bytes, testfit_u32(sizeof dissolved) + dissolved.reason_len);
 }
 
 static void stored_voided(fuzz_cursor *cursor) {
@@ -167,7 +167,7 @@ static void wild_other(fuzz_cursor *cursor, uint8_t pick) {
     apply.account = planner_fuzz_byte(cursor) % 5u;
     if (pick == 0u) memcpy(wild_bytes, &unmatch, sizeof unmatch);
     if (pick == 0u) memset(wild_bytes + sizeof unmatch, 'w', unmatch.why_len);
-    if (pick == 0u) wild_deliver(BOOKS_UNMATCH, (uint32_t)sizeof unmatch + unmatch.why_len);
+    if (pick == 0u) wild_deliver(BOOKS_UNMATCH, testfit_u32(sizeof unmatch) + unmatch.why_len);
     if (pick == 1u) memcpy(wild_bytes, &voiding, sizeof voiding);
     if (pick == 1u) wild_deliver(BOOKS_VOID, sizeof voiding);
     if (pick == 2u) memcpy(wild_bytes, &apply, sizeof apply);

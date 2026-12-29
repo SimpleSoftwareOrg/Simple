@@ -14,7 +14,7 @@ void kit_group_begin(kit_host *host) {
 }
 
 uint32_t kit_event_len(uint64_t seq) {
-    return 16u + (uint32_t)(seq % 9u);
+    return 16u + testfit_u32(seq % 9u);
 }
 
 int64_t kit_event_time(uint16_t system, uint64_t seq) {

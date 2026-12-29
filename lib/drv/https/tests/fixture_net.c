@@ -93,7 +93,7 @@ fx_script fx_ok(uint16_t status, const char *body) {
 
 static uint32_t put_part(unsigned char *into, uint32_t offset, core_str_t part) {
     if (part.len > 0) memcpy(into + offset, part.ptr, part.len);
-    return offset + (uint32_t)part.len;
+    return offset + testfit_u32(part.len);
 }
 
 uint32_t https_fx_request(const fx_call *call, unsigned char *into) {

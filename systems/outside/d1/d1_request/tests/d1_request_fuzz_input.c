@@ -125,8 +125,8 @@ static uint32_t requested_payload(const fuzz_fold *fold, unsigned char *room, ui
         *lengths[field] = testfit_u16(len);
         if (len == 0) continue;
         if (length + len <= cap) memcpy(room + length, fold->texts[field].ptr, len);
-        if (!fold->raw_texts) request.texts |= (uint8_t)(1u << field);
-        length += (uint32_t)len;
+        if (!fold->raw_texts) request.texts |= testfit_u8(1u << field);
+        length += testfit_u32(len);
     }
     memcpy(room, &request, sizeof request);
     return length <= cap ? length : 0;
