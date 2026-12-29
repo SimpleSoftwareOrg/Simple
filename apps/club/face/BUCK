@@ -127,7 +127,6 @@ c_library(
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
         "//apps/club/face/presses:presses",
-        "//apps/club/face/reading:reading",
         "//apps/club/face/waits:waits",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/money/money/view_money:view_money",

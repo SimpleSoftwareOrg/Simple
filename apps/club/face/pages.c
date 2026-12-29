@@ -5,7 +5,6 @@
 #include "apps/club/face/month/month.h"
 #include "apps/club/face/presses/club_presses.h"
 #include "apps/club/face/night/night.h"
-#include "apps/club/face/reading/reading.h"
 #include "apps/club/face/waits/waits.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
@@ -21,7 +20,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 29, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 28, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
@@ -60,7 +59,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "pos.waiting_groups", .table = &view_categories_waiting_table, .says = "name"},
     {.name = "recipes.get", .table = &recipes_ask_page_table, .says = "name", .arguments = pages_product_asks, .argument_count = 1},
     {.name = "knowhow.list", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_knowhow_asks, .argument_count = 1},
-    {.name = "knowhow.get", .table = &knowhow_keep_page_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
+    {.name = "knowhow.get", .table = &knowhow_keep_article_table, .says = "title", .arguments = pages_article_asks, .argument_count = 1},
     {.name = "posting.not_sent_posts", .table = &posting_sheets_list_table, .says = "name", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_posts", .table = &posting_sheets_list_table, .says = "name", .arguments = pages_posts_asks, .argument_count = 1},
     {.name = "posting.waiting_count", .table = &posting_waiting_count_table},
@@ -77,7 +76,6 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "club.night", .table = &night_table, .says = NULL},
     {.name = "club.night_plan", .table = &night_table, .says = NULL},
     {.name = "club.month", .table = &month_table, .says = NULL},
-    {.name = "club.reading", .table = &reading_table, .says = "headline"},
     {.name = "club.waits", .table = &waits_table},
 };
 

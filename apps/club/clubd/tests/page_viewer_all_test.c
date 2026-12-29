@@ -146,22 +146,38 @@ static const all_page all_day[] = {{"/",
      "b41._title b41.money.none.text"}, {"/shifts",
      "_.title _.as_of _.again page.today page.now nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again page.today page.now nav.route b5._title"}};
-static const all_page all_bar[] = {{"/bar",
-     "_.title _.as_of _.again page.today page.now nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
-     "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
-     "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
-     "_.title _.as_of _.again page.today page.now nav.route b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
-     "b22.drinks.rows.end_words"}, {"/bar/101",
-     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.price b23.recipe.rows.id "
-     "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.notes.words "
-     "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
-     "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
-     "_.title _.as_of _.again page.today page.now nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
-     "_.title _.as_of _.again page.today page.now nav.route b26.reading.none.text b25._title b25.articles.rows.id "
-     "b25.articles.rows.open b25.articles.rows.title b25.articles.rows.line_words"}};
-static const char all_article_columns[] = "_.title _.as_of _.again page.today page.now nav.route b27.article.rows.id "
-    "b27.article.rows.notes.words b27.article.rows.text_card.id b27.article.rows.text_card.text.words";
+static const all_page all_bar[] = {
+    {"/bar",
+     "_.title _.as_of _.again page.today page.now nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id "
+     "b24.changes.rows.to_product b24.changes.rows.name b24.changes.rows.kind b24.changes.rows.state b24.changes.rows.in_till "
+     "b24.changes.rows.group_asked b24.changes.rows.new_price_cents b24.changes.rows.old_name b24.changes.rows.old_group "
+     "b24.changes.rows.old_group_number b24.changes.rows.old_groups_count b24.changes.rows.old_price_cents b24.changes.rows.till_words "
+     "b24.changes.rows.new_name b24.changes.rows.new_group b24.changes.rows.new_group_number b24.changes.rows.new_sale b21._title "
+     "b21.groups.rows.id b21.groups.rows.to_group b21.groups.rows.name b21.groups.rows.on_sale_count b21.groups.rows.waits"},
+    {"/bar/group/10",
+     "_.title _.as_of _.again page.today page.now nav.route b22.group.rows.waits b22.drinks.rows.id b22.drinks.rows.to_product "
+     "b22.drinks.rows.name b22.drinks.rows.price_cents b22.drinks.rows.sale b22.drinks.rows.waits"},
+    {"/bar/101",
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.price_cents b23.drink.rows.sale b23.drink.rows.waits "
+     "b23.recipe.rows.id b23.recipe.rows.stock b23.recipe.rows.recipe b23.recipe.rows.size_milli b23.recipe.rows.unit "
+     "b23.recipe.rows.used_by_count b23.recipe.rows.more_users_count b23.recipe.rows.parts.id b23.recipe.rows.parts.to_product "
+     "b23.recipe.rows.parts.role b23.recipe.rows.parts.name b23.recipe.rows.parts.amount_milli b23.recipe.rows.parts.unit"},
+    {"/bar/501",
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.rows.sale b23.drink.rows.waits b23.drink.rows.price_cents "
+     "b23.recipe.rows.id b23.recipe.rows.stock b23.recipe.rows.recipe b23.recipe.rows.size_milli b23.recipe.rows.unit "
+     "b23.recipe.rows.used_by_count b23.recipe.rows.more_users_count b23.recipe.rows.parts.id b23.recipe.rows.parts.to_product "
+     "b23.recipe.rows.parts.role b23.recipe.rows.parts.name b23.recipe.rows.parts.amount_milli b23.recipe.rows.parts.unit"},
+    {"/bar/999",
+     "_.title _.as_of _.again page.today page.now nav.route b23.drink.none.text b23.recipe.none.text"},
+    {"/knowhow",
+     "_.title _.as_of _.again page.today page.now nav.route b26.unread.none.text b25._title b25.articles.rows.id b25.articles.rows.to_article "
+     "b25.articles.rows.title b25.articles.rows.changed_day b25.articles.rows.owners_only b25.articles.rows.other_year b25.articles.rows.tags"}};
+static const char all_article_columns[] =
+    "_.title _.as_of _.again page.today page.now nav.route b27.article.rows.id b27.article.rows.version_number b27.article.rows.owners_only "
+    "b27.article.rows.article_number b27.article.rows.say_title b27.article.rows.archived b27.article.rows.for_everyone b27.article.rows.for_you "
+    "b27.article.rows.for_bar b27.article.rows.for_door b27.article.rows.for_positions b27.article.rows.changed_since b27.article.rows.confirm "
+    "b27.article.rows.tags b27.article.rows.to_confirm b27.article.rows.tap b27.article.rows.thing b27.article.rows.seen "
+    "b27.article.rows.to_next b27.article.rows.to_start b27.article.rows.text.words";
 static const all_page all_posts[] = {{"/posts",
      "_.title _.as_of _.again page.today page.now nav.route b81._title b81._lead.text b81._tone b81.posts.rows.id b81.posts.rows.open b81.posts.rows.night "
      "b81.posts.rows.title_short b81.posts.rows.state_asks.id b81.posts.rows.state_asks.text b81.posts.more.id b81.posts.more.words "
@@ -350,15 +366,20 @@ static const all_page all_drawn[] = {
      "my_shifts: state overlap event_title position_name position_number night_day start_at end_at near from_before overlap_title "
      "overlap_start_at overlap_end_at leads to_night; "},
     {"/bar",
-     "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
+     "till_changes: id to_group name kind state till_words new_name old_name in_till: id to_product name kind state till_words in_till new_name "
+     "old_name group_asked new_group new_group_number old_group old_group_number old_groups_count new_price_cents old_price_cents new_sale; "
+     "categories: id to_group name on_sale_count waits; "},
     {"/bar/group/10",
-     "products: words: id open name end_words; "},
+     "products: waits: id to_product name price_cents sale waits; "},
     {"/bar/101",
-     "product: price words: id words id open amount name id amount name; "},
+     "product: price_cents sale waits: id stock recipe size_milli unit used_by_count more_users_count id to_product role name amount_milli unit "
+     "id role name article_code product_number amount_milli unit; "},
     {"/knowhow",
-     "must_read: id headline id open title line_words; articles: id open title line_words; "},
+     "must_read: id to_article title tags changed_day owners_only other_year to_read_count; articles: id to_article title tags changed_day "
+     "owners_only other_year; "},
     {"/knowhow/1",
-     "article: id tags words id words id words id words id words tap thing seen waits id words tap thing seen waits id words open id title open id title; "},
+     "article: id tags version_number owners_only article_number say_title archived for_everyone for_you for_bar for_door for_positions "
+     "changed_since confirm to_confirm tap thing seen to_next to_start id words id to_article title; "},
     {"/posts",
      "posts_waiting: id to_post name_short event night_day other_year channel many_channels state said unsaid way_out "
      "pause_ends_at id what; posts_not_sent: id to_post name_short event night_day other_year channel many_channels said "

@@ -4140,7 +4140,6 @@
 2	3	magic-literal	//systems/house/knowhow/knowhow_ask:knowhow_ask	systems/house/knowhow/knowhow_ask/src/knowhow_ask_glue.c		{}
 2	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_get.c		{}
 4	192	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_helpers.c		{}
-1	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_line.c		{}
 1	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_list.c		{}
 4	2	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_order.c		{}
 4	63	magic-literal	//systems/house/knowhow/knowhow_columns:knowhow_columns	systems/house/knowhow/knowhow_columns/src/knowhow_columns_page.c		{}

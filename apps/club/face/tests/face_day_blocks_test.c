@@ -34,12 +34,12 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]},"
     "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]}]}]}}",
     "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{}",
-    "{\"groups\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
-    "{\"group\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},"
-    "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
-    "{\"drink\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},\"recipe\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}],\"parts\":[{},{},{}]}]}}",
+    "{\"groups\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"group\":{\"none\":[],\"rows\":[{}]},"
+    "\"drinks\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"drink\":{\"none\":[],\"rows\":[{}]},\"recipe\":{\"none\":[],\"rows\":[{\"parts\":[{},{},{}],\"plain\":[]}]}}",
     "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}",
-    "{\"reading\":{\"rows\":[{\"rows\":[{},{},{}]}]}}",
+    "{\"unread\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"articles\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"post\":{\"none\":[],\"rows\":[{\"facts\":[{},{},{}],\"pictures\":[{},{},{}],\"times\":[{},{},{}],"
@@ -251,12 +251,12 @@ static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("categories", 0), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("products", 0), "words ");
-    CHECK_EQ_STR(test, test_shown("products", 1), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("product", 0), "price words ");
-    CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name amount name ");
-    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name end_words ");
+    CHECK_EQ_STR(test, test_shown("categories", 0), "to_group name on_sale_count waits ");
+    CHECK_EQ_STR(test, test_shown("products", 0), "waits ");
+    CHECK_EQ_STR(test, test_shown("products", 1), "to_product name price_cents sale waits ");
+    CHECK_EQ_STR(test, test_shown("product", 0), "price_cents sale waits ");
+    CHECK_EQ_STR(test, test_shown("product", 1), "stock recipe size_milli unit used_by_count more_users_count ");
+    CHECK_EQ_STR(test, test_shown("till_changes", 0), "to_group name kind state till_words new_name old_name in_till ");
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {

@@ -66,8 +66,10 @@ __attribute__((warn_unused_result)) bool view_categories_id_is(uint32_t group, c
 void view_categories_fill_list(rows *builder, const void *subject);
 void view_categories_data_list(rows *builder, const void *subject);
 void view_categories_data_append_id(core_buf_t *buffer, uint32_t group);
-void view_categories_data_put_link(rows *builder, const items_category_info *info);
-void view_categories_data_put_head(rows *builder, const items_category_info *info);
+void view_categories_data_put_id(rows *builder, uint32_t group);
+void view_categories_data_put_open(rows *builder, uint8_t key, uint32_t group);
+void view_categories_facts_group(rows *builder, const items_category_info *info);
+void view_categories_facts_waiting(rows *builder, const items_category_info *info, const items_category_wish *wish, const core_str_t *old_name);
 void view_categories_fill_changed(rows *builder, const void *subject);
 void view_categories_fill_unchanged(rows *builder, const void *subject);
 void view_categories_fill_dropped(rows *builder, const void *subject);
