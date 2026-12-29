@@ -51,20 +51,18 @@ unsigned char *recipes_ask_emit_recipe_set(ev_out *out, const recipes_recipe_set
     return payload + sizeof *event;
 }
 
-bool recipes_ask_emit_recipe_dropped(ev_out *out, const recipes_recipe_dropped *event) {
+void recipes_ask_emit_recipe_dropped(ev_out *out, const recipes_recipe_dropped *event) {
     unsigned char *payload = ev_reserve(out, RECIPES_RECIPE_DROPPED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool recipes_ask_emit_size_set(ev_out *out, const recipes_size_set *event) {
+void recipes_ask_emit_size_set(ev_out *out, const recipes_size_set *event) {
     unsigned char *payload = ev_reserve(out, RECIPES_SIZE_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 const recipes_book *recipes_ask_read_book(const ev_view *view) {

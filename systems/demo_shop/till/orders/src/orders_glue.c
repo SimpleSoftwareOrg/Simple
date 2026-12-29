@@ -109,58 +109,51 @@ const orders_book *orders_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(orders_book));
 }
 
-bool orders_emit_order_opened(ev_out *out, const till_order_opened *event) {
+void orders_emit_order_opened(ev_out *out, const till_order_opened *event) {
     unsigned char *payload = ev_reserve(out, TILL_ORDER_OPENED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool orders_emit_line_added(ev_out *out, const till_line_added *event) {
+void orders_emit_line_added(ev_out *out, const till_line_added *event) {
     unsigned char *payload = ev_reserve(out, TILL_LINE_ADDED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool orders_emit_line_removed(ev_out *out, const till_line_removed *event) {
+void orders_emit_line_removed(ev_out *out, const till_line_removed *event) {
     unsigned char *payload = ev_reserve(out, TILL_LINE_REMOVED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool orders_emit_payment_opened(ev_out *out, const till_payment_opened *event) {
+void orders_emit_payment_opened(ev_out *out, const till_payment_opened *event) {
     unsigned char *payload = ev_reserve(out, TILL_PAYMENT_OPENED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool orders_emit_money_back(ev_out *out, const till_money_back *event) {
+void orders_emit_money_back(ev_out *out, const till_money_back *event) {
     unsigned char *payload = ev_reserve(out, TILL_MONEY_BACK, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool orders_emit_order_closed(ev_out *out, const till_order_closed *event) {
+void orders_emit_order_closed(ev_out *out, const till_order_closed *event) {
     unsigned char *payload = ev_reserve(out, TILL_ORDER_CLOSED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool orders_emit_answer(ev_out *out, const till_answer *event) {
+void orders_emit_answer(ev_out *out, const till_answer *event) {
     unsigned char *payload = ev_reserve(out, TILL_ANSWER, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

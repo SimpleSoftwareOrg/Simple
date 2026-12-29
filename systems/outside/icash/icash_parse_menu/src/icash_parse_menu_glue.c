@@ -317,10 +317,9 @@ bool icash_parse_menu_emit_refusal_text(ev_out *out, const icash_refusal_text *e
     return true;
 }
 
-bool icash_parse_menu_emit_pull_again(ev_out *out, const icash_pull_again *event) {
+void icash_parse_menu_emit_pull_again(ev_out *out, const icash_pull_again *event) {
     unsigned char *payload = ev_reserve(out, ICASH_PULL_AGAIN, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

@@ -32,10 +32,10 @@ __attribute__((warn_unused_result)) const money_sales_shared_sales *monthcheck_r
 __attribute__((warn_unused_result)) const money_venue_venue *monthcheck_read_venue(const ev_view *view);
 
 __attribute__((warn_unused_result)) unsigned char *monthcheck_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool monthcheck_emit_raise_refused(ev_out *out, const books_raise_refused *event);
+void monthcheck_emit_raise_refused(ev_out *out, const books_raise_refused *event);
 __attribute__((warn_unused_result)) bool monthcheck_emit_monthend_closed(ev_out *out, const books_monthend_closed *event);
 __attribute__((warn_unused_result)) bool monthcheck_emit_monthend_rejected(ev_out *out, const books_monthend_rejected *event);
-__attribute__((warn_unused_result)) bool monthcheck_emit_answered_status(ev_out *out, const books_answered *event);
+void monthcheck_emit_answered_status(ev_out *out, const books_answered *event);
 
 void monthcheck_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void monthcheck_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);

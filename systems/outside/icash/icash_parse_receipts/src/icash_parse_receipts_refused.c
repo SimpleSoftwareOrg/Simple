@@ -53,5 +53,5 @@ void icash_parse_receipts_refused_decide(const ev_view *view, const ev_head *hea
     memset(&again, 0, sizeof again);
     again.operation = range->operation;
     memcpy(again.arg, range->arg, sizeof again.arg);
-    (void)icash_parse_receipts_emit_pull_again(out, &again);
+    icash_parse_receipts_emit_pull_again(out, &again);
 }

@@ -51,8 +51,8 @@ typedef struct ask_lines_range {
     uint8_t month_given;
 } ask_lines_range;
 
-__attribute__((warn_unused_result)) bool ask_lines_emit_books_set_account(ev_out *out, const books_set_account *event);
-__attribute__((warn_unused_result)) bool ask_lines_emit_books_submit_statement(ev_out *out, const books_submit_statement *event);
+void ask_lines_emit_books_set_account(ev_out *out, const books_set_account *event);
+void ask_lines_emit_books_submit_statement(ev_out *out, const books_submit_statement *event);
 __attribute__((warn_unused_result)) unsigned char *ask_lines_emit_books_submit_lines(ev_out *out, const books_submit_lines *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_lines_emit_books_answered_lines(ev_out *out, const books_answered *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const bankbook_book *ask_lines_read_book(const ev_view *view);

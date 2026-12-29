@@ -148,5 +148,5 @@ void ask_lines_set_account(const ask_lines_run *run) {
         request.iban_len = 0;
         memset(request.iban, 0, sizeof request.iban);
     }
-    (void)ask_lines_emit_books_set_account(run->out, &request);
+    ask_lines_emit_books_set_account(run->out, &request);
 }

@@ -24,5 +24,5 @@ void wallet_on_put_beneficiary_name(const ev_view *view, const ev_head *head, co
         return;
     }
     if (name_same(&book->payees[place], event)) return;
-    (void)wallet_emit_beneficiary_named(out, event);
+    wallet_emit_beneficiary_named(out, event);
 }

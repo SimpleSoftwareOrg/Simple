@@ -12,7 +12,7 @@ __attribute__((warn_unused_result)) const icash_request_session *icash_request_r
 __attribute__((warn_unused_result)) const outside_money_money *icash_request_read_money(const ev_view *view);
 
 __attribute__((warn_unused_result)) unsigned char *icash_request_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool icash_request_emit_result(ev_out *out, const outcall_result *event);
+void icash_request_emit_result(ev_out *out, const outcall_result *event);
 __attribute__((warn_unused_result)) bool icash_request_emit_want(ev_out *out, const outcall_want *event);
 
 void icash_request_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);

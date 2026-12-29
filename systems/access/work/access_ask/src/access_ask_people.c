@@ -75,7 +75,7 @@ uint8_t access_ask_do_invitation_withdraw(const access_ask_run *run) {
     if (invite == NULL) return ACCESS_NOT_THERE;
     if (ev_time_known(run->head) && run->head->time_us >= invite->until_us) return ACCESS_NOT_THERE;
     access_ask_answer(run, ACCESS_DONE, ACCESS_NOT_REFUSED, run->wish.number);
-    (void)access_ask_emit_people_invite_ended(run->out, &ended);
+    access_ask_emit_people_invite_ended(run->out, &ended);
     return ACCESS_NOT_REFUSED;
 }
 
@@ -89,7 +89,7 @@ uint8_t access_ask_do_person_remove(const access_ask_run *run) {
     if (person == NULL) return ACCESS_NOT_THERE;
     if (person->owner != 0u && !has_other_owner_with_passkey(&run->facts, person->person)) return ACCESS_LAST_OWNER;
     access_ask_answer(run, ACCESS_DONE, ACCESS_NOT_REFUSED, run->wish.number);
-    (void)access_ask_emit_people_person_removed(run->out, &removed);
+    access_ask_emit_people_person_removed(run->out, &removed);
     return ACCESS_NOT_REFUSED;
 }
 
@@ -158,6 +158,6 @@ uint8_t access_ask_do_team_take_out(const access_ask_run *run) {
     };
     if (!access_ask_in_team(&run->facts, run->wish.first, run->wish.second)) return ACCESS_NOT_IN_TEAM;
     access_ask_answer(run, ACCESS_DONE, ACCESS_NOT_REFUSED, run->wish.number);
-    (void)access_ask_emit_people_team_left(run->out, &left);
+    access_ask_emit_people_team_left(run->out, &left);
     return ACCESS_NOT_REFUSED;
 }

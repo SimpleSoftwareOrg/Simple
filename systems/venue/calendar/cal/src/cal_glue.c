@@ -209,12 +209,11 @@ const venue_calendar_content *cal_read_content(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(venue_calendar_content));
 }
 
-bool cal_emit_calendar_event_set(ev_out *out, const calendar_event_set *event) {
+void cal_emit_calendar_event_set(ev_out *out, const calendar_event_set *event) {
     unsigned char *payload = ev_reserve(out, CALENDAR_EVENT_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *cal_emit_calendar_event_named(ev_out *out, const calendar_put_name *event, uint32_t tail_bytes) {
@@ -254,12 +253,11 @@ bool cal_emit_calendar_rejected(ev_out *out, const calendar_rejected *event) {
     return true;
 }
 
-bool cal_emit_calendar_event_series_set(ev_out *out, const calendar_put_event_series *event) {
+void cal_emit_calendar_event_series_set(ev_out *out, const calendar_put_event_series *event) {
     unsigned char *payload = ev_reserve(out, CALENDAR_EVENT_SERIES_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 unsigned char *cal_emit_calendar_series_set(ev_out *out, const calendar_put_series *event, uint32_t tail_bytes) {

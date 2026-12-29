@@ -45,8 +45,8 @@ typedef struct supply_ask_page {
 } supply_ask_page;
 
 __attribute__((warn_unused_result)) unsigned char *supply_ask_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-__attribute__((warn_unused_result)) bool supply_ask_emit_supplier_set(ev_out *out, const supply_supplier_set *event);
-__attribute__((warn_unused_result)) bool supply_ask_emit_article_set(ev_out *out, const supply_article_set *event);
+void supply_ask_emit_supplier_set(ev_out *out, const supply_supplier_set *event);
+void supply_ask_emit_article_set(ev_out *out, const supply_article_set *event);
 __attribute__((warn_unused_result)) unsigned char *supply_ask_emit_prices_set(ev_out *out, const supply_prices_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) const supply_book *supply_ask_read_book(const ev_view *view);
 

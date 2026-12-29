@@ -57,8 +57,8 @@ typedef struct ask_labour_rows {
     bool full;
 } ask_labour_rows;
 
-__attribute__((warn_unused_result)) bool ask_labour_emit_staff_contracts_put(ev_out *out, const staff_put_contract *event);
-__attribute__((warn_unused_result)) bool ask_labour_emit_staff_contracts_put_role(ev_out *out, const staff_put_role *event);
+void ask_labour_emit_staff_contracts_put(ev_out *out, const staff_put_contract *event);
+void ask_labour_emit_staff_contracts_put_role(ev_out *out, const staff_put_role *event);
 __attribute__((warn_unused_result)) unsigned char *ask_labour_emit_staff_contracts_approve(ev_out *out, const staff_approve *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_labour_emit_staff_answered_report(ev_out *out, const staff_answered_report *event,
                                                                                          uint32_t tail_bytes);

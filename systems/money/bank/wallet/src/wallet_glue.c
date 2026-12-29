@@ -132,12 +132,11 @@ const wallet_book *wallet_read_book(const ev_view *view) {
     return ev_view_state(view, 0, sizeof(wallet_book));
 }
 
-bool wallet_emit_balance_set(ev_out *out, const bank_wallet_balance *event) {
+void wallet_emit_balance_set(ev_out *out, const bank_wallet_balance *event) {
     unsigned char *payload = ev_reserve(out, BANK_WALLET_BALANCE_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool wallet_emit_beneficiary_set(ev_out *out, const bank_wallet_beneficiary *event) {
@@ -148,20 +147,18 @@ bool wallet_emit_beneficiary_set(ev_out *out, const bank_wallet_beneficiary *eve
     return true;
 }
 
-bool wallet_emit_beneficiary_named(ev_out *out, const bank_wallet_name *event) {
+void wallet_emit_beneficiary_named(ev_out *out, const bank_wallet_name *event) {
     unsigned char *payload = ev_reserve(out, BANK_WALLET_BENEFICIARY_NAMED, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool wallet_emit_txn_set(ev_out *out, const bank_wallet_txn *event) {
+void wallet_emit_txn_set(ev_out *out, const bank_wallet_txn *event) {
     unsigned char *payload = ev_reserve(out, BANK_WALLET_TXN_SET, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
 bool wallet_emit_rejected(ev_out *out, const bank_wallet_rejected *event) {

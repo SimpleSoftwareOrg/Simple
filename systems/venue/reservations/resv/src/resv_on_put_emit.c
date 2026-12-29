@@ -99,5 +99,5 @@ void resv_put_emit_outside(const resv_put_run *run, ev_out *out) {
     memcpy(event.reservation, run->core.reservation, sizeof event.reservation);
     event.updated_utc = run->core.updated_utc;
     event.fields = fields;
-    (void)resv_emit_changed_outside(out, &event);
+    resv_emit_changed_outside(out, &event);
 }

@@ -101,7 +101,7 @@ void ask_close_close(const ask_close_run *run) {
     if (ask_close_settled(run)) return;
     request.call = *run->call;
     request.month_day = month.month_day;
-    (void)ask_close_emit_books_monthend_close(run->out, &request);
+    ask_close_emit_books_monthend_close(run->out, &request);
 }
 
 static void ask_close_not_closed(const ask_close_run *run, int32_t month_day, core_str_t reason) {
@@ -142,5 +142,5 @@ void ask_close_reopen(const ask_close_run *run) {
     request.month_day = month.month_day;
     request.reason_len = (uint8_t)reason.len;
     memcpy(request.reason, reason.ptr, reason.len);
-    (void)ask_close_emit_books_monthend_reopen(run->out, &request);
+    ask_close_emit_books_monthend_reopen(run->out, &request);
 }

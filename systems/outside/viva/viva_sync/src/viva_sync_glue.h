@@ -19,7 +19,7 @@ __attribute__((warn_unused_result)) const outside_venue_venue *viva_sync_read_ve
 
 __attribute__((warn_unused_result)) bool viva_sync_emit_started(ev_out *out, const viva_started *event);
 __attribute__((warn_unused_result)) bool viva_sync_emit_ended(ev_out *out, const viva_ended *event);
-__attribute__((warn_unused_result)) bool viva_sync_emit_want(ev_out *out, const outcall_want *event);
+void viva_sync_emit_want(ev_out *out, const outcall_want *event);
 __attribute__((warn_unused_result)) bool viva_sync_emit_raise_refused(ev_out *out, const viva_raise_refused *event);
 __attribute__((warn_unused_result)) unsigned char *viva_sync_emit_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
 

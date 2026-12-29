@@ -34,7 +34,7 @@ void counts_ask_tool_add(const call_request *call, args_reader *reader, ev_out *
     }
     request.counter = (uint32_t)counter;
     request.amount = (int32_t)amount;
-    (void)counts_ask_emit_counts_ask_add(out, &request);
+    counts_ask_emit_counts_ask_add(out, &request);
 }
 
 void counts_ask_tool_show(const call_request *call, args_reader *reader, ev_out *out) {
@@ -47,5 +47,5 @@ void counts_ask_tool_show(const call_request *call, args_reader *reader, ev_out 
         return;
     }
     request.counter = (uint32_t)counter;
-    (void)counts_ask_emit_counts_ask_show(out, &request);
+    counts_ask_emit_counts_ask_show(out, &request);
 }

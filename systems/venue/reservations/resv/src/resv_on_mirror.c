@@ -24,7 +24,7 @@ void resv_on_put_cancelled(const ev_view *view, const ev_head *head, const reser
         reservations_rejected rejected = resv_rejection(event->reservation, RESERVATIONS_COMMAND_PUT_CANCELLED, problem);
         (void)resv_emit_rejected(out, &rejected);
     } else if (book->records[slot].cancelled_utc != event->cancelled_utc) {
-        (void)resv_emit_cancelled_at(out, event);
+        resv_emit_cancelled_at(out, event);
     }
 }
 
@@ -37,6 +37,6 @@ void resv_on_drop(const ev_view *view, const ev_head *head, const reservations_r
             resv_rejection(event->reservation, RESERVATIONS_COMMAND_DROP, RESERVATIONS_REJECT_BAD_FIELD);
         (void)resv_emit_rejected(out, &rejected);
     } else if (resv_record_at(book, event->reservation) != RESV_NO_SLOT) {
-        (void)resv_emit_removed(out, event);
+        resv_emit_removed(out, event);
     }
 }

@@ -118,7 +118,7 @@ static void planner_mark_request(planner_run *run, uint32_t member, uint32_t req
     paid = planner_paid_of(run, request, money);
     problem = planner_paid_problem(run, &paid);
     if (problem == PLANNER_VALID) {
-        (void)planner_emit_payment_marked(run->out, &paid);
+        planner_emit_payment_marked(run->out, &paid);
         planner_mark(run, member, PLANNER_NOTE_PAID, 0);
         return;
     }
@@ -126,7 +126,7 @@ static void planner_mark_request(planner_run *run, uint32_t member, uint32_t req
     rejected.request = request;
     rejected.command = BANK_PAYREQ_COMMAND_MARK_PAID;
     rejected.reason = problem;
-    (void)planner_emit_payreq_rejected(run->out, &rejected);
+    planner_emit_payreq_rejected(run->out, &rejected);
     planner_mark(run, member, PLANNER_NOTE_WARNED, problem);
 }
 
