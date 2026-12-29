@@ -54,20 +54,25 @@ static void describes_the_limits_of_an_amount(ctest_t *test) {
     core_arena_t arena;
     CHECK(test, described(&action, &arena));
     CHECK_EQ_U64(test, fields.count, 11);
+    CHECK_EQ_STR(test, pressfields_kind_word(PRESSFIELDS_MONEY), "money");
     const pressfields_field *amount = pressfields_named(&fields, core_str_from_cstr("amount"));
     CHECK(test, amount != NULL && amount->required && amount->kind == PRESSFIELDS_MONEY && amount->low == 0 && amount->high == 100000);
 }
 
-static void describes_choices_lengths_and_what_a_page_cannot_give(ctest_t *test) {
+static void describes_choices_and_lengths(ctest_t *test) {
     core_arena_t arena;
     CHECK(test, described(&action, &arena));
     const pressfields_field *paid = pressfields_named(&fields, core_str_from_cstr("paid"));
     CHECK(test, paid != NULL && !paid->required && paid->kind == PRESSFIELDS_CHOICE && json_len(paid->choices) == 2);
     const pressfields_field *note = pressfields_named(&fields, core_str_from_cstr("note"));
     CHECK(test, note != NULL && note->byte_least == 3 && note->byte_limit == 10);
+}
+
+static void a_list_cannot_be_given_by_a_page(ctest_t *test) {
+    core_arena_t arena;
+    CHECK(test, described(&action, &arena));
     const pressfields_field *list = pressfields_named(&fields, core_str_from_cstr("list"));
     CHECK(test, list != NULL && list->kind == PRESSFIELDS_NOT_HERE);
-    CHECK_EQ_STR(test, pressfields_kind_word(PRESSFIELDS_MONEY), "money");
 }
 
 static void a_wrong_description_is_refused(ctest_t *test) {
@@ -131,7 +136,8 @@ static void a_tapped_row_gives_its_thing_and_what_was_seen(ctest_t *test) {
 
 CTEST_SUITE("pressfields",
             {"describes_the_limits_of_an_amount", describes_the_limits_of_an_amount},
-            {"describes_choices_lengths_and_what_a_page_cannot_give", describes_choices_lengths_and_what_a_page_cannot_give},
+            {"describes_choices_and_lengths", describes_choices_and_lengths},
+            {"a_list_cannot_be_given_by_a_page", a_list_cannot_be_given_by_a_page},
             {"a_wrong_description_is_refused", a_wrong_description_is_refused},
             {"typed_text_and_bound_values_are_read", typed_text_and_bound_values_are_read},
             {"a_fault_stands_at_its_field", a_fault_stands_at_its_field},
