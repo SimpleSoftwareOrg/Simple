@@ -26,6 +26,10 @@
 # The length and the names of a file that c_embed writes are left out: they follow the embedded file, and the judge before gate 9e1c3601
 # did not see these files. So is a declaration without a definition (declaration-type-mismatch, why "undefined"): only the touched packages
 # are judged, and the definition can be in another. A definition of another type is a finding.
+# An indirect-cycle-possible can come from the same blind spot: a callback goes to a function whose body is in a package that is not
+# judged, and the gate must then take every function of that type for a possible one. While such a finding remains, the packages that
+# define the functions it names as `callback:NAME` are judged too, all from the start, until there is no further one. What remains
+# then is a finding.
 set -uo pipefail
 export LC_ALL=C
 
@@ -270,24 +274,61 @@ awk -F'\t' '{ key = $3 FS $4 FS $5 FS $6 FS $7; count[key] += 0 }
 
 cd "$root" || stop "cannot enter $root"
 printf '%s\n' "$list" > "$work/changed" || stop "cannot write the changed files"
-report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
-    bash "$gate/tools/debt.sh" --work "$work/scans" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" "${packages[@]}")"
-status=$?
-[ -z "$report" ] || printf '%s\n' "$report" || stop "cannot print the report"
-[ "$status" -le 1 ] || stop "the tool ended with $status: there is no result"
-if [[ $'\n'"$report" =~ $'\n'(count$'\t')?unit-not-scanned$'\t' ]]; then
-    stop "a source did not scan (unit-not-scanned): the result is not valid"
-fi
-why="$(printf '%s\n' "$report" | whole "$status")" || stop "${why:-the report cannot be read}: the result is not valid"
-head -c 1048576 /dev/zero > "$work/room" || stop "${TMPDIR:-/tmp} is full: the result is not valid"
-if [ "$status" -eq 1 ]; then
-    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base"
+judge() { # judge ROUND: judges packages[]; sets status, leaves the report in report and the verdict on it in $work/verdict
+    local why
+    report="$(RIGOR_GATE_DIR="$gate" RIGOR_CLANG="$clang" RIGOR_SYSROOT="$sysroot" RIGOR_MBEDTLS="$mbedtls" \
+        bash "$gate/tools/debt.sh" --work "$work/scans.$1" --cell "${DEBTCHECK_CELL:-simple}" --jobs "${DEBTCHECK_JOBS:-3}" --baseline "$baseline" "${packages[@]}")"
+    status=$?
+    : > "$work/verdict"
+    [ "$status" -le 1 ] || { print_report; stop "the tool ended with $status: there is no result"; }
+    if [[ $'\n'"$report" =~ $'\n'(count$'\t')?unit-not-scanned$'\t' ]]; then
+        print_report
+        stop "a source did not scan (unit-not-scanned): the result is not valid"
+    fi
+    why="$(printf '%s\n' "$report" | whole "$status")" || { print_report; stop "${why:-the report cannot be read}: the result is not valid"; }
+    head -c 1048576 /dev/zero > "$work/room" || stop "${TMPDIR:-/tmp} is full: the result is not valid"
+    [ "$status" -eq 1 ] || return 0
+    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base" > "$work/verdict"
     case $? in
         0) status=0 ;;
         1) status=1 ;;
         *) stop "the credit of old header debt failed" ;;
     esac
-fi
+}
+
+print_report() { [ -z "$report" ] || printf '%s\n' "$report" || stop "cannot print the report"; }
+
+unseen_packages() { # the packages that define a function which a possible cycle calls back, and that are not judged yet
+    local name file package
+    while IFS= read -r name; do
+        while IFS= read -r file; do
+            if package="$(package_of "$file")"; then echo "$package"; fi
+        done < <(git -C "$root" grep --untracked -lE "^[A-Za-z_][^;=]*[ *]$name\([^;]*\$" -- 'lib/*.c' 'apps/*.c' 'systems/*.c')
+    done < <(printf '%s\n' "$report" | grep '^indirect-cycle-possible' | grep -oE 'callback:[A-Za-z_][A-Za-z0-9_]*' | cut -d: -f2 | sort -u) |
+        sort -u | comm -23 - <(all_judged)
+}
+
+all_judged() { # every package at or below one of packages[]
+    local package
+    for package in "${packages[@]}"; do
+        echo "$package"
+        git -C "$root" ls-files -co --exclude-standard -- "$package/BUCK" "$package/**/BUCK" | sed 's|/BUCK$||'
+    done | sort -u
+}
+
+round=0
+while :; do
+    judge "$round"
+    [ "$status" -eq 1 ] || break
+    mapfile -t unseen < <(unseen_packages)
+    [ "${#unseen[@]}" -gt 0 ] || break
+    rm -rf -- "$work/scans.$round"
+    round=$((round + 1))
+    echo "debtcheck: a possible cycle goes through a package that was not judged: once more with ${unseen[*]}"
+    mapfile -t packages < <(printf '%s\n' "${packages[@]}" "${unseen[@]}" | sort -u | outermost)
+done
+print_report
+cat "$work/verdict" || stop "cannot print the verdict"
 if [ "$status" -eq 0 ]; then
     echo "debtcheck: no finding beyond the baseline" || stop "cannot print the result"
 else

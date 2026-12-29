@@ -35,6 +35,10 @@ The lead's periodic full run covers these: `debt.sh lib apps systems` with the l
 all targets together. Any key it prints beyond the baseline is a task to fix or a
 reason to stop the merge.
 
+The other way round, a cycle can be seen that is not there: a callback goes to a function whose body is in a package of no part in the run, and
+the gate must take every function whose address is taken for a possible one. `debtcheck.sh` then judges once more, together with the packages
+that define these functions. Only what is left in the wider view is a finding.
+
 ## Environment of the check
 `RIGOR_GATE_DIR`, `RIGOR_CLANG`, `RIGOR_SYSROOT`, `RIGOR_MBEDTLS` (defaults: the lead's `/data/simple-cache/gate-debt`, `gate-tc`),
 `DEBTCHECK_BASELINE` (one list in the place of all `*.tsv` here) and `DEBTCHECK_CELL` (default `simple`). A missing piece is exit 2, naming it.
