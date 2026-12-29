@@ -9,6 +9,7 @@ mkdir -p "$work/gate/tools" "$work/buck-out/v2/art/toolchains/made/__llvm__/tree
 cat > "$work/gate/tools/buck2" << 'STUB'
 #!/usr/bin/env bash
 if [ "$1" = build ]; then
+  printf '%s\n' "$@" > built
   grep -o 'rigor.fuzz_runs=[0-9]*' <<< "$*" | cut -d= -f2 > asked
   grep -o 'rigor.fuzz_tier=[a-z]*' <<< "$*" > tier.build
   cat listing
@@ -42,6 +43,7 @@ rc=0
 "$bin" -seed=1 -runs="$runs" > "$report" || rc=$?
 v="fail rc=$rc"
 if [ "$rc" -eq 0 ]; then v=pass; else echo input > "$crash"; fi
+if grep -q '^nothing new$' "$report"; then v="fail rc=0"; fi
 echo "$v" > "$verdict"
 ran="$(sed -n 's/^Done \([0-9]*\) runs in .*/\1/p' "$report")"
 echo "{\"budget\":$runs,\"runs_done\":${ran:-0},\"tier_budget\":$tier}" > "$stats"
@@ -142,7 +144,40 @@ FUZZ_NAMES_ONLY=1 run_ "$work/names" simple//made/up:three=3 simple//made/up:non
 want_ "names only: a red target is named" '^fuzz: simple//made/up:three failed$'
 want_ "names only: a target without a script is named" '^fuzz: simple//made/up:old failed$'
 if grep -q 'program called\|^reproduce\|rc=\|seed 3\|up:none.*failed' "$work/log"; then echo "fuzz-test: names only printed more than names"; fail=1; fi
-for bad in =x =1,,2 = '=1;2'; do
+
+# Fewer tries (TARGET=SEEDS@TRIES): by the script, not by the action, whose seconds the table would learn; held to the number that was asked for.
+code=0
+run_ "$work/few" simple//made/up:good simple//made/up:none=1,2@4000 simple//made/up:three=1@4000 || code=$?
+[ "$code" = 0 ] || { echo "fuzz-test: fewer tries gave exit $code, want 0"; fail=1; }
+want_ "the log counts the programs by their tries" '^fuzz: tries: 1 targets with 20000, 2 targets with 4000; 0 of the runs made all tries'
+want_ "both seeds of a target with fewer tries run" '^fuzz: 3 targets, 4 runs, 4 verdicts, 0 failed (-runs=20000)$'
+[ "$(grep -x 'simple//made/up:[a-z]*' "$work/built")" = simple//made/up:good ] || { echo "fuzz-test: the action of a target with fewer tries ran"; fail=1; }
+[ "$(cat "$work/asked")" = 20000 ] || { echo "fuzz-test: beside a target with fewer tries the others made $(cat "$work/asked"), want 20000"; fail=1; }
+code=0
+run_ "$work/few" simple//made/up:three=1,3@4000 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a failure within fewer tries gave exit $code, want 1"; fail=1; }
+want_ "the program got the fewer tries" '^  | program called with -seed=3 -runs=4000$'
+want_ "the command names the fewer tries" '^reproduce, .* simple//made/up:three=3@4000$'
+seeded_ lazy 9 3999
+code=0
+run_ "$work/few" simple//made/up:lazy=1@4000 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: 3999 of 4000 tries gave exit $code, want 1"; fail=1; }
+want_ "short of the fewer tries is no pass" '^fuzz: simple//made/up:lazy: seed 1: fail short of its runs: 3999 of 4000$'
+narrow_() { # narrow_ RUNS: a program that finds nothing new in fewer than RUNS tries
+  printf '#!/bin/sh\necho "Done ${2#-runs=} runs in 1 second(s)"\n[ "${2#-runs=}" -ge %s ] || echo "nothing new"\n' "$1" > "$work/narrow/bin"
+}
+seeded_ narrow 9
+narrow_ 5000
+code=0
+run_ "$work/few" simple//made/up:narrow=1@4000 simple//made/up:none=1@4000 || code=$?
+[ "$code" = 0 ] || { echo "fuzz-test: fewer tries that found nothing new gave exit $code, want 0"; fail=1; }
+want_ "the log counts the runs that made all tries after all" '^fuzz: tries: 2 targets with 4000; 1 of the runs made all tries'
+narrow_ 20001
+code=0
+run_ "$work/few" simple//made/up:narrow=1@4000 || code=$?
+[ "$code" = 1 ] || { echo "fuzz-test: a program that never finds anything new gave exit $code, want 1"; fail=1; }
+want_ "nothing new in all tries is no pass" '^fuzz: simple//made/up:narrow: seed 1: fail rc=0$'
+for bad in =x =1,,2 = '=1;2' =1@ =1@0 =1@x =1@20001 =1@4000@5000; do
   code=0
   run_ "$work/bad" "simple//made/up:good$bad" || code=$?
   [ "$code" = 2 ] || { echo "fuzz-test: seeds '$bad' gave exit $code, want 2"; fail=1; }
@@ -192,6 +227,38 @@ printf 'a\t5\nb\t5\nc\t1\n' > "$work/five"
 one="$("$here/fuzz-cut.sh" "$work/all" "$work/one" 20 "$work/times" | cut -f1 | tail -n 1)"
 five="$("$here/fuzz-cut.sh" "$work/all" "$work/five" 20 "$work/times" | cut -f1 | tail -n 1)"
 [ "$five" -gt "$one" ] || { echo "fuzz-test: more seeds took $five jobs, one seed $one"; fail=1; }
+
+# Fewer tries for what is far from the change (fuzz-tries.sh), with its numbers: no program under 8 seconds, none under 4000 of 20000 tries.
+awk 'BEGIN { for (i = 1; i <= 200; i++) { printf "quick%03d\t2\n", i; printf "mid%03d\t40\n", i }; print "giant\t300"; print "near\t60" }' | sort > "$work/heavy"
+cut -f1 "$work/heavy" > "$work/heavy.all"
+echo near > "$work/heavy.near"
+tries_() { # tries_ SELECTED NEAR [TABLE]: the programs with fewer tries, and the table and the word they leave
+  "$here/fuzz-tries.sh" "$work/heavy.all" "$1" "$2" 240/7 "${3:-$work/heavy}" 20000 "$work/tries.table" 2> "$work/log"
+}
+is_() { if [ "$2" = "$3" ]; then echo "fuzz-test: $1: ok"; else echo "fuzz-test: $1: '$3', want '$2'"; fail=1; fi; }
+grep '^mid0[0-2]\|^near\|^quick' "$work/heavy.all" > "$work/light"
+is_ "a selection that ends in time makes all its tries" "" "$(tries_ "$work/light" "$work/heavy.near")"
+is_ "and has the seconds as they were" "$(cut -f1 "$work/heavy")" "$(cut -f1 "$work/tries.table")"
+want_ "the log says that nothing changed" '^fuzz-tries: 1 of 230 programs near the change; none makes fewer tries, all others 20000; the jobs would take up to 240 s and now take up to 240 s (calculated)$'
+grep '^mid0\|^near\|^quick' "$work/heavy.all" > "$work/medium"
+tries_ "$work/medium" "$work/heavy.near" > "$work/few"
+is_ "a heavy selection: every far program above the limit, and no other" "$(grep '^mid0' "$work/heavy.all")" "$(cut -f1 "$work/few")"
+is_ "with the most tries that end in time" 8000 "$(cut -f2 "$work/few" | sort -u)"
+is_ "the table has the seconds of the fewer tries" "mid001	16.0" "$(grep '^mid001' "$work/tries.table")"
+is_ "and all of the near program" "near	60.0" "$(grep '^near' "$work/tries.table")"
+want_ "the log says how long the jobs now take" 'near the change; 99 far ones make 8000 to 8000 tries, all others 20000; the jobs would take up to [3-9][0-9][0-9] s and now take up to 240 s (calculated)$'
+tries_ "$work/heavy.all" "$work/heavy.near" > "$work/few"
+is_ "a selection too heavy for any limit: no program under 4000 tries" 4000 "$(cut -f2 "$work/few" | sort -un | head -n 1)"
+is_ "nor a quick one shortened" "" "$(grep quick "$work/few" || true)"
+is_ "the slowest program, far from the change, is shortened" "giant	4000" "$(grep giant "$work/few")"
+printf 'giant\nnear\n' > "$work/two.near"
+tries_ "$work/heavy.all" "$work/two.near" > "$work/few"
+is_ "and not when it is near" "" "$(grep 'giant\|near' "$work/few" || true)"
+{ echo giant; grep '^mid00[1-9]\|^quick' "$work/heavy.all"; } | sort > "$work/slow"
+is_ "no job shall end before the slowest near program alone" "" "$(tries_ "$work/slow" "$work/two.near")"
+is_ "with all of them near nothing is shortened" "" "$(tries_ "$work/heavy.all" "$work/heavy.all")"
+printf 'mid001\tmany\nmid002\t-1\n\n\t\n' > "$work/torn"
+is_ "without measured seconds nothing is shortened" "" "$(tries_ "$work/heavy.all" "$work/heavy.near" "$work/torn")"
 
 # The table of seconds divides the work and decides nothing else: whatever stands in it, each target is in one job, with 1 to 5 seeds.
 planned_() { # planned_ NAME TABLE ALL SELECTED: the plan of fuzz-plan's two scripts holds SELECTED once, in the jobs 1 to at most 8

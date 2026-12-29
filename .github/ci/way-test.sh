@@ -126,6 +126,8 @@ same("a pull request without a number", "selected", way("pull_request", "on", PR
 ALL = ("plan", "test", "checks", "checks-debt", "checks-git", "checks-tools", "fuzz-plan", "fuzz", "release", "release-twin", "reproducible")
 ANSWERS = {
     "some": "mkdir -p $2; echo some > $2/scope; echo a > $2/release; echo a > $2/san; echo simple//a:a_fuzz > $2/fuzz; echo 'select: some: 1 changed file'",
+    "some, one near": "mkdir -p $2; echo some > $2/scope; echo a > $2/release; echo a > $2/san; printf 'simple//a:a_fuzz\\nsimple//b:b_fuzz\\n' > $2/fuzz; echo simple//b:b_fuzz > $2/near",
+    "some, none near": "mkdir -p $2; echo some > $2/scope; echo a > $2/release; echo a > $2/san; echo simple//a:a_fuzz > $2/fuzz; : > $2/near",
     "no smoke": "mkdir -p $2; echo some > $2/scope; echo a > $2/release; echo a > $2/san; : > $2/fuzz; echo 'select: some: 1 changed file'",
     "only a smoke": "mkdir -p $2; echo some > $2/scope; : > $2/release; : > $2/san; echo simple//a:a_fuzz > $2/fuzz; echo 'select: some: 1 changed file'",
     "none": "echo none > $2/scope; echo 'select: none: 1 changed file, none changes a target'",
@@ -181,12 +183,16 @@ for way_, event in (("selected", "pull_request"), ("selected", "merge_group"), (
     for said in ANSWERS:
         name = f"{event}, {way_}, select.sh says {said}"
         out = planned(way_, event, said)
-        reach = "none" if way_ in ("quick", "queue") else "all" if way_ == "everything" or said not in ("some", "no smoke", "only a smoke", "none", "all") else said
-        want = {"some": ("true", "simple//a:a_fuzz", ""), "no smoke": ("true", "none", "fuzz"), "only a smoke": ("false", "simple//a:a_fuzz", "test "),
+        reach = "none" if way_ in ("quick", "queue") else "all" if way_ == "everything" or said not in ("some", "some, one near", "some, none near", "no smoke", "only a smoke", "none", "all") else said
+        want = {"some": ("true", "simple//a:a_fuzz", ""), "some, one near": ("true", "simple//a:a_fuzz simple//b:b_fuzz", ""), "some, none near": ("true", "simple//a:a_fuzz", ""),
+                "no smoke": ("true", "none", "fuzz"), "only a smoke": ("false", "simple//a:a_fuzz", "test "),
                 "none": ("false", "none", "test fuzz"), "all": ("true", "all", "")}[reach]
         same(name, want, out and (out["test"], out["fuzz"], out["unreached"]))
         if out is None:
             continue
+        if want[1] != "none":
+            near = {"some, one near": "simple//b:b_fuzz", "some, none near": "", "all": ""}.get(reach, want[1])
+            same(f"{name}: near the change; without a word from select.sh all of them", near, out["near"])
         left = {**({"test": "skipped"} if want[0] == "false" else {}), **({"fuzz_plan": "skipped", "fuzz": "skipped"} if want[1] == "none" else {})}
         same(f"{name}: what is left out is forgiven", True, green(way_, event, out, **left)[0])
         same(f"{name}: all of it left out", reach == "none", green(way_, event, out, **SKIPPED)[0])
