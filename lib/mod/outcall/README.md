@@ -79,8 +79,9 @@ So every want still gets exactly one `outcall.done` and no go follows a done.
 | `OK` 0 and `REFUSED` 1 to `NOT_CONFIGURED` 8 | the codec's reading of the answer, passed unchanged with its `http_status` (0 when above 599), `retry_after_s` (capped at 3,600), `commands` and `done_arg` | yes when `exchanged` was 1, no when 0 |
 | `LIMITED` 7 with `attempts` 0 | the want could not be queued (service outside the table, queue full) | no: nothing was sent |
 | `BAD_ANSWER` 4 | the codec could not read the answer, or the driver refused one that echoed a secret (ruling AB4): only the status, and what the codec put in `done_arg`, reach the asker | yes |
-| `UNKNOWN` 9 | in flight at a restart; a request the driver got again after a restart (`AGAIN`); any outcome above 10 (ruling T3) | yes |
+| `UNKNOWN` 9 | in flight at a restart; a request the driver got again after a restart (`AGAIN`); any outcome above 12 (ruling T3) | yes |
 | `LOST` 10 | no result when `lost_left_s` reaches 0 | yes |
+| `KEY_LOCKED` 11, `KEY_AWAY` 12 | the key store is locked, or gives no clear answer: the request was never made. The asker waits and asks again; it is not a failed try and says nothing about the outside service | no |
 
 `attempts` in `outcall.done` is the number of gos sent for the want.
 
@@ -89,7 +90,7 @@ So every want still gets exactly one `outcall.done` and no go follows a done.
 - A result with outcome 1 to 8 and `exchanged` 0 (nothing left the host) marks the call `repeat` while the want has
   attempts left (`attempts_max`, 0 read as 1 and above 8 as 8); the call goes again at a tick. Club operations ask
   for 1.
-- `OK`, `UNKNOWN`, `LOST`, an outcome above 10 and any result with `exchanged` other than 0 are never repeated.
+- `OK`, `UNKNOWN`, `LOST`, `KEY_LOCKED`, `KEY_AWAY`, an outcome above 12 and any result with `exchanged` other than 0 are never repeated.
 - A call that ended `UNKNOWN` or `LOST` is gone from the queue: no `outcall.go`, so no `outcall.request`, is ever
   emitted for it again, whatever arrives later. A late result for it changes nothing.
 - `Retry-After`: a done with `retry_after_s` above 0 holds its service for `min(retry_after_s, 3600)` seconds; a

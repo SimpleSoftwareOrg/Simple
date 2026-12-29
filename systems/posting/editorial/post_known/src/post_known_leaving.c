@@ -26,9 +26,12 @@ change_held_why post_known_held_deletion(const post_known_books *books, const pu
 
 change_held_why post_known_held_edit(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
     const change_held_facts held = held_facts(books, now_utc);
+    change_held_change change = {.operation = EDITORIAL_FOLLOW_OP_EDIT};
     if (rec == NULL || rec->due_utc != 0 || rec->mode != EDITORIAL_MODE_API) return CHANGE_HELD_NOT;
     if (rec->state != EDITORIAL_PUB_DUE_STATE && rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE) return CHANGE_HELD_NOT;
-    return change_held_of(&held, rec->pub_id, rec->channel, EDITORIAL_FOLLOW_OP_EDIT);
+    change.pub_id = rec->pub_id;
+    change.channel = rec->channel;
+    return change_held_or_locked(&held, &change);
 }
 
 static change_held_why held_call(const post_known_books *books, const publications_record *rec, change_held_why why) {
@@ -39,7 +42,7 @@ static change_held_why held_call(const post_known_books *books, const publicatio
 
 static change_held_why held_send(const post_known_books *books, const publications_record *rec, int64_t now_utc) {
     const change_held_facts held = held_facts(books, now_utc);
-    const change_held_why why = change_held_by_channel(&held, rec->channel);
+    const change_held_why why = change_held_by_key(&held, rec->channel);
     if (rec->state == EDITORIAL_PUB_DUE_STATE) return rec->due_utc != 0 ? why : CHANGE_HELD_NOT;
     if (rec->state != EDITORIAL_PUB_IN_FLIGHT_STATE || rec->due_utc == 0) return CHANGE_HELD_NOT;
     return held_call(books, rec, why);
@@ -67,6 +70,7 @@ uint8_t post_known_held_group(const post_known_books *books, const publications_
     if (why == CHANGE_HELD_NOT && !post_known_pub_stopped(books, rec->pub_id, now_utc)) return POSTING_VIEW_GROUP_NONE;
     if (why == CHANGE_HELD_NOT) why = post_known_held_send(books, rec, now_utc);
     if (why == CHANGE_HELD_DISABLED) return POSTING_VIEW_GROUP_DISABLED;
+    if (change_held_for_a_key(why)) return POSTING_VIEW_GROUP_PAUSED;
     return why == CHANGE_HELD_PAUSED || why == CHANGE_HELD_QUEUED ? POSTING_VIEW_GROUP_PAUSED : POSTING_VIEW_GROUP_STOPPED;
 }
 

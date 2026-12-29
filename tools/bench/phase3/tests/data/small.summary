@@ -140,7 +140,7 @@ kind venue people.named 8196 1 d1c7b143769a91b4
 kind venue people.seed_next 8201 1 6671162803ebbdc9
 kind venue people.update 8193 1 b41fb3791bb4c44c
 kind venue rt.started 0001 1 ddbf34fbcf0ec05d
-open 1 95122e811a757b1c
+open 1 bb75b89ae0b3f3ec
 row 01.1 tool 0000 list_upcoming_events 2 ec5d76d5ba27af08
 row 01.1 tool 0001 find_events 2 54f26c924fe73a4c
 row 01.1 tool 0002 list_series 2 dc0693c6e3cb6055
@@ -200,7 +200,7 @@ row 02.1 tool 0016 set_usual_crew 2 9318e749cfdb7799
 row 02.1 tool 0017 set_income_vat 2 b91bbfd6b2a8eae0
 row 02.1 tool 0018 list_costs 2 c584ae5670fc4685
 row 02.1 tool 0019 set_salaried_person 2 c614cf5ca749b0ab
-row 02.1 tool 0020 set_cost 2 065dcc549c4b416a
+row 02.1 tool 0020 set_cost 2 09a4083e48b92298
 row 02.2 tool 0000 list_products 2 15d1f4bfe9f6f3c0
 row 02.2 tool 0001 list_categories 2 14da4129b03b2174
 row 02.2 tool 0002 add_product 2 3eeb80fc7abbc5c7

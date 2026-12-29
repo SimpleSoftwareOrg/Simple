@@ -172,7 +172,7 @@ static recon_member member_of(fuzz_cursor *source) {
     recon_member member = {.kind = member_kind(source)};
     int64_t amount = 0;
     member.ref = 1u + view_lines_fuzz_pick(source, 45);
-    if (member.kind == BOOKS_MEMBER_LINE && member.ref <= lines_book()->n_lines) bankbook_line_euro(lines_book(), member.ref, &amount);
+    if (member.kind == BOOKS_MEMBER_LINE && member.ref <= lines_book()->n_lines && !bankbook_line_euro(lines_book(), member.ref, &amount)) amount = 0;
     if (member.kind == BOOKS_MEMBER_CASH && member.ref <= lines_ledger()->n_entries) {
         amount = lines_ledger()->entries[member.ref - 1u].amount_cents;
     }

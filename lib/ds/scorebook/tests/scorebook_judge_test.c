@@ -30,7 +30,7 @@ static void t_accepted_is_not_first_check_green(ctest_t *test) {
     scorebook_share share;
     scorebook_sums sums;
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_fill(MODEL, 40, 40);
+    CHECK(test, scorebook_kit_fill(MODEL, 40, 40));
     share = scorebook_kit_look(MODEL, SCOREBOOK_GREEN_AT_ONCE, 30);
     check_share(test, share, 40, 40);
     check_shown(test, share, 1000000, (scorebook_range){912375, 1000000});
@@ -44,8 +44,8 @@ static void t_landed_work_is_accepted_after_its_trial(ctest_t *test) {
     scorebook_share share;
     scorebook_sums sums;
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_fill(MODEL, 40, 40);
-    scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 30, 1);
+    CHECK(test, scorebook_kit_fill(MODEL, 40, 40));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 30, 1));
     check_nothing(test, scorebook_kit_look(MODEL, SCOREBOOK_ACCEPTED, 2));
     share = scorebook_kit_look(MODEL, SCOREBOOK_ACCEPTED, 30);
     check_share(test, share, 30, 30);
@@ -59,8 +59,8 @@ static void t_landed_work_is_accepted_after_its_trial(ctest_t *test) {
 static void t_taken_back_on_day_13_and_on_day_15(ctest_t *test) {
     scorebook_share share;
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_fill(MODEL, 30, 30);
-    scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 30, 0);
+    CHECK(test, scorebook_kit_fill(MODEL, 30, 30));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 30, 0));
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_TAKEN_BACK, MODEL, 1, 13), SCOREBOOK_NOTED);
     CHECK_EQ_U64(test, scorebook_kit_tell(SCOREBOOK_TAKEN_BACK, MODEL, 2, 15), SCOREBOOK_NOTED);
     share = scorebook_kit_look(MODEL, SCOREBOOK_ACCEPTED, 16);
@@ -82,9 +82,9 @@ static void t_the_trial_ends_after_14_days(ctest_t *test) {
 static void t_given_up_work_counts_as_not_accepted(ctest_t *test) {
     scorebook_share share;
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_fill(MODEL, 30, 30);
-    scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 15, 0);
-    scorebook_kit_tell_all(SCOREBOOK_GIVEN_UP, MODEL, 30, 0);
+    CHECK(test, scorebook_kit_fill(MODEL, 30, 30));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 15, 0));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_GIVEN_UP, MODEL, 30, 0));
     share = scorebook_kit_look(MODEL, SCOREBOOK_ACCEPTED, 20);
     check_share(test, share, 15, 30);
     check_shown(test, share, 500000, (scorebook_range){331540, 668460});
@@ -101,15 +101,15 @@ static void check_young(ctest_t *test) {
 
 static void t_a_young_failure_waits_like_a_young_success(ctest_t *test) {
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_fill(MODEL, 64, 64);
-    scorebook_kit_tell_all(SCOREBOOK_GIVEN_UP, MODEL, YOUNG_FAILURES, 1);
-    scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 64, 1);
+    CHECK(test, scorebook_kit_fill(MODEL, 64, 64));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_GIVEN_UP, MODEL, YOUNG_FAILURES, 1));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 64, 1));
     CHECK_EQ_U64(test, scorebook_end_of(&scorebook_kit_cell(MODEL)->pieces[0], scorebook_kit_day(1)), SCOREBOOK_IS_NOT_ACCEPTED);
     check_young(test);
     scorebook_kit_begin(SCOREBOOK_KIT_CELLS);
-    scorebook_kit_fill(MODEL, 64, 64);
-    scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 64, 1);
-    scorebook_kit_tell_all(SCOREBOOK_TAKEN_BACK, MODEL, YOUNG_FAILURES, 2);
+    CHECK(test, scorebook_kit_fill(MODEL, 64, 64));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_LANDED, MODEL, 64, 1));
+    CHECK(test, scorebook_kit_tell_all(SCOREBOOK_TAKEN_BACK, MODEL, YOUNG_FAILURES, 2));
     CHECK_EQ_U64(test, scorebook_end_of(&scorebook_kit_cell(MODEL)->pieces[0], scorebook_kit_day(2)), SCOREBOOK_IS_NOT_ACCEPTED);
     check_young(test);
 }

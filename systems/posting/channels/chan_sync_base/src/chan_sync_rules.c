@@ -89,6 +89,16 @@ uint32_t chan_sync_pick_check(const chan_sync_book *book, uint8_t channel) {
     return best;
 }
 
+uint32_t chan_sync_pick_late(const chan_sync_book *book, uint8_t channel, int64_t now_utc) {
+    uint32_t best = CHAN_SYNC_QUEUE_CAP;
+    for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {
+        const chan_sync_item *item = &book->items[index];
+        if (item->channel != channel || item->phase != CHAN_PHASE_DUE || !chan_sync_too_late(book, item, now_utc)) continue;
+        if (best == CHAN_SYNC_QUEUE_CAP || item->order < book->items[best].order) best = index;
+    }
+    return best;
+}
+
 uint32_t chan_sync_pick_waiting(const chan_sync_book *book, uint8_t channel) {
     uint32_t best = CHAN_SYNC_QUEUE_CAP;
     for (uint32_t index = 0; index < CHAN_SYNC_QUEUE_CAP; index++) {

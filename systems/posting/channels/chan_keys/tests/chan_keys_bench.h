@@ -50,6 +50,7 @@ void chan_keys_bench_seed_people(void);
 
 channels_key_changed chan_keys_bench_change(uint8_t key, uint8_t action, uint32_t change);
 evtest_rc chan_keys_bench_push(chan_keys_bench *bench, const channels_key_changed *event);
+evtest_rc chan_keys_bench_store(chan_keys_bench *bench, const channels_store_seen *event);
 evtest_rc chan_keys_bench_page(chan_keys_bench *bench, const char *address);
 evtest_rc chan_keys_bench_ask(chan_keys_bench *bench, const chan_keys_bench_question *question);
 evtest_rc chan_keys_bench_ask_owner(chan_keys_bench *bench, const char *args);

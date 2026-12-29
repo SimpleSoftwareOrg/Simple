@@ -56,6 +56,32 @@ typedef struct posting_key_ask {
     bool again;
 } posting_key_ask;
 
+enum {
+    POSTING_KEY_STORE_NONE = 0,
+    POSTING_KEY_STORE_OPEN = 1,
+    POSTING_KEY_STORE_LOCKED = 2,
+    POSTING_KEY_STORE_AWAY = 3,
+    POSTING_KEY_STORE_REFUSES = 4
+};
+
+enum {
+    POSTING_KEY_HELD_NOT_KNOWN = 0,
+    POSTING_KEY_HELD_THERE = 1,
+    POSTING_KEY_HELD_MISSING = 2,
+    POSTING_KEY_HELD_UNUSABLE = 3,
+    POSTING_KEY_HELD_REFUSED = 4
+};
+
+typedef struct posting_key_look {
+    int64_t seen_utc;
+    uint8_t store;
+    uint8_t held;
+    uint8_t has_channel;
+    uint8_t channel_on;
+    uint8_t post_waits;
+    uint8_t reserved[3];
+} posting_key_look;
+
 extern const ev_system posting_system;
 extern const declare_table posting_editorial_tools_table;
 extern const declare_table posting_channels_tools_table;
@@ -65,6 +91,7 @@ uint32_t posting_key_owner(const void *context, core_str_t email);
 uint32_t posting_key_change(const void *context, uint32_t number);
 core_str_t posting_key_page(const void *context);
 const keybook_rule *posting_key_rules(size_t *count);
+bool posting_key_look_of(const void *context, uint32_t number, posting_key_look *look);
 bool posting_key_screen(const void *context, const posting_key_ask *ask, core_buf_t *text);
 
 #endif

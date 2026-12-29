@@ -142,8 +142,12 @@ static void switch_list_words_test_every_kind(ctest_t *test) {
     CHECK(test, strstr(switch_list_words_output, "Ignored") == NULL);
 }
 
+static const char switch_list_words_no_time[] =
+    "9. post 09000000000000000000000000000000 revision 1, a new post, as soon as it can; "
+    "has no time yet: it goes out when its week or a person gives it one\n";
+
 static void switch_list_words_test_every_wait(ctest_t *test) {
-    static const char *const lines[8] = {
+    static const char *const lines[9] = {
         "1. post 01000000000000000000000000000000 revision 1, a new post, at once\n",
         "2. post 02000000000000000000000000000000 revision 1, a new post, as soon as it can; waits until the channel is enabled\n",
         "3. post 03000000000000000000000000000000 revision 1, a new post, as soon as it can; waits for the switch\n",
@@ -151,19 +155,39 @@ static void switch_list_words_test_every_wait(ctest_t *test) {
         "5. post 05000000000000000000000000000000 revision 1, a new post, as soon as it can; waits, because its day is a quiet day\n",
         "6. post 06000000000000000000000000000000 revision 1, a new post, as soon as it can; waits, because the text is too long\n",
         "7. post 07000000000000000000000000000000 revision 1, a new post, as soon as it can; waits, because a word or a price in it is not allowed\n",
-        "8. post 08000000000000000000000000000000 revision 1, a new post, as soon as it can; waits for the key of the channel's bot\n"
+        "8. post 08000000000000000000000000000000 revision 1, a new post, as soon as it can; waits for the key of the channel's bot\n",
+        switch_list_words_no_time
     };
-    switch_list_words_atlas atlas = {switch_list_words_items, 8, {0}};
+    switch_list_words_atlas atlas = {switch_list_words_items, 9, {0}};
     switch_list_sum sum;
-    for (uint32_t index = 0; index < 8u; index++) {
+    for (uint32_t index = 0; index < 9u; index++) {
         uint8_t mark = switch_list_words_low_byte(index + 1u);
         switch_list_words_items[index] = switch_list_words_basic(mark);
         switch_list_words_items[index].waits = switch_list_words_low_byte(index);
     }
-    switch_list_ask ask = switch_list_words_make_ask(&atlas, 8u, &switch_list_words_utc);
+    switch_list_ask ask = switch_list_words_make_ask(&atlas, 9u, &switch_list_words_utc);
     switch_list_words_render(switch_list_words_output, sizeof switch_list_words_output - 1u, &ask, &sum);
-    CHECK(test, strstr(switch_list_words_output, "1 to 8 of 8:") != NULL);
-    switch_list_words_has_lines(test, switch_list_words_output, lines, 8u);
+    CHECK(test, strstr(switch_list_words_output, "1 to 9 of 9:") != NULL);
+    switch_list_words_has_lines(test, switch_list_words_output, lines, 9u);
+}
+
+static void switch_list_words_test_no_time_is_said_beside_another_wait(ctest_t *test) {
+    static const char *const lines[3] = {
+        "as soon as it can; waits for its place; has no time yet: it goes out when its week or a person gives it one\n",
+        "waits for the key of the channel's bot; has no time yet: it goes out when its week or a person gives it one\n",
+        "revision 1, a new post, as soon as it can; has no time yet: it goes out when its week or a person gives it one\n"
+    };
+    static const uint8_t waits[3] = {SWITCH_LIST_WAITS_PLACE, SWITCH_LIST_WAITS_KEY, SWITCH_LIST_WAITS_TIME};
+    switch_list_words_atlas atlas = {switch_list_words_items, 3, {0}};
+    switch_list_sum sum;
+    for (uint32_t index = 0; index < 3u; index++) {
+        switch_list_words_items[index] = switch_list_words_basic(switch_list_words_low_byte(index + 1u));
+        switch_list_words_items[index].waits = waits[index];
+        switch_list_words_items[index].has_no_time = 1u;
+    }
+    switch_list_ask ask = switch_list_words_make_ask(&atlas, 3u, &switch_list_words_utc);
+    switch_list_words_render(switch_list_words_output, sizeof switch_list_words_output - 1u, &ask, &sum);
+    switch_list_words_has_lines(test, switch_list_words_output, lines, 3u);
 }
 
 static void switch_list_words_test_a_long_text_is_cut_between_letters(ctest_t *test) {
@@ -252,6 +276,7 @@ static void switch_list_words_test_no_room_leaves_nothing_behind(ctest_t *test) 
 CTEST_SUITE("switch_list_words",
     {"every_kind", switch_list_words_test_every_kind},
     {"every_wait", switch_list_words_test_every_wait},
+    {"no_time_beside_another_wait", switch_list_words_test_no_time_is_said_beside_another_wait},
     {"a_long_text_is_cut_between_letters", switch_list_words_test_a_long_text_is_cut_between_letters},
     {"line_breaks_and_quotes_become_spaces", switch_list_words_test_line_breaks_and_quotes_become_spaces},
     {"without_a_zone_the_seconds_stand", switch_list_words_test_without_a_zone_the_seconds_stand},

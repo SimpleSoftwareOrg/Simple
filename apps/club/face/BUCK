@@ -134,6 +134,7 @@ c_library(
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/money/money/view_costs:view_costs",
+        "//apps/club/face/approval:approval",
         "//apps/club/face/mine:mine",
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
@@ -298,6 +299,7 @@ c_library(
     exported_deps = [
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_view:waiting_kit",
+        "//systems/venue/shared/venue_people:venue_people",
     ],
 )
 

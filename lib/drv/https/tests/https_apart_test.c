@@ -59,11 +59,15 @@ static bool no_bot_held(void) {
            https_kit_nothing_held(BOT_THREE);
 }
 
-static bool not_sent(const char *host, const char *name) {
+static bool unsent_with(const char *host, const char *name, uint8_t outcome) {
     const uint32_t before = fx_wire.exchanges;
-    if (!ask(host, name, "{}") || !fx_answer_is(FIRST, HTTPS_NO_SECRET, 0)) return false;
+    if (!ask(host, name, "{}") || !fx_answer_is(FIRST, outcome, 0)) return false;
     return fx_wire.exchanges == before && no_bot_held();
 }
+
+static bool not_sent(const char *host, const char *name) { return unsent_with(host, name, HTTPS_NO_SECRET); }
+
+static bool waits(const char *host, const char *name) { return unsent_with(host, name, HTTPS_KEY_AWAY); }
 
 static void t_the_live_bot_in_the_test_entry_sends_nothing(ctest_t *test) {
     CHECK(test, start());
@@ -121,7 +125,7 @@ static void t_a_bot_the_store_cannot_answer_for_stops_the_request(ctest_t *test)
     CHECK(test, start());
     https_kit_made.slow_ms = SLOW_MS;
     fx_lines_begin();
-    CHECK(test, not_sent("beta.example", "BOT_STAFF"));
+    CHECK(test, waits("beta.example", "BOT_STAFF"));
     CHECK(test, strstr(fx_lines_end(), "gave no BOT_LIVE (no answer)") != NULL);
 }
 

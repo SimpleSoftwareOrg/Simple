@@ -5,6 +5,7 @@
 #include "systems/posting/editorial/posting_sheets/tests/claims_words.h"
 #include "systems/posting/shared/posting_keys/posting_keys.h"
 #include "systems/posting/system/walks/tests/posting_claims_page.h"
+#include "systems/posting/system/walks/tests/posting_walk_kept.h"
 #include "systems/posting/system/walks/tests/posting_walk_rules.h"
 
 enum {
@@ -281,16 +282,45 @@ static void claims_compare_then(ctest_t *test, const char *story) {
     if (claims_said.kind == CLAIMS_IS_BEING_SENT && claims_done.sent == 0u) claims_fault(test, story, "says it is being sent, and it stays");
 }
 
-static bool claims_play(ctest_t *test, const char *base, const char *steps) {
+static void claims_keep(const char *base, const char *steps, int count) {
     char story[CLAIMS_STORY];
+    (void)snprintf(story, sizeof story, "%s %.*s", base, count, steps);
+    walk_kept_add(story, walk_start_length(base));
+}
+
+static bool claims_start(ctest_t *test, const char *base) {
+    walk_kept_also(&claims_key, sizeof claims_key);
+    walk_kept_also(&claims_changes, sizeof claims_changes);
+    walk_kept_also(&claims_by_person, sizeof claims_by_person);
+    walk_kept_also(&claims_done, sizeof claims_done);
     claims_key = POSTING_ALERTS_KEY_UNKNOWN;
     claims_changes = 0u;
     claims_by_person = false;
     claims_done = (claims_truth){0};
     if (!walk_play(test, base)) return false;
-    for (const char *step = steps; *step != '\0'; step++) {
-        if (!claims_step(test, *step)) return false;
+    claims_keep(base, "", 0);
+    return true;
+}
+
+static bool claims_steps(ctest_t *test, const char *base, const char *steps) {
+    char story[CLAIMS_STORY];
+    const size_t first = strlen(base) + 1u;
+    size_t played = 0u;
+    (void)snprintf(story, sizeof story, "%s %s", base, steps);
+    if (!walk_kept_back(story, walk_start_length(base), &played) || played < first) {
+        if (!claims_start(test, base)) return false;
+        played = first;
     }
+    for (; story[played] != '\0'; played++) {
+        if (!claims_step(test, story[played])) return false;
+        if (played == first) claims_keep(base, steps, 1);
+    }
+    return true;
+}
+
+static bool claims_play(ctest_t *test, const char *base, const char *steps) {
+    char story[CLAIMS_STORY];
+    if (!claims_steps(test, base, steps)) return false;
     (void)snprintf(story, sizeof story, "%s %s", base, steps);
     CHECK(test, claims_read(&claims_said));
     claims_seen += 1u;

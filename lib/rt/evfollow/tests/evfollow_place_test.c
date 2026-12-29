@@ -207,7 +207,7 @@ static void t_open_and_read_report_edges_and_errors(ctest_t *test) {
     CHECK_EQ_U64(test, read_all_groups(NULL, &groups), EVFOLLOW_CLOSED);
     g_list.refuse_at = 0;
     CHECK(test, evfollow_kit_file_value(&commit.value));
-    evfollow_kit_put_commit(bad_tail, &commit);
+    CHECK(test, evfollow_kit_put_commit(bad_tail, &commit));
     CHECK(test, evfollow_kit_append_raw(bad_tail, sizeof bad_tail));
     CHECK_EQ_U64(test, evfollow_open(&g_reader, &args), EVFOLLOW_OK);
     CHECK_EQ_U64(test, read_all_groups(NULL, &groups), EVFOLLOW_CORRUPT);

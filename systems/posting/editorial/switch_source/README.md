@@ -11,7 +11,10 @@ due time and the quiet day from `posting_last_look`; the answer is translated by
 A disabled channel gives `_ENABLED` first, then a missing bot key gives `_KEY` when nothing else waits, and a call out
 or a lost answer stands in the list whatever the judge says.
 
-- `SWITCH_LIST_WAITS_NOTHING`, `_ENABLED`, `_PLACE`, `_QUIET_DAY`, `_TOO_LONG`, `_WORD`, `_KEY`.
+- `SWITCH_LIST_WAITS_NOTHING`, `_ENABLED`, `_PLACE`, `_QUIET_DAY`, `_TOO_LONG`, `_WORD`, `_KEY`, `_TIME`.
+- `_TIME`: an approved post that nobody planned yet. It has nothing else to wait for and goes out when
+  its week or a person gives it one.
+- `has_no_time` stands beside every other wait of such a post, and `switch_list` says both.
 - A thing waits for its turn; `place_sum` hashes the far-side place (new post or text now, deletion as sent), 0 when none.
 
 Bounds of each search: a read touches at most one post slot or one publication slot directly; a post row scans at
@@ -25,7 +28,8 @@ writable static data.
 `posting_switch_source_test` checks the list against the call log of each story. A row with
 `SWITCH_LIST_WAITS_NOTHING` whose time has come needs a call after the switch of the same post, kind and,
 for a new post or new text, revision. Only a row marked under way may be met by a call from before the
-switch. A call without a row is allowed only when it is a deletion and the story has withdrawn the post.
+switch. A call without a row is allowed only when it is a deletion of a post that stands in the list as under way and the story has
+withdrawn it or cancelled its event. A row with `_TIME` may be met by a call or not; every other wait may not.
 
 A channel that stopped itself for a missing key does not go on when the key is back: a person switches it on again, and the list says
 what leaves then. The key story does the same, stopping the channel in at most 16 passes and 8 settle turns.

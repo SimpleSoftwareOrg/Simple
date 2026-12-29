@@ -70,6 +70,7 @@ void e2e_drain_editorial(posting_bench *bench, uint32_t ticks);
 evstep_rc e2e_answer_latest_go(posting_bench *bench, const e2e_answer_spec *spec);
 uint32_t e2e_area_count_request_text(const posting_bench *bench, const char *needle);
 uint32_t e2e_area_count_kind(const posting_bench *bench, uint16_t kind);
+uint32_t e2e_area_count_either(const posting_bench *bench, uint16_t kind, uint16_t other);
 bool e2e_area_has_request_text(const posting_bench *bench, const char *needle);
 bool e2e_area_has_alert(const posting_bench *bench, uint8_t channel, uint8_t reason);
 uint64_t e2e_latest_go_seq(const posting_bench *bench, uint16_t service);

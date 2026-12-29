@@ -39,8 +39,7 @@ static uint32_t build_staged_group(uint64_t number, uint64_t first_seq) {
     }
     if (!evfollow_kit_file_value(&commit.value)) return 0;
     commit.group_bytes = used;
-    evfollow_kit_put_commit(g_staged + used, &commit);
-    return used + RAWFILE_COMMIT_BYTES;
+    return evfollow_kit_put_commit(g_staged + used, &commit) ? used + RAWFILE_COMMIT_BYTES : 0;
 }
 
 static void check_prefix_hidden(ctest_t *test, uint32_t total) {
@@ -217,7 +216,7 @@ static void t_a_foreign_commit_is_ignored(ctest_t *test) {
     CHECK(test, evfollow_kit_file_value(&commit.value));
     commit.value ^= 1u;
     commit.group_bytes = used;
-    evfollow_kit_put_commit(g_staged + used, &commit);
+    CHECK(test, evfollow_kit_put_commit(g_staged + used, &commit));
     CHECK(test, evfollow_kit_append_raw(g_staged, used + RAWFILE_COMMIT_BYTES));
     g_list.count = 0;
     CHECK_EQ_U64(test, evfollow_read(&g_reader, NULL, evfollow_kit_visit(&g_list), &groups), EVFOLLOW_NONE);
@@ -241,7 +240,7 @@ static void check_mismatched_commit(ctest_t *test, uint32_t byte_delta, uint32_t
     commit.group_bytes = used + byte_delta;
     commit.records = 1 + record_delta;
     commit.number = 2 + group_delta;
-    evfollow_kit_put_commit(g_staged + used, &commit);
+    CHECK(test, evfollow_kit_put_commit(g_staged + used, &commit));
     CHECK(test, evfollow_kit_append_raw(g_staged, used + RAWFILE_COMMIT_BYTES));
     g_list.count = 0;
     CHECK_EQ_U64(test, evfollow_read(&g_reader, NULL, evfollow_kit_visit(&g_list), &groups), EVFOLLOW_CORRUPT);

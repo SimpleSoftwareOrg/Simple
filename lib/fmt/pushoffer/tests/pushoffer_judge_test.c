@@ -79,7 +79,7 @@ static void t_a_push_to_latest_itself_is_refused(ctest_t *test) {
 static void t_a_deletion_is_refused(ctest_t *test) {
     static const char *const names[] = {"refs/for/latest/item-500", "refs/heads/latest"};
     for (size_t index = 0; index < 2; index++) {
-        pushoffer_kit_init(&stream, sizeof stream.bytes);
+        CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
         pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
         pushoffer_kit_flush(&stream);
         pushoffer_kit_command(&stream, pushoffer_kit_aaa_id, pushoffer_kit_zero_id, core_str_from_cstr(names[index]));

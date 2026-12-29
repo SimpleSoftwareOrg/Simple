@@ -15,7 +15,7 @@ typedef enum switch_list_kind { SWITCH_LIST_NEW_POST = 1, SWITCH_LIST_NEW_TEXT =
 typedef enum switch_list_waits {
     SWITCH_LIST_WAITS_NOTHING = 0, SWITCH_LIST_WAITS_ENABLED = 1, SWITCH_LIST_WAITS_SWITCH = 2,
     SWITCH_LIST_WAITS_PLACE = 3, SWITCH_LIST_WAITS_QUIET_DAY = 4, SWITCH_LIST_WAITS_TOO_LONG = 5, SWITCH_LIST_WAITS_WORD = 6,
-    SWITCH_LIST_WAITS_KEY = 7
+    SWITCH_LIST_WAITS_KEY = 7, SWITCH_LIST_WAITS_TIME = 8
 } switch_list_waits;
 
 typedef struct switch_list_item {
@@ -26,7 +26,7 @@ typedef struct switch_list_item {
     uint8_t kind;
     uint8_t waits;
     uint8_t is_under_way;
-    uint8_t reserved[1];
+    uint8_t has_no_time;
     uint64_t place_sum;
     core_str_t text;
 } switch_list_item;

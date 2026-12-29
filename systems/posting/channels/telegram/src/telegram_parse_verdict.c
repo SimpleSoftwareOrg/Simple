@@ -15,6 +15,8 @@ enum {
     TG_DRV_NO_SECRET = 6,
     TG_DRV_BUSY = 7,
     TG_DRV_NO_ROOM = 8,
+    TG_DRV_KEY_LOCKED = 12,
+    TG_DRV_KEY_AWAY = 13,
     TG_HTTP_OK = 200,
     TG_HTTP_BAD_REQUEST = 400,
     TG_HTTP_UNAUTHORIZED = 401,
@@ -66,6 +68,9 @@ static uint8_t driver_other_of(uint8_t drv, uint8_t *exchanged) {
 }
 
 static uint8_t driver_outcome_of(uint8_t drv, uint8_t event_exchanged, uint8_t *exchanged) {
+    *exchanged = 0u;
+    if (drv == TG_DRV_KEY_LOCKED) return OUTCALL_OUTCOME_KEY_LOCKED;
+    if (drv == TG_DRV_KEY_AWAY) return OUTCALL_OUTCOME_KEY_AWAY;
     *exchanged = 1u;
     if (drv == TG_DRV_UNREACHABLE || drv == TG_DRV_TLS) {
         *exchanged = event_exchanged != 0 ? 1u : 0u;

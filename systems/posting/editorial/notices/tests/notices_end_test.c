@@ -60,6 +60,24 @@ static void t_notices_do_not_try_for_ever(ctest_t *test) {
     CHECK(test, tries >= NOTICES_TRIES_MAX && tries <= NOTICES_TRIES_MAX + 4u);
 }
 
+static void t_notices_a_locked_key_uses_up_no_try(ctest_t *test) {
+    const ev_head head = {.time_us = (int64_t)END_SENT * 1000000};
+    static notices_state state;
+    channels_notice_ended ended = {.number = 1u, .result = CHANNELS_NOTICE_NOT_SENT, .why = CHANNELS_NOTICE_WHY_KEY_WAITS};
+    memset(&state, 0, sizeof state);
+    state.number = 1u;
+    state.is_waiting = 1u;
+    state.tries = 1u;
+    notices_state_on_notice_ended(&state, &head, &ended);
+    CHECK_EQ_U64(test, state.tries, 1u);
+    CHECK_EQ_I64(test, state.hold_us, head.time_us);
+    CHECK_EQ_U64(test, state.is_waiting, 0u);
+    state.is_waiting = 1u;
+    ended.why = CHANNELS_NOTICE_WHY_NOT_REACHED;
+    notices_state_on_notice_ended(&state, &head, &ended);
+    CHECK_EQ_U64(test, state.tries, 2u);
+}
+
 static void t_notices_a_set_ends_the_wait_for_a_retry(ctest_t *test) {
     end_open(1u);
     CHECK(test, notices_bench_tick(&end_bench, END_SENT));
@@ -192,6 +210,7 @@ static void t_notices_a_channel_in_the_staff_chat_stops_all(ctest_t *test) {
 }
 
 CTEST_SUITE("notices_end",
+            {"a_locked_key_uses_up_no_try", t_notices_a_locked_key_uses_up_no_try},
             {"not_sent_is_told_again_after_an_hour", t_notices_not_sent_is_told_again_after_an_hour},
             {"not_sent_keeps_what_was_told_before", t_notices_not_sent_keeps_what_was_told_before},
             {"do_not_try_for_ever", t_notices_do_not_try_for_ever},

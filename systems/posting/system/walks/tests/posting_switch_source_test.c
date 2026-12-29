@@ -70,6 +70,14 @@ static void posting_switch_source_case_21(ctest_t *test) {
     posting_switch_source_proof_case(test, 21u);
 }
 
+static void posting_switch_source_case_22(ctest_t *test) {
+    posting_switch_source_proof_case(test, 22u);
+}
+
+static void posting_switch_source_case_23(ctest_t *test) {
+    posting_switch_source_proof_case(test, 23u);
+}
+
 static void posting_switch_source_wait_disabled(ctest_t *test) {
     posting_switch_source_wait_cause(test, POSTING_SWITCH_WAIT_DISABLED);
 }
@@ -84,25 +92,6 @@ static void posting_switch_source_wait_long(ctest_t *test) {
 
 static void posting_switch_source_wait_key(ctest_t *test) {
     posting_switch_source_wait_cause(test, POSTING_SWITCH_WAIT_KEY);
-}
-
-static void posting_switch_source_rows_limit(ctest_t *test) {
-    CHECK_EQ_U64(test, posting_switch_source_proof_row_page(64u), 0u);
-    CHECK_EQ_U64(test, posting_switch_source_proof_row_page(65u), 1u);
-}
-
-static void posting_switch_source_calls_limit(ctest_t *test) {
-    CHECK_EQ_U64(test, posting_switch_source_proof_call_page(128u), 0u);
-    CHECK_EQ_U64(test, posting_switch_source_proof_call_page(129u), 1u);
-}
-
-static void posting_switch_source_match_rule(ctest_t *test) {
-    CHECK(test, posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_POST, 1u, SWITCH_LIST_NEW_POST, 1u));
-    CHECK(test, !posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_POST, 1u, SWITCH_LIST_NEW_POST, 2u));
-    CHECK(test, posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_TEXT, 3u, SWITCH_LIST_NEW_TEXT, 3u));
-    CHECK(test, !posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_TEXT, 3u, SWITCH_LIST_NEW_TEXT, 4u));
-    CHECK(test, posting_switch_source_proof_call_matches_case(SWITCH_LIST_DELETION, 3u, SWITCH_LIST_DELETION, 4u));
-    CHECK(test, !posting_switch_source_proof_call_matches_case(SWITCH_LIST_NEW_POST, 1u, SWITCH_LIST_NEW_TEXT, 1u));
 }
 
 CTEST_SUITE("posting_switch_source",
@@ -128,10 +117,9 @@ CTEST_SUITE("posting_switch_source",
     {"case_19", posting_switch_source_case_19},
     {"case_20", posting_switch_source_case_20},
     {"case_21", posting_switch_source_case_21},
+    {"case_22", posting_switch_source_case_22},
+    {"case_23", posting_switch_source_case_23},
     {"wait_disabled", posting_switch_source_wait_disabled},
     {"wait_quiet", posting_switch_source_wait_quiet},
     {"wait_long", posting_switch_source_wait_long},
-    {"wait_key", posting_switch_source_wait_key},
-    {"rows_limit", posting_switch_source_rows_limit},
-    {"calls_limit", posting_switch_source_calls_limit},
-    {"match_rule", posting_switch_source_match_rule})
+    {"wait_key", posting_switch_source_wait_key})

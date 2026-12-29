@@ -24,7 +24,7 @@ static void fill_inputs(uint32_t count) {
 
 static void setup_pair(ctest_t *test, const ev_application *new_app, const ev_application *old_app,
                        uint32_t input_count) {
-    evhandback_kit_reset();
+    CHECK(test, evhandback_kit_reset());
     evhandback_kit_new.application = new_app;
     evhandback_kit_old.application = old_app;
     CHECK(test, evhandback_kit_seed_source(2));

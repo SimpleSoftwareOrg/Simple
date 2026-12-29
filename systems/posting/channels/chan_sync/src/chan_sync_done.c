@@ -68,7 +68,7 @@ static void fill_ended(const chan_sync_done_ctx *ctx, channels_ended *ended) {
     ended->remote_id_bytes = ctx->parsed.remote_bytes;
     ended->channel = ctx->item.channel;
     ended->result = ctx->parsed.result;
-    ended->outcall_outcome = ctx->event->outcome <= OUTCALL_OUTCOME_MAX ? ctx->event->outcome : OUTCALL_OUTCOME_UNKNOWN;
+    ended->outcall_outcome = ctx->event->outcome <= OUTCALL_OUTCOME_STORED_MAX ? ctx->event->outcome : OUTCALL_OUTCOME_UNKNOWN;
     ended->reason = ctx->parsed.reason;
     ended->step = ctx->item.step;
     ended->retryable = ctx->parsed.retryable;
@@ -442,12 +442,17 @@ static uint32_t find_flying_for_done(const chan_sync_book *book, const outcall_d
     return CHAN_SYNC_QUEUE_CAP;
 }
 
+static bool lacked_its_key(const outcall_done *event) {
+    return event->outcome == OUTCALL_OUTCOME_KEY_LOCKED || event->outcome == OUTCALL_OUTCOME_KEY_AWAY;
+}
+
 static void dispatch_done(const ev_view *view, chan_sync_done_ctx *ctx) {
     chan_whose_look look = {.content = chan_sync_read_content(view), .pub_id = ctx->item.pub_id};
     ctx->helps_until = chan_sync_helps_until(&ctx->after->book, &ctx->item, chan_whose_event_start(&look));
     memcpy(&ctx->arg, ctx->event->done_arg, sizeof ctx->arg);
     chan_sync_classify_done(&ctx->after->book.channels[ctx->item.channel - 1], &ctx->item, ctx->event, &ctx->parsed);
-    if (ctx->item.operation == CHANNELS_OP_TOKEN_REFRESH) handle_refresh_done(ctx);
+    if (lacked_its_key(ctx->event)) emit_ended_and_fold(ctx);
+    else if (ctx->item.operation == CHANNELS_OP_TOKEN_REFRESH) handle_refresh_done(ctx);
     else if (ctx->item.operation == CHANNELS_OP_CHECK) handle_check_done(ctx);
     else handle_publish_done(ctx);
 }
