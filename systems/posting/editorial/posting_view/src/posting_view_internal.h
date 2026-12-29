@@ -47,8 +47,9 @@ typedef struct posting_view_ctx {
     ev_out *out;
     int64_t now_us;
     uint8_t for_page;
+    uint8_t look_apart;
     uint8_t dedup_on;
-    uint8_t reserved[6];
+    uint8_t reserved[5];
 } posting_view_ctx;
 
 void posting_view_on_posting_answered(const ev_view *view, const ev_head *head, const editorial_posting_answered *event, ev_out *out);
