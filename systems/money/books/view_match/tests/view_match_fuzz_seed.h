@@ -1,6 +1,7 @@
 #ifndef SYSTEMS_MONEY_BOOKS_VIEW_MATCH_TESTS_VIEW_MATCH_FUZZ_SEED_H
 #define SYSTEMS_MONEY_BOOKS_VIEW_MATCH_TESTS_VIEW_MATCH_FUZZ_SEED_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 

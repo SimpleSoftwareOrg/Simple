@@ -1,6 +1,7 @@
 #ifndef LIB_DS_JUDGECHANGE_TESTS_JUDGECHANGE_KIT_H
 #define LIB_DS_JUDGECHANGE_TESTS_JUDGECHANGE_KIT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/ds/judgechange/judgechange.h"

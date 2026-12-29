@@ -1,6 +1,7 @@
 #include "lib/ds/sharesplit/tests/sharesplit_kit.h"
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/ds/sharesplit/sharesplit.h"

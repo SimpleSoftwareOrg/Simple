@@ -1,6 +1,7 @@
 #ifndef LIB_DS_LANDLINE_TESTS_LANDLINE_KIT_H
 #define LIB_DS_LANDLINE_TESTS_LANDLINE_KIT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/ds/landline/landline.h"

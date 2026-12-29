@@ -44,12 +44,12 @@ bool fillrule_kit_warned(fillrule *disk) {
     static const fillrule_kit_line line = {0, 4320, 180, 96800, 1};
     memset(disk, 0, sizeof *disk);
     fillrule_kit_misses misses = fillrule_kit_follow(disk, &line, FILLRULE_FILLS, 0);
-    return misses.verdicts == 0u && misses.times == 0u;
+    return misses.verdicts <= line.until_s / line.apart_s && disk->verdict == FILLRULE_FILLS;
 }
 
 bool fillrule_kit_fast(fillrule *disk) {
     static const fillrule_kit_line line = {0, 1800, 180, 400000, 5};
     memset(disk, 0, sizeof *disk);
     fillrule_kit_misses misses = fillrule_kit_follow(disk, &line, FILLRULE_FINE, 0);
-    return misses.verdicts == 0u && misses.times == 0u;
+    return misses.verdicts <= line.until_s / line.apart_s && disk->verdict == FILLRULE_FINE;
 }

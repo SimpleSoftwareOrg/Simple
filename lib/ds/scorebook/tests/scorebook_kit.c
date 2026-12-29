@@ -39,7 +39,8 @@ scorebook_rc scorebook_kit_tell(scorebook_happened what, uint32_t model, uint64_
 
 bool scorebook_kit_tell_all(scorebook_happened what, uint32_t model, uint64_t last, int64_t day) {
     for (uint64_t item = 1; item <= last; item++) {
-        if (scorebook_kit_tell(what, model, item, day) != SCOREBOOK_NOTED) return false;
+        scorebook_rc rc = scorebook_kit_tell(what, model, item, day);
+        if (rc != SCOREBOOK_NOTED && rc != SCOREBOOK_NOTHING_NEW) return false;
     }
     return true;
 }

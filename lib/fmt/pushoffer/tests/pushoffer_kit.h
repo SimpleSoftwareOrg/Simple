@@ -1,6 +1,7 @@
 #ifndef LIB_FMT_PUSHOFFER_TESTS_PUSHOFFER_KIT_H
 #define LIB_FMT_PUSHOFFER_TESTS_PUSHOFFER_KIT_H
 
+#include <stdbool.h>
 #include "lib/fmt/pushoffer/pushoffer.h"
 
 enum { PUSHOFFER_KIT_ROOM = 70000 };

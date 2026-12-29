@@ -1,6 +1,7 @@
 #ifndef LIB_DS_FILLRULE_TESTS_FILLRULE_KIT_H
 #define LIB_DS_FILLRULE_TESTS_FILLRULE_KIT_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "lib/ds/fillrule/fillrule.h"

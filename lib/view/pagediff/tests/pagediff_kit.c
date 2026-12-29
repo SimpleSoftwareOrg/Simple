@@ -123,8 +123,8 @@ const char *pagediff_kit_said(core_str_t agreed, core_str_t finished) {
     };
     core_buf_t out;
     CORE_BUF_START(&out, kit_said_bytes);
-    bool compared = pagediff_compare(&ask, &kit_room, &kit_answer);
-    if (!compared && kit_answer.agreed == PAGEDIFF_READ && kit_answer.finished == PAGEDIFF_READ) return "kit: not compared";
+    bool equal = pagediff_compare(&ask, &kit_room, &kit_answer);
+    if (equal != kit_answer.equal) return "kit: the result and the answer differ";
     return kit_format(&out);
 }
 

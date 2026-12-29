@@ -172,9 +172,9 @@ static void t_each_bad_command_breaks(ctest_t *test) {
     CHECK_EQ_I64(test, first_reader.fault, PUSHOFFER_NO_COMMAND);
 }
 
-static core_str_t make_name_command(ctest_t *test, size_t name_len, bool with_lf, bool extra_after_lf) {
+static core_str_t make_name_command(size_t name_len, bool with_lf, bool extra_after_lf) {
     size_t body_len = name_len;
-    pushoffer_kit_init(&stream, sizeof stream.bytes);
+    CORE_BUF_START(&stream.buf, stream.bytes);
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
     pushoffer_kit_flush(&stream);
     fill_letters(long_text, name_len);
@@ -190,13 +190,13 @@ static core_str_t make_name_command(ctest_t *test, size_t name_len, bool with_lf
 }
 
 static void t_a_name_of_255_bytes_is_read(ctest_t *test) {
-    CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(test, 255, false, false)), PUSHOFFER_WHOLE);
+    CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(255, false, false)), PUSHOFFER_WHOLE);
     CHECK_EQ_U64(test, first_reader.commands[0].name_length, 255);
-    CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(test, 256, false, false)), PUSHOFFER_BROKEN);
+    CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(256, false, false)), PUSHOFFER_BROKEN);
     CHECK_EQ_I64(test, first_reader.fault, PUSHOFFER_NAME_TOO_LONG);
-    CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(test, 255, true, false)), PUSHOFFER_WHOLE);
+    CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(255, true, false)), PUSHOFFER_WHOLE);
     CHECK_EQ_U64(test, first_reader.commands[0].name_length, 255);
-    CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(test, 255, true, true)), PUSHOFFER_BROKEN);
+    CHECK_EQ_I64(test, pushoffer_kit_read(&first_reader, make_name_command(255, true, true)), PUSHOFFER_BROKEN);
     CHECK_EQ_I64(test, first_reader.fault, PUSHOFFER_NAME_TOO_LONG);
     CHECK(test, pushoffer_kit_init(&stream, sizeof stream.bytes));
     pushoffer_kit_packet(&stream, core_str_from_cstr("version=1"));
