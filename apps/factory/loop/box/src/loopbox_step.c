@@ -1,7 +1,7 @@
 #include "apps/factory/loop/box/src/loopbox_parts.h"
 #include "apps/factory/loop/read/looptext.h"
 
-enum { LOOPBOX_SWEPT = 8, LOOPBOX_PERSON_SAID = 200, LOOPBOX_DISK_GB = 10 };
+enum { LOOPBOX_SWEPT = 8, LOOPBOX_PERSON_SAID = 200, LOOPBOX_DISK_GB = 10, LOOPBOX_STARTS = 3 };
 
 typedef enum loopbox_room { LOOPBOX_ROOM_SHORT = 0, LOOPBOX_ROOM_WAIT, LOOPBOX_ROOM_FREE } loopbox_room;
 
@@ -22,6 +22,7 @@ static bool loopbox_is_at_work(core_str_t boxes) {
 
 static loopbox_next loopbox_begin(loopbox *box, loopbox_which which, loopbox_room room) {
     core_str_t boxes = {NULL, 0};
+    if (box->starts >= LOOPBOX_STARTS) return LOOPBOX_STEP_NEVER_BEGAN;
     if (room != LOOPBOX_ROOM_FREE) return LOOPBOX_STEP_NO_ROOM;
     if (!loopbox_list(box, &boxes)) return LOOPBOX_STEP_FAILED;
     if (loopbox_is_at_work(boxes)) return LOOPBOX_STEP_NO_ROOM;
@@ -47,7 +48,8 @@ static loopbox_next loopbox_after_red(loopbox *box, loopbox_room room) {
     loopbox_state state = LOOPBOX_NONE;
     if (!loopbox_look(box, LOOPBOX_BASE, &state)) return LOOPBOX_STEP_FAILED;
     switch (state) {
-        case LOOPBOX_NONE: return loopbox_begin(box, LOOPBOX_BASE, room);
+        case LOOPBOX_NONE:
+        case LOOPBOX_CREATED: return loopbox_begin(box, LOOPBOX_BASE, room);
         case LOOPBOX_WORKS: return loopbox_go_on(box, room);
         case LOOPBOX_GREEN: return loopbox_say_no(box);
         default: return LOOPBOX_STEP_BASE_NOT_GREEN;
@@ -65,7 +67,8 @@ loopbox_next loopbox_step(loopbox *box, const loopbox_space *space) {
     loopbox_state state = LOOPBOX_NONE;
     if (!loopbox_look(box, LOOPBOX_PATCH, &state)) return LOOPBOX_STEP_FAILED;
     switch (state) {
-        case LOOPBOX_NONE: return loopbox_before(box, room);
+        case LOOPBOX_NONE:
+        case LOOPBOX_CREATED: return loopbox_before(box, room);
         case LOOPBOX_WORKS: return loopbox_go_on(box, room);
         case LOOPBOX_GREEN: return LOOPBOX_STEP_READ;
         case LOOPBOX_RED: return loopbox_after_red(box, room);
@@ -100,6 +103,7 @@ bool loopbox_sweep(loopbox *box, loopbox_needed needed, const void *context) {
 
 const char *loopbox_why(loopbox_next next) {
     if (next == LOOPBOX_STEP_ENDED) return "the disk fell below its floor, so the checks were ended without an answer";
+    if (next == LOOPBOX_STEP_NEVER_BEGAN) return "the box of the checks was made three times and never started";
     if (next == LOOPBOX_STEP_NO_ANSWER) return "the checks before the reading gave no answer";
     return "the checks are not green on the base alone, the patch is not judged";
 }
@@ -118,6 +122,8 @@ void loopbox_put_person(const loopbox *box, loopbox_next next, int64_t issue, co
     looptext_put(into, loopbox_why(next));
     if (next == LOOPBOX_STEP_ENDED) {
         looptext_put(into, "; see whether the patch or something else filled it, then `retry ");
+    } else if (next == LOOPBOX_STEP_NEVER_BEGAN) {
+        looptext_put(into, "; see whether Docker or the disk is too slow, then `retry ");
     } else {
         looptext_put(into, "; the last words: ");
         core_buf_put_str(into, looptext_cut(loopbox_last_line(core_str_from_cstr(box->said)), LOOPBOX_PERSON_SAID));

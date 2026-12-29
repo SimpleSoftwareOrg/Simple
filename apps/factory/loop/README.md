@@ -50,6 +50,10 @@ This page is the contract, and `factory-loop` is the program that does it.
   Boxes whose run is not at work any more are thrown away, also after `stop --runs`: first the box is ended, then its tree goes, and the box last, so that
   a tree that cannot go is tried again in every round. It stops no other, stays in `alive.json`, and is said once in `asks.log` (`CLEAN`).
   What a person published is not checked.
+- **A check that never started has not begun.** `docker run` has 300 seconds (less when the step was slow before it, so that the step stays below
+  8 minutes), the other questions to Docker 60. On a slow disk the box can still stand there as `created`: the next round with room throws it away and
+  starts it anew, and one that Docker starts late goes on. The label `start` of the box counts. After the third start in a row that came to nothing, of
+  the patch or of the base, the ticket is set aside, and a person is told that the box never started.
 - **Nothing that a run could write judges it.** Neither the clone of the run nor its cache is in the box. `box/check-box` makes a new tree there: the base
   from `mirror`, the gate that this base names from `gate_mirror`, and on it the stored patch, found by its SHA-256. `check.sh` is the base's, also when the
   patch changes it. A patch that changes `gate`, writes below it, or adds `.buckconfig.local` or `.buckconfig.d` at the top gets no answer: Buck2 would read

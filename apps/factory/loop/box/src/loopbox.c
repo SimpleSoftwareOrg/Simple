@@ -2,7 +2,7 @@
 #include "apps/factory/loop/box/src/loopbox_parts.h"
 #include "apps/factory/loop/read/looptext.h"
 
-enum { LOOPBOX_SECONDS = 60, LOOPBOX_TROUBLE_SAID = 200 };
+enum { LOOPBOX_SECONDS = 60, LOOPBOX_RUN_SECONDS = 300, LOOPBOX_STEP_SECONDS = 450, LOOPBOX_SECOND_MS = 1000, LOOPBOX_TROUBLE_SAID = 200 };
 
 static const char loopbox_script[] = ".github/factory/check.sh";
 static const char *const loopbox_name[] = {[LOOPBOX_PATCH] = "loop-check-", [LOOPBOX_BASE] = "loop-base-"};
@@ -16,6 +16,8 @@ static const char loopbox_limits[] =
 void loopbox_open(loopbox *box, const loopworld *world, const loopconf *conf) {
     box->world = world;
     box->conf = conf;
+    box->from_ms = world->ops->now_ms(world->context);
+    box->starts = 0;
     box->said[0] = '\0';
     box->trouble[0] = '\0';
 }
@@ -135,6 +137,7 @@ static void loopbox_add_labels(loopbox *box, loopbox_which which) {
     loopbox_add_joined(box, "--label=base=", box->base, "");
     loopbox_add_joined(box, "--label=patch=", box->patch, "");
     loopbox_add_joined(box, "--label=which=", core_str_from_cstr(loopbox_word[which]), "");
+    loopcommand_add_number(&box->command, "--label=start=", (int64_t)box->starts + 1);
 }
 
 static void loopbox_add_mounts(loopbox *box, loopbox_which which) {
@@ -158,20 +161,28 @@ static void loopbox_add_steps(loopbox *box, loopbox_which which) {
 
 static loopbox_state loopbox_state_of(core_str_t said) {
     if (said.len == 0) return LOOPBOX_NONE;
+    if (looptext_begins(said, "created:")) return LOOPBOX_CREATED;
     if (looptext_begins(said, "running:")) return LOOPBOX_WORKS;
     if (looptext_begins(said, "exited:Exited (0)")) return LOOPBOX_GREEN;
     return looptext_begins(said, "exited:Exited (1)") ? LOOPBOX_RED : LOOPBOX_BROKEN;
 }
 
+static uint64_t loopbox_starts_of(core_str_t said) {
+    uint64_t starts = 0;
+    return looptext_number_before(said, said.len, &starts) && starts > 0 ? starts : 1;
+}
+
 static bool loopbox_look_at(loopbox *box, loopbox_which which, loopbox_state *state) {
     loopcommand_begin(&box->command, box->conf->docker, LOOPBOX_SECONDS);
-    loopcommand_add_words(&box->command, "ps -a --format={{.State}}:{{.Status}}");
+    loopcommand_add_words(&box->command, "ps -a");
+    loopcommand_add(&box->command, core_str_from_cstr("--format={{.State}}:{{.Status}} {{.Label \"start\"}}"));
     loopbox_add_joined(box, "--filter=label=loop=", box->conf->text[LOOPCONF_WORK], "");
     loopbox_add_joined(box, "--filter=label=base=", box->base, "");
     loopbox_add_joined(box, "--filter=label=patch=", box->patch, "");
     loopbox_add_name(box, "--filter=name=^", which, "$");
     if (!loopbox_run(box, "the box of the checks cannot be looked at")) return false;
     *state = loopbox_state_of(core_str_trim(box->answer.out));
+    box->starts = *state == LOOPBOX_CREATED ? loopbox_starts_of(core_str_trim(box->answer.out)) : 0;
     return true;
 }
 
@@ -194,7 +205,7 @@ static bool loopbox_hear(loopbox *box, loopbox_which which, loopbox_state *state
 
 bool loopbox_look(loopbox *box, loopbox_which which, loopbox_state *state) {
     if (!loopbox_look_at(box, which, state)) return false;
-    return *state == LOOPBOX_NONE || *state == LOOPBOX_WORKS || loopbox_hear(box, which, state);
+    return *state <= LOOPBOX_WORKS || loopbox_hear(box, which, state);
 }
 
 static bool loopbox_ask_of_box(loopbox *box, loopbox_which which, const char *words) {
@@ -209,9 +220,17 @@ static bool loopbox_drop_whole(loopbox *box, loopbox_which which) {
     return loopbox_ask_of_box(box, which, "stop -t 0") && loopbox_drop_folder(box, which) && loopbox_ask_of_box(box, which, "rm --force");
 }
 
+static uint32_t loopbox_run_seconds(const loopbox *box) {
+    const int64_t used = (box->world->ops->now_ms(box->world->context) - box->from_ms) / LOOPBOX_SECOND_MS;
+    const int64_t left = LOOPBOX_STEP_SECONDS - used;
+    if (left >= LOOPBOX_RUN_SECONDS) return LOOPBOX_RUN_SECONDS;
+    if (left <= LOOPBOX_SECONDS) return LOOPBOX_SECONDS;
+    return left & UINT16_MAX;
+}
+
 bool loopbox_start(loopbox *box, loopbox_which which) {
     if (!loopbox_drop_whole(box, which) || !loopbox_make_folder(box, which)) return false;
-    loopcommand_begin(&box->command, box->conf->docker, LOOPBOX_SECONDS);
+    loopcommand_begin(&box->command, box->conf->docker, loopbox_run_seconds(box));
     loopcommand_add_words(&box->command, "run -d");
     loopbox_add_name(box, "--name=", which, "");
     loopbox_add_labels(box, which);
