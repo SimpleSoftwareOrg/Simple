@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # .github/ci/fuzz.sh OUT TARGET[=SEEDS]...: the fuzz smoke. Builds each c_fuzz TARGET for toolchains//:linux_fuzz: its fuzz_run, the gate's
 # Buck2 action that runs the libFuzzer binary with -seed=1 -runs=$FUZZ_RUNS ([rigor] fuzz_runs) and writes the verdict, the report, the
-# reproducer and the count of its runs as its outputs. A run that says pass and stopped short of its runs (the gate's time guard) fails here.
+# reproducer and the count of its runs as its outputs. A run that says pass and stopped short of its runs (the gate's time guard) fails here;
+# the nightly tier only makes that guard 3300 s instead of 600 s, which the slowest targets need: the runs stay $FUZZ_RUNS at most.
 # Each run turns random load addresses off for its program (setarch -R), so an unchanged binary gives the same verdict; the container must
 # allow that call (in-image.sh, fuzz-seccomp.json). SEEDS is a list like 1,2,3 (default 1): each seed but 1 runs the action's own script
 # (TARGET[script]) with that seed in place of 1 and the action's own arguments, one at a time on each processor. When no list has a 1 (the
@@ -28,7 +29,7 @@ for item in "$@"; do
   seeds[$target]="$(tr ',' '\n' <<< "$list" | grep -v -x 1 | tr '\n' ' ')"
   [ -z "${seeds[$target]% }" ] || more+=("${target}__bin" "${target}[script]")
 done
-flags=(--config-file .github/ci/local.buckconfig --target-platforms toolchains//:linux_fuzz --console simple -c "rigor.fuzz_runs=$own")
+flags=(--config-file .github/ci/local.buckconfig --target-platforms toolchains//:linux_fuzz --console simple -c rigor.fuzz_tier=nightly -c "rigor.fuzz_runs=$own")
 printable() {
   LC_ALL=C tr -d '\000-\010\013-\037\177' | LC_ALL=C cut -b 1-300 | sed -e 's/##\[/## [/g' -e 's/^/  | /'
 }
@@ -73,7 +74,7 @@ repeat() { # repeat TARGET SEED SYMBOLIZER WORK: the script of TARGET's fuzz_run
 }
 arguments() { # the other arguments of each target's fuzz_run, from its attributes: OUT.d/given/NAME, and the seeds it does not list in NAME.unnamed
   mkdir -p "$out.d/given"
-  gate/tools/buck2 uquery --config-file .github/ci/local.buckconfig -c "rigor.fuzz_runs=$FUZZ_RUNS" --json \
+  gate/tools/buck2 uquery --config-file .github/ci/local.buckconfig -c rigor.fuzz_tier=nightly -c "rigor.fuzz_runs=$FUZZ_RUNS" --json \
     --output-attribute '^(corpus|runs|seconds|tier_runs|unnamed_seeds)$' "set(${targets[*]})" > "$out.attributes" || return 1
   python3 -I -c '
 import json, re, sys

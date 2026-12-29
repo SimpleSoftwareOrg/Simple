@@ -10,8 +10,10 @@ cat > "$work/gate/tools/buck2" << 'STUB'
 #!/usr/bin/env bash
 if [ "$1" = build ]; then
   grep -o 'rigor.fuzz_runs=[0-9]*' <<< "$*" | cut -d= -f2 > asked
+  grep -o 'rigor.fuzz_tier=[a-z]*' <<< "$*" > tier.build
   cat listing
 elif [ "$1" = uquery ]; then
+  grep -o 'rigor.fuzz_tier=[a-z]*' <<< "$*" > tier.uquery
   runs="$(grep -o 'rigor.fuzz_runs=[0-9]*' <<< "$*" | cut -d= -f2)"
   sed "s/RUNS/$runs/g" attributes
 fi
@@ -96,6 +98,9 @@ run_() { (cd "$work" && FUZZ_RUNS=20000 "$here/fuzz.sh" "$@") > "$work/log" 2>&1
 run_ "$work/seeds" simple//made/up:good simple//made/up:three=1,2,3,4,5 simple//made/up:none=1,2,3,4,5 || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: a seed that fails gave exit $code, want 1"; fail=1; }
 [ "$(cat "$work/asked")" = 20000 ] || { echo "fuzz-test: seed 1 made $(cat "$work/asked") tries, want 20000"; fail=1; }
+for call in build uquery; do
+  [ "$(cat "$work/tier.$call")" = rigor.fuzz_tier=nightly ] || { echo "fuzz-test: the $call does not ask for the long time guard"; fail=1; }
+done
 want_ "every seed runs" '^fuzz: 3 targets, 11 runs, 11 verdicts, 1 failed (-runs=20000)$'
 want_ "a run names target and seed" '^simple//made/up:none seed 5: pass$'
 want_ "a target without a list has seed 1" '^simple//made/up:good seed 1: pass$'

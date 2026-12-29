@@ -85,7 +85,7 @@ GitHub-hosted runner, which is thrown away after the job) does the same for the 
 
 The gate's action always runs seed 1. For any other seed `.github/ci/fuzz.sh` takes the action's own script (`TARGET[script]`), puts the seed in
 place of 1 and calls it with the action's own arguments: runs, time guard and corpus. A run that says pass and made fewer runs than asked,
-because the time guard of the gate ended it, is a failure.
+because the time guard of the gate ended it, is a failure. `fuzz.sh` asks for the tier `nightly` only for its longer guard, 3300 s instead of 600 s.
 
 One seed that always gives the same verdict can also always give the same wrong "pass". So a pull request runs the targets it selects with
 the seeds 1 to 5 (`.github/ci/fuzz-seeds.sh`). A target whose one run takes over 120 s has seed 1 only, and all of them get fewer seeds when a
