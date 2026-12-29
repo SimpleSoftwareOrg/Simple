@@ -17,6 +17,13 @@ static void a_signed_number_has_two_ends(ctest_t *t) {
     CHECK(t, core_narrow_i32(INT32_MAX, &cents) && cents == INT32_MAX);
 }
 
+static void a_byte_ends_at_255(ctest_t *t) {
+    uint8_t byte = 7;
+    CHECK(t, !core_narrow_u8((uint64_t)UINT8_MAX + 1u, &byte) && byte == 7u);
+    CHECK(t, core_narrow_u8(UINT8_MAX, &byte) && byte == UINT8_MAX);
+}
+
 CTEST_SUITE("narrow",
+    {"a_byte_ends_at_255", a_byte_ends_at_255},
     {"the_last_value_fits_and_the_next_does_not", the_last_value_fits_and_the_next_does_not},
     {"a_signed_number_has_two_ends", a_signed_number_has_two_ends})

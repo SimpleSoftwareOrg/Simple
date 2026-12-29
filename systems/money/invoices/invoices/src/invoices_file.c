@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/invoices/invoices/src/invoices_glue.h"
 
 static const int64_t invoices_modified_max = 4102444799LL;
@@ -42,11 +43,11 @@ static invoices_answered_files invoices_file_answer(const invoices_submit_file *
 }
 
 static bool invoices_top_up(ev_out *out, invoices_topping *topping, ev_bytes text, uint8_t field) {
-    invoices_text_set set = {.invoice = topping->invoice, .text_bytes = (uint16_t)text.len, .field = field};
+    invoices_text_set set = {.invoice = topping->invoice, .field = field};
     invoices_texts single = {.part = {text}, .count = 1};
     uint32_t need = invoices_need(topping->slice, topping->invoice, field, text.len);
     topping->flags |= INVOICES_FILES_TOPPED_UP;
-    if (need > topping->text_free) {
+    if (need > topping->text_free || !core_narrow_u16(text.len, &set.text_bytes)) {
         topping->flags |= INVOICES_FILES_TEXT_INCOMPLETE;
         return true;
     }
@@ -71,7 +72,7 @@ static void invoices_file_known(ev_out *out, const money_invoices_slice *slice, 
     }
     answer.invoice = invoice;
     answer.flags = topping.flags;
-    (void)invoices_answer_files(out, &answer, texts);
+    invoices_answer_files(out, &answer, texts);
 }
 
 static void invoices_file_add(ev_out *out, const money_invoices_slice *slice, const invoices_submit_file *file,
@@ -84,23 +85,23 @@ static void invoices_file_add(ev_out *out, const money_invoices_slice *slice, co
     memcpy(added.checksum, file->checksum, sizeof added.checksum);
     if (!invoices_commit_tail(out, invoices_emit_file_added(out, &added, tail_bytes), texts)) return;
     answer.invoice = added.invoice;
-    (void)invoices_answer_files(out, &answer, texts);
+    invoices_answer_files(out, &answer, texts);
 }
 
 void invoices_on_submit_file(const ev_view *view, const ev_head *head, const invoices_submit_file *event, ev_out *out) {
     const money_invoices_slice *slice = invoices_read_invoices(view);
-    uint16_t lengths[2] = {event->path_len, event->drive_id_len};
+    uint16_t lengths[INVOICES_FILE_TEXTS] = {event->path_len, event->drive_id_len};
     invoices_texts texts = {.count = 0};
     invoices_request request = {.command = INVOICES_COMMAND_ADD_FILE};
     invoices_answered_files answer = invoices_file_answer(event, INVOICES_OUTCOME_REFUSED, INVOICES_RESULT_NONE);
     uint8_t problem = INVOICES_REJECT_BAD_FIELD;
     if (slice == NULL || !invoices_call_holds(&event->call)) return;
-    if (invoices_file_lengths(event) && invoices_split(view, lengths, 2, &texts)) {
+    if (invoices_file_lengths(event) && invoices_split(view, lengths, INVOICES_FILE_TEXTS, &texts)) {
         problem = invoices_file_problem(slice, event, &texts, invoices_seconds(head));
     }
     if (problem == INVOICES_VALID) invoices_file_add(out, slice, event, &texts);
     if (problem == INVOICES_UNCHANGED) invoices_file_known(out, slice, event, &texts);
     if (problem == INVOICES_VALID || problem == INVOICES_UNCHANGED) return;
     answer.refusal = problem;
-    if (invoices_reject(out, &request, problem)) (void)invoices_answer_files(out, &answer, &texts);
+    if (invoices_reject(out, &request, problem)) invoices_answer_files(out, &answer, &texts);
 }
