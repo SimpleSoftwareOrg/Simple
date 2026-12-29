@@ -247,6 +247,7 @@ event that is moved to a later day brings its rows back.
 
 - Inline row cap: `POSTING_VIEW_INLINE_MAX` (16).
 - Inline reply buffer: `POSTING_VIEW_REPLY_MAX` (4,096 bytes).
+- `waiting_all` is written in the buffer of `show` (`POSTING_VIEW_SHOW_MAX`, 24,576 bytes): every group and 16 needs always fit.
 - A blob or an inline answer never ends in a cut row.
 
 ## Long lists
