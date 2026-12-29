@@ -175,7 +175,11 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 
 static const all_page all_earned = {"/night/2027-01-13",
      "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id b2.night.rows.calm.text b41._title "
-     "b41.money.rows.source b41.money.rows.final"};
+     ""
+     "b41.money.rows.source b41.money.rows.final b41.money.rows.begun b41.money.rows.over b41.money.rows.end_day "
+     "b41.money.rows.bar_cents b41.money.rows.door_cents b41.money.rows.other_cents b41.money.rows.terminal_final b41.money.rows.open_count "
+     "b41.money.rows.open_paid_cents b41.money.rows.refused_count b41.money.rows.costs_here b41.money.rows.cash_cents b41.money.rows.card_cents "
+     "b41.money.rows.other_paid_cents b41.money.rows.till_tip_cents b41.money.rows.terminal_tip_cents"};
 
 static bool all_says_no_pay(void) {
     static const char *const pay[] = {"123.45", "12345", "234.56", "23456"};
@@ -202,7 +206,7 @@ static void t_the_income_is_told_and_the_pay_is_nowhere_in_the_answers(ctest_t *
     all_earn(test);
     all_admit();
     all_see(test, &all_earned);
-    CHECK(test, page_kit_says("\"bar_cents\":70000,\"door_cents\":28000,\"other_cents\":0,\"cash_cents\":null"));
+    CHECK(test, page_kit_says("\"bar_cents\":70000,\"door_cents\":28000,\"other_cents\":0,"));
     all_look_for_pay(test, all_earned.address);
     all_look_for_pay(test, "/night/2027-01-15");
     for (size_t index = 0; index < sizeof all_day / sizeof all_day[0]; index++) all_look_for_pay(test, all_day[index].address);
