@@ -4,10 +4,7 @@ c_library(
     name = "view_month",
     srcs = glob(["src/*.c"]),
     headers = ["view_month_sheet.h"] + glob(["src/*.h"]),
-    deps = [
-        "//lib/base/core:core",
-        "//lib/view/face:face",
-    ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
