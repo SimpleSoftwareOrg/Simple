@@ -4,6 +4,23 @@
 
 #include "apps/club/face/looks.h"
 
+static const char face_block_keys_fine_document[] =
+    "{\"surfaceId\":\"keys_fine\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadat"
+    "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\""
+    ":\"posting.key_store\",\"args\":{\"show\":1},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\","
+    "\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"child\":\"all"
+    "\"},{\"id\":\"all\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"text\",\"go\"]},{\"id\":\"text\",\"compon"
+    "ent\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@call\":\"juiChoose\",\"args\":{\"if\":{\"@call\":\"juiGreater\",\"args"
+    "\":{\"a\":{\"@path\":\"unseen_count\"},\"b\":0}},\"then\":\"Not every key has been looked at yet.\",\"else\":{\"@call\":"
+    "\"formatString\",\"args\":{\"value\":\"${formatNumber(value: there_count)}${pluralize(value: there_count, one: ' key the"
+    "re', other: ' keys there')}\"}}}},\"weight\":1},{\"id\":\"go\",\"component\":\"Column\",\"juiShown\":{\"@path\":\"linked"
+    "\"},\"children\":[\"go_go\"]},{\"id\":\"go_go\",\"component\":\"Button\",\"child\":\"go_t\",\"action\":{\"event\":{\"nam"
+    "e\":\"_go\",\"context\":{\"to\":\"link:store\"}}},\"variant\":\"borderless\"},{\"id\":\"go_t\",\"component\":\"Text\",\""
+    "text\":\"Open the key store\"}]}";
+static const face_source face_block_keys_fine_sources[] = {
+    {.name = "keys", .look = &club_look_posting_key_store},
+};
+
 static const char face_block_keys_now_document[] =
     "{\"surfaceId\":\"keys_now\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata"
     "\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\":"
@@ -180,6 +197,7 @@ static const face_source face_block_keys_wrong_sources[] = {
 };
 
 const screenblock_drawn face_blocks_5[FACE_BLOCKS_5] = {
+    {.name = "keys_fine", .document = face_block_keys_fine_document, .sources = face_block_keys_fine_sources, .number = 86, .source_count = 1},
     {.name = "keys_now", .document = face_block_keys_now_document, .sources = face_block_keys_now_sources, .number = 87, .source_count = 1},
     {.name = "keys_wrong", .document = face_block_keys_wrong_document, .sources = face_block_keys_wrong_sources, .number = 88, .source_count = 1},
 };

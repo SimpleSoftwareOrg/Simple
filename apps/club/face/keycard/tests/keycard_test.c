@@ -71,7 +71,8 @@ static void t_keycard_all_there_is_calm_and_never_on_the_evening(ctest_t *test) 
     ask.show = KEYCARD_SHOW_FINE;
     CHECK_EQ_STR(test, keycard_test_run(&ask),
                  "[{\"id\":\"keys\",\"store\":\"open\",\"linked\":true,\"late_count\":0,\"late_unit\":\"hours\",\"missing_count\":0,\"unusable_count\":0,"
-                 "\"refused_count\":0,\"there_count\":3,\"unseen_count\":0,\"posts_wait\":\"none\",\"test_state\":\"there\",\"channel_state\":\"there\",\"staff_state\":\"there\","
+                 "\"refused_count\":0,\"there_count\":3,\"unseen_count\":0,\"posts_wait\":\"none\","
+                 "\"test_state\":\"there\",\"channel_state\":\"there\",\"staff_state\":\"there\","
                  "\"first_state\":null,\"off\":null}]");
     CHECK_EQ_U64(test, keycard_go(&ask), KEYCARD_GO_KEYS);
     ask.held[0] = KEYCARD_HELD_NOT_KNOWN;
