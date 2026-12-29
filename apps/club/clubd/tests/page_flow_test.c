@@ -105,7 +105,7 @@ static void t_a_worker_walks_through_the_pages_and_back(ctest_t *test) {
     CHECK_EQ_STR(test, flow_go(phone, "/nights"), "new");
     CHECK_EQ_STR(test, flow_missing("Red Thread", "\"/night/2027-01-16\""), "");
     CHECK_EQ_STR(test, flow_go(phone, "/night/2027-01-16"), "over");
-    CHECK_EQ_STR(test, flow_missing("Saturday 16 January", "Velvet Saturday"), "");
+    CHECK_EQ_STR(test, flow_missing("\"night_day\":\"2027-01-16\"", "Velvet Saturday"), "");
     CHECK_EQ_STR(test, flow_go(phone, "/night/2027-01-16"), "stay");
     CHECK_EQ_STR(test, flow_back(phone), "stay");
     CHECK(test, page_kit_says("Red Thread") && !page_kit_says("createSurface"));
