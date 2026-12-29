@@ -1,22 +1,17 @@
 #include <string.h>
 
+#include "lib/base/core/parse.h"
 #include "systems/money/bank/wallet/src/wallet_glue.h"
 
-enum { UUID_TEXT = 36, HEX_TEXT = 32, DECIMAL_MAX_DIGITS = 19, NUMBER_BYTES = 8, NOT_HEX = 16, DASHES = 4 };
+enum { UUID_TEXT = 36, HEX_TEXT = 32, DECIMAL_MAX_DIGITS = 19, NUMBER_BYTES = 8, DASHES = 4 };
 
 static const uint8_t dash_at[DASHES] = {8, 13, 18, 23};
 static const uint8_t text_at[BANK_ID_BYTES] = {0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34};
+static const uint8_t hex_at[BANK_ID_BYTES] = {0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30};
 static const char hex_digits[] = "0123456789abcdef";
 
 static bool is_digit(char symbol) {
     return symbol >= '0' && symbol <= '9';
-}
-
-static uint8_t hex_value(char symbol) {
-    if (is_digit(symbol)) return (uint8_t)(symbol - '0');
-    if (symbol >= 'a' && symbol <= 'f') return (uint8_t)(symbol - 'a' + 10);
-    if (symbol >= 'A' && symbol <= 'F') return (uint8_t)(symbol - 'A' + 10);
-    return NOT_HEX;
 }
 
 static bool dashes_in_place(const char *text) {
@@ -28,10 +23,10 @@ static bool dashes_in_place(const char *text) {
 
 static bool id_from_pairs(const char *text, const uint8_t *place, uint8_t account[BANK_ID_BYTES]) {
     for (size_t index = 0; index < BANK_ID_BYTES; index++) {
-        uint8_t high = hex_value(text[place[index]]);
-        uint8_t low = hex_value(text[place[index] + 1u]);
-        if (high == NOT_HEX || low == NOT_HEX) return false;
-        account[index] = (uint8_t)((high << 4) | low);
+        int high = core_parse_hex_nibble(text[place[index]]);
+        int low = core_parse_hex_nibble(text[place[index] + 1u]);
+        if (high < 0 || low < 0) return false;
+        account[index] = ((high << 4) | low) & UINT8_MAX;
     }
     return true;
 }
@@ -41,9 +36,7 @@ static bool id_from_uuid(const char *text, uint8_t account[BANK_ID_BYTES]) {
 }
 
 static bool id_from_hex(const char *text, uint8_t account[BANK_ID_BYTES]) {
-    uint8_t place[BANK_ID_BYTES];
-    for (size_t index = 0; index < BANK_ID_BYTES; index++) place[index] = (uint8_t)(2u * index);
-    return id_from_pairs(text, place, account);
+    return id_from_pairs(text, hex_at, account);
 }
 
 static bool id_from_decimal(core_str_t text, uint8_t account[BANK_ID_BYTES]) {
@@ -54,7 +47,7 @@ static bool id_from_decimal(core_str_t text, uint8_t account[BANK_ID_BYTES]) {
         value = value * 10u + (uint64_t)(text.ptr[index] - '0');
     }
     memset(account, 0, BANK_ID_BYTES);
-    for (size_t index = 0; index < NUMBER_BYTES; index++) account[index] = (uint8_t)(value >> (8u * index));
+    for (size_t index = 0; index < NUMBER_BYTES; index++) account[index] = (value >> (8u * index)) & UINT8_MAX;
     return true;
 }
 
@@ -76,7 +69,7 @@ static size_t decimal_text(const uint8_t account[BANK_ID_BYTES], char digits[DEC
     size_t count = 0;
     for (size_t index = 0; index < NUMBER_BYTES; index++) value |= (uint64_t)account[index] << (8u * index);
     do {
-        reversed[count++] = (char)('0' + (int)(value % 10u));
+        reversed[count++] = hex_digits[value % 10u];
         value /= 10u;
     } while (value != 0);
     for (size_t index = 0; index < count; index++) digits[index] = reversed[count - 1u - index];

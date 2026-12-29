@@ -80,7 +80,7 @@ static bool bankbook_from_decimal(core_str_t text, uint8_t *out) {
     }
     memset(out, 0, BOOKS_REF_BYTES);
     for (size_t place = 0; place < BANKBOOK_DECIMAL_BYTES; place++) {
-        out[place] = (uint8_t)(value >> (BANKBOOK_BITS_PER_BYTE * place));
+        out[place] = (value >> (BANKBOOK_BITS_PER_BYTE * place)) & UINT8_MAX;
     }
     return true;
 }
@@ -109,7 +109,7 @@ static size_t bankbook_to_decimal(const uint8_t *ref, char *out, size_t cap) {
         value = (value << BANKBOOK_BITS_PER_BYTE) | ref[place - 1u];
     }
     do {
-        digits[count++] = (char)('0' + value % BANKBOOK_DECIMAL_BASE);
+        digits[count++] = '0' + value % BANKBOOK_DECIMAL_BASE;
         value /= BANKBOOK_DECIMAL_BASE;
     } while (value != 0u);
     if (cap <= count) return 0;

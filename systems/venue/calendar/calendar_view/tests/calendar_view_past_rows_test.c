@@ -82,14 +82,12 @@ static void t_what_is_over_is_listed_and_nothing_else(ctest_t *test) {
     CHECK_EQ_STR(test, past_column(0, "to_night"), "night:2026-12-19");
 }
 
-static void t_the_day_has_its_month_and_an_old_one_its_year(ctest_t *test) {
+static void t_a_night_of_another_year_says_so(ctest_t *test) {
     CHECK(test, vb_standard());
     CHECK(test, past_event(1, "2025-12-27 22:00:00", "2025-12-28 04:00:00", "Last year"));
     CHECK(test, past_event(2, "2026-12-19 22:00:00", "2026-12-20 04:00:00", "This year"));
     CHECK(test, calendar_view_vb_publish() == EVTEST_OK);
     CHECK(test, past_collect("2026-12-20 10:00:00", 0));
-    CHECK_EQ_STR(test, past_column(0, "day_words"), "Sat 19 Dec, 22:00");
-    CHECK_EQ_STR(test, past_column(1, "day_words"), "Sat 27 Dec 2025, 22:00");
     CHECK_EQ_STR(test, past_column(0, "night_day"), "20806");
     CHECK_EQ_STR(test, past_column(1, "night_day"), "20449");
     CHECK_EQ_STR(test, past_column(1, "week"), "before");
@@ -184,7 +182,7 @@ static void t_three_pages_and_the_last_one(ctest_t *test) {
 
 CTEST_SUITE("calendar_view_past_rows",
             {"what_is_over_is_listed_and_nothing_else", t_what_is_over_is_listed_and_nothing_else},
-            {"the_day_has_its_month_and_an_old_one_its_year", t_the_day_has_its_month_and_an_old_one_its_year},
+            {"a_night_of_another_year_says_so", t_a_night_of_another_year_says_so},
             {"three_pages_and_the_last_one", t_three_pages_and_the_last_one},
             {"a_completed_night_shows_its_time_like_the_others", t_a_completed_night_shows_its_time_like_the_others},
             {"pages_over_mixed_states_lose_and_repeat_nothing", t_pages_over_mixed_states_lose_and_repeat_nothing})

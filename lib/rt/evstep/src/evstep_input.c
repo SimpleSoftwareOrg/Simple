@@ -11,7 +11,7 @@ static void store_size(unsigned char *place, uint32_t size) {
 
 static uint32_t put_frame(evstep_work *work, const evstep_input *input, uint32_t cap) {
     unsigned char *place = work->area->bytes + work->start;
-    rawfile_event event = {.system = (uint16_t)(work->system + 1u), .origin = input->origin};
+    rawfile_event event = {.system = ev_system_number(work->system), .origin = input->origin};
     event.head = (ev_head){.len = input->head.len, .kind = input->head.kind, .reserved = 0,
                            .seq = input->head.seq, .cause = 0, .time_us = input->head.time_us};
     return rawfile_put_event(place, cap, &event);

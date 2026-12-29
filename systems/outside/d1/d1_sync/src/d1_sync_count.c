@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "systems/outside/d1/d1_sync/src/d1_sync_part.h"
 #include "systems/outside/shared/outside_patience/outside_patience.h"
 
@@ -16,8 +17,7 @@ int64_t d1_sync_seconds(int64_t time_us) {
 }
 
 uint16_t d1_sync_add_count(uint16_t count, uint16_t more) {
-    uint32_t sum = (uint32_t)count + more;
-    return sum < D1_SYNC_COUNT_MAX ? (uint16_t)sum : (uint16_t)D1_SYNC_COUNT_MAX;
+    return core_at_most_u16((uint64_t)count + more, D1_SYNC_COUNT_MAX);
 }
 
 static uint16_t bit_of(uint32_t count) {
@@ -27,7 +27,7 @@ static uint16_t bit_of(uint32_t count) {
 void d1_sync_set_count(d1_sync_sync *sync, uint32_t count, uint32_t seconds) {
     if (count >= D1_SYNC_COUNTS) return;
     sync->left_s[count] = seconds;
-    sync->fresh = (uint16_t)(sync->fresh | bit_of(count));
+    sync->fresh = sync->fresh | bit_of(count);
 }
 
 uint32_t d1_sync_left_after(const d1_sync_sync *sync, uint32_t count, uint32_t step_s) {
@@ -54,7 +54,7 @@ uint32_t d1_sync_step_of(uint32_t missed) {
 }
 
 uint8_t d1_sync_outcome_of(uint8_t outcome) {
-    return outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : outcome;
+    return outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : outcome;
 }
 
 bool d1_sync_operation_known(uint16_t operation) {
@@ -73,7 +73,7 @@ uint8_t d1_sync_stream_of(uint16_t operation) {
 }
 
 uint16_t d1_sync_operation_of(uint8_t stream) {
-    return stream < D1_SYNC_STREAMS ? stream_operations[stream] : (uint16_t)D1_SYNC_OPERATION_NONE;
+    return stream < D1_SYNC_STREAMS ? stream_operations[stream] : D1_SYNC_OPERATION_NONE;
 }
 
 uint32_t d1_sync_period_s(uint8_t stream) {

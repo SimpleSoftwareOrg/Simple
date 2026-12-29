@@ -166,7 +166,7 @@ static void count_late(model_turn *turn, uint8_t outcome) {
 
 void fuzz_end_model(d1_sync_sync *expected, const d1_ended *ended) {
     model_turn turn = {.sync = expected, .stream = fuzz_stream_of(expected->operation)};
-    uint8_t outcome = ended->outcome > OUTCALL_OUTCOME_LOST ? (uint8_t)OUTCALL_OUTCOME_UNKNOWN : ended->outcome;
+    uint8_t outcome = ended->outcome > OUTCALL_OUTCOME_LOST ? OUTCALL_OUTCOME_UNKNOWN : ended->outcome;
     if (outcome == OUTCALL_OUTCOME_OK) {
         answered(&turn, ended->done);
     } else if (outcome == OUTCALL_OUTCOME_REFUSED && ended->http_status == 0) {

@@ -334,14 +334,18 @@ static bool month_blk_says(const char *words) {
     return strstr(month_blk_lines, words) != NULL;
 }
 
+static void month_blk_check_no_coming(ctest_t *test) {
+    CHECK(test, month_blk_says("\"coming\":null") && month_blk_says("\"coming_cut\":null"));
+    CHECK(test, month_blk_says("\"unknown\":\"The coming nights could not be read just now.\""));
+    CHECK(test, month_blk_says("\"past\":\"whole\""));
+}
+
 static void t_a_failed_read_of_either_is_said(ctest_t *test) {
     month_blk_begin(390, MAY_IS_ACTIVE, CALL_CALLER_PERSON);
     month_blk_one.fail_coming = true;
     CHECK(test, month_blk_add_block(&month_blk_one, "month"));
     CHECK(test, month_blk_run());
-    CHECK(test, month_blk_says("\"coming\":null") && month_blk_says("\"coming_cut\":null"));
-    CHECK(test, month_blk_says("\"unknown\":\"The coming nights could not be read just now.\""));
-    CHECK(test, month_blk_says("\"past\":\"whole\""));
+    month_blk_check_no_coming(test);
     month_blk_one.fail_coming = false;
     month_blk_one.fail_past = true;
     CHECK(test, month_blk_run());
@@ -360,7 +364,7 @@ static void t_sixty_entries_fit_the_page(ctest_t *test) {
     CHECK(test, strlen(month_blk_lines) > 0);
     CHECK(test, month_blk_says("\"coming\":40,\"coming_cut\":false"));
     CHECK(test, strstr(month_blk_lines, "\"component\":\"Calendar\"") != NULL);
-    CHECK(test, strstr(month_blk_lines, month_blk_long_title) != NULL || strstr(month_blk_lines, "cut") != NULL);
+    CHECK(test, strstr(month_blk_lines, month_blk_long_title) != NULL);
 }
 
 static void t_more_nights_than_the_reads_gave_are_said(ctest_t *test) {

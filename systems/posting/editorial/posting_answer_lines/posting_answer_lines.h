@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/io/catalog/io_catalog.h"
 #include "lib/view/args/args.h"
+#include "systems/posting/editorial/alert_lines/alert_lines.h"
 #include "systems/posting/editorial/alert_book/alert_book.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
@@ -28,7 +29,14 @@
 #include "systems/posting/editorial/stand_words/stand_words.h"
 #include "systems/posting/shared/posting_content/posting_content.h"
 
-enum { POSTING_ANSWER_LINES_STOPS = 2 };
+enum {
+    POSTING_ANSWER_LINES_STOPS = 2,
+    POSTING_ANSWER_LINES_NEEDS = 16,
+    POSTING_ANSWER_LINES_GROUP_BYTES = 256,
+    POSTING_ANSWER_LINES_REST_BYTES = 4096,
+    POSTING_ANSWER_LINES_WAITING_BYTES = (POSTING_VIEW_GROUPS - 1 + POSTING_ANSWER_LINES_STOPS) * POSTING_ANSWER_LINES_GROUP_BYTES +
+                                         POSTING_ANSWER_LINES_NEEDS * POSTING_ALERT_NEED_BYTES + POSTING_ANSWER_LINES_REST_BYTES
+};
 
 typedef struct posting_answer_lines_pub_row {
     const uint8_t *pub_id;
@@ -89,6 +97,7 @@ void posting_answer_lines_put_left_typed(posting_view_buf *buf, core_str_t numbe
 void posting_answer_lines_put_what_differs(posting_view_buf *buf, const posting_content_state *content,
                                            const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 
+void posting_answer_lines_end_waiting(posting_view_buf *buf);
 void posting_answer_lines_append_needs(posting_view_buf *buf, const posting_alerts_state *alerts,
                                        const posts_state *posts, size_t max_shown);
 __attribute__((warn_unused_result)) uint32_t posting_answer_lines_draft_leader(const int64_t *ranks, const uint8_t *members, uint32_t cap,

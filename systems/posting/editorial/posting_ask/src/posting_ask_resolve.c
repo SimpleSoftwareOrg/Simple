@@ -34,8 +34,8 @@ void posting_ask_why_no(const posting_ask_run *run, posting_ask_unclear *item, r
 void posting_ask_answer_settled(const posting_ask_run *run, const posting_ask_unclear *item) {
     posting_ask_answer_spec spec = {.post_id = item->record->post_id, .revision = item->record->revision,
                                     .count = item->record->channel, .outcome = POSTING_OUTCOME_OK,
-                                    .audit_outcome = POSTING_AUDIT_ALLOWED, .tail = item->buf.data};
-    if (item->buf.overflow || !posting_values_narrow_u16(item->buf.used, &spec.tail_bytes)) spec.tail_bytes = 0u;
+                                    .audit_outcome = POSTING_AUDIT_ALLOWED};
+    answer_fact_take_words(&spec, &item->buf);
     posting_ask_emit_reply(run, &spec);
 }
 

@@ -59,7 +59,7 @@ static void merge(const items_menu *menu, const changes_edit *edit, items_change
     }
     merged->rev = merged->rev == UINT32_MAX ? merged->rev : merged->rev + 1u;
     merged->state = POS_STATE_WAITING;
-    merged->mask = (uint8_t)(merged->mask | request->mask);
+    merged->mask = merged->mask | request->mask;
     if ((request->mask & POS_FIELD_NAME) != 0) memcpy(merged->name, request->name, sizeof merged->name);
     if ((request->mask & POS_FIELD_PRICE) != 0) merged->price_cents = request->price_cents;
     if ((request->mask & POS_FIELD_GROUP) != 0) merged->group = request->group;

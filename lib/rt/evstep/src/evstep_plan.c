@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evstep/src/evstep_internal.h"
 
 _Static_assert(sizeof(evplan_instance) % sizeof(uint64_t) == 0, "an instance row is whole words");
@@ -16,7 +17,7 @@ static uint64_t larger(uint64_t left, uint64_t right) {
 
 static uint32_t capped(uint64_t used, uint32_t cap, const void *table) {
     if (table == NULL) return 0;
-    return used < cap ? (uint32_t)used : cap;
+    return core_at_most_u32(used, cap);
 }
 
 static uint64_t system_kinds(const evplan_system *layout) {
@@ -56,7 +57,7 @@ static uint64_t table_digest(uint64_t digest, const void *table, uint64_t bytes)
     uint64_t chained = digest;
     if (bytes == 0) return evstep_word_chain(digest, 0);
     while (done < bytes) {
-        uint32_t part = bytes - done > EVSTEP_TABLE_PART ? EVSTEP_TABLE_PART : (uint32_t)(bytes - done);
+        uint32_t part = core_at_most_u32(bytes - done, EVSTEP_TABLE_PART);
         chained = evstep_word_chain(chained, evstep_word_digest(first + done, part));
         done += part;
     }

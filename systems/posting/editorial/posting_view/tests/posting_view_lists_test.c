@@ -26,30 +26,22 @@ static void planned_read_facts(void) {
                                          .messages = posting_view_bench_state(), .now_utc = POSTING_VIEW_SHOW_KIT_NOW};
 }
 
-typedef struct planned_kind {
-    const rows_table *table;
-    uint16_t shape;
-} planned_kind;
-
 static uint32_t planned_list(ctest_t *test, posting_view_sheet_ask ask, char first[EDITORIAL_ID_BYTES * 2 + 1]) {
     posting_sheets_page page = {.place = planned_place, .capacity = sizeof planned_place};
     rows_data data;
     rows_place place = {0};
-    const planned_kind kinds[] = {{&posting_sheets_waiting_table, POSTING_SHEETS_SHAPE_WAITING},
-                                  {&posting_sheets_planned_table, POSTING_SHEETS_SHAPE_PLANNED},
-                                  {&posting_sheets_not_sent_table, POSTING_SHEETS_SHAPE_NOT_SENT}};
     uint32_t count = 0u;
     planned_read_facts();
     ask.facts = &planned_facts;
     ask.scratch = &planned_scratch;
     CHECK(test, posting_view_collect_list(&ask, &page));
-    CHECK(test, rows_data_open(&data, page.place, page.bytes, kinds[ask.list].table));
+    CHECK(test, rows_data_open(&data, page.place, page.bytes, &posting_sheets_list_table));
     while (rows_data_next(&data, &place)) {
         const core_str_t item = rows_data_text(&data, place, core_str_from_cstr("id"), planned_digits);
         if (count == 0u && item.len == EDITORIAL_ID_BYTES * 2u) memcpy(first, item.ptr, item.len);
         count += 1u;
     }
-    planned_rest = rows_data_rest(&data, (rows_place){0u, data.bytes}, kinds[ask.list].shape);
+    planned_rest = rows_data_rest(&data, (rows_place){0u, data.bytes}, POSTING_SHEETS_SHAPE_POST);
     return count;
 }
 

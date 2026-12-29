@@ -8,7 +8,7 @@ static shifts_row frozen_row(const shifts_item *item) {
     memset(&row, 0, sizeof row);
     row.position = item->position;
     row.slot = item->slot;
-    row.flags = (uint8_t)(STAFF_ROW_TIMES_FIXED | STAFF_ROW_PAY_FIXED | (item->flags & STAFF_ROW_ADDED));
+    row.flags = STAFF_ROW_TIMES_FIXED | STAFF_ROW_PAY_FIXED | (item->flags & STAFF_ROW_ADDED);
     row.person = item->person;
     row.start_offset = item->start_offset;
     row.end_offset = item->end_offset;

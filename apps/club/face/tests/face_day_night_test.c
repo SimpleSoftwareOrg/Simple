@@ -40,8 +40,8 @@ static void t_a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked(cte
         CHECK(test, face_day_kit_says("\"title\":\"Slow Music\"") && !face_day_kit_says("\xE2\x80\xAE"));
         kit = face_day_kit_begin(blocks[index]);
         face_day_stage_call(STAGE_TODAY, core_str_from_cstr("Slow\xFFMusic"));
-        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, face_day_kit_says("\"title\":\"(not readable)\"") && !face_day_kit_says("\xFF"));
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
+        CHECK(test, face_day_kit_says("\"title\":\"(cannot be shown)\"") && !face_day_kit_says("\xFF"));
     }
 }
 

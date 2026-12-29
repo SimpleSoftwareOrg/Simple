@@ -18,7 +18,7 @@ core_str_t items_category_name_at(const items_menu *menu, uint32_t slot) {
 
 uint8_t items_category_name_flags_at(const items_menu *menu, uint32_t slot) {
     if (name_overlaid(&menu->categories.entries[slot])) return 0;
-    return (uint8_t)(menu->groups[slot].flags & POS_FLAG_NAME_CUT);
+    return menu->groups[slot].flags & POS_FLAG_NAME_CUT;
 }
 
 int32_t items_category_order_at(const items_menu *menu, uint32_t slot, bool *known) {

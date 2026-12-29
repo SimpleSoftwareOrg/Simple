@@ -22,7 +22,7 @@ bool d1_sync_bench_mirror(uint8_t tag, int64_t updated_utc, uint8_t party) {
     d1_sync_bench_id(tag, core.reservation);
     d1_sync_bench_id(BENCH_EVENT_TAG, core.event);
     core.table[0] = 'T';
-    core.table[1] = (char)('A' + (char)(tag % 26u));
+    core.table[1] = 'A' + (char)(tag % 26u);
     memcpy(core.lang, "en", 2);
     return bench_mirror_core(&core);
 }
@@ -90,7 +90,7 @@ bool d1_sync_bench_series(uint8_t tag) {
     calendar_put_series head;
     memset(&head, 0, sizeof head);
     d1_sync_bench_id(tag, head.series_id);
-    head.name_bytes = (uint16_t)(sizeof name - 1u);
+    head.name_bytes = sizeof name - 1u;
     memcpy(fact_payload, &head, sizeof head);
     memcpy(fact_payload + sizeof head, name, head.name_bytes);
     return folded(OUTSIDE_FOREIGN_CALENDAR_SERIES_SET, fact_payload, (uint32_t)sizeof head + head.name_bytes);

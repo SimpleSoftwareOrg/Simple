@@ -113,7 +113,7 @@ static const uint32_t lengths[LENGTHS] = {1, 48, 49, 160, 161, 1024, 1025, 4096,
 
 void feedback_ask_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     memset(call, 0, sizeof *call);
-    call->tool = (uint16_t)(tool % FEEDBACK_TOOLS);
+    call->tool = tool % FEEDBACK_TOOLS;
     call->person = people[selectors[0] % PEOPLE];
     call->unknown = unknown_keys[selectors[1] % UNKNOWNS];
     call->unknown_shown = unknown_shown[selectors[1] % UNKNOWNS];

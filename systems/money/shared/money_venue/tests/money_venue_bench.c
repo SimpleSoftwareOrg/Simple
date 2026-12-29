@@ -315,8 +315,8 @@ evtest_rc money_venue_bench_fill_people(uint32_t count) {
     for (uint32_t person = 1; person <= count; person++) {
         evtest_rc result;
         email[5] = (char)('0' + person / 100u);
-        email[6] = (char)('0' + person / 10u % 10u);
-        email[7] = (char)('0' + person % 10u);
+        email[6] = '0' + person / 10u % 10u;
+        email[7] = '0' + person % 10u;
         result = money_venue_bench_added(person, "", email);
         if (result != EVTEST_OK) return result;
     }

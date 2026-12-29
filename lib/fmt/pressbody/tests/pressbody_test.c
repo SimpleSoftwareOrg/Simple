@@ -230,7 +230,32 @@ static void pressbody_keeps_fields_to_their_limit(ctest_t *test) {
     CHECK(test, count > 0 && !pressbody_test_parse(text, &body));
 }
 
+static bool pressbody_takes_beside(unsigned char code, bool escaped) {
+    char text[128] = "{\"tap\":\"a.b\",\"fields\":{\"a\":\"x??\" ?},\"number\":\"00112233445566778899aabbccddeeff\"}";
+    unsigned char bytes[sizeof text];
+    static pressbody body;
+    char *place = strstr(text, "??");
+    size_t len = strlen(text);
+    if (place == NULL) return false;
+    memcpy(bytes, text, sizeof text);
+    size_t at_string = (size_t)(place - text);
+    bytes[at_string] = escaped ? '\\' : 'y';
+    bytes[at_string + 1u] = escaped ? code : 'z';
+    bytes[at_string + 4u] = escaped ? ' ' : code;
+    return pressbody_parse(bytes, len, &body);
+}
+
+static void pressbody_refuses_control_signs_in_fields(ctest_t *test) {
+    CHECK(test, pressbody_takes_beside('n', true));
+    CHECK(test, !pressbody_takes_beside(0, true));
+    CHECK(test, !pressbody_takes_beside('\n', true));
+    CHECK(test, pressbody_takes_beside('\n', false));
+    CHECK(test, !pressbody_takes_beside(0, false));
+    CHECK(test, !pressbody_takes_beside(0x1f, false));
+}
+
 CTEST_SUITE("pressbody",
+            {"refuses_control_signs_in_fields", pressbody_refuses_control_signs_in_fields},
             {"takes_the_fields_of_a_form", pressbody_takes_the_fields_of_a_form},
             {"refuses_fields_that_are_no_form", pressbody_refuses_fields_that_are_no_form},
             {"keeps_fields_to_their_limit", pressbody_keeps_fields_to_their_limit},

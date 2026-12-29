@@ -112,13 +112,13 @@ static uint32_t frozen_record(const uint8_t *seed) {
 }
 
 static uint32_t defaults_record(const uint8_t *seed) {
-    shifts_line line = {.position = position_edge(seed[2]), .count = (uint8_t)(1u + seed[3] % 3u),
+    shifts_line line = {.position = position_edge(seed[2]), .count = 1u + seed[3] % 3u,
                         .start_offset = offset_edge(seed[4]), .end_offset = offset_edge(seed[5])};
     staff_defaults fact = {.line_count = 1};
     assign_bench_series_id(fact.series, 1u + seed[1] % 2u);
     memcpy(fuzz_payload, &fact, sizeof fact);
     memcpy(fuzz_payload + sizeof fact, &line, sizeof line);
-    return (uint32_t)(sizeof fact + sizeof line);
+    return sizeof fact + sizeof line;
 }
 
 fuzz_record assign_fuzz_fold_record(const uint8_t *seed) {

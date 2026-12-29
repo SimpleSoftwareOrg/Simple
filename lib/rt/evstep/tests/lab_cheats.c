@@ -172,7 +172,7 @@ void lab_bump_plan(const ev_view *view, uint8_t choice) {
     ev_view *own = (ev_view *)(uintptr_t)view;
     if (lab_remembered.plan == NULL) return;
     if (choice % 4u != 0) {
-        bump_table(lab_remembered.plan, (uint8_t)(choice % 4u));
+        bump_table(lab_remembered.plan, choice % 4u);
         return;
     }
     own->tail_bytes++;

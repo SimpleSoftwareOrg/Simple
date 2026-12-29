@@ -47,7 +47,7 @@ uint16_t evplan_kind_at_row(const evplan_system *system, uint32_t row) {
 
 uint32_t evplan_refs_used(const evplan *plan) {
     for (uint16_t system = plan->system_count; system > 0; system--) {
-        const evplan_system *layout = evplan_system_row(plan, (uint16_t)(system - 1u));
+        const evplan_system *layout = evplan_system_row(plan, ev_system_place(system));
         uint32_t rows = layout == NULL ? 0 : evplan_system_rows(layout);
         uint64_t last = rows == 0 ? 0 : (uint64_t)layout->first_kind[0] + rows - 1u;
         if (rows == 0 || plan->tables.kinds == NULL || last >= plan->tables.kind_cap) continue;

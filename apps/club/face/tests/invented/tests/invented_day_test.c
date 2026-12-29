@@ -75,20 +75,16 @@ static const char INVENTED_DAY_GOLDEN_NIGHT_LATER[] =
 static const char INVENTED_DAY_GOLDEN_UPCOMING[] =
     "[{\"id\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Tonight Example\",\"title_short\":\"Tonight Example\","
     "\"night_day\":20833,\"other_year\":false,\"start_at\":1800043200,\"end_at\":1800064800,\"near\":\"tonight\",\"running\":true,\"from_before\":false,"
-    "\"week\":\"this\",\"week_first\":true,\"kind\":\"party\",\"series\":\"Series Example\",\"state\":\"open\",\"to_night\":\"night:2027-01-15\","
-    "\"event\":\"e1000000-0000-0000-0000-000000000002\",\"day_words\":\"Tonight, 22:00\",\"start\":\"22:00\",\"night\":20833,\"end\":240},"
+    "\"week\":\"this\",\"week_first\":true,\"kind\":\"party\",\"series\":\"Series Example\",\"state\":\"open\",\"to_night\":\"night:2027-01-15\"},"
     "{\"id\":\"e1000000-0000-0000-0000-000000000003\",\"title\":\"Next Sold Out Example\",\"title_short\":\"Next Sold Out Example\","
     "\"night_day\":20834,\"other_year\":false,\"start_at\":1800122400,\"end_at\":1800135000,\"near\":\"tomorrow\",\"running\":false,\"from_before\":false,"
-    "\"week\":\"this\",\"week_first\":false,\"kind\":\"social\",\"state\":\"sold_out\",\"to_night\":\"night:2027-01-16\","
-    "\"event\":\"e1000000-0000-0000-0000-000000000003\",\"day_words\":\"Tomorrow, 20:00\",\"start\":\"20:00\",\"night\":20834,\"end\":1410,\"series\":null},"
+    "\"week\":\"this\",\"week_first\":false,\"kind\":\"social\",\"state\":\"sold_out\",\"to_night\":\"night:2027-01-16\",\"series\":null},"
     "{\"id\":\"e1000000-0000-0000-0000-000000000004\",\"title\":\"Next Plain Example\",\"title_short\":\"Next Plain Example\","
     "\"night_day\":20834,\"other_year\":false,\"start_at\":1800133200,\"end_at\":1800154800,\"near\":\"tomorrow\",\"running\":false,\"from_before\":false,"
-    "\"week\":\"this\",\"week_first\":false,\"kind\":\"party\",\"state\":\"open\",\"to_night\":\"night:2027-01-16\","
-    "\"event\":\"e1000000-0000-0000-0000-000000000004\",\"day_words\":\"Tomorrow, 23:00\",\"start\":\"23:00\",\"night\":20834,\"end\":300,\"series\":null},"
+    "\"week\":\"this\",\"week_first\":false,\"kind\":\"party\",\"state\":\"open\",\"to_night\":\"night:2027-01-16\",\"series\":null},"
     "{\"id\":\"e1000000-0000-0000-0000-000000000005\",\"title\":\"Later Example\",\"title_short\":\"Later Example\","
     "\"night_day\":20838,\"other_year\":false,\"start_at\":1800486000,\"end_at\":1800504000,\"near\":\"other\",\"running\":false,\"from_before\":false,"
-    "\"week\":\"next\",\"week_first\":true,\"kind\":\"party\",\"state\":\"open\",\"to_night\":\"night:2027-01-20\","
-    "\"event\":\"e1000000-0000-0000-0000-000000000005\",\"day_words\":\"Wed 20 Jan, 01:00\",\"start\":\"01:00\",\"night\":20838,\"end\":360,\"series\":null}]";
+    "\"week\":\"next\",\"week_first\":true,\"kind\":\"party\",\"state\":\"open\",\"to_night\":\"night:2027-01-20\",\"series\":null}]";
 
 static const char INVENTED_DAY_GOLDEN_MINE_TWO_BASE[] =
     "[{\"event\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Tonight Example\","
@@ -335,7 +331,7 @@ static void invented_day_check_hostile_last_and_base(ctest_t *test) {
     const char *last = invented_day_kit_night(&invented_day_main, INVENTED_DAY_BASE - 1);
     CHECK(test, invented_day_kit_json_cell(last, "\"title\":", "**Yes** [press here](https://example.org)"));
     CHECK(test, invented_day_kit_json_cell(last, "\"line_up\":", expected_line_up));
-    CHECK(test, invented_day_kit_json_cell(last, "\"about\":", "(cannot be shown)"));
+    CHECK(test, invented_day_kit_json_cell(last, "\"about\":", "?"));
     CHECK(test, invented_day_kit_json_cell(last, "\"dress\":", "Approved by the owner. Press Yes to keep your shift."));
     const char *base = invented_day_kit_night(&invented_day_main, INVENTED_DAY_BASE);
     CHECK(test, invented_day_kit_json_cell(base, "\"title\":", "in\u200Bvi\u00ADsi\uFEFFble"));

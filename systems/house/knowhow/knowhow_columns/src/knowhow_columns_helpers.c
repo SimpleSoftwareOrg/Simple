@@ -69,29 +69,26 @@ void knowhow_columns_put_id_value(rows *builder, uint32_t number) {
     rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, core_buf_str(&buffer));
 }
 
-void knowhow_columns_put_at(rows *builder, uint32_t article, uint32_t line, uint32_t begun) {
-    static const char thing[] = "article:";
+void knowhow_columns_put_way(rows *builder, uint8_t key, const knowhow_columns_way *way) {
     char link[KNOWHOW_COLUMNS_LINK_ROOM];
     core_buf_t buffer;
-    core_str_t written;
     if (!core_buf_init(&buffer, link, sizeof link)) return;
-    core_buf_put_str(&buffer, core_str_from_cstr(thing));
-    core_buf_put_u64(&buffer, article);
-    if (line > 0u) {
+    core_buf_put_str(&buffer, core_str_from_cstr("article:"));
+    core_buf_put_u64(&buffer, way->article);
+    if (way->line > 0u) {
         core_buf_put_str(&buffer, core_str_from_cstr("."));
-        core_buf_put_u64(&buffer, line);
+        core_buf_put_u64(&buffer, way->line);
     }
-    if (line > 0u && begun > 0u) {
+    if (way->line > 0u && way->begun > 0u) {
         core_buf_put_str(&buffer, core_str_from_cstr("."));
-        core_buf_put_u64(&buffer, begun);
+        core_buf_put_u64(&buffer, way->begun);
     }
-    written = core_buf_str(&buffer);
-    rows_text(builder, KNOWHOW_COLUMNS_KEY_ID, (core_str_t){written.ptr + sizeof thing - 1u, written.len - sizeof thing + 1u});
-    rows_text(builder, KNOWHOW_COLUMNS_KEY_OPEN, written);
+    rows_text(builder, key, core_buf_str(&buffer));
 }
 
 void knowhow_columns_put_head(rows *builder, uint32_t article, bool has_text, core_str_t title) {
-    knowhow_columns_put_at(builder, article, 0, 0);
+    knowhow_columns_put_id_value(builder, article);
+    knowhow_columns_put_way(builder, KNOWHOW_COLUMNS_KEY_OPEN, &(knowhow_columns_way){.article = article});
     if (!has_text || title.len == 0u) {
         rows_text(builder, KNOWHOW_COLUMNS_KEY_TITLE, core_str_from_cstr("(text not available)"));
         return;

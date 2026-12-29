@@ -22,14 +22,14 @@ static void overlay_group(items_view *result, uint32_t group) {
     memset(result->groups, 0, sizeof result->groups);
     result->groups[0] = group;
     result->n_groups = 1;
-    result->flags = (uint8_t)(result->flags & ~POS_FLAG_GROUPS_CUT);
+    result->flags = result->flags & ~POS_FLAG_GROUPS_CUT;
 }
 
 static uint8_t overlay(const items_item *item, const items_change *change, items_view *result) {
     uint8_t forbid = item->forbid;
     if ((change->mask & POS_FIELD_NAME) != 0) {
         result->name = items_text(change->name, POS_NAME_BYTES);
-        result->flags = (uint8_t)(result->flags & ~POS_FLAG_NAME_CUT);
+        result->flags = result->flags & ~POS_FLAG_NAME_CUT;
     }
     if ((change->mask & POS_FIELD_PRICE) != 0) result->price_cents = change->price_cents;
     if ((change->mask & POS_FIELD_GROUP) != 0) overlay_group(result, change->group);

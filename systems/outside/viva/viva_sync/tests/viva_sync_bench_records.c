@@ -72,7 +72,7 @@ viva_ended bench_ending(uint8_t note, uint8_t outcome, const void *done) {
     viva_ended ended;
     memset(&ended, 0, sizeof ended);
     ended.call = viva_sync_bench_sync()->call;
-    ended.operation = viva_sync_bench_sync()->operation != 0 ? viva_sync_bench_sync()->operation : (uint16_t)VIVA_OP_WALLETS;
+    ended.operation = viva_sync_bench_sync()->operation != 0 ? viva_sync_bench_sync()->operation : VIVA_OP_WALLETS;
     ended.note = note;
     ended.outcome = outcome;
     if (done != NULL) memcpy(ended.done, done, sizeof ended.done);
@@ -184,7 +184,7 @@ bool bench_pick_in(uint32_t seconds, viva_started *started) {
 
 uint16_t bench_picked_in(uint32_t seconds) {
     viva_started started;
-    return bench_pick_in(seconds, &started) ? started.operation : (uint16_t)VIVA_OP_NONE;
+    return bench_pick_in(seconds, &started) ? started.operation : VIVA_OP_NONE;
 }
 
 evtest_rc viva_sync_bench_refusal(uint64_t origin_seq, uint16_t origin_system) {

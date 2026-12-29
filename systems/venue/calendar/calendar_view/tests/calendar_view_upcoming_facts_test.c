@@ -58,21 +58,22 @@ static void t_only_a_published_night_is_a_coming_one(ctest_t *test) {
     CHECK(test, !facts_of_status(3) && !facts_of_status(4));
 }
 
-static bool facts_end(const char *start, const char *end, const char *words) {
+static bool facts_end(const char *start, const char *end, const char *day, const char *moment) {
     int64_t first = calendar_view_kit_local(start);
     if (!vb_standard() || vb_event(1, first, calendar_view_kit_local(end), "The one") == NULL) return false;
     if (calendar_view_vb_publish() != EVTEST_OK) return false;
-    return calendar_view_kit_holds(facts_written_at(first - FACTS_HOUR), words);
+    const char *written = facts_written_at(first - FACTS_HOUR);
+    return calendar_view_kit_holds(written, day) && calendar_view_kit_holds(written, moment);
 }
 
-static void t_the_end_is_the_hour_on_the_clock_of_the_venue(ctest_t *test) {
-    CHECK(test, facts_end("2027-03-27 22:00:00", "2027-03-28 07:00:00", "\"night\":20904,\"end\":420,"));
-    CHECK(test, facts_end("2027-10-30 22:00:00", "2027-10-31 04:00:00", "\"night\":21121,\"end\":240,"));
-    CHECK(test, facts_end("2026-12-31 22:00:00", "2027-01-01 00:00:00", "\"night\":20818,\"end\":0,"));
+static void t_the_end_is_the_moment_the_clock_of_the_venue_shows(ctest_t *test) {
+    CHECK(test, facts_end("2027-03-27 22:00:00", "2027-03-28 07:00:00", "\"night_day\":20904,", "\"end_at\":1806206400,"));
+    CHECK(test, facts_end("2027-10-30 22:00:00", "2027-10-31 04:00:00", "\"night_day\":21121,", "\"end_at\":1824948000,"));
+    CHECK(test, facts_end("2026-12-31 22:00:00", "2027-01-01 00:00:00", "\"night_day\":20818,", "\"end_at\":1798754400,"));
 }
 
 CTEST_SUITE("calendar_view_upcoming_facts",
             {"a_sold_out_night_of_a_series_says_so", t_a_sold_out_night_of_a_series_says_so},
             {"a_night_without_name_kind_or_series_says_so", t_a_night_without_name_kind_or_series_says_so},
             {"only_a_published_night_is_a_coming_one", t_only_a_published_night_is_a_coming_one},
-            {"the_end_is_the_hour_on_the_clock_of_the_venue", t_the_end_is_the_hour_on_the_clock_of_the_venue})
+            {"the_end_is_the_moment_the_clock_of_the_venue_shows", t_the_end_is_the_moment_the_clock_of_the_venue_shows})

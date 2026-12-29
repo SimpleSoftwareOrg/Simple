@@ -81,6 +81,11 @@ for name in ("test", "fuzz-plan"):
     needs = [needs] if isinstance(needs, str) else needs
     if "plan" not in needs or cond not in str(job.get("if", "")):
         bad.append(f"{name} must need plan and run only if {cond}")
+build = [step for step in jobs["test"]["steps"] if "in-image.sh .github/ci/test.sh" in step.get("run", "")]
+if [step["env"].get("TEST_REPORTS") for step in build] != [
+        "${{ needs.plan.outputs.switch == 'on' && (github.event_name == 'merge_group' || github.event_name == 'pull_request') && 'off' || '' }}"] \
+        or '-e TEST_REPORTS="${TEST_REPORTS:-}"' not in open(sys.argv[1].replace("workflows/ci.yml", "ci/in-image.sh")).read():
+    bad.append("test jobs leave the gate's reports out only while full runs of main build them: switch on, a merge group or a pull request")
 if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["fuzz"].get("if", "")):
     bad.append("fuzz must need fuzz-plan and must not run always()")
 for name in ("test", "fuzz"):
@@ -92,6 +97,12 @@ if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
 for name, job in jobs.items():
     if job["steps"][1].get("run") != ".github/ci/guard.sh" or "if" in job["steps"][1]:
         bad.append(f"{name} must begin with the checkout and guard.sh")
+turn = {"group": "production-${{ needs.promote.outputs.turn == '1' && '1' || '0' }}", "cancel-in-progress": False}
+for name in ("deploy", "deploy-again", "deploy-fallback"):
+    if jobs[name]["concurrency"] != turn or "promote" not in jobs[name]["needs"]:
+        bad.append(f"{name} must need promote and deploy in the group of its turn, without queue: max: of those that wait the newest stays")
+if jobs["promote"]["outputs"].get("turn") != "${{ steps.fetch.outputs.turn }}":
+    bad.append("promote must say whose turn it is")
 plan = jobs["plan"]
 if plan.get("outputs", {}).get("tested") != "${{ steps.tested.outputs.tested }}":
     bad.append("plan must output tested from its step tested")

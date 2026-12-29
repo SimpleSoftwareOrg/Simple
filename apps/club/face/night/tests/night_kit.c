@@ -267,7 +267,7 @@ const char *night_kit_to_json(const night_kit_buf *buf) {
     rows_data data;
     face_words plain = {.base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S};
     rows_words words = {.place = night_kit_clean, .capacity = sizeof night_kit_clean, .shown = night_kit_shown,
-                        .context = &plain, .broken = core_str_from_cstr("?"), .plain = face_words_plain};
+                        .context = &plain, .broken = core_str_from_cstr("?"), .told = face_words_told};
     rows_place place = {0};
     core_buf_t out;
     json_writer_t writer;

@@ -9,7 +9,7 @@ bool evwire_is_slot(uint16_t kind) {
 }
 
 uint16_t evwire_scope_of(uint16_t kind) {
-    return (uint16_t)(kind / EV_SCOPE_KINDS);
+    return kind / EV_SCOPE_KINDS;
 }
 
 uint16_t evwire_kind_at(uint16_t scope, uint32_t index) {

@@ -77,5 +77,5 @@ void sync_ask_now(const call_request *call, args_reader *reader, ev_out *out) {
         sync_ask_refuse(call, reader, out);
         return;
     }
-    sync_ask_request(call, given == ARGS_GIVEN ? (uint8_t)(1u << choice.choice) : (uint8_t)SYNC_SYSTEMS_ALL, out);
+    sync_ask_request(call, given == ARGS_GIVEN ? (uint8_t)(1u << choice.choice) : SYNC_SYSTEMS_ALL, out);
 }

@@ -34,12 +34,12 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]},"
     "{\"open\":[{}],\"gone\":[],\"err\":[{}],\"warn\":[{},{},{}]}]}]}}",
     "{\"nights\":{\"none\":[],\"rows\":[{},{},{}]}}", "{}",
-    "{\"groups\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
-    "{\"group\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},"
-    "\"drinks\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]},{\"notes\":[{},{},{}]}]}}",
-    "{\"drink\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}]}]},\"recipe\":{\"none\":[],\"rows\":[{\"notes\":[{},{},{}],\"parts\":[{},{},{}]}]}}",
+    "{\"groups\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"group\":{\"none\":[],\"rows\":[{}]},"
+    "\"drinks\":{\"none\":[],\"rows\":[{},{},{}]}}",
+    "{\"drink\":{\"none\":[],\"rows\":[{}]},\"recipe\":{\"none\":[],\"rows\":[{\"parts\":[{},{},{}],\"plain\":[]}]}}",
     "{\"changes\":{\"none\":[],\"rows\":[{},{},{}]}}",
-    "{\"reading\":{\"rows\":[{\"rows\":[{},{},{}]}]}}",
+    "{\"unread\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"articles\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}", "{\"posts\":{\"none\":[],\"rows\":[{},{},{}]}}",
     "{\"post\":{\"none\":[],\"rows\":[{\"facts\":[{},{},{}],\"pictures\":[{},{},{}],\"times\":[{},{},{}],"
@@ -49,7 +49,7 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"month\":{\"rows\":[{\"entries\":[{},{},{}],\"later\":[{},{},{}]}]}}",
     "{\"waits\":{\"none\":[],\"rows\":[{\"posts\":[{}],\"rows\":[{}]}]}}",
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
-    "{\"approval\":{\"none\":[],\"rows\":[{\"who\":[{},{},{}],\"why\":[{},{},{}]}]}}",
+    "{\"yes\":{\"none\":[],\"rows\":[{}]}}",
     "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}"
 };
 
@@ -247,21 +247,31 @@ static void t_coming_shows_these_columns_and_no_other(ctest_t *test) {
 }
 
 static void t_the_blocks_of_the_bar_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("categories", 0), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("products", 0), "words ");
-    CHECK_EQ_STR(test, test_shown("products", 1), "open name end_words ");
-    CHECK_EQ_STR(test, test_shown("product", 0), "price words ");
-    CHECK_EQ_STR(test, test_shown("product", 1), "words open amount name amount name ");
-    CHECK_EQ_STR(test, test_shown("till_changes", 0), "open name end_words ");
+    CHECK_EQ_STR(test, test_shown("categories", 0), "to_group name on_sale_count waits ");
+    CHECK_EQ_STR(test, test_shown("products", 0), "waits ");
+    CHECK_EQ_STR(test, test_shown("products", 1), "to_product name price_cents sale waits ");
+    CHECK_EQ_STR(test, test_shown("product", 0), "price_cents sale waits ");
+    CHECK_EQ_STR(test, test_shown("product", 1),
+                 "stock recipe size_milli unit used_by_count more_users_count to_product role name amount_milli unit role name article_code "
+                 "product_number amount_milli unit ");
+    CHECK_EQ_STR(test, test_shown("till_changes", 0), "to_group name kind state till_words new_name old_name in_till ");
 }
 
 static void t_the_blocks_of_the_posts_show_these_columns_and_no_other(ctest_t *test) {
-    CHECK_EQ_STR(test, test_shown("posts_waiting", 0), "open night title_short text text text text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_planned", 0), "open night leaves title_short text text text ");
-    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0), "open night title_short text text text text ");
+    CHECK_EQ_STR(test, test_shown("posts_waiting", 0),
+                 "to_post name_short event night_day other_year channel many_channels state said unsaid way_out pause_ends_at what ");
+    CHECK_EQ_STR(test, test_shown("posts_planned", 0),
+                 "to_post name_short event night_day other_year channel many_channels state leaves_at leaves_other_year way_out "
+                 "pause_ends_at what ");
+    CHECK_EQ_STR(test, test_shown("posts_not_sent", 0),
+                 "to_post name_short event night_day other_year channel many_channels said unsaid what ");
     CHECK_EQ_STR(test, test_shown("post", 0),
-                 "text name channel state_words since text text label words label at where text text text text text text ");
-    CHECK_EQ_STR(test, test_shown("post_approval", 0), "yes_words text text ");
+                 "event channel state leaves_at leaves_other_year test said unsaid way_out pause_ends_at what service service_in_name "
+                 "says says_unsaid left_there leaves leaves_said step step_said lacks call_by call_name call_day call_channel starts_at "
+                 "starts_other_year ends_at ends_other_year event_at button text name price_cents for_two name channel state since_at "
+                 "other_year says unsaid what text unsaid text more_count what ");
+    CHECK_EQ_STR(test, test_shown("post_approval", 0),
+                 "yes person person_gone yes_at other_year why ");
 }
 
 static uint64_t test_kept_of(const char *block) {
@@ -278,16 +288,8 @@ static void t_ten_posts_of_each_list_fit_the_page_weight(ctest_t *test) {
     static const char *const lists[3] = {"posts_not_sent", "posts_waiting", "posts_planned"};
     static const char ten[] =
         "{\"posts\":{\"none\":[],\"rows\":["
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]},"
-        "{\"channels\":[{}],\"state_bad\":[{}],\"warnings\":[{}],\"holds\":[{}]}]}}";
+        "{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},"
+        "{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]},{\"looks\":[{}]}]}}";
     uint64_t total_kept = 0;
     for (uint32_t index = 0; index < 3; index++) {
         const json_value_t *data = NULL;

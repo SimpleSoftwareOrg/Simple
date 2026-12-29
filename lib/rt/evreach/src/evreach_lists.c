@@ -79,7 +79,7 @@ bool evreach_same_name(const char *left, const char *right) {
 }
 
 uint16_t evreach_scope_of(uint16_t kind) {
-    return (uint16_t)(kind / EV_SCOPE_KINDS);
+    return kind / EV_SCOPE_KINDS;
 }
 
 static uint16_t further_bind(const ev_instance *instance, uint16_t slot, uint16_t nth) {
@@ -94,7 +94,7 @@ static uint16_t further_bind(const ev_instance *instance, uint16_t slot, uint16_
 }
 
 uint16_t evreach_row_kind(const evreach_walk *walk, const evreach_row *row, uint16_t nth) {
-    uint16_t slot = (uint16_t)(row->kind % EV_SCOPE_KINDS);
+    uint16_t slot = row->kind % EV_SCOPE_KINDS;
     if (evreach_scope_of(row->kind) != EV_SCOPE_SLOT) return nth == 0 ? row->kind : EV_NO_KIND;
     if (nth == 0) return evwire_slot_kind(walk->application, &walk->place, slot);
     if (row->form == EVREACH_EMIT) return EV_NO_KIND;

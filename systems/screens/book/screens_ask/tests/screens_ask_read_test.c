@@ -24,6 +24,12 @@ static void t_nobody_but_an_owner(ctest_t *test) {
     CHECK(test, bench_ask_as(BENCH_OTHER_OWNER, SCREENS_TOOL_LIST, "{}") != NULL && !bench_failed());
 }
 
+static void t_a_tool_of_a_newer_version_is_answered(ctest_t *test) {
+    CHECK(test, bench_reset());
+    CHECK(test, bench_refused(SCREENS_TOOLS, "{}", "this tool is not in this version. Nothing was done."));
+    CHECK(test, bench_refused(CALL_TOOL_MAX, "{}", "this tool is not in this version. Nothing was done."));
+}
+
 static void t_list(ctest_t *test) {
     CHECK(test, bench_reset());
     CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_LIST, "{}"),
@@ -89,6 +95,8 @@ static void t_bad_arguments_change_nothing(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("screens_ask_read", {"nobody_but_an_owner", t_nobody_but_an_owner}, {"list", t_list}, {"show_gives_text_and_number", t_show_gives_text_and_number},
+CTEST_SUITE("screens_ask_read", {"nobody_but_an_owner", t_nobody_but_an_owner},
+            {"a_tool_of_a_newer_version_is_answered", t_a_tool_of_a_newer_version_is_answered},
+            {"list", t_list}, {"show_gives_text_and_number", t_show_gives_text_and_number},
             {"the_guide_names_all_there_is", t_the_guide_names_all_there_is},
             {"bad_arguments_change_nothing", t_bad_arguments_change_nothing})

@@ -10,7 +10,7 @@ static const uint8_t driver_outcomes[] = {
     [D1_PARSE_DRIVER_NO_ROOM] = OUTCALL_OUTCOME_TOO_LARGE,    [D1_PARSE_DRIVER_AGAIN] = OUTCALL_OUTCOME_UNKNOWN};
 
 static uint8_t driver_outcome(uint8_t outcome) {
-    return outcome <= D1_PARSE_DRIVER_AGAIN ? driver_outcomes[outcome] : (uint8_t)OUTCALL_OUTCOME_UNKNOWN;
+    return outcome <= D1_PARSE_DRIVER_AGAIN ? driver_outcomes[outcome] : OUTCALL_OUTCOME_UNKNOWN;
 }
 
 static d1_parse_walker *walker_of(ev_out *out) {

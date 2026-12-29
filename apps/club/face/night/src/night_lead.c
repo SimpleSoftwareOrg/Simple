@@ -76,7 +76,8 @@ static void lead_put_shift(rows *builder, const night_ctx *ctx, const night_lead
 }
 
 static void lead_put_cancelled(rows *builder, const night_ctx *ctx, uint32_t skipped) {
-    static const night_copy cells[] = {{.name = "id", .key = NIGHT_KEY_ROW}, {.name = "title", .key = NIGHT_KEY_TITLE}};
+    static const night_copy cells[] = {{.name = "id", .key = NIGHT_KEY_ROW},
+                                       {.name = "title", .key = NIGHT_KEY_TITLE}, {.name = NULL}};
     rows_place place = {0};
     uint32_t seen = 0;
     for (uint32_t index = 0; index < NIGHT_EVENT_ROWS_MAX && rows_data_next(&ctx->events, &place); index++) {

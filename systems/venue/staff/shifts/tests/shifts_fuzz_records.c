@@ -151,7 +151,7 @@ static uint32_t lines_into(unsigned char *place, const uint8_t *seed, uint16_t c
 }
 
 static uint32_t defaults_set_record(const uint8_t *seed) {
-    staff_defaults fact = {.line_count = (uint16_t)(seed[2] % (SHIFTS_LINES_CAP + 1u))};
+    staff_defaults fact = {.line_count = seed[2] % (SHIFTS_LINES_CAP + 1u)};
     series_id(seed[1], fact.series);
     memcpy(shifts_fuzz_payload, &fact, sizeof fact);
     return (uint32_t)sizeof fact + lines_into(shifts_fuzz_payload + sizeof fact, seed, fact.line_count);
@@ -193,7 +193,7 @@ static uint32_t frozen_record(const uint8_t *seed) {
 }
 
 static uint32_t rejected_record(const uint8_t *seed) {
-    staff_shift_refusal fact = {.command = (uint16_t)(1u + seed[1] % 7u), .reason = (uint8_t)(1u + seed[2] % 18u)};
+    staff_shift_refusal fact = {.command = 1u + seed[1] % 7u, .reason = 1u + seed[2] % 18u};
     memcpy(shifts_fuzz_payload, &fact, sizeof fact);
     return sizeof fact;
 }
@@ -233,7 +233,7 @@ static uint32_t put_position_record(const uint8_t *seed) {
 
 static uint32_t put_defaults_record(const uint8_t *seed) {
     staff_put_defaults request = {.call = call_of(seed[15], STAFF_TOOL_SET_DEFAULT_SHIFTS),
-                                  .line_count = (uint16_t)(seed[2] % (SHIFTS_LINES_CAP + 1u))};
+                                  .line_count = seed[2] % (SHIFTS_LINES_CAP + 1u)};
     series_id(seed[1], request.series);
     memcpy(shifts_fuzz_payload, &request, sizeof request);
     return (uint32_t)sizeof request + lines_into(shifts_fuzz_payload + sizeof request, seed, request.line_count);

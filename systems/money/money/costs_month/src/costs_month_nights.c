@@ -89,16 +89,20 @@ static void keep_night(costs_month *out, const costs_night *reckoned) {
     costs_month_add(out, &out->night_cents, night->cost_cents);
 }
 
-static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
+static bool still_to_come(const costs_month_input *input, const costs_month_scratch *scratch, int32_t day) {
+    return day == input->tonight && !sold(input, day) && scratch->gathered.n_live != 0;
+}
+
+__attribute__((noinline)) static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
     costs_night_input one = {input->book, input->venue, input->sales, &scratch->picked, day};
     costs_month_night *night = &out->night[out->n_nights];
-    bool held;
     costs_night_reckon(&one, &scratch->gathered, &scratch->reckoned);
-    if (day == input->tonight && !sold(input, day) && scratch->gathered.n_live != 0) {
+    if (still_to_come(input, scratch, day)) {
         out->n_to_come++;
+        costs_month_take_ahead(input, scratch, out, day);
         return;
     }
-    held = took_place(input, &scratch->gathered, day);
+    const bool held = took_place(input, &scratch->gathered, day);
     if (!held && !sold(input, day) && !has_real_cost(&scratch->reckoned)) {
         keep_below_only(out, &scratch->reckoned);
         return;
@@ -114,7 +118,11 @@ void costs_month_take_nights(const costs_month_input *input, costs_month_scratch
     int32_t last = costs_month_last(input->first);
     uint32_t to_come = costs_month_live_days_after(input, last);
     for (int32_t day = last; day >= input->first; day--) {
-        if (day <= input->tonight) take_day(input, scratch, out, day);
-        else if ((to_come >> ((day - input->first) % COSTS_MONTH_NIGHTS_CAP) & 1) != 0) out->n_to_come++;
+        if (day <= input->tonight) {
+            take_day(input, scratch, out, day);
+            continue;
+        }
+        if ((to_come >> ((day - input->first) % COSTS_MONTH_NIGHTS_CAP) & 1) != 0) out->n_to_come++;
+        costs_month_take_ahead(input, scratch, out, day);
     }
 }

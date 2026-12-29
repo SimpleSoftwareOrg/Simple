@@ -66,6 +66,6 @@ void payreq_reasons_on_reason_set(payreq_reasons *state, const ev_head *head, co
         return;
     }
     memcpy(state->pool + state->used, tail.bytes, tail.len);
-    *slot = (payreq_reason_slot){.offset = state->used, .len = (uint16_t)tail.len, .held = PAYREQ_REASON_HELD, .reserved = 0};
+    *slot = (payreq_reason_slot){.offset = state->used, .len = event->text_bytes, .held = PAYREQ_REASON_HELD, .reserved = 0};
     state->used += tail.len;
 }

@@ -53,7 +53,7 @@ static void spell(char *name, const char *stem, uint32_t number) {
     size_t length = strlen(stem);
     memcpy(name, stem, length);
     for (uint32_t digit = DIGITS; digit > 0; digit--) {
-        name[length + digit - 1] = (char)('0' + number % 10u);
+        name[length + digit - 1] = '0' + number % 10u;
         number /= 10u;
     }
     name[length + DIGITS] = '\0';

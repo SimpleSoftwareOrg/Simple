@@ -6,7 +6,6 @@ c_library(
     headers = ["posting_answer_lines.h"],
     deps = [
         "//lib/fmt/jdom:jdom",
-        "//systems/posting/editorial/alert_lines:alert_lines",
         "//systems/posting/editorial/alert_words:alert_words",
         "//systems/posting/editorial/channel_side:channel_side",
         "//systems/posting/editorial/goes_out:goes_out",
@@ -28,6 +27,7 @@ c_library(
         "//lib/mod/io/catalog:catalog",
         "//lib/view/args:args",
         "//systems/posting/editorial/alert_book:alert_book",
+        "//systems/posting/editorial/alert_lines:alert_lines",
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/catalog:catalog",

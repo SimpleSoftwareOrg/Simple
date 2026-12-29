@@ -226,7 +226,7 @@ static void thin_replacement(model_call *call, const uint8_t selectors[MODEL_SEL
 void ask_cash_model_choose(model_call *call, uint16_t tool, const uint8_t selectors[MODEL_SELECTORS]) {
     const uint8_t *keys = NULL;
     fill_long_texts();
-    call->tool = (uint16_t)(MONEY_TOOL_LIST_CASH_LEDGER + tool % 8u);
+    call->tool = MONEY_TOOL_LIST_CASH_LEDGER + tool % 8u;
     call->unknown = selectors[MODEL_KEYS] % 11u == 0u;
     call->unknown_first = (selectors[MODEL_KEYS] & 16u) != 0u;
     for (uint8_t key = 0; key < MODEL_KEYS; key++) call->values[key] = &absent;

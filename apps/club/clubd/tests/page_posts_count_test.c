@@ -244,14 +244,14 @@ static bool count_setup_must_read(void) {
     return keys_kit_call("caller02", "knowhow", count_args);
 }
 
-static const char COUNT_ONE_TO_READ[] = "\"headline\":\"1 to read\"";
+static const char COUNT_ONE_TO_READ[] = "\"to_read_count\":1";
 
 static void t_two_people_keep_no_count_from_the_first(ctest_t *test) {
     CHECK(test, count_setup_must_read());
     CHECK(test, posts_kit_look("/knowhow", "page01"));
     CHECK(test, page_kit_says(COUNT_ONE_TO_READ));
     CHECK(test, posts_kit_look("/knowhow", "page02"));
-    CHECK(test, !page_kit_says(" to read\""));
+    CHECK(test, !page_kit_says("to_read_count\":"));
     CHECK(test, posts_kit_look("/knowhow", "page01"));
     CHECK(test, page_kit_says(COUNT_ONE_TO_READ));
 }
@@ -281,7 +281,7 @@ static void t_no_other_page_gets_a_count(ctest_t *test) {
     CHECK(test, count_open_posts());
     for (size_t index = 0; index < sizeof pages / sizeof pages[0]; index++) {
         CHECK(test, posts_kit_look(pages[index], "page01"));
-        CHECK(test, !page_kit_says("\"_count\""));
+        CHECK(test, !page_kit_says("\"_count\"") && !page_kit_says("__count\""));
     }
 }
 

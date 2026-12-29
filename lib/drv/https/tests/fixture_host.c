@@ -257,7 +257,7 @@ static uint64_t word_at(const unsigned char *bytes) {
 }
 
 static uint32_t slot_of(uint64_t word) {
-    return (uint32_t)((word * 0x9E3779B97F4A7C15u) >> (64 - RUN_TABLE_BITS));
+    return (word * 0x9E3779B97F4A7C15u) >> (64 - RUN_TABLE_BITS);
 }
 
 static void runs_build(core_str_t secret) {

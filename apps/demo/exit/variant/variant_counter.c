@@ -50,12 +50,12 @@ static void stray_write(const ev_view *view) {
     if (tail == NULL || tail_bytes == 0) return;
     place = (uintptr_t)tail - VARIANT_RECEIVED_PAYLOAD_AT - VARIANT_ADD_FIXED_BYTES - 1u;
     unsigned char *byte = (unsigned char *)place;
-    *byte = (unsigned char)(*byte ^ 0xFFu);
+    *byte = *byte ^ 0xFFu;
 }
 
 static void raw_write(const unsigned char *payload) {
     unsigned char *writable = (unsigned char *)(uintptr_t)payload;
-    writable[offsetof(counts_add, amount)] = (unsigned char)(writable[offsetof(counts_add, amount)] ^ 0x01u);
+    writable[offsetof(counts_add, amount)] = writable[offsetof(counts_add, amount)] ^ 0x01u;
 }
 
 static void handle(const ev_view *view, const unsigned char *payload, ev_out *out, variant_kind kind) {

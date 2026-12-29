@@ -44,7 +44,7 @@ static void write_item(items_item *item, const pos_item_set *event) {
     item->status = event->status;
     item->forbid = event->forbid;
     memcpy(item->inv, event->inv, sizeof item->inv);
-    item->flags = (uint8_t)((item->flags & POS_FLAG_NAME_CUT) | POS_FLAG_PULLED | (event->flags & ITEMS_PUT_FLAGS));
+    item->flags = (item->flags & POS_FLAG_NAME_CUT) | POS_FLAG_PULLED | (event->flags & ITEMS_PUT_FLAGS);
     if ((event->flags & POS_FLAG_OUTSIDE) != 0) item->last = ITEMS_LAST_OUTSIDE;
 }
 
@@ -69,7 +69,7 @@ void items_menu_on_item_named(items_menu *state, const ev_head *head, const pos_
         return;
     }
     memcpy(item->name, event->name, sizeof item->name);
-    item->flags = (uint8_t)((item->flags & ~POS_FLAG_NAME_CUT) | (event->flags & POS_FLAG_NAME_CUT));
+    item->flags = (item->flags & ~POS_FLAG_NAME_CUT) | (event->flags & POS_FLAG_NAME_CUT);
     if ((event->flags & POS_FLAG_OUTSIDE) != 0) item->last = ITEMS_LAST_OUTSIDE;
 }
 
@@ -78,7 +78,7 @@ void items_menu_on_item_gone(items_menu *state, const ev_head *head, const pos_k
     items_item *item = items_held_item(state, event->key);
     if (item == NULL) return;
     items_free_change_of(state, event->key);
-    item->flags = (uint8_t)(item->flags | POS_FLAG_GONE);
+    item->flags = item->flags | POS_FLAG_GONE;
 }
 
 void items_menu_on_item_dropped(items_menu *state, const ev_head *head, const pos_key *event) {

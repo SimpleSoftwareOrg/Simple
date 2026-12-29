@@ -72,7 +72,7 @@ void caller_bench_gone_record(caller_bench_record *record, uint32_t person) {
     caller_gone fixed = {.person = person};
     memset(record, 0, sizeof *record);
     memcpy(record->bytes, &fixed, sizeof fixed);
-    record->length = (uint32_t)sizeof fixed;
+    record->length = sizeof fixed;
 }
 
 evtest_rc caller_bench_fold(uint16_t kind, const caller_bench_record *record, bool stored) {

@@ -197,7 +197,7 @@ static bool shown_row(const money_venue_roster *model, const money_venue_default
     const money_venue_line *line = line_of(defaults, row->position, row->slot);
     bool added = (row->flags & MODEL_ROW_ADDED) != 0;
     *out = *row;
-    out->flags = (uint8_t)(MODEL_ROW_TIMES_FIXED | MODEL_ROW_PAY_FIXED | (added ? MODEL_ROW_ADDED : 0));
+    out->flags = MODEL_ROW_TIMES_FIXED | MODEL_ROW_PAY_FIXED | (added ? MODEL_ROW_ADDED : 0);
     out->reserved = 0;
     if ((row->flags & MODEL_ROW_PAY_FIXED) == 0) out->pay_cents = position_pay(model, row->position);
     if (line != NULL && (row->flags & MODEL_ROW_REMOVED) != 0) return false;

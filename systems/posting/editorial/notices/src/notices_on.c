@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 #include "systems/posting/editorial/notices/src/notices_internal.h"
 
@@ -13,19 +14,15 @@ typedef struct sending {
 
 static const char FIRST_TEXT[] = "Simple will write here from now on. If this is not your staff group, switch it off.";
 
+_Static_assert(sizeof FIRST_TEXT <= NOTICES_FIRST_BYTES, "the first message fits the room that the header promises");
+
 const char *notices_first_text(void) {
     return FIRST_TEXT;
 }
 
-static uint16_t small_count(size_t value) {
-    uint16_t small = UINT16_MAX;
-    if (value < UINT16_MAX) memcpy(&small, &value, sizeof small);
-    return small;
-}
-
 static bool send_told(const sending *item, uint32_t number) {
     uint32_t count = notices_rows(item->facts, &item->room->list, item->room->rows);
-    const editorial_notices_told told = {.number = number, .count = small_count(count)};
+    const editorial_notices_told told = {.number = number, .count = core_at_most_u16(count, UINT16_MAX)};
     uint32_t bytes = told.count * EDITORIAL_NOTICES_ROW_BYTES;
     unsigned char *tail = notices_emit_notices_told(item->out, &told, bytes);
     if (tail == NULL) return false;
@@ -43,8 +40,8 @@ static bool send_text(const sending *item, uint32_t number) {
     posting_approve_reset(&item->room->approve_ask);
     words.approve_ask = &item->room->approve_ask;
     notice_words_write(&text, &words, &item->room->list, &item->room->room);
-    wanted.alerts = small_count(item->room->list.count);
-    wanted.text_bytes = small_count(text.used <= sizeof item->room->text ? text.used : 0u);
+    wanted.alerts = core_at_most_u16(item->room->list.count, UINT16_MAX);
+    wanted.text_bytes = core_at_most_u16(text.used <= sizeof item->room->text ? text.used : 0u, UINT16_MAX);
     tail = notices_emit_notice_wanted(item->out, &wanted, wanted.text_bytes);
     if (tail == NULL) return false;
     memcpy(tail, item->room->text, wanted.text_bytes);

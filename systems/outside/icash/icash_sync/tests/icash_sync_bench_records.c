@@ -49,7 +49,7 @@ icash_ended icash_sync_bench_ending(uint8_t note, uint8_t outcome, const icash_d
     icash_ended ended;
     memset(&ended, 0, sizeof ended);
     ended.call = bench_sync()->call;
-    ended.operation = bench_sync()->operation != 0 ? bench_sync()->operation : (uint16_t)ICASH_OP_ITEMS;
+    ended.operation = bench_sync()->operation != 0 ? bench_sync()->operation : ICASH_OP_ITEMS;
     ended.note = note;
     ended.outcome = outcome;
     if (done != NULL) memcpy(ended.done, done, sizeof ended.done);

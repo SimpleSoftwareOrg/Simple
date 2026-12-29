@@ -134,6 +134,12 @@ void posting_alerts_put_place(posting_view_buf *buf, const posting_alert_record 
     put_event(buf, event_id);
 }
 
+enum { NEED_NUMBER_BYTES = 20 };
+
+_Static_assert(sizeof "needs_person site= reason= since_utc= event= action=clear site_id= reason= do=\n" + 5u * NEED_NUMBER_BYTES + 2u * EDITORIAL_ID_BYTES +
+                       POSTING_ALERT_STOP_REASON_BYTES + POSTING_ALERT_STOP_ACTION_BYTES <= POSTING_ALERT_NEED_BYTES,
+               "the longest line about a stopped run fits the room that the header promises");
+
 void posting_alerts_put_need(posting_view_buf *buf, const posting_alert_record *record, const uint8_t *event_id) {
     posting_view_buf_cstr(buf, "needs_person site=");
     posting_view_buf_u64(buf, record->site_id);
