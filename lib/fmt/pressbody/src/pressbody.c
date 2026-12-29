@@ -163,6 +163,18 @@ static bool pressbody_skip_string(pressbody_cursor *cursor) {
     return false;
 }
 
+static bool pressbody_is_control(unsigned char code) {
+    return code < PRESSBODY_FIRST_SIGN && !pressbody_is_space(code);
+}
+
+static bool pressbody_is_opening(unsigned char code) {
+    return code == '{' || code == '[';
+}
+
+static bool pressbody_is_closing(unsigned char code) {
+    return code == '}' || code == ']';
+}
+
 static bool pressbody_skip_object(pressbody_cursor *cursor) {
     uint32_t depth = 0;
     while (cursor->pos < cursor->len) {
@@ -171,11 +183,11 @@ static bool pressbody_skip_object(pressbody_cursor *cursor) {
             if (!pressbody_skip_string(cursor)) return false;
             continue;
         }
-        if (code < PRESSBODY_FIRST_SIGN && !pressbody_is_space(code)) return false;
-        if (code == '{' || code == '[') depth++;
+        if (pressbody_is_control(code)) return false;
+        if (pressbody_is_opening(code)) depth++;
         if (depth > PRESSBODY_FIELDS_DEPTH) return false;
         cursor->pos++;
-        if (code != '}' && code != ']') continue;
+        if (!pressbody_is_closing(code)) continue;
         depth--;
         if (depth == 0) return code == '}';
     }
