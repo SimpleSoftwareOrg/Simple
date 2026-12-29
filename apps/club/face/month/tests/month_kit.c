@@ -144,11 +144,11 @@ static uint32_t kit_read_nights(const rows_data *outer, rows_place root, const c
         kit_cell(night->event, sizeof night->event, row, "id");
         kit_cell(night->title, sizeof night->title, row, "title");
         kit_cell(night->title_short, sizeof night->title_short, row, "title_short");
-        kit_day_cell(night->day, row, "night_day");
-        kit_cell(night->start, sizeof night->start, row, "start_at");
+        kit_day_cell(night->day, row, "day");
+        kit_cell(night->start, sizeof night->start, row, "start");
         kit_cell(night->state, sizeof night->state, row, "state");
-        kit_cell(night->due, sizeof night->due, row, "line_up_due");
-        kit_cell(night->link, sizeof night->link, row, "to_night");
+        kit_cell(night->due, sizeof night->due, row, "due");
+        kit_cell(night->link, sizeof night->link, row, "to");
     }
     return count;
 }

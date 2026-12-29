@@ -5,6 +5,8 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
+enum { MONTH_DAY_SECONDS = 86400, MONTH_MINUTE_SECONDS = 60 };
+
 static bool month_is(core_str_t state, const char *word) {
     return core_str_eq(state, core_str_from_cstr(word));
 }
@@ -77,6 +79,11 @@ static void month_copy_words(rows *builder, uint8_t key, const month_night *nigh
     if (words.len > 0) rows_text_data(builder, key, words);
 }
 
+static void month_put_clock(rows *builder, int64_t utc) {
+    int64_t local = utc + eutime_offset_s(utc, VENUE_CALENDAR_UTC_OFFSET_S);
+    rows_unsigned_data(builder, MONTH_KEY_START, (uint64_t)(local % MONTH_DAY_SECONDS) / MONTH_MINUTE_SECONDS);
+}
+
 static void month_emit_night(rows *builder, uint16_t shape, const month_night *night) {
     char digits[ROWS_DIGITS_BYTES];
     uint64_t start = 0;
@@ -86,7 +93,7 @@ static void month_emit_night(rows *builder, uint16_t shape, const month_night *n
     month_copy_words(builder, MONTH_KEY_TITLE_SHORT, night, "title_short");
     rows_unsigned_data(builder, MONTH_KEY_NIGHT_DAY, (uint64_t)night->slot.day);
     if (core_parse_u64(rows_data_text(night->data, month_place_of(night->slot), core_str_from_cstr("start_at"), digits), &start)) {
-        rows_unsigned_data(builder, MONTH_KEY_START_AT, start);
+        month_put_clock(builder, (int64_t)(start & INT64_MAX));
     }
     month_copy_words(builder, MONTH_KEY_STATE, night, "state");
     rows_unsigned_data(builder, MONTH_KEY_LINE_UP_DUE, night->due);

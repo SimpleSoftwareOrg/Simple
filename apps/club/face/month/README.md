@@ -15,7 +15,7 @@ Outer shape: `MONTH` (always one row, `id = "month"`). Every column is a fact an
 | Shape, list | Facts |
 |---|---|
 | `MONTH`, outer | `id`, `coming_count`, `coming_cut`, `due_count`, `today_day`, `chosen_day`, `past` (`whole`, `cut`, `unread`) |
-| `ENTRY`, `entries` | `id`, `title`, `title_short`, `night_day`, `start_at`, `state`, `line_up_due`, `to_night` (link, thing `night`) |
+| `ENTRY`, `entries` | `id`, `title`, `title_short`, `day`, `start` (clock), `state`, `due`, `to` (link, thing `night`); short names, because 60 of them have to fit into one block |
 | `LATER`, `later` | the same, only the coming nights after the month of `chosen_day` |
 
 ## Rules
