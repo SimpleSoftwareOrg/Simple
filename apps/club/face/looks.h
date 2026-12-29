@@ -15,7 +15,7 @@ extern const face_look club_look_pos_waiting_groups;
 extern const face_look club_look_recipes_get;
 extern const face_look club_look_knowhow_list;
 extern const face_look club_look_knowhow_get;
-enum { POSTING_WAITING_COUNT_SHAPE = 1, POSTING_WAITING_COUNT_KEY_ID = 1, POSTING_WAITING_COUNT_KEY_COUNT = 2, POSTING_WAITING_COUNT_KEY_TEXT = 3 };
+enum { POSTING_WAITING_COUNT_SHAPE = 1, POSTING_WAITING_COUNT_KEY_ID = 1, POSTING_WAITING_COUNT_KEY_COUNT = 2 };
 
 extern const rows_table posting_waiting_count_table;
 

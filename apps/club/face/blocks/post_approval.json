@@ -33,7 +33,8 @@
     "table": "face_approval_table",
     "name": "approval",
     "read": "club.approval",
-    "rows": 1
+    "rows": 1,
+    "words": {"name": "The approval", "area": "the posts", "calm": [{"when": "closed", "text": "You may not read the posts yet. To read them, tell Claude: \"Give me the role of a reader in posting.\""}, {"text": "Not known who approved this."}]}
   },
   "weight": [
     10,

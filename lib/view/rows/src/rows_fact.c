@@ -85,23 +85,20 @@ bool rows_with_sound(const rows_table *table, const rows_field *column) {
     return true;
 }
 
-static bool rows_fact_timed(uint8_t kind) {
-    return kind == ROWS_COLUMN_DAY || kind == ROWS_COLUMN_MOMENT || kind == ROWS_COLUMN_CLOCK;
+static uint8_t rows_fact_plain(uint8_t kind) {
+    if (kind == ROWS_COLUMN_DAY) return ROWS_PLAIN_DAY;
+    if (kind == ROWS_COLUMN_MOMENT) return ROWS_PLAIN_MOMENT;
+    return kind == ROWS_COLUMN_CLOCK ? ROWS_PLAIN_CLOCK : 0;
 }
 
 static bool rows_fact_number(const rows_words *words, uint8_t kind, const rows_item *item, json_writer_t *writer) {
     char digits[ROWS_NUMBER_TEXT_BYTES];
-    int64_t value = 0;
+    uint8_t plain = rows_fact_plain(kind);
     if (!rows_item_exact(item)) return false;
-    memcpy(&value, &item->value, sizeof value);
-    if (!rows_fact_timed(kind) || words->plain == NULL) {
-        uint8_t tag = value < 0 && rows_item_number_tag(item) != ROWS_TAG_UNSIGNED ? ROWS_TAG_SIGNED : ROWS_TAG_UNSIGNED;
-        json_w_number_text(writer, (core_str_t){digits, rows_number_text(tag, item->value, digits)});
-        return true;
-    }
-    core_str_t written = words->plain(words->context, kind, value);
-    if (written.len > 0) json_w_string(writer, written);
-    return written.len > 0;
+    if (plain != 0 && words->told != NULL) return rows_write_told(words, plain, item, writer);
+    uint8_t tag = rows_item_negative(item) ? ROWS_TAG_SIGNED : ROWS_TAG_UNSIGNED;
+    json_w_number_text(writer, (core_str_t){digits, rows_number_text(tag, item->value, digits)});
+    return true;
 }
 
 bool rows_fact_write(const rows_words *words, const rows_field *column, const rows_item *item, json_writer_t *writer) {

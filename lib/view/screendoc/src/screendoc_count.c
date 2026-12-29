@@ -28,11 +28,10 @@ static void count_bound(screendoc_size *size, screendoc_bound bound) {
     size->letters += bound.bytes + bound.breaks * size->width;
 }
 
-static bool count_value(screendoc_size *size, const json_value_t *row, core_str_t path) {
+static void count_value(screendoc_size *size, const json_value_t *row, core_str_t path) {
     core_str_t value = screendoc_value_words(row, path);
     count_words(size, value);
     if (json_type(json_obj_get(row, path)) != JSON_STRING) size->copied += value.len;
-    return value.ptr != NULL;
 }
 
 static void count_template(const screendoc *doc, screendoc_size *size, core_str_t left, const json_value_t *row) {
@@ -44,7 +43,8 @@ static void count_template(const screendoc *doc, screendoc_size *size, core_str_
         beside += piece.words.len;
         if (!piece.bound) continue;
         pieces++;
-        if (!count_value(size, row, piece.path)) count_bound(size, screendoc_inline_bound(doc, piece.path, row));
+        if (screendoc_value_words(row, piece.path).ptr != NULL) count_value(size, row, piece.path);
+        else count_bound(size, screendoc_inline_bound(doc, piece.path, row));
     }
     if (pieces != 1 || beside > 0) size->copied = size->bytes;
 }
@@ -54,7 +54,7 @@ screendoc_size screendoc_words_size(const screendoc *doc, const json_value_t *wo
     core_str_t left = screendoc_pattern(words);
     core_str_t path = screendoc_text(screendoc_get(words, "@path"));
     count_words(&size, screendoc_text(words));
-    if (path.ptr != NULL) (void)count_value(&size, stop->row, path);
+    if (path.ptr != NULL) count_value(&size, stop->row, path);
     if (left.ptr != NULL) count_template(doc, &size, left, stop->row);
     if (left.ptr == NULL && screendoc_get(words, "@call") != NULL) count_bound(&size, screendoc_call_bound(doc, words, stop->row));
     if (size.bytes > 0) count_line_end(&size);

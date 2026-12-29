@@ -42,7 +42,6 @@ typedef struct screenfile_program {
     const may_areas *areas;
     const screendoc_rules *documents;
     const screenblock_rights *rights;
-    const pageblocks_words *(*words)(const char *block, uint32_t source);
     size_t look_count;
     size_t join_count;
 } screenfile_program;
@@ -61,17 +60,42 @@ typedef struct screenfile_ask {
     uint32_t number;
 } screenfile_ask;
 
+typedef enum { SCREENFILE_ELSE = 0, SCREENFILE_VIEWER, SCREENFILE_CLOSED, SCREENFILE_TONIGHT, SCREENFILE_SETTING } screenfile_when;
+
+typedef struct screenfile_calm {
+    const char *text;
+    const char *setting;
+    const char *value;
+    uint8_t when;
+    uint8_t reserved[7];
+} screenfile_calm;
+
+typedef struct screenfile_calms {
+    const screenfile_calm *cases;
+    uint32_t count;
+    uint8_t reserved[4];
+} screenfile_calms;
+
+typedef struct screenfile_now {
+    const pageblocks_value *values;
+    uint32_t value_count;
+    bool viewer;
+    bool closed;
+    bool tonight;
+    uint8_t reserved;
+} screenfile_now;
+
 typedef struct screenfile_block {
     screenblock_row row;
     screenblock_drawn drawn;
     pageblocks_part part;
     pageblocks_bound bound;
     pageblocks_words words[SCREENBLOCK_SOURCES];
+    screenfile_calms calms[SCREENBLOCK_SOURCES];
     bool has_narrow;
     bool has_pressed;
     bool counts;
-    bool own_words;
-    uint8_t reserved[4];
+    uint8_t reserved[5];
 } screenfile_block;
 
 typedef struct screenfile_glance {
@@ -116,5 +140,7 @@ __attribute__((warn_unused_result)) const screenfile_block *screenfile_block_rea
 __attribute__((warn_unused_result)) bool screenfile_block_check(const screenfile_desk *desk, const screenfile_ask *ask);
 __attribute__((warn_unused_result)) const screenfile_page *screenfile_page_read(const screenfile_desk *desk, const screenfile_ask *ask);
 __attribute__((warn_unused_result)) bool screenfile_glance_at(const screenfile_desk *desk, const screenfile_ask *ask, screenfile_glance *glance);
+__attribute__((warn_unused_result)) const pageblocks_words *screenfile_words_now(const screenfile_block *block, const screenfile_now *now,
+                                                                                 core_arena_t *room);
 
 #endif

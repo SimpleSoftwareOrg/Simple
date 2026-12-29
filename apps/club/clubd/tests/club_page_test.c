@@ -172,7 +172,8 @@ static void t_the_script_asks_as_the_server_reads(ctest_t *test) {
 static const char *const club_buttons[] = {"if (name === \"_again\") look();",
                                            "if (name === \"_signin\") reload();",
                                            "if (/^_(next|first)$/.test(name)) listed(name, context);",
-                                           "const named = [name === \"_next\" && `after=${list ?? source}.${after}`, /try=\\d+/.exec(top().at)?.[0]].filter(Boolean).join();",
+                                           ("const named = [name === \"_next\" && `after=${list ?? source}.${after}`,"
+                                           " /try=\\d+/.exec(top().at)?.[0]].filter(Boolean).join();"),
                                            "if (name.startsWith(\"_go\")) go(name.slice(4) || context.to);",
                                            "if (name.startsWith(\"_back\")) goBack(name.slice(6));",
                                            "if (/^[a-z]+\\./.test(name)) filled(action);"};

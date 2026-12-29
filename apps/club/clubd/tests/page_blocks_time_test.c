@@ -52,7 +52,7 @@ static void t_the_day_of_the_club_changes_at_seven_also_when_the_clock_does(ctes
         CHECK_EQ_STR(test, time_says(TIME_EDGES[index].title) ? "" : time_lines, "");
         CHECK_EQ_STR(test, time_says(TIME_EDGES[index].night) ? "" : time_lines, "");
     }
-    CHECK(test, time_composed("/", "caller02@example.org", TIME_EDGES[0].now_utc) && !time_says("\"day_words\":\"Tonight, Sat 16 Jan"));
+    CHECK(test, time_composed("/", "caller02@example.org", TIME_EDGES[0].now_utc) && !time_says("\"near\":\"tonight\""));
     CHECK(test, time_composed("/", "caller02@example.org", TIME_EDGES[1].now_utc) && time_says("Velvet Saturday"));
 }
 

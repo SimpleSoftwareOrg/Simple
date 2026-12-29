@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/screendoc_column.c",
         "src/screendoc_literal.c",
+        "src/screendoc_moves.c",
         "src/screendoc_names.c",
         "src/screendoc_pattern.c",
         "src/screendoc_say.c",
