@@ -280,7 +280,7 @@ static void t_a_place_that_waits_or_a_refused_name_of_a_group_stays_hidden(ctest
     CHECK(test, face_bar_stage_group_refused() && bar_keep_all(&bar_second, bar_colleague) && bar_same());
 }
 
-static void t_the_list_of_a_colleague_is_silent_about_a_group_with_nothing_on_sale(ctest_t *test) {
+static void t_the_list_is_silent_about_a_group_with_nothing_on_sale(ctest_t *test) {
     CHECK(test, bar_begin(INVENTED_SHORT) && bar_keep_all(&bar_first, bar_colleague));
     CHECK(test, face_bar_stage_group_ask(POS_GROUP_LOCAL + BAR_IDLE_GROUP, POS_CATEGORY_FIELDS_ALL, "Aperitifs"));
     CHECK(test, bar_keep_all(&bar_second, bar_colleague) && bar_same());
@@ -299,7 +299,7 @@ static void bar_check_waiting_silent(ctest_t *test, const face_look *look, const
     }
 }
 
-static void t_the_waiting_lists_answer_a_colleague_the_same_with_and_without_changes(ctest_t *test) {
+static void t_the_waiting_lists_tell_a_colleague_nothing(ctest_t *test) {
     bar_check_waiting_silent(test, &club_look_pos_check_changes, "");
     bar_check_waiting_silent(test, &club_look_pos_check_changes, "new-12");
     bar_check_waiting_silent(test, &club_look_pos_waiting_groups, "");
@@ -337,8 +337,8 @@ CTEST_SUITE("face_collect_bar", {"every_look_of_the_bar_is_sound_and_quiet", t_e
             {"a_refused_change_leaves_no_trace_for_a_colleague", t_a_refused_change_leaves_no_trace_for_a_colleague},
             {"the_price_of_a_new_product_and_its_refusal_stay_hidden", t_the_price_of_a_new_product_and_its_refusal_stay_hidden},
             {"a_place_that_waits_or_a_refused_name_of_a_group_stays_hidden", t_a_place_that_waits_or_a_refused_name_of_a_group_stays_hidden},
-            {"the_list_of_a_colleague_is_silent_about_a_group_with_nothing_on_sale",
-             t_the_list_of_a_colleague_is_silent_about_a_group_with_nothing_on_sale},
-            {"the_waiting_lists_answer_a_colleague_the_same_with_and_without_changes",
-             t_the_waiting_lists_answer_a_colleague_the_same_with_and_without_changes},
+            {"the_list_is_silent_about_a_group_with_nothing_on_sale",
+             t_the_list_is_silent_about_a_group_with_nothing_on_sale},
+            {"the_waiting_lists_tell_a_colleague_nothing",
+             t_the_waiting_lists_tell_a_colleague_nothing},
             {"a_recipe_is_the_same_for_everybody", t_a_recipe_is_the_same_for_everybody})
