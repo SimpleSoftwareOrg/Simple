@@ -212,6 +212,25 @@ static void switch_source_waits_test_edit_call_out_keeps_row_without_yes(ctest_t
     CHECK_EQ_U64(test, item.is_under_way, 1u);
 }
 
+static void switch_source_waits_test_a_post_nobody_planned_waits_for_its_time(ctest_t *test) {
+    switch_list_item item;
+    posting_content_post *post;
+    switch_source_kit_clear();
+    switch_source_kit_channel(1u, POSTING_BOOK_MODE_API, 0u);
+    post = switch_source_kit_post(1u, 1u);
+    CHECK(test, switch_source_kit_approve(post, PC_FORM_SEND));
+    CHECK(test, switch_source_kit_call(1u, 0, 0u, &item));
+    CHECK_EQ_U64(test, item.waits, SWITCH_LIST_WAITS_TIME);
+    switch_source_kit_key_missing();
+    CHECK(test, switch_source_kit_call(1u, 0, 0u, &item));
+    CHECK_EQ_U64(test, item.waits, SWITCH_LIST_WAITS_KEY);
+    switch_source_kit_key_there();
+    post->state = POSTING_BOOK_POST_SCHEDULED;
+    post->due_utc = 5000;
+    CHECK(test, switch_source_kit_call(1u, 0, 0u, &item));
+    CHECK_EQ_U64(test, item.waits, SWITCH_LIST_WAITS_NOTHING);
+}
+
 CTEST_SUITE("switch_source_waits",
     {"enabled", switch_source_waits_test_enabled},
     {"place", switch_source_waits_test_place},
@@ -228,4 +247,5 @@ CTEST_SUITE("switch_source_waits",
     {"deletion_only_waits_nothing_or_enabled", switch_source_waits_test_deletion_only_waits_nothing_or_enabled},
     {"post_waits_follow_same_rule", switch_source_waits_test_post_waits_follow_same_rule},
     {"disabled_before_everything_for_under_way", switch_source_waits_test_disabled_before_everything_for_under_way},
-    {"edit_call_out_keeps_row_without_yes", switch_source_waits_test_edit_call_out_keeps_row_without_yes})
+    {"edit_call_out_keeps_row_without_yes", switch_source_waits_test_edit_call_out_keeps_row_without_yes},
+    {"a_post_nobody_planned_waits_for_its_time", switch_source_waits_test_a_post_nobody_planned_waits_for_its_time})

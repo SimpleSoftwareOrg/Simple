@@ -106,7 +106,7 @@ static uint32_t looks_of_the_viewer(ctest_t *test, const may_needs *needs, uint8
 static const char *const viewer_opens[] = {
     "calendar.upcoming", "calendar.night", "shifts.mine",  "pos.list_categories",    "pos.list_products",     "pos.product",           "pos.check_changes",
     "pos.waiting_groups", "recipes.get",   "knowhow.list", "knowhow.get",            "posting.not_sent_posts", "posting.waiting_posts", "posting.planned_posts",
-    "posting.one_post",   "money.night"};
+    "posting.one_post",   "posting.one_yes", "money.night"};
 enum { VIEWER_OPENS = sizeof viewer_opens / sizeof viewer_opens[0], VIEWER_ACTIONS = 9 };
 
 static void t_the_viewer_opens_the_reads_written_here_and_nothing_else(ctest_t *test) {
@@ -150,7 +150,8 @@ static void t_the_reads_of_a_page_alone_need_what_their_family_needs(ctest_t *te
         "calendar.night looks: basic", "calendar.line_up_due looks: owner", "pos.product looks: basic", "pos.waiting_groups looks: owner",
         "posting.not_sent_posts looks: owner", "posting.waiting_posts looks: owner", "posting.waiting_count looks: owner",
         "posting.planned_posts looks: owner",
-        "posting.one_post looks: owner", "money.night looks: owner", "money.night_bar looks: owner", "money.night_door looks: owner",
+        "posting.one_post looks: owner", "posting.one_yes looks: owner", "money.night looks: owner",
+        "money.night_bar looks: owner", "money.night_door looks: owner",
         "money.night_costs looks: owner", "money.night_tips looks: owner"};
     CHECK_EQ_U64(test, FRONT_PAGE_READS, sizeof pinned / sizeof pinned[0]);
     for (size_t index = 0; index < FRONT_PAGE_READS; index++) {
@@ -173,7 +174,7 @@ static void t_seven_arguments_need_more_than_their_action(ctest_t *test) {
                                           "reservations.update notes contacts",    "reservations.book phone contacts",
                                           "reservations.book email contacts",      "reservations.book notes contacts",
                                           "cash.add replaces_entry_id night"};
-    CHECK_EQ_U64(test, front_needs.argument_count, 28);
+    CHECK_EQ_U64(test, front_needs.argument_count, 29);
     for (size_t index = 0; index < front_needs.argument_count && index < 7; index++) {
         char text[NEED_TEXT_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];
