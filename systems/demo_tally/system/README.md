@@ -6,8 +6,8 @@ The system declaration of `tally`, the counting system of the demo application. 
 ## One system in two forms: the pattern for every new system
 
 `tally_system` can be linked into a program, and is written so that it can be made as one file of its own
-(`docs/architecture.md` 3.4). Making the file needs `c_shared` of the gate (its issue 851); the version of the gate in this
-repository does not have it yet. Both forms come from **one list of rows**:
+(`docs/architecture.md` 3.4): `:tally_so`, made with `c_shared` of the gate. `tests/tally_load_test.c` opens that file through
+`lib/io/posix_dl` and compares it with the linked form. Both forms come from **one list of rows**:
 
 | File | Library | What is in it |
 |---|---|---|
@@ -19,15 +19,14 @@ repository does not have it yet. Both forms come from **one list of rows**:
 
 To do the same for another system: move the tables into `<name>_rows.h` and write `state_bytes` as `sizeof(<type>)`; put
 the state objects into one struct in `<name>_states`; write the fields of the `ev_system` in `<name>_system.c` and again
-in `<name>_file.c`; add `<name>_export.c`; take over `tests/tally_file_test.c`, which fails when the two forms differ in
+in `<name>_file.c`; add `<name>_export.c` and a `c_shared` over `:file`; take over `tests/tally_file_test.c`, which fails when the two forms differ in
 anything but the states. No check needs an exception for it. A new system can begin with `:rows`, `:states` and `:system`,
 and add the file form when it is to be released alone.
 
 - `inputs`, `outlets`, `foreign`, `shared` and their counts are fields of the `ev_system`, so they stand in both `.c` files; their
   tables, and the `binds` of an instance, stand in `<name>_rows.h`. This system has none of them.
 - `simple_system` has the same name in every system. So two `:file` libraries never go into one program or test.
-- A state never goes back into the file of the rows. `c_shared` refuses a file with writable data; until it is here, only
-  the reader of a change sees it.
+- A state never goes back into the file of the rows. `c_shared` refuses a file with writable data.
 
 `tally_served.c` still has its states beside its tables; it is only ever linked in.
 
