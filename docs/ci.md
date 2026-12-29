@@ -18,7 +18,7 @@ stays red, but the log of such a group shows fewer failures. Pull requests, `mai
 (`.github/ci/full-run.sh`), at each push to `main` and once an hour, since GitHub starts schedules hours late or not at all. One is due when `main` differs from the
 commit of the last full run that ended green or red, 3 hours after the last one was started, and never while one is going; the nightly counts as one.
 A run that is not due costs one job of seconds. **All this waits for the repository variable `CI_FULL_ON_MAIN=on`**; the nightly does not. By hand, without the
-variable: `gh workflow run main-full.yml` asks the same question, `gh workflow run ci.yml -f full=true` runs at once. A full run takes 16 of the 25 places of pull
+variable: `gh workflow run main-full.yml` asks the same question, `gh workflow run ci.yml -f full=true` runs at once. A full run takes 16 of the 22 places of pull
 requests and none of the queue's, deploys nothing, attests nothing, and one goes at a time. It also refreshes the times: `timings`, and the artifact
 `fuzz-seconds`, which goes over the lines of `fuzz-seconds.tsv` (`.github/ci/fuzz-seconds.sh`).
 
@@ -95,17 +95,17 @@ need the whole checkout. `.github/ci/when-test.sh` tests each condition of ci.ym
 its Python) breaks shows in the nightly. Checks under five seconds, all that guard (labels, budget, shape, reads), and those that
 read the whole tree (`tools/wave5-check.sh`, `width-test.sh`) have no condition.
 
-**Runners.** At most 60 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
-waiting for its group holds no runner. The test and fuzz jobs share 43 places (`rb-legs-0` to `-42`). The merge queue and pushes to `main`
-have 18 of them for themselves (0 to 17), one for each such job of a full run, so what is about to merge never waits for a pull request.
-Every other run uses the 25 others and has at most 21 jobs, a full one 16. A run takes its places one after the other from its run number
-times a step of about 0.62 of the places (16 of 25, 11 of 18), which spreads the starts of neighbouring runs, however many jobs each has. All
-these numbers stand in one line for each event in `.github/ci/width.sh`; `needs-check.sh` holds that no run has more jobs than places. With the switch on, the queue
-has 25 places (a selecting group takes at most 23) and every other run 18 (at most 17): calculated with the 142 entries and the pull request runs of 27 to 29 December,
-an entry merges after 11 minutes (nine of ten: 26), before 39 (66), and a full run of main takes 24 minutes; with 27 places for the queue the entries gain nothing and that run takes 40. The split was calculated on 26 December 2026 from 19 full runs of one evening (13.2 minutes for a job)
+**Runners.** At most 90 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
+waiting for its group holds no runner. The test and fuzz jobs share 63 places (`rb-legs-0` to `-62`). With the switch on, the merge queue and pushes to `main`
+have 41 of them for themselves (0 to 40), so what is about to merge never waits for a pull request; a selecting group takes at most 23 and one of everything 18, so two
+large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. With the switch off it is 27 and 36. A run takes its places one after the other from its run number
+times a step of about 0.62 of the places (25 of 41, 13 of 22), which spreads the starts of neighbouring runs, however many jobs each has. All
+these numbers stand in one line for each event in `.github/ci/width.sh`; `needs-check.sh` holds that no run has more jobs than places. Until 29 December 2026 there were 60 jobs and
+43 places; that day two large groups wanted 42 of the 25 places that the queue then had, while the organization had about 60 machines free. Why the queue has places of its own was calculated on 26 December 2026 from 19 full runs of one evening (13.2 minutes for a job)
 with invented arrivals of the same number, 400 times: a run of the queue took 41 minutes with all 43 places shared, 28 with 18 of its own
 and 49 with 14 (then its own jobs wait for each other); a pull request took 42, 47 and 40. The other jobs have
-places of their own, 9 for the merge queue and `main` (one for each of the four `checks` jobs) and 7 for pull requests (five that their
+places of their own, 19 for the merge queue and `main` (three for each of the four `checks` jobs but `checks-tools`, and for `release` and `release-twin`, by the last digit of the run id, so that
+three small groups need not check one after the other: with one place each, one of ten waited over 10 minutes for `checks`) and 7 for pull requests (five that their
 `checks` jobs share: by the last digit of the run id the four jobs of a run take four neighbouring ones; the nightly's `release` and
 `release-twin` use two of them). Calculated with the 556 runs of 25 to 28 December, all checks of a pull request have ended 3.4 minutes after they could start (nine of ten:
 4.0), before 12.7 (24.2); in the queue 3.4 (3.9), before 12.7 (28.8). A push to
