@@ -97,11 +97,11 @@ static say_value say_multiply(const say_call *call) {
 
 static say_value say_divide(const say_call *call) {
     say_value whole = call->got[0];
-    say_value by = call->got[1];
+    say_value divider = call->got[1];
     if (!say_both(call)) return (say_value){0};
-    if (whole.sort != SAY_NUMBER || by.sort != SAY_NUMBER || by.number <= 0) return say_broken("a division of something that is no number");
-    if (whole.number % by.number != 0) return say_broken("a division with a rest");
-    return (say_value){.sort = SAY_NUMBER, .number = whole.number / by.number};
+    if (whole.sort != SAY_NUMBER || divider.sort != SAY_NUMBER || divider.number <= 0) return say_broken("a division of something that is no number");
+    if (whole.number % divider.number != 0) return say_broken("a division with a rest");
+    return (say_value){.sort = SAY_NUMBER, .number = whole.number / divider.number};
 }
 
 static say_value say_largest(const say_call *call) {

@@ -5,8 +5,8 @@ enum { SAID_TWO_FIRST = 0xC0, SAID_THREE_FIRST = 0xE0, SAID_FOUR_FIRST = 0xF0 };
 
 enum { SAID_ONE = 1, SAID_TWO = 2, SAID_THREE = 3, SAID_FOUR = 4 };
 
-static const char *const said_own[] = {POS_REASON_UNKNOWN_VALUE, POS_REASON_TAKEN,     POS_REASON_MADE_A_NEW_ONE,
-                                       POS_REASON_NO_ANSWER,     POS_REASON_NOT_THERE, POS_REASON_CUT_LIST};
+static const char *const said_own[] = {POS_REASON_UNKNOWN_VALUE,  POS_REASON_TAKEN,     POS_REASON_EXTRAS,    POS_REASON_NAME_CUT,
+                                       POS_REASON_MADE_A_NEW_ONE, POS_REASON_NO_ANSWER, POS_REASON_NOT_THERE, POS_REASON_CUT_LIST};
 
 static bool said_is_own(core_str_t reason) {
     for (size_t index = 0; index < sizeof said_own / sizeof said_own[0]; index++) {

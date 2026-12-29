@@ -6,6 +6,8 @@
 static const char *const said_ours[] = {
     "the POS answer carried a value this server does not know",
     "the POS gave it a number another category has",
+    "it now has POS settings a change from here would erase",
+    "its POS name is too long to send back; give a new name too",
     "the POS made a new category instead of changing this one",
     "iCash didn't answer",
     "iCash didn't answer twice; check iCash, then change it again",
