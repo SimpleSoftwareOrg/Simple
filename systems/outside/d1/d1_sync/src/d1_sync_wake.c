@@ -69,11 +69,11 @@ static clockwake_need need_after(const ev_view *view, const ev_head *head, ev_ou
 void d1_sync_post_step(const ev_view *view, const ev_head *head, ev_out *out) {
     const d1_sync_sync *before = d1_sync_read_sync(view);
     if (before == NULL || d1_sync_after_of(out) == NULL) return;
-    (void)clockwake_after_step(out, D1_CLOCK_WAKE, need_after(view, head, out), before->wake_s);
+    clockwake_after_step(out, D1_CLOCK_WAKE, need_after(view, head, out), before->wake_s);
 }
 
 void d1_sync_post_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
-    if (d1_sync_after_of(out) != NULL) (void)clockwake_after_tick(out, D1_CLOCK_WAKE, need_after(view, head, out), event);
+    if (d1_sync_after_of(out) != NULL) clockwake_after_tick(out, D1_CLOCK_WAKE, need_after(view, head, out), event);
 }
 
 void d1_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
@@ -92,7 +92,7 @@ void d1_sync_on_rt_started(const ev_view *view, const ev_head *head, const ev_st
     d1_sync_after *after = d1_sync_begin(view, head, out);
     if (after == NULL) return;
     d1_sync_sync_on_rt_started(&after->sync, head, event);
-    (void)clockwake_after_start(out, D1_CLOCK_WAKE, need_after(view, head, out));
+    clockwake_after_start(out, D1_CLOCK_WAKE, need_after(view, head, out));
 }
 
 void d1_sync_on_pull_again(const ev_view *view, const ev_head *head, const d1_pull_again *event, ev_out *out) {

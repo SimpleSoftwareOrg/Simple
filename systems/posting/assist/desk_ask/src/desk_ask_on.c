@@ -158,5 +158,5 @@ void desk_ask_on_clock_tick(const ev_view *view, const ev_head *head, const cloc
         skip_job = hit.lease.job_id;
     }
     need = desk_ask_lease_need(state, now_utc, skip_job);
-    (void)clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, ASSIST_CLOCK_WAKE, need, event);
 }

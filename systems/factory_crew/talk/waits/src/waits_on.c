@@ -25,7 +25,7 @@ static bool begin(const ev_view *view, const ev_head *head, ev_out *out, waits_t
 
 static void end_step(const waits_turn *turn) {
     clockwake_need need = waits_need(turn->after, turn->head->time_us);
-    (void)clockwake_after_step(turn->out, CREW_KIND_TALK_CLOCK_WAKE, need, turn->before->wake_s);
+    clockwake_after_step(turn->out, CREW_KIND_TALK_CLOCK_WAKE, need, turn->before->wake_s);
 }
 
 static bool send_over(waits_turn *turn, uint64_t run, uint64_t key, uint64_t result) {
@@ -127,12 +127,12 @@ void waits_on_tick(const ev_view *view, const ev_head *head, const clock_tick *e
         emit_all_matches(&turn);
         expire_due(&turn);
     }
-    (void)clockwake_after_tick(out, CREW_KIND_TALK_CLOCK_WAKE, waits_need(turn.after, head->time_us), event);
+    clockwake_after_tick(out, CREW_KIND_TALK_CLOCK_WAKE, waits_need(turn.after, head->time_us), event);
 }
 
 void waits_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     const waits_book *book = waits_read_book(view);
     (void)event;
     if (book == NULL) return;
-    (void)clockwake_after_start(out, CREW_KIND_TALK_CLOCK_WAKE, waits_need(book, head->time_us));
+    clockwake_after_start(out, CREW_KIND_TALK_CLOCK_WAKE, waits_need(book, head->time_us));
 }

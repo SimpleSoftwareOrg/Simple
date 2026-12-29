@@ -27,7 +27,7 @@ void exploreplan_on_version_told(const ev_view *view, const ev_head *head,
     refused.reason = exploreplan_take_told(turn.after, head, event, tail);
     if (refused.reason != 0 && !exploreplan_emit_refused(out, &refused)) return;
     if (!exploreplan_emit_pending(&turn)) return;
-    (void)clockwake_after_step(out, ev_view_kind(view, EXPLOREPLAN_BIND_CLOCK_WAKE), need_after(&turn), turn.wake_s);
+    clockwake_after_step(out, ev_view_kind(view, EXPLOREPLAN_BIND_CLOCK_WAKE), need_after(&turn), turn.wake_s);
 }
 
 void exploreplan_on_tally(const ev_view *view, const ev_head *head, const explore_tally *event, ev_out *out) {
@@ -51,14 +51,14 @@ void exploreplan_on_clock_tick(const ev_view *view, const ev_head *head, const c
     if (!begin_step(&turn, view, head, out)) return;
     exploreplan_book_on_clock_tick(turn.after, head, event);
     if (!exploreplan_emit_pending(&turn)) return;
-    (void)clockwake_after_tick(out, ev_view_kind(view, EXPLOREPLAN_BIND_CLOCK_WAKE), need_after(&turn), event);
+    clockwake_after_tick(out, ev_view_kind(view, EXPLOREPLAN_BIND_CLOCK_WAKE), need_after(&turn), event);
 }
 
 void exploreplan_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     const exploreplan_book *book = exploreplan_read_book(view);
     (void)event;
     if (book == NULL) return;
-    (void)clockwake_after_start(out, ev_view_kind(view, EXPLOREPLAN_BIND_CLOCK_WAKE),
+    clockwake_after_start(out, ev_view_kind(view, EXPLOREPLAN_BIND_CLOCK_WAKE),
                                 exploreplan_need(book, head->time_us, ev_time_known(head)));
 }
 

@@ -18,7 +18,7 @@ static void page_run_go_on(const page_run_state *state, const page_run_next *nex
     page_run_who who = page_run_who_runs(state);
     page_run_carry_out(&who, next, out);
     if (page_run_wants_wake(next)) {
-        (void)clockwake_after_step(out, PAGE_RUN_SLOT_CLOCK_WAKE, need, state->wake_s);
+        clockwake_after_step(out, PAGE_RUN_SLOT_CLOCK_WAKE, need, state->wake_s);
     }
 }
 
@@ -98,7 +98,7 @@ void page_run_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     page_run_next next = page_run_after_tick(state, run_clock_delta(state->tick_fresh, event->missed));
     page_run_carry_out(&who, &next, out);
     if (page_run_wants_wake(&next)) {
-        (void)clockwake_after_tick(out, PAGE_RUN_SLOT_CLOCK_WAKE, need, event);
+        clockwake_after_tick(out, PAGE_RUN_SLOT_CLOCK_WAKE, need, event);
     }
 }
 
@@ -176,5 +176,5 @@ void page_run_on_started(const ev_view *view, const ev_head *head, const ev_star
         next = page_run_go(PAGE_RUN_LET_GO, WORK_PAGE_STATE_RELEASES, state);
     }
     page_run_carry_out(&who, &next, out);
-    (void)clockwake_after_start(out, PAGE_RUN_SLOT_CLOCK_WAKE, need);
+    clockwake_after_start(out, PAGE_RUN_SLOT_CLOCK_WAKE, need);
 }

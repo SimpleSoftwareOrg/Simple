@@ -25,7 +25,7 @@ void counts_ask_tool_add(const call_request *call, args_reader *reader, ev_out *
     uint64_t counter = 0;
     int64_t amount = 0;
     counts_ask_add request = {.call = *call};
-    (void)args_known(reader, &counts_ask_add_keys);
+    args_known(reader, &counts_ask_add_keys);
     (void)args_u64(reader, &counts_ask_counter_field, &counter);
     (void)args_i64(reader, &counts_ask_amount_field, &amount);
     if (args_failing(reader)) {
@@ -40,7 +40,7 @@ void counts_ask_tool_add(const call_request *call, args_reader *reader, ev_out *
 void counts_ask_tool_show(const call_request *call, args_reader *reader, ev_out *out) {
     uint64_t counter = 0;
     counts_ask_show request = {.call = *call};
-    (void)args_known(reader, &counts_ask_show_keys);
+    args_known(reader, &counts_ask_show_keys);
     (void)args_u64(reader, &counts_ask_counter_field, &counter);
     if (args_failing(reader)) {
         counts_ask_refuse(call, reader, out);

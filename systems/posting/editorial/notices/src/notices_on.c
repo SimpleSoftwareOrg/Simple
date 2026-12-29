@@ -107,5 +107,5 @@ void notices_on_clock_tick(const ev_view *view, const ev_head *head, const clock
     plan = notices_plan_of(&facts);
     wait_s = plan.wait_s != 0u ? plan.wait_s : CLOCKWAKE_DATA_MAX_S;
     if (plan.is_due != 0 && send_planned(&facts, &plan, out)) wait_s = NOTICES_GAP_S;
-    (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, clockwake_data(wait_s, ev_time_known(head)), event);
+    clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, clockwake_data(wait_s, ev_time_known(head)), event);
 }

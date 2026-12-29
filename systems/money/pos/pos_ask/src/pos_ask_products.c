@@ -53,7 +53,7 @@ void pos_ask_list_products(const pos_ask_run *run) {
     core_str_t search = {NULL, 0};
     bool retired = false;
     uint64_t offset = 0;
-    (void)args_known(run->reader, &pos_ask_products_keys);
+    args_known(run->reader, &pos_ask_products_keys);
     args_rc by_category = argpick_category(run->reader, &pos_ask_category_optional, &category);
     pos_ask_search(run, &search);
     (void)args_bool(run->reader, &pos_ask_retired_field, &retired);
@@ -72,7 +72,7 @@ void pos_ask_get_product_change(const pos_ask_run *run) {
     pos_answered_products answered = {.outcome = POS_OUTCOME_READ};
     uint64_t product = 0;
     uint64_t offset = 0;
-    (void)args_known(run->reader, &pos_ask_change_keys);
+    args_known(run->reader, &pos_ask_change_keys);
     args_rc by_product = argtext_product_id(run->reader, &pos_ask_product_optional, &product);
     (void)args_u64(run->reader, &pos_ask_changes_offset, &offset);
     if (by_product == ARGS_GIVEN && !args_failing(run->reader)) answered.key = pos_ask_find_product(run, product);

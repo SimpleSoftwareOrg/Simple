@@ -71,7 +71,7 @@ void ask_money_close(const ask_money_run *run, money_answered_money *answered) {
 void ask_money_known(const ask_money_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_KEEP_CONTROL, .before = "unknown argument: ",
                       .after = "."};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
 }
 
 static bool ask_money_ticket_holds(const call_request *call) {

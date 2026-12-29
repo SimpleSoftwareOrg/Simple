@@ -42,7 +42,7 @@ void posting_setup_do_channel(posting_setup_run *run) {
     args_keys keys = {.names = CHANNEL_KEYS, .count = 5u};
     editorial_channel_set item = {0};
     core_str_t name = {0};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_channel(run->reader, &item, &name)) {
         (void)posting_setup_fail_chan(run, "Refused: channel name must be 1 to 32 bytes of a-z, 0-9, _ or -.\n");
         return;
@@ -81,7 +81,7 @@ void posting_setup_do_desc(posting_setup_run *run) {
     core_str_t name = {0};
     unsigned char *tail;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated channel descriptor.\n"};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_desc(run->reader, &item, &name)) {
         (void)posting_setup_fail_chan(run, "Refused: invalid channel descriptor field or range.\n");
         return;
@@ -106,7 +106,7 @@ void posting_setup_do_route(posting_setup_run *run) {
     editorial_route_set item = {0};
     drafting_route route;
     posting_setup_audit_spec spec = {.outcome = EDITORIAL_SETUP_OUTCOME_ALLOWED, .text = "Updated route.\n"};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     if (!posting_answer_lines_read_route(run->reader, &item)) {
         (void)posting_setup_fail_chan(run, "Refused: invalid route arguments; lang must be 2 lowercase ASCII letters.\n");
         return;
@@ -161,7 +161,7 @@ void posting_setup_do_route_ids(posting_setup_run *run) {
     uint64_t route_id = 0u, ch_val = 0u;
     uint32_t tail_len = 0u;
     editorial_route_ids_set item = {0};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     (void)args_u64(run->reader, &FIELD_ROUTE_ID_OPT, &route_id);
     (void)args_u64(run->reader, &FIELD_CHANNEL, &ch_val);
     if (args_failing(run->reader) ||
@@ -192,7 +192,7 @@ static void posting_setup_emit_image_base(posting_setup_run *run, core_str_t url
 void posting_setup_do_image_base(posting_setup_run *run) {
     args_keys keys = {.names = IMAGE_BASE_KEYS, .count = 1u};
     core_str_t url = {0};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     (void)args_string(run->reader, &FIELD_BASE_URL, &url);
     if (args_failing(run->reader) || (url.len > 0u && !posting_values_valid_https_url(url))) {
         (void)posting_setup_fail_chan(run, "Refused: base_url must be empty or a printable https:// URL (9 to 256 bytes).\n");
