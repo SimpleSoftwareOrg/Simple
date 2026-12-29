@@ -4,7 +4,6 @@
 
 _Static_assert((int)POST_NIGHTS_ID_BYTES == (int)POSTING_EVENT_TIMES_ID_BYTES, "the names hold calendar ids");
 
-/* A night the calendar did not tell yet: it holds nothing until post_nights_note_end brings its end. */
 enum { POST_NIGHTS_END_UNKNOWN = 0 };
 
 bool post_nights_take(post_nights_book *book, const posting_event_times *times, const post_nights_fact *fact) {

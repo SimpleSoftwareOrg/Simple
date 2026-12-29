@@ -142,26 +142,18 @@ static bool leave_approval(const posting_ask_run *run, const posts_entry *entry)
     return posting_ask_emit_post_stale(run->out, &stale);
 }
 
-static bool put_edit_tail(const posting_ask_run *run, const editorial_posting_edit_blob *event, const posts_entry *entry, core_str_t text,
-                          posting_view_buf *words) {
-    const named_nights_ask ask = named_nights_ask_of(run->facts.content, &run->facts.alerts->week, entry, run->now_us / 1000000);
-    const text_signs_found *signs = &run->scratch->signs;
-    if (signs->tabs + signs->breaks > 0u) {
-        (void)named_nights_put_days(words, &ask, &run->scratch->names, text);
-        return posting_answer_lines_put_edit_tail(words, signs, event, text);
-    }
-    const bool is_hash = posting_answer_lines_put_edit_tail(words, signs, event, text);
-    (void)named_nights_put_days(words, &ask, &run->scratch->names, text);
-    return is_hash;
-}
-
 static void answer_edited(const posting_ask_run *run, const editorial_posting_edit_blob *event, const posts_entry *entry, const char *text) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
-    const bool is_hash = put_edit_tail(run, event, entry, (core_str_t){text, event->text_bytes}, &words);
+    const named_nights_ask ask = named_nights_ask_of(run->facts.content, &run->facts.alerts->week, entry, run->now_us / 1000000);
+    const core_str_t kept = {text, event->text_bytes};
+    const bool is_shown = run->scratch->signs.tabs + run->scratch->signs.breaks > 0u;
+    if (is_shown) (void)named_nights_put_days(&words, &ask, &run->scratch->names, kept);
+    const bool is_hash = posting_answer_lines_put_edit_tail(&words, &run->scratch->signs, event, kept);
     posting_ask_answer_spec spec = {.post_id = event->post_id, .event_id = entry->event_id,
                                     .revision = event->revision, .count = event->text_bytes,
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
                                     .has_blob = is_hash ? 1u : 0u, .tail = run->scratch->answer_tail};
+    if (!is_shown) (void)named_nights_put_days(&words, &ask, &run->scratch->names, kept);
     if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
     posting_ask_emit_reply(run, &spec);
 }
