@@ -48,6 +48,7 @@ static const refusal_row ROWS[POSTING_REFUSALS] = {
     [POSTING_REFUSAL_A_PICTURE_HAS_NO] = {"a picture has no address", NULL, BOTH, LED},
     [POSTING_REFUSAL_WITH_THIS_CHANNEL_PICTURE] = {"with this channel's picture prefix", NULL, BOTH, LED},
     [POSTING_REFUSAL_THE_POST_HAS] = {"the post has ", NULL, BOTH, LED},
+    [POSTING_REFUSAL_THE_POST_NAMES] = {"the post names ", NULL, BOTH, LED},
     [POSTING_REFUSAL_THIS_POST_MAY_ALREADY] = {"this post may already be online", NULL, BOTH, LED},
     [POSTING_REFUSAL_SIMPLE_CANNOT_CHANGE_THE] = {"Simple cannot change the post that is online, because its number", NULL, BOTH, LED},
     [POSTING_REFUSAL_THE_TEXT_OF_THIS] = {"the text of this post is empty", NULL, BOTH, LED},

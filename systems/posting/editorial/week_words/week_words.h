@@ -13,6 +13,7 @@ typedef struct week_words_ask {
     int64_t start_utc;
     int64_t due_utc;
     const char *lead;
+    core_str_t text;
 } week_words_ask;
 
 bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask);

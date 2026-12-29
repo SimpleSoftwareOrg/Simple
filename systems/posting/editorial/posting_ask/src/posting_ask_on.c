@@ -144,11 +144,13 @@ static bool leave_approval(const posting_ask_run *run, const posts_entry *entry)
 
 static void answer_edited(const posting_ask_run *run, const editorial_posting_edit_blob *event, const posts_entry *entry, const char *text) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
+    const named_nights_ask ask = named_nights_ask_of(run->facts.content, &run->facts.alerts->week, entry, run->now_us / 1000000);
     const bool is_hash = posting_answer_lines_put_edit_tail(&words, &run->scratch->signs, event, (core_str_t){text, event->text_bytes});
     posting_ask_answer_spec spec = {.post_id = event->post_id, .event_id = entry->event_id,
                                     .revision = event->revision, .count = event->text_bytes,
                                     .outcome = POSTING_OUTCOME_OK, .audit_outcome = POSTING_AUDIT_ALLOWED,
                                     .has_blob = is_hash ? 1u : 0u, .tail = run->scratch->answer_tail};
+    (void)named_nights_put_days(&words, &ask, &run->scratch->names, (core_str_t){text, event->text_bytes});
     if (!posting_values_narrow_u16(words.used, &spec.tail_bytes)) return;
     posting_ask_emit_reply(run, &spec);
 }
@@ -158,6 +160,7 @@ static void emit_edit_ok(const posting_ask_run *run, const editorial_posting_edi
     editorial_draft_wanted wanted;
     unsigned char *tail;
     if (!leave_approval(run, entry)) return;
+    if (run->scratch->names.is_new != 0 && !posting_ask_emit_names(run->out, &run->scratch->names.fact)) return;
     edit_fact_pack(&wanted, &run->scratch->draft_fact);
     tail = posting_ask_emit_edit_wanted(run->out, &wanted, event->text_bytes);
     if (tail == NULL) return;
@@ -179,7 +182,8 @@ static bool signs_are_refused(const posting_ask_run *run, core_str_t *text) {
     return true;
 }
 
-static void store_edit(const posting_ask_run *run, const posts_entry *entry, const editorial_posting_edit_blob *event, const char *text) {
+__attribute__((noinline)) static void store_edit(const posting_ask_run *run, const posts_entry *entry,
+                                                 const editorial_posting_edit_blob *event, const char *text) {
     posting_view_buf words = {.data = run->scratch->answer_tail, .cap = sizeof run->scratch->answer_tail};
     const posting_answer_lines_edit edit = {.fact = &run->scratch->draft_req.fact, .text = text, .is_new_picture = event->has_images != 0u};
     uint8_t head_why;
@@ -222,6 +226,7 @@ void posting_ask_on_posting_edit_blob(const ev_view *view, const ev_head *head,
         posting_ask_refuse(&run, event->post_id, POSTING_OUTCOME_BROKEN, POSTING_REASON_UNAVAILABLE);
         return;
     }
+    memset(&run.scratch->names, 0, sizeof run.scratch->names);
     if (event->text_bytes > 0) blob = ev_view_blob(view, event->blob_hash, &blob_bytes);
     if (!edit_fact_text_matches(blob, blob_bytes, event, &reason)) {
         posting_ask_refuse(&run, event->post_id, POSTING_OUTCOME_REFUSED, reason);

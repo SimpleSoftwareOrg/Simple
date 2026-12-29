@@ -18,7 +18,7 @@ enum {
     POSTING_ALERTS_KEY_BYTES = 16,
     POSTING_ALERTS_RECORD_BYTES = 88,
     POSTING_ALERTS_LINK_BYTES = 56,
-    POSTING_ALERTS_STATE_BYTES = 464192
+    POSTING_ALERTS_STATE_BYTES = 544832
 };
 
 typedef enum posting_alerts_key_state {
@@ -114,7 +114,7 @@ _Static_assert(offsetof(posting_alert_record, left_out) == 68, "alert left_out i
 _Static_assert(offsetof(posting_alert_record, total) == 70, "alert total is at 70");
 _Static_assert(sizeof(posting_alert_link) == POSTING_ALERTS_LINK_BYTES, "an alert link is 56 bytes");
 _Static_assert(sizeof(posting_alerts_key_row) == POSTING_ALERTS_KEY_BYTES, "an alert key row is 16 bytes");
-_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "posting alerts state is 394512 bytes");
+_Static_assert(sizeof(posting_alerts_state) == POSTING_ALERTS_STATE_BYTES, "the size of the posting alerts is known");
 _Static_assert(offsetof(posting_alert_record, due_utc) == 72, "alert due time is at 72");
 _Static_assert(offsetof(posting_alerts_state, site_ids) == 102432, "alert site map is at 102432");
 

@@ -395,7 +395,7 @@ Post text and event text are always treated as data and never parsed as commands
 |---|---|---|---|
 | `waiting` (`posting_waiting`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Drafts, stale, failed, unknown, waiting pubs; upcoming events first (see "Long lists") |
 | `show` (`posting_show`) | reader (`1+`) | `post_id` (32 hex) | Metadata, `content_hash`, `button` address, `text_blob` ref, images, cuts, pubs, then the post text after a `text:` line |
-| `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4) | Creates next revision from inline text or a blob. A tab becomes a space and CR LF a line break, and the answer then shows the text as stored; any other sign nobody can see is refused with its place |
+| `edit` (`posting_edit`) | editor (`2`) | `post_id`, `text` or `text_blob: {hash, bytes}`, `images?` (0..4), `events?` (0..8, with `text` only) | Creates next revision from inline text or a blob. A tab becomes a space and CR LF a line break, and the answer then shows the text as stored; any other sign nobody can see is refused with its place |
 | `approve` (`posting_approve`) | approver | `post_id`, `content_hash` (64 hex) | Approves the exact hash `show` prints; checks the event, cuts and rules |
 | `approve_period` (`posting_approve_period`) | approver | `from_utc`, `to_utc`, `items` (<= 64) | Approves listed pairs; refuses blind approval |
 | `reject` (`posting_reject`) | editor (`2`) | `post_id`, `reason_code?` (`1..4`), `note?` (<= 512 B) | Rejects draft with reason `1..4` |
@@ -406,7 +406,7 @@ Post text and event text are always treated as data and never parsed as commands
 | `alerts` (`posting_alerts`) | reader (`1+`) | `offset?` (`0..6144`), `limit?` (`1..16`) | Open alerts with kind, subject, reason, times, action; upcoming events first (see "Long lists") |
 | `waiting_all` (`posting_waiting_all`) | reader (`1+`) | none | Inline summary of waiting items by group and open desk stops |
 | `clear` (`posting_clear`) | approver | `site_id` (alias `site`) `1..65535`, `stop_reason` (alias `reason`) `1..11` | Closes the open desk stop for that site and reason and answers `Cleared stop site_id=<n> reason=<n>` |
-| `compose` (`posting_compose`) | editor (`2`) | `key`, `channel`, `lang`, `brand`, `start_utc`, `text`, optional `image_url`; or `post_id` and `image_url` | A draft tied to no event, or a new picture for it |
+| `compose` (`posting_compose`) | editor (`2`) | `key`, `channel`, `lang`, `brand`, `start_utc`, `text`, optional `image_url` and `events`; or `post_id` and `image_url` | A draft tied to no event, or a new picture for it |
 
 ### A post a person writes (`compose`)
 
@@ -418,8 +418,19 @@ Use it for a message that no single calendar event makes, for example a weekly r
   (a zero-width space, a line break of another kind, ...) is refused, and the answer names its place.
 - `start_utc`: the time the message is about in UTC seconds, `1..7258031999`; for a round-up, the first day of the week.
   The form of `schedule` without a time plans nothing after it, and `approve_period` and the weekly batch count the post by it.
+- `events` (optional): up to 8 event ids (32 hex digits) of the calendar, for the nights that the text names OUTSIDE the seven days from
+  `start_utc`. The nights inside these days are followed anyway. See "Which events hold a hand-written post".
 
 Example: `{"key":"week-2030-01-07","channel":1,"lang":"en","brand":1,"start_utc":1893974400,"text":"This week: ..."}`.
+
+**Which events hold a hand-written post.** The approval covers the public events of the seven days from `start_utc` and the events named in
+`events`. When one of them moves, ends at another time, gets another name, is cancelled, hidden or removed after the approval, the post is
+held until it is approved again. `show` names them in its `week:` line. A night that the text names and that is neither in these seven days
+nor in the list is not followed.
+`edit` with `events` replaces the whole list, `[]` empties it, without `events` it stays. Only a public event that is not over can be
+named, and only for a post without an event of its own. While a named event is hidden or was removed, the post cannot be approved: publish
+the event, or call `edit` with a list without it. A named event that is over does nothing any more. When 32 hand-written posts are watched
+already, a list for another one is refused, because `alerts` could not tell its changes.
 
 To get a draft text for a weekly round-up from the calendar without storing, planning or sending anything, call
 `compose` with `week` (`YYYY-MM-DD`, the first of seven nights), `channel`, `lang` (`en` or `bg`), and optional
@@ -964,7 +975,8 @@ For a hand-written post it also covers what the `week:` line says: that an event
 cancelled, removed, hidden or added since the text was written, or that the week is not watched. So `approve` and `approve_period` with a
 hash from before such a change are refused with `content hash does not match`: call `show` again. Without the line the hash is the same as
 before. An event that begins between `show` and `approve` leaves the line by the clock, so one refusal can come although nobody did
-anything. A post that is approved already keeps its yes and goes out; the change stands as a row in `alerts`.
+anything. A post that is approved already loses its yes by such a change and waits for a new one ("Which events hold a hand-written
+post"); an event that came into the week after the approval only stands as a row in `alerts`.
 It also covers the revision of a post that was edited: when somebody edits a text away and back again, a hash from before that is refused, because it was read for
 an older text. Call `show` again.
 An approval that is already given is judged as before; when it is lost because the place or the time zone changed, call `show` before the
@@ -1367,6 +1379,8 @@ HTTP answer and nothing is stored.
 | `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
 | `Refused: a post with this key exists; edit it instead.` | `compose` with a used key | Use `edit` with the post id in the answer |
+| `Refused: event <id> ...` | `events` names an event that is unknown, removed, hidden, over, or one of more than 64 coming ones | Take it out of the list, or publish it first |
+| `Not approved: the post names ... event ...` | A named event was hidden or removed after the text was written | Publish it, or call `posting_edit` with `events`, the list without it |
 | `Refused: the text has <n> characters; the channel allows <m>.` | `compose` text too long; on Telegram an emoji counts as 2 | Shorten the text |
 | `Refused: the channel is not set up or is disabled.` | `compose` to a channel without a descriptor, or off | Set it up (section 2) |
 | `Refused: no picture folder is set; ...` | `compose` with `image_url` before `image_base` is set | The owner sets it with `posting_setup` |

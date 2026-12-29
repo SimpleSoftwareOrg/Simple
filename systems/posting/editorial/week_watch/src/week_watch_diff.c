@@ -53,7 +53,7 @@ static bool week_watch_is_new(const week_watch_state *state, const week_watch_po
                               const week_watch_event *event, int64_t now_utc) {
     if (event->has_core == 0 || event->start_utc <= now_utc) return false;
     if (event->status != WEEK_WATCH_PUBLISHED) return false;
-    return week_watch_in_week(state, post->start_utc, event->start_utc);
+    return week_watch_is_named(state, post->post_id, event->event_id) || week_watch_in_week(state, post->start_utc, event->start_utc);
 }
 
 uint32_t week_watch_changes(const week_watch_state *state, const week_watch_since *since, week_watch_change *out,
@@ -64,8 +64,9 @@ uint32_t week_watch_changes(const week_watch_state *state, const week_watch_sinc
     const int64_t now_utc = since->now_utc;
     if (mark == NULL || mark->set == 0) return 0;
     week_watch_old_events(state, mark, now_utc, &list);
-    for (uint32_t index = 0; index < WEEK_WATCH_EVENTS && mark->cut == 0; index++) {
+    for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
         const week_watch_event *event = &state->events[index];
+        if (mark->cut != 0 && !week_watch_is_named(state, post->post_id, event->event_id)) continue;
         if (!week_watch_is_new(state, post, event, now_utc) || week_watch_seen_before(mark, event->event_id)) continue;
         week_watch_note(&list, (week_watch_change){.after = event, .kind = WEEK_WATCH_NEW});
     }

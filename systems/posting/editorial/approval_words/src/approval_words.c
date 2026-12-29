@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "systems/posting/editorial/approval_words/src/approval_named.h"
 #include "systems/posting/editorial/post_moves/post_moves.h"
 #include "systems/posting/editorial/posting_when/posting_when.h"
 #include "systems/posting/editorial/resolve_words/resolve_words.h"
@@ -12,8 +13,7 @@
 _Static_assert(sizeof(posting_zone_setting) == sizeof(editorial_rule_zone_set), "a zone entry is copied as it is");
 static const char AGAIN[] = " To post it after all, call edit, then approve, then schedule.";
 
-static const char AGAIN_QUIET[] = " To post it after all, call edit, then approve; every day left before the event is a"
-                                  " quiet day.";
+static const char AGAIN_QUIET[] = " To post it after all, call edit, then approve; every day left before the event is a quiet day.";
 
 static const char HIDDEN_AGAIN[] = " Publish the event in the calendar first; then call edit, then approve, then schedule.";
 
@@ -25,8 +25,7 @@ static const char HIDDEN_APPROVE_AGAIN[] = " Publish the event in the calendar f
 static const char HIDDEN_APPROVE_AGAIN_QUIET[] = " Publish the event in the calendar first; then approve it again; every day left"
                                                  " before the event is a quiet day.";
 
-static const char HIDDEN_START_ANEW[] = " Publish the event in the calendar first; then call withdraw, then edit, then approve, then"
-                                        " schedule.";
+static const char HIDDEN_START_ANEW[] = " Publish the event in the calendar first; then call withdraw, then edit, then approve, then schedule.";
 
 static const char HIDDEN_START_ANEW_QUIET[] = " Publish the event in the calendar first; then call withdraw, then edit, then approve;"
                                               " every day left before the event is a quiet day.";
@@ -54,13 +53,11 @@ static const char JPEG_SETTING[] = " An owner sets media_formats of this channel
 static const char PICTURE_FORM_UNSET[] = " An owner sets the channel's picture form: posting_rule_set with kind image_form. Or name another picture"
                                          " with edit. Then approve, then schedule.";
 
-static const char COMPOSED_PICTURE[] = " Give another picture with compose, using only post_id and image_url, then do what"
-                                       " its answer says.";
+static const char COMPOSED_PICTURE[] = " Give another picture with compose, using only post_id and image_url, then do what its answer says.";
 
 static const char APPROVE_AGAIN[] = " To post it after all, approve it again, then call schedule.";
 
-static const char APPROVE_AGAIN_QUIET[] = " To post it after all, approve it again; every day left before the event is a"
-                                          " quiet day.";
+static const char APPROVE_AGAIN_QUIET[] = " To post it after all, approve it again; every day left before the event is a quiet day.";
 
 static const char START_ANEW[] = " To post it after all, call withdraw, then edit, then approve, then schedule.";
 
@@ -281,7 +278,7 @@ static const char *what_to_do(uint8_t why) {
         [POSTING_APPROVAL_OTHER_BRANDS] = "",
         [POSTING_APPROVAL_EDIT_ONLY] = AS_NEW, [POSTING_APPROVAL_NO_TEXT] = WRITE_TEXT, [POSTING_APPROVAL_OLD_ONLINE] = OLD_DOWN_FIRST,
         [POSTING_APPROVAL_OLD_CAME] = CHANGE_IT, [APPROVAL_WORDS_BEING_SENT] = WAIT_FOR_ANSWER,
-        [APPROVAL_WORDS_NOT_HELD] = BY_HAND, [APPROVAL_WORDS_NO_ROOM] = TELL_OPERATOR
+        [APPROVAL_WORDS_NOT_HELD] = BY_HAND, [APPROVAL_WORDS_NO_ROOM] = TELL_OPERATOR, [APPROVAL_WORDS_NAMED_OFF] = ""
     };
     return why >= APPROVAL_WORDS_WHYS || ways[why] == NULL ? AGAIN : ways[why];
 }
@@ -435,6 +432,7 @@ static const char *plain_words_of(const approval_words_case *item) {
 
 static void say_form(posting_view_buf *buf, const approval_words_case *item) {
     posting_picture_form_text words = posting_picture_form_words(item->form);
+    if (item->why == APPROVAL_WORDS_NAMED_OFF) approval_named_say(buf, item);
     if (item->why != APPROVAL_WORDS_PICTURE_FORM) return;
     if (words.start == NULL) words = posting_picture_form_words(POSTING_PICTURE_FORM_ENDING);
     posting_view_buf_cstr(buf, words.start);

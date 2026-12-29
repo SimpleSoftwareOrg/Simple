@@ -7,6 +7,7 @@ c_library(
         "editorial_channels.c",
         "editorial_follow.c",
         "editorial_forms.c",
+        "editorial_names.c",
         "editorial_notices.c",
         "editorial_posting.c",
         "editorial_posts.c",
@@ -17,6 +18,7 @@ c_library(
     ],
     headers = [
         "editorial_catalog.h",
+        "editorial_names.h",
         "editorial_posting.h",
         "editorial_switch.h",
     ],

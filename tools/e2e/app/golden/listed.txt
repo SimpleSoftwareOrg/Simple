@@ -719,7 +719,7 @@ case listed
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- waiting (posting_waiting): List posts and publications waiting for a person, oldest first. Arguments: offset, limit.
  \\u000a- show (posting_show): Show one post's metadata, text blob reference, hash, cuts and publications. Arguments: post_id (required).
- \\u000a- edit (posting_edit): Create a new post revision from inline text or an uploaded text blob. Arguments: post_id (required), text, text_blob, images.
+ \\u000a- edit (posting_edit): Create a new post revision from inline text or an uploaded text blob. Arguments: post_id (required), text, text_blob, events, images.
  \\u000a- approve (posting_approve): Approve one draft post matching the content hash the caller saw. Arguments: post_id (required), content_hash (required).
  \\u000a- approve_period (posting_approve_period): Approve listed draft posts in a UTC period whose hashes still match. Arguments: from_utc (required), to_utc (required), items (required).
  \\u000a- reject (posting_reject): Reject a draft post with an optional reason code and short note. Arguments: post_id (required), reason_code, note.
@@ -756,7 +756,7 @@ case listed
  \\u000a- waiting_all (posting_waiting_all): Summarize counts, oldest age and resolving action for everything waiting for a person. No arguments.
  \\u000a- status (posting_status): Show each channel's mode, switch, halt reason, last success and last failure. Arguments: channel.
  \\u000a- clear (posting_clear): Clear an open desk stop for a site and reason after handling it at the console. Arguments: site_id (required), stop_reason (required).
- \\u000a- compose (posting_compose): Create a draft post from given text, tied to no calendar event; one key makes one post. Arguments: key, channel, lang, brand, start_utc, text, post_id, image_url, week, links, with_picture.
+ \\u000a- compose (posting_compose): Create a draft post from given text, tied to no calendar event; one key makes one post. Arguments: key, channel, lang, brand, start_utc, text, post_id, image_url, events, week, links, with_picture.
  \\u000a- keys (posting_keys): Show which outside-service keys are set and the page to enter them; never write a key in the chat. No arguments.
  \\u000a- resolve (posting_resolve): Settle a post whose channel answer was lost, after a look at the channel: online, send_again or not_online. Arguments: pub_id (required), outcome, message, url.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["waiting","show","edit","approve","approve_period","reject","withdraw","schedule","where","desk_claim","desk_report","desk_renew","setup_show","channel_set","channel_desc_set","route_set","route_ids_set","image_base_set","limits_set","editors_set","approvers_set","rule_set","chan_setup_show","switch_set","watch_set","desk_setup_show","desk_caller_set","desk_site_set","desk_lease_set","playbook_set","manual_list","manual_pack","manual_posted","manual_skip","desk_blob","alerts","waiting_all","status","clear","compose","keys","resolve"],"description":"What to do: one of the actions in the tool description."},
@@ -767,6 +767,8 @@ case listed
  "text_blob":{"type":"object","properties":{"hash":{"type":"string","minLength":64,"maxLength":64},
  "bytes":{"type":"integer","minimum":0,"maximum":8192}},
  "required":["hash","bytes"],"additionalProperties":false,"description":"edit."},
+ "events":{"type":"array","maxItems":8,"items":{"type":"string","minLength":32,"maxLength":32},
+ "description":"edit, compose: Ids of the events that the text names outside the seven days from start_utc; [] empties the list."},
  "images":{"type":"array","maxItems":4,"items":{"type":"string","minLength":1,"maxLength":32},
  "description":"edit."},
  "content_hash":{"type":"string","minLength":64,"maxLength":64,"description":"approve."},

@@ -212,6 +212,40 @@ c_test(
     ],
 )
 
+c_library(
+    name = "posting_names_kit",
+    srcs = ["tests/posting_names_kit.c"],
+    headers = ["tests/posting_names_kit.h"],
+    exported_deps = [
+        ":e2e_helpers",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+    visibility = ["//systems/posting/..."],
+)
+
+c_test(
+    name = "posting_names_system_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_names_system_test.c"],
+    deps = [":posting_names_kit"] + _TEST_DEPS,
+)
+
+c_library(
+    name = "posting_names_story_helpers",
+    srcs = ["tests/posting_names_story_helpers.c"],
+    headers = ["tests/posting_names_story_helpers.h"],
+    exported_deps = [
+        ":posting_names_kit",
+        "//systems/posting/shared/posting_approval:posting_approval",
+    ],
+    visibility = ["//systems/posting/..."],
+)
+
+c_test(
+    name = "posting_names_story_test",
+    srcs = ["tests/posting_kit_judge.c", "tests/posting_names_story_test.c"],
+    deps = [":posting_names_story_helpers"] + _TEST_DEPS,
+)
+
 c_test(
     name = "posting_week_unread_system_test",
     srcs = ["tests/posting_kit_judge.c", "tests/posting_week_unread_system_test.c"],

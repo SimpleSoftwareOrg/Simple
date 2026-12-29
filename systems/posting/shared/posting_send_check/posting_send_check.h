@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "systems/posting/shared/post_nights/post_nights.h"
 #include "systems/posting/shared/post_week/post_week.h"
 #include "systems/posting/shared/posting_approval/posting_approval.h"
 #include "systems/posting/shared/posting_book/posting_book.h"
@@ -38,6 +39,7 @@ typedef struct posting_send_facts {
     const posting_book_pub *pubs;
     const posting_event_book_event *events;
     const posting_event_times *times;
+    const post_nights_book *names;
     const posting_route_table *places;
     const posting_pictures_book *pictures;
     core_str_t image_base;

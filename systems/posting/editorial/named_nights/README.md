@@ -1,0 +1,17 @@
+# named_nights
+
+Reads and judges the list of up to 8 calendar nights (`events`) a hand-written post names, and refuses a list whose
+first off night is removed, over, unknown, without a seat in the posting event book, or hidden. A post about one event
+of its own takes no list, a text blob carries no list, and a full book refuses only when at least one night is named.
+`named_nights_refused` also marks whether the list differs from both the content and week watch books.
+
+## Bounds
+
+Reading checks at most 8 ids of 32 lowercase hex digits each; the duplicate check compares each id with at most the
+earlier 7 ids (28 comparisons). Refusal checks at most 8 named nights: each asks the 64-row event book once, the
+512-row event time table for a row and the up-to-1024 gone ids, and the week watch state scans at most 32 posts for a
+post and the full check visits 32 posts. The book room check scans at most 32 rows in each of the two books, and the
+same-list check compares at most 8 ids in each. No search restarts from earlier input.
+
+`named_nights_test` covers reading, limits, reasons, the full books, `is_new`, and the blob words; `named_nights_fuzz`
+checks the invariants of every successful read.

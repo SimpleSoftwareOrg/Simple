@@ -4,7 +4,10 @@ c_library(
     name = "week_words",
     srcs = ["src/week_words.c"],
     headers = ["week_words.h"],
-    deps = ["//systems/posting/editorial/posting_when:posting_when"],
+    deps = [
+        "//systems/posting/editorial/posting_when:posting_when",
+        "//systems/posting/editorial/unnamed_days:unnamed_days",
+    ],
     exported_deps = [
         "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/week_watch:week_watch",

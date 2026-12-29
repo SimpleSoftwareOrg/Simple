@@ -1,0 +1,94 @@
+#include "systems/posting/editorial/unnamed_days/unnamed_days.h"
+
+#include <string.h>
+
+#include "systems/posting/editorial/posting_when/posting_when.h"
+#include "systems/posting/editorial/text_dates/text_dates.h"
+
+enum { UNNAMED_DAYS_SAID = 3 };
+
+typedef struct unnamed_days_found {
+    int32_t days[TEXT_DATES_MOST];
+    uint32_t count;
+} unnamed_days_found;
+
+static int64_t unnamed_local_day(const week_watch_state *week, int64_t utc) {
+    return posting_zone_floor_div(utc + posting_zone_offset_s(&week->zone, utc), POSTING_ZONE_SECONDS_PER_DAY);
+}
+
+static const week_watch_event *unnamed_event_of(const week_watch_state *week, const uint8_t *event_id) {
+    for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
+        const week_watch_event *event = &week->events[index];
+        if (event->has_core != 0 && memcmp(event->event_id, event_id, WEEK_WATCH_ID_BYTES) == 0) return event;
+    }
+    return NULL;
+}
+
+static bool unnamed_covers(const week_watch_state *week, const week_watch_event *event, int32_t day) {
+    if (event == NULL) return true;
+    return day >= unnamed_local_day(week, event->start_utc) && day <= unnamed_local_day(week, event->end_utc);
+}
+
+static bool unnamed_is_named(const unnamed_days_ask *ask, int32_t day) {
+    for (uint32_t index = 0; index < ask->count; index++) {
+        const uint8_t *event_id = ask->event_ids + (size_t)index * WEEK_WATCH_ID_BYTES;
+        if (unnamed_covers(ask->week, unnamed_event_of(ask->week, event_id), day)) return true;
+    }
+    return false;
+}
+
+static bool unnamed_is_followed(const unnamed_days_ask *ask, int32_t day) {
+    const int64_t first = unnamed_local_day(ask->week, ask->start_utc);
+    if (day < unnamed_local_day(ask->week, ask->now_utc)) return true;
+    if (day >= first && day < first + WEEK_WATCH_DAYS) return true;
+    return unnamed_is_named(ask, day);
+}
+
+static int32_t unnamed_near_day(const unnamed_days_ask *ask) {
+    const int64_t day = unnamed_local_day(ask->week, ask->start_utc);
+    if (day < 0) return 0;
+    return day > POSTING_ZONE_LAST_DAY ? POSTING_ZONE_LAST_DAY : (int32_t)day;
+}
+
+__attribute__((noinline)) static void unnamed_find(const unnamed_days_ask *ask, unnamed_days_found *found) {
+    const text_dates_ask question = {.text = ask->text, .near_day = unnamed_near_day(ask)};
+    text_dates_out dates;
+    text_dates_find(&question, &dates);
+    found->count = 0;
+    for (uint32_t index = 0; index < dates.count && index < TEXT_DATES_MOST; index++) {
+        if (unnamed_is_followed(ask, dates.finds[index].local_day)) continue;
+        found->days[found->count] = dates.finds[index].local_day;
+        found->count += 1u;
+    }
+}
+
+static void unnamed_put_day(posting_view_buf *words, int32_t local_day) {
+    posting_when_moment moment = {.weekday = posting_zone_weekday(local_day), .is_local = 1u};
+    int32_t year = 0;
+    posting_zone_civil_from_day(local_day, &year, &moment.month, &moment.day);
+    if (year < POSTING_ZONE_FIRST_YEAR || year > POSTING_ZONE_LAST_YEAR) return;
+    moment.year = (uint16_t)year;
+    posting_when_put_day(words, &moment);
+}
+
+static void unnamed_put_days(posting_view_buf *words, const unnamed_days_found *found) {
+    const uint32_t said = found->count < UNNAMED_DAYS_SAID ? found->count : UNNAMED_DAYS_SAID;
+    for (uint32_t index = 0; index < said; index++) {
+        if (index > 0) posting_view_buf_cstr(words, index + 1u == found->count ? " and of " : ", of ");
+        unnamed_put_day(words, found->days[index]);
+    }
+    if (found->count > said) posting_view_buf_cstr(words, " and of more days");
+}
+
+bool unnamed_days_put(posting_view_buf *words, const unnamed_days_ask *ask) {
+    unnamed_days_found found;
+    if (ask->week == NULL || ask->text.len == 0 || ask->start_utc <= 0) return false;
+    unnamed_find(ask, &found);
+    if (found.count == 0) return false;
+    posting_view_buf_cstr(words, ask->lead);
+    posting_view_buf_cstr(words, "The text speaks of ");
+    unnamed_put_days(words, &found);
+    posting_view_buf_cstr(words, found.count == 1u ? ". Name that night with `events`, or nobody is told when it changes."
+                                                   : ". Name those nights with `events`, or nobody is told when they change.");
+    return true;
+}

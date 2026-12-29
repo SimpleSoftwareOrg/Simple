@@ -57,6 +57,7 @@ const week_batch_state *posting_ask_read_week_batch(const ev_view *view);
 const pub_follow_state *posting_ask_read_follow(const ev_view *view);
 
 bool posting_ask_emit_post_stale(ev_out *out, const editorial_post_stale *event);
+bool posting_ask_emit_names(ev_out *out, const editorial_post_names_set *event);
 bool posting_ask_emit_edit_blob(ev_out *out, const editorial_posting_edit_blob *event);
 unsigned char *posting_ask_emit_edit_wanted(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
 bool posting_ask_emit_approve_wanted(ev_out *out, const editorial_approve_wanted *event);
@@ -104,6 +105,7 @@ void posting_ask_do_waiting(const posting_ask_run *run);
 void posting_ask_do_show(const posting_ask_run *run);
 void posting_ask_do_where(const posting_ask_run *run);
 void posting_ask_do_edit(const posting_ask_run *run);
+bool posting_ask_names_refused(const posting_ask_run *run, const posts_entry *entry, const posting_request_edit *input);
 void posting_ask_do_approve(const posting_ask_run *run);
 void posting_ask_do_approve_period(const posting_ask_run *run);
 void posting_ask_do_reject(const posting_ask_run *run);
