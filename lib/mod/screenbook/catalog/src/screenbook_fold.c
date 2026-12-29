@@ -2,6 +2,20 @@
 
 #include "lib/mod/screenbook/catalog/src/screenbook_inner.h"
 
+typedef struct screenbook_maker {
+    int64_t when_us;
+    uint32_t person;
+    uint8_t doer;
+    uint8_t reserved[3];
+} screenbook_maker;
+
+typedef struct screenbook_move {
+    screenbook_maker maker;
+    uint32_t number;
+    uint8_t how;
+    uint8_t reserved[3];
+} screenbook_move;
+
 static bool refused(screenbook_book *book, screenbook_answer answer) {
     if (answer == SCREENBOOK_TAKEN) return false;
     if (book->refused < UINT32_MAX) book->refused++;
@@ -16,9 +30,8 @@ static void note_number(screenbook_book *book, uint32_t number) {
     if (number > book->last_number) book->last_number = number;
 }
 
-static void put_version(screenbook_book *book, uint32_t place, const screenbook_version *version, const screenbook_parts *parts) {
+static screenbook_version *put_parts(screenbook_book *book, uint32_t place, const screenbook_parts *parts) {
     screenbook_version *held = &book->versions[place];
-    *held = *version;
     held->name_bytes = parts->name.len & UINT8_MAX;
     held->reason_bytes = parts->reason.len & UINT8_MAX;
     held->text_bytes = parts->text.len & UINT16_MAX;
@@ -27,6 +40,18 @@ static void put_version(screenbook_book *book, uint32_t place, const screenbook_
     held->text_at = book->store_used;
     memcpy(book->store + held->text_at, parts->text.ptr, held->text_bytes);
     book->store_used += held->text_bytes;
+    return held;
+}
+
+static void put_tried(screenbook_version *held, const ev_head *head, const screenbook_tried *event) {
+    held->standard = event->standard;
+    held->when_us = time_of(head);
+    held->number = event->number;
+    held->made_from = event->made_from;
+    held->whose = event->whose;
+    held->person = event->person;
+    held->kind = event->kind;
+    held->doer = event->doer;
 }
 
 void screenbook_book_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail) {
@@ -37,32 +62,40 @@ void screenbook_book_on_tried(screenbook_book *book, const ev_head *head, const 
     note_number(book, event->number);
     uint32_t leaving = screenbook_version_place(book, screenbook_try_that_leaves(book));
     if (leaving != SCREENBOOK_VERSIONS) screenbook_clear(book, leaving);
-    uint32_t place = screenbook_free_place(book);
-    screenbook_version version = {.standard = event->standard, .when_us = time_of(head), .number = event->number,
-                                  .made_from = event->made_from, .whose = event->whose, .person = event->person,
-                                  .kind = event->kind, .doer = event->doer};
-    put_version(book, place, &version, &parts);
+    put_tried(put_parts(book, screenbook_free_place(book), &parts), head, event);
 }
 
-static void put_step(screenbook_document *document, const screenbook_step *step, core_str_t reason) {
+static void put_step(screenbook_document *document, const screenbook_move *move, core_str_t reason) {
     memmove(&document->steps[1], &document->steps[0], (SCREENBOOK_STEPS - 1) * sizeof document->steps[0]);
-    document->steps[0] = *step;
-    document->steps[0].before = document->current;
-    document->steps[0].reason_bytes = reason.len & UINT8_MAX;
-    if (reason.len != 0) memcpy(document->steps[0].reason, reason.ptr, document->steps[0].reason_bytes);
+    screenbook_step *step = &document->steps[0];
+    memset(step, 0, sizeof *step);
+    step->when_us = move->maker.when_us;
+    step->number = move->number;
+    step->before = document->current;
+    step->person = move->maker.person;
+    step->doer = move->maker.doer;
+    step->how = move->how;
+    step->reason_bytes = reason.len & UINT8_MAX;
+    if (reason.len != 0) memcpy(step->reason, reason.ptr, step->reason_bytes);
     if (document->step_count < UINT32_MAX) document->step_count++;
-    document->current = step->number;
+    document->current = move->number;
 }
 
-static screenbook_version version_kept(const screenbook_version *held, const ev_head *head, const screenbook_kept *event) {
-    screenbook_version version = {.standard = event->standard, .when_us = time_of(head), .number = event->number,
-                                  .made_from = event->made_from, .whose = event->whose, .person = event->person,
-                                  .kind = event->kind, .doer = event->doer, .kept = true};
-    if (held->number != event->number) return version;
-    version.when_us = held->when_us;
-    version.person = held->person;
-    version.doer = held->doer;
-    return version;
+static screenbook_maker maker_of(const screenbook_version *held, const ev_head *head, const screenbook_kept *event) {
+    if (held->number == event->number) return (screenbook_maker){held->when_us, held->person, held->doer, {0}};
+    return (screenbook_maker){time_of(head), event->person, event->doer, {0}};
+}
+
+static void put_kept(screenbook_version *held, const screenbook_maker *maker, const screenbook_kept *event) {
+    held->standard = event->standard;
+    held->when_us = maker->when_us;
+    held->number = event->number;
+    held->made_from = event->made_from;
+    held->whose = event->whose;
+    held->person = maker->person;
+    held->kind = event->kind;
+    held->doer = maker->doer;
+    held->kept = true;
 }
 
 static void keep(screenbook_book *book, const ev_head *head, const screenbook_kept *event, const screenbook_parts *parts) {
@@ -71,12 +104,12 @@ static void keep(screenbook_book *book, const ev_head *head, const screenbook_ke
     uint32_t place = screenbook_version_place(book, event->number);
     if (place == SCREENBOOK_VERSIONS) place = screenbook_free_place(book);
     if (document == NULL || place == SCREENBOOK_VERSIONS) return;
-    screenbook_version version = version_kept(&book->versions[place], head, event);
+    screenbook_maker maker = maker_of(&book->versions[place], head, event);
     note_number(book, event->number);
     if (book->versions[place].number != 0) screenbook_clear(book, place);
-    put_version(book, place, &version, parts);
-    screenbook_step step = {.when_us = time_of(head), .number = event->number, .person = event->person, .doer = event->doer, .how = event->how};
-    put_step(document, &step, parts->reason);
+    put_kept(put_parts(book, place, parts), &maker, event);
+    const screenbook_move move = {{time_of(head), event->person, event->doer, {0}}, event->number, event->how, {0}};
+    put_step(document, &move, parts->reason);
     document->changed_seq = head->seq;
     book->changes++;
 }
@@ -93,8 +126,8 @@ static void take_out(screenbook_book *book, const ev_head *head, const screenboo
     screenbook_name name = {.name = parts->name, .whose = event->whose, .kind = event->kind};
     uint32_t place = screenbook_place_of(book, &name);
     if (place == SCREENBOOK_DOCUMENTS) return;
-    screenbook_step step = {.when_us = time_of(head), .person = event->person, .doer = event->doer, .how = SCREENBOOK_TAKEN_OUT};
-    put_step(&book->documents[place], &step, parts->reason);
+    const screenbook_move move = {{time_of(head), event->person, event->doer, {0}}, 0, SCREENBOOK_TAKEN_OUT, {0}};
+    put_step(&book->documents[place], &move, parts->reason);
     book->documents[place].changed_seq = head->seq;
     book->changes++;
 }

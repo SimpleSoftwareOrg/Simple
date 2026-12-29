@@ -3,9 +3,8 @@ load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 c_library(
     name = "ask_money",
     srcs = glob(["src/*.c"]),
-    headers = ["ask_money.h"] + glob(["src/*.h"]),
+    headers = ["ask_money.h", "ask_money_sheet.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/argday:argday",
@@ -17,6 +16,7 @@ c_library(
         "//systems/money/money/costs_words:costs_words",
     ],
     exported_deps = [
+        "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",
         "//systems/money/money/costs_rules:costs_rules",

@@ -174,7 +174,7 @@ static uint32_t pages_list_cards(const blockpage_kit *kit) {
         const json_value_t *part = json_at(kit->parts, index);
         core_str_t name = pages_key_str(part, "id");
         if (!core_str_eq(pages_key_str(part, "component"), pages_str("Card"))) continue;
-        if (core_str_eq(name, pages_str("note.press")) || core_str_eq(name, pages_str("_answer"))) continue;
+        if (core_str_eq(name, pages_str("_note")) || core_str_eq(name, pages_str("_answer"))) continue;
         cards++;
     }
     return cards;

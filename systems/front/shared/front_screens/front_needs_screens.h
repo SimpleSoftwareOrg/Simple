@@ -1,7 +1,5 @@
-#ifndef SYSTEMS_FRONT_SYSTEM_FRONT_NEEDS_SCREENS_H
-#define SYSTEMS_FRONT_SYSTEM_FRONT_NEEDS_SCREENS_H
-
-#include "systems/front/system/front_needs.h"
+#ifndef SYSTEMS_FRONT_SHARED_FRONT_SCREENS_FRONT_NEEDS_SCREENS_H
+#define SYSTEMS_FRONT_SHARED_FRONT_SCREENS_FRONT_NEEDS_SCREENS_H
 
 static const may_need front_needs_screens[] = {
     {.action = "screens.list", .kind = MAY_OWNER},

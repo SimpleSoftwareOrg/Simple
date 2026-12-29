@@ -28,11 +28,12 @@ static void t_list(ctest_t *test) {
     CHECK(test, bench_reset());
     CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_LIST, "{}"),
                  "what | number that stands | who and when | why\npage nights | 0 | in the program\nblock month | 0 | in the program\n"
-                 "block tips | 0 | in the program");
+                 "block tips | 0 | in the program\nThe store holds 0 of 4194304 bytes.");
     CHECK(test, bench_done(SCREENS_TOOL_TRY, try_month, ""));
     CHECK_EQ_STR(test, bench_ask(SCREENS_TOOL_LIST, "{\"kind\":\"block\"}"),
                  "what | number that stands | who and when | why\nblock month | 0 | in the program\nblock tips | 0 | in the program\n"
-                 "try of the block month | 1 | Olga Example (by Claude), 2026-12-29 | Shorter words | /try/block/month?try=1");
+                 "try of the block month | 1 | Olga Example (by Claude), 2026-12-29 | Shorter words | /try/block/month?try=1\n"
+                 "The store holds 37 of 4194304 bytes.");
 }
 
 static void t_show_gives_text_and_number(ctest_t *test) {
