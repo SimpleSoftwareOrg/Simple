@@ -60,8 +60,7 @@ uint32_t blockpage_room_column(const blockpage_page *page, bool side) {
     if (!page->pair || page->wide < BLOCKPAGE_PAIR_FROM) return blockpage_room(page);
     uint32_t room = menu_room_width(page);
     uint32_t most = page->thirds ? BLOCKPAGE_ROOM_THIRDS : BLOCKPAGE_ROOM_PAIR;
-    if (room > most) room = most;
-    room -= room % BLOCKPAGE_ROOM_STEP;
+    room = menu_room_step(room > most ? most : room);
     uint32_t column = page->thirds ? (side ? room / 3 : room * 2 / 3) : room / 2;
     return menu_room_step(column);
 }
