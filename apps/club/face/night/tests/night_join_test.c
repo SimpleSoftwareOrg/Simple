@@ -84,7 +84,8 @@ static void t_two_events_with_a_shift_at_the_second(ctest_t *test) {
     CHECK(test, join_run(true));
     const char *json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, "\"title\":\"First\",\"what\":\"coming\",\"night_day\":\"2026-12-04\",\"start_at\":\"2026-12-04T20:00\""));
-    CHECK(test, night_kit_json_has(json, "\"first\":true") && night_kit_json_has(json, "\"mine\":[]},{\"id\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Second\""));
+    CHECK(test, night_kit_json_has(json, "\"first\":true"));
+    CHECK(test, night_kit_json_has(json, "\"mine\":[]},{\"id\":\"e1000000-0000-0000-0000-000000000002\",\"title\":\"Second\""));
     CHECK(test, night_kit_json_has(json, "\"start_at\":\"2026-12-04T23:00\",\"end_at\":\"2026-12-05T06:00\",\"state\":\"open\",\"first\":false"));
     CHECK(test, night_kit_json_has(json, "\"position_name\":\"host\",\"position_number\":2,\"start_at\":\"2026-12-04T23:00\""));
     CHECK_EQ_U64(test, night_kit_count(json, "\"position_name\""), 1);
@@ -144,7 +145,8 @@ static void t_calm_night_is_handed_on(ctest_t *test) {
     CHECK(test, night_kit_collect_shifts(NIGHT_KIT_PERSON_SAM, "2026-12-03", "2026-12-03 12:00:00", &join_shifts));
     CHECK(test, join_run(true));
     json = night_kit_to_json(&join_out);
-    CHECK(test, night_kit_json_has(json, "\"events_count\":0,\"left_out_count\":0,\"next_title\":\"Alone\",\"next_day\":\"2026-12-04\",\"next_in_days_count\":1"));
+    CHECK(test, night_kit_json_has(json, "\"events_count\":0,\"left_out_count\":0,\"next_title\":\"Alone\",\"next_day\":\"2026-12-04\","
+                                         "\"next_in_days_count\":1"));
     CHECK(test, night_kit_json_has(json, "\"events\":[]"));
 }
 
@@ -165,7 +167,8 @@ static void t_over_event_beside_running_shows_work_and_no_trouble(ctest_t *test)
     json = night_kit_to_json(&join_out);
     CHECK(test, night_kit_json_has(json, "\"troubles\":[]"));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Early\",\"what\":\"over\",\"night_day\":\"2026-12-04\",\"start_at\":\"2026-12-04T10:00\""));
-    CHECK(test, night_kit_json_has(json, "\"position_name\":\"barman\",\"position_number\":1,\"start_at\":\"2026-12-04T10:00\",\"end_at\":\"2026-12-04T12:00\""));
+    CHECK(test, night_kit_json_has(json, "\"position_name\":\"barman\",\"position_number\":1,\"start_at\":\"2026-12-04T10:00\","
+                                         "\"end_at\":\"2026-12-04T12:00\""));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Late\",\"what\":\"coming\""));
     CHECK(test, night_kit_json_has(json, "\"position_name\":\"host\",\"position_number\":2,\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\""));
 }

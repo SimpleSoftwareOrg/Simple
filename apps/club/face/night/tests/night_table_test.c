@@ -104,22 +104,23 @@ static void table_check_bytes(ctest_t *test, const char *said, const char *wante
     CHECK_EQ_STR(test, said + same, wanted + same);
 }
 
+static const char table_expected[] =
+    "[{\"id\":\"night\",\"night_day\":\"2026-12-04\",\"events_count\":1,\"left_out_count\":0,\"next_title\":null,\"next_day\":null,"
+    "\"next_other_year\":null,\"next_in_days_count\":null,\"to_next\":null,\"earlier_day\":null,\"later_day\":null,"
+    "\"to_earlier\":null,\"to_later\":null,\"troubles\":[],\"lead\":[{\"id\":\"lead\",\"what\":\"event\",\"title\":\"Velvet\","
+    "\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\",\"night_day\":\"2026-12-04\",\"other_year\":false,"
+    "\"to_night\":\"night:2026-12-04\",\"from_before\":false,\"begun\":false,\"wait_hours_count\":10,\"wait_minutes_count\":0,"
+    "\"my_state\":\"planned\",\"my_position\":\"barman\",\"my_position_number\":1,\"my_start_at\":\"2026-12-04T22:00\","
+    "\"my_end_at\":\"2026-12-05T06:00\",\"more_count\":0,\"over_count\":0,\"wait_days_count\":null,\"cancelled_title\":null,"
+    "\"my_event_title\":null,\"cancelled\":[]}],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
+    "\"title\":\"Velvet\",\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\",\"state\":\"open\",\"kind\":\"party\","
+    "\"what\":\"coming\",\"first\":true,\"leads\":true,\"night_day\":\"2026-12-04\",\"other_year\":false,"
+    "\"to_night\":\"night:2026-12-04\",\"series\":null,\"line_up\":null,\"line_up_more_count\":null,\"about\":null,"
+    "\"dress\":null,\"tickets\":[],\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\",\"position_name\":\"barman\","
+    "\"position_number\":1,\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\",\"state\":\"planned\","
+    "\"overlap\":false,\"leads\":true,\"overlap_title\":null,\"overlap_start_at\":null,\"overlap_end_at\":null}]}]}]";
+
 static void t_tonight_keeps_every_byte(ctest_t *test) {
-    static const char expected[] =
-        "[{\"id\":\"night\",\"night_day\":\"2026-12-04\",\"events_count\":1,\"left_out_count\":0,\"next_title\":null,\"next_day\":null,"
-        "\"next_other_year\":null,\"next_in_days_count\":null,\"to_next\":null,\"earlier_day\":null,\"later_day\":null,"
-        "\"to_earlier\":null,\"to_later\":null,\"troubles\":[],\"lead\":[{\"id\":\"lead\",\"what\":\"event\",\"title\":\"Velvet\","
-        "\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\",\"night_day\":\"2026-12-04\",\"other_year\":false,"
-        "\"to_night\":\"night:2026-12-04\",\"from_before\":false,\"begun\":false,\"wait_hours_count\":10,\"wait_minutes_count\":0,"
-        "\"my_state\":\"planned\",\"my_position\":\"barman\",\"my_position_number\":1,\"my_start_at\":\"2026-12-04T22:00\","
-        "\"my_end_at\":\"2026-12-05T06:00\",\"more_count\":0,\"over_count\":0,\"wait_days_count\":null,\"cancelled_title\":null,"
-        "\"my_event_title\":null,\"cancelled\":[]}],\"events\":[{\"id\":\"e1000000-0000-0000-0000-000000000001\","
-        "\"title\":\"Velvet\",\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\",\"state\":\"open\",\"kind\":\"party\","
-        "\"what\":\"coming\",\"first\":true,\"leads\":true,\"night_day\":\"2026-12-04\",\"other_year\":false,"
-        "\"to_night\":\"night:2026-12-04\",\"series\":null,\"line_up\":null,\"line_up_more_count\":null,\"about\":null,"
-        "\"dress\":null,\"tickets\":[],\"mine\":[{\"id\":\"e1000000-0000-0000-0000-000000000001.1.1\",\"position_name\":\"barman\","
-        "\"position_number\":1,\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T06:00\",\"state\":\"planned\","
-        "\"overlap\":false,\"leads\":true,\"overlap_title\":null,\"overlap_start_at\":null,\"overlap_end_at\":null}]}]}]";
     night_kit_event_spec event = {1, "2026-12-04 22:00:00", "2026-12-05 06:00:00", "Velvet", 1, 0, {0}};
     night_kit_shift_spec shift = {1, NIGHT_KIT_POS_BARMAN, 1, 0, 0, NIGHT_KIT_PERSON_SAM};
     rows_data cal_data;
@@ -134,7 +135,7 @@ static void t_tonight_keeps_every_byte(ctest_t *test) {
                      .shifts_state = NIGHT_READ,
                      .now_utc = night_kit_local("2026-12-04 12:00:00")};
     CHECK(test, night_kit_run_join(&ask, &table_out) && night_kit_check_sound(&table_out));
-    table_check_bytes(test, night_kit_to_json(&table_out), expected);
+    table_check_bytes(test, night_kit_to_json(&table_out), table_expected);
 }
 
 CTEST_SUITE("night_table",

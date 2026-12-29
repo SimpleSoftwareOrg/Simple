@@ -64,11 +64,15 @@ static night_prio choose_rank(const night_lead *lead, uint32_t slot) {
     return lead->slots[slot].is_over ? NIGHT_PRIO_OVER : NIGHT_PRIO_BEFORE;
 }
 
+static bool choose_is_earlier(const night_ctx *ctx, night_slot shift) {
+    int64_t night = 0;
+    return ctx->has_night && night_read_number(ctx, shift, "night_day", &night) && night < ctx->night;
+}
+
 static void choose_weigh_shift(const night_ctx *ctx, night_lead *lead, uint32_t index, rows_place place) {
     char digits[ROWS_DIGITS_BYTES];
     night_slot shift = {&ctx->shifts, place};
-    int64_t night = 0;
-    if (ctx->has_night && night_read_number(ctx, shift, "night_day", &night) && night < ctx->night) lead->earlier_seen = true;
+    lead->earlier_seen = lead->earlier_seen || choose_is_earlier(ctx, shift);
     if (night_bit(ctx->shift_missing_bits | ctx->shift_undated_bits | ctx->shift_running_bits, index)) return;
     core_str_t event_id = night_read_cell(ctx, shift, "event", digits);
     uint32_t slot = choose_match(ctx, lead, event_id, true);

@@ -95,10 +95,6 @@ static void test_every_document(ctest_t *test) {
 
 static void t_every_document_is_accepted_and_small(ctest_t *test) {
     (void)face_day_kit_begin("links");
-    for (uint32_t index = 0; index < club_documents.read_count; index++) {
-        const screendoc_rules one = {.reads = &club_documents.reads[index], .read_count = 1};
-        if (!screendoc_rules_sound(&one)) CHECK_EQ_STR(test, club_documents.reads[index].name, "sound");
-    }
     CHECK(test, screendoc_rules_sound(&club_documents));
     test_every_document(test);
     test_narrow = true;

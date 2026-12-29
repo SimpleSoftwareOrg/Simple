@@ -8,6 +8,7 @@ static const night_copy lead_event_cells[] = {
     {.name = "title", .key = NIGHT_KEY_TITLE},
     {.name = "start_at", .key = NIGHT_KEY_START_AT, .number = true},
     {.name = "end_at", .key = NIGHT_KEY_END_AT, .number = true},
+    {.name = NULL},
 };
 
 static const night_copy lead_next_cells[] = {
@@ -15,6 +16,7 @@ static const night_copy lead_next_cells[] = {
     {.name = "next_start_at", .key = NIGHT_KEY_START_AT, .number = true},
     {.name = "next_end_at", .key = NIGHT_KEY_END_AT, .number = true},
     {.name = "to_next", .key = NIGHT_KEY_TO_NIGHT},
+    {.name = NULL},
 };
 
 static const night_copy lead_shift_cells[] = {
@@ -22,6 +24,7 @@ static const night_copy lead_shift_cells[] = {
     {.name = "position_number", .key = NIGHT_KEY_POSITION_NUMBER, .number = true},
     {.name = "start_at", .key = NIGHT_KEY_MY_START_AT, .number = true},
     {.name = "end_at", .key = NIGHT_KEY_MY_END_AT, .number = true},
+    {.name = NULL},
 };
 
 static void lead_put_wait(rows *builder, int64_t seconds) {
@@ -35,7 +38,7 @@ static void lead_put_event(rows *builder, const night_ctx *ctx, const night_lead
     bool from_before = lead->slots[lead->leading].is_running;
     int64_t night = ctx->night;
     int64_t start = 0;
-    night_put_cells(builder, ctx, slot, lead_event_cells, sizeof lead_event_cells / sizeof *lead_event_cells);
+    night_put_cells(builder, ctx, slot, lead_event_cells);
     if (from_before ? night_read_number(ctx, slot, "night_day", &night) : ctx->has_night) {
         night_put_day(builder, ctx, night);
         night_put_night_link(builder, NIGHT_KEY_TO_NIGHT, night);
@@ -50,7 +53,7 @@ static void lead_put_next(rows *builder, const night_ctx *ctx) {
     night_slot slot = {&ctx->root_data, ctx->root};
     int64_t today = eutime_local_day(ctx->now_utc, VENUE_CALENDAR_UTC_OFFSET_S);
     int64_t night = 0;
-    night_put_cells(builder, ctx, slot, lead_next_cells, sizeof lead_next_cells / sizeof *lead_next_cells);
+    night_put_cells(builder, ctx, slot, lead_next_cells);
     night_put_switch(builder, NIGHT_KEY_FROM_BEFORE, false);
     if (!night_read_number(ctx, slot, "next_day", &night)) return;
     night_put_day(builder, ctx, night);
@@ -64,12 +67,12 @@ static const char *lead_shift_state(const night_lead *lead) {
 }
 
 static void lead_put_shift(rows *builder, const night_ctx *ctx, const night_lead *lead) {
-    static const night_copy elsewhere = {.name = "title", .key = NIGHT_KEY_MY_EVENT};
+    static const night_copy elsewhere[] = {{.name = "title", .key = NIGHT_KEY_MY_EVENT}, {.name = NULL}};
     night_put_word(builder, NIGHT_KEY_MY_STATE, lead_shift_state(lead));
     if (lead->shift_prio == NIGHT_PRIO_NONE) return;
-    night_put_cells(builder, ctx, (night_slot){&ctx->shifts, lead->shift_place}, lead_shift_cells, sizeof lead_shift_cells / sizeof *lead_shift_cells);
+    night_put_cells(builder, ctx, (night_slot){&ctx->shifts, lead->shift_place}, lead_shift_cells);
     if (lead->shift_slot >= lead->shown || lead->shift_slot == lead->leading) return;
-    night_put_cells(builder, ctx, night_lead_event(ctx, lead, lead->shift_slot), &elsewhere, 1);
+    night_put_cells(builder, ctx, night_lead_event(ctx, lead, lead->shift_slot), elsewhere);
 }
 
 static void lead_put_cancelled(rows *builder, const night_ctx *ctx, uint32_t skipped) {
@@ -82,7 +85,7 @@ static void lead_put_cancelled(rows *builder, const night_ctx *ctx, uint32_t ski
         if (++seen <= skipped) continue;
         if (seen > skipped + NIGHT_CANCELLED_MAX) return;
         rows_begin(builder, NIGHT_SHAPE_CANCELLED);
-        night_put_cells(builder, ctx, slot, cells, sizeof cells / sizeof *cells);
+        night_put_cells(builder, ctx, slot, cells);
     }
 }
 
@@ -92,19 +95,22 @@ static const char *lead_what(const night_ctx *ctx, const night_lead *lead) {
     return lead->has_next ? "next" : "none";
 }
 
-void night_lead_put(rows *builder, const night_ctx *ctx, const night_lead *lead) {
-    static const night_copy first = {.name = "title", .key = NIGHT_KEY_CANCELLED};
-    bool nothing = ctx->calendar_state == NIGHT_READ && lead->leading == NIGHT_LEAD_NONE && lead->over == 0u;
+static void lead_put_counts(rows *builder, const night_ctx *ctx, const night_lead *lead) {
+    static const night_copy first[] = {{.name = "title", .key = NIGHT_KEY_CANCELLED}, {.name = NULL}};
+    bool nothing = lead->leading == NIGHT_LEAD_NONE && lead->over == 0u;
     bool named = nothing && lead->has_cancelled && lead->has_next;
+    rows_unsigned_data(builder, NIGHT_KEY_MORE, lead->more);
+    rows_unsigned_data(builder, NIGHT_KEY_OVER, lead->over);
+    if (named) night_put_cells(builder, ctx, (night_slot){&ctx->events, lead->cancelled_place}, first);
+    if (nothing) lead_put_cancelled(builder, ctx, named ? 1u : 0u);
+}
+
+void night_lead_put(rows *builder, const night_ctx *ctx, const night_lead *lead) {
     rows_begin(builder, NIGHT_SHAPE_LEAD);
     night_put_word(builder, NIGHT_KEY_ROW, "lead");
     night_put_word(builder, NIGHT_KEY_WHAT, lead_what(ctx, lead));
     if (lead->leading != NIGHT_LEAD_NONE) lead_put_event(builder, ctx, lead);
     else if (lead->has_next) lead_put_next(builder, ctx);
     lead_put_shift(builder, ctx, lead);
-    if (ctx->calendar_state != NIGHT_READ) return;
-    rows_unsigned_data(builder, NIGHT_KEY_MORE, lead->more);
-    rows_unsigned_data(builder, NIGHT_KEY_OVER, lead->over);
-    if (named) night_put_cells(builder, ctx, (night_slot){&ctx->events, lead->cancelled_place}, &first, 1);
-    if (nothing) lead_put_cancelled(builder, ctx, named ? 1u : 0u);
+    if (ctx->calendar_state == NIGHT_READ) lead_put_counts(builder, ctx, lead);
 }

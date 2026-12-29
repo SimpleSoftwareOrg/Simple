@@ -21,15 +21,28 @@ static void t_tonight_shows_the_event_and_the_own_shift(ctest_t *test) {
 }
 
 static void t_a_party_that_still_runs_after_seven_has_its_own_part(ctest_t *test) {
+    static const char *const said[] = {"\"more_count\":1", "\"from_before\":true", "\"begun\":true", "As of 08:00", "Friday 15 January",
+                                       "\"start_at\":\"2027-01-14T22:00\"", "\"my_state\":\"running\"",
+                                       "\"my_end_at\":\"2027-01-15T09:00\"", "Lantern Night"};
     face_day_kit *kit = face_day_kit_begin("tonight");
     kit->ask.now_utc = face_day_stage_utc("2027-01-15", 8);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK_EQ_U64(test, face_day_kit_count("\"what\":\"event\",\"title\":\"Paper Moon\""), 1);
-    CHECK(test, face_day_kit_says("\"more_count\":1") && face_day_kit_says("\"from_before\":true") && face_day_kit_says("\"begun\":true"));
-    CHECK(test, face_day_kit_says("As of 08:00") && face_day_kit_says("Friday 15 January"));
-    CHECK(test, face_day_kit_says("\"start_at\":\"2027-01-14T22:00\"") && face_day_kit_says("\"my_state\":\"running\""));
-    CHECK(test, face_day_kit_says("\"my_end_at\":\"2027-01-15T09:00\""));
-    CHECK(test, face_day_kit_says("Lantern Night"));
+    for (size_t index = 0; index < sizeof said / sizeof said[0]; index++) CHECK_EQ_STR(test, face_day_kit_says(said[index]) ? said[index] : "", said[index]);
+}
+
+static void t_a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked(ctest_t *test) {
+    static const char *const blocks[] = {"tonight", "night_plan"};
+    for (uint32_t index = 0; index < sizeof blocks / sizeof blocks[0]; index++) {
+        face_day_kit *kit = face_day_kit_begin(blocks[index]);
+        face_day_stage_call(STAGE_TODAY, core_str_from_cstr("Slow\nMu\xE2\x80\xAEsic"));
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        CHECK(test, face_day_kit_says("\"title\":\"Slow Music\"") && !face_day_kit_says("\xE2\x80\xAE"));
+        kit = face_day_kit_begin(blocks[index]);
+        face_day_stage_call(STAGE_TODAY, core_str_from_cstr("Slow\xFFMusic"));
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+        CHECK(test, face_day_kit_says("\"title\":\"(not readable)\"") && !face_day_kit_says("\xFF"));
+    }
 }
 
 static void t_a_running_party_that_is_removed_is_not_told(ctest_t *test) {
@@ -187,6 +200,7 @@ CTEST_SUITE("face_day_night", {"dress_alone_stands_at_the_door", t_dress_alone_s
             {"line_up_dress_and_prices_stand_under_the_event", t_line_up_dress_and_prices_stand_under_the_event},
             {"tonight_shows_for_roles_at_both_widths", t_tonight_shows_for_roles_at_both_widths},
             {"tonight_shows_the_event_and_the_own_shift", t_tonight_shows_the_event_and_the_own_shift},
+            {"a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked", t_a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked},
             {"a_party_that_still_runs_after_seven_has_its_own_part", t_a_party_that_still_runs_after_seven_has_its_own_part},
             {"a_running_party_that_is_removed_is_not_told", t_a_running_party_that_is_removed_is_not_told},
             {"an_event_that_is_over_is_said_and_not_left_out", t_an_event_that_is_over_is_said_and_not_left_out},

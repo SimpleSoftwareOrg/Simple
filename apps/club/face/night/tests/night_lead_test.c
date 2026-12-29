@@ -103,7 +103,8 @@ static void t_empty_night_omits_same_calm_and_keeps_next(ctest_t *test) {
     CHECK(test, night_kit_collect_cal("2026-12-04", "2026-12-04 12:00:00", &lead_cal));
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, false);
     CHECK(test, night_kit_json_has(json, "\"what\":\"none\""));
-    CHECK(test, night_kit_json_has(json, "\"next_title\":\"Cedar Night\",\"next_day\":\"2026-12-05\",\"next_in_days_count\":1,\"to_next\":\"night:2026-12-05\""));
+    CHECK(test, night_kit_json_has(json, "\"next_title\":\"Cedar Night\",\"next_day\":\"2026-12-05\",\"next_in_days_count\":1,"
+                                         "\"to_next\":\"night:2026-12-05\""));
 }
 
 static void t_calendar_failed_and_shift_unknown_never_say_no_work(ctest_t *test) {
@@ -253,7 +254,8 @@ static void t_one_night_never_emits_lead(ctest_t *test) {
     json = lead_run_ask(NIGHT_READ, NIGHT_NOT_ASKED, true);
     CHECK(test, night_kit_json_has(json, "\"lead\":[]") && !night_kit_json_has(json, "\"leads\":true"));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Linden Room\",\"what\":\"coming\",\"night_day\":\"2026-12-04\",\"start_at\":\"2026-12-04T22:00\""));
-    CHECK(test, night_kit_json_has(json, "\"position_name\":\"barman\",\"position_number\":1,\"start_at\":\"2026-12-04T22:00\",\"end_at\":\"2026-12-05T05:00\""));
+    CHECK(test, night_kit_json_has(json, "\"position_name\":\"barman\",\"position_number\":1,\"start_at\":\"2026-12-04T22:00\","
+                                         "\"end_at\":\"2026-12-05T05:00\""));
 }
 
 enum { LEAD_DRAFT = 0, LEAD_OPEN = 1, LEAD_COMPLETED = 2, LEAD_CANCELLED = 3, LEAD_HIDDEN = 4, LEAD_STATES = 5, LEAD_SPECS_MAX = 4 };
@@ -308,7 +310,9 @@ static void t_a_cancelled_event_never_leads(ctest_t *test) {
     const lead_spec last[] = {lead_early("Moss", LEAD_OPEN), lead_late("Amber", LEAD_CANCELLED)};
     const char *json = lead_tonight(first, 2, lead_noon, 0);
     CHECK(test, lead_shows(json, "Moss", "2026-12-31T23:00"));
-    CHECK(test, night_kit_json_has(json, "\"more_count\":0") && night_kit_json_has(json, "\"cancelled_title\":null") && night_kit_json_has(json, "\"cancelled\":[]"));
+    CHECK(test, night_kit_json_has(json, "\"more_count\":0"));
+    CHECK(test, night_kit_json_has(json, "\"cancelled_title\":null"));
+    CHECK(test, night_kit_json_has(json, "\"cancelled\":[]"));
     CHECK(test, night_kit_json_has(json, "\"title\":\"Amber\"") && night_kit_json_has(json, "\"state\":\"cancelled\""));
     json = lead_tonight(last, 2, lead_noon, 0);
     CHECK(test, lead_shows(json, "Moss", "2026-12-31T20:00"));
