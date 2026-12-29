@@ -285,6 +285,13 @@ c_library(
 )
 
 c_library(
+    name = "month_kit",
+    srcs = ["tests/month_kit.c"],
+    headers = ["tests/month_kit.h"],
+    deps = [":page_kit"],
+)
+
+c_library(
     name = "posts_kit",
     srcs = ["tests/posts_kit.c"],
     headers = ["tests/posts_kit.h"],
@@ -802,11 +809,11 @@ c_test(name = "page_keys_course_test", srcs = ["tests/page_keys_course_test.c"],
 c_test(
     name = "page_month_test",
     srcs = ["tests/page_month_test.c"],
-    deps = [":page", ":page_kit"],
+    deps = [":month_kit", ":page", ":page_kit"],
 )
 
 c_test(
     name = "page_month_goods_test",
     srcs = ["tests/page_month_goods_test.c"],
-    deps = [":page", ":page_kit", ":till_kit", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
+    deps = [":month_kit", ":page", ":page_kit", ":till_kit", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
 )
