@@ -2,14 +2,16 @@
 
 enum { END_BYTES = 192 };
 
+static const char END_NO_KEY[END_BYTES] =
+    "It was not sent: the key of the bot for the staff chat is missing on the server, or it is the key of the bot "
+    "that posts. The staff group needs a bot of its own.";
+
 static const char ENDS[CHANNELS_NOTICE_WHY_MAX + 1][END_BYTES] = {
     [CHANNELS_NOTICE_WHY_NONE] = "It arrived.",
     [CHANNELS_NOTICE_WHY_OFF] = "It was not sent: the messages were switched off or the chat was changed.",
     [CHANNELS_NOTICE_WHY_LATE] = "It was not sent: it had waited too long.",
     [CHANNELS_NOTICE_WHY_TEXT] = "It was not sent: its text could not be written.",
     [CHANNELS_NOTICE_WHY_BUSY] = "It was not sent: too many calls were waiting.",
-    [CHANNELS_NOTICE_WHY_NO_KEY] = "It was not sent: the key of the bot for the staff chat is missing on the server, or it is the key of the bot "
-                                   "that posts. The staff group needs a bot of its own.",
     [CHANNELS_NOTICE_WHY_KEY] = "It was not sent: the key of the bot was refused. Give the server a new key.",
     [CHANNELS_NOTICE_WHY_CHAT] = "It was not sent: the bot may not write in this chat, or the number is wrong. Add the bot to the group.",
     [CHANNELS_NOTICE_WHY_TOO_MANY] = "It was not sent: the service asked to wait.",
@@ -46,7 +48,7 @@ void notice_setup_put_end(posting_view_buf *buf, const notices_facts *facts, con
         return;
     }
     if (state->last_result == 0u || state->last_why > CHANNELS_NOTICE_WHY_MAX) return;
-    posting_view_buf_cstr(buf, ENDS[state->last_why]);
+    posting_view_buf_cstr(buf, state->last_why == CHANNELS_NOTICE_WHY_NO_KEY ? END_NO_KEY : ENDS[state->last_why]);
     if (state->last_result == CHANNELS_NOTICE_NOT_SENT && settings->enabled != 0u) {
         posting_view_buf_cstr(buf, END_AGAIN);
     }

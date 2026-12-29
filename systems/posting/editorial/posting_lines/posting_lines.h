@@ -112,7 +112,8 @@ typedef struct posting_view_buf {
     uint8_t unread_more;
     uint8_t has_unread;
     bool is_unread_online;
-    uint8_t pad[3];
+    uint8_t pad;
+    uint16_t whole;
     posting_parts *parts;
 } posting_view_buf;
 
