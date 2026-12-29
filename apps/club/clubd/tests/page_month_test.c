@@ -75,11 +75,15 @@ static void t_all_amounts_known_add_up_but_the_goods_do_not(ctest_t *test) {
     CHECK(test, !page_kit_says("\"about \\u") && !page_kit_says("not known yet\""));
 }
 
-static void t_a_line_without_amount_is_said_and_left_out_of_the_sum(ctest_t *test) {
+static void t_a_line_without_amount_is_silent_before_its_month(ctest_t *test) {
     CHECK(test, month_two_nights() && month_costs() && month_line("Power and water", "cost", 0));
     CHECK(test, month_look(412));
     CHECK(test, !page_kit_says("Power and water") && !page_kit_says("1 cost is not known"));
     CHECK(test, page_kit_says("\xE2\x88\x92" "500.00") && page_kit_says("1,000.00"));
+}
+
+static void t_a_line_without_amount_is_said_and_left_out_of_the_sum(ctest_t *test) {
+    CHECK(test, month_two_nights() && month_costs() && month_line("Power and water", "cost", 0));
     CHECK(test, month_look_at("2027-01", 412));
     CHECK(test, page_kit_says("Power and water is not known yet.") && page_kit_says("1 cost is not known"));
     CHECK(test, page_kit_says("\xE2\x88\x92" "500.00") && page_kit_says("Known so far"));
@@ -208,6 +212,7 @@ static void t_nobody_but_an_owner_gets_the_page_by_its_address(ctest_t *test) {
 
 CTEST_SUITE("page_month", {"a_coming_night_has_no_way_to_its_money", t_a_coming_night_has_no_way_to_its_money},
             {"all_amounts_known_add_up_but_the_goods_do_not", t_all_amounts_known_add_up_but_the_goods_do_not},
+            {"a_line_without_amount_is_silent_before_its_month", t_a_line_without_amount_is_silent_before_its_month},
             {"a_line_without_amount_is_said_from_its_month_on", t_a_line_without_amount_is_said_and_left_out_of_the_sum},
             {"without_cost_lines_only_what_came_in", t_without_cost_lines_only_what_came_in},
             {"money_is_in_the_bar_of_owners_and_my_shifts_under_more", t_money_is_in_the_bar_of_owners_and_my_shifts_under_more},
