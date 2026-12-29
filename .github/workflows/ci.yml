@@ -375,6 +375,11 @@ jobs:
       - name: tools/wave5-check.sh but its ratchet (locks, growth, borders, limits, tagged typedefs)
         if: env.TESTED != 'true'
         run: tools/wave5-check.sh "$BASE" rest
+      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, first half, when it or the gate changed)
+        if: env.TESTED != 'true'
+        run: |
+          .github/ci/when.sh --here select-first .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt \
+            .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh first
 
   checks-debt:
     needs: plan
@@ -431,11 +436,11 @@ jobs:
       - name: tools/wave5-check.sh, its ratchet (tools/debtcheck.sh)
         if: steps.debt.outputs.needed == 'true'
         run: DEBTCHECK_BASE="$BASE" tools/wave5-check.sh "$BASE" debt
-      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, when it or the gate changed)
+      - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, second half, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |
-          .github/ci/when.sh --here select-test .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt \
-            .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh
+          .github/ci/when.sh --here select-second .github/ci/select.sh .github/ci/select-test.sh .github/ci/checks-only-named.sh .github/ci/checks-only.txt \
+            .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh second
 
   checks-git:
     needs: plan

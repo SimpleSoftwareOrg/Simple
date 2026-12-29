@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# .github/ci/select-test.sh: select.sh on changes committed in a throwaway tree of HEAD. The answer for a changed header of a library is held
-# to another query of Buck2, the reverse dependencies of the header's owners: every package and fuzz smoke among them, and no other. Then
-# what selects nothing (documentation, a file of checks-only.txt, the tables of seconds), what selects everything (gate pin, configuration, CI file, a file
-# no target owns, a file of checks-only.txt that a source or a BUCK file names), and a deleted source file,
-# a new package and a comment in a BUCK file. Two halves of the cases run side by side, each in a tree of its own. Run from Simple's root after setup.sh; `checks-debt` runs it when the selection or what it rests on changed.
+# .github/ci/select-test.sh [first|second]: select.sh on changes committed in a throwaway tree of HEAD. The answer for a changed header of a library
+# is held to another query of Buck2, the reverse dependencies of the header's owners: every package and fuzz smoke among them, and no other. Then
+# what selects nothing (documentation, a file of checks-only.txt, the tables of seconds), what selects everything (gate pin, configuration, CI file,
+# a file no target owns, a file of checks-only.txt that a source or a BUCK file names), and a deleted source file, a new package and a comment in a
+# BUCK file. The word chooses one half of the cases; without it both run, side by side, each in a tree of its own. Run from Simple's root after
+# setup.sh; when the selection or what it rests on changed, `checks` runs the first half and `checks-debt` the second.
 set -euo pipefail
 export LC_ALL=C GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@localhost GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@localhost
+case "${1:-}" in '' | first | second) ;; *) echo "usage: .github/ci/select-test.sh [first|second]" >&2; exit 2 ;; esac
 root="$PWD" top="$(mktemp -d)"
 done_() {
   for at in "$top"/*/tree "$top"/*/out/base; do [ ! -d "$at" ] || (cd "$at" && GIT_DIR=/nonexistent "$root/gate/tools/buck2" kill > /dev/null 2>&1) || true; done
@@ -22,6 +24,18 @@ enter() { # enter HALF: a tree of HEAD for it, and select.sh as it is here
   rmdir "$tree/gate" && cp -a gate "$tree/gate"
   cp .github/ci/select.sh "$work/select.sh"
   cd "$tree"
+  mv gate/tools/buck2 gate/tools/buck2.real
+  cat > gate/tools/buck2 <<'EOF'
+#!/usr/bin/env bash
+# Buck2, but the hashes of the base's tree are asked once for each commit it stands at and then given again: half of the time of a case.
+set -euo pipefail
+real="${BASH_SOURCE[0]}.real"
+[ "${1:-}" = targets ] && [[ $PWD == */out/base ]] || exec "$real" "$@"
+kept="$PWD/../kept.$({ env -u GIT_DIR git rev-parse HEAD && printf '%s\n' "$@"; } | sha256sum | cut -c1-64)"
+[ -s "$kept" ] || { "$real" "$@" > "$kept.new" && mv "$kept.new" "$kept"; }
+cat "$kept"
+EOF
+  chmod +x gate/tools/buck2
 }
 say() { if [ "$1" = ok ]; then echo "select-test: $2: ok"; else echo "select-test: $2: WRONG: $3"; bad=1; fi; }
 change() { # change NAME SCOPE: commits the tree's changes, selects against HEAD, expects SCOPE; leaves the answer in OUT
@@ -92,16 +106,16 @@ second_half() {
   first="$start" start="$(git rev-parse HEAD)"
   git update-index --cacheinfo 160000,0123456789012345678901234567890123456789,gate && echo changed >> docs/ci.md
   change "gate pin and documentation changed on a base with a setting for the submodule" all
-  asks="$(sed -e ':a' -e '/\\$/N; s/ *\\\n */ /; ta' .github/workflows/ci.yml | sed -nE 's#^ *(\.github/ci/when\.sh --here select-test .* -- )\.github/ci/select-test\.sh$#\1#p')"
-  ran="$(BASE="$start" EVENT=pull_request bash -c "${asks:-exit 9 #} echo it-starts" | tail -n 1)" || ran="exit $?"
-  if [ "$ran" = it-starts ]; then say ok "ci.yml starts this test then"; else say no "ci.yml starts this test then" "$ran of: $asks"; fi
+  asks="$(sed -e ':a' -e '/\\$/N; s/ *\\\n */ /; ta' .github/workflows/ci.yml | sed -nE 's#^ *(\.github/ci/when\.sh --here select-[a-z]+ .* -- )\.github/ci/select-test\.sh (first|second)$#\1echo starts-\2#p')"
+  ran="$(BASE="$start" EVENT=pull_request bash -ec "$asks" | grep '^starts-' | sort | tr '\n' ' ')" || ran="failed"
+  if [ "$ran" = "starts-first starts-second " ]; then say ok "ci.yml starts both halves then"; else say no "ci.yml starts both halves then" "$ran of: $asks"; fi
   back
   start="$first" && back
 }
-(enter first; first_half; exit "$bad") &
-first=$!
-(enter second; second_half; exit "$bad") &
-second=$!
-wait "$first" || bad=1
-wait "$second" || bad=1
+pids=()
+for half in ${1:-first second}; do
+  (enter "$half"; if [ "$half" = first ]; then first_half; else second_half; fi; exit "$bad") &
+  pids+=($!)
+done
+for pid in "${pids[@]}"; do wait "$pid" || bad=1; done
 exit "$bad"
