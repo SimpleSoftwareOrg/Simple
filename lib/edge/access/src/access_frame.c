@@ -11,6 +11,8 @@ static const char method_header[] = "Mcp-Method";
 static const char name_header[] = "Mcp-Name";
 static const char head_end[] = "\r\n\r\n";
 
+enum { HEAD_END_BYTES = sizeof head_end - 1 };
+
 bool edge_memory_ok(const edge_frame *frame, const edge_out *out) {
     if (frame == NULL || frame->bytes == NULL || frame->capacity == 0 || frame->len > frame->capacity) {
         return false;
@@ -43,8 +45,8 @@ void edge_frame_wipe(edge_frame *frame) {
 }
 
 uint32_t edge_head_bytes(const unsigned char *bytes, uint32_t len) {
-    size_t found = core_str_find((core_str_t){(const char *)bytes, len}, (core_str_t){head_end, sizeof head_end - 1u});
-    return found == CORE_NPOS ? len : core_at_most_u32(found, len) + (uint32_t)(sizeof head_end - 1u);
+    size_t found = core_str_find((core_str_t){(const char *)bytes, len}, (core_str_t){head_end, HEAD_END_BYTES});
+    return found == CORE_NPOS ? len : core_at_most_u32(found, len) + HEAD_END_BYTES;
 }
 
 static core_str_t header_of(const httpsrv_req_t *parsed, const char *name, size_t size) {

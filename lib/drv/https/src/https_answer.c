@@ -60,7 +60,7 @@ static void answer_inline(https_call *call, size_t body_len) {
     }
     memmove(driver->answer + sizeof fixed, driver->answer, body_len);
     memcpy(driver->answer, &fixed, sizeof fixed);
-    (void)https_push_call(call, driver->answer, (uint32_t)sizeof fixed + fixed.body_bytes);
+    (void)https_push_call(call, driver->answer, OUTCALL_ANSWERED_BYTES + fixed.body_bytes);
     https_wipe(driver->answer, sizeof fixed + body_len);
 }
 
