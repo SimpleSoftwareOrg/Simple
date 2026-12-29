@@ -9,7 +9,6 @@ c_library(
         "//systems/posting/shared/posting_media:posting_media",
         "//systems/posting/shared/posting_missed:posting_missed",
     ],
-    deps = ["//systems/posting/editorial/catalog:catalog"],
     visibility = ["PUBLIC"],
 )
 

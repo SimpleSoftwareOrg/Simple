@@ -65,15 +65,33 @@ static void t_a_silent_store_is_named_and_a_new_key_changes_nothing_else(ctest_t
     waits_goes_out_once(test, 1u);
 }
 
+static void waits_a_day(ctest_t *test) {
+    simclock_advance(&approval_kit_bench()->clock, DAY_S * 1000u);
+    for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
+}
+
+static void waits_due_before_a_far_event(ctest_t *test) {
+    static const char *const pictures[] = {"poster"};
+    const e2e_post_spec spec = {.num = APPROVAL_KIT_EVENT, .channel = WAITS_CHANNEL, .mode = 1u, .has_image = 1u, .image_count = 1u,
+                                .variants = pictures,
+                                .text = "Come and dance", .due_utc = WAITS_DUE, .event_after_s = 3u * DAY_S};
+    approval_kit_open(test, WAITS_CHANNEL, 0u);
+    approval_kit_event(test, POSTING_BENCH_START_UTC + 3 * DAY_S, 1u);
+    CHECK_EQ_I64(test, e2e_schedule_to_due(approval_kit_bench(), &spec), EVSTEP_DONE);
+    approval_kit_run_to_call(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1u);
+}
+
 static void t_after_a_day_a_person_is_asked(ctest_t *test) {
-    waits_due(test);
+    waits_due_before_a_far_event(test);
     waits_driver(test, DRIVER_LOCKED);
-    CHECK_EQ_I64(test, e2e_tick_channels(approval_kit_bench(), DAY_S), EVSTEP_DONE);
+    waits_a_day(test);
     waits_store(test, CHANNELS_STORE_OPEN, 1u);
     for (uint32_t round = 0; round < 3u; round++) approval_kit_run_to_call(test);
     CHECK_EQ_U64(test, approval_kit_calls(), 1u);
-    CHECK(test, approval_kit_tool(test, POSTING_TOOL_WAITING, "{}") && !approval_kit_says("waiting: 0"));
-    CHECK(test, !approval_kit_says("the key store"));
+    CHECK(test, waits_page(test, "waiting: 1"));
+    CHECK(test, approval_kit_says("state=missed") && !approval_kit_says("the key store"));
+    CHECK(test, approval_kit_tool(test, POSTING_TOOL_ALERTS, "{}") && approval_kit_says("alert kind=post_missed"));
 }
 
 CTEST_SUITE("posting_key_waits_system",
