@@ -132,15 +132,6 @@ static say_value say_count(const say_call *call) {
     return count;
 }
 
-static say_value say_number(const say_call *call) {
-    say_value value = call->got[0];
-    core_buf_t out = say_place();
-    if (value.sort == SAY_NONE) return value;
-    if (value.sort != SAY_NUMBER || value.number < 0) return say_broken("a number that is none");
-    core_buf_put_u64(&out, (uint64_t)value.number);
-    return say_text(core_buf_str(&out));
-}
-
 static void say_put_grouped(core_buf_t *out, uint64_t number) {
     uint64_t unit = 1;
     while (number / unit >= SAY_THOUSAND) unit *= SAY_THOUSAND;
@@ -153,6 +144,16 @@ static void say_put_grouped(core_buf_t *out, uint64_t number) {
         core_buf_put_u64(out, group / SAY_TENS % SAY_TENS);
         core_buf_put_u64(out, group % SAY_TENS);
     }
+}
+
+static say_value say_number(const say_call *call) {
+    say_value value = call->got[0];
+    core_buf_t out = say_place();
+    if (value.sort == SAY_NONE) return value;
+    if (value.sort != SAY_NUMBER || value.number < 0) return say_broken("a number that is none");
+    if (call->got[1].sort == SAY_SWITCH && !call->got[1].holds) core_buf_put_u64(&out, (uint64_t)value.number);
+    else say_put_grouped(&out, (uint64_t)value.number);
+    return say_text(core_buf_str(&out));
 }
 
 static say_value say_money(const say_call *call) {
@@ -190,7 +191,7 @@ static say_value say_plural(const say_call *call) {
 static const say_function say_functions[] = {
     {.name = "formatString", .rule = say_string, .gathers = SAY_GATHERS_TEXTS},
     {.name = "formatDate", .takes = {"value", "format"}, .rule = say_day},
-    {.name = "formatNumber", .takes = {"value"}, .rule = say_number},
+    {.name = "formatNumber", .takes = {"value", "grouping"}, .rule = say_number},
     {.name = "juiMoney", .takes = {"value"}, .rule = say_money},
     {.name = "juiKnown", .takes = {"value"}, .rule = say_known},
     {.name = "required", .takes = {"value"}, .rule = say_required},

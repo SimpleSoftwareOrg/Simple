@@ -41,6 +41,7 @@ static bool say_step(say_reader *reader, char wanted) {
 static core_str_t say_word(say_reader *reader) {
     say_skip_spaces(reader);
     size_t start = reader->place;
+    if (say_letter(reader) == '-') reader->place++;
     while (say_one_of(say_letter(reader), say_word_letters)) reader->place++;
     return (core_str_t){reader->text.ptr + start, reader->place - start};
 }
@@ -65,7 +66,7 @@ static void say_named(const say_reader *reader, const char *key, core_str_t name
 static bool say_worded(say_reader *reader, core_str_t name) {
     bool holds = core_str_eq(name, core_str_from_cstr("true"));
     if (name.len == 0) say_wrong("an expression that cannot be read");
-    if (name.len > 0 && say_one_of(name.ptr[0], "0123456789")) {
+    if (name.len > 0 && say_one_of(name.ptr[0], "-0123456789")) {
         json_w_number_text(reader->writer, name);
     } else if (holds || core_str_eq(name, core_str_from_cstr("false"))) {
         json_w_bool(reader->writer, holds);
