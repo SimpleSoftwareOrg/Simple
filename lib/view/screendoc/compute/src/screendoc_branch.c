@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_compute.h"
+#include "lib/view/screendoc/compute/src/screendoc_compute_internal.h"
 
 static uint32_t branch_joined(uint32_t one, uint32_t other) {
     if ((one & COMPUTE_SHOWN) != 0 && (other & COMPUTE_SHOWN) != 0) return COMPUTE_TEXT;
@@ -86,13 +86,13 @@ static const rows_field *branch_field(const compute_job *job, const compute_node
 
 static bool branch_where(const compute_job *job, uint32_t call, const compute_node *list) {
     const compute_node *where = compute_child(job, call, "where");
-    const compute_node *is = compute_child(job, call, "is");
-    if (where == NULL) return is == NULL || compute_wrong(job, call, " takes \"is\" only together with \"where\".") != COMPUTE_BROKEN;
+    const compute_node *wanted = compute_child(job, call, "is");
+    if (where == NULL) return wanted == NULL || compute_wrong(job, call, " takes \"is\" only together with \"where\".") != COMPUTE_BROKEN;
     compute_node column = {.kind = COMPUTE_NODE_PATH, .field = branch_field(job, list, where)};
     if (column.field == NULL) return false;
     screendoc_column given = {.known = true, .field = column.field};
     column.type = screendoc_type(&given);
-    if (is != NULL) return compute_comparable(job, &column, is);
+    if (wanted != NULL) return compute_comparable(job, &column, wanted);
     return column.type == COMPUTE_SWITCH || compute_wrong(job, call, " needs \"is\": the column of \"where\" is no yes or no.") != COMPUTE_BROKEN;
 }
 

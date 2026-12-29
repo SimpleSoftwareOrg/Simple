@@ -11,7 +11,8 @@
 #include "systems/front/system/front_table.h"
 #include "systems/screens/book/screens_ask/screens_club.h"
 
-enum { TEXT_BYTES = 61440, REPLY_BYTES = 65536, BEFORE_SYSTEMS = 8, BEFORE_ROUTES = CLUB_ROUTES - 9, BEFORE_BINDINGS = CLUB_BINDINGS - 3 };
+enum { TEXT_BYTES = 61440, REPLY_BYTES = 65536, SETTINGS_BYTES = 512 };
+enum { BEFORE_SYSTEMS = 8, BEFORE_ROUTES = CLUB_ROUTES - 9, BEFORE_BINDINGS = CLUB_BINDINGS - 3 };
 enum { BEFORE_ACTIONS = FRONT_ACTIONS - SCREENS_TOOLS, BEFORE_BINDS = FRONT_SERVE_BINDS + FRONT_BLOB_BINDS - 1, SERVE = 1, DECLARE = 5 };
 
 typedef struct club_before {
@@ -70,6 +71,26 @@ static bool go_to(const root_config *root) {
     if (!club_sim_stopped()) return false;
     club_sim_host.config.root = root;
     return club_sim_again();
+}
+
+static bool write_owners(void) {
+    static char settings[SETTINGS_BYTES];
+    ports_kfs_t files = simfs_port(&club_sim_host.secret_fs);
+    core_str_t issuer = hostsim_setting("issuer");
+    core_str_t audience = hostsim_setting("audience");
+    core_str_t reader = hostsim_setting("reader_client_id");
+    int written = snprintf(settings, sizeof settings,
+                           "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\nACCESS_MODE=enforce\n"
+                           "CLUB_OWNERS=caller01@example.org\n",
+                           (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr, (int)reader.len, reader.ptr);
+    if (written <= 0 || (size_t)written >= sizeof settings) return false;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), settings, (size_t)written, 0600) == PORTS_KFS_OK;
+}
+
+static bool with_an_owner(void) {
+    hostsim_config given = {.root = club_sim_root(0)};
+    if (!club_disk_ready(&given) || !hostsim_init(&club_sim_host, &given) || !write_owners()) return false;
+    return hostsim_serve_keys(&club_sim_host) == 1 && club_sim_again();
 }
 
 static const char *ask_as(const char *who, const char *tool, const char *fields) {
@@ -141,7 +162,7 @@ static uint32_t standing(void) {
 }
 
 static void t_try_look_keep_undo(ctest_t *test) {
-    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK(test, with_an_owner());
     CHECK(test, does(trying("Nights before", 0), "Try 1 of the block earlier_nights is stored."));
     CHECK(test, does("\"action\":\"show\",\"number\":1", "Nights before"));
     CHECK(test, does("\"action\":\"keep\",\"number\":1", "Nothing is changed yet."));
@@ -151,22 +172,24 @@ static void t_try_look_keep_undo(ctest_t *test) {
     CHECK(test, does("\"action\":\"undo\",\"kind\":\"block\",\"name\":\"earlier_nights\"", "is again the one in the program (0)."));
     CHECK_EQ_U64(test, standing(), 0);
     CHECK(test, does("\"action\":\"history\",\"kind\":\"block\",\"name\":\"earlier_nights\"", "taken away"));
+    CHECK(test, club_sim_stopped());
     CHECK(test, club_sim_replays_same());
 }
 
 static void t_the_longest_document_goes_all_the_way(ctest_t *test) {
-    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK(test, with_an_owner());
     CHECK(test, refuses(as_a_text(SCREENBOOK_TEXT_BYTES + 1), "document is longer than 32768 bytes. Nothing was stored."));
     CHECK(test, does(as_a_text(SCREENBOOK_TEXT_BYTES), "Try 1 of the block earlier_nights is stored."));
     CHECK(test, does("\"action\":\"keep\",\"number\":1,\"confirm\":true,\"seen\":0", "Done. It stands now."));
     CHECK(test, does("\"action\":\"show\",\"number\":1", "The next part: the same call with from 30000"));
     CHECK(test, does("\"action\":\"show\",\"number\":1,\"from\":30000", "It is the last one"));
     CHECK_EQ_U64(test, standing(), 1);
+    CHECK(test, club_sim_stopped());
     CHECK(test, club_sim_replays_same());
 }
 
 static void t_an_outdated_change_is_refused(ctest_t *test) {
-    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK(test, with_an_owner());
     CHECK(test, does(trying("Nights one", 0), "Try 1"));
     CHECK(test, does(trying("Nights two", 0), "Try 2"));
     CHECK(test, does("\"action\":\"keep\",\"number\":2,\"confirm\":true,\"seen\":0", "Done."));
@@ -176,7 +199,7 @@ static void t_an_outdated_change_is_refused(ctest_t *test) {
 }
 
 static void t_a_fault_is_told_with_its_place(ctest_t *test) {
-    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK(test, with_an_owner());
     CHECK(test, refuses("\"action\":\"try\",\"kind\":\"block\",\"name\":\"earlier_nights\",\"reason\":\"A test\",\"made_from\":0,\"document\":{\"name\":"
                         "\"earlier_nights\",\"titel\":\"Nights\"}", "titel"));
     CHECK_EQ_U64(test, standing(), 0);
@@ -185,7 +208,7 @@ static void t_a_fault_is_told_with_its_place(ctest_t *test) {
 static void t_who_is_no_owner_gets_nothing(ctest_t *test) {
     static const char *const asks[] = {"\"action\":\"list\"", "\"action\":\"guide\"", "\"action\":\"keep\",\"number\":1,\"confirm\":true,\"seen\":0",
                                        "\"action\":\"undo\",\"kind\":\"block\",\"name\":\"earlier_nights\""};
-    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK(test, with_an_owner());
     CHECK(test, strstr(ask_as("caller01", "people", "\"action\":\"add\",\"name\":\"Guest Two\",\"email\":\"caller02@example.org\""), "result") != NULL);
     CHECK(test, does(trying("Nights one", 0), "Try 1"));
     for (uint32_t index = 0; index < sizeof asks / sizeof asks[0]; index++) {
@@ -196,7 +219,7 @@ static void t_who_is_no_owner_gets_nothing(ctest_t *test) {
 }
 
 static void t_the_program_before_still_opens_the_file(ctest_t *test) {
-    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK(test, with_an_owner());
     CHECK(test, does(trying("Nights before", 0), "Try 1"));
     CHECK(test, does("\"action\":\"keep\",\"number\":1,\"confirm\":true,\"seen\":0", "Done."));
     CHECK(test, go_to(program_before()));
@@ -209,7 +232,7 @@ static void t_the_program_before_still_opens_the_file(ctest_t *test) {
 }
 
 static void t_the_guide_and_the_list_fit(ctest_t *test) {
-    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK(test, with_an_owner());
     CHECK(test, does("\"action\":\"list\"", "block earlier_nights | 0 | in the program"));
     CHECK(test, does("\"action\":\"guide\"", "A block that works"));
     CHECK(test, does("\"action\":\"guide\",\"about\":\"document\"", "Icons:"));

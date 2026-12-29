@@ -260,7 +260,7 @@ static void t_empty_lines_and_long_texts_are_refused(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(refusals_titled("a\\n \\n\\u00a0\\n\\u3000\\nb"), gap));
     CHECK_EQ_STR(test, refusals_titled("1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12"), "");
     CHECK(test, screendoc_kit_holds(refusals_titled("1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n11\\n12\\n13"), gap));
-    CHECK(test, screendoc_kit_holds(refusals_titled(screendoc_kit_repeated("word ", 820)), "text: all written words are more than 4096 bytes."));
+    CHECK(test, screendoc_kit_holds(refusals_titled(screendoc_kit_repeated("word ", 3277)), "text: all written words are more than 16384 bytes."));
 }
 
 static void t_a_press_takes_only_identities_switches_and_a_screen_s_name(ctest_t *test) {

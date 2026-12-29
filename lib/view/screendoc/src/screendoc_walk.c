@@ -34,6 +34,7 @@ static void walk_open(const screendoc *doc, screendoc_stop *stop) {
     const json_value_t *child = screendoc_get(stop->part, "child");
     const json_value_t *children = screendoc_get(stop->part, "children");
     stop->list_source = SCREENDOC_NO_SOURCE;
+    if (doc->walk.feed != NULL && screendoc_hidden(doc, screendoc_get(stop->part, "juiShown"), stop->row)) return;
     if (child != NULL) {
         stop->child = screendoc_part_named(doc, screendoc_text(child));
         stop->end = 1;

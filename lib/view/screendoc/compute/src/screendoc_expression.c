@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_compute.h"
+#include "lib/view/screendoc/compute/src/screendoc_compute_internal.h"
 
 enum { EXPRESSION_VALUE = 1, EXPRESSION_ARGUMENT = 2, EXPRESSION_AFTER = 3 };
 
@@ -77,19 +77,11 @@ static bool expression_path(expression_work *work, core_str_t word) {
     return expression_put(work, COMPUTE_NODE_PATH, word);
 }
 
-static bool expression_word(expression_work *work) {
-    size_t length = 0;
-    while (length < work->left.len &&
-           (expression_letter(work->left.ptr[length]) || expression_digit(work->left.ptr[length]) || work->left.ptr[length] == '/')) {
-        length++;
-    }
-    if (length == 0) return expression_refused(work);
-    core_str_t word = expression_take(work, length);
-    if (core_str_eq(word, core_str_from_cstr("true")) || core_str_eq(word, core_str_from_cstr("false"))) {
-        return expression_put(work, COMPUTE_NODE_SWITCH, word);
-    }
-    expression_space(work);
-    if (expression_next(work) != '(') return expression_path(work, word);
+static bool expression_signed(char letter) {
+    return expression_letter(letter) || expression_digit(letter) || letter == '/';
+}
+
+static bool expression_call(expression_work *work, core_str_t word) {
     const compute_function *function = compute_function_named(word);
     if (function == NULL || function == compute_functions) {
         compute_tell_named(work->job, (screendoc_reason){.before = "between ${ and } there is no function ", .given = word, .after = ". Possible: ",
@@ -103,6 +95,18 @@ static bool expression_word(expression_work *work) {
     work->left = (core_str_t){.ptr = work->left.ptr + 1, .len = work->left.len - 1};
     work->state = EXPRESSION_ARGUMENT;
     return true;
+}
+
+static bool expression_word(expression_work *work) {
+    size_t length = 0;
+    while (length < work->left.len && expression_signed(work->left.ptr[length])) length++;
+    if (length == 0) return expression_refused(work);
+    core_str_t word = expression_take(work, length);
+    if (core_str_eq(word, core_str_from_cstr("true")) || core_str_eq(word, core_str_from_cstr("false"))) {
+        return expression_put(work, COMPUTE_NODE_SWITCH, word);
+    }
+    expression_space(work);
+    return expression_next(work) == '(' ? expression_call(work, word) : expression_path(work, word);
 }
 
 static bool expression_value(expression_work *work) {

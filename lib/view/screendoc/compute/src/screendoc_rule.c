@@ -1,4 +1,4 @@
-#include "lib/view/screendoc/src/screendoc_compute.h"
+#include "lib/view/screendoc/compute/src/screendoc_compute_internal.h"
 
 enum { RULE_DECIMALS_MAX = 6, RULE_CURRENCY_BYTES = 3 };
 
@@ -105,6 +105,12 @@ static bool rule_identity(const compute_node *node) {
     return node->field != NULL && node->field->kind == ROWS_COLUMN_IDENTITY;
 }
 
+static bool rule_alike(uint32_t one, uint32_t other) {
+    if (one == other) return true;
+    if ((one & COMPUTE_EITHER) != 0 && (other & COMPUTE_EITHER) != 0) return true;
+    return (one == COMPUTE_PLAIN && (other & COMPUTE_AMOUNT) != 0) || (other == COMPUTE_PLAIN && (one & COMPUTE_AMOUNT) != 0);
+}
+
 bool compute_comparable(const compute_job *job, const compute_node *one, const compute_node *other) {
     if (one->kind == COMPUTE_NODE_TEXT && other->kind != COMPUTE_NODE_TEXT) return rule_against(job, other, one);
     if (other->kind == COMPUTE_NODE_TEXT) return rule_against(job, one, other);
@@ -113,10 +119,7 @@ bool compute_comparable(const compute_job *job, const compute_node *one, const c
         compute_tell(job, "words are not compared. Compare a number, money, a day, a time, a state or an id of the data.");
         return false;
     }
-    if (one->type == other->type) return true;
-    if ((one->type & COMPUTE_EITHER) != 0 && (other->type & COMPUTE_EITHER) != 0) return true;
-    if (one->type == COMPUTE_PLAIN && (other->type & COMPUTE_AMOUNT) != 0) return true;
-    if (other->type == COMPUTE_PLAIN && (one->type & COMPUTE_AMOUNT) != 0) return true;
+    if (rule_alike(one->type, other->type)) return true;
     compute_tell(job, "two different things are compared. Compare money with money, a day with a day, a number with a number.");
     return false;
 }
