@@ -40,7 +40,7 @@
     {"id": "tips_row", "component": "Row", "children": ["tips_words", "tips_amount"]},
     {"id": "tips_words", "component": "Column", "children": ["tips_name", "tips_how"], "weight": 1},
     {"id": "tips_name", "component": "Text", "text": "Tips"},
-    {"id": "tips_how", "component": "Text", "text": "for the staff", "juiTone": "quiet"},
+    {"id": "tips_how", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@path": "so_far"}, "then": "for the staff, so far", "else": "for the staff"}}, "juiTone": "quiet"},
     {"id": "tips_amount", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${formatMinorUnits(value: tips_cents, currency: 'EUR')}"}}}
   ]
 }
