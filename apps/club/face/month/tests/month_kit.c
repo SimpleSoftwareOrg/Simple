@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
@@ -115,8 +116,7 @@ static void kit_cell(char *dest, size_t capacity, kit_row row, const char *name)
 static void kit_day_cell(char dest[MONTH_KIT_WORD_BYTES], kit_row row, const char *name) {
     uint64_t day = 0;
     kit_cell(dest, MONTH_KIT_WORD_BYTES, row, name);
-    for (const char *digit = dest; *digit != '\0'; digit++) day = day * 10u + (uint64_t)(*digit - '0');
-    if (dest[0] != '\0') dest[words_date_text((int64_t)day, dest, WORDS_DATE_BYTES)] = '\0';
+    if (core_parse_u64(core_str_from_cstr(dest), &day)) dest[words_date_text((int64_t)day, dest, WORDS_DATE_BYTES)] = '\0';
 }
 
 rows_table month_kit_list(const char *list) {
