@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -60,8 +61,25 @@ static void need_in_words(char *text, const char *action) {
     add_terms(text, need);
 }
 
+static bool written_in_this_test(const char *action) {
+    bool found = false;
+    for (size_t index = 0; index < PINNED_ROWS; index++) found = found || strcmp(needs_pinned[index].action, action) == 0;
+    for (size_t index = 0; index < FRONT_PAGE_READS; index++) found = found || strcmp(front_page_reads[index], action) == 0;
+    return found;
+}
+
+static const char *need_not_written(void) {
+    for (size_t part = 0; part < front_needs.part_count; part++) {
+        for (size_t row = 0; row < front_needs.part_counts[part]; row++) {
+            const char *action = front_needs.parts[part][row].action;
+            if (!written_in_this_test(action)) return action;
+        }
+    }
+    return "";
+}
+
 static void t_the_needs_are_the_ones_written_here(ctest_t *test) {
-    CHECK_EQ_U64(test, PINNED_ROWS, 239);
+    CHECK_EQ_STR(test, need_not_written(), "");
     for (size_t index = 0; index < PINNED_ROWS; index++) {
         char text[NEED_TEXT_BYTES];
         char wanted[NEED_TEXT_BYTES];

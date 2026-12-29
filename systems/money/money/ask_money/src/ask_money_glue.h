@@ -44,6 +44,7 @@ unsigned char *ask_money_emit_costs_position_set(ev_out *out, const money_costs_
 unsigned char *ask_money_emit_costs_rate_set(ev_out *out, const money_costs_rate_set *event, uint32_t tail_bytes);
 unsigned char *ask_money_emit_costs_usual_set(ev_out *out, const money_costs_usual_set *event, uint32_t tail_bytes);
 unsigned char *ask_money_emit_costs_person_set(ev_out *out, const money_costs_person_set *event, uint32_t tail_bytes);
+unsigned char *ask_money_emit_costs_entry_set(ev_out *out, const money_costs_entry_set *event, uint32_t tail_bytes);
 unsigned char *ask_money_emit_costs_income_vat_set(ev_out *out, const money_costs_income_vat_set *event, uint32_t tail_bytes);
 
 void ask_money_close(const ask_money_run *run, money_answered_money *answered);

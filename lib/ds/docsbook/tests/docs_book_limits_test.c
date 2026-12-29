@@ -103,10 +103,11 @@ static bool open_and_leave(uint32_t document) {
 }
 
 static void t_the_list_of_all_at_the_limit_and_one_above(ctest_t *test) {
-    docs_paper_agreed paper = docsbook_paper(DOCS_PAPER_DESIGN, 40, SETTLED, "till");
+    static docs_paper_agreed paper;
     docs_opened opened;
     uint32_t wrong = 0;
     uint32_t table;
+    paper = docsbook_paper(DOCS_PAPER_DESIGN, 40, SETTLED, "till");
     docsbook_open(0);
     for (uint32_t document = 1; document <= DOCS_BOOK_ALL; document++) wrong += open_and_leave(document) ? 0 : 1;
     CHECK_EQ_U64(test, wrong, 0);

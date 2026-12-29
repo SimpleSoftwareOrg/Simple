@@ -4,7 +4,8 @@
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
 #include "lib/view/argtext/argtext.h"
-#include "systems/money/money/costs_ask/src/costs_ask_part.h"
+#include "systems/money/money/costs_ask_shared/costs_ask_shared.h"
+#include "systems/money/money/costs_words/costs_words.h"
 
 enum { COSTS_ASK_DAYS_AHEAD = 400, COSTS_ASK_YEAR_DIGITS = 4 };
 

@@ -20,7 +20,7 @@ static shifts_calendar_foreign calendar_foreign;
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
 static _Alignas(8) unsigned char build[BUILD_BYTES];
-static _Alignas(8) unsigned char scratch[sizeof(view_shifts_scratch)];
+static view_shifts_scratch scratch;
 static shifts_state roster_state;
 static venue_calendar_state calendar_shared;
 static venue_people_state people_shared;
@@ -59,7 +59,7 @@ static const ev_subsystem subsystem = {.name = "staff", .catalog = &staff_catalo
 bool view_shifts_vb_open(void) {
     evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 2,
                             .module = "staff.view_shifts", .area = area, .area_bytes = sizeof area,
-                            .scratch = scratch, .scratch_bytes = sizeof scratch, .system_number = SYSTEM_NUMBER};
+                            .scratch = (unsigned char *)&scratch, .scratch_bytes = sizeof scratch, .system_number = SYSTEM_NUMBER};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
     memset(&staged_roster, 0, sizeof staged_roster);
     memset(&staged_calendar, 0, sizeof staged_calendar);
@@ -71,7 +71,11 @@ bool view_shifts_vb_open(void) {
 
 unsigned char *vb_scratch(size_t *bytes) {
     *bytes = sizeof scratch;
-    return scratch;
+    return (unsigned char *)&scratch;
+}
+
+view_shifts_scratch *vb_view_scratch(void) {
+    return &scratch;
 }
 
 evtest_kit *vb_kit(void) {
