@@ -196,6 +196,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   `DELETE` answered 404 is success and is not sent again, unless the codec says that the key was refused (Telegram).
 - **A changed service:** a go and an answer belong to a call by its number and operation. A descriptor that names another service
   while a call is out does not lose the answer; the channel goes on with the next post.
+  The answer to a token call is judged by the service that was called: a token side that is down stops nothing, also when the
+  channel has another service by then. A restart does not know that service and still judges by the service of now.
 - **A call that has not left:** the book folds `outcall.go`, so it knows which calls have left. On `rt.started` a call without a
   go stays in flight. `outcall.queue` still holds it, sends it once and gives one `outcall.done`, which settles it as usual.
   Nobody is asked, so no second call for the same post can come from an answer such as `send_again`.

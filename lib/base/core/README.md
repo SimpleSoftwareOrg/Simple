@@ -5,7 +5,7 @@ Look here before you write a string helper of your own; most packages use it. No
 
 | Header | What it gives | Take it when |
 |---|---|---|
-| `str.h` | `core_str_t`, a view of bytes that owns nothing, with compare, find, trim and split | text comes in, or goes to another function without a copy |
+| `str.h` | `core_str_t`, a view of bytes that owns nothing, with compare (also of C strings), a view of a bounded field, find, trim and split | text comes in, or goes to another function without a copy |
 | `buf.h` | `core_buf_t`, which puts bytes, text and numbers one behind the other into a fixed buffer | text goes out |
 | `narrow.h` | `core_narrow_u16`, `core_narrow_u32`, `core_narrow_i32`: a number into a smaller type, or a no | a length or an amount goes into a smaller field |
 | `parse.h` | an unsigned decimal number, one hex digit, small letters of ASCII | a number stands in text |

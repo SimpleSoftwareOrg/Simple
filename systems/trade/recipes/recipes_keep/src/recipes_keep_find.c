@@ -1,5 +1,4 @@
-#include <string.h>
-
+#include "lib/base/core/str.h"
 #include "systems/trade/recipes/recipes_keep/src/recipes_keep_part.h"
 
 static const char recipes_stock_prefix[] = "Stock: ";
@@ -33,7 +32,8 @@ bool recipes_book_is_stock(const recipes_book *book, const recipes_item *item) {
     for (uint32_t index = 0; index < groups; index++) {
         const recipes_category *category = recipes_book_category(book, item->groups[index]);
         if (category == NULL) continue;
-        if (strncmp(category->name, recipes_stock_prefix, sizeof recipes_stock_prefix - 1u) == 0) return true;
+        core_str_t name = core_str_from_bounded(category->name, sizeof category->name);
+        if (core_str_starts_with(name, core_str_from_cstr(recipes_stock_prefix))) return true;
     }
     return false;
 }
