@@ -16,6 +16,11 @@ static void posting_answer_lines_put_needs_more(posting_view_buf *buf, size_t to
     posting_view_buf_raw(buf, "\n", 1u);
 }
 
+void posting_answer_lines_end_waiting(posting_view_buf *buf) {
+    static const char cut[] = "(cut here: more waits than this answer holds; ask for waiting and alerts)\n";
+    posting_view_buf_end_cut(buf, (core_str_t){cut, sizeof cut - 1u});
+}
+
 void posting_answer_lines_append_needs(posting_view_buf *buf, const posting_alerts_state *alerts,
                                        const posts_state *posts, size_t max_shown) {
     posting_alerts_need_cursor cursor = {0};

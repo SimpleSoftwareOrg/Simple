@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/icash/icash_request/tests/icash_request_bench.h"
 
 const char fx_head[] = "api_key=k3y&nonce=1764964800&signature="
@@ -82,7 +83,7 @@ bool icash_request_bench_sent_of(bench_sent *sent) {
     if (head.len < sizeof sent->fixed) return false;
     memcpy(&sent->fixed, payload, sizeof sent->fixed);
     if (sent->fixed.go_seq != icash_request_bench_go_seq()) return false;
-    if (!icash_request_bench_parts_of(payload + sizeof sent->fixed, head.len - (uint32_t)sizeof sent->fixed, &sent->fixed,
+    if (!icash_request_bench_parts_of(payload + sizeof sent->fixed, head.len - testfit_u32(sizeof sent->fixed), &sent->fixed,
                         &sent->parts)) {
         return false;
     }

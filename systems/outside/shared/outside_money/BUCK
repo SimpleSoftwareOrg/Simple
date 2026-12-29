@@ -30,6 +30,7 @@ c_library(
     headers = ["tests/outside_money_bench.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
         "//systems/outside/icash/catalog:catalog",
     ],
     exported_deps = [

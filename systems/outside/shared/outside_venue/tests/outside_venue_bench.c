@@ -140,8 +140,8 @@ evtest_rc outside_venue_bench_step(uint16_t kind, const void *bytes, uint32_t le
 static void numbered(uint8_t identity[16], uint8_t mark, unsigned number) {
     memset(identity, 0, OUTSIDE_VENUE_ID_BYTES);
     identity[0] = mark;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 void outside_venue_bench_id(uint8_t identity[16], unsigned number) {

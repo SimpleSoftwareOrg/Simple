@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/outside/shared/outside_venue/tests/outside_venue_bench.h"
 
 static _Alignas(8) unsigned char fact_payload[BENCH_PAYLOAD_BYTES];
@@ -26,11 +27,11 @@ bool outside_venue_bench_event(unsigned number, int64_t start, int64_t end) {
 }
 
 bool outside_venue_bench_text(uint16_t kind, unsigned number, const char *text) {
-    calendar_put_name head = {.text_bytes = (uint16_t)strlen(text)};
+    calendar_put_name head = {.text_bytes = testfit_u16(strlen(text))};
     outside_venue_bench_id(head.event_id, number);
     memcpy(fact_payload, &head, sizeof head);
     memcpy(fact_payload + sizeof head, text, head.text_bytes);
-    return fold(kind, fact_payload, (uint32_t)sizeof head + head.text_bytes);
+    return fold(kind, fact_payload, testfit_u32(sizeof head) + head.text_bytes);
 }
 
 bool outside_venue_bench_remove_event(unsigned number) {
@@ -47,11 +48,11 @@ bool outside_venue_bench_link(unsigned event, unsigned series) {
 }
 
 bool outside_venue_bench_series(unsigned number, const char *name) {
-    calendar_put_series head = {.name_bytes = (uint16_t)strlen(name)};
+    calendar_put_series head = {.name_bytes = testfit_u16(strlen(name))};
     outside_venue_bench_series_id(head.series_id, number);
     memcpy(fact_payload, &head, sizeof head);
     memcpy(fact_payload + sizeof head, name, head.name_bytes);
-    return fold(OUTSIDE_FOREIGN_CALENDAR_SERIES_SET, fact_payload, (uint32_t)sizeof head + head.name_bytes);
+    return fold(OUTSIDE_FOREIGN_CALENDAR_SERIES_SET, fact_payload, testfit_u32(sizeof head) + head.name_bytes);
 }
 
 bool outside_venue_bench_drop_series(unsigned number) {
@@ -108,7 +109,7 @@ uint32_t outside_venue_bench_pack_request(reservations_requested *fixed, const o
     uint32_t length = sizeof *fixed;
     for (unsigned field = 0; field < OUTSIDE_VENUE_TEXT_FIELDS; field++) {
         const char *text = texts == NULL ? NULL : texts->text[field];
-        *lengths[field] = (uint16_t)(text == NULL ? 0 : strlen(text));
+        *lengths[field] = testfit_u16(text == NULL ? 0 : strlen(text));
         if (*lengths[field] > 0) memcpy(payload + length, text, *lengths[field]);
         length += *lengths[field];
     }

@@ -5,6 +5,7 @@
 
 #include "lib/drv/socket/tests/fixture.h"
 #include "lib/sim/simrng/simrng.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     EVENT_FILES = 4,
@@ -341,7 +342,7 @@ static bool send_record(uint64_t conn, kit_span span, uint8_t last, bool again) 
     uint32_t bytes = span.bytes > HTTP_SEND_TAIL_MAX ? HTTP_SEND_TAIL_MAX : span.bytes;
     memcpy(record, &part, sizeof part);
     kit_answer_bytes(conn, (kit_span){span.offset, span.total, bytes}, record + sizeof part);
-    return socket_kit_deliver(KIND_SEND, again, record, (uint32_t)sizeof part + bytes);
+    return socket_kit_deliver(KIND_SEND, again, record, testfit_u32(sizeof part) + bytes);
 }
 
 bool kit_send_part(uint64_t conn, kit_span span, uint8_t last) {

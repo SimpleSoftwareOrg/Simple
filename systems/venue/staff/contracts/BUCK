@@ -24,6 +24,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/contracts_bench.c", "tests/contracts_bench_make.c", "tests/contracts_bench_out.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/contracts_bench.h"],
     exported_deps = [
         ":contracts",
@@ -131,6 +132,7 @@ c_library(
         "tests/contracts_fuzz_gen.c",
         "tests/contracts_fuzz_model.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/contracts_fuzz.h"],
     exported_deps = [":bench", "//lib/fmt/eutime:eutime"],
 )

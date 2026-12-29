@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/recon/recon.h"
 #include "systems/money/books/recon/tests/recon_fuzz.h"
 
@@ -59,8 +60,8 @@ int32_t fuzz_month_first(int32_t day) {
     year_of_era = (day_of_era - day_of_era / 1460 + day_of_era / 36524 - day_of_era / 146096) / 365;
     day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     month_index = (5 * day_of_year + 2) / 153;
-    date.month = (uint8_t)(month_index < 10 ? month_index + 3 : month_index - 9);
-    date.year = (uint16_t)(year_of_era + era * 400 + (date.month <= 2 ? 1 : 0));
+    date.month = testfit_signed_u8(month_index < 10 ? month_index + 3 : month_index - 9);
+    date.year = (year_of_era + era * 400 + (date.month <= 2 ? 1 : 0)) & UINT16_MAX;
     return fuzz_days(date);
 }
 
@@ -150,7 +151,7 @@ static void read_stored_member(const uint8_t *seed, uint32_t used, fuzz_stored *
     member->undocumented = (seed[6] >> 4) % 5u;
     member->payee = payees[seed[7] % 4u];
     member->person = (uint32_t)(seed[7] >> 2);
-    member->note_len = (uint8_t)pick_length(seed[12]);
+    member->note_len = pick_length(seed[12]) & UINT8_MAX;
     member->text_missing = seed[13] & 1u;
     member->reserved[0] = seed[14];
     record->tail_length = fill_tail(record->tail, member->note_len, seed[13] >> 1);
@@ -161,7 +162,7 @@ static void read_stored_dissolved(const uint8_t *seed, uint32_t used, fuzz_store
     record->kind = BOOKS_RECON_DISSOLVED;
     dissolved->match = pick_match(seed[1], used);
     dissolved->person = seed[2];
-    dissolved->reason_len = (uint8_t)pick_length(seed[3]);
+    dissolved->reason_len = pick_length(seed[3]) & UINT8_MAX;
     dissolved->text_missing = seed[4] & 1u;
     record->tail_length = fill_tail(record->tail, dissolved->reason_len, seed[4] >> 1);
 }
@@ -267,7 +268,7 @@ static void read_input_member(const uint8_t *seed, uint32_t used, fuzz_input *re
     if (member->kind == BOOKS_MEMBER_REASON && seed[4] % 8u <= 3) member->amount_cents = small_from(seed + 8) - 1000;
     subject_extras(seed, member);
     record->text_length = fill_text(record->text, seed[12], seed[13]);
-    member->note_len = (uint8_t)(seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length);
+    member->note_len = (seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length) & UINT8_MAX;
     if (spoiled) spoil_member(seed[14], record);
 }
 
@@ -277,7 +278,7 @@ static void read_input_dissolve(const uint8_t *seed, uint32_t used, fuzz_input *
     dissolved->match = input_match(seed[1], used);
     dissolved->person = FUZZ_PERSON;
     record->text_length = fill_text(record->text, seed[12] | 2u, seed[13]);
-    dissolved->reason_len = (uint8_t)(seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length);
+    dissolved->reason_len = (seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length) & UINT8_MAX;
     switch (seed[14] % 6u) {
     case 1: dissolved->person = 0; break;
     case 2: record->seconds = -1; break;

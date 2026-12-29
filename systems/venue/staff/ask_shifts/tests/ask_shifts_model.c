@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_model.h"
 
 enum { UUID_TEXT = 36, HEX = 16, PEOPLE_KNOWN = 5, RANGE_LAST = 31 };
@@ -53,7 +54,7 @@ bool ask_shifts_model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
     for (size_t index = 0; index < STAFF_ID_BYTES; index++) {
         if (text[place] == '-') place++;
         if (hex_of(text[place]) < 0 || hex_of(text[place + 1u]) < 0) return false;
-        identity[index] = (uint8_t)(hex_of(text[place]) * HEX + hex_of(text[place + 1u]));
+        identity[index] = testfit_signed_u8(hex_of(text[place]) * HEX + hex_of(text[place + 1u]));
         place += 2u;
     }
     return true;
@@ -62,9 +63,9 @@ bool ask_shifts_model_uuid(const char *text, uint8_t identity[STAFF_ID_BYTES]) {
 void ask_shifts_model_answer(model_run *run, const staff_answered_shifts *answered) {
     staff_answered_shifts fixed = *answered;
     fixed.call = *run->prefix;
-    fixed.text_bytes = (uint16_t)run->text_bytes;
+    fixed.text_bytes = testfit_u16(run->text_bytes);
     run->want->kind = STAFF_ANSWERED_SHIFTS;
-    run->want->bytes = (uint32_t)(sizeof fixed + run->text_bytes);
+    run->want->bytes = testfit_u32(sizeof fixed + run->text_bytes);
     memcpy(run->want->payload, &fixed, sizeof fixed);
     memcpy(run->want->payload + sizeof fixed, run->text, run->text_bytes);
 }
@@ -123,12 +124,12 @@ void ask_shifts_model_person(model_run *run, bool required, uint32_t *person) {
     }
     if (!model_format(run, MEMBER_PERSON)) return;
     if (pick->lookup != NULL) model_fail(run, pick->lookup);
-    *person = (uint32_t)pick->number;
+    *person = testfit_signed_u32(pick->number);
 }
 
 void model_offset(model_run *run, uint32_t *offset) {
     const model_pick *pick = model_pick_of(run, MEMBER_OFFSET);
-    if (model_format(run, MEMBER_OFFSET)) *offset = pick == NULL ? 0u : (uint32_t)pick->number;
+    if (model_format(run, MEMBER_OFFSET)) *offset = pick == NULL ? 0u : testfit_signed_u32(pick->number);
 }
 
 void model_who(model_run *run, char *out, size_t capacity, uint32_t person) {
@@ -150,7 +151,7 @@ void model_position_name(model_run *run, char *out, size_t capacity, uint8_t pos
         return;
     }
     end = memchr(held->name, 0, sizeof held->name);
-    (void)snprintf(out, capacity, "%.*s", (int)(end == NULL ? sizeof held->name : (size_t)(end - held->name)), held->name);
+    (void)snprintf(out, capacity, "%.*s", testfit_i32(end == NULL ? sizeof held->name : (size_t)(end - held->name)), held->name);
 }
 
 static bool list_forbidden(const model_run *run, const staff_answered_shifts *answered) {
@@ -171,7 +172,7 @@ static void list_combination(model_run *run, staff_answered_shifts *answered) {
         model_fail(run, "from_date and to_date must be given together");
     }
     if (list_forbidden(run, answered)) model_fail(run, forbidden);
-    if (date != NULL) answered->from_night = answered->to_night = (int32_t)date->number;
+    if (date != NULL) answered->from_night = answered->to_night = testfit_signed_i32(date->number);
     if (answered->to_night < answered->from_night) model_fail(run, "to_date must not be before from_date");
     if (answered->to_night - answered->from_night >= RANGE_LAST) model_fail(run, "a range holds at most 31 nights");
     answered->target = list_target(run);
@@ -190,7 +191,7 @@ static void list_event(model_run *run, staff_answered_shifts *answered) {
 static int32_t night_of(model_run *run, model_member member) {
     const model_pick *pick = model_pick_of(run, member);
     if (!model_format(run, member) || pick == NULL) return 0;
-    return (int32_t)pick->number;
+    return testfit_signed_i32(pick->number);
 }
 
 static void list_shifts(model_run *run) {

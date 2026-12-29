@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/contracts/tests/contracts_fuzz.h"
 
 static bool late_ok(const staff_approve *request, int64_t seconds) {
@@ -70,10 +71,10 @@ static uint8_t approve_reason(const staff_approve *request, const staff_schedule
 static void expect_batches(const staff_approve *request, const staff_schedule_row *rows) {
     for (uint32_t offset = 0; offset < request->row_count; offset += FUZZ_BATCH) {
         uint32_t part = request->row_count - offset < FUZZ_BATCH ? request->row_count - offset : FUZZ_BATCH;
-        staff_planned planned = {.month_day = request->month_day, .index = (uint16_t)offset, .row_count = (uint16_t)part};
+        staff_planned planned = {.month_day = request->month_day, .index = testfit_u16(offset), .row_count = testfit_u16(part)};
         fuzz_fact *fact = &fuzz_wanted.fact[fuzz_wanted.fact_count++];
         fact->kind = STAFF_CONTRACTS_PLANNED_SET;
-        fact->len = (uint32_t)sizeof planned + part * 32u;
+        fact->len = testfit_u32(sizeof planned) + part * 32u;
         memcpy(fact->bytes, &planned, sizeof planned);
         memcpy(fact->bytes + sizeof planned, &rows[offset], part * 32u);
     }

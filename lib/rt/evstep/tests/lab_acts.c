@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evstep/tests/lab.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct go_call {
     const ev_view *view;
@@ -112,7 +113,7 @@ static void go_head_tamper(const go_call *call) {
     unsigned char *bytes = ev_reserve(call->out, PROBE_SECOND, sizeof second);
     if (bytes == NULL) return;
     memcpy(bytes, &second, sizeof second);
-    bytes[-(int)(EV_HEAD_BYTES - offsetof(ev_head, cause))] ^= 1;
+    bytes[-testfit_i32(EV_HEAD_BYTES - offsetof(ev_head, cause))] ^= 1;
     ev_commit(call->out);
 }
 
@@ -157,7 +158,7 @@ static void go_write_handled(const go_call *call) {
 
 static void go_sized(const go_call *call) {
     uint32_t len = call->event->arg;
-    uint16_t note_bytes = (uint16_t)(len > sizeof(probe_first) ? len - sizeof(probe_first) : 0);
+    uint16_t note_bytes = testfit_u16(len > sizeof(probe_first) ? len - sizeof(probe_first) : 0);
     reserve_raw_first(call, len, note_bytes);
 }
 

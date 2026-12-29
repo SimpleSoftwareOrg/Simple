@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/ask_close/tests/ask_close_model.h"
 
 #include <string.h>
@@ -113,7 +114,7 @@ const model_till model_tills[MODEL_DEVICES] = {
     {"old-c", "QN7", "", BOOKS_VENDOR_DATECS, BOOKS_REGISTER_BAR, BOOKS_MIRROR_NONE, 0, 20513, 20787, 0}};
 
 static uint8_t number_of(const model_run *run, uint8_t slot) {
-    return (uint8_t)model_picked(run, slot)->number;
+    return testfit_signed_u8(model_picked(run, slot)->number);
 }
 
 static void item_said(model_run *run, const char *item, const char *rest) {
@@ -164,13 +165,13 @@ void ask_close_model_confirm(model_run *run) {
     request.action = number_of(run, CONFIRM_MARK);
     request.subject = ask_close_model_given(run, CONFIRM_ACCOUNT) ? number_of(run, CONFIRM_ACCOUNT) : number_of(run, CONFIRM_DEVICE);
     request.report = number_of(run, CONFIRM_KIND);
-    request.note_len = (uint8_t)(note == NULL ? 0u : strlen(note));
+    request.note_len = testfit_u8(note == NULL ? 0u : strlen(note));
     if (note != NULL) memcpy(request.note, note, request.note_len);
     ask_close_model_put(run->want, BOOKS_MONTHEND_CONFIRM, &request, sizeof request);
 }
 
 static void copy_text(char *field, uint8_t *length, const char *text) {
-    *length = (uint8_t)strlen(text);
+    *length = testfit_u8(strlen(text));
     memcpy(field, text, *length);
 }
 
@@ -183,9 +184,9 @@ static void device_request(const model_run *run, books_monthend_set_device *requ
     request->vendor = number_of(run, DEVICE_VENDOR);
     request->register_kind = number_of(run, DEVICE_REGISTER);
     request->mirror = number_of(run, DEVICE_MIRROR);
-    request->pos_register = (uint16_t)model_picked(run, DEVICE_POS)->number;
-    request->from_day = (int32_t)model_picked(run, DEVICE_FROM)->number;
-    request->to_day = (int32_t)model_picked(run, DEVICE_TO)->number;
+    request->pos_register = testfit_signed_u16(model_picked(run, DEVICE_POS)->number);
+    request->from_day = testfit_signed_i32(model_picked(run, DEVICE_FROM)->number);
+    request->to_day = testfit_signed_i32(model_picked(run, DEVICE_TO)->number);
     if (ask_close_model_given(run, DEVICE_LABEL)) copy_text(request->label, &request->label_len, model_picked(run, DEVICE_LABEL)->text);
     if (ask_close_model_given(run, DEVICE_SERIAL)) copy_text(request->serial, &request->serial_len, model_picked(run, DEVICE_SERIAL)->text);
     if (ask_close_model_given(run, DEVICE_MEMORY)) copy_text(request->memory, &request->memory_len, model_picked(run, DEVICE_MEMORY)->text);

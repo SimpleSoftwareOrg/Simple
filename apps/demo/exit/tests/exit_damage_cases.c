@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "apps/demo/exit/tests/exit_damage_cases.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     FLIP = 0x01,
@@ -156,7 +157,7 @@ static void resealed_output(exit_case_list *list, uint32_t index) {
     uint32_t head;
     if (index == EXIT_NOT_FOUND) return;
     record = &exit_base_records[index];
-    head = (uint32_t)exit_head_at(record);
+    head = testfit_u32(exit_head_at(record));
     add(list, sealed(record, head + EV_HEAD_BYTES, FLIP), opens(EVREPLAY_DIFFERENT, record->offset));
     add(list, sealed(record, head + HEAD_CAUSE_AT, FLIP), opens(EVREPLAY_DIFFERENT, record->offset));
     add(list, sealed(record, head + HEAD_TIME_AT, FLIP), opens(EVREPLAY_DIFFERENT, record->offset));

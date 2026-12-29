@@ -43,6 +43,7 @@ c_library(
     deps = [
         "//lib/fmt/httproute:httproute",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":socket",

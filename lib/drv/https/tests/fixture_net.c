@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/https/tests/fixture.h"
+#include "lib/sim/testfit/testfit.h"
 
 fx_script fx_next;
 fx_seen fx_wire;
@@ -92,20 +93,20 @@ fx_script fx_ok(uint16_t status, const char *body) {
 
 static uint32_t put_part(unsigned char *into, uint32_t offset, core_str_t part) {
     if (part.len > 0) memcpy(into + offset, part.ptr, part.len);
-    return offset + (uint32_t)part.len;
+    return offset + testfit_u32(part.len);
 }
 
 uint32_t https_fx_request(const fx_call *call, unsigned char *into) {
     outcall_request fixed = {.go_seq = call->go_seq, .budget_ms = call->budget_ms, .answer_max = call->answer_max,
                              .to_blob = call->to_blob, .starts = https_fx_starts()};
     uint32_t offset = OUTCALL_REQUEST_BYTES;
-    fixed.method_bytes = (uint16_t)call->method.len;
-    fixed.host_bytes = (uint16_t)call->host.len;
-    fixed.path_bytes = (uint16_t)call->path.len;
-    fixed.type_bytes = (uint16_t)call->type.len;
-    fixed.auth_bytes = (uint16_t)call->auth.len;
-    fixed.capture_bytes = (uint16_t)call->capture.len;
-    fixed.body_bytes = (uint32_t)call->body.len;
+    fixed.method_bytes = testfit_u16(call->method.len);
+    fixed.host_bytes = testfit_u16(call->host.len);
+    fixed.path_bytes = testfit_u16(call->path.len);
+    fixed.type_bytes = testfit_u16(call->type.len);
+    fixed.auth_bytes = testfit_u16(call->auth.len);
+    fixed.capture_bytes = testfit_u16(call->capture.len);
+    fixed.body_bytes = testfit_u32(call->body.len);
     memcpy(into, &fixed, sizeof fixed);
     offset = put_part(into, offset, call->method);
     offset = put_part(into, offset, call->host);

@@ -23,6 +23,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/money_venue_bench.c", "tests/money_venue_bench_samples.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/money_venue_bench.h"],
     exported_deps = [
         ":money_venue",
@@ -124,6 +125,7 @@ c_library(
         "tests/money_venue_model_people.c",
         "tests/money_venue_model_roster.c",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/money_venue_model.h"],
     exported_deps = [
         ":money_venue",
@@ -135,6 +137,7 @@ c_library(
 c_library(
     name = "fuzzkit",
     srcs = ["tests/money_venue_fuzz_build.c", "tests/money_venue_fuzz_check.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/money_venue_fuzz.h"],
     exported_deps = [":bench", ":model"],
 )

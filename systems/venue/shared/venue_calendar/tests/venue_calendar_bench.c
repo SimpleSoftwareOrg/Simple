@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/shared/venue_calendar/tests/venue_calendar_bench.h"
 
 enum { AREA_BYTES = 4096, JOURNAL_BYTES = 262144, TAIL_BYTES = 128, SERIES_MARK = 0x5E, EVENT_MARK = 0xC0 };
@@ -45,16 +46,16 @@ static bool fold(uint16_t kind, const void *bytes, uint32_t length) {
 void calendar_bench_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
     identity[0] = EVENT_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 void venue_calendar_bench_series_id(uint8_t identity[16], uint32_t number) {
     memset(identity, 0, VENUE_CALENDAR_ID_BYTES);
     if (number == 0) return;
     identity[0] = SERIES_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 calendar_event_set calendar_bench_core(uint32_t number, int64_t start, int64_t end, uint8_t brand) {
@@ -74,26 +75,26 @@ bool calendar_bench_add_event(uint32_t number, int64_t start, int64_t end) {
 
 bool bench_text_of(uint16_t kind, unsigned number, const char *text, uint32_t bytes) {
     unsigned char buffer[TAIL_BYTES] = {0};
-    calendar_put_name head = {.text_bytes = (uint16_t)bytes};
+    calendar_put_name head = {.text_bytes = testfit_u16(bytes)};
     calendar_bench_id(head.event_id, number);
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, text, bytes);
-    return fold(kind, buffer, (uint32_t)sizeof head + bytes);
+    return fold(kind, buffer, testfit_u32(sizeof head) + bytes);
 }
 
 bool calendar_bench_text(uint16_t kind, uint32_t number, const char *text) {
-    return bench_text_of(kind, number, text, (uint32_t)strlen(text));
+    return bench_text_of(kind, number, text, testfit_u32(strlen(text)));
 }
 
 bool bench_brand(uint8_t brand, const char *name, const char *url) {
     unsigned char buffer[TAIL_BYTES] = {0};
-    uint32_t name_bytes = (uint32_t)strlen(name);
-    uint32_t url_bytes = (uint32_t)strlen(url);
-    calendar_brand_set head = {.brand = brand, .name_bytes = (uint8_t)name_bytes, .url_bytes = (uint8_t)url_bytes};
+    uint32_t name_bytes = testfit_u32(strlen(name));
+    uint32_t url_bytes = testfit_u32(strlen(url));
+    calendar_brand_set head = {.brand = brand, .name_bytes = testfit_u8(name_bytes), .url_bytes = testfit_u8(url_bytes)};
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, name, name_bytes);
     memcpy(buffer + sizeof head + name_bytes, url, url_bytes);
-    return fold(CALENDAR_BRAND_SET, buffer, (uint32_t)sizeof head + name_bytes + url_bytes);
+    return fold(CALENDAR_BRAND_SET, buffer, testfit_u32(sizeof head) + name_bytes + url_bytes);
 }
 
 bool bench_remove_event(unsigned number) {
@@ -117,15 +118,15 @@ bool bench_event_series(unsigned event, unsigned series) {
 
 bool bench_series_of(unsigned number, const char *name, uint32_t bytes) {
     unsigned char buffer[TAIL_BYTES] = {0};
-    calendar_put_series head = {.name_bytes = (uint16_t)bytes};
+    calendar_put_series head = {.name_bytes = testfit_u16(bytes)};
     venue_calendar_bench_series_id(head.series_id, number);
     memcpy(buffer, &head, sizeof head);
     memcpy(buffer + sizeof head, name, bytes);
-    return fold(CALENDAR_SERIES_SET, buffer, (uint32_t)sizeof head + bytes);
+    return fold(CALENDAR_SERIES_SET, buffer, testfit_u32(sizeof head) + bytes);
 }
 
 bool venue_calendar_bench_series(uint32_t number, const char *name) {
-    return bench_series_of(number, name, (uint32_t)strlen(name));
+    return bench_series_of(number, name, testfit_u32(strlen(name)));
 }
 
 bool bench_remove_series(unsigned number) {

@@ -31,7 +31,7 @@ c_library(
         "tests/d1_request_sql_fx.c",
     ],
     headers = ["tests/d1_request_bench.h", "tests/d1_request_direct.h"],
-    deps = ["//lib/fmt/jdom:jdom"],
+    deps = ["//lib/fmt/jdom:jdom", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":d1_request",
         "//lib/base/core:core",
@@ -94,7 +94,7 @@ c_library(
     name = "fuzzkit",
     srcs = ["tests/d1_request_fuzz_input.c", "tests/d1_request_model.c", "tests/d1_request_model_push.c"],
     headers = ["tests/d1_request_fuzz_input.h", "tests/d1_request_model.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/hmac:hmac", "//lib/fmt/jutf8:jutf8"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/hmac:hmac", "//lib/fmt/jutf8:jutf8", "//lib/sim/testfit:testfit"],
     exported_deps = [":bench"],
 )
 

@@ -30,6 +30,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/ask_match_bench.c", "tests/ask_match_expect.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ask_match_bench.h"],
     exported_deps = [
         ":ask_match",
@@ -73,6 +74,7 @@ c_test(
 c_library(
     name = "model",
     srcs = ["tests/ask_match_model.c", "tests/ask_match_model_match.c"],
+    deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ask_match_model.h"],
     exported_deps = [
         "//lib/base/core:core",

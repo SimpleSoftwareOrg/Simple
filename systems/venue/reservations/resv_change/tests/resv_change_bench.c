@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/reservations/resv_change/tests/resv_change_bench.h"
 
 enum { AREA_BYTES = 65536, STEP_BYTES = 16384, JOURNAL_BYTES = 4194304, MICROSECONDS = 1000000, ARRIVAL_DEFAULT = 1290 };
@@ -96,8 +97,8 @@ void resv_change_bench_id(uint8_t identity[16], uint32_t number) {
     static const uint8_t base[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0x4d, 0x2a,
                                      0x9f, 0x15, 0x88, 0x09, 0x4f, 0x3c, 0x00, 0x00};
     memcpy(identity, base, sizeof base);
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 void resv_change_bench_event_id(uint8_t identity[16], uint32_t number) {
@@ -105,7 +106,7 @@ void resv_change_bench_event_id(uint8_t identity[16], uint32_t number) {
     identity[0] = 0x6f;
     identity[6] = 0x4c;
     identity[8] = 0x8e;
-    identity[15] = (uint8_t)number;
+    identity[15] = testfit_u8(number);
 }
 
 void bench_table(char table[16], const char *text) {
@@ -192,7 +193,7 @@ call_request resv_change_bench_call(uint16_t tool) {
 }
 
 evtest_rc bench_send_payload(uint16_t kind, const void *fixed, uint32_t fixed_bytes, const char *tail) {
-    uint32_t tail_bytes = tail == NULL ? 0u : (uint32_t)strlen(tail);
+    uint32_t tail_bytes = tail == NULL ? 0u : testfit_u32(strlen(tail));
     evtest_event event = {.kind = kind, .len = fixed_bytes + tail_bytes, .payload = sent, .time_us = step_time_us,
                           .stored = true};
     if (fixed_bytes + tail_bytes > sizeof sent) return EVTEST_ARG;
@@ -208,7 +209,7 @@ static void target_id(uint8_t identity[16], unsigned number) {
 }
 
 static uint16_t length_of(const char *text) {
-    return text == NULL ? 0u : (uint16_t)strlen(text);
+    return text == NULL ? 0u : testfit_u16(strlen(text));
 }
 
 static const char *book_tail(const bench_booking *booking) {

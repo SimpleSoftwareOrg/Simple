@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum {
     AREA_BYTES = 2097152,
@@ -112,15 +113,15 @@ int32_t calendar_view_vb_day(const char *text) {
 void vb_event_id(uint8_t identity[16], unsigned number) {
     memset(identity, 0, 16);
     identity[0] = EVENT_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 void vb_series_id(uint8_t identity[16], unsigned number) {
     memset(identity, 0, 16);
     identity[0] = SERIES_MARK;
-    identity[14] = (uint8_t)(number >> 8);
-    identity[15] = (uint8_t)number;
+    identity[14] = (number >> 8) & UINT8_MAX;
+    identity[15] = number & UINT8_MAX;
 }
 
 static void put_text(char *place, size_t capacity, const char *text) {
@@ -231,7 +232,7 @@ evtest_rc calendar_view_vb_deliver_bytes(const calendar_answered *answered, cons
     evtest_event event = {.kind = CALENDAR_ANSWERED, .len = CALENDAR_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = now_us, .stored = true};
     if (length > VB_TEXT_MAX) return EVTEST_ARG;
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
@@ -239,11 +240,11 @@ evtest_rc calendar_view_vb_deliver_bytes(const calendar_answered *answered, cons
 }
 
 evtest_rc calendar_view_vb_deliver(const calendar_answered *answered, const char *tail, bool stored) {
-    uint32_t length = (uint32_t)strlen(tail);
+    uint32_t length = testfit_u32(strlen(tail));
     calendar_answered fixed = *answered;
     evtest_event event = {.kind = CALENDAR_ANSWERED, .len = CALENDAR_ANSWERED_BYTES + length, .payload = sent,
                           .time_us = now_us, .stored = stored};
-    fixed.text_bytes = (uint16_t)length;
+    fixed.text_bytes = testfit_u16(length);
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);

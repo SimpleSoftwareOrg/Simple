@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/books/monthcheck/src/monthcheck_glue.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_world.h"
 
@@ -117,7 +118,7 @@ static void decode(const world_output *output, world_raise *raise) {
     raise->kind = fixed.kind;
     raise->amount_cents = fixed.amount_cents;
     memcpy(raise->subject, fixed.subject, sizeof raise->subject);
-    title = output->length - (uint32_t)sizeof fixed;
+    title = output->length - testfit_u32(sizeof fixed);
     if (title > WORLD_TITLE_BYTES) title = WORLD_TITLE_BYTES;
     memcpy(raise->title, output->bytes + sizeof fixed, title);
 }
