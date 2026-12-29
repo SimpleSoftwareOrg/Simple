@@ -399,6 +399,9 @@ jobs:
       - name: A failed download is tried again over a new connection, a failed build is not (.github/ci/downloads-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/downloads-test.sh
+      - name: A results file that is missing, empty or cut short is red, and a model that is proved is not (.github/ci/results-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/results-test.sh
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
