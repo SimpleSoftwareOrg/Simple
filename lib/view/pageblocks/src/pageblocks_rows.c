@@ -41,10 +41,15 @@ static core_str_t rows_told_words(void *context, uint8_t kind, int64_t value) {
     return face_words_told(&look->told, kind, value);
 }
 
+static core_str_t rows_plain_words(void *context, uint8_t kind, int64_t value) {
+    pageblocks *look = context;
+    return face_words_plain(&look->told, kind, value);
+}
+
 static bool pageblocks_rows_write_bound(pageblocks *look, rows_text_kept *kept, core_buf_t *row) {
     json_writer_t writer;
     rows_words words = {.place = look->masked, .capacity = sizeof look->masked, .shown = rows_shown_words, .shown_whole = rows_whole_words,
-                        .context = look, .told = rows_told_words, .led = pageblocks_link_led,
+                        .context = look, .told = rows_told_words, .plain = rows_plain_words, .led = pageblocks_link_led,
                         .broken = core_str_from_cstr("(not readable)")};
     (void)json_w_init(&writer, row);
     bool written = rows_data_write_bound(kept->data, &kept->bound, &words, &writer);

@@ -93,6 +93,8 @@ __attribute__((warn_unused_result)) uint32_t rows_look_prepare(const rows_reply 
 void rows_fill_text(const rows_reply *reply, unsigned char *tail, uint32_t bytes);
 __attribute__((warn_unused_result)) bool rows_id_named(core_str_t name);
 __attribute__((warn_unused_result)) bool rows_id_plain(core_str_t text);
+__attribute__((warn_unused_result)) bool rows_fact_sound(const rows_field *column);
+__attribute__((warn_unused_result)) bool rows_fact_write(const rows_words *words, const rows_field *column, const rows_item *item, json_writer_t *writer);
 __attribute__((warn_unused_result)) bool rows_field_sound(const rows_field *column);
 __attribute__((warn_unused_result)) bool rows_kind_takes(uint8_t kind, const rows_item *item);
 __attribute__((warn_unused_result)) bool rows_item_exact(const rows_item *item);
