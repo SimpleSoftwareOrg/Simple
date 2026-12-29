@@ -177,13 +177,14 @@ and says so. When `may_press` is off (or for the viewer), the page writes nothin
 
 ## The reads of the posts (`posts.c`, `face_collect_posts.h`)
 
-`face_collect_day` hands these four on to `face_collect_posts`. They are for pages only, no actions, and nobody but an owner may ask them.
+`face_collect_day` hands these on to `face_collect_posts`. They are for pages only, no actions, and nobody but an owner may ask them.
 `/posts` and `/posts/{form}` are for owners; for everybody else these addresses are like any address that does not exist (`page_posts_test`).
 
 | Read | Arguments of a page | Means |
 |---|---|---|
 | `posting.not_sent_posts` | `limit` 1 to 40 | the posts that were not sent although their event is ahead, each with why and what to tell Claude, and it goes on after a row |
 | `posting.waiting_posts` | `limit` 1 to 40 | the posts that wait for somebody, as `waiting` of Claude, the nearest event first, and it goes on after a row |
+| `posting.key_store` | `show` 0, 1 or 2 | the card about the keys for posting (`keycard/`): what is wrong, that all is fine, or what stops posts now; owners only, never the look-only login |
 | `posting.planned_posts` | `limit` 1 to 40 | the posts that go out by themselves, the next one first, and it goes on after a row |
 | `posting.one_post` | `post`, required | one post with its text, pictures and places |
 
