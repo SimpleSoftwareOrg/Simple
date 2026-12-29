@@ -33,21 +33,30 @@ static void t_a_party_that_still_runs_after_seven_has_its_own_part(ctest_t *test
     for (size_t index = 0; index < sizeof said / sizeof said[0]; index++) CHECK_EQ_STR(test, face_day_kit_says(said[index]) ? said[index] : "", said[index]);
 }
 
+static const char *const test_nights[] = {"tonight", "night_plan"};
+
+static void test_check_name(ctest_t *test, const char *block, const char *name, const char *said) {
+    face_day_kit *kit = face_day_kit_begin(block);
+    face_day_stage_call(STAGE_TODAY, core_str_from_cstr(name));
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
+    CHECK_EQ_STR(test, face_day_kit_says(said) ? said : block, said);
+    CHECK(test, !face_day_kit_says("\xE2\x80\xAE") && !face_day_kit_says("\xFF"));
+}
+
 static void t_a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked(ctest_t *test) {
+    for (uint32_t index = 0; index < 2; index++) {
+        test_check_name(test, test_nights[index], "Slow\nMu\xE2\x80\xAEsic", "\"title\":\"Slow Music\"");
+        test_check_name(test, test_nights[index], "Slow\xFFMusic", "\"title\":\"(cannot be shown)\"");
+    }
+}
+
+static void t_a_text_with_broken_letters_is_marked(ctest_t *test) {
     static const face_day_texts broken = {.line_up = "Aster", .about = "Slow\xFFmusic", .dress = "black", .ticket = "Early entry"};
-    static const char *const blocks[] = {"tonight", "night_plan"};
-    for (uint32_t index = 0; index < sizeof blocks / sizeof blocks[0]; index++) {
-        face_day_kit *kit = face_day_kit_begin(blocks[index]);
-        face_day_stage_call(STAGE_TODAY, core_str_from_cstr("Slow\nMu\xE2\x80\xAEsic"));
-        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, face_day_kit_says("\"title\":\"Slow Music\"") && !face_day_kit_says("\xE2\x80\xAE"));
-        kit = face_day_kit_begin(blocks[index]);
-        face_day_stage_call(STAGE_TODAY, core_str_from_cstr("Slow\xFFMusic"));
-        CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
-        CHECK(test, face_day_kit_says("\"title\":\"(cannot be shown)\"") && !face_day_kit_says("\xFF"));
-        kit = face_day_kit_begin(blocks[index]);
+    for (uint32_t index = 0; index < 2; index++) {
+        face_day_kit *kit = face_day_kit_begin(test_nights[index]);
         face_day_stage_texts(STAGE_TODAY, &broken);
-        CHECK(test, face_day_kit_run(kit) && face_day_kit_says("\"about\":\"(not readable)\"") && !face_day_kit_says("\xFF"));
+        CHECK(test, face_day_kit_run(kit) && face_day_kit_bound(kit));
+        CHECK(test, face_day_kit_says("\"about\":\"(not readable)\"") && !face_day_kit_says("\xFF"));
     }
 }
 
@@ -238,6 +247,7 @@ CTEST_SUITE("face_day_night", {"dress_alone_stands_at_the_door", t_dress_alone_s
             {"tonight_shows_for_roles_at_both_widths", t_tonight_shows_for_roles_at_both_widths},
             {"tonight_shows_the_event_and_the_own_shift", t_tonight_shows_the_event_and_the_own_shift},
             {"a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked", t_a_name_with_hidden_signs_and_broken_letters_is_plain_or_marked},
+            {"a_text_with_broken_letters_is_marked", t_a_text_with_broken_letters_is_marked},
             {"a_party_that_still_runs_after_seven_has_its_own_part", t_a_party_that_still_runs_after_seven_has_its_own_part},
             {"a_running_party_that_is_removed_is_not_told", t_a_running_party_that_is_removed_is_not_told},
             {"an_event_that_is_over_is_said_and_not_left_out", t_an_event_that_is_over_is_said_and_not_left_out},
