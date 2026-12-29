@@ -2,7 +2,6 @@
 #include <stdint.h>
 
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
-#include "systems/screens/book/screens_club/screens_club.h"
 
 static void show_number(screens_ask_run *run, uint32_t number) {
     screenbook_found found;

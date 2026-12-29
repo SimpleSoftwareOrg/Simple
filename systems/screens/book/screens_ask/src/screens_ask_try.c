@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
-#include "systems/screens/book/screens_club/screens_club.h"
 
 typedef struct try_ask {
     screenbook_name name;
@@ -70,21 +69,7 @@ static bool send_tried(screens_ask_run *run, const try_ask *ask) {
     return true;
 }
 
-static void tell(const screens_ask_run *run, const try_ask *ask) {
-    uint32_t number = screenbook_next_number(run->book);
-    screens_ask_say(run, "Try ");
-    screens_ask_number(run, number);
-    screens_ask_say(run, " of the ");
-    screens_ask_thing(run, &ask->name);
-    screens_ask_say(run, " is stored. Look at it: ");
-    if (!screens_of_the_club.address(ask->name.kind, ask->name.name, ask->text, number, run->text)) screens_ask_say(run, "(no address)");
-    screens_ask_say(run, "\nOnly the owners can see it there. For everybody else ");
-    if (ask->stands.stored || ask->stands.built_in) {
-        screens_ask_standing(run, ask->stands.number);
-        screens_ask_say(run, " still stands.");
-    } else {
-        screens_ask_say(run, "nothing has changed; it is new.");
-    }
+static void tell_way(const screens_ask_run *run, const try_ask *ask, uint32_t number) {
     if (ask->name.kind == SCREENBOOK_PAGE && !ask->stands.stored && !ask->stands.built_in) {
         screens_ask_say(run, "\nIt is a new page: an owner keeps it by pressing Keep at that address.");
         return;
@@ -92,6 +77,25 @@ static void tell(const screens_ask_run *run, const try_ask *ask) {
     screens_ask_say(run, "\nTo put it there for everybody: keep with number ");
     screens_ask_number(run, number);
     screens_ask_say(run, ".");
+}
+
+static void tell(const screens_ask_run *run, const try_ask *ask) {
+    uint32_t number = screenbook_next_number(run->book);
+    screens_ask_say(run, "Try ");
+    screens_ask_number(run, number);
+    screens_ask_say(run, " of the ");
+    screens_ask_thing(run, &ask->name);
+    screens_ask_say(run, " is stored. Look at it: ");
+    const screens_look look = {.name = ask->name.name, .text = ask->text, .number = number, .kind = ask->name.kind};
+    screens_ask_address(run, &look);
+    screens_ask_say(run, "\nOnly the owners can see it there. For everybody else ");
+    if (ask->stands.stored || ask->stands.built_in) {
+        screens_ask_standing(run, ask->stands.number);
+        screens_ask_say(run, " still stands.");
+    } else {
+        screens_ask_say(run, "nothing has changed; it is new.");
+    }
+    tell_way(run, ask, number);
 }
 
 void screens_ask_try(screens_ask_run *run) {

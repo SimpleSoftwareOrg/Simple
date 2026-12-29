@@ -70,7 +70,7 @@ const declare_tool screens_rows[SCREENS_TOOLS] = {
      .annotations = DECLARE_READ_ONLY},
     {.name = "try_screen",
      .title = "Try a page or block",
-     .description = "Checks a document and, when it fits, stores it as a try. Answers with the address where the person who asked and the "
+     .description = "Checks a document and, when it fits, stores it as a try. Answers with the address where the "
                     "owners can look at it, or with every fault and its place. Nothing changes for anybody else. Owners only.",
      .schema = screens_try_schema},
     {.name = "keep_screen",

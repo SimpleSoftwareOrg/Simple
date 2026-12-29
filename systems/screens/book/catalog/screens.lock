@@ -1,0 +1,45 @@
+lock 1 screens.book 1
+0 screenbook.tried f8d818bcfad84de1444a8cdfa7f08eee268bc6c46aabcecb79615151c041cd67
+range field number 1 4294967295
+range field kind 1 2
+range field doer 1 2
+range field name_bytes 1 40
+range field reason_bytes 0 200
+range field text_bytes 1 16384
+1 screenbook.kept 5433fa22283e20150abc966044ef986a896bb05135a52ee8ce49d5cb82367dc6
+range field number 1 4294967295
+range field kind 1 2
+range field doer 1 2
+range field how 1 2
+range field spare_byte 0 0
+range field name_bytes 1 40
+range field reason_bytes 0 200
+range field text_bytes 1 16384
+range field spare_code 0 0
+2 screenbook.dropped adcda493809abfb32b2f57277c383b2f5188261228451ebffc122f21c078dbfe
+range field number 1 4294967295
+range field kind 1 2
+range field doer 1 2
+range field what 1 2
+range field spare_byte 0 0
+range field name_bytes 1 40
+range field reason_bytes 0 200
+range field spare_number 0 0
+3 clock.tick 10114b5fba110f46a3959a4e70096c54f80fd9780913ebeb8b4cac8856aa7c75
+4 call.asked 9850136c1a5c4ea36bef23c3c071fef7293e6e1adedd85c57cb163f0c0b31018
+range field ticket.tool 0 159
+range field ticket.caller 1 5
+range field address.system 1 16
+range field address.slot 1 5
+range field args_bytes 0 65472
+5 call.reply 0347b3077ce31be7c80bf2b4209acb4d74ecf5f0d90389bfbc716cf622de170f
+range field is_error 0 1
+range field overflow 0 1
+range field bytes 0 65488
+6 declare.row 69c55a27836dbf97f4493c3b8f5c5803dd426261e398ac399169279a738b832b
+range field address.system 1 16
+range field address.slot 1 5
+range field row_kind 1 5
+range field row 0 255
+range field wire_bytes 0 32768
+head 7 f62968c9e8c10e395f0d4074e16a17ed1d8fb9b83217fb353a664822923cb430

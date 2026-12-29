@@ -33,23 +33,31 @@ static uint32_t owner_when_past(const screenbook_book *book, const screenbook_ve
     return place;
 }
 
-static uint32_t with_most(const uint16_t *past) {
+static uint32_t past_of(const uint8_t *owners, uint32_t document) {
+    uint32_t past = 0;
+    for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) past += owners[place] == document ? 1 : 0;
+    return past;
+}
+
+static uint32_t with_most(const uint8_t *owners) {
     uint32_t most = 0;
-    for (uint32_t place = 1; place < SCREENBOOK_DOCUMENTS; place++) {
-        if (past[place] > past[most]) most = place;
+    uint32_t held = past_of(owners, 0);
+    for (uint32_t document = 1; document < SCREENBOOK_DOCUMENTS; document++) {
+        uint32_t past = past_of(owners, document);
+        if (past <= held) continue;
+        held = past;
+        most = document;
     }
     return most;
 }
 
 static uint32_t oldest_past(const screenbook_book *book) {
     uint8_t owners[SCREENBOOK_VERSIONS];
-    uint16_t past[SCREENBOOK_DOCUMENTS + 1] = {0};
     uint32_t oldest = SCREENBOOK_VERSIONS;
     for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
         owners[place] = owner_when_past(book, &book->versions[place]) & UINT8_MAX;
-        past[owners[place]]++;
     }
-    uint32_t most = with_most(past);
+    uint32_t most = with_most(owners);
     for (uint32_t place = 0; place < SCREENBOOK_VERSIONS; place++) {
         if (owners[place] == most && is_older(book, oldest, book->versions[place].number)) oldest = place;
     }

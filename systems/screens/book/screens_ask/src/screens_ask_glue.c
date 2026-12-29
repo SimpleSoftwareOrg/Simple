@@ -28,7 +28,7 @@ static const ev_read screens_ask_reads[] = {
 };
 
 const ev_module screens_ask_module = {
-    .name = "screens.ask",
+    .name = "book.ask",
     .handlers = screens_ask_handlers,
     .handler_count = sizeof screens_ask_handlers / sizeof screens_ask_handlers[0],
     .reads = screens_ask_reads,
