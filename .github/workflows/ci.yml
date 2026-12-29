@@ -3,7 +3,7 @@
 # builds what it needs from nothing. A pull request builds and tests what its changes reach in the build graph (.github/ci/select.sh), in
 # as many jobs as let each end in about the same few minutes (.github/ci/width.sh); the merge queue, main and the nightly the whole tree. With the
 # repository variable CI_QUEUE_SELECTS=on (.github/ci/way.sh; docs/ci.md, "The switch") the merge queue tests what an entry reaches, and a ready pull
-# request only runs the checks.
+# request leaves checks and tests to the queue.
 # Every green merge group refreshes the timings the shards are cut by. The nightly
 # (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) also builds clubd twice. A full run of main (the input `full`,
 # started by main-full.yml) is the nightly with seed 1 and without an attestation; after both, `main red` opens or closes the issue `main:red`.
@@ -113,12 +113,19 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REF: ${{ github.ref }}
           BASE: ${{ github.event.merge_group.base_sha }}
+          READY: ${{ vars.CI_READY }}
+          CHECKS: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' || vars.CI_QUEUE_SELECTS != 'on' || vars.CI_READY != '' || github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'tests:run') || github.run_attempt != 1 || github.event.pull_request.head.repo.full_name != github.repository }}
         run: .github/ci/way.sh "$EVENT" >> "$GITHUB_OUTPUT"
+      - name: What must be known before the queue starts a job, when a file of .github changed (free runners only, and not too many at once)
+        if: steps.way.outputs.way == 'queue'
+        run: git diff --quiet HEAD^1 HEAD -- .github || { .github/ci/labels.sh && .github/runner-budget.sh; }
       - name: Timings of the last run on main or in its queue
+        if: steps.way.outputs.way != 'queue'
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/timings-fetch.sh "$RUNNER_TEMP/timings.tsv"
       - name: Gate and pinned Buck2
+        if: steps.way.outputs.way != 'queue'
         run: .github/ci/setup.sh
       - name: What to build and test (everything, or what the change reaches in the build graph, .github/ci/select.sh; any doubt is everything)
         id: select
@@ -130,6 +137,7 @@ jobs:
           mkdir -p "$out"
           said="all: a $EVENT run"
           if [ "$WAY" = everything ]; then echo all > "$out/scope"
+          elif [ "$WAY" = queue ]; then echo none > "$out/scope"
           else
             rm -f "$out/scope"
             said="$(.github/ci/select.sh "$(git rev-parse HEAD^1)" "$out" | tail -n 1)" || rm -f "$out/scope"
@@ -142,6 +150,7 @@ jobs:
           fi
           said="${said#select: }"
           case "$WAY" in
+            queue) words="CHECKED NOTHING YET: no check, no test and no fuzz smoke ran in it. The merge queue runs them all before anything merges. To have them here: a draft, or the label tests:run, and then a re-run of the whole run" ;;
             quick) echo none > "$out/scope"
               words="is a QUICK CHECK ONLY: no test and no fuzz smoke runs in it. The merge queue tests what the change reaches ($said)" ;;
             selected) words="tests what the change reaches ($said)" ;;
@@ -317,8 +326,11 @@ jobs:
   checks:
     # The checks are four jobs side by side, so that none takes over four minutes (docs/ci.md, "The checks"): this one, what needs no
     # Buck2 build; checks-debt, the gate-debt ratchet; checks-git, the tests with the real git; checks-tools, the tests of the checkers and of the
-    # selection. Each always runs; what in it has nothing to judge says so (when.sh). checks-steps.tsv says where each check stands.
+    # selection. What in one has nothing to judge says so (when.sh). checks-steps.tsv says where each check stands.
+    # Each runs in every run but one: the first of a ready pull request, with the switch on (docs/ci.md, "The switch"). The same condition stands in
+    # each of them and in plan's step `way`, and needs.sh forgives the skip only when way.sh saw it too.
     # None waits for `plan`: whether the merge queue tested a push already, each asks for itself.
+    if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' || vars.CI_QUEUE_SELECTS != 'on' || vars.CI_READY != '' || github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'tests:run') || github.run_attempt != 1 || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -452,6 +464,7 @@ jobs:
             .github/ci/local.buckconfig .buckconfig .gitmodules gate -- .github/ci/select-test.sh first
 
   checks-debt:
+    if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' || vars.CI_QUEUE_SELECTS != 'on' || vars.CI_READY != '' || github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'tests:run') || github.run_attempt != 1 || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -517,6 +530,7 @@ jobs:
             .github/ci/fuzz-report.sh .github/ci/fuzz-seconds.sh .github/workflows -- .github/ci/main-red-test.sh
 
   checks-git:
+    if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' || vars.CI_QUEUE_SELECTS != 'on' || vars.CI_READY != '' || github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'tests:run') || github.run_attempt != 1 || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -563,6 +577,7 @@ jobs:
           echo "real git in $((SECONDS - start)) s"
 
   checks-tools:
+    if: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' || vars.CI_QUEUE_SELECTS != 'on' || vars.CI_READY != '' || github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'tests:run') || github.run_attempt != 1 || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -963,7 +978,8 @@ jobs:
           if [ "$TESTED" = true ]; then WORDS="tests nothing again: the merge queue tested this commit"; fi
           printf 'This run %s\n' "${WORDS:-has no plan}" | tee -a "$GITHUB_STEP_SUMMARY"
           # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested, on a pull request or in a
-          # selecting merge group whose changes reach none of them, and in a quick check (needs.sh).
+          # selecting merge group whose changes reach none of them, and in a quick check; with the checks jobs, in a ready pull request that leaves
+          # them to the queue (needs.sh).
           needs="$(jq -R -n -c '[inputs | split("=") | {(.[0]): {result: .[1]}}] | add' <<< "$RESULTS")"
           .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$needs" "$UNREACHED" "$WAY")"
       # The verdict is given. A green merge group's times then become those the shards are cut by; neither step can fail the job.
