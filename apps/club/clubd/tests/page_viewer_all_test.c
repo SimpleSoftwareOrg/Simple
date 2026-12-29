@@ -359,7 +359,7 @@ static const all_page all_drawn[] = {
      "month: id coming coming_cut due today_day chosen_day past id title day at state due to "
      "id title day at state due to; earlier_nights: id title_short night_day other_year start_at to_night; "},
     {"/night/2027-01-16",
-     "night_plan: id night_day events_count left_out_count next_title next_day next_other_year next_in_days_count id why title id "
+     "night_plan: id night_day events_count left_out_count next_title next_day next_other_year next_in_days_count id why title id id id "
      "title what night_day other_year start_at end_at state first line_up line_up_more_count about dress id name number_count "
      "price_cents for_two id position_name position_number start_at end_at state overlap overlap_title overlap_start_at "
      "overlap_end_at; "

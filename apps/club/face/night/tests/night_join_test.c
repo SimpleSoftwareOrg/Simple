@@ -246,7 +246,7 @@ static void t_open_shifts_skip_tomorrow_and_keep_running_overnight(ctest_t *test
     CHECK(test, night_kit_json_has(json, "\"troubles\":[]"));
     CHECK(test, night_kit_json_has(json, "\"my_state\":\"planned\",\"my_position\":\"barman\",\"my_position_number\":1,\"my_start_at\":\"2026-12-04T22:00\","
                                          "\"my_end_at\":\"2026-12-05T10:00\""));
-    CHECK(test, night_kit_count(json, "Tomorrow") == 1 && night_kit_json_has(json, "\"next_title\":\"Tomorrow\""));
+    CHECK(test, night_kit_count(json, "Tomorrow") == 0 && night_kit_json_has(json, "\"next_title\":null,\"next_day\":null"));
     CHECK(test, !night_kit_json_has(json, "host"));
 }
 
