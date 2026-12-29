@@ -46,13 +46,18 @@ static bool goes_with_picture(const posting_content_state *content, const editor
     return posting_content_stays_online(&found) ? found.live_picture != 0 : draft->image_count > 0;
 }
 
+__attribute__((noinline)) static bool caption_over_channel(const posting_content_state *content,
+                                                           const editorial_post_drafted *draft, const char *text,
+                                                           posting_length *size) {
+    posting_content_channel found;
+    if (!posting_content_channel_of(content, draft->channel, &found) || found.has_desc == 0) return false;
+    return !posting_length_fits(&found.desc, (core_str_t){text, draft->text_bytes}, true, size);
+}
+
 bool posting_length_caption_over(const posting_content_state *content, const editorial_post_drafted *draft,
                                  const char *text, posting_view_buf *words) {
-    posting_content_channel found;
     posting_length size;
-    if (!goes_with_picture(content, draft) || !posting_content_channel_of(content, draft->channel, &found)) return false;
-    if (found.has_desc == 0) return false;
-    if (posting_length_fits(&found.desc, (core_str_t){text, draft->text_bytes}, true, &size)) return false;
+    if (!goes_with_picture(content, draft) || !caption_over_channel(content, draft, text, &size)) return false;
     say_over(words, &size);
     return true;
 }

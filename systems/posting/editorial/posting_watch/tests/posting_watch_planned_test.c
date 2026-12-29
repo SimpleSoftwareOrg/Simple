@@ -32,7 +32,7 @@ typedef struct planned_case {
 
 static posting_view_bench planned_bench;
 
-static void planned_reset(ctest_t *test, uint8_t key_state) {
+__attribute__((noinline)) static void planned_reset(ctest_t *test, uint8_t key_state) {
     CHECK(test, posting_view_bench_open(&planned_bench));
     posting_view_bench_alerts()->keys[POSTING_KEYS_TELEGRAM_BOT_LIVE - 1u].state = key_state;
     posting_view_bench_alerts()->keys[POSTING_KEYS_TELEGRAM_BOT_TEST - 1u].state = key_state;
@@ -149,7 +149,7 @@ static void planned_apply_post_state(const planned_case *item) {
     if (item->why == GOES_OUT_QUIET_DAY) planned_seed_quiet();
 }
 
-static void planned_apply_case(const planned_case *item) {
+__attribute__((noinline)) static void planned_apply_case(const planned_case *item) {
     const char *text = item->why == GOES_OUT_TOO_LONG ? "A text much longer than sixteen bytes" : "Hello";
     planned_channel(1u, EDITORIAL_MODE_API, 1u, 100u);
     planned_route(1u);
@@ -170,7 +170,7 @@ static bool planned_alerts(ctest_t *test, uint32_t offset, uint16_t limit) {
     return true;
 }
 
-static void planned_check_one(ctest_t *test, const planned_case *item) {
+__attribute__((noinline)) static void planned_check_one(ctest_t *test, const planned_case *item) {
     char head[32];
     planned_reset(test, item->key_state);
     planned_apply_case(item);

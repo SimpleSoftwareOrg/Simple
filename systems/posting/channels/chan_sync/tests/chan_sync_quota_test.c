@@ -107,7 +107,7 @@ static void t_chan_quota_fresh_reading_is_used_within_hour(ctest_t *test) {
 }
 
 static void t_chan_quota_reading_older_than_hour_is_read_again(ctest_t *test) {
-    outcall_want want;
+    static outcall_want want;
     quota_complete_publication(test);
     bench_set_time_s((int64_t)BENCH_BASE_TIME_S + 5000);
     CHECK(test, bench_queue_pub(402u, 5u, EDITORIAL_MODE_API));

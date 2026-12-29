@@ -102,8 +102,8 @@ static void t_edit_after_stale_requires_fresh_approval(ctest_t *test) {
     uint8_t post_id[EDITORIAL_ID_BYTES];
     uint8_t zero_hash[EDITORIAL_HASH_BYTES] = {0};
     posts_stale_req stale = test_stale_req(1, 1, POSTS_ACTOR_SYSTEM, 1);
-    posts_approve_req old_app;
-    posts_approve_req new_app;
+    static posts_approve_req old_app;
+    static posts_approve_req new_app;
     const posts_entry *entry;
     test_reset();
     CHECK(test, test_seed_state(1, 3, 1000, 1));

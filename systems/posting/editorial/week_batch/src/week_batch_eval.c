@@ -175,7 +175,7 @@ static uint32_t emit_room(const week_batch_eval *eval, const posts_entry *own) {
     return WEEK_BATCH_EMIT_MAX - 1u;
 }
 
-static void release_all(week_batch_eval *eval) {
+__attribute__((noinline)) static void release_all(week_batch_eval *eval) {
     week_batch_release release = {.eval = eval, .own = new_approval(eval)};
     release.room = emit_room(eval, release.own);
     for (uint8_t channel = 1u; channel <= EDITORIAL_CHANNELS_MAX; channel++) {
