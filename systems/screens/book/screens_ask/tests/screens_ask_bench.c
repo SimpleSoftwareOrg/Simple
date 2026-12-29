@@ -24,7 +24,6 @@ static screenbook_book book_state;
 static screens_people_state people_state;
 static evtest_kit kit;
 static bool last_failed;
-uint64_t bench_debug, bench_debug2, bench_debug3;
 
 static const ev_instance instances[] = {
     {.module = &screenbook_module, .state = &book_state, .state_bytes = sizeof book_state},
@@ -39,10 +38,7 @@ static bool bench_open(void) {
                             .shared_count = 1, .module = "book.ask", .area = area, .area_bytes = sizeof area, .scratch = &scratch,
                             .scratch_bytes = sizeof scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs, .input_count = 1};
-    static evwire_report report;
-    evtest_rc rc = evtest_kit_open(&kit, &config, &extra, &report);
-    if (rc != EVTEST_OK) { bench_debug = (uint64_t)rc * 1000000000000ULL + (uint64_t)report.finding * 10000000000ULL + (uint64_t)report.kind * 100000ULL + report.instance; bench_debug2 = report.bytes * 10000000000ULL + report.limit; bench_debug3=((uint64_t)report.other)*1000 + (uint64_t)(*(int*)&report.catalog); return false; }
-    return true;
+    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
 static bool fold(uint16_t kind, const void *payload, size_t bytes) {

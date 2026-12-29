@@ -74,9 +74,7 @@ static void t_only_an_owners_press_keeps_a_new_page(ctest_t *test) {
     CHECK_EQ_U64(test, bench_current(SCREENBOOK_PAGE, "stock"), 0);
 }
 
-extern uint64_t bench_debug, bench_debug2, bench_debug3;
 static void t_a_page_look_is_no_press(ctest_t *test) {
-    if (!bench_reset()) { CHECK_EQ_U64(test, bench_debug, 0); CHECK_EQ_U64(test, bench_debug2, 0); CHECK_EQ_U64(test, bench_debug3, 0); return; }
     bool failed = false;
     CHECK(test, bench_reset());
     CHECK(test, bench_done(SCREENS_TOOL_TRY, try_new_page, ""));
