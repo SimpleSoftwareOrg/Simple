@@ -133,6 +133,23 @@ static void t_keycard_says_how_late_a_post_still_goes(ctest_t *test) {
     CHECK(test, keycard_test_says(&ask, "staff group until it is added.") && !keycard_test_says(&ask, " late then go out"));
 }
 
+static void t_keycard_promises_nothing_for_a_channel_that_is_off(ctest_t *test) {
+    keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
+    ask.show = KEYCARD_SHOW_NOW;
+    ask.late_limit_s = 21600u;
+    ask.off[1] = KEYCARD_OFF_ALL;
+    CHECK(test, keycard_test_says(&ask, "\"Posts to Telegram wait until it is added. The channel stays off until a person switches it on.\""));
+    ask.off[1] = KEYCARD_OFF_SOME;
+    CHECK(test, keycard_test_says(&ask, "go out at once. A channel that is off stays off until a person switches it on.\""));
+    ask.show = KEYCARD_SHOW_WRONG;
+    ask.off[0] = KEYCARD_OFF_ALL;
+    ask.off[1] = KEYCARD_OFF_NONE;
+    CHECK(test, keycard_test_says(&ask, "go out at once. A channel that is off stays off until a person switches it on. "
+                                        "No messages to the Telegram staff group until then.\""));
+    ask.off[1] = KEYCARD_OFF_ALL;
+    CHECK(test, keycard_test_says(&ask, "wait until then. Each channel stays off until a person switches it on. No messages"));
+}
+
 static void t_keycard_all_missing_has_three_rows(ctest_t *test) {
     keycard_ask ask = keycard_test_ask(KEYCARD_OPEN, KEYCARD_HELD_MISSING);
     CHECK(test, keycard_test_says(&ask, "3 keys are missing"));
@@ -197,6 +214,7 @@ CTEST_SUITE("keycard",
             {"the_evening_has_one_button", t_keycard_the_evening_has_one_button_and_no_rows},
             {"the_evening_names_only_keys_in_use", t_keycard_the_evening_names_only_keys_in_use},
             {"says_how_late_a_post_still_goes", t_keycard_says_how_late_a_post_still_goes},
+            {"promises_nothing_for_a_channel_that_is_off", t_keycard_promises_nothing_for_a_channel_that_is_off},
             {"all_missing_has_three_rows", t_keycard_all_missing_has_three_rows},
             {"unusable_is_entered_again", t_keycard_unusable_is_entered_again},
             {"locked_has_unlock", t_keycard_locked_has_unlock_and_no_key},

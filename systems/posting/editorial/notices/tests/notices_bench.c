@@ -134,12 +134,16 @@ static void bench_step(notices_bench *bench, const evtest_event *event) {
     if (evtest_kit_fold_outputs(&bench->kit) != EVTEST_OK) abort();
 }
 
+void notices_bench_set(notices_bench *bench, const editorial_notices_set *set, int64_t utc) {
+    const evtest_event event = {.kind = EDITORIAL_NOTICES_SET, .len = sizeof *set, .payload = set, .time_us = utc * 1000000};
+    bench_step(bench, &event);
+}
+
 void notices_bench_choose(notices_bench *bench, int64_t chat_id, uint8_t enabled, int64_t utc) {
     const editorial_notices_set set = {.chat_id = chat_id, .person = 1u, .daily_min = NOTICES_DAILY_DEFAULT_MIN, .enabled = enabled,
                                        .quiet_from_min = NOTICES_QUIET_FROM_DEFAULT_MIN,
                                        .quiet_to_min = NOTICES_QUIET_TO_DEFAULT_MIN};
-    const evtest_event event = {.kind = EDITORIAL_NOTICES_SET, .len = sizeof set, .payload = &set, .time_us = utc * 1000000};
-    bench_step(bench, &event);
+    notices_bench_set(bench, &set, utc);
 }
 
 static int64_t noon_before(int64_t utc) {

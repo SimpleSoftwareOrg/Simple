@@ -91,6 +91,21 @@ static void t_unhalt_setup_status_names_the_step_and_the_held_posts(ctest_t *tes
     }
 }
 
+static void unhalt_setup_lacks_its_key(ctest_t *test, uint8_t switch_on, const char *words) {
+    unhalt_setup_open(test, 2u);
+    chan_setup_bench_sync()->store_runs = 1u;
+    chan_setup_bench_sync()->keys.lacking = UINT32_MAX;
+    chan_setup_bench_sync()->channels[0].switch_on = switch_on;
+    CHECK_EQ_I64(test, chan_setup_audit_ask_owner(&unhalt_setup_bench, UNHALT_SETUP_STATUS, "{\"channel\":1}"), EVTEST_OK);
+    CHECK_EQ_STR(test, strstr(unhalt_setup_bench.reply_text, words) != NULL ? words : unhalt_setup_bench.reply_text, words);
+}
+
+static void t_unhalt_setup_status_looks_at_the_switch_when_the_key_is_missing(ctest_t *test) {
+    unhalt_setup_lacks_its_key(test, 1u, " do=put the key in place in the key store; then the channel goes on by itself");
+    unhalt_setup_lacks_its_key(test, 0u, " do=put the key in place in the key store; the channel stays off until a person switches it on");
+    CHECK(test, strstr(unhalt_setup_bench.reply_text, "by itself") == NULL);
+}
+
 static void t_unhalt_setup_status_says_or_more_when_the_queue_was_full(ctest_t *test) {
     unhalt_setup_open(test, 2u);
     chan_setup_bench_sync()->channels[0].no_room = CHAN_NO_ROOM_SEND;
@@ -206,6 +221,7 @@ static void t_unhalt_setup_status_of_a_refused_refresh_blames_the_key_alone(ctes
 }
 
 CTEST_SUITE("chan_setup_unhalt",
+            {"status_looks_at_the_switch_when_the_key_is_missing", t_unhalt_setup_status_looks_at_the_switch_when_the_key_is_missing},
             {"status_of_a_refused_refresh_blames_the_key_alone", t_unhalt_setup_status_of_a_refused_refresh_blames_the_key_alone},
             {"on_starts_a_stopped_channel_and_says_why", t_unhalt_setup_on_starts_a_stopped_channel_and_says_why},
             {"status_says_disabled_before_a_stop", t_unhalt_setup_status_says_disabled_before_a_stop},

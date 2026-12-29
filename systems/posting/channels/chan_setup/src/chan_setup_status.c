@@ -97,12 +97,11 @@ static bool chan_setup_is_test(const chan_setup_facts *facts, uint8_t channel) {
 }
 
 static void put_stop_step(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel, uint8_t halt_reason) {
-    if (chan_sync_goes_on_with_its_key(facts->sync, channel)) {
-        chan_setup_buf_cstr(buf, "put the key in place in the key store; then the channel goes on by itself");
-        return;
-    }
-    chan_setup_buf_cstr(buf, posting_halt_step(halt_reason, chan_setup_halt_status(facts->sync, channel)));
-    chan_setup_buf_cstr(buf, ", then switch the channel on again");
+    const bool ends_with_key = chan_sync_stop_ends_with_its_key(facts->sync, channel);
+    const uint8_t reason = ends_with_key ? POSTING_HALT_NOT_IN_STORE : halt_reason;
+    chan_setup_buf_cstr(buf, ends_with_key ? "put the key in place in the key store"
+                                           : posting_halt_step(halt_reason, chan_setup_halt_status(facts->sync, channel)));
+    chan_setup_buf_cstr(buf, posting_halt_next_words(posting_halt_next_of(reason, chan_sync_switch_is_on(facts->sync, channel))));
 }
 
 static void chan_setup_status_append_stop(chan_setup_buf *buf, const chan_setup_facts *facts, uint8_t channel) {

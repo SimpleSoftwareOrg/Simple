@@ -66,6 +66,14 @@ static void t_an_off_together_with_a_new_time_stays_too(ctest_t *test) {
     CHECK(test, approval_kit_says("Daily message at 11:00."));
 }
 
+static void t_an_off_between_the_look_and_the_next_tick_stays(ctest_t *test) {
+    notice_key_stops(test);
+    notice_key_store(test, CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE, 1u);
+    CHECK(test, notice_key_tool(test, "{\"kind\":\"notices\",\"enabled\":false}", "Messages about alerts are off"));
+    CHECK_EQ_U64(test, notice_key_requests(test, 1u, NOTICE_KEY_DAY_TICKS), 0u);
+    CHECK(test, notice_key_tool(test, NOTICE_KEY_SHOW, "Messages about alerts are off"));
+}
+
 static void t_a_new_time_alone_goes_on_waiting(ctest_t *test) {
     notice_key_stops(test);
     CHECK(test, notice_key_tool(test, "{\"kind\":\"notices\",\"daily\":\"11:00\"}", NOTICE_KEY_RETURNS));
@@ -117,6 +125,7 @@ static void t_the_alert_says_what_happens_with_and_without_a_store(ctest_t *test
 CTEST_SUITE("posting_notice_key_system",
             {"an_off_by_hand_after_the_missing_key_stays", t_an_off_by_hand_after_the_missing_key_stays},
             {"an_off_together_with_a_new_time_stays_too", t_an_off_together_with_a_new_time_stays_too},
+            {"an_off_between_the_look_and_the_next_tick_stays", t_an_off_between_the_look_and_the_next_tick_stays},
             {"a_new_time_alone_goes_on_waiting", t_a_new_time_alone_goes_on_waiting},
             {"a_locked_store_keeps_the_first_message", t_a_locked_store_keeps_the_first_message},
             {"a_key_that_was_there_and_is_entered_again_brings_them_back", t_a_key_that_was_there_and_is_entered_again_brings_them_back},

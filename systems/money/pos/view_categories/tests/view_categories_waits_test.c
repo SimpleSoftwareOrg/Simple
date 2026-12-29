@@ -350,6 +350,13 @@ static void vc_waits_test_unread_twice_renamed_and_mixed_groups(ctest_t *test) {
                              "\"asked\":[{\"words\":\"New name: Hot things (now Hot drinks)\"}]") != NULL);
 }
 
+static void vc_waits_test_bound_group_read_without_a_name(ctest_t *test) {
+    CHECK(test, vc_listed_menu() && vc_waits_add_rename(3, 1, "Summer", "Winter") && vc_waits_bound_waiting(3, 1, 42));
+    CHECK(test, vc_group(42, "") && vc_category_listed(42, 6));
+    CHECK(test, vc_waits_has_line(vc_waits_says(0, 40), "\"end_words\":\"New name Winter (now (no name))\"",
+                                  "\"asked\":[{\"words\":\"New name: Winter (now (no name))\"}]"));
+}
+
 CTEST_SUITE("view_categories_waits",
             {"a_refusal_says_what_a_person_can_do", vc_waits_test_a_refusal_says_what_a_person_can_do},
             {"end_words_cut_and_state_first", vc_waits_test_end_words_cut_and_state_first},
@@ -357,6 +364,7 @@ CTEST_SUITE("view_categories_waits",
             {"empty_old_name", vc_waits_test_empty_old_name},
             {"unread_bound_group_omits_bracket_until_read", vc_waits_test_unread_bound_group_omits_bracket_until_read},
             {"unread_twice_renamed_and_mixed_groups", vc_waits_test_unread_twice_renamed_and_mixed_groups},
+            {"bound_group_read_without_a_name", vc_waits_test_bound_group_read_without_a_name},
             {"a_new_group_waits_or_is_refused", vc_waits_test_a_new_group_waits_or_is_refused},
             {"a_till_that_did_not_answer_is_told", vc_waits_test_a_till_that_did_not_answer_is_told},
             {"a_new_name_waits_or_is_refused", vc_waits_test_a_new_name_waits_or_is_refused},

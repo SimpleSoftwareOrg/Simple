@@ -1,5 +1,4 @@
 #include "apps/club/face/evening/evening.h"
-#include "apps/club/face/lead/lead.h"
 #include "apps/club/face/night/src/night_internal.h"
 #include "lib/view/words/words.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
@@ -176,8 +175,8 @@ static void night_join_fill(rows *builder, const void *subject) {
     night_view view = {.ctx = ctx, .lead = &lead};
     night_emit_root(builder, ctx);
     if (!ctx->one_night) {
-        lead_facts facts = {0};
-        night_lead_emit(builder, ctx, &facts, &lead);
+        night_lead_bufs bufs = {0};
+        night_lead_emit(builder, ctx, &bufs, &lead);
     }
     if (ctx->cal_state != NIGHT_READ) {
         night_emit_cal_failed(builder);

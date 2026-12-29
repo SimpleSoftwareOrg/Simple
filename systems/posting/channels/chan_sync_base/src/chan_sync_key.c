@@ -92,7 +92,7 @@ void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *eve
     }
 }
 
-bool chan_sync_goes_on_with_its_key(const chan_sync_book *book, uint8_t channel) {
+bool chan_sync_stop_ends_with_its_key(const chan_sync_book *book, uint8_t channel) {
     const chan_sync_channel *chan = chan_sync_channel_of(book, channel);
     if (chan == NULL || book->store_runs == 0 || chan->halted == 0 || chan->halt_reason != CHANNELS_ALERT_NOT_CONFIGURED) return false;
     return (book->keys.lacking & key_bit_of(chan)) != 0;

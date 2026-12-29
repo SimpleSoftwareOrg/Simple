@@ -46,6 +46,7 @@ typedef struct facebook_scratch {
     facebook_parse_work parse;
     facebook_parse_output parsed;
     posting_content_view view_room;
+    channels_call_arg call_arg;
     char safe_refusal[CHANNELS_REFUSAL_TEXT_MAX];
 } facebook_scratch;
 

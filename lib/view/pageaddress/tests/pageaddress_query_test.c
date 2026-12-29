@@ -64,6 +64,17 @@ static void t_a_row_id_has_at_most_64_bytes(ctest_t *test) {
     CHECK(test, !address_kit_reads(row_id_of(65), &address));
 }
 
+static void t_after_is_a_key_and_a_row_joined_by_a_dot(ctest_t *test) {
+    static const char *const good[] = {"/loans?after=b.1", "/loans?after=b_2.A-1", "/loans?after=b.1.2",
+                                       "/loans?after=abcdefghijklmnopqrstuvwx.1"};
+    static const char *const bad[] = {"/loans?after=", "/loans?after=b", "/loans?after=.", "/loans?after=.1", "/loans?after=b.",
+                                      "/loans?after=2b.1", "/loans?after=_b.1", "/loans?after=b-c.1", "/loans?after=b__c.1",
+                                      "/loans?after=bC.1", "/loans?after=b.1/2", "/loans?after=abcdefghijklmnopqrstuvwxy.1"};
+    pageaddress address;
+    for (size_t index = 0; index < sizeof good / sizeof good[0]; index++) CHECK(test, address_kit_round_trip(good[index]));
+    for (size_t index = 0; index < sizeof bad / sizeof bad[0]; index++) CHECK(test, !address_kit_reads(bad[index], &address));
+}
+
 static pageaddress_row long_rows[2];
 static char long_pattern[160];
 static char long_text[200];
@@ -126,6 +137,7 @@ CTEST_SUITE("pageaddress_query",
     { "a_value_outside_its_rule_is_refused", t_a_value_outside_its_rule_is_refused },
     { "a_name_the_page_does_not_take_is_refused", t_a_name_the_page_does_not_take_is_refused },
     { "at_most_two_names_each_once", t_at_most_two_names_each_once },
+    { "after_is_a_key_and_a_row_joined_by_a_dot", t_after_is_a_key_and_a_row_joined_by_a_dot },
     { "a_row_id_has_at_most_64_bytes", t_a_row_id_has_at_most_64_bytes },
     { "the_whole_address_is_read_up_to_128_bytes", t_the_whole_address_is_read_up_to_128_bytes },
     { "the_whole_address_is_written_up_to_128_bytes", t_the_whole_address_is_written_up_to_128_bytes })

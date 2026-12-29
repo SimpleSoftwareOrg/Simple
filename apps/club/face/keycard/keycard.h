@@ -24,6 +24,8 @@ typedef enum keycard_held {
     KEYCARD_HELD_REFUSED = 4
 } keycard_held;
 
+enum { KEYCARD_OFF_NONE = 0, KEYCARD_OFF_SOME = 1, KEYCARD_OFF_ALL = 2 };
+
 enum { KEYCARD_SHAPE_CARD = 1 };
 
 typedef enum keycard_show {
@@ -42,7 +44,7 @@ typedef struct keycard_ask {
     bool used[KEYCARD_KEYS];
     keycard_show show;
     bool linked;
-    uint8_t reserved[3];
+    uint8_t off[KEYCARD_KEYS];
     uint32_t late_limit_s;
 } keycard_ask;
 

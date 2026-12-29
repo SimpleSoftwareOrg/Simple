@@ -83,7 +83,7 @@ static void t_only_its_own_key_frees_a_channel(ctest_t *test) {
     CHECK(test, bench_step(BENCH_ACCOUNT_KIND, &test_bot, sizeof test_bot));
     CHECK(test, bench_step(CHANNELS_STORE_SEEN, &none, sizeof none));
     refused_stops(test);
-    CHECK(test, chan_sync_goes_on_with_its_key(bench_book(), ONE));
+    CHECK(test, chan_sync_stop_ends_with_its_key(bench_book(), ONE));
     seen.held[1] = CHANNELS_STORE_KEY_THERE;
     CHECK(test, bench_step(CHANNELS_STORE_SEEN, &seen, sizeof seen));
     CHECK_EQ_U64(test, refused_leaves(test), 0);
@@ -99,7 +99,7 @@ static void t_a_channel_without_a_key_in_the_store_waits_for_a_person(ctest_t *t
     CHECK(test, bench_queue_pub(1, ONE, EDITORIAL_MODE_API));
     CHECK(test, refused_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_MISSING));
     refused_stops(test);
-    CHECK(test, !chan_sync_goes_on_with_its_key(bench_book(), ONE));
+    CHECK(test, !chan_sync_stop_ends_with_its_key(bench_book(), ONE));
     CHECK(test, refused_seen(CHANNELS_STORE_OPEN, CHANNELS_STORE_KEY_THERE));
     CHECK_EQ_U64(test, refused_leaves(test), 0);
 }

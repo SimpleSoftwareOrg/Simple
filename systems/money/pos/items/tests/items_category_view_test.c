@@ -337,12 +337,21 @@ static void t_unread_empty_twice_renamed_and_read_groups_keep_their_names(ctest_
     CHECK(test, till_name_is(BENCH_HOT, "Hot drinks"));
 }
 
+static void t_a_bound_group_that_was_read_without_a_name_has_an_empty_one(ctest_t *test) {
+    enum { BOUND = 42 };
+    CHECK(test, setup_bound_group(BOUND) && till_name_missing(BOUND));
+    CHECK(test, fold_group_named(BOUND, "") && list(BOUND, 4));
+    CHECK(test, till_name_is(BOUND, ""));
+    CHECK(test, wished(BOUND, "Winter", 0));
+}
+
 CTEST_SUITE("items_category_view",
     {"a_waiting_change_overlays_name_and_order", t_a_waiting_change_overlays_name_and_order},
     {"the_till_group_name_keeps_the_old_name_and_skips_local", t_the_till_group_name_keeps_the_old_name_and_skips_local},
     {"an_unread_bound_group_has_no_till_name_until_read", t_an_unread_bound_group_has_no_till_name_until_read},
     {"unread_empty_twice_renamed_and_read_groups_keep_their_names",
      t_unread_empty_twice_renamed_and_read_groups_keep_their_names},
+    {"a_bound_group_that_was_read_without_a_name_has_an_empty_one", t_a_bound_group_that_was_read_without_a_name_has_an_empty_one},
     {"a_failed_update_is_not_overlaid_but_a_local_failed_add_is",
      t_a_failed_update_is_not_overlaid_but_a_local_failed_add_is},
     {"a_refused_change_still_says_what_was_asked", t_a_refused_change_still_says_what_was_asked},

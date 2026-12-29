@@ -250,7 +250,7 @@ __attribute__((warn_unused_result)) bool chan_sync_key_waits(const chan_sync_cha
 __attribute__((warn_unused_result)) bool chan_sync_ended_for_a_key(const channels_ended *event);
 void chan_sync_key_on_ended(chan_sync_book *book, const channels_ended *event);
 void chan_sync_key_on_store(chan_sync_book *book, const channels_store_seen *event);
-__attribute__((warn_unused_result)) bool chan_sync_goes_on_with_its_key(const chan_sync_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) bool chan_sync_stop_ends_with_its_key(const chan_sync_book *book, uint8_t channel);
 void chan_sync_key_tick(chan_sync_channel *chan, uint64_t step_s);
 __attribute__((warn_unused_result)) uint32_t chan_sync_pick_follow(const chan_sync_book *book, uint8_t channel);
 

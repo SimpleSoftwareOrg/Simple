@@ -85,7 +85,7 @@ static void describe_listing(const items_menu *menu, uint32_t slot, items_catego
 
 static bool group_name_unread(const items_menu *menu, uint32_t slot) {
     const items_category_entry *entry = &menu->categories.entries[slot];
-    return menu->groups[slot].name[0] == '\0' && entry->key != 0 && entry->change != 0 && entry->kind == POS_CHANGE_UPDATE;
+    return menu->groups[slot].name[0] == '\0' && entry->key != 0 && !items_entry_is(entry, POS_CATEGORY_FLAG_LISTED);
 }
 
 bool items_till_group_name(const items_menu *menu, uint32_t group, core_str_t *name) {

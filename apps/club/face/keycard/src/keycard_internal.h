@@ -13,7 +13,7 @@ enum {
     KEYCARD_KEY_ADD_SECOND = 6,
     KEYCARD_KEY_ADD_THIRD = 7,
     KEYCARD_KEY_LINE = KEYCARD_KEY_ADD + KEYCARD_KEYS,
-    KEYCARD_TEXT_BYTES = 160
+    KEYCARD_TEXT_BYTES = 256
 };
 
 typedef struct keycard_name {

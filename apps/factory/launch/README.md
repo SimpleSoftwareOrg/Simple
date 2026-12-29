@@ -69,7 +69,7 @@ No two may be one folder or have the same `ca.crt`. A setting that names the fol
 JUI's builds and checks start programs that they download, and an agent's container has no network. This makes a folder that brings them along:
 
 ```
-apps/factory/launch/tools-folder TREE TOOLCHAINS ARCHIVES OUT
+apps/factory/launch/tools-folder TREE TOOLCHAINS ARCHIVES OUT [A2UI]
 ```
 
 `TREE` is JUI's main, checked out by you and never an agent's tree: its `tools/outside/programs.tsv` names every such program, one row for
@@ -78,7 +78,9 @@ program or version is a row there and needs no change here. `ARCHIVES` is a fold
 `TOOLCHAINS` is the folder of prefetched toolchain trees, of which `jui-tools/` is left out; its links are kept when they stay inside it. `OUT`
 is a new folder with copies of the trees and `jui-tools/`, and `FACTORY_TOOLCHAINS` names it. The script downloads nothing. When an archive is
 missing it names each one, and then, or when a sum is wrong, a link leads out or `OUT` exists, it makes nothing. An archive is held to its sum before
-anything is unpacked, and a program has at most 256 MiB.
+anything is unpacked, and a program has at most 256 MiB. `A2UI` is a git checkout of a2ui: its suites and catalogs, at the commit that
+`TREE/conformance/a2ui.version` names, go to `jui-tools/a2ui-COMMIT`, where JUI's closing checks look for them; without them those checks say that
+the suites did not run.
 
 The launcher compares that list, from its own local mirror and without a network, with the programs in `FACTORY_TOOLCHAINS`: each must be there with
 its sum. It says which are missing at each start, as its last line, and once more when that changes while the factory runs (it looks after each

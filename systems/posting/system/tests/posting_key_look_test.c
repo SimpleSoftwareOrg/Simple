@@ -71,6 +71,15 @@ static void t_a_post_that_waits_shows_with_the_key_of_its_channel(ctest_t *test)
     CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_TEST).post_waits, 0);
 }
 
+static void t_the_look_says_which_channel_stays_off(ctest_t *test) {
+    open_a_channel(test, 1u);
+    CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_LIVE).stays_off, 0);
+    CHECK_EQ_I64(test, e2e_set_switch(&look_bench, KEY_LOOK_CHANNEL, 0u), EVSTEP_DONE);
+    CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_LIVE).stays_off, 1);
+    CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_LIVE).channel_on, 0);
+    CHECK_EQ_U64(test, look_at(test, POSTING_KEYS_TELEGRAM_BOT_TEST).stays_off, 0);
+}
+
 static void t_the_look_names_the_limit_of_the_setting(ctest_t *test) {
     const editorial_missed_limit_set limit = {.limit_s = 5400u};
     open_a_channel(test, 0u);
@@ -103,5 +112,6 @@ CTEST_SUITE("posting_key_look",
             {"the_staff_key_is_used_while_staff_messages_are_on", t_the_staff_key_is_used_while_staff_messages_are_on},
             {"without_a_store_nothing_is_known", t_without_a_store_nothing_is_known},
             {"the_look_follows_the_store", t_the_look_follows_the_store},
+            {"the_look_says_which_channel_stays_off", t_the_look_says_which_channel_stays_off},
             {"the_look_names_the_limit_of_the_setting", t_the_look_names_the_limit_of_the_setting},
             {"a_post_that_waits_shows_with_the_key_of_its_channel", t_a_post_that_waits_shows_with_the_key_of_its_channel})

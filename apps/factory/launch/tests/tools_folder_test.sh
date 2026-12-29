@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tools_folder_test.sh [lists|archives|links|folder]: one part, or all of them
+# tools_folder_test.sh [lists|archives|links|folder|suites]: one part, or all of them, `suites` needs git and is not run by tools_folder_program_test.c
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 tool="$here/../tools-folder"
@@ -30,7 +30,7 @@ wide="$(row wide-1/bin/wide "$(sum_of wide-1/bin/wide)" v1/wide-1.tar.gz "$wide_
 listed() { printf '# what the rows mean\n' > "$work/tree/tools/outside/programs.tsv"; printf '%s\n' "$@" >> "$work/tree/tools/outside/programs.tsv"; }
 made() { # NAME: the exit code, and what stands in the output folder
   local code=0
-  "$tool" "$work/tree" "$work/toolchains" "$work/archives" "$work/out/$1" > "$work/said" 2>&1 || code=$?
+  "$tool" "$work/tree" "$work/toolchains" "$work/archives" "$work/out/$1" ${a2ui:+"$a2ui"} > "$work/said" 2>&1 || code=$?
   echo "$code $(cd "$work/out" && find . -mindepth 1 -maxdepth 1 | sort | tr '\n' ' ')"
 }
 nothing() { # NAME WORDS: no folder is made, and the reason is said
@@ -96,7 +96,35 @@ folder() {
   check "and that is said" 1 "$(grep -c "exists already" "$work/said")"
   check "and keeps what it holds" kept "$(cat "$work/out/box/mine")"
 }
-for part in "${@:-lists archives links folder}"; do
+suites() {
+  local a2ui="$work/a2ui" pin="$work/tree/conformance/a2ui.version" first
+  rm -rf "$work/out/box"
+  listed "$small"
+  mkdir -p "$a2ui/conformance" "$a2ui/catalogs" "$a2ui/docs" "$work/tree/conformance"
+  echo one > "$a2ui/conformance/suite.yaml"; echo two > "$a2ui/catalogs/basic.json"; echo three > "$a2ui/docs/long.md"
+  git -C "$a2ui" init -q
+  kept() { git -C "$a2ui" add -A && git -C "$a2ui" -c user.name=t -c user.email=t@t commit -q -m t && git -C "$a2ui" rev-parse HEAD; }
+  first="$(kept)"
+  nothing "a tree without a pin of a2ui makes nothing" "names no commit"
+  echo main > "$pin"
+  nothing "a branch is no pin" "names no commit"
+  printf '%040d\n' 0 > "$pin"
+  nothing "a commit that the checkout does not have makes nothing" "has no commit"
+  echo "$first" > "$pin"
+  echo later > "$a2ui/conformance/suite.yaml"
+  check "the folder is made with the suites" "0 ./box " "$(made box)"
+  check "with the files of the pinned commit, only suites and catalogs" "catalogs/basic.json conformance/suite.yaml one" \
+    "$(cd "$work/out/box/jui-tools/a2ui-$first" && find . -type f -printf '%P\n' | sort | tr '\n' ' ')$(cat "$work/out/box/jui-tools/a2ui-$first/conformance/suite.yaml")"
+  rm -rf "$work/out/box"
+  ln -s /etc/hostname "$a2ui/catalogs/link"
+  kept > "$pin"
+  nothing "a link out of the suites makes nothing" "catalogs/link is a link"
+  git -C "$a2ui" rm -rq catalogs
+  kept > "$pin"
+  nothing "a commit without catalogs makes nothing" "has no suites and catalogs"
+}
+a2ui=""
+for part in "${@:-lists archives links folder suites}"; do
   for step in $part; do "$step"; done
 done
 echo "tools_folder_test: ok"
