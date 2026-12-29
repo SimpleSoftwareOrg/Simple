@@ -109,10 +109,12 @@ static const screendoc_setting description_item_settings[] = {
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
 
+static const char *const calendar_days[] = {"signs", "boxes"};
 static const screendoc_setting calendar_settings[] = {
     {.name = "value", .kind = SCREENDOC_WORDS, .needed = true},
     {.name = "today", .kind = SCREENDOC_WORDS, .needed = true},
     {.name = "emptyText", .kind = SCREENDOC_WORDS, .needed = true},
+    {.name = "days", .kind = SCREENDOC_CHOICE, .choices = calendar_days, .choice_count = 2},
     {.name = "children", .kind = SCREENDOC_CHILDREN, .needed = true},
     {.name = "weight", .kind = SCREENDOC_NUMBER, .least = 1, .most = 9},
 };
@@ -138,7 +140,7 @@ const screendoc_kind screendoc_kinds[] = {
     {.name = "Button", .settings = button_settings, .setting_count = 4},
     {.name = "Descriptions", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = descriptions_settings, .setting_count = 4},
     {.name = "DescriptionItem", .catalog = "io.github.simplesoftwareorg.jui.table.v1", .settings = description_item_settings, .setting_count = 3},
-    {.name = "Calendar", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_settings, .setting_count = 5},
+    {.name = "Calendar", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_settings, .setting_count = 6},
     {.name = "CalendarEntry", .catalog = "io.github.simplesoftwareorg.jui.form.v1", .settings = calendar_entry_settings, .setting_count = 7},
 };
 const uint32_t screendoc_kind_count = 12;

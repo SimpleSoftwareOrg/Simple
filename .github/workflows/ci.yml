@@ -1,7 +1,8 @@
 # CI of Simple on GitHub-hosted runners (docs/ci.md). Plain Buck2, the pinned client, runs every action on the runner itself, inside
 # Simple's pinned worker image; no farm, no secret. `ci green` is the one check to require. No build cache and no Actions cache: every job
-# builds what it needs from nothing. A pull request builds and tests what its changes reach in the build graph (.github/ci/select.sh);
-# the merge queue, main and the nightly the whole tree. Every green merge group refreshes the timings the shards are cut by. The nightly
+# builds what it needs from nothing. A pull request builds and tests what its changes reach in the build graph (.github/ci/select.sh), in
+# as many jobs as let each end in about the same few minutes (.github/ci/width.sh); the merge queue, main and the nightly the whole tree.
+# Every green merge group refreshes the timings the shards are cut by. The nightly
 # (02:37 UTC, off the hour because GitHub drops top-of-hour schedules under load) also builds clubd twice.
 name: ci
 on:
@@ -25,7 +26,6 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  FUZZ_SHARDS: 8
   FUZZ_RUNS: 20000
 defaults:
   run:
@@ -108,46 +108,48 @@ jobs:
             all) fuzz=all ;;
             none) fuzz=none ;;
             some) fuzz="$(tr '\n' ' ' < "$out/fuzz")"; fuzz="${fuzz% }"; fuzz="${fuzz:-none}"
-              echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz" ;;
+              echo "release packages:"; sed 's/^/  /' "$out/release"; echo "san packages:"; sed 's/^/  /' "$out/san"; echo "fuzz smokes: $fuzz"
+              # The names plan.sh cuts a heavy package by. Without them it stays whole.
+              "$BUCK2" uquery 'simple//...' > "$RUNNER_TEMP/targets.txt" 2> /dev/null || { echo "::warning::no names of targets, so no package is cut"; : > "$RUNNER_TEMP/targets.txt"; } ;;
             *) exit 1 ;;
           esac
           echo "fuzz=$fuzz" >> "$GITHUB_OUTPUT"
-      - name: Shards per mode (3 release and 7 san in the merge queue and on a push, else 3 and 5; repository variable CI_SHARDS overrides)
+      - name: How wide this run may be, and its places (.github/ci/width.sh; repository variable CI_SHARDS overrides the shards of a run of everything)
         id: width
         env:
           EVENT: ${{ github.event_name }}
           FIXED: ${{ vars.CI_SHARDS }}
         run: |
-          shards=3,5
-          case "$EVENT" in merge_group | push) shards=3,7 ;; esac
-          if [[ "$FIXED" =~ ^[1-9][0-9]?(,[1-9][0-9]?)?$ ]]; then shards="$FIXED"; fi
-          echo "shards: $shards (release,san)"
-          echo "shards=$shards" >> "$GITHUB_OUTPUT"
+          width="$(.github/ci/width.sh "$EVENT")"
+          if [[ "$FIXED" =~ ^[1-9][0-9]?(,[1-9][0-9]?)?$ ]]; then width="$(sed "s/^shards=.*/shards=$FIXED/" <<< "$width")"; fi
+          tee -a "$GITHUB_OUTPUT" <<< "$width"
       - name: Plan
         id: plan
         env:
           EVENT: ${{ github.event_name }}
           SHARDS: ${{ steps.width.outputs.shards }}
+          TESTS: ${{ steps.width.outputs.tests }}
+          FROM: ${{ steps.width.outputs.from }}
+          MANY: ${{ steps.width.outputs.many }}
+          STEP: ${{ steps.width.outputs.step }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv" "$RUNNER_TEMP/select")"
+          matrix="$(.github/ci/plan.sh "$SHARDS" "$RUNNER_TEMP/timings.tsv" "$RUNNER_TEMP/select" "$TESTS" "$RUNNER_TEMP/targets.txt")"
           legs="$(jq '.include | length' <<< "$matrix")"
           echo "test=$([ "$legs" = 0 ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
-          # Every test and fuzz job takes one of 43 places (its concurrency group rb-legs-<place>). The merge queue and a push have places 0 to
-          # 17 for themselves, one for each job of a full run, so no pull request stands in front of what is about to merge; every other
-          # run takes places 18 to 42. A run's jobs take their places one after the other, first the tests, then the fuzz jobs, from its run
-          # number times 16: a full run outside the queue has 16 jobs, so the run with the next number goes on where it ended (docs/ci.md, "Runners").
+          # Every test and fuzz job takes one of 43 places (its concurrency group rb-legs-<place>). The merge queue and a push have places for
+          # themselves, so no pull request stands in front of what is about to merge; every other run takes the rest (width.sh). A run's jobs
+          # take their places one after the other, first the tests, then the fuzz jobs, from its run number times STEP: a step of about 0.62
+          # of the places spreads the starts of any runs, however many jobs each has (docs/ci.md, "Runners").
           # plan.sh lists release, then san; odd pull requests (the number of the pull request, or of the merge queue entry pr-<N>; else the
           # run number) list san first.
-          from=18 many=25
-          case "$EVENT" in merge_group | push) from=0 many=18 ;; esac
           number="$PR"
           [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/[^/]+/pr-([0-9]+)- ]] && number="${BASH_REMATCH[1]}"
           [[ "$number" =~ ^[0-9]+$ ]] || number="$GITHUB_RUN_NUMBER"
           [ $((number % 2)) = 0 ] || matrix="$(jq -c '{include: (.include | reverse)}' <<< "$matrix")"
-          first=$((GITHUB_RUN_NUMBER * 16 % many))
-          matrix="$(jq -c --argjson from "$from" --argjson many "$many" --argjson first "$first" '{include: [.include | to_entries[] | .value + {place: ($from + ($first + .key) % $many)}]}' <<< "$matrix")"
-          echo "next=$((from + (first + legs) % many))" >> "$GITHUB_OUTPUT"
+          first=$((GITHUB_RUN_NUMBER * STEP % MANY))
+          matrix="$(jq -c --argjson from "$FROM" --argjson many "$MANY" --argjson first "$first" '{include: [.include | to_entries[] | .value + {place: ($from + ($first + .key) % $many)}]}' <<< "$matrix")"
+          echo "next=$((FROM + (first + legs) % MANY))" >> "$GITHUB_OUTPUT"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   test:
@@ -294,6 +296,9 @@ jobs:
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
+      - name: A selection cut by time holds every test and fuzz smoke once, whatever stands in the tables (.github/ci/width-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/width-test.sh
       - name: The cases of the library sheet, on a tree of its own (tools/librarysheet/tests/librarysheet_test.sh)
         if: env.TESTED != 'true'
         run: |
@@ -439,8 +444,10 @@ jobs:
           cp "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt"
           [ "$SELECTED" = all ] || tr ' ' '\n' <<< "$SELECTED" > "$RUNNER_TEMP/chosen.txt"
           chosen="$(wc -l < "$RUNNER_TEMP/chosen.txt")"
-          shards="$FUZZ_SHARDS" from=18 many=25 # the places of this event, as in plan
-          case "$EVENT" in merge_group | push) shards=8 from=0 many=18 ;; esac
+          width="$(.github/ci/width.sh "$EVENT")" # as in plan
+          of() { sed -n "s/^$1=//p" <<< "$width"; }
+          from="$(of from)" many="$(of many)" shards="$(of fuzz)"
+          [ "$SELECTED" != all ] || shards="$(of smokes)"
           .github/ci/fuzz-seeds.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/chosen.txt" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/seeds.tsv"
           .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" .github/ci/fuzz-seconds.tsv > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
@@ -694,14 +701,24 @@ jobs:
           merge-multiple: true
       - name: Every required job succeeded; quarantined tests only reported
         env:
-          NEEDS: ${{ toJSON(needs) }}
+          # Only the results: with the jobs' outputs (toJSON of needs), the lists of all packages passed the 128 KB one variable may have.
+          RESULTS: |-
+            plan=${{ needs.plan.result }}
+            test=${{ needs.test.result }}
+            checks=${{ needs.checks.result }}
+            fuzz-plan=${{ needs.fuzz-plan.result }}
+            fuzz=${{ needs.fuzz.result }}
+            release=${{ needs.release.result }}
+            release-twin=${{ needs.release-twin.result }}
+            reproducible=${{ needs.reproducible.result }}
           EVENT: ${{ github.event_name }}
           TESTED: ${{ needs.plan.outputs.tested }}
           UNREACHED: ${{ needs.plan.outputs.test == 'false' && 'test ' || '' }}${{ needs.plan.outputs.fuzz == 'none' && 'fuzz' || '' }}
         run: |
           # Skips forgiven: clubd's jobs outside merge groups; test and fuzz legs on a push the merge queue tested, or on a pull request
           # whose changes reach none of them (needs.sh).
-          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$NEEDS" "$UNREACHED")"
+          needs="$(jq -R -n -c '[inputs | split("=") | {(.[0]): {result: .[1]}}] | add' <<< "$RESULTS")"
+          .github/ci/green.sh "$RUNNER_TEMP/report" .github/ci/quarantine.txt "$(.github/ci/needs.sh "$EVENT" "$TESTED" "$needs" "$UNREACHED")"
       # The verdict is given. A green merge group's times then become those the shards are cut by; neither step can fail the job.
       - name: After a green merge group, join its times with the last ones (.github/ci/timings-join.sh)
         id: join
