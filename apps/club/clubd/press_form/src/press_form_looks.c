@@ -4,27 +4,27 @@
 #include "systems/money/money/costs_enter/costs_enter.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 
-static void look_say(core_buf_t *out, const char *words) {
+void press_form_say(core_buf_t *out, const char *words) {
     core_buf_put_str(out, core_str_from_cstr(words));
 }
 
-static bool look_refuse(const press_form_looking *looking, const char *words) {
+bool press_form_look_refuse(const press_form_looking *looking, const char *words) {
     core_buf_truncate(&looking->room->words, 0);
-    look_say(&looking->room->words, words);
+    press_form_say(&looking->room->words, words);
     return false;
 }
 
 static bool look_money(core_buf_t *out, const char *before, int64_t cents) {
-    look_say(out, before);
+    press_form_say(out, before);
     if (!pressfields_put_money(out, cents)) return false;
-    look_say(out, " euro");
+    press_form_say(out, " euro");
     return true;
 }
 
 static bool look_income_stands(core_buf_t *words, const money_sales_shared_night *night) {
     if (!look_money(words, "Stands now: bar ", night->bar_cents) || !look_money(words, ", door ", night->door_cents)) return false;
     if (night->visitors == 0) return true;
-    look_say(words, ", visitors ");
+    press_form_say(words, ", visitors ");
     core_buf_put_u64(words, night->visitors);
     return !core_buf_overflow(words);
 }
@@ -34,30 +34,30 @@ bool press_form_income_look(const press_form_looking *looking) {
     core_str_t date = {0};
     int32_t day = 0;
     if (!json_get_str(json_obj_get(looking->args, core_str_from_cstr("date")), &date) || !eutime_day_from_text(date, &day) || sales == NULL) {
-        return look_refuse(looking, "The income of this night cannot be read now. Nothing changed.");
+        return press_form_look_refuse(looking, "The income of this night cannot be read now. Nothing changed.");
     }
     const money_sales_shared_night *night = money_sales_shared_night_of(sales, day);
     if (night != NULL && night->source == MONEY_SOURCE_RECEIPTS) {
-        return look_refuse(looking, "This night has receipts from the till, so its income is not entered by hand. Nothing changed.");
+        return press_form_look_refuse(looking, "This night has receipts from the till, so its income is not entered by hand. Nothing changed.");
     }
     if (night == NULL || night->source == MONEY_SOURCE_NONE) {
-        look_say(&looking->room->words, "Nothing is entered for this night yet.");
+        press_form_say(&looking->room->words, "Nothing is entered for this night yet.");
         return true;
     }
     return look_income_stands(&looking->room->words, night);
 }
 
 static bool look_cost_sets(core_buf_t *sets, const costs_ask_plan *plan) {
-    look_say(sets, "{\"confirm\":true,\"seen\":");
+    press_form_say(sets, "{\"confirm\":true,\"seen\":");
     core_buf_put_u64(sets, (uint64_t)plan->look.seen);
-    look_say(sets, ",\"amount\":");
+    press_form_say(sets, ",\"amount\":");
     if (!pressfields_put_money(sets, plan->entry.amount_cents)) return false;
     if (plan->look.event[0] != '\0') {
-        look_say(sets, ",\"event\":\"");
-        look_say(sets, plan->look.event);
-        look_say(sets, "\"");
+        press_form_say(sets, ",\"event\":\"");
+        press_form_say(sets, plan->look.event);
+        press_form_say(sets, "\"");
     }
-    look_say(sets, "}");
+    press_form_say(sets, "}");
     return !core_buf_overflow(sets);
 }
 
@@ -73,7 +73,7 @@ bool press_form_cost_look(const press_form_looking *looking) {
     input.shifts = core_arena_alloc(&room->arena, MONEY_VENUE_PER_EVENT * sizeof *input.shifts, _Alignof(money_venue_shifts_shift));
     if (plan == NULL || input.shifts == NULL || input.book == NULL || input.venue == NULL || input.sales == NULL ||
         !args_open(&reader, &room->arena, core_buf_str(&room->args), &room->words)) {
-        return look_refuse(looking, "The costs cannot be read now. Nothing changed.");
+        return press_form_look_refuse(looking, "The costs cannot be read now. Nothing changed.");
     }
     costs_enter_plan_tool(&input, plan);
     if (!plan->look.stands || args_failing(&reader)) return false;

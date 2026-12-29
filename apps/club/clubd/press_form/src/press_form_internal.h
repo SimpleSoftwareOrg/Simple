@@ -37,6 +37,9 @@ __attribute__((warn_unused_result)) const char *press_form_right(const press_for
 __attribute__((warn_unused_result)) press_form_look press_form_look_of(const front_press_name *name);
 __attribute__((warn_unused_result)) bool press_form_income_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_cost_look(const press_form_looking *looking);
+__attribute__((warn_unused_result)) bool press_form_keep_look(const press_form_looking *looking);
+__attribute__((warn_unused_result)) bool press_form_look_refuse(const press_form_looking *looking, const char *words);
+void press_form_say(core_buf_t *out, const char *words);
 __attribute__((warn_unused_result)) bool press_form_card(const press_form_looking *looking, const front_press_name *name, const char *hex,
                                                            press_ask_ready *ready);
 __attribute__((warn_unused_result)) bool press_form_faults(const pressfields_faults *faults, press_ask_ready *ready);

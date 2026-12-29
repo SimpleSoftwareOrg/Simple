@@ -25,7 +25,8 @@ static const press_pinned press_pins[FRONT_PRESS_RULES] = {
     {"posting.schedule", "posting_schedule", 2, 2, 7, 0, FRONT_PRESS_CLOSED},
     {"notifications.mark_done", "mark_notification_done", 3, 1, 4, 0, FRONT_PRESS_CLOSED},
     {"money.set_income", "set_night_income", 4, 1, 2, 0, FRONT_PRESS_ASKED},
-    {"money.set_cost", "set_cost", 4, 2, 2, 0, FRONT_PRESS_ASKED}};
+    {"money.set_cost", "set_cost", 4, 2, 2, 0, FRONT_PRESS_ASKED},
+    {"screens.keep", "keep_screen", 5, 1, 9, 0, FRONT_PRESS_ASKED}};
 
 static const char *press_tool_in(const ev_subsystem *subsystem, const press_rule *rule) {
     for (uint16_t index = 0; index < subsystem->instance_count; index++) {

@@ -1,6 +1,6 @@
 #include "systems/front/system/front_press.h"
 
-enum { PRESS_AT_MONEY = 2, PRESS_AT_FRONT = 4, PRESS_AT_HOUSE = 6, PRESS_AT_POSTING = 7, PRESS_REASON_BYTES = 200 };
+enum { PRESS_AT_MONEY = 2, PRESS_AT_FRONT = 4, PRESS_AT_HOUSE = 6, PRESS_AT_POSTING = 7, PRESS_AT_SCREENS = 9, PRESS_REASON_BYTES = 200 };
 
 static const pressfields_hint press_read_hints[] = {{.argument = "article", .filled = PRESSFIELDS_THING, .least = 1},
                                                     {.argument = "version", .filled = PRESSFIELDS_SEEN, .least = 1}};
@@ -17,6 +17,10 @@ static const pressfields_hint press_cost_hints[] = {{.argument = "line", .read =
                                                     {.argument = "moved_from", .filled = PRESSFIELDS_SERVER},
                                                     {.argument = "moved_event", .filled = PRESSFIELDS_SERVER},
                                                     {.argument = "take_back", .filled = PRESSFIELDS_SERVER},
+                                                    {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
+                                                    {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
+
+static const pressfields_hint press_keep_hints[] = {{.argument = "reason", .filled = PRESSFIELDS_SERVER},
                                                     {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
                                                     {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
 
@@ -37,7 +41,11 @@ const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_COST, .deed = "money.set_cost", .tool = "set_cost",
      .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_cost_hints,
      .hint_count = sizeof press_cost_hints / sizeof press_cost_hints[0],
-     .why = "Only owners, it stays in this system, and entering it again corrects it. Taking an entry away stays with Claude."}};
+     .why = "Only owners, it stays in this system, and entering it again corrects it. Taking an entry away stays with Claude."},
+    {.family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP, .deed = "screens.keep", .tool = "keep_screen",
+     .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_keep_hints,
+     .hint_count = sizeof press_keep_hints / sizeof press_keep_hints[0],
+     .why = "Only owners, one step back takes it away again, and a new page is kept only by a press."}};
 
 const press_state front_press_initial = {
     .settings = {.row_count = FRONT_PRESS_RULES, .book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN,
@@ -53,5 +61,7 @@ const press_state front_press_initial = {
                           {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_INCOME,
                            .tool = 11},
                           {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_COST,
-                           .tool = 20}}},
+                           .tool = 20},
+                          {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP,
+                           .tool = 4}}},
     .book = {.book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN, .timeout_s = PRESS_DEFAULT_TIMEOUT_S}};
