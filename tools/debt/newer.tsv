@@ -4218,7 +4218,7 @@
 1	2	magic-literal	//systems/money/bank/view_card:view_card	systems/money/bank/view_card/src/view_card_glue.c		{}
 3	4	magic-literal	//systems/money/bank/view_requests:view_requests	systems/money/bank/view_requests/src/view_requests_glue.c		{}
 1	2	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_find.c		{}
-11	15	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
+8	15	magic-literal	//systems/money/bank/wallet:wallet	systems/money/bank/wallet/src/wallet_id.c		{}
 2	7	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_confirm.c		{}
 1	10	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_device.c		{}
 2	3	magic-literal	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c		{}
