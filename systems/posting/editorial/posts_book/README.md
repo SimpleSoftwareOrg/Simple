@@ -1,6 +1,6 @@
 # posts_book
 
-What `posts` keeps, and how it is read: the state with its 2,048 posts, their texts and notes, and the pictures of 64 events.
+What `posts` keeps, and how it is read: the state with its 2,048 posts, their texts and notes, and the pictures of 128 events.
 Pure: no handler, no emitted event, no clock. `posts` is the only package that writes this state.
 
 - `posts_book.h`: the state, its limits and the selectors that other packages may call. The selectors, the content hash and the

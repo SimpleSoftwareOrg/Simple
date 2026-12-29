@@ -8,7 +8,7 @@ static void pc_begin_approval(posting_book_post *post) {
     post->approval_form = PC_FORM_OLD;
     post->button_known = 0;
     post->lost_why = 0;
-    post->week_events = 0;
+    post->week_events = (posting_book_seats){{0}};
 }
 
 static void keep_setup(posting_book_post *post, const posting_content_approval *found, const posting_route_counts *counts) {
@@ -17,7 +17,7 @@ static void keep_setup(posting_book_post *post, const posting_content_approval *
     post->setup.counts = *counts;
 }
 
-__attribute__((noinline)) static uint64_t pc_agreed_nights(const posting_send_facts *facts, const posting_book_post *post) {
+__attribute__((noinline)) static posting_book_seats pc_agreed_nights(const posting_send_facts *facts, const posting_book_post *post) {
     const post_week_source week = {.events = facts->events, .times = facts->times, .names = facts->names, .zone = facts->zone};
     return post_week_agreed(&week, post);
 }
@@ -54,7 +54,7 @@ void posting_send_drop_approval(const posting_send_facts *facts, posting_book_po
     post->lost_why = pc_lost_why(facts, post, &found, new_state);
     post->earlier_why = post->lost_why;
     post->has_approval = 0;
-    post->week_events = 0;
+    post->week_events = (posting_book_seats){{0}};
     post->approval_form = PC_FORM_OLD;
     memset(post->approved_hash, 0, POSTING_BOOK_HASH_BYTES);
     posting_send_keep_hash(facts, post);

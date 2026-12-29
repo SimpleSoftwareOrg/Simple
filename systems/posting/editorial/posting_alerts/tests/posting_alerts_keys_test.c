@@ -222,7 +222,7 @@ static void t_replay_over_1000_rows_with_restart_matches(ctest_t *test) {
 static void t_old_zero_key_state_folds_cleanly(ctest_t *test) {
     channels_key_changed event = keys_test_event(KEYS_TEST_NUM_LIVE, CHANNELS_KEY_SET, 1u, KEYS_TEST_TIME);
     posting_alerts_init(&keys_test_state);
-    CHECK_EQ_U64(test, sizeof(posting_alerts_state), 544856);
+    CHECK_EQ_U64(test, sizeof(posting_alerts_state), 551000);
     CHECK_EQ_U64(test, posting_alerts_key_of(&keys_test_state, KEYS_TEST_NUM_TEST), POSTING_ALERTS_KEY_UNKNOWN);
     CHECK_EQ_U64(test, posting_alerts_key_of(&keys_test_state, KEYS_TEST_NUM_LIVE), POSTING_ALERTS_KEY_UNKNOWN);
     CHECK_EQ_U64(test, posting_alerts_key_of(&keys_test_state, KEYS_TEST_NUM_STAFF), POSTING_ALERTS_KEY_UNKNOWN);

@@ -5,7 +5,13 @@
 #include "systems/posting/shared/posting_content/posting_content.h"
 #include "systems/posting/shared/posting_event_times/tests/posting_history_kit.h"
 
-enum { PC_HISTORY_SEEDS = 30, PC_HISTORY_FACTS = 1500, PC_HISTORY_NOW_S = 1800000000 };
+enum {
+    PC_HISTORY_SEEDS = 30,
+    PC_HISTORY_FACTS = 1500,
+    PC_HISTORY_NOW_S = 1800000000,
+    PC_HISTORY_LIVE = POSTING_EVENT_BOOK_ROWS - 4,
+    PC_HISTORY_DATED = PC_HISTORY_LIVE - 20
+};
 
 static posting_content_state pc_history_state;
 static uint64_t pc_history_source;
@@ -18,7 +24,7 @@ static void pc_history_fold(const ev_head *head, const unsigned char *payload) {
 }
 
 static const posting_content_event *pc_history_find(const uint8_t event_id[16]) {
-    for (uint32_t index = 0; index < 64; index++) {
+    for (uint32_t index = 0; index < POSTING_EVENT_BOOK_ROWS; index++) {
         const posting_content_event *event = &pc_history_state.events[index];
         if (event->used != 0 && memcmp(event->event_id, event_id, 16) == 0) return event;
     }
@@ -111,6 +117,7 @@ static void pc_history_name(uint32_t number, int64_t time_us) {
     ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_NAMED, .len = sizeof room, .seq = 1, .time_us = time_us,
                     .cause = pc_history_source};
     history_kit_id(event.event_id, number);
+    event.event_id[14] = (uint8_t)((number >> 8) & 0xFFu);
     memcpy(room, &event, sizeof event);
     memcpy(room + sizeof event, "Four", 4);
     pc_history_fold(&head, room);
@@ -126,27 +133,27 @@ static bool pc_history_holds(uint32_t number) {
 static void t_pc_history_ended_events_never_push_out_what_came_live(ctest_t *test) {
     int64_t now_us = (int64_t)PC_HISTORY_NOW_S * 1000000;
     memset(&pc_history_state, 0, sizeof pc_history_state);
-    pc_history_source = 1000;
-    for (uint32_t number = 1; number <= 40; number++) pc_history_set(number, PC_HISTORY_NOW_S + 60, now_us);
-    for (uint32_t number = 41; number <= 60; number++) pc_history_name(number, now_us);
-    for (uint32_t number = 300; number <= 900; number++) {
+    pc_history_source = 10000;
+    for (uint32_t number = 1; number <= PC_HISTORY_DATED; number++) pc_history_set(number, PC_HISTORY_NOW_S + 60, now_us);
+    for (uint32_t number = PC_HISTORY_DATED + 1; number <= PC_HISTORY_LIVE; number++) pc_history_name(number, now_us);
+    for (uint32_t number = 1000; number <= 1600; number++) {
         pc_history_source = number;
         pc_history_set(number, PC_HISTORY_NOW_S - 1000000 + number, now_us - 2000000000 + number);
     }
-    for (uint32_t number = 1; number <= 60; number++) CHECK(test, pc_history_holds(number));
+    for (uint32_t number = 1; number <= PC_HISTORY_LIVE; number++) CHECK(test, pc_history_holds(number));
     CHECK_EQ_U64(test, pc_history_state.events_dropped, 0);
-    pc_history_set(41, PC_HISTORY_NOW_S + 60, now_us - 1);
-    CHECK_EQ_U64(test, pc_history_state.events[40].has_core, 1);
-    CHECK_EQ_U64(test, pc_history_state.events[40].has_name, 1);
+    pc_history_set(PC_HISTORY_DATED + 1, PC_HISTORY_NOW_S + 60, now_us - 1);
+    CHECK_EQ_U64(test, pc_history_state.events[PC_HISTORY_DATED].has_core, 1);
+    CHECK_EQ_U64(test, pc_history_state.events[PC_HISTORY_DATED].has_name, 1);
 }
 
 static void t_pc_history_upcoming_event_never_replaces_an_upcoming_one(ctest_t *test) {
     int64_t now_us = (int64_t)PC_HISTORY_NOW_S * 1000000;
     memset(&pc_history_state, 0, sizeof pc_history_state);
-    for (uint32_t number = 1; number <= 64; number++) pc_history_set(number, PC_HISTORY_NOW_S + 60, now_us);
-    pc_history_set(65, PC_HISTORY_NOW_S + 60, now_us - 1);
-    CHECK(test, !pc_history_holds(65));
-    for (uint32_t number = 1; number <= 64; number++) CHECK(test, pc_history_holds(number));
+    for (uint32_t number = 1; number <= POSTING_EVENT_BOOK_ROWS; number++) pc_history_set(number, PC_HISTORY_NOW_S + 60, now_us);
+    pc_history_set(POSTING_EVENT_BOOK_ROWS + 1, PC_HISTORY_NOW_S + 60, now_us - 1);
+    CHECK(test, !pc_history_holds(POSTING_EVENT_BOOK_ROWS + 1));
+    for (uint32_t number = 1; number <= POSTING_EVENT_BOOK_ROWS; number++) CHECK(test, pc_history_holds(number));
     CHECK_EQ_U64(test, pc_history_state.events_dropped, 1);
 }
 

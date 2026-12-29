@@ -79,7 +79,7 @@ static void drafting_year_run(ctest_t *test, uint32_t published_of_five) {
         if (due > 0 && due % 5u < published_of_five) CHECK(test, drafting_year_publish(due));
     }
     CHECK_EQ_U64(test, drafting_unapplied_count(drafting_bench_state()), 0);
-    CHECK_EQ_U64(test, drafting_bench_state()->event_count, 64);
+    CHECK_EQ_U64(test, drafting_bench_state()->event_count, DRAFTING_EVENTS_CAP);
 }
 
 static void drafting_year_check_replay(ctest_t *test) {

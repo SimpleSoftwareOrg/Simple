@@ -53,7 +53,7 @@ typedef struct post_week_night {
     uint8_t reserved[7];
 } post_week_night;
 
-__attribute__((warn_unused_result)) uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post);
+__attribute__((warn_unused_result)) posting_book_seats post_week_agreed(const post_week_source *source, const posting_book_post *post);
 __attribute__((warn_unused_result)) bool post_week_is_followed(const post_week_source *source, const posting_book_post *post);
 __attribute__((warn_unused_result)) post_week_named post_week_named_why(const post_week_source *source, const uint8_t post_id[POST_NIGHTS_ID_BYTES]);
 

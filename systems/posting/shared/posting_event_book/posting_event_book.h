@@ -10,7 +10,7 @@
 #include "systems/posting/shared/posting_pictures/posting_pictures.h"
 
 enum {
-    POSTING_EVENT_BOOK_ROWS = 64,
+    POSTING_EVENT_BOOK_ROWS = POSTING_EVENT_SEATS,
     POSTING_EVENT_BOOK_ID_BYTES = 16,
     POSTING_EVENT_BOOK_NAME_MAX = 56,
     POSTING_EVENT_BOOK_DJS_MAX = 1024,

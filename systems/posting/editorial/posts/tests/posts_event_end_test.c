@@ -4,6 +4,8 @@
 #include "systems/posting/editorial/posts/tests/posts_rows_kit.h"
 #include "systems/posting/foreign/posting_foreign.h"
 
+enum { POSTS_END_MANY = POSTS_EVENTS_CAP + 100 };
+
 static const int64_t POSTS_END_NOW_S = 1800000000;
 static const int64_t POSTS_END_PAST_S = 1799990000;
 static const int64_t POSTS_END_AHEAD_S = 1800010000;
@@ -42,83 +44,83 @@ static bool posts_end_fill_unknown(uint32_t count) {
 }
 
 static void t_posts_end_unknown_end_stays_while_a_past_end_is_known(ctest_t *test) {
-    CHECK(test, posts_end_fill_unknown(63));
-    CHECK(test, posts_end_put(64, POSTS_END_PAST_S));
-    CHECK(test, posts_end_image(64));
-    CHECK(test, posts_rows_find(64) != NULL);
-    CHECK(test, posts_end_image(65));
-    CHECK(test, posts_rows_find(64) == NULL);
-    CHECK_EQ_U64(test, posts_rows_held(1, 63), 63);
+    CHECK(test, posts_end_fill_unknown(POSTS_EVENTS_CAP - 1));
+    CHECK(test, posts_end_put(POSTS_EVENTS_CAP, POSTS_END_PAST_S));
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP));
+    CHECK(test, posts_rows_find(POSTS_EVENTS_CAP) != NULL);
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP + 1));
+    CHECK(test, posts_rows_find(POSTS_EVENTS_CAP) == NULL);
+    CHECK_EQ_U64(test, posts_rows_held(1, POSTS_EVENTS_CAP - 1), POSTS_EVENTS_CAP - 1);
     CHECK_EQ_U64(test, posts_rows_find(1)->event_end_s, 0);
 }
 
 static void t_posts_end_unknown_end_with_finished_post_stays_too(ctest_t *test) {
-    CHECK(test, posts_end_fill_unknown(63));
+    CHECK(test, posts_end_fill_unknown(POSTS_EVENTS_CAP - 1));
     CHECK(test, posts_rows_post(1, 1, POSTS_END_PAST_S));
-    CHECK(test, posts_end_put(64, POSTS_END_PAST_S));
-    CHECK(test, posts_end_image(64));
-    CHECK(test, posts_end_image(65));
-    CHECK(test, posts_rows_find(64) == NULL);
+    CHECK(test, posts_end_put(POSTS_EVENTS_CAP, POSTS_END_PAST_S));
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP));
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP + 1));
+    CHECK(test, posts_rows_find(POSTS_EVENTS_CAP) == NULL);
     CHECK(test, posts_rows_find(1) != NULL);
 }
 
 static void t_posts_end_ended_event_never_replaces_an_unknown_end(ctest_t *test) {
-    CHECK(test, posts_end_fill_unknown(64));
+    CHECK(test, posts_end_fill_unknown(POSTS_EVENTS_CAP));
     posts_end_before = test_state;
-    CHECK(test, posts_end_put(65, POSTS_END_PAST_S));
+    CHECK(test, posts_end_put(POSTS_EVENTS_CAP + 1, POSTS_END_PAST_S));
     CHECK(test, posts_end_same_but_unapplied(0));
 }
 
 static void t_posts_end_upcoming_event_replaces_the_oldest_unknown_end(ctest_t *test) {
-    CHECK(test, posts_end_fill_unknown(64));
-    CHECK(test, posts_end_put(65, POSTS_END_AHEAD_S));
-    CHECK_EQ_U64(test, posts_rows_held(1, 64), 64);
-    CHECK(test, posts_end_image(65));
+    CHECK(test, posts_end_fill_unknown(POSTS_EVENTS_CAP));
+    CHECK(test, posts_end_put(POSTS_EVENTS_CAP + 1, POSTS_END_AHEAD_S));
+    CHECK_EQ_U64(test, posts_rows_held(1, POSTS_EVENTS_CAP), POSTS_EVENTS_CAP);
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP + 1));
     CHECK(test, posts_rows_find(1) == NULL);
-    CHECK_EQ_U64(test, posts_rows_held(2, 65), 64);
+    CHECK_EQ_U64(test, posts_rows_held(2, POSTS_EVENTS_CAP + 1), POSTS_EVENTS_CAP);
 }
 
 static void t_posts_end_images_without_post_leave_upcoming_rows(ctest_t *test) {
     CHECK(test, posts_end_fill(1, POSTS_END_AHEAD_S));
-    for (uint32_t number = 2; number <= 200; number++) CHECK(test, posts_end_image(number));
+    for (uint32_t number = 2; number <= POSTS_END_MANY; number++) CHECK(test, posts_end_image(number));
     CHECK(test, posts_rows_find(1) != NULL);
     CHECK_EQ_U64(test, posts_rows_find(1)->count, 1);
-    CHECK_EQ_U64(test, posts_rows_held(138, 200), 63);
+    CHECK_EQ_U64(test, posts_rows_held(POSTS_END_MANY - POSTS_EVENTS_CAP + 2, POSTS_END_MANY), POSTS_EVENTS_CAP - 1);
 }
 
 static void t_posts_end_all_upcoming_refuses_and_counts(ctest_t *test) {
-    CHECK(test, posts_end_fill(64, POSTS_END_AHEAD_S));
+    CHECK(test, posts_end_fill(POSTS_EVENTS_CAP, POSTS_END_AHEAD_S));
     posts_end_before = test_state;
-    CHECK(test, !posts_end_image(65));
-    CHECK(test, posts_end_put(65, POSTS_END_AHEAD_S));
-    CHECK(test, !posts_end_image(65));
+    CHECK(test, !posts_end_image(POSTS_EVENTS_CAP + 1));
+    CHECK(test, posts_end_put(POSTS_EVENTS_CAP + 1, POSTS_END_AHEAD_S));
+    CHECK(test, !posts_end_image(POSTS_EVENTS_CAP + 1));
     CHECK(test, posts_end_same_but_unapplied(2));
 }
 
 static void t_posts_end_earliest_end_goes_first_then_lowest_id(ctest_t *test) {
-    CHECK(test, posts_end_fill(64, POSTS_END_PAST_S));
+    CHECK(test, posts_end_fill(POSTS_EVENTS_CAP, POSTS_END_PAST_S));
     CHECK(test, posts_end_put(40, POSTS_END_PAST_S - 1));
-    CHECK(test, posts_end_image(65));
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP + 1));
     CHECK(test, posts_rows_find(40) == NULL);
-    CHECK(test, posts_end_image(66));
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP + 2));
     CHECK(test, posts_rows_find(1) == NULL);
-    CHECK_EQ_U64(test, posts_rows_held(2, 66), 64);
+    CHECK_EQ_U64(test, posts_rows_held(2, POSTS_EVENTS_CAP + 2), POSTS_EVENTS_CAP);
 }
 
 static void t_posts_end_event_ending_at_fold_time_stays(ctest_t *test) {
-    CHECK(test, posts_end_fill(64, POSTS_END_NOW_S));
-    CHECK(test, !posts_end_image(65));
-    CHECK(test, posts_rows_image_at(65, POSTS_END_NOW_S + 1));
+    CHECK(test, posts_end_fill(POSTS_EVENTS_CAP, POSTS_END_NOW_S));
+    CHECK(test, !posts_end_image(POSTS_EVENTS_CAP + 1));
+    CHECK(test, posts_rows_image_at(POSTS_EVENTS_CAP + 1, POSTS_END_NOW_S + 1));
     CHECK(test, posts_rows_find(1) == NULL);
 }
 
 static void t_posts_end_open_post_does_not_hold_an_ended_event(ctest_t *test) {
     uint8_t post_id[16];
     uint8_t hash[32];
-    CHECK(test, posts_end_fill(64, POSTS_END_PAST_S));
+    CHECK(test, posts_end_fill(POSTS_EVENTS_CAP, POSTS_END_PAST_S));
     CHECK(test, posts_rows_post(1, 1, POSTS_END_AHEAD_S));
-    CHECK(test, posts_end_put(65, POSTS_END_AHEAD_S));
-    CHECK(test, posts_end_image(65));
+    CHECK(test, posts_end_put(POSTS_EVENTS_CAP + 1, POSTS_END_AHEAD_S));
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP + 1));
     CHECK(test, posts_rows_find(1) == NULL);
     test_make_id(post_id, 0xA0, 1);
     CHECK(test, posts_post_content_hash(&test_state, post_id, hash));
@@ -126,11 +128,11 @@ static void t_posts_end_open_post_does_not_hold_an_ended_event(ctest_t *test) {
 }
 
 static void t_posts_end_moved_event_is_judged_by_its_new_end(ctest_t *test) {
-    CHECK(test, posts_end_fill(64, POSTS_END_PAST_S));
+    CHECK(test, posts_end_fill(POSTS_EVENTS_CAP, POSTS_END_PAST_S));
     CHECK(test, posts_end_put(1, POSTS_END_AHEAD_S));
     CHECK_EQ_U64(test, posts_rows_find(1)->count, 1);
     CHECK_EQ_U64(test, posts_rows_find(1)->order, 1);
-    CHECK(test, posts_end_image(65));
+    CHECK(test, posts_end_image(POSTS_EVENTS_CAP + 1));
     CHECK(test, posts_rows_find(1) != NULL);
     CHECK(test, posts_rows_find(2) == NULL);
 }
@@ -167,9 +169,9 @@ static void posts_end_check_refused(ctest_t *test, const calendar_event_set *eve
 }
 
 static void t_posts_end_bad_event_changes_nothing(ctest_t *test) {
-    calendar_event_set good = posts_rows_event(65, POSTS_END_AHEAD_S);
+    calendar_event_set good = posts_rows_event(POSTS_EVENTS_CAP + 1, POSTS_END_AHEAD_S);
     calendar_event_set bad = good;
-    CHECK(test, posts_end_fill(64, POSTS_END_PAST_S));
+    CHECK(test, posts_end_fill(POSTS_EVENTS_CAP, POSTS_END_PAST_S));
     bad.end_utc = bad.start_utc - 1;
     posts_end_check_refused(test, &bad);
     bad = good;

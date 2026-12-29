@@ -93,7 +93,7 @@ Calling `compose` with `week` (`YYYY-MM-DD`), `channel`, `lang` (`en` or `bg`), 
 emitting any draft or picture event. It reuses `posting_content_button_of` for event links, `posting_zone_local_date`
 and `posting_when_put_day` for local dates, `posting_phase_of` for ended events, `posting_view_buf_plain` for skipped
 event titles, and `rules_check_post_text` / `answer_words_text_refusal` for club rules. Loops scan at most
-`DRAFTING_EVENTS_CAP` (64) events, insertion-sort at most 64 skipped rows (at most 2,016 comparisons), and print at
+`DRAFTING_EVENTS_CAP` (128) events, insertion-sort at most 128 skipped rows (at most 8,128 comparisons), and print at
 most `POSTING_COMPOSE_LISTED` (16) skipped lines.
 
 No state, no clock, no I/O, no allocation. The JSON arena and the text are in the module's scratch.

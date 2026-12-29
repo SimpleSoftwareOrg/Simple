@@ -25,8 +25,9 @@ static void book_fill_rows(uint32_t end_s) {
     posts_init(&book_state);
     book_state.times.has_newest = 1u;
     book_state.times.newest_us = (int64_t)BOOK_NOW_S * 1000000;
-    for (uint8_t row = 0; row < POSTS_EVENTS_CAP; row++) {
-        book_state.events[row] = (posts_event_images){.event_id = {0xE1, row}, .used = 1u, .order = row + 1u, .event_end_s = end_s};
+    for (uint32_t row = 0; row < POSTS_EVENTS_CAP; row++) {
+        book_state.events[row] = (posts_event_images){.event_id = {0xE1, (uint8_t)(row & UINT8_MAX), (uint8_t)(row >> 8)},
+                                                   .used = 1u, .order = row + 1u, .event_end_s = end_s};
     }
 }
 

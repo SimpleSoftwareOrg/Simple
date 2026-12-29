@@ -1,7 +1,7 @@
 # draft_event
 
 One calendar event as Posting holds it, and what a draft needs from it. No state of its own, no events, no clock.
-`drafting` keeps up to 64 of them and `posting_view` reads them.
+`drafting` keeps up to 128 of them and `posting_view` reads them.
 
 | Function | Purpose |
 |---|---|

@@ -93,7 +93,7 @@ static void posting_names_lock_over_at_the_yes_and_then_removed_holds(ctest_t *t
 static void posting_names_lock_over_and_without_a_seat_at_the_yes_holds_when_corrected(ctest_t *test) {
     posting_names_story_start_named(test);
     approval_kit_event(test, APPROVAL_KIT_START - 40 * POSTING_NAMES_DAY, POSTING_NAMES_PUBLISHED);
-    for (uint32_t index = 0; index < 64u; index++) {
+    for (uint32_t index = 0; index < POSTING_EVENT_BOOK_ROWS; index++) {
         approval_kit_event_until_of(test, 200u + index, APPROVAL_KIT_START + 20 * POSTING_NAMES_DAY + (int64_t)index * 60, POSTING_NAMES_PUBLISHED);
     }
     posting_names_kit_plan(test);
@@ -104,13 +104,13 @@ static void posting_names_lock_over_and_without_a_seat_at_the_yes_holds_when_cor
     posting_names_kit_send(test);
 }
 
-static void posting_names_lock_outside_the_64_nearest_is_not_called_gone(ctest_t *test) {
+static void posting_names_lock_outside_the_nearest_is_not_called_gone(ctest_t *test) {
     posting_names_story_start_named(test);
-    for (uint32_t index = 0; index < 70u; index++) {
+    for (uint32_t index = 0; index < POSTING_EVENT_BOOK_ROWS + 6u; index++) {
         approval_kit_event_until_of(test, 200u + index, APPROVAL_KIT_START + 20 * POSTING_NAMES_DAY + (int64_t)index * 60, POSTING_NAMES_PUBLISHED);
     }
     CHECK(test, posting_names_kit_tool(test, POSTING_TOOL_SHOW, ""));
-    CHECK(test, approval_kit_says("an event that has no room here (the 64 nearest are followed)"));
+    CHECK(test, approval_kit_says("an event that has no room here (the 128 nearest are followed)"));
     CHECK(test, !approval_kit_says("no longer in the calendar"));
     CHECK(test, !posting_names_kit_approve(test));
 }
@@ -130,5 +130,5 @@ CTEST_SUITE("posting_names_lock_story",
              posting_names_lock_over_at_the_yes_and_then_removed_holds},
             {"over_and_without_a_seat_at_the_yes_holds_when_corrected",
              posting_names_lock_over_and_without_a_seat_at_the_yes_holds_when_corrected},
-            {"outside_the_64_nearest_is_not_called_gone",
-             posting_names_lock_outside_the_64_nearest_is_not_called_gone})
+            {"outside_the_nearest_is_not_called_gone",
+             posting_names_lock_outside_the_nearest_is_not_called_gone})

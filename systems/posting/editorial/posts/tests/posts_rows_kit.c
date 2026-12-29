@@ -53,7 +53,7 @@ bool posts_rows_post(uint32_t post_number, uint32_t event_number, int64_t start_
 const posts_event_images *posts_rows_find(uint32_t number) {
     uint8_t event_id[16];
     test_make_id(event_id, 0xE0, number);
-    for (uint32_t row = 0; row < 64; row++) {
+    for (uint32_t row = 0; row < POSTS_EVENTS_CAP; row++) {
         if (test_state.events[row].used == 0) continue;
         if (memcmp(test_state.events[row].event_id, event_id, 16) == 0) return &test_state.events[row];
     }

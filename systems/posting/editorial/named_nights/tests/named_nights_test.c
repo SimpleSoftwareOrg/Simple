@@ -76,9 +76,10 @@ static char named_nights_test_room[1024];
 static uint8_t named_nights_test_post_id[POST_NIGHTS_ID_BYTES] = {NAMED_TEST_POST};
 static uint8_t named_nights_test_event_mark[EDITORIAL_ID_BYTES];
 
-static void named_nights_test_make_id(uint8_t number, uint8_t out[EDITORIAL_ID_BYTES]) {
+static void named_nights_test_make_id(uint32_t number, uint8_t out[EDITORIAL_ID_BYTES]) {
     memset(out, 0, EDITORIAL_ID_BYTES);
-    out[0] = number;
+    out[0] = (uint8_t)(number & UINT8_MAX);
+    out[1] = (uint8_t)((number >> 8) & UINT8_MAX);
 }
 
 static const json_value_t *named_nights_test_json(ctest_t *test, const char *text) {
@@ -102,7 +103,7 @@ static void named_nights_test_open(void) {
     named_nights_test_content.times.newest_us = NAMED_TEST_NOW_US;
 }
 
-static void named_nights_test_add_times(uint32_t slot, uint8_t number, int64_t end_utc) {
+static void named_nights_test_add_times(uint32_t slot, uint32_t number, int64_t end_utc) {
     posting_event_row *row = &named_nights_test_content.times.rows[slot];
     memset(row, 0, sizeof *row);
     row->used = 1u;
@@ -111,7 +112,7 @@ static void named_nights_test_add_times(uint32_t slot, uint8_t number, int64_t e
     row->end_utc = end_utc;
 }
 
-static void named_nights_test_add_event(uint32_t slot, uint8_t number, int64_t end_utc, uint8_t status) {
+static void named_nights_test_add_event(uint32_t slot, uint32_t number, int64_t end_utc, uint8_t status) {
     posting_event_book_event *event = &named_nights_test_content.events[slot];
     *event = (posting_event_book_event){.start_utc = 0, .end_utc = end_utc, .used = 1u, .has_core = 1u,
                                         .status = status, .brand = 1u};
@@ -237,19 +238,19 @@ static void named_nights_test_fill_book(void) {
     uint32_t slot = 1u;
     named_nights_test_add_event(0u, 1u, NAMED_TEST_END_S, NAMED_TEST_PUBLISHED);
     named_nights_test_add_removed(2u, 3u);
-    for (uint8_t number = 4u; number <= 65u; number++) {
+    for (uint32_t number = 4u; number <= POSTING_EVENT_BOOK_ROWS + 1u; number++) {
         if (slot == 2u) slot += 1u;
         named_nights_test_add_event(slot, number, NAMED_TEST_END_S, NAMED_TEST_PUBLISHED);
         slot += 1u;
     }
-    named_nights_test_add_times(64u, 2u, NAMED_TEST_END_S);
+    named_nights_test_add_times(POSTING_EVENT_BOOK_ROWS, 2u, NAMED_TEST_END_S);
 }
 
 static void named_nights_test_reason_no_seat(ctest_t *test) {
     named_nights_test_open();
     named_nights_test_fill_book();
     named_nights_test_reason_check(test,
-        "Refused: event 02000000000000000000000000000000 has no room in posting now (it holds the 64 nearest). Leave it out of `events`.");
+        "Refused: event 02000000000000000000000000000000 has no room in posting now (it holds the 128 nearest). Leave it out of `events`.");
 }
 
 static void named_nights_test_each_reason_has_its_words(ctest_t *test) {

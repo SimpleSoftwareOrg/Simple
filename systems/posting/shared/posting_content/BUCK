@@ -129,6 +129,7 @@ c_test(
     srcs = ["tests/posting_content_kept_test.c"],
     deps = [
         ":story_kit",
+        ":week_kit",
         "//systems/posting/shared/posting_zone:posting_zone",
     ],
 )

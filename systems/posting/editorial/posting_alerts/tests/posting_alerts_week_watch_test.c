@@ -22,13 +22,14 @@ static int64_t week_late_now_us;
 static unsigned char week_late_room[sizeof(editorial_post_drafted) + WEEK_LATE_ROOM_TAIL];
 static unsigned char week_late_name_room[sizeof(calendar_put_name) + WEEK_LATE_ROOM_TAIL];
 
-static void week_late_id(uint8_t num, uint8_t out[WEEK_WATCH_ID_BYTES]) {
+static void week_late_id(uint16_t num, uint8_t out[WEEK_WATCH_ID_BYTES]) {
     memset(out, 0, WEEK_WATCH_ID_BYTES);
     out[0] = 0x50u;
-    out[15] = num;
+    out[14] = (uint8_t)(num >> 8);
+    out[15] = (uint8_t)(num & UINT8_MAX);
 }
 
-static bool week_late_event(uint8_t num, int64_t start_utc, int64_t end_utc, uint64_t source) {
+static bool week_late_event(uint16_t num, int64_t start_utc, int64_t end_utc, uint64_t source) {
     calendar_event_set event = {.start_utc = start_utc, .end_utc = end_utc, .brand = 1u, .status = 1u};
     week_late_id(num, event.event_id);
     ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .len = sizeof event, .seq = 1, .cause = source,
@@ -36,7 +37,7 @@ static bool week_late_event(uint8_t num, int64_t start_utc, int64_t end_utc, uin
     return posting_alerts_fold(&week_late_state, &head, &event);
 }
 
-static bool week_late_name(uint8_t num, const char *text, uint16_t len, uint64_t source) {
+static bool week_late_name(uint16_t num, const char *text, uint16_t len, uint64_t source) {
     calendar_put_name event = {.text_bytes = len};
     week_late_id(num, event.event_id);
     if (len > WEEK_LATE_ROOM_TAIL) return false;
@@ -84,7 +85,7 @@ static const posting_alert_record *week_late_row(void) {
     return NULL;
 }
 
-static const week_watch_event *week_late_find(uint8_t num) {
+static const week_watch_event *week_late_find(uint16_t num) {
     uint8_t event_id[WEEK_WATCH_ID_BYTES];
     week_late_id(num, event_id);
     for (uint32_t index = 0; index < WEEK_WATCH_EVENTS; index++) {
@@ -155,13 +156,13 @@ static void t_week_late_an_over_event_goes_first(ctest_t *test) {
     CHECK(test, week_late_event(1u, now_utc - 2 * WEEK_LATE_HOUR_S, now_utc - WEEK_LATE_HOUR_S, 1u));
     for (uint32_t num = 2u; num <= WEEK_WATCH_EVENTS; num++) {
         int64_t start_utc = now_utc + (int64_t)(num - 1u) * WEEK_LATE_HOUR_S;
-        CHECK(test, week_late_event((uint8_t)num, start_utc, start_utc + WEEK_LATE_HOUR_S, num));
+        CHECK(test, week_late_event((uint16_t)num, start_utc, start_utc + WEEK_LATE_HOUR_S, num));
     }
     int64_t start_utc = now_utc + WEEK_LATE_HOUR_S + 1800;
-    CHECK(test, week_late_event(65u, start_utc, start_utc + WEEK_LATE_HOUR_S, 65u));
+    CHECK(test, week_late_event(WEEK_WATCH_EVENTS + 1, start_utc, start_utc + WEEK_LATE_HOUR_S, WEEK_WATCH_EVENTS + 1));
     CHECK(test, week_late_find(1u) == NULL);
-    CHECK(test, week_late_find(65u) != NULL);
-    CHECK(test, week_late_find((uint8_t)WEEK_WATCH_EVENTS) != NULL);
+    CHECK(test, week_late_find(WEEK_WATCH_EVENTS + 1) != NULL);
+    CHECK(test, week_late_find(WEEK_WATCH_EVENTS) != NULL);
 }
 
 static void t_week_late_a_new_farthest_event_gets_no_seat(ctest_t *test) {
@@ -169,13 +170,13 @@ static void t_week_late_a_new_farthest_event_gets_no_seat(ctest_t *test) {
     week_late_now_us = WEEK_LATE_BASE_US;
     for (uint32_t num = 1u; num <= WEEK_WATCH_EVENTS; num++) {
         int64_t start_utc = (int64_t)WEEK_LATE_NOW_S + (int64_t)num * WEEK_LATE_HOUR_S;
-        CHECK(test, week_late_event((uint8_t)num, start_utc, start_utc + WEEK_LATE_HOUR_S, num));
+        CHECK(test, week_late_event((uint16_t)num, start_utc, start_utc + WEEK_LATE_HOUR_S, num));
     }
-    int64_t start_utc = (int64_t)WEEK_LATE_NOW_S + 65 * WEEK_LATE_HOUR_S;
-    CHECK(test, week_late_event(65u, start_utc, start_utc + WEEK_LATE_HOUR_S, 65u));
-    CHECK(test, week_late_find(65u) == NULL);
+    int64_t start_utc = (int64_t)WEEK_LATE_NOW_S + (int64_t)(WEEK_WATCH_EVENTS + 1) * WEEK_LATE_HOUR_S;
+    CHECK(test, week_late_event(WEEK_WATCH_EVENTS + 1, start_utc, start_utc + WEEK_LATE_HOUR_S, WEEK_WATCH_EVENTS + 1));
+    CHECK(test, week_late_find(WEEK_WATCH_EVENTS + 1) == NULL);
     CHECK(test, week_late_find(1u) != NULL);
-    CHECK(test, week_late_find((uint8_t)WEEK_WATCH_EVENTS) != NULL);
+    CHECK(test, week_late_find(WEEK_WATCH_EVENTS) != NULL);
     CHECK_EQ_U64(test, week_late_state.week.events_lost, 1u);
 }
 

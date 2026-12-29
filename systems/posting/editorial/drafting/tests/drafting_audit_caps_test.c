@@ -100,7 +100,7 @@ static void drafting_audit_caps_attention_case(ctest_t *test, uint32_t count) {
 }
 
 static void t_constants_and_sizes_pinned(ctest_t *test) {
-    CHECK_EQ_U64(test, DRAFTING_EVENTS_CAP, 64);
+    CHECK_EQ_U64(test, DRAFTING_EVENTS_CAP, 128);
     CHECK_EQ_U64(test, DRAFTING_POSTS_CAP, 2048);
     CHECK_EQ_U64(test, DRAFTING_PUBS_CAP, 4096);
     CHECK_EQ_U64(test, DRAFTING_ROUTES_CAP, 64);
@@ -116,9 +116,9 @@ static void t_constants_and_sizes_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, DRAFTING_CHANNEL_BYTES, 40);
     CHECK_EQ_U64(test, DRAFTING_POST_BYTES, 88);
     CHECK_EQ_U64(test, DRAFTING_PUB_BYTES, 40);
-    CHECK_EQ_U64(test, DRAFTING_STATE_BYTES, 1943768);
-    CHECK_EQ_U64(test, sizeof(drafting_state), 1943768);
-    CHECK_EQ_U64(test, sizeof(drafting_scratch), 34800);
+    CHECK_EQ_U64(test, DRAFTING_STATE_BYTES, 3472088);
+    CHECK_EQ_U64(test, sizeof(drafting_state), 3472088);
+    CHECK_EQ_U64(test, sizeof(drafting_scratch), 36848);
 }
 
 static void t_tick_batch_sixteen_at_value_wakes_in_an_hour(ctest_t *test) {

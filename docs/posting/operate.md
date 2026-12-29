@@ -449,7 +449,7 @@ a month, week days, `30 and 31.12` (only the 31st), and a second day after the m
 To get a draft text for a weekly round-up from the calendar without storing, planning or sending anything, call
 `compose` with `week` (`YYYY-MM-DD`, the first of seven nights), `channel`, `lang` (`en` or `bg`), and optional
 `brand`, `links` (default `true`) and `with_picture` (default `false`). It lists events of the week left out of the
-text (up to 16), notes when the 64-event table could not keep all calendar records, checks the club's text rules and
+text (up to 16), notes when the 128-event table could not keep all calendar records, checks the club's text rules and
 prints the proposed text last under `text:`; edit it as needed and call `compose` with `key`, `channel`, `lang`,
 `brand`, `start_utc` and `text` to save it.
 
@@ -923,7 +923,7 @@ destination, or the publish switch off and on, needs no new approval. Setting th
   it with `compose`.
 - `approve` refuses a post when the channel has places for other brands and none for the post's brand. Set one with
   `posting_route_ids_set`, or choose another channel.
-- An event that posting does not hold: it was removed, or there was no room for it (it holds 64). The post waits; do not withdraw it
+- An event that posting does not hold: it was removed, or there was no room for it (it holds 128). The post waits; do not withdraw it
   only for that. Saving the event again without a change does not bring it back.
 
 **Correcting a post that is online.** Call `edit`, look at the draft with `show`, and `approve` it: Simple changes the message in place.
@@ -1393,7 +1393,7 @@ HTTP answer and nothing is stored.
 | `Refused: every post in the period must be listed with its current content hash.` | Unlisted post in period | List all posts in `[from_utc, to_utc]` |
 | `source event has a cut field and cannot be approved` | Draft uses a cut source field (or unknown bit) | Fix source event or shorten draft |
 | `Refused: a post with this key exists; edit it instead.` | `compose` with a used key | Use `edit` with the post id in the answer |
-| `Refused: event <id> ...` | `events` names an event that is unknown, removed, hidden, over, or one of more than 64 coming ones | Take it out of the list, or publish it first |
+| `Refused: event <id> ...` | `events` names an event that is unknown, removed, hidden, over, or one of more than 128 coming ones | Take it out of the list, or publish it first |
 | `Not approved: the post names ... event ...` | A named event was hidden or removed after the text was written | Publish it, or call `posting_edit` with the whole text and `events`, the list without it |
 | `Refused: the text has <n> characters; the channel allows <m>.` | `compose` text too long; on Telegram an emoji counts as 2 | Shorten the text |
 | `Refused: the channel is not set up or is disabled.` | `compose` to a channel without a descriptor, or off | Set it up (section 2) |

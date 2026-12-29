@@ -3,6 +3,7 @@
 #include "ctest/ctest.h"
 #include "systems/posting/shared/posting_content/src/posting_content_internal.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_story_kit.h"
+#include "systems/posting/shared/posting_content/tests/posting_content_week_kit.h"
 
 enum { KEPT_STEPS = 1500, KEPT_CASE_SEEDS = 2, KEPT_PLANT_SEEDS = 4 };
 
@@ -63,7 +64,7 @@ static uint32_t kept_wrong_after(story_kit_step step) {
     for (uint32_t slot = 0; slot < POSTING_CONTENT_POSTS_CAP; slot++) {
         const posting_content_post *post = &story_kit_state()->posts[slot];
         const uint32_t number = story_kit_number(post->post_id);
-        if (post->used == 0) continue;
+        if (post->used == 0 || number >= STORY_KIT_POSTS) continue;
         if (post->has_approval == 0) {
             if (post->kept.state != POSTING_BOOK_KEPT_NOT) wrong += 1u;
             if (step == STORY_KIT_DROP && kept_seen.kept[number].state != POSTING_BOOK_KEPT_NOT) kept_seen.dropped += 1u;
@@ -82,6 +83,7 @@ static void kept_check_seeds(ctest_t *test, uint64_t first) {
     memset(&kept_seen, 0, sizeof kept_seen);
     for (uint64_t seed = first; seed < first + KEPT_CASE_SEEDS; seed++) {
         story_kit_open(seed);
+        posting_content_week_leave_seats(story_kit_state());
         memset(kept_seen.kept, 0, sizeof kept_seen.kept);
         for (uint32_t step = 0; step < KEPT_STEPS; step++) CHECK_EQ_U64(test, kept_wrong_after(story_kit_next()), 0);
     }

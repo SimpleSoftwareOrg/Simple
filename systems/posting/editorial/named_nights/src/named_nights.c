@@ -17,8 +17,9 @@ static const char NAMED_FULL[] = "Refused: 32 other hand-written posts are watch
 static const char NAMED_LOST[] = "Refused: this post named nights, and their list was given up because 32 others needed the room. Nothing was stored."
                                  " Call edit again with the whole text in `text` and in `events` the ids of its nights, or [] for none.";
 
-static const char NAMED_NO_ROOM[] = "has no room in posting now (it holds the 64 nearest). Leave it out of `events`.";
+static const char NAMED_NO_ROOM[] = "has no room in posting now (it holds the 128 nearest). Leave it out of `events`.";
 
+_Static_assert(POSTING_EVENT_BOOK_ROWS == 128, "the words give the places of the event book");
 _Static_assert(sizeof NAMED_FULL <= NAMED_NIGHTS_WORDS_BYTES && sizeof NAMED_LOST <= NAMED_NIGHTS_WORDS_BYTES &&
                    sizeof NAMED_FORM <= NAMED_NIGHTS_WORDS_BYTES && sizeof NAMED_OWN <= NAMED_NIGHTS_WORDS_BYTES,
                "every refusal fits the room that the header promises");

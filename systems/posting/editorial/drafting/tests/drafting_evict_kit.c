@@ -108,8 +108,8 @@ bool drafting_evict_post(drafting_state *state, uint32_t event_number, uint8_t p
 
 bool drafting_evict_fill(drafting_state *state, int64_t first_end_utc) {
     drafting_init(state);
-    for (uint32_t number = 1; number <= 64; number++) {
+    for (uint32_t number = 1; number <= DRAFTING_EVENTS_CAP; number++) {
         if (!drafting_evict_put_now(state, number, first_end_utc + number)) return false;
     }
-    return state->event_count == 64 && state->unapplied == 0;
+    return state->event_count == DRAFTING_EVENTS_CAP && state->unapplied == 0;
 }

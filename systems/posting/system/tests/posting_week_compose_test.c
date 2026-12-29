@@ -423,7 +423,7 @@ static void t_week_compose_local_time_and_unapplied(ctest_t *test) {
     week_event_cfg late = {1u, fri_2230_utc, 1u, 1u, "Late Local", NULL, 0u};
     week_setup(test, 1024u, 512u);
     week_add_event(test, &late);
-    for (uint32_t num = 2u; num <= 65u; num++) {
+    for (uint32_t num = 2u; num <= POSTING_EVENT_SEATS + 1u; num++) {
         week_event_cfg extra = {num, fri_2230_utc + (int64_t)(num + 10u) * WEEK_DAY_S, 1u, 1u, NULL, NULL, 0u};
         week_add_event(test, &extra);
     }

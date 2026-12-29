@@ -30,14 +30,14 @@ static void t_corrupt_stored_records_increment_unapplied(ctest_t *test) {
     CHECK_EQ_U64(test, drafting_unapplied_count(&local_state), 4);
 }
 
-static void t_event_capacity_stops_at_64(ctest_t *test) {
+static void t_event_capacity_stops_at_128(ctest_t *test) {
     ev_head head;
     calendar_event_set event;
     drafting_init(&local_state);
     memset(&head, 0, sizeof head);
     head.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET;
     head.len = sizeof event;
-    for (uint32_t num = 1; num <= 65; num++) {
+    for (uint32_t num = 1; num <= DRAFTING_EVENTS_CAP + 1; num++) {
         memset(&event, 0, sizeof event);
         drafting_bench_event_id(event.event_id, num);
         event.start_utc = 100;
@@ -46,7 +46,7 @@ static void t_event_capacity_stops_at_64(ctest_t *test) {
         event.status = 1;
         CHECK(test, drafting_fold(&local_state, &head, &event));
     }
-    CHECK_EQ_U64(test, local_state.event_count, 64);
+    CHECK_EQ_U64(test, local_state.event_count, DRAFTING_EVENTS_CAP);
     CHECK_EQ_U64(test, drafting_unapplied_count(&local_state), 1);
 }
 
@@ -72,6 +72,6 @@ static void t_extreme_timestamps_do_not_overflow_window_checks(ctest_t *test) {
 CTEST_SUITE("drafting_stored",
             {"corrupt_stored_records_increment_unapplied",
              t_corrupt_stored_records_increment_unapplied},
-            {"event_capacity_stops_at_64", t_event_capacity_stops_at_64},
+            {"event_capacity_stops_at_128", t_event_capacity_stops_at_128},
             {"extreme_timestamps_do_not_overflow_window_checks",
              t_extreme_timestamps_do_not_overflow_window_checks})

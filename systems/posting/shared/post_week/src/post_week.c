@@ -13,12 +13,8 @@ enum {
 };
 
 _Static_assert(POSTING_EVENT_CORE == 0, "the first bit of a row stands for the event itself");
-_Static_assert(POSTING_EVENT_BOOK_ROWS == 64, "one bit for each seat of the event book");
+_Static_assert(POSTING_EVENT_BOOK_ROWS == POSTING_BOOK_SEATS, "one bit for each seat of the event book");
 _Static_assert((int)POST_NIGHTS_ID_BYTES == (int)POSTING_EVENT_TIMES_ID_BYTES, "the names hold calendar ids");
-
-static uint64_t post_week_bit(uint32_t slot) {
-    return UINT64_C(1) << slot;
-}
 
 static int64_t post_week_day(const post_week_source *source, int64_t utc) {
     return posting_zone_floor_div(utc + posting_zone_offset_s(&source->zone, utc), POSTING_ZONE_SECONDS_PER_DAY);
@@ -59,16 +55,17 @@ static bool post_week_is_agreed(const post_week_source *source, int64_t first_da
     return post_week_look(event).is_public != 0 && (is_named || post_week_holds(source, first_day, event->start_utc));
 }
 
-uint64_t post_week_agreed(const post_week_source *source, const posting_book_post *post) {
+posting_book_seats post_week_agreed(const post_week_source *source, const posting_book_post *post) {
     const post_nights_row *names = post_week_names(source, post->post_id);
-    uint64_t agreed = 0;
+    posting_book_seats agreed = {{0}};
     int64_t first_day;
-    if (!posting_approval_has_no_event(post->event_id)) return 0;
+    if (!posting_approval_has_no_event(post->event_id)) return agreed;
     first_day = post_week_day(source, post->event_start_utc);
     for (uint32_t slot = 0; slot < POSTING_EVENT_BOOK_ROWS; slot++) {
         const posting_event_book_event *event = &source->events[slot];
         if (event->used == 0 || event->has_core == 0) continue;
-        if (post_week_is_agreed(source, first_day, event, post_nights_place(names, event->event_id) < POST_NIGHTS_NONE)) agreed |= post_week_bit(slot);
+        if (!post_week_is_agreed(source, first_day, event, post_nights_place(names, event->event_id) < POST_NIGHTS_NONE)) continue;
+        posting_book_seats_put(&agreed, slot, true);
     }
     return agreed;
 }
@@ -136,9 +133,9 @@ static bool post_week_same(const post_week_seen *before, const post_week_seen *a
 static void post_week_hold(const post_week_change *change, bool is_held, bool is_gone) {
     for (uint32_t index = 0; index < POSTING_BOOK_POSTS; index++) {
         posting_book_post *post = &change->posts[index];
-        if ((post->week_events & post_week_bit(change->slot)) == 0) continue;
+        if (!posting_book_seats_have(&post->week_events, change->slot)) continue;
         if (is_held) post->setup.marks |= POSTING_ROUTE_WEEK_CHANGED;
-        if (is_gone) post->week_events ^= post_week_bit(change->slot);
+        if (is_gone) posting_book_seats_put(&post->week_events, change->slot, false);
     }
 }
 

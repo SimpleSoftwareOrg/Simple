@@ -43,6 +43,13 @@ static void week_agree(void) {
     week_posts[0].setup.marks = 0;
 }
 
+static bool week_seats_are(posting_book_seats seats, uint64_t first, uint64_t last) {
+    for (uint32_t word = 1; word + 1u < POSTING_BOOK_SEAT_WORDS; word++) {
+        if (seats.words[word] != 0) return false;
+    }
+    return seats.words[0] == first && seats.words[POSTING_BOOK_SEAT_WORDS - 1] == last;
+}
+
 static void t_a_yes_covers_the_public_events_of_seven_days(ctest_t *test) {
     const post_week_source source = week_source();
     week_open();
@@ -52,10 +59,10 @@ static void t_a_yes_covers_the_public_events_of_seven_days(ctest_t *test) {
     (void)week_put(7, WEEK_MONDAY - 1);
     (void)week_put(8, WEEK_MONDAY - 3 * WEEK_HOUR);
     week_put(9, WEEK_MONDAY + WEEK_DAY)->status = 4u;
-    week_put(63, WEEK_MONDAY + WEEK_DAY)->status = WEEK_CANCELLED;
-    CHECK_EQ_U64(test, post_week_agreed(&source, &week_posts[0]), UINT64_C(0x8000000000000021));
+    week_put(POSTING_EVENT_BOOK_ROWS - 1, WEEK_MONDAY + WEEK_DAY)->status = WEEK_CANCELLED;
+    CHECK(test, week_seats_are(post_week_agreed(&source, &week_posts[0]), 33, UINT64_C(1) << 63));
     memset(week_posts[0].event_id, 7, sizeof week_posts[0].event_id);
-    CHECK_EQ_U64(test, post_week_agreed(&source, &week_posts[0]), 0);
+    CHECK(test, week_seats_are(post_week_agreed(&source, &week_posts[0]), 0, 0));
     CHECK(test, post_week_is_followed(&source, &week_posts[0]));
 }
 
@@ -109,7 +116,7 @@ static void t_a_removed_event_holds_and_its_seat_is_free_again(ctest_t *test) {
     change = week_before(3);
     post_week_gone(&change);
     CHECK_EQ_U64(test, week_posts[0].setup.marks, POSTING_ROUTE_WEEK_CHANGED);
-    CHECK_EQ_U64(test, week_posts[0].week_events, 0);
+    CHECK(test, week_seats_are(week_posts[0].week_events, 0, 0));
 }
 
 static void t_an_event_that_is_over_holds_nothing_any_more(ctest_t *test) {
@@ -124,7 +131,7 @@ static void t_an_event_that_is_over_holds_nothing_any_more(ctest_t *test) {
     CHECK_EQ_U64(test, week_posts[0].setup.marks, 0);
     post_week_gone(&change);
     CHECK_EQ_U64(test, week_posts[0].setup.marks, 0);
-    CHECK_EQ_U64(test, week_posts[0].week_events, 0);
+    CHECK(test, week_seats_are(week_posts[0].week_events, 0, 0));
 }
 
 static void week_know(uint32_t number, int64_t end_utc) {

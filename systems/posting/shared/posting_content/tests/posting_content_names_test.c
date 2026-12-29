@@ -119,6 +119,7 @@ static bool posting_content_names_prepare(const posting_content_names_case *conf
     posting_content_week_model_open(&posting_content_names_model_data, config->events,
                                     POSTING_CONTENT_WEEK_KIT_INITIAL_UTC);
     posting_content_names_random = seed * UINT32_C(2246822519) + UINT32_C(3266489917);
+    if (config->events > POSTING_CONTENT_WEEK_KIT_SEATS_LEFT) posting_content_week_leave_seats(&posting_content_names_state);
     if (!posting_content_names_open_post()) return false;
     posting_content_names_choose(&posting_content_names_calendar_data, seed);
     if (posting_content_names_named_count == 0u || posting_content_names_named_count > POST_NIGHTS_MOST) return false;
@@ -313,6 +314,11 @@ static void posting_content_names_an_empty_list_is_as_no_list(ctest_t *test) {
     CHECK_EQ_U64(test, posting_content_names_state.unapplied, 0);
 }
 
+static bool posting_content_names_seats_are(const posting_book_seats *seats, uint64_t first, uint64_t last) {
+    _Static_assert(POSTING_BOOK_SEAT_WORDS == 2, "every word of the seats is compared");
+    return seats->words[0] == first && seats->words[1] == last;
+}
+
 static void posting_content_names_a_list_after_the_yes_is_not_agreed_and_still_holds(ctest_t *test) {
     const int64_t far_start = POSTING_CONTENT_WEEK_KIT_START_UTC + 14 * POSTING_CONTENT_WEEK_KIT_DAY_SECONDS;
     posting_content_week_fact fact = posting_content_names_core_fact(1, far_start);
@@ -320,20 +326,20 @@ static void posting_content_names_a_list_after_the_yes_is_not_agreed_and_still_h
     posting_content_names_start_state(&posting_content_names_state);
     posting_content_week_tell(&posting_content_names_state, &fact);
     CHECK(test, posting_content_kit_approve(&posting_content_names_state, POSTING_CONTENT_NAMES_POST_ID));
-    CHECK_EQ_U64(test, posting_content_names_state.posts[0].week_events, 0);
+    CHECK(test, posting_content_names_seats_are(&posting_content_names_state.posts[0].week_events, 0, 0));
     posting_content_week_event_id(0, event_ids);
     posting_content_week_night_tell_names(&posting_content_names_state, POSTING_CONTENT_NAMES_POST_ID, event_ids, 1);
-    CHECK_EQ_U64(test, posting_content_names_state.posts[0].week_events, 0);
+    CHECK(test, posting_content_names_seats_are(&posting_content_names_state.posts[0].week_events, 0, 0));
     fact.source_seq = 2u;
     fact.time_utc += POSTING_CONTENT_WEEK_KIT_STEP_SECONDS;
     fact.action = POSTING_CONTENT_WEEK_KIT_MOVED;
     fact.start_utc += 3600;
     fact.end_utc += 3600;
     posting_content_week_tell(&posting_content_names_state, &fact);
-    CHECK_EQ_U64(test, posting_content_names_state.posts[0].week_events, 0);
+    CHECK(test, posting_content_names_seats_are(&posting_content_names_state.posts[0].week_events, 0, 0));
     CHECK_EQ_U64(test, posting_content_names_state.posts[0].setup.marks & POSTING_ROUTE_WEEK_CHANGED, POSTING_ROUTE_WEEK_CHANGED);
     CHECK(test, posting_content_kit_approve(&posting_content_names_state, POSTING_CONTENT_NAMES_POST_ID));
-    CHECK_EQ_U64(test, posting_content_names_state.posts[0].week_events, 1);
+    CHECK(test, posting_content_names_seats_are(&posting_content_names_state.posts[0].week_events, 1, 0));
     CHECK_EQ_U64(test, posting_content_names_state.posts[0].setup.marks, 0);
     fact.source_seq = 3u;
     fact.time_utc += POSTING_CONTENT_WEEK_KIT_STEP_SECONDS;
