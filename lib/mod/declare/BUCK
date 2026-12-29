@@ -51,6 +51,8 @@ c_test(name = "declare_layout_test", srcs = ["tests/declare_layout_test.c"], dep
 
 c_test(name = "declare_answer_test", srcs = ["tests/declare_answer_test.c"], deps = _DEPS)
 
+c_test(name = "declare_digest_test", srcs = ["tests/declare_digest_test.c"], deps = _DEPS)
+
 c_test(name = "declare_wake_test", srcs = ["tests/declare_wake_test.c"], deps = _DEPS)
 
 c_fuzz(name = "declare_fuzz", srcs = ["tests/declare_fuzz.c"], deps = _DEPS)
