@@ -1,0 +1,26 @@
+#ifndef SYSTEMS_SCREENS_BOOK_SCREENS_CLUB_SCREENS_CLUB_H
+#define SYSTEMS_SCREENS_BOOK_SCREENS_CLUB_SCREENS_CLUB_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lib/base/core/buf.h"
+#include "lib/base/core/str.h"
+#include "lib/view/screendoc/screendoc.h"
+
+typedef bool (*screens_check_fn)(uint8_t kind, core_str_t name, core_str_t text, core_buf_t *why);
+typedef bool (*screens_standard_fn)(uint8_t kind, core_str_t name, core_str_t *text);
+typedef bool (*screens_standard_at_fn)(uint8_t kind, uint32_t index, core_str_t *name, core_str_t *text);
+typedef bool (*screens_address_fn)(uint8_t kind, core_str_t name, core_str_t text, uint32_t number, core_buf_t *out);
+
+typedef struct screens_club {
+    screens_check_fn check;
+    screens_standard_fn standard;
+    screens_standard_at_fn standard_at;
+    screens_address_fn address;
+    const screendoc_rules *rules;
+} screens_club;
+
+extern const screens_club screens_of_the_club;
+
+#endif

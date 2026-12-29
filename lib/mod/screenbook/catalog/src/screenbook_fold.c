@@ -28,7 +28,7 @@ static void put_version(screenbook_book *book, uint32_t place, const screenbook_
     memcpy(book->texts[place], parts->text.ptr, held->text_bytes);
 }
 
-void screenbook_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail) {
+void screenbook_book_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail) {
     screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, event->text_bytes};
     screenbook_parts parts;
     if (refused(book, screenbook_may_try(book, event, tail)) || !screenbook_split(tail, &sizes, &parts)) return;
@@ -37,7 +37,7 @@ void screenbook_on_tried(screenbook_book *book, const ev_head *head, const scree
     if (place == SCREENBOOK_VERSIONS) return;
     screenbook_version version = {.standard = event->standard, .when_us = time_of(head), .number = event->number,
                                   .made_from = event->made_from, .whose = event->whose, .person = event->person,
-                                  .kind = event->kind, .by = event->by};
+                                  .kind = event->kind, .doer = event->doer};
     put_version(book, place, &version, &parts);
 }
 
@@ -54,11 +54,11 @@ static void put_step(screenbook_document *document, const screenbook_step *step,
 static screenbook_version version_kept(const screenbook_version *held, const ev_head *head, const screenbook_kept *event) {
     screenbook_version version = {.standard = event->standard, .when_us = time_of(head), .number = event->number,
                                   .made_from = event->made_from, .whose = event->whose, .person = event->person,
-                                  .kind = event->kind, .by = event->by, .kept = true};
+                                  .kind = event->kind, .doer = event->doer, .kept = true};
     if (held->number != event->number) return version;
     version.when_us = held->when_us;
     version.person = held->person;
-    version.by = held->by;
+    version.doer = held->doer;
     return version;
 }
 
@@ -71,13 +71,13 @@ static void keep(screenbook_book *book, const ev_head *head, const screenbook_ke
     screenbook_version version = version_kept(&book->versions[place], head, event);
     note_number(book, event->number);
     put_version(book, place, &version, parts);
-    screenbook_step step = {.when_us = time_of(head), .number = event->number, .person = event->person, .by = event->by, .how = event->how};
+    screenbook_step step = {.when_us = time_of(head), .number = event->number, .person = event->person, .doer = event->doer, .how = event->how};
     put_step(document, &step, parts->reason);
     document->changed_seq = head->seq;
     book->changes++;
 }
 
-void screenbook_on_kept(screenbook_book *book, const ev_head *head, const screenbook_kept *event, ev_bytes tail) {
+void screenbook_book_on_kept(screenbook_book *book, const ev_head *head, const screenbook_kept *event, ev_bytes tail) {
     screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, event->text_bytes};
     screenbook_parts parts;
     if (refused(book, screenbook_may_keep(book, event, tail)) || !screenbook_split(tail, &sizes, &parts)) return;
@@ -88,13 +88,13 @@ static void take_out(screenbook_book *book, const ev_head *head, const screenboo
     screenbook_name name = {.name = parts->name, .whose = event->whose, .kind = event->kind};
     uint32_t place = screenbook_place_of(book, &name);
     if (place == SCREENBOOK_DOCUMENTS) return;
-    screenbook_step step = {.when_us = time_of(head), .person = event->person, .by = event->by, .how = SCREENBOOK_TAKEN_OUT};
+    screenbook_step step = {.when_us = time_of(head), .person = event->person, .doer = event->doer, .how = SCREENBOOK_TAKEN_OUT};
     put_step(&book->documents[place], &step, parts->reason);
     book->documents[place].changed_seq = head->seq;
     book->changes++;
 }
 
-void screenbook_on_dropped(screenbook_book *book, const ev_head *head, const screenbook_dropped *event, ev_bytes tail) {
+void screenbook_book_on_dropped(screenbook_book *book, const ev_head *head, const screenbook_dropped *event, ev_bytes tail) {
     screenbook_sizes sizes = {event->name_bytes, event->reason_bytes, 0};
     screenbook_parts parts;
     if (refused(book, screenbook_may_drop(book, event, tail)) || !screenbook_split(tail, &sizes, &parts)) return;

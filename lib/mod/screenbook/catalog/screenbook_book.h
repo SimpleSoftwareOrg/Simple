@@ -17,7 +17,7 @@ enum {
 
 enum { SCREENBOOK_TAKEN_OUT = 3 };
 
-#define SCREENBOOK_STATE "screenbook.book"
+extern const char screenbook_state_name[];
 
 typedef struct screenbook_version {
     uint64_t standard;
@@ -28,7 +28,7 @@ typedef struct screenbook_version {
     uint32_t person;
     uint32_t text_bytes;
     uint8_t kind;
-    uint8_t by;
+    uint8_t doer;
     uint8_t name_bytes;
     uint8_t reason_bytes;
     bool kept;
@@ -42,7 +42,7 @@ typedef struct screenbook_step {
     uint32_t number;
     uint32_t before;
     uint32_t person;
-    uint8_t by;
+    uint8_t doer;
     uint8_t how;
     uint8_t reason_bytes;
     uint8_t reserved;
@@ -126,8 +126,8 @@ __attribute__((warn_unused_result)) screenbook_answer screenbook_may_try(const s
 __attribute__((warn_unused_result)) screenbook_answer screenbook_may_keep(const screenbook_book *book, const screenbook_kept *event, ev_bytes tail);
 __attribute__((warn_unused_result)) screenbook_answer screenbook_may_drop(const screenbook_book *book, const screenbook_dropped *event, ev_bytes tail);
 
-void screenbook_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail);
-void screenbook_on_kept(screenbook_book *book, const ev_head *head, const screenbook_kept *event, ev_bytes tail);
-void screenbook_on_dropped(screenbook_book *book, const ev_head *head, const screenbook_dropped *event, ev_bytes tail);
+void screenbook_book_on_tried(screenbook_book *book, const ev_head *head, const screenbook_tried *event, ev_bytes tail);
+void screenbook_book_on_kept(screenbook_book *book, const ev_head *head, const screenbook_kept *event, ev_bytes tail);
+void screenbook_book_on_dropped(screenbook_book *book, const ev_head *head, const screenbook_dropped *event, ev_bytes tail);
 
 #endif
