@@ -129,19 +129,18 @@ static const all_page all_day[] = {{"/",
      "b8.month.rows.empty_words b8.month.rows.entries.id b8.month.rows.entries.day b8.month.rows.entries.text b8.month.rows.entries.time "
      "b8.month.rows.entries.state b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
      "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again nav.route b2.night.rows.id b2.night.rows.events.id "
-     "b2.night.rows.events.head_first.time_words b2.night.rows.ways.id b41._title "
-     "b41.money.rows.notes.text"}, {"/shifts",
+     "b2.night.rows.events.head_first.time_words b2.night.rows.ways.id b41._title b41.money.none.text"}, {"/shifts",
      "_.title _.as_of _.again nav.route b3.shifts.none.text"}, {"/menu",
      "_.title _.who _.as_of _.again nav.route b5._title"}};
 static const all_page all_bar[] = {{"/bar",
      "_.title _.as_of _.again nav.route b24._title b24._lead.text b24._tone b24.groups.none.text b24.changes.rows.id b24.changes.rows.open "
      "b24.changes.rows.name b24.changes.rows.end_words b21._title b21.groups.rows.id b21.groups.rows.open "
      "b21.groups.rows.name b21.groups.rows.end_words"}, {"/bar/group/10",
-     "_.title _.as_of _.again nav.route b22.group.rows.name b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
+     "_.title _.as_of _.again nav.route b22.drinks.rows.id b22.drinks.rows.open b22.drinks.rows.name "
      "b22.drinks.rows.end_words"}, {"/bar/101",
-     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.price b23.recipe.rows.id "
+     "_.title _.as_of _.again nav.route b23.drink.rows.price b23.recipe.rows.id "
      "b23.recipe.rows.parts.id b23.recipe.rows.parts.open b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/501",
-     "_.title _.as_of _.again nav.route b23.drink.rows.name b23.drink.rows.notes.words "
+     "_.title _.as_of _.again nav.route b23.drink.rows.notes.words "
      "b23.recipe.rows.id b23.recipe.rows.notes.words b23.recipe.rows.parts.id b23.recipe.rows.parts.open "
      "b23.recipe.rows.parts.amount b23.recipe.rows.parts.name"}, {"/bar/999",
      "_.title _.as_of _.again nav.route b23.drink.none.text b23.recipe.none.text"}, {"/knowhow",
@@ -156,7 +155,7 @@ static const all_page all_posts[] = {{"/posts",
      "b84.posts.rows.id b84.posts.rows.open b84.posts.rows.night b84.posts.rows.needs b84.posts.rows.title_short b84.posts.rows.state_bad.id "
      "b84.posts.rows.state_bad.text b82._title b82.posts.rows.id b82.posts.rows.open b82.posts.rows.night b82.posts.rows.leaves "
      "b82.posts.rows.title_short"}, {"",
-     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where b83.post.rows.way "
+     "_.title _.as_of _.again nav.route b83.post.rows.id b83.post.rows.text b83.post.rows.where "
      "b83.post.rows.about.id b83.post.rows.about.text b83.post.rows.facts.id b83.post.rows.facts.label "
      "b83.post.rows.facts.words b83.post.rows.times.id b83.post.rows.times.label b83.post.rows.times.at "
      "b83.post.rows.notes.id b83.post.rows.notes.text b83.post.rows.state_asks.id b83.post.rows.state_asks.text"}, {"",
@@ -328,18 +327,18 @@ static const all_page all_drawn[] = {
     {"/bar",
      "till_changes: id open name end_words: id open name end_words; categories: id open name end_words; "},
     {"/bar/group/10",
-     "products: name words: id open name end_words; "},
+     "products: words: id open name end_words; "},
     {"/bar/101",
-     "product: name price words: id words id open amount name id amount name; "},
+     "product: price words: id words id open amount name id amount name; "},
     {"/knowhow",
      "must_read: id headline id open title line_words; articles: id open title line_words; "},
     {"/knowhow/1",
      "article: id tags words id words id words id words id words tap thing seen waits id words tap thing seen waits id words open id title open id title; "},
     {"/posts",
-     "posts_waiting: id open night title_short id text id text id text id text id text; posts_not_sent: id open night needs "
+     "posts_waiting: id open night title_short id text id text id text id text id text id text; posts_not_sent: id open night needs "
      "title_short id text id text id text; posts_planned: id open night leaves title_short id text id text id text; "},
     {"/posts/10000000000000000000000000000001",
-     "post: id text id name id channel state_words since id text id text id label words id label at where way id text "
+     "post: id text id name id channel state_words since id text id text id label words id label at where id text "
      "id text id text id text id text id text; "},
     {"/menu",
      ""}};

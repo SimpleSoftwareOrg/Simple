@@ -64,15 +64,20 @@ void approval_words_setup(posting_view_buf *buf, const approval_words_case *item
     posting_view_buf_raw(buf, ".", 1u);
 }
 
-bool approval_words_on_its_own(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
-    posting_content_approval found;
-    approval_words_case item = {.post_id = post_id, .content = content, .found = &found};
-    if (!posting_content_approval_of(content, post_id, &found) || found.approve_again == 0) return false;
-    item.why = approval_words_why(&found, EDITORIAL_POST_STALE_STATE);
+__attribute__((noinline)) static bool say_on_its_own(posting_view_buf *buf, const posting_content_state *content,
+                                                     const uint8_t *post_id, const posting_content_approval *found) {
+    approval_words_case item = {.post_id = post_id, .content = content, .found = found};
+    item.why = approval_words_why(found, EDITORIAL_POST_STALE_STATE);
     if (item.why != POSTING_APPROVAL_SETUP_CHANGED && item.why != POSTING_APPROVAL_OLD_CAME) return false;
     approval_words_put_why(buf, &item);
     posting_view_buf_cstr(buf, " approve_period does not take such a post: call show, then approve it on its own.\n");
     return true;
+}
+
+bool approval_words_on_its_own(posting_view_buf *buf, const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    posting_content_approval found;
+    if (!posting_content_approval_of(content, post_id, &found) || found.approve_again == 0) return false;
+    return say_on_its_own(buf, content, post_id, &found);
 }
 
 static void put_brand(posting_view_buf *buf, uint8_t brand) {

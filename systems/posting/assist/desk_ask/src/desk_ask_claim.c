@@ -73,7 +73,7 @@ static void desk_ask_send_held(const desk_ask_run *run, const desk_job_summary *
     desk_ask_reply_text(run, body, 0, &audit);
 }
 
-static void desk_ask_reoffer_held(const desk_ask_run *run, const desk_ask_lease *lease) {
+__attribute__((noinline)) static void desk_ask_reoffer_held(const desk_ask_run *run, const desk_ask_lease *lease) {
     desk_job_summary job;
     desk_ask_audit_spec audit = {.outcome = ASSIST_AUDIT_ALLOWED, .reason = DESK_ASK_REASON_OK};
     if (!desk_ask_job_active_for(run, lease->job_id, &job)) {
@@ -110,7 +110,7 @@ static bool desk_ask_prepare_claim(const desk_ask_run *run, const desk_job_summa
     return true;
 }
 
-static void desk_ask_claim_new(const desk_ask_run *run, const desk_job_summary *job) {
+__attribute__((noinline)) static void desk_ask_claim_new(const desk_ask_run *run, const desk_job_summary *job) {
     desk_ask_job_json spec = {0};
     core_str_t body = {NULL, 0};
     assist_job_claimed claimed;

@@ -8,11 +8,15 @@ const declare_tool chan_setup_tool_rows[CHAN_SETUP_TOOL_ROWS] = {
                "\"additionalProperties\":false}"},
     {.name = "posting_switch_set", .title = "Set channel publish switch", .annotations = 0,
      .description = "Turns a channel publish switch ON (requires desc, API service 1-8, enabled, route, ids and "
-                    "old_publisher_stopped=true) or OFF.",
+                    "old_publisher_stopped=true) or OFF. ON first answers with the list of what then goes out by itself "
+                    "and a code: show the list to the person who asked, and call again with leaves=code only after their "
+                    "yes. from shows the next page of a long list.",
      .schema = "{\"type\":\"object\",\"properties\":{"
                "\"channel\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
                "\"enabled\":{\"type\":\"boolean\"},"
-               "\"old_publisher_stopped\":{\"type\":\"boolean\"}},"
+               "\"old_publisher_stopped\":{\"type\":\"boolean\"},"
+               "\"leaves\":{\"type\":\"string\",\"maxLength\":16},"
+               "\"from\":{\"type\":\"integer\",\"minimum\":1}},"
                "\"required\":[\"channel\",\"enabled\"],"
                "\"additionalProperties\":false}"},
     {.name = "posting_watch_set", .title = "Set watch policy or deadline", .annotations = 0,

@@ -68,16 +68,17 @@ case listed
  \\u000a- list (list_income): Income night by night over at most 62 nights, with totals. Arguments: from_date (required), to_date (required), offset.
  \\u000a- set_forecast (set_night_forecast): Set the forecast of one night by hand. Arguments: date (required), expected (required), low, high, bar, door.
  \\u000a- set_income (set_night_income): Set bar, door and visitors of one past night that has no point-of-sale receipts. Arguments: date (required), bar (required), door (required), visitors.
- \\u000a- add_cost_line (add_cost_line): Add a kind of cost, such as rent or a DJ. Arguments: name (required), how (required), result, confirm, seen.
- \\u000a- rename_cost_line (rename_cost_line): Give a cost line another name. Arguments: line (required), name (required), confirm, seen.
- \\u000a- set_cost_position (set_cost_position): Say which shift position counts for a cost line. Arguments: line (required), position (required), from (required), ended, confirm, seen.
- \\u000a- set_cost_rate (set_cost_rate): Set what a cost line costs from a day on. Arguments: line (required), from (required), amount, none, ends, about, vat, paid, reason, days, kind, take_back, confirm, seen.
- \\u000a- set_usual_crew (set_usual_crew): Set how many people or hours a kind of night usually takes. Arguments: lines, from (required), days, kind, take_back, line, confirm, seen.
- \\u000a- set_income_vat (set_income_vat): Set the VAT contained in the income. Arguments: from (required), bar_vat, door_vat, other, take_back, confirm, seen.
- \\u000a- list_costs (list_costs): The cost lines with their rates, usual crews and the VAT of the income. Arguments: line, skip_rows.
- \\u000a- set_salaried_person (set_salaried_person): Say who is on a monthly pay from a day on (owners). Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
- ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person"],"description":"What to do: one of the actions in the tool description."},
- "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts."},
+ \\u000a- add_cost_line (add_cost_line): New kind of cost (DJ). Arguments: name (required), how (required), result, confirm, seen.
+ \\u000a- rename_cost_line (rename_cost_line): Rename a line. Arguments: line (required), name (required), confirm, seen.
+ \\u000a- set_cost_position (set_cost_position): A line's shift position. Arguments: line (required), position (required), from (required), ended, confirm, seen.
+ \\u000a- set_cost_rate (set_cost_rate): A line's cost from a day. Arguments: line (required), from (required), amount, none, ends, about, vat, paid, reason, days, kind, take_back, confirm, seen.
+ \\u000a- set_usual_crew (set_usual_crew): Usual people or hours of a night. Arguments: lines, from (required), days, kind, take_back, line, confirm, seen.
+ \\u000a- set_income_vat (set_income_vat): VAT inside income. Arguments: from (required), bar_vat, door_vat, other, take_back, confirm, seen.
+ \\u000a- list_costs (list_costs): Lines, rates, crews, VAT. Arguments: line, skip_rows.
+ \\u000a- set_salaried_person (set_salaried_person): Monthly pay, who (owners). Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
+ \\u000a- set_cost (set_cost): What a cost was, by night or month (owners). Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, take_back, confirm, seen.
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost"],"description":"What to do: one of the actions in the tool description."},
+ "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost: The night, YYYY-MM-DD."},
  "event_id":{"type":"string","description":"get: UUID of a calendar event; its night is used."},
  "from_date":{"type":"string","description":"list: First night, YYYY-MM-DD."},
  "to_date":{"type":"string","description":"list: Last night, YYYY-MM-DD, at most 61 days after from_date."},
@@ -91,22 +92,22 @@ case listed
  "name":{"type":"string","description":"add_cost_line: Name of the line, at most 48 bytes. rename_cost_line: The new name."},
  "how":{"type":"string","enum":["per_person_night","per_person_event","per_hour","per_night","per_month","share_of_door"],"description":"add_cost_line: What a rate of this line is for."},
  "result":{"type":"string","enum":["cost","set_aside","investment","once"],"description":"add_cost_line: cost (default): comes again. set_aside: counts, not spent. investment: below the result. once: comes once."},
- "confirm":{"type":"boolean","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person: True to write it; leave out to look first."},
- "seen":{"type":"integer","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person: The number the look before gave."},
- "line":{"type":"string","description":"rename_cost_line, set_cost_position, set_cost_rate: The line, by its name. set_usual_crew: The line, only with take_back. list_costs: One line by its name: all that is stored of it."},
+ "confirm":{"type":"boolean","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost: True to write it; leave out to look first."},
+ "seen":{"type":"integer","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost: The number the look before gave."},
+ "line":{"type":"string","description":"rename_cost_line, set_cost_position, set_cost_rate: The line, by its name. set_usual_crew: The line, only with take_back. list_costs: One line by its name: all that is stored of it. set_cost: The cost line, by its name."},
  "position":{"type":"string","description":"set_cost_position: The position of the shift list, by its name."},
  "from":{"type":"string","description":"set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person: From which day it holds, YYYY-MM-DD."},
  "ended":{"type":"boolean","description":"set_cost_position: True: the position no longer counts for the line."},
- "amount":{"type":"number","description":"set_cost_rate: Euro, or percent for a share of the door."},
+ "amount":{"type":"number","description":"set_cost_rate: Euro, or percent for a share of the door. set_cost: Euro, VAT included; below 0 is a credit."},
  "none":{"type":"boolean","description":"set_cost_rate: True: there is no rate."},
  "ends":{"type":"boolean","description":"set_cost_rate: True: the line ends on that day."},
  "about":{"type":"boolean","description":"set_cost_rate: True: about, until the bill is here."},
- "vat":{"type":"number","description":"set_cost_rate: Percent of VAT contained in the amount, 0 for none; required with an amount."},
- "paid":{"type":"string","enum":["cash","bank"],"description":"set_cost_rate: How it is paid."},
- "reason":{"type":"string","description":"set_cost_rate: Why, at most 200 bytes."},
+ "vat":{"type":"number","description":"set_cost_rate: Percent of VAT contained in the amount, 0 for none; required with an amount. set_cost: Percent inside the amount."},
+ "paid":{"type":"string","enum":["cash","bank"],"description":"set_cost_rate: How it is paid. set_cost: How it was paid; leave out if not known."},
+ "reason":{"type":"string","description":"set_cost_rate: Why, at most 200 bytes. set_cost: Why; stays for ever."},
  "days":{"type":"string","description":"set_cost_rate, set_usual_crew: all (default) or a list such as fri,sat."},
  "kind":{"type":"string","description":"set_cost_rate, set_usual_crew: One kind of night, named by an event of its series or by the first 8 digits of the series id; all or left out: every kind."},
- "take_back":{"type":"boolean","description":"set_cost_rate: True: take back what was said with this line, from and kind; give no new value. set_usual_crew: True: take back what was said with this line, from, days and kind; give no new value. set_income_vat: True: take back what was said with this from; give no new value."},
+ "take_back":{"type":"boolean","description":"set_cost_rate: True: take back what was said with this line, from and kind; give no new value. set_usual_crew: True: take back what was said with this line, from, days and kind; give no new value. set_income_vat: True: take back what was said with this from; give no new value. set_cost: True: take the entry there away."},
  "lines":{"type":"array","minItems":1,"maxItems":24,"items":{"type":"object","properties":{"line":{"type":"string"},
  "number":{"type":"number","minimum":0}},
  "required":["line","number"],"additionalProperties":false},
@@ -117,7 +118,13 @@ case listed
  "skip_rows":{"type":"integer","minimum":0,"maximum":100000,"description":"list_costs: Rows already read: where to go on, as the answer before named it."},
  "person":{"type":"string","description":"set_salaried_person: The person: name, e-mail or number in the staff list."},
  "monthly":{"type":"boolean","description":"set_salaried_person: True: a monthly pay covers the shifts, they cost nothing beside the shift list. False: they count again."},
- "replaces":{"type":"integer","description":"set_salaried_person: The number of an earlier change of this person to take back for all days."}},
+ "replaces":{"type":"integer","description":"set_salaried_person: The number of an earlier change of this person to take back for all days."},
+ "month":{"type":"string","description":"set_cost: Line per month: YYYY-MM."},
+ "event":{"type":"string","description":"set_cost: Line per person and event, night with several: its name or the 8 digits."},
+ "number":{"type":"number","minimum":0,"description":"set_cost: People or hours; without amount, times the rate."},
+ "estimated":{"type":"boolean","description":"set_cost: True: the figure is an estimate."},
+ "part":{"type":"integer","minimum":0,"maximum":255,"description":"set_cost: 0 the line; 1, 2: another payee or credit."},
+ "moved_from":{"type":"string","description":"set_cost: The night or month it was entered for by mistake."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
  {"name":"pos","title":"Point of sale","description":"The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait until the POS accepts them.
@@ -733,7 +740,7 @@ case listed
  \\u000a- approvers_set (posting_approvers_set): Grant or revoke post approval right for a person. Arguments: person (required), enabled (required).
  \\u000a- rule_set (posting_rule_set): Set timezone, cadence, quiet date, term, slot, week batch, story, draft form or picture prefix rules. Arguments: kind (required), std_offset_s, dst_offset_s, dst_start_month, dst_start_hour_utc, dst_end_month, dst_end_hour_utc, channel, lead_s, min_gap_s, max_per_day, pref_hour, pref_minute, quiet_weekdays, forbid_prices, order_rank, story, route_id, enabled, parts, date_style, lang_two, text_max_chars, image_max, variants, prefix, daily, chat, quiet_from, quiet_to, local_day, term, event_id, due_utc.
  \\u000a- chan_setup_show (posting_chan_setup_show): Show channel switch, readiness, halt state and watch policy without secrets. Arguments: channel.
- \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped.
+ \\u000a- switch_set (posting_switch_set): Turn a channel's publish switch on (when ready and cut over) or off. Arguments: channel (required), enabled (required), old_publisher_stopped, leaves, from.
  \\u000a- watch_set (posting_watch_set): Set the channel watch policy or a publication watch_until override. Arguments: first_delay_s, repeat_s, watch_days, channel, pub_id, until_utc.
  \\u000a- desk_setup_show (posting_desk_setup_show): Show desk callers, site ids, lease length and playbooks without secrets. Arguments: channel.
  \\u000a- desk_caller_set (posting_desk_caller_set): Allow or revoke a desk caller person id (max 16 active). Arguments: person (required), enabled (required).
@@ -856,6 +863,8 @@ case listed
  "local_day":{"type":"integer","minimum":0,"maximum":84005,"description":"rule_set."},
  "term":{"type":"string","minLength":1,"maxLength":64,"description":"rule_set."},
  "old_publisher_stopped":{"type":"boolean","description":"switch_set."},
+ "leaves":{"type":"string","maxLength":16,"description":"switch_set."},
+ "from":{"type":"integer","minimum":1,"description":"switch_set."},
  "first_delay_s":{"type":"integer","minimum":60,"maximum":86400,"description":"watch_set."},
  "repeat_s":{"type":"integer","minimum":300,"maximum":604800,"description":"watch_set."},
  "watch_days":{"type":"integer","minimum":1,"maximum":90,"description":"watch_set."},

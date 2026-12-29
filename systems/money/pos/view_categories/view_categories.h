@@ -66,7 +66,8 @@ typedef struct view_categories_read {
     uint32_t group;
     uint8_t rows;
     bool owner;
-    uint8_t reserved[6];
+    bool sold_only;
+    uint8_t reserved[5];
 } view_categories_read;
 
 bool view_categories_list_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);

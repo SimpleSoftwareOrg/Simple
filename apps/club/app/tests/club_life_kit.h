@@ -88,6 +88,7 @@ int64_t club_life_true_ms(void);
 
 void club_life_be(const char *caller);
 bool club_life_call(const char *tool, const char *arguments);
+bool club_life_call_once(const char *tool, const char *arguments);
 const char *club_life_reply(void);
 bool club_life_told(const char *arguments, const char *words);
 bool club_life_list_count(const char *list, const char *words, uint32_t *count);

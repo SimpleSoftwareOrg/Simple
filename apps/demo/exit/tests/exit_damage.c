@@ -18,14 +18,16 @@ static exit_states folded;
 
 static void add_record(uint32_t index) {
     const exit_record *record = &exit_base_records[index];
-    exit_group *group = &exit_damage_base.groups[exit_damage_base.group_count - 1u];
-    bool fresh = exit_damage_base.group_count == 0 || group->start != record->group;
+    exit_group *group;
+    bool fresh = exit_damage_base.group_count == 0 ||
+                 exit_damage_base.groups[exit_damage_base.group_count - 1u].start != record->group;
     if (fresh) {
         group = &exit_damage_base.groups[exit_damage_base.group_count++];
         memset(group, 0, sizeof *group);
         group->start = record->group;
         group->first = index;
     }
+    group = &exit_damage_base.groups[exit_damage_base.group_count - 1u];
     group->records++;
     group->commit = record->offset + record->size;
     if (record->type == RAWFILE_EVENT || record->type == RAWFILE_RECEIVED) group->stepped = true;

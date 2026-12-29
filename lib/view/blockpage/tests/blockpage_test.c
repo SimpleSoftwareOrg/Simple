@@ -113,10 +113,10 @@ static void t_a_block_that_fails_leaves_the_page_whole(ctest_t *test) {
     kit->blocks[4].title = test_str("Late nights");
     CHECK(test, blockpage_kit_write(kit));
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_scroll"), "_head _notes _b1 _line__1 _b4 _line__3 _b5 _quiet _who _answers");
-    CHECK(test, strcmp(blockpage_kit_words(kit, "b1/_line"), "Coming nights: could not be shown just now.") == 0);
-    CHECK(test, strcmp(blockpage_kit_words(kit, "b5/_line"), "Late nights: could not be shown just now.") == 0);
+    CHECK(test, strcmp(blockpage_kit_words(kit, "b1/_line"), "Coming nights: could not be shown just now. Load the page again.") == 0);
+    CHECK(test, strcmp(blockpage_kit_words(kit, "b5/_line"), "Late nights: could not be shown just now. Load the page again.") == 0);
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b4/nights/rows")), 2);
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "line__3/_line"), "Coming nights: could not be shown just now.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "line__3/_line"), "Coming nights: could not be shown just now. Load the page again.");
     CHECK_EQ_U64(test, json_len(kit->data), 3 + 5);
 }
 
@@ -167,7 +167,7 @@ static void t_words_of_the_page_are_cleaned(ctest_t *test) {
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/title"), cases[index].shown);
         CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/as_of"), "As of 23 40");
-        CHECK(test, blockpage_kit_shows(kit, "give it to you: Linden."));
+        CHECK(test, blockpage_kit_shows(kit, "Linden can give it to you."));
     }
 }
 
@@ -184,7 +184,7 @@ static void t_words_of_a_block_are_cleaned(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/quiet/0/text"), "Nothing now: Coming nights.");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/_foot"), "One draft");
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_line"), "2 of 4 done");
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b3/_line"), "A part of this page could not be shown just now.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b3/_line"), "A part of this page could not be shown just now. Load the page again.");
 }
 
 static void t_a_page_needs_an_address_and_a_person(ctest_t *test) {
@@ -295,7 +295,7 @@ static void t_a_state_is_said_in_the_block(ctest_t *test) {
     CHECK(test, blockpage_kit_part(kit, "b1__root") != NULL);
     kit->rows.state = SCREENFRAME_DENIED;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/_state/0/text"), "You do not have access to the calendar. An owner can give it to you: Linden.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/_state/0/text"), "You do not have access to the calendar. Linden can give it to you.");
     CHECK(test, blockpage_kit_part(kit, "b1__root") == NULL && blockpage_kit_part(kit, "_b1__title") != NULL);
     kit->rows.state = SCREENFRAME_NONE;
     CHECK(test, blockpage_kit_write(kit));
@@ -339,7 +339,7 @@ static void t_a_denied_block_says_only_its_title_and_who_can_open_it(ctest_t *te
         CHECK(test, blockpage_kit_write(kit));
         CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b2__body"), "_b2__rule _b2__title _b2__state");
         CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_title"), "### Coming nights");
-        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_state/0/text"), "You do not have access to the calendar. An owner can give it to you: Linden.");
+        CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_state/0/text"), "You do not have access to the calendar. Linden can give it to you.");
         CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2")), 3);
         CHECK(test, !blockpage_kit_shows(kit, "arked"));
         CHECK(test, !blockpage_kit_shows(kit, "nights\":{"));
@@ -357,8 +357,61 @@ static void t_a_denied_line_without_a_document_says_nothing_of_it(ctest_t *test)
     kit->blocks[1].sources = denied;
     kit->blocks[1].source_count = 1;
     CHECK(test, blockpage_kit_write(kit));
-    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_line"), "Coming nights: you do not have access to this.");
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_line"), "You do not have access to this. Linden can give it to you.");
     CHECK_EQ_STR(test, blockpage_kit_children(kit, "_b2"), "_b2__rule _b2__line");
+    CHECK(test, !blockpage_kit_shows(kit, "arked"));
+}
+
+static void blockpage_check_closed_clean(ctest_t *test, const blockpage_kit *kit) {
+    CHECK(test, !blockpage_kit_shows(kit, "arked") && !blockpage_kit_shows(kit, "40"));
+    CHECK(test, !blockpage_kit_shows(kit, "role") && !blockpage_kit_shows(kit, "Claude"));
+}
+
+static void t_a_closed_block_tells_nothing_but_the_area(ctest_t *test) {
+    static const screenframe_source with_area[] = {
+        {.name = {"Marked source", 13}, .area = {"the calendar", 12}, .state = SCREENFRAME_DENIED}};
+    static const screenframe_source no_area[] = {
+        {.name = {"Marked source", 13}, .state = SCREENFRAME_DENIED}};
+    blockpage_kit *kit = test_denied(false);
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_state/0/text"),
+                 "You do not have access to the calendar. Linden can give it to you.");
+    blockpage_check_closed_clean(test, kit);
+    kit->page.owners = (core_str_t){0};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_state/0/text"),
+                 "You do not have access to the calendar. Ask an owner of the club.");
+    kit->documents[1] = NULL;
+    kit->blocks[1].sources = with_area;
+    kit->blocks[1].source_count = 1;
+    kit->page.owners = test_str("Linden");
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_line"),
+                 "You do not have access to the calendar. Linden can give it to you.");
+    blockpage_check_closed_clean(test, kit);
+    kit->blocks[1].sources = no_area;
+    kit->page.owners = (core_str_t){0};
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/_line"),
+                 "You do not have access to this. Ask an owner of the club.");
+}
+
+static void t_a_closed_block_fits_longest_area_and_owner(ctest_t *test) {
+    static char area_bytes[160];
+    static char owner_bytes[512];
+    screenframe_source long_area[] = {
+        {.name = {"Marked source", 13}, .area = {area_bytes, sizeof area_bytes}, .state = SCREENFRAME_DENIED}};
+    memset(area_bytes, 'a', sizeof area_bytes);
+    memset(owner_bytes, 'o', sizeof owner_bytes);
+    blockpage_kit *kit = test_denied(true);
+    kit->documents[1] = NULL;
+    kit->blocks[1].sources = long_area;
+    kit->blocks[1].source_count = 1;
+    kit->page.owners = (core_str_t){.ptr = owner_bytes, .len = sizeof owner_bytes};
+    CHECK(test, blockpage_kit_write(kit));
+    const char *line = blockpage_kit_words(kit, "b2/_line");
+    CHECK_EQ_U64(test, strlen(line), 720);
+    CHECK(test, strstr(line, " can give it to you.") != NULL);
     CHECK(test, !blockpage_kit_shows(kit, "arked"));
 }
 
@@ -395,4 +448,6 @@ CTEST_SUITE("blockpage", {"a_page_of_twelve_blocks_holds_every_name_once", t_a_p
             {"a_closed_block_names_no_owner", t_a_closed_block_names_no_owner},
             {"a_denied_block_says_only_its_title_and_who_can_open_it", t_a_denied_block_says_only_its_title_and_who_can_open_it},
             {"a_denied_line_without_a_document_says_nothing_of_it", t_a_denied_line_without_a_document_says_nothing_of_it},
+            {"a_closed_block_tells_nothing_but_the_area", t_a_closed_block_tells_nothing_but_the_area},
+            {"a_closed_block_fits_longest_area_and_owner", t_a_closed_block_fits_longest_area_and_owner},
             {"only_paths_of_the_document_get_its_key", t_only_paths_of_the_document_get_its_key})

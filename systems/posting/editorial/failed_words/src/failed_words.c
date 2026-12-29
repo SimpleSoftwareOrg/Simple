@@ -59,7 +59,7 @@ static lost_words_step failed_words_pick_form(const lost_words_step *list_step, 
     return is_show ? *show_step : *list_step;
 }
 
-static lost_words_step failed_words_pick(const posting_content_state *content,
+__attribute__((noinline)) static lost_words_step failed_words_pick(const posting_content_state *content,
                                          const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t post_state, bool is_show) {
     const lost_words_step settle = lost_words_settle(content, post_id);
     posting_content_approval found;

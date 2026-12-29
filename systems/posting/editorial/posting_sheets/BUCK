@@ -8,7 +8,6 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
         "//lib/view/words:words",
-        "//systems/posting/editorial/change_held:change_held",
         "//systems/posting/editorial/failed_words:failed_words",
         "//systems/posting/editorial/post_names:post_names",
         "//systems/posting/editorial/posting_columns:posting_columns",
@@ -22,12 +21,15 @@ c_library(
     ],
     exported_deps = [
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/approval_look:approval_look",
         "//systems/posting/editorial/drafting_book:drafting_book",
         "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/posting_page:posting_page",
         "//systems/posting/editorial/posting_rights:posting_rights",
         "//systems/posting/editorial/posting_shapes:posting_shapes",
         "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/editorial/shown_state:shown_state",
+        "//systems/posting/editorial/text_look:text_look",
     ],
     visibility = ["PUBLIC"],
 )

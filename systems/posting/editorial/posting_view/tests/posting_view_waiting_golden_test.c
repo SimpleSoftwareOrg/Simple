@@ -198,7 +198,7 @@ static void t_waiting_golden_paused_queued_disabled(ctest_t *test) {
         "waiting: 1\n"
         "pub 30000000000000000000000000000003 post=10000000000000000000000000000003 rev=1 ch=1"
         " state=waits, the channel is disabled action=channel_set channel=1"
-        " do=enable the channel again: then it goes out by itself, if it is not more than 6 h late by then"
+        " do=enable the channel again, then switch it on with switch_set: then it goes out by itself, if it is not more than 6 h late by then"
         " channel=news date=2027-01-16 08:00 title=(event not known)\n");
 }
 

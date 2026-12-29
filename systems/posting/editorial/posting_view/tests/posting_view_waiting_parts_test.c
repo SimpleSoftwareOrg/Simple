@@ -186,7 +186,7 @@ static void t_waiting_parts_stopped(ctest_t *test) {
                                                 " if it is not more than 6 h late by then and the channel is still on;"
                                                 " to stop it, withdraw it"};
     posting_view_parts_expect disabled = {.action = "channel_set", .channel = "1",
-                                          .todo = "enable the channel again: then it goes out by itself,"
+                                          .todo = "enable the channel again, then switch it on with switch_set: then it goes out by itself,"
                                                   " if it is not more than 6 h late by then",
                                           .want_twice = (uint8_t)(1u << POSTING_PART_CHANNEL)};
     posting_view_parts_open(test);

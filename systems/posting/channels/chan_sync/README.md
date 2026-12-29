@@ -31,7 +31,8 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
 ## Behaviour
 
 - **Cutover switch:** every channel starts with `switch_on = 0` (off). While off, no `SEND` or `PUBLISH_STEP`
-  leaves for that channel; due publications wait and `chan_sync_waiting` reports `switch_off` and `CHAN_WAIT_SWITCH_OFF`.
+  leaves for that channel. A setting that disables the channel, takes it off the API or gives it another service turns the switch off in
+  the same fold (`chan_sync_setting_shuts`), so opening a channel again never sends. Due publications wait and `chan_sync_waiting` reports `switch_off` and `CHAN_WAIT_SWITCH_OFF`.
 - **One in flight per channel:** on each `clock.tick` of known time, each usable idle channel starts at most one
   call (`outcall.want` with `attempts_max = 1`). Multiple idle channels start in the same tick.
 - **Outcomes:**

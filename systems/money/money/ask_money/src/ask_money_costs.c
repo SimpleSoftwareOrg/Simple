@@ -5,6 +5,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
 #include "systems/money/money/costs_ask/costs_ask.h"
+#include "systems/money/money/costs_enter/costs_enter.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
 enum { ASK_MONEY_MICROSECONDS = 1000000 };
@@ -21,6 +22,7 @@ static unsigned char *ask_money_reserve(const ask_money_run *run, const costs_as
         case MONEY_COSTS_USUAL_SET:
             return ask_money_emit_costs_usual_set(run->out, &plan->usual[index], tail_bytes);
         case MONEY_COSTS_PERSON_SET: return ask_money_emit_costs_person_set(run->out, &plan->person, tail_bytes);
+        case MONEY_COSTS_ENTRY_SET: return ask_money_emit_costs_entry_set(run->out, &plan->entry, tail_bytes);
         default: return ask_money_emit_costs_income_vat_set(run->out, &plan->income, tail_bytes);
     }
 }
@@ -44,7 +46,8 @@ void ask_money_costs(const ask_money_run *run) {
     money_answered_money answered = {.call = *run->call};
     input.shifts = core_arena_alloc(run->arena, MONEY_VENUE_PER_EVENT * sizeof *input.shifts, _Alignof(money_venue_shifts_shift));
     if (plan == NULL || input.shifts == NULL) return;
-    costs_ask_plan_tool(&input, plan);
+    if (input.tool == MONEY_TOOL_SET_COST) costs_enter_plan_tool(&input, plan);
+    else costs_ask_plan_tool(&input, plan);
     if (ask_money_refused(run)) return;
     ask_money_facts(run, plan);
     answered.outcome = plan->outcome;
