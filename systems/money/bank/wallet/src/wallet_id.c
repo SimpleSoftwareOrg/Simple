@@ -54,7 +54,7 @@ static bool id_from_decimal(core_str_t text, uint8_t account[BANK_ID_BYTES]) {
         value = value * 10u + (uint64_t)(text.ptr[index] - '0');
     }
     memset(account, 0, BANK_ID_BYTES);
-    for (size_t index = 0; index < NUMBER_BYTES; index++) account[index] = (uint8_t)(value >> (8u * index));
+    for (size_t index = 0; index < NUMBER_BYTES; index++) account[index] = (value >> (8u * index)) & UINT8_MAX;
     return true;
 }
 

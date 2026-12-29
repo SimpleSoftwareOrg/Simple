@@ -21,7 +21,7 @@ static uint64_t mix_byte(uint64_t hash, uint8_t byte) {
 }
 
 static uint64_t mix_little_endian(uint64_t hash, uint64_t value, int bytes) {
-    for (int index = 0; index < bytes; index++) hash = mix_byte(hash, (uint8_t)(value >> (BITS_PER_BYTE * index)));
+    for (int index = 0; index < bytes; index++) hash = mix_byte(hash, (value >> (BITS_PER_BYTE * index)) & UINT8_MAX);
     return hash;
 }
 
