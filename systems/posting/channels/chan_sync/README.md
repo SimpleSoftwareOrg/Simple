@@ -62,8 +62,11 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   - `KEY_LOCKED`, `KEY_AWAY` (the key store gave no key, nothing left): `QUEUE_BUSY` too, but the channel holds, not the post. The try is
     given back, no failure and no quota is counted, the step and its containers stay. `KEY_LOCKED` holds every channel, `KEY_AWAY` this
     one, for `CHAN_SYNC_KEY_NET_S` (900 s) at most. `channels.store_seen` open ends the hold at once; a channel that got no key twice
-    although the store was open waits 10 s, 20 s and so on up to the net. A post that is too late is told also while it holds. A right the
-    store refuses is no wait: it stops the channel like a missing key, and `store_seen` without a refused key ends that stop. While it holds nothing starts:
+    although the store was open waits 10 s, 20 s and so on up to the net. A post that is too late is told also while it holds. A missing key
+    and a right the store refuses are no wait: they stop the channel. When `store_seen` finds the channel's own key, which an earlier look
+    found missing, unusable or refused, or finds another version of it, a channel stopped for a missing key (`NOT_CONFIGURED`, no other
+    reason) goes on: one try for each version, then a new alert. Another channel's key changes nothing. A channel whose key does not come
+    from the store, and every such stop without a store, waits for a person. While it holds nothing starts:
     no send, no look, no token, no quota call. `chan_sync_waiting` names the reason (`CHAN_WAIT_KEY_LOCKED`, `CHAN_WAIT_KEY_AWAY`).
   - `LIMITED` with `attempts > 0`: `RATE_LIMITED` (`retryable = 0`), channel hold `max(retry_after_s, 360)` clamped
     to 3,600 s; stays due.

@@ -31,7 +31,7 @@ static void put_missing(posting_view_buf *buf, const notices_facts *facts) {
     }
 }
 
-static void put_last(posting_view_buf *buf, const notices_facts *facts) {
+static void put_last(posting_view_buf *buf, const notices_facts *facts, const editorial_notices_set *settings) {
     if (facts->state->number == 0u) {
         posting_view_buf_cstr(buf, "No message was written yet.\n");
         return;
@@ -41,7 +41,7 @@ static void put_last(posting_view_buf *buf, const notices_facts *facts) {
     posting_view_buf_cstr(buf, ", alerts: ");
     posting_view_buf_u64(buf, facts->state->last_alerts);
     posting_view_buf_cstr(buf, ".\n");
-    notice_setup_put_end(buf, facts);
+    notice_setup_put_end(buf, facts, settings);
 }
 
 static void put_chat(posting_view_buf *buf, const editorial_notices_set *settings) {
@@ -79,11 +79,11 @@ void notice_setup_show(notice_setup_run *run, const editorial_notices_set *setti
     posting_view_buf *buf = &run->reply;
     posting_view_buf_cstr(buf, settings->enabled != 0 ? "Messages about alerts are on.\n"
                                                       : "Messages about alerts are off: nothing is sent to a chat.\n");
-    notice_setup_put_stop(buf, run->facts.state, settings);
+    notice_setup_put_stop(buf, &run->scratch->after, settings);
     put_chat(buf, settings);
     put_times(buf, settings);
     put_missing(buf, &run->facts);
-    put_last(buf, &run->facts);
+    put_last(buf, &run->facts, settings);
     notice_setup_put_first(buf, run->facts.state, settings);
     put_next(run, settings);
 }

@@ -37,6 +37,7 @@ __attribute__((warn_unused_result)) posting_alert_record *notices_bench_alert(no
 void notices_bench_choose(notices_bench *bench, int64_t chat_id, uint8_t enabled, int64_t utc);
 void notices_bench_ended(notices_bench *bench, const channels_notice_ended *ended, int64_t utc);
 void notices_bench_switch(notices_bench *bench, uint8_t enabled, int64_t utc);
+void notices_bench_store(notices_bench *bench, const channels_store_seen *seen);
 __attribute__((warn_unused_result)) bool notices_bench_tick(notices_bench *bench, int64_t utc);
 void notices_bench_end(notices_bench *bench, uint8_t result, int64_t utc);
 __attribute__((warn_unused_result)) uint32_t notices_bench_raise(notices_bench *bench, const ev_handler *handler, uint16_t kind);

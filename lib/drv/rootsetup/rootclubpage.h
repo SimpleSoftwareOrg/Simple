@@ -8,7 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/drv/pageserve/pageserve.h"
 
-enum { ROOT_PAGE_LINKS = 4, ROOT_PAGE_LINK_BYTES = 200, ROOT_PAGE_NOTE_BYTES = 80, ROOT_PAGE_SWITCH_BAD_BYTES = 32 };
+enum { ROOT_PAGE_LINKS = 5, ROOT_PAGE_LINK_BYTES = 200, ROOT_PAGE_NOTE_BYTES = 80, ROOT_PAGE_SWITCH_BAD_BYTES = 32 };
 
 struct root_memory;
 

@@ -121,6 +121,9 @@ void posting_answer_lines_put_looks_count(posting_view_buf *buf, uint32_t total)
 
 extern const posting_group_wait posting_answer_lines_stops[POSTING_ANSWER_LINES_STOPS];
 
+void posting_answer_lines_name_stop(const posting_alerts_state *alerts, const posting_group *group, posting_group_line *line);
+__attribute__((warn_unused_result)) const char *posting_answer_lines_key_step(const posting_alerts_state *alerts, uint8_t channel);
+__attribute__((warn_unused_result)) posting_group_line posting_answer_lines_read_stop(const posting_alerts_state *alerts, size_t index, posting_group *group);
 void posting_answer_lines_scan_stops(const posting_alerts_state *alerts, uint8_t kind, posting_group *group);
 __attribute__((warn_unused_result)) int64_t posting_answer_lines_where_rank(const posts_entry *entry);
 void posting_answer_lines_offer_of_event(const posts_state *posts, const uint8_t event_id[EDITORIAL_ID_BYTES],

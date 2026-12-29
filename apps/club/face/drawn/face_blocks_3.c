@@ -298,6 +298,54 @@ static const face_source face_block_post_approval_sources[] = {
     {.name = "yes", .look = &club_look_posting_one_yes, .given = face_block_post_approval_yes_given, .given_count = 1},
 };
 
+static const char face_block_keys_fine_document[] =
+    "{\"surfaceId\":\"keys_fine\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadat"
+    "a\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\""
+    ":\"posting.key_store\",\"args\":{\"show\":1},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\","
+    "\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"child\":\"all"
+    "\"},{\"id\":\"all\",\"component\":\"Row\",\"align\":\"center\",\"children\":[\"text\",\"go\"]},{\"id\":\"text\",\"compon"
+    "ent\":\"Text\",\"juiVerbatim\":true,\"weight\":1,\"text\":{\"@path\":\"text\"}},{\"id\":\"go\",\"component\":\"Button\","
+    "\"variant\":\"borderless\",\"child\":\"go_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\""
+    "}}}},{\"id\":\"go_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"go\"}}]}";
+static const face_source face_block_keys_fine_sources[] = {
+    {.name = "keys", .look = &club_look_posting_key_store},
+};
+
+static const char face_block_keys_now_document[] =
+    "{\"surfaceId\":\"keys_now\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata"
+    "\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read\":"
+    "\"posting.key_store\",\"args\":{\"show\":2},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\",\""
+    "children\":{\"path\":\"/keys/rows\",\"componentId\":\"c\"}},{\"id\":\"c\",\"component\":\"Card\",\"juiTone\":\"warning\""
+    ",\"child\":\"d\"},{\"id\":\"d\",\"component\":\"Column\",\"children\":[\"a\",\"b\",\"e\"]},{\"id\":\"a\",\"component\":"
+    "\"Text\",\"juiVerbatim\":true,\"juiSize\":\"title\",\"text\":{\"@path\":\"title\"}},{\"id\":\"b\",\"component\":\"Text\""
+    ",\"juiVerbatim\":true,\"text\":{\"@path\":\"text\"}},{\"id\":\"e\",\"component\":\"Button\",\"child\":\"f\",\"action\":{"
+    "\"event\":{\"name\":\"_go\",\"context\":{\"to\":\"link:store\"}}}},{\"id\":\"f\",\"component\":\"Text\",\"juiVerbatim\":"
+    "true,\"text\":{\"@path\":\"go\"}}]}";
+static const face_source face_block_keys_now_sources[] = {
+    {.name = "keys", .look = &club_look_posting_key_store},
+};
+
+static const char face_block_keys_wrong_document[] =
+    "{\"surfaceId\":\"keys_wrong\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metada"
+    "ta\":{\"extensions\":{\"simple_screen\":{\"title\":\"Keys for posting\",\"icon\":\"info\",\"sources\":{\"keys\":{\"read"
+    "\":\"posting.key_store\",\"args\":{\"show\":0},\"rows\":1}}}}},\"components\":[{\"id\":\"root\",\"component\":\"Column\""
+    ",\"children\":{\"path\":\"/keys/rows\",\"componentId\":\"card\"}},{\"id\":\"card\",\"component\":\"Card\",\"juiTone\":\""
+    "warning\",\"child\":\"all\"},{\"id\":\"all\",\"component\":\"Column\",\"children\":[\"title\",\"text\",\"go\",\"k2\",\"k"
+    "3\",\"k1\",\"there\"]},{\"id\":\"title\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiStrong\":true,\"juiSize\":\"ti"
+    "tle\",\"text\":{\"@path\":\"title\"}},{\"id\":\"text\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":"
+    "\"text\"}},{\"id\":\"go\",\"component\":\"Button\",\"variant\":\"primary\",\"child\":\"go_t\",\"action\":{\"event\":{\"n"
+    "ame\":\"_go\",\"context\":{\"to\":\"link:store\"}}}},{\"id\":\"go_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text"
+    "\":{\"@path\":\"go\"}},{\"id\":\"k2\",\"component\":\"Button\",\"child\":\"k2_t\",\"action\":{\"event\":{\"name\":\"_go"
+    "\",\"context\":{\"to\":\"link:key_2\"}}}},{\"id\":\"k2_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path"
+    "\":\"key_2\"}},{\"id\":\"k3\",\"component\":\"Button\",\"child\":\"k3_t\",\"action\":{\"event\":{\"name\":\"_go\",\"cont"
+    "ext\":{\"to\":\"link:key_3\"}}}},{\"id\":\"k3_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"key_"
+    "3\"}},{\"id\":\"k1\",\"component\":\"Button\",\"child\":\"k1_t\",\"action\":{\"event\":{\"name\":\"_go\",\"context\":{\""
+    "to\":\"link:key_1\"}}}},{\"id\":\"k1_t\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"key_1\"}},{\""
+    "id\":\"there\",\"component\":\"Text\",\"juiVerbatim\":true,\"juiTone\":\"quiet\",\"text\":{\"@path\":\"there\"}}]}";
+static const face_source face_block_keys_wrong_sources[] = {
+    {.name = "keys", .look = &club_look_posting_key_store},
+};
+
 const screenblock_drawn face_blocks_3[FACE_BLOCKS_3] = {
     {.name = "night_left", .document = face_block_night_left_document, .sources = face_block_night_left_sources, .number = 45, .source_count = 1},
     {.name = "night_tips", .document = face_block_night_tips_document, .sources = face_block_night_tips_sources, .number = 46, .source_count = 1},
@@ -310,4 +358,7 @@ const screenblock_drawn face_blocks_3[FACE_BLOCKS_3] = {
      .sources = face_block_posts_not_sent_sources, .number = 84, .source_count = 1},
     {.name = "post_approval", .document = face_block_post_approval_document, .sources = face_block_post_approval_sources, .join = face_approval_fill,
      .joined = &face_approval_table, .number = 85, .source_count = 1},
+    {.name = "keys_fine", .document = face_block_keys_fine_document, .sources = face_block_keys_fine_sources, .number = 86, .source_count = 1},
+    {.name = "keys_now", .document = face_block_keys_now_document, .sources = face_block_keys_now_sources, .number = 87, .source_count = 1},
+    {.name = "keys_wrong", .document = face_block_keys_wrong_document, .sources = face_block_keys_wrong_sources, .number = 88, .source_count = 1},
 };

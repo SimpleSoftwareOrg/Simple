@@ -4,5 +4,5 @@
   "family": "posting",
   "need": ["owner"],
   "most": 12,
-  "sheet": ["order posts_waiting posts_not_sent posts_planned"]
+  "sheet": ["order keys_wrong posts_waiting posts_not_sent posts_planned keys_fine"]
 }

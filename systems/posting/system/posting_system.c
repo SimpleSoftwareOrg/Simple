@@ -127,6 +127,7 @@ static const ev_bind posting_pub_binds[] = {
 static const ev_bind posting_sync_binds[] = {
     {0, EDITORIAL_PUB_DUE}, {1, EDITORIAL_CHANNEL_DESC}, {2, EDITORIAL_CHANNEL_SET},
     {3, EDITORIAL_PUB_FOLLOW_OP}, {4, EDITORIAL_MISSED_LIMIT_SET}, {5, EDITORIAL_PUB_FOLLOW_ALERT},
+    {6, EDITORIAL_CHANNEL_ACCOUNT},
 };
 
 static const ev_bind posting_watch_binds[] = {
@@ -153,7 +154,7 @@ static const ev_bind posting_alerts_binds[] = {
 
 static const ev_bind posting_notices_binds[] = {
     {0, CHANNELS_ALERT}, {1, CHANNELS_ENDED}, {2, CHANNELS_STORY_REFUSED}, {3, ASSIST_MANUAL_ALERTED},
-    {4, ASSIST_JOB_REPORTED}, {5, CHANNELS_NOTICE_ENDED},
+    {4, ASSIST_JOB_REPORTED}, {5, CHANNELS_NOTICE_ENDED}, {6, CHANNELS_STORE_SEEN},
 };
 
 static const ev_bind posting_notice_send_binds[] = {{0, EDITORIAL_NOTICES_SET}, {1, EDITORIAL_NOTICE_WANTED}};
@@ -191,13 +192,13 @@ static const ev_instance posting_editorial_instances[POSTING_EDITORIAL_INSTANCES
     {.module = &posting_facts_module, .state = &posting_facts_instance_state,
      .state_bytes = sizeof posting_facts_instance_state},
     {.module = &notices_module, .state = &posting_notices_state, .state_bytes = sizeof posting_notices_state,
-     .binds = posting_notices_binds, .bind_count = 6},
+     .binds = posting_notices_binds, .bind_count = 7},
     {.module = &notice_setup_module},
 };
 
 static const ev_instance posting_channels_instances[POSTING_CHANNELS_INSTANCES] = {
     {.module = &chan_sync_module, .state = &posting_chan_sync_state, .state_bytes = sizeof posting_chan_sync_state,
-     .binds = posting_sync_binds, .bind_count = 6},
+     .binds = posting_sync_binds, .bind_count = 7},
     {.module = &chan_watch_module, .state = &posting_chan_watch_state, .state_bytes = sizeof posting_chan_watch_state,
      .binds = posting_watch_binds, .bind_count = 6},
     {.module = &outcall_module, .state = &posting_outcall_state, .initial = &posting_outcall_initial,
@@ -356,7 +357,7 @@ _Static_assert((uint32_t)POSTING_KEY_HELD_REFUSED == CHANNELS_STORE_KEY_REFUSED,
 
 bool posting_key_look_of(const void *context, uint32_t number, posting_key_look *look) {
     const posting_key_sources sources = {.keys = &posting_channels_keys_state, .book = &posting_chan_sync_state.book,
-                                         .content = &posting_content_shared_state};
+                                         .content = &posting_content_shared_state, .notices = &posting_notices_state};
     (void)context;
     return posting_key_look_from(&sources, number, look);
 }

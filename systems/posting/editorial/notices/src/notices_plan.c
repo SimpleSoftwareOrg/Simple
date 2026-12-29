@@ -95,6 +95,10 @@ static notices_plan first_plan(const notices_facts *facts, const notices_moment 
     const notices_state *state = facts->state;
     if (state->is_waiting != 0u) return (notices_plan){0};
     if (now->is_quiet != 0) return (notices_plan){.wait_s = notices_until(now, state->settings.quiet_to_min)};
+    if (state->hold_us != 0) {
+        const uint32_t left_s = left_until(state->hold_us + NOTICES_RETRY_S * MICROS, facts->now_us, NOTICES_RETRY_S);
+        if (left_s > 0u) return (notices_plan){.wait_s = left_s};
+    }
     return (notices_plan){.is_due = 1u, .is_first = 1u};
 }
 

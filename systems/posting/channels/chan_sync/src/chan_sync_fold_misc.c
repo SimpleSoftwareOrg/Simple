@@ -47,6 +47,11 @@ void chan_sync_book_on_store_seen(chan_sync_book *book, const ev_head *head, con
     if (channels_store_seen_valid(event)) chan_sync_key_on_store(book, event);
 }
 
+void chan_sync_book_on_account(chan_sync_book *book, const ev_head *head, const editorial_channel_account *event) {
+    (void)head;
+    if (valid_channel(event->channel)) book->channels[event->channel - 1].is_test = event->account == EDITORIAL_ACCOUNT_TEST ? 1 : 0;
+}
+
 void chan_sync_book_on_clock_wake(chan_sync_book *book, const ev_head *head, const clock_wake *event) {
     (void)head;
     book->wake_s = clockwake_fold(book->wake_s, event);
@@ -120,6 +125,7 @@ bool chan_sync_ends_at_start(const chan_sync_item *item) {
 void chan_sync_book_on_rt_started(chan_sync_book *book, const ev_head *head, const ev_started *event) {
     (void)event;
     book->wake_s = 0;
+    book->store_runs = 0;
     for (uint32_t index = 0; index < CHANNELS_CHANNELS_MAX; index++) {
         book->channels[index].token_use_s = 0;
         if (chan_sync_look_asks(&book->channels[index])) book->channels[index].refresh_pending = 0;

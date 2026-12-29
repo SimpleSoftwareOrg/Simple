@@ -134,6 +134,7 @@ static uint8_t append_wait_group(posting_view_buf *buf, const posting_view_ctx *
     if (group.count == 0 && is_named_only_when_used(wanted->kind)) return 0u;
     name_waits_step(&ctx->facts, &group, wanted->kind, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_DRAFTS) name_drafts_step(&ctx->facts, &group, &line);
+    if (wanted->kind == POSTING_VIEW_GROUP_STOPPED) posting_answer_lines_name_stop(ctx->facts.alerts, &group, &line);
     if (wanted->kind == POSTING_VIEW_GROUP_HELD) name_missing(&ctx->facts, &group, &line);
     return put_group(buf, ctx, &group, line);
 }
@@ -146,8 +147,7 @@ static uint8_t append_wait_groups(posting_view_buf *buf, const posting_view_ctx 
     }
     for (size_t index = 0; index < POSTING_ANSWER_LINES_STOPS; index++) {
         posting_group group;
-        posting_answer_lines_scan_stops(ctx->facts.alerts, posting_answer_lines_stops[index].kind, &group);
-        missing |= put_group(buf, ctx, &group, posting_answer_lines_stops[index].line);
+        missing |= put_group(buf, ctx, &group, posting_answer_lines_read_stop(ctx->facts.alerts, index, &group));
     }
     return missing;
 }

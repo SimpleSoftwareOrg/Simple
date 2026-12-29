@@ -1,0 +1,38 @@
+{
+  "name": "keys_now",
+  "title": "Keys for posting",
+  "says": "What is wrong with the keys and stops posts now.",
+  "family": "posting",
+  "need": [
+    "owner"
+  ],
+  "pages": [
+    "tonight"
+  ],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": true,
+  "card": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [
+    {
+      "name": "keys",
+      "read": "posting.key_store",
+      "arguments": {
+        "show": 2
+      },
+      "rows": 1
+    }
+  ],
+  "weight": [10, 1024, 10],
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "c"}},
+    {"id": "c", "component": "Card", "juiTone": "warning", "child": "d"},
+    {"id": "d", "component": "Column", "children": ["a", "b", "e"]},
+    {"id": "a", "component": "Text", "juiVerbatim": true, "juiSize": "title", "text": {"@path": "title"}},
+    {"id": "b", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+    {"id": "e", "component": "Button", "child": "f", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
+    {"id": "f", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}}
+  ]
+}
