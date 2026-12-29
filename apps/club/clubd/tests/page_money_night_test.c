@@ -431,7 +431,8 @@ static void t_with_the_word_off_the_pages_are_those_without_a_line(ctest_t *test
 static const char *const costs_words[] = {"\"to_costs\":\"/night/", "\"to_sold\":\"/night/", "Cloakroom"};
 
 static void t_with_a_cost_line_the_page_says_what_is_left(ctest_t *test) {
-    static const char *const money[] = {"\"final\":false,\"income\":\"known\",\"gross_cents\":11400,\"net_cents\":10005,", "\"name\":\"Cloakroom\",\"cents\":3000",
+    static const char *const money[] = {"\"final\":false,\"income\":\"known\",\"gross_cents\":11400,\"net_cents\":10005,",
+                                        "\"name\":\"Cloakroom\",\"cents\":3000",
                                         "\"name\":\"New sound desk\",\"cents\":50000", "\"source\":\"rate\"",
                                         "\"to_sold\":\"/night/"};
     static const char *const hidden[] = {"Cloakroom", "\"to_costs\":null", "New sound desk"};
