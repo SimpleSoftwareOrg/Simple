@@ -1,7 +1,7 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
 #include "lib/view/screenweight/screenweight.h"
 
-enum { CHECK_JSON_DEPTH = 20 };
+enum { CHECK_JSON_DEPTH = JSON_MAX_DEPTH };
 
 static const json_value_t *check_read(screendoc_judge *judge, const screendoc_input *input) {
     json_limits_t limits = {
@@ -32,21 +32,31 @@ static void check_words(screendoc_judge *judge) {
     }
 }
 
-static bool check_each_weight(screendoc_judge *judge, screenweight *weight) {
+static const char *check_part(const json_value_t *part, screenweight *weight) {
+    if (screenweight_deep(part)) {
+        return "goes more than 16 levels deep: its lists, its functions and what they are given stand inside each other, the part itself is the "
+               "first level. Make two parts, or take functions out.";
+    }
+    if (screenweight_add(weight, part)) return NULL;
+    return "is too much for one part: one setting has more than 768 steps or puts more than 256 values together, or all of them weigh more than "
+           "16384 bytes, or a template has functions more than 16 deep. Make two parts.";
+}
+
+static bool check_each_part(screendoc_judge *judge, screenweight *weight) {
+    bool good = true;
     for (uint32_t index = 0; index < judge->doc->part_count; index++) {
         const screendoc_part *part = &judge->doc->parts[index];
-        if (screenweight_add(weight, part->value)) continue;
-        screendoc_say(judge, (screendoc_where){.what = "part", .name = part->name},
-                      "is too much for one part: one setting has more than 768 steps or puts more than 256 values together, or all of them weigh "
-                      "more than 16384 bytes, or lists and functions stand inside each other more than 16 deep. Make two parts.");
-        return false;
+        const char *why = check_part(part->value, weight);
+        if (why == NULL) continue;
+        screendoc_say(judge, (screendoc_where){.what = "part", .name = part->name}, why);
+        good = false;
     }
-    return true;
+    return good;
 }
 
 static void check_weight(screendoc_judge *judge) {
     screenweight weight = {0};
-    if (!check_each_weight(judge, &weight)) return;
+    if (!check_each_part(judge, &weight)) return;
     if (weight.kept <= SCREENDOC_KEPT_MAX && weight.sent <= SCREENDOC_SENT_MAX) return;
     screendoc_say(judge, screendoc_at("components"),
                   "together hold more than a page can take. Each setting counts, a button's action and a date the most. Take parts out, or make a "

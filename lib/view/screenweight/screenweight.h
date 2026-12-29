@@ -23,6 +23,7 @@ typedef struct screenweight {
 
 __attribute__((warn_unused_result)) bool screenweight_bulk_of(screenweight_bulk *bulk, const json_value_t *root);
 __attribute__((warn_unused_result)) bool screenweight_bulk_under(screenweight_bulk *bulk, const json_value_t *root, uint64_t path);
+__attribute__((warn_unused_result)) bool screenweight_deep(const json_value_t *part);
 __attribute__((warn_unused_result)) bool screenweight_add(screenweight *weight, const json_value_t *part);
 
 #endif

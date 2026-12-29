@@ -90,7 +90,7 @@ static void t_wrong_values_are_refused_at_every_level(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("{", "today"), "screen: this is not complete JSON; the mistake is at or before byte 1.\n"));
     CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("{\"a\":1,\"a\":2}", "today"),
     "screen: this is not complete JSON; the mistake is at or before byte 7.\n"));
-    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]", "today"),
+    CHECK(test, screendoc_kit_holds(screendoc_kit_reasons(screendoc_kit_repeated("[", 65), "today"),
                                     "screen: holds too many values, or lists inside"));
     CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("{\"metadata\":null}", "today"), "metadata: must be an object with extensions."));
     CHECK(test, screendoc_kit_holds(screendoc_kit_reasons("{\"components\":null}", "today"), "components: must be a list of at most 160 parts."));

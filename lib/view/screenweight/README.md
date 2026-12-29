@@ -4,7 +4,9 @@ A pure module. The renderer (JUI) keeps the settings of all components of a page
 it is not drawn whole. This module counts both from above, so that nobody has to find out on the page.
 
 - `screenweight_add(weight, part)` adds one component. `kept` is for the store, `sent` for the message. False: the renderer would refuse the part.
-  A setting has more than 768 steps or more than 256 values at once, the part weighs more than 16,384 bytes, or values stand more than 16 deep.
+  A setting has more than 768 steps or more than 256 values at once, the part weighs more than 16,384 bytes, or functions in a template stand more than 16 deep.
+- `screenweight_deep(part)` is true when the JSON of a part goes more than `SCREENWEIGHT_DEPTH_MAX` (16) levels deep: every list and every object is a level, the
+  part itself is the first. `screendoc` refuses such a part by its name; `blockpage` and `screenframe` read a page with the same constant and the levels around a part.
 - `screenweight_bulk_of(bulk, value)` counts the values, keys, texts and bytes of any JSON value. `written` is what the value takes in a message as
   data: for each value 56 bytes, its whole path and its text, both rounded up to 8. `screenweight_bulk_under` does the same for a value that stands under a
   path of so many bytes. Counted against JUI aedb2173ca53, whose records it equals.

@@ -116,6 +116,36 @@ static void t_a_part_that_is_too_much_is_named(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(weight_reasons(), says));
 }
 
+static const char *weight_deep_reasons(bool label, uint32_t sums, const char *last) {
+    weight_begin();
+    weight_say("{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"sum\",\"nights\"]},"
+               "{\"id\":\"nights\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"night\"}},"
+               "{\"id\":\"night\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},");
+    weight_say(label ? "{\"id\":\"sum\",\"component\":\"Text\",\"text\":\"Sum\",\"@accessibility\":{\"label\":"
+                     : "{\"id\":\"sum\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":");
+    weight_say("{\"@call\":\"formatNumber\",\"args\":{\"value\":");
+    for (uint32_t sum = 0; sum < sums; sum++) weight_say("{\"@call\":\"juiAdd\",\"args\":{\"b\":1,\"a\":");
+    weight_say(last);
+    for (uint32_t sum = 0; sum < sums; sum++) weight_say("}}");
+    weight_say(label ? "}}}}" : "}}}");
+    return screendoc_kit_reasons(screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", core_buf_cstr(&weight_parts.text)), "today");
+}
+
+static void t_a_part_goes_at_most_16_levels_deep_itself_counted(ctest_t *test) {
+    static const char says[] = "part sum: goes more than 16 levels deep: its lists, its functions and what they are given stand inside each other, "
+                               "the part itself is the first level. Make two parts, or take functions out.\n";
+    const char *count = "{\"@call\":\"juiCount\",\"args\":{\"values\":{\"@path\":\"/nights/rows\"}}}";
+    CHECK_EQ_STR(test, weight_deep_reasons(false, 5, count), "");
+    CHECK_EQ_STR(test, weight_deep_reasons(true, 4, count), "");
+    CHECK_EQ_STR(test, weight_deep_reasons(false, 6, count), says);
+    CHECK_EQ_STR(test, weight_deep_reasons(true, 5, count), says);
+    CHECK_EQ_STR(test, weight_deep_reasons(false, 6, "1"), "");
+    CHECK_EQ_STR(test, weight_deep_reasons(true, 6, "1"), "");
+    CHECK_EQ_STR(test, weight_deep_reasons(false, 7, "1"), says);
+    CHECK_EQ_STR(test, weight_deep_reasons(true, 7, "1"), says);
+    CHECK_EQ_STR(test, weight_deep_reasons(false, 29, "1"), says);
+}
+
 static void t_the_message_of_a_document_weighs_at_most_57344(ctest_t *test) {
     weight_sent(8);
     uint32_t left = weight_left(test, weight_counted(test).sent, 57344);
@@ -155,5 +185,6 @@ static void t_only_words_the_renderer_makes_itself_are_computed(ctest_t *test) {
 
 CTEST_SUITE("screendoc_weight", {"a_part_that_is_too_much_is_named", t_a_part_that_is_too_much_is_named},
             {"the_settings_of_a_document_weigh_at_most_40960", t_the_settings_of_a_document_weigh_at_most_40960},
+            {"a_part_goes_at_most_16_levels_deep_itself_counted", t_a_part_goes_at_most_16_levels_deep_itself_counted},
             {"the_message_of_a_document_weighs_at_most_57344", t_the_message_of_a_document_weighs_at_most_57344},
             {"only_words_the_renderer_makes_itself_are_computed", t_only_words_the_renderer_makes_itself_are_computed})

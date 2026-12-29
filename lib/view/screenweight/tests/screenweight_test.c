@@ -98,6 +98,13 @@ static void t_a_value_too_deep_has_no_weight(ctest_t *test) {
     CHECK(test, !screenweight_add(&weight, weight_read("{\"a\":[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]}")));
 }
 
+static void t_a_part_is_too_deep_behind_16_levels_itself_counted(ctest_t *test) {
+    CHECK(test, !screenweight_deep(weight_read("{}")));
+    CHECK(test, !screenweight_deep(weight_read("{\"a\":[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]],\"b\":[[1],[1],[1],[1],[1],[1],[1],[1],[1],[1],[1],[1],[1],[1],[1]]}")));
+    CHECK(test, screenweight_deep(weight_read("{\"a\":[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]}")));
+    CHECK(test, screenweight_deep(weight_read("{\"b\":1,\"a\":[2,[[[[[[[[[[[[[[{\"c\":{}}]]]]]]]]]]]]]]]}")));
+}
+
 static bool weight_stands(const char *value, size_t values, size_t settings) {
     static char part[WEIGHT_PART_BYTES];
     screenweight weight = {.kept = SCREENWEIGHT_PART_MAX};
@@ -154,4 +161,5 @@ CTEST_SUITE("screenweight", {"data_weighs_its_path_and_its_text", t_data_weighs_
             {"a_template_that_is_no_template_has_a_weight_too", t_a_template_that_is_no_template_has_a_weight_too},
             {"a_setting_has_at_most_768_steps_and_256_values_at_once", t_a_setting_has_at_most_768_steps_and_256_values_at_once},
             {"a_part_weighs_at_most_16384_bytes", t_a_part_weighs_at_most_16384_bytes},
+            {"a_part_is_too_deep_behind_16_levels_itself_counted", t_a_part_is_too_deep_behind_16_levels_itself_counted},
             {"a_value_too_deep_has_no_weight", t_a_value_too_deep_has_no_weight})
