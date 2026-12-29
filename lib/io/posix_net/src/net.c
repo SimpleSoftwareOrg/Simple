@@ -72,19 +72,14 @@ static pnet_rc_t wait_fd(const pnet_t *p, int fd, uint32_t events, uint64_t dead
     }
 }
 
-/* Connect fd to the address: PNET_OK, PNET_E_NET or PNET_E_TIMEOUT. The caller closes fd. */
-static pnet_rc_t reach_addr(const pnet_t *p, int fd, const pnet_addr_t *a, uint16_t port, uint64_t deadline_ms) {
-    say(p, PNET_TRYING, a);
-    int64_t c = p->sys->connect(p->sys_ctx, fd, a, port);
+/* The end of a connect that returned c: PNET_OK, PNET_E_NET or PNET_E_TIMEOUT. The caller closes fd. */
+static pnet_rc_t end_connect(const pnet_t *p, int fd, int64_t c, uint64_t deadline_ms) {
     pnet_rc_t rc = c == 0 ? PNET_OK : PNET_E_NET;
     if (c == -EINPROGRESS || c == -EINTR) {
         rc = wait_fd(p, fd, PNET_POLL_OUT, deadline_ms);
         if (rc == PNET_OK && p->sys->so_error(p->sys_ctx, fd) != 0) {
             rc = PNET_E_NET;
         }
-    }
-    if (rc == PNET_OK) {
-        say(p, PNET_REACHED, a);
     }
     return rc;
 }
@@ -96,8 +91,10 @@ static pnet_rc_t try_addr(const pnet_t *p, const pnet_addr_t *a, uint16_t port, 
         return PNET_E_NET;
     }
     int fd = (int)s;
-    pnet_rc_t rc = reach_addr(p, fd, a, port, deadline_ms);
+    say(p, PNET_TRYING, a);
+    pnet_rc_t rc = end_connect(p, fd, p->sys->connect(p->sys_ctx, fd, a, port), deadline_ms);
     if (rc == PNET_OK) {
+        say(p, PNET_REACHED, a);
         *fd_out = fd;
     } else {
         (void)p->sys->close(p->sys_ctx, fd);

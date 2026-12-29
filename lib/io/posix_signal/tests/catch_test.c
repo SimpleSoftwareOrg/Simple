@@ -1,13 +1,14 @@
 #define _POSIX_C_SOURCE 200809L
 #include <signal.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "ctest/ctest.h"
 #include "lib/io/posix_signal/posix_signal.h"
 
 static volatile sig_atomic_t caught;
 
-static void count_signal(int signal_number) {
+static void count_signal(int32_t signal_number) {
     (void)signal_number;
     caught = caught + 1;
 }
