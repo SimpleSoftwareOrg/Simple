@@ -29,6 +29,7 @@ c_library(
         "//lib/view/pageblocks/holds:holds",
         "//lib/view/pageblocks/moment:moment",
         "//lib/view/pagelook:pagelook",
+        "//lib/view/words:words",
     ],
     exported_deps = [
         "//lib/base/core:core",

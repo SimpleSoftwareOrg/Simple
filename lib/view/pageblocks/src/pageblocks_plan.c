@@ -1,5 +1,5 @@
-#include "lib/fmt/eutime/eutime.h"
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
+#include "lib/view/words/words.h"
 
 enum { PLAN_CLASS_LAST = SCREENBLOCK_CLASSES };
 
@@ -98,7 +98,7 @@ static void plan_page(pageblocks *look) {
     plan->page.route = look->own.ask.address;
     plan->page.wide = look->own.ask.wide;
     look->told.base_offset_s = look->own.asks.rules->base_offset_s;
-    look->told.today = eutime_local_day(look->own.ask.now_utc, look->told.base_offset_s);
+    look->told.today = words_shown_day(look->own.ask.now_utc, look->told.base_offset_s);
     plan->page.today = plan_fact(look, ROWS_COLUMN_DAY, look->told.today, look->today);
     plan->page.now = plan_fact(look, ROWS_COLUMN_MOMENT, look->own.ask.now_utc, look->now);
     pageblocks_place(look, &plan->page);

@@ -164,6 +164,8 @@ static void t_unsound_reads_are_noticed(ctest_t *test) {
     CHECK(test, screendoc_rules_sound(&screendoc_kit_rules));
     CHECK(test, limits_read_sound(0, read));
     read.says = "alert";
+    CHECK(test, limits_read_sound(0, read));
+    read.says = NULL;
     CHECK(test, !limits_read_sound(0, read));
     read.says = "nobody";
     CHECK(test, !limits_read_sound(0, read));

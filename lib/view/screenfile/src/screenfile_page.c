@@ -1,6 +1,7 @@
 #include <stddef.h>
 
 #include "lib/view/screenfile/src/screenfile_internal.h"
+#include "lib/view/screenline/screenline.h"
 
 static const char page_keys[] = "name title short_title family address parent thing says need any menu blocks";
 static const char page_menu_keys[] = "place icon";
@@ -61,6 +62,7 @@ static void page_values(screenfile_work *work, const json_value_t *given, screen
 static void page_entry(screenfile_work *work, const json_value_t *given, screenfile_entry *entry) {
     screenfile_keys(work, given, page_entry_keys);
     entry->block = screenfile_word(work, given, (screenfile_field){.key = "block", .most = SCREENFILE_NAME_BYTES, .needed = true});
+    if (entry->block[0] != '\0' && !screenline_is_name(core_str_from_cstr(entry->block))) screenfile_say(work, "block", "is no name of a block.");
     entry->title = screenfile_word(work, given, (screenfile_field){.key = "title", .most = SCREENFILE_TITLE_BYTES});
     entry->self_titled = screenfile_flag(work, given, "self_titled");
     entry->counts = screenfile_flag(work, given, "counts");
