@@ -40,7 +40,8 @@ gate takes every function whose address is taken for a possible one, of whatever
 at the base, and a cycle that is there too, with the same path and only such callbacks in it, is not of the change. What it cannot tell is a
 change that makes exactly this path real, by what is handed to the callback, here or elsewhere, or by what the code behind it does with it:
 that is for the full run. It goes when the gate asks for the type of
-a callback.
+a callback. `kept-stack-address` follows calls only through the targets of one judge run, so a finding of it can be missing in the full run and there in a
+narrower one: the same comparison with the base tells it apart, and a line of it may stand in the lists that a full run does not have.
 
 ## Environment of the check
 `RIGOR_GATE_DIR`, `RIGOR_CLANG`, `RIGOR_SYSROOT`, `RIGOR_MBEDTLS` (defaults: the lead's `/data/simple-cache/gate-debt`, `gate-tc`),

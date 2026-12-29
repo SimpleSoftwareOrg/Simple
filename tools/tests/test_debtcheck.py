@@ -362,6 +362,8 @@ SEEN = CYCLE % (18, "", "callback:walk_each")
 SEEN_ELSEWHERE = CYCLE % (22, "", "callback:walk_each")
 OTHER_PATH = CYCLE % (18, '"step",', "callback:walk_each")
 BY_POINTER = CYCLE % (18, "", "pointer")
+KEPT = ('kept-stack-address\t//lib/scratch:scratch\tlib/scratch/scratch.c:%d\tscratch_total\t{"callee":"keep","into":"static storage",'
+        '"parameter":1,"path":["scratch_total","%s"]}')
 ONE_CYCLE = count("indirect-cycle-possible", 1)
 ENGINE_BUCK = BUCK.replace("scratch", "engine")
 ENGINE_HEADER = ("#ifndef LIB_ENGINE_ENGINE_H\n#define LIB_ENGINE_ENGINE_H\n\n#include <stdint.h>\n\nstruct engine_plan {\n"
@@ -421,6 +423,22 @@ class SecondLook(StandIn):
         code, output = self.twice(now, 1, *now)
         self.assertEqual(code, 1, output)
         self.assertIn("1 finding(s) beyond the baseline credited as old debt, 1 remaining", output)
+
+    def test_a_kept_address_that_the_base_has_too_is_credited_and_a_new_one_fails(self):
+        kept, once = KEPT % (18, "first"), count("kept-stack-address", 1)
+        code, output = self.twice([kept, once], 1, KEPT % (31, "first"), once)
+        self.assertEqual(code, 0, output)
+        for at_base in ([], [KEPT % (18, "second"), once]):
+            code, output = self.twice([kept, once], len(at_base) and 1, *at_base)
+            self.assertEqual(code, 1, output)
+            self.assertIn("\nremaining\tkept-stack-address\t", output)
+
+    def test_a_finding_of_another_rule_gets_no_second_look(self):
+        now = [SECOND, count("plain-integer-type", 1)]
+        code, output = self.twice(now, 1, *now)
+        self.assertEqual(code, 1, output)
+        self.assertNotIn("are judged as they are at", output)
+        self.assertIn("\nremaining\tplain-integer-type\t", output)
 
     def test_no_valid_result_at_the_base_is_no_result(self):
         self.assert_invalid(self.twice([SEEN, ONE_CYCLE], 0, before="kill -KILL $$"), "the tool ended with 137")

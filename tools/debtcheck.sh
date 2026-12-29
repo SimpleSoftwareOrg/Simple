@@ -29,7 +29,9 @@
 # An indirect-cycle-possible can come from the same blind spot: a callback goes to a function whose body is in a package that is not
 # judged, and the gate then takes every function whose address is taken for a possible one, of whatever type. While such a finding remains,
 # the same packages are judged as they are at the base. A finding that the base has as well, as often, with the same path and only such
-# callbacks in it, is not of this change and is credited. Every other possible cycle is a finding.
+# callbacks in it, is not of this change and is credited. Every other possible cycle is a finding. A kept-stack-address follows the calls
+# only through the targets of its judge run, so it too comes and goes with the packages of the view: it is credited in the same way when the
+# base has it as well, as often, with the same path. What remains is printed as `remaining<TAB>FINDING`.
 set -uo pipefail
 export LC_ALL=C
 
@@ -83,13 +85,13 @@ outermost() {
 }
 
 credit() {
-    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" -v cycles="$4" '
+    awk -F'\t' -v baseline="$1" -v changed_list="$2" -v base="$3" -v seen_at_base="$4" '
         BEGIN {
             OFS = "\t"
             while ((getline entry < changed_list) > 0) if (entry != "") changed[entry] = 1
             close(changed_list)
-            while ((getline entry < cycles) > 0) at_base[entry]++
-            close(cycles)
+            while ((getline entry < seen_at_base) > 0) at_base[entry]++
+            close(seen_at_base)
             while ((getline entry < baseline) > 0) {
                 if (split(entry, part, "\t") < 7) continue
                 if (part[3] == "duplicate-definition") { places[part[6]] = places[part[6]] SUBSEP part[7]; continue }
@@ -150,7 +152,7 @@ credit() {
             rule[NR] = $1; target[NR] = $2; file = $3; sub(/:[0-9]*$/, "", file); detail = $5; value[NR] = ""
             if (match(detail, / value=[0-9]+$/)) { value[NR] = substr(detail, RSTART + 7) + 0; detail = substr(detail, 1, RSTART - 1) }
             key[NR] = $1 OFS file OFS $4 OFS detail; line[NR] = $0; name[NR] = $4; detail_of[NR] = detail
-            cycle_of[NR] = $1 OFS $2 OFS file OFS $4 OFS detail
+            whole_of[NR] = $1 OFS $2 OFS file OFS $4 OFS detail
             printed[key[NR] OFS $2]++; order[++lines] = NR
         }
         END {
@@ -160,18 +162,19 @@ credit() {
                     cover = covering(name[at], detail_of[at])
                     if (cover != "") { print "credited", line[at], "covered by the baseline locations " cover; credited++ }
                     else if (unchanged(detail_of[at])) { print "credited", line[at], "unchanged since " base; credited++ }
-                    else remaining++
+                    else { print "remaining", line[at]; remaining++ }
                     continue
                 }
                 fixed = rule[at] == "indirect-cycle-possible"
-                if (fixed && blind(detail_of[at]) && printed[known OFS target[at]] <= at_base[cycle_of[at]]) {
+                seen = fixed ? blind(detail_of[at]) : rule[at] == "kept-stack-address"
+                if (seen && printed[known OFS target[at]] <= at_base[whole_of[at]]) {
                     print "credited", line[at], "the same in the same packages of " base; credited++
                     continue
                 }
                 count = held[known OFS target[at]] + printed[known OFS target[at]]
                 old = !fixed && (known in most_count) && count <= most_count[known] && (value[at] == "" || value[at] <= most_value[known])
                 if (old) { print "credited", line[at], "old debt of " owner[known]; credited++ }
-                else remaining++
+                else { print "remaining", line[at]; remaining++ }
             }
             if (generated) printf "debtcheck: %d finding(s) of the length and the names of generated files left out\n", generated
             if (elsewhere) printf "debtcheck: %d declaration(s) without a definition in the judged packages left out\n", elsewhere
@@ -306,7 +309,7 @@ judge() { # judge NAME PACKAGE...: judges the packages below the current directo
 }
 
 verdict() { # says in $work/verdict what of the report is old, and sets status to 0 when nothing else is left
-    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base" "$work/cycles" > "$work/verdict"
+    printf '%s\n' "$report" | credit "$baseline" "$work/changed" "$base" "$work/at_base" > "$work/verdict"
     case $? in
         0) status=0 ;;
         1) status=1 ;;
@@ -316,29 +319,29 @@ verdict() { # says in $work/verdict what of the report is old, and sets status t
 
 print_report() { [ -z "$report" ] || printf '%s\n' "$report" || stop "cannot print the report"; }
 
-cycles_beyond() { # the possible cycles of a report, without their lines
-    awk -F'\t' '$1 == "indirect-cycle-possible" { sub(/:[0-9]*$/, "", $3); print $1 FS $2 FS $3 FS $4 FS $5 }'
+of_the_view() { # the findings of a report that depend on the packages judged with them, without their lines
+    awk -F'\t' '$1 == "indirect-cycle-possible" || $1 == "kept-stack-address" { sub(/:[0-9]*$/, "", $3); print $1 FS $2 FS $3 FS $4 FS $5 }'
 }
 
-judge_the_base() { # fills $work/cycles with the possible cycles that the same packages have at the base
+judge_the_base() { # fills $work/at_base with such findings that the same packages have at the base
     local package here=()
     rm -rf -- "$work/scans.now"
     mkdir "$work/base" && git -C "$root" archive "$base" | tar -x -C "$work/base" || stop "the files of $base cannot be laid out"
     for package in "${packages[@]}"; do [ ! -f "$work/base/$package/BUCK" ] || here+=("$package"); done
     [ "${#here[@]}" -gt 0 ] || return 0
-    echo "debtcheck: a possible cycle: the same packages are judged as they are at $base"
+    echo "debtcheck: a finding that depends on the packages judged: the same packages are judged as they are at $base"
     cd "$work/base" || stop "cannot enter the files of $base"
     judge base "${here[@]}"
     cd "$root" || stop "cannot enter $root"
-    printf '%s\n' "$report" | cycles_beyond > "$work/cycles" || stop "the cycles of $base cannot be written"
+    printf '%s\n' "$report" | of_the_view > "$work/at_base" || stop "the findings of $base cannot be written"
 }
 
-: > "$work/cycles"
+: > "$work/at_base"
 : > "$work/verdict"
 judge now "${packages[@]}"
 if [ "$status" -eq 1 ]; then
     verdict
-    if [ "$status" -eq 1 ] && [ -n "$(printf '%s\n' "$report" | cycles_beyond)" ]; then
+    if [ "$status" -eq 1 ] && grep -qE $'^remaining\t(indirect-cycle-possible|kept-stack-address)\t' "$work/verdict"; then
         kept="$report"
         judge_the_base
         report="$kept"
