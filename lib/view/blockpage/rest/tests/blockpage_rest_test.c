@@ -88,7 +88,7 @@ static void t_write_handles_empty_shown_none_left_and_sentence(ctest_t *test) {
     ask.next_answered = false;
     core_buf_truncate(&data, 0);
     CHECK_EQ_U64(test, blockpage_rest_write(&ask, &out), 5);
-    CHECK(test, strstr(core_buf_cstr(&data), "\"note\":[{\"words\":\"34 more nights. Ask Claude for the whole list.\"}],\"next\":[]") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&data), "\"note\":[{\"words\":\"34 more nights. Ask an owner of the club.\"}],\"next\":[]") != NULL);
 }
 
 static void t_write_handles_unknown_rest_and_numeric_row_id(ctest_t *test) {
@@ -108,7 +108,24 @@ static void t_write_handles_unknown_rest_and_numeric_row_id(ctest_t *test) {
     ask.next_answered = false;
     core_buf_truncate(&data, 0);
     CHECK_EQ_U64(test, blockpage_rest_write(&ask, &out), 5);
-    CHECK(test, strstr(core_buf_cstr(&data), "\"note\":[{\"words\":\"There are more nights. Ask Claude for the whole list.\"}],\"next\":[]") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&data), "\"note\":[{\"words\":\"There are more nights. Ask an owner of the club.\"}],\"next\":[]") != NULL);
+}
+
+static void t_rows_without_a_name_get_no_sentence(ctest_t *test) {
+    const json_value_t *rows = blockpage_rest_test_json("[{\"id\":\"month\"}]");
+    screenframe_source src = {.rows = rows, .cut = true, .rest = 0};
+    blockpage_rest_ask ask = {.rows = &src, .key = core_str_from_cstr("b1"), .source = core_str_from_cstr("month"),
+                              .list = core_str_from_cstr("b1"), .shown = 1, .next_answered = false, .first = true};
+    core_buf_t data;
+    core_buf_t words;
+    core_buf_t text;
+    blockpage_rest_out out;
+    blockpage_rest_test_out_init(&out, &data, &words, &text);
+    CHECK_EQ_U64(test, blockpage_rest_write(&ask, &out), 0);
+    CHECK_EQ_STR(test, core_buf_cstr(&data), ",\"more\":[]");
+    src.many = core_str_from_cstr("nights");
+    core_buf_truncate(&data, 0);
+    CHECK_EQ_U64(test, blockpage_rest_write(&ask, &out), 5);
 }
 
 static void t_parts_keep_borderless_button_and_next_action(ctest_t *test) {
@@ -132,4 +149,5 @@ CTEST_SUITE("blockpage_rest",
             {"batch_reads_source_rows_and_clamps_invalid_values", t_batch_reads_source_rows_and_clamps_invalid_values},
             {"write_handles_empty_shown_none_left_and_sentence", t_write_handles_empty_shown_none_left_and_sentence},
             {"write_handles_unknown_rest_and_numeric_row_id", t_write_handles_unknown_rest_and_numeric_row_id},
+            {"rows_without_a_name_get_no_sentence", t_rows_without_a_name_get_no_sentence},
             {"parts_keep_borderless_button_and_next_action", t_parts_keep_borderless_button_and_next_action})

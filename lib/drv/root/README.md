@@ -57,7 +57,7 @@ LOCK_NB)`; the root calls no `open` of its own.
 
 1. Words (exit 2 on any odd word). 2. `secrets_load` of `--credentials` (directory and name split at the last
 `/`; the production opener never creates the credentials directory), the `ACCESS_*` checks with today's texts, then
-`root_config.check` when it is not NULL: false prints `<program>: the tool table is invalid: <problem>` and exits 1
+`root_config.check` when it is not NULL: false prints `<program>: the start check found: <problem>` and exits 1
 before any data directory, lock or file is touched. The checks are today's for every app: an app that does not set
 `root_config.local_access` ignores `ACCESS_LOCAL_TOKEN` and `ACCESS_LOCAL_EMAIL` and still requires `ACCESS_ISSUER`
 and `ACCESS_AUDIENCE`; an app that sets it may use `ACCESS_MODE=local` with `ACCESS_LOCAL_TOKEN` (32 to 128 printable
@@ -144,6 +144,8 @@ The transport forwards the extra headers of `https_wire` (`header_count` up to 4
   connection, stores the body blob and pushes one `hooks.received` entry to the bound system, and closes its
   listener at exit. It routes nothing further; a later application route consumes the entry. Its limits and answers
   are those of `lib/drv/hookserve/README.md`.
+- `root_config.key_store` and a `KEYSTORE_` line in the credentials file put the key store (`lib/drv/rootstore`) in the table, before the socket
+  driver, and give it to the HTTPS driver. A store that is named and cannot begin stops the start with exit 1.
 - `ROOT_DRIVER_KEYS` (10) is the owners' key page (`lib/drv/rootkeys`, `lib/drv/keyserve`). No binding names it and it is in no
   application's table: when the four `KEYS_*` lines are good and `root_config.key_page` is given, it gets a row before the
   socket's. `src/root_keydir.c` opens its directory (never makes it; refuses a link, another owner and any right for group or others, a `keys.book` that is a link or that

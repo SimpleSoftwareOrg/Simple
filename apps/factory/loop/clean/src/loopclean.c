@@ -33,13 +33,25 @@ static loopclean_end loopclean_end_of(loopclean *clean, loopworld_tree tree) {
         case LOOPWORLD_REFUSED: clean->words = "refused: a link or no plain folder"; return LOOPCLEAN_DONE;
         case LOOPWORLD_TAKEN: clean->words = "taken away"; return LOOPCLEAN_DONE;
         case LOOPWORLD_BROKEN: clean->words = "the build output cannot be cleared"; return LOOPCLEAN_BROKEN;
+        case LOOPWORLD_GOES: return LOOPCLEAN_GOES;
         default: return LOOPCLEAN_LATER;
     }
 }
 
+static loopclean_end loopclean_go_on(loopclean *clean, const loopworld_output *output) {
+    const loopworld_tree tree = clean->world->ops->clear(clean->world->context, output, &clean->bytes);
+    clean->clearing = tree == LOOPWORLD_GOES ? output->run : 0;
+    return loopclean_end_of(clean, tree);
+}
+
+void loopclean_leave(loopclean *clean) {
+    if (clean->clearing != 0) clean->world->ops->leave(clean->world->context);
+    clean->clearing = 0;
+}
+
 loopclean_end loopclean_run(loopclean *clean, const loopclean_asked *asked) {
     const loopworld *world = clean->world;
-    const loopworld_output output = {asked->runs, asked->run, asked->beat, asked->context};
+    const loopworld_output output = {asked->runs, asked->run};
     loopworld_tree tree;
     if (asked->runs.len == 0 || asked->docker.len == 0) {
         clean->words = asked->runs.len == 0 ? "the settings do not name the runs" : "the settings do not name docker";
@@ -47,8 +59,8 @@ loopclean_end loopclean_run(loopclean *clean, const loopclean_asked *asked) {
         return LOOPCLEAN_BROKEN;
     }
     if (!loopclean_name(clean, asked)) return LOOPCLEAN_BROKEN;
+    if (clean->clearing == asked->run) return loopclean_go_on(clean, &output);
     tree = world->ops->look(world->context, &output);
     if (tree == LOOPWORLD_PLAIN && loopclean_mounted(clean, asked)) return LOOPCLEAN_LATER;
-    if (tree == LOOPWORLD_PLAIN) tree = world->ops->clear(world->context, &output, &clean->bytes);
-    return loopclean_end_of(clean, tree);
+    return tree == LOOPWORLD_PLAIN ? loopclean_go_on(clean, &output) : loopclean_end_of(clean, tree);
 }

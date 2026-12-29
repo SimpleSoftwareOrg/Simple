@@ -24,7 +24,7 @@ static void month_emit_after(rows *builder, int32_t chosen) {
     rows_text_data(builder, MONTH_KEY_TEXT, core_buf_str(&words));
 }
 
-static void month_emit_later(rows *builder, const rows_data *data, month_slot_info info) {
+static void month_emit_later(rows *builder, const rows_data *data, month_slot_info info, bool is_due) {
     char digits[ROWS_DIGITS_BYTES];
     char day[WORDS_DAY_BYTES];
     rows_place place = month_place_of(info);
@@ -35,13 +35,16 @@ static void month_emit_later(rows *builder, const rows_data *data, month_slot_in
     rows_text_data(builder, MONTH_KEY_DAY, (core_str_t){.ptr = day, .len = words_day_text(info.day, day, sizeof day)});
     rows_text_data(builder, MONTH_KEY_TIME, rows_data_text(data, place, core_str_from_cstr("end_words"), digits));
     rows_text_data(builder, MONTH_KEY_TO, rows_data_text(data, place, core_str_from_cstr("to"), digits));
+    month_emit_later_miss(builder, is_due);
 }
 
-void month_emit_after_month(rows *builder, const month_list *coming, int32_t chosen) {
+void month_emit_after_month(rows *builder, const month_list *coming, int32_t chosen, uint64_t due_bits) {
     int32_t next_month = eutime_month_next(eutime_month_first(chosen));
     uint32_t index = 0;
     while (index < coming->count && coming->items[index].day < next_month) index++;
     if (index == coming->count) return;
     month_emit_after(builder, chosen);
-    for (; index < coming->count; index++) month_emit_later(builder, coming->data, coming->items[index]);
+    for (; index < coming->count; index++) {
+        month_emit_later(builder, coming->data, coming->items[index], month_due_is_marked(due_bits, index));
+    }
 }

@@ -6,6 +6,7 @@
 #include "lib/drv/root/src/root_internal.h"
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootpages/rootpages.h"
+#include "lib/drv/rootstore/rootstore.h"
 
 static bool application_sound(const ev_application *application, uint16_t front) {
     return application != NULL && application->systems != NULL && front < application->system_count &&
@@ -64,6 +65,7 @@ int32_t root_access_check(root_job *job) {
     int32_t code;
     job->memory->access.local_allowed = job->config->local_access;
     code = root_access_take(&crew);
+    if (code == ROOT_GOING) code = root_store_take(&crew, job->config->key_store);
     if (code != ROOT_GOING) return code;
     if (job->config->key_page != NULL) root_keys_take(&crew, job->config->key_page, job->config->host->application);
     root_pages_take(&crew, job->config->club_page);
@@ -84,7 +86,7 @@ int32_t root_start_check(root_job *job) {
     memset(problem, 0, ROOT_PROBLEM_BYTES);
     if (job->config->check(job->config->check_context, problem, ROOT_PROBLEM_BYTES)) return settings_check(job);
     problem[ROOT_PROBLEM_BYTES - 1u] = '\0';
-    return root_fail_on(&crew, "the tool table is invalid: ", core_str_from_cstr(problem));
+    return root_fail_on(&crew, "the start check found: ", core_str_from_cstr(problem));
 }
 
 static void say_counts(root_job *job) {

@@ -105,7 +105,7 @@ static void t_without_the_right_to_the_team_one_sees_only_the_own_shift(ctest_t 
 
 static void test_check_shift_missing(ctest_t *test, face_day_kit *kit, bool is_tonight) {
     CHECK(test, face_day_kit_run(kit));
-    CHECK(test, face_day_kit_says("Your own shift could not be read just now."));
+    CHECK(test, face_day_kit_says("Your own shift could not be read just now. Load the page again."));
     CHECK_EQ_U64(test, face_day_kit_count(is_tonight ? "Lantern Night" : "Friday 15 January, 22:00 to 04:00"), 1);
 }
 

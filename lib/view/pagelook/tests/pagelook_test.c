@@ -60,7 +60,7 @@ static void t_a_denied_source_names_who_can_give_it(ctest_t *test) {
     kit->reads[KIT_NEXT].state = PAGELOOK_DENIED;
     kit->reads[KIT_NIGHTS].state = PAGELOOK_DENIED;
     CHECK(test, look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);
-    CHECK(test, look_kit_says("You do not have access to the rota. An owner can give it to you: Linden."));
+    CHECK(test, look_kit_says("You do not have access to the rota. Linden can give it to you."));
     CHECK(test, !look_kit_says("could not be read") && !look_kit_says("No shift is known"));
 }
 

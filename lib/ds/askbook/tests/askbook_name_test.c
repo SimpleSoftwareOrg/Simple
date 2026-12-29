@@ -102,7 +102,8 @@ static void check_other_parts(ctest_t *test) {
 }
 
 static void t_the_same_question_in_two_projects_is_two(ctest_t *test) {
-    askbook_question part = named_question(FIRST);
+    static askbook_question part;
+    part = named_question(FIRST);
     begin();
     CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
     part = named_question(SECOND);

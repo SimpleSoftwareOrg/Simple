@@ -78,7 +78,7 @@ static void t_a_joined_list_ends_where_its_sources_were_cut(ctest_t *test) {
     blocks_kit *kit = list_page(PART_ALL, 5, 5, "/");
     kit->reads[BLOCKS_DAYS].rest = 7;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("\"id\":\"u5\"") && blocks_kit_says("Ask Claude for the whole list."));
+    CHECK(test, blocks_kit_says("\"id\":\"u5\"") && blocks_kit_says("Ask an owner of the club."));
     CHECK(test, !blocks_kit_says("\"after\":\"u5\""));
     kit->reads[BLOCKS_DUTY].count = 40;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);

@@ -150,6 +150,12 @@ static void posting_alerts_list_thunk_story_refused(void *state, const ev_head *
     posting_alerts_list_on_story_refused(state, head, &event);
 }
 
+static void posting_alerts_list_thunk_store_seen(void *state, const ev_head *head, const unsigned char *payload) {
+    channels_store_seen event;
+    memcpy(&event, payload, sizeof event);
+    posting_alerts_list_on_store_seen(state, head, &event);
+}
+
 static void posting_alerts_list_thunk_chan_ended(void *state, const ev_head *head, const unsigned char *payload) {
     channels_ended event;
     memcpy(&event, payload, sizeof event);
@@ -323,6 +329,8 @@ static const ev_fold posting_alerts_list_folds[] = {
      .entry = &editorial_pub_follow_closed_entry, .fold = posting_alerts_list_thunk_follow_closed},
     {.kind = EDITORIAL_WEEK_BATCH_RELEASED, .least = sizeof(editorial_week_batch_released),
      .entry = &editorial_week_batch_released_entry, .fold = posting_alerts_list_thunk_week_batch_released},
+    {.kind = POSTING_ALERTS_SLOT_STORE_SEEN, .least = sizeof(channels_store_seen),
+     .entry = &channels_store_seen_entry, .fold = posting_alerts_list_thunk_store_seen},
     {.kind = EDITORIAL_CHANNEL_SET, .least = sizeof(editorial_channel_set),
      .entry = &editorial_channel_set_entry, .fold = posting_alerts_list_thunk_channel_set},
     {.kind = POSTING_ALERTS_SLOT_SWITCH_SET, .least = sizeof(channels_switch_set),
@@ -366,7 +374,7 @@ static const ev_entry *const posting_alerts_slots[] = {
     &assist_manual_opened_entry, &assist_manual_alerted_entry, &assist_manual_link_recorded_entry,
     &assist_manual_closed_entry, &assist_job_opened_entry, &assist_job_reported_entry,
     &assist_lease_expired_entry, &assist_desk_site_set_entry, &channels_story_refused_entry,
-    &channels_notice_ended_entry, &channels_key_changed_entry
+    &channels_notice_ended_entry, &channels_key_changed_entry, &channels_store_seen_entry
 };
 
 static const ev_selector posting_alerts_selectors[] = {

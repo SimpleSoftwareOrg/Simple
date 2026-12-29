@@ -60,6 +60,10 @@ case "${0##*/}" in
     cat > "$STAND_IN/curl.config"
     place="$*"
     place="${place##*/way/}"
+    if [[ "$*" == *" https://opencode.ai/own-check" ]]; then
+      cat "$STAND_IN/go-answer.${place%%/*}" 2> /dev/null || printf 403
+      exit 0
+    fi
     cat "$STAND_IN/answer.${place%%/*}" 2> /dev/null || cat "$STAND_IN/answer" 2> /dev/null || exit 7
     ;;
   factory)

@@ -156,15 +156,15 @@ static void t_a_start_on_the_club_root_rests_until_front_is_declared(ctest_t *te
 }
 
 static void t_a_start_on_an_unusable_root_is_refused(ctest_t *test) {
-    root_config hostless = clubd_root_config;
-    root_config unnamed = clubd_root_config;
-    hostless.host = NULL;
-    unnamed.endpoints_selector = NULL;
+    root_config unusable = clubd_root_config;
+    unusable.host = NULL;
     CHECK(test, newkit_fresh_files());
     newkit_prepare();
     CHECK_EQ_I64(test, new_start_on(newkit_runner(), NULL, CASE_TIME), E2E_E_OPEN);
-    CHECK_EQ_I64(test, new_start_on(newkit_runner(), &hostless, CASE_TIME), E2E_E_OPEN);
-    CHECK_EQ_I64(test, new_start_on(newkit_runner(), &unnamed, CASE_TIME), E2E_E_OPEN);
+    CHECK_EQ_I64(test, new_start_on(newkit_runner(), &unusable, CASE_TIME), E2E_E_OPEN);
+    unusable = clubd_root_config;
+    unusable.endpoints_selector = NULL;
+    CHECK_EQ_I64(test, new_start_on(newkit_runner(), &unusable, CASE_TIME), E2E_E_OPEN);
 }
 
 CTEST_SUITE("new_run",

@@ -94,7 +94,7 @@ typedef struct face_source {
     uint16_t given_count;
     uint16_t also_count;
     bool only;
-    uint8_t reserved;
+    bool extra;
 } face_source;
 
 typedef struct face_state {

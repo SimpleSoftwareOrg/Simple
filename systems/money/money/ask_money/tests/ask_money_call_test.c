@@ -168,7 +168,7 @@ static void t_the_module_reads_the_venue_copy_and_keeps_no_state(ctest_t *test) 
     CHECK(test, strcmp(ask_money_module.name, "money.ask_money") == 0);
     CHECK_EQ_U64(test, ask_money_module.handler_count, 1);
     CHECK_EQ_U64(test, handler->kind, MONEY_CALL_ASKED);
-    CHECK_EQ_U64(test, handler->emit_count, 10);
+    CHECK_EQ_U64(test, handler->emit_count, 11);
     CHECK_EQ_U64(test, handler->emits[4].kind, MONEY_COSTS_USUAL_SET);
     CHECK_EQ_U64(test, handler->emits[4].most, COSTS_LINES_CAP);
     for (uint32_t index = 0; index < 9; index++) CHECK(test, index == 4u || handler->emits[index].most == 1u);

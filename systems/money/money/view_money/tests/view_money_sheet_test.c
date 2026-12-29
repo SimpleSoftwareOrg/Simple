@@ -155,6 +155,23 @@ static void t_nothing_known_is_not_nought(ctest_t *test) {
                                             "\"notes\":[{\"text\":\"No income is known for this night.\"}]"));
     read.now_utc = 0;
     CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"notes\":[{\"text\":\"The night has not begun.\"}]"));
+    read.before = VIEW_MONEY_SHEET_BEFORE_NOTHING;
+    CHECK(test, !sheet_kit_says(sheet_kit_written(&read), "\"notes\"") && !sheet_kit_says(sheet_kit_written(&read), "\"day_words\""));
+    read.now_utc = eutime_night_start_utc(SHEET_KIT_NIGHT, MONEY_SALES_SHARED_UTC_OFFSET_S);
+    CHECK(test, sheet_kit_says(sheet_kit_written(&read), "\"notes\":[{\"text\":\"No income is known for this night.\"}]"));
+}
+
+static void t_costs_so_far_are_one_way_without_a_figure(ctest_t *test) {
+    sheet_kit_reset();
+    view_money_sheet_read read = sheet_kit_asked(SHEET_KIT_NIGHT);
+    read.before = VIEW_MONEY_SHEET_BEFORE_COSTS;
+    read.now_utc = 0;
+    const char *said = sheet_kit_written(&read);
+    CHECK(test, sheet_kit_says(said, "\"words\":\"Costs so far\"") && sheet_kit_says(said, "\"open\":\"money_night:"));
+    CHECK(test, sheet_kit_says(said, "\"total\":[]") && sheet_kit_says(said, "\"parts\":[]") && sheet_kit_says(said, "\"notes\":[]"));
+    CHECK(test, !sheet_kit_says(said, "\xE2\x82\xAC"));
+    read.now_utc = eutime_night_start_utc(SHEET_KIT_NIGHT, MONEY_SALES_SHARED_UTC_OFFSET_S);
+    CHECK(test, !sheet_kit_says(sheet_kit_written(&read), "Costs so far"));
 }
 
 static void t_tips_of_nought_are_a_true_nought(ctest_t *test) {
@@ -291,6 +308,7 @@ static void t_a_final_night_without_cash_shows_the_nought(ctest_t *test) {
 }
 
 CTEST_SUITE("view_money_sheet",
+            {"costs_so_far", t_costs_so_far_are_one_way_without_a_figure},
             {"the_way_to_the_money_page_stands_only_when_asked_for", t_the_way_to_the_money_page_stands_only_when_asked_for},
             {"the_way_stands_only_on_a_night_of_receipts", t_the_way_stands_only_on_a_night_known_from_receipts},
             {"a_final_night_says_what_came_in_and_from_where", t_a_final_night_says_what_came_in_and_from_where},

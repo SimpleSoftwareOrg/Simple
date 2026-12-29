@@ -4,6 +4,8 @@
 
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 
+_Static_assert((int)CHAN_SYNC_ASKS_PICTURE == (int)EDITORIAL_CHAN_ASKS_PICTURE, "the base names the flag of the catalog");
+
 static const char unable_text[] = "not done: this channel can no longer do that to a message";
 static const char not_free_text[] = "not sent: an older message of this post is online or could be";
 static const char no_room_text[] = "not sent: Simple has no room for another message";

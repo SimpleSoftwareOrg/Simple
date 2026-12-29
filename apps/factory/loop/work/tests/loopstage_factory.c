@@ -122,6 +122,7 @@ static int32_t loopstage_publish(loopstage *stage, loopstage_run *run) {
     if (run->state != LOOPSTAGE_READY) return 1;
     if (stage->loses_publish) return 0;
     run->state = LOOPSTAGE_PUBLISHED;
+    if (stage->clearing == run->run) stage->counts.clashes++;
     stage->counts.publishes++;
     return 0;
 }
@@ -130,6 +131,7 @@ static int32_t loopstage_discard(loopstage *stage, loopstage_run *run) {
     if (stage->keeps_runs) return 1;
     if (!stage->discard_fails) run->state = LOOPSTAGE_GONE;
     stage->discarded = run->run;
+    if (stage->clearing == run->run) stage->counts.clashes++;
     stage->counts.discards++;
     return 0;
 }

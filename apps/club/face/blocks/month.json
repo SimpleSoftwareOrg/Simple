@@ -13,7 +13,8 @@
   "settings": [],
   "sources": [
     {"name": "coming", "read": "calendar.upcoming", "arguments": {"limit": 40, "later": 0}},
-    {"name": "past", "read": "calendar.upcoming", "arguments": {"limit": 20, "past": 1}}
+    {"name": "past", "read": "calendar.upcoming", "arguments": {"limit": 20, "past": 1}},
+    {"name": "due", "read": "calendar.line_up_due", "extra": true}
   ],
   "join": {
     "header": "apps/club/face/joins/face_joins.h",
@@ -23,17 +24,19 @@
     "read": "club.month",
     "rows": 1
   },
-  "weight": [25, 3520, 50],
+  "weight": [30, 4096, 55],
   "document": [
     {"id": "root", "component": "Column", "children": {"path": "/month/rows", "componentId": "m"}},
-    {"id": "m", "component": "Column", "children": ["h", "t", "c", "a"]},
+    {"id": "m", "component": "Column", "children": ["h", "d", "t", "c", "a"]},
     {"id": "h", "component": "Text", "juiSize": "title", "juiVerbatim": true, "text": {"@path": "headline"}},
+    {"id": "d", "component": "Column", "children": {"path": "need", "componentId": "di"}},
+    {"id": "di", "component": "Text", "juiVerbatim": true, "juiTone": "warning", "text": {"@path": "text"}},
     {"id": "t", "component": "Column", "children": {"path": "troubles", "componentId": "r"}},
     {"id": "r", "component": "Row", "align": "start", "children": ["w", "x"]},
     {"id": "w", "component": "Icon", "name": "warning", "juiTone": "warning"},
     {"id": "x", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}, "weight": 1},
-    {"id": "c", "component": "Calendar", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "value": {"@path": "chosen"}, "today": {"@path": "today"}, "emptyText": {"@path": "empty_words"}, "children": {"path": "entries", "componentId": "e"}},
-    {"id": "e", "component": "CalendarEntry", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "day": {"@path": "day"}, "text": {"@path": "text"}, "time": {"@path": "time"}, "state": {"@path": "state"}, "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
+    {"id": "c", "component": "Calendar", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "value": {"@path": "chosen"}, "today": {"@path": "today"}, "emptyText": {"@path": "empty_words"}, "days": "boxes", "children": {"path": "entries", "componentId": "e"}},
+    {"id": "e", "component": "CalendarEntry", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "day": {"@path": "day"}, "text": {"@path": "text"}, "time": {"@path": "time"}, "state": {"@path": "state"}, "juiTone": {"@path": "tone"}, "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
     {"id": "a", "component": "Column", "children": {"path": "after", "componentId": "ac"}},
     {"id": "ac", "component": "Card", "child": "ai"},
     {"id": "ai", "component": "Column", "children": ["aw", "an"]},
@@ -43,10 +46,11 @@
     {"id": "nl", "component": "Row", "align": "center", "children": ["nw", "ng"]},
     {"id": "nw", "component": "Column", "weight": 1, "children": ["nt", "nu"]},
     {"id": "nt", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
-    {"id": "nu", "component": "Row", "children": ["nd", "no", "ns"]},
+    {"id": "nu", "component": "Row", "children": ["nd", "no", "ns", "nm"]},
     {"id": "nd", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "day"}},
     {"id": "no", "component": "Text", "juiTone": "quiet", "@accessibility": {"hidden": true}, "text": "\u00b7"},
     {"id": "ns", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "time"}},
+    {"id": "nm", "component": "Text", "juiVerbatim": true, "juiTone": "warning", "text": {"@path": "miss"}},
     {"id": "ng", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
   ]
 }

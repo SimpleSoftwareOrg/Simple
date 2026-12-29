@@ -33,6 +33,7 @@ void loopstage_die_in_write(loopstage *stage, uint64_t write) {
 }
 
 bool loopstage_revive(loopstage *stage) {
+    stage->clearing = 0;
     return simfs_revive(&stage->home.files);
 }
 
@@ -149,11 +150,24 @@ static loopworld_tree loopstage_clear(void *context, const loopworld_output *out
     loopstage *stage = context;
     loopstage_run *run = loopstage_find(stage, output->run);
     if (!loopstage_step(stage)) return LOOPWORLD_BROKEN;
-    output->beat(output->context);
+    if (stage->clearing != 0 && stage->clearing != output->run) stage->counts.clashes++;
+    if (stage->clearing != output->run) stage->clear_until = stage->steps + stage->clears_for;
+    stage->clearing = 0;
+    if (stage->cannot_clear == output->run) return LOOPWORLD_BROKEN;
+    if (stage->steps < stage->clear_until) {
+        stage->clearing = output->run;
+        return loopstage_lives(stage) ? LOOPWORLD_GOES : LOOPWORLD_BROKEN;
+    }
     run->tree = false;
     stage->counts.clears++;
     *bytes = LOOPSTAGE_ISSUE;
     return loopstage_lives(stage) ? LOOPWORLD_TAKEN : LOOPWORLD_BROKEN;
+}
+
+static void loopstage_leave(void *context) {
+    loopstage *stage = context;
+    stage->clearing = 0;
+    stage->counts.left++;
 }
 
 static bool loopstage_is_base(const loopcommand *command) {
@@ -179,8 +193,9 @@ static void loopstage_start_check(loopstage *stage, const loopcommand *command, 
         return;
     }
     loopstage_note(stage, "run", core_str_from_cstr(base ? "base" : "patch"));
+    stage->start_seconds = command->seconds;
     loopstage_keep_command(base ? stage->base_command : stage->check_command, command);
-    *(base ? &stage->base_box : &stage->check_box) = "running:Up 3 seconds";
+    *(base ? &stage->base_box : &stage->check_box) = loopstage_new_box(stage, answer);
     *(base ? &stage->counts.bases : &stage->counts.checks) += 1u;
 }
 
@@ -227,9 +242,10 @@ static void loopstage_drop_box(loopstage *stage, const loopcommand *command, loo
 }
 
 static void loopstage_look_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
+    const char *made = loopstage_is_base(command) ? stage->base_command : stage->check_command;
     if (!loopstage_is_base(command)) loopstage_keep_command(stage->look_command, command);
     answer->code = stage->look_code;
-    if (answer->code == 0) answer->out = core_str_from_cstr(loopstage_box_of(stage, command));
+    if (answer->code == 0) answer->out = loopstage_say_box(stage, loopstage_box_of(stage, command), made);
 }
 
 static void loopstage_stop_box(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
@@ -296,6 +312,7 @@ static bool loopstage_check(loopstage *stage, const loopcommand *command, loopwo
 
 static void loopstage_docker(loopstage *stage, const loopcommand *command, loopworld_answer *answer) {
     static const char boxes[] = "[{\"Mounts\":[{\"Source\":\"d/runs\"},{\"Source\":\"/runs/20\"}]}]";
+    stage->now += stage->docker_ms;
     if (loopstage_check(stage, command, answer)) return;
     answer->out = core_str_from_cstr(stage->mounted ? "box\n" : "");
     if (strcmp(command->word[1], "inspect") == 0) answer->out = core_str_from_cstr(boxes);
@@ -357,7 +374,7 @@ static const loopworld_ops loopstage_ops = {
     .run = loopstage_run_command, .now_ms = loopstage_now_ms, .local = loopstage_local, .room = loopstage_room,
     .read = loopstage_read,       .lay = loopstage_lay,       .make = loopstage_make,   .open = loopstage_open,
     .move = loopstage_move,       .say = loopstage_print,     .rest = loopstage_rest,   .real = loopstage_real,
-    .look = loopstage_look,       .clear = loopstage_clear,
+    .look = loopstage_look,       .clear = loopstage_clear,   .leave = loopstage_leave,
 };
 
 static void loopstage_empty(loopstage_files *files) {

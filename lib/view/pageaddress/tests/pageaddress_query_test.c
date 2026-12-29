@@ -72,8 +72,8 @@ static void long_table(size_t from_bytes) {
     memset(long_pattern, 'a', sizeof long_pattern);
     long_pattern[0] = '/';
     long_pattern[from_bytes] = '\0';
-    long_rows[0] = (pageaddress_row){"long", long_pattern, NULL, "t", "h", 0, 0};
-    long_rows[1] = (pageaddress_row){"page", "/p", NULL, "t", "h", 0, 1 << PAGEADDRESS_FROM};
+    long_rows[0] = (pageaddress_row){"long", long_pattern, NULL, "t", "h", 0, 0, {0}, NULL};
+    long_rows[1] = (pageaddress_row){"page", "/p", NULL, "t", "h", 0, 1 << PAGEADDRESS_FROM, {0}, NULL};
 }
 
 static bool long_read(size_t from_bytes, pageaddress *address) {

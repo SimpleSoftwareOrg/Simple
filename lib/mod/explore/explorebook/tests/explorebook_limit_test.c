@@ -146,8 +146,8 @@ static void check_direct_program_refused(ctest_t *test) {
 static void t_r1_only_a_person_raises_the_limit(ctest_t *test) {
     ev_head head;
     explore_paused paused;
-    explorebook_test_limit_args bad = {.answer_to = 77, .limit = 50, .person = 1, .caller = EXPLORE_CALLER_PROGRAM};
-    explorebook_test_limit_args good = {.answer_to = 88, .limit = 50, .person = 1, .caller = EXPLORE_CALLER_PERSON};
+    static const explorebook_test_limit_args bad = {.answer_to = 77, .limit = 50, .person = 1, .caller = EXPLORE_CALLER_PROGRAM};
+    static const explorebook_test_limit_args good = {.answer_to = 88, .limit = 50, .person = 1, .caller = EXPLORE_CALLER_PERSON};
     open_with_two_targets();
     open_twenty_cases(test, 4000);
     CHECK(test, explorebook_test_limit(&limit_run, &bad) == EVTEST_INVALID);

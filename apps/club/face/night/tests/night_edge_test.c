@@ -93,7 +93,7 @@ static void t_null_args_return_false(ctest_t *test) {
 }
 
 static void t_shift_states_and_invalid_values(ctest_t *test) {
-    static const char shift_msg[] = "Your own shift could not be read just now.";
+    static const char shift_msg[] = "Your own shift could not be read just now. Load the page again.";
     CHECK(test, edge_collect(edge_fill_simple_cal, NULL, &edge_cal));
     CHECK(test, edge_collect(edge_fill_empty, NULL, &edge_shifts));
     CHECK(test, edge_state_says(NIGHT_READ, NIGHT_FAILED, shift_msg));
@@ -104,7 +104,7 @@ static void t_shift_states_and_invalid_values(ctest_t *test) {
 }
 
 static void t_calendar_states_and_invalid_values(ctest_t *test) {
-    static const char cal_msg[] = "The events of this night could not be read just now.";
+    static const char cal_msg[] = "The events of this night could not be read just now. Load the page again.";
     CHECK(test, edge_collect(edge_fill_simple_cal, NULL, &edge_cal));
     CHECK(test, edge_collect(edge_fill_empty, NULL, &edge_shifts));
     CHECK(test, edge_state_says(NIGHT_FAILED, NIGHT_FAILED, cal_msg));
@@ -129,7 +129,7 @@ static bool edge_only_cal_failed(rows_data *cal_data) {
     const char *json = NULL;
     if (!night_kit_run_join(&ask, &edge_out)) return false;
     json = night_kit_to_json(&edge_out);
-    return night_kit_json_has(json, "The events of this night could not be read just now.") &&
+    return night_kit_json_has(json, "The events of this night could not be read just now. Load the page again.") &&
            !night_kit_json_has(json, "Your own shift");
 }
 
@@ -364,7 +364,46 @@ static void t_heavy_night_fits_and_one_byte_short_refuses(ctest_t *test) {
     CHECK(test, bytes == 0 && edge_guard[needed - 1] == 0xA5);
 }
 
+static uint32_t night_edge_count(const char *haystack, const char *needle) {
+    uint32_t found = 0;
+    const char *cursor = haystack;
+    while ((cursor = strstr(cursor, needle)) != NULL) {
+        found++;
+        cursor += strlen(needle);
+    }
+    return found;
+}
+
+static const char *night_edge_join_json(ctest_t *test, const night_ask *ask) {
+    CHECK(test, night_kit_run_join(ask, &edge_out));
+    return night_kit_to_json(&edge_out);
+}
+
+static void t_every_failed_read_says_load_the_page_again_once(ctest_t *test) {
+    static const char way_out[] = "Load the page again.";
+    rows_data cal_data;
+    rows_data shift_data;
+    const char *json = NULL;
+    CHECK(test, edge_collect(edge_fill_simple_cal, NULL, &edge_cal) && edge_collect(edge_fill_empty, NULL, &edge_shifts));
+    CHECK(test, night_kit_open_cal(&edge_cal, &cal_data) && night_kit_open_shifts(&edge_shifts, &shift_data));
+    night_ask ask = {.calendar = &cal_data, .shifts = &shift_data, .calendar_state = NIGHT_FAILED, .shifts_state = NIGHT_READ};
+    json = night_edge_join_json(test, &ask);
+    CHECK_EQ_U64(test, night_edge_count(json, way_out), 1);
+    ask.calendar_state = NIGHT_READ;
+    ask.shifts_state = NIGHT_FAILED;
+    ask.running_state = NIGHT_FAILED;
+    json = night_edge_join_json(test, &ask);
+    CHECK_EQ_U64(test, night_edge_count(json, way_out), 1);
+    CHECK(test, night_kit_json_has(json, "Whether an earlier event is still running could not be read just now. Load the page again."));
+    CHECK(test, night_kit_json_has(json, "\"Your own shift could not be read just now.\""));
+    ask.running_state = NIGHT_NOT_ASKED;
+    json = night_edge_join_json(test, &ask);
+    CHECK_EQ_U64(test, night_edge_count(json, way_out), 1);
+    CHECK(test, night_kit_json_has(json, "Your own shift could not be read just now. Load the page again."));
+}
+
 CTEST_SUITE("night_edge",
+            {"every_failed_read_says_load_the_page_again_once", t_every_failed_read_says_load_the_page_again_once},
             {"null_args_return_false", t_null_args_return_false},
             {"shift_states_and_invalid_values", t_shift_states_and_invalid_values},
             {"calendar_states_and_invalid_values", t_calendar_states_and_invalid_values},

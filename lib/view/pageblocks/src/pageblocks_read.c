@@ -125,7 +125,8 @@ static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
 static void read_deny_block(pageblocks *look, const read_work *work) {
     uint32_t first = work->index - work->place;
     look->slots[work->index].state = SCREENFRAME_DENIED;
-    if (!pageblocks_joined(work->bound)) return;
+    look->slots[work->index].left_out = work->source->extra;
+    if (!pageblocks_joined(work->bound) || work->source->extra) return;
     for (uint32_t place = 0; place < work->bound->part->drawn->source_count; place++) {
         look->slots[first + place].state = SCREENFRAME_DENIED;
         look->slots[first + place].phase = PAGEBLOCKS_OVER;

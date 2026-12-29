@@ -182,7 +182,8 @@ typedef struct pageblocks_slot {
     bool words_cut;
     bool words_changed;
     uint8_t batch;
-    uint8_t reserved[2];
+    bool left_out;
+    uint8_t reserved;
     uint8_t handed_bytes[PAGEBLOCKS_HANDED];
     char handed[PAGEBLOCKS_HANDED][SCREENDOC_ARGUMENT_BYTES];
 } pageblocks_slot;

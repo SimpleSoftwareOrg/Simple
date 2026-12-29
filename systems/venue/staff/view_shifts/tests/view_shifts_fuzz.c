@@ -211,12 +211,11 @@ static void stage_removed(prng *source) {
 
 static void check_rows(prng *source) {
     static unsigned char place[ROWS_TAIL_MAX];
-    size_t scratch_bytes = 0;
     rows_data data;
     rows_place found;
     uint32_t bytes = 0;
     view_shifts_mine_read read = {.roster = vb_roster(), .calendar = vb_calendar(), .people = vb_people()};
-    read.scratch = (view_shifts_scratch *)vb_scratch(&scratch_bytes);
+    read.scratch = vb_view_scratch();
     read.person = people_pool[draw(source, sizeof people_pool / sizeof people_pool[0])];
     read.now_utc = now_pool[draw(source, sizeof now_pool / sizeof now_pool[0])];
     read.rows = draw(source, ROWS_PAGE_ROWS + 1u);

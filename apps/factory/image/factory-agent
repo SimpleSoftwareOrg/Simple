@@ -3,14 +3,14 @@ set -euo pipefail
 engine=opencode
 model="${1:-opencode-go/deepseek-v4.1-flash}"
 brief=/work/brief/brief.md
-keyfile=/run/factory/model.key
 login=/run/factory/agy-login
 out=/run/factory/out
+keyfile=/run/factory/model.key
 store=/work/repo/gate/toolchains/prefetched
 tools=$store/jui-tools
 token=antigravity-cli/antigravity-oauth-token-unified
 claude_login=/run/factory/claude-token
-answers=oauth2.googleapis.com
+answers=opencode.ai
 life=(factory-life 60000 /sys/fs/cgroup/cpu.stat)
 counted=""
 prompt="Your task is in the file $brief. Read all of it with your file tool first, then do exactly what it says."
@@ -30,6 +30,7 @@ ended() {
 }
 if [ "${1:-}" = agy ]; then
   engine=agy
+  answers=oauth2.googleapis.com
   model="${2:-}"
   [ "$#" = 2 ] && [[ "$model" =~ ^gemini-[a-z0-9.-]{1,64}$ ]] || fail 64 "usage: factory-agent agy gemini-MODEL"
 elif [ "${1:-}" = claude ]; then
@@ -63,13 +64,16 @@ places() {
   cd /work/repo
 }
 with_opencode() {
-  local secret="" codes
-  [ -r "$keyfile" ] || fail 66 "no model key at $keyfile"
-  IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the model key file is empty"
-  secret="${secret#OPENCODE_API_KEY=}"
-  [ -n "$secret" ] || fail 66 "the model key file is empty"
+  local secret="" codes temp=/run/factory/tmp
+  [ -S "$out/out.sock" ] || fail 69 "no way out at $out"
+  [ -r "$keyfile" ] || fail 66 "no stand-in for the model key at $keyfile"
+  IFS= read -r secret < "$keyfile" || [ -n "$secret" ] || fail 66 "the stand-in for the model key is empty"
+  [[ "$secret" == stand-in-* ]] || fail 66 "a model key is in this box, and not its stand-in"
   places
-  export OPENCODE_CONFIG=/etc/factory/opencode.json
+  own_disks "$temp"
+  starts "$temp" || fail 66 "nothing built in $temp can be started"
+  bridge
+  export TMPDIR="$temp" OPENCODE_CONFIG=/etc/factory/opencode.json NODE_EXTRA_CA_CERTS="$out/ca.crt"
   set +e
   OPENCODE_API_KEY="$secret" "${life[@]}" opencode run --standalone --auto --format json -m "$model" "$prompt" < /dev/null \
     | OPENCODE_API_KEY="$secret" factory-log

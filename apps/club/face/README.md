@@ -57,7 +57,7 @@ source.
 | `gone.json`: renamed and removed blocks, when there are some | `screens/screens_blocks_1.c`: words, settings and pages, the table `screens_blocks` |
 | | `drawn/face_blocks_<n>.c`, `drawn/face_blocks.h`: documents and sources of the blocks that have a document; none until the first one |
 
-`tools/screenblocks.py check` says which files would change; the tests of the tool ask the same of this repository.
+`tools/screenblocks.py check` says which files would change; the job `checks` of the CI runs it on every change.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
   `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside),
@@ -72,7 +72,7 @@ source.
 - **`pressed`** beside `document` takes its place in the same way while the buttons of the know-how are on (`PAGE_PRESS`), for words that are true
   only then: "Must read" says how a person says that an article is read.
 - **A setting** has `key`, `title`, `counts` (the counted things: "nights"), `first`, and `least`, `most`, `step`, or `choices`, or `read`.
-- **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`. The row of a read `a.b` is
+- **A source** has `name`, `read`, and when needed `arguments`, `rows`, `from` (argument, source, column), `also`, `only`, `extra` (left out in silence for whoever may not read it). The row of a read `a.b` is
   `club_look_a_b` in `looks.h`.
 - **A page** has `name`, `title`, `family`, `need`, `most`, and `sheet`, its lines in the order `order`, `set`, `size`.
 - `since` in the table is, for a block, the place of its line among the blocks of the lock, and for a page the number of blocks when it came.
@@ -151,6 +151,14 @@ whose recipe was written before it got one.
 An unknown thing is an empty answer, and the block says so in words. The price is the one the till has, never the one that waits. A product the till
 does not have yet shows no price. Whoever is no owner gets the same bytes whether a price waits, was refused, or neither.
 
+`face_bar_title(from, ask, is_group)` reads `pos.menu` with `view_products_group_from_text` + `items_category_describe` (skipping `POS_CATEGORY_FLAG_GONE`,
+agreeing with `items_group_name` for every listed group) or `view_products_product_from_text` + `items_item_view`, returning empty when missing, invalid,
+gone or unnamed. `products` sets `card: true` and `self_titled: true` without `group_name`, so the group name appears only as the page heading and the
+block draws no second heading above its card. `product` drops `drink_name`, draws `price` with `juiSize: "title"` (bare `Text`, because `pos.product` has no
+0-or-1 list for `price`), shows `notes` quiet and `waits` (class `money`, owner/viewer only) in `juiTone: "warning"`, puts the recipe (`parts` with
+`${name}, ${amount}` button label and `plain`) in one plain card headed `Recipe`, and leaves no
+card when there is no recipe.
+
 ## The reads of the know-how (`knowhow.c`, `face_collect_knowhow.h`)
 
 `face_collect_day` hands these two on to `face_collect_knowhow`. They read the states `house.roles`, `knowhow.book`, `knowhow.text` and
@@ -185,7 +193,8 @@ is 343 KB, the largest one in `face_day_scratch`.
 
 The pages: `posts` has the blocks `posts_waiting` (leading card), `posts_not_sent` (quiet card, title "Not sent") and `posts_planned` (quiet card), each as one borderless `juiRows` line per row
 (night and optional channel when more than one channel is present, `title_short`, toned state or planned time, plus warnings when present); `post` has
-the block `post` (state with icon and tone, warnings, what to do and hints, text, times, facts, places, notes, about and channel). They only show; nothing
+the block `post` (three cards: first the state with its icon and tone, the channel, the times, the warnings, what cannot be read here and the facts, among
+them the next step; then the text; then what else there is to say: about, pictures, places, notes and hints). They only show; nothing
 on them approves or changes a post, and the words for Claude stand beside. `face_posts_words_of` gives a block its words, for somebody who
 reads the posts and for an owner without a role in posting, who gets the sentence how to get it. `face_reads_posts` tells which. For
 that owner the page `posts` keeps only `posts_waiting`, so that no empty list says something that is not known (`clubd_plan_posts`).

@@ -2,7 +2,7 @@
 
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/posting/editorial/answer_words/answer_words.h"
-#include "systems/posting/editorial/approval_words/approval_words.h"
+#include "systems/posting/editorial/approval_look/approval_look.h"
 #include "systems/posting/editorial/posting_view/src/posting_view_internal.h"
 #include "systems/posting/editorial/resolve_case/resolve_case.h"
 #include "systems/posting/editorial/week_words/week_words.h"
@@ -44,8 +44,7 @@ static void append_pub_row(posting_view_buf *buf, const posting_view_facts *fact
 }
 
 static void append_show_pubs(const posting_view_ctx *ctx, posting_view_buf *buf, const posts_entry *entry) {
-    size_t total = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views,
-                                        POSTING_VIEW_INLINE_MAX);
+    size_t total = publications_by_post(ctx->facts.pubs, entry->post_id, ctx->scratch->pub_views, POSTING_VIEW_INLINE_MAX);
     size_t shown = total < POSTING_VIEW_INLINE_MAX ? total : POSTING_VIEW_INLINE_MAX;
     if (total == 0) { posting_view_buf_part_cstr(buf, POSTING_PART_OTHER, "publications: ", "none"); posting_lines_put_row_end(buf); return; }
     posting_view_buf_part(buf, POSTING_PART_OTHER, "publications:");
@@ -62,12 +61,6 @@ bool posting_view_put_week(posting_view_buf *buf, const posting_view_facts *fact
     return facts->alerts != NULL && week_words_put(buf, &facts->alerts->week, &ask);
 }
 
-static void append_show_notes(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    posting_view_put_lost_plan(buf, facts, entry);
-    posting_view_put_refused(buf, facts, entry);
-    if (posting_view_put_week(buf, facts, entry->post_id, "week: ")) posting_view_buf_raw(buf, "\n", 1u);
-}
-
 static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx, const posts_entry *entry) {
     const posting_view_facts *facts = &ctx->facts;
     const post_known_books books = posting_facts_books(facts);
@@ -77,27 +70,26 @@ static void append_show_head(posting_view_buf *buf, const posting_view_ctx *ctx,
     else posting_view_append_missed(buf, facts, missed);
     posting_lines_put_row_end(buf);
     if (missed == NULL && ctx->for_page == 0u) posting_facts_stands(buf, facts, entry, STANDS_NOW_SHOW);
-    append_show_notes(buf, facts, entry);
+    posting_view_put_lost_plan(buf, facts, entry);
+    posting_view_put_refused(buf, facts, entry);
+    if (posting_view_put_week(buf, facts, entry->post_id, "week: ")) posting_view_buf_raw(buf, "\n", 1u);
     posting_view_put_no_step(buf, "do: ", posting_view_no_step(facts, entry), "\n");
-}
-
-static void append_wanted_again(posting_view_buf *buf, const posting_view_facts *facts, const posts_entry *entry) {
-    const post_known_books books = posting_facts_books(facts);
-    posting_answer_lines_put_wanted_again(buf, facts->content, posting_facts_wanted_since_us(facts, entry->post_id),
-                                          post_known_withdrawn_for(&books, entry->post_id));
 }
 
 static void append_show_approval(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {
     static const posting_view_labels labels = {"needs: ", "\ndo: ", "\n", true};
+    const post_known_books books = posting_facts_books(&ctx->facts);
+    const approval_look_sheet sheet = {.text = posts_text_of(ctx->facts.posts, entry->post_id), .room = &ctx->scratch->look_room,
+                                       .all_quiet = posting_facts_all_days_quiet(&ctx->facts, entry), .is_apart = ctx->look_apart != 0u};
     const posting_ask_outlook *after;
     if (posting_view_no_step(&ctx->facts, entry) != NULL) return;
     after = posting_view_after_approve(ctx, entry);
     posting_view_put_need(reply, &ctx->facts, entry, &labels);
     posting_view_say_proposed(reply, ctx, entry, after);
-    approval_words_show_quiet(reply, &after->post, posts_text_of(ctx->facts.posts, entry->post_id),
-                              posting_facts_all_days_quiet(&ctx->facts, entry));
+    approval_look_show(reply, &after->post, &sheet);
     posting_page_put_taken_down(reply, &after->post);
-    append_wanted_again(reply, &ctx->facts, entry);
+    posting_answer_lines_put_wanted_again(reply, ctx->facts.content, posting_facts_wanted_since_us(&ctx->facts, entry->post_id),
+                                          post_known_withdrawn_for(&books, entry->post_id));
 }
 
 static void append_show_pictures(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply) {

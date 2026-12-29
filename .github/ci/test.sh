@@ -2,9 +2,10 @@
 # .github/ci/test.sh MODE OUT PATTERN...: build and test PATTERN for toolchains//:linux_MODE on the runner, every action run there
 # (.github/ci/local.buckconfig: no build cache). Run inside the worker image (in-image.sh). Everything but the test runs
 # (<name>_results) builds first with all processors; the test runs then build $TEST_JOBS at a time, so a test's fixed 10 s limit is not
-# spent waiting for a processor. Writes OUT.phases (seconds of each phase), OUT.listing (the --show-full-output listing of the second
-# build) and OUT.actions (the action-end events of both builds, for timings.sh); Buck2's console goes to stderr. Exit status: that of
-# the first build that failed.
+# spent waiting for a processor. PATTERN is a package or a target; a target that MODE cannot build is skipped, as it is in a package.
+# Writes OUT.phases (seconds of each phase), OUT.listing (the --show-full-output listing of the second build) and OUT.actions (the
+# action-end events of both builds, for timings.sh); Buck2's console goes to stderr. When Buck2 cannot list what to build first, all is built in
+# the second build, with a warning on stdout and no red. Exit status: that of the first build that failed.
 set -uo pipefail
 mode="$1" out="$2"
 shift 2
@@ -13,13 +14,20 @@ code=0
 : > "$out.actions"
 actions() { gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' >> "$out.actions" || true; }
 start=$SECONDS
-mapfile -t builds < <(gate/tools/buck2 cquery "set($*)" "${flags[@]}" 2> /dev/null | sed -E 's/ \(.*//' | grep -v -e '_results$' -e '^$')
+builds=()
+if gate/tools/buck2 cquery "set($*)" "${flags[@]}" > "$out.query" 2> "$out.query.err"; then
+  mapfile -t builds < <(sed -E 's/ \(.*//' "$out.query" | grep -v -e '_results$' -e '^$')
+else
+  # The verdict stays right without the list, but then everything compiles beside the tests: slower, and on their 10 s.
+  echo "::warning title=The $mode job compiles beside its tests::Buck2 could not list what to build first (.github/ci/test.sh); its last words are in the log of this step."
+  tail -n 20 "$out.query.err" | sed 's/^/cquery: /'
+fi
 if [ "${#builds[@]}" -gt 0 ]; then
   gate/tools/buck2 build "${flags[@]}" --skip-incompatible-targets "${builds[@]}" > /dev/null || code=$?
   actions
 fi
 built=$SECONDS
-gate/tools/buck2 build "${flags[@]}" -j "$TEST_JOBS" --show-full-output "$@" > "$out.listing" || { status=$?; [ "$code" != 0 ] || code=$status; }
+gate/tools/buck2 build "${flags[@]}" -j "$TEST_JOBS" --skip-incompatible-targets --show-full-output "$@" > "$out.listing" || { status=$?; [ "$code" != 0 ] || code=$status; }
 tested=$SECONDS
 actions
 gate/tools/buck2 kill > /dev/null 2>&1 || true

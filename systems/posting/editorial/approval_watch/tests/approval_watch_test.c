@@ -66,7 +66,7 @@ static void t_a_holding_approval_is_no_finding(ctest_t *test) {
 
 static void t_each_cause_has_its_reasons(ctest_t *test) {
     posting_event_fact removed = {.event_id = watch_state.events[3].event_id, .source_seq = 9, .time_us = 9, .kind = POSTING_EVENT_REMOVED};
-    approval_watch_finding found;
+    static approval_watch_finding found;
     memset(&watch_state, 0, sizeof watch_state);
     CHECK(test, watch_post(3) != NULL);
     watch_state.events[3].start_utc += 60;

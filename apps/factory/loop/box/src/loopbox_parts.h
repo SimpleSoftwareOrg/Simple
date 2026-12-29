@@ -3,7 +3,7 @@
 
 #include "apps/factory/loop/box/loopbox.h"
 
-typedef enum loopbox_state { LOOPBOX_NONE = 0, LOOPBOX_WORKS, LOOPBOX_GREEN, LOOPBOX_RED, LOOPBOX_BROKEN } loopbox_state;
+typedef enum loopbox_state { LOOPBOX_NONE = 0, LOOPBOX_CREATED, LOOPBOX_WORKS, LOOPBOX_GREEN, LOOPBOX_RED, LOOPBOX_BROKEN } loopbox_state;
 
 typedef enum loopbox_which { LOOPBOX_PATCH = 0, LOOPBOX_BASE } loopbox_which;
 

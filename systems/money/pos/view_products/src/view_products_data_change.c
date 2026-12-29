@@ -112,22 +112,25 @@ void view_products_data_changes(rows *builder, const void *subject) {
     (void)view_products_data_put_changes(builder, &range);
 }
 
-void view_products_data_one(rows *builder, const void *subject) {
-    const view_products_subject *held = subject;
-    items_view shown;
+__attribute__((noinline)) static bool view_products_data_put_asked_change(rows *builder, const view_products_subject *held) {
     items_change_info change;
     view_products_sync_keys keys = {
         .sync_key = VIEW_PRODUCTS_DATA_KEY_SYNC,
         .sync_words_key = VIEW_PRODUCTS_DATA_KEY_SYNC_WORDS,
         .why_key = VIEW_PRODUCTS_DATA_KEY_WHY,
     };
+    if (!items_change_of(held->menu, held->answered->key, &change)) return false;
+    view_products_data_put_change_sync(builder, held->menu, &change, keys);
+    view_products_data_put_asked(builder, VIEW_PRODUCTS_DATA_KEY_ASKED, held->menu, &change);
+    return true;
+}
+
+void view_products_data_one(rows *builder, const void *subject) {
+    const view_products_subject *held = subject;
+    items_view shown;
     if (!items_item_view(held->menu, held->answered->key, &shown)) return;
     rows_begin(builder, VIEW_PRODUCTS_SHAPE_ONE);
     view_products_data_put_product_base(builder, held->menu, &shown);
-    if (items_change_of(held->menu, held->answered->key, &change)) {
-        view_products_data_put_change_sync(builder, held->menu, &change, keys);
-        view_products_data_put_asked(builder, VIEW_PRODUCTS_DATA_KEY_ASKED, held->menu, &change);
-        return;
-    }
+    if (view_products_data_put_asked_change(builder, held)) return;
     view_products_data_put_sync(builder, &shown);
 }

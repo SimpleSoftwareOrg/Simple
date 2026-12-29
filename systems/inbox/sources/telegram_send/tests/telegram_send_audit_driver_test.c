@@ -73,7 +73,7 @@ static void t_tg_send_audit_driver_key_not_given_never_left(ctest_t *test) {
     for (uint8_t driver = 12U; driver <= 13U; driver++) {
         telegram_send_audit_driver_expect expect = {
             .driver_outcome = driver, .exchanged = 0U, .result_outcome = 1U, .result_exchanged = 0U,
-            .ended_outcome = 2U, .ended_reason = 3U};
+            .ended_outcome = 2U, .ended_reason = 4U};
         telegram_send_audit_driver_case(test, &expect);
     }
 }

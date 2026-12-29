@@ -42,6 +42,7 @@ c_library(
     name = "loopstage",
     srcs = [
         "tests/loopstage.c",
+        "tests/loopstage_box.c",
         "tests/loopstage_factory.c",
         "tests/loopstage_github.c",
     ],
@@ -169,6 +170,15 @@ c_test(
 c_test(
     name = "loopwork_beside_test",
     srcs = ["tests/loopwork_beside_test.c"],
+    deps = [
+        ":loopstage",
+        ":work",
+    ],
+)
+
+c_test(
+    name = "loopwork_clear_test",
+    srcs = ["tests/loopwork_clear_test.c"],
     deps = [
         ":loopstage",
         ":work",

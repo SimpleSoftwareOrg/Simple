@@ -83,6 +83,31 @@ void https_line_fill(const https *driver, core_str_t host, const https_filled *f
     line_end(driver, &line);
 }
 
+static const char *store_reason(keystore_rc code) {
+    switch (code) {
+    case KEYSTORE_OK: return "ok";
+    case KEYSTORE_LOCKED: return "locked";
+    case KEYSTORE_ABSENT: return "no such key for this host";
+    case KEYSTORE_REFUSED: return "it refuses us";
+    case KEYSTORE_UNREACHABLE: return "no answer";
+    case KEYSTORE_BAD_ANSWER: return "a bad answer";
+    case KEYSTORE_UNUSABLE: return "its value has not the form of this key";
+    }
+    return "unknown";
+}
+
+void https_line_store(const https *driver, core_str_t host, const https_filled *filled) {
+    char storage[HTTPS_LINE_BYTES];
+    core_buf_t line;
+    line_begin(&line, storage, host);
+    put_text(&line, "the key store gave no ");
+    put_printable(&line, (core_str_t){.ptr = filled->name, .len = filled->name_len});
+    put_text(&line, " (");
+    put_text(&line, store_reason(filled->store_rc));
+    put_text(&line, ")");
+    line_end(driver, &line);
+}
+
 static const char *https_blob_reason(https_blob_rc code) {
     switch (code) {
     case HTTPS_BLOB_OK: return "ok";
@@ -146,6 +171,14 @@ void https_line_take(const https *driver, core_str_t host, secrets_rc code) {
     put_text(&line, "a captured value could not be kept (");
     put_text(&line, secrets_code_name(code));
     put_text(&line, "); captured is 0");
+    line_end(driver, &line);
+}
+
+void https_line_own_key(const https *driver, core_str_t host) {
+    char storage[HTTPS_LINE_BYTES];
+    core_buf_t line;
+    line_begin(&line, storage, host);
+    put_text(&line, "a captured value was not kept (it is a key of the request); captured is 0");
     line_end(driver, &line);
 }
 

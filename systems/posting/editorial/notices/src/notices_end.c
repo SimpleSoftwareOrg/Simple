@@ -81,7 +81,7 @@ static void take_back(notices_state *state, int64_t now_us) {
     state->last_daily_us = state->before_daily_us;
     state->last_daily_day = state->before_daily_day;
     if (state->switched_on_at == state->number) state->switched_on_at = state->number + 1u;
-    if (state->tries < NOTICES_TRIES_MAX) state->tries += 1u;
+    if (state->last_why != CHANNELS_NOTICE_WHY_KEY_WAITS && state->tries < NOTICES_TRIES_MAX) state->tries += 1u;
     state->hold_us = now_us;
 }
 

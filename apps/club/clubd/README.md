@@ -31,6 +31,9 @@ bot token on the page and looks at the next scheduled post, then searches the ev
 once, after a key is there and the channel is switched on, not before.
 The lengths in `clubd_keys.h` are those of the three files: change them together (`keys_test`).
 
+It gives the root the key store too (`root_config.key_store`): the same rules, the folder `posting`, and a writer that writes nothing, since
+no system has an input for the picture of the store yet.
+
 Before `clubd_dispatch` starts the server, and so before a secret is read, it sets `PR_SET_DUMPABLE` to 0: no core file, and other
 processes of the same user cannot read the server's memory or open files under `/proc`. If the system refuses, one line says so and the
 server runs on. `status` and `states` read no secret and stay as they were.
@@ -48,7 +51,7 @@ without them (`tests/club_js_emoji_test.mjs`, in node).
 
 The server's half is `clubd_page.c` (who asks, which page, its words) and `plan/clubd_page_reads.c` (the reads). `/` shows the first page,
 `page/first.json`: the own shift that runs or comes next in one sentence, the nights of this day with their hour under "Tonight", ten coming nights, fourteen own shifts and the
-links of `PAGE_LINKS`; its title is the day, which changes at 07:00. The page of an article or a post has its name as the title when this person may see it. A page below 360 px gets
+links of `PAGE_LINKS`; its title is the day, which changes at 07:00. The page of an article, a post, a menu group or a drink has its name as the title when this person may see it (`blocks_name_thing`). A page below 360 px gets
 `page/first_narrow.json`, where each name stands below its day; `page_first_test` holds that nothing else differs. The page is one column of at
 most 720 px at the left; the wheel moves it from the ground beside it too. The reads are `shifts.mine` and `calendar.upcoming`,
 whose argument `later` asks for the nights of this day (0) or of the later days (1); without it come all. A night that still runs is one of this

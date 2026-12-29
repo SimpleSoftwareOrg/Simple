@@ -11,7 +11,7 @@ static kit_night night;
 static uint32_t new_line(uint8_t how) {
     kit_fresh(&book);
     kit_night_clear(&night);
-    return kit_line(&book, how);
+    return kit_book_line(&book, how);
 }
 
 static void rate(uint32_t line, uint8_t series, int32_t since, int64_t cents) {
@@ -64,7 +64,7 @@ static void t_a_kind_with_nobody_needs_no_rate(ctest_t *test) {
 
 static void t_a_rate_silent_on_a_weekday_leaves_the_written_pay(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_PERSON_NIGHT);
-    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
     kit_night_event(&night, 1, 5);
     kit_night_shift(&night, 1, 9, 3000);
     CHECK_EQ_I64(test, source_on(line, KIT_FRIDAY).cents, 3000);
@@ -75,7 +75,7 @@ static void t_a_rate_silent_on_a_weekday_leaves_the_written_pay(ctest_t *test) {
 
 static void t_a_position_of_an_ended_line_belongs_to_nobody(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_PERSON_NIGHT);
-    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
     end_from(line, KIT_FRIDAY);
     CHECK_EQ_U64(test, costs_position_owner(&book, KIT_POSITION, KIT_THURSDAY), line);
     CHECK_EQ_U64(test, costs_position_owner(&book, KIT_POSITION, KIT_FRIDAY), 0);
@@ -83,7 +83,7 @@ static void t_a_position_of_an_ended_line_belongs_to_nobody(ctest_t *test) {
 
 static void t_hours_missing_and_no_rate_leave_the_written_pay(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_HOUR);
-    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
     kit_night_shift(&night, 1, 9, 3000);
     night.shifts[0].quarters = 0;
     CHECK_EQ_U64(test, source_on(line, KIT_FRIDAY).from, COSTS_FROM_SHIFTS);
@@ -92,10 +92,10 @@ static void t_hours_missing_and_no_rate_leave_the_written_pay(ctest_t *test) {
 
 static void t_a_credit_note_of_a_withdrawn_bill_is_named(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
-    money_costs_bill_row row = kit_row(KIT_THURSDAY, 0, 0, 900);
-    money_costs_bill_row back = kit_row(KIT_THURSDAY, 0, 1, -100);
-    uint32_t bill = kit_bill(&book, line, &row, 1);
-    (void)kit_bill(&book, line, &back, 1);
+    money_costs_bill_row row = kit_book_row(KIT_THURSDAY, 0, 0, 900);
+    money_costs_bill_row back = kit_book_row(KIT_THURSDAY, 0, 1, -100);
+    uint32_t bill = kit_book_bill(&book, line, &row, 1);
+    (void)kit_book_bill(&book, line, &back, 1);
     book.bill[book.n_bills - 1].said.credits = bill;
     CHECK_EQ_U64(test, kit_source(&book, &night, &(kit_spot){line, KIT_THURSDAY, 0, 1}).flags, 0);
     kit_withdraw(&book, line, bill);
@@ -121,12 +121,12 @@ static void t_the_crew_of_a_kind_goes_before_the_one_for_all(ctest_t *test) {
 
 static void t_a_picked_range_answers_like_the_whole_book(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_NIGHT);
-    money_costs_bill_row row = kit_row(KIT_FRIDAY, 0, 0, 900);
+    money_costs_bill_row row = kit_book_row(KIT_FRIDAY, 0, 0, 900);
     uint32_t first;
     rate(line, 0, KIT_NOVEMBER_THURSDAY, 1100);
     first = kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_THURSDAY, .cents = 700});
     kit_entry_said(&book, (kit_entry){.line = line, .day = KIT_THURSDAY, .replaces = first, .cents = 800});
-    kit_bill(&book, line, &row, 1);
+    kit_book_bill(&book, line, &row, 1);
     costs_pick(&book, KIT_THURSDAY, KIT_FRIDAY, &picked);
     night.around.picked = &picked;
     CHECK_EQ_I64(test, source_on(line, KIT_THURSDAY).cents, 800);
@@ -169,10 +169,10 @@ static void t_two_ends_stored_in_the_wrong_order_go_by_their_days(ctest_t *test)
 
 static void t_a_position_two_lines_claim_names_neither(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_PERSON_NIGHT);
-    uint32_t other = kit_line(&book, MONEY_COSTS_PER_PERSON_NIGHT);
-    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    uint32_t other = kit_book_line(&book, MONEY_COSTS_PER_PERSON_NIGHT);
+    kit_book_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
     end_from(line, KIT_DECEMBER_FIRST);
-    kit_position(&book, other, KIT_DECEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, other, KIT_DECEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
     CHECK_EQ_U64(test, costs_position_owner(&book, KIT_POSITION, KIT_FRIDAY), other);
     rate(line, 0, KIT_SATURDAY, 4000);
     CHECK_EQ_U64(test, costs_position_owner(&book, KIT_POSITION, KIT_SATURDAY), 0);

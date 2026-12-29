@@ -54,6 +54,7 @@ or a later one is refused (`FACE_SOURCE_LATER`). `only` keeps the one row whose 
 stand here and not on the look, because one read serves several blocks and has one row.
 `given` takes the value of an argument from a setting of the block or a value of the page, by its name, or a value that is always the same (`fixed`), one of the two. Only a joined block has it: the document of any
 other block names its arguments itself. An argument stands once in `given` and `from` together.
+`extra`: whoever may not read it gets the block without it. Never the first source, and no `from` names it (`FACE_SOURCE_BROKEN`).
 
 **Columns that leave the server.** A page's data hold the columns its document shows and those named in `also`, for a link or a button of the row; the
 rest is dropped by `lib/view/pagelook`. A name of `also` is a column of the row, or `list/column` for a list inside it. A wrong name stops the build

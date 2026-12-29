@@ -249,6 +249,7 @@ bool rows_data_write_bound(const rows_data *data, const rows_bound *bound, const
 bool rows_data_closed(const rows_data *data, uint32_t classes_left_out);
 bool rows_bound_misses(const rows_table *table, const rows_bound *bound);
 uint64_t rows_data_rest(const rows_data *data, rows_place place, uint16_t shape);
+uint32_t rows_data_after(const rows_data *data, uint32_t kept);
 bool rows_data_unnamed(const rows_data *data, rows_place *found);
 bool rows_table_ids(const rows_table *table, uint32_t shape);
 bool rows_data_idless(const rows_data *data, rows_place *found);

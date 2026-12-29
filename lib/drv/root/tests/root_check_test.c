@@ -39,7 +39,7 @@ static void t_a_failed_start_check_exits_1_before_the_open(ctest_t *test) {
     CHECK(test, loaded_at_check);
     CHECK_EQ_U64(test, fx_line_count(), 1);
     CHECK(test, fx_line_at(0)->error);
-    CHECK_EQ_STR(test, fx_line_at(0)->text, "demo: the tool table is invalid: the tool demo.echo has no schema");
+    CHECK_EQ_STR(test, fx_line_at(0)->text, "demo: the start check found: the tool demo.echo has no schema");
     CHECK_EQ_U64(test, fx_opens, 1);
     CHECK(test, !fx_data_has("events.raw"));
     CHECK_EQ_U64(test, fx_lock_acquires, 0);
@@ -58,7 +58,7 @@ static void t_an_unterminated_problem_is_cut_at_its_room(ctest_t *test) {
     begin();
     fx_config.check = unterminated_check;
     CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_FAILED);
-    CHECK_EQ_U64(test, strlen(fx_line_at(0)->text), strlen("demo: the tool table is invalid: ") + ROOT_PROBLEM_BYTES - 1u);
+    CHECK_EQ_U64(test, strlen(fx_line_at(0)->text), strlen("demo: the start check found: ") + ROOT_PROBLEM_BYTES - 1u);
     CHECK(test, !fx_data_has("events.raw"));
     CHECK(test, fx_store_zero());
 }

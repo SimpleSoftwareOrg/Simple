@@ -169,12 +169,31 @@ static bool chan_ended_valid(const ev_head *head, const channels_ended *event) {
     return posting_alerts_zero(event->reserved, sizeof event->reserved);
 }
 
+static bool ended_with_its_key(const channels_ended *event) {
+    if (event->call == 0) return false;
+    return event->outcall_outcome == OUTCALL_OUTCOME_OK || event->outcall_outcome == OUTCALL_OUTCOME_NOT_CONFIGURED || event->http_status != 0;
+}
+
+static void key_waits(posting_stops *stops, const channels_ended *event) {
+    if (event->outcall_outcome == OUTCALL_OUTCOME_KEY_LOCKED) posting_stops_key_all(stops, POSTING_STOPS_KEY_LOCKED);
+    else if (event->outcall_outcome == OUTCALL_OUTCOME_KEY_AWAY) posting_stops_key_missed(stops, event->channel);
+    else if (ended_with_its_key(event)) posting_stops_key_came(stops, event->channel);
+}
+
+void posting_alerts_list_on_store_seen(posting_alerts_state *state, const ev_head *head, const channels_store_seen *event) {
+    (void)head;
+    if (!channels_store_seen_valid(event)) return;
+    if (event->state == CHANNELS_STORE_OPEN) posting_stops_key_store_open(&state->stops);
+    else posting_stops_key_all(&state->stops, event->state == CHANNELS_STORE_LOCKED ? POSTING_STOPS_KEY_LOCKED : POSTING_STOPS_KEY_AWAY);
+}
+
 void posting_alerts_chan_ended_rows(posting_alerts_state *state, const ev_head *head,
                                                  const channels_ended *event) {
     if (!chan_ended_valid(head, event)) {
         posting_alerts_note_unapplied(state);
         return;
     }
+    key_waits(&state->stops, event);
     if (event->result == CHANNELS_RESULT_RATE_LIMITED) posting_stops_pause(&state->stops, event->channel, head->time_us, event->wait_s);
     if (event->operation != CHANNELS_OP_TOKEN_REFRESH) return;
     if (event->result == CHANNELS_RESULT_REFRESHED) {

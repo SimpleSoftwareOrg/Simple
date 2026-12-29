@@ -9,7 +9,7 @@ static kit_night night;
 static uint32_t new_line(uint8_t how) {
     kit_fresh(&book);
     kit_night_clear(&night);
-    return kit_line(&book, how);
+    return kit_book_line(&book, how);
 }
 
 static void rate(uint32_t line, uint8_t series, int32_t since, int64_t cents) {
@@ -84,7 +84,7 @@ static void t_a_newer_vat_takes_only_what_it_speaks_for(ctest_t *test) {
 static uint32_t back_for_one_kind(uint8_t series) {
     uint32_t line = new_line(MONEY_COSTS_PER_PERSON_NIGHT);
     rate(line, 0, KIT_NOVEMBER_THURSDAY, 4000);
-    kit_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_THURSDAY, MONEY_COSTS_POSITION_IS_SET);
     kit_rate_said(&book, (kit_rate){.line = line, .since = KIT_DECEMBER_FIRST, .state = MONEY_COSTS_RATE_IS_ENDED});
     rate(line, 5, KIT_THURSDAY, 5000);
     kit_night_event(&night, 1, series);
@@ -110,7 +110,7 @@ static void t_another_kind_of_that_line_says_no_rate(ctest_t *test) {
 static void t_a_month_before_the_first_rate_says_no_rate(ctest_t *test) {
     uint32_t line = new_line(MONEY_COSTS_PER_MONTH);
     rate(line, 0, KIT_JANUARY_FIRST, 90000);
-    kit_position(&book, line, KIT_NOVEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
+    kit_book_position(&book, line, KIT_NOVEMBER_FIRST, MONEY_COSTS_POSITION_IS_SET);
     kit_night_event(&night, 1, 5);
     kit_night_shift(&night, 1, 9, 4000);
     CHECK_EQ_U64(test, source_on(line, KIT_DECEMBER_FIRST).why, COSTS_WHY_NO_RATE);

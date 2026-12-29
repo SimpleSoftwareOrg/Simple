@@ -53,6 +53,8 @@ typedef struct loopstage_counts {
     uint32_t marks;
     uint32_t closes;
     uint32_t clears;
+    uint32_t left;
+    uint32_t clashes;
     uint32_t discards;
     uint32_t looks;
     uint32_t checks;
@@ -117,6 +119,9 @@ typedef struct loopstage {
     bool patch_is_lost;
     bool memory_is_short;
     const char *strange_box;
+    uint32_t stays_created;
+    uint32_t start_seconds;
+    int64_t docker_ms;
     char boxes[LOOPSTAGE_NOTE];
     const char *check_box;
     const char *check_said;
@@ -126,6 +131,10 @@ typedef struct loopstage {
     bool list_refused;
     bool tree_is_shut;
     bool tree_stays;
+    int64_t clearing;
+    uint32_t clears_for;
+    uint32_t clear_until;
+    int64_t cannot_clear;
     uint32_t lists;
     char did[LOOPSTAGE_TEXT];
     int32_t look_code;
@@ -168,6 +177,8 @@ bool loopstage_did(const loopstage *stage, const char *steps);
 loopstage_run *loopstage_find(loopstage *stage, int64_t run);
 void loopstage_keep_patch(loopstage *stage, const char *patch, char digest[65]);
 void loopstage_patch_of(int64_t run, core_buf_t *into);
+const char *loopstage_new_box(loopstage *stage, loopworld_answer *answer);
+core_str_t loopstage_say_box(loopstage *stage, const char *box, const char *command);
 bool loopstage_factory(loopstage *stage, const loopcommand *command, loopworld_answer *answer);
 bool loopstage_github(loopstage *stage, const loopcommand *command, loopworld_answer *answer);
 

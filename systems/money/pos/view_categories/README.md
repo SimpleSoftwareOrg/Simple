@@ -173,3 +173,5 @@ Ten guards were broken once each, built under the sanitizers (`toolchains//:linu
 | `view_categories_refuse.c` the named category wins | `group` only | six tests; the fuzz |
 | `view_categories_category.c` a listed or local category has a stand | local not counted | five tests; the fuzz |
 | `view_categories_list.c` gone categories are not listed | accepted | one test; the fuzz |
+
+With `sold_only` the list of the page leaves out the groups with nothing on sale; the page asks so for people who are not owners. One group asked for by its number is there all the same, and the tool's list is whole for everybody.

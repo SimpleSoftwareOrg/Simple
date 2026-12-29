@@ -155,6 +155,12 @@ c_test(name = "accepted_test", srcs = ["tests/accepted_test.c"], deps = [":kit"]
 
 c_test(name = "credentials_test", srcs = ["tests/credentials_test.c"], deps = [":kit"])
 
+c_test(
+    name = "key_store_test",
+    srcs = ["tests/key_store_test.c"],
+    deps = [":kit", "//lib/drv/keystore:keystore_made", "//systems/posting/system:system"],
+)
+
 c_test(name = "access_test", srcs = ["tests/access_test.c"], deps = [":kit"])
 
 c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":kit"])
@@ -303,6 +309,8 @@ c_test(name = "page_posts_held_test", srcs = ["tests/page_posts_held_test.c"], d
 c_test(name = "page_posts_clock_test", srcs = ["tests/page_posts_clock_test.c"], deps = [":posts_kit"])
 
 c_test(name = "page_posts_way_test", srcs = ["tests/page_posts_way_test.c"], deps = [":posts_kit"])
+
+c_test(name = "page_posts_state_test", srcs = ["tests/page_posts_state_test.c"], deps = [":posts_kit"])
 
 c_test(name = "page_posts_never_test", srcs = ["tests/page_posts_never_test.c"], deps = [":posts_kit"])
 
@@ -601,7 +609,7 @@ c_test(
     ],
 )
 
-c_test(name = "page_menu_test", srcs = ["tests/page_menu_test.c"], deps = [":page_kit", "//lib/fmt/sha256:sha256"])
+c_test(name = "page_menu_test", srcs = ["tests/page_menu_test.c"], deps = [":page_kit", "//apps/club/face:addresses", "//lib/fmt/sha256:sha256"])
 
 c_test(name = "page_tonight_test", srcs = ["tests/page_tonight_test.c"], deps = [":page_kit"])
 
@@ -710,6 +718,12 @@ c_test(
 )
 
 c_test(
+    name = "page_money_before_test",
+    srcs = ["tests/page_money_before_test.c"],
+    deps = [":page", ":page_kit", ":till_kit", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
+)
+
+c_test(
     name = "page_money_night_test",
     srcs = ["tests/page_money_night_test.c"],
     deps = [":page", ":page_kit", ":till_kit", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
@@ -737,4 +751,24 @@ c_test(
     name = "page_nights_cost_test",
     srcs = ["tests/page_nights_cost_test.c"],
     deps = [":page_kit"],
+)
+
+c_test(
+    name = "page_bar_cost_test",
+    srcs = ["tests/page_bar_cost_test.c"],
+    deps = [":till_kit"],
+)
+
+c_test(
+    name = "page_bar_titles_test",
+    srcs = ["tests/page_bar_titles_test.c"],
+    deps = [
+        ":page",
+        ":posts_kit",
+        ":till_kit",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/face/tests/invented:families",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/pos/items:items",
+    ],
 )
