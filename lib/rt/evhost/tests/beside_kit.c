@@ -24,6 +24,7 @@ typedef struct kept_file {
 } kept_file;
 
 evhost_beside beside_fold;
+uint32_t beside_apart;
 
 static made_box boxes[BESIDE_BOXES];
 static kept_file kept;
@@ -166,15 +167,39 @@ static void keep_ending(beside_ending *end) {
     if (kit_read_file(written, sizeof written, &end->file_bytes)) end->file_crc = rawfile_crc32c(written, end->file_bytes);
 }
 
+static void keep_report(beside_ending *end, const evhost_report *report) {
+    const uint64_t words[BESIDE_REPORT_WORDS] = {
+        report->result, report->wiring.finding, report->wiring.bytes, report->file, report->links, report->system, report->saved,
+        report->more_skipped_kinds, report->seq, report->offset, report->records, report->torn_bytes, report->redelivered, report->free_bytes,
+        report->skipped, (uint64_t)report->future_systems + ((uint64_t)report->ahead_catalogs << 16u), report->skipped_kind_count,
+        report->saved_at};
+    memcpy(end->report, words, sizeof words);
+    memcpy(end->skipped, kit_host.skipped_kinds, sizeof end->skipped);
+}
+
+static bool same_skipped(const evhost_skipped *left, const evhost_skipped *right) {
+    if (left->system != right->system || left->kind != right->kind || left->count != right->count) return false;
+    return memcmp(left->system_name, right->system_name, sizeof left->system_name) == 0;
+}
+
+static uint32_t endings_apart(const beside_ending *left, const beside_ending *right) {
+    uint32_t apart = left->result == right->result ? 0u : 1u;
+    if (memcmp(left->report, right->report, sizeof left->report) != 0) apart |= 2u;
+    for (uint32_t row = 0; row < EVHOST_MAX_SKIPPED_KINDS; row++) apart |= same_skipped(&left->skipped[row], &right->skipped[row]) ? 0u : 4u;
+    if (memcmp(&left->states, &right->states, sizeof left->states) != 0) apart |= 8u;
+    if (memcmp(left->next_seq, right->next_seq, sizeof left->next_seq) != 0) apart |= 16u;
+    if (left->starts != right->starts || left->delivered != right->delivered) apart |= 32u;
+    return apart | (left->file_bytes == right->file_bytes && left->file_crc == right->file_crc ? 0u : 64u);
+}
+
 static bool ended(beside_ending *end, evhost_beside *resume) {
+    static evhost_report report;
     evhost_config config = beside_config(BESIDE_NEW);
     config.resume = resume;
     memset(end, 0, sizeof *end);
     kit_clear_outlet();
-    end->result = kit_open(&config, &end->report);
-    memcpy(end->skipped, kit_host.skipped_kinds, sizeof end->skipped);
-    end->report.skipped_kinds = NULL;
-    end->report.resumed = false;
+    end->result = kit_open(&config, &report);
+    keep_report(end, &report);
     if (end->result == EVHOST_OK && !(drained() && beside_traffic(0, AFTER) && drained())) return false;
     keep_ending(end);
     evhost_close(&kit_host);
@@ -205,7 +230,8 @@ bool beside_switch_is_a_start(void) {
     kept.clock = kit_clock;
     if (!open || !ended(&resumed, &beside_fold) || beside_fold.open) return false;
     if (!back_to_the_switch() || !ended(&started, NULL)) return false;
-    return memcmp(&resumed, &started, sizeof resumed) == 0;
+    beside_apart = endings_apart(&resumed, &started);
+    return beside_apart == 0;
 }
 
 static bool play_turn(uint64_t cost) {

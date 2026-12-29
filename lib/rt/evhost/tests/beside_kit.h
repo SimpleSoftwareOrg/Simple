@@ -8,7 +8,7 @@
 #include "lib/rt/evhost/evhost.h"
 #include "lib/rt/evhost/tests/kit.h"
 
-enum { BESIDE_SYSTEMS = 4, BESIDE_PARTS = 2, BESIDE_FOLDS = 6, BESIDE_FILE_BYTES = 1024 * 1024, BESIDE_LOUD = 100, BESIDE_VALUE = 700 };
+enum { BESIDE_SYSTEMS = 4, BESIDE_PARTS = 2, BESIDE_FOLDS = 6, BESIDE_FILE_BYTES = 1024 * 1024, BESIDE_LOUD = 100, BESIDE_VALUE = 700, BESIDE_REPORT_WORDS = 18 };
 
 typedef enum { BESIDE_OLD = 0, BESIDE_NEW = 1, BESIDE_BOXES = 2 } beside_box;
 
@@ -32,7 +32,7 @@ typedef struct beside_states {
 
 typedef struct beside_ending {
     evhost_rc result;
-    evhost_report report;
+    uint64_t report[BESIDE_REPORT_WORDS];
     evhost_skipped skipped[EVHOST_MAX_SKIPPED_KINDS];
     beside_states states;
     uint64_t next_seq[EV_MAX_SYSTEMS];
@@ -43,6 +43,7 @@ typedef struct beside_ending {
 } beside_ending;
 
 extern evhost_beside beside_fold;
+extern uint32_t beside_apart;
 
 __attribute__((warn_unused_result)) bool beside_start(beside_change change);
 __attribute__((warn_unused_result)) evhost_config beside_config(beside_box box);

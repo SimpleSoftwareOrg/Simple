@@ -16,6 +16,7 @@ static void t_random_turns_beside_a_working_host_end_as_a_start(ctest_t *test) {
         simrng_seed(&random, seed);
         for (uint32_t index = 0; index < STEPS; index++) CHECK(test, core_narrow_u8(simrng_below(&random, BYTE_VALUES), &steps[index]));
         if (!beside_play(steps, sizeof steps)) CHECK_EQ_U64(test, seed, 0);
+        CHECK_EQ_U64(test, beside_apart, 0);
     }
 }
 
