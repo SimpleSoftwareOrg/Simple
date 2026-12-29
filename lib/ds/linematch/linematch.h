@@ -94,8 +94,8 @@ typedef struct linematch_line {
     size_t from;
 } linematch_line;
 
-linematch_rc linematch_compile(core_str_t pattern, const linematch_options *options, linematch_program *program);
+__attribute__((warn_unused_result)) linematch_rc linematch_compile(core_str_t pattern, const linematch_options *options, linematch_program *program);
 
-bool linematch_find(const linematch_program *program, linematch_line line, linematch_memory *memory);
+__attribute__((warn_unused_result)) bool linematch_find(const linematch_program *program, linematch_line line, linematch_memory *memory);
 
 #endif

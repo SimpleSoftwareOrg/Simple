@@ -103,44 +103,44 @@ typedef struct world_output {
     _Alignas(8) unsigned char bytes[WORLD_OUTPUT_BYTES];
 } world_output;
 
-int32_t world_day(const char *text);
-int64_t world_utc(const char *day, int32_t second_of_day);
+__attribute__((warn_unused_result)) int32_t world_day(const char *text);
+__attribute__((warn_unused_result)) int64_t world_utc(const char *day, int32_t second_of_day);
 void world_use(uint32_t index);
-world_states *world_now(void);
+__attribute__((warn_unused_result)) world_states *world_now(void);
 void world_reset(void);
-monthcheck_inputs monthcheck_world_inputs(void);
-bool world_fold(uint8_t target, uint16_t kind, const void *payload, uint32_t length);
+__attribute__((warn_unused_result)) monthcheck_inputs monthcheck_world_inputs(void);
+__attribute__((warn_unused_result)) bool world_fold(uint8_t target, uint16_t kind, const void *payload, uint32_t length);
 void world_time(int64_t time_s);
 void world_clock_us(int64_t time_us);
-int64_t world_time_us(void);
+__attribute__((warn_unused_result)) int64_t world_time_us(void);
 void world_replay(void);
-bool world_check(const char *month, const char *today, monthcheck_list *list);
-bool world_figures(const char *month, books_month_figures *figures);
+__attribute__((warn_unused_result)) bool world_check(const char *month, const char *today, monthcheck_list *list);
+__attribute__((warn_unused_result)) bool world_figures(const char *month, books_month_figures *figures);
 
-uint32_t world_send(uint16_t kind, const void *payload, uint32_t length);
-const world_output *world_output_at(uint32_t index);
-uint32_t world_wakes(void);
-uint32_t world_tick(int64_t now_s, world_raise *raise);
-uint32_t world_tick_alone(int64_t now_s);
-bool world_deliver(const world_output *output);
+__attribute__((warn_unused_result)) uint32_t world_send(uint16_t kind, const void *payload, uint32_t length);
+__attribute__((warn_unused_result)) const world_output *world_output_at(uint32_t index);
+__attribute__((warn_unused_result)) uint32_t world_wakes(void);
+__attribute__((warn_unused_result)) uint32_t world_tick(int64_t now_s, world_raise *raise);
+__attribute__((warn_unused_result)) uint32_t world_tick_alone(int64_t now_s);
+__attribute__((warn_unused_result)) bool world_deliver(const world_output *output);
 
-uint8_t world_account(const char *opened, const char *closed);
-uint16_t world_statement(const world_statement_spec *spec);
-uint32_t monthcheck_world_line(uint8_t account, uint16_t statement, const char *day, int64_t amount);
-uint32_t world_match(uint8_t kind, uint32_t ref, int64_t amount, const char *money_day);
-bool monthcheck_world_reason(uint32_t match, uint8_t reason, uint8_t undocumented, int64_t amount);
-uint8_t world_device(uint8_t register_kind, uint8_t mirror, const char *from);
-bool world_report(const world_report_spec *spec);
-bool world_mark(const world_mark_spec *spec);
-bool world_close(const char *month, int64_t decided_s);
-bool world_reopen(const char *month, int64_t decided_s);
+__attribute__((warn_unused_result)) uint8_t world_account(const char *opened, const char *closed);
+__attribute__((warn_unused_result)) uint16_t world_statement(const world_statement_spec *spec);
+__attribute__((warn_unused_result)) uint32_t monthcheck_world_line(uint8_t account, uint16_t statement, const char *day, int64_t amount);
+__attribute__((warn_unused_result)) uint32_t world_match(uint8_t kind, uint32_t ref, int64_t amount, const char *money_day);
+__attribute__((warn_unused_result)) bool monthcheck_world_reason(uint32_t match, uint8_t reason, uint8_t undocumented, int64_t amount);
+__attribute__((warn_unused_result)) uint8_t world_device(uint8_t register_kind, uint8_t mirror, const char *from);
+__attribute__((warn_unused_result)) bool world_report(const world_report_spec *spec);
+__attribute__((warn_unused_result)) bool world_mark(const world_mark_spec *spec);
+__attribute__((warn_unused_result)) bool world_close(const char *month, int64_t decided_s);
+__attribute__((warn_unused_result)) bool world_reopen(const char *month, int64_t decided_s);
 
-uint32_t monthcheck_world_cash(const char *night, uint8_t direction, int32_t amount);
-bool world_count(const char *night);
-uint32_t monthcheck_world_invoice(const world_invoice_spec *spec);
-bool world_invoice_texts(uint32_t invoice);
-bool world_receipt(const char *night, uint8_t reg, int32_t cash, int32_t card);
-bool world_shift(const world_shift_spec *spec);
-bool world_clean_month(void);
+__attribute__((warn_unused_result)) uint32_t monthcheck_world_cash(const char *night, uint8_t direction, int32_t amount);
+__attribute__((warn_unused_result)) bool world_count(const char *night);
+__attribute__((warn_unused_result)) uint32_t monthcheck_world_invoice(const world_invoice_spec *spec);
+__attribute__((warn_unused_result)) bool world_invoice_texts(uint32_t invoice);
+__attribute__((warn_unused_result)) bool world_receipt(const char *night, uint8_t reg, int32_t cash, int32_t card);
+__attribute__((warn_unused_result)) bool world_shift(const world_shift_spec *spec);
+__attribute__((warn_unused_result)) bool world_clean_month(void);
 
 #endif

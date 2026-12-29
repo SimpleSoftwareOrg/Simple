@@ -14,13 +14,13 @@ typedef struct stepkey_table {
     size_t row_bytes;
 } stepkey_table;
 
-stepkey_table stepkey_pairs_table(stepkey_pair *pairs, size_t count);
-stepkey_table stepkey_files_table(stepkey_file *files, size_t count);
-stepkey_table stepkey_names_table(core_str_t *names, size_t count);
-stepkey_refusal stepkey_table_check(const stepkey_table *table);
+__attribute__((warn_unused_result)) stepkey_table stepkey_pairs_table(stepkey_pair *pairs, size_t count);
+__attribute__((warn_unused_result)) stepkey_table stepkey_files_table(stepkey_file *files, size_t count);
+__attribute__((warn_unused_result)) stepkey_table stepkey_names_table(core_str_t *names, size_t count);
+__attribute__((warn_unused_result)) stepkey_refusal stepkey_table_check(const stepkey_table *table);
 void stepkey_table_sort(const stepkey_table *table);
 
-stepkey_refusal stepkey_check(const stepkey_step *step);
-stepkey_refusal stepkey_result_check(const stepkey_result *result);
+__attribute__((warn_unused_result)) stepkey_refusal stepkey_check(const stepkey_step *step);
+__attribute__((warn_unused_result)) stepkey_refusal stepkey_result_check(const stepkey_result *result);
 
 #endif

@@ -37,6 +37,6 @@ typedef struct model {
 } model;
 
 void model_begin(model *plain, uint32_t byte_count, uint32_t row_count);
-bool model_step(model *plain, model_action action, uint32_t which);
+__attribute__((warn_unused_result)) bool model_step(model *plain, model_action action, uint32_t which);
 
 #endif

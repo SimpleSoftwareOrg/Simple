@@ -92,9 +92,10 @@ typedef struct layoutsheet_wish {
     core_str_t line;
 } layoutsheet_wish;
 
-layoutsheet_fault layoutsheet_read(layoutsheet *sheet, const layoutsheet_rules *rules, core_str_t text);
-layoutsheet_fault layoutsheet_write(layoutsheet *sheet, const layoutsheet_rules *rules, core_buf_t *text);
-layoutsheet_fault layoutsheet_change(layoutsheet *sheet, const layoutsheet_rules *rules, const layoutsheet_wish *wish, core_buf_t *after);
-const layoutsheet_setting *layoutsheet_closed(const layoutsheet *sheet);
+__attribute__((warn_unused_result)) layoutsheet_fault layoutsheet_read(layoutsheet *sheet, const layoutsheet_rules *rules, core_str_t text);
+__attribute__((warn_unused_result)) layoutsheet_fault layoutsheet_write(layoutsheet *sheet, const layoutsheet_rules *rules, core_buf_t *text);
+__attribute__((warn_unused_result)) layoutsheet_fault layoutsheet_change(layoutsheet *sheet, const layoutsheet_rules *rules, const layoutsheet_wish *wish,
+                                                                         core_buf_t *after);
+__attribute__((warn_unused_result)) const layoutsheet_setting *layoutsheet_closed(const layoutsheet *sheet);
 
 #endif

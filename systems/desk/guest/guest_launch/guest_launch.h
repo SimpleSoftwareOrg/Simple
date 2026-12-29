@@ -58,10 +58,10 @@ typedef struct guest_launch_settings {
     uint32_t cpu_count;
 } guest_launch_settings;
 
-uint32_t guest_launch_text_status(uint32_t field, const char *text);
-uint32_t guest_launch_memory_status(uint32_t memory_mib);
-uint32_t guest_launch_cpu_status(uint32_t cpu_count);
-uint32_t guest_launch_build(const guest_launch_settings *settings, char *buffer,
-                            uint32_t buffer_bytes, uint32_t *arg_count);
+__attribute__((warn_unused_result)) uint32_t guest_launch_text_status(uint32_t field, const char *text);
+__attribute__((warn_unused_result)) uint32_t guest_launch_memory_status(uint32_t memory_mib);
+__attribute__((warn_unused_result)) uint32_t guest_launch_cpu_status(uint32_t cpu_count);
+__attribute__((warn_unused_result)) uint32_t guest_launch_build(const guest_launch_settings *settings, char *buffer,
+                                                                uint32_t buffer_bytes, uint32_t *arg_count);
 
 #endif

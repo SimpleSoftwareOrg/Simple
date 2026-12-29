@@ -164,6 +164,6 @@ typedef struct pagediff_room {
     char scratch[PAGEDIFF_PAGE_BYTES];
 } pagediff_room;
 
-bool pagediff_compare(const pagediff_ask *ask, pagediff_room *room, pagediff_answer *answer);
+__attribute__((warn_unused_result)) bool pagediff_compare(const pagediff_ask *ask, pagediff_room *room, pagediff_answer *answer);
 
 #endif

@@ -34,13 +34,13 @@ typedef struct sessioncheck_kit_world {
     bool moves_end;
 } sessioncheck_kit_world;
 
-int64_t sessioncheck_kit_now(void);
-int64_t sessioncheck_kit_day(void);
-sessioncheck_kit_world *sessioncheck_kit_fresh(void);
-sessioncheck_field sessioncheck_kit_field(const char *text);
-size_t sessioncheck_kit_fill(const char *pattern, char room[SESSIONCHECK_KIT_ROOM]);
-bool sessioncheck_kit_reads(sessioncheck_kit_world *world, const char *cookie);
-bool sessioncheck_kit_writes(sessioncheck_kit_world *world, const char *origin, const char *fetch_site);
-bool sessioncheck_kit_nobody(const sessioncheck_kit_world *world);
+__attribute__((warn_unused_result)) int64_t sessioncheck_kit_now(void);
+__attribute__((warn_unused_result)) int64_t sessioncheck_kit_day(void);
+__attribute__((warn_unused_result)) sessioncheck_kit_world *sessioncheck_kit_fresh(void);
+__attribute__((warn_unused_result)) sessioncheck_field sessioncheck_kit_field(const char *text);
+__attribute__((warn_unused_result)) size_t sessioncheck_kit_fill(const char *pattern, char room[SESSIONCHECK_KIT_ROOM]);
+__attribute__((warn_unused_result)) bool sessioncheck_kit_reads(sessioncheck_kit_world *world, const char *cookie);
+__attribute__((warn_unused_result)) bool sessioncheck_kit_writes(sessioncheck_kit_world *world, const char *origin, const char *fetch_site);
+__attribute__((warn_unused_result)) bool sessioncheck_kit_nobody(const sessioncheck_kit_world *world);
 
 #endif

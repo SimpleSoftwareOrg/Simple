@@ -69,8 +69,8 @@ typedef struct readers_answer {
 
 _Static_assert(sizeof(readers_answer) == 272, "an answer is 272 bytes without a gap");
 
-readers_rc readers_of_design(const readers_who *author, uint32_t modules, readers_answer *answer);
-readers_rc readers_of_change(const readers_change *facts, readers_answer *answer);
-bool readers_may_take(const readers_task *task, const readers_who *author, const readers_who *who);
+__attribute__((warn_unused_result)) readers_rc readers_of_design(const readers_who *author, uint32_t modules, readers_answer *answer);
+__attribute__((warn_unused_result)) readers_rc readers_of_change(const readers_change *facts, readers_answer *answer);
+__attribute__((warn_unused_result)) bool readers_may_take(const readers_task *task, const readers_who *author, const readers_who *who);
 
 #endif

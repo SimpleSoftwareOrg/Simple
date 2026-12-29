@@ -51,12 +51,12 @@ typedef struct loopsys {
 } loopsys;
 
 void loopsys_init(loopsys *system, char *const *environment);
-bool loopsys_open(loopsys *system, const char *home);
+__attribute__((warn_unused_result)) bool loopsys_open(loopsys *system, const char *home);
 void loopsys_close(loopsys *system);
-bool loopsys_lock(loopsys *system);
+__attribute__((warn_unused_result)) bool loopsys_lock(loopsys *system);
 void loopsys_catch_signals(void);
-bool loopsys_is_beside(int32_t count, char *const *words);
-int32_t loopsys_clear_here(loopsys *system, char *const *words);
-bool loopsys_run(void *context, const loopcommand *command, loopworld_answer *answer);
+__attribute__((warn_unused_result)) bool loopsys_is_beside(int32_t count, char *const *words);
+__attribute__((warn_unused_result)) int32_t loopsys_clear_here(loopsys *system, char *const *words);
+__attribute__((warn_unused_result)) bool loopsys_run(void *context, const loopcommand *command, loopworld_answer *answer);
 
 #endif

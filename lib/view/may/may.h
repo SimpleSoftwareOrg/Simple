@@ -115,19 +115,19 @@ _Static_assert(sizeof(may_person) == 264, "may_person is 264 bytes");
 _Static_assert(offsetof(may_person, rights) == 8, "may_person.rights is at 8");
 _Static_assert(sizeof(may_people) == 33800, "may_people is 33800 bytes");
 
-may_verdict may_decide(const may_needs *needs, const may_asking *asking, core_str_t action);
-bool may_argument(const may_needs *needs, const may_asking *asking, core_str_t action, core_str_t argument);
-bool may_holds(const may_areas *areas, const may_asking *asking, uint16_t area, uint8_t level);
+__attribute__((warn_unused_result)) may_verdict may_decide(const may_needs *needs, const may_asking *asking, core_str_t action);
+__attribute__((warn_unused_result)) bool may_argument(const may_needs *needs, const may_asking *asking, core_str_t action, core_str_t argument);
+__attribute__((warn_unused_result)) bool may_holds(const may_areas *areas, const may_asking *asking, uint16_t area, uint8_t level);
 
-const may_need *may_need_of(const may_needs *needs, core_str_t action);
-const may_area *may_area_of(const may_areas *areas, uint16_t number);
-const may_area *may_area_named(const may_areas *areas, core_str_t name);
+__attribute__((warn_unused_result)) const may_need *may_need_of(const may_needs *needs, core_str_t action);
+__attribute__((warn_unused_result)) const may_area *may_area_of(const may_areas *areas, uint16_t number);
+__attribute__((warn_unused_result)) const may_area *may_area_named(const may_areas *areas, core_str_t name);
 
-bool may_person_read(const may_areas *areas, const may_person *head, may_records records, may_person *person);
-uint32_t may_person_write(const may_areas *areas, const may_person *person, unsigned char *records, uint32_t capacity);
-bool may_people_put(const may_areas *areas, may_people *people, const may_person *person);
-const may_person *may_people_find(const may_people *people, uint32_t person);
+__attribute__((warn_unused_result)) bool may_person_read(const may_areas *areas, const may_person *head, may_records records, may_person *person);
+__attribute__((warn_unused_result)) uint32_t may_person_write(const may_areas *areas, const may_person *person, unsigned char *records, uint32_t capacity);
+__attribute__((warn_unused_result)) bool may_people_put(const may_areas *areas, may_people *people, const may_person *person);
+__attribute__((warn_unused_result)) const may_person *may_people_find(const may_people *people, uint32_t person);
 
-bool may_needs_sound(const may_needs *needs, const char **problem);
+__attribute__((warn_unused_result)) bool may_needs_sound(const may_needs *needs, const char **problem);
 
 #endif

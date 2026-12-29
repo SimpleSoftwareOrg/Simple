@@ -22,14 +22,14 @@ typedef struct stepkeykit_store {
     char room[STEPKEYKIT_ROOM];
 } stepkeykit_store;
 
-stepkey_digest stepkeykit_digest(uint8_t byte);
-stepkey_file stepkeykit_file(const char *path, treerows_mode mode, uint8_t byte);
+__attribute__((warn_unused_result)) stepkey_digest stepkeykit_digest(uint8_t byte);
+__attribute__((warn_unused_result)) stepkey_file stepkeykit_file(const char *path, treerows_mode mode, uint8_t byte);
 void stepkeykit_empty(stepkeykit_step *into);
 void stepkeykit_compile(stepkeykit_step *into);
-stepkey_store *stepkeykit_open(stepkeykit_store *store);
-stepkey_digest stepkeykit_key(const stepkey_step *step);
-bool stepkeykit_same_digest(const stepkey_digest *left, const stepkey_digest *right);
-bool stepkeykit_no_digest(const stepkey_digest *digest);
-bool stepkeykit_same_step(const stepkey_step *left, const stepkey_step *right);
+__attribute__((warn_unused_result)) stepkey_store *stepkeykit_open(stepkeykit_store *store);
+__attribute__((warn_unused_result)) stepkey_digest stepkeykit_key(const stepkey_step *step);
+__attribute__((warn_unused_result)) bool stepkeykit_same_digest(const stepkey_digest *left, const stepkey_digest *right);
+__attribute__((warn_unused_result)) bool stepkeykit_no_digest(const stepkey_digest *digest);
+__attribute__((warn_unused_result)) bool stepkeykit_same_step(const stepkey_step *left, const stepkey_step *right);
 
 #endif

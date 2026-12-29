@@ -18,12 +18,12 @@ typedef struct outreal {
     outindex index;
 } outreal;
 
-const char *outreal_folder(void);
-bool outreal_begin(void);
-bool outreal_end(void);
-outindex_rc outreal_open(outreal *real);
+__attribute__((warn_unused_result)) const char *outreal_folder(void);
+__attribute__((warn_unused_result)) bool outreal_begin(void);
+__attribute__((warn_unused_result)) bool outreal_end(void);
+__attribute__((warn_unused_result)) outindex_rc outreal_open(outreal *real);
 void outreal_close(outreal *real);
-outindex_digest outreal_digest(uint64_t number);
-outindex_result outreal_result(uint64_t number);
+__attribute__((warn_unused_result)) outindex_digest outreal_digest(uint64_t number);
+__attribute__((warn_unused_result)) outindex_result outreal_result(uint64_t number);
 
 #endif

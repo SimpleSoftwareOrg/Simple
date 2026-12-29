@@ -152,8 +152,8 @@ typedef struct mserve {
     mserve_slot slots[MSERVE_CONNECTIONS];
 } mserve;
 
-bool mserve_init(mserve *driver, const mserve_config *config);
-bool mserve_listen(mserve *driver, uint16_t *port);
-drv mserve_driver(mserve *driver);
+__attribute__((warn_unused_result)) bool mserve_init(mserve *driver, const mserve_config *config);
+__attribute__((warn_unused_result)) bool mserve_listen(mserve *driver, uint16_t *port);
+__attribute__((warn_unused_result)) drv mserve_driver(mserve *driver);
 
 #endif

@@ -49,7 +49,7 @@ typedef struct landquestion {
     uint32_t use;
 } landquestion;
 
-landquestion_refusal landquestion_write(core_buf_t *into, landquestion *question);
-landquestion_refusal landquestion_read(core_str_t text, landquestion *question);
+__attribute__((warn_unused_result)) landquestion_refusal landquestion_write(core_buf_t *into, landquestion *question);
+__attribute__((warn_unused_result)) landquestion_refusal landquestion_read(core_str_t text, landquestion *question);
 
 #endif

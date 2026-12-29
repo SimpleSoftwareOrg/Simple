@@ -30,10 +30,10 @@ enum {
     BUSLINK_SLOT_INTO_16 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 18
 };
 
-const buslink_ways *buslink_read_ways(const ev_view *view);
-bool buslink_emit_hole(ev_out *out, const buslink_hole *event);
-bool buslink_emit_refused(ev_out *out, const buslink_refused *event);
-unsigned char *buslink_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);
+__attribute__((warn_unused_result)) const buslink_ways *buslink_read_ways(const ev_view *view);
+__attribute__((warn_unused_result)) bool buslink_emit_hole(ev_out *out, const buslink_hole *event);
+__attribute__((warn_unused_result)) bool buslink_emit_refused(ev_out *out, const buslink_refused *event);
+__attribute__((warn_unused_result)) unsigned char *buslink_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);
 
 void buslink_on_arrived(const ev_view *view, const ev_head *head, const buslink_arrived *event, ev_out *out);
 

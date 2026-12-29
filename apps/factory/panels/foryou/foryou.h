@@ -7,6 +7,6 @@
 
 enum { FORYOU_PARTS = 1 + PARTS_HEAD + PARTS_LIST };
 
-uint32_t foryou_draw(panels_pen *pen, const void *facts);
+__attribute__((warn_unused_result)) uint32_t foryou_draw(panels_pen *pen, const void *facts);
 
 #endif

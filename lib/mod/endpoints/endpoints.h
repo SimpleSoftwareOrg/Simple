@@ -34,7 +34,7 @@ typedef struct endpoints_decision {
     uint8_t reserved[4];
 } endpoints_decision;
 
-bool endpoints_decide(const endpoints_state *state, const endpoints_input *input, endpoints_decision *decision);
+__attribute__((warn_unused_result)) bool endpoints_decide(const endpoints_state *state, const endpoints_input *input, endpoints_decision *decision);
 void endpoints_apply(endpoints_state *state, const endpoints_decision *decision);
 
 extern const ev_module endpoints_module;

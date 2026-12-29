@@ -72,20 +72,20 @@ typedef struct designform_cursor {
 extern const char *const designform_kind_words[DESIGNFORM_KINDS];
 extern const designform_row designform_rows[DESIGNFORM_WORDS];
 
-bool designform_fits_kind(const designform_row *row, designform_kind kind);
-const char *designform_choice(uint32_t slot, uint32_t value);
-const char *designform_stand_in(uint32_t slot);
-core_str_t *designform_span(designform_line *line, uint32_t slot);
-uint8_t *designform_mark(designform_line *line, uint32_t slot);
-bool designform_same(core_str_t text, const char *word);
-bool designform_is_example_event(uint32_t word);
+__attribute__((warn_unused_result)) bool designform_fits_kind(const designform_row *row, designform_kind kind);
+__attribute__((warn_unused_result)) const char *designform_choice(uint32_t slot, uint32_t value);
+__attribute__((warn_unused_result)) const char *designform_stand_in(uint32_t slot);
+__attribute__((warn_unused_result)) core_str_t *designform_span(designform_line *line, uint32_t slot);
+__attribute__((warn_unused_result)) uint8_t *designform_mark(designform_line *line, uint32_t slot);
+__attribute__((warn_unused_result)) bool designform_same(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) bool designform_is_example_event(uint32_t word);
 
-size_t designform_bad_byte(core_str_t text);
-designform_reason designform_check_token(uint32_t slot, core_str_t text);
-designform_reason designform_check_rest(const designform_line *line, uint32_t slot, core_str_t text, size_t *fault);
+__attribute__((warn_unused_result)) size_t designform_bad_byte(core_str_t text);
+__attribute__((warn_unused_result)) designform_reason designform_check_token(uint32_t slot, core_str_t text);
+__attribute__((warn_unused_result)) designform_reason designform_check_rest(const designform_line *line, uint32_t slot, core_str_t text, size_t *fault);
 
-bool designform_refuse(const designform_cursor *cursor, designform_reason reason, size_t place);
-bool designform_admit(const designform *form, const designform_line *line, const designform_cursor *cursor);
-bool designform_whole(const designform *form, const designform_cursor *end);
+__attribute__((warn_unused_result)) bool designform_refuse(const designform_cursor *cursor, designform_reason reason, size_t place);
+__attribute__((warn_unused_result)) bool designform_admit(const designform *form, const designform_line *line, const designform_cursor *cursor);
+__attribute__((warn_unused_result)) bool designform_whole(const designform *form, const designform_cursor *end);
 
 #endif

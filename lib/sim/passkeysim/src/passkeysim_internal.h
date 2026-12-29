@@ -24,14 +24,14 @@ typedef struct passkeysim_call {
     bool new_key;
 } passkeysim_call;
 
-bool passkeysim_curve_make(passkeysim_call *call);
+__attribute__((warn_unused_result)) bool passkeysim_curve_make(passkeysim_call *call);
 
-bool passkeysim_curve_sign(passkeysim_call *call);
+__attribute__((warn_unused_result)) bool passkeysim_curve_sign(passkeysim_call *call);
 
-bool passkeysim_client_write(const passkeysim_call *call);
+__attribute__((warn_unused_result)) bool passkeysim_client_write(const passkeysim_call *call);
 
-bool passkeysim_device_write(const passkeysim_call *call);
+__attribute__((warn_unused_result)) bool passkeysim_device_write(const passkeysim_call *call);
 
-bool passkeysim_digest_write(passkeysim_call *call);
+__attribute__((warn_unused_result)) bool passkeysim_digest_write(passkeysim_call *call);
 
 #endif

@@ -61,14 +61,14 @@ typedef struct evfollow {
     bool open;
 } evfollow;
 
-evfollow_place evfollow_start_place(void);
-evfollow_rc evfollow_open(evfollow *follower, const evfollow_args *args);
+__attribute__((warn_unused_result)) evfollow_place evfollow_start_place(void);
+__attribute__((warn_unused_result)) evfollow_rc evfollow_open(evfollow *follower, const evfollow_args *args);
 void evfollow_close(evfollow *follower);
-bool evfollow_is_open(const evfollow *follower);
-evfollow_place evfollow_at(const evfollow *follower);
-uint32_t evfollow_group_max(const evfollow *follower);
-evfollow_rc evfollow_read(evfollow *follower, const evfollow_place *stop, evfollow_visit visit, uint64_t *groups_read);
-evfollow_rc evfollow_resolve(const evfollow *follower, rawfile_record *record, unsigned char *window,
-                             uint32_t window_cap);
+__attribute__((warn_unused_result)) bool evfollow_is_open(const evfollow *follower);
+__attribute__((warn_unused_result)) evfollow_place evfollow_at(const evfollow *follower);
+__attribute__((warn_unused_result)) uint32_t evfollow_group_max(const evfollow *follower);
+__attribute__((warn_unused_result)) evfollow_rc evfollow_read(evfollow *follower, const evfollow_place *stop, evfollow_visit visit, uint64_t *groups_read);
+__attribute__((warn_unused_result)) evfollow_rc evfollow_resolve(const evfollow *follower, rawfile_record *record, unsigned char *window,
+                                                                 uint32_t window_cap);
 
 #endif

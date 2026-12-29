@@ -37,7 +37,7 @@ typedef struct demand_session {
     uint32_t safe_peak_kib;
 } demand_session;
 
-bool demand_claim_of(const demand *job, demand_claim *claim);
-bool demand_session_of(const demand_session *session, demand_claim *rest, uint32_t *burst_kib);
+__attribute__((warn_unused_result)) bool demand_claim_of(const demand *job, demand_claim *claim);
+__attribute__((warn_unused_result)) bool demand_session_of(const demand_session *session, demand_claim *rest, uint32_t *burst_kib);
 
 #endif

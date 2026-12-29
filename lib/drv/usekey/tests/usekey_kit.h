@@ -61,16 +61,16 @@ typedef struct usekey_kit {
 } usekey_kit;
 
 void usekey_kit_open(usekey_kit *kit);
-usekey_settings usekey_kit_settings(usekey_kit *kit);
+__attribute__((warn_unused_result)) usekey_settings usekey_kit_settings(usekey_kit *kit);
 void usekey_kit_turn(usekey_kit *kit, int64_t utc_s);
-uint8_t usekey_kit_ticket(usekey_kit *kit, uint8_t word, char text[USEMARK_TICKET_SIGNS + 1]);
-bool usekey_kit_gate_opens(const usekey_kit *kit, const char *ticket, int64_t utc_s);
+__attribute__((warn_unused_result)) uint8_t usekey_kit_ticket(usekey_kit *kit, uint8_t word, char text[USEMARK_TICKET_SIGNS + 1]);
+__attribute__((warn_unused_result)) bool usekey_kit_gate_opens(const usekey_kit *kit, const char *ticket, int64_t utc_s);
 void usekey_kit_gate_dies(usekey_kit *kit);
-const char *usekey_kit_day_hex(const usekey_kit *kit, uint32_t day);
-bool usekey_kit_is_zero(const void *bytes, size_t size);
-bool usekey_kit_has_bytes(const void *haystack, size_t size, const void *needle, size_t length);
-bool usekey_kit_has_text(const usekey_kit *kit, const char *needle);
-bool usekey_kit_has_key_bytes(const usekey_kit *kit, uint32_t number);
+__attribute__((warn_unused_result)) const char *usekey_kit_day_hex(const usekey_kit *kit, uint32_t day);
+__attribute__((warn_unused_result)) bool usekey_kit_is_zero(const void *bytes, size_t size);
+__attribute__((warn_unused_result)) bool usekey_kit_has_bytes(const void *haystack, size_t size, const void *needle, size_t length);
+__attribute__((warn_unused_result)) bool usekey_kit_has_text(const usekey_kit *kit, const char *needle);
+__attribute__((warn_unused_result)) bool usekey_kit_has_key_bytes(const usekey_kit *kit, uint32_t number);
 void usekey_kit_fill_pattern(uint32_t number, uint8_t out[USEMARK_KEY_BYTES]);
 
 #endif

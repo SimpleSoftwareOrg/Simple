@@ -59,7 +59,7 @@ typedef struct judgechange_answer {
     uint32_t missing;
 } judgechange_answer;
 
-uint32_t judgechange_changed(const judgechange_judge *before, const judgechange_judge *after);
-judgechange_answer judgechange_look(const judgechange_question *question);
+__attribute__((warn_unused_result)) uint32_t judgechange_changed(const judgechange_judge *before, const judgechange_judge *after);
+__attribute__((warn_unused_result)) judgechange_answer judgechange_look(const judgechange_question *question);
 
 #endif

@@ -123,12 +123,12 @@ struct disk_watch_state_t {
 typedef void (*disk_watch_look_fn)(disk_watch_state_t *state, uint64_t now_ms);
 typedef void (*disk_watch_item_fn)(disk_watch_state_t *state, const disk_watch_item_t *item);
 
-int32_t disk_watch_run(const disk_watch_args_t *args, const disk_watch_ops_t *ops, void *ctx, disk_watch_state_t *state);
-int32_t disk_watch_run_held(const disk_watch_cfg_t *cfg, disk_watch_state_t *state);
-uint32_t disk_watch_hold_threshold(void);
-bool disk_watch_hold_is_high(uint32_t pressure);
-uint32_t disk_watch_hold_pressure_for(const disk_watch_item_t *item);
-bool disk_watch_hold_wait(disk_watch_state_t *state, disk_watch_look_fn look);
+__attribute__((warn_unused_result)) int32_t disk_watch_run(const disk_watch_args_t *args, const disk_watch_ops_t *ops, void *ctx, disk_watch_state_t *state);
+__attribute__((warn_unused_result)) int32_t disk_watch_run_held(const disk_watch_cfg_t *cfg, disk_watch_state_t *state);
+__attribute__((warn_unused_result)) uint32_t disk_watch_hold_threshold(void);
+__attribute__((warn_unused_result)) bool disk_watch_hold_is_high(uint32_t pressure);
+__attribute__((warn_unused_result)) uint32_t disk_watch_hold_pressure_for(const disk_watch_item_t *item);
+__attribute__((warn_unused_result)) bool disk_watch_hold_wait(disk_watch_state_t *state, disk_watch_look_fn look);
 void disk_watch_hold_run_items(disk_watch_state_t *state, disk_watch_look_fn look, disk_watch_item_fn handle);
 
 #endif

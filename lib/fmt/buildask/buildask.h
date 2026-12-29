@@ -147,17 +147,18 @@ typedef struct buildask_judged {
     buildask_reason reason;
 } buildask_judged;
 
-bool buildask_question_write(core_buf_t *into, buildask_question *question);
-bool buildask_question_read(core_str_t text, buildask_question *question);
-bool buildask_order_write(core_buf_t *into, buildask_order *order);
-bool buildask_order_read(core_str_t text, buildask_order *order);
-bool buildask_answer_write(core_buf_t *into, const buildask_answer *answer);
-bool buildask_answer_read(core_str_t text, buildask_answer *answer);
+__attribute__((warn_unused_result)) bool buildask_question_write(core_buf_t *into, buildask_question *question);
+__attribute__((warn_unused_result)) bool buildask_question_read(core_str_t text, buildask_question *question);
+__attribute__((warn_unused_result)) bool buildask_order_write(core_buf_t *into, buildask_order *order);
+__attribute__((warn_unused_result)) bool buildask_order_read(core_str_t text, buildask_order *order);
+__attribute__((warn_unused_result)) bool buildask_answer_write(core_buf_t *into, const buildask_answer *answer);
+__attribute__((warn_unused_result)) bool buildask_answer_read(core_str_t text, buildask_answer *answer);
 
-buildask_reason buildask_check(const buildask_question *question, const buildask_rules *rules);
-buildask_judged buildask_judge(const buildask_answer *answer, const buildask_question *question, const buildask_rules *rules);
-buildask_judged buildask_judge_by_digest(const buildask_answer *answer, const buildask_question *question, const buildask_rules *rules,
-                                         const buildask_list *list);
-const char *buildask_reason_text(buildask_reason reason);
+__attribute__((warn_unused_result)) buildask_reason buildask_check(const buildask_question *question, const buildask_rules *rules);
+__attribute__((warn_unused_result)) buildask_judged buildask_judge(const buildask_answer *answer, const buildask_question *question,
+                                                                   const buildask_rules *rules);
+__attribute__((warn_unused_result)) buildask_judged buildask_judge_by_digest(const buildask_answer *answer, const buildask_question *question,
+                                                                             const buildask_rules *rules, const buildask_list *list);
+__attribute__((warn_unused_result)) const char *buildask_reason_text(buildask_reason reason);
 
 #endif

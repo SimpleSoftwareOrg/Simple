@@ -29,8 +29,8 @@ typedef struct face_list_sign {
     face_list_kind kind;
 } face_list_sign;
 
-face_list_sign face_list_read_sign(core_str_t text, size_t place, bool keep_marks);
-bool face_list_sign_joins(uint32_t prev_code, face_list_sign sign, bool flag_odd);
-bool face_list_sign_is_flag(uint32_t code);
+__attribute__((warn_unused_result)) face_list_sign face_list_read_sign(core_str_t text, size_t place, bool keep_marks);
+__attribute__((warn_unused_result)) bool face_list_sign_joins(uint32_t prev_code, face_list_sign sign, bool flag_odd);
+__attribute__((warn_unused_result)) bool face_list_sign_is_flag(uint32_t code);
 
 #endif

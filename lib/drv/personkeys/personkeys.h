@@ -112,20 +112,21 @@ typedef struct personkeys {
     personkeys_list list;
 } personkeys;
 
-personkeys_rc personkeys_start(personkeys *store, const personkeys_config *config);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_start(personkeys *store, const personkeys_config *config);
 void personkeys_forget(personkeys *store);
 
-personkeys_rc personkeys_make(personkeys *store, personkeys_owner owner, uint64_t now_seconds);
-personkeys_rc personkeys_change(personkeys *store, personkeys_owner owner);
-personkeys_rc personkeys_destroy(personkeys *store, personkeys_owner owner, uint64_t now_seconds);
-uint32_t personkeys_erasures(const personkeys *store);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_make(personkeys *store, personkeys_owner owner, uint64_t now_seconds);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_change(personkeys *store, personkeys_owner owner);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_destroy(personkeys *store, personkeys_owner owner, uint64_t now_seconds);
+__attribute__((warn_unused_result)) uint32_t personkeys_erasures(const personkeys *store);
 
-personkeys_rc personkeys_seal(personkeys *store, personseal_label *label, core_str_t text, personseal_room *sealed);
-personkeys_rc personkeys_open(const personkeys *store, const personseal_label *label, core_str_t sealed, personseal_room *text);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_seal(personkeys *store, personseal_label *label, core_str_t text, personseal_room *sealed);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_open(const personkeys *store, const personseal_label *label, core_str_t sealed,
+                                                                  personseal_room *text);
 
-personkeys_rc personkeys_digests(personkeys *store, core_str_t address, personkeys_marks *marks);
-personkeys_rc personkeys_digest_begin(personkeys *store, uint32_t lowest);
-personkeys_rc personkeys_digest_end(personkeys *store);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_digests(personkeys *store, core_str_t address, personkeys_marks *marks);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_digest_begin(personkeys *store, uint32_t lowest);
+__attribute__((warn_unused_result)) personkeys_rc personkeys_digest_end(personkeys *store);
 
 _Static_assert(sizeof(personkeys_head) == 48, "a file begins with 48 bytes");
 _Static_assert(sizeof(personkeys_digest_key) == 40, "a key of the digests has 40 bytes");

@@ -57,9 +57,9 @@ typedef struct passkeydata_client {
     bool cross_origin;
 } passkeydata_client;
 
-passkeydata_code passkeydata_device_read(const uint8_t *bytes, size_t size, passkeydata_device *device);
+__attribute__((warn_unused_result)) passkeydata_code passkeydata_device_read(const uint8_t *bytes, size_t size, passkeydata_device *device);
 
-passkeydata_code passkeydata_client_read(core_str_t text, void *scratch, size_t scratch_size,
-                                         passkeydata_client *client);
+__attribute__((warn_unused_result)) passkeydata_code passkeydata_client_read(core_str_t text, void *scratch, size_t scratch_size,
+                                                                             passkeydata_client *client);
 
 #endif

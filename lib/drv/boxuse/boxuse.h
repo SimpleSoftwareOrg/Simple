@@ -83,7 +83,7 @@ typedef struct boxuse {
     char text[BOXUSE_TEXT_BYTES];
 } boxuse;
 
-bool boxuse_begin(boxuse *use, const boxuse_config *config);
+__attribute__((warn_unused_result)) bool boxuse_begin(boxuse *use, const boxuse_config *config);
 void boxuse_sample(boxuse *use);
 void boxuse_report(boxuse *use, uint64_t run_ms, uint64_t space_bytes, boxuse_figures *figures);
 

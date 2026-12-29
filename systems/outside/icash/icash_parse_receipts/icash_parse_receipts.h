@@ -118,8 +118,8 @@ _Static_assert(ICASH_PARSE_RECEIPTS_TIP_ITEMS == ICASH_TILLS_TIPS, "the tills ho
 _Static_assert(ICASH_PARSE_RECEIPTS_TIP_BYTES == ICASH_TILLS_TIP_BYTES, "a tip of the tills is a tip of icash.tills_set");
 
 void icash_parse_receipts_tills_from(const icash_tills_set *event, icash_parse_receipts_tills *tills);
-clockwake_need icash_parse_receipts_need(const icash_parse_receipts_receipts *receipts, int64_t time_us);
-clockwake_need icash_parse_receipts_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need icash_parse_receipts_need(const icash_parse_receipts_receipts *receipts, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need icash_parse_receipts_need_view(const ev_view *view, int64_t time_us);
 
 extern const clockwake_probe icash_parse_receipts_clock_probe;
 extern const ev_module icash_parse_receipts_module;

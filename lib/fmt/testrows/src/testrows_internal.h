@@ -38,38 +38,38 @@ void testrows_note(testrows_scan *scan, testrows_trouble trouble);
 void testrows_row_begin(const testrows_scan *scan, testrows_row *row, testrows_what what, testrows_status status);
 void testrows_row_told(testrows_row *row, const testrows_told *told);
 
-bool testrows_is(core_str_t text, const char *word);
-bool testrows_starts(core_str_t text, const char *word);
-size_t testrows_store(char *into, size_t room, core_str_t source);
-size_t testrows_find_last(core_str_t text, const char *sign);
-core_str_t testrows_behind(core_str_t text, size_t place);
-core_str_t testrows_first_word(core_str_t text);
+__attribute__((warn_unused_result)) bool testrows_is(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) bool testrows_starts(core_str_t text, const char *word);
+__attribute__((warn_unused_result)) size_t testrows_store(char *into, size_t room, core_str_t source);
+__attribute__((warn_unused_result)) size_t testrows_find_last(core_str_t text, const char *sign);
+__attribute__((warn_unused_result)) core_str_t testrows_behind(core_str_t text, size_t place);
+__attribute__((warn_unused_result)) core_str_t testrows_first_word(core_str_t text);
 void testrows_untell(testrows_told *told);
 void testrows_tell(const testrows_scan *scan, testrows_told *told, const char *gap, core_str_t source);
 void testrows_path(const testrows_scan *scan, core_str_t word, testrows_spot *spot);
-bool testrows_place(const testrows_scan *scan, core_str_t word, testrows_spot *spot);
+__attribute__((warn_unused_result)) bool testrows_place(const testrows_scan *scan, core_str_t word, testrows_spot *spot);
 
 void testrows_json_begin(testrows_scan *scan);
 void testrows_json_feed(testrows_scan *scan, core_str_t piece, bool last);
-bool testrows_json_next(testrows_scan *scan, jpull_tok_t *token);
-uint32_t testrows_word_of(core_str_t key);
-uint32_t testrows_bits(uint32_t first, uint32_t last);
-bool testrows_is_wanted(const testrows_scan *scan);
+__attribute__((warn_unused_result)) bool testrows_json_next(testrows_scan *scan, jpull_tok_t *token);
+__attribute__((warn_unused_result)) uint32_t testrows_word_of(core_str_t key);
+__attribute__((warn_unused_result)) uint32_t testrows_bits(uint32_t first, uint32_t last);
+__attribute__((warn_unused_result)) bool testrows_is_wanted(const testrows_scan *scan);
 void testrows_keep_text(testrows_scan *scan, uint32_t word, core_str_t text);
-bool testrows_keep(testrows_scan *scan, const jpull_tok_t *token);
-core_str_t testrows_kept(const testrows_scan *scan, uint32_t word);
+__attribute__((warn_unused_result)) bool testrows_keep(testrows_scan *scan, const jpull_tok_t *token);
+__attribute__((warn_unused_result)) core_str_t testrows_kept(const testrows_scan *scan, uint32_t word);
 
-bool testrows_line_piece(testrows_scan *scan, core_str_t piece, bool last, testrows_row *row);
+__attribute__((warn_unused_result)) bool testrows_line_piece(testrows_scan *scan, core_str_t piece, bool last, testrows_row *row);
 void testrows_lines_end(testrows_scan *scan);
 
 void testrows_fuzz_line(testrows_scan *scan, core_str_t line);
-bool testrows_fuzz_end(testrows_scan *scan, testrows_row *row);
+__attribute__((warn_unused_result)) bool testrows_fuzz_end(testrows_scan *scan, testrows_row *row);
 
-bool testrows_sentence(const testrows_scan *scan, core_str_t line, testrows_told *told);
-bool testrows_compiler_line(testrows_scan *scan, core_str_t line, testrows_row *row);
+__attribute__((warn_unused_result)) bool testrows_sentence(const testrows_scan *scan, core_str_t line, testrows_told *told);
+__attribute__((warn_unused_result)) bool testrows_compiler_line(testrows_scan *scan, core_str_t line, testrows_row *row);
 
-bool testrows_report_piece(testrows_scan *scan, core_str_t piece, bool last, testrows_row *row);
-bool testrows_report_held(testrows_scan *scan, testrows_row *row);
+__attribute__((warn_unused_result)) bool testrows_report_piece(testrows_scan *scan, core_str_t piece, bool last, testrows_row *row);
+__attribute__((warn_unused_result)) bool testrows_report_held(testrows_scan *scan, testrows_row *row);
 void testrows_report_end(testrows_scan *scan);
 
 #endif

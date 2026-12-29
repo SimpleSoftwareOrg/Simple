@@ -56,23 +56,23 @@ typedef struct view_card_page {
     uint32_t limit;
 } view_card_page;
 
-const money_bank_bank *view_card_read_bank(const ev_view *view);
-const money_sales_shared_sales *view_card_read_sales(const ev_view *view);
-const wallet_book *view_card_read_wallet(const ev_view *view);
-unsigned char *view_card_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const money_bank_bank *view_card_read_bank(const ev_view *view);
+__attribute__((warn_unused_result)) const money_sales_shared_sales *view_card_read_sales(const ev_view *view);
+__attribute__((warn_unused_result)) const wallet_book *view_card_read_wallet(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *view_card_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 void view_card_on_answered(const ev_view *view, const ev_head *head, const bank_answered_card *event, ev_out *out);
-view_card_plan view_card_plan_for(const view_card_subject *subject, uint32_t tail_bytes);
-int32_t view_card_tonight_of(int64_t time_us);
+__attribute__((warn_unused_result)) view_card_plan view_card_plan_for(const view_card_subject *subject, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) int32_t view_card_tonight_of(int64_t time_us);
 
-int64_t view_card_sub(int64_t first, int64_t second);
-int64_t view_card_negated(int64_t value);
+__attribute__((warn_unused_result)) int64_t view_card_sub(int64_t first, int64_t second);
+__attribute__((warn_unused_result)) int64_t view_card_negated(int64_t value);
 void view_card_put_weekday(rows *builder, int32_t night, bool full_name);
 void view_card_put_night(rows *builder, int32_t night);
 void view_card_put_money(rows *builder, int64_t cents, uint16_t currency);
 void view_card_put_signed_money(rows *builder, int64_t cents, uint16_t currency);
 void view_card_put_text_or_dash(rows *builder, uint8_t key, core_str_t value);
 void view_card_put_difference(rows *builder, int64_t difference, bool sentence);
-uint32_t view_card_budget_after(uint32_t limit, uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) uint32_t view_card_budget_after(uint32_t limit, uint32_t first, uint32_t second);
 
 void view_card_fill_card(rows *builder, const void *subject);
 void view_card_fill_wallet(rows *builder, const void *subject);
@@ -83,6 +83,6 @@ void view_card_fill_night(rows *builder, const view_card_subject *subject);
 void view_card_fill_list(rows *builder, const view_card_subject *subject);
 void view_card_put_unmatched(rows *builder, const view_card_subject *subject, uint32_t start);
 void view_card_put_txns(rows *builder, const view_card_subject *subject, size_t wallet_count);
-uint16_t view_card_currency_of(const view_card_subject *subject, size_t wallet_count, uint64_t wallet);
+__attribute__((warn_unused_result)) uint16_t view_card_currency_of(const view_card_subject *subject, size_t wallet_count, uint64_t wallet);
 
 #endif

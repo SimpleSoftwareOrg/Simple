@@ -41,8 +41,8 @@ typedef struct landline_model {
     landline_model_build builds[LANDLINE_BUILDS];
 } landline_model;
 
-landline_rc landline_model_apply(landline_model *model, const landline_fact *fact);
-uint32_t landline_model_tried(const landline_model *model);
-bool landline_model_agrees(const landline_model *model, const landline *line);
+__attribute__((warn_unused_result)) landline_rc landline_model_apply(landline_model *model, const landline_fact *fact);
+__attribute__((warn_unused_result)) uint32_t landline_model_tried(const landline_model *model);
+__attribute__((warn_unused_result)) bool landline_model_agrees(const landline_model *model, const landline *line);
 
 #endif

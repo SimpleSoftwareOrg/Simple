@@ -110,49 +110,49 @@ typedef struct json_limits_t {
 } json_limits_t;
 
 /* {64, 8 MiB, 1 MiB, 1048576}. */
-json_limits_t json_limits_default(void);
+__attribute__((warn_unused_result)) json_limits_t json_limits_default(void);
 
 /* Parse `in` into `*root` (non-NULL), allocating from `a`. `lim == NULL` means json_limits_default().
  * `err_offset` may be NULL. See the error rules above. */
-json_err_t json_parse(core_arena_t *a, core_str_t in, const json_limits_t *lim, const json_value_t **root,
-                      size_t *err_offset);
+__attribute__((warn_unused_result)) json_err_t json_parse(core_arena_t *a, core_str_t in, const json_limits_t *lim, const json_value_t **root,
+                                                          size_t *err_offset);
 
 /* ---- Access. Every accessor tolerates NULL and the wrong type (returns NONE / NULL / false / 0 / {NULL,0})
  * and then leaves its out-parameter untouched. ---- */
 
-json_type_t json_type(const json_value_t *v);
+__attribute__((warn_unused_result)) json_type_t json_type(const json_value_t *v);
 
 /* Number of elements of an array / members of an object; 0 for every other type and for NULL. */
-size_t json_len(const json_value_t *v);
+__attribute__((warn_unused_result)) size_t json_len(const json_value_t *v);
 
 /* Array: element i. Object: the value of member i in source order. NULL if i >= json_len or other type. */
-const json_value_t *json_at(const json_value_t *v, size_t i);
+__attribute__((warn_unused_result)) const json_value_t *json_at(const json_value_t *v, size_t i);
 
 /* Object: the key of member i (decoded). An empty slice (len 0) for other types or out of range. */
-core_str_t json_key_at(const json_value_t *v, size_t i);
+__attribute__((warn_unused_result)) core_str_t json_key_at(const json_value_t *v, size_t i);
 
 /* Object: the value whose decoded key equals `key` byte-for-byte (case-sensitive), or NULL. */
-const json_value_t *json_obj_get(const json_value_t *v, core_str_t key);
+__attribute__((warn_unused_result)) const json_value_t *json_obj_get(const json_value_t *v, core_str_t key);
 
 /* true/false of a JSON_BOOL. */
-bool json_get_bool(const json_value_t *v, bool *out);
+__attribute__((warn_unused_result)) bool json_get_bool(const json_value_t *v, bool *out);
 
 /* Decoded UTF-8 bytes of a JSON_STRING (may contain NUL; not NUL-terminated). */
-bool json_get_str(const json_value_t *v, core_str_t *out);
+__attribute__((warn_unused_result)) bool json_get_str(const json_value_t *v, core_str_t *out);
 
 /* Verbatim source text of a JSON_NUMBER, e.g. "-0", "1.50", "1E+2". */
-bool json_number_text(const json_value_t *v, core_str_t *out);
+__attribute__((warn_unused_result)) bool json_number_text(const json_value_t *v, core_str_t *out);
 
 /* Checked conversions of a JSON_NUMBER. Only INTEGER literals convert: -?(0|[1-9][0-9]*) with no
  * fraction and no exponent ("1.0", "1e2", "0.0" all fail). json_get_i64 accepts [INT64_MIN, INT64_MAX]
  * (so "-0" is 0). json_get_u64 accepts [0, UINT64_MAX] and rejects every literal starting with '-',
  * including "-0". Out-of-range fails; `*out` is untouched on failure. */
-bool json_get_i64(const json_value_t *v, int64_t *out);
-bool json_get_u64(const json_value_t *v, uint64_t *out);
+__attribute__((warn_unused_result)) bool json_get_i64(const json_value_t *v, int64_t *out);
+__attribute__((warn_unused_result)) bool json_get_u64(const json_value_t *v, uint64_t *out);
 
 /* ---- Compact serialiser of a DOM (no whitespace, members in source order, numbers verbatim, strings
  * escaped as the writer below does). Appends to `b`. Returns false if `v` is NULL, `b` is NULL, or the
  * buffer overflowed (core_buf semantics: all-or-nothing appends, sticky overflow). Non-recursive. ---- */
-bool json_write(core_buf_t *b, const json_value_t *v);
+__attribute__((warn_unused_result)) bool json_write(core_buf_t *b, const json_value_t *v);
 
 #endif

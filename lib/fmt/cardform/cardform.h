@@ -99,8 +99,8 @@ typedef struct cardform_refusal {
     const char *expected;
 } cardform_refusal;
 
-bool cardform_read(core_str_t text, cardform *answer, cardform_refusal *why);
-bool cardform_write(const cardform *answer, core_buf_t *into);
-const cardform_line *cardform_next(const cardform_card *card, cardform_field field, const cardform_line *after);
+__attribute__((warn_unused_result)) bool cardform_read(core_str_t text, cardform *answer, cardform_refusal *why);
+__attribute__((warn_unused_result)) bool cardform_write(const cardform *answer, core_buf_t *into);
+__attribute__((warn_unused_result)) const cardform_line *cardform_next(const cardform_card *card, cardform_field field, const cardform_line *after);
 
 #endif

@@ -41,11 +41,11 @@ typedef struct measurering_walk {
     uint64_t missed;
 } measurering_walk;
 
-bool measurering_init(measurering *ring, uint8_t *storage, uint32_t size);
-uint64_t measurering_add(measurering *ring, const measurering_record *record);
-measurering_answer measurering_after(const measurering *ring, uint64_t number, measurering_walk *walk);
-measurering_answer measurering_since(const measurering *ring, int64_t time_ms, measurering_walk *walk);
-measurering_answer measurering_next(const measurering *ring, measurering_walk *walk, uint8_t bytes[MEASURERING_RECORD_MOST],
-                                    measurering_record *record);
+__attribute__((warn_unused_result)) bool measurering_init(measurering *ring, uint8_t *storage, uint32_t size);
+__attribute__((warn_unused_result)) uint64_t measurering_add(measurering *ring, const measurering_record *record);
+__attribute__((warn_unused_result)) measurering_answer measurering_after(const measurering *ring, uint64_t number, measurering_walk *walk);
+__attribute__((warn_unused_result)) measurering_answer measurering_since(const measurering *ring, int64_t time_ms, measurering_walk *walk);
+__attribute__((warn_unused_result)) measurering_answer measurering_next(const measurering *ring, measurering_walk *walk, uint8_t bytes[MEASURERING_RECORD_MOST],
+                                                                        measurering_record *record);
 
 #endif

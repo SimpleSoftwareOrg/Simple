@@ -20,32 +20,32 @@ typedef struct starterkit {
 
 extern starterkit starterkit_bench;
 
-bool starterkit_begin(starterkit *kit);
+__attribute__((warn_unused_result)) bool starterkit_begin(starterkit *kit);
 void starterkit_end(starterkit *kit);
-bool starterkit_write(const starterkit *kit, const char *name, const char *text);
-const char *starterkit_read(starterkit *kit, const char *name);
-uint32_t starterkit_count(starterkit *kit, const char *name, const char *word);
+__attribute__((warn_unused_result)) bool starterkit_write(const starterkit *kit, const char *name, const char *text);
+__attribute__((warn_unused_result)) const char *starterkit_read(starterkit *kit, const char *name);
+__attribute__((warn_unused_result)) uint32_t starterkit_count(starterkit *kit, const char *name, const char *word);
 
-bool starterkit_put(const starterkit *kit, const char *shelf, const char *script, verbook_digest *digest);
-bool starterkit_take(starterkit *kit, const char *script);
-bool starterkit_order(starterkit *kit, const char *order);
-bool starterkit_good(starterkit *kit, const char *name);
-bool starterkit_bad(starterkit *kit, const char *name);
+__attribute__((warn_unused_result)) bool starterkit_put(const starterkit *kit, const char *shelf, const char *script, verbook_digest *digest);
+__attribute__((warn_unused_result)) bool starterkit_take(starterkit *kit, const char *script);
+__attribute__((warn_unused_result)) bool starterkit_order(starterkit *kit, const char *order);
+__attribute__((warn_unused_result)) bool starterkit_good(starterkit *kit, const char *name);
+__attribute__((warn_unused_result)) bool starterkit_bad(starterkit *kit, const char *name);
 
-bool starterkit_open(starterkit *kit);
-bool starterkit_ready(starterkit *kit);
-bool starterkit_runs(starterkit *kit);
-bool starterkit_stop(starterkit *kit);
-bool starterkit_until(starterkit *kit, starter_state state, starter_stage stage);
-bool starterkit_until_starts(starterkit *kit, const char *starts);
+__attribute__((warn_unused_result)) bool starterkit_open(starterkit *kit);
+__attribute__((warn_unused_result)) bool starterkit_ready(starterkit *kit);
+__attribute__((warn_unused_result)) bool starterkit_runs(starterkit *kit);
+__attribute__((warn_unused_result)) bool starterkit_stop(starterkit *kit);
+__attribute__((warn_unused_result)) bool starterkit_until(starterkit *kit, starter_state state, starter_stage stage);
+__attribute__((warn_unused_result)) bool starterkit_until_starts(starterkit *kit, const char *starts);
 void starterkit_turns(starterkit *kit, uint64_t milliseconds);
-int32_t starterkit_apart(starterkit *kit, void (*before)(starter *self));
-bool starterkit_kill(int32_t process);
-bool starterkit_alive(uint64_t process);
-bool starterkit_end_process(uint64_t process);
-bool starterkit_noted(starterkit *kit);
-bool starterkit_note_write(const starterkit *kit);
-bool starterkit_wait_noted(starterkit *kit, starter_stage stage, starter_why why);
-int32_t starterkit_dies(starterkit *kit);
+__attribute__((warn_unused_result)) int32_t starterkit_apart(starterkit *kit, void (*before)(starter *self));
+__attribute__((warn_unused_result)) bool starterkit_kill(int32_t process);
+__attribute__((warn_unused_result)) bool starterkit_alive(uint64_t process);
+__attribute__((warn_unused_result)) bool starterkit_end_process(uint64_t process);
+__attribute__((warn_unused_result)) bool starterkit_noted(starterkit *kit);
+__attribute__((warn_unused_result)) bool starterkit_note_write(const starterkit *kit);
+__attribute__((warn_unused_result)) bool starterkit_wait_noted(starterkit *kit, starter_stage stage, starter_why why);
+__attribute__((warn_unused_result)) int32_t starterkit_dies(starterkit *kit);
 
 #endif

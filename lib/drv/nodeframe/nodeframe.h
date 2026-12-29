@@ -23,7 +23,7 @@ typedef struct nodeframe_body {
     uint16_t entry;
 } nodeframe_body;
 
-nodeframe_rc nodeframe_write(unsigned char frame[NODEFRAME_MOST_BYTES], uint32_t *len, const nodeframe_body *body);
-nodeframe_rc nodeframe_read(const unsigned char *frame, uint32_t len, nodeframe_body *body);
+__attribute__((warn_unused_result)) nodeframe_rc nodeframe_write(unsigned char frame[NODEFRAME_MOST_BYTES], uint32_t *len, const nodeframe_body *body);
+__attribute__((warn_unused_result)) nodeframe_rc nodeframe_read(const unsigned char *frame, uint32_t len, nodeframe_body *body);
 
 #endif

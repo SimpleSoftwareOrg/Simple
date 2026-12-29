@@ -24,10 +24,10 @@ typedef struct personmark_keys {
     personmark_key other;
 } personmark_keys;
 
-bool personmark_make(const personmark_keys *keys, const uint8_t version[PERSONMARK_VERSION_BYTES], core_str_t address,
-                     uint8_t mark[PERSONMARK_BYTES]);
+__attribute__((warn_unused_result)) bool personmark_make(const personmark_keys *keys, const uint8_t version[PERSONMARK_VERSION_BYTES], core_str_t address,
+                                                         uint8_t mark[PERSONMARK_BYTES]);
 
-bool personmark_is(const personmark_keys *keys, const uint8_t mark[PERSONMARK_BYTES],
-                   const uint8_t version[PERSONMARK_VERSION_BYTES], core_str_t address);
+__attribute__((warn_unused_result)) bool personmark_is(const personmark_keys *keys, const uint8_t mark[PERSONMARK_BYTES],
+                                                       const uint8_t version[PERSONMARK_VERSION_BYTES], core_str_t address);
 
 #endif

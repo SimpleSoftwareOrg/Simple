@@ -72,6 +72,6 @@ typedef struct testsgone_report {
     uint32_t refused;
 } testsgone_report;
 
-testsgone_report testsgone_look(const testsgone_change *change, testsgone_finding *findings, uint32_t room);
+__attribute__((warn_unused_result)) testsgone_report testsgone_look(const testsgone_change *change, testsgone_finding *findings, uint32_t room);
 
 #endif

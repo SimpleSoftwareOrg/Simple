@@ -32,7 +32,7 @@ _Static_assert(sizeof(keyuse_row) == 32, "a row is 32 bytes");
 
 typedef enum { KEYUSE_REFUSED = 0, KEYUSE_ADDED, KEYUSE_PUSHED } keyuse_answer;
 
-keyuse_answer keyuse_add(keyuse_row *rows, uint32_t capacity, const keyuse_use *use, keyuse_report *pushed);
-bool keyuse_take(keyuse_row *rows, uint32_t capacity, int64_t now_us, keyuse_report *next);
+__attribute__((warn_unused_result)) keyuse_answer keyuse_add(keyuse_row *rows, uint32_t capacity, const keyuse_use *use, keyuse_report *pushed);
+__attribute__((warn_unused_result)) bool keyuse_take(keyuse_row *rows, uint32_t capacity, int64_t now_us, keyuse_report *next);
 
 #endif

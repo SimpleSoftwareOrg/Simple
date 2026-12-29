@@ -27,14 +27,14 @@ typedef struct evinbox {
     bool inbox_next;
 } evinbox;
 
-bool evinbox_init(evinbox *inbox, const evplan *plan, uint16_t system, unsigned char *bytes);
-evinbox_rc evinbox_push(evinbox *inbox, const evinbox_entry *entry);
-bool evinbox_peek(const evinbox *inbox, evinbox_entry *entry);
+__attribute__((warn_unused_result)) bool evinbox_init(evinbox *inbox, const evplan *plan, uint16_t system, unsigned char *bytes);
+__attribute__((warn_unused_result)) evinbox_rc evinbox_push(evinbox *inbox, const evinbox_entry *entry);
+__attribute__((warn_unused_result)) bool evinbox_peek(const evinbox *inbox, evinbox_entry *entry);
 void evinbox_take(evinbox *inbox);
 void evinbox_link_taken(evinbox *inbox);
-bool evinbox_first(const evinbox *inbox, bool link_ready);
-uint32_t evinbox_count(const evinbox *inbox);
+__attribute__((warn_unused_result)) bool evinbox_first(const evinbox *inbox, bool link_ready);
+__attribute__((warn_unused_result)) uint32_t evinbox_count(const evinbox *inbox);
 void evinbox_clear(evinbox *inbox);
-bool evinbox_sound(const evinbox *inbox);
+__attribute__((warn_unused_result)) bool evinbox_sound(const evinbox *inbox);
 
 #endif

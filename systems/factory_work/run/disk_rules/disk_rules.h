@@ -78,8 +78,8 @@ typedef struct disk_verdict {
     uint8_t reason;
 } disk_verdict;
 
-uint64_t disk_rules_run(const disk_facts *facts);
-disk_verdict disk_rules_judge(const disk_facts *facts, const disk_run *run);
-core_str_t disk_rules_words(uint8_t reason);
+__attribute__((warn_unused_result)) uint64_t disk_rules_run(const disk_facts *facts);
+__attribute__((warn_unused_result)) disk_verdict disk_rules_judge(const disk_facts *facts, const disk_run *run);
+__attribute__((warn_unused_result)) core_str_t disk_rules_words(uint8_t reason);
 
 #endif

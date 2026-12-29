@@ -61,11 +61,11 @@ typedef enum looppick_step {
     LOOPPICK_QUEUE
 } looppick_step;
 
-bool looppick_may_start(const looppick_view *view, const loopbook *book, core_buf_t *why);
-bool looppick_may_land(const loopconf *conf, core_str_t local, core_str_t deploy, core_buf_t *why);
+__attribute__((warn_unused_result)) bool looppick_may_start(const looppick_view *view, const loopbook *book, core_buf_t *why);
+__attribute__((warn_unused_result)) bool looppick_may_land(const loopconf *conf, core_str_t local, core_str_t deploy, core_buf_t *why);
 void looppick_next(const looppick_view *view, loopbook *book, looppick_list *list);
-bool looppick_old_run(const looppick_view *view, loopbook *book, looppick_old *old);
-looppick_answer looppick_verdict_step(const loopbook_ticket *ticket, const looppick_verdicts *verdicts);
-looppick_step looppick_pull_step(const loopbook_ticket *ticket, const loopgithub_pull *pull, int64_t reruns, int64_t now);
+__attribute__((warn_unused_result)) bool looppick_old_run(const looppick_view *view, loopbook *book, looppick_old *old);
+__attribute__((warn_unused_result)) looppick_answer looppick_verdict_step(const loopbook_ticket *ticket, const looppick_verdicts *verdicts);
+__attribute__((warn_unused_result)) looppick_step looppick_pull_step(const loopbook_ticket *ticket, const loopgithub_pull *pull, int64_t reruns, int64_t now);
 
 #endif

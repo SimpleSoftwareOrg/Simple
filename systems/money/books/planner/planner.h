@@ -79,13 +79,13 @@ typedef struct planner_outcome {
 
 extern const ev_module planner_module;
 
-uint8_t planner_code_of(const rules_candidate *candidate);
-bool planner_item_word(const rules_item *item, uint32_t *word);
-bool planner_item_of(const bankbook_book *book, uint32_t word, rules_item *item);
-planner_outcome planner_outcome_of(uint32_t word);
-uint32_t planner_apply_lines(core_str_t tail);
-bool planner_apply_line(core_str_t tail, uint32_t index, uint32_t *item_word, uint32_t *outcome_word);
-uint32_t planner_note_lines(core_str_t tail);
-bool planner_note_line(core_str_t tail, uint32_t member, uint8_t *note, uint8_t *code);
+__attribute__((warn_unused_result)) uint8_t planner_code_of(const rules_candidate *candidate);
+__attribute__((warn_unused_result)) bool planner_item_word(const rules_item *item, uint32_t *word);
+__attribute__((warn_unused_result)) bool planner_item_of(const bankbook_book *book, uint32_t word, rules_item *item);
+__attribute__((warn_unused_result)) planner_outcome planner_outcome_of(uint32_t word);
+__attribute__((warn_unused_result)) uint32_t planner_apply_lines(core_str_t tail);
+__attribute__((warn_unused_result)) bool planner_apply_line(core_str_t tail, uint32_t index, uint32_t *item_word, uint32_t *outcome_word);
+__attribute__((warn_unused_result)) uint32_t planner_note_lines(core_str_t tail);
+__attribute__((warn_unused_result)) bool planner_note_line(core_str_t tail, uint32_t member, uint8_t *note, uint8_t *code);
 
 #endif

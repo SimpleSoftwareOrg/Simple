@@ -30,9 +30,9 @@ typedef struct project_bench_log {
     project_bench_event events[PROJECT_BENCH_EVENTS];
 } project_bench_log;
 
-bool project_bench_set(project_bench_log *log, const project_bench_facts *facts);
-bool project_bench_held(project_bench_log *log, const project_held *event, const char *note);
+__attribute__((warn_unused_result)) bool project_bench_set(project_bench_log *log, const project_bench_facts *facts);
+__attribute__((warn_unused_result)) bool project_bench_held(project_bench_log *log, const project_held *event, const char *note);
 void project_bench_fold(project_book *book, const project_bench_log *log, uint32_t first);
-project_answer project_bench_ask(const project_book *book, const project_bench_facts *facts);
+__attribute__((warn_unused_result)) project_answer project_bench_ask(const project_book *book, const project_bench_facts *facts);
 
 #endif

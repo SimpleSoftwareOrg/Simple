@@ -70,9 +70,9 @@ typedef struct fleetsweep_result {
 } fleetsweep_result;
 
 void fleetsweep_plan_make(fleetsweep_plan *plan, uint64_t seed);
-uint64_t fleetsweep_plan_quiet_ms(const fleetsweep_plan *plan);
+__attribute__((warn_unused_result)) uint64_t fleetsweep_plan_quiet_ms(const fleetsweep_plan *plan);
 void fleetsweep_run(const fleetsweep_plan *plan, fleetsweep_plant plant, fleetsweep_result *result);
-bool fleetsweep_found(const fleetsweep_result *result, fleetsweep_check check);
-uint32_t fleetsweep_say(char text[FLEETSWEEP_TEXT_BYTES], const fleetsweep_plan *plan, const fleetsweep_result *result);
+__attribute__((warn_unused_result)) bool fleetsweep_found(const fleetsweep_result *result, fleetsweep_check check);
+__attribute__((warn_unused_result)) uint32_t fleetsweep_say(char text[FLEETSWEEP_TEXT_BYTES], const fleetsweep_plan *plan, const fleetsweep_result *result);
 
 #endif

@@ -92,20 +92,20 @@ typedef struct starter_order {
 } starter_order;
 
 void starter_rest(starter_note *note);
-starter_next starter_judge(starter_note *note, starter_end end);
+__attribute__((warn_unused_result)) starter_next starter_judge(starter_note *note, starter_end end);
 
-bool starter_name_fits(core_str_t name);
-bool starter_part_put(starter_parts *parts, core_str_t name, const verbook_digest *digest);
+__attribute__((warn_unused_result)) bool starter_name_fits(core_str_t name);
+__attribute__((warn_unused_result)) bool starter_part_put(starter_parts *parts, core_str_t name, const verbook_digest *digest);
 void starter_part_drop(starter_parts *parts, core_str_t name);
-const starter_part *starter_part_find(const starter_parts *parts, core_str_t name);
+__attribute__((warn_unused_result)) const starter_part *starter_part_find(const starter_parts *parts, core_str_t name);
 
-bool starter_same(const verbook_digest *one, const verbook_digest *other);
+__attribute__((warn_unused_result)) bool starter_same(const verbook_digest *one, const verbook_digest *other);
 void starter_hex_put(core_buf_t *into, const verbook_digest *digest);
-bool starter_hex_read(core_str_t text, verbook_digest *digest);
+__attribute__((warn_unused_result)) bool starter_hex_read(core_str_t text, verbook_digest *digest);
 
-bool starter_note_write(const starter_note *note, core_buf_t *into);
-bool starter_note_read(core_str_t text, starter_note *note, char again[STARTER_NOTE_BYTES]);
-starter_word starter_word_read(core_str_t line);
-starter_order starter_order_read(core_str_t line);
+__attribute__((warn_unused_result)) bool starter_note_write(const starter_note *note, core_buf_t *into);
+__attribute__((warn_unused_result)) bool starter_note_read(core_str_t text, starter_note *note, char again[STARTER_NOTE_BYTES]);
+__attribute__((warn_unused_result)) starter_word starter_word_read(core_str_t line);
+__attribute__((warn_unused_result)) starter_order starter_order_read(core_str_t line);
 
 #endif

@@ -25,10 +25,10 @@ typedef struct evgraft_kit_plan {
 } evgraft_kit_plan;
 
 void evgraft_kit_fill(evgraft_kit_buf *buf);
-bool evgraft_kit_untouched(const evgraft_kit_buf *buf);
-evgraft_rc evgraft_kit_graft(evgraft_kit_buf *buf, const ev_system *foreign, evgraft_report *report);
-evgraft_rc evgraft_kit_graft_twin(evgraft_kit_buf *buf, evgraft_report *report);
-evplan_rc evgraft_kit_build_plan(evgraft_kit_plan *box, const ev_application *app, evwire_report *report);
-size_t evgraft_kit_align8(size_t bytes);
+__attribute__((warn_unused_result)) bool evgraft_kit_untouched(const evgraft_kit_buf *buf);
+__attribute__((warn_unused_result)) evgraft_rc evgraft_kit_graft(evgraft_kit_buf *buf, const ev_system *foreign, evgraft_report *report);
+__attribute__((warn_unused_result)) evgraft_rc evgraft_kit_graft_twin(evgraft_kit_buf *buf, evgraft_report *report);
+__attribute__((warn_unused_result)) evplan_rc evgraft_kit_build_plan(evgraft_kit_plan *box, const ev_application *app, evwire_report *report);
+__attribute__((warn_unused_result)) size_t evgraft_kit_align8(size_t bytes);
 
 #endif

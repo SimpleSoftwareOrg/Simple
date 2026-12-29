@@ -137,45 +137,45 @@ typedef struct menu_room {
 _Static_assert(sizeof(menu_room) <= sizeof(icash_parse_menu_scratch), "the run and a copy of the menu fit the scratch");
 _Static_assert(ICASH_PARSE_MENU_GROUP_ID_MAX == ICASH_DOC_GROUP_ID_MAX, "one greatest group id");
 
-int32_t icash_parse_menu_clamp(int64_t value);
+__attribute__((warn_unused_result)) int32_t icash_parse_menu_clamp(int64_t value);
 
-bool icash_parse_menu_walk_rows(menu_run *run, const menu_fields *fields);
-bool icash_parse_menu_emitting(const menu_run *run);
-bool icash_parse_menu_room(const menu_run *run, const uint32_t needs[MENU_KINDS]);
-bool icash_parse_menu_issue(menu_run *run, uint8_t which, const void *record);
-bool icash_parse_menu_issue_again(menu_run *run, uint8_t which, const void *record);
-uint32_t icash_parse_menu_note_id(menu_order *order, uint32_t number);
-menu_mark icash_parse_menu_mark(const menu_order *order);
+__attribute__((warn_unused_result)) bool icash_parse_menu_walk_rows(menu_run *run, const menu_fields *fields);
+__attribute__((warn_unused_result)) bool icash_parse_menu_emitting(const menu_run *run);
+__attribute__((warn_unused_result)) bool icash_parse_menu_room(const menu_run *run, const uint32_t needs[MENU_KINDS]);
+__attribute__((warn_unused_result)) bool icash_parse_menu_issue(menu_run *run, uint8_t which, const void *record);
+__attribute__((warn_unused_result)) bool icash_parse_menu_issue_again(menu_run *run, uint8_t which, const void *record);
+__attribute__((warn_unused_result)) uint32_t icash_parse_menu_note_id(menu_order *order, uint32_t number);
+__attribute__((warn_unused_result)) menu_mark icash_parse_menu_mark(const menu_order *order);
 void icash_parse_menu_back_to(menu_order *order, const menu_mark *mark);
-uint8_t icash_parse_menu_page_of(const menu_run *run);
-uint32_t icash_parse_menu_listed_count(const menu_run *run);
+__attribute__((warn_unused_result)) uint8_t icash_parse_menu_page_of(const menu_run *run);
+__attribute__((warn_unused_result)) uint32_t icash_parse_menu_listed_count(const menu_run *run);
 
-uint8_t icash_parse_menu_items(menu_run *run);
-uint8_t icash_parse_menu_groups(menu_run *run);
+__attribute__((warn_unused_result)) uint8_t icash_parse_menu_items(menu_run *run);
+__attribute__((warn_unused_result)) uint8_t icash_parse_menu_groups(menu_run *run);
 void icash_parse_menu_run_open(menu_run *run, ev_out *out, uint16_t operation, const uint8_t arg[ICASH_ARG_BYTES]);
-uint8_t icash_parse_menu_slice(menu_run *run, core_str_t body);
+__attribute__((warn_unused_result)) uint8_t icash_parse_menu_slice(menu_run *run, core_str_t body);
 
 void icash_parse_menu_verdict_of(uint8_t answer, uint8_t outcome, menu_verdict *verdict);
 void icash_parse_menu_http(uint16_t status, menu_verdict *verdict);
-uint8_t icash_parse_menu_driver_outcome(uint8_t outcome);
+__attribute__((warn_unused_result)) uint8_t icash_parse_menu_driver_outcome(uint8_t outcome);
 void icash_parse_menu_error(uint16_t operation, const icash_doc_survey *survey, menu_verdict *verdict);
 void icash_parse_menu_write(uint16_t operation, const icash_arg *arg, const icash_doc_survey *survey, menu_verdict *verdict);
 void icash_parse_menu_login(const outcall_answered *event, const unsigned char *tail, uint32_t tail_bytes,
                             menu_verdict *verdict);
 
-const icash_parse_menu_go *icash_parse_menu_go_of(const icash_parse_menu_menu *menu, uint64_t go_seq);
-bool icash_parse_menu_is_list(uint16_t operation);
-bool icash_parse_menu_is_write(uint16_t operation);
-bool icash_parse_menu_is_mine(uint16_t operation);
-bool icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, const menu_verdict *verdict, uint32_t call);
-bool icash_parse_menu_conclude(ev_out *out, const icash_parse_menu_walk *walk, const outcall_result *base,
-                               const menu_run *run);
-bool icash_parse_menu_walk_in_ranges(const icash_parse_menu_walk *walk);
-bool icash_parse_menu_put_result(ev_out *out, const outcall_result *event);
-bool icash_parse_menu_put_next(ev_out *out, const icash_parse_next *event);
+__attribute__((warn_unused_result)) const icash_parse_menu_go *icash_parse_menu_go_of(const icash_parse_menu_menu *menu, uint64_t go_seq);
+__attribute__((warn_unused_result)) bool icash_parse_menu_is_list(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_parse_menu_is_write(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_parse_menu_is_mine(uint16_t operation);
+__attribute__((warn_unused_result)) bool icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, const menu_verdict *verdict, uint32_t call);
+__attribute__((warn_unused_result)) bool icash_parse_menu_conclude(ev_out *out, const icash_parse_menu_walk *walk, const outcall_result *base,
+                                                                   const menu_run *run);
+__attribute__((warn_unused_result)) bool icash_parse_menu_walk_in_ranges(const icash_parse_menu_walk *walk);
+__attribute__((warn_unused_result)) bool icash_parse_menu_put_result(ev_out *out, const outcall_result *event);
+__attribute__((warn_unused_result)) bool icash_parse_menu_put_next(ev_out *out, const icash_parse_next *event);
 
 void icash_parse_menu_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
-bool icash_parse_menu_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+__attribute__((warn_unused_result)) bool icash_parse_menu_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 void icash_parse_menu_slice_decide(const ev_view *view, const ev_head *head, const icash_parse_slice *event, ev_out *out);
 void icash_parse_menu_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
 

@@ -29,6 +29,6 @@ _Static_assert(sizeof(pull_rows) == 920, "pull rows is 920 bytes");
 
 extern const char pull_rows_expression[];
 
-bool pull_rows_build(const pull_rows_spec *spec, pull_rows *rows);
+__attribute__((warn_unused_result)) bool pull_rows_build(const pull_rows_spec *spec, pull_rows *rows);
 
 #endif

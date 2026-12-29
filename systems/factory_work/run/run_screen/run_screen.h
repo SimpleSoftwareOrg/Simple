@@ -36,13 +36,13 @@ typedef struct run_screen_state {
 extern const ev_module run_screen_module;
 extern const clockwake_probe run_screen_clock_probe;
 
-clockwake_need run_screen_disk_need(const run_view *screen);
-bool run_screen_beats(const run_ledger_book *ledger);
-const run_output_stream *run_screen_lines_of(const run_output_index *outputs, uint64_t run_id);
-uint64_t run_screen_total_of(const run_output_index *outputs, uint64_t run_id);
-uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs);
-uint64_t run_screen_ask_from(const run_view *screen, uint64_t total);
-clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs, const run_ledger_book *ledger);
+__attribute__((warn_unused_result)) clockwake_need run_screen_disk_need(const run_view *screen);
+__attribute__((warn_unused_result)) bool run_screen_beats(const run_ledger_book *ledger);
+__attribute__((warn_unused_result)) const run_output_stream *run_screen_lines_of(const run_output_index *outputs, uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t run_screen_total_of(const run_output_index *outputs, uint64_t run_id);
+__attribute__((warn_unused_result)) uint64_t run_screen_total(const run_view *screen, const run_output_index *outputs);
+__attribute__((warn_unused_result)) uint64_t run_screen_ask_from(const run_view *screen, uint64_t total);
+__attribute__((warn_unused_result)) clockwake_need run_screen_need(const run_view *screen, const run_output_index *outputs, const run_ledger_book *ledger);
 void run_screen_begin(run_view *screen, uint64_t run_id);
 void run_screen_turn(run_view *screen, uint64_t before);
 void run_screen_keep_rows(run_view *screen, const char *rows, uint32_t len);

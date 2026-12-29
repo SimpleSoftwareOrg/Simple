@@ -31,6 +31,6 @@ typedef struct blockpage_body_out {
     uint8_t reserved[7];
 } blockpage_body_out;
 
-bool blockpage_body_check(const blockpage_body_in *body, blockpage_body_out *out);
+__attribute__((warn_unused_result)) bool blockpage_body_check(const blockpage_body_in *body, blockpage_body_out *out);
 
 #endif

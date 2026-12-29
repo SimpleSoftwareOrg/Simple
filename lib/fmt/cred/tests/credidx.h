@@ -8,12 +8,12 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/cred/cred.h"
 
-core_str_t credidx_view(const char *text);
+__attribute__((warn_unused_result)) core_str_t credidx_view(const char *text);
 void credidx_build(cred_index *table, const char *const *values, size_t count);
 void credidx_build_one(cred_index *table, const char *value);
-bool credidx_finds(const cred_index *table, const char *text);
-bool credidx_all_zero(const void *bytes, size_t length);
-bool credidx_holds(const void *bytes, size_t length, core_str_t needle);
-uint64_t credidx_next(uint64_t *state);
+__attribute__((warn_unused_result)) bool credidx_finds(const cred_index *table, const char *text);
+__attribute__((warn_unused_result)) bool credidx_all_zero(const void *bytes, size_t length);
+__attribute__((warn_unused_result)) bool credidx_holds(const void *bytes, size_t length, core_str_t needle);
+__attribute__((warn_unused_result)) uint64_t credidx_next(uint64_t *state);
 
 #endif

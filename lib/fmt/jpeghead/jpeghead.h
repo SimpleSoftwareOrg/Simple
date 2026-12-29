@@ -68,6 +68,6 @@ typedef struct jpeghead_info_t {
     bool progressive;
 } jpeghead_info_t;
 
-jpeghead_rc_t jpeghead_read(const uint8_t *bytes, size_t length, jpeghead_info_t *info);
+__attribute__((warn_unused_result)) jpeghead_rc_t jpeghead_read(const uint8_t *bytes, size_t length, jpeghead_info_t *info);
 
 #endif

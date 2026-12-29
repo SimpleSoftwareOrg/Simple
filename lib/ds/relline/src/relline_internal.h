@@ -5,6 +5,6 @@
 
 #include "lib/ds/relline/relline.h"
 
-bool relline_holds(const relline_release *release, const relline_change *change);
+__attribute__((warn_unused_result)) bool relline_holds(const relline_release *release, const relline_change *change);
 
 #endif

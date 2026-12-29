@@ -52,11 +52,11 @@ typedef struct baoread {
     char scratch[BAOREAD_TEXT_MAX];
 } baoread;
 
-bool baoread_start(baoread *reader, baoread_want want);
-bool baoread_feed(baoread *reader, core_str_t chunk);
-baoread_rc baoread_end(baoread *reader);
-core_str_t baoread_text(const baoread *reader);
-bool baoread_locked(const baoread *reader);
-uint32_t baoread_number(const baoread *reader);
+__attribute__((warn_unused_result)) bool baoread_start(baoread *reader, baoread_want want);
+__attribute__((warn_unused_result)) bool baoread_feed(baoread *reader, core_str_t chunk);
+__attribute__((warn_unused_result)) baoread_rc baoread_end(baoread *reader);
+__attribute__((warn_unused_result)) core_str_t baoread_text(const baoread *reader);
+__attribute__((warn_unused_result)) bool baoread_locked(const baoread *reader);
+__attribute__((warn_unused_result)) uint32_t baoread_number(const baoread *reader);
 
 #endif

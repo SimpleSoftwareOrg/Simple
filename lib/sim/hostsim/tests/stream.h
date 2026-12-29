@@ -53,15 +53,15 @@ extern hostsim uikit_sim;
 extern hostsim_unix uikit_unix;
 extern uistream uikit_driver;
 
-bool uikit_init(const stream_setup *setup);
-int32_t uikit_start(void);
+__attribute__((warn_unused_result)) bool uikit_init(const stream_setup *setup);
+__attribute__((warn_unused_result)) int32_t uikit_start(void);
 void uikit_crashed(void);
-const stream_view *uikit_view_of(void);
-uint32_t uikit_kinds_in_file(uint16_t kind);
-uint32_t uikit_lines_in_file(const char *line);
-bool uikit_actions_are(const char *const *lines, uint32_t count);
-bool uikit_replays_same(void);
+__attribute__((warn_unused_result)) const stream_view *uikit_view_of(void);
+__attribute__((warn_unused_result)) uint32_t uikit_kinds_in_file(uint16_t kind);
+__attribute__((warn_unused_result)) uint32_t uikit_lines_in_file(const char *line);
+__attribute__((warn_unused_result)) bool uikit_actions_are(const char *const *lines, uint32_t count);
+__attribute__((warn_unused_result)) bool uikit_replays_same(void);
 void uikit_app_reset(uint32_t pad, uint32_t twice);
-const evhost_config *uikit_app_hosting(void);
+__attribute__((warn_unused_result)) const evhost_config *uikit_app_hosting(void);
 
 #endif

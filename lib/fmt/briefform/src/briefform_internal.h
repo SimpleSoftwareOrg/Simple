@@ -35,11 +35,11 @@ typedef struct briefform_phrases {
 extern const briefform_phrases briefform_fixed;
 extern const briefform_duty briefform_duties;
 
-const briefform_job *briefform_job_at(crewrole_job job);
-const char *briefform_kind_word(crewrole_paper paper);
+__attribute__((warn_unused_result)) const briefform_job *briefform_job_at(crewrole_job job);
+__attribute__((warn_unused_result)) const char *briefform_kind_word(crewrole_paper paper);
 
-briefform_reason briefform_judge(const briefform_parts *parts);
-size_t briefform_render(core_buf_t *into, const briefform_parts *parts, const briefform_brief *shape);
+__attribute__((warn_unused_result)) briefform_reason briefform_judge(const briefform_parts *parts);
+__attribute__((warn_unused_result)) size_t briefform_render(core_buf_t *into, const briefform_parts *parts, const briefform_brief *shape);
 
 void briefform_put_word(core_buf_t *into, const char *word);
 void briefform_put_heading(core_buf_t *into, const char *title);

@@ -25,11 +25,11 @@ typedef struct stepdisk {
     uint32_t longer;
 } stepdisk;
 
-bool stepdisk_open(stepdisk *disk);
-bool stepdisk_close(stepdisk *disk);
-ports_kfs_t stepdisk_port(stepdisk *disk);
+__attribute__((warn_unused_result)) bool stepdisk_open(stepdisk *disk);
+__attribute__((warn_unused_result)) bool stepdisk_close(stepdisk *disk);
+__attribute__((warn_unused_result)) ports_kfs_t stepdisk_port(stepdisk *disk);
 void stepdisk_at_step(stepdisk *disk, uint32_t number, stepdisk_call call);
-bool stepdisk_waits(const stepdisk *disk);
+__attribute__((warn_unused_result)) bool stepdisk_waits(const stepdisk *disk);
 void stepdisk_fail_sync(stepdisk *disk, uint32_t number, stepdisk_call call);
 void stepdisk_say_longer(stepdisk *disk, uint32_t bytes);
 

@@ -22,51 +22,51 @@ enum {
     BENCH_WALLET_BGN = 4100456
 };
 
-bool wallet_bench_open(void);
-evtest_kit *wallet_bench_kit(void);
-const wallet_book *wallet_bench_book(void);
-wallet_book *wallet_bench_image(void);
-bool wallet_bench_preset(void);
+__attribute__((warn_unused_result)) bool wallet_bench_open(void);
+__attribute__((warn_unused_result)) evtest_kit *wallet_bench_kit(void);
+__attribute__((warn_unused_result)) const wallet_book *wallet_bench_book(void);
+__attribute__((warn_unused_result)) wallet_book *wallet_bench_image(void);
+__attribute__((warn_unused_result)) bool wallet_bench_preset(void);
 void wallet_bench_refusing(bool value);
 void wallet_bench_set_time(int64_t time_us);
-int64_t wallet_bench_step_time(void);
+__attribute__((warn_unused_result)) int64_t wallet_bench_step_time(void);
 
-evtest_rc wallet_bench_send(uint16_t kind, const void *payload, uint32_t bytes);
-bool wallet_bench_fold_stored(uint16_t kind, const void *payload, uint32_t bytes);
-bool bench_refold_same(void);
+__attribute__((warn_unused_result)) evtest_rc wallet_bench_send(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) bool wallet_bench_fold_stored(uint16_t kind, const void *payload, uint32_t bytes);
+__attribute__((warn_unused_result)) bool bench_refold_same(void);
 
-uint32_t wallet_bench_outputs(void);
-uint16_t wallet_bench_kind(uint32_t index);
-int64_t wallet_bench_time(uint32_t index);
-const unsigned char *wallet_bench_payload(uint32_t index);
-uint32_t wallet_bench_length(uint32_t index);
-bank_wallet_rejected wallet_bench_rejected(void);
-uint8_t wallet_bench_reason(void);
-bank_wallet_beneficiary bench_fact_beneficiary(uint32_t index);
-bool wallet_bench_only_kind(uint16_t kind);
-bool wallet_bench_only_rejected(uint8_t command, uint8_t reason);
+__attribute__((warn_unused_result)) uint32_t wallet_bench_outputs(void);
+__attribute__((warn_unused_result)) uint16_t wallet_bench_kind(uint32_t index);
+__attribute__((warn_unused_result)) int64_t wallet_bench_time(uint32_t index);
+__attribute__((warn_unused_result)) const unsigned char *wallet_bench_payload(uint32_t index);
+__attribute__((warn_unused_result)) uint32_t wallet_bench_length(uint32_t index);
+__attribute__((warn_unused_result)) bank_wallet_rejected wallet_bench_rejected(void);
+__attribute__((warn_unused_result)) uint8_t wallet_bench_reason(void);
+__attribute__((warn_unused_result)) bank_wallet_beneficiary bench_fact_beneficiary(uint32_t index);
+__attribute__((warn_unused_result)) bool wallet_bench_only_kind(uint16_t kind);
+__attribute__((warn_unused_result)) bool wallet_bench_only_rejected(uint8_t command, uint8_t reason);
 
 void wallet_bench_account(uint8_t account[BANK_ID_BYTES], uint32_t number);
-const char *bench_iban(unsigned number);
-bank_wallet_balance bench_balance(uint64_t wallet, int64_t amount_cents, uint16_t currency, uint8_t primary);
-bank_wallet_beneficiary bench_beneficiary(unsigned number, unsigned previous, const char *iban);
-bank_wallet_beneficiary wallet_bench_end(uint32_t previous);
-bank_wallet_name bench_name(unsigned number, uint8_t field, const char *text);
-bank_wallet_txn bench_txn(unsigned number, int64_t created_utc, int64_t amount_cents);
+__attribute__((warn_unused_result)) const char *bench_iban(unsigned number);
+__attribute__((warn_unused_result)) bank_wallet_balance bench_balance(uint64_t wallet, int64_t amount_cents, uint16_t currency, uint8_t primary);
+__attribute__((warn_unused_result)) bank_wallet_beneficiary bench_beneficiary(unsigned number, unsigned previous, const char *iban);
+__attribute__((warn_unused_result)) bank_wallet_beneficiary wallet_bench_end(uint32_t previous);
+__attribute__((warn_unused_result)) bank_wallet_name bench_name(unsigned number, uint8_t field, const char *text);
+__attribute__((warn_unused_result)) bank_wallet_txn bench_txn(unsigned number, int64_t created_utc, int64_t amount_cents);
 
-unsigned bench_put_balance(const bank_wallet_balance *balance);
-unsigned bench_put_beneficiary(const bank_wallet_beneficiary *beneficiary);
-unsigned bench_put_name_of(const bank_wallet_name *name);
-unsigned bench_put_name(unsigned number, uint8_t field, const char *text);
-unsigned bench_put_txn(const bank_wallet_txn *txn);
-unsigned bench_pull(const unsigned *numbers, size_t count);
+__attribute__((warn_unused_result)) unsigned bench_put_balance(const bank_wallet_balance *balance);
+__attribute__((warn_unused_result)) unsigned bench_put_beneficiary(const bank_wallet_beneficiary *beneficiary);
+__attribute__((warn_unused_result)) unsigned bench_put_name_of(const bank_wallet_name *name);
+__attribute__((warn_unused_result)) unsigned bench_put_name(unsigned number, uint8_t field, const char *text);
+__attribute__((warn_unused_result)) unsigned bench_put_txn(const bank_wallet_txn *txn);
+__attribute__((warn_unused_result)) unsigned bench_pull(const unsigned *numbers, size_t count);
 
-bool bench_seed_balance(const bank_wallet_balance *balance);
-bool bench_seed_beneficiary(const bank_wallet_beneficiary *beneficiary);
-bool bench_seed_name(const bank_wallet_name *name);
-bool bench_seed_txn(const bank_wallet_txn *txn);
+__attribute__((warn_unused_result)) bool bench_seed_balance(const bank_wallet_balance *balance);
+__attribute__((warn_unused_result)) bool bench_seed_beneficiary(const bank_wallet_beneficiary *beneficiary);
+__attribute__((warn_unused_result)) bool bench_seed_name(const bank_wallet_name *name);
+__attribute__((warn_unused_result)) bool bench_seed_txn(const bank_wallet_txn *txn);
 
-const wallet_payee *bench_payee(unsigned number);
-bool wallet_bench_is(core_str_t text, const char *expected);
+__attribute__((warn_unused_result)) const wallet_payee *bench_payee(unsigned number);
+__attribute__((warn_unused_result)) bool wallet_bench_is(core_str_t text, const char *expected);
 
 #endif

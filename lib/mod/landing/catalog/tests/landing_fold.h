@@ -74,8 +74,8 @@ typedef struct landing_fold {
 
 void landing_fold_begin(landing_fold *fold);
 void landing_fold_record(landing_fold *fold, uint64_t number, const ev_entry *entry, ev_bytes payload);
-bool landing_fold_tell(const landing_fold *fold, core_str_t what, core_buf_t *into);
-bool landing_fold_order(const landing_fold *fold, uint32_t line, core_buf_t *into);
-const landing_cleared *landing_fold_cleared(const landing_fold *fold, uint32_t build, uint32_t check);
+__attribute__((warn_unused_result)) bool landing_fold_tell(const landing_fold *fold, core_str_t what, core_buf_t *into);
+__attribute__((warn_unused_result)) bool landing_fold_order(const landing_fold *fold, uint32_t line, core_buf_t *into);
+__attribute__((warn_unused_result)) const landing_cleared *landing_fold_cleared(const landing_fold *fold, uint32_t build, uint32_t check);
 
 #endif

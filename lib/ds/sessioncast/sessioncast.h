@@ -84,9 +84,9 @@ typedef struct sessioncast_mix {
     uint32_t memory_kib;
 } sessioncast_mix;
 
-bool sessioncast_add(sessioncast_row *rows, uint32_t capacity, const sessioncast_end *end);
-sessioncast_answer sessioncast_expect(const sessioncast_row *rows, uint32_t capacity, const sessioncast_question *question);
-demand_session sessioncast_session_of(const sessioncast_answer *answer);
-uint32_t sessioncast_fit(const sessioncast_mix *mix);
+__attribute__((warn_unused_result)) bool sessioncast_add(sessioncast_row *rows, uint32_t capacity, const sessioncast_end *end);
+__attribute__((warn_unused_result)) sessioncast_answer sessioncast_expect(const sessioncast_row *rows, uint32_t capacity, const sessioncast_question *question);
+__attribute__((warn_unused_result)) demand_session sessioncast_session_of(const sessioncast_answer *answer);
+__attribute__((warn_unused_result)) uint32_t sessioncast_fit(const sessioncast_mix *mix);
 
 #endif

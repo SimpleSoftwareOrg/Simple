@@ -37,6 +37,6 @@ extern const declare_table *const demo_served_tables[DEMO_SERVED_TABLES];
 extern const root_binding demo_served_bindings[DEMO_SERVED_BINDINGS];
 extern const evhost_config demo_served_host;
 
-bool demo_served_check(void *context, char *problem, uint32_t capacity);
+__attribute__((warn_unused_result)) bool demo_served_check(void *context, char *problem, uint32_t capacity);
 
 #endif

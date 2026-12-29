@@ -13,21 +13,21 @@
 
 enum { SAID_BENCH_TASK = 7 };
 
-bool said_bench_open(void);
-const evtest *said_bench_view(void);
-evtest_rc said_bench_run(uint64_t run_id);
-evtest_rc said_bench_chunk(uint64_t run_id, uint8_t stream, uint32_t index);
-evtest_rc said_bench_exit(uint64_t run_id, uint32_t chunks, uint8_t truncated);
-evtest_rc said_bench_end(uint16_t kind, uint64_t run_id, uint32_t chunks);
-evtest_rc said_bench_blob(uint64_t run_id, uint8_t outcome);
-evtest_rc said_bench_output(uint64_t run_id, uint8_t stream, const void *bytes, size_t len);
+__attribute__((warn_unused_result)) bool said_bench_open(void);
+__attribute__((warn_unused_result)) const evtest *said_bench_view(void);
+__attribute__((warn_unused_result)) evtest_rc said_bench_run(uint64_t run_id);
+__attribute__((warn_unused_result)) evtest_rc said_bench_chunk(uint64_t run_id, uint8_t stream, uint32_t index);
+__attribute__((warn_unused_result)) evtest_rc said_bench_exit(uint64_t run_id, uint32_t chunks, uint8_t truncated);
+__attribute__((warn_unused_result)) evtest_rc said_bench_end(uint16_t kind, uint64_t run_id, uint32_t chunks);
+__attribute__((warn_unused_result)) evtest_rc said_bench_blob(uint64_t run_id, uint8_t outcome);
+__attribute__((warn_unused_result)) evtest_rc said_bench_output(uint64_t run_id, uint8_t stream, const void *bytes, size_t len);
 void said_bench_forget(void);
-evtest_rc said_bench_restart(void);
-evtest_rc said_bench_refold(void);
+__attribute__((warn_unused_result)) evtest_rc said_bench_restart(void);
+__attribute__((warn_unused_result)) evtest_rc said_bench_refold(void);
 void said_bench_replay(bool only_folds);
 void said_bench_hash(uint32_t number, uint8_t *hash);
-const run_said_table *said_bench_table(void);
-uint32_t said_bench_kinds(uint16_t kind);
-bool said_bench_copy(uint16_t kind, void *into, size_t cap, size_t *len);
+__attribute__((warn_unused_result)) const run_said_table *said_bench_table(void);
+__attribute__((warn_unused_result)) uint32_t said_bench_kinds(uint16_t kind);
+__attribute__((warn_unused_result)) bool said_bench_copy(uint16_t kind, void *into, size_t cap, size_t *len);
 
 #endif

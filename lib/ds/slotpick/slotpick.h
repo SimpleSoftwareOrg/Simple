@@ -60,6 +60,6 @@ typedef struct slotpick_answer {
     uint32_t slot;
 } slotpick_answer;
 
-slotpick_answer slotpick_choose(const slotpick_table *table, const slotpick_question *question);
+__attribute__((warn_unused_result)) slotpick_answer slotpick_choose(const slotpick_table *table, const slotpick_question *question);
 
 #endif

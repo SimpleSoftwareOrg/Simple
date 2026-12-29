@@ -117,9 +117,9 @@ _Static_assert(offsetof(agent_scan, capture) == 120, "capture stays at 120");
 _Static_assert(offsetof(agent_scan, tool) == 184, "tool stays at 184");
 
 void agent_begin(agent_scan *scan);
-bool agent_scan_ok(const agent_scan *scan);
+__attribute__((warn_unused_result)) bool agent_scan_ok(const agent_scan *scan);
 void agent_break(agent_scan *scan);
-size_t agent_feed(agent_scan *scan, const agent_input *input, agent_line *line);
-bool agent_finish(agent_scan *scan, agent_line *line);
+__attribute__((warn_unused_result)) size_t agent_feed(agent_scan *scan, const agent_input *input, agent_line *line);
+__attribute__((warn_unused_result)) bool agent_finish(agent_scan *scan, agent_line *line);
 
 #endif

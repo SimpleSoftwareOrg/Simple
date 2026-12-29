@@ -34,8 +34,8 @@ typedef struct factory_dirs {
     char path[FACTORY_DIRS_PATH];
 } factory_dirs;
 
-const char *factory_dirs_refusal(factory_dirs *dirs);
-int64_t factory_dirs_open(void *ctx, const char *handle, size_t len);
+__attribute__((warn_unused_result)) const char *factory_dirs_refusal(factory_dirs *dirs);
+__attribute__((warn_unused_result)) int64_t factory_dirs_open(void *ctx, const char *handle, size_t len);
 void factory_dirs_close(void *ctx, int64_t descriptor);
 
 #endif

@@ -56,9 +56,9 @@ typedef struct writeright_answer {
     writeright_kind kind;
 } writeright_answer;
 
-uint32_t writeright_read(core_str_t text, writeright_table *table);
-uint32_t writeright_closed(writeright_table *table);
-writeright_answer writeright_may(const writeright_table *table, const writeright_task *task, core_str_t path);
+__attribute__((warn_unused_result)) uint32_t writeright_read(core_str_t text, writeright_table *table);
+__attribute__((warn_unused_result)) uint32_t writeright_closed(writeright_table *table);
+__attribute__((warn_unused_result)) writeright_answer writeright_may(const writeright_table *table, const writeright_task *task, core_str_t path);
 void writeright_say(const writeright_answer *answer, core_buf_t *words);
 
 #endif

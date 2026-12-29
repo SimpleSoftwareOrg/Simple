@@ -30,20 +30,20 @@ typedef struct model_slot {
 } model_slot;
 
 void secrets_fuzz_require(bool holds);
-const model_file *model_view(void);
+__attribute__((warn_unused_result)) const model_file *model_view(void);
 void secrets_model_clear(void);
 void model_parse(core_str_t bytes);
-bool model_is_host_line(core_str_t key);
-core_str_t model_for_host(core_str_t name, core_str_t host);
-core_str_t secrets_model_local(core_str_t name);
-core_str_t model_value(core_str_t name);
-bool model_same_host(core_str_t one, core_str_t two);
+__attribute__((warn_unused_result)) bool model_is_host_line(core_str_t key);
+__attribute__((warn_unused_result)) core_str_t model_for_host(core_str_t name, core_str_t host);
+__attribute__((warn_unused_result)) core_str_t secrets_model_local(core_str_t name);
+__attribute__((warn_unused_result)) core_str_t model_value(core_str_t name);
+__attribute__((warn_unused_result)) bool model_same_host(core_str_t one, core_str_t two);
 void model_drop_taken(const keybook_rule *rule);
-secrets_rc secrets_model_take(core_str_t name, core_str_t host, core_str_t value);
-core_str_t model_taken(core_str_t name, core_str_t host);
-core_str_t model_for_host_at(core_str_t host, size_t position);
-bool model_is_passage(core_str_t key);
-core_str_t model_taken_for(core_str_t name, core_str_t host);
+__attribute__((warn_unused_result)) secrets_rc secrets_model_take(core_str_t name, core_str_t host, core_str_t value);
+__attribute__((warn_unused_result)) core_str_t model_taken(core_str_t name, core_str_t host);
+__attribute__((warn_unused_result)) core_str_t model_for_host_at(core_str_t host, size_t position);
+__attribute__((warn_unused_result)) bool model_is_passage(core_str_t key);
+__attribute__((warn_unused_result)) core_str_t model_taken_for(core_str_t name, core_str_t host);
 void model_check_passages(void);
 
 #endif

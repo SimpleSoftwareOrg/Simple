@@ -229,8 +229,8 @@ typedef struct keyserve {
 _Static_assert(KEYSERVE_CHANGES <= KEYSERVE_REFUSALS, "one ring holds either count");
 _Static_assert(KEYSERVE_RUN_SIGNS == 2 * KEYSERVE_RUN_BYTES, "a run is written in hex");
 
-bool keyserve_init(keyserve *driver, const keyserve_config *config);
-bool keyserve_listen(keyserve *driver, uint16_t *port);
-drv keyserve_driver(keyserve *driver);
+__attribute__((warn_unused_result)) bool keyserve_init(keyserve *driver, const keyserve_config *config);
+__attribute__((warn_unused_result)) bool keyserve_listen(keyserve *driver, uint16_t *port);
+__attribute__((warn_unused_result)) drv keyserve_driver(keyserve *driver);
 
 #endif

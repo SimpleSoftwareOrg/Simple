@@ -17,14 +17,14 @@ typedef enum findingform_word {
 extern const char *const findingform_words[FINDINGFORM_WORDS];
 extern const char *const findingform_verdicts[FINDINGFORM_REPAIR + 1];
 
-bool findingform_is(core_str_t text, const char *wanted);
-bool findingform_split(core_str_t text, core_str_t *head, core_str_t *tail);
-bool findingform_take_hex(core_str_t text, uint8_t *bytes, size_t count);
-bool findingform_take_place(core_str_t text, uint32_t *place);
-bool findingform_nonzero(const uint8_t *bytes, size_t count);
-bool findingform_is_path(core_str_t path);
-bool findingform_is_why(core_str_t why);
-findingform_reason findingform_finding_fits(const findingform_finding *finding);
-bool findingform_contradiction(const findingform *form);
+__attribute__((warn_unused_result)) bool findingform_is(core_str_t text, const char *wanted);
+__attribute__((warn_unused_result)) bool findingform_split(core_str_t text, core_str_t *head, core_str_t *tail);
+__attribute__((warn_unused_result)) bool findingform_take_hex(core_str_t text, uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool findingform_take_place(core_str_t text, uint32_t *place);
+__attribute__((warn_unused_result)) bool findingform_nonzero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool findingform_is_path(core_str_t path);
+__attribute__((warn_unused_result)) bool findingform_is_why(core_str_t why);
+__attribute__((warn_unused_result)) findingform_reason findingform_finding_fits(const findingform_finding *finding);
+__attribute__((warn_unused_result)) bool findingform_contradiction(const findingform *form);
 
 #endif

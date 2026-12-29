@@ -47,35 +47,35 @@ typedef struct people_asker {
     uint8_t asker_class;
 } people_asker;
 
-bool people_address_readable(people_address address);
-bool people_address_same(people_address one, people_address other);
+__attribute__((warn_unused_result)) bool people_address_readable(people_address address);
+__attribute__((warn_unused_result)) bool people_address_same(people_address one, people_address other);
 
-uint32_t people_held(const people_members *members);
-const people_person *people_person_of(const people_members *members, uint32_t person);
-const people_person *people_person_at(const people_members *members, people_address address);
-uint32_t people_owner_count(const people_members *members);
-bool people_on_the_list(const people_owners *owners, people_address address);
+__attribute__((warn_unused_result)) uint32_t people_held(const people_members *members);
+__attribute__((warn_unused_result)) const people_person *people_person_of(const people_members *members, uint32_t person);
+__attribute__((warn_unused_result)) const people_person *people_person_at(const people_members *members, people_address address);
+__attribute__((warn_unused_result)) uint32_t people_owner_count(const people_members *members);
+__attribute__((warn_unused_result)) bool people_on_the_list(const people_owners *owners, people_address address);
 
-uint32_t people_team_rows_held(const people_teams *teams);
-const people_team_row *people_team_row_of(const people_teams *teams, uint32_t person, uint32_t project);
-bool people_in_team(const people_lists *lists, uint32_t person, uint32_t project);
-bool people_asker_in_team(const people_lists *lists, people_asker asker, uint32_t project);
+__attribute__((warn_unused_result)) uint32_t people_team_rows_held(const people_teams *teams);
+__attribute__((warn_unused_result)) const people_team_row *people_team_row_of(const people_teams *teams, uint32_t person, uint32_t project);
+__attribute__((warn_unused_result)) bool people_in_team(const people_lists *lists, uint32_t person, uint32_t project);
+__attribute__((warn_unused_result)) bool people_asker_in_team(const people_lists *lists, people_asker asker, uint32_t project);
 
-uint32_t people_invites_held(const people_invites *invites);
-const people_invite *people_invite_of(const people_invites *invites, uint32_t invite);
-const people_invite *people_invite_at(const people_invites *invites, people_address address);
-bool people_invite_good(const people_invite *invite, int64_t now_us);
-int64_t people_invite_end(int64_t asked_us, int64_t made_us);
+__attribute__((warn_unused_result)) uint32_t people_invites_held(const people_invites *invites);
+__attribute__((warn_unused_result)) const people_invite *people_invite_of(const people_invites *invites, uint32_t invite);
+__attribute__((warn_unused_result)) const people_invite *people_invite_at(const people_invites *invites, people_address address);
+__attribute__((warn_unused_result)) bool people_invite_good(const people_invite *invite, int64_t now_us);
+__attribute__((warn_unused_result)) int64_t people_invite_end(int64_t asked_us, int64_t made_us);
 
-people_verdict people_room_for(const people_members *members, const people_person_added *event);
-people_verdict people_may_come(const people_lists *lists, const people_person_added *event, int64_t now_us);
-people_verdict people_may_own(const people_lists *lists, uint32_t person, uint8_t how);
-people_verdict people_may_remove(const people_members *members, const passkeys_keys *keys, uint32_t person);
-people_verdict people_may_join(const people_lists *lists, uint32_t person, uint32_t project);
-people_verdict people_room_for_invite(const people_invites *invites, const people_invite_made *event, int64_t now_us);
-people_verdict people_may_invite(const people_lists *lists, const people_invite_made *event, int64_t now_us);
-people_verdict people_may_seal(const people_members *members, const people_person_sealed *event);
-people_verdict people_change_fits_invite(const people_invites *invites, const people_invite_sealed *event);
-people_verdict people_may_seal_invite(const people_lists *lists, const people_invite_sealed *event);
+__attribute__((warn_unused_result)) people_verdict people_room_for(const people_members *members, const people_person_added *event);
+__attribute__((warn_unused_result)) people_verdict people_may_come(const people_lists *lists, const people_person_added *event, int64_t now_us);
+__attribute__((warn_unused_result)) people_verdict people_may_own(const people_lists *lists, uint32_t person, uint8_t how);
+__attribute__((warn_unused_result)) people_verdict people_may_remove(const people_members *members, const passkeys_keys *keys, uint32_t person);
+__attribute__((warn_unused_result)) people_verdict people_may_join(const people_lists *lists, uint32_t person, uint32_t project);
+__attribute__((warn_unused_result)) people_verdict people_room_for_invite(const people_invites *invites, const people_invite_made *event, int64_t now_us);
+__attribute__((warn_unused_result)) people_verdict people_may_invite(const people_lists *lists, const people_invite_made *event, int64_t now_us);
+__attribute__((warn_unused_result)) people_verdict people_may_seal(const people_members *members, const people_person_sealed *event);
+__attribute__((warn_unused_result)) people_verdict people_change_fits_invite(const people_invites *invites, const people_invite_sealed *event);
+__attribute__((warn_unused_result)) people_verdict people_may_seal_invite(const people_lists *lists, const people_invite_sealed *event);
 
 #endif

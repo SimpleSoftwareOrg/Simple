@@ -33,11 +33,11 @@ typedef struct shtext_kit_said {
     char errors[SHTEXT_KIT_ROOM];
 } shtext_kit_said;
 
-bool shtext_kit_open(void);
-bool shtext_kit_set(const char *path, treerows_mode mode, const char *text);
-const treerows_port *shtext_kit_port(void);
-shtext_memory *shtext_kit_memory(void);
-linematch_memory *shtext_kit_matcher(void);
+__attribute__((warn_unused_result)) bool shtext_kit_open(void);
+__attribute__((warn_unused_result)) bool shtext_kit_set(const char *path, treerows_mode mode, const char *text);
+__attribute__((warn_unused_result)) const treerows_port *shtext_kit_port(void);
+__attribute__((warn_unused_result)) shtext_memory *shtext_kit_memory(void);
+__attribute__((warn_unused_result)) linematch_memory *shtext_kit_matcher(void);
 void shtext_kit_call(const shtext_call *call, size_t budget, size_t room, shtext_kit_said *said);
 void shtext_kit_run(const shtext_kit_asked *asked, shtext_kit_said *said);
 

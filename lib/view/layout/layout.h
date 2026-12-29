@@ -96,8 +96,8 @@ typedef struct layout {
 
 _Static_assert(sizeof(layout) == 552, "a layout is 552 bytes");
 
-layout_rc layout_read(layout *tree, core_str_t text);
-bool layout_write(const layout *tree, core_buf_t *text);
-layout_rc layout_change(layout *tree, core_str_t change, layout *spare);
+__attribute__((warn_unused_result)) layout_rc layout_read(layout *tree, core_str_t text);
+__attribute__((warn_unused_result)) bool layout_write(const layout *tree, core_buf_t *text);
+__attribute__((warn_unused_result)) layout_rc layout_change(layout *tree, core_str_t change, layout *spare);
 
 #endif

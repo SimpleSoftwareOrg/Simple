@@ -3,6 +3,6 @@
 
 #include "apps/factory/loop/loopcli.h"
 
-bool loopcli_say_verdict(const loopcli *cli, const loopcli_words *more, const char **trouble);
+__attribute__((warn_unused_result)) bool loopcli_say_verdict(const loopcli *cli, const loopcli_words *more, const char **trouble);
 
 #endif

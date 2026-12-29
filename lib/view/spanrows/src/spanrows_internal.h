@@ -18,7 +18,7 @@ typedef struct spanrows_work {
     uint32_t step;
 } spanrows_work;
 
-spanrows_answer spanrows_take_keys(const spanrows_work *work);
+__attribute__((warn_unused_result)) spanrows_answer spanrows_take_keys(const spanrows_work *work);
 void spanrows_find_causes(const spanrows_work *work);
 void spanrows_cut_rings(const spanrows_work *work);
 

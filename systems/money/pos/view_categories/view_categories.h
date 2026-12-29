@@ -70,11 +70,13 @@ typedef struct view_categories_read {
     uint8_t reserved[5];
 } view_categories_read;
 
-bool view_categories_list_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
-bool view_categories_list_before(const view_categories_read *read, core_str_t after, uint32_t *before);
+__attribute__((warn_unused_result)) bool view_categories_list_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity,
+                                                                      uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_categories_list_before(const view_categories_read *read, core_str_t after, uint32_t *before);
 
-bool view_categories_waiting_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes);
-bool view_categories_waiting_before(const view_categories_read *read, core_str_t after, uint32_t *before);
+__attribute__((warn_unused_result)) bool view_categories_waiting_collect(const view_categories_read *read, unsigned char *place, uint32_t capacity,
+                                                                         uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_categories_waiting_before(const view_categories_read *read, core_str_t after, uint32_t *before);
 
 extern const ev_module view_categories_module;
 extern const rows_table view_categories_list_table;

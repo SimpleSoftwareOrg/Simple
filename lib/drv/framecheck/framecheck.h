@@ -47,8 +47,8 @@ typedef struct framecheck {
     pixcheck_run check;
 } framecheck;
 
-bool framecheck_init(framecheck *driver, const framecheck_config *config);
-drv framecheck_driver(framecheck *driver);
-uint64_t framecheck_dropped_answers(const framecheck *driver);
+__attribute__((warn_unused_result)) bool framecheck_init(framecheck *driver, const framecheck_config *config);
+__attribute__((warn_unused_result)) drv framecheck_driver(framecheck *driver);
+__attribute__((warn_unused_result)) uint64_t framecheck_dropped_answers(const framecheck *driver);
 
 #endif

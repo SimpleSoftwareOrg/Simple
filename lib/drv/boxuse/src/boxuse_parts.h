@@ -3,11 +3,11 @@
 
 #include "lib/drv/boxuse/boxuse.h"
 
-boxuse_amount boxuse_added(boxuse_amount sum, boxuse_amount more);
-boxuse_amount boxuse_grown(boxuse_amount before, boxuse_amount after);
-bool boxuse_read(boxuse *use, const char *file, core_str_t *text);
+__attribute__((warn_unused_result)) boxuse_amount boxuse_added(boxuse_amount sum, boxuse_amount more);
+__attribute__((warn_unused_result)) boxuse_amount boxuse_grown(boxuse_amount before, boxuse_amount after);
+__attribute__((warn_unused_result)) bool boxuse_read(boxuse *use, const char *file, core_str_t *text);
 void boxuse_count(boxuse *use, boxuse_counts *counts);
-boxuse_amount boxuse_highest_memory(boxuse *use);
-boxuse_amount boxuse_memory_at_rest(const boxuse *use);
+__attribute__((warn_unused_result)) boxuse_amount boxuse_highest_memory(boxuse *use);
+__attribute__((warn_unused_result)) boxuse_amount boxuse_memory_at_rest(const boxuse *use);
 
 #endif

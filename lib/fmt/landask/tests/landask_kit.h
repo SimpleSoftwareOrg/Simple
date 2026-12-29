@@ -71,7 +71,7 @@ void landask_kit_use_one(landask_kit *kit);
 void landask_kit_make_order(landask_kit *kit);
 void landask_kit_make_answer(landask_kit *kit);
 void landask_kit_make_red(landask_kit *kit);
-landproof_result landask_kit_judge(landask_kit *kit);
-bool landask_kit_is_hex(const uint8_t bytes[BUILDASK_DIGEST_BYTES], const char *expected);
+__attribute__((warn_unused_result)) landproof_result landask_kit_judge(landask_kit *kit);
+__attribute__((warn_unused_result)) bool landask_kit_is_hex(const uint8_t bytes[BUILDASK_DIGEST_BYTES], const char *expected);
 
 #endif

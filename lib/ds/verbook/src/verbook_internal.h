@@ -20,19 +20,19 @@ enum {
     VERBOOK_FREEZERS = 3
 };
 
-bool verbook_is_in(const verbook_row *row, uint32_t states);
-bool verbook_same(const verbook_digest *left, const verbook_digest *right);
-uint32_t verbook_place(const verbook *book, const verbook_digest *digest, uint32_t states);
-uint32_t verbook_place_of_state(const verbook *book, uint32_t states);
-uint32_t verbook_count_of(const verbook *book, uint32_t states);
+__attribute__((warn_unused_result)) bool verbook_is_in(const verbook_row *row, uint32_t states);
+__attribute__((warn_unused_result)) bool verbook_same(const verbook_digest *left, const verbook_digest *right);
+__attribute__((warn_unused_result)) uint32_t verbook_place(const verbook *book, const verbook_digest *digest, uint32_t states);
+__attribute__((warn_unused_result)) uint32_t verbook_place_of_state(const verbook *book, uint32_t states);
+__attribute__((warn_unused_result)) uint32_t verbook_count_of(const verbook *book, uint32_t states);
 void verbook_remove(verbook *book, uint32_t place);
 void verbook_forget(verbook *book, const verbook_digest *digest, uint32_t states);
 
-bool verbook_is_reason(core_str_t reason);
-bool verbook_has_a_time(uint64_t now_s);
-bool verbook_is_quiet(const verbook_setup *setup, uint64_t now_s);
-verbook_rc verbook_frozen(const verbook *book, const verbook_setup *setup, uint64_t now_s, bool in_spite_of);
+__attribute__((warn_unused_result)) bool verbook_is_reason(core_str_t reason);
+__attribute__((warn_unused_result)) bool verbook_has_a_time(uint64_t now_s);
+__attribute__((warn_unused_result)) bool verbook_is_quiet(const verbook_setup *setup, uint64_t now_s);
+__attribute__((warn_unused_result)) verbook_rc verbook_frozen(const verbook *book, const verbook_setup *setup, uint64_t now_s, bool in_spite_of);
 
-bool verbook_is_valid(const verbook *book);
+__attribute__((warn_unused_result)) bool verbook_is_valid(const verbook *book);
 
 #endif

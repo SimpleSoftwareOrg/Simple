@@ -6,7 +6,7 @@
 
 #include "lib/fmt/landask/landask.h"
 
-bool landask_same(const uint8_t *left, const uint8_t *right);
-bool landask_is_set(const buildask_digest *digest);
+__attribute__((warn_unused_result)) bool landask_same(const uint8_t *left, const uint8_t *right);
+__attribute__((warn_unused_result)) bool landask_is_set(const buildask_digest *digest);
 
 #endif

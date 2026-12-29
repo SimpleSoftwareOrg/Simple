@@ -15,13 +15,13 @@ typedef struct landmark_join {
 
 extern const char landmark_key_breaks[];
 
-bool landmark_next_line(core_str_t text, size_t *index, core_str_t *line);
-bool landmark_is_folded(core_str_t line);
-bool landmark_take_prefix(core_str_t line, const char *key, core_str_t *value);
-size_t landmark_text_end(core_str_t message);
-bool landmark_last_paragraph(core_str_t message, size_t *para_start, size_t *para_end);
-uint32_t landmark_line_number(core_str_t text, size_t limit);
-landmark_join landmark_join_of(core_str_t message);
-bool landmark_has_room(const core_buf_t *into, size_t needed);
+__attribute__((warn_unused_result)) bool landmark_next_line(core_str_t text, size_t *index, core_str_t *line);
+__attribute__((warn_unused_result)) bool landmark_is_folded(core_str_t line);
+__attribute__((warn_unused_result)) bool landmark_take_prefix(core_str_t line, const char *key, core_str_t *value);
+__attribute__((warn_unused_result)) size_t landmark_text_end(core_str_t message);
+__attribute__((warn_unused_result)) bool landmark_last_paragraph(core_str_t message, size_t *para_start, size_t *para_end);
+__attribute__((warn_unused_result)) uint32_t landmark_line_number(core_str_t text, size_t limit);
+__attribute__((warn_unused_result)) landmark_join landmark_join_of(core_str_t message);
+__attribute__((warn_unused_result)) bool landmark_has_room(const core_buf_t *into, size_t needed);
 
 #endif

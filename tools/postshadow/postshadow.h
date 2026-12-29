@@ -266,26 +266,26 @@ typedef struct postshadow_run_args {
     postshadow_sink err_sink;
 } postshadow_run_args;
 
-int32_t postshadow_exit_of(postshadow_status status);
+__attribute__((warn_unused_result)) int32_t postshadow_exit_of(postshadow_status status);
 void postshadow_default_options(postshadow_options *options);
-bool postshadow_parse_args(int32_t count, char **arguments, postshadow_cli_args *parsed, postshadow_sink error_sink);
+__attribute__((warn_unused_result)) bool postshadow_parse_args(int32_t count, char **arguments, postshadow_cli_args *parsed, postshadow_sink error_sink);
 
-bool postshadow_channel_from_name(core_str_t name, uint8_t *out_channel);
-const char *postshadow_channel_name(uint8_t channel);
+__attribute__((warn_unused_result)) bool postshadow_channel_from_name(core_str_t name, uint8_t *out_channel);
+__attribute__((warn_unused_result)) const char *postshadow_channel_name(uint8_t channel);
 
-bool postshadow_parse_utc(core_str_t text, int64_t *out_utc);
+__attribute__((warn_unused_result)) bool postshadow_parse_utc(core_str_t text, int64_t *out_utc);
 
 void postshadow_export_reset(postshadow_export *exported);
-bool postshadow_export_parse(postshadow_export *exported, const unsigned char *data, size_t size,
-                             postshadow_sink error_sink);
+__attribute__((warn_unused_result)) bool postshadow_export_parse(postshadow_export *exported, const unsigned char *data, size_t size,
+                                                                 postshadow_sink error_sink);
 
 typedef struct postshadow_text_pair {
     core_str_t left;
     core_str_t right;
 } postshadow_text_pair;
 
-bool postshadow_compare_texts(postshadow_text_pair pair, const postshadow_text_opts *opts,
-                              postshadow_text_scratch *scratch, postshadow_text_diff *out);
+__attribute__((warn_unused_result)) bool postshadow_compare_texts(postshadow_text_pair pair, const postshadow_text_opts *opts,
+                                                                  postshadow_text_scratch *scratch, postshadow_text_diff *out);
 
 typedef struct postshadow_log_view {
     const posts_state *posts;
@@ -293,13 +293,13 @@ typedef struct postshadow_log_view {
     const posting_zone_setting *zone;
 } postshadow_log_view;
 
-bool postshadow_week_monday_from_utc(const posting_zone_setting *zone, int64_t utc, int32_t *out_monday);
-bool postshadow_parse_week_arg(const char *text, int32_t *out_monday, postshadow_sink error_sink);
-bool postshadow_parse_channel_map_arg(const char *text, postshadow_channel_map *map, postshadow_sink error_sink);
+__attribute__((warn_unused_result)) bool postshadow_week_monday_from_utc(const posting_zone_setting *zone, int64_t utc, int32_t *out_monday);
+__attribute__((warn_unused_result)) bool postshadow_parse_week_arg(const char *text, int32_t *out_monday, postshadow_sink error_sink);
+__attribute__((warn_unused_result)) bool postshadow_parse_channel_map_arg(const char *text, postshadow_channel_map *map, postshadow_sink error_sink);
 void postshadow_format_date(int32_t local_day, char out[POSTSHADOW_DATE_TEXT_BYTES]);
-uint8_t postshadow_channel_map_target(const postshadow_channel_map *map, uint8_t log_channel);
-uint8_t postshadow_channel_map_display(const postshadow_channel_map *map, uint8_t export_channel);
-posting_zone_setting postshadow_zone_from_rules(const rules_state *rules);
+__attribute__((warn_unused_result)) uint8_t postshadow_channel_map_target(const postshadow_channel_map *map, uint8_t log_channel);
+__attribute__((warn_unused_result)) uint8_t postshadow_channel_map_display(const postshadow_channel_map *map, uint8_t export_channel);
+__attribute__((warn_unused_result)) posting_zone_setting postshadow_zone_from_rules(const rules_state *rules);
 
 void postshadow_compare_view(const postshadow_log_view *log_view, const postshadow_options *options,
                              postshadow_work *work);
@@ -312,9 +312,9 @@ typedef struct postshadow_print_ctx {
     postshadow_sink out_sink;
 } postshadow_print_ctx;
 
-bool postshadow_print_report(const postshadow_print_ctx *ctx);
+__attribute__((warn_unused_result)) bool postshadow_print_report(const postshadow_print_ctx *ctx);
 
-const ev_application *postshadow_application(void);
-postshadow_status postshadow_run_memory(const postshadow_run_args *args, postshadow_work *work);
+__attribute__((warn_unused_result)) const ev_application *postshadow_application(void);
+__attribute__((warn_unused_result)) postshadow_status postshadow_run_memory(const postshadow_run_args *args, postshadow_work *work);
 
 #endif

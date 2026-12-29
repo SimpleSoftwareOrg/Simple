@@ -23,8 +23,8 @@ void post_fx_sample(post_event *event, post_ticket_row tickets[POST_TICKETS_MAX]
 void post_fx_longest(post_event *event, post_ticket_row tickets[POST_TICKETS_MAX],
                      post_image_row images[POST_IMAGES_MAX]);
 
-post_limits post_fx_limits(uint8_t language, uint32_t text_max_bytes, uint8_t show_prices);
+__attribute__((warn_unused_result)) post_limits post_fx_limits(uint8_t language, uint32_t text_max_bytes, uint8_t show_prices);
 
-bool post_fx_valid_utf8(const char *bytes, size_t len);
+__attribute__((warn_unused_result)) bool post_fx_valid_utf8(const char *bytes, size_t len);
 
 #endif

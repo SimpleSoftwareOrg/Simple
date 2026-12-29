@@ -14,11 +14,11 @@ typedef struct face_words {
     char place[FACE_WORDS_BYTES];
 } face_words;
 
-core_str_t face_words_number(face_words *words, int64_t value);
-core_str_t face_words_money(face_words *words, int64_t cents);
-core_str_t face_words_day(face_words *words, int64_t day);
-core_str_t face_words_clock(face_words *words, int64_t minutes);
-core_str_t face_words_moment(face_words *words, int64_t utc);
-core_str_t face_words_told(void *context, uint8_t kind, int64_t value);
+__attribute__((warn_unused_result)) core_str_t face_words_number(face_words *words, int64_t value);
+__attribute__((warn_unused_result)) core_str_t face_words_money(face_words *words, int64_t cents);
+__attribute__((warn_unused_result)) core_str_t face_words_day(face_words *words, int64_t day);
+__attribute__((warn_unused_result)) core_str_t face_words_clock(face_words *words, int64_t minutes);
+__attribute__((warn_unused_result)) core_str_t face_words_moment(face_words *words, int64_t utc);
+__attribute__((warn_unused_result)) core_str_t face_words_told(void *context, uint8_t kind, int64_t value);
 
 #endif

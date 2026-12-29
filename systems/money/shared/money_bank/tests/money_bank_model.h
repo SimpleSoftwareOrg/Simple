@@ -72,13 +72,13 @@ void model_apply_added(model *wanted, const model_fact *fact);
 void model_apply_paid(model *wanted, const bank_payreq_payment_marked *paid, int64_t seconds);
 void model_apply_cancelled(model *wanted, const bank_payreq_cancel_recorded *cancelled, int64_t seconds);
 
-uint32_t money_bank_model_used(uint32_t count, uint32_t cap);
+__attribute__((warn_unused_result)) uint32_t money_bank_model_used(uint32_t count, uint32_t cap);
 void money_bank_model_count(uint32_t *counter);
-int64_t money_bank_model_seconds(int64_t time_us);
+__attribute__((warn_unused_result)) int64_t money_bank_model_seconds(int64_t time_us);
 
 void money_bank_model_preset(model *wanted, uint8_t selector, uint32_t raw);
 void model_export(const model *wanted, money_bank_bank *state);
-uint32_t money_bank_model_bucket(const void *rows, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t money_bank_model_bucket(const void *rows, uint32_t slot);
 void model_compare(const model *wanted, const money_bank_bank *state);
 
 #endif

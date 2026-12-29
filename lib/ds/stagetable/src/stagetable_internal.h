@@ -13,9 +13,9 @@ extern const stagetable stagetable_investigation;
 extern const stagetable stagetable_goal;
 extern const stagetable stagetable_held_test;
 
-uint32_t stagetable_count(const stagetable *table);
-const stagetable_row *stagetable_at(const stagetable *table, uint32_t index);
-uint32_t stagetable_index(const stagetable *table, stagetable_step stage);
-stagetable_step stagetable_target(const stagetable *table, stagetable_step step);
+__attribute__((warn_unused_result)) uint32_t stagetable_count(const stagetable *table);
+__attribute__((warn_unused_result)) const stagetable_row *stagetable_at(const stagetable *table, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t stagetable_index(const stagetable *table, stagetable_step stage);
+__attribute__((warn_unused_result)) stagetable_step stagetable_target(const stagetable *table, stagetable_step step);
 
 #endif

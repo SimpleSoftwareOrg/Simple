@@ -57,6 +57,6 @@ typedef struct root_config {
     bool local_access;
 } root_config;
 
-int32_t root_main(const root_config *config, int32_t count, char **words);
+__attribute__((warn_unused_result)) int32_t root_main(const root_config *config, int32_t count, char **words);
 
 #endif

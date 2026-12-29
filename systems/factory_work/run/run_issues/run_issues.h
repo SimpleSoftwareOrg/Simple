@@ -29,6 +29,6 @@ extern const ev_module run_issues_module;
 extern const char run_issues_program[];
 extern const char run_issues_dir[];
 
-bool run_issues_mine(const run_issues_book *book, uint64_t step_id);
+__attribute__((warn_unused_result)) bool run_issues_mine(const run_issues_book *book, uint64_t step_id);
 
 #endif

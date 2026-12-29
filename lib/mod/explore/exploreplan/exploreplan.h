@@ -159,20 +159,20 @@ extern const ev_module exploreplan_module;
 extern const clockwake_probe exploreplan_clock_probe;
 
 void exploreplan_state_init(exploreplan_state *state);
-bool exploreplan_name_key(const exploreplan_target_ref *ref, uint64_t *number);
-const exploreplan_target *exploreplan_find_target_by_id(const exploreplan_book *book, uint32_t target);
-const exploreplan_target *exploreplan_find_target_by_ref(const exploreplan_book *book, const exploreplan_target_ref *ref);
-const exploreplan_row *exploreplan_find_row_by_version(const exploreplan_book *book, uint64_t version);
-const exploreplan_row *exploreplan_find_row(const exploreplan_book *book, uint32_t target, uint64_t version);
-uint32_t exploreplan_row_count(const exploreplan_book *book);
-uint32_t exploreplan_target_count(const exploreplan_book *book);
-uint32_t exploreplan_stop_count(const exploreplan_book *book);
-uint8_t exploreplan_rank_of(const exploreplan_row *row, int64_t now_us, bool time_known);
-bool exploreplan_row_is_rested(const exploreplan_row *row, int64_t now_us, bool time_known);
-bool exploreplan_target_is_held(const exploreplan_book *book, uint32_t target);
-bool exploreplan_take_seeds(const exploreplan_book *book, const exploreplan_seed_ask *ask,
-                            exploreplan_seed_range *result);
-uint32_t exploreplan_fill_pick(const exploreplan_book *book, const exploreplan_pick_out *pick);
-clockwake_need exploreplan_need(const exploreplan_book *book, int64_t now_us, bool time_known);
+__attribute__((warn_unused_result)) bool exploreplan_name_key(const exploreplan_target_ref *ref, uint64_t *number);
+__attribute__((warn_unused_result)) const exploreplan_target *exploreplan_find_target_by_id(const exploreplan_book *book, uint32_t target);
+__attribute__((warn_unused_result)) const exploreplan_target *exploreplan_find_target_by_ref(const exploreplan_book *book, const exploreplan_target_ref *ref);
+__attribute__((warn_unused_result)) const exploreplan_row *exploreplan_find_row_by_version(const exploreplan_book *book, uint64_t version);
+__attribute__((warn_unused_result)) const exploreplan_row *exploreplan_find_row(const exploreplan_book *book, uint32_t target, uint64_t version);
+__attribute__((warn_unused_result)) uint32_t exploreplan_row_count(const exploreplan_book *book);
+__attribute__((warn_unused_result)) uint32_t exploreplan_target_count(const exploreplan_book *book);
+__attribute__((warn_unused_result)) uint32_t exploreplan_stop_count(const exploreplan_book *book);
+__attribute__((warn_unused_result)) uint8_t exploreplan_rank_of(const exploreplan_row *row, int64_t now_us, bool time_known);
+__attribute__((warn_unused_result)) bool exploreplan_row_is_rested(const exploreplan_row *row, int64_t now_us, bool time_known);
+__attribute__((warn_unused_result)) bool exploreplan_target_is_held(const exploreplan_book *book, uint32_t target);
+__attribute__((warn_unused_result)) bool exploreplan_take_seeds(const exploreplan_book *book, const exploreplan_seed_ask *ask,
+                                                                exploreplan_seed_range *result);
+__attribute__((warn_unused_result)) uint32_t exploreplan_fill_pick(const exploreplan_book *book, const exploreplan_pick_out *pick);
+__attribute__((warn_unused_result)) clockwake_need exploreplan_need(const exploreplan_book *book, int64_t now_us, bool time_known);
 
 #endif

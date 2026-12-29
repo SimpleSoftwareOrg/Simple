@@ -13,6 +13,6 @@ void money_venue_model_calendar_apply(money_venue_calendar *model, uint16_t kind
 void model_people_apply(money_venue_people *model, uint16_t kind, const unsigned char *payload, uint32_t length);
 void model_roster_apply(money_venue_roster *model, uint16_t kind, const unsigned char *payload, uint32_t length);
 void money_venue_model_set_time(int64_t time_us);
-size_t money_venue_model_between(const money_venue_calendar *model, int64_t from_utc, int64_t to_utc);
+__attribute__((warn_unused_result)) size_t money_venue_model_between(const money_venue_calendar *model, int64_t from_utc, int64_t to_utc);
 
 #endif

@@ -75,11 +75,11 @@ typedef struct ink_work {
     bool finished;
 } ink_work;
 
-ink_code ink_begin(ink_work *work, const ink_box *box, ink_cell *cells, size_t cells_cap);
-ink_code ink_move(ink_work *work, ink_point point);
-ink_code ink_line(ink_work *work, ink_point point);
-ink_code ink_quad(ink_work *work, ink_point control, ink_point end);
-ink_code ink_cubic(ink_work *work, ink_point first, ink_point second, ink_point end);
-ink_code ink_end(ink_work *work, const ink_sink *sink);
+__attribute__((warn_unused_result)) ink_code ink_begin(ink_work *work, const ink_box *box, ink_cell *cells, size_t cells_cap);
+__attribute__((warn_unused_result)) ink_code ink_move(ink_work *work, ink_point point);
+__attribute__((warn_unused_result)) ink_code ink_line(ink_work *work, ink_point point);
+__attribute__((warn_unused_result)) ink_code ink_quad(ink_work *work, ink_point control, ink_point end);
+__attribute__((warn_unused_result)) ink_code ink_cubic(ink_work *work, ink_point first, ink_point second, ink_point end);
+__attribute__((warn_unused_result)) ink_code ink_end(ink_work *work, const ink_sink *sink);
 
 #endif

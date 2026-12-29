@@ -50,8 +50,8 @@ typedef struct placerule_answer {
     placerule_reason reason;
 } placerule_answer;
 
-bool placerule_before(const placerule_job *left, const placerule_job *right);
-placerule_reason placerule_fits(const placerule_machine *machine, const placerule_job *job);
-placerule_answer placerule_least_loaded(const placerule_question *question);
+__attribute__((warn_unused_result)) bool placerule_before(const placerule_job *left, const placerule_job *right);
+__attribute__((warn_unused_result)) placerule_reason placerule_fits(const placerule_machine *machine, const placerule_job *job);
+__attribute__((warn_unused_result)) placerule_answer placerule_least_loaded(const placerule_question *question);
 
 #endif

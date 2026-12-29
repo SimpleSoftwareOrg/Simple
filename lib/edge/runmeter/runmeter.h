@@ -94,9 +94,9 @@ typedef struct runmeter {
     runmeter_value values[RUNMETER_PLACES];
 } runmeter;
 
-bool runmeter_begin(runmeter *meter, const runmeter_run *run);
-bool runmeter_feed(runmeter *meter, core_str_t *rest, runmeter_amount *amount);
-runmeter_end runmeter_finish(runmeter *meter, runmeter_amount *amount);
-runmeter_past runmeter_past_of(const runmeter *meter);
+__attribute__((warn_unused_result)) bool runmeter_begin(runmeter *meter, const runmeter_run *run);
+__attribute__((warn_unused_result)) bool runmeter_feed(runmeter *meter, core_str_t *rest, runmeter_amount *amount);
+__attribute__((warn_unused_result)) runmeter_end runmeter_finish(runmeter *meter, runmeter_amount *amount);
+__attribute__((warn_unused_result)) runmeter_past runmeter_past_of(const runmeter *meter);
 
 #endif

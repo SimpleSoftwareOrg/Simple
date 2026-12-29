@@ -81,7 +81,7 @@ typedef struct trade_drain_output {
 } trade_drain_output;
 
 void trade_drain_clear(trade_drain_output *output);
-trade_drain_rc trade_drain_run(const trade_drain_input *input, trade_drain_output *output);
-trade_drain_rc trade_drain_add(trade_drain_output *output, const trade_drain_output *other);
+__attribute__((warn_unused_result)) trade_drain_rc trade_drain_run(const trade_drain_input *input, trade_drain_output *output);
+__attribute__((warn_unused_result)) trade_drain_rc trade_drain_add(trade_drain_output *output, const trade_drain_output *other);
 
 #endif

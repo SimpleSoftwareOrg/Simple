@@ -29,6 +29,13 @@ case_ "selecting merge group that reaches no test" merge_group false "$all" "che
 case_ "selecting merge group that reaches both requires both" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test" "" selected
 case_ "an unreached leg of a selecting merge group that failed still fails" merge_group false '{"test":{"result":"failure"},"fuzz":{"result":"cancelled"}}' "fuzz test" "test fuzz" selected
 case_ "quick check of a pull request forgives legs, never a check" pull_request false "$all" "checks checks-debt checks-git checks-tools plan" "test fuzz" quick
+case_ "ready pull request that leaves all to the queue forgives checks and legs, never plan" pull_request false "$all" "plan" "test fuzz" queue
+case_ "ready pull request that leaves all to the queue, but plan names no leg" pull_request false "$all" "fuzz fuzz-plan plan test" "" queue
+case_ "a check that ran before the queue and failed still fails" pull_request false '{"checks":{"result":"failure"},"checks-git":{"result":"cancelled"},"checks-tools":{"result":"skipped"}}' "checks checks-git" "test fuzz" queue
+case_ "draft whose checks were skipped" pull_request false "$all" "checks checks-debt checks-git checks-tools plan" "test fuzz" selected
+case_ "leaving all to the queue is no way for a merge group" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test" "test fuzz" queue
+case_ "leaving all to the queue is no way for a push" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "test fuzz" queue
+case_ "leaving all to the queue is no way for a tested push" push true "$all" "checks checks-debt checks-git checks-tools plan" "test fuzz" queue
 case_ "selected is no way for a push" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "test fuzz" selected
 case_ "push forgives no unreached leg" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "test fuzz"
 case_ "merge group requires everything" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test"
@@ -50,7 +57,9 @@ verdict_ "selecting merge group that reaches nothing is green" green '{"test":"s
 verdict_ "selecting merge group that reaches something but ran nothing is red" red '{"test":"skipped","fuzz-plan":"skipped","fuzz":"skipped"}' "" selected
 verdict_ "selecting merge group that reaches nothing, without a release build, is red" red '{"test":"skipped","fuzz-plan":"skipped","fuzz":"skipped","release":"skipped"}' "test fuzz" selected
 for job in checks checks-debt checks-git checks-tools; do
-  for end in skipped cancelled failure; do verdict_ "merge group whose job $job ended as $end is red" red "{\"$job\":\"$end\"}"; done
+  for end in skipped cancelled failure; do
+    for way in everything selected quick queue; do verdict_ "merge group ($way) whose job $job ended as $end is red" red "{\"$job\":\"$end\"}" "test fuzz" "$way"; done
+  done
 done
 verdict_ "merge group with a failed and a cancelled matrix is red" red '{"fuzz":"failure","test":"cancelled"}'
 python3 - "$here/../workflows/ci.yml" << 'PY' || fail=1
@@ -72,9 +81,6 @@ for name in ("test", "fuzz"):
 outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "main-red"}
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
-for name in (name for name in jobs if name.startswith("checks")): # their steps: checks-steps-test.sh
-    if "needs" in jobs[name] or "if" in jobs[name]:
-        bad.append(f"{name} must wait for no job and always run (ci green never forgives it)")
 for name, job in jobs.items():
     if job["steps"][1].get("run") != ".github/ci/guard.sh" or "if" in job["steps"][1]:
         bad.append(f"{name} must begin with the checkout and guard.sh")
@@ -91,8 +97,12 @@ for name, value in {"way": "${{ steps.way.outputs.way }}", "switch": "${{ steps.
 way = [s for s in plan["steps"] if s.get("id") == "way"]
 if len(way) != 1 or way[0].get("run") != '.github/ci/way.sh "$EVENT" >> "$GITHUB_OUTPUT"' or "if" in way[0] or way[0]["env"] != {
         "GH_TOKEN": "${{ github.token }}", "QUEUE_SELECTS": "${{ vars.CI_QUEUE_SELECTS }}", "EVENT": "${{ github.event_name }}",
-        "PR": "${{ github.event.pull_request.number }}", "REF": "${{ github.ref }}", "BASE": "${{ github.event.merge_group.base_sha }}"}:
-    bad.append("plan's step way must run way.sh with the switch, the event and the merge group's base")
+        "PR": "${{ github.event.pull_request.number }}", "REF": "${{ github.ref }}", "BASE": "${{ github.event.merge_group.base_sha }}",
+        "READY": "${{ vars.CI_READY }}", "CHECKS": jobs["checks"].get("if")}: # the condition itself, and that all four have it: checks-steps-test.sh
+    bad.append("plan's step way must run way.sh with the switch, the event, the merge group's base and whether the checks jobs run")
+before = [s for s in plan["steps"] if ".github/ci/labels.sh" in s.get("run", "")]
+if len(before) != 1 or before[0].get("if") != "steps.way.outputs.way == 'queue'" or before[0]["run"] != "git diff --quiet HEAD^1 HEAD -- .github || { .github/ci/labels.sh && .github/runner-budget.sh; }":
+    bad.append("a pull request that leaves the checks to the queue must look at a changed workflow's runners in plan")
 for name in ("plan", "promote"): # and each checks job: checks-steps-test.sh
     asks = [s for s in jobs[name]["steps"] if re.search(r"/(tested|promote)\.sh ", s.get("run", ""))]
     if len(asks) != 1 or asks[0]["env"].get("QUEUE_SELECTS") != "${{ vars.CI_QUEUE_SELECTS }}" or asks[0]["env"].get("BEFORE") != "${{ github.event.before }}" or ' "$BEFORE" ' not in asks[0]["run"]:

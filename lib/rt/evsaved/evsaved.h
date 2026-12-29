@@ -81,11 +81,11 @@ typedef struct evsaved {
     evsaved_reading reading;
 } evsaved;
 
-bool evsaved_init(evsaved *saved, ports_kfs_t files, unsigned char *window, uint32_t window_bytes);
-evsaved_rc evsaved_find(evsaved *saved, const unsigned char key[EVSAVED_KEY_BYTES], evsaved_head *found);
-evsaved_rc evsaved_read_part(evsaved *saved, core_str_t name, evsaved_room into, uint32_t *count);
-evsaved_rc evsaved_begin(evsaved *saved, const evsaved_head *head);
-evsaved_rc evsaved_part(evsaved *saved, const evsaved_input *part);
-evsaved_rc evsaved_end(evsaved *saved);
+__attribute__((warn_unused_result)) bool evsaved_init(evsaved *saved, ports_kfs_t files, unsigned char *window, uint32_t window_bytes);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_find(evsaved *saved, const unsigned char key[EVSAVED_KEY_BYTES], evsaved_head *found);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_read_part(evsaved *saved, core_str_t name, evsaved_room into, uint32_t *count);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_begin(evsaved *saved, const evsaved_head *head);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_part(evsaved *saved, const evsaved_input *part);
+__attribute__((warn_unused_result)) evsaved_rc evsaved_end(evsaved *saved);
 
 #endif

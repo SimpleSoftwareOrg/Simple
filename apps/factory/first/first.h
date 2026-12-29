@@ -52,6 +52,6 @@ typedef struct first_sight {
 } first_sight;
 
 void first_facts_fill(first_facts *facts, const first_from *from);
-a2ui_view_rc_t first_render(const uiscreens_draw *draw);
+__attribute__((warn_unused_result)) a2ui_view_rc_t first_render(const uiscreens_draw *draw);
 
 #endif

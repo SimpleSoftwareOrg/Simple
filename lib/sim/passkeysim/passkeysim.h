@@ -89,12 +89,12 @@ typedef struct passkeysim_answer {
 
 void passkeysim_init(passkeysim *sim, uint64_t seed);
 
-passkeysim_code passkeysim_add(passkeysim *sim, passkeysim_kind kind, size_t *device);
+__attribute__((warn_unused_result)) passkeysim_code passkeysim_add(passkeysim *sim, passkeysim_kind kind, size_t *device);
 
-passkeysim_code passkeysim_make(passkeysim *sim, size_t device, const passkeysim_request *request,
-                                passkeysim_answer *answer);
+__attribute__((warn_unused_result)) passkeysim_code passkeysim_make(passkeysim *sim, size_t device, const passkeysim_request *request,
+                                                                    passkeysim_answer *answer);
 
-passkeysim_code passkeysim_touch(passkeysim *sim, size_t device, const passkeysim_request *request,
-                                 passkeysim_answer *answer);
+__attribute__((warn_unused_result)) passkeysim_code passkeysim_touch(passkeysim *sim, size_t device, const passkeysim_request *request,
+                                                                     passkeysim_answer *answer);
 
 #endif

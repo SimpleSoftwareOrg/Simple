@@ -121,18 +121,18 @@ typedef struct loopbook {
 } loopbook;
 
 void loopbook_empty(loopbook *book);
-bool loopbook_fold(loopbook *book, const loopevent *event);
-loopbook_ticket *loopbook_find(loopbook *book, int64_t issue);
-const char *loopbook_state_name(loopbook_state state);
-bool loopbook_is_open(const loopbook_ticket *ticket);
-bool loopbook_ended_often(const loopbook_ticket *ticket);
-uint32_t loopbook_so_far(const loopbook_ticket *ticket, looprules_kind kind);
-bool loopbook_too_many_bad(const loopbook *book);
-bool loopbook_machine_is_down(const loopbook *book);
-bool loopbook_has_seen(const loopbook *book, int64_t run);
-int64_t loopbook_late(const loopbook *book, int64_t now, int64_t minutes);
-uint32_t loopbook_starts_after(const loopbook *book, int64_t when);
-const loopbook_word *loopbook_word_of(const loopbook *book, int64_t issue);
-bool loopbook_is_held(const loopbook *book, int64_t issue);
+__attribute__((warn_unused_result)) bool loopbook_fold(loopbook *book, const loopevent *event);
+__attribute__((warn_unused_result)) loopbook_ticket *loopbook_find(loopbook *book, int64_t issue);
+__attribute__((warn_unused_result)) const char *loopbook_state_name(loopbook_state state);
+__attribute__((warn_unused_result)) bool loopbook_is_open(const loopbook_ticket *ticket);
+__attribute__((warn_unused_result)) bool loopbook_ended_often(const loopbook_ticket *ticket);
+__attribute__((warn_unused_result)) uint32_t loopbook_so_far(const loopbook_ticket *ticket, looprules_kind kind);
+__attribute__((warn_unused_result)) bool loopbook_too_many_bad(const loopbook *book);
+__attribute__((warn_unused_result)) bool loopbook_machine_is_down(const loopbook *book);
+__attribute__((warn_unused_result)) bool loopbook_has_seen(const loopbook *book, int64_t run);
+__attribute__((warn_unused_result)) int64_t loopbook_late(const loopbook *book, int64_t now, int64_t minutes);
+__attribute__((warn_unused_result)) uint32_t loopbook_starts_after(const loopbook *book, int64_t when);
+__attribute__((warn_unused_result)) const loopbook_word *loopbook_word_of(const loopbook *book, int64_t issue);
+__attribute__((warn_unused_result)) bool loopbook_is_held(const loopbook *book, int64_t issue);
 
 #endif

@@ -31,6 +31,6 @@ typedef struct idlerule_answer {
     uint32_t stop;
 } idlerule_answer;
 
-idlerule_answer idlerule_next(const idlerule_settings *settings, const idlerule_now *now, uint32_t running);
+__attribute__((warn_unused_result)) idlerule_answer idlerule_next(const idlerule_settings *settings, const idlerule_now *now, uint32_t running);
 
 #endif

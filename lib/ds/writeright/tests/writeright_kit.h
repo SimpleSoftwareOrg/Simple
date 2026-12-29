@@ -21,8 +21,8 @@ typedef struct writeright_kit_want {
     writeright_kind kind;
 } writeright_kit_want;
 
-const writeright_table *writeright_kit_table(void);
-writeright_answer writeright_kit_ask(const writeright_table *table, const writeright_kit_facts *facts);
-bool writeright_kit_is(writeright_answer answer, writeright_kit_want want);
+__attribute__((warn_unused_result)) const writeright_table *writeright_kit_table(void);
+__attribute__((warn_unused_result)) writeright_answer writeright_kit_ask(const writeright_table *table, const writeright_kit_facts *facts);
+__attribute__((warn_unused_result)) bool writeright_kit_is(writeright_answer answer, writeright_kit_want want);
 
 #endif

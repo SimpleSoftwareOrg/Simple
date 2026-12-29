@@ -158,7 +158,7 @@ typedef struct https {
     uint8_t reserved;
 } https;
 
-bool https_init(https *https_driver, const https_config *config);
-drv https_driver(https *https_driver);
+__attribute__((warn_unused_result)) bool https_init(https *https_driver, const https_config *config);
+__attribute__((warn_unused_result)) drv https_driver(https *https_driver);
 
 #endif

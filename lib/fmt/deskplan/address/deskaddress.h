@@ -18,11 +18,11 @@ typedef enum deskaddress_verdict {
     DESKADDRESS_BAD_WILDCARD
 } deskaddress_verdict;
 
-deskaddress_verdict deskaddress_host(core_str_t host, size_t *bad_at);
-deskaddress_verdict deskaddress_host_pattern(core_str_t pattern, size_t *bad_at);
-bool deskaddress_is_wildcard(core_str_t pattern);
-bool deskaddress_is_test_host(core_str_t host);
-bool deskaddress_path(core_str_t path, size_t *bad_at);
-bool deskaddress_path_matches(core_str_t path, core_str_t pattern);
+__attribute__((warn_unused_result)) deskaddress_verdict deskaddress_host(core_str_t host, size_t *bad_at);
+__attribute__((warn_unused_result)) deskaddress_verdict deskaddress_host_pattern(core_str_t pattern, size_t *bad_at);
+__attribute__((warn_unused_result)) bool deskaddress_is_wildcard(core_str_t pattern);
+__attribute__((warn_unused_result)) bool deskaddress_is_test_host(core_str_t host);
+__attribute__((warn_unused_result)) bool deskaddress_path(core_str_t path, size_t *bad_at);
+__attribute__((warn_unused_result)) bool deskaddress_path_matches(core_str_t path, core_str_t pattern);
 
 #endif

@@ -221,22 +221,22 @@ typedef struct tailcopy {
     unsigned char frame[LISTFRAME_MOST_BYTES];
 } tailcopy;
 
-tailcopy_rc tailcopy_init(tailcopy *copy, const tailcopy_config *config, uint64_t now_ms);
-core_str_t tailcopy_name(const tailcopy *copy, char room[TAILCOPY_NAME_MOST], uint32_t set, core_str_t path);
-tailcopy_rc tailcopy_follow(tailcopy *copy, uint32_t set, core_str_t path);
-tailcopy_rc tailcopy_close(tailcopy *copy, core_str_t name);
-tailcopy_rc tailcopy_leave(tailcopy *copy, core_str_t name);
-tailcopy_rc tailcopy_state_of(const tailcopy *copy, core_str_t name, tailcopy_state *state);
-tailcopy_rc tailcopy_into(tailcopy *copy, uint32_t machine);
-tailcopy_where tailcopy_place(const tailcopy *copy);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_init(tailcopy *copy, const tailcopy_config *config, uint64_t now_ms);
+__attribute__((warn_unused_result)) core_str_t tailcopy_name(const tailcopy *copy, char room[TAILCOPY_NAME_MOST], uint32_t set, core_str_t path);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_follow(tailcopy *copy, uint32_t set, core_str_t path);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_close(tailcopy *copy, core_str_t name);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_leave(tailcopy *copy, core_str_t name);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_state_of(const tailcopy *copy, core_str_t name, tailcopy_state *state);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_into(tailcopy *copy, uint32_t machine);
+__attribute__((warn_unused_result)) tailcopy_where tailcopy_place(const tailcopy *copy);
 void tailcopy_connected(tailcopy *copy, uint32_t machine);
 void tailcopy_lost(tailcopy *copy, uint32_t machine);
 void tailcopy_machines(tailcopy *copy, uint32_t machines);
 void tailcopy_frame(tailcopy *copy, uint32_t machine, const listframe *frame, uint64_t now_ms);
-uint32_t tailcopy_turn(tailcopy *copy, uint64_t now_ms, uint32_t frames);
-tailcopy_rc tailcopy_whole(tailcopy *copy, core_str_t name, tailcopy_reading *reading);
-uint64_t tailcopy_behind(const tailcopy *copy, uint32_t set);
-tailcopy_rc tailcopy_drop(tailcopy *copy, core_str_t name, uint64_t now_ms);
-uint32_t tailcopy_open_drops(const tailcopy *copy, uint32_t set, const tailcopy_pair *pair);
+__attribute__((warn_unused_result)) uint32_t tailcopy_turn(tailcopy *copy, uint64_t now_ms, uint32_t frames);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_whole(tailcopy *copy, core_str_t name, tailcopy_reading *reading);
+__attribute__((warn_unused_result)) uint64_t tailcopy_behind(const tailcopy *copy, uint32_t set);
+__attribute__((warn_unused_result)) tailcopy_rc tailcopy_drop(tailcopy *copy, core_str_t name, uint64_t now_ms);
+__attribute__((warn_unused_result)) uint32_t tailcopy_open_drops(const tailcopy *copy, uint32_t set, const tailcopy_pair *pair);
 
 #endif

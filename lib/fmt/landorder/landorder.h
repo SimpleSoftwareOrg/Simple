@@ -295,8 +295,8 @@ typedef struct landorder {
     } content;
 } landorder;
 
-landorder_refusal landorder_read(landorder *order, landorder_form form, core_str_t text);
-landorder_fault landorder_write(core_buf_t *into, const landorder *order);
-const char *landorder_fault_text(landorder_fault fault);
+__attribute__((warn_unused_result)) landorder_refusal landorder_read(landorder *order, landorder_form form, core_str_t text);
+__attribute__((warn_unused_result)) landorder_fault landorder_write(core_buf_t *into, const landorder *order);
+__attribute__((warn_unused_result)) const char *landorder_fault_text(landorder_fault fault);
 
 #endif

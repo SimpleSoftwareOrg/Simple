@@ -34,7 +34,7 @@ typedef struct landrule_landing {
     landrule_reason reason;
 } landrule_landing;
 
-landrule_build landrule_next_build(const landline *line, uint32_t now_s);
-landrule_landing landrule_may_land(const landline *line);
+__attribute__((warn_unused_result)) landrule_build landrule_next_build(const landline *line, uint32_t now_s);
+__attribute__((warn_unused_result)) landrule_landing landrule_may_land(const landline *line);
 
 #endif

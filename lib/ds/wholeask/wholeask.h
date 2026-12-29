@@ -57,8 +57,9 @@ typedef struct wholeask_joined {
     wholeask_missing missing;
 } wholeask_joined;
 
-uint32_t wholeask_parts(const wholeask_case *given, uint64_t goal_ms, wholeask_room *room);
-wholeask_rc wholeask_split(const wholeask_case *given, uint32_t parts, wholeask_room *room, wholeask_cut *cut);
-wholeask_joined wholeask_join(const wholeask_case *given, const wholeask_cut *cut, const wholeask_answers *answers, buildask_answer *into);
+__attribute__((warn_unused_result)) uint32_t wholeask_parts(const wholeask_case *given, uint64_t goal_ms, wholeask_room *room);
+__attribute__((warn_unused_result)) wholeask_rc wholeask_split(const wholeask_case *given, uint32_t parts, wholeask_room *room, wholeask_cut *cut);
+__attribute__((warn_unused_result)) wholeask_joined wholeask_join(const wholeask_case *given, const wholeask_cut *cut, const wholeask_answers *answers,
+                                                                  buildask_answer *into);
 
 #endif

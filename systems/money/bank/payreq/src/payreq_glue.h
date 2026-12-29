@@ -33,20 +33,20 @@ _Static_assert(sizeof(invoices_set_payment) == PAYREQ_SET_PAYMENT_BYTES, "invoic
 _Static_assert(sizeof(bank_answered_requests) == PAYREQ_ANSWERED_BYTES, "bank.answered_requests is 200 bytes");
 _Static_assert(sizeof(notify_raise) == PAYREQ_RAISE_BYTES, "notify.raise is 32 bytes");
 
-const payreq_raises *payreq_read_raises(const ev_view *view);
-const money_bank_bank *payreq_read_bank(const ev_view *view);
-const money_invoices_slice *payreq_read_invoices(const ev_view *view);
-const money_ledger_shared_ledger *payreq_read_ledger(const ev_view *view);
-const money_sales_shared_sales *payreq_read_sales(const ev_view *view);
+__attribute__((warn_unused_result)) const payreq_raises *payreq_read_raises(const ev_view *view);
+__attribute__((warn_unused_result)) const money_bank_bank *payreq_read_bank(const ev_view *view);
+__attribute__((warn_unused_result)) const money_invoices_slice *payreq_read_invoices(const ev_view *view);
+__attribute__((warn_unused_result)) const money_ledger_shared_ledger *payreq_read_ledger(const ev_view *view);
+__attribute__((warn_unused_result)) const money_sales_shared_sales *payreq_read_sales(const ev_view *view);
 
-unsigned char *payreq_emit_added(ev_out *out, const bank_payreq_added *event, uint32_t tail_bytes);
-unsigned char *payreq_emit_set_payment(ev_out *out, const invoices_set_payment *event, uint32_t tail_bytes);
-bool payreq_emit_payment_marked(ev_out *out, const bank_payreq_payment_marked *event);
-bool payreq_emit_cancel_recorded(ev_out *out, const bank_payreq_cancel_recorded *event);
-bool payreq_emit_rejected(ev_out *out, const bank_payreq_rejected *event);
-unsigned char *payreq_emit_answered(ev_out *out, const bank_answered_requests *event, uint32_t tail_bytes);
-unsigned char *payreq_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
-bool payreq_emit_raise_refused(ev_out *out, const bank_raise_refused *event);
+__attribute__((warn_unused_result)) unsigned char *payreq_emit_added(ev_out *out, const bank_payreq_added *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *payreq_emit_set_payment(ev_out *out, const invoices_set_payment *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool payreq_emit_payment_marked(ev_out *out, const bank_payreq_payment_marked *event);
+__attribute__((warn_unused_result)) bool payreq_emit_cancel_recorded(ev_out *out, const bank_payreq_cancel_recorded *event);
+__attribute__((warn_unused_result)) bool payreq_emit_rejected(ev_out *out, const bank_payreq_rejected *event);
+__attribute__((warn_unused_result)) unsigned char *payreq_emit_answered(ev_out *out, const bank_answered_requests *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *payreq_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool payreq_emit_raise_refused(ev_out *out, const bank_raise_refused *event);
 
 void payreq_on_request(const ev_view *view, const ev_head *head, const bank_payreq_request *event, ev_out *out);
 void payreq_on_mark_paid(const ev_view *view, const ev_head *head, const bank_payreq_mark_paid *event, ev_out *out);

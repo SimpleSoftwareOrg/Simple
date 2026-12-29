@@ -34,21 +34,21 @@ enum {
 
 enum { PEOPLE_BOOK_TOLD_AT_ONCE = EV_MAX_MOST, PEOPLE_BOOK_KNOWN_BYTES = sizeof(caller_known_sealed) };
 
-const people_members *people_book_read_members(const ev_view *view);
-const people_teams *people_book_read_teams(const ev_view *view);
-const people_invites *people_book_read_invites(const ev_view *view);
-const people_owners *people_book_read_owners(const ev_view *view);
-const people_agreed *people_book_read_agreed(const ev_view *view);
-const people_run *people_book_read_run(const ev_view *view);
-bool people_book_emit_owner_accepted(ev_out *out, const people_owner_accepted *event);
-bool people_book_emit_person_removed(ev_out *out, const people_person_removed *event);
-bool people_book_emit_team_joined(ev_out *out, const people_team_joined *event);
-bool people_book_emit_team_left(ev_out *out, const people_team_left *event);
-bool people_book_emit_invite_ended(ev_out *out, const people_invite_ended *event);
-bool people_book_emit_act_ended(ev_out *out, const acts_ended *event);
-bool people_book_emit_gone(ev_out *out, const caller_gone *event);
-bool people_book_emit_refused(ev_out *out, const caller_refused_sealed *event);
-unsigned char *people_book_emit_known(ev_out *out, const caller_known_sealed *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) const people_members *people_book_read_members(const ev_view *view);
+__attribute__((warn_unused_result)) const people_teams *people_book_read_teams(const ev_view *view);
+__attribute__((warn_unused_result)) const people_invites *people_book_read_invites(const ev_view *view);
+__attribute__((warn_unused_result)) const people_owners *people_book_read_owners(const ev_view *view);
+__attribute__((warn_unused_result)) const people_agreed *people_book_read_agreed(const ev_view *view);
+__attribute__((warn_unused_result)) const people_run *people_book_read_run(const ev_view *view);
+__attribute__((warn_unused_result)) bool people_book_emit_owner_accepted(ev_out *out, const people_owner_accepted *event);
+__attribute__((warn_unused_result)) bool people_book_emit_person_removed(ev_out *out, const people_person_removed *event);
+__attribute__((warn_unused_result)) bool people_book_emit_team_joined(ev_out *out, const people_team_joined *event);
+__attribute__((warn_unused_result)) bool people_book_emit_team_left(ev_out *out, const people_team_left *event);
+__attribute__((warn_unused_result)) bool people_book_emit_invite_ended(ev_out *out, const people_invite_ended *event);
+__attribute__((warn_unused_result)) bool people_book_emit_act_ended(ev_out *out, const acts_ended *event);
+__attribute__((warn_unused_result)) bool people_book_emit_gone(ev_out *out, const caller_gone *event);
+__attribute__((warn_unused_result)) bool people_book_emit_refused(ev_out *out, const caller_refused_sealed *event);
+__attribute__((warn_unused_result)) unsigned char *people_book_emit_known(ev_out *out, const caller_known_sealed *event, uint32_t tail_bytes);
 
 void people_book_on_owners_set(const ev_view *view, const ev_head *head, const people_owners_set *event, ev_out *out);
 void people_book_on_owner_accepted(const ev_view *view, const ev_head *head, const people_owner_accepted *event, ev_out *out);
