@@ -62,9 +62,9 @@ shwrite_answer shwrite_run(const shwrite_call *call, shwrite_list *list, shwrite
     shwrite_work work = {0};
     work_begin(&work, call, list, said);
     const shwrite_word *word = call->count != 0 ? word_of(call->words[0]) : NULL;
-    if (word != NULL) work.own = word->own;
-    const bool ready = word == NULL ? shwrite_other(&work) : call_fits(&work) && word->run(&work);
-    if (ready) (void)shwrite_settle(&work);
+    if (word == NULL) return shwrite_other(&work), work_finish(&work);
+    work.own = word->own;
+    if (call_fits(&work) && word->run(&work)) (void)shwrite_settle(&work);
     return work_finish(&work);
 }
 
