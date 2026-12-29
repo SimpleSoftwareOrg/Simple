@@ -190,14 +190,9 @@ static void t_no_page_has_empty_text(ctest_t *test) {
 }
 
 static size_t blocks_bytes_of_facts(void) {
+    static const char model[] = "],\"dataModel\":{";
     size_t bytes = 0u;
-    const char *line = page_kit_reply;
-    while (*line != '\0') {
-        size_t length = strcspn(line, "\n");
-        const char *facts = strstr(line, "\"updateDataModel\":");
-        if (facts != NULL && facts < line + length) bytes += length;
-        line += length + (line[length] == '\n' ? 1u : 0u);
-    }
+    for (const char *place = strstr(page_kit_reply, model); place != NULL; place = strstr(place + 1, model)) bytes += strcspn(place, "\n");
     return bytes;
 }
 
