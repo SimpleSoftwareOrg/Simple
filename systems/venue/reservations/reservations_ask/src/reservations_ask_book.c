@@ -53,7 +53,7 @@ typedef struct reservations_ask_booking {
 
 static void reservations_ask_book_args(const reservations_ask_run *run, reservations_ask_booking *booking) {
     reservations_ask_values *values = &booking->values;
-    (void)args_known(run->reader, &reservations_ask_book_keys);
+    args_known(run->reader, &reservations_ask_book_keys);
     reservations_ask_target_of(run, &booking->target);
     if (!args_failing(run->reader)) reservations_ask_event_of(run, &booking->target);
     if (argtext_bytes(run->reader, &reservations_ask_table_required, &booking->table) == ARGS_GIVEN) {

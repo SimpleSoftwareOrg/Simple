@@ -80,7 +80,7 @@ lists `{.kind = <SUB>_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry}`.
 step's `time_us`, `INT64_MIN` when unknown) are what each module exports as `<mod>_clock_probe` for `hostsim`'s whole-application check (perf-ticks.md 5.2). `wake_s` given to
 `clockwake_after_step` is the value before the step; every need is computed on the state the step leaves.
 
-Each `after_*` posts at most one wake and returns false only when the reserve is refused (nothing is posted then).
+Each `after_*` posts at most one wake and returns nothing: when the reserve is refused, nothing is posted and the whole step is refused already.
 The kit's `need` hook (`lib/rt/evtest`, "The `need` hook") checks the same rules after every step of a module's tests.
 
 ### Tests

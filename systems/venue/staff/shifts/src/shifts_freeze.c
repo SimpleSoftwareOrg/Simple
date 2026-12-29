@@ -59,7 +59,7 @@ void shifts_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
     int64_t now;
     if (reader.roster == NULL || reader.calendar == NULL) return;
     if (!ev_time_known(head)) {
-        (void)clockwake_after_tick(out, STAFF_CLOCK_WAKE, clockwake_data(0, false), event);
+        clockwake_after_tick(out, STAFF_CLOCK_WAKE, clockwake_data(0, false), event);
         return;
     }
     now = shifts_seconds_of(head->time_us);
@@ -67,5 +67,5 @@ void shifts_on_clock_tick(const ev_view *view, const ev_head *head, const clock_
     span = shifts_freeze_span(now);
     shifts_scan(reader.calendar, &span, freeze_one, &run);
     if (!run.more) need = shifts_next_start(reader.calendar, now);
-    (void)clockwake_after_tick(out, STAFF_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, STAFF_CLOCK_WAKE, need, event);
 }

@@ -3,7 +3,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/costs/src/costs_glue.h"
+
+enum { COSTS_MICROSECONDS = 1000000 };
 
 static void refuse(costs_book *book) {
     if (book->n_refused != UINT32_MAX) book->n_refused++;
@@ -43,7 +46,6 @@ static void keep_text(char *into, uint32_t cap, ev_bytes text) {
 }
 
 void costs_book_on_line_added(costs_book *book, const ev_head *head, const money_costs_line_added *said, ev_bytes name) {
-    (void)head;
     costs_line *line;
     bool how = said->how >= MONEY_COSTS_PER_PERSON_NIGHT && said->how <= MONEY_COSTS_SHARE_OF_DOOR;
     bool result = said->result >= MONEY_COSTS_IS_COST && said->result <= MONEY_COSTS_IS_ONCE;
@@ -56,6 +58,7 @@ void costs_book_on_line_added(costs_book *book, const ev_head *head, const money
     book->n_lines++;
     book->last_fact = said->fact;
     line->fact = said->fact;
+    line->added_day = eutime_local_day(head->time_us / COSTS_MICROSECONDS, COSTS_UTC_OFFSET_S);
     line->how = said->how;
     line->result = said->result;
     line->name_bytes = said->name_bytes;

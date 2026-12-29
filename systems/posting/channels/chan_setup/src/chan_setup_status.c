@@ -232,7 +232,7 @@ void chan_setup_do_status(chan_setup_run *run) {
     args_rc got_ch;
     chan_setup_buf buf = {.data = run->scratch->reply_buf, .cap = CHAN_SETUP_REPLY_BYTES - 16u};
     chan_setup_audit_spec spec = {.outcome = CHANNELS_SETUP_OUTCOME_ALLOWED, .text = run->scratch->reply_buf};
-    (void)args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
     got_ch = args_u64(run->reader, &CHAN_SETUP_STATUS_CHANNEL, &raw_ch);
     if (args_failing(run->reader) || (got_ch == ARGS_GIVEN && !chan_setup_narrow_u8(raw_ch, &filter))) {
         chan_setup_finish_fail(run, CHANNELS_SETUP_OUTCOME_INVALID, CHAN_SETUP_REASON_BAD_ARGS,

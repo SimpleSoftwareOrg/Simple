@@ -31,7 +31,7 @@ static void fill_schedule_req(schedule_req *request, const editorial_schedule_wa
 
 static void wake_after_schedule(ev_out *out, const schedule_state *state) {
     clockwake_need need = {.seconds = 1u, .data_time = false};
-    (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, need, state->wake_s);
+    clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, need, state->wake_s);
 }
 
 void schedule_state_on_clock_tick(void *state, const ev_head *head, const clock_tick *event) {
@@ -92,7 +92,7 @@ static void maybe_wake_after_tick(ev_out *out, const schedule_tick_result *resul
     } else if (result->wake.after_s > 0) {
         need.seconds = result->wake.after_s;
     }
-    (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }
 
 static void emit_due(ev_out *out, const schedule_tick_result *room) {

@@ -18,7 +18,8 @@ static const args_field until_field = {.name = "to_date", .missing = "to_date: r
 
 static bool known(const mix_attend_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ", .after = "."};
-    return args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
+    return !args_failing(run->reader);
 }
 
 bool mix_attend_parse_night(mix_attend_run *run) {

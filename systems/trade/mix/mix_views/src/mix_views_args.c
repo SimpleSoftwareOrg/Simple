@@ -28,7 +28,8 @@ static const args_field category_field = {.name = "category", .wrong = "category
 
 static bool known(const mix_views_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_QUESTION, .before = "unknown argument: ", .after = "."};
-    return args_known(run->reader, &keys);
+    args_known(run->reader, &keys);
+    return !args_failing(run->reader);
 }
 
 static void read_register(mix_views_run *run) {

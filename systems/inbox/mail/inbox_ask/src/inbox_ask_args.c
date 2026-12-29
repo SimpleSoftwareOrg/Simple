@@ -106,7 +106,8 @@ void inbox_ask_set_outcome(inbox_ask_run *run, uint8_t ans_outcome, uint8_t audi
 
 bool inbox_ask_keys_ok(inbox_ask_run *run, const char *const *names, uint8_t count) {
     args_keys keys = {.names = names, .count = count, .echo = ARGS_ECHO_NONE};
-    if (args_known(run->reader, &keys)) return true;
+    args_known(run->reader, &keys);
+    if (!args_failing(run->reader)) return true;
     inbox_ask_set_outcome(run, MAIL_INBOX_OUTCOME_INVALID, MAIL_INBOX_AUDIT_INVALID, 0U);
     return false;
 }

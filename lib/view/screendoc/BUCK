@@ -9,6 +9,7 @@ c_library(
         "src/screendoc_check.c",
         "src/screendoc_column.c",
         "src/screendoc_count.c",
+        "src/screendoc_forms.c",
         "src/screendoc_literal.c",
         "src/screendoc_names.c",
         "src/screendoc_parts.c",
@@ -94,6 +95,8 @@ c_test(
 )
 
 c_test(name = "screendoc_limits_test", srcs = ["tests/screendoc_limits_test.c"], deps = [":kit"])
+
+c_test(name = "screendoc_forms_test", srcs = ["tests/screendoc_forms_test.c"], deps = [":kit"])
 
 c_test(name = "screendoc_shown_test", srcs = ["tests/screendoc_shown_test.c"], deps = [":kit", ":today_json"])
 

@@ -3,7 +3,7 @@
 static void post_lifted(const ev_view *view, ev_out *out) {
     const icash_sync_sync *sync = icash_sync_read_sync(view);
     clockwake_need one = {.seconds = 1, .data_time = false};
-    if (sync != NULL) (void)clockwake_after_step(out, ICASH_CLOCK_WAKE, one, sync->wake_s);
+    if (sync != NULL) clockwake_after_step(out, ICASH_CLOCK_WAKE, one, sync->wake_s);
 }
 
 void icash_sync_on_run_wanted(const ev_view *view, const ev_head *head, const sync_run_wanted *event, ev_out *out) {

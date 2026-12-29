@@ -113,6 +113,9 @@ one away: the page below stays when it fits beside the new one. `build->below` s
 The bytes of the one message are what fills first: about 100 for every value and about 250 for every part, so twelve blocks with a list each come down
 to a few rows, and one document of 77 parts takes more than a third of a page.
 
+A form of rows that two lists of one block share is written once (`spare` in [`screendoc`](../screendoc/README.md)); it still counts as drawn for every list.
+A press without values says no `context`: the renderer sends an empty one.
+
 The weight of a page is the sum of its blocks. It is never read again as a whole; a test compares the sum with `screenframe_room_of` for every page
 it writes.
 

@@ -12,7 +12,7 @@ void notice_send_on_notice_wanted(const ev_view *view, const ev_head *head, cons
     (void)head;
     (void)event;
     if (state == NULL) return;
-    (void)clockwake_after_step(out, CHANNELS_CLOCK_WAKE, (clockwake_need){.seconds = 1u}, state->wake_s);
+    clockwake_after_step(out, CHANNELS_CLOCK_WAKE, (clockwake_need){.seconds = 1u}, state->wake_s);
 }
 
 void notice_send_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {

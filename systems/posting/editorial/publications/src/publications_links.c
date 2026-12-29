@@ -305,7 +305,7 @@ void publications_book_on_clock_wake(void *state, const ev_head *head, const clo
 }
 static void wake_for_pending(const ev_view *view, ev_out *out) {
     const publications_book *book = publications_read_book(view);
-    if (book != NULL) (void)clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, (clockwake_need){.seconds = 1u, .data_time = false}, book->wake_s);
+    if (book != NULL) clockwake_after_step(out, EDITORIAL_CLOCK_WAKE, (clockwake_need){.seconds = 1u, .data_time = false}, book->wake_s);
 }
 void publications_on_pub_due(const ev_view *view, const ev_head *head, const editorial_pub_due *event, ev_out *out) {
     (void)head; if (event != NULL && event->mode == EDITORIAL_MODE_DESK) wake_for_pending(view, out);
@@ -424,5 +424,5 @@ void publications_on_clock_tick(const ev_view *view, const ev_head *head, const 
         else emit_pending_item(out, book, &book->pending[0]);
         if (book->pending_count > 1u) need.seconds = 1u;
     }
-    (void)clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
+    clockwake_after_tick(out, EDITORIAL_CLOCK_WAKE, need, event);
 }

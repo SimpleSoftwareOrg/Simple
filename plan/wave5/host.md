@@ -4562,7 +4562,7 @@ static const args_field people_person_field = {.name = "person", .missing = "per
 static void people_ask_remove(const call_request *call, args_reader *reader, ev_out *out) {
     uint64_t person = 0;
     people_remove request = {.call = *call};
-    (void)args_known(reader, &people_remove_keys);
+    args_known(reader, &people_remove_keys);
     (void)args_u64(reader, &people_person_field, &person);
     if (args_failing(reader)) {
         people_ask_refuse(call, reader, out);
@@ -4575,7 +4575,7 @@ static void people_ask_remove(const call_request *call, args_reader *reader, ev_
 static void people_ask_list(const call_request *call, args_reader *reader, ev_out *out) {
     bool include_removed = false;
     people_answered answered = {.call = *call, .outcome = PEOPLE_OUTCOME_READ};
-    (void)args_known(reader, &people_list_keys);
+    args_known(reader, &people_list_keys);
     (void)args_bool(reader, &people_include_removed_field, &include_removed);
     if (args_failing(reader)) {
         people_ask_refuse(call, reader, out);
