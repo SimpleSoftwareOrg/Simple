@@ -122,6 +122,8 @@ typedef struct rows_field {
     uint8_t whole;
     const char *label;
     const char *thing;
+    const char *fact;
+    const char *states;
 } rows_field;
 
 typedef struct rows_list {
@@ -176,6 +178,7 @@ typedef struct rows_words {
     rows_told_fn told;
     rows_led_fn led;
     rows_words_fn shown_whole;
+    rows_told_fn plain;
 } rows_words;
 
 typedef struct rows_bound {
@@ -238,6 +241,9 @@ __attribute__((warn_unused_result)) bool rows_collect(const rows_reply *reply, u
 
 __attribute__((warn_unused_result)) bool rows_table_sound(const rows_table *table);
 __attribute__((warn_unused_result)) bool rows_table_told(const rows_table *table);
+__attribute__((warn_unused_result)) bool rows_table_facts(const rows_table *table);
+__attribute__((warn_unused_result)) bool rows_state_known(const rows_field *column, core_str_t word);
+__attribute__((warn_unused_result)) bool rows_state_next(core_str_t *left, core_str_t *word);
 __attribute__((warn_unused_result)) const rows_field *rows_table_column(const rows_table *table, uint32_t shape, core_str_t name);
 __attribute__((warn_unused_result)) const rows_list *rows_table_list(const rows_table *table, uint32_t parent, core_str_t name);
 
