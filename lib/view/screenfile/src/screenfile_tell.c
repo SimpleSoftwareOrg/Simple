@@ -113,7 +113,10 @@ static bool tell_plain(char sign) {
 static void tell_unknown(screenfile_work *work, core_str_t given) {
     char key[TELL_KEY_BYTES] = {0};
     size_t bytes = given.len < sizeof key ? given.len : sizeof key - 1;
-    for (size_t index = 0; index < bytes; index++) key[index] = tell_plain(given.ptr[index]) ? given.ptr[index] : '?';
+    memcpy(key, given.ptr, bytes);
+    for (size_t index = 0; index < bytes; index++) {
+        if (!tell_plain(key[index])) key[index] = '?';
+    }
     screenfile_say(work, key, "is not known here.");
 }
 

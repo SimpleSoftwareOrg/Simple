@@ -78,7 +78,7 @@ export function makeHarness(source = scriptSource, given = {}) {
         ok: true,
         status: 200,
         redirected: false,
-        headers: { get: () => "application/jsonl" },
+        headers: { get: () => "text/plain; charset=utf-8" },
         text: async () => makeLookBody("/posts", "p1", "1111111111111111", `12:0${looks.length}`),
       };
     }
@@ -234,7 +234,7 @@ export function lookResponse(pagePath, surface, stamp, mark, extra) {
     ok: true,
     status: 200,
     redirected: false,
-    headers: { get: () => "application/jsonl" },
+    headers: { get: () => "text/plain; charset=utf-8" },
     text: async () => makeLookBody(pagePath, surface, stamp, mark, extra),
   };
 }
