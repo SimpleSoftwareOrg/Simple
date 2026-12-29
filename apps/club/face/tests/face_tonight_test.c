@@ -279,6 +279,42 @@ static void tonight_check_no_trace(ctest_t *test, uint8_t role, bool owner) {
     CHECK(test, !face_day_kit_says("\"posts_count\":2") && !face_day_kit_says("\"to_posts\":\"/posts\""));
 }
 
+static bool tonight_without_approver(uint32_t posts) {
+    face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_READER, true, 3u, posts);
+    face_posts_stage_no_approver();
+    return face_day_kit_run(kit) && face_day_kit_sound(kit);
+}
+
+static void t_who_may_not_say_yes_sees_no_trace(ctest_t *test) {
+    CHECK(test, tonight_without_approver(0u));
+    memcpy(tonight_saved_lines, face_day_kit_lines(), sizeof tonight_saved_lines);
+    CHECK(test, tonight_without_approver(2u));
+    CHECK_EQ_STR(test, face_day_kit_lines(), tonight_saved_lines);
+}
+
+static void tonight_owns_articles(void) {
+    house_roles_person *owner = &tonight_extra_roles.people[POSTS_STAGE_OWNER - 1u];
+    memcpy(owner->email, tonight_extra_roles.owners[0], tonight_extra_roles.owner_bytes[0]);
+    owner->email_bytes = tonight_extra_roles.owner_bytes[0];
+}
+
+static bool tonight_with_articles(bool owner, uint32_t closed) {
+    face_day_kit *kit = tonight_posts_begin(POSTING_ROLE_NONE, owner, 3u + closed, 0u);
+    if (owner) tonight_owns_articles();
+    for (uint32_t index = 3u; index < 3u + closed; index++) tonight_extra_book.articles[index].access = KNOWHOW_ACCESS_OWNERS;
+    return face_day_kit_run(kit) && face_day_kit_sound(kit);
+}
+
+static void t_staff_cannot_tell_that_an_article_of_the_owners_waits(ctest_t *test) {
+    CHECK(test, tonight_with_articles(true, 2u) && face_day_kit_says("\"articles_count\":5"));
+    CHECK(test, tonight_with_articles(false, 0u) && face_day_kit_says(tonight_three_articles));
+    memcpy(tonight_saved_lines, face_day_kit_lines(), sizeof tonight_saved_lines);
+    CHECK(test, tonight_with_articles(false, 2u));
+    CHECK_EQ_STR(test, face_day_kit_lines(), tonight_saved_lines);
+    CHECK(test, tonight_with_articles(false, TONIGHT_FORTY));
+    CHECK_EQ_STR(test, face_day_kit_lines(), tonight_saved_lines);
+}
+
 static void t_who_may_not_see_posts_sees_no_trace(ctest_t *test) {
     tonight_check_no_trace(test, POSTING_ROLE_READER, false);
     tonight_check_no_trace(test, POSTING_ROLE_NONE, true);
@@ -343,6 +379,8 @@ CTEST_SUITE("face_tonight",
             {"roles_at_both_widths", t_roles_at_both_widths},
             {"two_posts_and_three_articles_are_two_rows", t_two_posts_and_three_articles_are_two_rows},
             {"one_post", t_one_post},
+            {"who_may_not_say_yes_sees_no_trace", t_who_may_not_say_yes_sees_no_trace},
+            {"staff_cannot_tell_that_an_article_of_the_owners_waits", t_staff_cannot_tell_that_an_article_of_the_owners_waits},
             {"only_posts", t_only_posts},
             {"only_articles", t_only_articles},
             {"who_may_not_see_posts_sees_no_trace", t_who_may_not_see_posts_sees_no_trace},

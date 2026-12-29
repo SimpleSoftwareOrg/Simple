@@ -275,6 +275,52 @@ static void t_who_may_not_approve_gets_no_count(ctest_t *test) {
     CHECK(test, posts_asked(&club_look_posting_waiting_count, POSTS_STAGE_OWNER, true) && posts_answer.bytes == 0u);
 }
 
+typedef struct posts_colleague {
+    uint32_t person;
+    uint8_t role;
+    bool owner;
+    bool viewer;
+    bool no_approver;
+} posts_colleague;
+
+typedef struct posts_told {
+    uint32_t bytes;
+    uint32_t before;
+    bool whole;
+    bool gone;
+    uint8_t reserved[2];
+} posts_told;
+
+static posts_told posts_count_told(const posts_colleague *colleague, uint32_t drafts) {
+    const face_day_ask ask = {.look = &club_look_posting_waiting_count, .person = colleague->person, .owner = colleague->owner, .viewer = colleague->viewer};
+    if (!face_posts_stage_begin(colleague->role) || posts_seed_drafts(0u) != 0u) return (posts_told){.bytes = UINT32_MAX};
+    for (uint32_t number = 1u; number <= drafts; number++) {
+        posting_view_wait_kit_post(number, 1u, EDITORIAL_POST_DRAFT, POSTING_VIEW_WAIT_KIT_DAY + (int64_t)number * 60);
+    }
+    if (colleague->no_approver) face_posts_stage_no_approver();
+    const bool whole = posts_collect(ask, "{}");
+    return (posts_told){.bytes = posts_answer.bytes, .before = posts_answer.before, .whole = whole, .gone = posts_answer.gone};
+}
+
+static void t_a_colleague_cannot_tell_that_a_post_waits(ctest_t *test) {
+    static const posts_colleague owner = {.person = POSTS_STAGE_OWNER, .role = POSTING_ROLE_READER, .owner = true};
+    static const posts_colleague colleagues[] = {
+        {.person = POSTS_STAGE_OWNER, .role = POSTING_ROLE_READER},
+        {.person = POSTS_STAGE_OWNER + 1u, .role = POSTING_ROLE_READER},
+        {.person = POSTS_STAGE_OWNER, .role = POSTING_ROLE_NONE, .owner = true},
+        {.person = POSTS_STAGE_OWNER + 1u, .role = POSTING_ROLE_READER, .owner = true},
+        {.person = POSTS_STAGE_OWNER, .role = POSTING_ROLE_READER, .owner = true, .no_approver = true},
+        {.person = POSTS_STAGE_OWNER, .role = POSTING_ROLE_READER, .owner = true, .viewer = true},
+    };
+    CHECK(test, posts_count_told(&owner, 0u).bytes == 0u && posts_count_told(&owner, 2u).bytes > 0u);
+    for (size_t index = 0u; index < sizeof colleagues / sizeof colleagues[0]; index++) {
+        const posts_told none = posts_count_told(&colleagues[index], 0u);
+        const posts_told some = posts_count_told(&colleagues[index], 2u);
+        CHECK_EQ_U64(test, some.bytes, 0u);
+        CHECK_EQ_MEM(test, &some, sizeof some, &none, sizeof none);
+    }
+}
+
 static bool posts_keys_none(face_day_ask ask, bool read) {
     return !face_shows_keys(&ask) && posts_collect(ask, "{\"show\":0}") == read && posts_answer.bytes == 0u;
 }
@@ -300,7 +346,8 @@ static void t_without_a_store_there_is_no_card_of_the_keys(ctest_t *test) {
     CHECK(test, posts_keys_none((face_day_ask){.look = &club_look_posting_key_store, .owner = true}, true));
 }
 
-CTEST_SUITE("face_collect_posts", {"who_may_not_approve_gets_no_count", t_who_may_not_approve_gets_no_count},
+CTEST_SUITE("face_collect_posts", {"a_colleague_cannot_tell_that_a_post_waits", t_a_colleague_cannot_tell_that_a_post_waits},
+            {"who_may_not_approve_gets_no_count", t_who_may_not_approve_gets_no_count},
             {"only_a_looking_owner_gets_the_card_of_the_keys", t_only_a_looking_owner_gets_the_card_of_the_keys},
             {"without_a_store_there_is_no_card_of_the_keys", t_without_a_store_there_is_no_card_of_the_keys},
             {"the_looks_are_sound_and_quiet", t_the_looks_are_sound_and_quiet},

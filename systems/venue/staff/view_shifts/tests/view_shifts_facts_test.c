@@ -5,10 +5,13 @@
 #include "lib/fmt/jw/jw.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
 
-enum { FACTS_PLACE_BYTES = 65488, FACTS_JSON_BYTES = 65536, FACTS_CLEAN_BYTES = 512, FACTS_ROWS = 10, FACTS_NIGHTS = 31, FACTS_ID_BYTES = 64 };
+enum { FACTS_PLACE_BYTES = 65488, FACTS_JSON_BYTES = 65536, FACTS_CLEAN_BYTES = 512, FACTS_ROWS = 10, FACTS_NIGHTS = 31 };
+enum { FACTS_ID_BYTES = 64, FACTS_PAY = 7000 };
 
 static unsigned char facts_place[FACTS_PLACE_BYTES];
 static uint32_t facts_bytes;
+static unsigned char facts_kept[FACTS_PLACE_BYTES];
+static uint32_t facts_kept_bytes;
 static char facts_json[FACTS_JSON_BYTES];
 static char facts_clean[FACTS_CLEAN_BYTES];
 static view_shifts_overlaps facts_overlaps;
@@ -172,7 +175,54 @@ static void t_the_list_goes_on_after_a_shift(ctest_t *test) {
     CHECK_EQ_U64(test, facts_count("\"position_number\""), 4);
 }
 
-CTEST_SUITE("view_shifts_facts", {"a_shift_gives_its_facts", t_a_shift_gives_its_facts},
+static bool facts_keep(const view_shifts_mine_read *read) {
+    facts_kept_bytes = 0;
+    if (!view_shifts_mine_collect(read, facts_kept, sizeof facts_kept, &facts_kept_bytes)) return false;
+    return facts_kept_bytes > 0;
+}
+
+static bool facts_same(const view_shifts_mine_read *read) {
+    if (!view_shifts_mine_collect(read, facts_place, sizeof facts_place, &facts_bytes)) return false;
+    return facts_bytes == facts_kept_bytes && memcmp(facts_place, facts_kept, facts_bytes) == 0;
+}
+
+static bool facts_put_colleagues(void) {
+    vb_event_spec hidden = {VB_QUIET, "2026-12-04", 20, 0, 600, "Hidden Example", NULL, 3};
+    vb_row_spec beside = {VB_FRI, VB_BARMAN, 2, 0, VB_KIM};
+    vb_row_spec lost = {VB_FRI2, VB_HOST, 1, 0, VB_KIM};
+    vb_row_spec other = {VB_QUIET, VB_HOST, 1, STAFF_ROW_ADDED, VB_KIM};
+    return view_shifts_vb_event(&hidden) && vb_row(&beside) && vb_row(&lost) && vb_row(&other) && vb_publish();
+}
+
+static bool facts_put_pay_and_notes(void) {
+    vb_row_spec mine = {VB_FRI, VB_BARMAN, 1, STAFF_ROW_PAY_FIXED, VB_SAM};
+    return vb_row_timed(&mine, 0, 0, FACTS_PAY) && vb_note(VB_FRI, VB_BARMAN, 1, "only for the owners") && vb_note(VB_SUN, VB_SECURITY, 1, "late again") &&
+           vb_publish();
+}
+
+static void t_shifts_of_colleagues_leave_no_trace(ctest_t *test) {
+    view_shifts_mine_read read = facts_read(vb_local("2026-12-03", 12, 0));
+    CHECK(test, facts_crew());
+    CHECK(test, facts_keep(&read));
+    CHECK(test, facts_put_colleagues());
+    CHECK(test, facts_same(&read));
+    read = facts_next(vb_local("2026-12-03", 12, 0), 20790);
+    CHECK(test, facts_keep(&read));
+    read.person = VB_KIM;
+    CHECK(test, !facts_same(&read));
+}
+
+static void t_pay_and_notes_leave_no_trace(ctest_t *test) {
+    view_shifts_mine_read read = facts_read(vb_local("2026-12-03", 12, 0));
+    CHECK(test, facts_crew());
+    CHECK(test, facts_keep(&read));
+    CHECK(test, facts_put_pay_and_notes());
+    CHECK(test, facts_same(&read));
+}
+
+CTEST_SUITE("view_shifts_facts", {"shifts_of_colleagues_leave_no_trace", t_shifts_of_colleagues_leave_no_trace},
+            {"pay_and_notes_leave_no_trace", t_pay_and_notes_leave_no_trace},
+            {"a_shift_gives_its_facts", t_a_shift_gives_its_facts},
             {"an_overlap_names_the_other_shift", t_an_overlap_names_the_other_shift},
             {"a_gone_event_is_not_known_and_never_empty", t_a_gone_event_is_not_known_and_never_empty},
             {"the_longest_name_is_whole_and_a_cut_one_ends_after_a_word", t_the_longest_name_is_whole_and_a_cut_one_ends_after_a_word},
