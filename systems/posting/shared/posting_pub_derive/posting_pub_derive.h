@@ -136,41 +136,41 @@ typedef struct publications_emitted {
     unsigned char payload[POSTING_PUB_DERIVE_EMITTED_PAYLOAD_BYTES];
 } publications_emitted;
 
-bool publications_unclear(const publications_record *record);
-bool publications_all_zero(const void *bytes, size_t count);
-bool publications_key(const uint8_t post_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t revision, uint8_t channel,
-                      uint8_t out_key[POSTING_PUB_DERIVE_ID_BYTES]);
-bool posting_pub_key_matches(const uint8_t expected[POSTING_PUB_DERIVE_ID_BYTES],
-                             const uint8_t post_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t revision, uint8_t channel);
-uint32_t publications_hash_slot(const uint8_t pub_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t mask);
+__attribute__((warn_unused_result)) bool publications_unclear(const publications_record *record);
+__attribute__((warn_unused_result)) bool publications_all_zero(const void *bytes, size_t count);
+__attribute__((warn_unused_result)) bool publications_key(const uint8_t post_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t revision, uint8_t channel,
+                                                          uint8_t out_key[POSTING_PUB_DERIVE_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_pub_key_matches(const uint8_t expected[POSTING_PUB_DERIVE_ID_BYTES],
+                                                                 const uint8_t post_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t revision, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t publications_hash_slot(const uint8_t pub_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t mask);
 
-uint32_t posting_pub_safe_count(uint32_t raw_count, uint32_t cap);
-bool posting_pub_slot_valid(const publications_record *records, uint32_t count, size_t slot);
-uint32_t posting_pub_find_slot(const publications_record *records, const uint16_t *index, uint32_t count,
-                               const uint8_t pub_id[POSTING_PUB_DERIVE_ID_BYTES]);
-bool posting_pub_index_insert(uint16_t *index, const uint8_t pub_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t posting_pub_safe_count(uint32_t raw_count, uint32_t cap);
+__attribute__((warn_unused_result)) bool posting_pub_slot_valid(const publications_record *records, uint32_t count, size_t slot);
+__attribute__((warn_unused_result)) uint32_t posting_pub_find_slot(const publications_record *records, const uint16_t *index, uint32_t count,
+                                                                   const uint8_t pub_id[POSTING_PUB_DERIVE_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_pub_index_insert(uint16_t *index, const uint8_t pub_id[POSTING_PUB_DERIVE_ID_BYTES], uint32_t slot);
 
-core_str_t posting_pub_bounded_slice(const char *bytes, uint16_t raw_len, uint16_t cap);
-core_str_t posting_pub_desk_slice(const char *ptr, uint16_t len, uint16_t max_len);
-bool posting_pub_desk_is_bg(const char *lang);
-publications_channel_view posting_pub_channel_view_build(const publications_record *record,
-                                                         const char *remote_ids, const char *urls);
-publications_unknown_view posting_pub_unknown_view_build(const publications_record *record);
-const publications_channel *posting_pub_channel_of(const publications_channel *channels, uint8_t channel);
-uint8_t posting_pub_outcome_class(const publications_channel *found);
+__attribute__((warn_unused_result)) core_str_t posting_pub_bounded_slice(const char *bytes, uint16_t raw_len, uint16_t cap);
+__attribute__((warn_unused_result)) core_str_t posting_pub_desk_slice(const char *ptr, uint16_t len, uint16_t max_len);
+__attribute__((warn_unused_result)) bool posting_pub_desk_is_bg(const char *lang);
+__attribute__((warn_unused_result)) publications_channel_view posting_pub_channel_view_build(const publications_record *record,
+                                                                                             const char *remote_ids, const char *urls);
+__attribute__((warn_unused_result)) publications_unknown_view posting_pub_unknown_view_build(const publications_record *record);
+__attribute__((warn_unused_result)) const publications_channel *posting_pub_channel_of(const publications_channel *channels, uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t posting_pub_outcome_class(const publications_channel *found);
 void posting_pub_insert_channel_view(publications_channel_view *out, size_t cap, size_t *written,
                                      const publications_channel_view *item);
 void posting_pub_insert_unknown_view(publications_unknown_view *out, size_t cap, size_t *written,
                                      const publications_unknown_view *item);
 
-uint16_t posting_pub_pending_remote_len(const publications_pending *item, uint16_t url_len);
+__attribute__((warn_unused_result)) uint16_t posting_pub_pending_remote_len(const publications_pending *item, uint16_t url_len);
 void posting_pub_fill_chan_live(publications_pending *slot, char *room, posting_pub_slice tail, posting_pub_slice url);
 void posting_pub_write_fixed(publications_emitted *emitted, uint16_t kind, const void *event, uint32_t len);
 void posting_pub_bump_counter(uint32_t *counter);
-uint8_t posting_pub_flight_actor_map(uint8_t flight_actor);
-bool posting_pub_is_unsent(const publications_record *record);
-bool posting_pub_wait_allowed_in_fold(const publications_record *record, uint8_t reason);
-publications_reason posting_pub_check_move_step(const publications_record *record, uint8_t to_state,
-                                                uint8_t actor, uint8_t confirmed);
+__attribute__((warn_unused_result)) uint8_t posting_pub_flight_actor_map(uint8_t flight_actor);
+__attribute__((warn_unused_result)) bool posting_pub_is_unsent(const publications_record *record);
+__attribute__((warn_unused_result)) bool posting_pub_wait_allowed_in_fold(const publications_record *record, uint8_t reason);
+__attribute__((warn_unused_result)) publications_reason posting_pub_check_move_step(const publications_record *record, uint8_t to_state,
+                                                                                    uint8_t actor, uint8_t confirmed);
 
 #endif

@@ -29,9 +29,9 @@ typedef struct posting_pick_target {
     uint32_t first_rows;
 } posting_pick_target;
 
-uint32_t posting_pick_batch(size_t left);
-uint32_t posting_pick_fill(const posting_pick_lists *lists, const posting_order_key *cursor, uint32_t wanted);
-bool posting_pick_skip(const posting_pick_lists *lists, size_t offset, posting_order_key *cursor);
-uint32_t posting_pick_select(const posting_pick_lists *lists, const uint8_t *after, posting_pick_target *target);
+__attribute__((warn_unused_result)) uint32_t posting_pick_batch(size_t left);
+__attribute__((warn_unused_result)) uint32_t posting_pick_fill(const posting_pick_lists *lists, const posting_order_key *cursor, uint32_t wanted);
+__attribute__((warn_unused_result)) bool posting_pick_skip(const posting_pick_lists *lists, size_t offset, posting_order_key *cursor);
+__attribute__((warn_unused_result)) uint32_t posting_pick_select(const posting_pick_lists *lists, const uint8_t *after, posting_pick_target *target);
 
 #endif

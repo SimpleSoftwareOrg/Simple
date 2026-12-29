@@ -147,10 +147,10 @@ typedef struct posting_lines_pictures {
 void posting_view_buf_put_shut(posting_view_buf *buf, uint8_t sends);
 void posting_view_buf_put_closed(posting_view_buf *buf);
 void posting_view_buf_put_again(posting_view_buf *buf);
-bool posting_view_buf_put_read_step(posting_view_buf *buf);
+__attribute__((warn_unused_result)) bool posting_view_buf_put_read_step(posting_view_buf *buf);
 void posting_view_buf_keep_unread(posting_view_buf *buf, const uint8_t *post_id, uint8_t more, bool is_online);
 void posting_view_buf_drop_unread(posting_view_buf *buf);
-const uint8_t *posting_view_buf_unread(const posting_view_buf *buf);
+__attribute__((warn_unused_result)) const uint8_t *posting_view_buf_unread(const posting_view_buf *buf);
 void posting_view_buf_raw(posting_view_buf *buf, const char *text, size_t len);
 void posting_view_buf_cstr(posting_view_buf *buf, const char *text);
 void posting_view_buf_hex(posting_view_buf *buf, const uint8_t *bytes, size_t len);
@@ -164,7 +164,7 @@ void posting_view_buf_clock(posting_view_buf *buf, uint8_t hour, uint8_t minute)
 void posting_view_buf_id(posting_view_buf *buf, const char *label, const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
 void posting_view_buf_part(posting_view_buf *buf, posting_part part, const char *label);
 void posting_view_buf_part_end(posting_view_buf *buf);
-core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part part);
+__attribute__((warn_unused_result)) core_str_t posting_view_buf_part_of(const posting_view_buf *buf, posting_part part);
 void posting_view_buf_part_cstr(posting_view_buf *buf, posting_part part, const char *label, const char *text);
 void posting_view_buf_part_id(posting_view_buf *buf, posting_part part, const char *label,
                               const uint8_t id_bytes[EDITORIAL_ID_BYTES]);
@@ -172,32 +172,32 @@ void posting_view_buf_mark_step(posting_view_buf *buf, const char *action);
 void posting_view_buf_mark_action(posting_view_buf *buf, const char *action);
 void posting_view_buf_mark_online(posting_view_buf *buf, const char *action);
 void posting_view_buf_mark_said_approve(posting_view_buf *buf);
-const char *posting_lines_action_named(core_str_t action);
-posting_action_verdict posting_lines_action_verdict(core_str_t action);
-posting_action_verdict posting_lines_action_verdict_cstr(const char *action);
-size_t posting_lines_action_count(void);
-const char *posting_lines_action_at(size_t index);
-posting_lines_yes_out posting_lines_decide_yes(const posting_lines_yes_ask *ask);
+__attribute__((warn_unused_result)) const char *posting_lines_action_named(core_str_t action);
+__attribute__((warn_unused_result)) posting_action_verdict posting_lines_action_verdict(core_str_t action);
+__attribute__((warn_unused_result)) posting_action_verdict posting_lines_action_verdict_cstr(const char *action);
+__attribute__((warn_unused_result)) size_t posting_lines_action_count(void);
+__attribute__((warn_unused_result)) const char *posting_lines_action_at(size_t index);
+__attribute__((warn_unused_result)) posting_lines_yes_out posting_lines_decide_yes(const posting_lines_yes_ask *ask);
 
-bool posting_view_narrow_u32(size_t value, uint32_t *out);
-bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
+__attribute__((warn_unused_result)) bool posting_view_narrow_u32(size_t value, uint32_t *out);
+__attribute__((warn_unused_result)) bool posting_view_narrow_u8(uint32_t value, uint8_t *out);
 void posting_view_put_past_end(posting_view_buf *buf, size_t offset, size_t total);
 void posting_view_put_more(posting_view_buf *buf, size_t left, size_t next_offset);
-int64_t posting_view_utc(int64_t time_us);
+__attribute__((warn_unused_result)) int64_t posting_view_utc(int64_t time_us);
 void posting_view_put_look_first(posting_view_buf *buf, core_str_t number, posting_lines_look how);
 
-posting_lines_place posting_lines_place_of(const posting_route_ids *ids, uint8_t kind, uint8_t is_test);
+__attribute__((warn_unused_result)) posting_lines_place posting_lines_place_of(const posting_route_ids *ids, uint8_t kind, uint8_t is_test);
 void posting_lines_put_place(posting_view_buf *buf, const posting_lines_place *place);
 void posting_lines_put_moved(posting_view_buf *buf, const posting_lines_moved *moved, core_str_t channel_name);
-size_t posting_lines_pack_moved(const posting_lines_moved *moved, char dst[POSTING_LINES_MOVED_BYTES]);
-bool posting_lines_read_moved(core_str_t text, posting_lines_moved *moved);
+__attribute__((warn_unused_result)) size_t posting_lines_pack_moved(const posting_lines_moved *moved, char dst[POSTING_LINES_MOVED_BYTES]);
+__attribute__((warn_unused_result)) bool posting_lines_read_moved(core_str_t text, posting_lines_moved *moved);
 
-const posting_content_event *posting_lines_event(const posting_content_state *content,
+__attribute__((warn_unused_result)) const posting_content_event *posting_lines_event(const posting_content_state *content,
                                                const uint8_t event_id[EDITORIAL_ID_BYTES]);
 void posting_lines_append_images(posting_view_buf *buf, const posting_content_state *content,
                                  const posting_lines_pictures *pictures);
 
-bool posting_lines_text_is_kept(uint8_t post_state);
+__attribute__((warn_unused_result)) bool posting_lines_text_is_kept(uint8_t post_state);
 void posting_view_put_no_step(posting_view_buf *buf, const char *label, const char *note, const char *end);
 void posting_lines_put_text(posting_view_buf *buf, const char *label, core_str_t value);
 void posting_lines_put_wait_head(posting_view_buf *buf, uint32_t revision, uint8_t channel, const char *state);
@@ -207,20 +207,20 @@ void posting_lines_put_todo(posting_view_buf *buf, core_str_t typed_number, cons
 void posting_lines_put_missing(posting_view_buf *buf, uint32_t count, const uint8_t post_id[EDITORIAL_ID_BYTES],
                                bool is_approve);
 void posting_lines_put_leaving_step(posting_view_buf *buf, const uint8_t pub_id[EDITORIAL_ID_BYTES], bool asks_nothing);
-const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
-const char *posting_lines_too_late_todo(void);
+__attribute__((warn_unused_result)) const char *posting_lines_gone_todo(bool is_lost, bool spares_new);
+__attribute__((warn_unused_result)) const char *posting_lines_too_late_todo(void);
 void posting_lines_put_too_late(posting_view_buf *buf);
 void posting_lines_put_row_end(posting_view_buf *buf);
 
-uint64_t posting_lines_stream_from_hash(const uint8_t hash[IO_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint64_t posting_lines_stream_from_hash(const uint8_t hash[IO_HASH_BYTES]);
 void posting_lines_put_blob_ref(posting_view_buf *buf, const char *label, const uint8_t hash[IO_HASH_BYTES],
                                 uint32_t bytes);
-bool posting_lines_has_looks(const posting_content_channel *channel);
-bool posting_lines_is_moved_line(ev_bytes tail, size_t start, size_t len);
-uint64_t posting_lines_messages_age_s(int64_t now_us, uint32_t waiting_count, int64_t oldest_received_utc);
+__attribute__((warn_unused_result)) bool posting_lines_has_looks(const posting_content_channel *channel);
+__attribute__((warn_unused_result)) bool posting_lines_is_moved_line(ev_bytes tail, size_t start, size_t len);
+__attribute__((warn_unused_result)) uint64_t posting_lines_messages_age_s(int64_t now_us, uint32_t waiting_count, int64_t oldest_received_utc);
 void posting_lines_put_messages(posting_view_buf *buf, int64_t now_us, uint32_t waiting_count,
                                 int64_t oldest_received_utc);
 void posting_lines_put_address(posting_view_buf *buf, core_str_t url);
-size_t posting_lines_image_name_bytes(uint32_t image_count);
+__attribute__((warn_unused_result)) size_t posting_lines_image_name_bytes(uint32_t image_count);
 
 #endif

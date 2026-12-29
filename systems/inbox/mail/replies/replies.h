@@ -143,20 +143,20 @@ _Static_assert(sizeof(mail_replies_book) == 254312, "mail_replies_book is 254312
 
 extern const ev_module replies_module;
 
-uint32_t mail_replies_window_s(const mail_replies_book *book, uint8_t channel);
-bool mail_replies_window_closes_utc(const mail_replies_book *book, const mail_reply_thread_slot *thread,
-                                    int64_t *out_closes_utc);
-int64_t mail_replies_deadline(const mail_replies_book *book, const mail_reply_slot *slot, uint8_t *out_reason);
-size_t mail_replies_removal_queue(const mail_replies_book *book, int64_t now_utc,
-                                  mail_reply_removal_item *out, size_t cap);
-uint32_t mail_replies_blob_fate(const mail_replies_book *book, const uint8_t hash[MAIL_HASH_BYTES]);
-const mail_reply_slot *mail_replies_find(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
-const mail_reply_thread_slot *mail_replies_find_thread(const mail_replies_book *book,
-                                                       const uint8_t thread_id[MAIL_ID_BYTES]);
-const mail_reply_slot *mail_replies_in_flight(const mail_replies_book *book,
-                                              const uint8_t thread_id[MAIL_ID_BYTES]);
-size_t mail_replies_waiting_approval(const mail_replies_book *book, const mail_reply_slot **out, size_t cap);
-size_t mail_replies_for_thread(const mail_replies_book *book, const uint8_t thread_id[MAIL_ID_BYTES],
-                               const mail_reply_slot **out, size_t cap);
+__attribute__((warn_unused_result)) uint32_t mail_replies_window_s(const mail_replies_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) bool mail_replies_window_closes_utc(const mail_replies_book *book, const mail_reply_thread_slot *thread,
+                                                                        int64_t *out_closes_utc);
+__attribute__((warn_unused_result)) int64_t mail_replies_deadline(const mail_replies_book *book, const mail_reply_slot *slot, uint8_t *out_reason);
+__attribute__((warn_unused_result)) size_t mail_replies_removal_queue(const mail_replies_book *book, int64_t now_utc,
+                                                                      mail_reply_removal_item *out, size_t cap);
+__attribute__((warn_unused_result)) uint32_t mail_replies_blob_fate(const mail_replies_book *book, const uint8_t hash[MAIL_HASH_BYTES]);
+__attribute__((warn_unused_result)) const mail_reply_slot *mail_replies_find(const mail_replies_book *book, const uint8_t reply_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) const mail_reply_thread_slot *mail_replies_find_thread(const mail_replies_book *book,
+                                                                                           const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) const mail_reply_slot *mail_replies_in_flight(const mail_replies_book *book,
+                                                                                  const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) size_t mail_replies_waiting_approval(const mail_replies_book *book, const mail_reply_slot **out, size_t cap);
+__attribute__((warn_unused_result)) size_t mail_replies_for_thread(const mail_replies_book *book, const uint8_t thread_id[MAIL_ID_BYTES],
+                                                                   const mail_reply_slot **out, size_t cap);
 
 #endif

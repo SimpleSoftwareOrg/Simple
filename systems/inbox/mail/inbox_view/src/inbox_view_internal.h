@@ -87,19 +87,19 @@ void inbox_view_audit_book_on_viewed(inbox_view_audit_book *state, const ev_head
 void inbox_view_on_answered(const ev_view *view, const ev_head *head,
                             const mail_inbox_answered *event, ev_out *out);
 
-const mail_messages_book *inbox_view_read_messages(const ev_view *view);
-const mail_replies_book *inbox_view_read_replies(const ev_view *view);
-const inbox_view_roles_book *inbox_view_read_roles(const ev_view *view);
-const inbox_view_access_book *inbox_view_read_access(const ev_view *view);
-const inbox_view_audit_book *inbox_view_read_audit(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_messages_book *inbox_view_read_messages(const ev_view *view);
+__attribute__((warn_unused_result)) const mail_replies_book *inbox_view_read_replies(const ev_view *view);
+__attribute__((warn_unused_result)) const inbox_view_roles_book *inbox_view_read_roles(const ev_view *view);
+__attribute__((warn_unused_result)) const inbox_view_access_book *inbox_view_read_access(const ev_view *view);
+__attribute__((warn_unused_result)) const inbox_view_audit_book *inbox_view_read_audit(const ev_view *view);
 
-unsigned char *inbox_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
-unsigned char *inbox_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
-bool inbox_view_emit_io_blob_close(ev_out *out, const io_blob_close *event);
+__attribute__((warn_unused_result)) unsigned char *inbox_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *inbox_view_emit_io_blob_part(ev_out *out, const io_blob_part *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool inbox_view_emit_io_blob_close(ev_out *out, const io_blob_close *event);
 
-bool inbox_view_all_zero(const uint8_t *bytes, size_t count);
-bool inbox_view_narrow_u16(uint64_t value, uint16_t *out);
-bool inbox_view_narrow_u32(uint64_t value, uint32_t *out);
+__attribute__((warn_unused_result)) bool inbox_view_all_zero(const uint8_t *bytes, size_t count);
+__attribute__((warn_unused_result)) bool inbox_view_narrow_u16(uint64_t value, uint16_t *out);
+__attribute__((warn_unused_result)) bool inbox_view_narrow_u32(uint64_t value, uint32_t *out);
 void inbox_view_writer_init(inbox_view_writer *writer, unsigned char *bytes, uint32_t capacity);
 void inbox_view_put_bytes(inbox_view_writer *writer, const void *data, size_t len);
 void inbox_view_put_cstr(inbox_view_writer *writer, const char *text);

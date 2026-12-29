@@ -31,15 +31,15 @@ typedef struct posting_viber_seen {
     char header_value[POSTING_VIBER_APP_HEADERS][128];
 } posting_viber_seen;
 
-const char *posting_viber_app_token(void);
-bool posting_viber_app_boot(void);
-bool posting_viber_app_restart(void);
-int32_t posting_viber_app_stop(void);
-int32_t posting_viber_app_run(uint64_t millis);
-bool posting_viber_app_push(uint16_t kind, const void *payload, uint32_t len);
-bool posting_viber_app_push_venue(uint16_t kind, const void *payload, uint32_t len);
-hostsim *posting_viber_app_host(void);
-const posting_viber_seen *posting_viber_app_seen(void);
+__attribute__((warn_unused_result)) const char *posting_viber_app_token(void);
+__attribute__((warn_unused_result)) bool posting_viber_app_boot(void);
+__attribute__((warn_unused_result)) bool posting_viber_app_restart(void);
+__attribute__((warn_unused_result)) int32_t posting_viber_app_stop(void);
+__attribute__((warn_unused_result)) int32_t posting_viber_app_run(uint64_t millis);
+__attribute__((warn_unused_result)) bool posting_viber_app_push(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) bool posting_viber_app_push_venue(uint16_t kind, const void *payload, uint32_t len);
+__attribute__((warn_unused_result)) hostsim *posting_viber_app_host(void);
+__attribute__((warn_unused_result)) const posting_viber_seen *posting_viber_app_seen(void);
 void posting_viber_app_seen_reset(void);
 void posting_viber_app_answer(uint16_t status, const char *body);
 

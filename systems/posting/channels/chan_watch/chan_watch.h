@@ -191,11 +191,12 @@ _Static_assert(sizeof(chan_watch_unwatched_entry) == 32, "chan_watch_unwatched_e
 extern const ev_module chan_watch_module;
 extern const clockwake_probe chan_watch_clock_probe;
 
-chan_watch_policy chan_watch_policy_of(const chan_watch_book *book);
-chan_watch_pub_view chan_watch_of_pub(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
-chan_watch_channel_info chan_watch_of_channel(const chan_watch_book *book, uint8_t channel);
-uint32_t chan_watch_unwatched_list(const chan_watch_book *book, uint8_t channel, chan_watch_unwatched_entry *out, uint32_t cap);
-clockwake_need chan_watch_need(const chan_watch_book *book, int64_t time_us);
-clockwake_need chan_watch_need_view(const ev_view *view, int64_t time_us);
+__attribute__((warn_unused_result)) chan_watch_policy chan_watch_policy_of(const chan_watch_book *book);
+__attribute__((warn_unused_result)) chan_watch_pub_view chan_watch_of_pub(const chan_watch_book *book, const uint8_t pub_id[CHANNELS_ID_BYTES]);
+__attribute__((warn_unused_result)) chan_watch_channel_info chan_watch_of_channel(const chan_watch_book *book, uint8_t channel);
+__attribute__((warn_unused_result)) uint32_t chan_watch_unwatched_list(const chan_watch_book *book, uint8_t channel, chan_watch_unwatched_entry *out,
+                                                                       uint32_t cap);
+__attribute__((warn_unused_result)) clockwake_need chan_watch_need(const chan_watch_book *book, int64_t time_us);
+__attribute__((warn_unused_result)) clockwake_need chan_watch_need_view(const ev_view *view, int64_t time_us);
 
 #endif

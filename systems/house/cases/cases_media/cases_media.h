@@ -91,17 +91,17 @@ _Static_assert(sizeof(cases_media_desk) == CASES_MEDIA_DESK_BYTES, "cases.desk i
 
 extern const ev_module cases_media_module;
 
-const cases_media_item *cases_media_find(const cases_media_book *book, uint32_t media);
-const cases_media_part *cases_media_parts(const cases_media_book *book, const cases_media_item *item);
-bool cases_media_room(const cases_media_book *book, uint32_t items, uint32_t parts);
-uint32_t cases_media_fate(const cases_media_book *book, const uint8_t hash[CASES_HASH_BYTES]);
-const cases_media_upload *cases_media_upload_of(const cases_media_desk *desk, uint32_t upload);
-bool cases_media_upload_ended(const cases_media_upload *open, int64_t now_us);
-uint32_t cases_media_uploads_of(const cases_media_desk *desk, uint32_t person, int64_t now_us);
-uint32_t cases_media_uploads_left(const cases_media_desk *desk, int64_t now_us);
-uint32_t cases_media_parts_waiting(const cases_media_desk *desk, int64_t now_us);
-uint32_t cases_media_permits_left(const cases_media_desk *desk, int64_t now_us);
-bool cases_media_permits_held(const cases_media_desk *desk);
-uint32_t cases_media_new_number(const cases_media_book *book, const cases_media_desk *desk, uint64_t seed);
+__attribute__((warn_unused_result)) const cases_media_item *cases_media_find(const cases_media_book *book, uint32_t media);
+__attribute__((warn_unused_result)) const cases_media_part *cases_media_parts(const cases_media_book *book, const cases_media_item *item);
+__attribute__((warn_unused_result)) bool cases_media_room(const cases_media_book *book, uint32_t items, uint32_t parts);
+__attribute__((warn_unused_result)) uint32_t cases_media_fate(const cases_media_book *book, const uint8_t hash[CASES_HASH_BYTES]);
+__attribute__((warn_unused_result)) const cases_media_upload *cases_media_upload_of(const cases_media_desk *desk, uint32_t upload);
+__attribute__((warn_unused_result)) bool cases_media_upload_ended(const cases_media_upload *open, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t cases_media_uploads_of(const cases_media_desk *desk, uint32_t person, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t cases_media_uploads_left(const cases_media_desk *desk, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t cases_media_parts_waiting(const cases_media_desk *desk, int64_t now_us);
+__attribute__((warn_unused_result)) uint32_t cases_media_permits_left(const cases_media_desk *desk, int64_t now_us);
+__attribute__((warn_unused_result)) bool cases_media_permits_held(const cases_media_desk *desk);
+__attribute__((warn_unused_result)) uint32_t cases_media_new_number(const cases_media_book *book, const cases_media_desk *desk, uint64_t seed);
 
 #endif

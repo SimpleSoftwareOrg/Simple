@@ -44,10 +44,10 @@ typedef struct viber_request_work {
 
 _Static_assert(sizeof(viber_request_work) <= VIBER_REQUEST_SCRATCH_BYTES, "viber_request_work fits scratch");
 
-uint32_t viber_request_check_go(const posting_content_view *content, const outcall_go *event,
-                                viber_request_work *work);
-bool viber_request_build_templates(viber_request_work *work);
-uint32_t viber_request_tail_bytes(const viber_request_work *work);
+__attribute__((warn_unused_result)) uint32_t viber_request_check_go(const posting_content_view *content, const outcall_go *event,
+                                                                    viber_request_work *work);
+__attribute__((warn_unused_result)) bool viber_request_build_templates(viber_request_work *work);
+__attribute__((warn_unused_result)) uint32_t viber_request_tail_bytes(const viber_request_work *work);
 void viber_request_fill_fixed(const viber_request_work *work, const ev_head *head, const outcall_go *event,
                               outcall_request_headers *out_fixed);
 void viber_request_write_tail(const viber_request_work *work, unsigned char *tail);

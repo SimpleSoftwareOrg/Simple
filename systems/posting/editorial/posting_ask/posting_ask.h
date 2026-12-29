@@ -92,8 +92,8 @@ _Static_assert(sizeof(posting_ask_state) == POSTING_ASK_ACCESS_BYTES, "posting_a
 
 extern const ev_module posting_ask_module;
 
-const posting_ask_outlook *posting_ask_after_approve(const posting_ask_facts *facts, posting_ask_scratch *scratch, const posts_entry *entry,
-                                              int64_t now_us);
-bool posting_ask_refuses(const posting_ask_facts *facts, posting_ask_refuse_room *room, const posts_entry *entry);
+__attribute__((warn_unused_result)) const posting_ask_outlook *posting_ask_after_approve(const posting_ask_facts *facts, posting_ask_scratch *scratch,
+                                                                                         const posts_entry *entry, int64_t now_us);
+__attribute__((warn_unused_result)) bool posting_ask_refuses(const posting_ask_facts *facts, posting_ask_refuse_room *room, const posts_entry *entry);
 
 #endif

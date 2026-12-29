@@ -23,17 +23,19 @@ typedef struct shown_state_facts {
     uint8_t reserved[6];
 } shown_state_facts;
 
-goes_out_why shown_state_way_out(const posting_columns_item *item, const shown_state_facts *facts);
-bool shown_state_is_change(const posting_columns_item *item, const shown_state_facts *facts);
-uint8_t shown_state_of_call(const posting_content_pub *pub, bool is_online);
-uint8_t shown_state_of_message(const posting_book_answer *found, const posting_content_state *content, const goes_out_facts *goes);
-uint8_t shown_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES], const goes_out_facts *goes);
-bool shown_state_unwanted_online(const posting_columns_item *item, const shown_state_facts *facts);
-bool shown_state_is_taken_back(const posting_columns_item *item, const shown_state_facts *facts);
+__attribute__((warn_unused_result)) goes_out_why shown_state_way_out(const posting_columns_item *item, const shown_state_facts *facts);
+__attribute__((warn_unused_result)) bool shown_state_is_change(const posting_columns_item *item, const shown_state_facts *facts);
+__attribute__((warn_unused_result)) uint8_t shown_state_of_call(const posting_content_pub *pub, bool is_online);
+__attribute__((warn_unused_result)) uint8_t shown_state_of_message(const posting_book_answer *found, const posting_content_state *content,
+                                                                   const goes_out_facts *goes);
+__attribute__((warn_unused_result)) uint8_t shown_state_left(const posting_content_state *content, const uint8_t post_id[EDITORIAL_ID_BYTES],
+                                                             const goes_out_facts *goes);
+__attribute__((warn_unused_result)) bool shown_state_unwanted_online(const posting_columns_item *item, const shown_state_facts *facts);
+__attribute__((warn_unused_result)) bool shown_state_is_taken_back(const posting_columns_item *item, const shown_state_facts *facts);
 void shown_state_put_reason(posting_columns_item *item, const shown_state_facts *facts);
-bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts);
+__attribute__((warn_unused_result)) bool shown_state_note(posting_columns_item *item, const shown_state_facts *facts);
 void shown_state_note_place(posting_columns_place *place, const posting_content_state *content, const goes_out_facts *goes);
-shown_state_doubt shown_state_doubt_of(const posting_columns_item *item, const shown_state_facts *facts);
-bool shown_state_old_is_online(const posting_columns_item *item, const posting_content_state *content);
+__attribute__((warn_unused_result)) shown_state_doubt shown_state_doubt_of(const posting_columns_item *item, const shown_state_facts *facts);
+__attribute__((warn_unused_result)) bool shown_state_old_is_online(const posting_columns_item *item, const posting_content_state *content);
 
 #endif

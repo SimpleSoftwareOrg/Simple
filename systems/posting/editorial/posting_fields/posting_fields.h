@@ -9,9 +9,9 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 
-bool posting_fields_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes);
+__attribute__((warn_unused_result)) bool posting_fields_parse_hex(core_str_t text, uint8_t *out, size_t out_bytes);
 void posting_fields_format_hex(const uint8_t *bytes, size_t len, char *out);
-bool posting_fields_parse_images(const json_value_t *array, char out_images[EDITORIAL_IMAGES_BYTES],
-                                 uint8_t *out_count, uint8_t *out_reason);
+__attribute__((warn_unused_result)) bool posting_fields_parse_images(const json_value_t *array, char out_images[EDITORIAL_IMAGES_BYTES],
+                                                                     uint8_t *out_count, uint8_t *out_reason);
 
 #endif

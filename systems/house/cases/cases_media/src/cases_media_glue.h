@@ -16,7 +16,7 @@ void cases_media_desk_on_media_seen(cases_media_desk *state, const ev_head *head
 void cases_media_desk_on_upload_sent(cases_media_desk *state, const ev_head *head, const upload_sent *event);
 void cases_media_desk_on_upload_revoked(cases_media_desk *state, const ev_head *head, const upload_revoked *event);
 
-uint32_t cases_media_bucket(const uint8_t hash[CASES_HASH_BYTES]);
-uint32_t cases_media_bounded(uint32_t count, uint32_t most);
+__attribute__((warn_unused_result)) uint32_t cases_media_bucket(const uint8_t hash[CASES_HASH_BYTES]);
+__attribute__((warn_unused_result)) uint32_t cases_media_bounded(uint32_t count, uint32_t most);
 
 #endif

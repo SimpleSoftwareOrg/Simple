@@ -46,12 +46,12 @@ void posting_stops_switch(posting_stops *stops, uint8_t channel, uint8_t enabled
 void posting_stops_halt(posting_stops *stops, uint8_t channel, int64_t time_us);
 void posting_stops_resume(posting_stops *stops, uint8_t channel, int64_t time_us);
 void posting_stops_pause(posting_stops *stops, uint8_t channel, int64_t time_us, uint32_t wait_s);
-uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc);
+__attribute__((warn_unused_result)) uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc);
 void posting_stops_key_all(posting_stops *stops, posting_stops_key why);
 void posting_stops_key_missed(posting_stops *stops, uint8_t channel);
 void posting_stops_key_came(posting_stops *stops, uint8_t channel);
 void posting_stops_key_store_open(posting_stops *stops);
-posting_stops_key posting_stops_key_of(const posting_stops *stops, uint8_t channel);
-uint8_t posting_stops_at(const posting_stops *stops, uint8_t channel, int64_t utc);
+__attribute__((warn_unused_result)) posting_stops_key posting_stops_key_of(const posting_stops *stops, uint8_t channel);
+__attribute__((warn_unused_result)) uint8_t posting_stops_at(const posting_stops *stops, uint8_t channel, int64_t utc);
 
 #endif

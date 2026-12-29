@@ -59,29 +59,32 @@ typedef struct posting_content_picture {
 } posting_content_picture;
 
 void posting_send_judge(const posting_send_facts *facts, const posting_book_post *post, posting_content_approval *dest);
-bool posting_send_glance(const posting_send_facts *facts, const posting_book_post *post, posting_content_approval *dest);
-bool posting_send_past_start(const posting_send_facts *facts, const posting_book_post *post, const posting_content_approval *found,
-                             int64_t due_utc);
-bool posting_send_waits_only_for(const posting_send_facts *facts, const posting_book_post *post, const posting_book_pub *pub);
-const uint8_t *posting_send_without_number(const posting_send_facts *facts, const posting_book_post *post);
-bool posting_content_stays_online(const posting_content_approval *found);
-bool posting_content_new_text_is_held(const posting_content_approval *found);
-bool posting_send_goes_bare(const posting_send_facts *facts, const posting_book_post *post);
+__attribute__((warn_unused_result)) bool posting_send_glance(const posting_send_facts *facts, const posting_book_post *post, posting_content_approval *dest);
+__attribute__((warn_unused_result)) bool posting_send_past_start(const posting_send_facts *facts, const posting_book_post *post,
+                                                                 const posting_content_approval *found, int64_t due_utc);
+__attribute__((warn_unused_result)) bool posting_send_waits_only_for(const posting_send_facts *facts, const posting_book_post *post,
+                                                                     const posting_book_pub *pub);
+__attribute__((warn_unused_result)) const uint8_t *posting_send_without_number(const posting_send_facts *facts, const posting_book_post *post);
+__attribute__((warn_unused_result)) bool posting_content_stays_online(const posting_content_approval *found);
+__attribute__((warn_unused_result)) bool posting_content_new_text_is_held(const posting_content_approval *found);
+__attribute__((warn_unused_result)) bool posting_send_goes_bare(const posting_send_facts *facts, const posting_book_post *post);
 
-bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post, const uint8_t hash[POSTING_BOOK_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool posting_send_take_approval(const posting_send_facts *facts, posting_book_post *post,
+                                                                    const uint8_t hash[POSTING_BOOK_HASH_BYTES]);
 void posting_send_drop_approval(const posting_send_facts *facts, posting_book_post *post, uint8_t new_state);
-bool posting_send_hash(const posting_send_facts *facts, const posting_book_post *post, posting_content_approval *dest);
+__attribute__((warn_unused_result)) bool posting_send_hash(const posting_send_facts *facts, const posting_book_post *post, posting_content_approval *dest);
 void posting_send_keep_hash(const posting_send_facts *facts, posting_book_post *post);
 void posting_send_note_sent(const posting_send_facts *facts, posting_book_pub *pub, bool again);
 void posting_send_note_changes(const posting_send_facts *facts, posting_book_post *posts, int64_t time_us);
 
-bool posting_send_has_moved(const posting_send_facts *facts, const posting_book_post *post);
-bool posting_send_stands_here(const posting_send_facts *facts, const posting_book_post *post, const posting_book_pub *pub);
-bool posting_send_form_of(const posting_send_facts *facts, const posting_book_post *post, posting_route_form *dest);
+__attribute__((warn_unused_result)) bool posting_send_has_moved(const posting_send_facts *facts, const posting_book_post *post);
+__attribute__((warn_unused_result)) bool posting_send_stands_here(const posting_send_facts *facts, const posting_book_post *post, const posting_book_pub *pub);
+__attribute__((warn_unused_result)) bool posting_send_form_of(const posting_send_facts *facts, const posting_book_post *post, posting_route_form *dest);
 
-posting_pictures_list posting_send_pictures_of(const posting_send_facts *facts, const uint8_t event_id[POSTING_BOOK_ID_BYTES]);
+__attribute__((warn_unused_result)) posting_pictures_list posting_send_pictures_of(const posting_send_facts *facts,
+                                                                                   const uint8_t event_id[POSTING_BOOK_ID_BYTES]);
 void posting_send_count_pictures(const posting_send_facts *facts, const posting_book_post *post, posting_content_pictures *dest);
-bool posting_send_picture_out(const posting_send_facts *facts, const posting_content_picture *picture,
-                              posting_route_address *dest);
+__attribute__((warn_unused_result)) bool posting_send_picture_out(const posting_send_facts *facts, const posting_content_picture *picture,
+                                                                  posting_route_address *dest);
 
 #endif

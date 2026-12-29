@@ -24,9 +24,9 @@ typedef struct posting_view_question_post {
     uint8_t reserved[5];
 } posting_view_question_post;
 
-bool posting_view_question_of(const posting_view_facts *facts, posting_view_scratch *scratch, core_str_t post,
-                              posting_view_question_post *question);
-bool posting_view_question_is_whole(uint32_t unread, bool overflow);
+__attribute__((warn_unused_result)) bool posting_view_question_of(const posting_view_facts *facts, posting_view_scratch *scratch, core_str_t post,
+                                                                  posting_view_question_post *question);
+__attribute__((warn_unused_result)) bool posting_view_question_is_whole(uint32_t unread, bool overflow);
 void posting_view_question_hex(const uint8_t *bytes, size_t count, char *dest);
 
 #endif

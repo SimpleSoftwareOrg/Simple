@@ -66,13 +66,13 @@ _Static_assert(sizeof(mail_actor_state) == 25384, "mail_actor_state is 25384 byt
 
 extern const ev_module mail_actor_module;
 
-const mail_actor_recipient *mail_actor_find_recipient(const mail_actor_book *book,
-                                                      const uint8_t thread_id[MAIL_ID_BYTES]);
-const mail_actor_flight *mail_actor_find_flight(const mail_actor_book *book,
-                                                const uint8_t reply_id[MAIL_ID_BYTES]);
-const mail_actor_flight *mail_actor_flight_for_thread(const mail_actor_book *book,
-                                                      const uint8_t thread_id[MAIL_ID_BYTES]);
-const char *mail_actor_reason_text(uint8_t reason);
-const char *mail_actor_unsupported_text(void);
+__attribute__((warn_unused_result)) const mail_actor_recipient *mail_actor_find_recipient(const mail_actor_book *book,
+                                                                                          const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) const mail_actor_flight *mail_actor_find_flight(const mail_actor_book *book,
+                                                                                    const uint8_t reply_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) const mail_actor_flight *mail_actor_flight_for_thread(const mail_actor_book *book,
+                                                                                          const uint8_t thread_id[MAIL_ID_BYTES]);
+__attribute__((warn_unused_result)) const char *mail_actor_reason_text(uint8_t reason);
+__attribute__((warn_unused_result)) const char *mail_actor_unsupported_text(void);
 
 #endif

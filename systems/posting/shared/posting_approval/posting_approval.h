@@ -67,13 +67,13 @@ typedef struct posting_approval_facts {
     uint8_t reserved[5];
 } posting_approval_facts;
 
-bool posting_approval_hash(const posting_approval_facts *facts, uint8_t out[POSTING_APPROVAL_HASH_BYTES]);
-bool posting_approval_around(const posting_approval_facts *facts, uint8_t out[POSTING_APPROVAL_HALF_BYTES]);
-bool posting_approval_covers_content(const uint8_t hash[POSTING_APPROVAL_HASH_BYTES],
-                                     const uint8_t content[POSTING_APPROVAL_CONTENT_BYTES]);
-uint8_t posting_approval_pictures_max(const posting_approval_pictures *pictures);
-uint8_t posting_approval_pictures_why(const posting_approval_pictures *pictures);
+__attribute__((warn_unused_result)) bool posting_approval_hash(const posting_approval_facts *facts, uint8_t out[POSTING_APPROVAL_HASH_BYTES]);
+__attribute__((warn_unused_result)) bool posting_approval_around(const posting_approval_facts *facts, uint8_t out[POSTING_APPROVAL_HALF_BYTES]);
+__attribute__((warn_unused_result)) bool posting_approval_covers_content(const uint8_t hash[POSTING_APPROVAL_HASH_BYTES],
+                                                                         const uint8_t content[POSTING_APPROVAL_CONTENT_BYTES]);
+__attribute__((warn_unused_result)) uint8_t posting_approval_pictures_max(const posting_approval_pictures *pictures);
+__attribute__((warn_unused_result)) uint8_t posting_approval_pictures_why(const posting_approval_pictures *pictures);
 void posting_approval_mark_no_event(uint8_t event_id[POSTING_APPROVAL_ID_BYTES]);
-bool posting_approval_has_no_event(const uint8_t event_id[POSTING_APPROVAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool posting_approval_has_no_event(const uint8_t event_id[POSTING_APPROVAL_ID_BYTES]);
 
 #endif

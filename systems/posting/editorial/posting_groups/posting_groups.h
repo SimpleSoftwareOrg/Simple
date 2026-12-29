@@ -72,7 +72,7 @@ typedef struct posting_group_wait {
 
 extern const posting_group_wait posting_groups_waiting[POSTING_VIEW_GROUPS - 1];
 
-uint8_t posting_groups_on_page(uint8_t group, uint8_t post_state);
+__attribute__((warn_unused_result)) uint8_t posting_groups_on_page(uint8_t group, uint8_t post_state);
 void posting_groups_note(posting_group *group, int64_t stamp_us, const uint8_t subject[EDITORIAL_ID_BYTES]);
 void posting_groups_put_arg(posting_view_buf *buf, uint8_t arg, const posting_group *group);
 void posting_groups_put_line(posting_view_buf *buf, int64_t now_us, const posting_group *group,

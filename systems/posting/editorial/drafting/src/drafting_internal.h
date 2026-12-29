@@ -38,10 +38,10 @@ typedef struct drafting_emit_ctx {
     bool asks_anew;
 } drafting_emit_ctx;
 
-bool drafting_needs_stale(uint8_t state);
-bool drafting_is_refreshable(uint8_t state);
-bool drafting_tick_leaves(const drafting_state *state, const posting_content_state *content, const drafting_route *route,
-                          const drafting_post *post);
+__attribute__((warn_unused_result)) bool drafting_needs_stale(uint8_t state);
+__attribute__((warn_unused_result)) bool drafting_is_refreshable(uint8_t state);
+__attribute__((warn_unused_result)) bool drafting_tick_leaves(const drafting_state *state, const posting_content_state *content, const drafting_route *route,
+                                                              const drafting_post *post);
 void drafting_ask_stale(drafting_emit_ctx *ctx, const drafting_post *post, uint8_t reason);
 void drafting_notify_live(drafting_emit_ctx *ctx, const uint8_t post_id[EDITORIAL_ID_BYTES], uint8_t reason);
 void drafting_check_approvals(drafting_emit_ctx *ctx);
@@ -51,10 +51,10 @@ void drafting_mark_off(drafting_state *data);
 void drafting_state_on_zone(void *state, const ev_head *head, const editorial_rule_zone_set *event);
 void drafting_ask_marked(drafting_emit_ctx *ctx);
 void drafting_ask_attention(drafting_emit_ctx *ctx, const drafting_pub *pub, uint8_t reason);
-bool drafting_may_be_online(const drafting_emit_ctx *ctx, const drafting_post *post);
+__attribute__((warn_unused_result)) bool drafting_may_be_online(const drafting_emit_ctx *ctx, const drafting_post *post);
 void drafting_tell_overtaken(drafting_emit_ctx *ctx);
 void drafting_mark_overtaken(drafting_state *data, const editorial_post_stale *event);
-bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
+__attribute__((warn_unused_result)) bool drafting_was_overtaken(const drafting_emit_ctx *ctx, const uint8_t pub_id[EDITORIAL_ID_BYTES]);
 void drafting_note_change(drafting_state *data, const drafting_event *event, posting_event_fact_kind kind, uint64_t before);
 
 void drafting_state_on_cal_set(void *state, const ev_head *head, const calendar_event_set *event);
@@ -104,14 +104,14 @@ void drafting_on_cadence(const ev_view *view, const ev_head *head, const editori
 void drafting_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
 void drafting_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
 
-const drafting_state *drafting_read_state(const ev_view *view);
-const posting_content_state *drafting_read_content(const ev_view *view);
-const rules_state *drafting_read_rules(const ev_view *view);
-const posts_state *drafting_read_posts(const ev_view *view);
-unsigned char *drafting_emit_draft(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
-unsigned char *drafting_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
-bool drafting_emit_stale(ev_out *out, const editorial_stale_wanted *event);
-unsigned char *drafting_emit_withdraw(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
-bool drafting_emit_attn(ev_out *out, const editorial_pub_attention *event);
+__attribute__((warn_unused_result)) const drafting_state *drafting_read_state(const ev_view *view);
+__attribute__((warn_unused_result)) const posting_content_state *drafting_read_content(const ev_view *view);
+__attribute__((warn_unused_result)) const rules_state *drafting_read_rules(const ev_view *view);
+__attribute__((warn_unused_result)) const posts_state *drafting_read_posts(const ev_view *view);
+__attribute__((warn_unused_result)) unsigned char *drafting_emit_draft(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *drafting_emit_edit(ev_out *out, const editorial_draft_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool drafting_emit_stale(ev_out *out, const editorial_stale_wanted *event);
+__attribute__((warn_unused_result)) unsigned char *drafting_emit_withdraw(ev_out *out, const editorial_note_wanted *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) bool drafting_emit_attn(ev_out *out, const editorial_pub_attention *event);
 
 #endif

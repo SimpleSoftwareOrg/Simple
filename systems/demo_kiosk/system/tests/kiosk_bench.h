@@ -19,7 +19,7 @@ typedef struct kiosk_bench {
 } kiosk_bench;
 
 void kiosk_bench_describe(kiosk_bench *bench);
-evwire_finding kiosk_bench_check(const kiosk_bench *bench, evwire_mode mode, evwire_report *report);
-evplan_rc kiosk_bench_build(kiosk_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evwire_finding kiosk_bench_check(const kiosk_bench *bench, evwire_mode mode, evwire_report *report);
+__attribute__((warn_unused_result)) evplan_rc kiosk_bench_build(kiosk_bench *bench, evwire_mode mode, evwire_report *report);
 
 #endif

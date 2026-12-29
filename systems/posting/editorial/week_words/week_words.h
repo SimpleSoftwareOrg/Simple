@@ -15,7 +15,7 @@ typedef struct week_words_ask {
     const char *lead;
 } week_words_ask;
 
-bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask);
+__attribute__((warn_unused_result)) bool week_words_put(posting_view_buf *buf, const week_watch_state *week, const week_words_ask *ask);
 void week_words_put_left_out(posting_view_buf *buf, const week_watch_state *week);
 
 #endif
