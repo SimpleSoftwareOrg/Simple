@@ -154,18 +154,30 @@ mkdir -p "$work/tree/gate/tools" && cat > "$work/tree/gate/tools/buck2" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
   cquery) [ "$QUERY" != broken ] || { echo "::error::no such target" >&2; exit 3; }
-    printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test a_test_results kit ;;
+    printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test a_test_results kit
+    case "$2" in # the reports of the gate, by the kinds of their rules
+      "set(simple//p:) except kind('^(c_facts|c_san_facts|c_structure_rule)$', set(simple//p:))") [ "$QUERY" != renamed ] || echo "simple//p:kit_structure (toolchains//:linux_san#1)" ;;
+      "set("*")") printf 'simple//p:%s (toolchains//:linux_san#1)\n' a_test_facts_san kit_structure ;;
+      *) exit 4 ;;
+    esac ;;
   build) echo "$*" | sed -E 's/--config-file [^ ]* |--target-platforms [^ ]* |--console [^ ]* //g' >> calls
     case "$BUILD $*" in broken*-j*) exit 0 ;; broken*) exit 5 ;; esac ;;
 esac
 STUB
 chmod 755 "$work/tree/gate/tools/buck2"
-tested() { # tested QUERY BUILD: what test.sh says on stdout, its exit status and the builds it called
-  (cd "$work/tree" && rm -f calls && QUERY="$1" BUILD="$2" TEST_JOBS=2 "$here/test.sh" san "$work/ran" simple//p:a_test simple//p:a_test_results simple//p:kit 2> /dev/null; echo "exit $?"; cat calls)
+tested() { # tested QUERY BUILD [REPORTS]: what test.sh says on stdout, its exit status and the builds it called
+  (cd "$work/tree" && rm -f calls && QUERY="$1" BUILD="$2" TEST_REPORTS="${3:-}" TEST_JOBS=2 "$here/test.sh" san "$work/ran" simple//p: 2> /dev/null; echo "exit $?"; cat calls)
 }
-first="build --skip-incompatible-targets simple//p:a_test simple//p:kit"
-second="build -j 2 --skip-incompatible-targets --show-full-output simple//p:a_test simple//p:a_test_results simple//p:kit"
+first="build --skip-incompatible-targets simple//p:a_test simple//p:kit simple//p:a_test_facts_san simple//p:kit_structure"
+second="build -j 2 --skip-incompatible-targets --show-full-output simple//p:"
 is "everything but the test runs is built first" "$(printf 'exit 0\n%s\n%s' "$first" "$second")" "$(tested good good | grep -v '^phases:')"
+is "without the reports, neither build names one, and every test runs" \
+  "$(printf 'exit 0\nbuild --skip-incompatible-targets simple//p:a_test simple//p:kit\nbuild -j 2 --skip-incompatible-targets --show-full-output simple//p:a_test simple//p:a_test_results simple//p:kit')" \
+  "$(tested good good off | grep -v '^phases:')"
+is "without the reports, a list that fails builds and tests all" "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" \
+  "$(tested broken good off | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"
+is "a report that the kinds no longer catch is built, with a warning" "::warning title=The san job builds reports that no test reads::1 targets are named" \
+  "$(tested renamed good off | grep -o '^::warning .* targets are named')"
 is "a first build that fails stays red" "exit 5" "$(tested good broken | grep '^exit')"
 is "a list that fails is a warning with Buck2's words, no command of theirs, and all is built and tested" \
   "$(printf '::warning\ncquery: ::error::no such target\nexit 0\n%s' "$second")" "$(tested broken good | grep -v '^phases:' | sed 's/^::warning .*/::warning/')"

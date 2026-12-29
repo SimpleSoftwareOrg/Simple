@@ -265,6 +265,7 @@ jobs:
           MODE: ${{ matrix.mode }}
           SHARD: ${{ matrix.shard }}
           PACKAGES: ${{ matrix.packages }}
+          TEST_REPORTS: ${{ needs.plan.outputs.switch == 'on' && (github.event_name == 'merge_group' || github.event_name == 'pull_request') && 'off' || '' }}
         run: |
           start=$SECONDS
           out="$RUNNER_TEMP/out/$MODE"

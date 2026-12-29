@@ -33,6 +33,11 @@ from nothing, including the toolchain archives (checked against the sha256 in `g
 tried again, a build that fails is not: `.github/ci/downloads.sh` starts Buck2 anew, and a git download that is silent for 30 s ends (ci.yml, `env`). No job reads or writes the Actions
 cache (owner decision 2026-12-15).
 
+**No reports in a run that selects.** Every module of the gate's macros has targets that only write down what the compiler saw (`<name>_facts`, `<name>_facts_san`,
+`<name>_structure`: a preprocessed and a parsed copy of each source). No test reads them, and they were more than half of what a wide test job built. With the
+switch on, the test jobs of merge groups and pull requests leave them out (`TEST_REPORTS=off`, `.github/ci/test.sh`). A changed package is scanned
+by the ratchet in `checks-debt` all the same, and the full runs of `main` build every report.
+
 **What a run tests.** `main`, the nightly and manual runs build and test the whole tree. So does the merge queue, unless "The switch" (below) is on.
 A pull request builds and tests only the packages its changes reach (`.github/ci/select.sh`): Buck2 hashes every target with its
 attributes, its source files' contents and everything it depends on, for the release, san and fuzz platforms, on the base and on the
