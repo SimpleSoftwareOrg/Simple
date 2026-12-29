@@ -8,7 +8,7 @@
 static drv_push_rc stopped(drv_inlet *inlet, evhost_rc *result, evhost_rc cause) {
     *result = cause;
     inlet->last_rc = (uint8_t)cause;
-    evhost_close(inlet->host);
+    evhost_stop(inlet->host);
     return DRV_STOPPED;
 }
 

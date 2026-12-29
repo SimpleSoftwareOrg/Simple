@@ -280,8 +280,8 @@ static bool has_lock(void *context) {
     return *locked;
 }
 
-static bool send_nothing(void *context, const evhost_delivery *delivery) {
-    (void)context;
+static bool send_nothing(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    (void)outlet;
     (void)delivery;
     return true;
 }

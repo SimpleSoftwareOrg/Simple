@@ -33,8 +33,8 @@ static void send_body(fleetsim *fleet, uint16_t host, const nodeframe_body *body
     }
 }
 
-static bool deliver(void *context, const evhost_delivery *delivery) {
-    fleetsim *fleet = context;
+static bool deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
+    fleetsim *fleet = outlet->context;
     const fleetsim_kinds *kinds = &fleet->setup.kinds;
     nodework_want want;
     fleetsim_tell(fleet, &(fleetsim_note){.what = FLEETSIM_STORED, .number = delivery->head.seq, .kind = delivery->head.kind,
