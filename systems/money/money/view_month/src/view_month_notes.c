@@ -152,22 +152,26 @@ static void view_month_put_empty_notes(rows *builder, const view_month_sheet_rea
     view_month_put(builder, VIEW_MONTH_KEY_TEXT, &line);
 }
 
-void view_month_fill_notes(rows *builder, const view_month_sheet_read *read) {
-    const costs_month *month = read->month;
+static void view_month_put_incomplete_notes(rows *builder, const costs_month *month) {
     uint32_t selected[VIEW_MONTH_NEWEST_NOTES] = {0};
     uint32_t selected_count = 0;
     uint32_t total = 0;
     uint32_t position = 0;
-    if (view_month_empty(month)) {
-        view_month_put_empty_notes(builder, read);
-        return;
-    }
     if (month->has_lines) view_month_collect_newest(month, selected, &selected_count, &total);
     while (position < selected_count) {
         view_month_put_incomplete_note(builder, &month->night[selected[selected_count - 1u - position]]);
         position++;
     }
     if (total > selected_count) view_month_put_more_note(builder, total - selected_count);
+}
+
+void view_month_fill_notes(rows *builder, const view_month_sheet_read *read) {
+    const costs_month *month = read->month;
+    if (view_month_empty(month)) {
+        view_month_put_empty_notes(builder, read);
+        return;
+    }
+    view_month_put_incomplete_notes(builder, month);
     view_month_put_goods_note(builder, month);
     view_month_put_receipts_note(builder, month);
     view_month_put_tocome_note(builder, month->n_to_come);

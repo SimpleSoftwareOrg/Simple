@@ -68,7 +68,8 @@ static bool money_night_sum(const face_day_from *from, const face_day_ask *ask, 
 uint32_t face_month_card(const face_day_ask *ask) {
     int64_t card = 0;
     if (ask->look != &club_look_money_month || !json_get_i64(json_obj_get(ask->arguments, core_str_from_cstr("card")), &card)) return 0;
-    return card == VIEW_MONTH_CARD_COSTS || card == VIEW_MONTH_CARD_APART ? (uint32_t)card : 0;
+    if (card == VIEW_MONTH_CARD_COSTS) return VIEW_MONTH_CARD_COSTS;
+    return card == VIEW_MONTH_CARD_APART ? VIEW_MONTH_CARD_APART : 0;
 }
 
 static bool money_month(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {

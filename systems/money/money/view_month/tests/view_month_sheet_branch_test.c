@@ -124,7 +124,8 @@ static void t_goods_not_known(ctest_t *test) {
     month->n_with_income = 1;
     month->goods.known = false;
     json = view_month_test_written(BRANCH_FIRST);
-    CHECK(test, view_month_test_says(json, "{\"name\":\"Goods used\",\"amount\":\"\",\"about\":[{\"text\":\"by recipe\"}],\"warn\":[],\"gap\":[{\"text\":\"not known\"}]}"));
+    CHECK(test, view_month_test_says(json, "{\"name\":\"Goods used\",\"amount\":\"\",\"about\":[{\"text\":\"by recipe\"}],"
+                                             "\"warn\":[],\"gap\":[{\"text\":\"not known\"}]}"));
 }
 
 static const char *branch_test_goods_part(uint32_t items, uint32_t products, uint32_t nights) {
