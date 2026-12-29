@@ -42,11 +42,12 @@ static void fill_and_exchange(https_call *call) {
     cred_rc filled_rc = https_fill(driver, &call->request, &filled);
     if (filled_rc != CRED_OK || filled.blob_rc != HTTPS_BLOB_OK || filled.header_rc != HTTPS_HEADER_OK) {
         fail_fill(call, &filled, filled_rc);
-        return;
+    } else {
+        https_exchange_once(call, &filled);
+        https_wipe(&filled, sizeof filled);
+        https_wipe(&driver->index, sizeof driver->index);
     }
-    https_exchange_once(call, &filled);
-    https_wipe(&filled, sizeof filled);
-    https_wipe(&driver->index, sizeof driver->index);
+    if (driver->used_count > 0) https_used_wipe(driver);
 }
 
 static uint8_t slot_mode(const https_slot *slot) {

@@ -21,6 +21,7 @@ c_library(
     ],
     deps = [
         "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
         "//lib/mod/outcall/catalog:catalog",
     ],
     exported_deps = [
@@ -54,6 +55,16 @@ c_library(
         "//lib/sim/simfs:simfs",
     ],
     visibility = ["//lib/drv/https/...", "//apps/club/app/..."],
+)
+
+c_library(
+    name = "https_store_kit",
+    srcs = ["tests/store_kit.c"],
+    headers = ["tests/store_kit.h"],
+    exported_deps = [
+        ":https_kit",
+        "//lib/drv/keystore:keystore_made",
+    ],
 )
 
 c_library(
@@ -97,13 +108,17 @@ c_test(name = "https_init_test", srcs = ["tests/https_init_test.c"], deps = _DEP
 
 c_test(name = "https_sink_test", srcs = ["tests/https_sink_test.c"], deps = _DEPS)
 
-c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS)
+c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS + [":https_store_kit"])
 
 c_test(
     name = "https_store_test",
     srcs = ["tests/https_store_test.c"],
-    deps = _DEPS + ["//lib/drv/keystore:keystore_made"],
+    deps = _DEPS + [":https_store_kit"],
 )
+
+c_test(name = "https_apart_test", srcs = ["tests/https_apart_test.c"], deps = _DEPS + [":https_store_kit"])
+
+c_test(name = "https_own_key_test", srcs = ["tests/https_own_key_test.c"], deps = _DEPS + [":https_store_kit"])
 
 c_test(
     name = "https_req_blobs_test",
@@ -111,7 +126,7 @@ c_test(
     deps = _DEPS + ["//lib/fmt/jw:jw", "//lib/fmt/pct:pct"],
 )
 
-c_test(name = "https_headers_test", srcs = ["tests/https_headers_test.c"], deps = _DEPS)
+c_test(name = "https_headers_test", srcs = ["tests/https_headers_test.c"], deps = _DEPS + [":https_store_kit"])
 
 c_test(name = "https_path_blob_test", srcs = ["tests/https_path_blob_test.c"], deps = _DEPS)
 

@@ -8,6 +8,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/drv/https/https.h"
+#include "lib/fmt/sha256/sha256.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
 enum {
@@ -51,6 +52,8 @@ _Static_assert(HTTPS_AGAIN == OUTCALL_DRIVER_OUTCOME_MAX, "the driver's outcomes
 _Static_assert(HTTPS_BAD_BLOB == OUTCALL_BLOBS_OUTCOME_MAX, "blob refusal outcome matches the catalog");
 _Static_assert(HTTPS_BAD_HEADER == OUTCALL_HEADERS_OUTCOME_MAX, "header refusal outcome matches the catalog");
 _Static_assert(HTTPS_SYSTEMS < HTTPS_NO_ROW, "a row index fits a byte");
+
+_Static_assert(HTTPS_DIGEST_BYTES == SHA256_BYTES, "a used key is remembered by its digest");
 
 typedef enum { HTTPS_OUT_PATH = 0, HTTPS_OUT_AUTH, HTTPS_OUT_BODY, HTTPS_OUTPUTS } https_output_kind;
 typedef enum { HTTPS_REQUEST_PLAIN = 0, HTTPS_REQUEST_BLOBS, HTTPS_REQUEST_HEADERS } https_request_mode;
@@ -161,7 +164,11 @@ void https_refuse(https_call *call, size_t body_len);
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled);
 bool https_store_serves(const https *driver, core_str_t name);
-core_str_t https_store_value(https *driver, const keystore_ask *ask, keystore_rc *store_rc);
+core_str_t https_store_value(https *driver, const keystore_ask *ask, https_filled *filled);
+bool https_store_apart(https *driver, const secrets_held *key, https_filled *filled);
+void https_name_asked(https_filled *filled, core_str_t name);
+void https_used_add(https *driver, core_str_t value);
+void https_used_wipe(https *driver);
 secrets_held https_store_held_at(const https *driver, uint8_t position);
 void https_store_wipe(https *driver);
 uint8_t https_store_outcome(keystore_rc store_rc);
@@ -185,6 +192,7 @@ void https_line_blob(const https *driver, core_str_t host, https_blob_rc code);
 void https_line_headers(const https *driver, core_str_t host, https_header_rc code);
 void https_line_capture(const https *driver, core_str_t host, cred_rc code);
 void https_line_take(const https *driver, core_str_t host, secrets_rc code);
+void https_line_own_key(const https *driver, core_str_t host);
 void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why);
 void https_line_malformed(const https *driver, uint16_t system);
 

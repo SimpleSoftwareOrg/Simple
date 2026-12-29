@@ -173,6 +173,14 @@ void https_line_take(const https *driver, core_str_t host, secrets_rc code) {
     line_end(driver, &line);
 }
 
+void https_line_own_key(const https *driver, core_str_t host) {
+    char storage[HTTPS_LINE_BYTES];
+    core_buf_t line;
+    line_begin(&line, storage, host);
+    put_text(&line, "a captured value was not kept (it is a key of the request); captured is 0");
+    line_end(driver, &line);
+}
+
 void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why) {
     char storage[HTTPS_LINE_BYTES];
     core_buf_t line;

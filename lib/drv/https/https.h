@@ -25,7 +25,9 @@ enum {
     HTTPS_SYSTEMS = 6,
     HTTPS_IDENTITIES = 4,
     HTTPS_HEADERS = 4,
-    HTTPS_STORE_KEYS = 4
+    HTTPS_STORE_KEYS = 4,
+    HTTPS_USED_KEYS = 12,
+    HTTPS_DIGEST_BYTES = 32
 };
 
 typedef enum {
@@ -126,7 +128,8 @@ typedef struct https_fetched {
     size_t value_len;
     char name[SECRETS_NAME_MAX];
     char value[KEYSTORE_VALUE_MAX + 1];
-    uint8_t reserved[7];
+    bool apart;
+    uint8_t reserved[6];
 } https_fetched;
 
 typedef struct https {
@@ -139,12 +142,14 @@ typedef struct https {
     cred_index index;
     core_str_t identities[HTTPS_IDENTITIES];
     https_fetched fetched[HTTPS_STORE_KEYS];
+    uint8_t used[HTTPS_USED_KEYS][HTTPS_DIGEST_BYTES];
     uint64_t starts;
     uint16_t first;
     uint16_t count;
     uint8_t identity_count;
     uint8_t fetched_count;
-    uint8_t reserved[2];
+    uint8_t used_count;
+    uint8_t reserved;
 } https;
 
 bool https_init(https *https_driver, const https_config *config);
