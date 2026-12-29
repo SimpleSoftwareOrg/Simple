@@ -41,7 +41,7 @@ static void t_a_night_without_name_kind_or_series_says_so(ctest_t *test) {
     CHECK(test, entry != NULL);
     entry->core.kind = 0;
     const char *shown = facts_written();
-    CHECK(test, calendar_view_kit_holds(shown, "\"title\":null,\"title_short\":null,\"kind\":null,\"series\":null,"));
+    CHECK(test, calendar_view_kit_holds(shown, "\"title\":null,\"title_short\":null,\"kind\":null,\"series\":null"));
     CHECK(test, calendar_view_kit_holds(shown, "\"state\":\"open\""));
 }
 

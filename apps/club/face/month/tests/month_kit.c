@@ -102,14 +102,19 @@ static void kit_copy(char *dest, size_t capacity, core_str_t value) {
     dest[length] = '\0';
 }
 
-static void kit_cell(char *dest, size_t capacity, const rows_data *data, rows_place place, const char *name) {
+typedef struct kit_row {
+    const rows_data *data;
+    rows_place place;
+} kit_row;
+
+static void kit_cell(char *dest, size_t capacity, kit_row row, const char *name) {
     char digits[ROWS_DIGITS_BYTES];
-    kit_copy(dest, capacity, rows_data_text(data, place, core_str_from_cstr(name), digits));
+    kit_copy(dest, capacity, rows_data_text(row.data, row.place, core_str_from_cstr(name), digits));
 }
 
-static void kit_day_cell(char dest[MONTH_KIT_WORD_BYTES], const rows_data *data, rows_place place, const char *name) {
+static void kit_day_cell(char dest[MONTH_KIT_WORD_BYTES], kit_row row, const char *name) {
     uint64_t day = 0;
-    kit_cell(dest, MONTH_KIT_WORD_BYTES, data, place, name);
+    kit_cell(dest, MONTH_KIT_WORD_BYTES, row, name);
     for (const char *digit = dest; *digit != '\0'; digit++) day = day * 10u + (uint64_t)(*digit - '0');
     if (dest[0] != '\0') dest[words_date_text((int64_t)day, dest, WORDS_DATE_BYTES)] = '\0';
 }
@@ -135,14 +140,15 @@ static uint32_t kit_read_nights(const rows_data *outer, rows_place root, const c
     if (!rows_data_open(&inner, outer->tail + root.start, root.end - root.start, &table)) return 0;
     while (count < MONTH_KIT_ROWS && rows_data_next(&inner, &place)) {
         month_kit_night *night = &nights[count++];
-        kit_cell(night->event, sizeof night->event, &inner, place, "id");
-        kit_cell(night->title, sizeof night->title, &inner, place, "title");
-        kit_cell(night->title_short, sizeof night->title_short, &inner, place, "title_short");
-        kit_day_cell(night->day, &inner, place, "night_day");
-        kit_cell(night->start, sizeof night->start, &inner, place, "start_at");
-        kit_cell(night->state, sizeof night->state, &inner, place, "state");
-        kit_cell(night->due, sizeof night->due, &inner, place, "line_up_due");
-        kit_cell(night->link, sizeof night->link, &inner, place, "to_night");
+        kit_row row = {.data = &inner, .place = place};
+        kit_cell(night->event, sizeof night->event, row, "id");
+        kit_cell(night->title, sizeof night->title, row, "title");
+        kit_cell(night->title_short, sizeof night->title_short, row, "title_short");
+        kit_day_cell(night->day, row, "night_day");
+        kit_cell(night->start, sizeof night->start, row, "start_at");
+        kit_cell(night->state, sizeof night->state, row, "state");
+        kit_cell(night->due, sizeof night->due, row, "line_up_due");
+        kit_cell(night->link, sizeof night->link, row, "to_night");
     }
     return count;
 }
@@ -151,13 +157,14 @@ static void kit_read_out(const rows_data *out) {
     month_kit_view *seen = &month_kit_seen;
     rows_place root = {0};
     while (rows_data_next(out, &root)) {
+        kit_row row = {.data = out, .place = root};
         seen->outer_count += 1u;
-        kit_cell(seen->coming_count, sizeof seen->coming_count, out, root, "coming_count");
-        kit_cell(seen->coming_cut, sizeof seen->coming_cut, out, root, "coming_cut");
-        kit_cell(seen->due_count, sizeof seen->due_count, out, root, "due_count");
-        kit_day_cell(seen->today, out, root, "today_day");
-        kit_day_cell(seen->chosen, out, root, "chosen_day");
-        kit_cell(seen->past, sizeof seen->past, out, root, "past");
+        kit_cell(seen->coming_count, sizeof seen->coming_count, row, "coming_count");
+        kit_cell(seen->coming_cut, sizeof seen->coming_cut, row, "coming_cut");
+        kit_cell(seen->due_count, sizeof seen->due_count, row, "due_count");
+        kit_day_cell(seen->today, row, "today_day");
+        kit_day_cell(seen->chosen, row, "chosen_day");
+        kit_cell(seen->past, sizeof seen->past, row, "past");
         seen->entry_count = kit_read_nights(out, root, "entries", seen->entries);
         seen->later_count = kit_read_nights(out, root, "later", seen->later);
     }
