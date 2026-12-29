@@ -154,6 +154,17 @@ static void t_a_shift_without_its_event_is_a_row_without_a_press(ctest_t *test) 
     CHECK(test, face_day_kit_says("This event is no longer in the calendar. Ask who plans the shifts."));
 }
 
+static void t_what_the_document_compares_is_always_known(ctest_t *test) {
+    face_day_kit *kit = shifts_kit_now("my_shifts");
+    face_day_stage_cancel(STAGE_TOMORROW);
+    face_day_stage_remove(STAGE_TOMORROW_LATE);
+    face_day_stage_remove(STAGE_IN_A_WEEK);
+    face_day_stage_forget_night(STAGE_IN_A_WEEK);
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
+    CHECK_EQ_U64(test, face_day_kit_count("\"state\":\"gone\""), 2);
+    CHECK(test, !face_day_kit_says("\"state\":null") && !face_day_kit_says("\"leads\":null") && !face_day_kit_says("\"near\":null"));
+}
+
 static void t_only_cancelled_shifts_have_no_lead(ctest_t *test) {
     face_day_kit *kit = shifts_kit_now("my_shifts");
     shifts_keep_only(kit, STAGE_TOMORROW, STAGE_IN_A_WEEK);
@@ -191,6 +202,8 @@ static void t_more_than_the_read_gave_is_said(ctest_t *test) {
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_count("Open Table") >= 14 && face_day_kit_count("Open Table") <= SHIFTS_MANY);
     CHECK_EQ_U64(test, shifts_shown_and_told(), SHIFTS_NAMED + SHIFTS_EXTRA);
+    CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"_more\""), 1);
+    CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"_place\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
@@ -272,6 +285,7 @@ CTEST_SUITE("face_day_shifts",
             {"shifts_in_any_order_stand_by_day_and_once", t_shifts_in_any_order_stand_by_day_and_once},
             {"an_event_removed_and_back_changes_only_its_row", t_an_event_removed_and_back_changes_only_its_row},
             {"a_shift_without_its_event_is_a_row_without_a_press", t_a_shift_without_its_event_is_a_row_without_a_press},
+            {"what_the_document_compares_is_always_known", t_what_the_document_compares_is_always_known},
             {"only_cancelled_shifts_have_no_lead", t_only_cancelled_shifts_have_no_lead},
             {"no_shift_is_said_once", t_no_shift_is_said_once},
             {"a_failed_read_is_not_no_shift", t_a_failed_read_is_not_no_shift},
